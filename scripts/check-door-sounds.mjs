@@ -37,7 +37,7 @@ assert(doorSoundFolders("", "open", true)[0] === "sfx/Effects/Secret Door", "a s
 const made = new Set(catalog().map((item) => item.group));
 for (const folder of ["Plain", ...DOOR_KINDS.map((item) => item.folder)]) for (const word of ["Open", "Close"]) assert(made.has(`sfx/Doors/${folder}/${word}`), `the catalogue lists sfx/Doors/${folder}/${word}`);
 // Foundry's door sounds: only those that name one of ours.
-assert(doorKindFromFoundry("industrialCreaky") === "rusty" && doorKindFromFoundry("jail") === "grate" && doorKindFromFoundry("woodBasic") === "wood" && doorKindFromFoundry("stoneBasic") === "" && doorKindFromFoundry(undefined) === "", "Foundry's door sounds");
+assert(doorKindFromFoundry("industrialCreaky") === "rusty" && doorKindFromFoundry("jail") === "grate" && doorKindFromFoundry("woodBasic") === "wood" && doorKindFromFoundry("jailHeavy") === "grate" && doorKindFromFoundry("slidingMetalHeavy") === "metal" && doorKindFromFoundry("stoneBasic") === "" && doorKindFromFoundry(undefined) === "", "Foundry's door sounds");
 const foundry = readWalls([
   { _id: "fd1", c: [0, 0, 0, 50], door: 1, ds: 0, doorSound: "industrialCreaky" },
   { _id: "fd2", c: [0, 50, 0, 100], door: 1, ds: 0, doorSound: "magicDoor" },
@@ -97,6 +97,8 @@ const folderOf = (id) => String(id ?? "").split("/").slice(0, -1).join("/");
 const doorLines = (seat) => seat.inbox.filter((msg) => msg.type === "chat" && msg.door);
 const soundsHeard = (seat) => seat.inbox.filter((msg) => msg.type === "sound").map((msg) => folderOf(msg.id));
 
+// A Foundry door wall as the GM's import publishes it (readWalls, Foundry's door sound read).
+const foundryWall = (id, x1, y1, x2, y2, doorSound) => readWalls([{ _id: id, c: [x1, y1, x2, y2], door: 1, ds: 0, doorSound }])[0];
 // A room with a door box (FG's door: four sides, one door), a plain door, and a secret door.
 const box = [
   [240, 100, 260, 100],
@@ -119,6 +121,9 @@ const scene = {
     ...box,
     { id: "w2", x1: 250, y1: 150, x2: 250, y2: 200, sight: 20, move: 20, door: 0, ds: 0 },
     { id: "plain", x1: 250, y1: 200, x2: 250, y2: 250, sight: 20, move: 20, door: 1, ds: 0 },
+    // A Foundry door that says it is metal (readWalls: doorSound "metal"), and one with a kind that is not ours.
+    { ...foundryWall("fmetal", 450, 0, 450, 50, "metal") },
+    { id: "fodd", x1: 450, y1: 50, x2: 450, y2: 100, sight: 20, move: 20, door: 1, ds: 0, doorKind: "stone" },
     { id: "secret", x1: 250, y1: 250, x2: 250, y2: 300, sight: 20, move: 20, door: 2, ds: 0 },
   ],
 };
@@ -138,6 +143,10 @@ try {
   agent.records.create({ type: "character", name: "Brynn", owner: "Ann", visibility: "owner", data: {} }, agent.seat);
   await tool("kraken_token_place", { recordId: aldric.id, col: 3, row: 2 });
 
+  // The import's door kinds came through the scene's publish to the table (and only ours).
+  const imported = (await tool("kraken_wall", { action: "list" })).walls ?? [];
+  assert(imported.find((wall) => wall.id === "fmetal")?.doorKind === "metal", `the Foundry door is metal at the table: ${JSON.stringify(imported.find((wall) => wall.id === "fmetal"))}`);
+  assert(!imported.find((wall) => wall.id === "fodd")?.doorKind, "a kind not ours is dropped");
   // The GM sets the door box's kind by one side (the map editor's door-kind message): every side has it.
   gm.send({ type: "door-kind", id: "fg-9-2", kind: "rusty" });
   await settle();
@@ -184,6 +193,16 @@ try {
   gm.send({ type: "door", id: "plain", as: "Orc King" });
   const orcLine = await waitFor(ann, (msg) => msg.type === "chat" && msg.door?.id === "plain" && msg.from === "Orc King", "the GM's voice opens it");
   assert(orcLine.text === "opens the door", orcLine.text);
+  // The GM speaking as a hidden creature: Ann hears the door, only the GM reads who.
+  const lurker = agent.records.create({ type: "npc", name: "Lurker", data: {} }, agent.seat);
+  await tool("kraken_token_place", { recordId: lurker.id, col: 6, row: 4, hidden: true });
+  const beforeLurk = { heard: soundsHeard(ann).length, lines: doorLines(ann).length };
+  gm.send({ type: "door", id: "plain", as: "Lurker" });
+  const lurkLine = await waitFor(gm, (msg) => msg.type === "chat" && msg.door?.id === "plain" && msg.from === "Lurker", "the GM reads the hidden creature's line");
+  assert(lurkLine.secret && !lurkLine.sound, `the hidden creature's line is the GM's: ${JSON.stringify(lurkLine)}`);
+  await waitFor(ann, () => soundsHeard(ann).length > beforeLurk.heard, "Ann hears the door the hidden creature closed");
+  await settle();
+  assert(doorLines(ann).length === beforeLurk.lines, "Ann does not read who closed it");
   // The agent's kraken_door with as writes the line; without it only the sound.
   await tool("kraken_door", { id: "fg-9-3", state: "open", as: "Brynn" });
   const agentLine = await waitFor(ann, (msg) => msg.type === "chat" && msg.door?.id === "fg-9-3", "the agent's line");
