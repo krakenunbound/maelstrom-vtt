@@ -212,6 +212,11 @@ const hero = records.create({ type: "character", name: "Hero", owner: "Ann", vis
   const view = own.viewFor(preview, "");
   assert(Array.isArray(view.vision) && view.vision.length === 1, `the preview sees through the unheld character (${JSON.stringify(view.vision?.length ?? null)})`);
   assert(!view.tokens.some((token) => token.id === orc.id), "not through the closed door: the orc in the other room is hidden");
+  // Line of sight switched off for the table: the preview still shows only what the character sees.
+  own.setSight(false);
+  const offView = own.viewFor(preview, "");
+  assert(Array.isArray(offView.vision) && offView.vision.length === 1 && !offView.tokens.some((token) => token.id === orc.id), "with line of sight off, the preview still sees only what the character sees");
+  own.setSight(true);
   // A monster held by no one is no viewer: alone on a map, the preview has no sight to show.
   const bare = createMapState({ saved: {}, records });
   bare.setScene({ ...scene, id: "rooms-bare", tokens: [], walls: [...scene.walls], lights: [] });

@@ -1128,16 +1128,18 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   });
   // FG's play test: the GM sees the image as a player would, through a test
   // token's eyes ("@test" owns it), and moves it as a player moves.
-  const TEST_SEAT = { role: "player", name: "@test" };
+  // The GM's own looks at the map as a player (a play test, the vision preview) always see by line of sight: a
+  // token sees only what it can see, even on a map whose line of sight the GM has switched off for the table.
+  const TEST_SEAT = { role: "player", name: "@test", looking: true };
   // Player vision preview: the players' view (all their tokens), no test token.
-  const PREVIEW_SEAT = { role: "player", name: "@preview", everyone: true };
+  const PREVIEW_SEAT = { role: "player", name: "@preview", everyone: true, looking: true };
   let testing = false;
   let previewing = false;
   // Maps whose own vision preview has been put on once this sitting (the GM may turn it off after).
   const previewedMaps = new Set();
   // View as: the preview through one player's eyes (their tokens alone), else every player's.
   let previewAs = "";
-  const previewSeat = () => (previewAs ? { role: "player", name: previewAs } : PREVIEW_SEAT);
+  const previewSeat = () => (previewAs ? { role: "player", name: previewAs, looking: true } : PREVIEW_SEAT);
   const gmMap = () => (prep.scene() ? prep : map);
   const mapOf = (client) => (client.role === "dm" ? gmMap() : map);
 
