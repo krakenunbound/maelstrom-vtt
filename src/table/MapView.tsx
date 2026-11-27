@@ -143,6 +143,8 @@ export type MapActions = {
   moveTokens?: (moves: { id: string; x: number; y: number }[], snap?: boolean) => void;
   removeToken: (id: string) => void;
   setDoor: (id: string, state?: number) => void;
+  // What a door is made of (wood, metal, rusty, oiled, grate; "" plain): every side of it.
+  setDoorKind?: (id: string, kind: string) => void;
   setSight: (on: boolean) => void;
   setLocked: (on: boolean) => void;
   updateToken: (id: string, patch: Partial<Pick<MapToken, "name" | "hidden" | "squares" | "faction" | "owner" | "vision" | "facing" | "unidentified" | "senses" | "elevation">> & { light?: string | MapToken["light"]; artScale?: number | null; forRecord?: boolean }) => void;
@@ -3337,7 +3339,7 @@ function MapViewInner({
           tilePictures={() => (actions.decalList ? actions.decalList("tile") : Promise.resolve([]))}
           tileUrl={(id) => (actions.decalUrl ? actions.decalUrl(id, "tile") : "")}
           selectedLabel={selectedLabel}
-          actions={{ tile: actions.tile ?? (() => undefined), fx: actions.fx ?? (() => undefined), clearDrawings: actions.clearDrawings, label: actions.label ?? (() => undefined), mapGroup: actions.mapGroup ?? (() => undefined), mask: actions.mask ?? (() => undefined), wall: actions.wall, mapUndo: actions.mapUndo, updateSettings: actions.updateSettings, updateLight: actions.updateLight, removeLight: actions.removeLight }}
+          actions={{ tile: actions.tile ?? (() => undefined), fx: actions.fx ?? (() => undefined), clearDrawings: actions.clearDrawings, label: actions.label ?? (() => undefined), mapGroup: actions.mapGroup ?? (() => undefined), mask: actions.mask ?? (() => undefined), wall: actions.wall, setDoorKind: actions.setDoorKind ?? (() => undefined), mapUndo: actions.mapUndo, updateSettings: actions.updateSettings, updateLight: actions.updateLight, removeLight: actions.removeLight }}
           onClose={() => setEditorOpen(false)}
           summary={<SceneLegend walls={wallsShown} lights={map.lights} tokens={scene.tokens} markers={scene.markers} regions={scene.regions} />}
         />

@@ -8,7 +8,7 @@ instead (an axe with no `Hit` sounds falls back to any melee hit). Make a pack w
 `node scripts/build-sound-packs.mjs <folder> <out> --name "<Name>"`; ask the app what is still empty with
 `kraken_sound` action `folders`.
 
-319 folders (sound triggers version 3). Sounds: .mp3, .ogg, .wav, .m4a, .webm, .flac or .opus.
+331 folders (sound triggers version 3). Sounds: .mp3, .ogg, .wav, .m4a, .webm, .flac or .opus.
 Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 seconds or more, seamless.
 
 ## Shipped with the app (the table's own)
@@ -273,6 +273,23 @@ Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 second
 | `sfx/Body/Stabilised` | a dying person's breathing steadying, a calm sigh | text: Stabilised | 5 |
 | `sfx/Body/Unconscious` | a person falling unconscious, a groan and a body slumping to the floor | text: Unconscious | 5 |
 | `sfx/Body/Wounded` | a woman hurt in battle, a pained gasp | text: Wounded | 5 |
+
+## Doors on the map (by the door's kind, set in the map editor)
+
+| Folder | What goes in it | What plays it | Make |
+|---|---|---|---|
+| `sfx/Doors/Grate/Close` | an iron portcullis grate dropping shut with a rattle of chains and a heavy iron crash, no voice | a metal grate door closed on the map | 5 |
+| `sfx/Doors/Grate/Open` | an iron portcullis grate being raised, rattling chains and a clanking winch, no voice | a metal grate door opened on the map | 5 |
+| `sfx/Doors/Metal/Close` | a heavy iron door slamming shut with a deep ringing metallic boom, no voice | a metal door closed on the map | 5 |
+| `sfx/Doors/Metal/Open` | a heavy iron door opening, a deep metallic groan and scrape, no voice | a metal door opened on the map | 5 |
+| `sfx/Doors/Oiled/Close` | a well-oiled door closing smoothly and quietly with a soft latch click, no creak, no voice | a well-oiled door closed on the map | 5 |
+| `sfx/Doors/Oiled/Open` | a well-oiled door opening smoothly and quietly, a soft latch click and a gentle swish, no creak, no voice | a well-oiled door opened on the map | 5 |
+| `sfx/Doors/Plain/Close` | a door closing with a thud and a latch click, no voice | a door with no kind (and any kind with no sounds of its own) closed on the map | 5 |
+| `sfx/Doors/Plain/Open` | a door opening, a short creak of hinges and a latch, no voice | a door with no kind (and any kind with no sounds of its own) opened on the map | 5 |
+| `sfx/Doors/Rusty/Close` | a rusty iron door pushed shut, squealing rusted hinges and a dull metallic clang, no voice | a rusty metal door closed on the map | 5 |
+| `sfx/Doors/Rusty/Open` | a rusty iron door forced open, loud screeching rusted hinges and grinding metal, no voice | a rusty metal door opened on the map | 5 |
+| `sfx/Doors/Wood/Close` | a heavy wooden door swinging shut with a solid wooden thud and a latch click, no voice | a wooden door closed on the map | 5 |
+| `sfx/Doors/Wood/Open` | a heavy wooden door opening, a creak of old hinges and wood, a medieval dungeon door, no voice | a wooden door opened on the map | 5 |
 
 ## Traps, doors, treasure and other effects
 

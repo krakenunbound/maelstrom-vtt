@@ -72,7 +72,7 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | Adventure and scene menus | `kraken_scenes` |
 | Scene settings: darkness, weather, grid | `kraken_scene_settings` |
 | Place, move (one, or several together), change (facing too), remove tokens | `kraken_token_place`, `kraken_token_move` (`ids`, `dcol`, `drow`), `kraken_token_update`, `kraken_token_remove` |
-| Open, close, lock doors | `kraken_door` |
+| Open, close, lock doors; a door's kind (wood, metal, rusty, oiled, grate: its sound and chat words) | `kraken_door` |
 | Line of sight, token movement lock, what a player sees | `kraken_line_of_sight` |
 | Place, change, remove lights | `kraken_light` |
 | The calendar: which calendar, the date and time (set, move on), notes on days (the GM's shown or private; players' signed), the date in chat | `kraken_calendar` |

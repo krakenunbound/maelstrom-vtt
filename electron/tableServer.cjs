@@ -21,6 +21,7 @@ const { createCombat } = require("./combat.cjs");
 const { modulePicture, importModule, prepareModule } = require("./importers/fgModule.cjs");
 const { fitsRuleset } = require("./books.cjs");
 const languages = require("../shared/text/languages.mjs");
+const doorKinds = require("../shared/map/doors.mjs");
 
 const MAX_CLIENTS = 16;
 // What a player may not do while the GM has paused the game: move or change tokens, open doors, roll, finish a character wizard or improve a character.
@@ -1090,6 +1091,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     colorOf: (name) => tokenColorOf(name),
     tableOptions: () => options,
     onRegion: (event) => regionSprang(event, false),
+    onDoor: (event) => doorMoved(event),
     // On the combat tracker (by its token, or a character's record): its path this turn is drawn.
     // A turn's path shows while the fight is on (moves made before it, the GM setting the scene, are no one's turn).
     onTracker: (token) => Boolean(combat.active?.()) && combat.entries().some((entry) => entry.tokenId === token.id || (token.recordId && !entry.tokenId && entry.recordId === token.recordId)),
@@ -1255,6 +1257,35 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const known = new Set(tokens.filter((token) => !token.unidentified).map((token) => token.name));
     for (const token of creatures) if (!known.has(token.name)) names.set(token.name.trim(), token.unidentified);
     return hideNames(value, names);
+  }
+  // A door on the table's map opened or closed (mapState.cjs setDoor): its kind's sound for every seat, and a line
+  // "<character> opens the rusty metal door" (shared/map/doors.mjs). A player's line names the character they speak
+  // as, else the one they last spoke as, else theirs nearest the door, else the first they hold (else the player).
+  // The GM's click names the voice the GM speaks as (/id, a creature's turn); the GM's own plain click writes no
+  // line (setting the scene), the sound still plays. A secret door no player has found is the GM's alone.
+  function doorMoved({ wall, kind, from, to, seat, as, secret }) {
+    const action = to === 1 ? "open" : from === 1 ? "close" : "";
+    if (!action) return;
+    let who = text(as, "").slice(0, 24);
+    if (!who && seat.role !== "dm") {
+      const theirs = records.list({ type: "character", owner: seat.name });
+      const speaker = [...clients.values()].find((client) => client.role !== "dm" && client.name === seat.name);
+      const at = { x: (wall.x1 + wall.x2) / 2, y: (wall.y1 + wall.y2) / 2 };
+      const near = map
+        .tokens()
+        .filter((token) => theirs.some((record) => record.id === token.recordId))
+        .sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0];
+      who = (theirs.find((record) => record.id === speaker?.lastSpokenAs) ?? theirs.find((record) => record.id === near?.recordId) ?? theirs[0])?.name ?? seat.name;
+    }
+    const picked = sounds ? doorKinds.doorSoundFolders(kind, action, wall.door === 2).map((folder) => sounds.pick(folder)).find(Boolean) : null;
+    if (who) {
+      const speaker = [...clients.values()].find((client) => client.name === seat.name && (client.role === "dm") === (seat.role === "dm"));
+      addChat({ id: speaker?.id ?? "agent", from: who.slice(0, 24), text: doorKinds.doorWords(action, kind), kind: "emote", at: Date.now(), door: { id: wall.id, action, kind }, ...(picked ? { sound: picked.id } : {}), ...(secret ? { secret: true } : {}) });
+    } else if (picked) {
+      const message = { type: "sound", id: picked.id, kind: picked.kind, volume: 1 };
+      if (secret) for (const [ws, client] of clients) client.role === "dm" && send(ws, message);
+      else broadcast(message);
+    }
   }
   // A token stepped into a trap, a pit or a teleport (mapState.cjs): the GM is
   // told, by name and note, in a line only the GM sees, and on the map; a trap
@@ -3958,7 +3989,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       }
       // The map: tokens, doors, line of sight and pings (mapState.cjs decides
       // who may do what).
-      if (["token-place", "token-move", "token-remove", "token-update", "door", "sight", "lock", "scene-settings", "light-place", "light-update", "light-remove", "draw", "draw-update", "draw-erase", "draw-clear", "death-marker", "wall", "map-undo", "mask", "label", "map-group", "fx", "tile", "explored-reset", "token-undo", "move-approve", "map-sound", "trap", "door-found"].includes(msg.type)) {
+      if (["token-place", "token-move", "token-remove", "token-update", "door", "sight", "lock", "scene-settings", "light-place", "light-update", "light-remove", "draw", "draw-update", "draw-erase", "draw-clear", "death-marker", "wall", "map-undo", "mask", "label", "map-group", "fx", "tile", "explored-reset", "token-undo", "move-approve", "map-sound", "trap", "door-found", "door-kind"].includes(msg.type)) {
         const working = mapOf(client);
         // Testing: the GM's moves of the test token are a player's (walls, locks).
         const testToken = (id) => testing && client.role === "dm" && working.tokens().some((token) => token.id === id && token.owner === TEST_SEAT.name);
@@ -3998,6 +4029,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             working.remove(String(msg.id ?? ""), seat);
           } else if (msg.type === "token-update") {
             working.update(String(msg.id ?? ""), msg.patch ?? {}, seat);
+          } else if (msg.type === "door-kind") {
+            // What a door is made of (the map editor's Door kind): its sound and its words in chat.
+            working.setDoorKind(String(msg.id ?? ""), String(msg.kind ?? ""), seat);
           } else if (msg.type === "door-found") {
             // A secret door found: the players see it and use it (off: hidden again).
             working.setFound(String(msg.id ?? ""), msg.on !== false, seat);
@@ -4008,7 +4042,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             else if (["save", "damage", "roll", "apply", "release"].includes(msg.action)) resolveTrap(working, String(msg.tokenId ?? ""), msg.action).catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "The trap could not do that." }));
             else throw new Error("What should the trap do?");
           } else if (msg.type === "door") {
-            working.setDoor(String(msg.id ?? ""), msg.state === undefined ? undefined : num(msg.state, -1), seat);
+            // Who opens it, for the chat line (doorMoved): the character a player speaks as, the GM's voice.
+            const as = client.role === "dm" ? text(msg.as, "").slice(0, 24) : speaksAs(client, msg.as);
+            working.setDoor(String(msg.id ?? ""), msg.state === undefined ? undefined : num(msg.state, -1), seat, as);
           } else if (msg.type === "sight") {
             if (client.role !== "dm") throw new Error("Only the GM can change line of sight.");
             working.setSight(Boolean(msg.on));

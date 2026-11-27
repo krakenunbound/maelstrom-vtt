@@ -11,6 +11,8 @@
 // effects, ambience are moods, and music.
 
 const RESULTS = ["Attack", "Hit", "Crit", "Fumble"];
+// Doors on the map by what they are made of (sfx/Doors/<kind>/Open and Close): shared/map/doors.mjs.
+const { DOOR_KINDS, PLAIN_DOOR } = require("../shared/map/doors.mjs");
 
 // Weapons: [folder, keys, what it sounds like].
 const WEAPONS = [
@@ -264,6 +266,7 @@ function catalog() {
   for (const [folder, prompt] of BODY) out.push({ group: `sfx/Body/${folder}`, prompt: `${prompt}, fantasy sound effect`, seconds: 3, variants: folder === "Wounded" ? 1 : 2 });
   for (const [folder, , what] of ANIMALS) for (const result of Object.keys(CREATURE_SOUND)) out.push({ group: `sfx/Animals/${folder}/${result}`, prompt: CREATURE_SOUND[result](what), seconds: 2.5, variants: 2 });
   for (const [folder, , what] of MONSTERS) for (const result of Object.keys(CREATURE_SOUND)) out.push({ group: `sfx/Monsters/${folder}/${result}`, prompt: CREATURE_SOUND[result](what), seconds: 3, variants: 2 });
+  for (const door of [PLAIN_DOOR, ...DOOR_KINDS]) for (const [which, word] of [["open", "Open"], ["close", "Close"]]) out.push({ group: `sfx/Doors/${door.folder}/${word}`, prompt: `${door.make[which]}, no voice, fantasy sound effect`, seconds: 2.5, variants: 3 });
   for (const [folder, prompt] of EFFECTS) out.push({ group: `sfx/Effects/${folder}`, prompt: `${prompt}, fantasy sound effect`, seconds: 3, variants: 1 });
   for (const [who, voice, lines] of VOICES) for (const line of lines) out.push({ group: `oneshots/${who}`, say: line, voice, file: slug(line).slice(0, 40), seconds: 2, variants: 1 });
   for (const [folder, prompt] of AMBIENCE) out.push({ group: `ambience/${folder}`, prompt: `${prompt}, seamless loop, ambient background sound`, seconds: 22, loop: true, variants: 1 });
@@ -323,6 +326,13 @@ function defaultTriggers() {
   return out;
 }
 
+// What opens or closes a sfx/Doors/<kind>/<Open|Close> door on the map.
+function doorPlays(group) {
+  const [, , folder, word] = group.split("/");
+  const door = DOOR_KINDS.find((item) => item.folder === folder);
+  return `${door ? `a ${door.label.toLowerCase()} door` : "a door with no kind (and any kind with no sounds of its own)"} ${word === "Close" ? "closed" : "opened"} on the map`;
+}
+
 // Every folder Maelstrom listens for, for a sound pack's maker (docs/sound-folders.md, kraken_sound folders):
 // { folder, what (what goes in it), core (shipped with the app), plays (what sets it off), wanted (how many to make) }.
 function soundFolders() {
@@ -331,7 +341,7 @@ function soundFolders() {
   for (const trigger of defaultTriggers()) if (!plays.has(trigger.sound)) plays.set(trigger.sound, `${trigger.on}${trigger.result === "any" ? "" : ` (${trigger.result})`}: ${trigger.name}`);
   for (const item of catalog()) {
     const loop = item.loop || item.music;
-    out.set(item.group, { folder: item.group, what: item.say ? `a voice: "${item.say}"` : String(item.prompt ?? "").replace(/, (fantasy|creature)[^,]*sound effect$|, seamless loop, ambient background sound$/, "").replace(/, impact sound only.*$/, ""), core: CORE.includes(item.group), plays: plays.get(item.group) ?? (loop ? "the GM (ambience, music, a map's sound)" : item.group.startsWith("sfx/Impacts/") ? "a weapon's blow landing on that armour" : item.group.startsWith("sfx/Effects/Traps/") ? "a trap or pit sprung on the map" : "the GM, or a quick slot"), wanted: loop ? 3 : 5 });
+    out.set(item.group, { folder: item.group, what: item.say ? `a voice: "${item.say}"` : String(item.prompt ?? "").replace(/, (fantasy|creature)[^,]*sound effect$|, seamless loop, ambient background sound$/, "").replace(/, impact sound only.*$/, ""), core: CORE.includes(item.group), plays: plays.get(item.group) ?? (loop ? "the GM (ambience, music, a map's sound)" : item.group.startsWith("sfx/Impacts/") ? "a weapon's blow landing on that armour" : item.group.startsWith("sfx/Effects/Traps/") ? "a trap or pit sprung on the map" : item.group.startsWith("sfx/Doors/") ? doorPlays(item.group) : "the GM, or a quick slot"), wanted: loop ? 3 : 5 });
   }
   out.set("sfx/Effects/Turn", { folder: "sfx/Effects/Turn", what: "a soft chime when your turn comes (turn-chime; turn-console in science fiction games)", core: true, plays: "your turn", wanted: 2 });
   for (const [sound, why] of plays) if (!out.has(sound)) out.set(sound, { folder: sound, what: "", core: CORE.includes(sound), plays: why, wanted: 5 });

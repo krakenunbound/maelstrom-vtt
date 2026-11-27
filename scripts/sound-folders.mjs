@@ -31,6 +31,7 @@ const text = [
   ...section("Spells", by((folder) => folder.startsWith("sfx/Spells/"))),
   ...section("Creatures", by((folder) => /^sfx\/(Monsters|Animals)\//.test(folder))),
   ...section("Bodies: wounds, death, healing", by((folder) => folder.startsWith("sfx/Body/"))),
+  ...section("Doors on the map (by the door's kind, set in the map editor)", by((folder) => folder.startsWith("sfx/Doors/"))),
   ...section("Traps, doors, treasure and other effects", by((folder) => folder.startsWith("sfx/Effects/"))),
   ...section("Ambience (loops)", by((folder) => folder.startsWith("ambience/"))),
   ...section("Music", by((folder) => folder.startsWith("music/"))),

@@ -23,6 +23,7 @@ const actionsReady = Promise.all([
 ]);
 // An effect, as the tracker keeps it (combat.cjs): a token not in the fight carries its own (a torch lit while exploring).
 const { cleanEffect } = require("./combat.cjs");
+const doorKinds = require("../shared/map/doors.mjs");
 const MAX_TEMPLATES = 60;
 
 // FG's faction colours (ColorManager token faction defaults).
@@ -221,6 +222,8 @@ function cleanWall(raw) {
     ...(raw.found ? { found: true } : {}),
     // The door it is a side of (a door drawn as a box or shape opens as one, as FG's).
     ...(typeof raw.group === "string" && raw.group.trim() ? { group: raw.group.trim().slice(0, 60) } : {}),
+    // What a door is made of (shared/map/doors.mjs): its sound and its words in chat.
+    ...(doorKinds.cleanDoorKind(raw.doorKind) ? { doorKind: doorKinds.cleanDoorKind(raw.doorKind) } : {}),
   };
 }
 const MAX_WALLS = 5000;
@@ -621,7 +624,7 @@ const MAX_WALLS_STUDIO = 20000;
 
 // Weather Map Studio can hold (krakenBridge.cjs TO_STUDIO_FX); any other kind stays as the table had it.
 const STUDIO_WEATHER = new Set(["rain", "snow", "blizzard", "fog", "clouds", "water"]);
-function createMapState({ saved, records, onChange = () => undefined, hasArt = () => false, isVideoArt = () => false, hasPicture = () => false, artFor = () => null, creatureArtFor = () => null, hasTile = () => true, combatFor = () => null, activeRecord = () => null, sharedWith = null, colorOf = playerColor, tableOptions = () => ({}), onRegion = () => undefined, onTracker = () => false, onFaction = () => undefined, onHidden = () => undefined }) {
+function createMapState({ saved, records, onChange = () => undefined, hasArt = () => false, isVideoArt = () => false, hasPicture = () => false, artFor = () => null, creatureArtFor = () => null, hasTile = () => true, combatFor = () => null, activeRecord = () => null, sharedWith = null, colorOf = playerColor, tableOptions = () => ({}), onRegion = () => undefined, onDoor = () => undefined, onTracker = () => false, onFaction = () => undefined, onHidden = () => undefined }) {
   // One master per map: a second state (the GM's private image window) works on
   // the very same walls, lights, tokens, paint and effects as the table's.
   const state = sharedWith ? sharedWith.rawState() : savedMap(saved);
@@ -1964,7 +1967,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     },
     // Opens, closes or locks a door. Players may open and close doors they can
     // see; they cannot unlock a locked door or use a secret one.
-    setDoor(wallId, wanted, seat) {
+    // as: who opened it (a player's character, the GM's voice), for the chat line (onDoor).
+    setDoor(wallId, wanted, seat, as = "") {
       if (!scene) throw new Error("No scene is open.");
       const wall = wallsHere().find((item) => item.id === wallId && (item.door > 0 || (item.toggle && item.toggle !== "none")));
       if (!wall) throw new Error(`No door ${wallId}.`);
@@ -1983,9 +1987,33 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       }
       // Every side of the same door opens and closes with it.
       const group = doorGroup(wall);
-      for (const side of wallsHere()) if (side.id === wallId || ((side.door > 0 || (side.toggle && side.toggle !== "none")) && doorGroup(side) === group)) doors[side.id] = next;
+      const sides = wallsHere().filter((side) => side.id === wallId || ((side.door > 0 || (side.toggle && side.toggle !== "none")) && doorGroup(side) === group));
+      for (const side of sides) doors[side.id] = next;
       changed();
+      // A door (not a toggled wall) opened or closed: its sound and its line (tableServer doorMoved).
+      if (wall.door > 0 && next !== current) onDoor({ wall, kind: sides.map((side) => side.doorKind).find(Boolean) ?? "", from: current, to: next, seat, as: String(as ?? ""), secret: wall.door === 2 && !wall.found, sceneId: scene.id });
       return next;
+    },
+    // What a door is made of (wood, metal, rusty, oiled, grate; "" a plain door): every side of it.
+    setDoorKind(wallId, kind, seat) {
+      if (seat.role !== "dm") throw new Error("Only the GM sets what a door is made of.");
+      if (!scene) throw new Error("No scene is open.");
+      const wall = wallsHere().find((item) => item.id === wallId && item.door > 0);
+      if (!wall) throw new Error(`No door ${wallId}.`);
+      const wanted = doorKinds.cleanDoorKind(kind);
+      if (String(kind ?? "") && !wanted) throw new Error(`A door is ${doorKinds.DOOR_KINDS.map((item) => item.kind).join(", ")}, or "" for a plain door.`);
+      const group = doorGroup(wall);
+      const list = wallsHere();
+      remember("door kind");
+      let sides = 0;
+      list.forEach((side, index) => {
+        if (side.id !== wallId && !(side.door > 0 && doorGroup(side) === group)) return;
+        const { doorKind, ...rest } = side;
+        list[index] = cleanWall({ ...rest, ...(wanted ? { doorKind: wanted } : {}) });
+        sides += 1;
+      });
+      changed();
+      return { id: wallId, kind: wanted, sides };
     },
     darkness,
     diagonalNow,
@@ -2205,7 +2233,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
           if (!old) return wall;
           // (A terrain or pit wall Map Studio itself once sent switched off is not kept off: that was a fault, audit 065.)
           const keepOff = old.hidden && wall.kind !== "terrain" && wall.kind !== "invisible";
-          return { ...wall, ...(old.found ? { found: old.found } : {}), ...(old.group ? { group: old.group } : {}), ...(keepOff ? { hidden: old.hidden } : {}) };
+          return { ...wall, ...(old.found ? { found: old.found } : {}), ...(old.group ? { group: old.group } : {}), ...(old.doorKind && !wall.doorKind ? { doorKind: old.doorKind } : {}), ...(keepOff ? { hidden: old.hidden } : {}) };
         });
       // Map Studio's traps and regions play at the table.
       // One the GM switched off at the table stays off (the same id, else the same kind and name).

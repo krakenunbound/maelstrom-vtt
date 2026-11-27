@@ -11,6 +11,7 @@ import { rulerStore } from "../table/Ruler";
 import { exploredStore } from "../table/explored";
 import { setItemUser } from "../effects/drops";
 import { GM } from "../ui/gmTitle";
+import { speakingAs } from "../ui/ChatDock";
 
 // afk: away (/afk); idle: no input for a while; hand: a raised hand; lost: the connection dropped, a reconnect awaited.
 export type Seat = { id: string; name: string; role: "dm" | "player"; afk?: boolean; idle?: boolean; hand?: boolean; lost?: boolean };
@@ -106,7 +107,7 @@ export type MapSettings = {
 export type MapDoor = { id: string; group?: string; x1: number; y1: number; x2: number; y2: number; state: number; secret?: boolean; found?: boolean; kind?: string };
 // A wall in the GM's map editor (FG's kinds with Foundry's senses).
 export type WallKind = "wall" | "terrain" | "door" | "secret" | "toggle" | "window" | "illusion" | "invisible" | "ethereal" | "shadow" | "custom";
-export type EditWall = { id: string; x1: number; y1: number; x2: number; y2: number; kind: WallKind; sight: number; light: number; sound: number; move: number; dir: number; door: number; ds: number; toggle: "none" | "gm" | "players"; threshold: number | null; hidden: boolean; group?: string };
+export type EditWall = { id: string; x1: number; y1: number; x2: number; y2: number; kind: WallKind; sight: number; light: number; sound: number; move: number; dir: number; door: number; ds: number; toggle: "none" | "gm" | "players"; threshold: number | null; hidden: boolean; group?: string; doorKind?: string };
 export type TableMap = {
   sceneId: string | null;
   // The GM's: the image open privately in the image window (its scene id), whether a play test runs,
@@ -1629,7 +1630,9 @@ export function useSession() {
   const partyGroup = useCallback((kind: "check" | "save", attribute: string, cl: number) => send({ type: "party-group", kind, attribute, cl }), [send]);
   // The party sheet's group roll for every game: a check, save or skill; rolled now, or asked of the players.
   const partyRoll = useCallback((spec: { kind: "check" | "save" | "skill"; attribute?: string; skill?: string; dc?: number; mode: "roll" | "ask"; members?: string[] }) => send({ type: "party-group", ...spec }), [send]);
-  const setDoor = useCallback((id: string, state?: number) => send({ type: "door", id, state }), [send]);
+  // as: who opens it (the character spoken as in chat), for the host's line "<as> opens the door".
+  const setDoor = useCallback((id: string, state?: number) => send({ type: "door", id, state, as: speakingAs.get() || undefined }), [send]);
+  const setDoorKind = useCallback((id: string, kind: string) => send({ type: "door-kind", id, kind }), [send]);
   const setSight = useCallback((on: boolean) => send({ type: "sight", on }), [send]);
   const setLocked = useCallback((on: boolean) => send({ type: "lock", on }), [send]);
   const ping = useCallback((x: number, y: number) => send({ type: "ping", x, y }), [send]);
@@ -1765,6 +1768,7 @@ export function useSession() {
     removeToken,
     updateToken,
     setDoor,
+    setDoorKind,
     setSight,
     setLocked,
     ping,
