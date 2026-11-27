@@ -2421,7 +2421,8 @@ function MapViewInner({
             shape lights up and its door shows, closed or open; a click opens or
             closes all of it. Players see the doors they can see; the GM every
             one, when the walls are not being edited (Line of Sight). */}
-        {(gm ? !linesShown : mine.length > 0 || !map.sight) ? (
+        {/* The GM looking as a player (the vision preview, a play test) sees and uses the doors the characters see. */}
+        {(gm ? !linesShown : mine.length > 0 || !map.sight || gmSeat) ? (
           <svg className="overlay doors" width={frame.worldWidth} height={frame.worldHeight} viewBox={`0 0 ${frame.worldWidth} ${frame.worldHeight}`}>
             {doorShapes(map.doors).map((door) => {
               const open = door.state === 1;
