@@ -868,7 +868,7 @@ function MapViewInner({
       if (!token || !(gm || token.mine)) return;
       if (step) {
         event.preventDefault();
-        const group = picked.includes(token.id) ? tokens.filter((item) => picked.includes(item.id) && (gm || item.mine)) : [];
+        const group = picked.includes(token.id) ? tokens.filter((item) => picked.includes(item.id) && (gm || gmSeat || item.mine)) : [];
         if (group.length > 1 && actions.moveTokens) actions.moveTokens(group.map((item) => ({ id: item.id, x: item.x + step[0] * size, y: item.y + step[1] * sizeY })), true);
         else actions.moveToken(token.id, token.x + step[0] * size, token.y + step[1] * sizeY, true);
       } else if (gm && (event.key === "Delete" || event.key === "Backspace")) {
@@ -2515,8 +2515,9 @@ function MapViewInner({
         <TokenPaths tokens={tokens} scene={scene} diagonal={diagonal} units={units} terrain={map.terrain} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} />
         <MoveRequestGhosts requests={map.moveRequests} tokens={tokens} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} />
         {tokens.map((token) => {
-          // Locked, a player still drags: the move goes to the GM to approve.
-          const canDrag = gm || token.mine || Boolean(token.party);
+          // Locked, a player still drags: the move goes to the GM to approve. The GM drags any token, also while their
+          // screen is drawn as a player's (the player vision preview, a play test), to see what the token sees as it moves.
+          const canDrag = gm || gmSeat || token.mine || Boolean(token.party);
           const span = token.squares * tokenUnit;
           const isDragged = drag?.id === token.id && drag.moved;
           return (
