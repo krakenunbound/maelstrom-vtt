@@ -2423,7 +2423,7 @@ function MapViewInner({
             one, when the walls are not being edited (Line of Sight). */}
         {/* The GM looking as a player (the vision preview, a play test) sees and uses the doors the characters see. */}
         {(gm ? !linesShown : mine.length > 0 || !map.sight || gmSeat) ? (
-          <svg className="overlay doors" width={frame.worldWidth} height={frame.worldHeight} viewBox={`0 0 ${frame.worldWidth} ${frame.worldHeight}`}>
+          <svg className={gm ? "overlay doors" : "overlay doors seen"} width={frame.worldWidth} height={frame.worldHeight} viewBox={`0 0 ${frame.worldWidth} ${frame.worldHeight}`}>
             {doorShapes(map.doors).map((door) => {
               const open = door.state === 1;
               const locked = door.state === 2;
