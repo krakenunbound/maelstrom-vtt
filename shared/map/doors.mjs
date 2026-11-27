@@ -87,8 +87,9 @@ export function doorSoundFolders(kind, action, secret = false) {
   return [...new Set(out)];
 }
 
-// Foundry's door sound (a wall's doorSound) as a kind; "" when it names none of ours (stone, magic, sci-fi).
-const FOUNDRY = { woodBasic: "wood", woodCreaky: "wood", woodHeavy: "wood", slidingWood: "wood", metal: "metal", slidingMetal: "metal", industrial: "metal", industrialCreaky: "rusty", jail: "grate" };
+// Foundry's door sound (a wall's doorSound, Foundry's CONFIG.Wall.doorSounds) as a kind; "" when it names
+// none of ours (stoneBasic, stoneRocky, stoneSandy, magicDoor, magicWall, slidingModern, futuristic*).
+const FOUNDRY = { woodBasic: "wood", woodCreaky: "wood", woodHeavy: "wood", slidingWood: "wood", metal: "metal", slidingMetal: "metal", slidingMetalHeavy: "metal", industrial: "metal", industrialCreaky: "rusty", jail: "grate", jailCreaky: "grate", jailHeavy: "grate" };
 export function doorKindFromFoundry(doorSound) {
   return FOUNDRY[String(doorSound ?? "")] ?? "";
 }

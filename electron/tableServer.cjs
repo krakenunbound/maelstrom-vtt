@@ -181,6 +181,8 @@ function sanitizeScene(input) {
       dir: num(wall.dir, 0),
       light: num(wall.light, 20),
       threshold: num(wall.threshold, 0) > 0 ? num(wall.threshold, 0) : null,
+      // What the door is made of, where the map says (a Foundry wall's door sound: sceneObjects.ts readWalls).
+      ...(doorKinds.cleanDoorKind(wall.doorKind) ? { doorKind: doorKinds.cleanDoorKind(wall.doorKind) } : {}),
     });
   }
   // A bundle's regions (traps, difficult terrain, teleports): the host keeps them (mapState.cjs), never a player.
@@ -1262,7 +1264,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // "<character> opens the rusty metal door" (shared/map/doors.mjs). A player's line names the character they speak
   // as, else the one they last spoke as, else theirs nearest the door, else the first they hold (else the player).
   // The GM's click names the voice the GM speaks as (/id, a creature's turn); the GM's own plain click writes no
-  // line (setting the scene), the sound still plays. A secret door no player has found is the GM's alone.
+  // line (setting the scene), the sound still plays; a hidden creature's line is the GM's alone (the door is still
+  // heard). A secret door no player has found is the GM's alone, its sound too.
   function doorMoved({ wall, kind, from, to, seat, as, secret }) {
     const action = to === 1 ? "open" : from === 1 ? "close" : "";
     if (!action) return;
@@ -1278,10 +1281,13 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       who = (theirs.find((record) => record.id === speaker?.lastSpokenAs) ?? theirs.find((record) => record.id === near?.recordId) ?? theirs[0])?.name ?? seat.name;
     }
     const picked = sounds ? doorKinds.doorSoundFolders(kind, action, wall.door === 2).map((folder) => sounds.pick(folder)).find(Boolean) : null;
+    // The GM speaking as a hidden creature (its voice following the tracker's turn): the players hear the door, only the GM reads who.
+    const unseen = seat.role === "dm" && who && (combat.entries().some((entry) => entry.name === who && entry.hidden) || map.tokens().some((token) => token.name === who && token.hidden));
     if (who) {
       const speaker = [...clients.values()].find((client) => client.name === seat.name && (client.role === "dm") === (seat.role === "dm"));
-      addChat({ id: speaker?.id ?? "agent", from: who.slice(0, 24), text: doorKinds.doorWords(action, kind), kind: "emote", at: Date.now(), door: { id: wall.id, action, kind }, ...(picked ? { sound: picked.id } : {}), ...(secret ? { secret: true } : {}) });
-    } else if (picked) {
+      addChat({ id: speaker?.id ?? "agent", from: who.slice(0, 24), text: doorKinds.doorWords(action, kind), kind: "emote", at: Date.now(), door: { id: wall.id, action, kind }, ...(picked && !unseen ? { sound: picked.id } : {}), ...(secret || unseen ? { secret: true } : {}) });
+    }
+    if (picked && (!who || unseen)) {
       const message = { type: "sound", id: picked.id, kind: picked.kind, volume: 1 };
       if (secret) for (const [ws, client] of clients) client.role === "dm" && send(ws, message);
       else broadcast(message);
