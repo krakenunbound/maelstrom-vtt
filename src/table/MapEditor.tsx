@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { DecalItem, EditWall, MapLabel, MapTile, SceneLightRecord, TableMap, WallKind } from "../session/useSession";
 import type { SceneSettingsPatch } from "./SceneSettings";
 import { LIGHT_PRESETS } from "../../shared/map/geometry.mjs";
+import { DOOR_KINDS } from "../../shared/map/doors.mjs";
 import { GM } from "../ui/gmTitle";
 
 // The GM's map editor, as FG's image layer panel: tabs across the top (FG's
@@ -92,6 +93,7 @@ type Props = {
     mapGroup: (action: string, payload?: Record<string, unknown>) => void;
     mask: (action: string, payload?: Record<string, unknown>) => void;
     wall: (action: string, payload?: Record<string, unknown>) => void;
+    setDoorKind: (id: string, kind: string) => void;
     mapUndo: () => void;
     updateSettings: (patch: SceneSettingsPatch) => void;
     updateLight: (id: string, patch: Partial<SceneLightRecord>) => void;
@@ -207,6 +209,30 @@ export function MapEditor(props: Props) {
                     Direction: {["both", "left", "right"][Number(one?.dir) || 0]}
                   </button>
                 </div>
+                {chosen.every((wall) => wall.door > 0) ? (
+                  // What the door is made of: the sound it makes opening and closing, and its words in chat.
+                  <label className="me-row" title="What the door is made of: the sound it makes for everyone when opened or closed, and what chat calls it">
+                    Door kind
+                    <select
+                      value={chosen.every((wall) => (wall.doorKind ?? "") === (one?.doorKind ?? "")) ? one?.doorKind ?? "" : "mixed"}
+                      onChange={(event) => {
+                        // Every chosen door, once each (the host sets all its sides; FG's door sides are "fg-<door>-<n>").
+                        const doors = new Map(chosen.map((wall) => [wall.group ?? /^(fg-.+)-\d+$/.exec(wall.id)?.[1] ?? wall.id, wall.id]));
+                        for (const id of doors.values()) actions.setDoorKind(id, event.target.value);
+                      }}
+                      aria-label="Door kind"
+                      data-door-kind={one?.doorKind ?? ""}
+                    >
+                      {chosen.some((wall) => (wall.doorKind ?? "") !== (one?.doorKind ?? "")) ? <option value="mixed" disabled>Mixed</option> : null}
+                      <option value="">Plain door</option>
+                      {DOOR_KINDS.map((item) => (
+                        <option key={item.kind} value={item.kind}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
                 <button type="button" className="me-advanced" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
                   {advanced ? "▾" : "›"} Advanced
                 </button>

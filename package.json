@@ -152,6 +152,7 @@
     "maptiles-ui": "node scripts/verify-maptiles-ui.mjs",
     "combat-hand-ui": "node scripts/verify-combat-hand-ui.mjs",
     "doors": "node scripts/check-doors.mjs",
+    "door-sounds": "node scripts/check-door-sounds.mjs",
     "doors-ui": "node scripts/verify-doors-ui.mjs",
     "animated-art-ui": "node scripts/verify-animated-art-ui.mjs",
     "checks": "node scripts/run-checks.mjs",
