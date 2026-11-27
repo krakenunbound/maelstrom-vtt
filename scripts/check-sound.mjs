@@ -64,7 +64,8 @@ const folderOf = (id) => (id ?? "").split("/").slice(0, -1).join("/");
 
 // The catalogue: every trigger's folder is one the generator makes.
 const made = new Set(catalog().map((item) => item.group));
-for (const trigger of defaultTriggers()) assert(made.has(trigger.sound), `trigger ${trigger.id} points at a folder the generator makes: ${trigger.sound}`);
+// (The doors' trigger names sfx/Doors, whose kinds' folders it plays from: sfx/Doors/<Kind>/<Open|Close>.)
+for (const trigger of defaultTriggers()) assert(made.has(trigger.sound) || (trigger.on === "door" && [...made].some((group) => group.startsWith(`${trigger.sound}/`))), `trigger ${trigger.id} points at a folder the generator makes: ${trigger.sound}`);
 
 // A library with one sound in every folder the generator makes.
 const work = mkdtempSync(path.join(tmpdir(), "kraken-sound-"));
@@ -129,8 +130,11 @@ assert(bleed("[DAMAGE] Dying -> Quickfingers: 1 (Dead, HP -10/6)") === "sfx/Body
 {
   const old = createTableServer({ sounds, saved: { soundTriggers: [{ id: "attack-sword-miss", name: "Sword", on: "attack", match: "sword", result: "failure", sound: "sfx/Weapons/Sword/Miss", enabled: true }] } });
   assert(old.agent.triggers().length === defaultTriggers().length && !old.agent.triggers().some((one) => one.sound.endsWith("/Miss")), "old saved triggers are replaced by the new defaults");
-  const kept = createTableServer({ sounds, saved: { soundTriggers: old.agent.triggers().slice(0, 3), soundTriggersVersion: old.persisted().soundTriggersVersion } });
-  assert(kept.agent.triggers().length === 3, "triggers saved with this version are kept");
+  const kept = createTableServer({ sounds, saved: { soundTriggers: old.agent.triggers().slice(0, 3), soundTriggersVersion: old.persisted().soundTriggersVersion, soundTriggersDoors: old.persisted().soundTriggersDoors } });
+  assert(kept.agent.triggers().length === 3, "triggers saved with this version are kept (a deleted doors' trigger stays deleted)");
+  // A campaign saved before doors were a trigger gets the doors' one, once, with its own triggers.
+  const before = createTableServer({ sounds, saved: { soundTriggers: old.agent.triggers().slice(0, 3), soundTriggersVersion: old.persisted().soundTriggersVersion } });
+  assert(before.agent.triggers().length === 4 && before.agent.triggers().at(-1).on === "door", "an older campaign gains the doors' trigger");
 }
 // Kraken's own sounds (shipped with the app) and the GM's are one library; the GM's win.
 {
@@ -154,7 +158,10 @@ assert(bleed("[DAMAGE] Dying -> Quickfingers: 1 (Dead, HP -10/6)") === "sfx/Body
   // With the placeholder sounds too: every trigger plays, but the folders added since (waiting for their sounds).
   const both = createSoundLibrary({ folder: path.join(root, "sound-packs", "Placeholder"), builtin: path.join(root, "sounds") });
   const NEW = /^sfx\/(Impacts\/|Weapons\/(Club|Chain|Throwing Knife)\/|Effects\/(Surprise|Traps\/Sprung))/;
-  const silent = defaultTriggers().filter((trigger) => !both.pick(trigger.sound) && !NEW.test(trigger.sound));
+  // The doors' trigger names the folder of every kind: a plain door's opening (its own folder, else the door effects) stands for it.
+  const { doorSoundFolders } = await import("../shared/map/doors.mjs");
+  const heard = (trigger) => (trigger.on === "door" ? doorSoundFolders("plain", "open").some((folder) => both.pick(folder)) : both.pick(trigger.sound));
+  const silent = defaultTriggers().filter((trigger) => !heard(trigger) && !NEW.test(trigger.sound));
   assert(silent.length === 0, `every trigger has a sound with the placeholder set; silent: ${silent.slice(0, 5).map((one) => one.sound).join(", ")}`);
 }
 const server = createTableServer({ sounds });

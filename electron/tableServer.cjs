@@ -933,6 +933,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // The chat's sound triggers, and what plays under the game (ambience loops
   // and music), for every seat; saved with the campaign.
   let soundTriggers = (saved.soundTriggersVersion === TRIGGERS_VERSION && cleanTriggers(saved.soundTriggers)) || defaultTriggers();
+  // A campaign saved before doors were a trigger gets the doors' one (on), once, kept with the GM's own triggers.
+  if (!saved.soundTriggersDoors && !soundTriggers.some((item) => item.on === "door")) soundTriggers.push(...defaultTriggers().filter((item) => item.on === "door"));
   const cleanScape = (value) => {
     const scape = value && typeof value === "object" ? value : {};
     const level = (item) => Math.min(1, Math.max(0, Number(item?.volume ?? 1)));
@@ -1280,7 +1282,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         .sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0];
       who = (theirs.find((record) => record.id === speaker?.lastSpokenAs) ?? theirs.find((record) => record.id === near?.recordId) ?? theirs[0])?.name ?? seat.name;
     }
-    const picked = sounds ? doorKinds.doorSoundFolders(kind, action, wall.door === 2).map((folder) => sounds.pick(folder)).find(Boolean) : null;
+    // Heard only while the Sound window's door trigger is on (a door trigger pointed at another folder plays that one).
+    const trigger = soundTriggers.find((item) => item.on === "door" && item.enabled !== false);
+    const folders = !trigger ? [] : trigger.sound && trigger.sound !== "sfx/Doors" ? [trigger.sound] : doorKinds.doorSoundFolders(kind, action, wall.door === 2);
+    const picked = sounds ? (folders.map((folder) => sounds.pick(folder)).find(Boolean) ?? null) : null;
     // The GM speaking as a hidden creature (its voice following the tracker's turn): the players hear the door, only the GM reads who.
     const unseen = seat.role === "dm" && who && (combat.entries().some((entry) => entry.name === who && entry.hidden) || map.tokens().some((token) => token.name === who && token.hidden));
     if (who) {
@@ -5344,6 +5349,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         books: { ...shelfView(), readWith: shelf.readWith },
         soundTriggers,
         soundTriggersVersion: TRIGGERS_VERSION,
+        // The doors' trigger was added to this campaign's triggers once; one the GM deletes stays deleted.
+        soundTriggersDoors: true,
         chatCleared: Object.fromEntries(chatCleared),
         quickSlots: Object.fromEntries(quickSlots),
         modifiers: modifiers.toJSON(),
