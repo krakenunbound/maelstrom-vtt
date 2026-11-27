@@ -8,6 +8,8 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Vision preview with your own test character:** the map's vision preview (the eye at the map window's top corner) now sees through a character's token that no player holds yet, so a GM can drop a character on the map and see exactly what it would see (walls, doors, light, its race's sight). Before, with no player's token on the map, the preview showed every lit room on the map with no line of sight at all.
+- **Move tokens while previewing:** during the vision preview or a play test the GM can still drag any token, to watch what it sees as it moves.
 - **Your layout sticks:** Maelstrom opens where you left it: the same size, on the same monitor, maximized or full screen again. Before, it always opened in a small window, so the table's windows (which remember their places) were squeezed out of the layout you had made. A window you minimized to the tray comes back minimized, instead of open in front.
 - **Dice packs are packs:** a dice pack is now one `.kpack` file in `Documents/Kraken VTT/Dice`, to drop in or send to a friend. Older dice packs made as a folder still work.
 - **Make dice with an AI agent:** show your agent `DICE-SET-SKILL.md` in the Dice folder and describe the dice you want. The skill is the whole procedure, and its tool `dice_pack.py` checks the set, draws a proof picture of its faces, and makes the `.kpack`.

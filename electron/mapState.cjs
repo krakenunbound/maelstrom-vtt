@@ -1293,8 +1293,10 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       };
     }
     const shown = all.filter((token) => !token.hidden && !invisibleTo(token, seat));
-    // Player vision preview (the GM's): every player's tokens at once, as the table sees them.
-    const mine = shown.filter((token) => token.owner === seat.name || ((seat.everyone || partyToken(token, seat)) && token.owner && !token.owner.startsWith("@")));
+    // Player vision preview (the GM's): every player's tokens at once, as the table sees them, and a character's token
+    // no player holds yet (the GM's own test character): the preview sees what it would see, not the whole map lit.
+    const unheldCharacter = (token) => seat.everyone && !token.owner && Boolean(token.recordId) && records.get?.(token.recordId)?.type === "character";
+    const mine = shown.filter((token) => token.owner === seat.name || ((seat.everyone || partyToken(token, seat)) && token.owner && !token.owner.startsWith("@")) || unheldCharacter(token));
     // The tokens that see for their player: a token with no sight shows them nothing (all of them blind: nothing but themselves).
     const seers = mine.filter((token) => !token.noSight);
     // A seat with a token here (one the GM hid included) or whose character has been on this map (its token
