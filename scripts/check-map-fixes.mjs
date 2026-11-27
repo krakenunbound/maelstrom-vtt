@@ -200,7 +200,7 @@ const hero = records.create({ type: "character", name: "Hero", owner: "Ann", vis
 
 // --- the GM's player vision preview sees through a character no player holds ------
 {
-  const preview = { role: "player", name: "@preview", everyone: true };
+  const preview = { role: "player", name: "@preview", everyone: true, looking: true };
   const scene2 = { ...scene, id: "rooms-preview", tokens: [], walls: [...scene.walls], lights: [] };
   const own = createMapState({ saved: {}, records });
   own.setScene(scene2);
