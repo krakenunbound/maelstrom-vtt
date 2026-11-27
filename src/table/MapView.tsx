@@ -3261,7 +3261,8 @@ function MapViewInner({
               <Icon name="sun" />
             </button>
             <button type="button" className={map.sight ? "tool on" : "tool"} data-action="sight" aria-pressed={map.sight} aria-label={`Line of sight ${map.sight ? "on" : "off"}`} onClick={() => actions.setSight(!map.sight)} title={`Line of sight ${map.sight ? "on" : "off"}: players see only what their tokens see, and walls stop their tokens`}>
-              <Icon name={map.sight ? "eye" : "eye-off"} />
+              {/* Walls, not an eye: the eye is the player vision preview (the map window's corner), a different thing. */}
+              <Icon name="walls" />
             </button>
             <button type="button" className={map.locked ? "tool on" : "tool"} data-action="lock" aria-pressed={map.locked} aria-label={map.locked ? "Movement locked" : "Lock movement"} onClick={() => actions.setLocked(!map.locked)} title={map.locked ? "Movement locked: players cannot move their tokens" : "Lock movement"}>
               <Icon name={map.locked ? "shield" : "hand"} />
