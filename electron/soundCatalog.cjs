@@ -323,6 +323,8 @@ function defaultTriggers() {
   add("Bandage", "text", "bandage|binds? (his|her|their) wounds|first aid", "any", "sfx/Body/Bandage");
   add("Resurrection", "text", "resurrect|raise dead|revive|brought back", "any", "sfx/Body/Resurrect");
   add("Level up", "text", "\\[LEVEL UP\\]", "any", "sfx/Effects/Level Up");
+  // Doors on the map, opened and closed: each door's own kind (sfx/Doors/<Kind>/<Open|Close>), switched off here like any trigger.
+  add("Doors open and close", "door", "", "any", "sfx/Doors");
   return out;
 }
 

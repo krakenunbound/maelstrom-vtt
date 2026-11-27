@@ -181,6 +181,19 @@ try {
   assert(plainLine.from === "Aldric" && plainLine.text === "opens the door", `a plain door: ${JSON.stringify(plainLine)}`);
   assert(folderOf(plainLine.sound) === "sfx/Doors/Plain/Open", `the plain door's open: ${plainLine.sound}`);
 
+  // Door sounds are a trigger of the Sound window's like any other: switched off, a door is silent (its line still told).
+  const triggers = (await tool("kraken_sound", { action: "triggers" })).triggers;
+  const doorTrigger = triggers.find((item) => item.on === "door");
+  assert(doorTrigger && doorTrigger.enabled && doorTrigger.sound === "sfx/Doors", `the doors' trigger, on by default: ${JSON.stringify(doorTrigger)}`);
+  await tool("kraken_sound", { action: "triggers", triggers: triggers.map((item) => (item.on === "door" ? { ...item, enabled: false } : item)) });
+  ann.send({ type: "door", id: "plain" });
+  const silent = await waitFor(ann, (msg) => msg.type === "chat" && msg.door?.id === "plain" && msg.door?.action === "close", "the silent close line");
+  assert(silent.text === "closes the door" && !silent.sound, `the door trigger off: the line, no sound (${JSON.stringify(silent)})`);
+  await tool("kraken_sound", { action: "triggers", triggers });
+  ann.send({ type: "door", id: "plain" });
+  const heard = await waitFor(ann, (msg) => msg.type === "chat" && msg.door?.id === "plain" && msg.door?.action === "open" && msg !== plainLine, "the open line again");
+  assert(folderOf(heard.sound) === "sfx/Doors/Plain/Open", `on again, the door is heard: ${heard.sound}`);
+
   // The GM's own plain click: no line, the sound still for everyone.
   const linesBefore = doorLines(ann).length;
   const heardBefore = soundsHeard(ann).length;
