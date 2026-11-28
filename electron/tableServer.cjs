@@ -1265,9 +1265,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // A door on the table's map opened or closed (mapState.cjs setDoor): its kind's sound for every seat, and a line
   // "<character> opens the rusty metal door" (shared/map/doors.mjs). A player's line names the character they speak
   // as, else the one they last spoke as, else theirs nearest the door, else the first they hold (else the player).
-  // The GM's click names the voice the GM speaks as (/id, a creature's turn); the GM's own plain click writes no
-  // line (setting the scene), the sound still plays; a hidden creature's line is the GM's alone (the door is still
-  // heard). A secret door no player has found is the GM's alone, its sound too.
+  // The GM's click names the voice the GM speaks as (/id, a creature's turn), else the GM by name ("DM opens the door");
+  // a hidden creature's line is the GM's alone (the door is still heard). A secret door no player has found is the GM's alone, its sound too.
   function doorMoved({ wall, kind, from, to, seat, as, secret }) {
     const action = to === 1 ? "open" : from === 1 ? "close" : "";
     if (!action) return;
@@ -1282,6 +1281,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         .sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0];
       who = (theirs.find((record) => record.id === speaker?.lastSpokenAs) ?? theirs.find((record) => record.id === near?.recordId) ?? theirs[0])?.name ?? seat.name;
     }
+    if (!who) who = text(seat.name, "GM").slice(0, 24);
     // Heard only while the Sound window's door trigger is on (a door trigger pointed at another folder plays that one).
     const trigger = soundTriggers.find((item) => item.on === "door" && item.enabled !== false);
     const folders = !trigger ? [] : trigger.sound && trigger.sound !== "sfx/Doors" ? [trigger.sound] : doorKinds.doorSoundFolders(kind, action, wall.door === 2);

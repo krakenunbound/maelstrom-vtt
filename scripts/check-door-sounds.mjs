@@ -4,7 +4,7 @@
 // closing a door plays that kind's sound for every seat (a plain door's, then
 // the hand-played door effects, when the kind has none) with the line
 // "<character> opens the rusty metal door" in chat: the player's character, the
-// GM's voice; the GM's own plain click writes no line but still sounds; a
+// GM's voice, else the GM ("GM opens the door"); a
 // secret door no player has found is heard and read by the GM alone.
 import "./loopback.mjs";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -194,14 +194,12 @@ try {
   const heard = await waitFor(ann, (msg) => msg.type === "chat" && msg.door?.id === "plain" && msg.door?.action === "open" && msg !== plainLine, "the open line again");
   assert(folderOf(heard.sound) === "sfx/Doors/Plain/Open", `on again, the door is heard: ${heard.sound}`);
 
-  // The GM's own plain click: no line, the sound still for everyone.
-  const linesBefore = doorLines(ann).length;
-  const heardBefore = soundsHeard(ann).length;
+  // The GM's own plain click: "GM closes the door" for everyone, with its sound.
   gm.send({ type: "door", id: "plain" });
-  await waitFor(ann, (msg) => msg.type === "sound" && soundsHeard(ann).length > heardBefore, "the GM's click sounds for Ann");
-  await settle();
-  assert(doorLines(ann).length === linesBefore && doorLines(gm).length === linesBefore, "the GM's plain click writes no line");
-  assert(soundsHeard(ann).at(-1) === "sfx/Doors/Plain/Close", `the GM closed it: ${soundsHeard(ann).at(-1)}`);
+  const gmLine = await waitFor(ann, (msg) => msg.type === "chat" && msg.door?.id === "plain" && msg.door?.action === "close" && msg.from === "GM", "the GM's click writes its line");
+  assert(gmLine.text === "closes the door" && !gmLine.secret, `the GM's line: ${JSON.stringify(gmLine)}`);
+  assert(folderOf(gmLine.sound) === "sfx/Doors/Plain/Close", `the GM closed it, heard: ${gmLine.sound}`);
+  await waitFor(gm, (msg) => msg.type === "chat" && msg.id === gmLine.id, "the GM reads the line too");
   // The GM speaking as a creature: the line names it.
   gm.send({ type: "door", id: "plain", as: "Orc King" });
   const orcLine = await waitFor(ann, (msg) => msg.type === "chat" && msg.door?.id === "plain" && msg.from === "Orc King", "the GM's voice opens it");

@@ -7,7 +7,7 @@
 // so the sound pack's door slam plays (the Placeholder pack's
 // sfx/Effects/Doors/Slam, the plain door's last fallback). Its own profile and
 // Kraken home; the window at KRAKEN_WINDOW_AT (-2500,40 by default). The GM's own click opens it with the
-// sound sent to the player and no chat line.
+// line "<the GM> opens the rusty metal door" and its sound, heard on the GM's screen.
 import "./loopback.mjs";
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -87,6 +87,7 @@ page.on("pageerror", (error) => failures.push(error.message));
 const gmFetched = [];
 page.on("request", (request) => gmFetched.push(decodeURIComponent(request.url())));
 let browser = null;
+let gmLine = "";
 const shots = { gm: path.join(tmpdir(), "kraken-door-sounds-gm.png"), editor: path.join(tmpdir(), "kraken-door-sounds-editor.png"), player: path.join(tmpdir(), "kraken-door-sounds-player.png") };
 try {
   await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } });
@@ -175,20 +176,28 @@ try {
   await seat.waitForFunction(() => [...document.querySelectorAll(".chat-line")].some((line) => /Aldric\s+closes the rusty metal door/.test(line.textContent ?? "")), null, { timeout: 8000 });
   await settle(1000);
   if (havePack) assert(fetched.some((url) => url.includes("Effects/Doors/Slam/")), `the pack's door slam for the close: ${fetched.filter((url) => /sound/i.test(url)).slice(-5).join(" | ")}`);
-  // The GM's own click (no voice): the door opens for everyone's ears, with no line in chat.
-  const doorLineCount = () => seat.$$eval(".chat-line", (lines) => lines.filter((line) => /(opens|closes) the (rusty metal )?door/.test(line.textContent ?? "")).length);
-  const linesBefore = await doorLineCount();
-  const sentBefore = soundsSent.length;
+  // The GM's own click (no voice): "<the GM> opens the rusty metal door" on both seats, and its sound out loud on the GM's.
+  const gmFetchedBefore = gmFetched.length;
+  const openLines = (where) => where.$$eval(".chat-line", (lines) => lines.filter((line) => /opens the rusty metal door/.test(line.textContent ?? "")).map((line) => line.textContent ?? ""));
+  const opensBefore = (await openLines(seat)).length;
   await page.click(`[data-door="${door.id}"]`, { force: true });
-  for (let tries = 0; tries < 40 && soundsSent.length === sentBefore; tries++) await settle(150);
-  assert(soundsSent.slice(sentBefore).some((id) => id.includes("Doors/Rusty/Open/")), `the GM's click: the player is sent the rusty door's sound: ${JSON.stringify(soundsSent)}`);
-  await settle(1000);
-  assert((await doorLineCount()) === linesBefore, "the GM's plain click writes no line");
+  for (let tries = 0; tries < 40 && (await openLines(seat)).length === opensBefore; tries++) await settle(200);
+  const gmLines = await openLines(seat);
+  assert(gmLines.length > opensBefore && !/Aldric/.test(gmLines.at(-1)), `the GM's click writes its line for the player: ${JSON.stringify(gmLines)}`);
+  assert((await openLines(page)).length === gmLines.length, "and for the GM");
+  gmLine = gmLines.at(-1).replace(/\s+/g, " ").trim();
+  let peak = 0;
+  for (let tries = 0; tries < 30; tries++) {
+    await settle(100);
+    peak = Math.max(peak, await page.evaluate(() => window.maelstromSoundPeak?.() ?? 0));
+  }
+  assert(gmFetched.slice(gmFetchedBefore).some((url) => url.includes("Doors/Rusty/Open/")), "the GM's screen fetched the rusty door's sound");
+  assert(peak > 0.01, `the GM's click is heard on the GM's screen: peak ${peak}`);
   assert((await tool("kraken_map", {})).doors.some((item) => item.id === door.id && item.state === 1), "the GM's click opened it");
   await page.screenshot({ path: shots.gm });
 
   assert(failures.length === 0, `page errors: ${failures.join(" | ")}`);
-  console.log(`ok door sounds ui: the GM set the door Rusty metal in the map editor; Ann's click wrote "Aldric opens the rusty metal door" on both seats and her browser fetched sfx/Doors/Rusty/Open; the GM heard it too; closing it wrote "closes the rusty metal door"${havePack ? " and played the pack's door slam" : ""}; the GM's own click opened it with its sound sent to the player and no line. ${shots.editor} ${shots.player} ${shots.gm}`);
+  console.log(`ok door sounds ui: the GM set the door Rusty metal in the map editor; Ann's click wrote "Aldric opens the rusty metal door" on both seats and her browser fetched sfx/Doors/Rusty/Open; the GM heard it too; closing it wrote "closes the rusty metal door"${havePack ? " and played the pack's door slam" : ""}; the GM's own click wrote "${gmLine}" on both seats and was heard on the GM's screen (peak ${peak.toFixed(2)}). ${shots.editor} ${shots.player} ${shots.gm}`);
 } finally {
   await browser?.close();
   child.kill();
