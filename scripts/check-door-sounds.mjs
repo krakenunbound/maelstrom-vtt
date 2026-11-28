@@ -181,17 +181,37 @@ try {
   assert(plainLine.from === "Aldric" && plainLine.text === "opens the door", `a plain door: ${JSON.stringify(plainLine)}`);
   assert(folderOf(plainLine.sound) === "sfx/Doors/Plain/Open", `the plain door's open: ${plainLine.sound}`);
 
+  // The GM's own sounds for one door (its right-click menu, the door-sounds message): a sound for opening, a folder for
+  // closing, played over its kind's; a player cannot set them; kraken_door openSound/closeSound "" goes back to its kind's.
+  gm.send({ type: "door-sounds", id: "plain", open: "sfx/Effects/Secret Door/one.wav", close: "sfx/Doors/Rusty/Open" });
+  const gmMap = await waitFor(gm, (msg) => msg.type === "map" && msg.doors?.some((door) => door.id === "plain" && door.doorSounds?.close), "the GM's map shows the door's own sounds");
+  assert(gmMap.doors.find((door) => door.id === "plain").doorSounds.open === "sfx/Effects/Secret Door/one.wav", "the open sound kept");
+  ann.send({ type: "door-sounds", id: "plain", open: "sfx/Doors/Plain/Open" });
+  await waitFor(ann, (msg) => msg.type === "error" && /Only the GM sets a door's sounds/.test(msg.reason), "a player cannot set a door's sounds");
+  const ownMark = doorLines(ann).length;
+  ann.send({ type: "door", id: "plain" });
+  const ownClose = await waitFor(ann, (msg) => doorLines(ann).length > ownMark && msg.type === "chat" && msg.door?.id === "plain" && msg.door?.action === "close", "the door's own close");
+  assert(folderOf(ownClose.sound) === "sfx/Doors/Rusty/Open", `the door's own close folder: ${ownClose.sound}`);
+  ann.send({ type: "door", id: "plain" });
+  const ownOpen = await waitFor(ann, (msg) => msg !== plainLine && msg.type === "chat" && msg.door?.id === "plain" && msg.door?.action === "open" && doorLines(ann).length > ownMark + 1, "the door's own open");
+  assert(ownOpen.sound === "sfx/Effects/Secret Door/one.wav", `the door's own open sound: ${ownOpen.sound}`);
+  const cleared = await tool("kraken_door", { id: "plain", openSound: "", closeSound: "" });
+  assert(cleared.sounds.open === "" && cleared.sounds.close === "", `back to its kind's: ${JSON.stringify(cleared)}`);
+  assert(!(await tool("kraken_wall", { action: "list" })).walls.find((wall) => wall.id === "plain").doorSounds, "no own sounds left on the wall");
+  // (Kept with the campaign: checked at the end.)
+  await tool("kraken_door", { id: "fg-9-1", closeSound: "sfx/Doors/Plain/Close" });
+
   // Door sounds are a trigger of the Sound window's like any other: switched off, a door is silent (its line still told).
   const triggers = (await tool("kraken_sound", { action: "triggers" })).triggers;
   const doorTrigger = triggers.find((item) => item.on === "door");
   assert(doorTrigger && doorTrigger.enabled && doorTrigger.sound === "sfx/Doors", `the doors' trigger, on by default: ${JSON.stringify(doorTrigger)}`);
   await tool("kraken_sound", { action: "triggers", triggers: triggers.map((item) => (item.on === "door" ? { ...item, enabled: false } : item)) });
   ann.send({ type: "door", id: "plain" });
-  const silent = await waitFor(ann, (msg) => msg.type === "chat" && msg.door?.id === "plain" && msg.door?.action === "close", "the silent close line");
+  const silent = await waitFor(ann, (msg) => msg.type === "chat" && msg.door?.id === "plain" && msg.door?.action === "close" && msg !== ownClose, "the silent close line");
   assert(silent.text === "closes the door" && !silent.sound, `the door trigger off: the line, no sound (${JSON.stringify(silent)})`);
   await tool("kraken_sound", { action: "triggers", triggers });
   ann.send({ type: "door", id: "plain" });
-  const heard = await waitFor(ann, (msg) => msg.type === "chat" && msg.door?.id === "plain" && msg.door?.action === "open" && msg !== plainLine, "the open line again");
+  const heard = await waitFor(ann, (msg) => msg.type === "chat" && msg.door?.id === "plain" && msg.door?.action === "open" && msg !== plainLine && msg !== ownOpen, "the open line again");
   assert(folderOf(heard.sound) === "sfx/Doors/Plain/Open", `on again, the door is heard: ${heard.sound}`);
 
   // The GM's own plain click: "GM closes the door" for everyone, with its sound.
@@ -247,12 +267,12 @@ try {
   await settle();
   assert(soundsHeard(ann).length === prepHeard && doorLines(ann).length === prepLines, "Ann neither hears nor reads a door on a map she is not on");
 
-  // The door's kind is kept with the campaign.
+  // The door's kind and its own sounds are kept with the campaign.
   const saved = server.persisted();
   const reopened = createTableServer({ saved, sounds });
   reopened.agent.map.setScene(JSON.parse(JSON.stringify(scene)));
-  assert(reopened.agent.map.walls().filter((wall) => wall.id.startsWith("fg-9-")).every((wall) => wall.doorKind === "rusty"), "the kind is saved with the map");
-  console.log("ok door sounds: kinds set by side, tool and editor message; Foundry's door sounds read; rusty, plain and secret sounds and lines; the GM's click and voice; the GM's own image window (the GM alone); saved");
+  assert(reopened.agent.map.walls().filter((wall) => wall.id.startsWith("fg-9-")).every((wall) => wall.doorKind === "rusty" && wall.doorSounds?.close === "sfx/Doors/Plain/Close"), "the kind and the door's own sounds are saved with the map");
+  console.log("ok door sounds: kinds set by side, tool and editor message; Foundry's door sounds read; rusty, plain and secret sounds and lines; the GM's click and voice; the GM's own image window (the GM alone); a door's own open and close sounds; saved");
 } finally {
   for (const ws of sockets) ws.close();
   await server.close?.();

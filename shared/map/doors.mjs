@@ -73,12 +73,23 @@ export function doorWords(action, kind) {
   return `${action === "close" ? "closes" : "opens"} ${doorNoun(kind)}`;
 }
 
-// The sound folders to try, in order, for a door opened or closed (secret: a secret door).
-export function doorSoundFolders(kind, action, secret = false) {
+// The GM's own sounds for one door ({ open, close }: a library sound id or folder each), null when it has none.
+export function cleanDoorSounds(value) {
+  if (!value || typeof value !== "object") return null;
+  const one = (item) => (typeof item === "string" && /^(sfx|oneshots)\/./.test(item.trim()) ? item.trim().slice(0, 300) : "");
+  const open = one(value.open);
+  const close = one(value.close);
+  return open || close ? { ...(open ? { open } : {}), ...(close ? { close } : {}) } : null;
+}
+
+// The sound folders to try, in order, for a door opened or closed (secret: a secret door; own: the door's own sounds).
+export function doorSoundFolders(kind, action, secret = false, own = null) {
   const which = action === "close" ? "close" : "open";
   const item = BY_KIND.get(cleanDoorKind(kind));
   const word = which === "close" ? "Close" : "Open";
   const out = [];
+  const mine = cleanDoorSounds(own)?.[which];
+  if (mine) out.push(mine);
   if (item) out.push(`sfx/Doors/${item.folder}/${word}`);
   if (!item && secret && which === "open") out.push("sfx/Effects/Secret Door");
   out.push(`sfx/Doors/${PLAIN_DOOR.folder}/${word}`);

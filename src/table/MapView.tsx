@@ -32,6 +32,7 @@ import { TokenMenuExtras } from "./TokenMenuExtras";
 import { DarknessAreas } from "./DarknessAreas";
 import { MoveApprovals, MoveRequestGhosts, RegionShapes, RevealedTraps, TokenPaths, TrapsSprung } from "./MovePlay";
 import { MapSoundMarkers, MapSoundsPanel } from "./MapSounds";
+import { DoorMenu } from "./DoorMenu";
 import { MapVideo, isVideoScene } from "./MapVideo";
 import { GM } from "../ui/gmTitle";
 // three.js only loads when a scene has weather.
@@ -145,6 +146,8 @@ export type MapActions = {
   setDoor: (id: string, state?: number) => void;
   // What a door is made of (wood, metal, rusty, oiled, grate; "" plain): every side of it.
   setDoorKind?: (id: string, kind: string) => void;
+  // The GM's own open and close sounds for a door (its right-click menu), over its kind's.
+  setDoorSounds?: (id: string, sounds: { open?: string; close?: string }) => void;
   setSight: (on: boolean) => void;
   setLocked: (on: boolean) => void;
   updateToken: (id: string, patch: Partial<Pick<MapToken, "name" | "hidden" | "squares" | "faction" | "owner" | "vision" | "facing" | "unidentified" | "senses" | "elevation">> & { light?: string | MapToken["light"]; artScale?: number | null; forRecord?: boolean }) => void;
@@ -601,6 +604,7 @@ function MapViewInner({
   const [navOpen, setNavOpen] = useState(() => readFlag("kraken-map-nav", false));
   const [pinsShown, setPinsShown] = useState(() => readFlag("kraken-map-pins", true));
   const [lightMenu, setLightMenu] = useState<{ id: string; left: number; top: number } | null>(null);
+  const [doorMenu, setDoorMenu] = useState<{ id: string; left: number; top: number } | null>(null);
   const lightDrag = useRef<{ pointerId: number; id: string } | null>(null);
   const frame = sceneFrame(scene);
   // Each FX layer's mask picture, made again only when its painted areas change.
@@ -1591,6 +1595,7 @@ function MapViewInner({
         }
         setMenu(null);
         setLightMenu(null);
+        setDoorMenu(null);
         if (event.button === 2) {
           // A spell's template being placed: a right-click puts it away (as Escape does).
           if (templateAsk) {
@@ -2442,14 +2447,15 @@ function MapViewInner({
                     event.stopPropagation();
                     if (!locked || gm) actions.setDoor(door.id);
                   }}
-                  // The GM: a secret door right-clicked is found (the players see it and use it), or hidden again.
-                  onContextMenu={gm && door.secret ? (event) => {
+                  // The GM's right-click: the door's menu (what it is made of, its own open and close sounds; a secret door found or hidden).
+                  onContextMenu={gm ? (event) => {
                     event.preventDefault();
                     event.stopPropagation();
-                    actions.doorFound?.(door.id, !door.found);
+                    const rect = cssRect(viewport.current);
+                    if (rect) setDoorMenu({ id: door.id, left: cssX(event.clientX) - rect.left, top: cssY(event.clientY) - rect.top });
                   } : undefined}
                 >
-                  <title>{`${locked ? (gm ? "Locked door. Click to open (right-click the wall to unlock in the editor)." : "Locked door") : open ? "Open door. Click to close." : "Closed door. Click to open."}${gm && door.secret ? (door.found ? " Found: the players see it. Right-click to hide it again." : " Secret: the players do not see it. Right-click when they find it.") : ""}`}</title>
+                  <title>{`${locked ? (gm ? "Locked door. Click to open (right-click the wall to unlock in the editor)." : "Locked door") : open ? "Open door. Click to close." : "Closed door. Click to open."}${gm && door.secret ? (door.found ? " Found: the players see it." : " Secret: the players do not see it.") : ""}${gm ? " Right-click for its sounds" + (door.secret ? " and to mark it found." : ".") : ""}`}</title>
                   {door.closed ? (
                     <polygon className="door-shape" points={door.points.join(" ")} />
                   ) : (
@@ -2944,6 +2950,14 @@ function MapViewInner({
                 </button>
               </div>
             );
+          })()
+        : null}
+
+      {doorMenu && gm
+        ? (() => {
+            const door = map.doors.find((item) => item.id === doorMenu.id);
+            if (!door) return null;
+            return <DoorMenu door={door} left={doorMenu.left} top={doorMenu.top} list={actions.soundList} setKind={actions.setDoorKind} setSounds={actions.setDoorSounds} setFound={actions.doorFound} onClose={() => setDoorMenu(null)} />;
           })()
         : null}
 

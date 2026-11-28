@@ -88,7 +88,7 @@ const gmFetched = [];
 page.on("request", (request) => gmFetched.push(decodeURIComponent(request.url())));
 let browser = null;
 let gmLine = "";
-const shots = { gm: path.join(tmpdir(), "kraken-door-sounds-gm.png"), editor: path.join(tmpdir(), "kraken-door-sounds-editor.png"), player: path.join(tmpdir(), "kraken-door-sounds-player.png") };
+const shots = { gm: path.join(tmpdir(), "kraken-door-sounds-gm.png"), editor: path.join(tmpdir(), "kraken-door-sounds-editor.png"), player: path.join(tmpdir(), "kraken-door-sounds-player.png"), menu: path.join(tmpdir(), "kraken-door-sounds-menu.png") };
 try {
   await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } });
   const campaign = await tool("kraken_campaign_create", { name: "Door sounds", ruleset: "Worldbuilding" });
@@ -146,10 +146,12 @@ try {
   seat.on("request", (request) => fetched.push(decodeURIComponent(request.url())));
   // What the table sends the player: sounds played to every seat.
   const soundsSent = [];
+  const doorChat = [];
   seat.on("websocket", (socket) => socket.on("framereceived", (frame) => {
     try {
       const msg = JSON.parse(String(frame.payload));
       if (msg.type === "sound") soundsSent.push(msg.id);
+      if (msg.type === "chat" && msg.door) doorChat.push(msg);
     } catch {
       /* not JSON */
     }
@@ -177,7 +179,6 @@ try {
   await settle(1000);
   if (havePack) assert(fetched.some((url) => url.includes("Effects/Doors/Slam/")), `the pack's door slam for the close: ${fetched.filter((url) => /sound/i.test(url)).slice(-5).join(" | ")}`);
   // The GM's own click (no voice): "<the GM> opens the rusty metal door" on both seats, and its sound out loud on the GM's.
-  const gmFetchedBefore = gmFetched.length;
   const openLines = (where) => where.$$eval(".chat-line", (lines) => lines.filter((line) => /opens the rusty metal door/.test(line.textContent ?? "")).map((line) => line.textContent ?? ""));
   const opensBefore = (await openLines(seat)).length;
   await page.click(`[data-door="${door.id}"]`, { force: true });
@@ -191,13 +192,28 @@ try {
     await settle(100);
     peak = Math.max(peak, await page.evaluate(() => window.maelstromSoundPeak?.() ?? 0));
   }
-  assert(gmFetched.slice(gmFetchedBefore).some((url) => url.includes("Doors/Rusty/Open/")), "the GM's screen fetched the rusty door's sound");
+  // (The GM's screen keeps a sound it has played, so the rusty door's is not fetched again: the line carries it, the peak hears it.)
+  assert(/^sfx\/Doors\/Rusty\/Open\//.test(doorChat.filter((msg) => msg.door.action === "open").at(-1)?.sound ?? ""), "the GM's line carries the rusty door's sound");
   assert(peak > 0.01, `the GM's click is heard on the GM's screen: peak ${peak}`);
   assert((await tool("kraken_map", {})).doors.some((item) => item.id === door.id && item.state === 1), "the GM's click opened it");
   await page.screenshot({ path: shots.gm });
 
+  // The GM right-clicks the door: its menu; Closes set to one sound of the library; closing the door plays that one.
+  await page.click(`[data-door="${door.id}"]`, { button: "right", force: true });
+  await page.waitForSelector(`[data-door-menu="${door.id}"] select[data-door-sound="close"] option[value="sfx/Doors/Rusty/Open/rusty-open-1.wav"]`, { state: "attached", timeout: 8000 });
+  await page.selectOption(`[data-door-menu="${door.id}"] select[data-door-sound="close"]`, "sfx/Doors/Rusty/Open/rusty-open-1.wav");
+  for (let tries = 0; tries < 30 && !(await tool("kraken_wall", { action: "list", kind: "door" })).walls[0].doorSounds?.close; tries++) await settle(200);
+  assert((await tool("kraken_wall", { action: "list", kind: "door" })).walls[0].doorSounds?.close === "sfx/Doors/Rusty/Open/rusty-open-1.wav", "the menu set the door's own close sound");
+  await page.screenshot({ path: shots.menu });
+  await page.click(`[data-door-menu="${door.id}"] button:text-is("Done")`);
+  const closesBefore = doorChat.length;
+  await page.click(`[data-door="${door.id}"]`, { force: true });
+  for (let tries = 0; tries < 40 && !doorChat.slice(closesBefore).some((msg) => msg.door.action === "close"); tries++) await settle(200);
+  const ownClose = doorChat.slice(closesBefore).find((msg) => msg.door.action === "close");
+  assert(ownClose?.sound === "sfx/Doors/Rusty/Open/rusty-open-1.wav", `the door's own close sound played: ${JSON.stringify(ownClose)}`);
+
   assert(failures.length === 0, `page errors: ${failures.join(" | ")}`);
-  console.log(`ok door sounds ui: the GM set the door Rusty metal in the map editor; Ann's click wrote "Aldric opens the rusty metal door" on both seats and her browser fetched sfx/Doors/Rusty/Open; the GM heard it too; closing it wrote "closes the rusty metal door"${havePack ? " and played the pack's door slam" : ""}; the GM's own click wrote "${gmLine}" on both seats and was heard on the GM's screen (peak ${peak.toFixed(2)}). ${shots.editor} ${shots.player} ${shots.gm}`);
+  console.log(`ok door sounds ui: the GM set the door Rusty metal in the map editor; Ann's click wrote "Aldric opens the rusty metal door" on both seats and her browser fetched sfx/Doors/Rusty/Open; the GM heard it too; closing it wrote "closes the rusty metal door"${havePack ? " and played the pack's door slam" : ""}; the GM's own click wrote "${gmLine}" on both seats and was heard on the GM's screen (peak ${peak.toFixed(2)}); the door's right-click menu set its own close sound and closing it played that one. ${shots.editor} ${shots.player} ${shots.gm}`);
 } finally {
   await browser?.close();
   child.kill();

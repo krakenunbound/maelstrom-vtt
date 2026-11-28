@@ -183,6 +183,7 @@ function sanitizeScene(input) {
       threshold: num(wall.threshold, 0) > 0 ? num(wall.threshold, 0) : null,
       // What the door is made of, where the map says (a Foundry wall's door sound: sceneObjects.ts readWalls).
       ...(doorKinds.cleanDoorKind(wall.doorKind) ? { doorKind: doorKinds.cleanDoorKind(wall.doorKind) } : {}),
+      ...(doorKinds.cleanDoorSounds(wall.doorSounds) ? { doorSounds: doorKinds.cleanDoorSounds(wall.doorSounds) } : {}),
     });
   }
   // A bundle's regions (traps, difficult terrain, teleports): the host keeps them (mapState.cjs), never a player.
@@ -1269,7 +1270,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // as, else the one they last spoke as, else theirs nearest the door, else the first they hold (else the player).
   // The GM's click names the voice the GM speaks as (/id, a creature's turn), else the GM by name ("DM opens the door");
   // a hidden creature's line is the GM's alone (the door is still heard). A secret door no player has found is the GM's alone, its sound too.
-  function doorMoved({ wall, kind, from, to, seat, as, secret }) {
+  function doorMoved({ wall, kind, sounds: own, from, to, seat, as, secret }) {
     const action = to === 1 ? "open" : from === 1 ? "close" : "";
     if (!action) return;
     let who = text(as, "").slice(0, 24);
@@ -1284,9 +1285,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       who = (theirs.find((record) => record.id === speaker?.lastSpokenAs) ?? theirs.find((record) => record.id === near?.recordId) ?? theirs[0])?.name ?? seat.name;
     }
     if (!who) who = text(seat.name, "GM").slice(0, 24);
-    // Heard only while the Sound window's door trigger is on (a door trigger pointed at another folder plays that one).
+    // Heard only while the Sound window's door trigger is on. The door's own sound (the GM's right-click) comes first,
+    // then a door trigger pointed at another folder, then the door's kind's.
     const trigger = soundTriggers.find((item) => item.on === "door" && item.enabled !== false);
-    const folders = !trigger ? [] : trigger.sound && trigger.sound !== "sfx/Doors" ? [trigger.sound] : doorKinds.doorSoundFolders(kind, action, wall.door === 2);
+    const mine = doorKinds.cleanDoorSounds(own)?.[action];
+    const folders = !trigger ? [] : trigger.sound && trigger.sound !== "sfx/Doors" ? [...(mine ? [mine] : []), trigger.sound] : doorKinds.doorSoundFolders(kind, action, wall.door === 2, own);
     const picked = sounds ? (folders.map((folder) => sounds.pick(folder)).find(Boolean) ?? null) : null;
     // The GM speaking as a hidden creature (its voice following the tracker's turn): the players hear the door, only the GM reads who.
     const unseen = seat.role === "dm" && who && (combat.entries().some((entry) => entry.name === who && entry.hidden) || map.tokens().some((token) => token.name === who && token.hidden));
@@ -4002,7 +4005,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       }
       // The map: tokens, doors, line of sight and pings (mapState.cjs decides
       // who may do what).
-      if (["token-place", "token-move", "token-remove", "token-update", "door", "sight", "lock", "scene-settings", "light-place", "light-update", "light-remove", "draw", "draw-update", "draw-erase", "draw-clear", "death-marker", "wall", "map-undo", "mask", "label", "map-group", "fx", "tile", "explored-reset", "token-undo", "move-approve", "map-sound", "trap", "door-found", "door-kind"].includes(msg.type)) {
+      if (["token-place", "token-move", "token-remove", "token-update", "door", "sight", "lock", "scene-settings", "light-place", "light-update", "light-remove", "draw", "draw-update", "draw-erase", "draw-clear", "death-marker", "wall", "map-undo", "mask", "label", "map-group", "fx", "tile", "explored-reset", "token-undo", "move-approve", "map-sound", "trap", "door-found", "door-kind", "door-sounds"].includes(msg.type)) {
         const working = mapOf(client);
         // Testing: the GM's moves of the test token are a player's (walls, locks).
         const testToken = (id) => testing && client.role === "dm" && working.tokens().some((token) => token.id === id && token.owner === TEST_SEAT.name);
@@ -4045,6 +4048,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           } else if (msg.type === "door-kind") {
             // What a door is made of (the map editor's Door kind): its sound and its words in chat.
             working.setDoorKind(String(msg.id ?? ""), String(msg.kind ?? ""), seat);
+          } else if (msg.type === "door-sounds") {
+            // The GM's own open and close sounds for a door (the door's right-click menu).
+            working.setDoorSounds(String(msg.id ?? ""), { open: msg.open === undefined ? undefined : String(msg.open ?? ""), close: msg.close === undefined ? undefined : String(msg.close ?? "") }, seat);
           } else if (msg.type === "door-found") {
             // A secret door found: the players see it and use it (off: hidden again).
             working.setFound(String(msg.id ?? ""), msg.on !== false, seat);
