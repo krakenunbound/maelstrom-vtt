@@ -1131,6 +1131,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     colorOf: (name) => tokenColorOf(name),
     tableOptions: () => options,
     onRegion: (event) => regionSprang(event, true),
+    // A door in the GM's image window (no player is on it): its line and its sound for the GM alone.
+    onDoor: (event) => doorMoved({ ...event, secret: true }),
   });
   // FG's play test: the GM sees the image as a player would, through a test
   // token's eyes ("@test" owns it), and moves it as a player moves.

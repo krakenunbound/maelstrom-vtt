@@ -235,12 +235,24 @@ try {
   await settle();
   assert(soundsHeard(ann).length === annHeard && doorLines(ann).length === annLines, "Ann neither hears nor reads the secret door");
 
+  // The same map open in the GM's own image window (not shared): the GM's click there writes the GM's line with its
+  // sound, for the GM alone (no player is on that map).
+  gm.send({ type: "scene", scene: { ...scene, id: "doorprep", name: "Door prep" }, prep: true });
+  await settle();
+  const prepHeard = soundsHeard(ann).length;
+  const prepLines = doorLines(ann).length;
+  gm.send({ type: "door", id: "plain" });
+  const prepLine = await waitFor(gm, (msg) => msg.type === "chat" && msg.door?.id === "plain" && msg.door?.action === "open" && msg.secret, "the GM's door in the image window");
+  assert(prepLine.from === "GM" && prepLine.text === "opens the door" && folderOf(prepLine.sound) === "sfx/Doors/Plain/Open", `the GM's window: ${JSON.stringify(prepLine)}`);
+  await settle();
+  assert(soundsHeard(ann).length === prepHeard && doorLines(ann).length === prepLines, "Ann neither hears nor reads a door on a map she is not on");
+
   // The door's kind is kept with the campaign.
   const saved = server.persisted();
   const reopened = createTableServer({ saved, sounds });
   reopened.agent.map.setScene(JSON.parse(JSON.stringify(scene)));
   assert(reopened.agent.map.walls().filter((wall) => wall.id.startsWith("fg-9-")).every((wall) => wall.doorKind === "rusty"), "the kind is saved with the map");
-  console.log("ok door sounds: kinds set by side, tool and editor message; Foundry's door sounds read; rusty, plain and secret sounds and lines; the GM's click and voice; saved");
+  console.log("ok door sounds: kinds set by side, tool and editor message; Foundry's door sounds read; rusty, plain and secret sounds and lines; the GM's click and voice; the GM's own image window (the GM alone); saved");
 } finally {
   for (const ws of sockets) ws.close();
   await server.close?.();
