@@ -104,7 +104,7 @@ export type MapSettings = {
   // Players may draw on this map (null: the map's own); in a view, what holds now.
   playerDrawing?: boolean | null;
 };
-export type MapDoor = { id: string; group?: string; x1: number; y1: number; x2: number; y2: number; state: number; secret?: boolean; found?: boolean; kind?: string };
+export type MapDoor = { id: string; group?: string; x1: number; y1: number; x2: number; y2: number; state: number; secret?: boolean; found?: boolean; kind?: string; doorKind?: string; doorSounds?: { open?: string; close?: string } };
 // A wall in the GM's map editor (FG's kinds with Foundry's senses).
 export type WallKind = "wall" | "terrain" | "door" | "secret" | "toggle" | "window" | "illusion" | "invisible" | "ethereal" | "shadow" | "custom";
 export type EditWall = { id: string; x1: number; y1: number; x2: number; y2: number; kind: WallKind; sight: number; light: number; sound: number; move: number; dir: number; door: number; ds: number; toggle: "none" | "gm" | "players"; threshold: number | null; hidden: boolean; group?: string; doorKind?: string };
@@ -1633,6 +1633,7 @@ export function useSession() {
   // as: who opens it (the character spoken as in chat), for the host's line "<as> opens the door".
   const setDoor = useCallback((id: string, state?: number) => send({ type: "door", id, state, as: speakingAs.get() || undefined }), [send]);
   const setDoorKind = useCallback((id: string, kind: string) => send({ type: "door-kind", id, kind }), [send]);
+  const setDoorSounds = useCallback((id: string, sounds: { open?: string; close?: string }) => send({ type: "door-sounds", id, ...sounds }), [send]);
   const setSight = useCallback((on: boolean) => send({ type: "sight", on }), [send]);
   const setLocked = useCallback((on: boolean) => send({ type: "lock", on }), [send]);
   const ping = useCallback((x: number, y: number) => send({ type: "ping", x, y }), [send]);
@@ -1769,6 +1770,7 @@ export function useSession() {
     updateToken,
     setDoor,
     setDoorKind,
+    setDoorSounds,
     setSight,
     setLocked,
     ping,

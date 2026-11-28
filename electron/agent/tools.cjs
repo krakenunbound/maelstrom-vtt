@@ -2307,10 +2307,14 @@ const TOOLS = [
   {
     name: "kraken_door",
     description:
-      "Open, close or lock a door on the scene (ids from kraken_map). Opening or closing plays the door's sound for every seat; as: who opens it (a character or creature name) writes \"<as> opens the door\" in chat (without as, the GM's own line). found: a secret door shown to the players (true; they see it and use it as a door) or hidden again (false). kind: what the door is made of, as the map editor's Door kind: wood, metal, rusty, oiled (well-oiled), grate (a portcullis or metal grate), or \"\" for a plain door; every side of the door. Its sound is sfx/Doors/<Wood|Metal|Rusty|Oiled|Grate>/<Open|Close> from a sound pack, else the plain door's (sfx/Doors/Plain), and its chat line names it (\"opens the rusty metal door\").",
-    inputSchema: object({ id: string("Door (wall) id"), state: { type: "string", enum: ["open", "closed", "locked"] }, found: { type: "boolean" }, kind: { type: "string", enum: ["", ...DOOR_KIND_NAMES] }, as: string("Who opens or closes it, for the chat line") }, ["id"]),
+      "Open, close or lock a door on the scene (ids from kraken_map). Opening or closing plays the door's sound for every seat; as: who opens it (a character or creature name) writes \"<as> opens the door\" in chat (without as, the GM's own line). found: a secret door shown to the players (true; they see it and use it as a door) or hidden again (false). kind: what the door is made of, as the map editor's Door kind: wood, metal, rusty, oiled (well-oiled), grate (a portcullis or metal grate), or \"\" for a plain door; every side of the door. Its sound is sfx/Doors/<Wood|Metal|Rusty|Oiled|Grate>/<Open|Close> from a sound pack, else the plain door's (sfx/Doors/Plain), and its chat line names it (\"opens the rusty metal door\"). openSound, closeSound: this door's own sounds (as its right-click menu), a sound id or folder from kraken_sound's library (sfx/... or oneshots/...), played over its kind's; \"\" goes back to its kind's.",
+    inputSchema: object({ id: string("Door (wall) id"), state: { type: "string", enum: ["open", "closed", "locked"] }, found: { type: "boolean" }, kind: { type: "string", enum: ["", ...DOOR_KIND_NAMES] }, openSound: string("This door's own opening sound (a library sound id or folder), \"\" for its kind's"), closeSound: string("This door's own closing sound, \"\" for its kind's"), as: string("Who opens or closes it, for the chat line") }, ["id"]),
     run(args, ctx) {
       const { map, seat } = needTable(ctx);
+      if (args.openSound !== undefined || args.closeSound !== undefined) {
+        const set = map.setDoorSounds(args.id, { open: args.openSound, close: args.closeSound }, seat);
+        if (args.kind === undefined && args.found === undefined && !args.state) return out(set);
+      }
       if (args.kind !== undefined) {
         const set = map.setDoorKind(args.id, args.kind, seat);
         if (args.found === undefined && !args.state) return out(set);

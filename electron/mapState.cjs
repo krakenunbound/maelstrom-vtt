@@ -224,6 +224,8 @@ function cleanWall(raw) {
     ...(typeof raw.group === "string" && raw.group.trim() ? { group: raw.group.trim().slice(0, 60) } : {}),
     // What a door is made of (shared/map/doors.mjs): its sound and its words in chat.
     ...(doorKinds.cleanDoorKind(raw.doorKind) ? { doorKind: doorKinds.cleanDoorKind(raw.doorKind) } : {}),
+    // The GM's own sounds for this door (a library sound or folder for opening, one for closing), over its kind's.
+    ...(doorKinds.cleanDoorSounds(raw.doorSounds) ? { doorSounds: doorKinds.cleanDoorSounds(raw.doorSounds) } : {}),
   };
 }
 const MAX_WALLS = 5000;
@@ -1261,7 +1263,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // Doors, and windows and toggle walls players may open (FG's toggleable).
     const doorList = wallsHere()
       .filter((wall) => wall.door > 0 || wall.toggle === "players" || wall.toggle === "gm")
-      .map((wall) => ({ id: wall.id, group: doorGroup(wall), x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2, secret: wall.door === 2 || wall.toggle === "gm", found: Boolean(wall.found), kind: wall.door > 0 ? "door" : wall.kind, state: wall.id in doors ? doors[wall.id] : wall.ds }));
+      .map((wall) => ({ id: wall.id, group: doorGroup(wall), x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2, secret: wall.door === 2 || wall.toggle === "gm", found: Boolean(wall.found), kind: wall.door > 0 ? "door" : wall.kind, state: wall.id in doors ? doors[wall.id] : wall.ds, ...(wall.doorKind ? { doorKind: wall.doorKind } : {}), ...(wall.doorSounds ? { doorSounds: wall.doorSounds } : {}) }));
     const mask = maskHere();
     const groups = groupsHere();
     // FG's ambient light: its tint always; its areas (where it falls, the rest at the scene's darkness) unless the GM
@@ -1991,7 +1993,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       for (const side of sides) doors[side.id] = next;
       changed();
       // A door (not a toggled wall) opened or closed: its sound and its line (tableServer doorMoved).
-      if (wall.door > 0 && next !== current) onDoor({ wall, kind: sides.map((side) => side.doorKind).find(Boolean) ?? "", from: current, to: next, seat, as: String(as ?? ""), secret: wall.door === 2 && !wall.found, sceneId: scene.id });
+      if (wall.door > 0 && next !== current) onDoor({ wall, kind: sides.map((side) => side.doorKind).find(Boolean) ?? "", sounds: sides.map((side) => side.doorSounds).find(Boolean) ?? null, from: current, to: next, seat, as: String(as ?? ""), secret: wall.door === 2 && !wall.found, sceneId: scene.id });
       return next;
     },
     // What a door is made of (wood, metal, rusty, oiled, grate; "" a plain door): every side of it.
@@ -2014,6 +2016,27 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       });
       changed();
       return { id: wallId, kind: wanted, sides };
+    },
+    // The GM's own open and close sounds for a door (a library sound id or folder each; "" its kind's): every side of it.
+    setDoorSounds(wallId, wanted, seat) {
+      if (seat.role !== "dm") throw new Error("Only the GM sets a door's sounds.");
+      if (!scene) throw new Error("No scene is open.");
+      const wall = wallsHere().find((item) => item.id === wallId && item.door > 0);
+      if (!wall) throw new Error(`No door ${wallId}.`);
+      const current = wall.doorSounds ?? {};
+      const next = doorKinds.cleanDoorSounds({ open: wanted?.open === undefined ? current.open : wanted.open, close: wanted?.close === undefined ? current.close : wanted.close });
+      const group = doorGroup(wall);
+      const list = wallsHere();
+      remember("door sounds");
+      let sides = 0;
+      list.forEach((side, index) => {
+        if (side.id !== wallId && !(side.door > 0 && doorGroup(side) === group)) return;
+        const { doorSounds, ...rest } = side;
+        list[index] = cleanWall({ ...rest, ...(next ? { doorSounds: next } : {}) });
+        sides += 1;
+      });
+      changed();
+      return { id: wallId, sounds: next ?? { open: "", close: "" }, sides };
     },
     darkness,
     diagonalNow,
@@ -2233,7 +2256,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
           if (!old) return wall;
           // (A terrain or pit wall Map Studio itself once sent switched off is not kept off: that was a fault, audit 065.)
           const keepOff = old.hidden && wall.kind !== "terrain" && wall.kind !== "invisible";
-          return { ...wall, ...(old.found ? { found: old.found } : {}), ...(old.group ? { group: old.group } : {}), ...(old.doorKind && !wall.doorKind ? { doorKind: old.doorKind } : {}), ...(keepOff ? { hidden: old.hidden } : {}) };
+          return { ...wall, ...(old.found ? { found: old.found } : {}), ...(old.group ? { group: old.group } : {}), ...(old.doorKind && !wall.doorKind ? { doorKind: old.doorKind } : {}), ...(old.doorSounds && !wall.doorSounds ? { doorSounds: old.doorSounds } : {}), ...(keepOff ? { hidden: old.hidden } : {}) };
         });
       // Map Studio's traps and regions play at the table.
       // One the GM switched off at the table stays off (the same id, else the same kind and name).

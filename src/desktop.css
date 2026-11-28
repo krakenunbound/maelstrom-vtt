@@ -2701,6 +2701,8 @@ label.set-row { cursor: pointer; }
 .token-menu-row { gap: 6px; padding: 2px 6px; color: var(--muted); }
 .token-menu-row > select { flex: 1; min-width: 0; color: var(--text); }
 .token-menu-row > input[type="number"] { width: 4.5em; color: var(--text); }
+.door-menu { max-width: 24rem; }
+.door-menu .token-menu-row > select { max-width: 15rem; }
 .token-menu-row button { min-width: 2rem; color: var(--text); text-transform: capitalize; }
 
 /* The campaign's records, edited (RecordEditor.tsx) and the core's rich text editor (core/fields/RichText.tsx) */
