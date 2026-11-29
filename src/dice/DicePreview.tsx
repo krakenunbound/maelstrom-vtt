@@ -30,7 +30,8 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
     element.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const lighting = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = lighting.texture;
     scene.add(new THREE.HemisphereLight("#f7e8cf", "#20232a", 1.4));
     const key = new THREE.DirectionalLight("#ffe6bd", 2.2);
     key.position.set(2, 5, 3);
@@ -87,6 +88,7 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
       cancelAnimationFrame(frame);
       observer.disconnect();
       effects.dispose();
+      lighting.dispose();
       renderer.dispose();
       pmrem.dispose();
       renderer.domElement.remove();
