@@ -229,6 +229,11 @@ try {
   await tool("kraken_token_update", { id: annToken.id, senses: "Darkvision 60 ft" });
   view = server.agent.viewFor("Ann");
   assert(!view.tokens.some((t) => t.id === gob.id) && view.darkAreas.length === 1, "darkvision does not see in magical darkness");
+  // A darkness the GM keeps hidden is not on the table yet: it hides nobody.
+  await tool("kraken_light", { action: "update", id: dark.id, hidden: true });
+  view = server.agent.viewFor("Ann");
+  assert(view.tokens.some((t) => t.id === gob.id) && view.darkAreas.length === 0, "a hidden darkness hides nobody");
+  await tool("kraken_light", { action: "update", id: dark.id, hidden: false });
   await tool("kraken_token_update", { id: annToken.id, senses: "Devil's Sight" });
   view = server.agent.viewFor("Ann");
   assert(view.tokens.some((t) => t.id === gob.id) && view.trueSeeing.length === 1, "Devil's Sight sees in it");
