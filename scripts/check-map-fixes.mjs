@@ -198,4 +198,23 @@ const hero = records.create({ type: "character", name: "Hero", owner: "Ann", vis
   console.log("ok undo keeps door states and group visibility");
 }
 
+// --- a renamed or removed group takes its paint and effects with it ------------
+{
+  const lines = () => map.viewFor(ann, "").drawings.filter((line) => line.group);
+  const effects = () => map.viewFor(ann, "").fx.filter((layer) => layer.group);
+  map.draw({ points: [50, 50, 150, 50], color: "#0000ff", group: "Secrets" }, gm);
+  map.addFx({ type: "rain", group: "Secrets" }, gm);
+  map.updateGroup("Secrets", { players: false }, gm);
+  assert(lines().length === 0 && effects().length === 0, "a hidden group's paint and effects stay with the GM");
+  map.updateGroup("Secrets", { name: "Plans" }, gm);
+  assert(lines().length === 0 && effects().length === 0, "still hidden once the group is renamed");
+  assert(map.viewFor(gm, "").drawings.some((line) => line.group === "Plans") && map.fx().some((layer) => layer.group === "Plans"), "they went with it");
+  map.undo(gm);
+  assert(lines().length === 0 && map.viewFor(gm, "").drawings.some((line) => line.group === "Secrets") && map.fx().some((layer) => layer.group === "Secrets"), "undoing the rename takes them back to the old name, still hidden");
+  map.updateGroup("Secrets", { name: "Plans" }, gm);
+  map.removeGroup("Plans", gm);
+  assert(!map.viewFor(gm, "").drawings.some((line) => line.group) && !map.fx().some((layer) => layer.group), "a removed group lets them go");
+  console.log("ok groups keep their paint and effects");
+}
+
 console.log("map fixes: all ok");

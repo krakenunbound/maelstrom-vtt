@@ -782,7 +782,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   }
   function remember(label) {
     const ring = undoRing.get(scene.id) ?? [];
-    ring.push({ label, walls: JSON.parse(JSON.stringify(wallsHere())), doors: { ...doorsHere() }, mask: JSON.parse(JSON.stringify(maskHere())), labels: JSON.parse(JSON.stringify(labelsHere())), groups: JSON.parse(JSON.stringify(groupsHere())), tiles: JSON.parse(JSON.stringify(tilesHere())) });
+    ring.push({ label, walls: JSON.parse(JSON.stringify(wallsHere())), doors: { ...doorsHere() }, mask: JSON.parse(JSON.stringify(maskHere())), labels: JSON.parse(JSON.stringify(labelsHere())), groups: JSON.parse(JSON.stringify(groupsHere())), tiles: JSON.parse(JSON.stringify(tilesHere())), paintGroups: [...drawingsHere(), ...fxHere()].map((item) => [item, item.group]) });
     if (ring.length > 50) ring.shift();
     undoRing.set(scene.id, ring);
   }
@@ -2608,6 +2608,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       remember("change group");
       if (next.name !== group.name) for (const label of labelsHere()) if (label.group === group.name) label.group = next.name;
       if (next.name !== group.name) for (const tile of tilesHere()) if (tile.group === group.name) tile.group = next.name;
+      if (next.name !== group.name) for (const line of drawingsHere()) if (line.group === group.name) line.group = next.name;
+      if (next.name !== group.name) for (const layer of fxHere()) if (layer.group === group.name) layer.group = next.name;
       list[list.indexOf(group)] = next;
       changed();
       return next;
@@ -2619,6 +2621,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       state.groups[scene.id] = groupsHere().filter((group) => group.name !== name);
       for (const label of labelsHere()) if (label.group === name) label.group = "";
       for (const tile of tilesHere()) if (tile.group === name) tile.group = "";
+      for (const line of drawingsHere()) if (line.group === name) delete line.group;
+      for (const layer of fxHere()) if (layer.group === name) layer.group = "";
       changed();
     },
     // The mask (FG's Mask tab): on (Add Global Mask), off (Remove Global Mask),
@@ -2664,6 +2668,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (last.labels) state.labels[scene.id] = last.labels.map(cleanLabel).filter(Boolean);
       if (last.groups) state.groups[scene.id] = last.groups.map(cleanGroup).filter(Boolean);
       if (last.tiles) state.tiles[scene.id] = last.tiles.map(cleanTile).filter(Boolean);
+      // Paint and effects go back to the groups they were in (a group renamed or removed).
+      for (const [item, group] of last.paintGroups ?? []) if (group === undefined) delete item.group; else item.group = group;
       liveScene();
       changed();
       return last.label;
