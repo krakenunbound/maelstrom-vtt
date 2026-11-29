@@ -12,7 +12,7 @@ import { GM } from "../ui/gmTitle";
 // 5E's death saves. Everything else on the sheet is the core's, laid out by
 // shared/dnd5e/manifest.mjs; the words (Species or Kin, AC or Defense) are its labels.
 
-const titled = (word: string) => word[0].toUpperCase() + word.slice(1);
+const titled = (word: string) => (word ? word[0].toUpperCase() + word.slice(1) : "");
 // A book's words as plain text: its HTML, or Kraken's rich text ({ __rich: "<p>...</p>" }, the packs' form).
 const plain = (html: unknown) => {
   const source = html && typeof html === "object" ? ((html as { __rich?: unknown }).__rich ?? "") : html;
@@ -95,13 +95,15 @@ export function Dnd5eSpells() {
               .map((name) => {
                 const spell = book.find((item) => item.name.toLowerCase() === name.toLowerCase());
                 const slug = spellSlug(name);
+                // The slot picked, while one of that level is still free (else the lowest).
+                const chosen = freeLevels.includes(slotFor[name]) ? slotFor[name] : 0;
                 return (
                   <li key={name} data-spell={name}>
                     {level ? <input type="checkbox" checked={num(prepared[slug]) > 0} disabled={!editable} title="Prepared" aria-label={`${name} prepared`} onChange={(event) => change(`prepared.${slug}`, event.target.checked ? 1 : 0)} /> : null}
                     <b>{name}</b>
                     {editable && level > 0 && freeLevels.filter((at) => at >= level).length > 1 ? (
                       // FG's upcast: which slot it is cast with (the lowest free by default).
-                      <select aria-label={`${name}: cast with a slot of level`} title="Cast with a slot of this level (higher: it does more)" data-spell-slot={name} value={slotFor[name] ?? 0} onChange={(event) => setSlotFor({ ...slotFor, [name]: Number(event.target.value) })}>
+                      <select aria-label={`${name}: cast with a slot of level`} title="Cast with a slot of this level (higher: it does more)" data-spell-slot={name} value={chosen} onChange={(event) => setSlotFor({ ...slotFor, [name]: Number(event.target.value) })}>
                         <option value={0}>Lowest slot</option>
                         {freeLevels
                           .filter((at) => at >= level)
@@ -113,7 +115,7 @@ export function Dnd5eSpells() {
                       </select>
                     ) : null}
                     {editable ? (
-                      <button type="button" data-action="cast" onClick={() => session.ct("cast", { recordId: record.id, power: name, ...(slotFor[name] ? { slot: slotFor[name] } : {}) })}>
+                      <button type="button" data-action="cast" onClick={() => session.ct("cast", { recordId: record.id, power: name, ...(chosen ? { slot: chosen } : {}) })}>
                         Cast
                       </button>
                     ) : null}

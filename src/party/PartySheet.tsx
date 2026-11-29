@@ -157,6 +157,8 @@ export function PartySheet({ session, compact = false }: { session: Session; com
   const asOptions = attributes.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }));
   const groupRolls = declared?.length ? declared : ladder ? [{ kind: "check" as const, label: "Check", options: asOptions }] : [{ kind: "check" as const, label: "Check", options: asOptions }, { kind: "save" as const, label: "Save", options: asOptions }];
   const groupRoll = groupRolls.find((item) => item.kind === groupKind) ?? groupRolls[0];
+  // The kind shown and rolled: the game's own when it has no such kind (Cairn: only saves).
+  const rollKind = groupRoll?.kind ?? groupKind;
   const groupChoice = groupRoll?.options.some((option) => option.value === checkStat) ? checkStat : groupRoll?.options[0]?.value ?? "";
   // C&C's challenge level; every other game's DC.
   const cl = !declared && !ladder;
@@ -221,7 +223,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                   onDrop={(event) => {
                     if (!carriesCreatureDrop([...event.dataTransfer.types])) return;
                     event.preventDefault();
-                    dropOnCreature(event.dataTransfer, { recordId: member.id }, { ct: session.ct, effects: session.effects }, session.role === "dm");
+                    dropOnCreature(event.dataTransfer, { recordId: member.id }, { ct: session.ct, effects: session.effects, entryOfRecord: (recordId) => session.combat.entries.find((item) => item.recordId === recordId)?.id }, session.role === "dm");
                   }}
                 >
                   <span className="party-face">{member.portrait ? <Picture session={session} id={member.portrait} alt="" still /> : member.name.slice(0, 1)}</span>
@@ -366,8 +368,8 @@ export function PartySheet({ session, compact = false }: { session: Session; com
               {/* Forged in the Dark has no group checks: a group action is on the Score panel. */}
               {game.party.groupCheck === false ? null : (
                 // The group roll (FG's party sheet roll): a check, save or skill, rolled for them now or asked of the players.
-                <div className="party-group" aria-label="Group roll" data-party-roll={groupKind}>
-                  <select aria-label="Roll kind" value={groupKind} onChange={(event) => setGroupKind(event.target.value as "check" | "save" | "skill")}>
+                <div className="party-group" aria-label="Group roll" data-party-roll={rollKind}>
+                  <select aria-label="Roll kind" value={rollKind} onChange={(event) => setGroupKind(event.target.value as "check" | "save" | "skill")}>
                     {groupRolls.map((item) => (
                       <option key={item.kind} value={item.kind}>
                         {item.label}
@@ -401,7 +403,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                       Attack the party
                     </button>
                   </span>
-                  <button type="button" className="play-button" data-action="party-roll" onClick={() => session.partyRoll({ kind: groupKind, ...(groupKind === "skill" ? { skill: groupChoice } : { attribute: groupChoice }), dc: checkCl, mode: groupMode })} disabled={party.members.length === 0 || !groupChoice}>
+                  <button type="button" className="play-button" data-action="party-roll" onClick={() => session.partyRoll({ kind: rollKind, ...(rollKind === "skill" ? { skill: groupChoice } : { attribute: groupChoice }), dc: checkCl, mode: groupMode })} disabled={party.members.length === 0 || !groupChoice}>
                     {groupMode === "ask" ? "Ask" : "Roll"}
                   </button>
                 </div>
