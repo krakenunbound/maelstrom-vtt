@@ -402,7 +402,7 @@ export function MapEditor(props: Props) {
               {grid.show ? "👁" : "◌"}
             </button>
             <span className="me-spacer" />
-            <button type="button" className="me-tool" onClick={() => setGrid({ size: null, offsetX: null, offsetY: null, type: null, distance: null, units: null, color: null, alpha: null })} title="Back to the map's own grid" aria-label="Back to the map's own grid" data-grid-reset>
+            <button type="button" className="me-tool" onClick={() => setGrid({ size: null, sizeY: null, offsetX: null, offsetY: null, type: null, distance: null, units: null, color: null, alpha: null })} title="Back to the map's own grid" aria-label="Back to the map's own grid" data-grid-reset>
               ↺
             </button>
           </div>
@@ -781,7 +781,7 @@ function FxTab(props: Props) {
             </label>
             <div className="me-row">
               <label>
-                <input type="checkbox" checked={layer.mask.use} disabled={!layer.mask.polygons.length} onChange={(event) => set({ mask: { use: event.target.checked } })} /> Use mask
+                <input type="checkbox" checked={layer.mask.use} disabled={!layer.mask.polygons.length && !layer.mask.strokes?.length} onChange={(event) => set({ mask: { use: event.target.checked } })} /> Use mask
               </label>
               <select value={layer.mask.mode} onChange={(event) => set({ mask: { mode: event.target.value } })} aria-label="FX mask mode">
                 <option value="inside">Only inside</option>
