@@ -163,6 +163,10 @@ try {
   const up = agent.records.get(ana.id).data;
   assert(up.level === 4 && up.thac0 === 17 && up.saves.death.total === 10 && up.leveltitle === "Hero", `level 4 from the second book: ${JSON.stringify({ level: up.level, thac0: up.thac0, death: up.saves.death, title: up.leveltitle })}`);
   done.push("a character built from the books' classes (minimum scores, the shop in the game's coins, descending AC, THAC0, saves, XP bonus) and raised into a second book's level");
+  // Audit 1128-147: a refresh works the sheet out by its own game's rules (once C&C's, which wrote its fields over it).
+  const refreshed = await tool("kraken_character_refresh", { id: ana.id });
+  const again = agent.records.get(ana.id).data;
+  assert(refreshed.level === 4 && again.ruleset === "packtestold" && again.thac0 === 17 && again.ac?.total === 3, `refreshed by its own rules: ${JSON.stringify({ refreshed, thac0: again.thac0, ac: again.ac })}`);
 
   // A cleric to turn the dead.
   const cleric = await tool("kraken_build_character", { spec: { name: "Brother Tom", class: "Cleric", abilities: { strength: 10, intelligence: 10, wisdom: 13, dexterity: 10, constitution: 10, charisma: 10 }, hpRoll: 4, gold: 20, buy: [["Mace", 1]] } });
