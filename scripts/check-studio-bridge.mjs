@@ -43,6 +43,13 @@ assert(project.walls[0].points[0] === 0 && project.walls[0].points[1] === 5, "po
 // Map Studio's own checks accept it (with the picture known).
 const checked = assets.validateProject(JSON.parse(JSON.stringify(project)));
 assert(checked.walls.length === kinds.length, "Map Studio accepts the project");
+// A trap's automation survives Map Studio's checks (Save to Kraken, a portable import).
+{
+  const spring = { damage: "2d6", damageType: "piercing", save: { attribute: "DEX", dc: 14 }, half: true, effect: { label: "Prone", duration: 1 }, auto: "apply" };
+  const withTrap = assets.validateProject({ ...JSON.parse(JSON.stringify(project)), regions: [{ id: "t", kind: "trap", name: "Spikes", points: [0, 0, 70, 0, 70, 70], trap: spring }] });
+  const kept = withTrap.regions[0].trap;
+  assert(kept && kept.damage === "2d6" && kept.damageType === "piercing" && kept.save.attribute === "dex" && kept.save.dc === 14 && kept.half && kept.effect.label === "Prone" && kept.auto === "apply", `the trap keeps what it does: ${JSON.stringify(kept)}`);
+}
 const back = bridge.masterFrom(project, scene);
 // Audit 063/065: a wall keeps its id through the round trip (doors' states are kept by it), and Map Studio's
 // "hidden" on a terrain or toggle never switches a wall off.
