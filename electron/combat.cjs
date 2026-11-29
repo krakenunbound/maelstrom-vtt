@@ -2664,6 +2664,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     // A creature with no hit points to count (wounds kept elsewhere, a game's own characteristics): what was asked.
     return num(was.hp, 0) > 0 ? moved : amount;
   }
+  // The temporary hit points a creature lost since `was` (a card keeps them, to give them back first).
+  const tempLost = (target, was) => Math.max(0, num(was, 0) - num(vitals(state.entries.find((item) => item.id === target.id) ?? target).temp, 0));
   async function landOn(card, target, amount, why, opts = {}, { save } = {}) {
     const dealt = card.kind === "heal" ? { amount: Math.max(0, amount), note: "" } : damageTaken(target, Math.max(0, amount), card.type);
     const row = { id: target.id, name: target.name, base: Math.max(0, amount), taken: 0, mult: null, note: dealt.note.trim(), ...(save ? { save } : {}), ...(target.hidden ? { hidden: true } : {}) };
@@ -2671,7 +2673,9 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     if (card.auto) {
       if (card.kind === "heal") row.taken = -(await healBy(target, dealt.amount, why));
       else if (dealt.amount > 0) {
+        const tempWas = vitals(target).temp;
         row.taken = await woundsLanded(target, dealt.amount, `${why}${dealt.note}`, opts);
+        row.temp = tempLost(target, tempWas);
       } else table().say(`${why} -> ${target.name}: no damage${dealt.note}`, "Combat", Boolean(target.hidden));
       row.mult = 1;
     }
@@ -2702,11 +2706,35 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const delta = want - row.taken;
     // What it now carries from this card is what actually landed (wounds stop at the maximum).
     let taken = want;
-    if (delta > 0) taken = row.taken + (await woundsLanded(target, delta, `[DAMAGE] ${card.name} (from its card)`, {}));
-    else if (delta < 0) {
+    if (delta > 0) {
+      // Healing taken back is its wounds again, not damage (no waking, no concentration save, no system shock).
+      const unheal = row.taken < 0 && !fateOn() && !cairnOn() && !ironOn() ? Math.min(delta, -row.taken) : 0;
+      if (unheal > 0) {
+        setVitals(target, vitals(target).wounds + unheal);
+        table().say(`[HEAL] ${card.name} (from its card) -> ${target.name}: ${unheal} taken back`, "Combat", Boolean(target.hidden));
+      }
+      taken = row.taken + unheal;
+      if (delta > unheal) {
+        const tempWas = vitals(target).temp;
+        taken += await woundsLanded(target, delta - unheal, `[DAMAGE] ${card.name} (from its card)`, {});
+        row.temp = num(row.temp, 0) + tempLost(target, tempWas);
+      }
+    } else if (delta < 0) {
       // More healing (capped at its wounds), or damage taken back.
       if (want < 0 && row.taken <= 0) taken = row.taken - (await healBy(target, -delta, `[HEAL] ${card.name} (from its card)`));
-      else taken = row.taken + (await woundsLanded(target, delta, `[HEAL] ${card.name} (from its card)`, {}));
+      else {
+        // Damage taken back: its wounds first, then the temporary hit points it took (they took the blow first).
+        const back = Math.min(-delta, Math.max(0, row.taken));
+        const tempBack = Math.max(0, Math.min(num(row.temp, 0), back - Math.max(0, row.taken - num(row.temp, 0))));
+        taken = row.taken - tempBack;
+        if (-delta > tempBack) taken += await woundsLanded(target, delta + tempBack, `[HEAL] ${card.name} (from its card)`, {});
+        if (tempBack > 0) {
+          const now = vitals(target);
+          setVitals(target, now.wounds, now.temp + tempBack);
+          row.temp = num(row.temp, 0) - tempBack;
+          table().say(`[HEAL] ${card.name} (from its card) -> ${target.name}: ${tempBack} temporary hit points back`, "Combat", Boolean(target.hidden));
+        }
+      }
     }
     row.taken = taken;
     row.mult = mult === "heal" ? "heal" : times;
