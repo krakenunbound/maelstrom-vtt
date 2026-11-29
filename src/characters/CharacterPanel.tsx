@@ -18,8 +18,8 @@ function ChosenWizard({ session, onDone }: { session: Session; onDone: (id: stri
 }
 
 // selected: the character to show (else the first this seat can see).
-// create: open on the creation wizard; when it finishes, the new character's sheet.
-export function CharacterPanel({ session, selected: chosen, create = false, onSheet }: { session: Session; selected?: string | null; create?: boolean; onSheet?: (id: string, name: string) => void }) {
+// create: open on the creation wizard; when it finishes, the new character's sheet; cancelled, onClose.
+export function CharacterPanel({ session, selected: chosen, create = false, onSheet, onClose }: { session: Session; selected?: string | null; create?: boolean; onSheet?: (id: string, name: string) => void; onClose?: () => void }) {
   const characters = Object.values(session.records)
     .filter((record) => record.type === "character")
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -41,6 +41,8 @@ export function CharacterPanel({ session, selected: chosen, create = false, onSh
         <ChosenWizard
           session={session}
           onDone={(id) => {
+            // Cancelled: the window closes, rather than showing someone else's sheet.
+            if (!id && create && onClose) return onClose();
             setCreating(false);
             if (id) setSelected(id);
           }}

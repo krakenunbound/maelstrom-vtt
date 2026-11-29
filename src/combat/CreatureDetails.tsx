@@ -34,13 +34,14 @@ export function CreatureDetails({ session, recordId, name, spent = [], onSpend, 
   // tracker (the creature's own attack of that name: its targets, their AC, the damage landing); healing is rolled;
   // a save is asked of each of its targets against the DC.
   const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
-  const play = (rowName: string, clause: Clause) => {
+  // afterSave: the clause comes after the action's save (a bite's poison), so it is not the attack's own damage.
+  const play = (rowName: string, clause: Clause, afterSave = false) => {
     const own = attacks.find((attack) => attack.name.toLowerCase().startsWith(rowName.toLowerCase().replace(/\s*\(.*$/, "")));
     if (clause.kind === "attack") return own && entryId ? session.ct("attack", { id: entryId, weapon: own.key }) : session.roll(`1d20${signed(clause.bonus)}`, `[ATTACK] ${rowName}`, "", false, "public", name);
     // On the tracker: the creature's own attack of that name rolls its damage; any other damage of an action (a breath)
     // lands on its targets, halved or not at all for those who saved against this action.
     if (clause.kind === "damage") {
-      if (own && entryId) return session.ct("damage-roll", { id: entryId, weapon: own.key });
+      if (own && entryId && !afterSave) return session.ct("damage-roll", { id: entryId, weapon: own.key });
       if (entryId) return session.ct("power-damage", { id: entryId, power: rowName, formula: clause.formula, damageType: clause.damageType });
       return session.roll(clause.formula, `[DAMAGE${clause.damageType ? ` (${clause.damageType})` : ""}] ${rowName}`, "", false, "public", name);
     }
@@ -136,9 +137,9 @@ export function CreatureDetails({ session, recordId, name, spent = [], onSpend, 
               </summary>
               <p>
                 {row.desc
-                  ? clausesOf(row.desc).map((piece, index) =>
+                  ? clausesOf(row.desc).map((piece, index, pieces) =>
                       piece.clause ? (
-                        <button key={index} type="button" className="ct-clause" data-clause={piece.clause.kind} title={describe(piece.clause)} onClick={() => void play(row.name, piece.clause as Clause)}>
+                        <button key={index} type="button" className="ct-clause" data-clause={piece.clause.kind} title={describe(piece.clause)} onClick={() => void play(row.name, piece.clause as Clause, pieces.slice(0, index).some((before) => before.clause?.kind === "save"))}>
                           {piece.text}
                         </button>
                       ) : (
