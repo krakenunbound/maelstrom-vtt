@@ -291,6 +291,26 @@ try {
     return forged(wren, "acquire", { asset: "A fast gondola", pay: "coin" });
   });
   assert(asset.quality === 0 && asset.result === "bad", `Tier 0 (two dice, the lower 2): quality Tier -1, at least 0: ${JSON.stringify(asset)}`);
+  // Audit 2026-11-28 124: coin spent on a roll has to be there (the activity's own coin too), and is checked before
+  // anything is spent; the extra coin on an asset's quality is paid.
+  {
+    const coin = (id) => Number(data(id).coins?.["id-00001"]?.amount) || 0;
+    const rep = () => Number(agent.records.get("party").data.crew.rep) || 0;
+    await forged(wren, "coin", { amount: -coin(wren) });
+    await forged(wren, "coin", { amount: 1 });
+    const used = data(wren).downtime.used;
+    assert(/has 1 coin, not 2/.test((await refused("kraken_forged", { id: wren, action: "project", args: { project: started.project, action: "finesse", pay: "coin", coin: 1 } })) ?? ""), "the activity's coin and 1 more: only 1 there");
+    assert(/coin/.test((await refused("kraken_forged", { id: wren, action: "reduce-heat", args: { action: "skirmish", pay: "rep", coin: 2 } })) ?? ""), "2 coin to raise the result: only 1 there");
+    assert(/coin/.test((await refused("kraken_forged", { id: wren, action: "acquire", args: { asset: "A boat", pay: "rep", extraCoin: 2 } })) ?? ""), "2 coin for quality: only 1 there");
+    assert(data(wren).downtime.used === used && coin(wren) === 1, `nothing spent on the refused ones: ${data(wren).downtime.used} ${coin(wren)}`);
+    agent.records.update("party", { data: { crew: { rep: 2 } } }, agent.seat);
+    assert(/Which scoundrel/.test((await refused("kraken_forged", { id: silas, action: "recover", args: { healer: "nobody", pay: "rep" } })) ?? ""), "a healer who is not there");
+    assert(rep() === 2, `no rep spent on a refused recovery: ${rep()}`);
+    await forged(wren, "coin", { amount: 2 });
+    force(4, 4);
+    const bought = await forged(wren, "acquire", { asset: "A boat", pay: "rep", extraCoin: 2 });
+    assert(bought.quality === 1 && coin(wren) === 1, `a 4 at Tier 0 (quality 0), 2 coin for +1, paid: ${JSON.stringify(bought)} coin ${coin(wren)}`);
+  }
   // Downtime ends: a vice ignored costs stress equal to trauma.
   await forged(null, "downtime-end");
   assert(data(silas).stress === 0 || said(/Vices ignored/), "downtime ends");
