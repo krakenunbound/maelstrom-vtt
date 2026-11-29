@@ -1150,6 +1150,8 @@ const calls = {
   "content-refresh": () => contentRefresh(),
   // A folder of Documents/Kraken VTT (kfolders.cjs), to open: "" is the top.
   "kraken-folder": (kind) => {
+    // One of Kraken's own folders by its kind, never a path the page names (it would be made and opened).
+    if (kind && !Object.hasOwn(kraken.FOLDERS, String(kind))) throw new Error(`No Kraken folder for ${String(kind).slice(0, 40)}.`);
     const folder = kind ? kraken.folderOf(String(kind)) : (kraken.folderOf("dice"), kraken.root());
     fs.mkdirSync(folder, { recursive: true });
     return folder;

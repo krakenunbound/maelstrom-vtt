@@ -4599,7 +4599,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         if (!next) return;
         // An image opened in the GM's image window: theirs alone, same master.
         if (msg.prep) {
+          // A new image is seen as the GM sees it: a play test or vision preview of the table's map ends.
           testing = false;
+          previewing = false;
+          previewAs = "";
           if (Array.isArray(msg.scene?.tiles) && msg.scene.tiles.length) prep.seed(next.id, { tiles: storeTiles(msg.scene.tiles.slice(0, 300)) });
           prep.setScene(next);
           sendMaps();
