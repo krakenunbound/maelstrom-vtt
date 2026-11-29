@@ -54,6 +54,13 @@ for (const [i, wall] of walls.entries()) {
 }
 assert(back.lights[0].x === lights[0].x && back.lights[0].bright === 20 && back.lights[0].dim === 40 && back.lights[0].animation === "flicker", "the light comes back");
 assert(back.fx[0].type === "rain" && Math.abs(back.fx[0].intensity - 0.4) < 1e-9 && back.fx[0].mask.use, "the rain comes back masked");
+// A door drawn as a path in Map Studio is one door at the table: its stretches share a group; a wall's do not.
+{
+  const segments = bridge.krakenWalls([{ id: "box", type: "door", points: [0, 0, 20, 0, 20, 20], flags: ["closed"] }, { id: "run", type: "wall", points: [0, 50, 40, 50, 40, 90], flags: [] }], { x: 0, y: 0 });
+  const box = segments.filter((wall) => wall.id.startsWith("box-"));
+  assert(box.length === 3 && box.every((wall) => wall.group === "box"), `a door's stretches open as one: ${JSON.stringify(box)}`);
+  assert(segments.filter((wall) => wall.id.startsWith("run-")).every((wall) => !wall.group), "a wall's stretches have no group");
+}
 assert(!bridge.paintsArt(project), "walls alone paint no art");
 assert(bridge.paintsArt({ ...project, objects: [...project.objects, { id: "stamp", assetId: "x", x: 5, y: 5, width: 10, height: 10 }] }), "a stamp paints art");
 // Saved once: Map Studio's project is kept, its walls the master's.
