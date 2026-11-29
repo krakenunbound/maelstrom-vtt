@@ -135,6 +135,7 @@ async function levelUp2e(table, record, from, className) {
   // A dual-class character levels its new class; the old one's level is the one to pass before hit points come.
   const cls = data.classes.find((item) => item.name.toLowerCase() === String(className ?? "").toLowerCase()) ?? data.classes.find((item) => item.active !== false);
   if (!cls) throw new Error("This character has no class.");
+  if (cls.active === false) throw new Error(`${cls.name} is the class left behind (dual-class): it gains no more levels.`);
   const die = rules.GROUPS[cls.group].die;
   const behind = Math.max(0, ...data.classes.filter((item) => item.active === false).map((item) => item.level));
   const past = cls.level + 1 > rules.GROUPS[cls.group].top || (cls.active !== false && cls.level + 1 <= behind);
