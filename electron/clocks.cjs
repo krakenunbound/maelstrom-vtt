@@ -33,8 +33,9 @@ function cleanClock(raw) {
     // Shown to the players, or the GM's alone.
     shown: raw.shown !== false,
     // Racing: the clock it races; linked: the clock that must fill first (this one is locked till then).
-    rival: text(raw.rival).slice(0, 20),
-    after: text(raw.after).slice(0, 20),
+    // An id, or a clock's name until add or update finds it.
+    rival: text(raw.rival).slice(0, 80),
+    after: text(raw.after).slice(0, 80),
     note: text(raw.note).slice(0, 400),
     by: text(raw.by).slice(0, 40),
   };
@@ -67,6 +68,26 @@ function createClocks({ saved, onChange = () => undefined, say = () => undefined
   // A clock waiting on another that is not yet full.
   const locked = (clock) => Boolean(clock.after && state.clocks.some((item) => item.id === clock.after && item.filled < item.segments));
   const viewOf = (clock) => ({ ...clock, locked: locked(clock) });
+  // The clock a link names (its id or name), never the clock itself, nor one that waits on it.
+  const linkFor = (clock, key, value) => {
+    if (!value) return "";
+    const other = find(value);
+    if (other.id === clock.id) throw new Error(`${clock.name} cannot ${key === "after" ? "wait on" : "race"} itself.`);
+    if (key === "after") {
+      for (let at = other, steps = 0; at?.after && steps < MAX_CLOCKS; at = state.clocks.find((item) => item.id === at.after), steps += 1) {
+        if (at.after === clock.id) throw new Error(`${other.name} waits on ${clock.name}: they cannot wait on each other.`);
+      }
+    }
+    return other.id;
+  };
+  // Racing clocks race each other both ways.
+  const race = (clock) => {
+    const rival = state.clocks.find((item) => item.id === clock.rival);
+    if (!rival) return;
+    if (!rival.rival) rival.rival = clock.id;
+    clock.kind = "racing";
+    rival.kind = "racing";
+  };
   const view = (seat) => ({ clocks: state.clocks.filter((clock) => seat?.role === "dm" || clock.shown).map(viewOf), score: { ...state.score } });
   const changed = () => onChange();
   // Ticks a clock (negative to empty a tug-of-war). A clock that fills says so; its rival, if racing, has lost.
@@ -101,15 +122,9 @@ function createClocks({ saved, onChange = () => undefined, say = () => undefined
       if (state.clocks.length >= MAX_CLOCKS) throw new Error("Too many clocks: remove some first.");
       const clock = cleanClock({ ...spec, id: undefined, by: seat?.name ?? "" });
       if (!clock) throw new Error("Name the clock.");
-      for (const key of ["rival", "after"]) if (clock[key]) clock[key] = find(clock[key]).id;
+      for (const key of ["rival", "after"]) clock[key] = linkFor(clock, key, clock[key]);
       state.clocks.push(clock);
-      // Racing clocks race each other both ways.
-      if (clock.rival) {
-        const rival = find(clock.rival);
-        if (!rival.rival) rival.rival = clock.id;
-        clock.kind = "racing";
-        rival.kind = "racing";
-      }
+      race(clock);
       if (clock.after && clock.kind === "progress") clock.kind = "linked";
       if (clock.shown) say(`[CLOCK] ${clock.name}: a ${clock.segments}-clock${clock.kind !== "progress" ? ` (${clock.kind})` : ""}.`, "Clocks");
       changed();
@@ -121,8 +136,16 @@ function createClocks({ saved, onChange = () => undefined, say = () => undefined
       const clock = find(id);
       const next = cleanClock({ ...clock, ...(patch && typeof patch === "object" ? patch : {}), id: clock.id });
       if (!next) throw new Error("Name the clock.");
+      for (const key of ["rival", "after"]) next[key] = next[key] === clock[key] ? clock[key] : linkFor(clock, key, next[key]);
       const wasHidden = !clock.shown;
+      const oldRival = clock.rival;
       Object.assign(clock, next);
+      if (clock.rival !== oldRival) {
+        // The old rival races no one now; the new one races back.
+        const old = state.clocks.find((item) => item.id === oldRival);
+        if (old && old.rival === clock.id) old.rival = "";
+        race(clock);
+      }
       if (wasHidden && clock.shown) say(`[CLOCK] ${clock.name}: ${clock.filled}/${clock.segments}.`, "Clocks");
       changed();
       return viewOf(clock);
