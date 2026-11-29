@@ -14,11 +14,16 @@ const PACK = /\.kpack$/i;
 const cache = new Map(); // file -> { key, manifest, entries: Map(name -> { offset, size, packed, method }) }
 
 // The zip's central directory, read once a file (size and time): every entry's place in the file.
-function indexOf(file) {
+// quick: whether a file is there may be a second old (a list of thousands of pictures asks for each); bytes never are.
+function indexOf(file, { quick = false } = {}) {
+  const known = cache.get(file);
+  if (quick && known && Date.now() - known.checkedAt < 1000) return known;
   const stat = fs.statSync(file);
   const key = `${stat.size}|${Math.round(stat.mtimeMs)}`;
-  const known = cache.get(file);
-  if (known?.key === key) return known;
+  if (known?.key === key) {
+    known.checkedAt = Date.now();
+    return known;
+  }
   const fd = fs.openSync(file, "r");
   try {
     const at = (length, position) => {
@@ -38,7 +43,7 @@ function indexOf(file) {
       i += 46 + nameLength + directory.readUInt16LE(i + 30) + directory.readUInt16LE(i + 32);
     }
     // Kept first (reading kraken-pack.json needs it), and forgotten again if that cannot be read.
-    const found = { key, entries, manifest: null };
+    const found = { key, entries, manifest: null, checkedAt: Date.now() };
     cache.set(file, found);
     try {
       found.manifest = JSON.parse(read(file, "kraken-pack.json").toString("utf8"));
@@ -135,6 +140,6 @@ function creatureArt(folder) {
   return out;
 }
 
-const has = (file, name) => Boolean(indexOf(file).entries.has(name));
+const has = (file, name) => Boolean(indexOf(file, { quick: true }).entries.has(name));
 
 module.exports = { packsIn, characterArt, creatureArt, read, locate, has };
