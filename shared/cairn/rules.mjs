@@ -251,9 +251,10 @@ export function derive(input) {
   data.encumbered = used >= SLOTS && !num(input.encumbranceoff, 0) ? 1 : 0;
   data.ac = { total: clamp(armor + num(input.ac?.misc, 0), 0, MAX_ARMOR), misc: num(input.ac?.misc, 0), armor: wearing.join(", ") };
   const max = Math.max(1, Math.round(num(input.hp?.max, num(input.hp?.total, 1))));
-  // A full inventory: HP 0.
-  const total = data.encumbered ? 0 : max;
-  data.hp = { max, total, wounds: clamp(Math.round(num(input.hp?.wounds, 0)), 0, Math.max(total, 0)) };
+  // A full inventory: HP 0 (the HP already lost are kept, so dropping an item heals nothing).
+  const wounds = clamp(Math.round(num(input.hp?.wounds, 0)), 0, max);
+  const total = data.encumbered ? wounds : max;
+  data.hp = { max, total, wounds };
   data.attacks = {};
   for (const [key, item] of rows(data.inventorylist)) {
     if (!isWeapon(item) || !worn(item)) continue;

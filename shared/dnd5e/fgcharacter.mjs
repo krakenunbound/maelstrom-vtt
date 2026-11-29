@@ -37,7 +37,7 @@ export function fromFg5eCharacter(ch, rules) {
   for (const row of rows(ch.skilllist)) {
     const key = rules.skillKey(row.name);
     const prof = Math.round(num(row.prof));
-    if (key && prof > 0) skills[key] = { prof, ...(num(row.misc) ? { misc: num(row.misc) } : {}) };
+    if (key && (prof > 0 || num(row.misc))) skills[key] = { prof: Math.max(0, prof), ...(num(row.misc) ? { misc: num(row.misc) } : {}) };
   }
   // FG's proficiency rows: "Armor: Light armor", "Weapon: Daggers", "Tool: Playing Card Set".
   const proficiencylist = { armor: [], weapons: [], tools: [] };
@@ -79,8 +79,8 @@ export function fromFg5eCharacter(ch, rules) {
     traits: names(ch.traitlist),
     packages,
     hitdice: { die: num(rows(ch.classes)[0] && /d(\d+)/.exec(String(rows(ch.classes)[0].hddie ?? ""))?.[1], 8), total: level, used },
-    hp: { total: Math.max(1, num(ch.hp?.total, 1)), wounds: Math.max(0, num(ch.hp?.wounds)), ...(num(ch.hp?.temporary) ? { temporary: num(ch.hp.temporary) } : {}) },
-    deathsaves: { success: num(ch.hp?.deathsavesuccess), fail: num(ch.hp?.deathsavefail) },
+    hp: { total: Math.max(1, num(ch.hp?.total, 1)), wounds: Math.max(0, num(ch.hp?.wounds)), ...(num(ch.hp?.temporary) ? { temp: num(ch.hp.temporary) } : {}) },
+    deathsaves: { success: num(ch.hp?.deathsavesuccess), failure: num(ch.hp?.deathsavefail) },
     ...(num(ch.defenses?.ac?.misc) ? { ac: { misc: num(ch.defenses.ac.misc) } } : {}),
     ...(num(ch.initiative?.misc) ? { initiative: { misc: num(ch.initiative.misc) } } : {}),
     speed: `${num(ch.speed?.base, 30)} ft.`,
