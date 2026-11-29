@@ -82,7 +82,7 @@ export function RollChip({ formula, label, source }: { formula: string; label: s
 
 // Plain words with their rolls as chips (chat lines, FormattedText's words).
 export function inlineRollNodes(text: string, key = "r"): ReactNode[] {
-  if (!/d|&Reference/i.test(text)) return [text];
+  if (!/d|\[\[\/|&Reference/i.test(text)) return [text];
   return splitActionLinks(text, gameRolls).flatMap((part, at) =>
     "action" in part
       ? drawn(part.action)
@@ -169,7 +169,7 @@ export function markInlineRolls(root: Node | null, editable = false) {
   walk(root);
   for (const text of texts) {
     const value = text.nodeValue ?? "";
-    if (!/d|&Reference/i.test(value)) continue;
+    if (!/d|\[\[\/|&Reference/i.test(value)) continue;
     const parts = splitActionLinks(value, gameRolls);
     const pieces = parts.flatMap((part): (InlinePiece | { action: LinkAction; label: string; source: string })[] => ("action" in part ? (drawn(part.action) ? [part] : [{ text: part.source }]) : splitInlineRolls(part.text)));
     if (!pieces.some((piece) => "formula" in piece || "action" in piece)) continue;
