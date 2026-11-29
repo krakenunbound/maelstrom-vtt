@@ -187,8 +187,11 @@ function pictureTexture(id: string, until: string) {
         made.image = image;
         made.needsUpdate = true;
       })
-      // Not loaded: the next die asks again.
-      .catch(() => pictures.get(id) === made && pictures.delete(id));
+      // Not loaded: the next die asks again (its shell made afresh, not the one wearing the blank).
+      .catch(() => {
+        if (pictures.get(id) === made) pictures.delete(id);
+        for (const key of [...shells.keys()]) if (key.split("|").includes(id)) shells.delete(key);
+      });
     pictures.set(id, made);
     texture = made;
   }
