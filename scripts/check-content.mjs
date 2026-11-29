@@ -335,6 +335,32 @@ try {
   const quest = await tool("kraken_quest", { action: "create", name: "Find the miller", xp: 90, text: "<p>He went north.</p>" });
   await tool("kraken_quest", { action: "party", id: quest.id });
   assert(agent.records.get("party").data.quests[quest.id].xp === 90, "the quest on the party sheet");
+  // A row taken out of a parcel leaves its key free; the next added never lands on a row still there.
+  {
+    const box = await tool("kraken_parcel", { action: "create", name: "Gap box" });
+    await tool("kraken_parcel", { action: "add", id: box.id, name: "Rope" });
+    await tool("kraken_parcel", { action: "add", id: box.id, name: "Lamp" });
+    agent.records.update(box.id, { data: { itemlist: { "id-00001": null } } }, agent.seat);
+    await tool("kraken_parcel", { action: "add", id: box.id, name: "Chalk" });
+    const names = Object.values(agent.records.get(box.id).data.itemlist).map((row) => row.name).sort().join();
+    assert(names === "Chalk,Lamp", `the lamp kept, the chalk its own row: ${names}`);
+  }
+  // A player's record grows no bigger than a player may keep, a small patch at a time.
+  {
+    const note = agent.records.create({ type: "note", name: "Ann's diary", owner: "Ann", visibility: "owner", data: {} }, agent.seat);
+    const annSeat = { role: "player", name: "Ann" };
+    const page = "x".repeat(200 * 1024);
+    agent.records.update(note.id, { data: { one: page } }, annSeat);
+    let grown = "";
+    try {
+      agent.records.update(note.id, { data: { two: page } }, annSeat);
+    } catch (error) {
+      grown = error.message;
+    }
+    assert(/too big/.test(grown) && !agent.records.get(note.id).data.two, `the second page refused: ${grown || "kept"}`);
+    agent.records.update(note.id, { data: { one: "short now" } }, annSeat);
+    assert(agent.records.get(note.id).data.one === "short now", "a change that makes it smaller is fine");
+  }
   console.log("CONTENT_OK");
 } finally {
   for (const ws of sockets) ws.close();

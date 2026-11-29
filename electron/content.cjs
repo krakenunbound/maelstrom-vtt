@@ -11,7 +11,12 @@ const { unidentified, itemName } = require("./records.cjs");
 
 const text = (value, max = 120) => String(value ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, max);
 const rows = (value) => Object.entries(value && typeof value === "object" ? value : {}).filter(([, row]) => row && typeof row === "object");
-const nextKey = (list) => `id-${String(Object.keys(list ?? {}).length + 1).padStart(5, "0")}`;
+// The next free row key (one taken out leaves a gap, so the count alone may name a row still there).
+const nextKey = (list) => {
+  let n = Object.keys(list ?? {}).length + 1;
+  while (`id-${String(n).padStart(5, "0")}` in (list ?? {})) n += 1;
+  return `id-${String(n).padStart(5, "0")}`;
+};
 const must = (table, id, type) => {
   const record = table.records.get(String(id ?? ""));
   if (!record || (type && ![].concat(type).includes(record.type))) throw new Error(`No ${[].concat(type ?? "record").join(" or ")} ${id ?? ""}.`);
@@ -280,6 +285,8 @@ function identify(table, { id, item, on = true, name, notes }) {
   const row = holder?.[key];
   if (!row) throw new Error(`No item ${key} in ${record.name}.`);
   const patch = row.item && typeof row.item === "object" ? { item: { isidentified: flag, ...words } } : { isidentified: flag, ...words };
+  // The party's parcel also keeps its own Identified mark (party.cjs identifyParcel), which the players' parcel reads first.
+  if (record.type === "party") patch.identified = flag;
   const data = record.type === "party" ? { parcel: { items: { [key]: patch } } } : record.type === "treasureparcel" ? { itemlist: { [key]: patch } } : { [list]: { [key]: patch } };
   return table.records.update(record.id, { data }, table.seat);
 }
