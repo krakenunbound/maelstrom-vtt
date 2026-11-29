@@ -20,6 +20,22 @@ const signed = (n: number) => R.signed(n) as string;
 // with its Prime Requisite of 9; the class's hit die + Constitution (at
 // least 1); 3d6 x 10 gp; the shop (what the class may wear and wield); a
 // Magic-User's first spell (with Read Magic); name and alignment.
+// A typed score: kept as typed (saved once it is 3-18), then held to 3-18 when the box is left or Enter is pressed.
+function ScoreInput({ stat, value, onSave }: { stat: string; value: number | undefined; onSave: (value: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const type = (typed: string) => {
+    setDraft(typed);
+    const score = Number(typed);
+    if (typed.trim() !== "" && Number.isInteger(score) && score >= 3 && score <= 18) onSave(score);
+  };
+  const save = () => {
+    if (draft === null) return;
+    if (draft.trim() !== "") onSave(Math.max(3, Math.min(18, Math.round(Number(draft)) || 3)));
+    setDraft(null);
+  };
+  return <input type="number" min={3} max={18} value={draft ?? value ?? ""} aria-label={`${stat} score`} data-score={stat} onChange={(event) => type(event.target.value)} onBlur={save} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && save()} />;
+}
+
 export function WizardBf({ session, onDone }: { session: Session; onDone: (id: string | null) => void }) {
   const records = Object.values(session.records);
   const hostRoll = useHostRolls(session, (label) => `[CHARGEN] ${label}`);
@@ -130,7 +146,7 @@ export function WizardBf({ session, onDone }: { session: Session; onDone: (id: s
         {STATS.map((stat) => (
           <label key={stat}>
             {SHORT[stat]}
-            <input type="number" min={3} max={18} value={scores[stat] ?? ""} aria-label={`${stat} score`} data-score={stat} onChange={(event) => setScores({ ...scores, [stat]: Math.max(3, Math.min(18, Number(event.target.value) || 3)) })} />
+            <ScoreInput stat={stat} value={scores[stat]} onSave={(value) => setScores((current) => ({ ...current, [stat]: value }))} />
             <small>{scores[stat] ? signed(R.abilityBonus(scores[stat]) as number) : ""}</small>
           </label>
         ))}
