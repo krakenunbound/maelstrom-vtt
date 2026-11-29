@@ -1,7 +1,7 @@
 import { categoryOf, categoryOrder } from "../../shared/records/categorize.mjs";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { castsSpell as castsBy, spellCasters } from "../../shared/rulesets/summary.mjs";
-import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { inlineRollNodes } from "../ui/InlineRolls";
 import type { QuickSlot, Session, TableRecord } from "../session/useSession";
 import { Icon } from "../ui/icons";
@@ -579,14 +579,19 @@ function nodes(parent: Node, key = "n", onLink?: OnLink, onOpen?: OnOpen): React
   return out;
 }
 export function FormattedText({ text, onLink, onOpen }: { text: string; onLink?: OnLink; onOpen?: OnOpen }) {
+  // The newest handlers, so links drawn once still open windows as they are now.
+  const handlers = useRef({ onLink, onOpen });
+  handlers.current = { onLink, onOpen };
   const content = useMemo(() => {
-    // An old note's plain words: a paragraph a line.
-    if (!isFormatted(text)) return decodeEntities(text).split("\n").map((line, index) => <p key={index}>{line}</p>);
+    // An old note's plain words: a paragraph a line, with its rolls as chips.
+    if (!isFormatted(text)) return decodeEntities(text).split("\n").map((line, index) => <p key={index}>{inlineRollNodes(line, String(index))}</p>);
     const xml = new DOMParser().parseFromString(`<root>${text}</root>`, "application/xml");
     const root = xml.getElementsByTagName("parsererror").length ? new DOMParser().parseFromString(text, "text/html").body : xml.documentElement;
-    return nodes(root, "n", onLink, onOpen);
+    const link: OnLink | undefined = onLink ? (...args) => handlers.current.onLink?.(...args) : undefined;
+    const open: OnOpen | undefined = onOpen ? (slot) => handlers.current.onOpen?.(slot) : undefined;
+    return nodes(root, "n", link, open);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
+  }, [text, Boolean(onLink), Boolean(onOpen)]);
   return <div className="formatted-text">{content}</div>;
 }
 

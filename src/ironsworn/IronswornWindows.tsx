@@ -75,8 +75,11 @@ export function DelveWindow({ session }: { session: Session }) {
   const themes = sites.filter((record) => record.data.kind === "theme").sort((a, b) => a.name.localeCompare(b.name));
   const domains = sites.filter((record) => record.data.kind === "domain").sort((a, b) => a.name.localeCompare(b.name));
   const characters = Object.values(session.records).filter((record) => record.type === "character" && ofGame(record, session.ruleset));
-  const [theme, setTheme] = useState(themes[0]?.name ?? "");
-  const [domain, setDomain] = useState(domains[0]?.name ?? "");
+  const [themePick, setTheme] = useState(themes[0]?.name ?? "");
+  const [domainPick, setDomain] = useState(domains[0]?.name ?? "");
+  // The one picked, else the first there is (the book made active after the window opened).
+  const theme = themes.some((record) => record.name === themePick) ? themePick : themes[0]?.name ?? "";
+  const domain = domains.some((record) => record.name === domainPick) ? domainPick : domains[0]?.name ?? "";
   const [rank, setRank] = useState("dangerous");
   const [name, setName] = useState("");
   const [who, setWho] = useState("");

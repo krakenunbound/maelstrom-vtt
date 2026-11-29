@@ -1,3 +1,4 @@
+import { doorKindFromFoundry } from "../../shared/map/doors.mjs";
 // Categories follow Foundry's Wall#getWallCategory order and colors.
 export type WallCategory =
   | "blank"
@@ -22,6 +23,8 @@ export type SceneWall = {
   dir: number;
   door: number;
   ds: number;
+  // What the door is made of, from Foundry's door sound (shared/map/doors.mjs); absent when it names none of ours.
+  doorKind?: string;
   // Foundry's proximity threshold for sight, in scene units (null: none).
   threshold: number | null;
   category: WallCategory;
@@ -226,6 +229,7 @@ export function readWalls(value: unknown): SceneWall[] {
         return typeof value === "number" && value > 0 ? value : null;
       })(),
       category: classifyWall({ sight, light, sound, move, door }),
+      ...(door > 0 && doorKindFromFoundry(wall.doorSound) ? { doorKind: doorKindFromFoundry(wall.doorSound) } : {}),
     });
   }
   return walls;

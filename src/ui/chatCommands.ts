@@ -49,6 +49,20 @@ const WINDOWS: Record<string, { kind: WindowKind; title: string }> = {
   gmicon: { kind: "gmicons", get title() { return GM("GM Icon"); } },
 };
 
+// "/rollon Rumours -d 2d6 -c Col1 -hide": the table's name and its flags, in any
+// order; a flag is its own word, so a table named "Loot -dark" keeps its name.
+export function rollonArgs(rest: string): { name: string; column?: string; dice?: string; hide: boolean } {
+  const parts = ` ${rest.trim()}`.split(/ -(c|d|hide)(?=\s|$)/);
+  const out: { name: string; column?: string; dice?: string; hide: boolean } = { name: parts[0].trim(), hide: false };
+  for (let at = 1; at < parts.length; at += 2) {
+    const value = parts[at + 1].trim();
+    // -hide takes no value: words after it are still the name's (/rollon -hide Rumours).
+    if (parts[at] === "hide") (out.hide = true), (out.name = `${out.name} ${value}`.trim());
+    else if (value) out[parts[at] === "c" ? "column" : "dice"] = value;
+  }
+  return out;
+}
+
 // "/roll 4d6d1 Strength", "/r 1d20 + 5 Climb" or "/r 2d6 + 3 #Damage": the
 // dice (spaces allowed between their parts) and what the roll is for (after #,
 // or the words after the dice).
@@ -212,14 +226,7 @@ export const COMMANDS: Command[] = [
     help: "Roll on a random table: /rollon Rumours -d 2d6 -hide",
     group: "Dice",
     run: (rest, context) => {
-      let words = ` ${rest.trim()}`;
-      const hide = / -hide\b/.test(words);
-      words = words.replace(/ -hide\b/g, "");
-      const dice = / -d(.+)$/.exec(words)?.[1]?.trim();
-      words = words.replace(/ -d.+$/, "");
-      const column = / -c(.+)$/.exec(words)?.[1]?.trim();
-      words = words.replace(/ -c.+$/, "");
-      const name = words.trim();
+      const { name, column, dice, hide } = rollonArgs(rest);
       if (!name) return context.session.note("As /rollon tablename -c [column name] [-d dice] [-hide]");
       void context.session.content("table-roll", { action: "roll", name, ...(column ? { column } : {}), ...(dice ? { dice } : {}), ...(hide ? { hide: true } : {}) }).catch((error: unknown) => context.session.note(error instanceof Error ? error.message : "Could not roll that."));
     },
