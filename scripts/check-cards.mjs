@@ -103,6 +103,12 @@ try {
     await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0 });
     agent.dice.clearForced();
     assert(wounds("Hagar") === 20, `the healing taken back: ${wounds("Hagar")}`);
+    // Healed, hurt again near his maximum, then the heal taken back: his wounds stop at his 40 hit points.
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: "heal" });
+    agent.records.update(hagar.id, { data: { hp: { wounds: 35 } } }, agent.seat);
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0 });
+    assert(wounds("Hagar") === 40, `no more wounds than hit points: ${wounds("Hagar")}`);
+    agent.records.update(hagar.id, { data: { hp: { wounds: 20 }, deathsaves: { success: 0, failure: 0 } } }, agent.seat);
     assert(agent.records.get(hagar.id).data.concentration === "Bless" && !agent.chatLog(400).slice(said).some((item) => /Concentration/.test(item.roll?.label ?? item.text ?? "")), "no concentration save for healing taken back");
     // Damage taken back gives back the temporary hit points it took (they took the blow first).
     agent.records.update(hagar.id, { data: { hp: { wounds: 0, temp: 5 }, concentration: "" } }, agent.seat);

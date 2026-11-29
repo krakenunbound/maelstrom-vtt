@@ -38,7 +38,9 @@ try {
   await combat.nextStep(GM);
   if (combat.viewFor(GM).active !== byName("Cedar").id) combat.setTurn(byName("Cedar").id, GM);
   await combat.delay(byName("Cedar").id, GM);
+  Object.assign(byName("Birch"), { initrolled: true, reacted: true, inititem: "Mace" });
   combat.end(GM);
+  assert(!byName("Birch").initrolled && !byName("Birch").reacted && !byName("Birch").inititem, `this fight's initiative roll and reaction go with it: ${JSON.stringify(byName("Birch"))}`);
   for (const name of ["Ash", "Cedar"]) assert(!byName(name).delayed && byName(name).actedRound === undefined && !byName(name).actingNow, `${name} starts the next fight fresh: ${JSON.stringify(byName(name))}`);
   // The next fight: round 1 comes to everyone.
   for (const entry of combat.entries()) entry.initresult = entry.init;
