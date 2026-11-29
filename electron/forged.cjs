@@ -233,12 +233,17 @@ async function editForged(table, record, changes, seat) {
   return table.records.update(record.id, { name, data: rules.derive(data) }, table.seat, { replace: true });
 }
 
+// Coin a roll spends (a whole number, at least 0).
+const spent = (value) => Math.max(0, Math.round(num(value)));
 // The downtime activities a character has used; past the free ones, each costs 1 coin (theirs) or 1 rep (the crew's).
-async function spendActivity(table, record, data, args, rules) {
+// coin: what the roll will spend besides, checked with the activity's own coin before anything is spent.
+async function spendActivity(table, record, data, args, rules, coin = 0) {
   const crew = crewOf(table);
   const atWar = Object.values(crew?.factions ?? {}).some((faction) => num(faction.status) <= -3) && !rules.crewHas(crew, "War dogs");
   const downtime = { used: 0, trained: {}, indulged: 0, ...(data.downtime ?? {}) };
   const free = rules.freeActivities(atWar) + num(downtime.extra);
+  const needed = coin + (downtime.used >= free && args.pay === "coin" ? 1 : 0);
+  if (coin > 0 && needed > rules.coinOf(data)) throw new Error(`${record.name} has ${rules.coinOf(data)} coin, not ${needed}.`);
   if (downtime.used >= free) {
     if (args.pay === "rep") {
       if (!crew || num(crew.rep) < 1) throw new Error("The crew has no rep to spend on another activity.");
@@ -378,12 +383,13 @@ async function actionForged(table, record, action, args = {}, seat, from) {
     }
     case "recover": {
       // A healer's roll (their quality, or a scoundrel's Tinker with the right ability), or tough it out (1 stress, 0d).
-      await spendActivity(table, record, data, args, rules);
+      // The healer and the coin are checked before the activity is paid for.
+      const healer = args.healer ? table.records.get(String(args.healer)) : null;
+      if (args.healer && (!healer || !isForged(healer))) throw new Error("Which scoundrel treats them?");
+      await spendActivity(table, record, data, args, rules, spent(args.coin));
       let dice;
       let label;
-      if (args.healer) {
-        const healer = table.records.get(String(args.healer));
-        if (!healer || !isForged(healer)) throw new Error("Which scoundrel treats them?");
+      if (healer) {
         dice = num(healer.data.actions?.tinker);
         if (healer.id === record.id) stressed(data, 2, record);
         label = `[RECOVER] ${record.name}, treated by ${healer.name} (Tinker ${dice}d)`;
@@ -399,8 +405,6 @@ async function actionForged(table, record, action, args = {}, seat, from) {
       const crew = crewOf(table);
       if (crew?.claims?.some((claim) => /infirmary/i.test(claim))) dice += 1;
       if (args.friend) dice += 1;
-      // Coin spent to improve the result has to be there.
-      if (num(args.coin) > 0 && Math.round(num(args.coin)) > rules.coinOf(data)) throw new Error(`${record.name} has ${rules.coinOf(data)} coin, not ${Math.round(num(args.coin))}.`);
       const read = await rollPool(table, dice, label, who, { by: record.name });
       const result = rules.shiftResult(read.result, Math.max(0, Math.round(num(args.coin))));
       if (num(args.coin) > 0) rules.setCoin(data, Math.max(0, rules.coinOf(data) - Math.round(num(args.coin))));
@@ -487,7 +491,7 @@ async function actionForged(table, record, action, args = {}, seat, from) {
       }
       const action = String(args.action ?? "").toLowerCase();
       if (!rules.ACTIONS.includes(action)) throw new Error(`Work on it with which action: ${rules.ACTIONS.join(", ")}?`);
-      await spendActivity(table, record, data, args, rules);
+      await spendActivity(table, record, data, args, rules, spent(args.coin));
       const project = data.projects[key];
       const dice = num(data.actions?.[action]) + (args.friend ? 1 : 0) + num(args.bonus);
       const read = await rollPool(table, dice, `[PROJECT] ${record.name}: ${project.name} (${rules.titled(action)} ${dice}d)`, who, { by: record.name });
@@ -554,7 +558,7 @@ async function actionForged(table, record, action, args = {}, seat, from) {
       // Acquire an asset: the crew's Tier rolled; quality Tier -1 / Tier / +1 / +2; coin raises the result (2 a level past critical).
       const crew = crewOf(table);
       const tier = num(crew?.tier);
-      await spendActivity(table, record, data, args, rules);
+      await spendActivity(table, record, data, args, rules, spent(args.coin) + spent(args.extraCoin));
       let dice = tier + (args.friend ? 1 : 0) + (args.again ? 1 : 0) + num(args.bonus);
       if (crew && rules.crewHas(crew, "Pack rats")) dice += 1;
       if (crew?.claims?.some((claim) => /warehouses/i.test(claim))) dice += 1;
@@ -562,7 +566,9 @@ async function actionForged(table, record, action, args = {}, seat, from) {
       // Coin raises the result a level each (past a critical, 2 coin a Tier); Connected +1 result level.
       const result = rules.shiftResult(read.result, (rules.hasAbility(data, "Connected") ? 1 : 0) + Math.max(0, Math.round(num(args.coin))));
       if (num(args.coin) > 0) rules.setCoin(data, Math.max(0, rules.coinOf(data) - Math.round(num(args.coin))));
-      const quality = rules.assetQuality(tier, result) + Math.floor(Math.max(0, num(args.extraCoin)) / 2);
+      // Extra coin for quality: +1 for every 2, paid.
+      const quality = rules.assetQuality(tier, result) + Math.floor(spent(args.extraCoin) / 2);
+      if (spent(args.extraCoin) > 0) rules.setCoin(data, Math.max(0, rules.coinOf(data) - spent(args.extraCoin)));
       say(`[ACQUIRE] ${record.name} gets ${text(args.asset, 120) || "the asset"} at quality ${Math.max(0, quality)}.${args.restricted ? " A restricted item: +2 heat." : ""}`);
       if (args.restricted && crew) {
         const next = structuredClone(crew);
@@ -576,7 +582,7 @@ async function actionForged(table, record, action, args = {}, seat, from) {
       const key = String(args.action ?? "").toLowerCase();
       if (!rules.ACTIONS.includes(key)) throw new Error(`Reduce heat with which action: ${rules.ACTIONS.join(", ")}?`);
       const crew = needCrew(table);
-      await spendActivity(table, record, data, args, rules);
+      await spendActivity(table, record, data, args, rules, spent(args.coin));
       const dice = num(data.actions?.[key]) + (args.friend ? 1 : 0) + num(args.bonus);
       const read = await rollPool(table, dice, `[REDUCE HEAT] ${record.name} (${rules.titled(key)} ${dice}d)`, who, { by: record.name });
       let result = rules.shiftResult(read.result, Math.max(0, Math.round(num(args.coin))));
