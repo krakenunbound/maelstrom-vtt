@@ -457,7 +457,28 @@ function cleanRegion(r) {
   }
   // A teleport's destination: another region by name, or a point (map pixels; a scene id to go to another scene).
   if (r.kind === "teleport") out.to = isDict(r.to) ? { x: Number(r.to.x) || 0, y: Number(r.to.y) || 0, ...(typeof r.to.sceneId === "string" ? { sceneId: clip(r.to.sceneId, 80) } : {}) } : clip(String(r.to || ""), 120);
+  // What a trap or pit does when it springs (the table plays it).
+  if (r.kind === "trap" || r.kind === "pit") {
+    const trap = cleanTrap(r.trap);
+    if (trap) out.trap = trap;
+  }
   return out;
+}
+
+// A trap's automation, as Map Studio's regions.js and the table's mapState.cjs keep it.
+function cleanTrap(raw) {
+  if (!isDict(raw)) return null;
+  const words = (value, n) => String(value ?? "").trim().slice(0, n);
+  const out = {};
+  const damage = words(raw.damage, 40).replace(/\s+/g, "");
+  if (damage && /^[0-9dDkKhHlL+\-*x/()]+$/.test(damage)) out.damage = damage;
+  if (words(raw.damageType, 20)) out.damageType = words(raw.damageType, 20);
+  const attribute = words(raw.save?.attribute, 20).toLowerCase();
+  if (attribute) out.save = { attribute, ...(raw.save.dc !== null && raw.save.dc !== "" && Number.isFinite(Number(raw.save.dc)) ? { dc: Math.round(Math.min(99, Math.max(-20, Number(raw.save.dc)))) } : {}) };
+  if (raw.half && out.save) out.half = true;
+  if (words(raw.effect?.label, 60)) out.effect = { label: words(raw.effect.label, 60), ...(Number(raw.effect.duration) > 0 ? { duration: Math.min(1000, Math.round(Number(raw.effect.duration))) } : {}) };
+  if (raw.auto === "roll" || raw.auto === "apply") out.auto = raw.auto;
+  return Object.keys(out).length ? out : null;
 }
 
 function regionCentre(r) {
