@@ -132,10 +132,12 @@ function proficiencyTest(rules, table, data, skill) {
 async function levelUp2e(table, record, from, className) {
   const rules = await rules2e();
   const data = rules.derive(record.data);
-  const cls = data.classes.find((item) => item.name.toLowerCase() === String(className ?? "").toLowerCase()) ?? data.classes[0];
+  // A dual-class character levels its new class; the old one's level is the one to pass before hit points come.
+  const cls = data.classes.find((item) => item.name.toLowerCase() === String(className ?? "").toLowerCase()) ?? data.classes.find((item) => item.active !== false);
   if (!cls) throw new Error("This character has no class.");
   const die = rules.GROUPS[cls.group].die;
-  const past = cls.level + 1 > rules.GROUPS[cls.group].top;
+  const behind = Math.max(0, ...data.classes.filter((item) => item.active === false).map((item) => item.level));
+  const past = cls.level + 1 > rules.GROUPS[cls.group].top || (cls.active !== false && cls.level + 1 <= behind);
   const roll = past ? null : table.roll(`1d${die}`, `${record.name}: ${cls.name} ${cls.level + 1} hit points`, from || record.name);
   const { data: levelled, gain } = rules.levelUp(data, roll?.total, cls.name);
   // A new level's features join the list.
