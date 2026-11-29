@@ -54,6 +54,14 @@ function seekTo(element: HTMLAudioElement, elapsedMs: number, received: number) 
   else element.addEventListener("loadedmetadata", go, { once: true });
 }
 let musicDone: (() => void) | null = null;
+// A track faded out: stopped, let go of its file, and taken off the music bus.
+function retire(old: NonNullable<typeof music>) {
+  old.element.pause();
+  old.source.disconnect();
+  old.gain.disconnect();
+  old.element.removeAttribute("src");
+  old.element.load();
+}
 // How long a playlist's tracks overlap as one gives way to the next.
 const CROSSFADE_SECONDS = 4;
 // The one-shots and effects playing here, by the sound's id (so a play
@@ -138,7 +146,8 @@ async function startPlaced(id: string) {
   try {
     const data = await buffer(want.sound);
     const now = placedWanted.get(id);
-    if (!now || placed.has(id)) return;
+    // Changed to another sound while this one loaded: that one's own start plays it.
+    if (!now || now.sound !== want.sound || placed.has(id)) return;
     const source = ctx.createBufferSource();
     source.buffer = data;
     source.loop = true;
@@ -288,7 +297,7 @@ export const sound = {
       if (music) {
         const old = music;
         old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.5);
-        setTimeout(() => old.element.pause(), 2500);
+        setTimeout(() => retire(old), 2500);
         music = null;
         playingChanged();
       }
@@ -315,7 +324,7 @@ export const sound = {
     if (music) {
       const old = music;
       old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.8);
-      setTimeout(() => old.element.pause(), 3000);
+      setTimeout(() => retire(old), 3000);
     }
     const element = new Audio(urlOf(track.id));
     element.crossOrigin = "anonymous";
@@ -328,7 +337,8 @@ export const sound = {
     // out as the new fades in, below); "ended" stays for a track too short to have been caught.
     let asked = false;
     const next = () => {
-      if (asked) return;
+      // A track fading out (another is playing now) asks for nothing.
+      if (asked || music?.element !== element) return;
       asked = true;
       musicDone?.();
     };
