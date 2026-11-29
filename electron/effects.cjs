@@ -80,8 +80,11 @@ function createEffects(table) {
 
   // What an effect is, for what a player may do with it (one rule for putting on, taking off and pausing):
   // a light only when all it does is light; a condition only when all it does is conditions.
+  // The first part is the name, unless it does something itself ("ATK: 10; LIGHT: 20/40", "ADVATK; Prone").
   function kindOf(label) {
-    const rest = String(label ?? "").split(";").map((part) => part.trim()).filter(Boolean).slice(1);
+    const parts = String(label ?? "").split(";").map((part) => part.trim()).filter(Boolean);
+    const named = /^[a-z]+\s*:/i.test(parts[0] ?? "") || /^(grant)?(adv|dis)[a-z]+$/i.test(parts[0] ?? "");
+    const rest = named ? parts : parts.slice(1);
     if (effectsLib.lightOf(label) && rest.length > 0 && rest.every((part) => /^light\s*:/i.test(part))) return "light";
     if (effectsLib.conditionsOf(label).length && rest.every((part) => effectsLib.conditionsOf(part).length > 0)) return "condition";
     return effectsLib.toneOf(label) === "bad" ? "debuff" : "buff";
@@ -128,6 +131,8 @@ function createEffects(table) {
         placed = list[list.length - 1];
       }
       const name = item.label.split(";")[0].trim();
+      // An immune creature takes none of it: the tracker said [IMMUNE] (to the GM alone when secret), nothing more to say.
+      if (placed?.immune) return { immune: true, to: where.name, name };
       say(`Effect ['${item.label}'] -> [to ${where.name}]${placed.duration ? ` for ${placed.duration} round${placed.duration === 1 ? "" : "s"}` : ""}${lit?.spent ? ` (from the pack: ${lit.spent}, ${lit.left} left)` : ""}`, where, placed.gmOnly);
       return { effect: placed, to: where.name, name, ...(lit?.spent ? { spent: lit.spent, left: lit.left } : {}) };
     },
