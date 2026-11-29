@@ -12,7 +12,7 @@
 //   chosen one included; dual: the class taken up), dualLevel (dual: the
 //   first class's level), level (the starting level), kit {name, book,
 //   data} | null.
-import { CLASSES, RACES, STATS, classKey, makeItem, raceKey, WEAPONS, ARMOR, SHIELDS, AMMO } from "./rules.mjs";
+import { CASTERS, CLASSES, RACES, STATS, classKey, makeItem, raceKey, WEAPONS, ARMOR, SHIELDS, AMMO } from "./rules.mjs";
 
 const num = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
 const lower = (text) => String(text ?? "").toLowerCase();
@@ -327,7 +327,7 @@ export function wealthGroup(words) {
   if (s.includes("fighter") || s.includes("ranger") || s.includes("paladin")) return "warrior";
   if (s.includes("cleric") || s.includes("priest") || s.includes("druid")) return "priest";
   if (s.includes("thief") || s.includes("bard")) return "rogue";
-  if (["mage", "wizard", "illusion", "conjur", "divin", "enchant", "invok", "necrom", "transmut"].some((word) => s.includes(word))) return "wizard";
+  if (["mage", "wizard", "illusion", "conjur", "divin", "enchant", "invok", "necrom", "transmut", "abjur"].some((word) => s.includes(word))) return "wizard";
   return "warrior";
 }
 // count, sides, plus per roll, the label.
@@ -804,14 +804,16 @@ export function casterEntries(build) {
   }
   return out;
 }
+// The wizard's and the priest's from the rules' tables (the sheet's), 1st to 20th level.
+const byLevel = (table) => Object.fromEntries(table.map((row, index) => [index + 1, row]));
 const SPELL_TABLES = {
-  wizard: { 1: [1], 2: [2], 3: [2, 1], 4: [3, 2], 5: [4, 2, 1], 6: [4, 2, 2], 7: [4, 3, 2, 1], 8: [4, 3, 3, 2], 9: [4, 3, 3, 2, 1], 10: [4, 4, 3, 2, 2], 11: [4, 4, 4, 3, 3], 12: [4, 4, 4, 4, 4, 1], 13: [5, 5, 5, 4, 4, 2], 14: [5, 5, 5, 4, 4, 3, 1], 15: [5, 5, 5, 5, 5, 3, 2] },
-  priest: { 1: [1], 2: [2], 3: [2, 1], 4: [3, 2], 5: [3, 3, 1], 6: [3, 3, 2], 7: [3, 3, 2, 1], 8: [3, 3, 3, 2], 9: [4, 4, 3, 2, 1], 10: [4, 4, 3, 3, 2], 11: [5, 4, 4, 3, 2, 1], 12: [6, 5, 5, 3, 2, 2], 13: [6, 6, 6, 4, 2, 2], 14: [6, 6, 6, 5, 3, 2, 1], 15: [6, 6, 6, 6, 4, 2, 1] },
+  wizard: byLevel(CASTERS.mage.table),
+  priest: byLevel(CASTERS.cleric.table),
   bard: { 2: [1], 3: [2], 4: [2, 1], 5: [3, 1], 6: [3, 2], 7: [3, 2, 1], 8: [3, 3, 1], 9: [3, 3, 2], 10: [3, 3, 2, 1], 11: [3, 3, 3, 1], 12: [3, 3, 3, 2], 13: [3, 3, 3, 2, 1], 14: [3, 3, 3, 3, 1], 15: [3, 3, 3, 3, 2], 16: [4, 3, 3, 3, 2, 1], 17: [4, 4, 3, 3, 3, 1], 18: [4, 4, 4, 3, 3, 2], 19: [4, 4, 4, 4, 3, 2], 20: [4, 4, 4, 4, 4, 3] },
   paladin: { 9: [1], 10: [2], 11: [2, 1], 12: [2, 2], 13: [2, 2, 1], 14: [3, 2, 1], 15: [3, 2, 1, 1], 16: [3, 3, 2, 1], 17: [3, 3, 3, 1], 18: [3, 3, 3, 1], 19: [3, 3, 3, 2], 20: [3, 3, 3, 3] },
   ranger: { 8: [1], 9: [2], 10: [2, 1], 11: [2, 2], 12: [2, 2, 1], 13: [3, 2, 1], 14: [3, 2, 2], 15: [3, 3, 2], 16: [3, 3, 3] },
 };
-const SPELL_CAP = { wizard: 15, priest: 15, bard: 20, paladin: 20, ranger: 16 };
+const SPELL_CAP = { wizard: 20, priest: 20, bard: 20, paladin: 20, ranger: 16 };
 // Priest bonus spells from Wisdom (PHB Table 5), per spell level.
 const PRIEST_WIS_BONUS = { 13: [1], 14: [2], 15: [2, 1], 16: [2, 2], 17: [2, 2, 1], 18: [2, 2, 1, 1] };
 export const spellRow = (caster) => (caster ? SPELL_TABLES[caster.key]?.[Math.min(caster.level, SPELL_CAP[caster.key])] ?? null : null);
