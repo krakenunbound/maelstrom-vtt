@@ -80,6 +80,12 @@ globalThis.__queue = { splice: () => ({ join: () => evil }), length: 0 };
 JSON.stringify = () => evil;
 await new Promise(() => {});`);
     assert(!tricks.ok && Date.now() - t2 < 8000, `replaced plumbing is refused, not run outside the limit: ${JSON.stringify(tricks)}`);
+    // Nor what it throws: a Proxy whose every field loops is never read.
+    for (const thrower of [`Promise.prototype.then = () => { throw new Proxy({}, { get() { while (true) {} } }); }; 1`, `globalThis.__queue = { splice() { throw new Proxy({}, { get() { while (true) {} } }); } }; await kraken("kraken_dice_force", { values: [1] });`]) {
+      const t3 = Date.now();
+      const thrown = await code(thrower);
+      assert(!thrown.ok && Date.now() - t3 < 8000, `a thrown Proxy is not read outside the limit: ${JSON.stringify(thrown)}`);
+    }
   }
   // The sandbox: nothing of Kraken's realm is reachable.
   {
