@@ -888,7 +888,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       entries: Object.fromEntries(
         state.entries.map((entry) => {
           const life = vitals(entry);
-          return [entry.id, { wounds: life.wounds, temp: life.temp, saves: { ...(deathSaves(entry) ?? { success: 0, failure: 0 }) }, stabilized: Boolean(entry.stabilized), bleedRound: entry.bleedRound ?? -1, targets: [...(entry.targets ?? [])], effects: entry.effects.map((effect) => ({ ...effect })), delayed: Boolean(entry.delayed), initresult: entry.initresult, actingNow: entry.actingNow ?? null }];
+          return [entry.id, { wounds: life.wounds, temp: life.temp, saves: { ...(deathSaves(entry) ?? { success: 0, failure: 0 }) }, stabilized: Boolean(entry.stabilized), bleedRound: entry.bleedRound ?? -1, targets: [...(entry.targets ?? [])], effects: entry.effects.map((effect) => ({ ...effect })), delayed: Boolean(entry.delayed), initresult: entry.initresult, actingNow: entry.actingNow ?? null, actedRound: entry.actedRound ?? null }];
         }),
       ),
     };
@@ -937,8 +937,10 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       if (Boolean(entry.delayed) === then.delayed) entry.delayed = was.delayed || undefined;
       if (entry.initresult === then.initresult) entry.initresult = was.initresult;
       if ((entry.actingNow ?? null) === then.actingNow) entry.actingNow = was.actingNow ?? undefined;
+      if ((entry.actedRound ?? null) === then.actedRound) entry.actedRound = was.actedRound ?? undefined;
       if (!entry.delayed) delete entry.delayed;
       if (!entry.actingNow) delete entry.actingNow;
+      if (entry.actedRound === undefined) delete entry.actedRound;
       if (same(entry.targets ?? [], then.targets) && !same(was.targets, then.targets)) entry.targets = [...was.targets];
       // Effects: those the step ended come back; durations it counted down go back up; any it added go.
       for (const effect of was.effects) {
@@ -3878,6 +3880,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       if (!entry.delayed) throw new Error(`${entry.name} is not delaying.`);
       await asStep("act now", async () => {
         const now = state.entries.find((item) => item.id === state.active) ?? null;
+        // The one it cuts in after has had its turn: its repeated saves at the end of it.
+        if (now && now !== entry && state.round > 0) await endOfTurnSaves(now);
         delete entry.delayed;
         if (now) {
           entry.initresult = now.initresult;
@@ -3936,6 +3940,10 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         entry.hitOn = null;
         entry.effectOn = null;
         entry.lostTurn = 0;
+        // Delay and Act now are this fight's: no one waits, or has had its turn, in the next.
+        delete entry.delayed;
+        delete entry.actingNow;
+        delete entry.actedRound;
       }
       for (const key of Object.keys(moraleDone)) delete moraleDone[key];
       // Bookkeeping: whoever shot is told what ammunition can be picked up.
