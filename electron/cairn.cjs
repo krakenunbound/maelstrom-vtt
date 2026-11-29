@@ -239,6 +239,7 @@ async function actionCairn(table, record, action, args = {}, seat, from) {
       }
       if (kind === "relic") {
         if (entry.charges !== undefined && num(entry.charges) <= 0) throw new Error(`${entry.name} has no charge left: it needs its Recharge${entry.recharge ? ` (${entry.recharge})` : ""}.`);
+        if (entry.charges === undefined && entry.uses !== undefined && num(entry.uses) <= 0) throw new Error(`${entry.name} has no use left.`);
         if (entry.charges !== undefined) entry.charges = num(entry.charges) - 1;
         else if (entry.uses !== undefined) entry.uses = num(entry.uses) - 1;
         say(`[RELIC] ${record.name} uses ${entry.name}${entry.charges !== undefined ? ` (${entry.charges} charge${entry.charges === 1 ? "" : "s"} left)` : ""}. No Fatigue.`);
