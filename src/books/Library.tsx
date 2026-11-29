@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { markInlineRolls } from "../ui/InlineRolls";
 import { useReadAloudFrames } from "./readAloud";
-import type { BookInfo, LibraryItem, Session, TableRecord } from "../session/useSession";
+import type { BookInfo, LibraryItem, QuickSlot, Session, TableRecord } from "../session/useSession";
 import { Icon } from "../ui/icons";
-import { slotDrag } from "../ui/QuickSlots";
+import { slotDrag, useOpenLink } from "../ui/QuickSlots";
+import { linkOfRecordname } from "../../shared/text/formatted.mjs";
 import { useWindows } from "../ui/Windows";
 import { ShareMenu, StoryTemplate, TableImport, useRecordMenu } from "./RecordEditor";
 import { imageWindow } from "../table/imageWindow";
@@ -356,6 +357,7 @@ export function StoryWindow({ session, path: opened }: { session: Session; path:
   }, [entry?.name]);
   // Its links, as a book page's: a page (here or in another book), a picture or map, a record (the battle, the treasure).
   const { openBook, openPicture, openRecord, openItems, openSpells } = useBookWindows();
+  const openLink = useOpenLink(session);
   const follow = (event: React.MouseEvent) => {
     const link = (event.target as HTMLElement).closest("a.book-link") as HTMLAnchorElement | null;
     if (!link || link.classList.contains("sound")) return;
@@ -365,7 +367,10 @@ export function StoryWindow({ session, path: opened }: { session: Session; path:
       return;
     }
     const target = link.dataset;
-    if (target.items) openItems(target.items);
+    // A Maelstrom link in the words: what it links to opens.
+    const dropped = target.kraken ? (linkOfRecordname(target.kraken) as QuickSlot | null) : null;
+    if (dropped) openLink(dropped);
+    else if (target.items) openItems(target.items);
     else if (target.spells) openSpells(target.spells);
     else if (target.page && target.book) openBook(target.book, target.book, target.page);
     else if (target.file && target.book) openPicture({ book: target.book, file: target.file, name: target.name || link.textContent || "Picture" }, spotOf(target.at));
