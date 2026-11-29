@@ -68,6 +68,30 @@ assert(back.fx[0].type === "rain" && Math.abs(back.fx[0].intensity - 0.4) < 1e-9
   assert(box.length === 3 && box.every((wall) => wall.group === "box"), `a door's stretches open as one: ${JSON.stringify(box)}`);
   assert(segments.filter((wall) => wall.id.startsWith("run-")).every((wall) => !wall.group), "a wall's stretches have no group");
 }
+// Magical darkness is Map Studio's inverse light, both ways.
+{
+  const dark = bridge.projectFor({ view: { ...view, lights: [{ ...lights[0], id: "d1", darkness: true }] }, pictureId: picture.id, size: { width: 1400, height: 1000 } });
+  assert(dark.lights[0].inverse === true, `a darkness light opens as an inverse light: ${JSON.stringify(dark.lights[0])}`);
+  const saved = bridge.masterFrom({ ...dark, lights: [...dark.lights, { ...dark.lights[0], id: "l2", inverse: undefined }] }, scene);
+  assert(saved.lights[0].darkness === true && saved.lights[1].darkness === false, `an inverse light saves as darkness, a plain one not: ${JSON.stringify(saved.lights)}`);
+}
+// Regions the GM removed at the table stay removed when Map Studio opens a project saved since the table kept them.
+{
+  const studio = { project: { ...project, regions: [{ id: "r", kind: "trap", name: "Trap", points: [0, 0, 10, 0, 10, 10] }] }, regionsKept: true };
+  const reopened = bridge.projectFor({ view: { ...view, studio, regions: [] }, pictureId: picture.id, size: { width: 1400, height: 1000 } });
+  assert(reopened.regions.length === 0, `removed regions do not come back: ${JSON.stringify(reopened.regions)}`);
+}
+// Map Studio's weather is kept beside the table's own kinds; an edit at the table to its strength is not lost.
+{
+  const brush = { ...project.effects[0], brushes: "kept" };
+  const studio = { project: { ...project, effects: [brush] } };
+  const embers = { id: "e1", name: "Embers", type: "embers", intensity: 0.5, speed: 0.5, direction: 0, mask: { use: false, polygons: [] }, shown: true, players: true };
+  const tableRain = bridge.masterFrom(project, scene).fx[0];
+  const withEmbers = bridge.projectFor({ view: { ...view, studio, fx: [tableRain, embers] }, pictureId: picture.id, size: { width: 1400, height: 1000 } });
+  assert(withEmbers.effects.length === 1 && withEmbers.effects[0].brushes === "kept", `the table's embers do not throw away Map Studio's rain: ${JSON.stringify(withEmbers.effects)}`);
+  const edited = bridge.projectFor({ view: { ...view, studio, fx: [{ ...tableRain, intensity: 0.9 }] }, pictureId: picture.id, size: { width: 1400, height: 1000 } });
+  assert(Math.abs(edited.effects[0].settings.RainIntensity - 0.9) < 1e-9, `the rain made stronger at the table opens stronger: ${JSON.stringify(edited.effects[0].settings)}`);
+}
 assert(!bridge.paintsArt(project), "walls alone paint no art");
 assert(bridge.paintsArt({ ...project, objects: [...project.objects, { id: "stamp", assetId: "x", x: 5, y: 5, width: 10, height: 10 }] }), "a stamp paints art");
 // Saved once: Map Studio's project is kept, its walls the master's.

@@ -380,6 +380,7 @@ try {
   assert(counts.regions === 1 && server.agent.map.regions()[0].kind === "pit", `Map Studio's regions: ${JSON.stringify(counts)}`);
   assert(server.agent.map.regions()[0].trap?.damage === "1d6" && server.agent.map.regions()[0].trap.auto === "roll", `a trap's details come with it: ${JSON.stringify(server.agent.map.regions()[0])}`);
   assert(server.persisted().map.regions.crypt.length === 1, "regions are saved");
+  assert(server.agent.map.studioView().studio?.regionsKept === true, "the table now keeps Map Studio's regions (none left there is none)");
   // Switched off at the table, the well stays off when Map Studio saves to Kraken again.
   await tool("kraken_region", { action: "update", id: server.agent.map.regions()[0].id, on: false });
   server.agent.map.fromStudio({ ...master, walls: server.agent.map.walls().map((wall) => ({ ...wall })), project: null });

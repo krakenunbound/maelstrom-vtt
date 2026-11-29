@@ -217,4 +217,18 @@ const hero = records.create({ type: "character", name: "Hero", owner: "Ann", vis
   console.log("ok groups keep their paint and effects");
 }
 
+// --- a teleport to another scene tells the GM ------------------------------------
+{
+  const sprung = [];
+  const travel = createMapState({ saved: {}, records, onRegion: (event) => sprung.push(event.region.name) });
+  travel.setScene({ ...scene, id: "elsewhere", walls: [] });
+  travel.setScene({ ...scene, walls: [] });
+  const walker = travel.place({ recordId: hero.id, x: 25, y: 25 }, gm);
+  travel.addRegion({ kind: "teleport", name: "Portal", points: [100, 0, 150, 0, 150, 50, 100, 50], to: { sceneId: "elsewhere", x: 75, y: 75 } }, gm);
+  travel.move(walker.id, { x: 125, y: 25 }, ann);
+  assert(!travel.tokens().some((token) => token.id === walker.id), "the token went to the other scene");
+  assert(sprung.includes("Portal"), `the GM is told of the teleport: ${JSON.stringify(sprung)}`);
+  console.log("ok a teleport to another scene tells the GM");
+}
+
 console.log("map fixes: all ok");

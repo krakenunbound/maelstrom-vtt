@@ -1003,6 +1003,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
               tokensHere().splice(tokensHere().indexOf(token), 1);
               there.push({ ...token, x: dest.x, y: dest.y });
               state.moveLog.delete(logKey(token));
+              // The GM is told, as for a teleport on this scene.
+              onRegion({ region: sprang, token, seat, sceneId: scene.id });
               return { blocked: result.blocked, sprang, gone: dest.sceneId };
             }
           } else if (named || (dest && typeof dest === "object")) {
@@ -2236,7 +2238,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         .filter(Boolean)
         .slice(0, 20);
       const before = state.studio[target.id] ?? {};
-      state.studio[target.id] = { project, picture: picture === false ? null : picture ?? before.picture ?? null, saved: Date.now() };
+      // regionsKept: the table has Map Studio's regions now (none left there is none, not an older project's).
+      state.studio[target.id] = { project, picture: picture === false ? null : picture ?? before.picture ?? null, saved: Date.now(), ...(Array.isArray(regions) || before.regionsKept ? { regionsKept: true } : {}) };
       // Map Studio's grid (Grid & map size: size, height, offset, measure and look), where it differs from the map's.
       const size = Number(grid?.size);
       if (grid && Number.isFinite(size) && size >= 10 && size <= 1000) {
