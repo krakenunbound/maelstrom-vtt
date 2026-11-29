@@ -732,7 +732,14 @@ export function buildDie(kind: ShapeKind, look: DiceLook, values: string[]) {
       const inlay = inlayMaterial(theme, look.body, index);
       const loop = boundaryLoop(face.edges.filter((edge) => (edge as { count?: number }).count === 1));
       if (inlay && loop.length >= 3) {
-        const mesh = new THREE.Mesh(insetFaceGeometry(loop, face.normal, face.center, inset, 0.01), inlay);
+        // One inlay shape per face of each die and inset, shared by every die (not made again each roll).
+        const key = `${kind}|${index}|${inset}`;
+        let shape = inlayShapes.get(key);
+        if (!shape) {
+          shape = insetFaceGeometry(loop, face.normal, face.center, inset, 0.01);
+          inlayShapes.set(key, shape);
+        }
+        const mesh = new THREE.Mesh(shape, inlay);
         mesh.renderOrder = 3;
         group.add(mesh);
       }
@@ -785,6 +792,7 @@ function crystal(kind: ShapeKind, theme: GildedTheme, body: string) {
 }
 
 const inlays = new Map<string, THREE.Material | null>();
+const inlayShapes = new Map<string, THREE.BufferGeometry>();
 function inlayMaterial(theme: GildedTheme, body: string, index: number) {
   const key = `${theme}|${body}|${index % 8}`;
   if (!inlays.has(key)) inlays.set(key, createInlayMaterial(theme, body, index));
@@ -793,7 +801,15 @@ function inlayMaterial(theme: GildedTheme, body: string, index: number) {
 
 // The reliquary's gems: one on every corner and every edge.
 const jewelDummy = new THREE.Object3D();
+// Each kind's gem places, worked out once and shared by every die of it (each die its own mesh).
+const jewelPlaces = new Map<ShapeKind, THREE.InstancedBufferAttribute>();
 function gems(kind: ShapeKind) {
+  const kept = jewelPlaces.get(kind);
+  if (kept) {
+    const jewels = new THREE.InstancedMesh(gemGeometry(), getGemMaterial(), kept.count);
+    jewels.instanceMatrix = kept;
+    return jewels;
+  }
   const { shape } = model(kind);
   const visual = kind === "d100" || kind === "d100tens" ? "d10" : kind;
   const anchors = shape.vertices.map((vertex) => ({ point: jewelAnchor(visual, vertex), scale: visual === "d20" || visual === "d12" ? 0.72 : 1 }));
@@ -815,6 +831,7 @@ function gems(kind: ShapeKind) {
     jewels.setMatrixAt(index, jewelDummy.matrix);
   });
   jewels.instanceMatrix.needsUpdate = true;
+  jewelPlaces.set(kind, jewels.instanceMatrix);
   return jewels;
 }
 
