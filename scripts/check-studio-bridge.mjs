@@ -81,6 +81,12 @@ assert(back.fx[0].type === "rain" && Math.abs(back.fx[0].intensity - 0.4) < 1e-9
   const reopened = bridge.projectFor({ view: { ...view, studio, regions: [] }, pictureId: picture.id, size: { width: 1400, height: 1000 } });
   assert(reopened.regions.length === 0, `removed regions do not come back: ${JSON.stringify(reopened.regions)}`);
 }
+// A teleport the table points at another scene comes back from Map Studio to the same point.
+{
+  const gate = [{ id: "g", kind: "teleport", name: "Gate", points: [origin.x, origin.y, origin.x + 70, origin.y, origin.x + 70, origin.y + 70], to: { sceneId: "other", x: 140, y: 210 } }];
+  const to = bridge.krakenRegions(bridge.studioRegions(gate, origin), origin)[0].to;
+  assert(to.sceneId === "other" && to.x === 140 && to.y === 210, `the other scene's point is kept: ${JSON.stringify(to)}`);
+}
 // Map Studio's weather is kept beside the table's own kinds; an edit at the table to its strength is not lost.
 {
   const brush = { ...project.effects[0], brushes: "kept" };
