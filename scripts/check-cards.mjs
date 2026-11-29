@@ -92,6 +92,29 @@ try {
   assert(wounds("Hagar") === 32 && after.targets.length === 4, "a creature not on the card joins it (the kobold joined too)");
   after = (await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: "heal" })).card;
   assert(wounds("Hagar") === 0, `heal: the damage given back and healed (capped at his wounds): ${wounds("Hagar")}`);
+  // Healing taken back (x0 after heal) is not damage: no concentration save, no waking; his wounds as they were.
+  {
+    const hp = () => agent.records.get(hagar.id).data.hp;
+    agent.records.update(hagar.id, { data: { hp: { wounds: 20 }, concentration: "Bless" } }, agent.seat);
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: "heal" });
+    assert(wounds("Hagar") === 0, `healed his 20: ${wounds("Hagar")}`);
+    agent.dice.force([1]);
+    const said = agent.chatLog(400).length;
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0 });
+    agent.dice.clearForced();
+    assert(wounds("Hagar") === 20, `the healing taken back: ${wounds("Hagar")}`);
+    assert(agent.records.get(hagar.id).data.concentration === "Bless" && !agent.chatLog(400).slice(said).some((item) => /Concentration/.test(item.roll?.label ?? item.text ?? "")), "no concentration save for healing taken back");
+    // Damage taken back gives back the temporary hit points it took (they took the blow first).
+    agent.records.update(hagar.id, { data: { hp: { wounds: 0, temp: 5 }, concentration: "" } }, agent.seat);
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0.5 });
+    assert(hp().temp === 0 && hp().wounds === 11, `16 on 5 temporary: ${JSON.stringify(hp())}`);
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0 });
+    assert(hp().temp === 5 && hp().wounds === 0, `x0: wounds and temporary hit points as they were: ${JSON.stringify(hp())}`);
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0.5 });
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0.25 });
+    assert(hp().temp === 0 && hp().wounds === 3, `x1/4 after x1/2: 8 on 5 temporary: ${JSON.stringify(hp())}`);
+    agent.records.update(hagar.id, { data: { hp: { wounds: 0, temp: 0 } } }, agent.seat);
+  }
 
   // Foundry's way: with autoApply off, a roll waits for its buttons.
   await tool("kraken_table_options", { autoApply: false });
