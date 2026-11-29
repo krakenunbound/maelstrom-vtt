@@ -51,6 +51,13 @@ assert(same(r35.spellsPerDay("Paladin", 4, 12), [null, 1]) && same(r35.spellsPer
 assert(same(r35.spellsPerDay("Wizard", 3, 11), [4, 2, null]), "no spells above the ability's reach (Int 11: 1st level only)");
 assert(r35.xpFor(2) === 1000 && r35.xpFor(3) === 3000 && r35.xpFor(20) === 190000, "experience by level");
 assert(same(r35.parseCritical("19-20/x2"), { range: 19, mult: 2 }) && same(r35.parseCritical("x3"), { range: 20, mult: 3 }) && same(r35.parseCritical("18–20/×2"), { range: 18, mult: 2 }), "criticals");
+// Audit 2026-11-28 148: the druid's (and cleric's) own table: more 0- and 1st-level spells than a wizard's.
+assert(same(r35.spellsPerDay("Druid", 4, 12), [5, 4, 2]) && same(r35.spellsPerDay("Druid", 20, 30).slice(0, 2), [6, 5 + 3]) && same(r35.spellsPerDay("Wizard", 4, 12), [4, 4, 2]), `a druid's spells per day: ${JSON.stringify([r35.spellsPerDay("Druid", 4, 12), r35.spellsPerDay("Druid", 20, 30)])}`);
+// Audit 2026-11-28 148: a level up's experience counts a level adjustment.
+{
+  const up = r35.levelUp({ la: 2, level: 1, classes: [{ name: "Fighter", level: 1, hitdie: 10 }], hp: { total: 10 }, exp: 3000, abilities: { constitution: { score: 10 } } }, 5);
+  assert(up.data.level === 2 && up.data.exp === r35.xpFor(4), `level 2 with LA +2 is ECL 4: ${up.data.exp}`);
+}
 // Audit 2026-11-28 120: armor carried in the pack (not equipped) gives no AC, no Max Dex, no check penalty, no spell failure.
 {
   const plate = { name: "Full plate", type: "Armor", subtype: "Heavy", ac: 8, maxstatbonus: 1, checkpenalty: -6, spellfailure: 35 };
@@ -120,6 +127,12 @@ assert(sword && same(sword.bonuses, [4]) && sword.damage === "1d8+2" && same(swo
 assert(t.skills.climb.classskill && t.skills.climb.ranks > 0 && t.skills.climb.total === t.skills.climb.ranks + 2 - 6, `a class skill with ranks, Str and the armor check penalty: ${JSON.stringify(t.skills.climb)}`);
 assert(t.skills.decipherscript.total === null, "a trained-only skill without ranks cannot be rolled");
 assert(t.packages.class1.name === "Fighter" && t.packages.race.name === "Dwarf", "race and class as packages, for the lists");
+// Audit 2026-11-28 148: at least 1 hit point a level, whatever the Constitution (Con 3: -4 on a d4).
+{
+  const frail = await tool("kraken_build_character", { spec: { name: "Frail", race: "Human", class: "Wizard", level: 3, scores: { strength: 10, dexterity: 10, constitution: 3, intelligence: 16, wisdom: 10, charisma: 10 } } });
+  const f = agent.records.get(frail.id).data;
+  assert(f.abilities.constitution.score === 3 && f.hp.total === 3 + (f.feats.includes("Toughness") ? 3 : 0), `Con 3, three levels of d4: 1 hit point each (and Toughness): ${f.hp.total} ${f.feats}`);
+}
 const mialee = await tool("kraken_build_character", { spec: { name: "Mialee", race: "Human", class: "Wizard", level: 5, gear: ["Crossbow, light"] } });
 const m = agent.records.get(mialee.id).data;
 assert(m.abilities.intelligence.score === 16 && same(m.spellcasting.perday, [4, 4, 3, 2]) && m.spellcasting.dc === 13 && m.feats.includes("Scribe Scroll") && m.feats.length === 4, `a 5th-level wizard: Int 15+1, spells per day, DC, feats (2 + human + Scribe Scroll): ${JSON.stringify(m.spellcasting)} ${m.feats}`);
@@ -311,6 +324,13 @@ let lb = { ...W.chooseClass(W.chooseRace(W.newBuild(), "Dwarf"), "Cleric"), abil
 assert(same(W.knownLanguages(lb), ["Common", "Dwarven"]) && W.languageLimit(lb) === 2 && W.languageOptions(lb).includes("Celestial") && W.languageOptions(lb).includes("Giant") && !W.languageOptions(lb).includes("Elven"), `a dwarf cleric: its languages and bonus list (and a cleric's): ${W.languageOptions(lb)}`);
 lb = W.toggleLanguage(W.toggleLanguage(lb, "Giant").b, "Celestial").b;
 assert(W.languagesComplete(lb) && W.toggleLanguage(lb, "Orc").error, "two chosen, no more");
+// Audit 2026-11-28 148: Speak Language ranks open every language (a dwarf cleric with Int 14 and 6 ranks: 8 to choose).
+{
+  let sb = { ...lb, skills: { "Speak Language": 6 } };
+  assert(W.languageLimit(sb) === 8 && W.languageOptions(sb).includes("Elven") && W.languageOptions(sb).length >= 8, `Speak Language: any language: ${W.languageLimit(sb)} ${W.languageOptions(sb)}`);
+  for (const name of W.languageOptions(sb).filter((item) => !W.chosenLanguages(sb).includes(item)).slice(0, 6)) sb = W.toggleLanguage(sb, name).b;
+  assert(W.languagesComplete(sb), `eight chosen: ${W.chosenLanguages(sb)}`);
+}
 
 // Alignment by class.
 assert(same(W.allowedAlignments({ plan: [{ name: "Paladin", levels: 1 }] }), ["Lawful Good"]) && W.allowedAlignments({ plan: [{ name: "Druid", levels: 1 }] }).length === 5 && !W.alignmentAllowed({ plan: [{ name: "Bard", levels: 1 }] }, "Lawful Neutral"), "a paladin lawful good; a druid neutral; a bard not lawful");

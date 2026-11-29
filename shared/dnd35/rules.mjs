@@ -151,7 +151,12 @@ const FULL = [
   [4, 4, 4, 4, 3, 2, 1], [4, 4, 4, 4, 3, 3, 2], [4, 4, 4, 4, 4, 3, 2, 1], [4, 4, 4, 4, 4, 3, 3, 2], [4, 4, 4, 4, 4, 4, 3, 2, 1], [4, 4, 4, 4, 4, 4, 3, 3, 2],
   [4, 4, 4, 4, 4, 4, 4, 3, 2, 1], [4, 4, 4, 4, 4, 4, 4, 3, 3, 2], [4, 4, 4, 4, 4, 4, 4, 4, 3, 3], [4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
 ];
-const DIVINE = FULL.map((row, index) => (index === 0 ? [3, 1] : index === 1 ? [4, 2] : row));
+// The cleric's (before its domain spell) and the druid's: more 0- and 1st-level spells than the wizard's.
+const DIVINE = [
+  [3, 1], [4, 2], [4, 2, 1], [5, 3, 2], [5, 3, 2, 1], [5, 3, 3, 2], [6, 4, 3, 2, 1], [6, 4, 3, 3, 2], [6, 4, 4, 3, 2, 1], [6, 4, 4, 3, 3, 2],
+  [6, 5, 4, 4, 3, 2, 1], [6, 5, 4, 4, 3, 3, 2], [6, 5, 5, 4, 4, 3, 2, 1], [6, 5, 5, 4, 4, 3, 3, 2], [6, 5, 5, 5, 4, 4, 3, 2, 1], [6, 5, 5, 5, 4, 4, 3, 3, 2],
+  [6, 5, 5, 5, 5, 4, 4, 3, 2, 1], [6, 5, 5, 5, 5, 4, 4, 3, 3, 2], [6, 5, 5, 5, 5, 5, 4, 4, 3, 3], [6, 5, 5, 5, 5, 5, 4, 4, 4, 4],
+];
 const SORCERER = [
   [5, 3], [6, 4], [6, 5], [6, 6, 3], [6, 6, 4], [6, 6, 5, 3], [6, 6, 6, 4], [6, 6, 6, 5, 3], [6, 6, 6, 6, 4], [6, 6, 6, 6, 5, 3],
   [6, 6, 6, 6, 6, 4], [6, 6, 6, 6, 6, 5, 3], [6, 6, 6, 6, 6, 6, 4], [6, 6, 6, 6, 6, 6, 5, 3], [6, 6, 6, 6, 6, 6, 6, 4], [6, 6, 6, 6, 6, 6, 6, 5, 3],
@@ -633,7 +638,7 @@ export function buildFromSpec(spec, lib) {
   for (const entry of plan) {
     for (let l = 1; l <= entry.level; l++) {
       total += 1;
-      hp += (total === 1 ? entry.info.hitdie : Math.floor((entry.info.hitdie + 1) / 2 + 0.5)) + con;
+      hp += Math.max(1, (total === 1 ? entry.info.hitdie : Math.floor((entry.info.hitdie + 1) / 2 + 0.5)) + con);
     }
   }
   hp = Math.max(1, hp);
@@ -785,6 +790,7 @@ export function levelUp(input, rolled) {
   if (!first) throw new Error("No class to level up.");
   first.level += 1;
   const gain = Math.max(1, Math.round(num(rolled, Math.ceil((num(first.hitdie, 8) + 1) / 2))) + data.abilities.constitution.bonus);
-  const next = derive({ ...data, classes, hp: { ...data.hp, total: data.hp.total + gain }, exp: Math.max(data.exp, xpFor(data.level + 1)) });
+  // The experience for the new level counts a level adjustment (ECL).
+  const next = derive({ ...data, classes, hp: { ...data.hp, total: data.hp.total + gain }, exp: Math.max(data.exp, xpFor(data.level + data.la + 1)) });
   return { data: next, gain };
 }
