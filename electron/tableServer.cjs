@@ -2956,7 +2956,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           ws.close();
           return;
         }
-        const wait = waitFor(remote);
+        // (The GM's own window is not made to wait for another program's wrong passwords from this computer.)
+        const wait = theHost ? 0 : waitFor(remote);
         if (wait > 0) {
           send(ws, { type: "no", reason: `Too many wrong passwords: try again in ${Math.ceil(wait / 1000)} seconds.` });
           ws.close();
@@ -2968,11 +2969,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           ws.close();
           return;
         }
-        if (clients.size >= MAX_CLIENTS) {
-          send(ws, { type: "no", reason: "This table is full." });
-          ws.close();
-          return;
-        }
         // The GM's window rejoining after its connection dropped (it says so: rejoin), perhaps before the host has seen it go: it takes back its seat. (A second window with the token sits as a player.)
         if (theHost && msg.rejoin === true) {
           for (const [other, seat] of [...clients]) {
@@ -2981,6 +2977,15 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             clients.delete(other);
             other.terminate();
           }
+        }
+        // A full table: the GM's own window still sits, and so does a name already seated (a reconnect, which takes the
+        // old seat's place or is refused below as a name already at the table).
+        const asked = text(msg.name, "Player").slice(0, 24);
+        const reseat = [...clients.values()].some((seat) => seat.role === "player" && sameName(seat.name, asked));
+        if (clients.size >= MAX_CLIENTS && !theHost && !reseat) {
+          send(ws, { type: "no", reason: "This table is full." });
+          ws.close();
+          return;
         }
         const dmSeated = [...clients.values()].some((seat) => seat.role === "dm");
         client.role = decideRole(remote, hostToken, msg.hostToken, dmSeated);
