@@ -347,6 +347,11 @@ function toHtml(formatted, resolve, found = null) {
         }
         // FG's "Sound: Context" (a Syrinscape context) has no use here: left out, not shown as a dead link.
         if (linkClass === "sound_context") continue;
+        // A Maelstrom link dropped on a page (a note, a picture, a sound...): the page opens it as it was dropped.
+        if (linkClass === "kraken" && recordname.startsWith("kraken:")) {
+          out += `<a class="book-link kraken" data-kraken="${escape(recordname)}">${text}</a>`;
+          continue;
+        }
         // FG 5E's equipment tables (the Armor Table, Weapons Table...): every item of that kind in the active books,
         // as the Items list shows them, by type.
         // FG 5E's spell list by class (reference.spelllists.cleric): the Spells list, that class's.

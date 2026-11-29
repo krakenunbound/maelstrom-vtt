@@ -3,11 +3,12 @@ import { ModuleSets } from "./ModuleSets";
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { shelfTree } from "../../shared/packs/organize.mjs";
 import { createPortal } from "react-dom";
-import type { BookContents, BookInfo, BookSoundRef, Session, ShownImage, SoundLibrary } from "../session/useSession";
+import type { BookContents, BookInfo, BookSoundRef, QuickSlot, Session, ShownImage, SoundLibrary } from "../session/useSession";
+import { linkOfRecordname } from "../../shared/text/formatted.mjs";
 import { Icon } from "../ui/icons";
 import { useWindows } from "../ui/Windows";
 import { sound } from "../sound/soundEngine";
-import { slotDrag } from "../ui/QuickSlots";
+import { slotDrag, useOpenLink } from "../ui/QuickSlots";
 import { PacksPanel } from "./Packs";
 import { imageWindow, type MapSpot } from "../table/imageWindow";
 import { useReadAloudFrames } from "./readAloud";
@@ -455,6 +456,7 @@ const NO_SOUNDS = { links: {}, blocks: [] };
 export function BookWindow({ session, book }: { session: Session; book: string }) {
   const gm = session.role === "dm";
   const { openBook, openPicture, openRecord, openItems, openSpells } = useBookWindows();
+  const openLink = useOpenLink(session);
   const actions = usePictureActions(session);
   const menu = useContextMenu();
   const [contents, setContents] = useState<BookContents | null>(null);
@@ -622,6 +624,12 @@ export function BookWindow({ session, book }: { session: Session; book: string }
       return;
     }
     const target = link.dataset;
+    // A Maelstrom link dropped on the page: what it links to opens.
+    if (target.kraken) {
+      const dropped = linkOfRecordname(target.kraken) as QuickSlot | null;
+      if (dropped) openLink(dropped);
+      return;
+    }
     if (target.items) {
       openItems(target.items);
       return;
