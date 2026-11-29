@@ -234,6 +234,8 @@ export const sound = {
   // The table left: its music, ambience and placed sounds stop, and any still loading never start.
   leaveTable() {
     scapeGen += 1;
+    // The next table's sounds are its own (one may share an id with this one's).
+    buffers.clear();
     void sound.setScape({ ambience: [], music: null } as unknown as Soundscape);
     sound.setPlaced([]);
     sound.stopAll();

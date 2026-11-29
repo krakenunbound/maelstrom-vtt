@@ -50,6 +50,8 @@ export const dicePacks = {
         image.src = url;
       });
       images.set(id, loading);
+      // One that failed is asked for again next time (not broken for good).
+      loading.catch(() => images.get(id) === loading && images.delete(id));
     }
     return loading;
   },

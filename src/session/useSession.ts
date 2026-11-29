@@ -647,6 +647,23 @@ export function useSession() {
     setReconnecting(null);
     setBans([]);
     setViewPull(null);
+    // What the next table does not always send again on sitting down: nothing of this one's left over.
+    setAccounts({ list: [], note: "", error: "" });
+    setKrits(null);
+    setLibrary({});
+    setImageShown(null);
+    setSoundTriggers([]);
+    setTemplateAsk(null);
+    setFloats([]);
+    setBubbles([]);
+    if (gmTypingTimer.current) window.clearTimeout(gmTypingTimer.current);
+    setGmTyping(false);
+    setSceneSound({ sceneId: null, kept: null });
+    setBookSounds({});
+    setBookPageStamps({});
+    setBookContentsStamps({});
+    setSoundscape({ ambience: [], music: null });
+    diceStore.disconnect();
     // Left for good (or sent back to Join): the table's music, ambience and placed sounds stop, and its
     // read-aloud passages go with it (a reconnect to the same table keeps them: it never comes here).
     sound.leaveTable();
@@ -1208,8 +1225,10 @@ export function useSession() {
   const roll = useCallback((formula: string, label = "", tag = "", tower = false, mode: RollMode = "public", as = "") => {
     const socket = socketRef.current;
     if (!formula.trim() || !socket || socket.readyState !== WebSocket.OPEN) return;
+    // Sent on the table's connection as it is then (it may have come back while the dice were typed in).
     const send = (manual: number[] | null) =>
-      socket.send(
+      socketRef.current?.readyState === WebSocket.OPEN &&
+      socketRef.current.send(
         JSON.stringify({
           type: "roll",
           formula: formula.trim().slice(0, 200),
@@ -1343,7 +1362,7 @@ export function useSession() {
     const socket = socketRef.current;
     if (!socket || socket.readyState !== WebSocket.OPEN) return;
     const intent = throwIntent();
-    withManual(extra?.kind ?? (save ? "save" : "check"), extra?.advantage, (manual) => socket.send(JSON.stringify({ type: "siege-check", id, attribute, cl, ...(save ? { label: `${attribute[0].toUpperCase()}${attribute.slice(1)} save` } : {}), ...(extra ?? {}), ...(manual ? { manual } : {}), ...intent })));
+    withManual(extra?.kind ?? (save ? "save" : "check"), extra?.advantage, (manual) => socketRef.current?.readyState === WebSocket.OPEN && socketRef.current.send(JSON.stringify({ type: "siege-check", id, attribute, cl, ...(save ? { label: `${attribute[0].toUpperCase()}${attribute.slice(1)} save` } : {}), ...(extra ?? {}), ...(manual ? { manual } : {}), ...intent })));
   }, []);
 
   // Dual class or reclass at a level up (the Adventurer's Backpack).

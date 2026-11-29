@@ -187,7 +187,8 @@ function pictureTexture(id: string, until: string) {
         made.image = image;
         made.needsUpdate = true;
       })
-      .catch(() => undefined);
+      // Not loaded: the next die asks again.
+      .catch(() => pictures.get(id) === made && pictures.delete(id));
     pictures.set(id, made);
     texture = made;
   }

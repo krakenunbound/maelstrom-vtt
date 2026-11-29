@@ -54,6 +54,10 @@ function install() {
 export function adoptAccountUi(ui: unknown, sender: (patch: Record<string, string | null>) => void) {
   install();
   send = sender;
+  // Changes not yet sent were for the last seat: this account's own settings come next.
+  window.clearTimeout(timer);
+  timer = undefined;
+  pending = {};
   const kept = ui && typeof ui === "object" ? (ui as Record<string, unknown>) : {};
   applying = true;
   try {
