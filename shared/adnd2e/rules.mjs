@@ -594,21 +594,24 @@ const groupOf = (cls) => CLASSES[classKey(cls?.name)]?.group ?? cls?.group ?? "w
 export function armorClass(data) {
   let armor = 10;
   let shield = 0;
-  let magic = 0;
+  // The magic of the armor worn and of the best shield, apart: without the shield its magic goes too.
+  let armorMagic = 0;
+  let shieldMagic = 0;
   for (const [, item] of rows(data.inventorylist)) {
     if (num(item.carried, 1) !== 2) continue;
     if (isShield(item)) {
       shield = Math.max(shield, 1);
-      magic += magicOf(item);
+      shieldMagic = Math.max(shieldMagic, magicOf(item));
     } else if (isArmor(item)) {
-      if (num(item.ac, 10) < armor) armor = num(item.ac, 10);
-      magic += magicOf(item);
+      if (num(item.ac, 10) - magicOf(item) < armor - armorMagic) [armor, armorMagic] = [num(item.ac, 10), magicOf(item)];
     }
   }
+  const magic = armorMagic + shieldMagic;
   const dex = num(data.abilities?.dexterity?.defenseadj, 0);
   const misc = num(data.ac?.misc, 0);
   const total = armor - shield - magic + dex + misc;
-  return { armor, shield, magic, dex, misc, total, rear: armor - magic + misc, shieldless: armor - magic + dex + misc };
+  // From behind: no shield and no Dexterity bonus (a penalty stays).
+  return { armor, shield, magic, dex, misc, total, rear: armor - armorMagic + Math.max(0, dex) + misc, shieldless: armor - armorMagic + dex + misc };
 }
 export function weaponAttack(data, item, key) {
   const { small, large } = weaponDamage(item);
@@ -811,9 +814,12 @@ export function derive(input) {
   data.hp = { total: Math.max(1, Math.round(num(data.hp?.total, 1))), wounds: Math.max(0, Math.round(num(data.hp?.wounds, 0))), temp: Math.max(0, Math.round(num(data.hp?.temp, 0))) };
   data.exp = Math.max(0, Math.round(num(data.exp, 0)));
   // A multi-class character's experience is split evenly; the next level is the nearest of its classes'.
-  const share = data.classes.length ? Math.floor(data.exp / data.classes.length) : data.exp;
-  data.classes = data.classes.map((item) => ({ ...item, exp: share, expnext: item.level >= MAX_LEVEL ? 0 : xpFor(item.name, item.level + 1) }));
-  const nexts = data.classes.filter((item) => item.expnext > 0).map((item) => item.expnext * data.classes.length);
+  // A dual-class character's old class keeps what it had (the builder's: the classes' own added up), the rest is the new class's.
+  const behind = data.classes.filter((item) => item.active === false);
+  const banked = behind.reduce((sum, item) => sum + xpFor(item.name, item.level), 0);
+  const share = behind.length ? Math.max(0, data.exp - banked) : data.classes.length ? Math.floor(data.exp / data.classes.length) : data.exp;
+  data.classes = data.classes.map((item) => (item.active === false ? { ...item, exp: xpFor(item.name, item.level), expnext: 0 } : { ...item, exp: share, expnext: item.level >= MAX_LEVEL ? 0 : xpFor(item.name, item.level + 1) }));
+  const nexts = data.classes.filter((item) => item.expnext > 0).map((item) => (behind.length ? banked + item.expnext : item.expnext * data.classes.length));
   data.expnext = nexts.length ? Math.min(...nexts) : 0;
   data.spells = (Array.isArray(data.spells) ? data.spells : []).map((spell) => String(spell).slice(0, 80)).filter(Boolean);
   // Each known spell's memorized copies (FG 2E's memorization: a spell is cast from one) and how many are
@@ -1276,11 +1282,16 @@ export function buildFromSpec(spec, lib = {}) {
 
 // A level gained in one class (the first, or the one named): its hit points
 // (rolled: the die's roll, or past the hit-die levels the fixed number; a
-// multi-class character's divided by its classes), every number again.
+// multi-class character's divided by its classes), every number again. A
+// dual-class character levels its new class only, with no hit points until it
+// passes the old class's level.
 export function levelUp(input, rolled, className) {
   const data = derive(input);
-  const classes = data.classes.map((item) => ({ name: item.name, level: item.level, group: item.group }));
-  const cls = classes.find((item) => same(item.name, className)) ?? classes[0];
+  const classes = data.classes.map((item) => ({ name: item.name, level: item.level, group: item.group, ...(item.active === false ? { active: false } : {}) }));
+  const behind = classes.filter((item) => item.active === false);
+  const named = classes.find((item) => same(item.name, className));
+  if (named?.active === false) throw new Error(`${named.name} is the class left behind (dual-class): it gains no more levels.`);
+  const cls = named ?? classes.find((item) => item.active !== false);
   if (!cls) throw new Error("No class to level up.");
   if (cls.level >= MAX_LEVEL) throw new Error(`Already level ${MAX_LEVEL}.`);
   cls.level += 1;
@@ -1288,8 +1299,9 @@ export function levelUp(input, rolled, className) {
   const con = data.abilities.constitution.score;
   const conAdj = cls.group === "warrior" ? constitutionOf(con).warriorhpadj : constitutionOf(con).hitpointadj;
   const raw = cls.level <= kind.top ? Math.max(1, Math.round(num(rolled, average(kind.die))) + conAdj) : kind.after;
-  const gain = Math.max(1, Math.floor(raw / classes.length));
-  const exp = Math.max(data.exp, xpFor(cls.name, cls.level) * classes.length);
+  const old = Math.max(0, ...behind.map((item) => item.level));
+  const gain = behind.length ? (cls.level > old ? Math.max(1, raw) : 0) : Math.max(1, Math.floor(raw / classes.length));
+  const exp = Math.max(data.exp, behind.length ? classes.reduce((sum, item) => sum + xpFor(item.name, item.level), 0) : xpFor(cls.name, cls.level) * classes.length);
   const next = derive({ ...data, classes, hp: { ...data.hp, total: data.hp.total + gain }, exp });
   return { data: next, gain, className: cls.name, hitDie: cls.level <= kind.top ? kind.die : 0 };
 }
