@@ -196,8 +196,15 @@ export function App() {
     return () => {
       for (const url of owned) URL.revokeObjectURL(url);
       owned.length = 0;
+      revokePrep();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // The image window's pictures, let go when it closes or shows another.
+  function revokePrep() {
+    for (const url of prepUrls.current) URL.revokeObjectURL(url);
+    prepUrls.current = [];
+  }
 
   // The agent bridge drives the window like a GM would: host a campaign, leave.
   useEffect(() => {
@@ -499,8 +506,7 @@ export function App() {
     }
     const found = inspectZip(bytes);
     if (found.length === 0) throw new Error("That picture could not be opened.");
-    for (const url of prepUrls.current) URL.revokeObjectURL(url);
-    prepUrls.current = [];
+    revokePrep();
     const opened = toTable(found[0].load(), prepUrls.current);
     const wanted = (image.name ?? "").toLowerCase();
     // By name when asked so; by file, the record that is the map (most walls, then lights:
@@ -513,6 +519,7 @@ export function App() {
     const focus = () => image.at && focusView(chosen.id, image.at);
     if (onTable) {
       if (prep) closeImage();
+      revokePrep();
       // Opened by the GM: no longer held closed.
       setMapHeld("");
       saveView(candidates[adventureIndex]?.name ?? pack?.name ?? "", chosen.id);
@@ -558,6 +565,7 @@ export function App() {
   function closeImage() {
     session.prepClose();
     setPrep(null);
+    revokePrep();
   }
   // Put in play: the image window's image becomes the table's (the players see it).
   async function playImage() {
@@ -565,6 +573,7 @@ export function App() {
     const { bytes, book, scene: shown } = prep;
     await openBytes(bytes, `${book}.zip`);
     setPrep(null);
+    revokePrep();
     return { onTable: shown.name };
   }
   const live = useRef({ openBytes, scenes, openImage, closeImage, playImage, openInStudio, prepNow: prep });
