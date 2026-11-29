@@ -18,12 +18,12 @@ const xml = `<?xml version="1.0" encoding="utf-8"?><root version="5.1"><characte
   <name type="string">Maelis Testtide</name><race type="string">Half-Elf</race><background type="string">Noble</background><alignment type="string">Chaotic Good</alignment>
   <abilities>${ability("strength", 8, 0)}${ability("dexterity", 16, 0)}${ability("constitution", 14, 1)}${ability("intelligence", 14, 0)}${ability("wisdom", 10, 0)}${ability("charisma", 17, 1)}</abilities>
   <classes><id-00001><name type="string">Sorcerer</name><level type="number">1</level><hddie type="dice">1d6</hddie><hdused type="number">0</hdused><specialization type="string">Wild Magic</specialization></id-00001></classes>
-  <skilllist>${skill("id-00001", "Perception", 1)}${skill("id-00002", "Arcana", 1)}${skill("id-00003", "Persuasion", 1)}${skill("id-00004", "Stealth", 0)}</skilllist>
+  <skilllist>${skill("id-00001", "Perception", 1)}${skill("id-00002", "Arcana", 1)}${skill("id-00003", "Persuasion", 1)}${skill("id-00004", "Stealth", 0)}<id-00005><name type="string">Athletics</name><prof type="number">0</prof><misc type="number">2</misc></id-00005></skilllist>
   <languagelist>${listOf(["Common", "Elvish", "Choice"])}</languagelist>
   <proficiencylist>${listOf(["Weapon: Daggers", "Weapon: Longswords", "Tool: Playing Card Set"])}</proficiencylist>
   <featurelist>${listOf(["Position of Privilege"])}</featurelist><traitlist>${listOf(["Darkvision", "Fey Ancestry"])}</traitlist>
   <powers>${power("id-00001", "Tides of Chaos", "Class (Sorcerer)", 0, 1)}${power("id-00002", "Fire Bolt", "Spells (Sorcerer)", 0, 0)}${power("id-00003", "Sleep", "Spells (Sorcerer)", 1, 1)}</powers>
-  <hp><total type="number">8</total><wounds type="number">0</wounds></hp>
+  <hp><total type="number">8</total><wounds type="number">0</wounds><temporary type="number">3</temporary><deathsavefail type="number">2</deathsavefail></hp>
   <coins><id-00001><name type="string">GP</name><amount type="number">24</amount></id-00001></coins>
   <inventorylist><id-00001><name type="string">Dagger</name><type type="string">Weapon</type><damage type="string">1d4 piercing</damage><properties type="string">Finesse, light, thrown (range 20/60)</properties><carried type="number">2</carried><count type="number">1</count><weight type="number">1</weight></id-00001>
     <id-00002><name type="string">Longsword</name><type type="string">Weapon</type><subtype type="string">Martial Melee Weapons</subtype><damage type="string">1d8 slashing</damage><properties type="string">Versatile (1d10)</properties><carried type="number">2</carried><count type="number">1</count></id-00002>
@@ -49,6 +49,8 @@ try {
   const got = { prof: data.prof, chaSave: data.abilities.charisma.save, conSave: data.abilities.constitution.save, dexSave: data.abilities.dexterity.save, persuasion: data.skills.persuasion?.total, arcana: data.skills.arcana?.total, stealth: data.skills.stealth?.total, init: data.initiative?.total, ac: data.ac?.total, passive: data.passive, hp: data.hp.total };
   for (const key of Object.keys(want)) assert(got[key] === want[key], `${key}: FG ${want[key]}, Maelstrom ${got[key]} (${JSON.stringify(got)})`);
   done.push("its numbers equal FG's (saves, skills, initiative, AC, passive Perception, hit points)");
+  // Audit 2026-11-28 148: FG's temporary hit points and failed death saves come across; a misc bonus on a skill without proficiency too.
+  assert(data.hp.temp === 3 && data.deathsaves.failure === 2 && data.skills.athletics?.total === 1, `temp HP, death save failures, Athletics (STR -1, misc +2): ${JSON.stringify({ hp: data.hp, deathsaves: data.deathsaves, athletics: data.skills.athletics })}`);
   assert(data.spells.includes("Fire Bolt") && data.spells.includes("Sleep") && !data.spells.includes("Tides of Chaos") && data.prepared.sleep === 1, `spells: ${JSON.stringify({ spells: data.spells, prepared: data.prepared })}`);
   assert(JSON.stringify(data.languages) === JSON.stringify(["Common", "Elvish"]) && data.proficiencylist.weapons.includes("Daggers") && data.traits.includes("Fey Ancestry") && data.features.includes("Position of Privilege"), "languages, proficiencies, traits, features");
   done.push("spells (prepared), languages, proficiencies, traits, features");
