@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { zipEntries } = require("./decals.cjs");
-const { inflateSync } = require("fflate");
+const zlib = require("zlib");
 
 // Dice packs: more dice sets for every seat, made by the GM (or an AI agent
 // for them) and dropped in Documents/Kraken VTT/Dice. A pack is a .kpack: a
@@ -26,7 +26,8 @@ const MAX_PICTURE = 8 * 1024 * 1024;
 const MAX_SETS = 60;
 
 function readZip(file, entry) {
-  if (entry.encrypted || entry.unpacked > MAX_PICTURE * 2) return null;
+  // The sizes a zip states are not to be trusted: what is read and what it unpacks to are held to them.
+  if (entry.encrypted || entry.unpacked > MAX_PICTURE * 2 || entry.packed > MAX_PICTURE * 2) return null;
   const fd = fs.openSync(file, "r");
   try {
     const head = Buffer.alloc(30);
@@ -36,7 +37,7 @@ function readZip(file, entry) {
     const data = Buffer.alloc(entry.packed);
     fs.readSync(fd, data, 0, entry.packed, start);
     if (entry.method === 0) return data;
-    if (entry.method === 8) return Buffer.from(inflateSync(data));
+    if (entry.method === 8) return zlib.inflateRawSync(data, { maxOutputLength: MAX_PICTURE * 2 });
     return null;
   } finally {
     fs.closeSync(fd);
@@ -58,8 +59,13 @@ function source(at) {
     walk(at, "");
     return { names, read: (name) => fs.readFileSync(path.join(at, ...name.split("/"))) };
   }
-  const entries = zipEntries(at).filter((entry) => !entry.name.endsWith("/"));
-  const top = entries.find((entry) => /(^|\/)dice\.json$/i.test(entry.name))?.name.replace(/dice\.json$/i, "") ?? "";
+  // A zip made on Windows may name its files with \ (textures\face.png).
+  const entries = zipEntries(at)
+    .map((entry) => ({ ...entry, name: entry.name.replace(/\\/g, "/") }))
+    .filter((entry) => !entry.name.endsWith("/"));
+  // The pack's own dice.json is the one nearest the top (not one in a folder inside it).
+  const depth = (name) => name.split("/").length;
+  const top = entries.filter((entry) => /(^|\/)dice\.json$/i.test(entry.name)).sort((a, b) => depth(a.name) - depth(b.name))[0]?.name.replace(/dice\.json$/i, "") ?? "";
   const inside = entries.filter((entry) => entry.name.startsWith(top)).map((entry) => ({ ...entry, short: entry.name.slice(top.length) }));
   return {
     names: inside.map((entry) => entry.short),
@@ -139,7 +145,7 @@ function readPack(at, id, lookOf) {
   if (Array.isArray(json?.sets) && json.sets.length > MAX_SETS) problems.push(`Only the first ${MAX_SETS} sets are read.`);
   const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
   // group: the Dice window group its sets join (Maelstrom's own, such as "Classes", or one of its own).
-  return { id, name: text(manifest?.name, 80) || text(json?.name, 80) || id, group: text(json?.group, 40), author: text(manifest?.author ?? json?.author, 80), description: text(manifest?.description ?? json?.description, 400), sets, problems, pictures, files, kind: /\.kpack$/i.test(at) ? "kpack" : fs.statSync(at).isDirectory() ? "folder" : "zip" };
+  return { id, name: text(manifest?.name, 80) || text(json?.name, 80) || id, group: text(json?.group, 40), author: text(manifest?.author, 80) || text(json?.author, 80), description: text(manifest?.description, 400) || text(json?.description, 400), sets, problems, pictures, files, kind: /\.kpack$/i.test(at) ? "kpack" : fs.statSync(at).isDirectory() ? "folder" : "zip" };
 }
 
 function createDicePacks({ folder, lookOf }) {
