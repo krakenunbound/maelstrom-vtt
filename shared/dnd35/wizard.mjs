@@ -556,7 +556,8 @@ export function automaticLanguages(raceName, classKeys) {
 export const knownLanguages = (b) => automaticLanguages(b.race ?? "", plan(b).map((entry) => entry.key));
 export function languageOptions(b) {
   const rule = languageRule(b);
-  const options = new Set(rule.bonus === "any" ? ALL_STANDARD_LANGUAGES : rule.bonus ?? []);
+  // Speak Language ranks may take any language; the bonus languages come from the race's list.
+  const options = new Set(rule.bonus === "any" || num(b.skills?.["Speak Language"]) >= 1 ? ALL_STANDARD_LANGUAGES : rule.bonus ?? []);
   if (planHas(b, "cleric")) ["Abyssal", "Celestial", "Infernal"].forEach((name) => options.add(name));
   if (planHas(b, "druid")) options.add("Sylvan");
   if (planHas(b, "wizard")) options.add("Draconic");
