@@ -98,6 +98,9 @@ try {
   assert(/\+3$/.test(sword().damage), `main hand: ${sword().damage}`);
   await edit([{ path: "attacks.id-00090.hands", value: 3 }]);
   assert(sword().damage === "1d6" && /off hand/.test(sword().name), `off hand: ${JSON.stringify(sword())}`);
+  // Audit 2026-11-28 118: the off hand is kept when the sheet is worked out again.
+  await edit([{ path: "hp.wounds", value: 0 }]);
+  assert(sword().hands === 3 && sword().damage === "1d6", `the off hand kept: ${JSON.stringify(sword())}`);
   agent.records.update(id, { data: { features: [...(Array.isArray(data().features) ? data().features : []), "Fighting Style: Two-Weapon Fighting"] } }, agent.seat);
   await edit([{ path: "attacks.id-00090.hands", value: 3 }]);
   assert(sword().damage === "1d6+3", `with the style: ${sword().damage}`);
