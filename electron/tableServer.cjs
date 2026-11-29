@@ -5272,8 +5272,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       imageVersion += 1;
     },
     // Token pictures from the GM's adventure, by Foundry token id, so players see them too.
-    setTokenArt(list) {
-      tokenArt.clear();
+    // Kept (keep): an image opened in the GM's image window adds its own, the table's stay.
+    setTokenArt(list, keep = false) {
+      if (!keep) tokenArt.clear();
       for (const item of Array.isArray(list) ? list.slice(0, 400) : []) {
         if (!item || typeof item.id !== "string" || !item.bytes || item.bytes.length === 0 || item.bytes.length > 8 * 1024 * 1024) continue;
         // A picture, or an animated token (a .webm with its transparency).

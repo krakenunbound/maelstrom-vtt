@@ -1118,9 +1118,9 @@ const calls = {
     current.state.view = adventure ? { adventure, sceneId, ...(view?.closed ? { closed: true } : {}) } : null;
     markDirty();
   },
-  "set-token-art": (list) => {
+  "set-token-art": (list, keep) => {
     if (!table) throw new Error("Not hosting.");
-    table.setTokenArt((Array.isArray(list) ? list : []).map((item) => ({ id: item?.id, mime: item?.mime, bytes: item?.bytes ? bytesOf(item.bytes) : null })));
+    table.setTokenArt((Array.isArray(list) ? list : []).map((item) => ({ id: item?.id, mime: item?.mime, bytes: item?.bytes ? bytesOf(item.bytes) : null })), keep === true);
   },
   // A picture from anywhere (the window's process asked the GM for the file), copied into the assets folder.
   "decal-add-file": (kind, file) => libraryOf(kind).addFile(String(file)),

@@ -1153,7 +1153,8 @@ export function useSession() {
         const response = await fetch(token.imageUrl);
         if (response.ok) art.push({ id: token.id, bytes: await response.arrayBuffer(), mime: response.headers.get("content-type")?.split(";")[0] || "image/png" });
       }
-      await window.kraken.setTokenArt(art);
+      // The image window's tokens join the table's pictures; they do not replace them.
+      await window.kraken.setTokenArt(art, options.prep === true);
     } catch {
       /* Token pictures are optional: players then see initials. */
     }
