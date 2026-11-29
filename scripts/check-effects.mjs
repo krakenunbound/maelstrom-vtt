@@ -154,7 +154,7 @@ try {
   player.ws.send(JSON.stringify({ type: "effects", action: "apply", to: { tokenId: tokenOf(hagar).id }, preset: "bless" }));
   await latest(player, "error", (m) => /lights and conditions only/.test(m.reason), "a buff refused");
   // The first part of a typed-in effect counts too: a bonus before a light or a condition is not a light or a condition.
-  for (const label of ["ATK: 10; LIGHT: 20/40", "AC: 5; Prone", "ADVATK; Prone"]) {
+  for (const label of ["ATK: 10; LIGHT: 20/40", "AC: 5; Prone", "ADVATK; Prone", "Invisible; LIGHT: 20/40"]) {
     const errors = player.inbox.filter((m) => m.type === "error").length;
     player.ws.send(JSON.stringify({ type: "effects", action: "apply", to: { tokenId: tokenOf(hagar).id }, effect: { label } }));
     await latest(player, "error", (m) => /lights and conditions only/.test(m.reason) && player.inbox.filter((n) => n.type === "error").length > errors, `"${label}" refused`);
