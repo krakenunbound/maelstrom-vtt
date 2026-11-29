@@ -527,6 +527,13 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     for (const effect of gone) used.delete(effect.id);
     if (end) usedNow.delete(entry.id);
   }
+  // A roll's result once its creatures' effects that counted are spent (the games whose rolls do not spend their own).
+  async function spending(entries, result, end = true) {
+    const value = await result;
+    for (const entry of [].concat(entries)) if (entry) spendApplied(entry, end);
+    changed();
+    return value;
+  }
 
   // An effect the tracker puts on by itself (no GM seat needed).
   function putEffect(entry, label, duration = 0, gmOnly = false, targets = [], held = null, extra = {}) {
@@ -1318,6 +1325,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     }
     const dc = Math.max(10, Math.floor(taken / 2));
     const saved = await save5e(entry, "constitution", dc, "Combat", `Concentration: ${held.spell}`);
+    spendApplied(entry, true);
     if (!saved.success) endConcentration(held.recordId, "failed save");
   }
 
@@ -3043,6 +3051,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         out.push({ target: casterEntry.name, effect: effectRow.label });
       }
     }
+    // The effects that counted on the cast (the caster's attack, the targets' saves and AC) are spent.
+    for (const entry of [casterEntry, ...targets]) if (entry) spendApplied(entry, true);
     if (casterEntry && table().options?.().clearTargets === "action") casterEntry.targets = [];
     changed();
     return out;
@@ -4227,11 +4237,12 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       if (shot && !shot.ok) return [{ refused: shot.reason }];
       if (fateOn()) return fc.attack(plan, from, attackOptions);
       if (cairnOn()) return attackCairn(plan, from, attackOptions);
-      if (twoSix()) return attackAstra(plan, from);
+      const rolledOn = [source, ...(source?.targets ?? []).map((id) => state.entries.find((entry) => entry.id === id))];
+      if (twoSix()) return spending(rolledOn, attackAstra(plan, from), false);
       if (five()) return attack5e(plan, from);
-      if (d35()) return attack35(plan, from, attackOptions);
-      if (d2e()) return attack2e(plan, from, attackOptions);
-      if (dbf() || pg()) return attackBf(plan, from, attackOptions);
+      if (d35()) return spending(rolledOn, attack35(plan, from, attackOptions), false);
+      if (d2e()) return spending(rolledOn, attack2e(plan, from, attackOptions), false);
+      if (dbf() || pg()) return spending(rolledOn, attackBf(plan, from, attackOptions), false);
       if (plan.item && plan.record) {
         const fired = fireAmmunition(plan.record, plan.item, opts);
         if (!fired.ok) return [{ refused: `no ${plan.item.ammotype} left` }];
@@ -4264,6 +4275,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         const result = await krit(rolled, target, hit);
         results.push({ target: target.name, total: rolled.total, ac, hit, natural: natural(rolled), ...(result ? { krit: result } : {}) });
       }
+      for (const entry of [source, ...targets]) if (entry) spendApplied(entry);
       return results;
     },
     // Damage (CoreRPG ActionDamage): the weapon's dice + its damage bonus + the
@@ -4276,11 +4288,11 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       if (fateOn()) throw new Error("In Fate an attack's shifts are its harm: Attack rolls both sides.");
       if (!plan.damage) throw new Error(`${plan.name} has no damage.`);
       if (cairnOn()) throw new Error("In Cairn attacks always hit: Attack rolls the damage and takes off the Armor.");
-      if (twoSix()) return damageAstra(plan, from, opts);
+      if (twoSix()) return spending(plan.entry, damageAstra(plan, from, opts));
       if (five()) return damage5e(plan, from, opts);
-      if (d35()) return damage35(plan, from, opts);
-      if (d2e()) return damage2e(plan, from, opts);
-      if (dbf() || pg()) return damageBf(plan, from, opts);
+      if (d35()) return spending(plan.entry, damage35(plan, from, opts));
+      if (d2e()) return spending(plan.entry, damage2e(plan, from, opts));
+      if (dbf() || pg()) return spending(plan.entry, damageBf(plan, from, opts));
       const bonus = plan.damageBonus + effectBonus(plan.entry, "DMG");
       let formula = `${plan.damage.replace(/\s+/g, "")}${bonus ? `${bonus > 0 ? "+" : ""}${bonus}` : ""}`;
       const kind = SHORT_TYPE[plan.type] ? ` (${SHORT_TYPE[plan.type]})` : "";
@@ -4302,6 +4314,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       // CoreRPG: damage is at least 1 when dice were rolled.
       const amount = Math.max(1, roll.total);
       for (const target of targets) await applyWounds(target, amount, `[DAMAGE] ${plan.name}`, opts);
+      spendApplied(plan.entry, true);
       // The table's option: targets clear once the attack's damage is rolled.
       if (plan.entry && table().options?.().clearTargets === "action") {
         plan.entry.targets = [];
@@ -4418,10 +4431,10 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       // Fate: a creature's skill (or approach) rolled, against cl as the opposition when given.
       if (fateOn()) return fc.rollEntry(find(entryId), String(stat ?? ""), cl, from);
       if (cairnOn()) return saveCairnEntry(find(entryId), stat, from);
-      if (twoSix()) return saveAstra(find(entryId), stat, cl, from);
-      if (d35()) return save35(find(entryId), stat, cl, from, castName);
-      if (d2e()) return save2e(find(entryId), stat, cl, from, castName);
-      if (dbf() || pg()) return saveBf(find(entryId), stat, cl, from, castName);
+      if (twoSix()) return spending(find(entryId), saveAstra(find(entryId), stat, cl, from));
+      if (d35()) return spending(find(entryId), save35(find(entryId), stat, cl, from, castName));
+      if (d2e()) return spending(find(entryId), save2e(find(entryId), stat, cl, from, castName));
+      if (dbf() || pg()) return spending(find(entryId), saveBf(find(entryId), stat, cl, from, castName));
       if (five()) {
         const saved = await save5e(find(entryId), stat, cl, from, castName, { advantage: ["advantage", "disadvantage"].includes(advantage) ? advantage : "" });
         spendApplied(find(entryId), true);
@@ -4457,6 +4470,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const result = engine.check({ d20: natural(rolled), score, prime, level, addLevel, cl: Math.round(num(cl, 0)), bonus: bonus + added }, game);
       const label = `[SAVE] ${castName ? `${castName} (${stat[0].toUpperCase()}${stat.slice(1)})` : `${stat[0].toUpperCase()}${stat.slice(1)}`} (${prime ? "Prime" : "Secondary"}) [CB ${result.cb} CL ${Math.round(num(cl, 0))} CC ${result.cc}]${bonus ? ` [EFFECT ${bonus > 0 ? "+" : ""}${bonus}]` : ""} [${result.success ? "SUCCESS" : "FAILURE"} ${result.total} vs ${result.cc}]`;
       table().postRoll(rolled, label, from ?? entry.name, Boolean(entry.hidden), { result: result.success ? "SAVED" : "FAILED", by: entry.name });
+      spendApplied(entry, true);
       return { name: entry.name, success: result.success, total: result.total, cc: result.cc };
     },
     // Casts one action of a character's power (SiegePowerActions with
