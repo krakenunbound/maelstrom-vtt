@@ -229,7 +229,15 @@ window.KrakenPlay = (() => {
     return poly;
   }
   let wallKey = '';
-  const keyOfWalls = p => JSON.stringify([p.walls.length, p.walls.map(w => w.points.length + w.points[0] + w.points.at(-1)).join(','), st.doors, p.walls.filter(w => (w.flags || []).includes('open')).length]);
+  // Every wall's kind, flags and corners, and the doors: a shape is worked out again when any of them changes
+  // (a hash, not a string of every wall: it is asked for each light on every draw).
+  const keyOfWalls = p => {
+    let h = 2166136261;
+    const mix = v => { h = Math.imul(h ^ v, 16777619); };
+    const text = s => { for (let i = 0; i < s.length; i += 1) mix(s.charCodeAt(i)); };
+    for (const w of p.walls) { text(String(w.type || '')); text((w.flags || []).join(' ')); for (const v of w.points) mix(Math.round(Number(v) * 10)); mix(-1); }
+    return `${p.walls.length}|${h >>> 0}|${JSON.stringify(st.doors)}`;
+  };
   // What a light reaches past the walls (the editor's light preview too): kept until the walls or the light move.
   function lightPolygon(p, l, radius) {
     wallKey = keyOfWalls(p);

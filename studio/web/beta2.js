@@ -99,14 +99,14 @@
       if(gesture.items.length===1)Object.assign(all().find(o=>o.id===gesture.leader.id),resized);
       else{
         const scale=resized.width/gesture.leader.width,a={x:gesture.leader.x+gesture.leader.width/2,y:gesture.leader.y+gesture.leader.height/2},b={x:resized.x+resized.width/2,y:resized.y+resized.height/2};
-        transformItems(o=>{if('x1'in o){for(const n of [1,2]){o['x'+n]=b.x+(o['x'+n]-a.x)*scale;o['y'+n]=b.y+(o['y'+n]-a.y)*scale}}else{const cx=o.x+(o.width||0)/2,cy=o.y+(o.height||0)/2;o.width&&=o.width*scale;o.height&&=o.height*scale;o.x=b.x+(cx-a.x)*scale-(o.width||0)/2;o.y=b.y+(cy-a.y)*scale-(o.height||0)/2}return o});
+        transformItems(o=>{if(Array.isArray(o.points)){o.points=o.points.map((v,k)=>k%2?b.y+(v-a.y)*scale:b.x+(v-a.x)*scale)}else if('x1'in o){for(const n of [1,2]){o['x'+n]=b.x+(o['x'+n]-a.x)*scale;o['y'+n]=b.y+(o['y'+n]-a.y)*scale}}else{const cx=o.x+(o.width||0)/2,cy=o.y+(o.height||0)/2;o.width&&=o.width*scale;o.height&&=o.height*scale;o.x=b.x+(cx-a.x)*scale-(o.width||0)/2;o.y=b.y+(cy-a.y)*scale-(o.height||0)/2}return o});
       }
     }
     if(gesture.kind==='rotate'){
       const o=gesture.leader,center={x:o.x+o.width/2,y:o.y+o.height/2};let angle=Math.atan2(point.y-center.y,point.x-center.x)*180/Math.PI+90;
       if(e.shiftKey)angle=Math.round(angle/15)*15;const delta=(angle-(o.rotation||0))*Math.PI/180;
       const rotate=v=>({x:center.x+(v.x-center.x)*Math.cos(delta)-(v.y-center.y)*Math.sin(delta),y:center.y+(v.x-center.x)*Math.sin(delta)+(v.y-center.y)*Math.cos(delta)});
-      transformItems(v=>{if('x1'in v){for(const n of [1,2]){const q=rotate({x:v['x'+n],y:v['y'+n]});v['x'+n]=q.x;v['y'+n]=q.y}}else{const q=rotate({x:v.x+(v.width||0)/2,y:v.y+(v.height||0)/2});v.x=q.x-(v.width||0)/2;v.y=q.y-(v.height||0)/2;if(v.width)v.rotation=(v.rotation||0)+delta*180/Math.PI}return v});
+      transformItems(v=>{if(Array.isArray(v.points)){const q=[];for(let k=0;k+1<v.points.length;k+=2){const r=rotate({x:v.points[k],y:v.points[k+1]});q.push(r.x,r.y)}v.points=q}else if('x1'in v){for(const n of [1,2]){const q=rotate({x:v['x'+n],y:v['y'+n]});v['x'+n]=q.x;v['y'+n]=q.y}}else{const q=rotate({x:v.x+(v.width||0)/2,y:v.y+(v.height||0)/2});v.x=q.x-(v.width||0)/2;v.y=q.y-(v.height||0)/2;if(v.width)v.rotation=(v.rotation||0)+delta*180/Math.PI}return v});
     }
     changed();return true;
   }

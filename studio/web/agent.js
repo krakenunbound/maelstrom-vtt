@@ -262,7 +262,9 @@ window.KrakenStudioAgent = (() => {
       if (!['door', 'secret', 'window'].includes(kind)) throw Error('kind is door, secret or window.');
       const p = S().project, d = {x: (b.x - a.x) / len, y: (b.y - a.y) / len}, n = {x: -d.y, y: d.x}, reach = p.grid / 4;
       // Walls lying along the gap: cut at both ends, the piece inside goes.
-      const along = w => { for (let i = 2; i < w.points.length; i += 2) { const p1 = {x: w.points[i - 2], y: w.points[i - 1]}, p2 = {x: w.points[i], y: w.points[i + 1]};
+      // (A closed wall's last corner joins its first: that side is a side too.)
+      const along = w => { const q = w.flags?.includes('closed') && w.points.length >= 6 ? [...w.points, w.points[0], w.points[1]] : w.points;
+        for (let i = 2; i < q.length; i += 2) { const p1 = {x: q[i - 2], y: q[i - 1]}, p2 = {x: q[i], y: q[i + 1]};
         const off1 = Math.abs((p1.x - a.x) * n.x + (p1.y - a.y) * n.y), off2 = Math.abs((p2.x - a.x) * n.x + (p2.y - a.y) * n.y);
         const t1 = (p1.x - a.x) * d.x + (p1.y - a.y) * d.y, t2 = (p2.x - a.x) * d.x + (p2.y - a.y) * d.y;
         if (off1 < 1 && off2 < 1 && Math.max(t1, t2) > 1 && Math.min(t1, t2) < len - 1) return true; } return false; };
