@@ -512,6 +512,8 @@ function MapViewInner({
       return "free";
     }
   });
+  // Who may move a token: the GM, its player, or (party movement on) any player of the party.
+  const canMove = (token: { mine?: boolean; party?: boolean }) => gm || Boolean(token.mine) || Boolean(token.party);
   // This seat's colour (Settings > You at the table): its drawings' colour unless another is picked.
   // This map on screen: a read-aloud shows over it (not floating over the table).
   useMapShown();
@@ -859,16 +861,16 @@ function MapViewInner({
         { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key] ??
         { Numpad7: [-1, -1], Numpad8: [0, -1], Numpad9: [1, -1], Numpad4: [-1, 0], Numpad6: [1, 0], Numpad1: [-1, 1], Numpad2: [0, 1], Numpad3: [1, 1] }[event.code];
       // Nothing of this seat's selected: the keys pan the map (Foundry's Pan).
-      if (step && (!token || !(gm || token.mine))) {
+      if (step && (!token || !canMove(token))) {
         if (mod) return;
         event.preventDefault();
         setCamera((current) => ({ ...current, x: current.x - step[0] * 120, y: current.y - step[1] * 120 }));
         return;
       }
-      if (!token || !(gm || token.mine)) return;
+      if (!token || !canMove(token)) return;
       if (step) {
         event.preventDefault();
-        const group = picked.includes(token.id) ? tokens.filter((item) => picked.includes(item.id) && (gm || item.mine)) : [];
+        const group = picked.includes(token.id) ? tokens.filter((item) => picked.includes(item.id) && canMove(item)) : [];
         if (group.length > 1 && actions.moveTokens) actions.moveTokens(group.map((item) => ({ id: item.id, x: item.x + step[0] * size, y: item.y + step[1] * sizeY })), true);
         else actions.moveToken(token.id, token.x + step[0] * size, token.y + step[1] * sizeY, true);
       } else if (gm && (event.key === "Delete" || event.key === "Backspace")) {
@@ -1973,7 +1975,7 @@ function MapViewInner({
           const right = Math.max(box.start.x, box.at.x);
           const top = Math.min(box.start.y, box.at.y);
           const bottom = Math.max(box.start.y, box.at.y);
-          const inside = tokens.filter((token) => (gm || token.mine) && token.x >= left && token.x <= right && token.y >= top && token.y <= bottom).map((token) => token.id);
+          const inside = tokens.filter((token) => canMove(token) && token.x >= left && token.x <= right && token.y >= top && token.y <= bottom).map((token) => token.id);
           setPicked((current) => [...new Set([...current, ...inside])]);
           if (inside.length) setSelected(inside[0]);
           setBox(null);
@@ -2516,7 +2518,7 @@ function MapViewInner({
         <MoveRequestGhosts requests={map.moveRequests} tokens={tokens} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} />
         {tokens.map((token) => {
           // Locked, a player still drags: the move goes to the GM to approve.
-          const canDrag = gm || token.mine || Boolean(token.party);
+          const canDrag = canMove(token);
           const span = token.squares * tokenUnit;
           const isDragged = drag?.id === token.id && drag.moved;
           return (
@@ -2552,7 +2554,7 @@ function MapViewInner({
                   if (canDrag) setPicked((current) => (current.includes(token.id) ? current.filter((id) => id !== token.id) : [...current, token.id]));
                   return;
                 }
-                const group = picked.includes(token.id) ? tokens.filter((item) => item.id !== token.id && picked.includes(item.id) && (gm || item.mine)) : [];
+                const group = picked.includes(token.id) ? tokens.filter((item) => item.id !== token.id && picked.includes(item.id) && canMove(item)) : [];
                 if (!picked.includes(token.id)) setPicked([]);
                 if (event.button !== 0 || !canDrag) return;
                 const point = worldAt(cssX(event.clientX), cssY(event.clientY));
