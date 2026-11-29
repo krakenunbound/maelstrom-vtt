@@ -76,6 +76,14 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
     if (s.ok) t = s.data;
   }
   assert(shots.join(",") === "1,0,1r,0,x", `a magazine of 2 and one spare: ${shots.join(",")}`);
+  // A full attack's shots come from one stack, then the next: 3 from stacks of 1 and 20 spend 3.
+  {
+    const d5 = rulesetFor("D&D 5E").bookkeeping;
+    const bow = { inventorylist: { b: { name: "Longbow", type: "Weapon", subtype: "Martial Ranged Weapons", properties: "Ammunition (Range 150/600; Arrow)", carried: 2 }, a: { name: "Arrows", subtype: "Ammunition", count: 1, carried: 1 }, c: { name: "Arrows", subtype: "Ammunition", count: 20, carried: 1 } } };
+    const volley = bk.spendAmmo(d5, bow, "b", "Longbow", 3);
+    const left = volley.ok ? bk.quantity(volley.data.inventorylist.a) + bk.quantity(volley.data.inventorylist.c) : -1;
+    assert(volley.ok && volley.fired === 3 && left === 18, `three arrows from two stacks: ${JSON.stringify({ fired: volley.fired, left })}`);
+  }
   // C&C's units: a quiver of 20 as one row; three fired across a unit's end come back as whole units.
   const cnc = rulesetFor("Castles & Crusades").bookkeeping;
   let quiver = { inventorylist: { q: { name: "Arrows", count: 2, ammoperunit: 20, ammoused: 18 } }, bookkeeping: { spent: { q: { name: "Arrows", n: 4 } } } };
@@ -249,6 +257,24 @@ try {
   await tool("kraken_calendar", { action: "advance", hours: 24 });
   await settle();
   assert(rations() === 7 && data(ryn).exhaustion === 2, `the next day ends: a ration, thirsty again: ${rations()} exhaustion ${data(ryn).exhaustion}`);
+  // A date set ahead by hand, then ten minutes on with no midnight: no day ended, nothing eaten.
+  {
+    const now = await tool("kraken_calendar", { action: "view" });
+    const { calendarOf, monthDay, monthsOf } = await import("../shared/calendars.mjs");
+    const cal = calendarOf(now.id);
+    const at = monthDay(cal, now.year, now.day);
+    const later = at.month + 2 <= monthsOf(cal, now.year).length ? { month: at.month + 2, day: 1 } : { month: 1, day: 1, year: now.year + 1 };
+    await tool("kraken_calendar", { action: "set", ...later, hour: 12, minute: 0 });
+    await tool("kraken_calendar", { action: "advance", minutes: 10 });
+    await settle();
+    assert(rations() === 7, `no ration for ten minutes after a date set by hand: ${rations()}`);
+    // An effect set to end on a long rest comes off a token not in the fight too.
+    const tam = agent.records.create({ type: "character", name: "Tam", owner: "a test player", visibility: "owner", data: { ...base } }, agent.seat);
+    await tool("kraken_token_place", { recordId: tam.id, col: 6, row: 6 });
+    agent.map.setTokenEffects(tokenOf(tam).id, [{ id: "fx-ward", label: "Warding Glyph", duration: 0, ends: "long" }]);
+    await tool("kraken_rest", { id: tam.id, kind: "long" });
+    assert(!agent.map.tokenEffects(tokenOf(tam).id).some((effect) => /Warding Glyph/.test(effect.label)), `a long rest ends it on the token: ${JSON.stringify(agent.map.tokenEffects(tokenOf(tam).id))}`);
+  }
   view = await books(ryn.id, "view");
   assert(view.effects.some((effect) => /^Exhaustion 2; ATK: -4/.test(effect.label)), `exhaustion as an effect: ${JSON.stringify(view.effects)}`);
   // Thirsty, the long rest takes no exhaustion off; filled up, the next rest does.

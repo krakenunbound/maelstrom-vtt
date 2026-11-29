@@ -130,6 +130,32 @@ try {
   await ct({ action: "heal", id: C, amount: 99 });
   await rules({ HRMD: false });
   done.push("HRMD: massive damage, the system shock table");
+  // System shock's "dropped to 0, but stable" with temporary hit points as many as its hit points: 0 and stable, not dead.
+  {
+    const total = record(cleric).data.hp.total;
+    const num0 = (value) => Number(value) || 0;
+    agent.records.update(cleric.id, { data: { hp: { temp: total * 2, wounds: 0 } } }, agent.seat);
+    await rules({ HRMD: true });
+    force(2, 2);
+    await ct({ action: "damage", id: C, amount: Math.ceil(total / 2) });
+    const hp = record(cleric).data.hp;
+    assert(num0(record(cleric).data.deathsaves?.failure) < 3 && hp.wounds === total && raw(C).stabilized, `0 and stable, not dead: ${JSON.stringify({ hp, saves: record(cleric).data.deathsaves, stable: raw(C).stabilized })}`);
+    await ct({ action: "clear-effects" });
+    await ct({ action: "heal", id: C, amount: 99 });
+    await rules({ HRMD: false });
+  }
+  // Concentration's DC is half the whole blow, the temporary hit points' part too: 10 temporary, 30 damage: DC 15.
+  {
+    agent.records.update(cleric.id, { data: { concentration: "Bless", hp: { temp: 10, wounds: 0 } } }, agent.seat);
+    force(20);
+    await ct({ action: "damage", id: C, amount: Math.min(30, record(cleric).data.hp.total + 9) });
+    const dealt = Math.min(30, record(cleric).data.hp.total + 9);
+    const save = lastRoll(/Concentration: Bless/);
+    assert(save && new RegExp(`DC ${Math.max(10, Math.floor(dealt / 2))}\\]`).test(save.roll.label), `the DC from all ${dealt}: ${save?.roll.label}`);
+    agent.records.update(cleric.id, { data: { concentration: "" } }, agent.seat);
+    await ct({ action: "heal", id: C, amount: 99 });
+  }
+  done.push("system shock with temporary hit points; concentration's DC counts them");
 
   // HRST and HRHE: the rogue falls; on its turn its death save rolls itself; healed, it gains Exhaustion.
   await ct({ action: "damage", id: G, amount: record(rogue).data.hp.total });

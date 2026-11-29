@@ -153,6 +153,15 @@ try {
   assert(effects.some((effect) => effect.label === "Prone"), "a player puts a condition on their own character");
   player.ws.send(JSON.stringify({ type: "effects", action: "apply", to: { tokenId: tokenOf(hagar).id }, preset: "bless" }));
   await latest(player, "error", (m) => /lights and conditions only/.test(m.reason), "a buff refused");
+  // The first part of a typed-in effect counts too: a bonus before a light or a condition is not a light or a condition.
+  for (const label of ["ATK: 10; LIGHT: 20/40", "AC: 5; Prone", "ADVATK; Prone", "Invisible; LIGHT: 20/40"]) {
+    const errors = player.inbox.filter((m) => m.type === "error").length;
+    player.ws.send(JSON.stringify({ type: "effects", action: "apply", to: { tokenId: tokenOf(hagar).id }, effect: { label } }));
+    await latest(player, "error", (m) => /lights and conditions only/.test(m.reason) && player.inbox.filter((n) => n.type === "error").length > errors, `"${label}" refused`);
+  }
+  player.ws.send(JSON.stringify({ type: "effects", action: "apply", to: { tokenId: tokenOf(hagar).id }, effect: { label: "Glowstone; LIGHT: 10/20" } }));
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert((await fx({ action: "on", to: { tokenId: tokenOf(hagar).id } })).effects.some((effect) => effect.label === "Glowstone; LIGHT: 10/20"), "a light typed in is still a light");
   player.ws.send(JSON.stringify({ type: "effects", action: "apply", to: { tokenId: tokenOf(goblin).id }, preset: "prone" }));
   await latest(player, "error", (m) => /only on your own character/.test(m.reason), "another's creature refused");
   assert(true, "players are held to their own and the GM's option");
@@ -166,6 +175,19 @@ try {
   assert(!effects.some((effect) => effect.label === "Blinded") && agent.map.templates().length === 0, "paused: no effect, no template from a player");
   server.agent.setOptions({ paused: false });
   await tool("kraken_table_options", { playerEffects: "all" }).catch(async () => server.agent.setOptions?.({ playerEffects: "all" }));
+
+  // An effect an immune creature does not take: no word that it went on, and a GM-only one not said to the table.
+  {
+    const ghoul = agent.records.create({ type: "npc", name: "Ghoul", data: { hp: 22, ac: 12, conditionimmunities: "frightened" } }, agent.seat);
+    const ghoulEntry = (await tool("kraken_combat", { action: "add", entry: { recordId: ghoul.id, name: "Ghoul", faction: "foe" } })).entries.find((entry) => entry.name === "Ghoul");
+    const seen = player.inbox.length;
+    const before = agent.chatLog(50).length;
+    const out = await fx({ action: "apply", to: { entryId: ghoulEntry.id }, effect: { label: "Frightened", gmOnly: true } });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert(out.immune === true && !out.effect, `immune: nothing put on: ${JSON.stringify(out)}`);
+    assert(!agent.chatLog(50).slice(before).some((line) => /^Effect \['Frightened'\] -> \[to Ghoul\](?! \[IMMUNE)/.test(line.text ?? "")), "no word that it went on");
+    assert(!player.inbox.slice(seen).some((m) => m.type === "chat" && /Frightened/.test(m.text ?? "")), "the GM-only effect not said to the players");
+  }
 
   // Invisible: Hagar's owner and the GM see him (a shimmer); the other player is not sent his token.
   await fx({ action: "apply", to: { tokenId: tokenOf(hagar).id }, preset: "invisible" });

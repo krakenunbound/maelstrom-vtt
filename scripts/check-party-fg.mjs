@@ -56,6 +56,31 @@ try {
   assert(Object.values(annView.parcel.items).some((item) => item.name === "Ring of Warmth"), `identified: its real name: ${JSON.stringify({ seen: annView.parcel.items, stored: agent.records.get("party").data.parcel.items })}`);
   done.push("Sell at 50%, Identified and Identify All");
 
+  // An unidentified item: its true name kept from the players in the party's record, in a sale's words, and
+  // shown again once identified by kraken_item_identify; a cost with no number in it is no price.
+  {
+    const { viewFor } = require("../electron/records.cjs");
+    party.addToParcel(agent, { items: [{ name: "Bag of Tricks", count: 1 }, { name: "Wand of Wonder", count: 1, item: { isidentified: 0, nonid_name: "Carved stick", cost: "500 gp" } }, { name: "Odd map", count: 1, item: { cost: "Approx. gp varies" } }, { name: "Old tome", count: 1, item: { cost: "See DMG, p. 120" } }] });
+    const rowOf = (name) => Object.entries(items()).find(([, item]) => item?.name === name)?.[0];
+    const bagId = rowOf("Bag of Tricks");
+    party.identifyParcel(agent, bagId, false);
+    const seen = JSON.stringify(viewFor(agent.records.get("party"), ann).data);
+    assert(!seen.includes("Bag of Tricks"), `the party record sent to a player hides a plain unidentified item: ${seen.slice(0, 300)}`);
+    const gp = Number(agent.records.get("party").data.parcel.coins.GP) || 0;
+    agent.records.update("party", { data: { parcel: { items: { [bagId]: { assign: "Hero" } } } } }, agent.seat);
+    const before = agent.chatLog(200).length;
+    party.sellParcel(agent, 50);
+    const said = agent.chatLog(200).slice(before).filter((line) => !line.secret).map((line) => line.text ?? "").join(" | ");
+    assert(/Carved stick/.test(said) && !/Wand of Wonder/.test(said), `the sale says the unidentified name: ${said}`);
+    const coins = agent.records.get("party").data.parcel.coins;
+    assert(coins.GP === gp + 250 && !("P" in coins), `the coins kept, the wand sold for 250 gp: ${JSON.stringify(coins)}`);
+    assert(rowOf("Odd map") && rowOf("Old tome"), "an item whose cost has no number is kept, unpriced");
+    await tool("kraken_item_identify", { id: "party", item: bagId, on: true });
+    annView = await party.partyView(agent, ann);
+    assert(Object.values(annView.parcel.items).some((item) => item.name === "Bag of Tricks"), `identified again: ${JSON.stringify(annView.parcel.items)}`);
+  }
+  done.push("an unidentified parcel item hidden in the record and the sale; a cost with no number is no price");
+
   // Party attack: a 2 misses everyone, a 20 hits.
   agent.dice.force([2, 20]);
   const attack = (await tool("kraken_party_group_check", { kind: "attack", bonus: 3 })).attack;

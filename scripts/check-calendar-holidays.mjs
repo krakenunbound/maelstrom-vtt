@@ -6,7 +6,7 @@
 //  - the agent's kraken_calendar holiday-add (months 1-based) and say
 import "./loopback.mjs";
 import { createRequire } from "node:module";
-import { calendarOf, dayOfYear, holidaysOn } from "../shared/calendars.mjs";
+import { calendarOf, dayOfYear, daysIn, holidaysOn, weekday } from "../shared/calendars.mjs";
 
 const require = createRequire(import.meta.url);
 const { createCalendar } = require("../electron/calendar.cjs");
@@ -55,6 +55,40 @@ kept.set({ id: "gregorian" }, GM);
 kept.removeHoliday(fair.id, GM);
 assert(kept.view(GM).holidays.filter((item) => !item.builtin).map((item) => item.name).join() === "Market Day", "taken out");
 done.push("the GM's own: days long, two on a day, kept, for its calendar; checks");
+
+// 2b. A holiday after a leap month (Harptos's Shieldmeet) stays on its month in every year.
+{
+  const harptos = calendarOf("harptos");
+  const realms = createCalendar({ saved: { id: "harptos", year: 1492 } });
+  realms.addHoliday({ name: "Nightal Fair", month: 17, day: 15 }, GM);
+  const fairOn = (year, monthIndex) => holidaysOn(harptos, year, dayOfYear(harptos, year, monthIndex, 15), realms.view(GM).holidays).join();
+  assert(fairOn(1492, 17) === "Nightal Fair" && fairOn(1493, 16) === "Nightal Fair", `on Nightal in a leap year and the next: ${fairOn(1492, 17)} / ${fairOn(1493, 16)}`);
+  assert(fairOn(1493, 15) === "", "not on the month before it");
+  const later = createCalendar({ saved: { id: "harptos", year: 1493 } });
+  later.addHoliday({ name: "Eleint Day", month: 11, day: 2 }, GM);
+  assert(holidaysOn(harptos, 1492, dayOfYear(harptos, 1492, 12, 2), later.view(GM).holidays).join() === "Eleint Day", "added in a common year, kept on its month in a leap year");
+}
+done.push("a holiday after Shieldmeet keeps its month");
+
+// 2c. The week runs on across the years, before year 0 too, and a far year is quick.
+{
+  const gregorian = calendarOf("gregorian");
+  assert(weekday(gregorian, 2026, 0) === 4, "1 January 2026 is a Thursday");
+  assert((weekday(gregorian, -1, daysIn(gregorian, -1) - 1) + 1) % 7 === weekday(gregorian, 0, 0), "the year before year 0 runs into it");
+  const started = Date.now();
+  const far = weekday(gregorian, 50000000, 0);
+  assert(far >= 0 && far < 7 && Date.now() - started < 50, `a far year is quick: ${Date.now() - started} ms`);
+  const golarion = calendarOf("golarion");
+  let total = golarion.weekOffset ?? 0;
+  for (let y = 0; y < 4720; y++) total += daysIn(golarion, y);
+  assert(weekday(golarion, 4720, 10) === (total + 10) % golarion.week.length, "the same day of the week as counting every year");
+}
+{
+  const far = createCalendar({ saved: { id: "gregorian", year: 2026 } });
+  far.set({ year: 1e16 + 2 }, GM);
+  assert(far.view(GM).year === 1000000 && /1000000/.test(far.view(GM).today), `a year past a million is held at a million: ${far.view(GM).year}`);
+}
+done.push("the week across years, below 0 and far ahead");
 
 // 3. The agent.
 const server = createTableServer({ ruleset: "Castles & Crusades" });

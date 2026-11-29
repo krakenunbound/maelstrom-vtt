@@ -11,6 +11,8 @@ const { CALENDARS, addDays, calendarFor, calendarOf, dateWords, daysIn, holidays
 const text = (value, fallback = "") => (typeof value === "string" ? value : fallback);
 const int = (value, fallback) => (Number.isFinite(Number(value)) ? Math.round(Number(value)) : fallback);
 const MAX_NOTES = 2000;
+// A year within a million either side of year 0 (the week's count stays exact and quick).
+const yearOf = (value, fallback) => Math.max(-1000000, Math.min(1000000, int(value, fallback)));
 
 function cleanNote(raw) {
   if (!raw || typeof raw !== "object") return null;
@@ -41,6 +43,8 @@ function cleanHoliday(raw, calendarId) {
     calendar: text(raw.calendar) || calendarId,
     name,
     month: Math.max(0, int(raw.month, 0)),
+    // The month's name too, so a leap month coming and going does not move it.
+    ...(text(raw.monthName) ? { monthName: text(raw.monthName).slice(0, 60) } : {}),
     day: Math.max(1, int(raw.day, 1)),
     days: Math.min(60, Math.max(1, int(raw.days, 1))),
   };
@@ -51,7 +55,7 @@ function createCalendar({ saved, ruleset = "", onChange = () => undefined, onTim
   const first = calendarOf(raw.id ?? calendarFor(ruleset));
   const state = {
     id: first.id,
-    year: int(raw.year, first.year),
+    year: yearOf(raw.year, first.year),
     day: Math.max(0, int(raw.day, 0)),
     hour: Math.min(23, Math.max(0, int(raw.hour, 8))),
     minute: Math.min(59, Math.max(0, int(raw.minute, 0))),
@@ -97,7 +101,7 @@ function createCalendar({ saved, ruleset = "", onChange = () => undefined, onTim
         if (next.year === undefined) state.year = calendar().year;
         if (next.day === undefined) state.day = 0;
       }
-      if (next.year !== undefined) state.year = int(next.year, state.year);
+      if (next.year !== undefined) state.year = yearOf(next.year, state.year);
       if (next.day !== undefined) state.day = Math.max(0, Math.min(daysIn(calendar(), state.year) - 1, int(next.day, state.day)));
       if (next.hour !== undefined) state.hour = Math.min(23, Math.max(0, int(next.hour, state.hour)));
       if (next.minute !== undefined) state.minute = Math.min(59, Math.max(0, int(next.minute, state.minute)));
@@ -154,10 +158,14 @@ function createCalendar({ saved, ruleset = "", onChange = () => undefined, onTim
     // The GM's own holidays for the calendar in use: a name on a month's day, a day or more long.
     addHoliday(input, seat) {
       mustGM(seat);
-      const holiday = cleanHoliday({ ...input, id: undefined, calendar: state.id }, state.id);
+      const holiday = cleanHoliday({ ...input, id: undefined, calendar: state.id, monthName: undefined }, state.id);
       if (!holiday) throw new Error("A holiday needs a name.");
-      const month = monthsOf(calendar(), state.year)[holiday.month];
-      if (!month) throw new Error(`The calendar has ${monthsOf(calendar(), state.year).length} months.`);
+      // The month named (the calendar window's, whatever year it shows), else the month of this year at that place.
+      const months = monthsOf(calendar(), state.year);
+      const named = typeof input?.monthName === "string" ? calendar().months.find((item) => item.name === input.monthName) : null;
+      const month = named ? { ...named, days: named.days + (named.leap ?? 0) } : months[holiday.month];
+      if (!month) throw new Error(`The calendar has ${months.length} months.`);
+      holiday.monthName = month.name;
       if (holiday.day > Math.max(month.days, 1)) throw new Error(`${month.name} has ${month.days} days.`);
       if (state.holidays.length >= MAX_HOLIDAYS) throw new Error("That is too many holidays.");
       state.holidays.push(holiday);
