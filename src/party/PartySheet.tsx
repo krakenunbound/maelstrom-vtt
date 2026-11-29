@@ -221,7 +221,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                   onDrop={(event) => {
                     if (!carriesCreatureDrop([...event.dataTransfer.types])) return;
                     event.preventDefault();
-                    dropOnCreature(event.dataTransfer, { recordId: member.id }, { ct: session.ct, effects: session.effects }, session.role === "dm");
+                    dropOnCreature(event.dataTransfer, { recordId: member.id }, { ct: session.ct, effects: session.effects, entryOfRecord: (recordId) => session.combat.entries.find((item) => item.recordId === recordId)?.id }, session.role === "dm");
                   }}
                 >
                   <span className="party-face">{member.portrait ? <Picture session={session} id={member.portrait} alt="" still /> : member.name.slice(0, 1)}</span>
