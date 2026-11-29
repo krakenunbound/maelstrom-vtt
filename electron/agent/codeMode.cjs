@@ -11,6 +11,7 @@
 // it (microtaskMode "afterEvaluate"), so every slice of the code, before and
 // after each await, is under a time limit: a loop that never ends is stopped.
 const vm = require("vm");
+const { types } = require("util");
 
 const SLICE_MS = 5000; // the longest any one stretch of the code may run without waiting
 const DEFAULT_TIMEOUT_MS = 120000;
@@ -63,6 +64,15 @@ function wrap(code) {
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
+// What the code threw, read without running any of its code: only a real error's own plain fields (an object
+// or a Proxy of its making could run a loop when read, outside the time limit).
+function errorField(error, key) {
+  if (!types.isNativeError(error)) return "";
+  const field = Object.getOwnPropertyDescriptor(error, key);
+  return field && typeof field.value === "string" ? field.value : "";
+}
+const errorText = (error) => errorField(error, "message") || "The code broke Kraken's plumbing.";
+
 // Runs the code; callTool(name, args) is the host's (one tool call, its MCP result).
 async function runCode(code, callTool, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   const limit = Math.min(MAX_TIMEOUT_MS, Math.max(1000, Number(timeoutMs) || DEFAULT_TIMEOUT_MS));
@@ -81,7 +91,7 @@ async function runCode(code, callTool, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) 
     run(PRELUDE);
     run(wrap(code));
   } catch (error) {
-    return { ok: false, error: String(error?.message ?? error), calls, logs: [] };
+    return { ok: false, error: errorText(error), calls, logs: [] };
   }
   const inFlight = new Set();
   const answered = [];
@@ -96,8 +106,8 @@ async function runCode(code, callTool, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) 
     return await pump();
   } catch (error) {
     // A stretch of the code ran past its slice (a loop that never ends), or the context broke.
-    const timedOut = error?.code === "ERR_SCRIPT_EXECUTION_TIMEOUT";
-    return { ok: false, error: timedOut ? `Stopped: the code ran ${SLICE_MS / 1000} s without waiting (a loop that never ends?).` : String(error?.message ?? error), calls, logs: timedOut ? [] : logsNow() };
+    const timedOut = errorField(error, "code") === "ERR_SCRIPT_EXECUTION_TIMEOUT";
+    return { ok: false, error: timedOut ? `Stopped: the code ran ${SLICE_MS / 1000} s without waiting (a loop that never ends?).` : errorText(error), calls, logs: timedOut ? [] : logsNow() };
   }
 
   async function pump() {
