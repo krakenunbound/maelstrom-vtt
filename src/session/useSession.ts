@@ -465,7 +465,8 @@ export function cleanAddress(value: string): string {
     .replace(/^wss?:\/\//i, "")
     .replace(/^https?:\/\//i, "")
     .replace(/\/.*$/, "")
-    .replace(/:\d+$/, "");
+    // A port after a name, an IPv4 address or a bracketed IPv6 one ([::1]:47300); a bare IPv6 address (::1) is all address.
+    .replace(/^(\[[^\]]*\]|[^:]*):\d+$/, "$1");
 }
 
 function toPlayerScene(payload: NetScene, origin: string): MapScene {
