@@ -51,6 +51,14 @@ assert(same(r35.spellsPerDay("Paladin", 4, 12), [null, 1]) && same(r35.spellsPer
 assert(same(r35.spellsPerDay("Wizard", 3, 11), [4, 2, null]), "no spells above the ability's reach (Int 11: 1st level only)");
 assert(r35.xpFor(2) === 1000 && r35.xpFor(3) === 3000 && r35.xpFor(20) === 190000, "experience by level");
 assert(same(r35.parseCritical("19-20/x2"), { range: 19, mult: 2 }) && same(r35.parseCritical("x3"), { range: 20, mult: 3 }) && same(r35.parseCritical("18–20/×2"), { range: 18, mult: 2 }), "criticals");
+// Audit 2026-11-28 120: armor carried in the pack (not equipped) gives no AC, no Max Dex, no check penalty, no spell failure.
+{
+  const plate = { name: "Full plate", type: "Armor", subtype: "Heavy", ac: 8, maxstatbonus: 1, checkpenalty: -6, spellfailure: 35 };
+  const ac = (carried) => r35.derive({ abilities: { dexterity: { score: 16 } }, inventorylist: { "id-00001": { ...plate, ...(carried === undefined ? {} : { carried }) } } }).ac;
+  const packed = ac(1);
+  assert(packed.armor === 0 && packed.acp === 0 && packed.spellfailure === 0 && packed.dex === 3, `full plate in the pack: ${JSON.stringify(packed)}`);
+  assert(ac(2).armor === 8 && ac(2).dex === 1 && ac(2).spellfailure === 35 && ac(undefined).armor === 8, `full plate equipped (or with no carried at all): ${JSON.stringify([ac(2), ac(undefined)])}`);
+}
 const ogreData = { name: "Ogre", ac: "16 (-1 size, -1 Dex, +5 natural, +3 hide), touch 8, flat-footed 16", hd: "4d8+11", hp: 29, init: -1, babgrp: "+3/+12", atk: "Greatclub +8 melee (2d8+7)", fullatk: "Greatclub +8 melee (2d8+7) or javelin +1 ranged (1d8+5)", fortitudesave: 6, reflexsave: 0, willsave: 1, strength: 21, dexterity: 8 };
 const ogre = r35.npcStats(ogreData);
 assert(ogre.ac === 16 && ogre.touch === 8 && ogre.flatfooted === 16 && ogre.hp === 29 && ogre.init === -1 && ogre.bab === 3 && ogre.grapple === 12, `an ogre's block: ${JSON.stringify(ogre)}`);

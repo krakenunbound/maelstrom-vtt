@@ -206,7 +206,8 @@ export function parseCritical(text) {
 export const isWeapon = (item) => /weapon/i.test(String(item?.type ?? "")) && Boolean(parseDamage(item?.damage));
 export const isArmor = (item) => /armor/i.test(String(item?.type ?? "")) && !/shield/i.test(`${item?.subtype ?? ""} ${item?.name ?? ""}`);
 export const isShield = (item) => /armor|shield/i.test(String(item?.type ?? "")) && /shield|buckler/i.test(`${item?.subtype ?? ""} ${item?.name ?? ""}`);
-const worn = (item) => num(item?.carried, 1) === 2 || (num(item?.carried, 1) !== 0 && item?.equipped !== false && (isArmor(item) || isShield(item)));
+// Equipped (carried 2); armor or a shield with no carried at all counts as worn, one carried in the pack (1) does not.
+const worn = (item) => num(item?.carried, 1) === 2 || ((item?.carried === undefined || item?.carried === "") && item?.equipped !== false && (isArmor(item) || isShield(item)));
 export function weaponKind(item) {
   const words = `${item?.properties ?? ""} ${item?.subtype ?? ""}`.toLowerCase();
   const ranged = /ranged/.test(words) && !/melee/.test(words);
