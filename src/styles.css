@@ -668,6 +668,12 @@ select {
 .measure-label.ruler-total { border: 2px solid; }
 .measure-label.ruler-total small { display: block; font-size: 0.7em; font-weight: 600; color: #ddd; text-align: center; }
 .overlay.doors { z-index: 2; }
+/* A player's view (and the GM's vision preview): the doors the characters see stand above the dark and the fog, outlined
+   and marked, so a door in front of a character is plain to see even in an unlit corridor. */
+.overlay.doors.seen { z-index: 6; }
+.overlay.doors.seen polygon.door-shape { fill: rgba(242, 242, 240, 0.16); stroke: rgba(242, 242, 240, 0.8); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.overlay.doors.seen polyline.door-shape { stroke: rgba(242, 242, 240, 0.3); }
+.overlay.doors.seen .door-icon { opacity: 0.95; }
 .overlay.sight { z-index: 5; }
 .overlay.sight rect { pointer-events: none; }
 .overlay .player-door .door { pointer-events: auto; cursor: pointer; }

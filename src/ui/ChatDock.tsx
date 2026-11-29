@@ -603,8 +603,8 @@ function ExternalTower({ session, on, drop, title, towerRef, onToggle }: { sessi
           </button>
           <div className="tower-at">
             <span>Fix it at</span>
-            <input type="number" aria-label="x" data-field="tower-x" value={at.x} onChange={(event) => setAt({ ...at, x: event.target.value })} onKeyDown={(event) => event.key === "Enter" && fixAt()} />
-            <input type="number" aria-label="y" data-field="tower-y" value={at.y} onChange={(event) => setAt({ ...at, y: event.target.value })} onKeyDown={(event) => event.key === "Enter" && fixAt()} />
+            <input type="number" aria-label="x" data-field="tower-x" value={at.x} onChange={(event) => setAt({ ...at, x: event.target.value })} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && fixAt()} />
+            <input type="number" aria-label="y" data-field="tower-y" value={at.y} onChange={(event) => setAt({ ...at, y: event.target.value })} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && fixAt()} />
             <button type="button" className="ghost" data-action="tower-fix" title="Put it there and lock it" onClick={fixAt}>
               Set
             </button>

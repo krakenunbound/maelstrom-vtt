@@ -196,7 +196,9 @@ export function ForgedCondition() {
   const carried = items.filter(([, item]) => num(item.carried) > 0);
   const hasArmor = carried.some(([, item]) => item.armor === "armor" || /^armor$/i.test(String(item.name)));
   const hasHeavy = carried.some(([, item]) => item.armor === "heavy" || /heavy armor/i.test(String(item.name)));
-  const trauma = kept("trauma");
+  // The trauma picked, while it is not yet marked (else the first one left).
+  const traumasLeft = Object.keys(TRAUMAS).filter((name) => !traumas.includes(name));
+  const trauma = traumasLeft.includes(kept("trauma")) ? kept("trauma") : traumasLeft[0] ?? "";
   const flash = kept("flash");
   return (
     <div className="forged-condition">
@@ -215,7 +217,7 @@ export function ForgedCondition() {
           <p className="cc-inline" data-trauma-pending>
             <b>Trauma!</b>
             <select aria-label="Trauma condition" value={trauma} onChange={(event) => keep("trauma", event.target.value)}>
-              {Object.keys(TRAUMAS).filter((name) => !traumas.includes(name)).map((name) => (
+              {traumasLeft.map((name) => (
                 <option key={name} value={name}>
                   {name}
                 </option>

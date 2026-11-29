@@ -32,6 +32,7 @@ import { TokenMenuExtras } from "./TokenMenuExtras";
 import { DarknessAreas } from "./DarknessAreas";
 import { MoveApprovals, MoveRequestGhosts, RegionShapes, RevealedTraps, TokenPaths, TrapsSprung } from "./MovePlay";
 import { MapSoundMarkers, MapSoundsPanel } from "./MapSounds";
+import { DoorMenu } from "./DoorMenu";
 import { MapVideo, isVideoScene } from "./MapVideo";
 import { GM } from "../ui/gmTitle";
 // three.js only loads when a scene has weather.
@@ -143,6 +144,10 @@ export type MapActions = {
   moveTokens?: (moves: { id: string; x: number; y: number }[], snap?: boolean) => void;
   removeToken: (id: string) => void;
   setDoor: (id: string, state?: number) => void;
+  // What a door is made of (wood, metal, rusty, oiled, grate; "" plain): every side of it.
+  setDoorKind?: (id: string, kind: string) => void;
+  // The GM's own open and close sounds for a door (its right-click menu), over its kind's.
+  setDoorSounds?: (id: string, sounds: { open?: string; close?: string }) => void;
   setSight: (on: boolean) => void;
   setLocked: (on: boolean) => void;
   updateToken: (id: string, patch: Partial<Pick<MapToken, "name" | "hidden" | "squares" | "faction" | "owner" | "vision" | "facing" | "unidentified" | "senses" | "elevation">> & { light?: string | MapToken["light"]; artScale?: number | null; forRecord?: boolean }) => void;
@@ -512,8 +517,9 @@ function MapViewInner({
       return "free";
     }
   });
-  // Who may move a token: the GM, its player, or (party movement on) any player of the party.
-  const canMove = (token: { mine?: boolean; party?: boolean }) => gm || Boolean(token.mine) || Boolean(token.party);
+  // Who may move a token: the GM (also while their screen is drawn as a player's), its player, or (party movement
+  // on) any player of the party.
+  const canMove = (token: { mine?: boolean; party?: boolean }) => gm || gmSeat || Boolean(token.mine) || Boolean(token.party);
   // This seat's colour (Settings > You at the table): its drawings' colour unless another is picked.
   // This map on screen: a read-aloud shows over it (not floating over the table).
   useMapShown();
@@ -601,6 +607,7 @@ function MapViewInner({
   const [navOpen, setNavOpen] = useState(() => readFlag("kraken-map-nav", false));
   const [pinsShown, setPinsShown] = useState(() => readFlag("kraken-map-pins", true));
   const [lightMenu, setLightMenu] = useState<{ id: string; left: number; top: number } | null>(null);
+  const [doorMenu, setDoorMenu] = useState<{ id: string; left: number; top: number } | null>(null);
   const lightDrag = useRef<{ pointerId: number; id: string } | null>(null);
   const frame = sceneFrame(scene);
   // Each FX layer's mask picture, made again only when its painted areas change.
@@ -884,7 +891,7 @@ function MapViewInner({
     const view = viewport.current?.ownerDocument.defaultView ?? window;
     view.addEventListener("keydown", onKey);
     return () => view.removeEventListener("keydown", onKey);
-  }, [tokens, selected, picked, gm, size, sizeY, actions, editorOpen]);
+  }, [tokens, selected, picked, gm, gmSeat, size, sizeY, actions, editorOpen]);
 
   useEffect(() => {
     const onFocus = (event: Event) => {
@@ -1591,6 +1598,7 @@ function MapViewInner({
         }
         setMenu(null);
         setLightMenu(null);
+        setDoorMenu(null);
         if (event.button === 2) {
           // A spell's template being placed: a right-click puts it away (as Escape does).
           if (templateAsk) {
@@ -2423,8 +2431,9 @@ function MapViewInner({
             shape lights up and its door shows, closed or open; a click opens or
             closes all of it. Players see the doors they can see; the GM every
             one, when the walls are not being edited (Line of Sight). */}
-        {(gm ? !linesShown : mine.length > 0 || !map.sight) ? (
-          <svg className="overlay doors" width={frame.worldWidth} height={frame.worldHeight} viewBox={`0 0 ${frame.worldWidth} ${frame.worldHeight}`}>
+        {/* The GM looking as a player (the vision preview, a play test) sees and uses the doors the characters see. */}
+        {(gm ? !linesShown : mine.length > 0 || !map.sight || gmSeat) ? (
+          <svg className={gm ? "overlay doors" : "overlay doors seen"} width={frame.worldWidth} height={frame.worldHeight} viewBox={`0 0 ${frame.worldWidth} ${frame.worldHeight}`}>
             {doorShapes(map.doors).map((door) => {
               const open = door.state === 1;
               const locked = door.state === 2;
@@ -2441,14 +2450,15 @@ function MapViewInner({
                     event.stopPropagation();
                     if (!locked || gm) actions.setDoor(door.id);
                   }}
-                  // The GM: a secret door right-clicked is found (the players see it and use it), or hidden again.
-                  onContextMenu={gm && door.secret ? (event) => {
+                  // The GM's right-click: the door's menu (what it is made of, its own open and close sounds; a secret door found or hidden).
+                  onContextMenu={gm ? (event) => {
                     event.preventDefault();
                     event.stopPropagation();
-                    actions.doorFound?.(door.id, !door.found);
+                    const rect = cssRect(viewport.current);
+                    if (rect) setDoorMenu({ id: door.id, left: cssX(event.clientX) - rect.left, top: cssY(event.clientY) - rect.top });
                   } : undefined}
                 >
-                  <title>{`${locked ? (gm ? "Locked door. Click to open (right-click the wall to unlock in the editor)." : "Locked door") : open ? "Open door. Click to close." : "Closed door. Click to open."}${gm && door.secret ? (door.found ? " Found: the players see it. Right-click to hide it again." : " Secret: the players do not see it. Right-click when they find it.") : ""}`}</title>
+                  <title>{`${locked ? (gm ? "Locked door. Click to open (right-click the wall to unlock in the editor)." : "Locked door") : open ? "Open door. Click to close." : "Closed door. Click to open."}${gm && door.secret ? (door.found ? " Found: the players see it." : " Secret: the players do not see it.") : ""}${gm ? " Right-click for its sounds" + (door.secret ? " and to mark it found." : ".") : ""}`}</title>
                   {door.closed ? (
                     <polygon className="door-shape" points={door.points.join(" ")} />
                   ) : (
@@ -2517,7 +2527,8 @@ function MapViewInner({
         <TokenPaths tokens={tokens} scene={scene} diagonal={diagonal} units={units} terrain={map.terrain} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} />
         <MoveRequestGhosts requests={map.moveRequests} tokens={tokens} width={frame.worldWidth} height={frame.worldHeight} scale={camera.scale} />
         {tokens.map((token) => {
-          // Locked, a player still drags: the move goes to the GM to approve.
+          // Locked, a player still drags: the move goes to the GM to approve. The GM drags any token, also while their
+          // screen is drawn as a player's (the player vision preview, a play test), to see what the token sees as it moves.
           const canDrag = canMove(token);
           const span = token.squares * tokenUnit;
           const isDragged = drag?.id === token.id && drag.moved;
@@ -2945,6 +2956,14 @@ function MapViewInner({
           })()
         : null}
 
+      {doorMenu && gm
+        ? (() => {
+            const door = map.doors.find((item) => item.id === doorMenu.id);
+            if (!door) return null;
+            return <DoorMenu door={door} left={doorMenu.left} top={doorMenu.top} list={actions.soundList} setKind={actions.setDoorKind} setSounds={actions.setDoorSounds} setFound={actions.doorFound} onClose={() => setDoorMenu(null)} />;
+          })()
+        : null}
+
       {lightMenu
         ? (() => {
             const light = map.sceneLights.find((item) => item.id === lightMenu.id);
@@ -3262,7 +3281,8 @@ function MapViewInner({
               <Icon name="sun" />
             </button>
             <button type="button" className={map.sight ? "tool on" : "tool"} data-action="sight" aria-pressed={map.sight} aria-label={`Line of sight ${map.sight ? "on" : "off"}`} onClick={() => actions.setSight(!map.sight)} title={`Line of sight ${map.sight ? "on" : "off"}: players see only what their tokens see, and walls stop their tokens`}>
-              <Icon name={map.sight ? "eye" : "eye-off"} />
+              {/* Walls, not an eye: the eye is the player vision preview (the map window's corner), a different thing. */}
+              <Icon name="walls" />
             </button>
             <button type="button" className={map.locked ? "tool on" : "tool"} data-action="lock" aria-pressed={map.locked} aria-label={map.locked ? "Movement locked" : "Lock movement"} onClick={() => actions.setLocked(!map.locked)} title={map.locked ? "Movement locked: players cannot move their tokens" : "Lock movement"}>
               <Icon name={map.locked ? "shield" : "hand"} />
@@ -3336,7 +3356,7 @@ function MapViewInner({
           tilePictures={() => (actions.decalList ? actions.decalList("tile") : Promise.resolve([]))}
           tileUrl={(id) => (actions.decalUrl ? actions.decalUrl(id, "tile") : "")}
           selectedLabel={selectedLabel}
-          actions={{ tile: actions.tile ?? (() => undefined), fx: actions.fx ?? (() => undefined), clearDrawings: actions.clearDrawings, label: actions.label ?? (() => undefined), mapGroup: actions.mapGroup ?? (() => undefined), mask: actions.mask ?? (() => undefined), wall: actions.wall, mapUndo: actions.mapUndo, updateSettings: actions.updateSettings, updateLight: actions.updateLight, removeLight: actions.removeLight }}
+          actions={{ tile: actions.tile ?? (() => undefined), fx: actions.fx ?? (() => undefined), clearDrawings: actions.clearDrawings, label: actions.label ?? (() => undefined), mapGroup: actions.mapGroup ?? (() => undefined), mask: actions.mask ?? (() => undefined), wall: actions.wall, setDoorKind: actions.setDoorKind ?? (() => undefined), mapUndo: actions.mapUndo, updateSettings: actions.updateSettings, updateLight: actions.updateLight, removeLight: actions.removeLight }}
           onClose={() => setEditorOpen(false)}
           summary={<SceneLegend walls={wallsShown} lights={map.lights} tokens={scene.tokens} markers={scene.markers} regions={scene.regions} />}
         />

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { QuickSlot, Session } from "../session/useSession";
 import { Icon } from "../ui/icons";
+import { decodeEntities, isFormatted, plainOf } from "../../shared/text/formatted.mjs";
 import { hasLink, LINK_ICON, linkFrom, slotDrag, useOpenLink } from "../ui/QuickSlots";
 
 // FG's Message of the Day: the GM's words to the players, shown to each as
@@ -23,7 +24,9 @@ export function MotdWindow({ session }: { session: Session }) {
   // A note dropped on the icon: its words become the message.
   const replaceFrom = (link: QuickSlot) => {
     if (link.kind === "note") {
-      const words = String((session.records[link.record]?.data as { text?: string } | undefined)?.text ?? "");
+      const raw = String((session.records[link.record]?.data as { text?: string } | undefined)?.text ?? "");
+      // The message is plain words: a formatted note's paragraphs become lines, its tags go.
+      const words = isFormatted(raw) ? raw.replace(/<\/(p|h|li)>|<br\s*\/?>/gi, "\n").split("\n").map(plainOf).filter(Boolean).join("\n") : decodeEntities(raw);
       if (words) {
         setText(words);
         save({ text: words });

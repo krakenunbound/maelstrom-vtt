@@ -5,7 +5,8 @@
 // weapon's swing, its damage roll the hit. Triggers are tried in order; the
 // first that fits, and whose folder has sounds, plays.
 
-const ON = new Set(["attack", "damage", "save", "cast", "heal", "init", "roll", "text"]);
+// "door": a door on the map opened or closed (not a chat line): its kind's sound, while the trigger is on.
+const ON = new Set(["attack", "damage", "save", "cast", "heal", "init", "roll", "text", "door"]);
 const RESULTS = new Set(["any", "crit", "fumble", "success", "failure"]);
 
 function cleanTriggers(list) {

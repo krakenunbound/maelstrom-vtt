@@ -101,6 +101,8 @@ const MESSAGES = {
   "move-approve": "kraken_token_move",
   trap: "kraken_region",
   "door-found": "kraken_door",
+  "door-kind": "kraken_door",
+  "door-sounds": "kraken_door",
   "map-sound": "kraken_map_sound",
   template: "kraken_template",
   effects: "kraken_effects",

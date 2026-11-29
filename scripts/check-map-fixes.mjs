@@ -198,4 +198,32 @@ const hero = records.create({ type: "character", name: "Hero", owner: "Ann", vis
   console.log("ok undo keeps door states and group visibility");
 }
 
+// --- the GM's player vision preview sees through a character no player holds ------
+{
+  const preview = { role: "player", name: "@preview", everyone: true, looking: true };
+  const scene2 = { ...scene, id: "rooms-preview", tokens: [], walls: [...scene.walls], lights: [] };
+  const own = createMapState({ saved: {}, records });
+  own.setScene(scene2);
+  own.setSight(true);
+  // Only a character the GM made, held by no player, on the left of the closed door; a light in the closed room.
+  const test = records.create({ type: "character", name: "Test", owner: "", visibility: "gm", data: {} }, gm);
+  own.place({ recordId: test.id, x: 75, y: 125 }, gm);
+  const orc = own.place({ name: "Orc", x: 475, y: 125, faction: "foe" }, gm);
+  const view = own.viewFor(preview, "");
+  assert(Array.isArray(view.vision) && view.vision.length === 1, `the preview sees through the unheld character (${JSON.stringify(view.vision?.length ?? null)})`);
+  assert(!view.tokens.some((token) => token.id === orc.id), "not through the closed door: the orc in the other room is hidden");
+  // Line of sight switched off for the table: the preview still shows only what the character sees.
+  own.setSight(false);
+  const offView = own.viewFor(preview, "");
+  assert(Array.isArray(offView.vision) && offView.vision.length === 1 && !offView.tokens.some((token) => token.id === orc.id), "with line of sight off, the preview still sees only what the character sees");
+  own.setSight(true);
+  // A monster held by no one is no viewer: alone on a map, the preview has no sight to show.
+  const bare = createMapState({ saved: {}, records });
+  bare.setScene({ ...scene, id: "rooms-bare", tokens: [], walls: [...scene.walls], lights: [] });
+  bare.setSight(true);
+  bare.place({ name: "Orc", x: 75, y: 125, faction: "foe" }, gm);
+  assert(bare.viewFor(preview, "").vision === null, "a monster alone gives the preview no sight");
+  console.log("ok the GM's vision preview sees through a character no player holds");
+}
+
 console.log("map fixes: all ok");

@@ -41,9 +41,11 @@ export function dropOnCreature(data: DataTransfer, to: DropTarget, send: Senders
     send.effects("apply", { to, ...(effect.preset ? { preset: effect.preset } : { effect: effect.effect }) });
     return true;
   }
+  // A character record (a party row, a sheet) is hit through its tracker entry.
+  const targetEntry = to.entryId ?? (to.recordId ? send.entryOfRecord?.(to.recordId) : undefined);
+  const target = targetEntry ? { targetId: targetEntry } : { tokenId: to.tokenId };
   const roll = read<RollDrop>(ROLL_DRAG);
   if (roll && gm) {
-    const target = to.entryId ? { targetId: to.entryId } : { tokenId: to.tokenId };
     if (roll.kind === "effect" && roll.label && send.effects) send.effects("apply", { to, effect: { label: roll.label } });
     else if (roll.card && (roll.kind === "damage" || roll.kind === "heal")) send.ct("apply-card", { card: roll.card, ...target, mult: 1 });
     else send.ct("apply-roll", { ...target, roll });
@@ -59,7 +61,7 @@ export function dropOnCreature(data: DataTransfer, to: DropTarget, send: Senders
     const source = action.entryId ?? (action.recordId ? send.entryOfRecord?.(action.recordId) : undefined);
     if (source) {
       send.ct("clear-targets", { id: source });
-      send.ct("target", { sourceId: source, ...(to.entryId ? { targetId: to.entryId } : { tokenId: to.tokenId }), on: true });
+      send.ct("target", { sourceId: source, ...target, on: true });
     }
     if (action.kind === "attack") send.ct("attack", { recordId: action.recordId, weapon: action.weapon });
     else if (action.kind === "damage") send.ct("damage-roll", { recordId: action.recordId, weapon: action.weapon });

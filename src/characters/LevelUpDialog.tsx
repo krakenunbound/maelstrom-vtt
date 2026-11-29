@@ -69,7 +69,7 @@ export function LevelUpDialog() {
   }, [ask, record, plan]);
   const scores = (record?.data as { abilities?: Record<string, { score?: number }> } | undefined)?.abilities ?? {};
   const room = (stat: string, n: number) => (Number(scores[stat]?.score) || 10) + n <= 20;
-  const asi: Record<string, number> = !plan?.asi || improve === "feat" ? {} : improve === "two" ? (first ? { [first]: 2 } : {}) : first && second && first !== second ? { [first]: 1, [second]: 1 } : {};
+  const asi: Record<string, number> = !plan?.asi || improve === "feat" ? {} : improve === "two" ? (first && room(first, 2) ? { [first]: 2 } : {}) : first && second && first !== second ? { [first]: 1, [second]: 1 } : {};
   const asiDone = !plan?.asi || (improve === "feat" ? Boolean(feat) : Object.keys(asi).length > 0);
   // A feat asked for where the books have none of its kind: not held up.
   const ready = Boolean(plan) && (!plan?.subclasses || Boolean(subclass)) && asiDone && (!plan?.feat || Boolean(feat) || !plan.feats.length) && expert.filter(Boolean).length === Math.min(plan?.expertise ?? 0, plan?.skills.length ?? 0);
