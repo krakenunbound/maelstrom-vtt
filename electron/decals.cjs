@@ -50,6 +50,8 @@ function zipEntries(file) {
     const count = tail.readUInt16LE(end + 10);
     const dirSize = tail.readUInt32LE(end + 12);
     const dirAt = tail.readUInt32LE(end + 16);
+    // A table of contents larger than the file is a damaged (or made-up) zip: nothing is allocated for it.
+    if (dirSize > size || dirAt + dirSize > size) return [];
     const dir = Buffer.alloc(dirSize);
     fs.readSync(fd, dir, 0, dirSize, dirAt);
     const entries = [];

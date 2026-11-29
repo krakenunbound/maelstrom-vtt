@@ -81,6 +81,10 @@ try {
   }
   done.push("an unidentified parcel item hidden in the record and the sale; a cost with no number is no price");
 
+  // Audit 1128-147: an ability check (no DC) for some members, in 5E: those members roll by 5E's rules, none told they failed.
+  const group = await tool("kraken_party_group_check", { kind: "check", attribute: "strength", members: [hero.id] });
+  assert(group.of === 1 && group.rolls?.[0]?.name === "Hero" && group.failed.length === 0, `only the hero rolls, and no DC fails no one: ${JSON.stringify(group)}`);
+
   // Party attack: a 2 misses everyone, a 20 hits.
   agent.dice.force([2, 20]);
   const attack = (await tool("kraken_party_group_check", { kind: "attack", bonus: 3 })).attack;

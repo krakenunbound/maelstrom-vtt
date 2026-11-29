@@ -79,7 +79,7 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "kraken-security-"));
 const server = createTableServer({ ruleset: "Descending Darkness" });
 const sockets = [];
 try {
-  const { port } = await server.listen({ port: 0, password: "" });
+  const { port, hostToken } = await server.listen({ port: 0, password: "" });
 
   // 1. A malformed address.
   const bad = await get(port, "/%");
@@ -125,11 +125,38 @@ try {
   assert(!rename.ok && /another character/.test(rename.error), `renaming to another character's name is refused: ${rename.error}`);
   assert((await op(still.ws, { op: "update", id: mine.id, patch: { name: "Brenna Stoneward" } })).ok, "a new name of one's own is fine");
   ok("a player's character cannot take another character's name");
+  // Audit 1128-098: nor by importing (or building) one, which the host makes for them.
+  const { toKrakenFile } = await import("../shared/siege/interchange.mjs");
+  const imported = await new Promise((resolve) => {
+    const req = "import-aria";
+    const onMessage = (data) => {
+      const msg = JSON.parse(data.toString());
+      if (msg.type === "op-result" && msg.req === req) {
+        still.ws.off("message", onMessage);
+        resolve(msg);
+      }
+    };
+    still.ws.on("message", onMessage);
+    still.ws.send(JSON.stringify({ type: "character-import", req, text: toKrakenFile({ name: "Aria", data: { name: "Aria" } }) }));
+  });
+  assert(!imported.ok && /another character|keeps for itself/.test(imported.error), `importing another character's name is refused: ${JSON.stringify(imported)}`);
+  ok("an imported character cannot take another character's name");
 
   // 7. "@" names.
   const at = await connect(port, { name: "@gm", password: "" });
   assert(at.msg.type === "no" && /@/.test(at.msg.reason), "@gm is refused");
   ok('"@..." names are refused');
+
+  // Audit 1128-097: a player never sits as "GM", "dm" or the seated GM's own name (whispers go by name).
+  const host = await connect(port, { name: "Dungeon Master", password: "", hostToken });
+  sockets.push(host.ws);
+  assert(host.msg.type === "ok" && host.msg.you.role === "dm", `the GM sits: ${JSON.stringify(host.msg).slice(0, 120)}`);
+  for (const name of ["GM", "dm", "dungeon master"]) {
+    const tried = await connect(port, { name, password: "" });
+    assert(tried.msg.type === "no", `a player named ${name} is refused: ${tried.msg.type}`);
+    tried.ws.close();
+  }
+  ok("a player cannot sit as the GM's or the table's name");
 } finally {
   for (const ws of sockets) ws.close();
   await server.stop();
@@ -138,7 +165,7 @@ try {
 // 6. Wrong table passwords.
 const locked = createTableServer();
 try {
-  const { port } = await locked.listen({ port: 0, password: "right-one" });
+  const { port, hostToken: lockedHost } = await locked.listen({ port: 0, password: "right-one" });
   for (let i = 0; i < 5; i++) {
     const tried = await connect(port, { name: "Eve", password: "nope" });
     assert(tried.msg.type === "no" && /Wrong/.test(tried.msg.reason), "a wrong password is refused");
@@ -146,9 +173,48 @@ try {
   const sixth = await connect(port, { name: "Eve", password: "right-one" });
   assert(sixth.msg.type === "no" && /Too many/.test(sixth.msg.reason), `after five wrong, even the right one waits: ${sixth.msg.reason}`);
   sixth.ws.close();
-  ok("five wrong table passwords, and the address waits");
+  // Audit 1128-133: the GM's own window is not made to wait for them.
+  const gmWindow = await connect(port, { name: "GM", password: "right-one", hostToken: lockedHost });
+  assert(gmWindow.msg.type === "ok" && gmWindow.msg.you.role === "dm", `the GM's window sits while the address waits: ${JSON.stringify(gmWindow.msg).slice(0, 120)}`);
+  gmWindow.ws.close();
+  ok("five wrong table passwords, and the address waits (not the GM's own window)");
 } finally {
   await locked.stop();
+}
+
+// Audit 1128-133: a full table still takes back the GM's window.
+const full = createTableServer();
+try {
+  const { port, hostToken } = await full.listen({ port: 0, password: "" });
+  const seated = [await connect(port, { name: "GM", hostToken })];
+  for (let i = 1; i < 16; i++) seated.push(await connect(port, { name: `P${i}` }));
+  const extra = await connect(port, { name: "P99" });
+  assert(extra.msg.type === "no" && /full/.test(extra.msg.reason), `a 17th seat is refused: ${JSON.stringify(extra.msg)}`);
+  const back = await connect(port, { name: "GM", hostToken, rejoin: true });
+  assert(back.msg.type === "ok" && back.msg.you.role === "dm", `the GM's window rejoins a full table: ${JSON.stringify(back.msg).slice(0, 120)}`);
+  for (const seat of [...seated, back]) seat.ws.close();
+  ok("a full table still takes back the GM's window");
+} finally {
+  await full.stop();
+}
+
+// Audit 1128-134: a connection that never answers the close does not hold up the table stopping.
+{
+  const stalled = createTableServer();
+  const { port } = await stalled.listen({ port: 0, password: "" });
+  const net = await import("node:net");
+  const socket = net.connect(port, "127.0.0.1");
+  await new Promise((resolve) => {
+    socket.on("connect", () => socket.write(`GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${Buffer.from("0123456789abcdef").toString("base64")}\r\nSec-WebSocket-Version: 13\r\n\r\n`));
+    socket.once("data", () => resolve());
+  });
+  socket.on("error", () => undefined);
+  socket.pause();
+  const t0 = Date.now();
+  await stalled.stop();
+  assert(Date.now() - t0 < 3000, `the table stopped in ${Date.now() - t0} ms with a stalled connection`);
+  socket.destroy();
+  ok("a stalled connection does not hold up the table stopping");
 }
 
 // 3. Saves.
@@ -177,6 +243,12 @@ assert(WITHHELD.has("kraken_accounts"), "no accounts for the assistant");
 assert(touchesDisk("kraken_character_export", { id: "x", path: "C:/Users/x/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/a.hta" }), "no export to a path");
 assert(touchesDisk("kraken_import_fg_module", { module: "..\\..\\x.mod" }) && !touchesDisk("kraken_import_fg_module", { module: "Salvage Rights" }), "a module by name only");
 assert(!touchesDisk("kraken_character_export", { id: "x" }), "an export without a path is fine");
+// Audit 1128-096: a path in a list, the decal, tower and Map Studio folders, and a disk path after a record's "@".
+assert(touchesDisk("kraken_character_export", { id: "x", path: ["C:\\a.json"] }), "a path in a list");
+assert(touchesDisk("kraken_import_fg_module", { module: ["..\\..\\x.mod"] }), "a module in a list");
+assert(touchesDisk("kraken_decal", { action: "import", path: "C:\\a.png" }) && touchesDisk("kraken_tower", { action: "import", path: "C:\\a.png" }), "decal and tower imports by a path");
+assert(touchesDisk("kraken_studio", { action: "settings", packFolders: ["C:\\"] }) && !touchesDisk("kraken_studio", { action: "settings" }), "Map Studio's folders");
+assert(touchesDisk("kraken_table", { action: "roll", path: "tables.t1@C:\\x.mod" }) && !touchesDisk("kraken_table", { action: "roll", path: `tables.t1@${HANDBOOK}` }), "a book by name after @, never a disk path");
 ok("the DM assistant never touches files by a path, nor accounts");
 
 // 9. A book's import over a creature the Library added.

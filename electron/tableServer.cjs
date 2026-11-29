@@ -631,7 +631,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // FG's share with chosen players: a map shared with some of them only (scene id -> their names); none: everyone.
   const sharedTo = new Map(Object.entries(saved.sharedTo && typeof saved.sharedTo === "object" ? saved.sharedTo : {}).filter(([, names]) => Array.isArray(names) && names.length).map(([id, names]) => [id, names.map((name) => String(name)).slice(0, 40)]));
   // Whether this seat is shown no map: held back from everyone, or shared with others alone.
-  const hiddenFor = (client) => client.role !== "dm" && (sceneHiddenNow() || Boolean(scene && sharedTo.get(scene.id) && !sharedTo.get(scene.id).includes(client.name)));
+  const hiddenFor = (client) => client.role !== "dm" && (sceneHiddenNow() || Boolean(scene && sharedTo.get(scene.id) && !sharedTo.get(scene.id).some((name) => String(name).toLowerCase() === String(client.name ?? "").toLowerCase())));
   const emptyView = () => ({ sceneId: null, tokens: [], doors: [], vision: null, sight: false, locked: false, darkness: 0, lights: [], seeing: [], sceneLights: [], drawings: [], labels: [], tiles: [], fx: [], groups: [] });
   const clients = new Map();
   // Players whose connection dropped, their seats kept for a reconnect (linger below), by name.
@@ -1096,7 +1096,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     colorOf: (name) => tokenColorOf(name),
     tableOptions: () => options,
     onRegion: (event) => regionSprang(event, false),
-    onDoor: (event) => doorMoved(event),
+    // A map with Share off: its doors are the GM's to hear; one shared with chosen players: theirs and the GM's.
+    onDoor: (event) => doorMoved({ ...event, secret: Boolean(event.secret || (scene && sceneHiddenNow())), audience: (scene && sharedTo.get(scene.id)) || null }),
     // On the combat tracker (by its token, or a character's record): its path this turn is drawn.
     // A turn's path shows while the fight is on (moves made before it, the GM setting the scene, are no one's turn).
     onTracker: (token) => Boolean(combat.active?.()) && combat.entries().some((entry) => entry.tokenId === token.id || (token.recordId && !entry.tokenId && entry.recordId === token.recordId)),
@@ -1270,7 +1271,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // as, else the one they last spoke as, else theirs nearest the door, else the first they hold (else the player).
   // The GM's click names the voice the GM speaks as (/id, a creature's turn), else the GM by name ("DM opens the door");
   // a hidden creature's line is the GM's alone (the door is still heard). A secret door no player has found is the GM's alone, its sound too.
-  function doorMoved({ wall, kind, sounds: own, from, to, seat, as, secret }) {
+  function doorMoved({ wall, kind, sounds: own, from, to, seat, as, secret, audience = null }) {
     const action = to === 1 ? "open" : from === 1 ? "close" : "";
     if (!action) return;
     let who = text(as, "").slice(0, 24);
@@ -1295,11 +1296,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const unseen = seat.role === "dm" && who && (combat.entries().some((entry) => entry.name === who && entry.hidden) || map.tokens().some((token) => token.name === who && token.hidden));
     if (who) {
       const speaker = [...clients.values()].find((client) => client.name === seat.name && (client.role === "dm") === (seat.role === "dm"));
-      addChat({ id: speaker?.id ?? "agent", from: who.slice(0, 24), text: doorKinds.doorWords(action, kind), kind: "emote", at: Date.now(), door: { id: wall.id, action, kind }, ...(picked && !unseen ? { sound: picked.id } : {}), ...(secret || unseen ? { secret: true } : {}) });
+      addChat({ id: speaker?.id ?? "agent", from: who.slice(0, 24), text: doorKinds.doorWords(action, kind), kind: "emote", at: Date.now(), door: { id: wall.id, action, kind }, ...(picked && !unseen ? { sound: picked.id } : {}), ...(secret || unseen ? { secret: true } : {}), ...(audience ? { audience: [...audience] } : {}) });
     }
     if (picked && (!who || unseen)) {
       const message = { type: "sound", id: picked.id, kind: picked.kind, volume: 1 };
       if (secret) for (const [ws, client] of clients) client.role === "dm" && send(ws, message);
+      else if (audience) for (const [ws, client] of clients) (client.role === "dm" || audience.some((name) => sameName(name, client.name))) && send(ws, message);
       else broadcast(message);
     }
   }
@@ -1580,6 +1582,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     // A self roll (Foundry's /selfroll) is the roller's alone.
     const sentIt = client.id === line.id || (typeof line.sentBy === "string" && line.sentBy === seatKey(client));
     if (line.self) return sentIt;
+    // A line for the players a map is shared with (its doors): theirs and the GM's alone.
+    if (Array.isArray(line.audience) && client.role !== "dm" && !line.audience.some((name) => sameName(name, client.name))) return false;
     // A whisper: who sent it and who it is to; the GM when it is to or from the GM, sent by the table itself, or the
     // GM chose to see players' whispers. A whisper to a character reaches whoever holds it.
     if (line.to)
@@ -1768,7 +1772,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       const found = speakerRecord(entry, speaker?.role === "dm" || entry.id === "agent" || entry.id === "table");
       if (found) {
         entry.recordId = found.id;
-        spokenArt.add(found.id);
+        // Its art is the players' to fetch only when they see the line (not a secret roll as a hidden creature).
+        if (!entry.self && (!entry.secret || entry.shownTo)) spokenArt.add(found.id);
         if (speaker && speaker.role !== "dm") speaker.lastSpokenAs = found.id;
       }
     }
@@ -2200,14 +2205,19 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         res.writeHead(404, { "Content-Type": "text/plain", "Cache-Control": "no-store" });
         res.end(error instanceof Error ? error.message : "No maps.");
       }
+      }).catch((error) => {
+        // The book could not be made ready: answered, never left hanging.
+        if (res.headersSent) return res.end();
+        res.writeHead(500, { "Content-Type": "text/plain", "Cache-Control": "no-store" });
+        res.end(error instanceof Error ? error.message : "The book could not be read.");
       });
       return;
     }
     if (req.method === "GET" && url.pathname === "/table/image") {
       const token = url.searchParams.get("token") || "";
       const asker = token.length > 0 ? [...clients.values()].find((client) => client.assetToken === token) : null;
-      // A player is never sent the picture of a map the GM has not shared.
-      const allowed = Boolean(asker) && (asker.role === "dm" || !scene || !heldBack.has(scene.id));
+      // A player is never sent the picture of a map the GM has not shared with them (Share off, or shared with others).
+      const allowed = Boolean(asker) && (asker.role === "dm" || !hiddenFor(asker));
       if (!allowed || !image) {
         res.writeHead(404, { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" });
         res.end();
@@ -2256,6 +2266,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       void (url.searchParams.get("ink") === "1" ? art.wizardArtInked(ext, file, found) : Promise.resolve(found)).then((picture) => {
         res.writeHead(200, { "Content-Type": picture.mime, "Content-Length": picture.bytes.length, "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" });
         res.end(picture.bytes);
+      }, () => {
+        if (res.headersSent) return res.end();
+        res.writeHead(500, { "Cache-Control": "no-store" });
+        res.end();
       });
       return;
     }
@@ -2573,7 +2587,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       const record = client ? records.get(url.searchParams.get("record") || "") : null;
       const allowed =
         record &&
-        (canSee(record, seatOf(client)) || map.tokens().some((item) => item.recordId === record.id && !item.hidden) || client.role === "dm" || (spokenArt.has(record.id) && url.searchParams.get("kind") !== "card"));
+        (canSee(record, seatOf(client)) || (!hiddenFor(client) && map.tokens().some((item) => item.recordId === record.id && !item.hidden)) || client.role === "dm" || (spokenArt.has(record.id) && url.searchParams.get("kind") !== "card"));
       const kind = url.searchParams.get("kind") === "portrait" ? "picture" : url.searchParams.get("kind") === "card" ? "card" : "token";
       // A character's: its token (or portrait, or its race and class's), from the art library, as a still;
       // the party's token (the party sheet's) the same way.
@@ -2938,13 +2952,15 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         // The GM's own window (its host token, from this computer) is never refused, and takes back its seat.
         const theHost = typeof msg.hostToken === "string" && msg.hostToken.length > 0 && msg.hostToken === hostToken && isLoopback(remote);
         // Banned (the GM's Ban): before the password, so a banned player learns nothing more.
-        const ban = theHost ? null : bannedAs(text(msg.name, ""), remote);
+        // The name as it will sit (cut to 24, "Player" when blank): a banned name is not let in by a longer or empty one.
+        const ban = theHost ? null : bannedAs(text(msg.name, "Player").slice(0, 24), remote);
         if (ban) {
           send(ws, { type: "no", reason: "The GM has banned you from this table.", banned: true });
           ws.close();
           return;
         }
-        const wait = waitFor(remote);
+        // (The GM's own window is not made to wait for another program's wrong passwords from this computer.)
+        const wait = theHost ? 0 : waitFor(remote);
         if (wait > 0) {
           send(ws, { type: "no", reason: `Too many wrong passwords: try again in ${Math.ceil(wait / 1000)} seconds.` });
           ws.close();
@@ -2953,11 +2969,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         if (password && !sameSecret(msg.password ?? "", password)) {
           missed(remote);
           send(ws, { type: "no", reason: "Wrong password." });
-          ws.close();
-          return;
-        }
-        if (clients.size >= MAX_CLIENTS) {
-          send(ws, { type: "no", reason: "This table is full." });
           ws.close();
           return;
         }
@@ -2970,12 +2981,28 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             other.terminate();
           }
         }
+        // A full table: the GM's own window still sits, and so does a name already seated (a reconnect, which takes the
+        // old seat's place or is refused below as a name already at the table).
+        const asked = text(msg.name, "Player").slice(0, 24);
+        const reseat = [...clients.values()].some((seat) => seat.role === "player" && sameName(seat.name, asked));
+        if (clients.size >= MAX_CLIENTS && !theHost && !reseat) {
+          send(ws, { type: "no", reason: "This table is full." });
+          ws.close();
+          return;
+        }
         const dmSeated = [...clients.values()].some((seat) => seat.role === "dm");
         client.role = decideRole(remote, hostToken, msg.hostToken, dmSeated);
         client.name = text(msg.name, client.role === "dm" ? "DM" : "Player").slice(0, 24);
         // "@..." names are the table's own keys (the GM's settings are kept as "@gm").
         if (client.role === "player" && client.name.startsWith("@")) {
           send(ws, { type: "no", reason: "A name cannot start with @." });
+          ws.close();
+          return;
+        }
+        // Whispers go by name: a player never sits as "GM" (or another name the table keeps), nor as the seated GM
+        // (the GM's own second window, with the host token, may).
+        if (client.role === "player" && !theHost && (RESERVED_NAMES.has(client.name.toLowerCase()) || [...clients.values()].some((seat) => seat.role === "dm" && sameName(seat.name, client.name)))) {
+          send(ws, { type: "no", reason: `"${client.name}" is the GM's or the table's name: choose another.` });
           ws.close();
           return;
         }
@@ -3399,7 +3426,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A Fate character from its wizard's spec (aspects, skills or approaches, stunts), or a book's pregen.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./fate.cjs")
-            .buildFate(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildFate(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.aspects.highconcept}${record.data.aspects.trouble ? `, troubled by ${record.data.aspects.trouble}` : ""} (refresh ${record.data.refresh}).`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3411,7 +3438,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // An Ironsworn or Starforged character from its wizard's spec (stats, assets, background vow, bonds or a connection).
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./ironsworn.cjs")
-            .buildIronsworn(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildIronsworn(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               const stats = record.data.stats;
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: Edge ${stats.edge}, Heart ${stats.heart}, Iron ${stats.iron}, Shadow ${stats.shadow}, Wits ${stats.wits}; ${Object.values(record.data.assets ?? {}).map((asset) => asset.name).join(", ")}.`, at: Date.now() });
@@ -3424,7 +3451,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A Forged in the Dark scoundrel from its wizard's spec (a playbook from the active books).
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./forged.cjs")
-            .buildForged(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildForged(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}${record.data.alias ? ` "${record.data.alias}"` : ""}: ${record.data.playbook}, ${record.data.heritage} ${record.data.background}, ${record.data.abilities?.[0]?.name ?? ""}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3436,7 +3463,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A Cairn character from its wizard's spec (the background's tables and the rolls made on the host's dice).
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./cairn.cjs")
-            .buildCairn(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildCairn(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.background ?? ""}, STR ${record.data.attributes.str.score} DEX ${record.data.attributes.dex.score} WIL ${record.data.attributes.wil.score}, HP ${record.data.hp.max}.${problems.length ? ` ${problems.join(" ")}` : ""}`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3448,7 +3475,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // An Apeira Astra character from its wizard's spec.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./astra.cjs")
-            .buildAstra(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildAstra(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.origin ?? ""} ${(record.data.paths ?? []).join(" / ")}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3460,7 +3487,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A Traveller from its wizard's spec.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./mgt2.cjs")
-            .buildMgt2(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildMgt2(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.upp}${record.data.careers?.length ? `, ${record.data.careers.map((career) => `${career.name} (${career.terms} term${career.terms === 1 ? "" : "s"})`).join(", ")}` : ""}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3473,7 +3500,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           const game = require("./packGame.cjs").gameNamed(ruleset);
           require("./packGame.cjs")
-            .buildPg(agentHandle, game, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildPg(agentHandle, game, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.className} ${record.data.level}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3486,7 +3513,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           // Only the GM may force a character past the book's rules.
           require("./bfrpg.cjs")
-            .buildBf(agentHandle, client.role === "dm" ? msg.spec ?? {} : { ...(msg.spec ?? {}), force: false }, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildBf(agentHandle, client.role === "dm" ? msg.spec ?? {} : { ...(msg.spec ?? {}), force: false }, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.race} ${record.data.className} ${record.data.level}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3498,7 +3525,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A 2E character from its wizard's spec, or a book's pregen.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./adnd2e.cjs")
-            .build2e(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .build2e(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.race ?? ""} ${(record.data.classes ?? []).map((cls) => cls.name).join("/")} ${record.data.level}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3510,7 +3537,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A 3.5E character from its wizard's spec.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./dnd35.cjs")
-            .build35(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .build35(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.race ?? ""} ${record.data.classes?.[0]?.name ?? ""} ${record.data.level}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3522,7 +3549,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A 5E character from its wizard's spec.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./dnd5e.cjs")
-            .build5e(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .build5e(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.species ?? ""} ${msg.spec?.class ?? ""} ${record.data.level}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3538,7 +3565,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
             const record = records.create(
               { type: "character", name: character.name || "Unnamed character", owner, visibility: owner ? "owner" : "gm", data: withArt(character, msg.spec, agentHandle.art) },
-              client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name },
+              client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name },
             );
             addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${character.race ?? ""} ${msg.spec?.class ?? ""} ${character.level ?? 1}.`, at: Date.now() });
             answer({ ok: true, id: record.id, problems: report.problems });
@@ -3552,7 +3579,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (msg.type === "character-import") {
         const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
         const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-        importCharacter(agentHandle, msg.text, { owner, seat: client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name } })
+        importCharacter(agentHandle, msg.text, { owner, seat: client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name } })
           .then(({ record, format, report }) => {
             addChat({ id: client.id, from: client.name, text: `Imported ${record.name}${client.role === "dm" ? "" : `, level ${Number(record.data?.level) || 0}`} (${format === "fg" ? "an XML file" : format === "foundry" ? "Foundry VTT" : format === "roll20" ? "Roll20" : format === "kraken" ? "Kraken" : "a file"}).`, at: Date.now() });
             answer({ ok: true, id: record.id, report });
@@ -3782,7 +3809,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
         const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
         require("./mgt2.cjs")
-          .lifeAction(agentHandle, owner, { action: text(msg.action, "view"), name: text(msg.name, ""), fn: text(msg.fn, ""), args: Array.isArray(msg.args) ? msg.args.slice(0, 4) : [], build: msg.build && typeof msg.build === "object" ? msg.build : undefined }, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, player: true })
+          .lifeAction(agentHandle, owner, { action: text(msg.action, "view"), name: text(msg.name, ""), fn: text(msg.fn, ""), args: Array.isArray(msg.args) ? msg.args.slice(0, 4) : [], build: msg.build && typeof msg.build === "object" ? msg.build : undefined }, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, player: true, builtFor: client.name })
           .then((result) => answer({ ok: true, id: result.id ?? "", life: result.life ?? null, problems: result.problems ?? [] }))
           .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not do that." }));
         return;
@@ -4576,7 +4603,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         if (!next) return;
         // An image opened in the GM's image window: theirs alone, same master.
         if (msg.prep) {
+          // A new image is seen as the GM sees it: a play test or vision preview of the table's map ends.
           testing = false;
+          previewing = false;
+          previewAs = "";
           if (Array.isArray(msg.scene?.tiles) && msg.scene.tiles.length) prep.seed(next.id, { tiles: storeTiles(msg.scene.tiles.slice(0, 300)) });
           prep.setScene(next);
           sendMaps();
@@ -4607,6 +4637,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     };
     // One bad message never stops the table: it is logged, and a seat that has not joined is closed.
     ws.on("message", (raw) => {
+      // A seat sent away (kicked, banned) is heard no more, though its connection has not closed yet.
+      if (client.leaving && client.joined) return;
       try {
         const done = modifierScope(client.joined ? clearKey(client) : "", () => onMessage(raw), client.joined ? { id: client.id, name: client.name, gm: client.role === "dm" } : null);
         if (done && typeof done.catch === "function") done.catch((error) => console.error("a table message failed", error));
@@ -5094,7 +5126,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (entry) {
       const [ws] = entry;
       send(ws, { type: "kicked", reason: ban ? "The GM has banned you from this table." : "The GM has asked you to leave the table." });
+      // Off the table now; the connection closed after the message is sent, and cut if it does not close.
+      removeClient(ws);
       setTimeout(() => ws.close(4001, "kicked"), 50);
+      setTimeout(() => ws.terminate(), 2000).unref?.();
     }
     addChat({ id: "table", from: "Table", text: `${client.name} has left the table.`, at: Date.now(), kind: "story" });
     return client.name;
@@ -5130,8 +5165,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (!scene) throw new Error("No scene is on the table.");
     if (sceneHiddenNow()) throw new Error("The map is not shared with the players.");
     const message = { type: "view-pull", x, y, width, height, from: text(from, "GM").slice(0, 24) };
-    for (const [ws, client] of clients) if (client.role !== "dm") send(ws, message);
-    return { pulled: [...clients.values()].filter((client) => client.role !== "dm").length, x, y, width, height };
+    // Only the seats the map is shown to (a map shared with some players moves only theirs).
+    for (const [ws, client] of clients) if (client.role !== "dm" && !hiddenFor(client)) send(ws, message);
+    return { pulled: [...clients.values()].filter((client) => client.role !== "dm" && !hiddenFor(client)).length, x, y, width, height };
   }
   // Ask the players (the party sheet's group roll): a card in chat; each row rolled by its owner
   // (their own sheet roll and modifier box), or by the GM; the summary when all have rolled.
@@ -5402,7 +5438,16 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           resolve();
           return;
         }
-        server.close(() => resolve());
+        // A connection that does not answer the close (a stalled browser) is cut after a moment, so stopping never
+        // waits on it (the app's quit gives the backend only so long).
+        const cut = setTimeout(() => {
+          for (const ws of wss.clients) ws.terminate();
+          server.closeAllConnections?.();
+        }, 500);
+        server.close(() => {
+          clearTimeout(cut);
+          resolve();
+        });
       });
     },
   };

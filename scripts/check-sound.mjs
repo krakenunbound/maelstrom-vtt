@@ -21,6 +21,13 @@ const { createSoundLibrary } = require("../electron/sounds.cjs");
 const { callTool } = require("../electron/agent/tools.cjs");
 const { defaultTriggers, catalog, CORE } = require("../electron/soundCatalog.cjs");
 const { soundFor } = require("../electron/soundTriggers.cjs");
+// Audit 1128-147: the first trigger that matches plays, so the specific comes before the general.
+{
+  const first = (text) => defaultTriggers().find((rule) => rule.on === "attack" && rule.result === "any" && (!rule.match || new RegExp(rule.match, "i").test(text)))?.sound;
+  for (const [said, folder] of [["Greatsword", "Greatsword"], ["Longsword", "Sword"], ["Handaxe", "Thrown"], ["Battleaxe", "Axe"]]) if (first(said) !== `sfx/Weapons/${folder}/Attack`) throw new Error(`${said} plays ${first(said)}`);
+  if (first("Hobgoblin") !== "sfx/Monsters/Orc/Attack" || first("Goblin") !== "sfx/Monsters/Goblin/Attack") throw new Error(`a hobgoblin is an orc's sound: ${first("Hobgoblin")}`);
+  if (require("../electron/soundCatalog.cjs").soundFolders().some((row) => row.folder === "sfx/Doors")) throw new Error("sfx/Doors is no folder of its own");
+}
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);

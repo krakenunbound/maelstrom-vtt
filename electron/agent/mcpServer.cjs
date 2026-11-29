@@ -80,7 +80,14 @@ function startAgentServer(ctx, { version = "0.1.0", port = Number(process.env.KR
   const file = agentFile();
   const token = loadToken(file);
   const server = http.createServer((req, res) => {
-    const url = new URL(req.url || "/", "http://127.0.0.1");
+    // A malformed address (GET //%) is answered, never thrown out of the server.
+    let url;
+    try {
+      url = new URL(req.url || "/", "http://127.0.0.1");
+    } catch {
+      reply(res, 400, rpcError(null, -32000, "Bad request."));
+      return;
+    }
     // Loopback only, and no browser pages: a web page could otherwise reach
     // this port through DNS rebinding.
     const host = String(req.headers.host || "").replace(/:\d+$/, "");

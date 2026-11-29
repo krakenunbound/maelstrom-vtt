@@ -271,7 +271,11 @@ function contentsOf(records) {
   return counts;
 }
 // A pack's folder: the game's own, inside the packs folder (Packs/AD&D 2E, Packs/Any...).
-const gameFolder = (folder, ruleset) => path.join(folder, String(ruleset || "Any").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").trim() || "Any");
+// A name of dots alone ("..") would be a folder outside it: Any.
+const gameFolder = (folder, ruleset) => {
+  const name = String(ruleset || "Any").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").trim();
+  return path.join(folder, !name || /^\.+$/.test(name) ? "Any" : name);
+};
 
 function makePack(source, { read, describe, folder = packFolder(), onProgress = () => undefined } = {}) {
   const module = read(source);

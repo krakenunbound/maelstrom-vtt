@@ -498,8 +498,9 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       }
       // A folder module (Kraken's own books) changes inside: its XML files' times say so.
       const inner = entry.isDirectory() ? ["definition.xml", "db.xml", "client.xml"].map((name) => (fs.existsSync(path.join(file, name)) ? Math.round(fs.statSync(path.join(file, name)).mtimeMs) : 0)).join(".") : "";
-      // DESCRIBED: what a description holds (a new field reads every book again).
-      const key = `${DESCRIBED}|${entry.name}|${stat.size}|${Math.round(stat.mtimeMs)}${inner ? `|${inner}` : ""}`;
+      // DESCRIBED: what a description holds (a new field reads every book again). By its whole path: a pack moved to
+      // another folder, or two of one file name in two games' folders, are never taken for each other.
+      const key = `${DESCRIBED}|${file}|${stat.size}|${Math.round(stat.mtimeMs)}${inner ? `|${inner}` : ""}`;
       if (saved[key]) {
         next[key] = saved[key];
         continue;

@@ -8,7 +8,7 @@ instead (an axe with no `Hit` sounds falls back to any melee hit). Make a pack w
 `node scripts/build-sound-packs.mjs <folder> <out> --name "<Name>"`; ask the app what is still empty with
 `kraken_sound` action `folders`.
 
-332 folders (sound triggers version 3). Sounds: .mp3, .ogg, .wav, .m4a, .webm, .flac or .opus.
+331 folders (sound triggers version 3). Sounds: .mp3, .ogg, .wav, .m4a, .webm, .flac or .opus.
 Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 seconds or more, seamless.
 
 ## Shipped with the app (the table's own)

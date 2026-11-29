@@ -21,6 +21,11 @@ const { zipSync, unzipSync, strToU8 } = require("fflate");
 const { readModule, modulePicture, resolveModule } = require("../electron/importers/fgModule.cjs");
 const { createBookShelf, describe } = require("../electron/books.cjs");
 const { makePack, readManifest, readEntries, packFor, VERSION } = require("../electron/packs.cjs");
+// Audit 1128-147: a module whose ruleset is ".." makes its pack inside the packs folder, never beside it.
+{
+  const { gameFolder } = require("../electron/packs.cjs");
+  for (const name of ["..", ".", "...", ""]) if (gameFolder("/packs", name) !== path.join("/packs", "Any")) throw new Error(`ruleset ${JSON.stringify(name)} leaves the packs folder: ${gameFolder("/packs", name)}`);
+}
 const { fgModuleBundle } = require("../electron/importers/fgMaps.cjs");
 
 function assert(condition, message) {
@@ -63,6 +68,22 @@ assert(madeBook.records === beforeBook.records.length, "a pack of the handbook (
 const manifest = readManifest(made.file);
 assert(manifest.format === "kraken-pack" && manifest.version === VERSION && manifest.name === NAME && manifest.ruleset === "Descending Darkness" && manifest.from.kind === "fg-module" && manifest.hasBook === false && readManifest(madeBook.file).hasBook === true, `the pack describes itself: ${JSON.stringify(manifest).slice(0, 300)}`);
 assert(!fs.readFileSync(made.file).includes(Buffer.from(work)), "a pack names no folder of the GM's computer");
+// Audit 1128-147: a pack moved to another game's folder is found where it is now (the shelf's saved list knew it by name alone).
+{
+  const { createBookShelf } = require("../electron/books.cjs");
+  const moved = path.join(work, "moved-packs");
+  fs.mkdirSync(path.join(moved, "A"), { recursive: true });
+  fs.mkdirSync(path.join(moved, "B"), { recursive: true });
+  fs.copyFileSync(made.file, path.join(moved, "A", path.basename(made.file)));
+  const shelfCache = path.join(work, "moved-shelf.json");
+  const shelf = () => createBookShelf({ folder: path.join(work, "no-fg"), packsFolder: moved, cache: shelfCache });
+  const first = shelf();
+  const id = first.list().find((book) => book.name === NAME)?.id;
+  assert(first.file(id)?.includes(`${path.sep}A${path.sep}`), `found in A: ${first.file(id)}`);
+  fs.renameSync(path.join(moved, "A", path.basename(made.file)), path.join(moved, "B", path.basename(made.file)));
+  const second = shelf();
+  assert(second.file(id)?.includes(`${path.sep}B${path.sep}`), `found in B after the move: ${second.file(id)}`);
+}
 
 // The FG modules gone: everything from the packs.
 const pictureBefore = fs.readFileSync(path.join(at(NAME), firstPicture));
