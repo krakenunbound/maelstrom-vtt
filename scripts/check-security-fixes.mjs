@@ -125,6 +125,22 @@ try {
   assert(!rename.ok && /another character/.test(rename.error), `renaming to another character's name is refused: ${rename.error}`);
   assert((await op(still.ws, { op: "update", id: mine.id, patch: { name: "Brenna Stoneward" } })).ok, "a new name of one's own is fine");
   ok("a player's character cannot take another character's name");
+  // Audit 1128-098: nor by importing (or building) one, which the host makes for them.
+  const { toKrakenFile } = await import("../shared/siege/interchange.mjs");
+  const imported = await new Promise((resolve) => {
+    const req = "import-aria";
+    const onMessage = (data) => {
+      const msg = JSON.parse(data.toString());
+      if (msg.type === "op-result" && msg.req === req) {
+        still.ws.off("message", onMessage);
+        resolve(msg);
+      }
+    };
+    still.ws.on("message", onMessage);
+    still.ws.send(JSON.stringify({ type: "character-import", req, text: toKrakenFile({ name: "Aria", data: { name: "Aria" } }) }));
+  });
+  assert(!imported.ok && /another character|keeps for itself/.test(imported.error), `importing another character's name is refused: ${JSON.stringify(imported)}`);
+  ok("an imported character cannot take another character's name");
 
   // 7. "@" names.
   const at = await connect(port, { name: "@gm", password: "" });
