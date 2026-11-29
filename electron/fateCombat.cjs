@@ -108,6 +108,8 @@ function createFateCombat({ table, state, record, find, mustGM, targetsOf, chang
     const source = plan.entry;
     if (source && skips(source)) throw new Error(`${source.name} is ${health(source).status.toLowerCase()} and out of the conflict.`);
     const target = targetsOf(source)[0];
+    // A target already out is refused before any invoke is paid.
+    if (target && skips(target)) throw new Error(`${target.name} is already ${health(target).status.toLowerCase()}.`);
     const paid = await fate.payInvokes(table(), plan.record ?? null, opts.invokes, { gm: plan.gm });
     const attackRoll = fate.fourDF(table(), plan.rating + 2 * paid.count, "attack");
     const words = `${plan.name} ${rules.signed(plan.rating)}${paid.count ? ` +${paid.count * 2} invoked` : ""}`;
@@ -115,7 +117,6 @@ function createFateCombat({ table, state, record, find, mustGM, targetsOf, chang
       table().postRoll(attackRoll.rolled, `[ATTACK] ${plan.actor}: ${words}`, from, false, { by: plan.actor, result: "NO TARGET", ladder: rules.ladder(attackRoll.total) });
       return [{ total: attackRoll.total, target: null }];
     }
-    if (skips(target)) throw new Error(`${target.name} is already ${health(target).status.toLowerCase()}.`);
     const kind = plan.kind === "mental" ? "mental" : "physical";
     const defender = sheetOf(target);
     const defence = rules.defenseOf(defender, kind) ?? { name: "Mediocre", rating: 0 };

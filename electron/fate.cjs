@@ -155,7 +155,7 @@ async function payInvokes(table, payer, invokes = [], { gm = false } = {}) {
     const name = clean(item?.aspect ?? item, 120);
     const scene = findAspect(table, item?.id ?? name);
     // A free invoke counted against what the aspect has left (the same one listed twice uses two of them).
-    if (item?.free && scene && scene.invokes > free.filter((used) => used === scene).length) free.push(scene);
+    if (item?.free && scene && scene.invokes > free.filter((used) => used.id === scene.id).length) free.push(scene);
     else fatePoints += 1;
     words.push(name);
   }
