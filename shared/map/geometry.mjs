@@ -242,7 +242,8 @@ export function gridDistance3(scene, a, b, diagonal = 1, rise = 0) {
   const flat = gridDistance(scene, a, b, diagonal);
   const up = Math.abs(Number(rise) || 0);
   if (!up) return flat;
-  const rule = diagonalRule(diagonal);
+  // A gridless map measures a straight line, as gridDistance does.
+  const rule = gridKind(scene) === "none" ? "raw" : diagonalRule(diagonal);
   const per = Number(scene?.grid?.distance) > 0 ? Number(scene.grid.distance) : 5;
   if (rule === "raw") return Math.round(Math.hypot(flat, up) * 10) / 10;
   const climb = Math.round(up / per);

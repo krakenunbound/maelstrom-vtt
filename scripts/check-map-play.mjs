@@ -36,6 +36,9 @@ const plain = { width: 1000, height: 1000, padding: 0, grid: { size: 50, distanc
   assert(geometry.pathDistance(plain, [...c(0, 0), ...c(4, 0)], "1", mud).total === 30, "two squares of mud cost double");
   // Height: 3 squares across and 20 ft up is 20 ft by rule 1, 25 by 5-10-5.
   assert(geometry.gridDistance3(plain, { x: 25, y: 25 }, { x: 175, y: 25 }, "1", 20) === 20 && geometry.gridDistance3(plain, { x: 25, y: 25 }, { x: 175, y: 25 }, "1.5", 20) === 25, "elevation counts");
+  // A gridless map measures height in a straight line too, never shorter than the flat distance.
+  const gridless = { ...plain, grid: { size: 100, distance: 5, type: 0 } };
+  assert(geometry.gridDistance3(gridless, { x: 0, y: 0 }, { x: 300, y: 0 }, "1", 20) === 25 && geometry.gridDistance3(gridless, { x: 0, y: 0 }, { x: 248, y: 0 }, "1", 2) >= 12.4, "gridless elevation is a straight line");
   const senses = geometry.parseSenses("Darkvision 60 ft., Blindsight 10 ft. (blind beyond), Tremorsense 30 ft., truesight 120 ft, Devil's Sight");
   assert(senses.darkvision === 60 && senses.blindsight === 10 && senses.tremorsense === 30 && senses.truesight === 120 && senses.devilsight === 120, `senses ${JSON.stringify(senses)}`);
   const square = [0, 0, 100, 0, 100, 100, 0, 100];
@@ -226,6 +229,11 @@ try {
   await tool("kraken_token_update", { id: annToken.id, senses: "Darkvision 60 ft" });
   view = server.agent.viewFor("Ann");
   assert(!view.tokens.some((t) => t.id === gob.id) && view.darkAreas.length === 1, "darkvision does not see in magical darkness");
+  // A darkness the GM keeps hidden is not on the table yet: it hides nobody.
+  await tool("kraken_light", { action: "update", id: dark.id, hidden: true });
+  view = server.agent.viewFor("Ann");
+  assert(view.tokens.some((t) => t.id === gob.id) && view.darkAreas.length === 0, "a hidden darkness hides nobody");
+  await tool("kraken_light", { action: "update", id: dark.id, hidden: false });
   await tool("kraken_token_update", { id: annToken.id, senses: "Devil's Sight" });
   view = server.agent.viewFor("Ann");
   assert(view.tokens.some((t) => t.id === gob.id) && view.trueSeeing.length === 1, "Devil's Sight sees in it");
@@ -372,6 +380,7 @@ try {
   assert(counts.regions === 1 && server.agent.map.regions()[0].kind === "pit", `Map Studio's regions: ${JSON.stringify(counts)}`);
   assert(server.agent.map.regions()[0].trap?.damage === "1d6" && server.agent.map.regions()[0].trap.auto === "roll", `a trap's details come with it: ${JSON.stringify(server.agent.map.regions()[0])}`);
   assert(server.persisted().map.regions.crypt.length === 1, "regions are saved");
+  assert(server.agent.map.studioView().studio?.regionsKept === true, "the table now keeps Map Studio's regions (none left there is none)");
   // Switched off at the table, the well stays off when Map Studio saves to Kraken again.
   await tool("kraken_region", { action: "update", id: server.agent.map.regions()[0].id, on: false });
   server.agent.map.fromStudio({ ...master, walls: server.agent.map.walls().map((wall) => ({ ...wall })), project: null });

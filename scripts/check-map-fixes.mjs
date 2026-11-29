@@ -226,4 +226,56 @@ const hero = records.create({ type: "character", name: "Hero", owner: "Ann", vis
   console.log("ok the GM's vision preview sees through a character no player holds");
 }
 
+// --- a renamed or removed group takes its paint and effects with it ------------
+{
+  const lines = () => map.viewFor(ann, "").drawings.filter((line) => line.group);
+  const effects = () => map.viewFor(ann, "").fx.filter((layer) => layer.group);
+  map.draw({ points: [50, 50, 150, 50], color: "#0000ff", group: "Secrets" }, gm);
+  map.addFx({ type: "rain", group: "Secrets" }, gm);
+  map.updateGroup("Secrets", { players: false }, gm);
+  assert(lines().length === 0 && effects().length === 0, "a hidden group's paint and effects stay with the GM");
+  map.updateGroup("Secrets", { name: "Plans" }, gm);
+  assert(lines().length === 0 && effects().length === 0, "still hidden once the group is renamed");
+  assert(map.viewFor(gm, "").drawings.some((line) => line.group === "Plans") && map.fx().some((layer) => layer.group === "Plans"), "they went with it");
+  map.undo(gm);
+  assert(lines().length === 0 && map.viewFor(gm, "").drawings.some((line) => line.group === "Secrets") && map.fx().some((layer) => layer.group === "Secrets"), "undoing the rename takes them back to the old name, still hidden");
+  map.updateGroup("Secrets", { name: "Plans" }, gm);
+  map.removeGroup("Plans", gm);
+  assert(!map.viewFor(gm, "").drawings.some((line) => line.group) && !map.fx().some((layer) => layer.group), "a removed group lets them go");
+  console.log("ok groups keep their paint and effects");
+}
+
+// --- a teleport to another scene tells the GM ------------------------------------
+{
+  const sprung = [];
+  const travel = createMapState({ saved: {}, records, onRegion: (event) => sprung.push(event.region.name) });
+  travel.setScene({ ...scene, id: "elsewhere", walls: [] });
+  travel.setScene({ ...scene, walls: [] });
+  const walker = travel.place({ recordId: hero.id, x: 25, y: 25 }, gm);
+  travel.addRegion({ kind: "teleport", name: "Portal", points: [100, 0, 150, 0, 150, 50, 100, 50], to: { sceneId: "elsewhere", x: 75, y: 75 } }, gm);
+  travel.move(walker.id, { x: 125, y: 25 }, ann);
+  assert(!travel.tokens().some((token) => token.id === walker.id), "the token went to the other scene");
+  assert(sprung.includes("Portal"), `the GM is told of the teleport: ${JSON.stringify(sprung)}`);
+  console.log("ok a teleport to another scene tells the GM");
+}
+
+// --- a long walk round a wall reaches the drop, and a drag undoes as one ------------
+{
+  // A wall down the middle of a tall map, its gap at the bottom: the walk round is over 31 squares.
+  const tall = createMapState({ saved: {}, records });
+  tall.setScene({ ...scene, id: "tall", width: 600, height: 1000, walls: [wall("long", 250, 0, 250, 950)] });
+  tall.setSight(true);
+  const walker = tall.place({ recordId: hero.id, x: 225, y: 25 }, gm);
+  const at = () => tall.tokens().find((token) => token.id === walker.id);
+  tall.move(walker.id, { x: 275, y: 25 }, ann);
+  assert(at().x === 275 && at().y === 25, `the long walk round the wall reaches the drop: ${at().x}, ${at().y}`);
+  // A drag through waypoints whose first leg walks round the wall: undone, it goes back to where it began.
+  tall.move(walker.id, { x: 225, y: 25 }, gm, { snap: false });
+  tall.moveVia(walker.id, [{ x: 275, y: 25 }, { x: 325, y: 25 }], ann);
+  assert(at().x === 325, `the drag went on past the wall: ${at().x}`);
+  tall.undoMove(walker.id, ann);
+  assert(at().x === 225 && at().y === 25, `undone as one drag: ${at().x}, ${at().y}`);
+  console.log("ok a long walk round a wall arrives, and a drag undoes as one");
+}
+
 console.log("map fixes: all ok");

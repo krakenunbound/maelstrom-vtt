@@ -225,12 +225,22 @@ function parseScenes(adventure: Record<string, unknown>): (Omit<ParsedScene, "im
 // The archive's pictures by their path, and by file name where only one has that name: "assets/one/map.webp"
 // and "assets/two/map.webp" are two pictures (a name shared by two is found by its path only).
 type AssetIndex = { byPath: Map<string, Uint8Array>; byName: Map<string, Uint8Array | null> };
+// A picture's path as both sides are matched by: written as a web address or not (Goblin%20Cave.webp), any case.
+function assetKey(name: string): string {
+  let path = normalizePath(name);
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Not a web address (a lone %): as it is.
+  }
+  return path.toLowerCase();
+}
 function indexAssets(files: ZipFiles): AssetIndex {
   const byPath = new Map<string, Uint8Array>();
   const byName = new Map<string, Uint8Array | null>();
   for (const [name, bytes] of Object.entries(files)) {
-    byPath.set(normalizePath(name).toLowerCase(), bytes);
-    const base = baseName(name);
+    byPath.set(assetKey(name), bytes);
+    const base = baseName(assetKey(name));
     if (!base) continue;
     byName.set(base, byName.has(base) ? null : bytes);
   }
@@ -238,10 +248,10 @@ function indexAssets(files: ZipFiles): AssetIndex {
 }
 // A scene's reference to a picture: the archive file whose path ends with it, else its name if that is unique.
 function assetFor(index: AssetIndex, src: string): Uint8Array | null {
-  const wanted = normalizePath(src).toLowerCase().replace(/^\.?\/+/, "");
+  const wanted = assetKey(src).replace(/^\.?\/+/, "");
   if (!wanted) return null;
   for (const [path, bytes] of index.byPath) if (path === wanted || path.endsWith(`/${wanted}`)) return bytes;
-  return index.byName.get(baseName(src)) ?? null;
+  return index.byName.get(baseName(assetKey(src))) ?? null;
 }
 
 export function loadBundle(bytes: Uint8Array): LoadedAdventure {
@@ -251,16 +261,16 @@ export function loadBundle(bytes: Uint8Array): LoadedAdventure {
   const needed = new Set(
     scenes
       .flatMap((scene) => [
-        scene.backgroundSrc ? baseName(scene.backgroundSrc) : "",
-        ...scene.tokens.map((token) => (token.imageName ? baseName(token.imageName) : "")),
-        ...scene.tiles.map((tile) => baseName(tile.src)),
+        scene.backgroundSrc ? baseName(assetKey(scene.backgroundSrc)) : "",
+        ...scene.tokens.map((token) => (token.imageName ? baseName(assetKey(token.imageName)) : "")),
+        ...scene.tiles.map((tile) => baseName(assetKey(tile.src))),
       ])
       .filter(Boolean),
   );
   const assets = indexAssets(
     needed.size === 0
       ? {}
-      : unzip(bytes, (name) => needed.has(baseName(name)) && !name.includes("__MACOSX")),
+      : unzip(bytes, (name) => needed.has(baseName(assetKey(name))) && !name.includes("__MACOSX")),
   );
   return {
     name: asString(adventure.name, "Untitled adventure"),
@@ -416,11 +426,14 @@ export function uvttBundle(bytes: Uint8Array, fileName: string): Uint8Array {
   const at = (point: UvttPoint) => [Math.round((Number(point.x) - origin.x) * grid * 10) / 10, Math.round((Number(point.y) - origin.y) * grid * 10) / 10];
   const walls: unknown[] = [];
   let n = 0;
+  const objects = new Set(data.objects_line_of_sight ?? []);
   for (const line of [...(data.line_of_sight ?? []), ...(data.objects_line_of_sight ?? [])]) {
     if (!Array.isArray(line)) continue;
-    for (let index = 0; index + 1 < line.length; index += 1) {
-      const [x1, y1] = at(line[index]);
-      const [x2, y2] = at(line[index + 1]);
+    // An object's outline (a pillar, a boulder) is closed: its last corner joins its first.
+    const points = objects.has(line) && line.length >= 3 ? [...line, line[0]] : line;
+    for (let index = 0; index + 1 < points.length; index += 1) {
+      const [x1, y1] = at(points[index]);
+      const [x2, y2] = at(points[index + 1]);
       if (x1 === x2 && y1 === y2) continue;
       walls.push({ _id: `uv-${n++}`, c: [x1, y1, x2, y2], sight: 20, light: 20, sound: 20, move: 20, dir: 0, door: 0, ds: 0 });
     }

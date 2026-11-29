@@ -43,6 +43,13 @@ assert(project.walls[0].points[0] === 0 && project.walls[0].points[1] === 5, "po
 // Map Studio's own checks accept it (with the picture known).
 const checked = assets.validateProject(JSON.parse(JSON.stringify(project)));
 assert(checked.walls.length === kinds.length, "Map Studio accepts the project");
+// A trap's automation survives Map Studio's checks (Save to Kraken, a portable import).
+{
+  const spring = { damage: "2d6", damageType: "piercing", save: { attribute: "DEX", dc: 14 }, half: true, effect: { label: "Prone", duration: 1 }, auto: "apply" };
+  const withTrap = assets.validateProject({ ...JSON.parse(JSON.stringify(project)), regions: [{ id: "t", kind: "trap", name: "Spikes", points: [0, 0, 70, 0, 70, 70], trap: spring }] });
+  const kept = withTrap.regions[0].trap;
+  assert(kept && kept.damage === "2d6" && kept.damageType === "piercing" && kept.save.attribute === "dex" && kept.save.dc === 14 && kept.half && kept.effect.label === "Prone" && kept.auto === "apply", `the trap keeps what it does: ${JSON.stringify(kept)}`);
+}
 const back = bridge.masterFrom(project, scene);
 // Audit 063/065: a wall keeps its id through the round trip (doors' states are kept by it), and Map Studio's
 // "hidden" on a terrain or toggle never switches a wall off.
@@ -54,6 +61,43 @@ for (const [i, wall] of walls.entries()) {
 }
 assert(back.lights[0].x === lights[0].x && back.lights[0].bright === 20 && back.lights[0].dim === 40 && back.lights[0].animation === "flicker", "the light comes back");
 assert(back.fx[0].type === "rain" && Math.abs(back.fx[0].intensity - 0.4) < 1e-9 && back.fx[0].mask.use, "the rain comes back masked");
+// A door drawn as a path in Map Studio is one door at the table: its stretches share a group; a wall's do not.
+{
+  const segments = bridge.krakenWalls([{ id: "box", type: "door", points: [0, 0, 20, 0, 20, 20], flags: ["closed"] }, { id: "run", type: "wall", points: [0, 50, 40, 50, 40, 90], flags: [] }], { x: 0, y: 0 });
+  const box = segments.filter((wall) => wall.id.startsWith("box-"));
+  assert(box.length === 3 && box.every((wall) => wall.group === "box"), `a door's stretches open as one: ${JSON.stringify(box)}`);
+  assert(segments.filter((wall) => wall.id.startsWith("run-")).every((wall) => !wall.group), "a wall's stretches have no group");
+}
+// Magical darkness is Map Studio's inverse light, both ways.
+{
+  const dark = bridge.projectFor({ view: { ...view, lights: [{ ...lights[0], id: "d1", darkness: true }] }, pictureId: picture.id, size: { width: 1400, height: 1000 } });
+  assert(dark.lights[0].inverse === true, `a darkness light opens as an inverse light: ${JSON.stringify(dark.lights[0])}`);
+  const saved = bridge.masterFrom({ ...dark, lights: [...dark.lights, { ...dark.lights[0], id: "l2", inverse: undefined }] }, scene);
+  assert(saved.lights[0].darkness === true && saved.lights[1].darkness === false, `an inverse light saves as darkness, a plain one not: ${JSON.stringify(saved.lights)}`);
+}
+// Regions the GM removed at the table stay removed when Map Studio opens a project saved since the table kept them.
+{
+  const studio = { project: { ...project, regions: [{ id: "r", kind: "trap", name: "Trap", points: [0, 0, 10, 0, 10, 10] }] }, regionsKept: true };
+  const reopened = bridge.projectFor({ view: { ...view, studio, regions: [] }, pictureId: picture.id, size: { width: 1400, height: 1000 } });
+  assert(reopened.regions.length === 0, `removed regions do not come back: ${JSON.stringify(reopened.regions)}`);
+}
+// A teleport the table points at another scene comes back from Map Studio to the same point.
+{
+  const gate = [{ id: "g", kind: "teleport", name: "Gate", points: [origin.x, origin.y, origin.x + 70, origin.y, origin.x + 70, origin.y + 70], to: { sceneId: "other", x: 140, y: 210 } }];
+  const to = bridge.krakenRegions(bridge.studioRegions(gate, origin), origin)[0].to;
+  assert(to.sceneId === "other" && to.x === 140 && to.y === 210, `the other scene's point is kept: ${JSON.stringify(to)}`);
+}
+// Map Studio's weather is kept beside the table's own kinds; an edit at the table to its strength is not lost.
+{
+  const brush = { ...project.effects[0], brushes: "kept" };
+  const studio = { project: { ...project, effects: [brush] } };
+  const embers = { id: "e1", name: "Embers", type: "embers", intensity: 0.5, speed: 0.5, direction: 0, mask: { use: false, polygons: [] }, shown: true, players: true };
+  const tableRain = bridge.masterFrom(project, scene).fx[0];
+  const withEmbers = bridge.projectFor({ view: { ...view, studio, fx: [tableRain, embers] }, pictureId: picture.id, size: { width: 1400, height: 1000 } });
+  assert(withEmbers.effects.length === 1 && withEmbers.effects[0].brushes === "kept", `the table's embers do not throw away Map Studio's rain: ${JSON.stringify(withEmbers.effects)}`);
+  const edited = bridge.projectFor({ view: { ...view, studio, fx: [{ ...tableRain, intensity: 0.9 }] }, pictureId: picture.id, size: { width: 1400, height: 1000 } });
+  assert(Math.abs(edited.effects[0].settings.RainIntensity - 0.9) < 1e-9, `the rain made stronger at the table opens stronger: ${JSON.stringify(edited.effects[0].settings)}`);
+}
 assert(!bridge.paintsArt(project), "walls alone paint no art");
 assert(bridge.paintsArt({ ...project, objects: [...project.objects, { id: "stamp", assetId: "x", x: 5, y: 5, width: 10, height: 10 }] }), "a stamp paints art");
 // Saved once: Map Studio's project is kept, its walls the master's.

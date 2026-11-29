@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { zipSync, strToU8 } from "fflate";
 import { WebSocket } from "ws";
-import { loadBundle } from "../src/foundry/importBundle.ts";
+import { loadBundle, uvttBundle } from "../src/foundry/importBundle.ts";
 
 const require = createRequire(import.meta.url);
 const { createTableServer } = require("../electron/tableServer.cjs");
@@ -167,6 +167,20 @@ try {
       "assets/two/map.webp": new Uint8Array([34]),
     }));
     assert(two.scenes[0].image?.[0] === 12 && two.scenes[1].image?.[0] === 34, `each scene its own picture: ${two.scenes.map((scene) => scene.image?.[0])}`);
+  }
+  // A scene's picture written as a web address (Goblin%20Cave.webp) is the archive's Goblin Cave.webp.
+  {
+    const encoded = loadBundle(zipSync({
+      "bundle.json": strToU8(JSON.stringify({ adventureData: { name: "Cave", scenes: [{ _id: "c", name: "Cave", width: 100, height: 100, background: { src: "worlds/x/maps/Goblin%20Cave.webp" } }] } })),
+      "maps/Goblin Cave.webp": new Uint8Array([56]),
+    }));
+    assert(encoded.scenes[0].image?.[0] === 56, "a picture's name written as a web address is found");
+  }
+  // A Universal VTT map's object outlines (a pillar) are closed: four corners, four walls.
+  {
+    const uvtt = uvttBundle(strToU8(JSON.stringify({ resolution: { map_origin: { x: 0, y: 0 }, map_size: { x: 4, y: 4 }, pixels_per_grid: 50 }, image: btoa(String.fromCharCode(...png(2))), line_of_sight: [[{ x: 0, y: 0 }, { x: 4, y: 0 }]], objects_line_of_sight: [[{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }, { x: 1, y: 2 }]] })), "pillar.dd2vtt");
+    const walls = loadBundle(uvtt).scenes[0].walls;
+    assert(walls.length === 5, `a wall and the pillar's four sides: ${walls.length}`);
   }
   const loaded = loadBundle(bundle).scenes[0];
   const [tent, canopy] = loaded.tiles;

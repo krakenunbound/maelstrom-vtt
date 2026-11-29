@@ -787,7 +787,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   }
   function remember(label) {
     const ring = undoRing.get(scene.id) ?? [];
-    ring.push({ label, walls: JSON.parse(JSON.stringify(wallsHere())), doors: { ...doorsHere() }, mask: JSON.parse(JSON.stringify(maskHere())), labels: JSON.parse(JSON.stringify(labelsHere())), groups: JSON.parse(JSON.stringify(groupsHere())), tiles: JSON.parse(JSON.stringify(tilesHere())) });
+    ring.push({ label, walls: JSON.parse(JSON.stringify(wallsHere())), doors: { ...doorsHere() }, mask: JSON.parse(JSON.stringify(maskHere())), labels: JSON.parse(JSON.stringify(labelsHere())), groups: JSON.parse(JSON.stringify(groupsHere())), tiles: JSON.parse(JSON.stringify(tilesHere())), paintGroups: [...drawingsHere(), ...fxHere()].map((item) => [item, item.group]) });
     if (ring.length > 50) ring.shift();
     undoRing.set(scene.id, ring);
   }
@@ -1008,6 +1008,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
               tokensHere().splice(tokensHere().indexOf(token), 1);
               there.push({ ...token, x: dest.x, y: dest.y });
               state.moveLog.delete(logKey(token));
+              // The GM is told, as for a teleport on this scene.
+              onRegion({ region: sprang, token, seat, sceneId: scene.id });
               return { blocked: result.blocked, sprang, gone: dest.sceneId };
             }
           } else if (named || (dest && typeof dest === "object")) {
@@ -1335,7 +1337,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       })
       .filter((item) => item.radiusPx > 0);
     const within = (list, x, y) => list.some((item) => Math.hypot(x - item.x, y - item.y) <= item.radiusPx && (!item.polygon || geometry.pointInPolygon(x, y, item.polygon)));
-    const darkAreas = darknessSources();
+    // A darkness the GM keeps hidden darkens nothing for the players yet.
+    const darkAreas = darknessSources().filter((area) => !area.hidden);
     // Tremorsense: what touches the ground within its reach, through walls, by a token on the ground.
     const tremor = mine.filter((token) => senses.get(token.id).tremorsense > 0 && !(token.elevation > 0));
     const felt = (token) => !(token.elevation > 0) && tremor.some((by) => by !== token && Math.hypot(by.x - token.x, by.y - token.y) <= senses.get(by.id).tremorsense * per);
@@ -1720,18 +1723,21 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // FG's waypoints: a drag through points in order, leg by leg, each leg stopped by walls, a trap, a teleport; the
     // move ends where a leg stops. Locked for a player: one request, to where it ends.
     moveVia(id, points, seat, options = {}) {
-      const legs = (Array.isArray(points) ? points : []).slice(0, 31).map((point) => ({ x: num(point?.x, NaN), y: num(point?.y, NaN) }));
+      // A drag has at most 31 points; a walk round the walls (routed) as many squares as it takes.
+      const legs = (Array.isArray(points) ? points : []).slice(0, options.routed ? Infinity : 31).map((point) => ({ x: num(point?.x, NaN), y: num(point?.y, NaN) }));
       if (!legs.length || legs.some((point) => !Number.isFinite(point.x) || !Number.isFinite(point.y))) throw new Error("Where to?");
       if (seat.role !== "dm" && scene && state.locked[scene.id] && !String(seat.name ?? "").startsWith("@")) return this.move(id, legs.at(-1), seat, options);
       let done = null;
-      dragNow = crypto.randomBytes(4).toString("hex");
+      // A leg that walks round a wall is part of the drag it is in: one drag, undone as one.
+      const outer = dragNow;
+      if (!outer) dragNow = crypto.randomBytes(4).toString("hex");
       try {
         for (const to of legs) {
           done = this.move(id, to, seat, options);
           if (done.requested || done.blocked || done.sprang || done.gone) break;
         }
       } finally {
-        dragNow = "";
+        dragNow = outer;
       }
       return done;
     },
@@ -1905,9 +1911,9 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (seat.role !== "dm") throw new Error("Only the GM shows a secret door.");
       const wall = wallsHere().find((item) => item.id === wallId);
       if (!wall) throw new Error(`No door ${wallId}.`);
-      // Every side of it (a door drawn as a box is one door).
-      const group = wall.group;
-      for (const item of wallsHere()) if (item === wall || (group && item.group === group)) { if (on) item.found = true; else delete item.found; }
+      // Every side of it (a door drawn as a box, or FG's door shape, is one door).
+      const group = doorGroup(wall);
+      for (const item of wallsHere()) if (item === wall || doorGroup(item) === group) { if (on) item.found = true; else delete item.found; }
       changed();
       return { door: wallId, found: Boolean(on) };
     },
@@ -2289,7 +2295,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         .filter(Boolean)
         .slice(0, 20);
       const before = state.studio[target.id] ?? {};
-      state.studio[target.id] = { project, picture: picture === false ? null : picture ?? before.picture ?? null, saved: Date.now() };
+      // regionsKept: the table has Map Studio's regions now (none left there is none, not an older project's).
+      state.studio[target.id] = { project, picture: picture === false ? null : picture ?? before.picture ?? null, saved: Date.now(), ...(Array.isArray(regions) || before.regionsKept ? { regionsKept: true } : {}) };
       // Map Studio's grid (Grid & map size: size, height, offset, measure and look), where it differs from the map's.
       const size = Number(grid?.size);
       if (grid && Number.isFinite(size) && size >= 10 && size <= 1000) {
@@ -2661,6 +2668,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       remember("change group");
       if (next.name !== group.name) for (const label of labelsHere()) if (label.group === group.name) label.group = next.name;
       if (next.name !== group.name) for (const tile of tilesHere()) if (tile.group === group.name) tile.group = next.name;
+      if (next.name !== group.name) for (const line of drawingsHere()) if (line.group === group.name) line.group = next.name;
+      if (next.name !== group.name) for (const layer of fxHere()) if (layer.group === group.name) layer.group = next.name;
       list[list.indexOf(group)] = next;
       changed();
       return next;
@@ -2672,6 +2681,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       state.groups[scene.id] = groupsHere().filter((group) => group.name !== name);
       for (const label of labelsHere()) if (label.group === name) label.group = "";
       for (const tile of tilesHere()) if (tile.group === name) tile.group = "";
+      for (const line of drawingsHere()) if (line.group === name) delete line.group;
+      for (const layer of fxHere()) if (layer.group === name) layer.group = "";
       changed();
     },
     // The mask (FG's Mask tab): on (Add Global Mask), off (Remove Global Mask),
@@ -2717,6 +2728,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (last.labels) state.labels[scene.id] = last.labels.map(cleanLabel).filter(Boolean);
       if (last.groups) state.groups[scene.id] = last.groups.map(cleanGroup).filter(Boolean);
       if (last.tiles) state.tiles[scene.id] = last.tiles.map(cleanTile).filter(Boolean);
+      // Paint and effects go back to the groups they were in (a group renamed or removed).
+      for (const [item, group] of last.paintGroups ?? []) if (group === undefined) delete item.group; else item.group = group;
       liveScene();
       changed();
       return last.label;
