@@ -173,6 +173,13 @@ const done = [];
     await tool("kraken_ironsworn", { id: kira, action: "advance", upgrade: "a02" });
     pc = data(kira);
     assert(pc.assets.a02.abilities[1] && pc.expspent === 2 && pc.experience.available === 0, "an upgrade costs 2");
+    // Audit 2026-11-28 123: the experience spent is not the player's to wind back (it would give it again).
+    {
+      const { editIronsworn } = require("../electron/ironsworn.cjs");
+      let blocked = "";
+      await editIronsworn(agent, agent.records.get(kira), [{ path: "expspent", value: 0 }], { role: "player", name: "Ann" }).catch((error) => (blocked = error.message));
+      assert(/earned|GM/.test(blocked) && data(kira).expspent === 2, `a player's expspent edit refused: ${blocked}`);
+    }
     const poor = await refused("kraken_ironsworn", { id: kira, action: "advance", asset: "Hawk" });
     assert(/costs 3 experience/.test(String(poor)), "a new asset costs 3");
     done.push("vows: sworn, milestones, fulfilled for 2 experience, Advance");

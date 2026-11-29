@@ -644,6 +644,8 @@ async function crewAction(table, action, args = {}, seat, from) {
   const clocks = table.clocks?.();
   switch (action) {
     case "crew-build":
+      // Starting the crew over wipes the GM's ledger: the GM's to do.
+      if (args.replace && crewOf(table)) gmOnly();
       return buildCrew(table, args, seat, who);
     case "crew-edit": {
       const crew = needCrew(table);
