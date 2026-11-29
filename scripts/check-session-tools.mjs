@@ -188,6 +188,10 @@ try {
   send(host, { type: "kick", name: "Dee", ban: true });
   const sent = await nextOf(deeAgain.ws, "kicked");
   assert(/banned/.test(sent.reason), `Dee is told she is banned: ${sent.reason}`);
+  // Audit 1128-132: what she sends before her connection closes is not heard.
+  send(deeAgain.ws, { type: "chat", text: "one last word" });
+  await wait(150);
+  assert(!host.inbox.some((msg) => msg.type === "chat" && msg.text === "one last word"), "a banned seat is heard no more while its connection closes");
   const bans = await nextOf(host, "bans");
   assert(bans.bans.length === 1 && bans.bans[0].name === "Dee" && bans.bans[0].address === "", `the ban keeps the name, not this computer's address: ${JSON.stringify(bans.bans)}`);
   const refused = await connect(port, { name: "dee", password: "pw", account: { token } });
@@ -200,6 +204,16 @@ try {
   const reopened = createTableServer({ saved: server.persisted() });
   assert(reopened.agent.bans().length === 1, "and read back");
   assert(server.agent.kick("Zed", { ban: true }) === "Zed" && server.agent.bans().length === 2, "a name not at the table can be banned too");
+  // Audit 1128-132: a banned name is not let in by a longer one (cut back to it), nor "Player" by an empty name.
+  const long = "Abcdefghijklmnopqrstuvwx";
+  server.agent.kick(long, { ban: true });
+  server.agent.kick("Player", { ban: true });
+  for (const name of [`${long}y`, ""]) {
+    const tried = await connect(port, { name, password: "pw" });
+    assert(tried.msg.type === "no" && tried.msg.banned, `${JSON.stringify(name)} is refused as the banned name it sits as: ${JSON.stringify(tried.msg)}`);
+  }
+  server.agent.unban(long);
+  server.agent.unban("Player");
   send(host, { type: "bans", action: "unban", name: "dee" });
   const unbanned = await nextOf(host, "bans", (msg) => msg.bans.length === 1);
   assert(unbanned.bans[0].name === "Zed", "Dee unbanned");
