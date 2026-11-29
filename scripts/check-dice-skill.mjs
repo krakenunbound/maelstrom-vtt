@@ -8,7 +8,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { unzipSync, strFromU8 } from "fflate";
+import { unzipSync, strFromU8, zipSync, strToU8 } from "fflate";
 
 const require = createRequire(import.meta.url);
 const table = require("../electron/tableServer.cjs");
@@ -76,6 +76,27 @@ try {
   python("make", family, "--out", familyDice);
   const familySets = createDicePacks({ folder: familyDice, lookOf: table.diceLook }).list()[0]?.sets ?? [];
   check(familySets.map((set) => set.family).join(",") === "Paladin,Paladin,Bard", `Maelstrom reads each set's family, the pack's or its own (${familySets.map((set) => set.family).join(",")})`);
+
+  // 4c. Audit 1128-104: a zip made on Windows (\ in its names), a dice.json in a folder inside listed first, an
+  // empty author in kraken-pack.json, and a picture whose stated size is a lie (it unpacks to far more).
+  {
+    const zipped = path.join(work, "Zipped");
+    mkdirSync(zipped);
+    const set = { name: "Face", texture: "textures/face.png", body: "#202020", ink: "#f0f0f0" };
+    const json = (name, author) => strToU8(JSON.stringify({ kraken: "dice-pack", version: 1, name, author, sets: [set] }));
+    writeFileSync(path.join(zipped, "Win.kpack"), zipSync({ "extra\\dice.json": json("Wrong", ""), "kraken-pack.json": strToU8(JSON.stringify({ format: "kraken-pack", kind: "dice-pack", name: "Win", author: "" })), "dice.json": json("Win", "Ann"), "textures\\face.png": new Uint8Array([1, 2, 3]) }, { level: 0 }));
+    const bomb = Buffer.from(zipSync({ "dice.json": json("Bomb", "Ann"), "textures/face.png": new Uint8Array(40 * 1024 * 1024) }, { level: 9 }));
+    // The central directory's unpacked size of the picture made small (a forged header).
+    for (let at = bomb.length - 22; at >= 0; at--) {
+      if (bomb.readUInt32LE(at) === 0x02014b50 && bomb.toString("utf8", at + 46, at + 46 + bomb.readUInt16LE(at + 28)) === "textures/face.png") bomb.writeUInt32LE(100, at + 24);
+    }
+    writeFileSync(path.join(zipped, "Bomb.zip"), bomb);
+    const read = createDicePacks({ folder: zipped, lookOf: table.diceLook });
+    const win = read.list().find((item) => item.id === "Win");
+    check(win?.name === "Win" && win.sets.length === 1 && win.problems.length === 0 && win.author === "Ann", `a Windows zip's pictures, its own dice.json and dice.json's author are read (${JSON.stringify(win)})`);
+    check(read.file("Win/textures/face.png")?.bytes.length === 3, "a picture named with \\ in the zip is served");
+    check(read.file("Bomb/textures/face.png") === null, "a picture that unpacks to more than its zip says is refused, not unpacked whole");
+  }
 
   // 5. A broken work folder fails, and is not packed.
   const broken = path.join(work, "Broken");
