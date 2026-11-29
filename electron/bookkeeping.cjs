@@ -300,7 +300,10 @@ function createBookkeeping(table) {
     const calendar = calendarOf(id);
     // The days that ended, walked back from today to the last day counted, no more than the time that passed
     // (a date set by hand moves no time): by the calendar's own years, so 28 Sunsebb to 1 Needfest is one day.
-    const most = Number.isFinite(minutes) ? Math.ceil(Math.max(0, minutes) / 1440) : 366;
+    // The midnights the time crossed: ten minutes at noon cross none, whatever the date was set to by hand.
+    const clock = table.calendar?.()?.view?.({ role: "dm", name: "GM" });
+    const started = num(clock?.hour, 0) * 60 + num(clock?.minute, 0) - Math.max(0, minutes);
+    const most = Number.isFinite(minutes) ? (started < 0 ? Math.ceil(-started / 1440) : 0) : 366;
     const ended = [];
     let at = { year: Math.floor(now / 1000), day: now % 1000 };
     while (ended.length < most) {
@@ -592,7 +595,7 @@ function createBookkeeping(table) {
     if (entry) for (const effect of [...entry.effects]) if (effect.source !== SOURCE && endsHere(effect)) table.combat.takeOff(entry.id, effect.id);
     try {
       const token = mapOf().scene() ? mapOf().tokens().find((item) => item.recordId === record.id) : null;
-      if (token) mapOf().setTokenEffects(token.id, mapOf().tokenEffects(token.id).filter((effect) => effect.source === SOURCE || !lib.bk.endsOnRest(effect.label, kind)));
+      if (token) mapOf().setTokenEffects(token.id, mapOf().tokenEffects(token.id).filter((effect) => effect.source === SOURCE || !endsHere(effect)));
     } catch {
       /* no map */
     }

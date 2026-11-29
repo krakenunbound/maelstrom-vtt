@@ -179,15 +179,25 @@ export function spendAmmo(decl, data, weaponKey, weaponName = "", shots = 1) {
   }
   const choices = ammoStacks(decl, data, kind, wKey);
   if (!choices.length) return { ok: false, tracked: true, kind, weapon: nameOf(weapon), reason: `${nameOf(weapon)}: no ${kind.label} left to fire.` };
-  let [key, row] = choices[0];
-  row = unbundle(row);
-  const have = quantity(row);
-  const fired = Math.min(Math.max(1, Math.round(shots)), have);
-  const next = lessOne(row, fired);
-  const list = { ...(data.inventorylist ?? {}), [key]: next };
-  const left = choices.slice(1).reduce((sum, [, other]) => sum + quantity(other), quantity(next));
+  // The shots come from the first stack, then the next (a full attack: 1 arrow in one quiver, 20 in another).
+  const want = Math.max(1, Math.round(shots));
+  const list = { ...(data.inventorylist ?? {}) };
   const spent = { ...(data.bookkeeping?.spent ?? {}) };
-  spent[key] = { name: nameOf(next), n: num(spent[key]?.n, 0) + fired };
+  const key = choices[0][0];
+  let next = null;
+  let fired = 0;
+  for (const [stackKey, stack] of choices) {
+    if (fired >= want) break;
+    const row = unbundle(stack);
+    const n = Math.min(want - fired, quantity(row));
+    if (n <= 0) continue;
+    next = lessOne(row, n);
+    list[stackKey] = next;
+    spent[stackKey] = { name: nameOf(next), n: num(spent[stackKey]?.n, 0) + n };
+    fired += n;
+  }
+  if (!next) return { ok: false, tracked: true, kind, weapon: nameOf(weapon), reason: `${nameOf(weapon)}: no ${kind.label} left to fire.` };
+  const left = choices.reduce((sum, [stackKey, other]) => sum + quantity(list[stackKey] ?? other), 0);
   const low = num(decl.ammo.low, 5);
   return { ok: true, tracked: true, kind, key, weapon: nameOf(weapon), name: nameOf(next), fired, left, low: left <= low, data: { ...data, inventorylist: list, bookkeeping: { ...(data.bookkeeping ?? {}), spent } } };
 }
