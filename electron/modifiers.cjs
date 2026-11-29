@@ -53,8 +53,8 @@ function withDie(formula, die) {
   const keepMode = match[4] ? (match[4].toLowerCase() === "k" ? "kh" : match[4].toLowerCase()) : null;
   const keepN = match[5] ? Number(match[5]) : null;
   const rest = formula.slice(match[0].length);
-  // A modifier after the die (an explosion, a reroll) leaves it as it is.
-  if (/^[!xr]|^cs|^d\d/i.test(rest)) return { formula, applied: null };
+  // A modifier after the die (an explosion, a reroll, a drop) leaves it as it is.
+  if (/^[!xr]|^c[sf]|^ms|^min|^max|^d[hl]?\d/i.test(rest)) return { formula, applied: null };
   const state = keepMode && keepN === count - 1 ? (keepMode === "kh" ? "adv" : "dis") : keepMode ? "other" : "plain";
   if (state === "other") return { formula, applied: null };
   const base = state === "plain" ? count : count - 1;
@@ -165,7 +165,8 @@ function createModifiers({ saved, keysFor, kindsFor, onChange }) {
     if (snapshot.slots.length) here.used.slots = true;
     if (!mods.length) return none;
     const signed = under ? -bonus : bonus;
-    if (signed) next = `${next}${signed > 0 ? "+" : ""}${signed}`;
+    // A whole roll times a number keeps its times last ("3d6*10" and +2: "3d6+2*10").
+    if (signed) next = next.replace(/(\s*\*\s*\d+\s*)?$/, (times) => `${signed > 0 ? "+" : ""}${signed}${times}`);
     // What was used goes from the seat's stack now (a later roll of this request keeps reading the snapshot).
     const stack = live(here.key);
     put(here.key, { ...stack, slots: here.used.slots ? [] : stack.slots, keys: stack.keys.filter((id) => !here.used.keys.has(id)) });
@@ -183,7 +184,7 @@ function createModifiers({ saved, keysFor, kindsFor, onChange }) {
             term.sum = term.rolls.reduce((acc, value, i) => acc + (term.kept[i] ? value : 0), 0);
             sum += term.sign * term.sum;
           }
-          result.total = sum;
+          result.total = sum * (result.multiplier ?? 1);
         }
         if (damage === "half") result.total = Math.floor(result.total / 2);
         result.mods = mods;

@@ -35,6 +35,24 @@ function connect(port, join) {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
 const look = { theme: "starfall", body: "#101c4c", ink: "#e8f3ff" };
 
+{
+  // Parser: r= and rr= reroll that face alone; an explosion that can never happen is fine; ms< is the target less the total.
+  const { createDice } = require("../electron/dice.cjs");
+  const fixed = (values, formula) => {
+    const dice = createDice();
+    dice.force(values);
+    return dice.roll(formula);
+  };
+  assert(fixed([6, 2, 3, 6, 4, 5], "4d6rr=6").terms[0].rolls.join() === "4,2,3,5", "rr=6 rerolls only sixes");
+  assert(fixed([1, 2, 3, 4, 6], "4d6r=3").terms[0].rolls.join() === "1,2,6,4", "r=3 rerolls only threes");
+  assert(fixed([1], "1d6!<=0").terms[0].rolls.join() === "1", "!<=0 never explodes");
+  let forever = "";
+  try { createDice().roll("1d6!<=6"); } catch (error) { forever = error.message; }
+  assert(/for ever/.test(forever), "!<=6 would explode for ever");
+  assert(fixed([7], "1d20ms<=12").total === 5, "ms<=12 on a 7 is 5");
+  assert(fixed([15], "1d20ms>=12").total === 3, "ms>=12 on a 15 is 3");
+}
+
 const server = createTableServer();
 try {
   const { port, hostToken } = await server.listen({ port: 0, password: "" });
