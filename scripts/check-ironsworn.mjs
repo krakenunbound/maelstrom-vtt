@@ -133,6 +133,15 @@ const done = [];
     result = await tool("kraken_ironsworn", { id: kira, action: "resolve", burn: true });
     pc = data(kira);
     assert(pc.lastroll.outcome === "strong" && pc.lastroll.burned.from === "weak" && pc.momentum === 2 && said(/\[BURN\] Kira Ashdown burns 9 momentum/), `burned: a strong hit, momentum reset to 2: ${JSON.stringify(pc.lastroll)}`);
+    // Audit 2026-11-28 126: momentum lost while the roll waits can no longer be burned.
+    await tool("kraken_character_edit", { id: kira, changes: [{ path: "momentum", value: 9 }] });
+    force(3, 7, 3);
+    result = await tool("kraken_ironsworn", { id: kira, action: "move", move: "Secure an Advantage", option: 4 });
+    assert(result.lastroll.pending && result.lastroll.burnable, "a burnable roll waits");
+    await tool("kraken_character_edit", { id: kira, changes: [{ path: "momentum", value: -2 }] });
+    assert(/momentum/i.test((await refused("kraken_ironsworn", { id: kira, action: "resolve", burn: true })) ?? "") && data(kira).momentum === -2, `momentum -2 is not burned: ${data(kira).momentum}`);
+    await tool("kraken_ironsworn", { id: kira, action: "resolve", burn: false });
+    assert(data(kira).lastroll.outcome === "weak" && !data(kira).lastroll.pending, "kept as rolled");
     // Negative momentum cancels a matching action die.
     await tool("kraken_character_edit", { id: kira, changes: [{ path: "momentum", value: -4 }] });
     force(4, 2, 5);
