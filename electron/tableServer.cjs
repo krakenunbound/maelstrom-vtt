@@ -2200,6 +2200,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         res.writeHead(404, { "Content-Type": "text/plain", "Cache-Control": "no-store" });
         res.end(error instanceof Error ? error.message : "No maps.");
       }
+      }).catch((error) => {
+        // The book could not be made ready: answered, never left hanging.
+        if (res.headersSent) return res.end();
+        res.writeHead(500, { "Content-Type": "text/plain", "Cache-Control": "no-store" });
+        res.end(error instanceof Error ? error.message : "The book could not be read.");
       });
       return;
     }
@@ -2256,6 +2261,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       void (url.searchParams.get("ink") === "1" ? art.wizardArtInked(ext, file, found) : Promise.resolve(found)).then((picture) => {
         res.writeHead(200, { "Content-Type": picture.mime, "Content-Length": picture.bytes.length, "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" });
         res.end(picture.bytes);
+      }, () => {
+        if (res.headersSent) return res.end();
+        res.writeHead(500, { "Cache-Control": "no-store" });
+        res.end();
       });
       return;
     }
