@@ -631,7 +631,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // FG's share with chosen players: a map shared with some of them only (scene id -> their names); none: everyone.
   const sharedTo = new Map(Object.entries(saved.sharedTo && typeof saved.sharedTo === "object" ? saved.sharedTo : {}).filter(([, names]) => Array.isArray(names) && names.length).map(([id, names]) => [id, names.map((name) => String(name)).slice(0, 40)]));
   // Whether this seat is shown no map: held back from everyone, or shared with others alone.
-  const hiddenFor = (client) => client.role !== "dm" && (sceneHiddenNow() || Boolean(scene && sharedTo.get(scene.id) && !sharedTo.get(scene.id).includes(client.name)));
+  const hiddenFor = (client) => client.role !== "dm" && (sceneHiddenNow() || Boolean(scene && sharedTo.get(scene.id) && !sharedTo.get(scene.id).some((name) => String(name).toLowerCase() === String(client.name ?? "").toLowerCase())));
   const emptyView = () => ({ sceneId: null, tokens: [], doors: [], vision: null, sight: false, locked: false, darkness: 0, lights: [], seeing: [], sceneLights: [], drawings: [], labels: [], tiles: [], fx: [], groups: [] });
   const clients = new Map();
   // Players whose connection dropped, their seats kept for a reconnect (linger below), by name.
@@ -2206,8 +2206,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (req.method === "GET" && url.pathname === "/table/image") {
       const token = url.searchParams.get("token") || "";
       const asker = token.length > 0 ? [...clients.values()].find((client) => client.assetToken === token) : null;
-      // A player is never sent the picture of a map the GM has not shared.
-      const allowed = Boolean(asker) && (asker.role === "dm" || !scene || !heldBack.has(scene.id));
+      // A player is never sent the picture of a map the GM has not shared with them (Share off, or shared with others).
+      const allowed = Boolean(asker) && (asker.role === "dm" || !hiddenFor(asker));
       if (!allowed || !image) {
         res.writeHead(404, { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" });
         res.end();
@@ -5136,8 +5136,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (!scene) throw new Error("No scene is on the table.");
     if (sceneHiddenNow()) throw new Error("The map is not shared with the players.");
     const message = { type: "view-pull", x, y, width, height, from: text(from, "GM").slice(0, 24) };
-    for (const [ws, client] of clients) if (client.role !== "dm") send(ws, message);
-    return { pulled: [...clients.values()].filter((client) => client.role !== "dm").length, x, y, width, height };
+    // Only the seats the map is shown to (a map shared with some players moves only theirs).
+    for (const [ws, client] of clients) if (client.role !== "dm" && !hiddenFor(client)) send(ws, message);
+    return { pulled: [...clients.values()].filter((client) => client.role !== "dm" && !hiddenFor(client)).length, x, y, width, height };
   }
   // Ask the players (the party sheet's group roll): a card in chat; each row rolled by its owner
   // (their own sheet roll and modifier box), or by the GM; the summary when all have rolled.

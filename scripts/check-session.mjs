@@ -157,6 +157,12 @@ try {
   // Audit 076: a map the GM holds back is not served to a player's image link.
   server.agent.shareMap(false);
   assert((await get(imageUrl)).status === 404, "an unshared map's picture is not served to a player");
+  // Audit 1128-099: nor a map shared with other players only (the name matched in any case); its view pull is theirs.
+  server.agent.shareMap(true, ["other"]);
+  const otherUrl = new URL(`/table/image?token=${second.msg.you.assetToken}`, `http://127.0.0.1:${info.port}`);
+  assert((await get(imageUrl)).status === 404 && (await get(otherUrl)).status === 200, "a map shared with Other alone is Other's picture only");
+  const pulled = server.agent.pullView({ x: 10, y: 10 }).pulled;
+  assert(pulled === 1, `the view pull moves only Other: ${pulled}`);
   server.agent.shareMap(true);
   // Audit 062: a player's character never takes a name the table keeps ("GM"), nor another character's.
   let refusedName = false;
