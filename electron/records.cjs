@@ -297,7 +297,8 @@ function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = 
 
     create(input, seat) {
       if (!seat) throw new Error("Not allowed.");
-      if (seat.role !== "dm" && cleanType(input?.type) === "character") playerNameFree(clean(input?.name, 120), "");
+      // A player's character the host builds or imports for them (a GM seat with builtFor) keeps their limits.
+      if ((seat.role !== "dm" || seat.builtFor) && cleanType(input?.type) === "character") playerNameFree(clean(input?.name, 120), "");
       if (records.size >= MAX_RECORDS) throw new Error("This campaign has too many records.");
       const owner = seat.role === "dm" ? clean(input?.owner, 24) : seat.name;
       if (seat.role !== "dm") {
@@ -307,6 +308,10 @@ function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = 
         for (const record of records.values()) if (record.owner === seat.name) theirs += 1;
         if (theirs >= MAX_PLAYER_RECORDS) throw new Error(`You have ${MAX_PLAYER_RECORDS} notes and characters already.`);
         if (JSON.stringify(input?.data ?? {}).length > MAX_PLAYER_DATA) throw new Error("That is too big to keep.");
+      } else if (seat.builtFor) {
+        let theirs = 0;
+        for (const record of records.values()) if (record.owner === seat.builtFor) theirs += 1;
+        if (theirs >= MAX_PLAYER_RECORDS) throw new Error(`You have ${MAX_PLAYER_RECORDS} notes and characters already.`);
       }
       const id = (seat.role === "dm" ? clean(input?.id, 160) : "") || `${cleanType(input?.type)}-${crypto.randomBytes(6).toString("hex")}`;
       if (records.has(id)) throw new Error(`Record ${id} already exists.`);
@@ -332,7 +337,7 @@ function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = 
       const next = { ...before };
       if (patch?.name !== undefined) next.name = clean(patch.name, 120);
       // Whispers go to a character by name: a player's character never takes another's.
-      if (seat.role !== "dm" && before.type === "character" && next.name !== before.name) playerNameFree(next.name, before.id);
+      if ((seat.role !== "dm" || seat.builtFor) && before.type === "character" && next.name !== before.name) playerNameFree(next.name, before.id);
       if (seat.role !== "dm" && patch?.data !== undefined && JSON.stringify(patch.data).length > MAX_PLAYER_DATA) throw new Error("That is too big to keep.");
       if (seat.role === "dm") {
         if (patch?.owner !== undefined) next.owner = clean(patch.owner, 24);

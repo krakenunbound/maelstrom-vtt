@@ -3406,7 +3406,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A Fate character from its wizard's spec (aspects, skills or approaches, stunts), or a book's pregen.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./fate.cjs")
-            .buildFate(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildFate(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.aspects.highconcept}${record.data.aspects.trouble ? `, troubled by ${record.data.aspects.trouble}` : ""} (refresh ${record.data.refresh}).`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3418,7 +3418,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // An Ironsworn or Starforged character from its wizard's spec (stats, assets, background vow, bonds or a connection).
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./ironsworn.cjs")
-            .buildIronsworn(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildIronsworn(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               const stats = record.data.stats;
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: Edge ${stats.edge}, Heart ${stats.heart}, Iron ${stats.iron}, Shadow ${stats.shadow}, Wits ${stats.wits}; ${Object.values(record.data.assets ?? {}).map((asset) => asset.name).join(", ")}.`, at: Date.now() });
@@ -3431,7 +3431,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A Forged in the Dark scoundrel from its wizard's spec (a playbook from the active books).
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./forged.cjs")
-            .buildForged(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildForged(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}${record.data.alias ? ` "${record.data.alias}"` : ""}: ${record.data.playbook}, ${record.data.heritage} ${record.data.background}, ${record.data.abilities?.[0]?.name ?? ""}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3443,7 +3443,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A Cairn character from its wizard's spec (the background's tables and the rolls made on the host's dice).
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./cairn.cjs")
-            .buildCairn(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildCairn(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.background ?? ""}, STR ${record.data.attributes.str.score} DEX ${record.data.attributes.dex.score} WIL ${record.data.attributes.wil.score}, HP ${record.data.hp.max}.${problems.length ? ` ${problems.join(" ")}` : ""}`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3455,7 +3455,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // An Apeira Astra character from its wizard's spec.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./astra.cjs")
-            .buildAstra(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildAstra(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.origin ?? ""} ${(record.data.paths ?? []).join(" / ")}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3467,7 +3467,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A Traveller from its wizard's spec.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./mgt2.cjs")
-            .buildMgt2(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildMgt2(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.upp}${record.data.careers?.length ? `, ${record.data.careers.map((career) => `${career.name} (${career.terms} term${career.terms === 1 ? "" : "s"})`).join(", ")}` : ""}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3480,7 +3480,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           const game = require("./packGame.cjs").gameNamed(ruleset);
           require("./packGame.cjs")
-            .buildPg(agentHandle, game, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildPg(agentHandle, game, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.className} ${record.data.level}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3492,7 +3492,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A Basic Fantasy character from its wizard's spec (the book's procedure, the shop's purchases).
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./bfrpg.cjs")
-            .buildBf(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildBf(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.race} ${record.data.className} ${record.data.level}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3504,7 +3504,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A 2E character from its wizard's spec, or a book's pregen.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./adnd2e.cjs")
-            .build2e(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .build2e(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.race ?? ""} ${(record.data.classes ?? []).map((cls) => cls.name).join("/")} ${record.data.level}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3516,7 +3516,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A 3.5E character from its wizard's spec.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./dnd35.cjs")
-            .build35(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .build35(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.race ?? ""} ${record.data.classes?.[0]?.name ?? ""} ${record.data.level}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3528,7 +3528,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A 5E character from its wizard's spec.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           require("./dnd5e.cjs")
-            .build5e(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .build5e(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.species ?? ""} ${msg.spec?.class ?? ""} ${record.data.level}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -3544,7 +3544,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
             const record = records.create(
               { type: "character", name: character.name || "Unnamed character", owner, visibility: owner ? "owner" : "gm", data: withArt(character, msg.spec, agentHandle.art) },
-              client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name },
+              client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name },
             );
             addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${character.race ?? ""} ${msg.spec?.class ?? ""} ${character.level ?? 1}.`, at: Date.now() });
             answer({ ok: true, id: record.id, problems: report.problems });
@@ -3558,7 +3558,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (msg.type === "character-import") {
         const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
         const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-        importCharacter(agentHandle, msg.text, { owner, seat: client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name } })
+        importCharacter(agentHandle, msg.text, { owner, seat: client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name } })
           .then(({ record, format, report }) => {
             addChat({ id: client.id, from: client.name, text: `Imported ${record.name}${client.role === "dm" ? "" : `, level ${Number(record.data?.level) || 0}`} (${format === "fg" ? "an XML file" : format === "foundry" ? "Foundry VTT" : format === "roll20" ? "Roll20" : format === "kraken" ? "Kraken" : "a file"}).`, at: Date.now() });
             answer({ ok: true, id: record.id, report });
