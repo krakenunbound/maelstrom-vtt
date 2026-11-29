@@ -68,6 +68,17 @@ assert(/locked/.test(refused), `a player cannot open it locked: ${refused}`);
 // A lone door line is a door of its own.
 assert(map.viewFor(gm, "").doors.every((item) => item.group), "every door has its group");
 
+// An FG secret door is one door too: shown to the players by one side, every side is found.
+{
+  const secret = createMapState({ saved: {}, records });
+  secret.setScene({ ...scene, id: "secret", walls: [...walls.slice(0, 2), ...door.map((side) => ({ ...side, door: 2 }))] });
+  secret.setFound("fg-7-1", true, gm);
+  const found = secret.rawState().walls.secret.filter((wall) => wall.id.startsWith("fg-7-"));
+  assert(found.length === 4 && found.every((wall) => wall.found), `every side of the secret door is found: ${JSON.stringify(found.map((wall) => [wall.id, wall.found]))}`);
+  secret.setFound("fg-7-3", false, gm);
+  assert(secret.rawState().walls.secret.every((wall) => !wall.found), "and hidden again as one");
+}
+
 // An FG module's doors, when one is here.
 let fromModule = "";
 try {

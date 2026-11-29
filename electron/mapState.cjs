@@ -1898,9 +1898,9 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (seat.role !== "dm") throw new Error("Only the GM shows a secret door.");
       const wall = wallsHere().find((item) => item.id === wallId);
       if (!wall) throw new Error(`No door ${wallId}.`);
-      // Every side of it (a door drawn as a box is one door).
-      const group = wall.group;
-      for (const item of wallsHere()) if (item === wall || (group && item.group === group)) { if (on) item.found = true; else delete item.found; }
+      // Every side of it (a door drawn as a box, or FG's door shape, is one door).
+      const group = doorGroup(wall);
+      for (const item of wallsHere()) if (item === wall || doorGroup(item) === group) { if (on) item.found = true; else delete item.found; }
       changed();
       return { door: wallId, found: Boolean(on) };
     },
