@@ -2725,8 +2725,11 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       // Healing taken back is its wounds again, not damage (no waking, no concentration save, no system shock).
       const unheal = row.taken < 0 && !fateOn() && !cairnOn() && !ironOn() ? Math.min(delta, -row.taken) : 0;
       if (unheal > 0) {
-        setVitals(target, vitals(target).wounds + unheal);
-        table().say(`[HEAL] ${card.name} (from its card) -> ${target.name}: ${unheal} taken back`, "Combat", Boolean(target.hidden));
+        // Its wounds stop at its hit points (it may have been hurt again since).
+        const now = vitals(target);
+        const back = Math.max(0, Math.min(num(now.hp, 0) > 0 ? num(now.hp, 0) : Infinity, now.wounds + unheal) - now.wounds);
+        setVitals(target, now.wounds + back);
+        table().say(`[HEAL] ${card.name} (from its card) -> ${target.name}: ${back} taken back`, "Combat", Boolean(target.hidden));
       }
       taken = row.taken + unheal;
       if (delta > unheal) {
@@ -3990,10 +3993,14 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         entry.hitOn = null;
         entry.effectOn = null;
         entry.lostTurn = 0;
-        // Delay and Act now are this fight's: no one waits, or has had its turn, in the next.
+        // Delay and Act now are this fight's: no one waits, or has had its turn, in the next; nor has rolled
+        // initiative (a player's roll is not refused as a second one) or spent its reaction.
         delete entry.delayed;
         delete entry.actingNow;
         delete entry.actedRound;
+        delete entry.initrolled;
+        delete entry.inititem;
+        delete entry.reacted;
       }
       for (const key of Object.keys(moraleDone)) delete moraleDone[key];
       // Bookkeeping: whoever shot is told what ammunition can be picked up.
