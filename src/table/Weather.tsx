@@ -191,13 +191,14 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
     const win = (element.ownerDocument.defaultView ?? window) as Window;
     observer.observe(element);
     let frame = 0;
-    let last = performance.now();
+    // That window's own clock: a popped-out window's starts when it opened.
+    let last = win.performance.now();
     let flash = 0;
     const start = last;
     const fall = type === "embers" ? -1 : 1;
     const tick = (now: number) => {
       frame = win.requestAnimationFrame(tick);
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       const t = (now - start) / 1000;
       const cam = cameraRef.current;
