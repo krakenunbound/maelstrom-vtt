@@ -86,7 +86,7 @@ export function BuffBar({ session, at, compact = false }: { session: Session; at
       onDrop={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        dropOnCreature(event.dataTransfer, to, { ct: session.ct, effects: session.effects }, gm);
+        dropOnCreature(event.dataTransfer, to, { ct: session.ct, effects: session.effects, entryOfRecord: (recordId) => session.combat.entries.find((item) => item.recordId === recordId)?.id }, gm);
       }}
     >
       {list.map((effect) => {
