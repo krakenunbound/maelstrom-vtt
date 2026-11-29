@@ -626,7 +626,10 @@ export function App() {
   }, [dm]);
   // The table left: the image window goes with it.
   useEffect(() => {
-    if (!session.connected) setPrep(null);
+    if (session.connected) return;
+    setPrep(null);
+    revokePrep();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.connected]);
 
   function onDrop(event: React.DragEvent) {
