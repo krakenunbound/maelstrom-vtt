@@ -231,4 +231,23 @@ const hero = records.create({ type: "character", name: "Hero", owner: "Ann", vis
   console.log("ok a teleport to another scene tells the GM");
 }
 
+// --- a long walk round a wall reaches the drop, and a drag undoes as one ------------
+{
+  // A wall down the middle of a tall map, its gap at the bottom: the walk round is over 31 squares.
+  const tall = createMapState({ saved: {}, records });
+  tall.setScene({ ...scene, id: "tall", width: 600, height: 1000, walls: [wall("long", 250, 0, 250, 950)] });
+  tall.setSight(true);
+  const walker = tall.place({ recordId: hero.id, x: 225, y: 25 }, gm);
+  const at = () => tall.tokens().find((token) => token.id === walker.id);
+  tall.move(walker.id, { x: 275, y: 25 }, ann);
+  assert(at().x === 275 && at().y === 25, `the long walk round the wall reaches the drop: ${at().x}, ${at().y}`);
+  // A drag through waypoints whose first leg walks round the wall: undone, it goes back to where it began.
+  tall.move(walker.id, { x: 225, y: 25 }, gm, { snap: false });
+  tall.moveVia(walker.id, [{ x: 275, y: 25 }, { x: 325, y: 25 }], ann);
+  assert(at().x === 325, `the drag went on past the wall: ${at().x}`);
+  tall.undoMove(walker.id, ann);
+  assert(at().x === 225 && at().y === 25, `undone as one drag: ${at().x}, ${at().y}`);
+  console.log("ok a long walk round a wall arrives, and a drag undoes as one");
+}
+
 console.log("map fixes: all ok");

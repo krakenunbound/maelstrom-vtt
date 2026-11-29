@@ -1715,18 +1715,21 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // FG's waypoints: a drag through points in order, leg by leg, each leg stopped by walls, a trap, a teleport; the
     // move ends where a leg stops. Locked for a player: one request, to where it ends.
     moveVia(id, points, seat, options = {}) {
-      const legs = (Array.isArray(points) ? points : []).slice(0, 31).map((point) => ({ x: num(point?.x, NaN), y: num(point?.y, NaN) }));
+      // A drag has at most 31 points; a walk round the walls (routed) as many squares as it takes.
+      const legs = (Array.isArray(points) ? points : []).slice(0, options.routed ? Infinity : 31).map((point) => ({ x: num(point?.x, NaN), y: num(point?.y, NaN) }));
       if (!legs.length || legs.some((point) => !Number.isFinite(point.x) || !Number.isFinite(point.y))) throw new Error("Where to?");
       if (seat.role !== "dm" && scene && state.locked[scene.id] && !String(seat.name ?? "").startsWith("@")) return this.move(id, legs.at(-1), seat, options);
       let done = null;
-      dragNow = crypto.randomBytes(4).toString("hex");
+      // A leg that walks round a wall is part of the drag it is in: one drag, undone as one.
+      const outer = dragNow;
+      if (!outer) dragNow = crypto.randomBytes(4).toString("hex");
       try {
         for (const to of legs) {
           done = this.move(id, to, seat, options);
           if (done.requested || done.blocked || done.sprang || done.gone) break;
         }
       } finally {
-        dragNow = "";
+        dragNow = outer;
       }
       return done;
     },
