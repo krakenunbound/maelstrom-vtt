@@ -226,6 +226,12 @@ try {
   assert(/no crew/i.test((await refused("kraken_forged", { action: "payoff", args: { coin: 2 } })) ?? ""), "no crew yet");
   const made = await forged(null, "crew-build", { name: "The Lamplighters", type: "Shadows", reputation: "Daring", lair: "A flooded chapel", huntingGrounds: "Brine Street", huntingOp: "Burglary", huntingFaction: "The Grey Lanterns", huntingDeal: "pay1", ability: "Second story", upgrades: ["Quarters", "Vault"], upgradeHelped: "The Widow's Hand", upgradeHarmed: "The Tallow Guild", contact: "Dowling", contactFriendly: "The Widow's Hand", contactUnfriendly: "The Harbor Watch" });
   const crew = made.crew;
+  // Audit 2026-11-28 123: a player may not start the crew over (it wipes the GM's ledger).
+  {
+    let blocked = "";
+    await require("../electron/forged.cjs").crewAction(agent, "crew-build", { name: "Usurpers", type: "Shadows", replace: true }, { role: "player", name: "Ann" }).catch((error) => (blocked = error.message));
+    assert(/GM/.test(blocked) && agent.records.get("party").data.crew.name === "The Lamplighters", `a player's replace refused: ${blocked}`);
+  }
   assert(crew.coin === 1 && crew.tier === 0 && crew.hold === "strong" && crew.upgrades["Hidden Lair"] === 1 && crew.upgrades.Vault === 1 && crew.vault === 8, `2 coin less 1 for the grounds; the type's upgrades and two more: ${JSON.stringify(crew.upgrades)}`);
   assert(crew.factions["The Widow's Hand"].status === 2 && crew.factions["The Tallow Guild"].status === -2 && crew.factions["The Harbor Watch"].status === -1 && crew.factions["The Tallow Guild"].tier === 2, `faction status from the creation: ${JSON.stringify(crew.factions)}`);
   assert(crew.abilities[0].name === "Second story" && crew.contacts.find((contact) => contact.name === "Dowling").favorite === 1, "a crew ability and a favorite contact");

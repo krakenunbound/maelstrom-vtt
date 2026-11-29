@@ -455,8 +455,9 @@ async function editIronsworn(table, record, changes, seat) {
     if (key === "name") name = String(value ?? "").trim().slice(0, 120) || record.name;
     else if (TEXT.some((pattern) => pattern.test(key))) data[key] = String(value ?? "").slice(0, 8000);
     else if (key === "bonds.list") data.bonds = { ...(data.bonds ?? {}), list: String(value ?? "").slice(0, 4000) };
-    else if (/^stats\.(edge|heart|iron|shadow|wits)$/.test(key) || /^meters\.(health|spirit|supply)$/.test(key) || key === "momentum" || key === "expspent" || key === "bonds.ticks" || key === "failure.ticks" || /^legacy\.(quests|bonds|discoveries)\.(ticks|cleared)$/.test(key)) set(parts, number(key, value));
-    else if (key === "exp") {
+    else if (/^stats\.(edge|heart|iron|shadow|wits)$/.test(key) || /^meters\.(health|spirit|supply)$/.test(key) || key === "momentum" || key === "bonds.ticks" || key === "failure.ticks" || /^legacy\.(quests|bonds|discoveries)\.ticks$/.test(key)) set(parts, number(key, value));
+    // Experience, what is spent of it and a cleared legacy track (Starforged's experience) are earned, or the GM's to set.
+    else if (key === "exp" || key === "expspent" || /^legacy\.(quests|bonds|discoveries)\.cleared$/.test(key)) {
       if (seat.role !== "dm") throw new Error("Experience is earned (or the GM's to give).");
       set(parts, number(key, value));
     } else if (key === "control") data.control = Boolean(value);
