@@ -2949,7 +2949,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         // The GM's own window (its host token, from this computer) is never refused, and takes back its seat.
         const theHost = typeof msg.hostToken === "string" && msg.hostToken.length > 0 && msg.hostToken === hostToken && isLoopback(remote);
         // Banned (the GM's Ban): before the password, so a banned player learns nothing more.
-        const ban = theHost ? null : bannedAs(text(msg.name, ""), remote);
+        // The name as it will sit (cut to 24, "Player" when blank): a banned name is not let in by a longer or empty one.
+        const ban = theHost ? null : bannedAs(text(msg.name, "Player").slice(0, 24), remote);
         if (ban) {
           send(ws, { type: "no", reason: "The GM has banned you from this table.", banned: true });
           ws.close();
@@ -4624,6 +4625,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     };
     // One bad message never stops the table: it is logged, and a seat that has not joined is closed.
     ws.on("message", (raw) => {
+      // A seat sent away (kicked, banned) is heard no more, though its connection has not closed yet.
+      if (client.leaving && client.joined) return;
       try {
         const done = modifierScope(client.joined ? clearKey(client) : "", () => onMessage(raw), client.joined ? { id: client.id, name: client.name, gm: client.role === "dm" } : null);
         if (done && typeof done.catch === "function") done.catch((error) => console.error("a table message failed", error));
@@ -5111,7 +5114,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (entry) {
       const [ws] = entry;
       send(ws, { type: "kicked", reason: ban ? "The GM has banned you from this table." : "The GM has asked you to leave the table." });
+      // Off the table now; the connection closed after the message is sent, and cut if it does not close.
+      removeClient(ws);
       setTimeout(() => ws.close(4001, "kicked"), 50);
+      setTimeout(() => ws.terminate(), 2000).unref?.();
     }
     addChat({ id: "table", from: "Table", text: `${client.name} has left the table.`, at: Date.now(), kind: "story" });
     return client.name;
