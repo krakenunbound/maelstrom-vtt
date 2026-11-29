@@ -102,7 +102,14 @@ export function DiceWindow({ session }: { session: Session }) {
   const saveCharacter = (dice: Record<string, unknown>) => {
     if (character) void session.op({ op: "update", id: character.id, patch: { data: { dice } } }).catch(() => undefined);
   };
-  const setLook = (patch: Partial<DiceLook>) => (character ? saveCharacter({ [charSet]: { ...look, ...patch } }) : diceStore.update({ [editing]: patch }));
+  const setLook = (patch: Partial<DiceLook>) => {
+    // A picture only on picture dice, and only the set's own: one it lacks is taken off (null clears it on a character).
+    const picture = (patch.theme ?? look.theme) === "picture";
+    const texture = picture ? ("texture" in patch ? patch.texture : look.texture) : undefined;
+    const glowTexture = picture ? ("glowTexture" in patch ? patch.glowTexture : look.glowTexture) : undefined;
+    if (character) saveCharacter({ [charSet]: { ...look, ...patch, texture: texture ?? null, glowTexture: glowTexture ?? null } });
+    else diceStore.update({ [editing]: { ...patch, texture, glowTexture } });
+  };
   const following = character ? own === null : editing !== "look" && own === null;
   const followLabel = character ? `${character.name} uses ${charSet === "damage" ? "my damage dice" : "my dice"}` : editing === "npc" ? "NPC dice are my dice" : "Damage dice are my dice";
   const setFollowing = (on: boolean) => (character ? saveCharacter({ [charSet]: on ? null : { ...look } }) : diceStore.update({ [editing]: on ? null : { ...settings.look } }));
