@@ -1189,6 +1189,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     if (ironOn()) return applyIron(entry, delta, why);
     const linked = record(entry);
     let before = vitals(entry);
+    // Concentration's DC is from the whole blow, what temporary hit points took too.
+    const blow = delta;
     // 5E: temporary hit points take damage first (FG's d20 health); healing does not restore them.
     if (five() && delta > 0 && before.temp > 0 && linked?.type === "character") {
       const soaked = Math.min(before.temp, delta);
@@ -1265,7 +1267,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     table().say(`${why} -> ${entry.name}: ${delta >= 0 ? delta : -delta} (${status}${entry.faction === "friend" ? `, HP ${current}/${before.hp}` : ""})`, "Combat", entry.hidden);
     changed();
     if (taken > 0) breakCasting(entry);
-    if (taken > 0) await concentrationCheck(entry, taken);
+    if (taken > 0) await concentrationCheck(entry, blow);
   }
   // A creature hit while casting (an effect marked (C): 2E's Casting, from a spell's initiative): the spell is lost.
   function breakCasting(entry) {
@@ -2631,8 +2633,9 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const die = rolled.total;
     if (die <= 3) {
       const { hp, wounds, temp } = vitals(entry);
+      // What is left, temporary hit points counted (so none left over to kill it outright).
       const left = num(hp, 0) - (num(wounds, 0) - num(temp, 0));
-      if (left > 0) await applyWounds(entry, left + num(temp, 0), "[SYSTEM SHOCK]", {});
+      if (left > 0) await applyWounds(entry, left, "[SYSTEM SHOCK]", {});
       if (die >= 2) entry.stabilized = true;
       for (const name of ["Unconscious", "Prone"]) if (!hasCondition(entry, name)) putEffect(entry, name, 0, gmOnly);
       table().say(`${entry.name}: system shock, ${die >= 2 ? "dropped to 0 hit points, but stable" : "dropped to 0 hit points"}.`, "Combat", Boolean(entry.hidden));
