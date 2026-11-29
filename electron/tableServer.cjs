@@ -1096,7 +1096,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     colorOf: (name) => tokenColorOf(name),
     tableOptions: () => options,
     onRegion: (event) => regionSprang(event, false),
-    onDoor: (event) => doorMoved(event),
+    // A map the players are not all shown (Share off, or shared with chosen players): its doors are the GM's to hear.
+    onDoor: (event) => doorMoved({ ...event, secret: Boolean(event.secret || (scene && (sceneHiddenNow() || sharedTo.get(scene.id)))) }),
     // On the combat tracker (by its token, or a character's record): its path this turn is drawn.
     // A turn's path shows while the fight is on (moves made before it, the GM setting the scene, are no one's turn).
     onTracker: (token) => Boolean(combat.active?.()) && combat.entries().some((entry) => entry.tokenId === token.id || (token.recordId && !entry.tokenId && entry.recordId === token.recordId)),
@@ -1295,7 +1296,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const unseen = seat.role === "dm" && who && (combat.entries().some((entry) => entry.name === who && entry.hidden) || map.tokens().some((token) => token.name === who && token.hidden));
     if (who) {
       const speaker = [...clients.values()].find((client) => client.name === seat.name && (client.role === "dm") === (seat.role === "dm"));
-      addChat({ id: speaker?.id ?? "agent", from: who.slice(0, 24), text: doorKinds.doorWords(action, kind), kind: "emote", at: Date.now(), door: { id: wall.id, action, kind }, ...(picked && !unseen ? { sound: picked.id } : {}), ...(secret || unseen ? { secret: true } : {}) });
+      addChat({ id: speaker?.id ?? "agent", from: who.slice(0, 24), text: doorKinds.doorWords(action, kind), kind: "emote", at: Date.now(), door: { id: wall.id, action, kind }, ...(picked && !unseen ? { sound: picked.id } : {}), ...(secret || unseen ? { secret: true } : {}), ...(secret && seat.role !== "dm" ? { shownTo: seat.name } : {}) });
     }
     if (picked && (!who || unseen)) {
       const message = { type: "sound", id: picked.id, kind: picked.kind, volume: 1 };
@@ -1768,7 +1769,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       const found = speakerRecord(entry, speaker?.role === "dm" || entry.id === "agent" || entry.id === "table");
       if (found) {
         entry.recordId = found.id;
-        spokenArt.add(found.id);
+        // Its art is the players' to fetch only when they see the line (not a secret roll as a hidden creature).
+        if (!entry.self && (!entry.secret || entry.shownTo)) spokenArt.add(found.id);
         if (speaker && speaker.role !== "dm") speaker.lastSpokenAs = found.id;
       }
     }
@@ -2582,7 +2584,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       const record = client ? records.get(url.searchParams.get("record") || "") : null;
       const allowed =
         record &&
-        (canSee(record, seatOf(client)) || map.tokens().some((item) => item.recordId === record.id && !item.hidden) || client.role === "dm" || (spokenArt.has(record.id) && url.searchParams.get("kind") !== "card"));
+        (canSee(record, seatOf(client)) || (!hiddenFor(client) && map.tokens().some((item) => item.recordId === record.id && !item.hidden)) || client.role === "dm" || (spokenArt.has(record.id) && url.searchParams.get("kind") !== "card"));
       const kind = url.searchParams.get("kind") === "portrait" ? "picture" : url.searchParams.get("kind") === "card" ? "card" : "token";
       // A character's: its token (or portrait, or its race and class's), from the art library, as a still;
       // the party's token (the party sheet's) the same way.
