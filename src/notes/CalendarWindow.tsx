@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { CalendarNote, Session } from "../session/useSession";
 import { Icon } from "../ui/icons";
-import { calendarOf, dateWords, monthsOf, weekday, holidaysOn, monthDay } from "../../shared/calendars.mjs";
+import { calendarOf, dateWords, monthsOf, weekday, holidaysOn, holidayCovers, monthDay } from "../../shared/calendars.mjs";
 import { GM } from "../ui/gmTitle";
 
 // FG's Calendar (with the GM's Kraken Calendar Notes): the year's months laid
@@ -40,7 +40,7 @@ export function CalendarWindow({ session }: { session: Session }) {
   const holidaysAt = (atYear: number, at: number) => holidaysOn(calendar, atYear, at, holidays);
   const pickedAt = monthDay(calendar, day.year, day.day);
   // The holidays covering the chosen day (FG's), the GM's own with a remove.
-  const dayHolidays = holidays.filter((item) => item.month === pickedAt.month && pickedAt.day >= item.day && pickedAt.day <= item.day + Math.max(1, item.days) - 1);
+  const dayHolidays = holidays.filter((item) => holidayCovers(pickedAt, item));
   const short = (name: string) => (name.length > 3 && /-day$/.test(name) ? name.replace(/-day$/, "").slice(0, 3) : name.startsWith("Span") ? name.replace("Span ", "") : name.slice(0, 2));
   let start = 0;
 
@@ -202,7 +202,7 @@ export function CalendarWindow({ session }: { session: Session }) {
               onSubmit={(event) => {
                 event.preventDefault();
                 if (!holidayName.trim()) return;
-                op({ action: "holiday-add", name: holidayName.trim(), month: pickedAt.month, day: pickedAt.day, days: holidayDays });
+                op({ action: "holiday-add", name: holidayName.trim(), month: pickedAt.month, monthName: pickedAt.name, day: pickedAt.day, days: holidayDays });
                 setHolidayName("");
                 setHolidayDays(1);
               }}

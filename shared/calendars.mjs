@@ -194,14 +194,30 @@ export function dayOfYear(calendar, year, monthIndex, day) {
   return months.slice(0, index).reduce((sum, item) => sum + item.days, 0) + Math.max(1, Math.min(months[index].days, day)) - 1;
 }
 
+// The days of the years before a year, from year 0 (less than nothing before it).
+// Every leap rule here repeats in 400 years, so whole runs of 400 are counted at once.
+const daysOf400 = new WeakMap();
+function daysBefore(calendar, year) {
+  if (!calendar.leap) return year * daysIn(calendar, 0);
+  if (!daysOf400.has(calendar)) {
+    let sum = 0;
+    for (let y = 0; y < 400; y++) sum += daysIn(calendar, y);
+    daysOf400.set(calendar, sum);
+  }
+  const runs = Math.floor(year / 400);
+  let total = runs * daysOf400.get(calendar);
+  for (let y = runs * 400; y < year; y++) total += daysIn(calendar, y);
+  return total;
+}
+
 // The day of the week a day falls on (an index into calendar.week).
 export function weekday(calendar, year, day) {
   if (calendar.imperial) return day === 0 ? -1 : (day - 1) % 7;
   if (calendar.weekRestarts) return (monthDay(calendar, year, day).day - 1) % calendar.week.length;
   // Days counted from year 0, so the week runs on across the years.
-  let total = day + (calendar.weekOffset ?? 0);
-  for (let y = 0; y < year; y++) total += daysIn(calendar, y);
-  return total % calendar.week.length;
+  const total = day + (calendar.weekOffset ?? 0) + daysBefore(calendar, year);
+  const length = calendar.week.length;
+  return ((total % length) + length) % length;
 }
 
 // Moving a date on (or back) by days, keeping it a real day of a real year.
@@ -232,10 +248,15 @@ export const timeWords = (hour, minute) => `${String(hour).padStart(2, "0")}:${S
 
 // FG's holidays (a calendar's period holidays): a name on a day of a month, for one day or more (FG's duration),
 // the calendar's own and the GM's (kept with the campaign). The names on a day of the year, in order.
-/** @param {{ name: string; month: number; day: number; days?: number }[]} list */
+// Whether a holiday covers a day (monthDay's): by its month's name when it has one, so a leap month
+// (Harptos's Shieldmeet) coming and going does not move the holidays after it.
+/** @param {{ month: number; name: string; day: number }} at @param {{ month: number; monthName?: string; day: number; days?: number }} holiday */
+export function holidayCovers(at, holiday) {
+  const month = holiday.monthName ? holiday.monthName === at.name : Number(holiday.month) === at.month;
+  return month && at.day >= Number(holiday.day) && at.day <= Number(holiday.day) + Math.max(1, Number(holiday.days) || 1) - 1;
+}
+/** @param {{ name: string; month: number; monthName?: string; day: number; days?: number }[]} list */
 export function holidaysOn(calendar, year, dayOfYearIndex, list = calendar.holidays ?? []) {
   const at = monthDay(calendar, year, dayOfYearIndex);
-  return list
-    .filter((holiday) => Number(holiday.month) === at.month && at.day >= Number(holiday.day) && at.day <= Number(holiday.day) + Math.max(1, Number(holiday.days) || 1) - 1)
-    .map((holiday) => String(holiday.name));
+  return list.filter((holiday) => holidayCovers(at, holiday)).map((holiday) => String(holiday.name));
 }
