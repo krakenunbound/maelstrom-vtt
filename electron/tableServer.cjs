@@ -1096,8 +1096,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     colorOf: (name) => tokenColorOf(name),
     tableOptions: () => options,
     onRegion: (event) => regionSprang(event, false),
-    // A map the players are not all shown (Share off, or shared with chosen players): its doors are the GM's to hear.
-    onDoor: (event) => doorMoved({ ...event, secret: Boolean(event.secret || (scene && (sceneHiddenNow() || sharedTo.get(scene.id)))) }),
+    // A map with Share off: its doors are the GM's to hear; one shared with chosen players: theirs and the GM's.
+    onDoor: (event) => doorMoved({ ...event, secret: Boolean(event.secret || (scene && sceneHiddenNow())), audience: (scene && sharedTo.get(scene.id)) || null }),
     // On the combat tracker (by its token, or a character's record): its path this turn is drawn.
     // A turn's path shows while the fight is on (moves made before it, the GM setting the scene, are no one's turn).
     onTracker: (token) => Boolean(combat.active?.()) && combat.entries().some((entry) => entry.tokenId === token.id || (token.recordId && !entry.tokenId && entry.recordId === token.recordId)),
@@ -1271,7 +1271,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // as, else the one they last spoke as, else theirs nearest the door, else the first they hold (else the player).
   // The GM's click names the voice the GM speaks as (/id, a creature's turn), else the GM by name ("DM opens the door");
   // a hidden creature's line is the GM's alone (the door is still heard). A secret door no player has found is the GM's alone, its sound too.
-  function doorMoved({ wall, kind, sounds: own, from, to, seat, as, secret }) {
+  function doorMoved({ wall, kind, sounds: own, from, to, seat, as, secret, audience = null }) {
     const action = to === 1 ? "open" : from === 1 ? "close" : "";
     if (!action) return;
     let who = text(as, "").slice(0, 24);
@@ -1296,11 +1296,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const unseen = seat.role === "dm" && who && (combat.entries().some((entry) => entry.name === who && entry.hidden) || map.tokens().some((token) => token.name === who && token.hidden));
     if (who) {
       const speaker = [...clients.values()].find((client) => client.name === seat.name && (client.role === "dm") === (seat.role === "dm"));
-      addChat({ id: speaker?.id ?? "agent", from: who.slice(0, 24), text: doorKinds.doorWords(action, kind), kind: "emote", at: Date.now(), door: { id: wall.id, action, kind }, ...(picked && !unseen ? { sound: picked.id } : {}), ...(secret || unseen ? { secret: true } : {}), ...(secret && seat.role !== "dm" ? { shownTo: seat.name } : {}) });
+      addChat({ id: speaker?.id ?? "agent", from: who.slice(0, 24), text: doorKinds.doorWords(action, kind), kind: "emote", at: Date.now(), door: { id: wall.id, action, kind }, ...(picked && !unseen ? { sound: picked.id } : {}), ...(secret || unseen ? { secret: true } : {}), ...(audience ? { audience: [...audience] } : {}) });
     }
     if (picked && (!who || unseen)) {
       const message = { type: "sound", id: picked.id, kind: picked.kind, volume: 1 };
       if (secret) for (const [ws, client] of clients) client.role === "dm" && send(ws, message);
+      else if (audience) for (const [ws, client] of clients) (client.role === "dm" || audience.some((name) => sameName(name, client.name))) && send(ws, message);
       else broadcast(message);
     }
   }
@@ -1581,6 +1582,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     // A self roll (Foundry's /selfroll) is the roller's alone.
     const sentIt = client.id === line.id || (typeof line.sentBy === "string" && line.sentBy === seatKey(client));
     if (line.self) return sentIt;
+    // A line for the players a map is shared with (its doors): theirs and the GM's alone.
+    if (Array.isArray(line.audience) && client.role !== "dm" && !line.audience.some((name) => sameName(name, client.name))) return false;
     // A whisper: who sent it and who it is to; the GM when it is to or from the GM, sent by the table itself, or the
     // GM chose to see players' whispers. A whisper to a character reaches whoever holds it.
     if (line.to)
