@@ -53,6 +53,11 @@ assert(rules.damageFormula("d6+d6") === "2d6kh1" && rules.damageFormula("d8") ==
   assert(data.slots.body === 3 && data.slots.pack === 3 && data.slots.used === 8 && data.hp.total === 5 && !data.encumbered, `slots: body 3, pack 3, Fatigue 2: ${JSON.stringify(data.slots)}`);
   const full = rules.derive({ ...data, fatigue: 4 });
   assert(full.slots.used === 10 && full.encumbered && full.hp.total === 0, "a full inventory: HP 0");
+  // Audit 2026-11-28 122: the HP lost are kept through a full inventory; dropping an item heals nothing.
+  const hurt = rules.derive({ ...data, hp: { max: 5, wounds: 4 }, fatigue: 4 });
+  assert(hurt.encumbered && hurt.hp.total - hurt.hp.wounds === 0 && hurt.hp.wounds === 4, `full and hurt: HP 0, 4 lost: ${JSON.stringify(hurt.hp)}`);
+  const dropped = rules.derive({ ...hurt, fatigue: 2 });
+  assert(!dropped.encumbered && dropped.hp.total === 5 && dropped.hp.wounds === 4, `an item dropped: HP 1 of 5, not a heal: ${JSON.stringify(dropped.hp)}`);
   assert(rules.derive({ ...data, attributes: { str: { score: 0, max: 10 }, dex: { score: 5 }, wil: { score: 5 } } }).status === "Dead" && rules.derive({ ...data, attributes: { str: { score: 5 }, dex: { score: 0, max: 9 }, wil: { score: 5 } } }).status === "Paralyzed" && rules.derive({ ...data, attributes: { str: { score: 5 }, dex: { score: 5 }, wil: { score: 0, max: 9 } } }).status === "Delirious", "STR 0 dead, DEX 0 paralyzed, WIL 0 delirious");
   // A new character's gear: four on the body, ten in all; what does not fit is left behind, the last first.
   const pile = { a: { name: "Plate", armor: 3, bulky: 1, carried: 2 }, b: { name: "Halberd", damage: "d10", bulky: 1, carried: 2 }, c: { name: "Shield", armor: 1, carried: 2 }, d: { name: "Tent", bulky: 1, carried: 1 }, e: { name: "Rope", carried: 1 }, f: { name: "Cart", bulky: 1, carried: 1 }, g: { name: "Chain", carried: 1 }, h: { name: "Lantern", carried: 1 } };
@@ -140,6 +145,12 @@ try {
   const cast = await tool("kraken_cairn", { id: built.id, action: "cast", item: bookKey, danger: true });
   assert(cast.saved === false && cast.fatigue === 1 && said(/the Warden decides the cost/), `cast in danger, WIL 9, a 15 fails: ${JSON.stringify(cast.saved)}`);
   await tool("kraken_cairn", { id: built.id, action: "sleep" });
+  // Audit 2026-11-28 122: a relic with no uses left is not used again.
+  agent.records.update(built.id, { data: { inventorylist: { "id-09001": { name: "Bone Whistle", kind: "relic", uses: 1, carried: 1, petty: 1 } } } }, agent.seat);
+  await tool("kraken_cairn", { id: built.id, action: "cast", item: "id-09001" });
+  assert(data(built.id).inventorylist["id-09001"].uses === 0, `the relic's last use: ${JSON.stringify(data(built.id).inventorylist["id-09001"])}`);
+  assert(/no use/.test((await refused("kraken_cairn", { id: built.id, action: "cast", item: "id-09001" })) ?? ""), "a relic with no uses left refused");
+  agent.records.update(built.id, { data: { inventorylist: { "id-09001": null } } }, agent.seat);
   // Growth: rolled higher than the maximum is kept.
   force(6, 6, 5);
   const grew = await tool("kraken_cairn", { id: built.id, action: "growth-roll", to: "wil", roll: "3d6", reason: "Drank the spirit" });

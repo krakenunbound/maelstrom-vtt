@@ -104,8 +104,12 @@ async function levelUp5e(table, record, from, packageKey, choices = {}) {
   const average = choices?.hp === "average";
   const rolled = average ? Math.floor(die / 2) + 1 : table.roll(`1d${die}`, `${record.name}: ${pkg?.name ?? "Class"} ${classLevel} hit points`, from || record.name).total;
   const raised = rules.levelUp(record.data, rolled, choice);
-  const { gain, className } = raised;
-  const data = plan ? rules.derive(applyLevelUp(raised.data, plan, choices ?? {}, library5e(table.records))) : raised.data;
+  const { className } = raised;
+  const applied = plan ? rules.derive(applyLevelUp(raised.data, plan, choices ?? {}, library5e(table.records))) : raised.data;
+  // A higher Constitution modifier (an Ability Score Improvement) gives a hit point more for every level, the new one too.
+  const conGain = applied.abilities.constitution.bonus - raised.data.abilities.constitution.bonus;
+  const data = conGain ? rules.derive({ ...applied, hp: { ...applied.hp, total: applied.hp.total + conGain * applied.level } }) : applied;
+  const gain = raised.gain + conGain * data.level;
   const updated = table.records.update(record.id, { data }, table.seat, { replace: true });
   const line = rules.classLine ? rules.classLine(data) : className;
   const gained = [

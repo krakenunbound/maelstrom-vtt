@@ -349,6 +349,10 @@ async function resolveRoll(table, record, burn, from) {
   const roll = data.lastroll;
   if (!roll?.pending) throw new Error("No roll waiting.");
   if (burn) {
+    // The momentum now (it may have changed while the roll waited) has to be positive and better the roll.
+    const now = num(data.momentum, 0) > 0 ? rules.outcomeOf(num(data.momentum, 0), roll.challenge ?? []) : roll.outcome;
+    if (["miss", "weak", "strong"].indexOf(now) <= ["miss", "weak", "strong"].indexOf(roll.outcome)) throw new Error(`${record.name}'s momentum (${num(data.momentum, 0)}) would not better the roll: keep it.`);
+    roll.burnOutcome = now;
     roll.burned = { from: roll.outcome, momentum: data.momentum };
     roll.outcome = roll.burnOutcome;
     roll.score = data.momentum;
@@ -451,8 +455,9 @@ async function editIronsworn(table, record, changes, seat) {
     if (key === "name") name = String(value ?? "").trim().slice(0, 120) || record.name;
     else if (TEXT.some((pattern) => pattern.test(key))) data[key] = String(value ?? "").slice(0, 8000);
     else if (key === "bonds.list") data.bonds = { ...(data.bonds ?? {}), list: String(value ?? "").slice(0, 4000) };
-    else if (/^stats\.(edge|heart|iron|shadow|wits)$/.test(key) || /^meters\.(health|spirit|supply)$/.test(key) || key === "momentum" || key === "expspent" || key === "bonds.ticks" || key === "failure.ticks" || /^legacy\.(quests|bonds|discoveries)\.(ticks|cleared)$/.test(key)) set(parts, number(key, value));
-    else if (key === "exp") {
+    else if (/^stats\.(edge|heart|iron|shadow|wits)$/.test(key) || /^meters\.(health|spirit|supply)$/.test(key) || key === "momentum" || key === "bonds.ticks" || key === "failure.ticks" || /^legacy\.(quests|bonds|discoveries)\.ticks$/.test(key)) set(parts, number(key, value));
+    // Experience, what is spent of it and a cleared legacy track (Starforged's experience) are earned, or the GM's to set.
+    else if (key === "exp" || key === "expspent" || /^legacy\.(quests|bonds|discoveries)\.cleared$/.test(key)) {
       if (seat.role !== "dm") throw new Error("Experience is earned (or the GM's to give).");
       set(parts, number(key, value));
     } else if (key === "control") data.control = Boolean(value);
@@ -548,7 +553,8 @@ async function actionIronsworn(table, record, action, args = {}, seat, from) {
     }
     case "track-mark": {
       const found = track();
-      const times = Math.round(num(args.times, 1));
+      // Ticks given alone are only those ticks; times defaults to one mark of the rank.
+      const times = Math.round(num(args.times, args.ticks !== undefined ? 0 : 1));
       found.ticks = times < 0 ? Math.max(0, found.ticks + times * rules.TICKS[found.rank]) : rules.markProgress(found.ticks, found.rank, times);
       if (args.ticks) found.ticks = Math.min(40, Math.max(0, found.ticks + Math.round(num(args.ticks))));
       table.say(`[PROGRESS] ${found.name} (${found.rank}): ${rules.boxes(found.ticks)}/10 boxes (${found.ticks} ticks).`, who);

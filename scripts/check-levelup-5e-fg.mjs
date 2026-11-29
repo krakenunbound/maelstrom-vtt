@@ -56,6 +56,15 @@ try {
   assert(at4.level === 4 && at4.abilities.strength.score === str + 1 && at4.abilities.constitution.score === at3.abilities.constitution.score + 1, "+1 Strength, +1 Constitution");
   assert(at4.features.includes("Ability Score Improvement (Fighter 4)"), "its feature");
   done.push("level 4: an Ability Score Improvement");
+  // Audit 2026-11-28 119: a higher Constitution modifier adds a hit point for every level, the new one at the new modifier.
+  {
+    const tough = await tool("kraken_build_character", { spec: { name: "Gorm", species: "Human", class: "Fighter", subclass: "Champion", level: 3, scores: { strength: 15, dexterity: 14, constitution: 15, intelligence: 10, wisdom: 10, charisma: 8 } } });
+    const was = agent.records.get(tough.id).data;
+    assert(was.level === 3 && was.abilities.constitution.score === 15, `Fighter 3, Constitution 15: ${JSON.stringify([was.level, was.abilities.constitution])}`);
+    const out = await tool("kraken_level_up", { id: tough.id, hp: "average", asi: { constitution: 2 } });
+    const now = agent.records.get(tough.id).data;
+    assert(now.level === 4 && now.abilities.constitution.score === 17 && now.hp.total === was.hp.total + 12 && out.gain === 12, `d10's 6 + CON +3, and +1 for each of 3 levels: ${was.hp.total} -> ${now.hp.total} (${out.gain})`);
+  }
 
   // 3. Level 5: no feat to take; Extra Attack added.
   assert(/gives no feat/.test(await fails(tool("kraken_level_up", { id: built.id, feat: "Alert" }))), "a feat where none is given refused");

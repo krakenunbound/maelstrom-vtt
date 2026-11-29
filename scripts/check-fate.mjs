@@ -191,6 +191,14 @@ const said = (agent, pattern) => agent.chatLog(400).some((line) => pattern.test(
     await tool("kraken_fate", { action: "aspect-add", name: "The Tide Is Coming In", kind: "situation", invokesCount: 1 });
     pool = await tool("kraken_fate", { action: "gm-pool", amount: -1 });
     assert(pool.gmpool === 2 && pool.aspects.some((item) => item.name === "The Tide Is Coming In" && item.invokes === 1), `the pool spent, the aspect up: ${JSON.stringify(pool)}`);
+    // Audit 2026-11-28 125: one free invoke on an aspect listed twice: the first free, the second a fate point.
+    {
+      const points = data(pc).fatepoints;
+      force(2, 2, 2, 2);
+      const twice = await tool("kraken_fate", { id: pc, action: "roll", skill: "Fight", kind: "overcome", opposition: 0, invokes: [{ aspect: "The Tide Is Coming In", free: true }, { aspect: "The Tide Is Coming In", free: true }] });
+      const tide = (await tool("kraken_fate", { action: "view" })).aspects.find((item) => item.name === "The Tide Is Coming In");
+      assert(twice.invokes === 2 && tide.invokes === 0 && data(pc).fatepoints === points - 1, `the free invoke once, then a fate point: ${JSON.stringify({ invokes: twice.invokes, tide, fatepoints: data(pc).fatepoints })}`);
+    }
     assert(/no experience points/.test((await refused("kraken_party_award", { xp: 100 })) ?? ""), "no XP in Fate");
     console.log("table ok");
 
@@ -215,6 +223,12 @@ const said = (agent, pattern) => agent.chatLog(400).some((line) => pattern.test(
     view = hit.combat.entries;
     assert(hit.results[0].shifts === 4 && view.find((entry) => entry.id === foe.id).health.status === "Taken Out", `the thug is taken out: ${JSON.stringify(hit.results)}`);
     assert(said(agent, /\[ATTACK\] Brennan Hale: Fight \+4/) && said(agent, /\[DEFEND\] Trained Thug: Fight \+2/) && said(agent, /\[TAKEN OUT\] Trained Thug/), "attack, defence and taken out in chat");
+    // Audit 2026-11-28 125: attacking the taken out is refused before any invoke is paid.
+    {
+      const points = data(pc).fatepoints;
+      assert(/already taken out/i.test((await refused("kraken_combat", { action: "attack", recordId: pc, weapon: "Fight", invokes: [{ aspect: "Swordmaster of the Quiet Order" }] })) ?? ""), "the taken out are not attacked");
+      assert(data(pc).fatepoints === points, `no fate point spent on it: ${points} -> ${data(pc).fatepoints}`);
+    }
     // A tie: the attacker's boost.
     await tool("kraken_combat", { action: "target", id: me.id, targetId: foe.id, on: false });
     await tool("kraken_combat", { action: "target", id: me.id, targetId: old.id, on: true });

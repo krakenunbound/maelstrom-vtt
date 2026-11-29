@@ -92,6 +92,14 @@ const mageCaster = wz.casterEntries({ ...fighter, cls: "Mage" })[0];
 const illusionist = wz.casterEntries({ ...fighter, cls: "Illusionist" })[0];
 const clericCaster = wz.casterEntries({ ...fighter, cls: "Cleric" })[0];
 assert(wz.spellSlots(mageCaster, 1) === 1 && wz.spellSlots(illusionist, 1) === 2 && wz.spellSlots(clericCaster, 1, 15) === 3 && wz.casterEntries({ ...fighter, cls: "Paladin" }).every((c) => wz.maxSpellLevel(c) === 0), "spells to pick: a mage's 1, a specialist's 2, a cleric's 1 + Wisdom 15's 2, a paladin's none at 1st");
+// Audit 2026-11-28 148: an abjurer's starting gold is a wizard's; a wizard past 15th level picks 8th- and 9th-level spells,
+// from the same table the sheet casts from.
+assert(wz.wealthGroup("Abjurer") === "wizard", `an abjurer's wealth: ${wz.wealthGroup("Abjurer")}`);
+{
+  const high = { ...mageCaster, level: 18 };
+  assert(wz.maxSpellLevel(high) === 9 && wz.spellSlots(high, 9) === 1 && wz.spellSlots({ ...mageCaster, level: 14 }, 6) === r2.spellsPerDay("Mage", 14)[5], `an 18th-level mage: 9th-level spells: ${wz.maxSpellLevel(high)}`);
+  assert(wz.maxSpellLevel({ ...clericCaster, level: 17 }) === 7 && wz.spellSlots({ ...clericCaster, level: 20 }, 1, 10) === r2.spellsPerDay("Cleric", 20, 10)[0], "a 17th-level cleric: 7th-level spells");
+}
 const spellBook = [{ name: "Magic Missile", level: 1, school: "Evocation" }, { name: "Sleep", level: 1, school: "Enchantment/Charm" }, { name: "Cure Light Wounds", level: 1, sphere: "Healing" }, { name: "Entangle", level: 1, sphere: "Plant" }];
 assert(same(wz.spellCatalog(spellBook, mageCaster).map((s) => s.name), ["Magic Missile", "Sleep"]) && same(wz.spellCatalog(spellBook, clericCaster).map((s) => s.name), ["Cure Light Wounds"]) && wz.spellCatalog(spellBook, wz.casterEntries({ ...fighter, cls: "Enchanter" })[0]).every((s) => s.name !== "Magic Missile") && wz.spellCatalog(spellBook, illusionist).every((s) => s.name !== "Magic Missile"), "the spell list: a wizard's schools, a cleric's spheres (no plant), a specialist's opposition barred");
 assert(wz.kitBlocked({ name: "Swashbuckler", book: "Complete Fighter's Handbook", data: {} }, { ...fighter, cls: "Thief" }) && !wz.kitBlocked({ name: "Swashbuckler", book: "Complete Fighter's Handbook", data: {} }, fighter) && wz.kitBlocked({ name: "Test", book: "", data: { text: "<p>Requirements: Strength 17</p>" } }, fighter), "kits by their book and their requirements");
@@ -115,6 +123,33 @@ const kitted = r2.buildFromSpec({ race: "Dwarf", class: "Fighter", scores: { str
 assert(Object.keys(kitted.data.inventorylist ?? {}).length > 0, "one made without the wizard (the agent's quick character) still gets its class's kit");
 const dual = r2.buildFromSpec({ wizard: true, race: "Human", class: "Cleric", level: 5, dual: { class: "Fighter", level: 4 }, scores: { strength: 16, dexterity: 12, constitution: 14, intelligence: 10, wisdom: 17, charisma: 9 }, hpRolls: { Fighter: [5, 5, 5], Cleric: [4, 4, 4, 6] } });
 assert(dual.problems.length === 0 && dual.data.classes.length === 2 && dual.data.classes[0].active === false && dual.data.hp.total === 10 + 15 + 6 && dual.data.exp === r2.xpFor("Fighter", 4) + r2.xpFor("Cleric", 5), `a dual-class: fighter 4 (inactive), then cleric 5; hit points only past the fighter's level: ${dual.problems} ${dual.data.hp.total} ${JSON.stringify(dual.data.classes)}`);
+// Audit 2026-11-28 121: a dual-class character's level goes to the new class; the old one stays as it is (inactive),
+// no hit points until the new class passes it, the experience its classes' own.
+{
+  const second = r2.buildFromSpec({ wizard: true, race: "Human", class: "Cleric", level: 1, dual: { class: "Fighter", level: 4 }, scores: { strength: 16, dexterity: 12, constitution: 14, intelligence: 10, wisdom: 17, charisma: 9 } }).data;
+  const up = r2.levelUp(second, 6);
+  const [fighter, cleric] = up.data.classes;
+  assert(fighter.name === "Fighter" && fighter.level === 4 && fighter.active === false && cleric.name === "Cleric" && cleric.level === 2 && up.gain === 0 && up.data.hp.total === second.hp.total, `cleric 2, fighter 4 left behind, no hit points yet: ${JSON.stringify(up.data.classes)} +${up.gain}`);
+  assert(up.data.exp === Math.max(second.exp, r2.xpFor("Fighter", 4) + r2.xpFor("Cleric", 2)), `its experience: ${up.data.exp}`);
+  assert(second.classes[0].expnext === 0 && second.classes[1].exp === second.exp - r2.xpFor("Fighter", 4) && second.expnext === r2.xpFor("Fighter", 4) + r2.xpFor("Cleric", 2), `the new class's experience apart from the old's: ${JSON.stringify(second.classes)} ${second.exp}/${second.expnext}`);
+  let refused = "";
+  try {
+    r2.levelUp(second, 6, "Fighter");
+  } catch (error) {
+    refused = String(error);
+  }
+  assert(/left behind/.test(refused), `the old class gains no levels: ${refused}`);
+  const past = r2.levelUp(dual.data, 6);
+  assert(past.data.classes[1].level === 6 && past.data.classes[0].level === 4 && past.gain === 6 && past.data.hp.total === dual.data.hp.total + 6, `past the old class, the whole roll: ${JSON.stringify(past.data.classes)} +${past.gain}`);
+}
+// Audit 2026-11-28 121: without a shield (or from behind) its magic goes too; from behind a Dexterity penalty stays.
+{
+  const gear = { "id-00001": { name: "Chain mail", type: "Armor", ac: 5, carried: 2 }, "id-00002": { name: "Shield +3", type: "Armor", subtype: "Shield", bonus: 3, carried: 2 } };
+  const clumsy = r2.derive({ abilities: { dexterity: { score: 4 } }, inventorylist: gear }).ac;
+  assert(clumsy.total === 4 && clumsy.shieldless === 8 && clumsy.rear === 8, `Dex 4, chain mail and a shield +3: ${JSON.stringify(clumsy)}`);
+  const nimble = r2.derive({ abilities: { dexterity: { score: 16 } }, inventorylist: gear }).ac;
+  assert(nimble.total === -1 && nimble.shieldless === 3 && nimble.rear === 5, `Dex 16: ${JSON.stringify(nimble)}`);
+}
 const gnome = r2.buildFromSpec({ race: "Gnome", class: "Illusionist/Thief", scores: { strength: 10, dexterity: 16, constitution: 12, intelligence: 14, wisdom: 10, charisma: 10 } });
 assert(gnome.problems.length === 0 && gnome.data.spellcasting[0].perday[0] === 2, `a gnome illusionist/thief (the extension's combinations), a specialist's extra spell: ${gnome.problems} ${JSON.stringify(gnome.data.spellcasting)}`);
 
@@ -343,6 +378,14 @@ force(3);
 const elfUp = await tool("kraken_level_up", { id: elf.id, package: "Mage" });
 const e2 = agent.records.get(elf.id).data;
 assert(elfUp.level === 2 && e2.classes.find((cls) => cls.name === "Mage").level === 2 && e2.classes.find((cls) => cls.name === "Fighter").level === 1 && e2.hp.total === e.hp.total + 1, `a multi-class character levels one class; the hit die divided (3 / 2): ${JSON.stringify(e2.classes)} ${e2.hp.total}`);
+{
+  // Audit 2026-11-28 121: the level up tool levels a dual-class character's new class, not the first one listed.
+  const built2 = r2.buildFromSpec({ wizard: true, race: "Human", class: "Cleric", level: 1, dual: { class: "Fighter", level: 4 }, scores: { strength: 16, dexterity: 12, constitution: 14, intelligence: 10, wisdom: 17, charisma: 9 } });
+  const duo = agent.records.create({ type: "character", name: "Duo", owner: "", visibility: "gm", data: built2.data }, agent.seat);
+  const duoUp = await tool("kraken_level_up", { id: duo.id });
+  const d2 = agent.records.get(duo.id).data;
+  assert(duoUp.gain === 0 && d2.classes[0].level === 4 && d2.classes[0].active === false && d2.classes[1].level === 2 && d2.hp.total === built2.data.hp.total, `the new class levelled, no hit points yet: ${JSON.stringify(d2.classes)} +${duoUp.gain}`);
+}
 await tool("kraken_character_edit", { id: brannoc.id, changes: [{ path: "abilities.strength.percent", value: 100 }, { path: "profs.weapon", value: "Long sword\nShort bow" }, { path: "saves.spell.misc", value: 2 }] });
 const edited = agent.records.get(brannoc.id).data;
 const sword2 = Object.values(edited.attacks).find((attack) => attack.name === "Long sword");

@@ -10,7 +10,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { parseRace, isTraitHeading } from "../shared/dnd5e/raceblock.mjs";
-import { abilityAdjustments } from "../shared/dnd5e/rules.mjs";
+import { abilityAdjustments, buildFromSpec } from "../shared/dnd5e/rules.mjs";
 import { plainOf } from "../shared/text/formatted.mjs";
 
 const require = createRequire(import.meta.url);
@@ -70,6 +70,15 @@ assert(s.version === "2024" && s.type === "Humanoid" && /^Medium \(about 5-6 fee
 assert(Object.values(s.traits).map((row) => row.name).join("|") === "Darkvision|Starlit Lineage" && /level 1 benefit/.test(s.traits["id-00002"].text) && star.subraces.map((sub) => sub.name).join() === "Comet Starborn,Nova", `its traits and lineages: ${JSON.stringify([s.traits, star.subraces.map((sub) => sub.name)])}`);
 assert(!isTraitHeading("You have Darkvision.") && isTraitHeading("Gift of the Ancients.") && isTraitHeading("Darkvision."), "a sentence is not a heading");
 done.push("a 2014 race and a 2024 one, with subraces");
+// Audit 2026-11-28 119: the race's Ability Score Increase counted once (its adjustments and its trait are the same +2),
+// the subrace's too.
+{
+  const fighter = { name: "Fighter", data: { hp: { hitdice: { dice: ["d10"] } }, proficiencies: {} } };
+  const built = buildFromSpec({ class: "Fighter", species: "Marshfolk", ancestry: "Fen Marshfolk", scores: { constitution: 15, wisdom: 10 } }, { classes: [fighter], species: [{ name: marsh.name, data: m }], ancestries: marsh.subraces, backgrounds: [], items: [] });
+  const scores = built.data?.abilities ?? built.abilities;
+  assert(scores.constitution.score === 17 && scores.wisdom.score === 11, `Marshfolk's +2 once, Fen's +1 once: ${JSON.stringify(scores)}`);
+  done.push("an imported race's increases counted once");
+}
 
 // 2. The SRD's races written back out and read again.
 const server = createTableServer({ ruleset: "D&D 5E" });

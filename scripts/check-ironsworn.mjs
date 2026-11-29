@@ -133,6 +133,15 @@ const done = [];
     result = await tool("kraken_ironsworn", { id: kira, action: "resolve", burn: true });
     pc = data(kira);
     assert(pc.lastroll.outcome === "strong" && pc.lastroll.burned.from === "weak" && pc.momentum === 2 && said(/\[BURN\] Kira Ashdown burns 9 momentum/), `burned: a strong hit, momentum reset to 2: ${JSON.stringify(pc.lastroll)}`);
+    // Audit 2026-11-28 126: momentum lost while the roll waits can no longer be burned.
+    await tool("kraken_character_edit", { id: kira, changes: [{ path: "momentum", value: 9 }] });
+    force(3, 7, 3);
+    result = await tool("kraken_ironsworn", { id: kira, action: "move", move: "Secure an Advantage", option: 4 });
+    assert(result.lastroll.pending && result.lastroll.burnable, "a burnable roll waits");
+    await tool("kraken_character_edit", { id: kira, changes: [{ path: "momentum", value: -2 }] });
+    assert(/momentum/i.test((await refused("kraken_ironsworn", { id: kira, action: "resolve", burn: true })) ?? "") && data(kira).momentum === -2, `momentum -2 is not burned: ${data(kira).momentum}`);
+    await tool("kraken_ironsworn", { id: kira, action: "resolve", burn: false });
+    assert(data(kira).lastroll.outcome === "weak" && !data(kira).lastroll.pending, "kept as rolled");
     // Negative momentum cancels a matching action die.
     await tool("kraken_character_edit", { id: kira, changes: [{ path: "momentum", value: -4 }] });
     force(4, 2, 5);
@@ -150,6 +159,11 @@ const done = [];
     await tool("kraken_ironsworn", { id: kira, action: "move", move: "reach_a_milestone", track: vow });
     await tool("kraken_ironsworn", { id: kira, action: "track-mark", track: vow, times: 1 });
     assert(data(kira).tracks[vow].ticks === 24, "three marks on a dangerous vow: 24 ticks (6 boxes)");
+    // Audit 2026-11-28 148: ticks alone are only those ticks, not a mark of the rank as well.
+    await tool("kraken_ironsworn", { id: kira, action: "track-mark", track: vow, ticks: 2 });
+    assert(data(kira).tracks[vow].ticks === 26, `2 ticks: ${data(kira).tracks[vow].ticks}`);
+    await tool("kraken_ironsworn", { id: kira, action: "track-mark", track: vow, ticks: -2 });
+    assert(data(kira).tracks[vow].ticks === 24, `2 ticks off: ${data(kira).tracks[vow].ticks}`);
     // Fulfill Your Vow: 6 progress against 3 and 5: strong: 2 experience.
     force(3, 5);
     result = await tool("kraken_ironsworn", { id: kira, action: "move", move: "fulfill_your_vow", track: vow });
@@ -159,6 +173,13 @@ const done = [];
     await tool("kraken_ironsworn", { id: kira, action: "advance", upgrade: "a02" });
     pc = data(kira);
     assert(pc.assets.a02.abilities[1] && pc.expspent === 2 && pc.experience.available === 0, "an upgrade costs 2");
+    // Audit 2026-11-28 123: the experience spent is not the player's to wind back (it would give it again).
+    {
+      const { editIronsworn } = require("../electron/ironsworn.cjs");
+      let blocked = "";
+      await editIronsworn(agent, agent.records.get(kira), [{ path: "expspent", value: 0 }], { role: "player", name: "Ann" }).catch((error) => (blocked = error.message));
+      assert(/earned|GM/.test(blocked) && data(kira).expspent === 2, `a player's expspent edit refused: ${blocked}`);
+    }
     const poor = await refused("kraken_ironsworn", { id: kira, action: "advance", asset: "Hawk" });
     assert(/costs 3 experience/.test(String(poor)), "a new asset costs 3");
     done.push("vows: sworn, milestones, fulfilled for 2 experience, Advance");

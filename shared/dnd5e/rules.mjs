@@ -281,7 +281,7 @@ export function weaponAttack(data, item, { hands = 1, thrown = false } = {}) {
     damageBonus: dmg,
     dmgtype: info.damage.type,
     type: info.ranged || thrown ? "ranged" : "melee",
-    ...(info.versatile && !thrown ? { versatile: info.versatile, hands: twoHanded ? 2 : 1 } : {}),
+    ...(info.versatile && !thrown ? { versatile: info.versatile, hands: offHand ? 3 : twoHanded ? 2 : 1 } : offHand ? { hands: 3 } : {}),
     ...(thrown ? { thrown: true } : {}),
   };
 }

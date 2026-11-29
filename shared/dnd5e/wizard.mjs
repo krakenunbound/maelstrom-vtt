@@ -181,10 +181,13 @@ export function speciesInfo(species, ancestry) {
     // A Legacy species' Ability Score Increase trait ("Your Constitution score increases by 2"). With
     // none (and no kin adjustments, Descending Darkness's way): +2/+1 or three +1s (handleMissingSpeciesASI).
     const asi = traits.filter((trait) => /abilityscoreincrease/.test(simplify(trait.name)));
+    // A species whose increases are already its ability adjustments (a race imported as text) is not counted twice.
+    const adjusted = {};
     for (const trait of asi) {
+      const into = trait.from === species.name && species.data?.abilityadjust ? adjusted : out.increases;
       for (const match of plain(trait.text).matchAll(/(\w+) score increases by (\d+)/gi)) {
         const stat = match[1].toLowerCase();
-        if (STATS.includes(stat)) out.increases[stat] = (out.increases[stat] ?? 0) + Number(match[2]);
+        if (STATS.includes(stat)) into[stat] = (into[stat] ?? 0) + Number(match[2]);
       }
     }
     // "Your ability scores each increase by 1" (Human); "two other ability scores of your choice increase by 1" (Half-Elf).
@@ -194,7 +197,7 @@ export function speciesInfo(species, ancestry) {
       if (each) for (const stat of STATS) out.increases[stat] = (out.increases[stat] ?? 0) + Number(each[1]);
       const other = /(\w+) (?:other|different) ability scores? of your choice increases? by (\d+)/i.exec(text);
       if (other) {
-        const opts = STATS.filter((stat) => !out.increases[stat]).map(titled);
+        const opts = STATS.filter((stat) => !out.increases[stat] && !adjusted[stat]).map(titled);
         out.decisions.push(...picksOf("species:abilityscoreincrease", "asi", countWord(other[1]), opts, { adj: Number(other[2]) }));
       }
     }

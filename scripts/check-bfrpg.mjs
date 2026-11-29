@@ -18,6 +18,7 @@
 import "./loopback.mjs";
 import fs from "node:fs";
 import { createRequire } from "node:module";
+import { WebSocket } from "ws";
 import * as R from "../shared/bfrpg/rules.mjs";
 import { calendarFor } from "../shared/calendars.mjs";
 
@@ -113,7 +114,7 @@ assert(fitsRuleset({ ruleset: "Basic Fantasy" }, "Basic Fantasy") && !fitsRulese
 
 // --- A table of Basic Fantasy ---------------------------------------------------
 const server = createTableServer({ ruleset: "Basic Fantasy" });
-await server.listen({ port: 0, password: "" });
+const info = await server.listen({ port: 0, password: "" });
 const ctx = { table: () => server };
 const tool = async (name, args = {}) => {
   const result = await callTool(name, args, ctx);
@@ -282,6 +283,34 @@ assert(ten.level === 10 && ten.gain === 2 && ten.hp === nine + 2 && ten.ab === 6
 // A Human's +10% experience from the party.
 const humanShare = R.derive({ race: "Human", class: "fighter" }).xpbonus;
 assert(humanShare === 10 && R.derive({ race: "Elf", class: "fighter" }).xpbonus === 0, "a Human earns +10% experience");
+
+// Audit 2026-11-28 123: only the GM may force a character past the book's rules (a dwarf magic-user); a player's force is refused.
+{
+  const spec = { name: "Borin", race: "Dwarf", class: "Magic-User", abilities: { strength: 12, intelligence: 14, wisdom: 10, dexterity: 10, constitution: 12, charisma: 10 }, force: true };
+  const player = await new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${info.port}`);
+    const inbox = [];
+    ws.on("message", (raw) => inbox.push(JSON.parse(raw.toString())));
+    ws.on("error", reject);
+    ws.on("open", () => ws.send(JSON.stringify({ type: "join", name: "Pip", password: "" })));
+    const poll = setInterval(() => {
+      if (inbox.some((m) => m.type === "ok")) {
+        clearInterval(poll);
+        resolve({ ws, inbox });
+      }
+    }, 10);
+  });
+  player.ws.send(JSON.stringify({ type: "build-character", req: 123, spec }));
+  let answer = null;
+  for (let i = 0; i < 200 && !answer; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    answer = player.inbox.find((m) => m.type === "op-result" && m.req === 123);
+  }
+  assert(answer && !answer.ok && /magic/i.test(answer.error ?? ""), `a player's forced dwarf magic-user refused: ${JSON.stringify(answer)}`);
+  const forced = await tool("kraken_build_character", { spec });
+  assert(forced.problems.length > 0 && agent.records.get(forced.id), `the GM's forced one made: ${JSON.stringify(forced.problems)}`);
+  player.ws.close();
+}
 
 await server.close?.();
 console.log(`ok bfrpg: ability bonuses, the attack bonus table (classes, combinations, monsters by hit dice), the five saves by class and level and a normal man's, experience to 20th, spells a day, thief abilities, the turning table, monster XP, hit points to 9th then fixed, race and class limits, what each class may use; the books (${count(ph, "race")} races, ${count(ph, "class")} classes, ${count(ph, "spell")} spells, ${count(ph, "item")} items; ${count(gm, "npc")} monsters, ${count(gm, "item")} magic items; the adventure's ${count(mill, "encounter")} story entries, 3 encounters, 3 parcels, 2 maps with walls), the licence; characters built (the shop's money and limits, a dwarf magic-user refused, an elf fighter/magic-user's spellbook, a dwarf cleric's saves, a halfling thief); d6 initiative highest first, attacks against ascending AC (natural 20 and 1), damage, dead at 0, saves (a natural 1 fails), morale, turning skeletons by 2d6 hit dice; the sheet's save, ability roll, thief ability and loyalty, its edits; level ups to 10th (fixed hit points after 9th)`);

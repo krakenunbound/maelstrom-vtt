@@ -226,6 +226,12 @@ try {
   assert(/no crew/i.test((await refused("kraken_forged", { action: "payoff", args: { coin: 2 } })) ?? ""), "no crew yet");
   const made = await forged(null, "crew-build", { name: "The Lamplighters", type: "Shadows", reputation: "Daring", lair: "A flooded chapel", huntingGrounds: "Brine Street", huntingOp: "Burglary", huntingFaction: "The Grey Lanterns", huntingDeal: "pay1", ability: "Second story", upgrades: ["Quarters", "Vault"], upgradeHelped: "The Widow's Hand", upgradeHarmed: "The Tallow Guild", contact: "Dowling", contactFriendly: "The Widow's Hand", contactUnfriendly: "The Harbor Watch" });
   const crew = made.crew;
+  // Audit 2026-11-28 123: a player may not start the crew over (it wipes the GM's ledger).
+  {
+    let blocked = "";
+    await require("../electron/forged.cjs").crewAction(agent, "crew-build", { name: "Usurpers", type: "Shadows", replace: true }, { role: "player", name: "Ann" }).catch((error) => (blocked = error.message));
+    assert(/GM/.test(blocked) && agent.records.get("party").data.crew.name === "The Lamplighters", `a player's replace refused: ${blocked}`);
+  }
   assert(crew.coin === 1 && crew.tier === 0 && crew.hold === "strong" && crew.upgrades["Hidden Lair"] === 1 && crew.upgrades.Vault === 1 && crew.vault === 8, `2 coin less 1 for the grounds; the type's upgrades and two more: ${JSON.stringify(crew.upgrades)}`);
   assert(crew.factions["The Widow's Hand"].status === 2 && crew.factions["The Tallow Guild"].status === -2 && crew.factions["The Harbor Watch"].status === -1 && crew.factions["The Tallow Guild"].tier === 2, `faction status from the creation: ${JSON.stringify(crew.factions)}`);
   assert(crew.abilities[0].name === "Second story" && crew.contacts.find((contact) => contact.name === "Dowling").favorite === 1, "a crew ability and a favorite contact");
@@ -291,6 +297,26 @@ try {
     return forged(wren, "acquire", { asset: "A fast gondola", pay: "coin" });
   });
   assert(asset.quality === 0 && asset.result === "bad", `Tier 0 (two dice, the lower 2): quality Tier -1, at least 0: ${JSON.stringify(asset)}`);
+  // Audit 2026-11-28 124: coin spent on a roll has to be there (the activity's own coin too), and is checked before
+  // anything is spent; the extra coin on an asset's quality is paid.
+  {
+    const coin = (id) => Number(data(id).coins?.["id-00001"]?.amount) || 0;
+    const rep = () => Number(agent.records.get("party").data.crew.rep) || 0;
+    await forged(wren, "coin", { amount: -coin(wren) });
+    await forged(wren, "coin", { amount: 1 });
+    const used = data(wren).downtime.used;
+    assert(/has 1 coin, not 2/.test((await refused("kraken_forged", { id: wren, action: "project", args: { project: started.project, action: "finesse", pay: "coin", coin: 1 } })) ?? ""), "the activity's coin and 1 more: only 1 there");
+    assert(/coin/.test((await refused("kraken_forged", { id: wren, action: "reduce-heat", args: { action: "skirmish", pay: "rep", coin: 2 } })) ?? ""), "2 coin to raise the result: only 1 there");
+    assert(/coin/.test((await refused("kraken_forged", { id: wren, action: "acquire", args: { asset: "A boat", pay: "rep", extraCoin: 2 } })) ?? ""), "2 coin for quality: only 1 there");
+    assert(data(wren).downtime.used === used && coin(wren) === 1, `nothing spent on the refused ones: ${data(wren).downtime.used} ${coin(wren)}`);
+    agent.records.update("party", { data: { crew: { rep: 2 } } }, agent.seat);
+    assert(/Which scoundrel/.test((await refused("kraken_forged", { id: silas, action: "recover", args: { healer: "nobody", pay: "rep" } })) ?? ""), "a healer who is not there");
+    assert(rep() === 2, `no rep spent on a refused recovery: ${rep()}`);
+    await forged(wren, "coin", { amount: 2 });
+    force(4, 4);
+    const bought = await forged(wren, "acquire", { asset: "A boat", pay: "rep", extraCoin: 2 });
+    assert(bought.quality === 1 && coin(wren) === 1, `a 4 at Tier 0 (quality 0), 2 coin for +1, paid: ${JSON.stringify(bought)} coin ${coin(wren)}`);
+  }
   // Downtime ends: a vice ignored costs stress equal to trauma.
   await forged(null, "downtime-end");
   assert(data(silas).stress === 0 || said(/Vices ignored/), "downtime ends");

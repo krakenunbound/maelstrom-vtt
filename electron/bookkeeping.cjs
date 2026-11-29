@@ -552,6 +552,8 @@ function createBookkeeping(table) {
     if (spec.reset?.length) {
       const before = JSON.stringify(data);
       data = lib.bk.zeroPaths(data, spec.reset);
+      // 5E: a Warlock with no other casting class keeps its Pact Magic in slots; those are its pact slots.
+      if (data.spellcasting?.pact === true && spec.reset.includes("pactslots.*.used")) data = lib.bk.zeroPaths(data, ["slots.*.used"]);
       if (spec.reset.some((glob) => /slots|spellcasting/.test(glob)) && (kind === "long" || JSON.stringify(data) !== before)) words.push("spells back");
     }
     if (spec.exhaustion && decl.exhaustion) {
