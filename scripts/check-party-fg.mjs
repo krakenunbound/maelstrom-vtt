@@ -56,6 +56,10 @@ try {
   assert(Object.values(annView.parcel.items).some((item) => item.name === "Ring of Warmth"), `identified: its real name: ${JSON.stringify({ seen: annView.parcel.items, stored: agent.records.get("party").data.parcel.items })}`);
   done.push("Sell at 50%, Identified and Identify All");
 
+  // Audit 1128-147: an ability check (no DC) for some members, in 5E: those members roll by 5E's rules, none told they failed.
+  const group = await tool("kraken_party_group_check", { kind: "check", attribute: "strength", members: [hero.id] });
+  assert(group.of === 1 && group.rolls?.[0]?.name === "Hero" && group.failed.length === 0, `only the hero rolls, and no DC fails no one: ${JSON.stringify(group)}`);
+
   // Party attack: a 2 misses everyone, a 20 hits.
   agent.dice.force([2, 20]);
   const attack = (await tool("kraken_party_group_check", { kind: "attack", bonus: 3 })).attack;

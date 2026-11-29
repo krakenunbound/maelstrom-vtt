@@ -1661,8 +1661,9 @@ const TOOLS = [
       const table = needTable(ctx);
       if (args.action === "prompt-roll") return out(await table.promptRoll(args.prompt, args.member));
       if (args.action === "prompts") return out(table.prompts());
-      // The old form (an attribute check or save, C&C's): as before.
-      if (!args.mode && !args.skill && args.kind !== "skill" && args.dc === undefined && ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"].includes(args.attribute)) return out(await party.groupCheck(table, args.kind ?? "check", args.attribute, args.cl ?? 0));
+      // The old form (an attribute check or save, C&C's): as before, in C&C alone and for the whole party (other games, and
+      // some members, roll through partyRoll, which knows each game's checks).
+      if (!args.members?.length && ["", "Castles & Crusades"].includes(String(table.ruleset?.() ?? "")) && !args.mode && !args.skill && args.kind !== "skill" && args.dc === undefined && ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"].includes(args.attribute)) return out(await party.groupCheck(table, args.kind ?? "check", args.attribute, args.cl ?? 0));
       return out(await party.partyRoll(table, { kind: args.kind ?? "check", attribute: args.attribute ?? "", skill: args.skill ?? "", dc: args.dc ?? args.cl ?? 0, mode: args.mode === "ask" ? "ask" : "roll", members: args.members }, "GM"));
     },
   },
