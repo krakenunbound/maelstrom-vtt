@@ -255,6 +255,22 @@ try {
   await settle();
   assert(soundsHeard(ann).length === annHeard && doorLines(ann).length === annLines, "Ann neither hears nor reads the secret door");
 
+  // Audit 1128-131: the table's map with Share off (or shared with other players): the GM alone hears and reads its doors.
+  for (const share of [() => agent.shareMap(false), () => agent.shareMap(true, ["Zed"])]) {
+    share();
+    await settle();
+    const offHeard = soundsHeard(ann).length;
+    const offLines = doorLines(ann).length;
+    await tool("kraken_door", { id: "fmetal", state: "open", as: "Orc King" });
+    const lines = doorLines(gm).length;
+    await waitFor(gm, () => doorLines(gm).slice(lines - 1).some((msg) => msg.door?.id === "fmetal" && msg.door?.action === "open" && msg.secret), "the GM reads the unshared map's door");
+    await settle();
+    assert(soundsHeard(ann).length === offHeard && doorLines(ann).length === offLines, "Ann neither hears nor reads a door on a map not shown to her");
+    await tool("kraken_door", { id: "fmetal", state: "closed" });
+    agent.shareMap(true);
+    await settle();
+  }
+
   // The same map open in the GM's own image window (not shared): the GM's click there writes the GM's line with its
   // sound, for the GM alone (no player is on that map).
   gm.send({ type: "scene", scene: { ...scene, id: "doorprep", name: "Door prep" }, prep: true });
