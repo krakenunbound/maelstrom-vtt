@@ -16,6 +16,7 @@ import { createRequire } from "node:module";
 import { WebSocket } from "ws";
 import * as bk from "../shared/bookkeeping/bookkeeping.mjs";
 import { rulesetFor } from "../shared/rulesets/registry.mjs";
+import { derive as derive5e } from "../shared/dnd5e/rules.mjs";
 
 const require = createRequire(import.meta.url);
 const { createTableServer } = require("../electron/tableServer.cjs");
@@ -302,6 +303,18 @@ try {
   await tool("kraken_rest", { id: ryn.id, kind: "long" });
   const rested = data(ryn);
   assert(rested.hp.wounds === 0 && rested.hitdice.used === 0 && rested.slots.l1.used === 0 && rested.deathsaves.success === 0 && rested.deathsaves.failure === 0, `a long rest: ${JSON.stringify({ hp: rested.hp, hitdice: rested.hitdice, slots: rested.slots, deathsaves: rested.deathsaves })}`);
+  // Audit 2026-11-28 117: a Warlock's Pact Magic slots (kept in slots when no other class casts) come back on a short rest;
+  // a Wizard's slots do not.
+  {
+    const vex = agent.records.create({ type: "character", name: "Vex", owner: "", visibility: "gm", data: derive5e({ ...structuredClone(base), packages: { "id-00001": { packagetype: "class", name: "Warlock", level: 3 } }, slots: { l2: { used: 2 } }, inventorylist: {} }) }, agent.seat);
+    assert(data(vex).spellcasting?.pact === true && data(vex).slots.l2?.used === 2, `a Warlock's pact slots: ${JSON.stringify(data(vex).slots)}`);
+    await tool("kraken_rest", { id: vex.id, kind: "short", hitDice: 0 });
+    assert(data(vex).slots.l2.used === 0, `a short rest gives the Warlock's pact slots back: ${JSON.stringify(data(vex).slots)}`);
+    agent.records.update(ryn.id, { data: { slots: { l1: { used: 2 } } } }, agent.seat);
+    await tool("kraken_rest", { id: ryn.id, kind: "short", hitDice: 0 });
+    assert(data(ryn).slots.l1.used === 2, `a short rest keeps a Wizard's slots spent: ${JSON.stringify(data(ryn).slots)}`);
+    agent.records.remove?.(vex.id, agent.seat);
+  }
   // The party rests: everyone, and the clock moves on 8 hours; not during a fight.
   const clock = (await tool("kraken_calendar", {})).hour ?? (await tool("kraken_calendar", { action: "view" })).hour;
   agent.records.update(ox.id, { data: { hp: { wounds: 9 } } }, agent.seat);
