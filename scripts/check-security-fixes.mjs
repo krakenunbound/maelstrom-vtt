@@ -177,6 +177,12 @@ assert(WITHHELD.has("kraken_accounts"), "no accounts for the assistant");
 assert(touchesDisk("kraken_character_export", { id: "x", path: "C:/Users/x/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/a.hta" }), "no export to a path");
 assert(touchesDisk("kraken_import_fg_module", { module: "..\\..\\x.mod" }) && !touchesDisk("kraken_import_fg_module", { module: "Salvage Rights" }), "a module by name only");
 assert(!touchesDisk("kraken_character_export", { id: "x" }), "an export without a path is fine");
+// Audit 1128-096: a path in a list, the decal, tower and Map Studio folders, and a disk path after a record's "@".
+assert(touchesDisk("kraken_character_export", { id: "x", path: ["C:\\a.json"] }), "a path in a list");
+assert(touchesDisk("kraken_import_fg_module", { module: ["..\\..\\x.mod"] }), "a module in a list");
+assert(touchesDisk("kraken_decal", { action: "import", path: "C:\\a.png" }) && touchesDisk("kraken_tower", { action: "import", path: "C:\\a.png" }), "decal and tower imports by a path");
+assert(touchesDisk("kraken_studio", { action: "settings", packFolders: ["C:\\"] }) && !touchesDisk("kraken_studio", { action: "settings" }), "Map Studio's folders");
+assert(touchesDisk("kraken_table", { action: "roll", path: "tables.t1@C:\\x.mod" }) && !touchesDisk("kraken_table", { action: "roll", path: `tables.t1@${HANDBOOK}` }), "a book by name after @, never a disk path");
 ok("the DM assistant never touches files by a path, nor accounts");
 
 // 9. A book's import over a creature the Library added.

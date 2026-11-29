@@ -70,10 +70,17 @@ const DISK_ARGS = {
   kraken_packs: ["path", "file", "folder"],
   kraken_tile: ["file"],
   kraken_map_studio: ["file", "folder"],
+  kraken_decal: ["path"],
+  kraken_tower: ["path"],
+  kraken_studio: ["dungeondraftFolders", "packFolders"],
 };
+// Any value counts, not only a string: the tools read a list or an object as text too (["C:\\a.json"]).
+const given = (value) => value != null && (typeof value === "object" || String(value).trim() !== "");
 function touchesDisk(name, input) {
-  for (const key of DISK_ARGS[name] ?? []) if (typeof input?.[key] === "string" && input[key].trim()) return true;
-  if (typeof input?.module === "string" && /[\\/:]/.test(input.module)) return true;
+  for (const key of DISK_ARGS[name] ?? []) if (given(input?.[key])) return true;
+  if (input?.module != null && /[\\/:]/.test(String(input.module))) return true;
+  // A book is named after "@" in a record's path: a place on the disk there is a file read by a path.
+  if (input?.path != null && /[\\/:]/.test(String(input.path).split("@").slice(1).join("@"))) return true;
   return false;
 }
 // One request at most runs this many tool rounds before it stops and says so.
