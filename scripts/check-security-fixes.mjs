@@ -165,7 +165,7 @@ try {
 // 6. Wrong table passwords.
 const locked = createTableServer();
 try {
-  const { port } = await locked.listen({ port: 0, password: "right-one" });
+  const { port, hostToken: lockedHost } = await locked.listen({ port: 0, password: "right-one" });
   for (let i = 0; i < 5; i++) {
     const tried = await connect(port, { name: "Eve", password: "nope" });
     assert(tried.msg.type === "no" && /Wrong/.test(tried.msg.reason), "a wrong password is refused");
@@ -173,9 +173,29 @@ try {
   const sixth = await connect(port, { name: "Eve", password: "right-one" });
   assert(sixth.msg.type === "no" && /Too many/.test(sixth.msg.reason), `after five wrong, even the right one waits: ${sixth.msg.reason}`);
   sixth.ws.close();
-  ok("five wrong table passwords, and the address waits");
+  // Audit 1128-133: the GM's own window is not made to wait for them.
+  const gmWindow = await connect(port, { name: "GM", password: "right-one", hostToken: lockedHost });
+  assert(gmWindow.msg.type === "ok" && gmWindow.msg.you.role === "dm", `the GM's window sits while the address waits: ${JSON.stringify(gmWindow.msg).slice(0, 120)}`);
+  gmWindow.ws.close();
+  ok("five wrong table passwords, and the address waits (not the GM's own window)");
 } finally {
   await locked.stop();
+}
+
+// Audit 1128-133: a full table still takes back the GM's window.
+const full = createTableServer();
+try {
+  const { port, hostToken } = await full.listen({ port: 0, password: "" });
+  const seated = [await connect(port, { name: "GM", hostToken })];
+  for (let i = 1; i < 16; i++) seated.push(await connect(port, { name: `P${i}` }));
+  const extra = await connect(port, { name: "P99" });
+  assert(extra.msg.type === "no" && /full/.test(extra.msg.reason), `a 17th seat is refused: ${JSON.stringify(extra.msg)}`);
+  const back = await connect(port, { name: "GM", hostToken, rejoin: true });
+  assert(back.msg.type === "ok" && back.msg.you.role === "dm", `the GM's window rejoins a full table: ${JSON.stringify(back.msg).slice(0, 120)}`);
+  for (const seat of [...seated, back]) seat.ws.close();
+  ok("a full table still takes back the GM's window");
+} finally {
+  await full.stop();
 }
 
 // 3. Saves.
