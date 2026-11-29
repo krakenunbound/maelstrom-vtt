@@ -349,6 +349,10 @@ async function resolveRoll(table, record, burn, from) {
   const roll = data.lastroll;
   if (!roll?.pending) throw new Error("No roll waiting.");
   if (burn) {
+    // The momentum now (it may have changed while the roll waited) has to be positive and better the roll.
+    const now = num(data.momentum, 0) > 0 ? rules.outcomeOf(num(data.momentum, 0), roll.challenge ?? []) : roll.outcome;
+    if (["miss", "weak", "strong"].indexOf(now) <= ["miss", "weak", "strong"].indexOf(roll.outcome)) throw new Error(`${record.name}'s momentum (${num(data.momentum, 0)}) would not better the roll: keep it.`);
+    roll.burnOutcome = now;
     roll.burned = { from: roll.outcome, momentum: data.momentum };
     roll.outcome = roll.burnOutcome;
     roll.score = data.momentum;
