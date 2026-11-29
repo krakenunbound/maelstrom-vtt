@@ -56,7 +56,8 @@ function createEngine(host: HTMLDivElement) {
   host.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(studioScene(), 0.04).texture;
+  const lighting = pmrem.fromScene(studioScene(), 0.04);
+  scene.environment = lighting.texture;
   scene.environmentIntensity = 1.2;
   scene.add(new THREE.HemisphereLight("#f7e8cf", "#20232a", 1.5));
   const key = new THREE.DirectionalLight("#ffe6bd", 2.4);
@@ -309,6 +310,9 @@ function createEngine(host: HTMLDivElement) {
       });
       flights.forEach((flight) => removeGroups(flight.groups));
       effects.dispose();
+      lighting.dispose();
+      catcher.geometry.dispose();
+      catcher.material.dispose();
       renderer.dispose();
       pmrem.dispose();
       renderer.domElement.remove();
