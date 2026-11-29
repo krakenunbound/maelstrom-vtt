@@ -75,8 +75,10 @@ export function useOpenLink(session: Session) {
     else if (link.kind === "record") windows.open(link.record.includes("|") ? "bookrecord" : "record", link.label, link.record);
     // Dice and macros run as the chat would run them (who speaks, the tower).
     else if (link.kind === "dice") {
-      if (chatRunner.run) chatRunner.run(`/roll ${link.formula}`);
-      else session.roll(link.formula, "", "", false, "public", "");
+      // Its label too ([DAMAGE] fire, a roll's own name), unless it is only the formula again.
+      const label = link.label && link.label !== link.formula ? link.label : "";
+      if (chatRunner.run) chatRunner.run(`/roll ${link.formula}${label ? ` #${label}` : ""}`);
+      else session.roll(link.formula, label, "", false, "public", "");
     } else if (link.kind === "macro") chatRunner.run?.(link.text);
     // A desktop window (Cards, Notes, the party sheet...): opened, or brought forward.
     else if (link.kind === "window") windows.open(link.window as never, link.title, link.payload);
