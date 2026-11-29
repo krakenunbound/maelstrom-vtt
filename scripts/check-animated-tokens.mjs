@@ -68,6 +68,10 @@ try {
   assert(f, `the scene's token: ${JSON.stringify(agent.map.tokens().map((token) => token.name))}`);
   assert(tokenOf(f.id).video === true && /\/table\/token/.test(tokenOf(f.id).art), `an imported token's .webm plays: ${JSON.stringify(tokenOf(f.id))}`);
   done.push("a .webm token plays whichever way it got its picture (art library, a book, an imported adventure); a gif is a picture");
+  // An image opened in the GM's image window adds its token pictures; the table's stay (MVT-20261128-110).
+  server.setTokenArt([{ id: "other", bytes: Buffer.from("PNG"), mime: "image/png" }], true);
+  assert(/\/table\/token/.test(tokenOf(f.id).art ?? ""), `the table's token keeps its picture: ${JSON.stringify(tokenOf(f.id))}`);
+  done.push("an image window's token pictures leave the table's in place");
 
   // The picture by the byte range a looping video asks for.
   // As the GM's browser asks for it (its own asset token).
