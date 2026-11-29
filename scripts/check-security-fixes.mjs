@@ -198,6 +198,25 @@ try {
   await full.stop();
 }
 
+// Audit 1128-134: a connection that never answers the close does not hold up the table stopping.
+{
+  const stalled = createTableServer();
+  const { port } = await stalled.listen({ port: 0, password: "" });
+  const net = await import("node:net");
+  const socket = net.connect(port, "127.0.0.1");
+  await new Promise((resolve) => {
+    socket.on("connect", () => socket.write(`GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${Buffer.from("0123456789abcdef").toString("base64")}\r\nSec-WebSocket-Version: 13\r\n\r\n`));
+    socket.once("data", () => resolve());
+  });
+  socket.on("error", () => undefined);
+  socket.pause();
+  const t0 = Date.now();
+  await stalled.stop();
+  assert(Date.now() - t0 < 3000, `the table stopped in ${Date.now() - t0} ms with a stalled connection`);
+  socket.destroy();
+  ok("a stalled connection does not hold up the table stopping");
+}
+
 // 3. Saves.
 const file = path.join(scratch, "campaigns.json");
 const made = campaigns.create(file, { name: "Keep" });

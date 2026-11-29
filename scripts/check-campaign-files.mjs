@@ -138,6 +138,8 @@ assert(campaigns.backups(file, { id: made.id })[0].reason === "before-restore", 
     refused = true;
   }
   assert(refused && readFileSync(roster, "utf8") === whole.slice(0, -1), "the damaged roster is left as it was");
+  // Audit 1128-134: and the account it refused is not kept in memory either.
+  assert(!broken.has("Cid") && broken.list().length === 0, `nothing refused is kept: ${JSON.stringify(broken.list())}`);
   writeFileSync(roster, whole);
   assert(createAccountStore(roster).list().length === 2, "and reads again once repaired");
   const fresh = createAccountStore(path.join(dir, "none", "accounts.json"));

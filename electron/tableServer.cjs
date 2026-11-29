@@ -5430,7 +5430,16 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           resolve();
           return;
         }
-        server.close(() => resolve());
+        // A connection that does not answer the close (a stalled browser) is cut after a moment, so stopping never
+        // waits on it (the app's quit gives the backend only so long).
+        const cut = setTimeout(() => {
+          for (const ws of wss.clients) ws.terminate();
+          server.closeAllConnections?.();
+        }, 500);
+        server.close(() => {
+          clearTimeout(cut);
+          resolve();
+        });
       });
     },
   };
