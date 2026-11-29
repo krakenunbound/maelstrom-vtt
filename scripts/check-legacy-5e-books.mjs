@@ -227,10 +227,15 @@ done.push("2014 starting kits read from the book: a class's equipment list (choi
   assert((await roll(player)).result === "Faith in the old ways.", "shared, the player rolls it by name");
   // Not shared, but named by a background the player sees (the wizard's Roll beside a 2014 background's ideals): rolled.
   await table.agent.shareBook("Test Legacy", false);
+  // Audit 1128-102: a player's own note naming the table is no way in.
+  table.agent.records.create({ type: "note", name: "Mine", data: { supportingtables: "Test Acolyte Ideal" } }, player.seat);
+  assert(await roll(player).then(() => false, () => true), "a player's own note does not open a GM's book's table");
   const named = table.agent.records.list().find((record) => record.type === "background" && String(record.data?.supportingtables ?? "").includes("Test Acolyte Ideal"));
   const background = named ?? table.agent.records.create({ type: "background", name: "Test Acolyte", visibility: "all", data: { supportingtables: "Test Acolyte Ideal" } }, table.agent.seat);
   assert(table.agent.records.list({ seat: player.seat }).some((record) => record.id === background.id), "the background is the player's to see");
   assert((await roll(player)).result === "Faith in the old ways.", "a table its background names: the player rolls it, the book not shared");
+  const hidden = await content.message(table.agent, { type: "table-roll", action: "roll", name: "Test Acolyte Ideal", hide: true }, player);
+  assert(hidden.secret === true && hidden.result === undefined && hidden.results === undefined, `a hidden roll tells the player nothing of its results: ${JSON.stringify(hidden)}`);
   done.push("a player rolls a table of a book shared with them by name (the wizard's ideals), not a GM's book's, unless a background they see names it");
   await table.stop?.();
   await before.stop?.();
