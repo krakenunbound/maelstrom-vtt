@@ -79,7 +79,7 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "kraken-security-"));
 const server = createTableServer({ ruleset: "Descending Darkness" });
 const sockets = [];
 try {
-  const { port } = await server.listen({ port: 0, password: "" });
+  const { port, hostToken } = await server.listen({ port: 0, password: "" });
 
   // 1. A malformed address.
   const bad = await get(port, "/%");
@@ -130,6 +130,17 @@ try {
   const at = await connect(port, { name: "@gm", password: "" });
   assert(at.msg.type === "no" && /@/.test(at.msg.reason), "@gm is refused");
   ok('"@..." names are refused');
+
+  // Audit 1128-097: a player never sits as "GM", "dm" or the seated GM's own name (whispers go by name).
+  const host = await connect(port, { name: "Dungeon Master", password: "", hostToken });
+  sockets.push(host.ws);
+  assert(host.msg.type === "ok" && host.msg.you.role === "dm", `the GM sits: ${JSON.stringify(host.msg).slice(0, 120)}`);
+  for (const name of ["GM", "dm", "dungeon master"]) {
+    const tried = await connect(port, { name, password: "" });
+    assert(tried.msg.type === "no", `a player named ${name} is refused: ${tried.msg.type}`);
+    tried.ws.close();
+  }
+  ok("a player cannot sit as the GM's or the table's name");
 } finally {
   for (const ws of sockets) ws.close();
   await server.stop();

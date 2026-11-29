@@ -2979,6 +2979,13 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           ws.close();
           return;
         }
+        // Whispers go by name: a player never sits as "GM" (or another name the table keeps), nor as the seated GM
+        // (the GM's own second window, with the host token, may).
+        if (client.role === "player" && !theHost && (RESERVED_NAMES.has(client.name.toLowerCase()) || [...clients.values()].some((seat) => seat.role === "dm" && sameName(seat.name, client.name)))) {
+          send(ws, { type: "no", reason: `"${client.name}" is the GM's or the table's name: choose another.` });
+          ws.close();
+          return;
+        }
         // A player's account (accounts.cjs): a name with one needs its password,
         // or the token this browser kept; a new name with a password makes one.
         // A name already at the table cannot sit twice.
