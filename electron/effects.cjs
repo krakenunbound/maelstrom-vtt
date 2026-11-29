@@ -80,10 +80,11 @@ function createEffects(table) {
 
   // What an effect is, for what a player may do with it (one rule for putting on, taking off and pausing):
   // a light only when all it does is light; a condition only when all it does is conditions.
-  // The first part is the name, unless it does something itself ("ATK: 10; LIGHT: 20/40", "ADVATK; Prone").
+  // The first part is the name, unless it does something itself ("ATK: 10; LIGHT: 20/40", "ADVATK; Prone",
+  // "Invisible; LIGHT: 20/40": a name that is a condition puts it on).
   function kindOf(label) {
     const parts = String(label ?? "").split(";").map((part) => part.trim()).filter(Boolean);
-    const named = /^[a-z]+\s*:/i.test(parts[0] ?? "") || /^(grant)?(adv|dis)[a-z]+$/i.test(parts[0] ?? "");
+    const named = /^[a-z]+\s*:/i.test(parts[0] ?? "") || /^(grant)?(adv|dis)[a-z]+$/i.test(parts[0] ?? "") || effectsLib.conditionsOf(parts[0] ?? "").length > 0;
     const rest = named ? parts : parts.slice(1);
     if (effectsLib.lightOf(label) && rest.length > 0 && rest.every((part) => /^light\s*:/i.test(part))) return "light";
     if (effectsLib.conditionsOf(label).length && rest.every((part) => effectsLib.conditionsOf(part).length > 0)) return "condition";
