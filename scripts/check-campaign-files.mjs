@@ -106,6 +106,21 @@ assert(campaigns.backups(file, { id: made.id })[0].reason === "before-restore", 
   campaigns.remove(file, { id: a.id });
   campaigns.remove(file, { id: b.id });
 }
+// Audit 1128-094: a long name's copies and imports are still numbered (once the number was cut off and the loop never ended).
+{
+  const long = campaigns.create(file, { name: "L".repeat(80) });
+  const one = campaigns.duplicate(file, { id: long.id });
+  const two = campaigns.duplicate(file, { id: long.id });
+  assert(one.name.length <= 80 && two.name.length <= 80 && one.name !== two.name && /\(copy 2\)$/.test(two.name), `long copies numbered: ${one.name} / ${two.name}`);
+  const seventy = campaigns.create(file, { name: "I".repeat(70) });
+  campaigns.writeState(file, seventy.id, { records: [] });
+  const zipped = campaigns.exportZip(file, { id: seventy.id, path: path.join(dir, "long.zip") });
+  const first = campaigns.importZip(file, { bytes: readFileSync(zipped.path) });
+  const second = campaigns.importZip(file, { bytes: readFileSync(zipped.path) });
+  assert(first.campaign.name.length <= 80 && second.campaign.name.length <= 80 && first.campaign.name !== second.campaign.name, `long imports numbered: ${first.campaign.name} / ${second.campaign.name}`);
+  for (const id of [one.id, two.id, long.id, first.campaign.id, second.campaign.id]) campaigns.remove(file, { id });
+  campaigns.remove(file, { id: seventy.id });
+}
 // 007: a damaged account roster is never written over by the next account.
 {
   const { createAccountStore } = require("../electron/accounts.cjs");
