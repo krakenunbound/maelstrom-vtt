@@ -95,6 +95,8 @@ function studioLights(lights, origin) {
     dim: Math.max(Number(light.bright) || 0, Number(light.dim) || 0),
     ...(light.animation === "flicker" || light.animation === "pulse" ? { animation: light.animation, speed: Math.round(Number(light.speed ?? 0.5) * 100) } : {}),
     ...(light.on === false ? { on: false } : {}),
+    // Kraken's magical darkness is Map Studio's inverse light.
+    ...(light.darkness ? { inverse: true } : {}),
   }));
 }
 function krakenLights(lights, origin) {
@@ -106,6 +108,7 @@ function krakenLights(lights, origin) {
     dim: Math.max(Number(light.bright) || 0, Number(light.dim) || 0),
     color: /^#[0-9a-f]{6}$/i.test(light.color) ? light.color.toUpperCase() : "#FFB347",
     on: light.on !== false,
+    darkness: light.inverse === true,
     ...(light.animation === "flicker" || light.animation === "pulse" ? { animation: light.animation, speed: Math.min(1, Math.max(0, (Number(light.speed) || 50) / 100)) } : {}),
   }));
 }
@@ -208,13 +211,16 @@ function projectFor({ view, pictureId, size, name }) {
   project.lights = studioLights(lights, origin);
   // The table's regions are the truth too (the GM may have changed one there);
   // a project saved before the table kept regions keeps its own.
-  if (regions.length || !kept) project.regions = studioRegions(regions, origin);
+  if (regions.length || !kept || studio?.regionsKept) project.regions = studioRegions(regions, origin);
   // Map Studio's own weather is richer (brush masks, FG's every setting): kept
   // while Kraken's FX are what it saved; else Kraken's FX as Map Studio's.
-  if (!kept || JSON.stringify(krakenFx(kept.effects ?? [], origin).map(fxKey)) !== JSON.stringify(fx.map(fxKey))) project.effects = studioEffects(fx, origin);
+  // (Weather Map Studio cannot hold is left out of the comparison: the table keeps it.)
+  const studioFx = fx.filter((layer) => TO_STUDIO_FX[layer.type]);
+  if (!kept || JSON.stringify(krakenFx(kept.effects ?? [], origin).map(fxKey)) !== JSON.stringify(studioFx.map(fxKey))) project.effects = studioEffects(fx, origin);
   return project;
 }
-const fxKey = (layer) => `${layer.type}|${layer.mask?.use ? layer.mask.polygons?.length : 0}`;
+// What the table can change of a weather layer: its kind, mask, strength, speed, rain's direction and whether it shows.
+const fxKey = (layer) => `${layer.type}|${layer.mask?.use ? layer.mask.polygons?.length : 0}|${Number(layer.intensity).toFixed(3)}|${Number(layer.speed).toFixed(3)}|${layer.type === "rain" ? Math.round(Number(layer.direction)) % 360 : ""}|${layer.shown !== false}`;
 
 // Saved from the editor: the master's walls, lights, weather and regions, and the project.
 function masterFrom(project, scene) {
