@@ -3435,8 +3435,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         if (require("./bfrpg.cjs").isBfRuleset(ruleset)) {
           // A Basic Fantasy character from its wizard's spec (the book's procedure, the shop's purchases).
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
+          // Only the GM may force a character past the book's rules.
           require("./bfrpg.cjs")
-            .buildBf(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
+            .buildBf(agentHandle, client.role === "dm" ? msg.spec ?? {} : { ...(msg.spec ?? {}), force: false }, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.race} ${record.data.className} ${record.data.level}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
