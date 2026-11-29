@@ -1327,7 +1327,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       })
       .filter((item) => item.radiusPx > 0);
     const within = (list, x, y) => list.some((item) => Math.hypot(x - item.x, y - item.y) <= item.radiusPx && (!item.polygon || geometry.pointInPolygon(x, y, item.polygon)));
-    const darkAreas = darknessSources();
+    // A darkness the GM keeps hidden darkens nothing for the players yet.
+    const darkAreas = darknessSources().filter((area) => !area.hidden);
     // Tremorsense: what touches the ground within its reach, through walls, by a token on the ground.
     const tremor = mine.filter((token) => senses.get(token.id).tremorsense > 0 && !(token.elevation > 0));
     const felt = (token) => !(token.elevation > 0) && tremor.some((by) => by !== token && Math.hypot(by.x - token.x, by.y - token.y) <= senses.get(by.id).tremorsense * per);
