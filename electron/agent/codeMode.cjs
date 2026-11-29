@@ -68,6 +68,13 @@ async function runCode(code, callTool, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) 
   const limit = Math.min(MAX_TIMEOUT_MS, Math.max(1000, Number(timeoutMs) || DEFAULT_TIMEOUT_MS));
   const context = vm.createContext(Object.create(null), { codeGeneration: { strings: false, wasm: false }, microtaskMode: "afterEvaluate" });
   const run = (source) => vm.runInContext(source, context, { timeout: SLICE_MS, displayErrors: false });
+  // The plumbing's answers must be strings: the code may have replaced __queue, __logs or JSON, and
+  // turning one of its objects into text here would run its code outside the time limit.
+  const textOf = (source) => {
+    const value = run(source);
+    if (typeof value !== "string") throw new Error("The code replaced Kraken's plumbing (__queue, __logs or JSON).");
+    return value;
+  };
   const calls = [];
   const started = Date.now();
   try {
@@ -80,7 +87,7 @@ async function runCode(code, callTool, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) 
   const answered = [];
   const logsNow = () => {
     try {
-      return JSON.parse(run("JSON.stringify(__logs)"));
+      return JSON.parse(textOf("JSON.stringify(__logs)"));
     } catch {
       return [];
     }
@@ -96,8 +103,8 @@ async function runCode(code, callTool, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) 
   async function pump() {
   while (true) {
     // The context's requests: each a JSON string.
-    const requests = run("__queue.splice(0, __queue.length).join('\\n')");
-    for (const line of String(requests).split("\n").filter(Boolean)) {
+    const requests = textOf("__queue.splice(0, __queue.length).join('\\n')");
+    for (const line of requests.split("\n").filter(Boolean)) {
       const request = JSON.parse(line);
       if (calls.length >= MAX_CALLS) {
         answered.push({ id: request.id, ok: false, text: `More than ${MAX_CALLS} tool calls.` });
@@ -121,14 +128,16 @@ async function runCode(code, callTool, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) 
     for (const answer of answered.splice(0)) run(`__settle(${Number(answer.id)}, ${answer.ok ? "true" : "false"}, ${JSON.stringify(answer.text)})`);
     const result = run("__result");
     if (typeof result === "string") {
-      const logs = JSON.parse(run("JSON.stringify(__logs)"));
+      const logs = logsNow();
       const done = JSON.parse(result);
       return done.ok ? { ok: true, result: JSON.parse(done.text), calls, logs } : { ok: false, error: done.error, calls, logs };
     }
     if (Date.now() - started > limit) {
-      const logs = JSON.parse(run("JSON.stringify(__logs)"));
-      return { ok: false, error: `Stopped after ${Math.round(limit / 1000)} s.`, calls, logs };
+      return { ok: false, error: `Stopped after ${Math.round(limit / 1000)} s.`, calls, logs: logsNow() };
     }
+    // No tool call out, no answer and no request: the code awaits something that can never settle
+    // (the context has no timers), so waiting out the time limit would only spin.
+    if (!inFlight.size && !answered.length && run("__queue.length") === 0) return { ok: false, error: "Stopped: the code waits on a promise that nothing can settle.", calls, logs: logsNow() };
     // Nothing to answer yet: wait for a tool call to come back (or a turn of the loop).
     if (inFlight.size && !answered.length) await Promise.race([...inFlight, new Promise((resolve) => setTimeout(resolve, 50))]);
     else await tick();
