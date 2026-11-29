@@ -347,8 +347,9 @@ function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = 
         next.visibility = visibility === "gm" ? "owner" : visibility;
       }
       if (patch?.data !== undefined) next.data = cleanFormatted(next.type, cleanData(replace ? patch.data : merge(before.data, patch.data)));
-      // A player's patches, small each, may not grow a record past what a player may keep (one already bigger may shrink).
-      if (seat.role !== "dm" && patch?.data !== undefined) {
+      // A player's patches, small each, may not grow their note past what a player may keep (one already bigger may
+      // shrink). Not a character: its sheet holds what the GM and the books put on it, and a big one must still take a wound.
+      if (seat.role !== "dm" && before.type === "note" && patch?.data !== undefined) {
         const size = JSON.stringify(next.data).length;
         if (size > MAX_PLAYER_DATA && size > JSON.stringify(before.data).length) throw new Error("That is too big to keep.");
       }
