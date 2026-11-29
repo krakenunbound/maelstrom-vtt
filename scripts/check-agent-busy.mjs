@@ -41,7 +41,20 @@ try {
   }
   const second = (await lines.next()).value;
   assert(second === "2 answered", `the call sent while the backend was busy is answered once it is free, not cut off: ${second}`);
-  console.log("ok agent busy: a call sent on the open connection while the backend is busy 6 s is answered when it is free (no ECONNRESET)");
+  // Audit 1128-130: a malformed address is answered 400, and the server goes on.
+  const { connect } = await import("node:net");
+  const port = new URL(server.url).port;
+  const raw = await new Promise((resolve) => {
+    const socket = connect(Number(port), "127.0.0.1", () => socket.write("GET //% HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n"));
+    let text = "";
+    socket.on("data", (chunk) => (text += chunk));
+    socket.on("close", () => resolve(text));
+    socket.on("error", () => resolve(text));
+  });
+  assert(/^HTTP\/1\.1 400/.test(raw), `GET //% is answered 400: ${raw.split("\r\n")[0]}`);
+  const after = await fetch(server.url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${server.token}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } } }) }).then((response) => response.json());
+  assert(after.result, "and the server answers after it");
+  console.log("ok agent busy: a call sent on the open connection while the backend is busy 6 s is answered when it is free (no ECONNRESET); a malformed address is answered 400");
 } finally {
   child.kill();
   await server.close();

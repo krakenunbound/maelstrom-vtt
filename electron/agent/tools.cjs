@@ -341,6 +341,13 @@ const TOOLS = [
       // Games whose sheets work out their own numbers on every edit: nothing here to rerun (and never C&C's rules).
       const own = [["../ironsworn.cjs", "isIronsworn"], ["../forged.cjs", "isForged"], ["../cairn.cjs", "isCairn"], ["../fate.cjs", "isFate"], ["../astra.cjs", "isAstra"], ["../mgt2.cjs", "isMgt2"]].find(([file, test]) => require(file)[test]?.(record));
       if (own) return out({ id: record.id, refreshed: false, note: "This game's sheet keeps its own numbers up to date as it is edited: nothing to refresh." });
+      // A game its books define (shared/packgame): its own rules, never C&C's.
+      const packGame = require("../packGame.cjs");
+      if (packGame.isPg(record)) {
+        const derived = (await packGame.rulesPg()).derive(record.data, packGame.libOf(agent, packGame.gameOf(record)));
+        const updated = agent.records.update(args.id, { data: derived }, agent.seat, { replace: true });
+        return out({ id: updated.id, level: derived.level, hp: derived.hp?.total ?? derived.hp, ac: derived.ac?.total ?? derived.ac });
+      }
       if (adnd2e.is2e(record)) {
         const derived = (await adnd2e.rules2e()).derive(record.data);
         const updated = agent.records.update(args.id, { data: derived }, agent.seat, { replace: true });
@@ -1654,8 +1661,9 @@ const TOOLS = [
       const table = needTable(ctx);
       if (args.action === "prompt-roll") return out(await table.promptRoll(args.prompt, args.member));
       if (args.action === "prompts") return out(table.prompts());
-      // The old form (an attribute check or save, C&C's): as before.
-      if (!args.mode && !args.skill && args.kind !== "skill" && args.dc === undefined && ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"].includes(args.attribute)) return out(await party.groupCheck(table, args.kind ?? "check", args.attribute, args.cl ?? 0));
+      // The old form (an attribute check or save, C&C's): as before, in C&C alone and for the whole party (other games, and
+      // some members, roll through partyRoll, which knows each game's checks).
+      if (!args.members?.length && ["", "Castles & Crusades"].includes(String(table.ruleset?.() ?? "")) && !args.mode && !args.skill && args.kind !== "skill" && args.dc === undefined && ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"].includes(args.attribute)) return out(await party.groupCheck(table, args.kind ?? "check", args.attribute, args.cl ?? 0));
       return out(await party.partyRoll(table, { kind: args.kind ?? "check", attribute: args.attribute ?? "", skill: args.skill ?? "", dc: args.dc ?? args.cl ?? 0, mode: args.mode === "ask" ? "ask" : "roll", members: args.members }, "GM"));
     },
   },

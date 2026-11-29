@@ -221,8 +221,10 @@ function duplicate(file, input) {
   let name = clean(input?.name, 80);
   if (name) mustBeFree(campaigns, name);
   else {
-    name = `${found.name} (copy)`.slice(0, 80);
-    for (let n = 2; campaigns.some((campaign) => folderKey(campaign.name) === folderKey(name)); n++) name = `${found.name} (copy ${n})`.slice(0, 80);
+    // The base is cut to leave room for the number, so a long name still finds a free one.
+    const named = (suffix) => `${found.name.slice(0, 80 - suffix.length).trimEnd()}${suffix}`;
+    name = named(" (copy)");
+    for (let n = 2; campaigns.some((campaign) => folderKey(campaign.name) === folderKey(name)); n++) name = named(` (copy ${n})`);
   }
   const copy = { ...found, id: crypto.randomBytes(8).toString("hex"), name, createdAt: Date.now(), playedAt: null };
   copyFolder(folder(file, found.id), folder(file, copy.id), scratch);
@@ -287,7 +289,10 @@ function importZip(file, input) {
   const campaigns = read(file);
   const base = clean(meta.name, 70) || "Imported campaign";
   let name = base;
-  for (let n = 1; campaigns.some((campaign) => folderKey(campaign.name) === folderKey(name)); n++) name = `${base} (imported${n > 1 ? ` ${n}` : ""})`.slice(0, 80);
+  for (let n = 1; campaigns.some((campaign) => folderKey(campaign.name) === folderKey(name)); n++) {
+    const suffix = ` (imported${n > 1 ? ` ${n}` : ""})`;
+    name = `${base.slice(0, 80 - suffix.length).trimEnd()}${suffix}`;
+  }
   const campaign = { id: crypto.randomBytes(8).toString("hex"), name, ruleset: clean(meta.ruleset, 40) || "Worldbuilding", createdAt: Date.now(), playedAt: null, port: Number(meta.port) || 47300, gmName: clean(meta.gmName, 24) };
   const places = { "campaign/": folder(file, campaign.id), "studio/": picturesFolder(file, campaign.id), "maps/": input?.mapsFolder ? String(input.mapsFolder(name)) : "" };
   let files = 0;

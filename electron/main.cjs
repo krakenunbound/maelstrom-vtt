@@ -422,7 +422,10 @@ function savedWindowState() {
     if (![width, height].every((value) => Number.isFinite(value) && value >= 400)) return null;
     const { screen } = require("electron");
     const onScreen = Number.isFinite(x) && Number.isFinite(y) && screen.getAllDisplays().some(({ workArea: area }) => x + 80 < area.x + area.width && x + width - 80 > area.x && y >= area.y - 20 && y + 40 < area.y + area.height);
-    return { bounds: { width: Math.round(width), height: Math.round(height), ...(onScreen ? { x: Math.round(x), y: Math.round(y) } : {}) }, maximized: saved.maximized === true, fullScreen: saved.fullScreen === true };
+    // A place no longer on any screen: the size kept, but no larger than the main screen it now opens on.
+    const area = onScreen ? null : screen.getPrimaryDisplay().workArea;
+    const fit = (value, most) => Math.round(area ? Math.min(value, most) : value);
+    return { bounds: { width: fit(width, area?.width), height: fit(height, area?.height), ...(onScreen ? { x: Math.round(x), y: Math.round(y) } : {}) }, maximized: saved.maximized === true, fullScreen: saved.fullScreen === true };
   } catch {
     return null;
   }

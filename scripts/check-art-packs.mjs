@@ -55,6 +55,21 @@ try {
   assert(goblin === `characters/${fantasy[1].portrait}`, `a goblin's face from the character art: ${goblin}`);
   done.push("creatures' own art and faces of their kind");
 
+  // Audit 1128-147: a pack downloaded again (new bytes, the entries elsewhere in the file) is read anew, not by the old index.
+  {
+    const { read } = require("../electron/artPacks.cjs");
+    const monsters = path.join(folder, "Maelstrom-Art-Monsters.kpack");
+    const before = Buffer.from(read(monsters, "creatures/tokens/Owlbear_Token.webp")).toString();
+    pack("Maelstrom-Art-Monsters.kpack", { id: "monsters", name: "Maelstrom Art: Monsters, a newer one" }, {
+      "creatures/notes.txt": strToU8("x".repeat(5000)),
+      "creatures/portraits/Owlbear_Portrait.webp": webp("owlbear portrait"),
+      "creatures/tokens/Owlbear_Token.webp": webp("owlbear token, drawn again"),
+    });
+    const after = Buffer.from(read(monsters, "creatures/tokens/Owlbear_Token.webp") ?? []).toString();
+    assert(before.endsWith("owlbear token") && after.endsWith("owlbear token, drawn again"), `the new pack's picture: ${JSON.stringify(after)}`);
+    done.push("a pack downloaded again is read anew");
+  }
+
   rmSync(path.join(folder, "Maelstrom-Art-Monsters.kpack"));
   assert(!art("D&D 5E").list("token").some((item) => item.id.startsWith("creatures/")), "a pack taken out takes its art");
   done.push("a pack taken out takes its art away");

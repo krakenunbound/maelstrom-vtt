@@ -67,8 +67,25 @@ return { first: total, dice: (second.dice ?? second.result?.dice ?? []).length |
     assert(!before.ok && /timed out|Script execution|Stopped/i.test(before.error), `a loop before any await is stopped: ${JSON.stringify(before)}`);
     const after = await code(`await kraken("kraken_dice_force", { values: [1] }); while (true) {}`);
     assert(!after.ok && Date.now() - t0 < 30000, `a loop after an await is stopped too: ${JSON.stringify(after).slice(0, 200)}`);
-    const slow = await code(`await new Promise(() => {}); return 1;`, { timeoutSeconds: 1 });
-    assert(!slow.ok && /Stopped after/.test(slow.error), `code that never finishes stops at its time limit: ${JSON.stringify(slow)}`);
+    const slow = await code(`await kraken("kraken_dice_force", { values: [1] }); await new Promise(() => {}); return 1;`, { timeoutSeconds: 1 });
+    assert(!slow.ok && /Stopped/.test(slow.error), `code that never finishes stops at its time limit: ${JSON.stringify(slow)}`);
+    // Audit 1128-095: a promise nothing can settle stops at once (no spinning out the limit), and the
+    // plumbing replaced with objects whose text never ends cannot hang Kraken outside the time limit.
+    const t1 = Date.now();
+    const stuck = await code(`await new Promise(() => {}); return 1;`);
+    assert(!stuck.ok && /never|nothing can settle/.test(stuck.error) && Date.now() - t1 < 2000, `a promise nothing settles stops at once: ${JSON.stringify(stuck)} in ${Date.now() - t1} ms`);
+    const t2 = Date.now();
+    const tricks = await code(`const evil = { [Symbol.toPrimitive]() { while (true) {} }, toString() { while (true) {} } };
+globalThis.__queue = { splice: () => ({ join: () => evil }), length: 0 };
+JSON.stringify = () => evil;
+await new Promise(() => {});`);
+    assert(!tricks.ok && Date.now() - t2 < 8000, `replaced plumbing is refused, not run outside the limit: ${JSON.stringify(tricks)}`);
+    // Nor what it throws: a Proxy whose every field loops is never read.
+    for (const thrower of [`Promise.prototype.then = () => { throw new Proxy({}, { get() { while (true) {} } }); }; 1`, `globalThis.__queue = { splice() { throw new Proxy({}, { get() { while (true) {} } }); } }; await kraken("kraken_dice_force", { values: [1] });`]) {
+      const t3 = Date.now();
+      const thrown = await code(thrower);
+      assert(!thrown.ok && Date.now() - t3 < 8000, `a thrown Proxy is not read outside the limit: ${JSON.stringify(thrown)}`);
+    }
   }
   // The sandbox: nothing of Kraken's realm is reachable.
   {

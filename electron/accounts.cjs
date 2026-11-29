@@ -67,6 +67,16 @@ function createAccountStore(file) {
     fs.writeFileSync(temp, JSON.stringify({ accounts: [...accounts.values()] }));
     fs.renameSync(temp, file);
   };
+  // A change kept only when it is saved: a write that fails puts the roster in memory back as it was.
+  const saved = (change, undo) => {
+    change();
+    try {
+      save();
+    } catch (error) {
+      undo();
+      throw error;
+    }
+  };
   const checkPassword = (password) => {
     if (String(password ?? "").length < MIN_PASSWORD) throw new Error(`A password is at least ${MIN_PASSWORD} characters.`);
     if (String(password).length > 200) throw new Error("That password is too long.");
@@ -74,9 +84,11 @@ function createAccountStore(file) {
   // A new token for a browser that signed in: given out once, kept as a hash.
   const issue = (account) => {
     const token = crypto.randomBytes(24).toString("hex");
-    account.tokens = [...account.tokens, { hash: sha(token), at: Date.now() }].slice(-MAX_TOKENS);
-    account.seenAt = Date.now();
-    save();
+    const { tokens, seenAt } = account;
+    saved(
+      () => Object.assign(account, { tokens: [...tokens, { hash: sha(token), at: Date.now() }].slice(-MAX_TOKENS), seenAt: Date.now() }),
+      () => Object.assign(account, { tokens, seenAt }),
+    );
     return token;
   };
 
@@ -97,11 +109,11 @@ function createAccountStore(file) {
       if (accounts.size >= MAX_ACCOUNTS) throw new Error("There are too many accounts.");
       checkPassword(password);
       const account = { name: wanted, ...hash(password), tokens: [], createdAt: Date.now(), seenAt: null };
-      accounts.set(key(wanted), account);
-      if (!signIn) {
-        save();
-        return { name: account.name, token: "" };
-      }
+      saved(
+        () => accounts.set(key(wanted), account),
+        () => accounts.delete(key(wanted)),
+      );
+      if (!signIn) return { name: account.name, token: "" };
       return { name: account.name, token: issue(account) };
     },
     // Signing in: with the password, or a token a browser kept. A new token comes back.
@@ -130,15 +142,20 @@ function createAccountStore(file) {
       const account = accounts.get(key(name));
       if (!account) throw new Error(`No account named ${clean(name, 24)}.`);
       checkPassword(password);
-      Object.assign(account, hash(password), { tokens: [] });
-      save();
+      const before = { salt: account.salt, hash: account.hash, tokens: account.tokens };
+      saved(
+        () => Object.assign(account, hash(password), { tokens: [] }),
+        () => Object.assign(account, before),
+      );
       return { name: account.name };
     },
     remove(name) {
       const account = accounts.get(key(name));
       if (!account) throw new Error(`No account named ${clean(name, 24)}.`);
-      accounts.delete(key(name));
-      save();
+      saved(
+        () => accounts.delete(key(name)),
+        () => accounts.set(key(name), account),
+      );
       return { name: account.name };
     },
   };

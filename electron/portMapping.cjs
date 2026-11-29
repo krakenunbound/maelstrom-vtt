@@ -132,20 +132,22 @@ async function upnpMap(port) {
 function natPmpAsk(gateway, message, timeout = 1500) {
   return new Promise((resolve, reject) => {
     const socket = dgram.createSocket("udp4");
-    const timer = setTimeout(() => {
-      socket.close();
-      reject(new Error("No NAT-PMP gateway answered."));
-    }, timeout);
-    socket.on("error", (error) => {
+    // Settled once: a second event (an answer and an error, two answers) never closes the socket twice.
+    let done = false;
+    const finish = (settle) => {
+      if (done) return;
+      done = true;
       clearTimeout(timer);
-      socket.close();
-      reject(error);
-    });
-    socket.on("message", (data) => {
-      clearTimeout(timer);
-      socket.close();
-      resolve(data);
-    });
+      try {
+        socket.close();
+      } catch {
+        /* already closed */
+      }
+      settle();
+    };
+    const timer = setTimeout(() => finish(() => reject(new Error("No NAT-PMP gateway answered."))), timeout);
+    socket.on("error", (error) => finish(() => reject(error)));
+    socket.on("message", (data) => finish(() => resolve(data)));
     socket.send(message, gateway.port, gateway.host);
   });
 }

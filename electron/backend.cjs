@@ -1044,12 +1044,20 @@ const calls = {
       const info = await next.listen({ port: wanted, password });
       table = next;
       if (hosted) hosted.port = info.port;
+      // The GM may leave while the network is read or the router asked (stopTable): nothing is opened for a table gone.
+      const gone = () => Object.assign(new Error("Hosting was stopped while the table opened."), { superseded: true });
       const net = await networkSnapshot();
+      if (table !== next) throw gone();
       // Internet play: the port opened on the router by itself (UPnP or NAT-PMP), when the GM asked.
       let upnp = null;
       if (options?.upnp && options?.cloud) {
         const opening = openPort(info.port);
         const mapped = await Promise.race([opening, new Promise((resolve) => setTimeout(() => resolve({ ok: false, late: true, error: "The router took too long to answer." }), 9000))]);
+        if (table !== next) {
+          if (mapped.ok) mapped.remove?.().catch(() => undefined);
+          else if (mapped.late) opening.then((done) => done?.ok && done.remove?.().catch(() => undefined)).catch(() => undefined);
+          throw gone();
+        }
         if (mapped.ok) portMapping = mapped;
         // The router answered after all, too late: kept while this table is hosted, else closed at once.
         else if (mapped.late)
@@ -1075,6 +1083,8 @@ const calls = {
       }
       return { ...info, v6: net.v6, externalV4, externalV6: net.externalV6, upnp, invite, listed };
     } catch (error) {
+      // Stopped meanwhile: stopTable has closed this table and its campaign (another may be opening now).
+      if (error?.superseded) throw error;
       await next.stop().catch(() => undefined);
       closeCampaign();
       throw new Error(plain(error));
@@ -1140,6 +1150,8 @@ const calls = {
   "content-refresh": () => contentRefresh(),
   // A folder of Documents/Kraken VTT (kfolders.cjs), to open: "" is the top.
   "kraken-folder": (kind) => {
+    // One of Kraken's own folders by its kind, never a path the page names (it would be made and opened).
+    if (kind && !Object.hasOwn(kraken.FOLDERS, String(kind))) throw new Error(`No Kraken folder for ${String(kind).slice(0, 40)}.`);
     const folder = kind ? kraken.folderOf(String(kind)) : (kraken.folderOf("dice"), kraken.root());
     fs.mkdirSync(folder, { recursive: true });
     return folder;

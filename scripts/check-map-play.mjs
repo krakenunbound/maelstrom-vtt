@@ -189,7 +189,13 @@ try {
   assert(server.persisted().map.explored.crypt.Ann.length >= 1, "saved with the campaign");
   dm.send({ type: "playtest", preview: true });
   await latest(dm, "explored", (m) => m.polygons.length > 0, "the GM's vision preview shows the players' explored areas");
+  // Audit 1128-135: an image opened in the GM's own window is seen as the GM sees it, the preview over.
+  dm.send({ type: "scene", scene: { ...scene, id: "crypt-prep", name: "Crypt prep" }, prep: true });
+  await latest(dm, "map", (m) => m.prep === "crypt-prep" && m.previewing === false, "a private image is not shown through the vision preview");
+  dm.send({ type: "prep-close" });
+  await latest(dm, "map", (m) => !m.prep, "the image window closed");
   dm.send({ type: "playtest", preview: false });
+  await wait(100);
   const reset = await tool("kraken_line_of_sight", { resetExplored: "Ann", player: "Ann" });
   assert(reset.player === "Ann" && server.agent.tableMap.exploredFor("Ann").length === 0, `reset ${JSON.stringify(reset)}`);
   // Then her token's view now (it is still there) is explored again, from where she stands.

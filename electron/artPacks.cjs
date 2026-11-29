@@ -14,11 +14,16 @@ const PACK = /\.kpack$/i;
 const cache = new Map(); // file -> { key, manifest, entries: Map(name -> { offset, size, packed, method }) }
 
 // The zip's central directory, read once a file (size and time): every entry's place in the file.
-function indexOf(file) {
+// quick: whether a file is there may be a second old (a list of thousands of pictures asks for each); bytes never are.
+function indexOf(file, { quick = false } = {}) {
+  const known = cache.get(file);
+  if (quick && known && Date.now() - known.checkedAt < 1000) return known;
   const stat = fs.statSync(file);
   const key = `${stat.size}|${Math.round(stat.mtimeMs)}`;
-  const known = cache.get(file);
-  if (known?.key === key) return known;
+  if (known?.key === key) {
+    known.checkedAt = Date.now();
+    return known;
+  }
   const fd = fs.openSync(file, "r");
   try {
     const at = (length, position) => {
@@ -37,18 +42,24 @@ function indexOf(file) {
       entries.set(name, { method: directory.readUInt16LE(i + 10), packed: directory.readUInt32LE(i + 20), size: directory.readUInt32LE(i + 24), header: directory.readUInt32LE(i + 42) });
       i += 46 + nameLength + directory.readUInt16LE(i + 30) + directory.readUInt16LE(i + 32);
     }
-    const found = { key, entries, manifest: null };
+    // Kept first (reading kraken-pack.json needs it), and forgotten again if that cannot be read.
+    const found = { key, entries, manifest: null, checkedAt: Date.now() };
     cache.set(file, found);
-    found.manifest = JSON.parse(read(file, "kraken-pack.json").toString("utf8"));
+    try {
+      found.manifest = JSON.parse(read(file, "kraken-pack.json").toString("utf8"));
+    } catch (error) {
+      cache.delete(file);
+      throw error;
+    }
     return found;
   } finally {
     fs.closeSync(fd);
   }
 }
 
-// One file of a pack, its bytes.
+// One file of a pack, its bytes (the pack's index read again when the file has changed: a new download).
 function read(file, name) {
-  const entry = (cache.get(file) ?? indexOf(file)).entries.get(name);
+  const entry = indexOf(file).entries.get(name);
   if (!entry) return null;
   const fd = fs.openSync(file, "r");
   try {
@@ -65,7 +76,7 @@ function read(file, name) {
 // Where one file of a pack lies: { offset (its first byte in the pack), size, method (0 stored, 8 squeezed) }, so a
 // stored one (a sound pack's music) is streamed from the pack by range instead of read whole.
 function locate(file, name) {
-  const entry = (cache.get(file) ?? indexOf(file)).entries.get(name);
+  const entry = indexOf(file).entries.get(name);
   if (!entry) return null;
   const fd = fs.openSync(file, "r");
   try {
@@ -129,6 +140,6 @@ function creatureArt(folder) {
   return out;
 }
 
-const has = (file, name) => Boolean((cache.get(file) ?? indexOf(file)).entries.has(name));
+const has = (file, name) => Boolean(indexOf(file, { quick: true }).entries.has(name));
 
 module.exports = { packsIn, characterArt, creatureArt, read, locate, has };
