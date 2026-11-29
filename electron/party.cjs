@@ -588,14 +588,14 @@ function changeOrder(table, seat, change) {
   return next;
 }
 
+// A parcel item's name as players know it (an unidentified one by its unidentified name).
+function shownName(item) {
+  const hidden = Number(item.identified) === 0 || (item.identified === undefined && item.item && unidentified(item.item));
+  return hidden ? String(item.item?.nonid_name || "Unidentified item") : item.name;
+}
 // The parcel as players see it: its coins, and its items by name (an unidentified one by its unidentified name).
 function playersParcel(parcel) {
-  const items = Object.fromEntries(
-    rows(parcel?.items).map(([id, item]) => {
-      const hidden = Number(item.identified) === 0 || (item.identified === undefined && item.item && unidentified(item.item));
-      return [id, { name: hidden ? String(item.item?.nonid_name || "Unidentified item") : item.name, count: item.count }];
-    }),
-  );
+  const items = Object.fromEntries(rows(parcel?.items).map(([id, item]) => [id, { name: shownName(item), count: item.count }]));
   return { coins: parcel?.coins ?? {}, items };
 }
 // FG's Party Attack: one d20 + bonus, with no attacker, at each member's AC (a trap's swing, a volley of arrows).
@@ -626,16 +626,19 @@ function sellParcel(table, percent = 50, from = "") {
   const unpriced = [];
   for (const [id, item] of rows(parcel.items)) {
     if (String(item.assign ?? "").trim()) continue;
-    const cost = /([\d,.]+)\s*([a-z]+)/i.exec(String(item.item?.cost ?? item.cost ?? ""));
-    if (!cost) {
+    // A cost is a number and a coin ("15 gp", "1,000 gp"); "Approx. gp varies" or "See DMG, p. 120" is no price.
+    const cost = /(\d[\d,]*(?:\.\d+)?)\s*([a-z]+)/i.exec(String(item.item?.cost ?? item.cost ?? ""));
+    const each = cost ? Number(cost[1].replace(/,/g, "")) : NaN;
+    if (!cost || !Number.isFinite(each)) {
       unpriced.push(item.name);
       continue;
     }
-    const value = Math.floor((Number(cost[1].replace(/,/g, "")) * Math.max(1, Number(item.count) || 1) * pct) / 100);
+    const value = Math.floor((each * Math.max(1, Number(item.count) || 1) * pct) / 100);
     const key = Object.keys(coins).find((name) => name.toLowerCase() === cost[2].toLowerCase()) ?? cost[2].toUpperCase();
     coins[key] = (Number(coins[key]) || 0) + value;
     items[id] = null;
-    sold.push(`${item.name} (${value} ${key})`);
+    // Said to the whole table: an unidentified item by the name the players know.
+    sold.push(`${shownName(item)} (${value} ${key})`);
   }
   table.records.update(PARTY_ID, { data: { parcel: { coins, items } } }, table.seat);
   if (sold.length) table.say(`[SOLD] At ${pct}%: ${sold.join(", ")}.`, from || "GM");
@@ -648,7 +651,8 @@ function identifyParcel(table, id = "", on = true) {
   const parcel = party.data.parcel ?? { items: {} };
   const items = {};
   // The item's own record data too: the records' view hides an unidentified item from players by it.
-  for (const [key, item] of rows(parcel.items)) if (!id || key === id) items[key] = { identified: on ? 1 : 0, ...(item.item && typeof item.item === "object" ? { item: { isidentified: on ? 1 : 0 } } : {}) };
+  // A row with no item of its own is marked itself (isidentified), so the records' view hides it too.
+  for (const [key, item] of rows(parcel.items)) if (!id || key === id) items[key] = { identified: on ? 1 : 0, ...(item.item && typeof item.item === "object" ? { item: { isidentified: on ? 1 : 0 } } : { isidentified: on ? 1 : 0 }) };
   if (id && !items[id]) throw new Error("No such item in the parcel.");
   table.records.update(PARTY_ID, { data: { parcel: { items } } }, table.seat);
   return { identified: Object.keys(items).length };

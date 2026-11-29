@@ -28,7 +28,7 @@ try {
   const tool = async (name, args) => JSON.parse((await callTool(name, args, ctx)).content[0].text);
   const ct = (args) => tool("kraken_combat", args);
   await agent.combat.ready;
-  for (const name of ["Fireball", "Cure Wounds"]) {
+  for (const name of ["Fireball", "Cure Wounds", "Fire Bolt"]) {
     const { __category, ...data } = SPELLS.find((item) => item.name === name);
     agent.records.create({ type: "spell", name, data }, agent.seat);
   }
@@ -92,6 +92,60 @@ try {
   assert(wounds("Hagar") === 32 && after.targets.length === 4, "a creature not on the card joins it (the kobold joined too)");
   after = (await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: "heal" })).card;
   assert(wounds("Hagar") === 0, `heal: the damage given back and healed (capped at his wounds): ${wounds("Hagar")}`);
+  // Healing taken back (x0 after heal) is not damage: no concentration save, no waking; his wounds as they were.
+  {
+    const hp = () => agent.records.get(hagar.id).data.hp;
+    agent.records.update(hagar.id, { data: { hp: { wounds: 20 }, concentration: "Bless" } }, agent.seat);
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: "heal" });
+    assert(wounds("Hagar") === 0, `healed his 20: ${wounds("Hagar")}`);
+    agent.dice.force([1]);
+    const said = agent.chatLog(400).length;
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0 });
+    agent.dice.clearForced();
+    assert(wounds("Hagar") === 20, `the healing taken back: ${wounds("Hagar")}`);
+    // Healed, hurt again near his maximum, then the heal taken back: his wounds stop at his 40 hit points.
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: "heal" });
+    agent.records.update(hagar.id, { data: { hp: { wounds: 35 } } }, agent.seat);
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0 });
+    assert(wounds("Hagar") === 40, `no more wounds than hit points: ${wounds("Hagar")}`);
+    agent.records.update(hagar.id, { data: { hp: { wounds: 20 }, deathsaves: { success: 0, failure: 0 } } }, agent.seat);
+    assert(agent.records.get(hagar.id).data.concentration === "Bless" && !agent.chatLog(400).slice(said).some((item) => /Concentration/.test(item.roll?.label ?? item.text ?? "")), "no concentration save for healing taken back");
+    // Damage taken back gives back the temporary hit points it took (they took the blow first).
+    agent.records.update(hagar.id, { data: { hp: { wounds: 0, temp: 5 }, concentration: "" } }, agent.seat);
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0.5 });
+    assert(hp().temp === 0 && hp().wounds === 11, `16 on 5 temporary: ${JSON.stringify(hp())}`);
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0 });
+    assert(hp().temp === 5 && hp().wounds === 0, `x0: wounds and temporary hit points as they were: ${JSON.stringify(hp())}`);
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0.5 });
+    await ct({ action: "apply-card", card: line.roll.card, targetId: id("Hagar"), mult: 0.25 });
+    assert(hp().temp === 0 && hp().wounds === 3, `x1/4 after x1/2: 8 on 5 temporary: ${JSON.stringify(hp())}`);
+    agent.records.update(hagar.id, { data: { hp: { wounds: 0, temp: 0 } } }, agent.seat);
+  }
+
+  // A single-use effect is used up by a spell's attack and by a concentration save, as by a weapon's attack.
+  {
+    const hagarEntry = () => agent.combat.entries().find((entry) => entry.name === "Hagar");
+    const fxOn = () => hagarEntry().effects.map((effect) => effect.label);
+    agent.combat.addEffect(id("Hagar"), { label: "Guided; ATK: 10", apply: "once" }, agent.seat);
+    await ct({ action: "clear-targets", id: id("Hagar") });
+    await ct({ action: "target", id: id("Hagar"), targetId: id("Ogre") });
+    const attackTotal = () => [...agent.chatLog(60)].reverse().find((item) => /^\[ATTACK\].*Fire Bolt/.test(item.roll?.label ?? ""))?.roll.total;
+    agent.dice.force([5, 1, 1]);
+    await ct({ action: "cast", recordId: hagar.id, power: "Fire Bolt" });
+    assert(attackTotal() === 5 + 6 + 10, `the first Fire Bolt has the +10: ${attackTotal()}`);
+    assert(!fxOn().some((label) => /Guided/.test(label)), `used up by the spell's attack: ${fxOn()}`);
+    agent.dice.force([5, 1, 1]);
+    await ct({ action: "cast", recordId: hagar.id, power: "Fire Bolt" });
+    assert(attackTotal() === 5 + 6, `the second has not: ${attackTotal()}`);
+    agent.dice.clearForced();
+    agent.records.update(hagar.id, { data: { concentration: "Bless", hp: { wounds: 0, temp: 0 } } }, agent.seat);
+    agent.combat.addEffect(id("Hagar"), { label: "Steady; SAVE: 5", apply: "once" }, agent.seat);
+    agent.dice.force([10]);
+    await ct({ action: "damage", id: id("Hagar"), amount: 2 });
+    agent.dice.clearForced();
+    assert(!fxOn().some((label) => /Steady/.test(label)), `used up by the concentration save: ${fxOn()}`);
+    agent.records.update(hagar.id, { data: { concentration: "", hp: { wounds: 0 } } }, agent.seat);
+  }
 
   // Foundry's way: with autoApply off, a roll waits for its buttons.
   await tool("kraken_table_options", { autoApply: false });

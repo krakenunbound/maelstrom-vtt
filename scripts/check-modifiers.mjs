@@ -46,6 +46,20 @@ assert(withDie("2d20kh1+5", "dis").formula === "1d20+5", "DIS on advantage cance
 assert(withDie("2d20kh1+5", "adv").formula === "2d20kh1+5", "ADV on advantage stays one");
 assert(withDie("2d6+1", "adv").formula === "3d6kh2+1", "a boon on 2d6: 3d6kh2");
 assert(withDie("4d6!", "adv").applied === null, "an exploding die is left");
+assert(withDie("4d6dl1", "adv").applied === null && withDie("4d6dh1", "dis").applied === null && withDie("4d6min2", "adv").applied === null, "a die with its own drop, min or max is left");
+{
+  // A bonus on a whole roll times a number goes before the times; Max damage keeps the times.
+  const { createModifiers, run } = require("../electron/modifiers.cjs");
+  const { createDice } = require("../electron/dice.cjs");
+  const stack = createModifiers({ saved: { "@gm": { slots: [{ label: "", value: 2 }] } }, keysFor: () => [], kindsFor: () => null });
+  const times = run("@gm", () => stack.plan("3d6*10", "roll"));
+  assert(times.formula === "3d6+2*10", `bonus before the times: ${times.formula}`);
+  createDice().roll(times.formula);
+  const maxKeys = () => [{ id: "max", label: "Max", damage: "max", on: ["damage"] }];
+  const most = createModifiers({ saved: { "@gm": { keys: ["max"] } }, keysFor: maxKeys, kindsFor: () => null });
+  const maxed = run("@gm", () => most.roll(createDice(), "2d6*10", "damage"));
+  assert(maxed.total === 120, `Max damage keeps the times: ${maxed.total}`);
+}
 assert(kindOf("[DAMAGE] Longsword") === "damage" && kindOf("[ATTACK] (M) Longsword") === "attack" && kindOf("Hagar: Fighter 2 hit points") === "none" && kindOf("[DAMAGE] Ongoing damage (Burning)") === "none" && kindOf("") === "roll", "kinds read from labels");
 done.push("formulas: ADV/DIS (cancelling), boon on 2d6, kinds from labels");
 

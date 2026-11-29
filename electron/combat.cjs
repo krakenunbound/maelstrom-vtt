@@ -527,6 +527,13 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     for (const effect of gone) used.delete(effect.id);
     if (end) usedNow.delete(entry.id);
   }
+  // A roll's result once its creatures' effects that counted are spent (the games whose rolls do not spend their own).
+  async function spending(entries, result, end = true) {
+    const value = await result;
+    for (const entry of [].concat(entries)) if (entry) spendApplied(entry, end);
+    changed();
+    return value;
+  }
 
   // An effect the tracker puts on by itself (no GM seat needed).
   function putEffect(entry, label, duration = 0, gmOnly = false, targets = [], held = null, extra = {}) {
@@ -671,6 +678,13 @@ function createCombat({ saved, table, onChange = () => undefined }) {
   // the weakest first (D*: 2d4 more). Turned undead flee for 3d4 rounds;
   // destroyed ones die. undeadIds: the undead to turn (else the turner's
   // targets, else every undead foe in the fight). forced (tests): { roll, count, level }.
+  // Turning's words: a hidden creature's lines to the GM alone (its line begins with its name).
+  function sayTurning(head, lines, undead, tail = "") {
+    const hidden = undead.filter((entry) => entry.hidden).map((entry) => entry.name);
+    const secret = (line) => hidden.some((name) => line.startsWith(`${name} (`) || line.startsWith(`${name}:`));
+    table().say(`${head}\n${lines.filter((line) => !secret(line)).join("\n")}${tail}`, "Combat", false);
+    if (lines.some(secret)) table().say(`${head}\n${lines.filter(secret).join("\n")}`, "Combat", true);
+  }
   async function turnUndead(turnerId, recordId, undeadIds, seat, forced) {
     if (pg()) return turnUndeadPg(turnerId, recordId, undeadIds, seat, forced);
     if (dbf()) return turnUndeadBf(turnerId, recordId, undeadIds, seat, forced);
@@ -725,7 +739,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         lines.push(`${entry.name} (${type}): TURNED for ${rounds} rounds${result.need ? ` (needed ${result.need})` : ""}`);
       }
     }
-    table().say(`[TURN UNDEAD] ${turner.name}, turning as a level ${level} cleric: d20 = ${rolled.total}.\n${lines.join("\n")}`, "Combat", false);
+    sayTurning(`[TURN UNDEAD] ${turner.name}, turning as a level ${level} cleric: d20 = ${rolled.total}.`, lines, undead);
     changed();
     return { level, roll: rolled.total, results: lines };
   }
@@ -888,7 +902,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       entries: Object.fromEntries(
         state.entries.map((entry) => {
           const life = vitals(entry);
-          return [entry.id, { wounds: life.wounds, temp: life.temp, saves: { ...(deathSaves(entry) ?? { success: 0, failure: 0 }) }, stabilized: Boolean(entry.stabilized), bleedRound: entry.bleedRound ?? -1, targets: [...(entry.targets ?? [])], effects: entry.effects.map((effect) => ({ ...effect })), delayed: Boolean(entry.delayed), initresult: entry.initresult, actingNow: entry.actingNow ?? null }];
+          return [entry.id, { wounds: life.wounds, temp: life.temp, saves: { ...(deathSaves(entry) ?? { success: 0, failure: 0 }) }, stabilized: Boolean(entry.stabilized), bleedRound: entry.bleedRound ?? -1, targets: [...(entry.targets ?? [])], effects: entry.effects.map((effect) => ({ ...effect })), delayed: Boolean(entry.delayed), initresult: entry.initresult, actingNow: entry.actingNow ?? null, actedRound: entry.actedRound ?? null }];
         }),
       ),
     };
@@ -937,8 +951,10 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       if (Boolean(entry.delayed) === then.delayed) entry.delayed = was.delayed || undefined;
       if (entry.initresult === then.initresult) entry.initresult = was.initresult;
       if ((entry.actingNow ?? null) === then.actingNow) entry.actingNow = was.actingNow ?? undefined;
+      if ((entry.actedRound ?? null) === then.actedRound) entry.actedRound = was.actedRound ?? undefined;
       if (!entry.delayed) delete entry.delayed;
       if (!entry.actingNow) delete entry.actingNow;
+      if (entry.actedRound === undefined) delete entry.actedRound;
       if (same(entry.targets ?? [], then.targets) && !same(was.targets, then.targets)) entry.targets = [...was.targets];
       // Effects: those the step ended come back; durations it counted down go back up; any it added go.
       for (const effect of was.effects) {
@@ -1189,6 +1205,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     if (ironOn()) return applyIron(entry, delta, why);
     const linked = record(entry);
     let before = vitals(entry);
+    // Concentration's DC is from the whole blow, what temporary hit points took too.
+    const blow = delta;
     // 5E: temporary hit points take damage first (FG's d20 health); healing does not restore them.
     if (five() && delta > 0 && before.temp > 0 && linked?.type === "character") {
       const soaked = Math.min(before.temp, delta);
@@ -1265,7 +1283,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     table().say(`${why} -> ${entry.name}: ${delta >= 0 ? delta : -delta} (${status}${entry.faction === "friend" ? `, HP ${current}/${before.hp}` : ""})`, "Combat", entry.hidden);
     changed();
     if (taken > 0) breakCasting(entry);
-    if (taken > 0) await concentrationCheck(entry, taken);
+    if (taken > 0) await concentrationCheck(entry, blow);
   }
   // A creature hit while casting (an effect marked (C): 2E's Casting, from a spell's initiative): the spell is lost.
   function breakCasting(entry) {
@@ -1314,6 +1332,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     }
     const dc = Math.max(10, Math.floor(taken / 2));
     const saved = await save5e(entry, "constitution", dc, "Combat", `Concentration: ${held.spell}`);
+    spendApplied(entry, true);
     if (!saved.success) endConcentration(held.recordId, "failed save");
   }
 
@@ -1837,7 +1856,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const extra = effectDice(plan.entry, "DMG", target);
       const core = extra && base.endsWith(extra) ? base.slice(0, -extra.length) : base;
       const formula = crit ? `${Array(crit).fill(core).join("+")}${core === base ? "" : extra}` : base;
-      const roll = table().roll(formula, `[DAMAGE]${kind} ${plan.name}${crit ? ` [CRITICAL x${crit}]` : ""}${plan.dmgtype ? ` [TYPE: ${plan.dmgtype}]` : ""}${target ? ` -> [at ${target.name}]` : ""}`, from, false, { by: plan.actor });
+      const roll = table().roll(formula, `[DAMAGE]${kind} ${plan.name}${crit ? ` [CRITICAL x${crit}]` : ""}${plan.dmgtype ? ` [TYPE: ${plan.dmgtype}]` : ""}${target ? ` -> [at ${target.name}]` : ""}`, from, Boolean(target?.hidden), { by: plan.actor });
       const amount = Math.max(1, roll.total);
       total += amount;
       if (target) await applyWounds(target, amount, `[DAMAGE] ${plan.name}${crit ? " [CRITICAL]" : ""}`, opts);
@@ -1985,7 +2004,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         if (marked) [formula, tag] = [marked.formula, ` ${marked.tag}`];
         plan.entry.effects = plan.entry.effects.filter((effect) => effect !== mark);
       }
-      const roll = table().roll(formula, `[DAMAGE]${kind} ${swing.name}${target ? ` [${big ? "LARGE" : "S/M"}] -> [at ${target.name}]` : ""}${tag}`, from, false, { by: plan.actor });
+      const roll = table().roll(formula, `[DAMAGE]${kind} ${swing.name}${target ? ` [${big ? "LARGE" : "S/M"}] -> [at ${target.name}]` : ""}${tag}`, from, Boolean(target?.hidden), { by: plan.actor });
       const amount = Math.max(1, roll.total);
       total += amount;
       if (target) await applyWounds(target, amount, `[DAMAGE] ${swing.name}`, opts);
@@ -2106,7 +2125,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const rollOne = async (target, swing) => {
       const bonus = effectBonus(plan.entry, "DMG", target);
       const formula = `${String(swing.damage).replace(/\s+/g, "")}${bonus ? signedNum(bonus) : ""}${effectDice(plan.entry, "DMG", target)}`;
-      const roll = table().roll(formula, `[DAMAGE]${kind} ${swing.name}${target ? ` -> [at ${target.name}]` : ""}`, from, false, { by: plan.actor });
+      const roll = table().roll(formula, `[DAMAGE]${kind} ${swing.name}${target ? ` -> [at ${target.name}]` : ""}`, from, Boolean(target?.hidden), { by: plan.actor });
       const amount = Math.max(1, roll.total);
       total += amount;
       if (target) await applyWounds(target, amount, `[DAMAGE] ${swing.name}`, opts);
@@ -2245,7 +2264,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       putEffect(entry, `Turned (flees the cleric for ${turns} turns)`, Math.round((turns * 600) / (rulesetActions()?.roundSeconds ?? 60)));
       lines.push(`${entry.name} (${type}): TURNED for ${turns} turns${result.need ? ` (needed ${result.need})` : ""}${result.damage ? ` after ${damage} damage` : ""}`);
     }
-    table().say(`[TURN UNDEAD] ${turner.name}, a level ${level} Cleric: d20 = ${rolled.total}, 2d6 = ${startPool} hit dice.\n${lines.join("\n")}${failed ? `\n${turner.name} may not turn undead again for one turn.` : ""}`, "Combat", false);
+    sayTurning(`[TURN UNDEAD] ${turner.name}, a level ${level} Cleric: d20 = ${rolled.total}, 2d6 = ${startPool} hit dice.`, lines, undead, failed ? `\n${turner.name} may not turn undead again for one turn.` : "");
     changed();
     return { level, roll: rolled.total, hitDice: startPool, affected, results: lines };
   }
@@ -2310,7 +2329,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       putEffect(entry, `Turned (flees ${turner.name})`, rounds);
       lines.push(`${entry.name}: TURNED${rounds ? ` for ${rounds} rounds` : ""}${result.need ? ` (needed ${result.need})` : ""}`);
     }
-    table().say(`[TURN UNDEAD] ${turner.name}, ${data.className} ${data.level}: ${game.turning.die} = ${rolled.total}, ${affectedDie}${plus ? ` (${mark})` : ""} = ${startPool} hit dice.\n${lines.join("\n")}`, "Combat", false);
+    sayTurning(`[TURN UNDEAD] ${turner.name}, ${data.className} ${data.level}: ${game.turning.die} = ${rolled.total}, ${affectedDie}${plus ? ` (${mark})` : ""} = ${startPool} hit dice.`, lines, undead);
     changed();
     return { level: data.level, roll: rolled.total, hitDice: startPool, affected, results: lines };
   }
@@ -2631,8 +2650,9 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const die = rolled.total;
     if (die <= 3) {
       const { hp, wounds, temp } = vitals(entry);
+      // What is left, temporary hit points counted (so none left over to kill it outright).
       const left = num(hp, 0) - (num(wounds, 0) - num(temp, 0));
-      if (left > 0) await applyWounds(entry, left + num(temp, 0), "[SYSTEM SHOCK]", {});
+      if (left > 0) await applyWounds(entry, left, "[SYSTEM SHOCK]", {});
       if (die >= 2) entry.stabilized = true;
       for (const name of ["Unconscious", "Prone"]) if (!hasCondition(entry, name)) putEffect(entry, name, 0, gmOnly);
       table().say(`${entry.name}: system shock, ${die >= 2 ? "dropped to 0 hit points, but stable" : "dropped to 0 hit points"}.`, "Combat", Boolean(entry.hidden));
@@ -2659,6 +2679,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     // A creature with no hit points to count (wounds kept elsewhere, a game's own characteristics): what was asked.
     return num(was.hp, 0) > 0 ? moved : amount;
   }
+  // The temporary hit points a creature lost since `was` (a card keeps them, to give them back first).
+  const tempLost = (target, was) => Math.max(0, num(was, 0) - num(vitals(state.entries.find((item) => item.id === target.id) ?? target).temp, 0));
   async function landOn(card, target, amount, why, opts = {}, { save } = {}) {
     const dealt = card.kind === "heal" ? { amount: Math.max(0, amount), note: "" } : damageTaken(target, Math.max(0, amount), card.type);
     const row = { id: target.id, name: target.name, base: Math.max(0, amount), taken: 0, mult: null, note: dealt.note.trim(), ...(save ? { save } : {}), ...(target.hidden ? { hidden: true } : {}) };
@@ -2666,7 +2688,9 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     if (card.auto) {
       if (card.kind === "heal") row.taken = -(await healBy(target, dealt.amount, why));
       else if (dealt.amount > 0) {
+        const tempWas = vitals(target).temp;
         row.taken = await woundsLanded(target, dealt.amount, `${why}${dealt.note}`, opts);
+        row.temp = tempLost(target, tempWas);
       } else table().say(`${why} -> ${target.name}: no damage${dealt.note}`, "Combat", Boolean(target.hidden));
       row.mult = 1;
     }
@@ -2697,11 +2721,38 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const delta = want - row.taken;
     // What it now carries from this card is what actually landed (wounds stop at the maximum).
     let taken = want;
-    if (delta > 0) taken = row.taken + (await woundsLanded(target, delta, `[DAMAGE] ${card.name} (from its card)`, {}));
-    else if (delta < 0) {
+    if (delta > 0) {
+      // Healing taken back is its wounds again, not damage (no waking, no concentration save, no system shock).
+      const unheal = row.taken < 0 && !fateOn() && !cairnOn() && !ironOn() ? Math.min(delta, -row.taken) : 0;
+      if (unheal > 0) {
+        // Its wounds stop at its hit points (it may have been hurt again since).
+        const now = vitals(target);
+        const back = Math.max(0, Math.min(num(now.hp, 0) > 0 ? num(now.hp, 0) : Infinity, now.wounds + unheal) - now.wounds);
+        setVitals(target, now.wounds + back);
+        table().say(`[HEAL] ${card.name} (from its card) -> ${target.name}: ${back} taken back`, "Combat", Boolean(target.hidden));
+      }
+      taken = row.taken + unheal;
+      if (delta > unheal) {
+        const tempWas = vitals(target).temp;
+        taken += await woundsLanded(target, delta - unheal, `[DAMAGE] ${card.name} (from its card)`, {});
+        row.temp = num(row.temp, 0) + tempLost(target, tempWas);
+      }
+    } else if (delta < 0) {
       // More healing (capped at its wounds), or damage taken back.
       if (want < 0 && row.taken <= 0) taken = row.taken - (await healBy(target, -delta, `[HEAL] ${card.name} (from its card)`));
-      else taken = row.taken + (await woundsLanded(target, delta, `[HEAL] ${card.name} (from its card)`, {}));
+      else {
+        // Damage taken back: its wounds first, then the temporary hit points it took (they took the blow first).
+        const back = Math.min(-delta, Math.max(0, row.taken));
+        const tempBack = Math.max(0, Math.min(num(row.temp, 0), back - Math.max(0, row.taken - num(row.temp, 0))));
+        taken = row.taken - tempBack;
+        if (-delta > tempBack) taken += await woundsLanded(target, delta + tempBack, `[HEAL] ${card.name} (from its card)`, {});
+        if (tempBack > 0) {
+          const now = vitals(target);
+          setVitals(target, now.wounds, now.temp + tempBack);
+          row.temp = num(row.temp, 0) - tempBack;
+          table().say(`[HEAL] ${card.name} (from its card) -> ${target.name}: ${tempBack} temporary hit points back`, "Combat", Boolean(target.hidden));
+        }
+      }
     }
     row.taken = taken;
     row.mult = mult === "heal" ? "heal" : times;
@@ -2930,7 +2981,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     if (healRow) {
       const formula = diceOf(healRow.heallist, true);
       const card = newCard("heal", "", spell.name);
-      const roll = table().roll(formula, `[HEAL] ${spell.name}`, say, false, { by: caster.name, card: card.id });
+      const roll = table().roll(formula, `[HEAL] ${spell.name}`, say, Boolean(casterEntry?.hidden), { by: caster.name, card: card.id });
       card.total = Math.max(0, roll.total);
       for (const target of targets.length ? targets : casterEntry ? [casterEntry] : []) {
         await landOn(card, target, roll.total, "[HEAL]");
@@ -2982,7 +3033,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
           if (crit) formula = doubled(formula);
           const fresh = attackRow || !shared;
           const card = fresh ? newCard("damage", damageType, spell.name) : sharedCard;
-          const roll = fresh ? table().roll(formula, `[DAMAGE] ${spell.name}${crit ? " [CRITICAL]" : ""} [TYPE: ${damageType}]`, say, false, { by: caster.name, card: card.id }) : shared;
+          const roll = fresh ? table().roll(formula, `[DAMAGE] ${spell.name}${crit ? " [CRITICAL]" : ""} [TYPE: ${damageType}]`, say, Boolean(casterEntry?.hidden || (attackRow && target.hidden)), { by: caster.name, card: card.id }) : shared;
           card.total = Math.max(0, roll.total);
           if (!attackRow) {
             shared = roll;
@@ -3010,6 +3061,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         out.push({ target: casterEntry.name, effect: effectRow.label });
       }
     }
+    // The effects that counted on the cast (the caster's attack, the targets' saves and AC) are spent.
+    for (const entry of [casterEntry, ...targets]) if (entry) spendApplied(entry, true);
     if (casterEntry && table().options?.().clearTargets === "action") casterEntry.targets = [];
     changed();
     return out;
@@ -3222,6 +3275,11 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     // What a seat sees of the tracker. The GM sees everything; players do not
     // see hidden entries or GM-only effects, and see foes' health as a status.
     viewFor(seat) {
+      // An effect aimed at creatures, named as the seat knows them (a player: not the hidden, an unidentified one by that name).
+      const aimedLabel = (label, targets, seat) => {
+        const names = (targets ?? []).map((tid) => state.entries.find((item) => item.id === tid)).map((item) => (!item ? "?" : seat.role === "dm" ? item.name : item.hidden ? null : unidentifiedName(item) || item.name)).filter((name) => name !== null);
+        return names.length ? `${label} [-> ${names.join(", ")}]` : label;
+      };
       const opts = table().options?.() ?? {};
       // FG's turn order for players (CTSI): everyone's initiative (on), the allies' alone (friend), or none (off);
       // those shown first by initiative, the rest after them, allies first, by name.
@@ -3267,7 +3325,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
             ...(entry.reacted && (seat.role === "dm" || owner(entry) === seat.name) ? { reacted: true } : {}),
             ...(seat.role === "dm" && entry.spent?.length ? { spent: entry.spent } : {}),
             ...(numbers ? { hp, wounds, ...(seat.role === "dm" || entry.faction === "friend" ? { ac } : {}), ...(temp ? { temp } : {}) } : {}),
-            effects: entry.effects.filter((effect) => seat.role === "dm" || !effect.gmOnly).map(({ id, label, duration, targets, icon, source, total, paused, gmOnly, inactive, skip, apply, units }) => ({ id, label: targets?.length ? `${label} [-> ${targets.map((tid) => state.entries.find((item) => item.id === tid)?.name ?? "?").join(", ")}]` : label, duration, ...(icon ? { icon } : {}), ...(source ? { source } : {}), ...(total ? { total } : {}), ...(paused ? { paused } : {}), ...(gmOnly ? { gmOnly } : {}), ...(inactive ? { inactive } : {}), ...(skip ? { skip } : {}), ...(apply ? { apply } : {}), ...(units ? { units } : {}) })),
+            effects: entry.effects.filter((effect) => seat.role === "dm" || !effect.gmOnly).map(({ id, label, duration, targets, icon, source, total, paused, gmOnly, inactive, skip, apply, units }) => ({ id, label: aimedLabel(label, targets, seat), duration, ...(icon ? { icon } : {}), ...(source ? { source } : {}), ...(total ? { total } : {}), ...(paused ? { paused } : {}), ...(gmOnly ? { gmOnly } : {}), ...(inactive ? { inactive } : {}), ...(skip ? { skip } : {}), ...(apply ? { apply } : {}), ...(units ? { units } : {}) })),
             targets: seat.role === "dm" || owner(entry) === seat.name ? entry.targets.filter((id) => shown.some((item) => item.id === id)) : [],
             ...(five() ? { deathsaves: record(entry)?.type === "character" || numbers ? deathSaves(entry) : undefined } : {}),
             // A ship: its weapons (and who mans them), Thrust, criticals.
@@ -3875,6 +3933,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       if (!entry.delayed) throw new Error(`${entry.name} is not delaying.`);
       await asStep("act now", async () => {
         const now = state.entries.find((item) => item.id === state.active) ?? null;
+        // The one it cuts in after has had its turn: its repeated saves at the end of it.
+        if (now && now !== entry && state.round > 0) await endOfTurnSaves(now);
         delete entry.delayed;
         if (now) {
           entry.initresult = now.initresult;
@@ -3933,6 +3993,14 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         entry.hitOn = null;
         entry.effectOn = null;
         entry.lostTurn = 0;
+        // Delay and Act now are this fight's: no one waits, or has had its turn, in the next; nor has rolled
+        // initiative (a player's roll is not refused as a second one) or spent its reaction.
+        delete entry.delayed;
+        delete entry.actingNow;
+        delete entry.actedRound;
+        delete entry.initrolled;
+        delete entry.inititem;
+        delete entry.reacted;
       }
       for (const key of Object.keys(moraleDone)) delete moraleDone[key];
       // Bookkeeping: whoever shot is told what ammunition can be picked up.
@@ -4116,6 +4184,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     target(sourceId, targetId, on, seat) {
       const source = find(sourceId);
       if (seat.role !== "dm" && owner(source) !== seat.name) throw new Error("You can target only with your own character.");
+      // A player cannot target a creature hidden from them.
+      if (on && seat.role !== "dm" && find(targetId).hidden) throw new Error(`No creature ${targetId}.`);
       find(targetId);
       source.targets = source.targets.filter((id) => id !== targetId);
       if (on) source.targets.push(targetId);
@@ -4131,6 +4201,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const reach = Math.max(0, num(radius, 0));
       const inside = state.entries.filter((entry) => {
         if (entry.id === source.id || (faction && entry.faction !== faction)) return false;
+        // A player's area never reaches a creature hidden from them.
+        if (seat.role !== "dm" && entry.hidden) return false;
         // The dead are no one's target.
         if (health(entry).status === "Dead") return false;
         const token = tokenAt(entry);
@@ -4188,11 +4260,12 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       if (shot && !shot.ok) return [{ refused: shot.reason }];
       if (fateOn()) return fc.attack(plan, from, attackOptions);
       if (cairnOn()) return attackCairn(plan, from, attackOptions);
-      if (twoSix()) return attackAstra(plan, from);
+      const rolledOn = [source, ...(source?.targets ?? []).map((id) => state.entries.find((entry) => entry.id === id))];
+      if (twoSix()) return spending(rolledOn, attackAstra(plan, from), false);
       if (five()) return attack5e(plan, from);
-      if (d35()) return attack35(plan, from, attackOptions);
-      if (d2e()) return attack2e(plan, from, attackOptions);
-      if (dbf() || pg()) return attackBf(plan, from, attackOptions);
+      if (d35()) return spending(rolledOn, attack35(plan, from, attackOptions), false);
+      if (d2e()) return spending(rolledOn, attack2e(plan, from, attackOptions), false);
+      if (dbf() || pg()) return spending(rolledOn, attackBf(plan, from, attackOptions), false);
       if (plan.item && plan.record) {
         const fired = fireAmmunition(plan.record, plan.item, opts);
         if (!fired.ok) return [{ refused: `no ${plan.item.ammotype} left` }];
@@ -4225,6 +4298,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         const result = await krit(rolled, target, hit);
         results.push({ target: target.name, total: rolled.total, ac, hit, natural: natural(rolled), ...(result ? { krit: result } : {}) });
       }
+      for (const entry of [source, ...targets]) if (entry) spendApplied(entry);
       return results;
     },
     // Damage (CoreRPG ActionDamage): the weapon's dice + its damage bonus + the
@@ -4237,11 +4311,11 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       if (fateOn()) throw new Error("In Fate an attack's shifts are its harm: Attack rolls both sides.");
       if (!plan.damage) throw new Error(`${plan.name} has no damage.`);
       if (cairnOn()) throw new Error("In Cairn attacks always hit: Attack rolls the damage and takes off the Armor.");
-      if (twoSix()) return damageAstra(plan, from, opts);
+      if (twoSix()) return spending(plan.entry, damageAstra(plan, from, opts));
       if (five()) return damage5e(plan, from, opts);
-      if (d35()) return damage35(plan, from, opts);
-      if (d2e()) return damage2e(plan, from, opts);
-      if (dbf() || pg()) return damageBf(plan, from, opts);
+      if (d35()) return spending(plan.entry, damage35(plan, from, opts));
+      if (d2e()) return spending(plan.entry, damage2e(plan, from, opts));
+      if (dbf() || pg()) return spending(plan.entry, damageBf(plan, from, opts));
       const bonus = plan.damageBonus + effectBonus(plan.entry, "DMG");
       let formula = `${plan.damage.replace(/\s+/g, "")}${bonus ? `${bonus > 0 ? "+" : ""}${bonus}` : ""}`;
       const kind = SHORT_TYPE[plan.type] ? ` (${SHORT_TYPE[plan.type]})` : "";
@@ -4263,6 +4337,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       // CoreRPG: damage is at least 1 when dice were rolled.
       const amount = Math.max(1, roll.total);
       for (const target of targets) await applyWounds(target, amount, `[DAMAGE] ${plan.name}`, opts);
+      spendApplied(plan.entry, true);
       // The table's option: targets clear once the attack's damage is rolled.
       if (plan.entry && table().options?.().clearTargets === "action") {
         plan.entry.targets = [];
@@ -4379,10 +4454,10 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       // Fate: a creature's skill (or approach) rolled, against cl as the opposition when given.
       if (fateOn()) return fc.rollEntry(find(entryId), String(stat ?? ""), cl, from);
       if (cairnOn()) return saveCairnEntry(find(entryId), stat, from);
-      if (twoSix()) return saveAstra(find(entryId), stat, cl, from);
-      if (d35()) return save35(find(entryId), stat, cl, from, castName);
-      if (d2e()) return save2e(find(entryId), stat, cl, from, castName);
-      if (dbf() || pg()) return saveBf(find(entryId), stat, cl, from, castName);
+      if (twoSix()) return spending(find(entryId), saveAstra(find(entryId), stat, cl, from));
+      if (d35()) return spending(find(entryId), save35(find(entryId), stat, cl, from, castName));
+      if (d2e()) return spending(find(entryId), save2e(find(entryId), stat, cl, from, castName));
+      if (dbf() || pg()) return spending(find(entryId), saveBf(find(entryId), stat, cl, from, castName));
       if (five()) {
         const saved = await save5e(find(entryId), stat, cl, from, castName, { advantage: ["advantage", "disadvantage"].includes(advantage) ? advantage : "" });
         spendApplied(find(entryId), true);
@@ -4418,6 +4493,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const result = engine.check({ d20: natural(rolled), score, prime, level, addLevel, cl: Math.round(num(cl, 0)), bonus: bonus + added }, game);
       const label = `[SAVE] ${castName ? `${castName} (${stat[0].toUpperCase()}${stat.slice(1)})` : `${stat[0].toUpperCase()}${stat.slice(1)}`} (${prime ? "Prime" : "Secondary"}) [CB ${result.cb} CL ${Math.round(num(cl, 0))} CC ${result.cc}]${bonus ? ` [EFFECT ${bonus > 0 ? "+" : ""}${bonus}]` : ""} [${result.success ? "SUCCESS" : "FAILURE"} ${result.total} vs ${result.cc}]`;
       table().postRoll(rolled, label, from ?? entry.name, Boolean(entry.hidden), { result: result.success ? "SAVED" : "FAILED", by: entry.name });
+      spendApplied(entry, true);
       return { name: entry.name, success: result.success, total: result.total, cc: result.cc };
     },
     // Casts one action of a character's power (SiegePowerActions with
@@ -4488,7 +4564,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       if (spellParse && targets.length) targets = pickTargets(entry, targets, spellParse.parseSpell({ name: power.name, ...power, ...action }, { game: "cnc" }), { name: power.name, say: from, area: Boolean(castOpts.fromTemplate) });
       if ((action.heal && targets.length === 0) || self) targets = entry ? [entry] : [];
       const actionName = action.name && action.name !== power.name ? `${power.name}: ${action.name}` : power.name;
-      table().say(`[CAST] ${actionName}${power.powertype ? ` (${power.powertype})` : ""} at caster level ${casterLevel}${targets.length ? ` -> [at ${targets.map((t) => t.name).join(", ")}]` : ""}`, from);
+      const shownTargets = targets.filter((t) => !t.hidden);
+      table().say(`[CAST] ${actionName}${power.powertype ? ` (${power.powertype})` : ""} at caster level ${casterLevel}${shownTargets.length ? ` -> [at ${shownTargets.map((t) => t.name).join(", ")}]` : ""}`, from);
       // Spell resistance (SiegePowerResolution, srmode on): a target with
       // spell resistance rolls a plain d20; under it, the spell does nothing to it.
       const srMode = String(action.srmode || power.srmode || "").toLowerCase();
@@ -4561,7 +4638,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
             return match ? match[1].split(",").some((word) => word.trim().length > 2 && names.includes(word.trim().toLowerCase())) : false;
           }));
           if (immune) {
-            table().say(`${target.name} is immune to ${label}.`, "Combat");
+            table().say(`${target.name} is immune to ${label}.`, "Combat", Boolean(target.hidden));
             continue;
           }
           putEffect(target, label, rounds);
@@ -4590,8 +4667,16 @@ function createCombat({ saved, table, onChange = () => undefined }) {
           target.effects.push(effect);
           landed.push(target.name);
         }
-        if (landed.length) table().say(`Effect ['${label}'] -> [to ${landed.join(", ")}]${rounds ? ` for ${rounds} round${rounds === 1 ? "" : "s"}` : ""}`, "Combat");
-        if (resisted.length) table().say(`${power.name}: no effect on ${resisted.join(", ")} (saved).`, "Combat");
+        // A hidden creature's part is said to the GM alone.
+        const hiddenNames = new Set(targets.filter((t) => t.hidden).map((t) => t.name));
+        const sayApart = (names, words) => {
+          const secret = names.filter((name) => hiddenNames.has(name.replace(/ \(immune\)$/, "")));
+          const open = names.filter((name) => !secret.includes(name));
+          if (open.length) table().say(words(open), "Combat");
+          if (secret.length) table().say(words(secret), "Combat", true);
+        };
+        sayApart(landed, (names) => `Effect ['${label}'] -> [to ${names.join(", ")}]${rounds ? ` for ${rounds} round${rounds === 1 ? "" : "s"}` : ""}`);
+        sayApart(resisted, (names) => `${power.name}: no effect on ${names.join(", ")} (saved).`);
         results.push(...landed.map((name) => ({ target: name, effect: label, rounds })));
         changed();
       }

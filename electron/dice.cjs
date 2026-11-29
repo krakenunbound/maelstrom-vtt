@@ -44,6 +44,9 @@ function makeGenerator(seed, draws = 0) {
   return { next, draws: () => count };
 }
 
+// Whether every face of the die meets a test (it would explode or be rerolled for ever).
+const always = (test, sides) => (test.op === ">=" ? test.n <= 1 : test.op === ">" ? test.n < 1 : test.op === "<=" ? test.n >= sides : test.op === "<" ? test.n > sides : false);
+
 function parse(formula) {
   const text = String(formula ?? "").replace(/\s+/g, "").toLowerCase();
   if (!text) throw new Error("Give a dice formula, like 1d20+3.");
@@ -95,11 +98,11 @@ function parse(formula) {
         explode = { op: part[3] || ">=", n: part[4] ? Number(part[4]) : sides, once: true };
       } else if (word[0] === "!" || word[0] === "x") {
         explode = { op: part[5] || ">=", n: part[6] ? Number(part[6]) : sides };
-        if (!fate && (explode.op === ">=" ? explode.n : explode.n + 1) <= 1) throw new Error("Those dice would explode for ever.");
+        if (!fate && always(explode, sides)) throw new Error("Those dice would explode for ever.");
       } else if (word.startsWith("rr")) {
         const op = part[7] || "<=";
-        reroll = { op: op === "=" ? "<=" : op, n: Number(part[8]), again: true };
-        if (!fate && ((reroll.op === "<=" && reroll.n >= sides) || (reroll.op === "<" && reroll.n > sides))) throw new Error("Those dice would be rerolled for ever.");
+        reroll = { op, n: Number(part[8]), again: true };
+        if (!fate && always(reroll, sides)) throw new Error("Those dice would be rerolled for ever.");
       } else if (word.startsWith("cs")) {
         success = { op: part[11], n: Number(part[12]) };
       } else if (word.startsWith("cf")) {
@@ -111,9 +114,9 @@ function parse(formula) {
       } else if (word.startsWith("max")) {
         ceiling = Number(part[18]);
       } else {
-        // r1 rerolls dice of 1 or less; r<3, r<=2, r>5 say which.
+        // r1 rerolls dice of 1 or less; r<3, r<=2, r>5, r=3 say which.
         const op = part[9] || "<=";
-        reroll = { op: op === "=" ? "<=" : op, n: Number(part[10]) };
+        reroll = { op, n: Number(part[10]) };
       }
     }
     terms.push({ kind: "dice", sign, count, sides, keep, ...(fate ? { fate: true } : {}), ...(explode ? { explode } : {}), ...(reroll ? { reroll } : {}), ...(success ? { success } : {}), ...(failure ? { failure } : {}), ...(margin ? { margin } : {}), ...(floor !== null ? { floor } : {}), ...(ceiling !== null ? { ceiling } : {}) });
@@ -156,7 +159,7 @@ function createDice(state = {}) {
           total += term.sign * term.value;
           return { kind: "number", sign: term.sign, value: term.value };
         }
-        const meets = (value, test) => (test.op === ">" ? value > test.n : test.op === ">=" ? value >= test.n : test.op === "<" ? value < test.n : value <= test.n);
+        const meets = (value, test) => (test.op === ">" ? value > test.n : test.op === ">=" ? value >= test.n : test.op === "<" ? value < test.n : test.op === "=" ? value === test.n : value <= test.n);
         const one = () => (term.fate ? face(3) - 2 : face(term.sides));
         let rolls = Array.from({ length: term.count }, one);
         // Rerolled once, the new result stands (rr: until it no longer matches, a hundred times at most).
@@ -185,8 +188,8 @@ function createDice(state = {}) {
         const successes = term.success ? rolls.filter((value, i) => kept[i] && meets(value, term.success)).length : 0;
         const failures = term.failure ? rolls.filter((value, i) => kept[i] && meets(value, term.failure)).length : 0;
         let sum = term.success || term.failure ? successes - (term.success ? failures : -failures) : rolls.reduce((acc, value, i) => acc + (kept[i] ? value : 0), 0);
-        // The margin of success: the total less the target.
-        if (term.margin) sum -= term.margin.n;
+        // The margin of success: the total less the target (roll-under, ms<: the target less the total).
+        if (term.margin) sum = term.margin.op.startsWith("<") ? term.margin.n - sum : sum - term.margin.n;
         total += term.sign * sum;
         return { kind: "dice", sign: term.sign, count: term.count, sides: term.sides, keep: term.keep, rolls, kept, sum, ...(term.fate ? { fate: true } : {}), ...(term.success ? { success: term.success } : {}), ...(term.failure ? { failure: term.failure } : {}), ...(term.margin ? { margin: term.margin } : {}) };
       });
