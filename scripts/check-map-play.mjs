@@ -36,6 +36,9 @@ const plain = { width: 1000, height: 1000, padding: 0, grid: { size: 50, distanc
   assert(geometry.pathDistance(plain, [...c(0, 0), ...c(4, 0)], "1", mud).total === 30, "two squares of mud cost double");
   // Height: 3 squares across and 20 ft up is 20 ft by rule 1, 25 by 5-10-5.
   assert(geometry.gridDistance3(plain, { x: 25, y: 25 }, { x: 175, y: 25 }, "1", 20) === 20 && geometry.gridDistance3(plain, { x: 25, y: 25 }, { x: 175, y: 25 }, "1.5", 20) === 25, "elevation counts");
+  // A gridless map measures height in a straight line too, never shorter than the flat distance.
+  const gridless = { ...plain, grid: { size: 100, distance: 5, type: 0 } };
+  assert(geometry.gridDistance3(gridless, { x: 0, y: 0 }, { x: 300, y: 0 }, "1", 20) === 25 && geometry.gridDistance3(gridless, { x: 0, y: 0 }, { x: 248, y: 0 }, "1", 2) >= 12.4, "gridless elevation is a straight line");
   const senses = geometry.parseSenses("Darkvision 60 ft., Blindsight 10 ft. (blind beyond), Tremorsense 30 ft., truesight 120 ft, Devil's Sight");
   assert(senses.darkvision === 60 && senses.blindsight === 10 && senses.tremorsense === 30 && senses.truesight === 120 && senses.devilsight === 120, `senses ${JSON.stringify(senses)}`);
   const square = [0, 0, 100, 0, 100, 100, 0, 100];
