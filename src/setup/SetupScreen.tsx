@@ -528,7 +528,8 @@ export function SetupScreen({
               title={`Join ${game.address}:${game.port} as ${game.name}`}
               onClick={(event) => {
                 event.stopPropagation();
-                void join(game);
+                // A listed game by where it is hosted now (its address or port may have changed).
+                void joinPast(game);
               }}
             >
               <b>{game.name}</b>
