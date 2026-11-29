@@ -329,6 +329,33 @@ function defaultTriggers() {
   return out;
 }
 
+// A campaign's triggers from before the greatsword, hand axe and hobgoblin
+// fix (MVT-20261128-147), mended once without resetting the GM's own edits:
+// an axe or goblin trigger whose words are still the old default's takes the
+// new words, and a greatsword trigger moves just before its sword one while
+// that sword trigger's words are still the default (so "sword" no longer
+// catches the greatsword first). Any trigger the GM changed is left as it is.
+const OLD_MATCH = { Axe: "axe|hatchet|tomahawk", Goblin: "goblin|kobold" };
+function mendTriggers(triggers) {
+  const out = [...triggers];
+  const keys = (folder) => [...WEAPONS, ...MONSTERS].find(([name]) => name === folder)?.[1];
+  const sword = keys("Sword");
+  for (let i = 0; i < out.length; i += 1) {
+    const item = out[i];
+    for (const [folder, old] of Object.entries(OLD_MATCH)) if (item.match === old && String(item.sound ?? "").includes(`/${folder}/`)) out[i] = { ...item, match: keys(folder) };
+  }
+  for (const item of [...out]) {
+    if (item.match !== keys("Greatsword") || !String(item.sound ?? "").includes("/Greatsword/")) continue;
+    const at = out.indexOf(item);
+    const first = out.findIndex((other) => other.on === item.on && other.result === item.result && other.match === sword && String(other.sound ?? "").includes("/Sword/"));
+    if (first >= 0 && first < at) {
+      out.splice(at, 1);
+      out.splice(first, 0, item);
+    }
+  }
+  return out;
+}
+
 // What opens or closes a sfx/Doors/<kind>/<Open|Close> door on the map.
 function doorPlays(group) {
   const [, , folder, word] = group.split("/");
@@ -352,4 +379,4 @@ function soundFolders() {
   return [...out.values()].sort((a, b) => Number(b.core) - Number(a.core) || a.folder.localeCompare(b.folder));
 }
 
-module.exports = { catalog, defaultTriggers, soundFolders, TRIGGERS_VERSION, WEAPONS, SPELLS, ANIMALS, MONSTERS, VOICES, IMPACTS, CORE };
+module.exports = { catalog, defaultTriggers, mendTriggers, soundFolders, TRIGGERS_VERSION, WEAPONS, SPELLS, ANIMALS, MONSTERS, VOICES, IMPACTS, CORE };

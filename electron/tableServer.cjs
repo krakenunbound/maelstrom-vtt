@@ -10,7 +10,7 @@ const { createRecordStore, canSee, viewFor, hideNames, RESERVED_NAMES } = requir
 const PLAYER_VIEW = { role: "player", name: "" };
 const { withArt } = require("./characterArt.cjs");
 const { soundFor, cleanTriggers, impactFor } = require("./soundTriggers.cjs");
-const { defaultTriggers, TRIGGERS_VERSION } = require("./soundCatalog.cjs");
+const { defaultTriggers, mendTriggers, TRIGGERS_VERSION } = require("./soundCatalog.cjs");
 const { createDice } = require("./dice.cjs");
 const { createModifiers, kindOf: modifierKind, run: modifierScope } = require("./modifiers.cjs");
 const { siege, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, editCharacter, importCharacter } = require("./siege.cjs");
@@ -936,6 +936,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   let soundTriggers = (saved.soundTriggersVersion === TRIGGERS_VERSION && cleanTriggers(saved.soundTriggers)) || defaultTriggers();
   // A campaign saved before doors were a trigger gets the doors' one (on), once, kept with the GM's own triggers.
   if (!saved.soundTriggersDoors && !soundTriggers.some((item) => item.on === "door")) soundTriggers.push(...defaultTriggers().filter((item) => item.on === "door"));
+  // A campaign saved before the greatsword, hand axe and hobgoblin fix gets it once, its own edited triggers kept.
+  if (!saved.soundTriggersMended) soundTriggers = mendTriggers(soundTriggers);
   const cleanScape = (value) => {
     const scape = value && typeof value === "object" ? value : {};
     const level = (item) => Math.min(1, Math.max(0, Number(item?.volume ?? 1)));
@@ -2708,6 +2710,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       prefs.remove(done);
     }
     else if (action !== "list") throw new Error("action is list, create, password or remove.");
+    // A new password or a removed account takes the seat signed in with the old one off the table (MVT-20261128-134).
+    if (done && (action === "password" || action === "remove")) kick(done, { reason: action === "remove" ? "The GM has removed your account." : "The GM has changed your password: sign in again." });
     const seated = new Set([...clients.values()].filter((item) => item.role === "player").map((item) => item.name.toLowerCase()));
     return { ...(done ? { done: `${action} ${done}` } : {}), accounts: accounts.list().map((row) => ({ ...row, seated: seated.has(row.name.toLowerCase()) })) };
   }
@@ -5099,7 +5103,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   }
 
   // FG's /kick; ban: they may not sit here again (by name, and by the address they came from), until unbanned.
-  function kick(name, { ban = false } = {}) {
+  function kick(name, { ban = false, reason = "" } = {}) {
     const entry = [...clients.entries()].find(([, client]) => client.role !== "dm" && sameName(client.name, name));
     // A player whose connection dropped can be banned too (their seat is waiting for them).
     const held = entry ? null : [...lingering.values()].find((item) => sameName(item.client.name, name))?.client ?? null;
@@ -5125,7 +5129,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     }
     if (entry) {
       const [ws] = entry;
-      send(ws, { type: "kicked", reason: ban ? "The GM has banned you from this table." : "The GM has asked you to leave the table." });
+      send(ws, { type: "kicked", reason: reason || (ban ? "The GM has banned you from this table." : "The GM has asked you to leave the table.") });
       // Off the table now; the connection closed after the message is sent, and cut if it does not close.
       removeClient(ws);
       setTimeout(() => ws.close(4001, "kicked"), 50);
@@ -5397,6 +5401,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         soundTriggersVersion: TRIGGERS_VERSION,
         // The doors' trigger was added to this campaign's triggers once; one the GM deletes stays deleted.
         soundTriggersDoors: true,
+        // The greatsword, hand axe and hobgoblin triggers were mended once (soundCatalog mendTriggers).
+        soundTriggersMended: true,
         chatCleared: Object.fromEntries(chatCleared),
         quickSlots: Object.fromEntries(quickSlots),
         modifiers: modifiers.toJSON(),
