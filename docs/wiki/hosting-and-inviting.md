@@ -37,7 +37,7 @@ A player opens the link, types their name and their own password, and sits down.
 
 ## Player accounts
 
-Each player's name and password is their account at this table: it keeps their seat and their characters theirs. In the Players window the GM can list the accounts, make one ahead of time, set a new password, or remove one.
+Each player's name and password is their account at this table: it keeps their seat and their characters theirs. In the Players window the GM can list the accounts, make one ahead of time, set a new password, or remove one. A player seated with that account leaves the table at once and is told why; after a new password they sign in again with it.
 
 ## The GM's controls
 
