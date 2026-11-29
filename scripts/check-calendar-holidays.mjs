@@ -83,6 +83,11 @@ done.push("a holiday after Shieldmeet keeps its month");
   for (let y = 0; y < 4720; y++) total += daysIn(golarion, y);
   assert(weekday(golarion, 4720, 10) === (total + 10) % golarion.week.length, "the same day of the week as counting every year");
 }
+{
+  const far = createCalendar({ saved: { id: "gregorian", year: 2026 } });
+  far.set({ year: 1e16 + 2 }, GM);
+  assert(far.view(GM).year === 1000000 && /1000000/.test(far.view(GM).today), `a year past a million is held at a million: ${far.view(GM).year}`);
+}
 done.push("the week across years, below 0 and far ahead");
 
 // 3. The agent.

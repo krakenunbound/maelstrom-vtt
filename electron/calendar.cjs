@@ -11,6 +11,8 @@ const { CALENDARS, addDays, calendarFor, calendarOf, dateWords, daysIn, holidays
 const text = (value, fallback = "") => (typeof value === "string" ? value : fallback);
 const int = (value, fallback) => (Number.isFinite(Number(value)) ? Math.round(Number(value)) : fallback);
 const MAX_NOTES = 2000;
+// A year within a million either side of year 0 (the week's count stays exact and quick).
+const yearOf = (value, fallback) => Math.max(-1000000, Math.min(1000000, int(value, fallback)));
 
 function cleanNote(raw) {
   if (!raw || typeof raw !== "object") return null;
@@ -53,7 +55,7 @@ function createCalendar({ saved, ruleset = "", onChange = () => undefined, onTim
   const first = calendarOf(raw.id ?? calendarFor(ruleset));
   const state = {
     id: first.id,
-    year: int(raw.year, first.year),
+    year: yearOf(raw.year, first.year),
     day: Math.max(0, int(raw.day, 0)),
     hour: Math.min(23, Math.max(0, int(raw.hour, 8))),
     minute: Math.min(59, Math.max(0, int(raw.minute, 0))),
@@ -99,7 +101,7 @@ function createCalendar({ saved, ruleset = "", onChange = () => undefined, onTim
         if (next.year === undefined) state.year = calendar().year;
         if (next.day === undefined) state.day = 0;
       }
-      if (next.year !== undefined) state.year = int(next.year, state.year);
+      if (next.year !== undefined) state.year = yearOf(next.year, state.year);
       if (next.day !== undefined) state.day = Math.max(0, Math.min(daysIn(calendar(), state.year) - 1, int(next.day, state.day)));
       if (next.hour !== undefined) state.hour = Math.min(23, Math.max(0, int(next.hour, state.hour)));
       if (next.minute !== undefined) state.minute = Math.min(59, Math.max(0, int(next.minute, state.minute)));
