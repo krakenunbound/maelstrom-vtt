@@ -159,6 +159,11 @@ const done = [];
     await tool("kraken_ironsworn", { id: kira, action: "move", move: "reach_a_milestone", track: vow });
     await tool("kraken_ironsworn", { id: kira, action: "track-mark", track: vow, times: 1 });
     assert(data(kira).tracks[vow].ticks === 24, "three marks on a dangerous vow: 24 ticks (6 boxes)");
+    // Audit 2026-11-28 148: ticks alone are only those ticks, not a mark of the rank as well.
+    await tool("kraken_ironsworn", { id: kira, action: "track-mark", track: vow, ticks: 2 });
+    assert(data(kira).tracks[vow].ticks === 26, `2 ticks: ${data(kira).tracks[vow].ticks}`);
+    await tool("kraken_ironsworn", { id: kira, action: "track-mark", track: vow, ticks: -2 });
+    assert(data(kira).tracks[vow].ticks === 24, `2 ticks off: ${data(kira).tracks[vow].ticks}`);
     // Fulfill Your Vow: 6 progress against 3 and 5: strong: 2 experience.
     force(3, 5);
     result = await tool("kraken_ironsworn", { id: kira, action: "move", move: "fulfill_your_vow", track: vow });

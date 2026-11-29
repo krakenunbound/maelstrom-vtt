@@ -552,7 +552,8 @@ async function actionIronsworn(table, record, action, args = {}, seat, from) {
     }
     case "track-mark": {
       const found = track();
-      const times = Math.round(num(args.times, 1));
+      // Ticks given alone are only those ticks; times defaults to one mark of the rank.
+      const times = Math.round(num(args.times, args.ticks !== undefined ? 0 : 1));
       found.ticks = times < 0 ? Math.max(0, found.ticks + times * rules.TICKS[found.rank]) : rules.markProgress(found.ticks, found.rank, times);
       if (args.ticks) found.ticks = Math.min(40, Math.max(0, found.ticks + Math.round(num(args.ticks))));
       table.say(`[PROGRESS] ${found.name} (${found.rank}): ${rules.boxes(found.ticks)}/10 boxes (${found.ticks} ticks).`, who);
