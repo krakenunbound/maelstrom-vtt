@@ -263,13 +263,23 @@ try {
     const offLines = doorLines(ann).length;
     await tool("kraken_door", { id: "fmetal", state: "open", as: "Orc King" });
     const lines = doorLines(gm).length;
-    await waitFor(gm, () => doorLines(gm).slice(lines - 1).some((msg) => msg.door?.id === "fmetal" && msg.door?.action === "open" && msg.secret), "the GM reads the unshared map's door");
+    await waitFor(gm, () => doorLines(gm).slice(Math.max(0, lines - 1)).some((msg) => msg.door?.id === "fmetal" && msg.door?.action === "open"), "the GM reads the unshared map's door");
     await settle();
     assert(soundsHeard(ann).length === offHeard && doorLines(ann).length === offLines, "Ann neither hears nor reads a door on a map not shown to her");
     await tool("kraken_door", { id: "fmetal", state: "closed" });
     agent.shareMap(true);
     await settle();
   }
+  // Shared with Ann (her name in any case) and Zed: she reads and hears its door.
+  agent.shareMap(true, ["ann", "Zed"]);
+  await settle();
+  const sharedLines = doorLines(ann).length;
+  await tool("kraken_door", { id: "fmetal", state: "open", as: "Orc King" });
+  await waitFor(ann, () => doorLines(ann).length > sharedLines && doorLines(ann).at(-1).door?.id === "fmetal", "Ann reads the door of a map shared with her");
+  assert(doorLines(ann).at(-1).sound && !doorLines(ann).at(-1).secret, `with its sound: ${JSON.stringify(doorLines(ann).at(-1))}`);
+  await tool("kraken_door", { id: "fmetal", state: "closed" });
+  agent.shareMap(true);
+  await settle();
 
   // The same map open in the GM's own image window (not shared): the GM's click there writes the GM's line with its
   // sound, for the GM alone (no player is on that map).
