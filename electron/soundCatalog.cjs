@@ -16,9 +16,10 @@ const { DOOR_KINDS, PLAIN_DOOR } = require("../shared/map/doors.mjs");
 
 // Weapons: [folder, keys, what it sounds like].
 const WEAPONS = [
-  ["Sword", "sword|blade|scimitar|rapier|katana|falchion|sabre|saber|cutlass", "a steel sword"],
+  // The first that matches plays: a greatsword before a sword, a hand axe (thrown) not an axe.
   ["Greatsword", "greatsword|two-handed sword|claymore|zweihander|bastard sword", "a huge two-handed greatsword"],
-  ["Axe", "axe|hatchet|tomahawk", "a battle axe"],
+  ["Sword", "sword|blade|scimitar|rapier|katana|falchion|sabre|saber|cutlass", "a steel sword"],
+  ["Axe", "(?<!hand ?)axe|hatchet|tomahawk", "a battle axe"],
   ["Club", "club|cudgel|bludgeon", "a heavy wooden club"],
   ["Mace", "mace|morning ?star", "a heavy iron mace"],
   ["Warhammer", "hammer|maul", "a warhammer"],
@@ -104,7 +105,7 @@ const ANIMALS = [
   ["Crocodile", "crocodile|alligator|lizard", "a crocodile"],
 ];
 const MONSTERS = [
-  ["Goblin", "goblin|kobold", "a small cackling goblin"],
+  ["Goblin", "(?<!hob)goblin|kobold", "a small cackling goblin"],
   ["Orc", "orc|hobgoblin|gnoll", "a brutish orc warrior"],
   ["Ogre", "ogre|troll|hill giant", "a huge lumbering ogre"],
   ["Giant", "giant|cyclops|titan", "a towering giant"],
@@ -346,7 +347,8 @@ function soundFolders() {
     out.set(item.group, { folder: item.group, what: item.say ? `a voice: "${item.say}"` : String(item.prompt ?? "").replace(/, (fantasy|creature)[^,]*sound effect$|, seamless loop, ambient background sound$/, "").replace(/, impact sound only.*$/, ""), core: CORE.includes(item.group), plays: plays.get(item.group) ?? (loop ? "the GM (ambience, music, a map's sound)" : item.group.startsWith("sfx/Impacts/") ? "a weapon's blow landing on that armour" : item.group.startsWith("sfx/Effects/Traps/") ? "a trap or pit sprung on the map" : item.group.startsWith("sfx/Doors/") ? doorPlays(item.group) : "the GM, or a quick slot"), wanted: loop ? 3 : 5 });
   }
   out.set("sfx/Effects/Turn", { folder: "sfx/Effects/Turn", what: "a soft chime when your turn comes (turn-chime; turn-console in science fiction games)", core: true, plays: "your turn", wanted: 2 });
-  for (const [sound, why] of plays) if (!out.has(sound)) out.set(sound, { folder: sound, what: "", core: CORE.includes(sound), plays: why, wanted: 5 });
+  // (A trigger's folder above listed ones, the doors' sfx/Doors, is no folder of its own.)
+  for (const [sound, why] of plays) if (!out.has(sound) && ![...out.keys()].some((folder) => folder.startsWith(`${sound}/`))) out.set(sound, { folder: sound, what: "", core: CORE.includes(sound), plays: why, wanted: 5 });
   return [...out.values()].sort((a, b) => Number(b.core) - Number(a.core) || a.folder.localeCompare(b.folder));
 }
 
