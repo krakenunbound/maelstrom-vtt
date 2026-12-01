@@ -77,7 +77,13 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
 
   // Its folder on disk, opened in Explorer: sounds dropped there are in the pack when Maelstrom is looked at again.
   const openFolder = async (folder: string) => {
-    await api?.soundPackOpen?.(folder);
+    let failed = "";
+    try {
+      failed = (await api?.soundPackOpen?.(folder)) ?? "";
+    } catch (error) {
+      failed = error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "it did not open";
+    }
+    if (failed) return setNote(`Could not open ${leaf(folder)}'s folder: ${failed}`);
     setOpen((current) => new Set(current).add(folder));
     setNote(`${leaf(folder)}'s folder is open: drop sounds into it, then come back here.`);
   };
