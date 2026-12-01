@@ -243,23 +243,7 @@ function PlayerInner({
             <Icon name="next" size={13} />
           </button>
         ) : null}
-        {hasMusic && hasAmbience ? (
-          <button
-            type="button"
-            className={`media-btn media-ambience-pill${ambiencePlaying ? " active" : ""}`}
-            data-action="media-ambience"
-            title={`Ambience${scape.ambiencePaused ? " (paused)" : ""}: ${loops.map((item) => ambienceName(item.id)).join(", ")}. Click to ${scape.ambiencePaused ? "resume" : "pause"}; right-click to stop ambience.`}
-            aria-label={scape.ambiencePaused ? "Resume ambience" : "Pause ambience"}
-            onClick={() => session.soundCommand({ type: "ambience", action: scape.ambiencePaused ? "resume" : "pause" })}
-            onContextMenu={(event) => {
-              event.preventDefault();
-              session.soundCommand({ type: "ambience", action: "clear" });
-            }}
-          >
-            <Icon name="sound" size={12} />
-            <span>{loops.length}</span>
-          </button>
-        ) : null}
+        {(hasMusic ? 1 : 0) + loops.length > 1 || (lastMusic && !hasMusic && hasAmbience) ? <PlayingList session={session} /> : null}
       </div>
       {!docked && hasMusic ? (
         <input
@@ -286,6 +270,68 @@ function PlayerInner({
           <Icon name="dock" size={13} />
         </button>
       ) : null}
+    </>
+  );
+}
+
+// Everything the table hears, one row each (the music, every ambience loop): each stopped on its own, so the GM
+// can cut the music and leave the tavern's chatter on, then bring the music back.
+function PlayingList({ session }: { session: Session }) {
+  const scape = session.soundscape;
+  const music = scape.music;
+  const loops = scape.ambience;
+  const lastMusic = scape.lastMusic ?? null;
+  const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState<{ left: number; bottom: number } | null>(null);
+  const count = (music ? 1 : 0) + loops.length;
+  const toggle = () => {
+    const element = list.current;
+    if (!element) return;
+    if (element.matches(":popover-open")) return element.hidePopover();
+    const box = cssRect(button.current!);
+    if (box) setAt({ left: Math.max(8, box.left - 120), bottom: Math.max(8, window.innerHeight - box.top + 6) });
+    element.showPopover();
+  };
+  const label = `${count} playing: ${[music ? `music ${prettyLeaf(music.id)}` : "", ...loops.map((item) => ambienceName(item.id))].filter(Boolean).join(", ")}. Click to stop one of them.`;
+  return (
+    <>
+      <button ref={button} type="button" className="media-btn media-ambience-pill" data-action="media-playing" title={label} aria-label={label} onClick={toggle}>
+        <Icon name="sound" size={12} />
+        <span>{count}</span>
+      </button>
+      <div ref={list} {...({ popover: "auto" } as object)} className="media-playing" role="dialog" aria-label="Playing for the table" style={at ? { left: at.left, bottom: at.bottom } : undefined}>
+        <b className="media-playing-head">Playing for the table</b>
+        {music ? (
+          <div className="media-playing-row" data-playing={music.id}>
+            <Icon name="music" size={13} />
+            <span>{prettyLeaf(music.id)}</span>
+            <button type="button" className="media-btn" data-action="playing-pause" title={music.paused ? "Play the music on" : "Pause the music"} aria-label={music.paused ? `Resume ${prettyLeaf(music.id)}` : `Pause ${prettyLeaf(music.id)}`} onClick={() => session.soundCommand({ type: "music", action: music.paused ? "resume" : "pause" })}>
+              <Icon name={music.paused ? "play" : "pause"} size={12} />
+            </button>
+            <button type="button" className="media-btn" data-action="playing-stop" title="Stop the music; the rest plays on" aria-label={`Stop ${prettyLeaf(music.id)}`} onClick={() => session.soundCommand({ type: "music", action: "stop" })}>
+              <span className="media-stop-square" aria-hidden="true" />
+            </button>
+          </div>
+        ) : lastMusic ? (
+          <div className="media-playing-row stopped" data-playing={lastMusic.id}>
+            <Icon name="music" size={13} />
+            <span>{prettyLeaf(lastMusic.id)}</span>
+            <button type="button" className="media-btn" data-action="playing-music-again" title="Play the music again" aria-label={`Play ${prettyLeaf(lastMusic.id)} again`} onClick={() => session.soundCommand({ type: "music", action: "play" })}>
+              <Icon name="play" size={12} />
+            </button>
+          </div>
+        ) : null}
+        {loops.map((item) => (
+          <div key={item.id} className="media-playing-row" data-playing={item.id}>
+            <Icon name="sound" size={13} />
+            <span>{ambienceName(item.id)}</span>
+            <button type="button" className="media-btn" data-action="playing-stop" title="Stop this loop; the rest plays on" aria-label={`Stop ${ambienceName(item.id)}`} onClick={() => session.soundCommand({ type: "ambience", action: "remove", id: item.id })}>
+              <span className="media-stop-square" aria-hidden="true" />
+            </button>
+          </div>
+        ))}
+      </div>
     </>
   );
 }

@@ -354,7 +354,15 @@ function toHtml(formatted, resolve, found = null) {
         if (linkClass === "sound_context") continue;
         // A Maelstrom link dropped on a page (a note, a picture, a sound...): the page opens it as it was dropped.
         if (linkClass === "kraken" && recordname.startsWith("kraken:")) {
-          out += `<a class="book-link kraken" data-kraken="${escape(recordname)}">${text}</a>`;
+          // A sound is drawn as one: its speaker, its name, the sound links' colour (Books.tsx marks it playing).
+          let soundId = "";
+          try {
+            const link = JSON.parse(decodeURIComponent(recordname.slice(7)));
+            if (link?.kind === "sound" && link.sound) soundId = String(link.sound);
+          } catch {
+            /* not a link we can read: a plain link */
+          }
+          out += soundId ? `<a class="book-link kraken kraken-sound" data-kraken="${escape(recordname)}" data-sound-id="${escape(soundId)}">${text}</a>` : `<a class="book-link kraken" data-kraken="${escape(recordname)}">${text}</a>`;
           continue;
         }
         // FG 5E's equipment tables (the Armor Table, Weapons Table...): every item of that kind in the active books,

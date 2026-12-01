@@ -527,6 +527,15 @@ export function BookWindow({ session, book }: { session: Session; book: string }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nowPlaying, pageId, reading, library, session.bookSounds, session.bookPageStamps, gm]);
+  // A sound dropped into a page's words: its speaker turns to a stop square while it plays, here or for the table.
+  useEffect(() => {
+    for (const link of body.current?.querySelectorAll<HTMLElement>("a.book-link.kraken-sound") ?? []) {
+      const on = sound.isPlaying(link.dataset.soundId ?? "");
+      link.classList.toggle("playing", on);
+      link.title = on ? `Playing ${link.textContent ?? "it"}: click to stop it` : gm ? `Play ${link.textContent ?? "it"} for the table` : `Hear ${link.textContent ?? "it"}`;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nowPlaying, pageId, reading, session.bookPageStamps, gm]);
   const dropSound = (event: React.DragEvent) => {
     if (!gm || !pageId) return;
     // Dropped on a page's links block (unlocked): that block takes it.

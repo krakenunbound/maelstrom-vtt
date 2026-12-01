@@ -1421,6 +1421,15 @@ span.ct-init { display: inline-block; }
 
 /* Sounds in a book's story (FG's sound links) */
 .book-link.sound { color: #e7c07a; }
+/* A sound dropped into a page's words or a note: a speaker, its name, the sound links' own colour; a stop square while
+   it plays. */
+:root { --sound-link: #6fe0c0; }
+.book-link.kraken-sound, .rt-chip[data-chip="sound"] { color: var(--sound-link); }
+.book-link.kraken-sound { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px 0 5px; border: 1px solid color-mix(in srgb, var(--sound-link) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--sound-link) 10%, transparent); line-height: 1.5; }
+.book-link.kraken-sound:hover { text-decoration: none; background: color-mix(in srgb, var(--sound-link) 22%, transparent); }
+.book-link.kraken-sound::before { content: ""; flex: none; width: 1em; height: 1em; background-color: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3z'/%3E%3Cpath d='M16 7.5a6 6 0 0 1 0 9' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M19 4.5a10 10 0 0 1 0 15' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.book-link.kraken-sound.playing { background: color-mix(in srgb, var(--sound-link) 28%, transparent); border-color: var(--sound-link); }
+.book-link.kraken-sound.playing::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='5' width='14' height='14' rx='2'/%3E%3C/svg%3E"); }
 .book-link.sound.bound::before { content: "\25b6  "; font-size: 0.75em; }
 .book-link.sound.bound.playing { color: var(--brass); }
 .book-link.sound.bound.playing::before { content: "\25a0  "; }
@@ -1507,6 +1516,14 @@ span.ct-init { display: inline-block; }
 .media-btn:disabled { opacity: 0.35; cursor: default; }
 .media-stop-square { width: 9px; height: 9px; border-radius: 1.5px; background: currentColor; display: block; }
 .media-ambience-pill { width: auto; padding: 0 6px; font-size: 0.72rem; }
+/* The media player's Playing list: every sound the table hears, each stopped on its own. */
+.media-playing { position: fixed; inset: auto; margin: 0; min-width: 220px; max-width: 320px; padding: 8px; border: 1px solid var(--brass-dim); border-radius: 10px; background: var(--panel, #171a20); color: var(--ink); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); }
+.media-playing:popover-open { display: flex; flex-direction: column; gap: 4px; }
+.media-playing-head { font-size: 0.78rem; color: var(--muted); padding: 0 2px 2px; }
+.media-playing-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 2px; }
+.media-playing-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-playing-row > :last-child { grid-column: -2; }
+.media-playing-row.stopped > span { color: var(--muted); }
 .media-player-vol { width: 68px; accent-color: var(--brass); cursor: pointer; }
 .media-dock-btn { color: var(--brass); border-color: transparent; background: transparent; }
 .sound-now-actions { display: flex; gap: 6px; margin-top: 4px; }
