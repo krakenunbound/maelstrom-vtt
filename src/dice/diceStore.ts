@@ -163,7 +163,7 @@ export const PRESETS: ({ name: string } & DiceLook)[] = [
 export const altHeld = (event: { altKey: boolean }) => event.altKey && settings.useAlt !== false;
 // A dice set's drag (FG's dice skin): its whole look.
 export const DICE_LOOK_DRAG = "text/kraken-dice-look";
-export type DiceSettings = { show: boolean; sound: boolean; volume: number; tray: number; roll: number; look: DiceLook; npc: DiceLook | null; damage: DiceLook | null; color: string | null; turnSound: boolean; turnBanner: boolean; turnCard?: boolean; readAloud?: boolean; whisperSound?: boolean; manualDice?: boolean; turnFocus?: "on" | "select" | "off"; tokenFloats?: boolean; speechBubbles?: boolean; speechSeconds?: number; useAlt?: boolean; effectsShort?: boolean; reopenWindows?: boolean; toastCombat?: number; toastInterface?: number; combatList?: number };
+export type DiceSettings = { show: boolean; sound: boolean; volume: number; tray: number; roll: number; look: DiceLook; npc: DiceLook | null; damage: DiceLook | null; color: string | null; turnSound: boolean; turnBanner: boolean; turnCard?: boolean; readAloud?: boolean; whisperSound?: boolean; manualDice?: boolean; turnFocus?: "on" | "select" | "off"; tokenFloats?: boolean; speechBubbles?: boolean; speechSeconds?: number; useAlt?: boolean; effectsShort?: boolean; reopenWindows?: boolean; toastCombat?: number; toastInterface?: number; combatList?: number; themeOverride?: string; tokenEffectsLocal?: "" | "full" | "icons" | "off"; diceInChatLocal?: boolean | null; towerExternalLocal?: boolean | null };
 export type DiceSet = "look" | "npc" | "damage";
 type SettingsPatch = Partial<Omit<DiceSettings, "look" | "npc" | "damage">> & { look?: Partial<DiceLook>; npc?: Partial<DiceLook> | null; damage?: Partial<DiceLook> | null };
 const { name: _first, ...firstLook } = PRESETS.find((preset) => preset.name === "Classic Ruby") ?? PRESETS[0];
@@ -209,7 +209,7 @@ const keep = () => {
 };
 // The GM's app, which keeps these for this person (set when the seat is taken).
 let sink: ((patch: Record<string, unknown>) => void) | null = null;
-const SERVER_KEYS = ["show", "sound", "volume", "tray", "roll", "look", "npc", "damage", "color", "turnSound", "turnBanner", "turnCard", "readAloud", "whisperSound", "manualDice", "turnFocus", "tokenFloats", "speechBubbles", "speechSeconds", "useAlt", "effectsShort", "reopenWindows", "toastCombat", "toastInterface", "combatList"] as const;
+const SERVER_KEYS = ["show", "sound", "volume", "tray", "roll", "look", "npc", "damage", "color", "turnSound", "turnBanner", "turnCard", "readAloud", "whisperSound", "manualDice", "turnFocus", "tokenFloats", "speechBubbles", "speechSeconds", "useAlt", "effectsShort", "reopenWindows", "toastCombat", "toastInterface", "combatList", "themeOverride", "tokenEffectsLocal", "diceInChatLocal", "towerExternalLocal"] as const;
 const forServer = (from: Partial<DiceSettings>) => Object.fromEntries(SERVER_KEYS.filter((key) => from[key] !== undefined).map((key) => [key, from[key]]));
 function adopt(saved: Record<string, unknown>) {
   const look = saved.look && typeof saved.look === "object" ? fullLook(saved.look as Partial<DiceLook>) : DEFAULTS.look;
@@ -253,6 +253,10 @@ function adopt(saved: Record<string, unknown>) {
     turnBanner: typeof saved.turnBanner === "boolean" ? saved.turnBanner : DEFAULTS.turnBanner,
     ...(typeof saved.turnCard === "boolean" ? { turnCard: saved.turnCard } : {}),
     ...(typeof saved.readAloud === "boolean" ? { readAloud: saved.readAloud } : {}),
+    ...(typeof saved.themeOverride === "string" ? { themeOverride: saved.themeOverride } : {}),
+    ...(saved.tokenEffectsLocal === "" || saved.tokenEffectsLocal === "full" || saved.tokenEffectsLocal === "icons" || saved.tokenEffectsLocal === "off" ? { tokenEffectsLocal: saved.tokenEffectsLocal } : {}),
+    ...(typeof saved.diceInChatLocal === "boolean" || saved.diceInChatLocal === null ? { diceInChatLocal: saved.diceInChatLocal } : {}),
+    ...(typeof saved.towerExternalLocal === "boolean" || saved.towerExternalLocal === null ? { towerExternalLocal: saved.towerExternalLocal } : {}),
   };
   keep();
   changed();

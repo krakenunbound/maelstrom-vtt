@@ -900,8 +900,8 @@ export function ChatDock({ session }: { session: Session }) {
     setPool([]);
   };
   const rollPool = () => rollDice(pool, tower);
-  // The tower apart from the chat (the GM's Settings, for every seat), or in the tray.
-  const external = Boolean(session.options.towerExternal);
+  // The tower apart from the chat (the GM's Settings, or this seat's local override), or in the tray.
+  const external = typeof diceSettings.towerExternalLocal === "boolean" ? diceSettings.towerExternalLocal : Boolean(session.options.towerExternal);
   const towerTitle =
     session.role === "dm"
       ? "Dice tower: your rolls stay hidden from players. Drop dice here, or click to turn it on or off"
@@ -1272,7 +1272,7 @@ export function ChatDock({ session }: { session: Session }) {
           <span
             className="chat-macro-grip"
             data-action="chat-macro"
-            title="Drag this line to a quick slot: a click on the slot (or its number key) runs it again"
+            title="Drag this line to a quick slot: click the slot (or press F1–F12) to run it again"
             aria-label="Drag this line to a quick slot"
             {...slotDrag({ kind: "macro", text: draft.trim(), label: draft.trim().slice(0, 80) })}
           >
@@ -1300,10 +1300,14 @@ export function ChatDock({ session }: { session: Session }) {
             // FG's send keys: Ctrl+Enter the GM's story or a player's action, Ctrl+Shift+Enter an emote, Alt+Enter OOC.
             if (event.key === "Enter" && (event.ctrlKey || event.metaKey || altHeld(event)) && draft.trim() && !draft.trim().startsWith("/")) {
               event.preventDefault();
+              if (session.reconnecting) return;
               const command = altHeld(event) ? "ooc" : event.shiftKey ? "emote" : session.role === "dm" ? "story" : "action";
               remember(draft);
               runLine(`/${command} ${draft.trim()}`);
               setDraft("");
+              setAttached(null);
+              setShare(false);
+              if (session.role === "dm") session.sendTyping(false);
               return;
             }
             // FG's Up and Down: the lines sent before, newest first.

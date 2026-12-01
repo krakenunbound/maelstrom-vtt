@@ -47,7 +47,9 @@ export function openPopOut(title: string, place: ScreenPlace): Window | null {
   doc.head.appendChild(base);
   const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (icon) doc.head.appendChild(doc.importNode(icon, true));
-  doc.documentElement.style.colorScheme = "dark";
+  doc.documentElement.style.colorScheme = document.documentElement.style.colorScheme || "dark";
+  if (document.documentElement.dataset.theme) doc.documentElement.dataset.theme = document.documentElement.dataset.theme;
+  if (document.documentElement.style.zoom) doc.documentElement.style.zoom = document.documentElement.style.zoom;
   doc.body.className = "popout-body";
   return child;
 }
@@ -72,6 +74,17 @@ export function PopOutWindow({
   useEffect(() => {
     const doc = child.document;
     const observer = copyStyles(document, doc);
+    // Keep theme, color-scheme, and UI scale synced live from the main window to popped-out windows.
+    const syncRoot = () => {
+      const theme = document.documentElement.dataset.theme;
+      if (theme) doc.documentElement.dataset.theme = theme;
+      else delete doc.documentElement.dataset.theme;
+      doc.documentElement.style.colorScheme = document.documentElement.style.colorScheme || "dark";
+      doc.documentElement.style.zoom = document.documentElement.style.zoom || "";
+    };
+    syncRoot();
+    const rootObs = new MutationObserver(syncRoot);
+    rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
     const container = doc.createElement("div");
     container.className = "popout-root";
     doc.body.appendChild(container);
@@ -104,6 +117,7 @@ export function PopOutWindow({
       closing = true;
       window.clearInterval(watch);
       observer.disconnect();
+      rootObs.disconnect();
       child.removeEventListener("pagehide", onGone);
       setHost(null);
       container.remove();

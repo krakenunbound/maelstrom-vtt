@@ -17,6 +17,7 @@ import { BookkeepingSettings } from "../bookkeeping/BookkeepingSettings";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { gameLanguages } from "../../shared/text/languages.mjs";
 import { GM } from "./gmTitle";
+import { TABLE_THEMES, suggestedThemeForRuleset } from "./themes";
 
 // Settings, as FG's settings cog: a button for each thing to set. Everyone
 // sets their own dice; the GM also sets what the whole table sees.
@@ -36,8 +37,10 @@ function UiScaleRow() {
   );
 }
 
-function YouAtTheTable() {
+function YouAtTheTable({ session }: { session: Session }) {
   const settings = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
+  const gm = session.role === "dm";
+  const allowManual = gm || Boolean(session.options.allowPlayerManualDice);
   return (
     <SettingsSection title="You at the table" setting="you">
       <div className="set-row set-colours">
@@ -58,9 +61,53 @@ function YouAtTheTable() {
         </div>
       </div>
       <UiScaleRow />
+      <SettingRow label="Theme (this screen)" hint={GM("Follow the GM's table theme, or pick your own look (including light parchment or modern light) just for your screen.")}>
+        <select value={settings.themeOverride ?? ""} onChange={(event) => diceStore.update({ themeOverride: event.target.value })} aria-label="Theme override" data-setting="theme-override">
+          <option value="">Follow the table</option>
+          {TABLE_THEMES.map((theme) => (
+            <option key={theme.id || "default"} value={theme.id || "default"}>
+              {theme.label} ({theme.mode === "light" ? "Light" : "Dark"})
+            </option>
+          ))}
+        </select>
+      </SettingRow>
+      <SettingRow label="3D dice on table (this screen)" hint="Follow the table setting, or switch 3D dice off on a slower device so rolls go straight to chat.">
+        <select
+          value={settings.diceInChatLocal === true ? "chat" : settings.diceInChatLocal === false ? "3d" : ""}
+          onChange={(event) => diceStore.update({ diceInChatLocal: event.target.value === "chat" ? true : event.target.value === "3d" ? false : null })}
+          aria-label="3D dice override"
+          data-setting="dice-in-chat-local"
+        >
+          <option value="">Follow the table</option>
+          <option value="3d">Show 3D dice</option>
+          <option value="chat">Chat only (faster)</option>
+        </select>
+      </SettingRow>
+      <SettingRow label="Token effects (this screen)" hint="Follow the table setting, or reduce animated token effects on your screen.">
+        <select value={settings.tokenEffectsLocal ?? ""} onChange={(event) => diceStore.update({ tokenEffectsLocal: event.target.value as "" | "full" | "icons" | "off" })} aria-label="Token effects override" data-setting="token-effects-local">
+          <option value="">Follow the table</option>
+          <option value="full">Animated</option>
+          <option value="icons">Icons only</option>
+          <option value="off">Off</option>
+        </select>
+      </SettingRow>
+      <SettingRow label="Dice tower (this screen)" hint="Follow the table setting, or choose whether your dice tower sits in the chat or floats on the table.">
+        <select
+          value={settings.towerExternalLocal === true ? "external" : settings.towerExternalLocal === false ? "chat" : ""}
+          onChange={(event) => diceStore.update({ towerExternalLocal: event.target.value === "external" ? true : event.target.value === "chat" ? false : null })}
+          aria-label="Dice tower override"
+          data-setting="tower-external-local"
+        >
+          <option value="">Follow the table</option>
+          <option value="chat">In the chat</option>
+          <option value="external">Floating on the table</option>
+        </select>
+      </SettingRow>
       <Toggle label="Chime on your turn" hint="A soft chime when your turn comes round in combat." setting="turn-sound" checked={settings.turnSound !== false} onChange={(on) => diceStore.update({ turnSound: on })} />
       <Toggle label="Chime on a whisper" hint="A soft chime when someone whispers to you." setting="whisper-sound" checked={settings.whisperSound !== false} onChange={(on) => diceStore.update({ whisperSound: on })} />
-      <Toggle label="Type in my own dice" hint="Roll your own dice at the table: a roll from the dice tray, the chat, a character sheet or the combat tracker asks for the faces they show." setting="manual-dice" checked={Boolean(settings.manualDice)} onChange={(on) => diceStore.update({ manualDice: on })} />
+      {allowManual ? (
+        <Toggle label="Type in my own dice" hint="Roll your own dice at the table: a roll from the dice tray, the chat, a character sheet or the combat tracker asks for the faces they show." setting="manual-dice" checked={Boolean(settings.manualDice)} onChange={(on) => diceStore.update({ manualDice: on })} />
+      ) : null}
       <Toggle label="Read aloud on screen" hint={GM("The GM's read-aloud text also pops up over the map in a bubble (it is always in the chat).")} setting="read-aloud-popup" checked={settings.readAloud !== false} onChange={(on) => diceStore.update({ readAloud: on })} />
       <Toggle label="Banner on your turn" hint="Your name across the screen when it is your turn." setting="turn-banner" checked={settings.turnBanner !== false} onChange={(on) => diceStore.update({ turnBanner: on })} />
       <Toggle label="Whose turn it is" hint="The portrait of whoever acts next, and the round as it begins, for a moment on every turn." setting="turn-card" checked={settings.turnCard !== false} onChange={(on) => diceStore.update({ turnCard: on })} />
@@ -197,11 +244,12 @@ export function SettingsWindow({ session }: { session: Session }) {
           </>
         ) : null}
       </div>
-      <YouAtTheTable />
+      <YouAtTheTable session={session} />
       <CardsSetting />
       {gm ? <ThemeSetting session={session} /> : null}
       {gm ? (
         <SettingsSection title="Dice and the dice tower" setting="dice-table">
+          <Toggle label="Allow players to enter manual dice" hint="Off: only you may type in physical dice results. On: players may turn on Type in my own dice in their own settings." checked={Boolean(session.options.allowPlayerManualDice)} onChange={(on) => session.setTableOptions({ allowPlayerManualDice: on })} setting="allow-player-manual-dice" />
           <Toggle label="Players see their own tower rolls" hint="Off: only you see what goes into the dice tower." checked={Boolean(session.options.towerReveal)} onChange={(on) => session.setTableOptions({ towerReveal: on })} setting="tower-reveal" />
           <Toggle
             label="Dice tower on the table"
@@ -389,26 +437,47 @@ function HouseRulesSetting({ session }: { session: Session }) {
   );
 }
 
-// The table's theme (the GM's, every screen, live): Kraken's brass, or the sea, the ember, the violet, steel.
-const THEMES = [
-  { id: "", label: "Maelstrom", accent: "#d2a15a", panel: "#171a20" },
-  { id: "abyss", label: "Abyss", accent: "#4fd1c5", panel: "#0f1c23" },
-  { id: "ember", label: "Ember", accent: "#f08a3a", panel: "#1c1310" },
-  { id: "arcane", label: "Arcane", accent: "#b58cf5", panel: "#17121f" },
-  { id: "iron", label: "Iron", accent: "#c9d1d9", panel: "#16191c" },
-];
+// The table's theme (the GM's, every screen, live): full FG-style themes with window borders, textures, typography and light/dark modes.
 function ThemeSetting({ session }: { session: Session }) {
   const now = session.options.theme ?? "";
+  const game = rulesetFor(session.ruleset ?? "");
+  const suggestedId = suggestedThemeForRuleset(game.id);
+  const suggested = TABLE_THEMES.find((item) => item.id === suggestedId) ?? TABLE_THEMES[0];
   return (
     <SettingsSection title="Look" setting="theme">
-      <SettingRow className="set-row-wide" label="Theme" hint="The table's colours on every screen, changed at once (the wallpaper and decal stay as they are).">
-        <div className="theme-swatches" role="radiogroup" aria-label="Theme">
-          {THEMES.map((theme) => (
-            <button key={theme.id || "kraken"} type="button" role="radio" aria-checked={now === theme.id} className="theme-swatch" data-theme-pick={theme.id || "kraken"} style={{ "--swatch-accent": theme.accent, "--swatch-panel": theme.panel } as React.CSSProperties} onClick={() => session.setTableOptions({ theme: theme.id })}>
-              <i aria-hidden="true" />
-              {theme.label}
+      <SettingRow className="set-row-wide" label="Table theme" hint="Custom window borders, textures, fonts and colours on every screen, changed live (players can still override for their own screen).">
+        <div className="theme-picker-stack">
+          <div className="theme-header-actions">
+            <button type="button" className="theme-match-btn" data-theme-match onClick={() => session.setTableOptions({ theme: suggested.id })}>
+              Match {session.ruleset || game.names?.[0] || "this game"}: {suggested.label}
             </button>
-          ))}
+          </div>
+          <div className="theme-cards" role="radiogroup" aria-label="Theme">
+            {TABLE_THEMES.map((theme) => (
+              <button
+                key={theme.id || "kraken"}
+                type="button"
+                role="radio"
+                aria-checked={now === theme.id}
+                className={`theme-card${theme.mode === "light" ? " is-light" : ""}`}
+                data-theme-pick={theme.id || "kraken"}
+                style={{ "--swatch-accent": theme.accent, "--swatch-panel": theme.panel, "--swatch-edge": theme.edge } as React.CSSProperties}
+                onClick={() => session.setTableOptions({ theme: theme.id })}
+              >
+                <span className="theme-card-preview" aria-hidden="true">
+                  <i className="theme-card-bar" />
+                  <i className="theme-card-dot" />
+                </span>
+                <span className="theme-card-info">
+                  <strong>
+                    {theme.label}
+                    <em className="theme-card-mode">{theme.mode === "light" ? "Light" : "Dark"}</em>
+                  </strong>
+                  <small>{theme.blurb}</small>
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </SettingRow>
     </SettingsSection>
