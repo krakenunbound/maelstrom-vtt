@@ -8,6 +8,10 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+## 0.1.0-beta.7: Preview or table, said plainly
+
+A small fix for a confusing spot: the Sound window now says which play button only you hear and which one the whole table hears.
+
 - **Preview or table, said plainly:** the Sound window's Voices, Sound effects, Ambience and Music tabs open with a note: the ▶ beside a sound is a preview only you hear; **Table** on a sound, or the speaker beside a folder, plays it for everyone.
 
 ## 0.1.0-beta.6: Sound packs, your own sound packs, and sounds you can stop one at a time
