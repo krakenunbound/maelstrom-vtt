@@ -84,6 +84,18 @@ try {
   await dropOn("music/Barrow Theme", "barrow-theme.mp3");
   await page.waitForSelector('[data-pack-folder="music/Barrow Theme"] [data-count="1"]');
 
+  // A folder's +: Explorer opens that folder of the draft (the system's opener stands in, so no window opens).
+  await app.evaluate(({ shell }) => {
+    shell.openPath = async (where) => {
+      globalThis.__opened = where;
+      return "";
+    };
+  });
+  await page.click('[data-pack-folder="music/Barrow Theme"] [data-action="pack-add"]');
+  await page.waitForSelector(".pack-maker-note:has-text('folder is open')");
+  const opened = await app.evaluate(() => globalThis.__opened);
+  assert(typeof opened === "string" && opened.split(path.sep).join("/").endsWith("Sound Packs/Make a pack/music/Barrow Theme"), `the + opens that folder: ${opened}`);
+
   await page.fill('[data-field="pack-name"]', "Barrow Sounds");
   await page.press('[data-field="pack-name"]', "Enter");
   await page.waitForSelector("[data-pack-summary]:has-text('Barrow Sounds.kpack')");

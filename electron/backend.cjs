@@ -1091,7 +1091,7 @@ const calls = {
   // The window's Make a pack: files come with their bytes, never as paths the page names.
   "sound-pack-maker": (action, input) => soundPackMaker().run(String(action ?? "state"), input ?? {}),
   // One of its folders on disk (a category the maker knows, never a path the page names), for Explorer.
-  "sound-pack-maker-dir": (folder) => soundPackMaker().run("dir", { folder }).path,
+  "sound-pack-maker-dir": async (folder) => (await soundPackMaker().run("dir", { folder })).path,
   "installed-games": () => {
     packGames();
     const names = require("../shared/rulesets/registry.mjs").CAMPAIGN_RULESETS.slice();
