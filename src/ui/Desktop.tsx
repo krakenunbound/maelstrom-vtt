@@ -23,7 +23,7 @@ import { manifestOf, PANELS } from "../rulesets";
 import { setActionRolls } from "./InlineRolls";
 import { has, rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { Mark } from "./Emblem";
-import { DecalPicker, SettingsWindow, TableDecal } from "./Settings";
+import { DecalPicker, SettingsWindow, TableDecal, ThemesWindow } from "./Settings";
 import { isLightTheme } from "./themes";
 import { DiceWindow } from "../dice/DiceWindow";
 import { LevelUpDialog } from "../characters/LevelUpDialog";
@@ -579,7 +579,7 @@ export function Desktop({
         if (command.kind !== "windows") return null;
         const { windows: manager, launchers: kinds, characters: sheets } = live.current;
         const list = () => manager.windows.map((item) => ({ key: item.key, kind: item.kind, title: item.title, poppedOut: item.popped, minimized: Boolean(item.minimized) }));
-        if (command.action === "list") return { open: list(), kinds: [...kinds.map((item) => entryId(item)), "sheet", "book", "images", "picture", "note", "decals", "wallpapers", "gmicons", "towers", "deathmarkers", "krits", "dice", "charselect", "cards"] };
+        if (command.action === "list") return { open: list(), kinds: [...kinds.map((item) => entryId(item)), "sheet", "book", "images", "picture", "note", "themes", "decals", "wallpapers", "gmicons", "towers", "deathmarkers", "krits", "dice", "charselect", "cards"] };
         let key: string = command.window ?? "";
         if (command.window === "note") {
           const id = String(command.record ?? "");
@@ -612,8 +612,10 @@ export function Desktop({
           key = `sheet:${record.id}`;
         } else {
           const launcher =
-            command.window === "decals"
-              ? { kind: "decals" as const, title: "Background Decal" }
+            command.window === "themes"
+              ? { kind: "themes" as const, title: "Themes" }
+              : command.window === "decals"
+                ? { kind: "decals" as const, title: "Background Decal" }
               : command.window === "wallpapers"
                 ? { kind: "wallpapers" as const, title: "Desktop Wallpaper" }
                 : command.window === "dice"
@@ -882,6 +884,7 @@ export function Desktop({
               {item.kind === "sessionlog" ? <SessionLogWindow session={session} /> : null}
               {item.kind === "readaloud" ? <ReadAloudWindow log={session.readAloudLog} /> : null}
               {item.kind === "note" && item.payload ? <NoteWindow session={session} id={item.payload} /> : null}
+              {item.kind === "themes" ? <ThemesWindow session={session} /> : null}
               {item.kind === "decals" ? <DecalPicker session={session} onClose={() => windows.close(item.key)} /> : null}
               {item.kind === "wallpapers" ? <DecalPicker session={session} kind="wallpaper" onClose={() => windows.close(item.key)} /> : null}
               {item.kind === "krits" ? <KritsWindow session={session} /> : null}

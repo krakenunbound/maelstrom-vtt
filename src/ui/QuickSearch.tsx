@@ -68,6 +68,7 @@ export function QuickSearch({ session }: { session: Session }) {
       { id: "win-calendar", label: "Calendar", kind: "calendar", title: "Calendar" },
       { id: "win-sound", label: gm ? "Sound Sets" : "Audio & Volume", kind: "sound", title: gm ? "Sound Sets" : "Audio" },
       { id: "win-dice", label: "Dice & Skins", kind: "dice", title: "Dice" },
+      { id: "win-themes", label: "Themes", kind: "themes", title: "Themes" },
       { id: "win-settings", label: "Settings", kind: "settings", title: "Settings" },
       { id: "win-log", label: "Session Log", kind: "sessionlog", title: "Session Log" },
       { id: "win-effects", label: "Effects", kind: "effects", title: "Effects" },
