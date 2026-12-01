@@ -102,6 +102,15 @@ export type KrakenApi = {
   artPacksDownload?: (ids: string[]) => Promise<ArtPackState>;
   soundPacks?: () => Promise<ArtPackState>;
   soundPacksDownload?: (ids: string[]) => Promise<ArtPackState>;
+  // The GM's sound pack maker (Sound window, Make a pack): the draft, its folders, and making the .kpack.
+  soundPackMaker?: {
+    (action: "state" | "set" | "clear" | "remove", input?: { name?: string; author?: string; blurb?: string; ids?: string[] }): Promise<SoundPackDraft>;
+    (action: "categories"): Promise<SoundPackCategories>;
+    (action: "add", input: { folder: string; files: { name: string; bytes: Uint8Array }[] }): Promise<SoundPackAdded>;
+    (action: "bytes", input: { id: string }): Promise<{ mime: string; bytes: Uint8Array }>;
+    (action: "make", input?: { replace?: boolean }): Promise<{ file: string; name: string; sounds: number; folders: number; mb: number }>;
+  };
+  soundPackPick?: (folder: string) => Promise<SoundPackAdded | null>;
   studioUrl?: () => Promise<{ url: string }>;
   updater?: {
     state: () => Promise<UpdaterState>;
@@ -208,3 +217,21 @@ declare global {
 }
 
 export {};
+
+export type SoundPackDraft = {
+  name: string;
+  author: string;
+  blurb: string;
+  file: string;
+  exists: boolean;
+  sounds: number;
+  mb: number;
+  folders: { folder: string; section: string; files: { id: string; name: string }[] }[];
+  packsFolder: string;
+};
+export type SoundPackCategories = {
+  sections: { id: string; title: string }[];
+  own: string[];
+  folders: { folder: string; what: string; plays: string; core: boolean; own?: boolean; section: string }[];
+};
+export type SoundPackAdded = { added: string[]; refused: string[]; state: SoundPackDraft };

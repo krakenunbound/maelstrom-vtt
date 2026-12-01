@@ -1,0 +1,212 @@
+const fs = require("fs");
+const path = require("path");
+const { createSoundLibrary, SOUND_KINDS } = require("./sounds.cjs");
+
+// The GM's sound pack maker (the Sound window's Make a pack, kraken_sound_pack_maker): sounds dropped into the
+// folders Maelstrom listens for (soundCatalog's soundFolders, so a chat trigger, a door or a trap finds them), or
+// into a folder of the GM's own under music, ambience, voices or sound effects; then a name, and one .kpack in
+// Documents/Kraken VTT/Sound Packs, laid out as Maelstrom's own packs are (scripts/build-sound-set.mjs).
+// The draft is a folder of its own (a sound library, so names are cleaned and never clash) and stays until made.
+
+// Where the GM may make folders of their own (a chat trigger listens only at its own folder).
+const OWN = [
+  { prefix: "music", depth: 2 },
+  { prefix: "ambience", depth: 2 },
+  { prefix: "oneshots", depth: 2 },
+  { prefix: "sfx/Effects", depth: 3 },
+];
+// The sections the folders are shown in, in order.
+const SECTIONS = [
+  { id: "music", title: "Music", test: (folder) => folder.startsWith("music/") },
+  { id: "ambience", title: "Ambience", test: (folder) => folder.startsWith("ambience/") },
+  { id: "effects", title: "Sound effects", test: (folder) => /^sfx\/(Effects|Doors)\//.test(folder) },
+  { id: "triggers", title: "Chat triggers", test: (folder) => folder.startsWith("sfx/") },
+  { id: "voices", title: "Voices", test: (folder) => folder.startsWith("oneshots/") },
+];
+const MAX_ENTRIES = 60000;
+const MAX_BYTES = 4 * 1024 * 1024 * 1024 - 64 * 1024 * 1024;
+
+const clean = (part) => String(part ?? "").replace(/[^\w .()&'-]+/g, "_").trim();
+const sectionOf = (folder) => SECTIONS.find((section) => section.test(folder))?.id ?? "effects";
+const slug = (text) => clean(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sounds";
+
+function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }) {
+  const library = createSoundLibrary({ folder: draft });
+  const metaFile = path.join(draft, "pack.json");
+  const catalog = () => require("./soundCatalog.cjs").soundFolders();
+
+  const meta = () => {
+    try {
+      return { name: "", author: "", blurb: "", ...JSON.parse(fs.readFileSync(metaFile, "utf8")) };
+    } catch {
+      return { name: "", author: "", blurb: "" };
+    }
+  };
+  // A folder a sound may go in: one Maelstrom listens for, or the GM's own under music, ambience, voices or effects.
+  function folderOf(wanted) {
+    const parts = String(wanted ?? "").split(/[\\/]+/).map(clean).filter((part) => part && part !== "." && part !== "..");
+    const folder = parts.join("/");
+    if (!SOUND_KINDS.includes(parts[0])) throw new Error(`A sound goes in a folder under ${SOUND_KINDS.join(", ")}.`);
+    if (catalog().some((item) => item.folder === folder)) return folder;
+    const own = OWN.find((item) => folder.startsWith(`${item.prefix}/`) && parts.length >= item.depth);
+    if (!own) throw new Error(`${folder} is not a folder Maelstrom listens for; a folder of your own goes under music, ambience, oneshots or sfx/Effects.`);
+    return folder;
+  }
+  const fileName = (name) => `${clean(name).replace(/\.kpack$/i, "") || "My Sounds"}.kpack`;
+
+  function state() {
+    const files = library.list();
+    const bytes = files.reduce((sum, item) => sum + (fs.statSync(library.file(item.id).path).size || 0), 0);
+    const folders = new Map();
+    for (const item of files) {
+      const folder = `${item.kind}/${item.group}`;
+      if (!folders.has(folder)) folders.set(folder, []);
+      folders.get(folder).push({ id: item.id, name: item.name });
+    }
+    const { name, author, blurb } = meta();
+    const file = name ? fileName(name) : "";
+    return {
+      name,
+      author,
+      blurb,
+      file,
+      exists: Boolean(file) && fs.existsSync(path.join(packs, file)),
+      sounds: files.length,
+      mb: Math.round((bytes / 1048576) * 10) / 10,
+      folders: [...folders].map(([folder, list]) => ({ folder, section: sectionOf(folder), files: list })),
+      packsFolder: packs,
+    };
+  }
+
+  // The folders to fill, by section: every folder Maelstrom listens for (what goes in it, what plays it), then the
+  // GM's own folders already in the draft.
+  function categories() {
+    const known = catalog().map(({ folder, what, plays, core }) => ({ folder, what, plays, core: Boolean(core), section: sectionOf(folder) }));
+    const own = state()
+      .folders.filter((item) => !known.some((one) => one.folder === item.folder))
+      .map((item) => ({ folder: item.folder, what: "A folder of your own", plays: "the GM", core: false, own: true, section: item.section }));
+    return { sections: SECTIONS.map(({ id, title }) => ({ id, title })), own: OWN.map((item) => item.prefix), folders: [...known, ...own] };
+  }
+
+  // files: [{ name, bytes }] (dropped in the window), or paths (the agent's tool, or the window's Add files).
+  function add(folder, files, { paths = false } = {}) {
+    const where = folderOf(folder);
+    const [kind, ...group] = where.split("/");
+    const added = [];
+    const refused = [];
+    for (const file of (Array.isArray(files) ? files : []).slice(0, 500)) {
+      try {
+        if (typeof file === "string") {
+          if (!paths) throw new Error("A file from the window comes with its bytes.");
+          added.push(library.addFile(kind, group.join("/"), file).id);
+        } else added.push(library.add(kind, group.join("/"), String(file?.name ?? ""), file?.bytes).id);
+      } catch (error) {
+        refused.push(`${path.basename(typeof file === "string" ? file : String(file?.name ?? "?"))}: ${error.message}`);
+      }
+    }
+    return { added, refused, state: state() };
+  }
+
+  function remove(ids) {
+    for (const id of [].concat(ids ?? [])) {
+      const at = library.file(String(id));
+      if (!at?.path) continue;
+      fs.rmSync(at.path, { force: true });
+      // Empty folders go with their last sound.
+      for (let dir = path.dirname(at.path); dir.startsWith(draft) && dir !== draft; dir = path.dirname(dir)) {
+        if (fs.readdirSync(dir).length) break;
+        fs.rmdirSync(dir);
+      }
+    }
+    library.forget();
+    return state();
+  }
+
+  function set(input = {}) {
+    const next = { ...meta() };
+    for (const key of ["name", "author", "blurb"]) if (input[key] !== undefined) next[key] = String(input[key]).slice(0, key === "blurb" ? 400 : 80).trim();
+    fs.mkdirSync(draft, { recursive: true });
+    fs.writeFileSync(metaFile, JSON.stringify(next, null, 1));
+    return state();
+  }
+
+  function clear() {
+    fs.rmSync(draft, { recursive: true, force: true });
+    library.forget();
+    return state();
+  }
+
+  // The bytes of one drafted sound (the window's preview).
+  function bytes(id) {
+    const at = library.file(String(id));
+    if (!at?.path) throw new Error("No such sound in the pack.");
+    return { mime: at.mime, bytes: fs.readFileSync(at.path) };
+  }
+
+  // The pack, written into the Sound Packs folder; the draft is emptied once it is there.
+  async function make({ replace = false } = {}) {
+    const info = meta();
+    if (!info.name) throw new Error("Name the pack first.");
+    const file = fileName(info.name);
+    if (official.includes(file)) throw new Error(`${file} is one of Maelstrom's own packs: choose another name.`);
+    const target = path.join(packs, file);
+    if (fs.existsSync(target) && !replace) {
+      const error = new Error(`There is already a ${file}. Replace it?`);
+      error.code = "exists";
+      throw error;
+    }
+    const items = library.list();
+    if (!items.length) throw new Error("Drop some sounds into its folders first.");
+    if (items.length > MAX_ENTRIES) throw new Error(`A pack holds at most ${MAX_ENTRIES} sounds.`);
+    const sizes = items.map((item) => fs.statSync(library.file(item.id).path).size);
+    if (sizes.reduce((a, b) => a + b, 0) > MAX_BYTES) throw new Error("A pack holds at most 4 GB: split it in two.");
+    const groups = {};
+    for (const item of items) groups[`${item.kind}/${item.group}`] = (groups[`${item.kind}/${item.group}`] ?? 0) + 1;
+    const manifest = {
+      format: "kraken-pack",
+      kind: "sound-pack",
+      id: slug(info.name),
+      name: info.name,
+      title: info.name,
+      blurb: info.blurb || `${items.length} sounds`,
+      author: info.author || "",
+      made: new Date().toISOString(),
+      sounds: items.length,
+      groups,
+    };
+    const { zipWriter } = require("../shared/zipWriter.mjs");
+    fs.mkdirSync(packs, { recursive: true });
+    const zip = zipWriter(target);
+    try {
+      zip.add("kraken-pack.json", Buffer.from(JSON.stringify(manifest, null, 2)));
+      for (const item of items) {
+        zip.add(item.id, library.file(item.id).path);
+        // A big pack never holds up the table: one sound, then the others' turn.
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      const done = zip.end();
+      clear();
+      onMade(target);
+      return { file: target, name: info.name, sounds: items.length, folders: Object.keys(groups).length, mb: Math.round((done.bytes / 1048576) * 10) / 10 };
+    } catch (error) {
+      fs.rmSync(`${target}.part`, { force: true });
+      throw error;
+    }
+  }
+
+  // One entry for the window and the agent's tool alike.
+  async function run(action, input = {}, options = {}) {
+    if (action === "categories") return categories();
+    if (action === "add") return add(input.folder, input.files, options);
+    if (action === "remove") return remove(input.ids ?? input.id);
+    if (action === "set") return set(input);
+    if (action === "clear") return clear();
+    if (action === "bytes") return bytes(input.id);
+    if (action === "make") return make({ replace: input.replace === true });
+    return state();
+  }
+
+  return { run, state, categories, add, remove, set, clear, make, folderOf };
+}
+
+module.exports = { createSoundPackMaker };

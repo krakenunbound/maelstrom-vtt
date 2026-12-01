@@ -1147,6 +1147,32 @@ const TOOLS = [
     },
   },
   {
+    name: "kraken_sound_pack_maker",
+    description:
+      "The Sound window's Make a pack: the GM's own sound pack, laid out as Maelstrom's packs are, so the chat triggers, doors, traps and the Sound window find its sounds. The draft is shared with the window (the GM sees it fill). action state (default): the draft (name, author, blurb, sounds by folder, the .kpack's file name, exists: a pack of that name is there already); categories (search: part of a folder or what goes in it): every folder to fill, by section (music, ambience, effects, triggers, voices), with what goes in it and what plays it; a folder of your own may go under music/, ambience/, oneshots/ or sfx/Effects/; add (folder, files: paths of audio files on this computer: copied into the draft); remove (ids: drafted sounds, from state); set (name, author, blurb); clear (empty the draft); make (replace: true to overwrite a pack of that name): writes <name>.kpack into Documents/Kraken VTT/Sound Packs (never one of Maelstrom's own pack names), the sounds play at once, and the draft is emptied.",
+    inputSchema: object({
+      action: { type: "string", enum: ["state", "categories", "add", "remove", "set", "clear", "make"] },
+      folder: string("Where the sounds go, e.g. sfx/Weapons/Sword/Hit, ambience/Tavern, music/My Theme"),
+      files: { type: "array", items: { type: "string" }, description: "add: audio files' paths" },
+      ids: { type: "array", items: { type: "string" }, description: "remove: drafted sounds' ids" },
+      search: string("categories: part of a folder or what goes in it"),
+      name: string("set: the pack's name (its file name too)"),
+      author: string("set: who made it"),
+      blurb: string("set: what is in it"),
+      replace: { type: "boolean", description: "make: overwrite a pack of the same name" },
+    }),
+    async run(args, ctx) {
+      if (!ctx.soundPackMaker) throw new Error("Sound packs are made in the GM's Maelstrom app.");
+      const action = args.action ?? "state";
+      const answer = await ctx.soundPackMaker.run(action, args);
+      if (action === "categories" && args.search) {
+        const wanted = String(args.search).toLowerCase();
+        return out({ ...answer, folders: answer.folders.filter((item) => `${item.folder} ${item.what}`.toLowerCase().includes(wanted)) });
+      }
+      return out(answer);
+    },
+  },
+  {
     name: "kraken_vote",
     description: "FG's /vote: ask the table a yes-or-no question (everyone answers in chat and sees the count), or with no question, read the votes so far.",
     inputSchema: object({ question: string("The question") }),
