@@ -215,8 +215,8 @@ function createBookkeeping(table) {
     let data = structuredClone(record.data);
     const books = (data.bookkeeping = { ...(data.bookkeeping ?? {}) });
     const lines = [];
-    const needFood = num(books.fedDay, day - 1) < day;
-    const needWater = Boolean(spec.water) && num(books.wateredDay, day - 1) < day;
+    const needFood = books.fedDay === undefined || num(books.fedDay, day - 1) < day || num(books.fedDay, day) - day > 365;
+    const needWater = Boolean(spec.water) && (books.wateredDay === undefined || num(books.wateredDay, day - 1) < day || num(books.wateredDay, day) - day > 365);
     if (!needFood && !needWater) return [];
     const ate = lib.bk.eatDay(decl, data, { food: needFood, water: needWater });
     data = { ...ate.data, bookkeeping: books };

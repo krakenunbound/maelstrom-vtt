@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./icons";
 import { GM } from "./gmTitle";
 
@@ -31,6 +31,64 @@ function toolLine(event: { name: string; input?: unknown }) {
     .slice(0, 4)
     .map(([key, value]) => `${key}: ${String(value).slice(0, 40)}`);
   return `${event.name.replace(/^kraken_/, "")}${bits.length ? ` (${bits.join(", ")})` : ""}`;
+}
+
+// Lightweight safe Markdown renderer for assistant replies (headings, bullets, bold, inline code, tables).
+function inlineMd(text: string): ReactNode[] {
+  const parts: ReactNode[] = [];
+  let rest = text;
+  let k = 0;
+  while (rest.length) {
+    const m = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/.exec(rest);
+    if (!m) { parts.push(rest); break; }
+    if (m.index > 0) parts.push(rest.slice(0, m.index));
+    const tok = m[0];
+    if (tok.startsWith("**")) parts.push(<strong key={k++}>{tok.slice(2, -2)}</strong>);
+    else if (tok.startsWith("`")) parts.push(<code key={k++}>{tok.slice(1, -1)}</code>);
+    else parts.push(<em key={k++}>{tok.slice(1, -1)}</em>);
+    rest = rest.slice(m.index + tok.length);
+  }
+  return parts;
+}
+function AssistantMarkdown({ text }: { text: string }) {
+  const lines = String(text ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const blocks: ReactNode[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    const heading = /^(#{1,4})\s+(.+)$/.exec(line);
+    if (heading) {
+      blocks.push(<p key={i} className="assistant-md-h"><strong>{inlineMd(heading[2])}</strong></p>);
+      i++;
+      continue;
+    }
+    if (/^\s*[-*•]\s+/.test(line)) {
+      const items: ReactNode[] = [];
+      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+        items.push(<li key={i}>{inlineMd(lines[i].replace(/^\s*[-*•]\s+/, ""))}</li>);
+        i++;
+      }
+      blocks.push(<ul key={`ul-${i}`} className="assistant-md-list">{items}</ul>);
+      continue;
+    }
+    if (/^\s*\d+\.\s+/.test(line)) {
+      const items: ReactNode[] = [];
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        items.push(<li key={i}>{inlineMd(lines[i].replace(/^\s*\d+\.\s+/, ""))}</li>);
+        i++;
+      }
+      blocks.push(<ol key={`ol-${i}`} className="assistant-md-list">{items}</ol>);
+      continue;
+    }
+    const para: string[] = [];
+    while (i < lines.length && lines[i].trim() && !/^(#{1,4})\s+/.test(lines[i]) && !/^\s*([-*•]|\d+\.)\s+/.test(lines[i])) {
+      para.push(lines[i]);
+      i++;
+    }
+    blocks.push(<p key={`p-${i}`}>{inlineMd(para.join("\n"))}</p>);
+  }
+  return <div className="assistant-md">{blocks}</div>;
 }
 
 export function AssistantWindow() {
@@ -173,7 +231,6 @@ export function AssistantWindow() {
         <div className="assistant-key">
           <p>
             The assistant works with any AI provider you have a key for. Paste your {provider.name} API key: it stays on this computer, encrypted, and is never shown to players.
-            {provider.env ? ` (Or put ${provider.env} in .env.local.)` : ""}
           </p>
           <div className="assistant-key-row">
             <input type="password" value={key} onChange={(event) => setKey(event.target.value)} placeholder={provider.placeholder} aria-label={`${provider.name} API key`} autoComplete="off" spellCheck={false} />
@@ -202,7 +259,7 @@ export function AssistantWindow() {
             </div>
           ) : event.kind === "assistant" ? (
             <div key={index} className="assistant-line it">
-              {event.text}
+              <AssistantMarkdown text={event.text} />
             </div>
           ) : event.kind === "tool" ? (
             <div key={index} className="assistant-tool" data-tool={event.name}>

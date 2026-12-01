@@ -196,11 +196,13 @@ function cleanEffect(raw) {
     ...(["minute", "hour", "day"].includes(raw.units) ? { units: raw.units } : {}),
   };
 }
-// An effect's duration in rounds from a number of its units (FG's: minutes, hours, days).
-const ROUNDS_IN = { minute: 10, hour: 600, day: 14400 };
-function inRounds(input) {
-  if (!input || typeof input !== "object" || !ROUNDS_IN[input.units] || input.inRounds) return input;
-  const factor = ROUNDS_IN[input.units];
+// An effect's duration in rounds from a number of its units (FG's: minutes, hours, days),
+// honoring the active ruleset's round length (6s in 5E/3.5E, 10s in C&C/BFRPG, 60s in AD&D 2E).
+const SECONDS_IN = { minute: 60, hour: 3600, day: 86400 };
+function inRounds(input, roundSeconds = 6) {
+  if (!input || typeof input !== "object" || !SECONDS_IN[input.units] || input.inRounds) return input;
+  const secs = Math.max(1, num(roundSeconds, 6));
+  const factor = Math.max(1, Math.round(SECONDS_IN[input.units] / secs));
   return { ...input, duration: Math.round(num(input.duration, 0)) * factor, ...(num(input.total, 0) > 0 ? { total: Math.round(num(input.total, 0)) * factor } : {}), inRounds: true };
 }
 // The effects with an Apply limit that counted on a roll, by creature, until that roll (or action) is done.
@@ -2859,7 +2861,24 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const modifier = saveBonus5e(entry, stat) + effectBonus(entry, "SAVE");
     const linked = record(entry);
     const shaken = linked?.type === "character" ? r5.dreadAdvantage(linked.data, "save", stat, chosen) : { advantage: chosen, dread: false };
-    const advantage = shaken.advantage;
+    const tagged = (want) =>
+      (entry?.effects ?? []).some(
+        (effect) =>
+          !effect.inactive &&
+          !effect.skip &&
+          effectParts(effect.label).some((part) => {
+            const up = part.toUpperCase();
+            if (up === want) return true;
+            if (up.startsWith(`${want}:`)) {
+              const filt = up.slice(want.length + 1).trim().toLowerCase();
+              return !filt || filt === stat || (filt.length >= 3 && stat.startsWith(filt));
+            }
+            return false;
+          }),
+      );
+    let adv = shaken.advantage === "advantage" || tagged("ADVSAV");
+    let dis = shaken.advantage === "disadvantage" || tagged("DISSAV") || (stat === "dexterity" && hasCondition(entry, "restrained"));
+    const advantage = adv && !dis ? "advantage" : dis && !adv ? "disadvantage" : "";
     const d20 = advantage === "advantage" ? "2d20kh1" : advantage === "disadvantage" ? "2d20kl1" : "1d20";
     const rolled = table().act(`${d20}${modifier ? `${modifier > 0 ? "+" : ""}${modifier}` : ""}${effectDice(entry, "SAVE")}`, castName ? "none" : "save");
     // Paralyzed, Petrified, Stunned and Unconscious (the Dying and the stable too)
@@ -3007,18 +3026,23 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         let half = false;
         let crit = false;
         if (attackRow) {
-          // Attacks on a frozen creature have advantage; a melee hit on one Paralyzed or Unconscious is a critical (FG).
-          const advantage = frozen(target);
+          // Route spell attacks through attackEdge() so Poisoned, Blinded, Prone, Restrained,
+          // Invisible, ADVATK/DISATK, GRANTADVATK/GRANTDISATK, Exhaustion, and HRFFM/Spell Sniper all apply.
+          const atkType = String(attackRow.atktype ?? "ranged").toLowerCase() === "melee" ? "melee" : "ranged";
+          const edge = attackEdge(casterEntry, target, { type: atkType, spell: true });
+          const advantage = edge.advantage;
+          const disadvantage = edge.disadvantage;
           // The caster's attack effects count, as on a weapon attack (Bless's d4, Bane's -d4).
           const atk = attackBonus + (casterEntry ? effectBonus(casterEntry, "ATK", target) : 0);
-          const rolled = table().act(`${advantage ? "2d20kh1" : "1d20"}${atk >= 0 ? "+" : ""}${atk}${casterEntry ? effectDice(casterEntry, "ATK", target) : ""}`, "attack");
+          const dieFormula = advantage ? "2d20kh1" : disadvantage ? "2d20kl1" : "1d20";
+          const rolled = table().act(`${dieFormula}${atk >= 0 ? "+" : ""}${atk}${casterEntry ? effectDice(casterEntry, "ATK", target) : ""}`, "attack");
           const die = natural(rolled);
           const ac = vitals(target).ac + effectBonus(target, "AC");
           landed = die === 20 || (die !== 1 && rolled.total >= ac);
           crit = die === 20;
-          const converted = landed && !crit && attackRow.atktype === "melee" && (downStatus(target) || hasCondition(target, "unconscious") || hasCondition(target, "paralyzed"));
+          const converted = landed && !crit && atkType === "melee" && (downStatus(target) || hasCondition(target, "unconscious") || hasCondition(target, "paralyzed"));
           if (converted) crit = true;
-          table().postRoll(rolled, `[ATTACK] (${String(attackRow.atktype ?? "ranged")[0].toUpperCase()}) ${spell.name}${advantage ? " [ADVANTAGE]" : ""} [AC ${ac}] [${crit ? "CRITICAL HIT" : landed ? "HIT" : "MISS"} ${rolled.total} vs ${ac}]${converted ? " [CONVERTED TO CRIT]" : ""} -> [at ${target.name}]`, say, Boolean(target.hidden), { result: crit ? "CRITICAL" : landed ? "HIT" : "MISS", by: caster.name, against: ac, target: target.name });
+          table().postRoll(rolled, `[ATTACK] (${String(attackRow.atktype ?? "ranged")[0].toUpperCase()}) ${spell.name}${advantage ? " [ADVANTAGE]" : disadvantage ? " [DISADVANTAGE]" : ""} [AC ${ac}] [${crit ? "CRITICAL HIT" : landed ? "HIT" : "MISS"} ${rolled.total} vs ${ac}]${converted ? " [CONVERTED TO CRIT]" : ""} -> [at ${target.name}]`, say, Boolean(target.hidden), { result: crit ? "CRITICAL" : landed ? "HIT" : "MISS", by: caster.name, against: ac, target: target.name });
         }
         if (saveRow) {
           const saved = await save5e(target, String(saveRow.savetype ?? "dexterity").toLowerCase(), dc, null, spell.name);
@@ -3634,8 +3658,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         await oldReady();
         for (const entry of pick) {
           const linked = record(entry);
-          const bonus = linked?.type === "character" ? num(ob().derive(linked.data).initiative.total, 0) : entry.init;
-          const roll = table().roll(`${pg() ? pgGame().initiative.die : "1d6"}${bonus ? signedNum(bonus) : ""}`, `[INIT] ${entry.name}`, seat.role === "dm" ? "Combat" : seat.name, entry.hidden);
+          const bonus = (linked?.type === "character" ? num(ob().derive(linked.data).initiative.total, 0) : entry.init) + effectBonus(entry, "INIT");
+          const roll = table().roll(`${pg() ? pgGame().initiative.die : "1d6"}${effectDice(entry, "INIT")}${bonus ? signedNum(bonus) : ""}`, `[INIT] ${entry.name}`, seat.role === "dm" ? "Combat" : seat.name, entry.hidden);
           entry.initresult = roll.total;
         }
         changed();
@@ -3677,8 +3701,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         // FG 5E and 3.5E: d20 + the initiative bonus (a character's DEX and its misc; a creature's from its block).
         for (const entry of pick) {
           const linked = record(entry);
-          const bonus = linked?.type === "character" ? num(linked.data?.initiative?.total, 0) : entry.init;
-          const roll = table().roll(`1d20${bonus ? `${bonus > 0 ? "+" : ""}${bonus}` : ""}`, `[INIT] ${entry.name}`, seat.role === "dm" ? "Combat" : seat.name, entry.hidden);
+          const bonus = (linked?.type === "character" ? num(linked.data?.initiative?.total, 0) : entry.init) + effectBonus(entry, "INIT");
+          const roll = table().roll(`1d20${effectDice(entry, "INIT")}${bonus ? `${bonus > 0 ? "+" : ""}${bonus}` : ""}`, `[INIT] ${entry.name}`, seat.role === "dm" ? "Combat" : seat.name, entry.hidden);
           entry.initresult = roll.total;
         }
         changed();
@@ -3687,8 +3711,9 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const stat = String(opts?.SIEGE_INIT_STAT ?? "").toLowerCase();
       for (const entry of pick) {
         const score = record(entry)?.data?.attributes?.[stat]?.score;
-        const bonus = entry.init + (score != null ? engine.abilityBonus(score, game) : 0);
-        const formula = bonus === 0 ? `1d${die}` : `1d${die}${bonus > 0 ? "+" : ""}${bonus}`;
+        const bonus = entry.init + (score != null ? engine.abilityBonus(score, game) : 0) + effectBonus(entry, "INIT");
+        const extraDice = effectDice(entry, "INIT");
+        const formula = bonus === 0 ? `1d${die}${extraDice}` : `1d${die}${extraDice}${bonus > 0 ? "+" : ""}${bonus}`;
         const roll = table().roll(formula, `[INIT] ${entry.name}`, seat.role === "dm" ? "Combat" : seat.name, entry.hidden);
         entry.initresult = roll.total;
       }
@@ -4040,7 +4065,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       mustGM(seat);
       const entry = find(id);
       const active = state.entries.find((item) => item.id === state.active);
-      const asked = cleanEffect({ ...inRounds(input), init: active ? active.initresult : entry.initresult });
+      const asked = cleanEffect({ ...inRounds(input, rulesetActions()?.roundSeconds ?? 6), init: active ? active.initresult : entry.initresult });
       if (!asked) throw new Error("What effect?");
       const effect = withoutImmune(entry, asked);
       if (!effect) {
@@ -4102,7 +4127,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     putOn(id, input) {
       const entry = find(id);
       const active = state.entries.find((item) => item.id === state.active);
-      const asked = cleanEffect({ ...inRounds(input), id: undefined, init: active ? active.initresult : entry.initresult });
+      const asked = cleanEffect({ ...inRounds(input, rulesetActions()?.roundSeconds ?? 6), id: undefined, init: active ? active.initresult : entry.initresult });
       if (!asked) throw new Error("What effect?");
       const effect = withoutImmune(entry, asked);
       if (!effect) return { immune: true, label: asked.label };
@@ -4730,8 +4755,51 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     tickList(list, rounds, who) {
       return tickEffects(list, rounds, tickOptions(who));
     },
+    // Active tracker effect modifiers for sheet-initiated rolls (check5e, check35):
+    // applies SAVE:, CHECK:, SKILL:, INIT: bonuses/dice, ADVSAV/DISSAV, ADVCHK/DISCHK,
+    // Poisoned (check/skill dis), Restrained (Dex save dis), and frozen() Str/Dex save auto-fail.
+    rollModifiers(recordId, kind, key = "") {
+      const entry = state.entries.find((item) => item.recordId === recordId);
+      if (!entry) return { bonus: 0, dice: "", advantage: false, disadvantage: false, autoFail: false };
+      const tag = kind === "save" ? "SAVE" : kind === "skill" ? "SKILL" : kind === "init" ? "INIT" : "CHECK";
+      const stat = String(key ?? "").toLowerCase();
+      let bonus = effectBonus(entry, tag);
+      let dice = effectDice(entry, tag);
+      if (kind === "skill") {
+        bonus += effectBonus(entry, "CHECK");
+        dice += effectDice(entry, "CHECK");
+      }
+      const tagged = (want) =>
+        (entry.effects ?? []).some(
+          (effect) =>
+            !effect.inactive &&
+            !effect.skip &&
+            effectParts(effect.label).some((part) => {
+              const up = part.toUpperCase();
+              if (up === want) return true;
+              if (up.startsWith(`${want}:`)) {
+                const filt = up.slice(want.length + 1).trim().toLowerCase();
+                return !filt || filt === stat || (filt.length >= 3 && stat.startsWith(filt));
+              }
+              return false;
+            }),
+        );
+      let advantage = false;
+      let disadvantage = false;
+      let autoFail = false;
+      if (kind === "save") {
+        if (tagged("ADVSAV")) advantage = true;
+        if (tagged("DISSAV") || (stat === "dexterity" && hasCondition(entry, "restrained"))) disadvantage = true;
+        if ((stat === "strength" || stat === "dexterity") && frozen(entry)) autoFail = true;
+      } else if (kind === "check" || kind === "skill" || kind === "init") {
+        if (tagged("ADVCHK") || (kind === "skill" && tagged("ADVSKILL")) || (kind === "init" && tagged("ADVINIT"))) advantage = true;
+        if (tagged("DISCHK") || (kind === "skill" && tagged("DISSKILL")) || (kind === "init" && tagged("DISINIT")) || hasCondition(entry, "poisoned")) disadvantage = true;
+      }
+      return { bonus, dice, advantage, disadvantage, autoFail };
+    },
+    roundSeconds: () => rulesetActions()?.roundSeconds ?? 6,
   };
   return api;
 }
 
-module.exports = { createCombat, cleanEffect };
+module.exports = { createCombat, cleanEffect, inRounds };

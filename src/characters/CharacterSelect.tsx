@@ -7,6 +7,7 @@ import { Picture } from "./ArtPicker";
 import { PlayerMenu, usePlayerMenu } from "../ui/SessionTools";
 import { canMakeBlank, createBlank, ExportButton, useCharacterFiles } from "./characterFiles";
 import { GM } from "../ui/gmTitle";
+import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 
 // FG's Character Selection, what the sidebar's Characters opens for everyone:
 // the GM's charselect_host (every character at the table) and a player's
@@ -100,7 +101,7 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
                 .catch((error) => setStatus(error instanceof Error ? error.message : "Could not make the character."))
             }
           >
-            Create
+            Blank sheet
           </button>
         ) : null}
         <button type="button" className="ghost" data-action="import-character" onClick={files.open} title="Import a character (a Maelstrom, XML, Foundry or Roll20 file)">
@@ -135,7 +136,7 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
                 <span className="charselect-face">{entry.portrait ? <Picture session={session} id={entry.portrait} alt="" still /> : null}</span>
                 <span className="charselect-text">
                   <b>{entry.name}</b>
-                  <small>Level {entry.level}</small>
+                  {entry.level > 0 && !["fate", "forged", "ironsworn", "starforged", "cairn", "mgt2"].includes(rulesetFor(session.ruleset ?? "").id) ? <small>Level {entry.level}</small> : null}
                   {entry.classes || entry.species ? <small>{[entry.species, entry.classes].filter(Boolean).join(" · ")}</small> : null}
                   <strong className="charselect-holder">{!entry.owner ? (entry.released === false ? GM("The GM's") : "Released") : gm ? `Owned by ${entry.owner}` : mine ? "Yours" : entry.owner}</strong>
                 </span>

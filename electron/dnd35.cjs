@@ -45,10 +45,11 @@ async function check35(table, record, { kind = "check", attribute, skill, dc, bo
   const key = kind === "skill" ? rules.skillKey(skill) : String(attribute ?? "").toLowerCase();
   if (kind === "check" && !rules.STATS.includes(key)) throw new Error("Pick an ability.");
   const { modifier, label: tag } = rules.testModifier(rules.derive(record.data), kind, key);
-  const total = modifier + (Number(bonus) || 0);
+  const fx = table.combat?.rollModifiers?.(record.id, kind, key) ?? { bonus: 0, dice: "" };
+  const total = modifier + (Number(bonus) || 0) + fx.bonus;
   const against = Number(dc) > 0 ? Math.round(Number(dc)) : null;
   const fixed = [10, 20].includes(Number(take)) ? Number(take) : 0;
-  const rolled = table.act(fixed ? `${fixed}${total ? rules.signed(total) : ""}` : `1d20${total ? rules.signed(total) : ""}`, kind === "save" ? "save" : "check");
+  const rolled = table.act(fixed ? `${fixed}${total ? rules.signed(total) : ""}${fx.dice}` : `1d20${total ? rules.signed(total) : ""}${fx.dice}`, kind === "save" ? "save" : "check");
   // A saving throw (rolled, not taken): a natural 1 always fails, a natural 20 always succeeds.
   const die = !fixed && kind === "save" ? Number(rolled.terms?.[0]?.rolls?.[0]) : 0;
   const success = against === null ? null : die === 1 ? false : die === 20 ? true : rolled.total >= against;
