@@ -6,8 +6,8 @@ export const SOUND_URL = "https://github.com/krakenunbound/maelstrom-vtt/release
 
 /** @type {{ id: string, file: string, title: string, blurb: string, mb: number }[]} */
 export const SOUND_PACKS = [
-  { id: "music", file: "Maelstrom-Sounds-Music.kpack", title: "Music", blurb: "Battle, boss fight, dungeon, exploration, tavern, mystery and victory themes", mb: 21 },
-  { id: "ambience", file: "Maelstrom-Sounds-Ambience.kpack", title: "Ambience", blurb: "Looping soundscapes for taverns, caves, dungeons, forests, cities, weather and seas", mb: 11 },
-  { id: "sfx", file: "Maelstrom-Sounds-SFX.kpack", title: "Sound Effects", blurb: "Doors, traps, treasure, horns, crowds, weather and NPC voices for the GM", mb: 4 },
-  { id: "triggers", file: "Maelstrom-Sounds-Chat-Triggers.kpack", title: "Chat Triggers", blurb: "Automatic combat sounds for weapons, armour impacts, spells, wounds and creatures", mb: 17 },
+  { id: "music", file: "Maelstrom-Sounds-Music.kpack", title: "Music", blurb: "Tavern, dance, exploration, battle and boss themes, bard songs and sea shanties, elven, dwarven, halfling and gnomish tunes, horror and sci-fi", mb: 240 },
+  { id: "ambience", file: "Maelstrom-Sounds-Ambience.kpack", title: "Ambience", blurb: "Looping soundscapes for taverns, caves, dungeons, forests, cities, weather, seas and starships", mb: 19 },
+  { id: "sfx", file: "Maelstrom-Sounds-SFX.kpack", title: "Sound Effects", blurb: "Doors, traps, treasure, horns, crowds, weather, sci-fi and NPC voices for the GM", mb: 7 },
+  { id: "triggers", file: "Maelstrom-Sounds-Chat-Triggers.kpack", title: "Chat Triggers", blurb: "Automatic combat sounds for weapons, armour impacts, spells, wounds and creatures", mb: 18 },
 ];

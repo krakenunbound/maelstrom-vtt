@@ -253,7 +253,7 @@ Function SoundPacksShow
     ${NSD_Check} $SoundMusic
     EnableWindow $SoundMusic 0
   ${else}
-    ${NSD_CreateCheckbox} 0 34u 100% 12u "Music: battle, exploration, dungeon, tavern, mystery and victory themes (21 MB)"
+    ${NSD_CreateCheckbox} 0 34u 100% 12u "Music: tavern, dance, adventure and battle themes, bard songs, shanties, horror and sci-fi (240 MB)"
     Pop $SoundMusic
     ${NSD_SetState} $SoundMusic $WantMusic
   ${endif}
@@ -263,7 +263,7 @@ Function SoundPacksShow
     ${NSD_Check} $SoundAmbience
     EnableWindow $SoundAmbience 0
   ${else}
-    ${NSD_CreateCheckbox} 0 50u 100% 12u "Ambience: looping soundscapes for taverns, caves, dungeons, forests and weather (11 MB)"
+    ${NSD_CreateCheckbox} 0 50u 100% 12u "Ambience: looping soundscapes for taverns, caves, dungeons, forests, weather and starships (19 MB)"
     Pop $SoundAmbience
     ${NSD_SetState} $SoundAmbience $WantAmbience
   ${endif}
@@ -273,7 +273,7 @@ Function SoundPacksShow
     ${NSD_Check} $SoundSfx
     EnableWindow $SoundSfx 0
   ${else}
-    ${NSD_CreateCheckbox} 0 66u 100% 12u "Sound Effects: doors, traps, treasure, horns, crowds, weather and NPC voices (4 MB)"
+    ${NSD_CreateCheckbox} 0 66u 100% 12u "Sound Effects: doors, traps, treasure, horns, crowds, weather, sci-fi and NPC voices (7 MB)"
     Pop $SoundSfx
     ${NSD_SetState} $SoundSfx $WantSfx
   ${endif}
@@ -283,7 +283,7 @@ Function SoundPacksShow
     ${NSD_Check} $SoundTriggers
     EnableWindow $SoundTriggers 0
   ${else}
-    ${NSD_CreateCheckbox} 0 82u 100% 12u "Chat Triggers: automatic combat sounds for weapons, armour, spells and creatures (17 MB)"
+    ${NSD_CreateCheckbox} 0 82u 100% 12u "Chat Triggers: automatic combat sounds for weapons, armour, spells and creatures (18 MB)"
     Pop $SoundTriggers
     ${NSD_SetState} $SoundTriggers $WantTriggers
   ${endif}

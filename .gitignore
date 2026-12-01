@@ -29,3 +29,5 @@ games/packs/
 
 # wrangler dev: the website's local database and build files
 website/.wrangler/
+# New music lives in the Music sound pack (the sound-packs release), not in git; the few tracks already tracked stay.
+sound-packs/Placeholder/music/**/*.mp3

@@ -33,6 +33,8 @@ const WEAPONS = [
   ["Bow", "(?<!cross)bow\\b|longbow|shortbow|arrow", "a bow and arrow"],
   ["Crossbow", "crossbow", "a crossbow bolt"],
   ["Sling", "sling", "a sling stone"],
+  ["Blaster", "blaster|plasma", "a blaster"],
+  ["Laser", "laser|phaser|ray ?gun", "a laser"],
   ["Thrown", "javelin|dart|throwing|thrown|hand ?axe", "a thrown javelin"],
   ["Unarmed", "unarmed|fist|punch|kick|brawl", "a bare-fisted punch"],
   ["Claws", "claw|talon|rake|slam|gore|tail", "a monster's claws"],
@@ -48,6 +50,14 @@ const WEAPON_SOUND = {
   Fumble: (what) => `a clumsy fumble with ${what}, the weapon slipping from the hand and clattering onto stone, ${NO_VOICE}, fantasy combat sound effect`,
 };
 const RANGED = new Set(["Bow", "Crossbow", "Sling", "Thrown", "Throwing Knife"]);
+// Energy weapons (science fiction): a shot, not a swing, and no armour clang after the hit (soundTriggers impactFor).
+const ENERGY = new Set(["Blaster", "Laser"]);
+const ENERGY_SOUND = {
+  Attack: (what) => `${what} pistol firing a single bright energy bolt, ${NO_VOICE}, sci-fi sound effect`,
+  Hit: (what) => `${what} bolt striking its target, a sizzling burst with crackling sparks, ${NO_VOICE}, sci-fi sound effect`,
+  Crit: (what) => `${what} firing a fully charged overpowered shot that explodes on impact, ${NO_VOICE}, sci-fi sound effect`,
+  Fumble: (what) => `${what} misfiring, the energy cell sputtering and fizzling out with a sad electronic whine, ${NO_VOICE}, sci-fi sound effect`,
+};
 const RANGED_SOUND = {
   Hit: (what) => `${what} thudding hard into its target, ${NO_VOICE}, fantasy combat sound effect`,
   Attack: (what) => `${what} loosed, the string twanging and the shot whistling away, fantasy combat sound effect`,
@@ -73,7 +83,7 @@ const SPELLS = [
   ["Fire", "fire|flame|burn|scorch|inferno|blaze|fireball|ember|heat", "roaring fire magic"],
   ["Ice", "ice|frost|cold|freez|snow|chill|winter", "freezing ice magic"],
   ["Lightning", "lightning|shock|electric|storm|spark|thunderbolt", "crackling lightning magic"],
-  ["Thunder", "thunder|sonic|shatter|boom|blast", "a booming thunderclap spell"],
+  ["Thunder", "thunder|sonic|shatter|boom|blast(?!er)", "a booming thunderclap spell"],
   ["Acid", "acid|corrod|melt|caustic", "hissing acid magic"],
   ["Poison", "poison|venom|toxic|plague|stinking", "bubbling poison magic"],
   ["Holy", "holy|radiant|divine|sacred|bless|smite|light|sun", "radiant holy magic with a heavenly choir"],
@@ -180,6 +190,11 @@ const EFFECTS = [
   ["Book", "turning the pages of an old book"],
   ["Torch", "lighting a torch, a whoosh of flame"],
   ["Footsteps", "heavy footsteps approaching in a stone corridor"],
+  ["Lock Pick", "picking an old iron lock, small scratches and clicks, then the lock clicking open"],
+  ["Chains", "heavy iron chains rattling and dragging on a stone floor"],
+  ["Splash", "something heavy falling into deep water, a big splash"],
+  ["Heartbeat", "a slow tense heartbeat, deep thumping"],
+  ["Drink", "someone gulping down a mug of ale and setting it down on a table"],
   ["Level Up", "a triumphant short fantasy fanfare of achievement"],
 ];
 
@@ -226,6 +241,11 @@ const AMBIENCE = [
   ["Ocean Shore", "waves breaking gently on a beach with seagulls"],
   ["River", "a flowing river over rocks"],
   ["Waterfall", "a roaring waterfall"],
+  ["Wizard Tower", "a wizard's tower study, bubbling alembics, a crackling hearth and soft magical humming"],
+  ["Library", "a quiet old library, page turns, a quill scratching and a clock ticking"],
+  ["Haunted House", "a haunted old manor at night, creaking floorboards and ghostly wind"],
+  ["Mine", "a dwarven mine, distant pickaxes, creaking timbers and a far-off mine cart"],
+  ["Feast Hall", "a great feast hall, a roaring fire, laughter and clinking goblets"],
   ["Mountain Wind", "strong wind howling across a mountain peak"],
   ["Desert", "hot desert wind blowing sand"],
   ["Rain", "steady rain falling on a forest"],
@@ -257,7 +277,7 @@ const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^
 function catalog() {
   const out = [];
   for (const [folder, , what] of WEAPONS) {
-    const sound = RANGED.has(folder) ? RANGED_SOUND : WEAPON_SOUND;
+    const sound = ENERGY.has(folder) ? ENERGY_SOUND : RANGED.has(folder) ? RANGED_SOUND : WEAPON_SOUND;
     for (const result of RESULTS) out.push({ group: `sfx/Weapons/${folder}/${result}`, prompt: sound[result](what), seconds: result === "Crit" ? 3 : 2, variants: 2 });
   }
   out.push({ group: "sfx/Weapons/Shield/Block", prompt: "a sword striking a raised wooden and steel shield, a heavy block, fantasy combat sound effect", seconds: 2, variants: 2 });
@@ -356,6 +376,30 @@ function mendTriggers(triggers) {
   return out;
 }
 
+// The default triggers for weapon folders added since a campaign was saved (Blaster and Laser), each put where the
+// defaults have it: just before the next default trigger the campaign still has (else at the end). A trigger the
+// campaign already has (by id) is left as it is.
+// Blasters and lasers for a campaign saved before them: the Thunder spell's words as they were ("blast" caught a
+// "Blaster") take its new ones, then the energy weapons' triggers are added (once: tableServer soundTriggersEnergy).
+function energyTriggers(triggers) {
+  const thunder = SPELLS.find(([name]) => name === "Thunder")[1];
+  return addTriggersFor(triggers.map((item) => (item.match === "thunder|sonic|shatter|boom|blast" ? { ...item, match: thunder } : item)), ["Blaster", "Laser"]);
+}
+
+function addTriggersFor(triggers, folders) {
+  const out = [...triggers];
+  const defaults = defaultTriggers();
+  const has = new Set(out.map((item) => item.id));
+  defaults.forEach((item, at) => {
+    if (has.has(item.id) || !folders.some((folder) => item.sound === `sfx/Weapons/${folder}/${item.sound.split("/").pop()}`)) return;
+    const next = defaults.slice(at + 1).find((later) => has.has(later.id));
+    const where = next ? out.findIndex((other) => other.id === next.id) : -1;
+    out.splice(where >= 0 ? where : out.length, 0, item);
+    has.add(item.id);
+  });
+  return out;
+}
+
 // What opens or closes a sfx/Doors/<kind>/<Open|Close> door on the map.
 function doorPlays(group) {
   const [, , folder, word] = group.split("/");
@@ -379,4 +423,4 @@ function soundFolders() {
   return [...out.values()].sort((a, b) => Number(b.core) - Number(a.core) || a.folder.localeCompare(b.folder));
 }
 
-module.exports = { catalog, defaultTriggers, mendTriggers, soundFolders, TRIGGERS_VERSION, WEAPONS, SPELLS, ANIMALS, MONSTERS, VOICES, IMPACTS, CORE };
+module.exports = { catalog, defaultTriggers, mendTriggers, addTriggersFor, energyTriggers, soundFolders, TRIGGERS_VERSION, ENERGY, WEAPONS, SPELLS, ANIMALS, MONSTERS, VOICES, IMPACTS, CORE };

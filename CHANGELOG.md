@@ -8,6 +8,8 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Sound packs filled out:** every folder Maelstrom listens for now has shared sounds. New music (tavern, dance, exploration, battle and boss themes; bard songs with male and female singers; sea shanties; elven, dwarven, halfling and gnomish tunes; horror and sci-fi electronic), sci-fi effects and looping starship ambience, door sounds for every door kind, armour impacts, club, chain and throwing-knife sounds, and new loops (wizard's tower, library, haunted house, mine, feast hall). **Blaster** and **Laser** chat triggers, with their own shots, hits, crits and misfires; older campaigns get them once.
+
 ## 0.1.0-beta.5: Full tabletop themes, tabbed Settings, Combat Mode portraits, and Map Editor overhaul
 
 A huge look-and-feel, usability, and combat-play release: 10 complete tabletop themes (each switching wallpaper, decal, dice tower, window frames, sidebar, quick slots, and portrait medallions together), an inline Tabbed Settings Hub, FG-style hanging animated portraits with Combat Mode turn cards and a one-click Pass Turn arrow, suspenseful zero-spoiler 3D dice reveals, a major Map Editor & dark Map Studio overhaul, `Ctrl+K` quick search, a dockable GM media player, and multi-ruleset combat/import fixes.

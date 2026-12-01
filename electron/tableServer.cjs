@@ -10,7 +10,7 @@ const { createRecordStore, canSee, viewFor, hideNames, RESERVED_NAMES } = requir
 const PLAYER_VIEW = { role: "player", name: "" };
 const { withArt } = require("./characterArt.cjs");
 const { soundFor, cleanTriggers, impactFor } = require("./soundTriggers.cjs");
-const { defaultTriggers, mendTriggers, TRIGGERS_VERSION } = require("./soundCatalog.cjs");
+const { defaultTriggers, mendTriggers, energyTriggers, TRIGGERS_VERSION } = require("./soundCatalog.cjs");
 const { createDice } = require("./dice.cjs");
 const { createModifiers, kindOf: modifierKind, run: modifierScope } = require("./modifiers.cjs");
 const { siege, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, editCharacter, importCharacter } = require("./siege.cjs");
@@ -940,6 +940,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   if (!saved.soundTriggersDoors && !soundTriggers.some((item) => item.on === "door")) soundTriggers.push(...defaultTriggers().filter((item) => item.on === "door"));
   // A campaign saved before the greatsword, hand axe and hobgoblin fix gets it once, its own edited triggers kept.
   if (!saved.soundTriggersMended) soundTriggers = mendTriggers(soundTriggers);
+  // A campaign saved before the blaster and laser triggers gets them once, in their places among its own.
+  if (!saved.soundTriggersEnergy) soundTriggers = energyTriggers(soundTriggers);
   const cleanScape = (value) => {
     const scape = value && typeof value === "object" ? value : {};
     const level = (item) => Math.min(1, Math.max(0, Number(item?.volume ?? 1)));
@@ -5478,6 +5480,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         soundTriggersDoors: true,
         // The greatsword, hand axe and hobgoblin triggers were mended once (soundCatalog mendTriggers).
         soundTriggersMended: true,
+        // The blaster and laser triggers were added once (soundCatalog energyTriggers).
+        soundTriggersEnergy: true,
         chatCleared: Object.fromEntries(chatCleared),
         quickSlots: Object.fromEntries(quickSlots),
         modifiers: modifiers.toJSON(),

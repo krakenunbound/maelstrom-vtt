@@ -4198,5 +4198,1367 @@
   "file": "turn-console.mp3",
   "prompt": "A soft, pleasant starship console notification: two gentle rising synth tones, clean and warm, quiet, short, science fiction interface",
   "at": "2026-11-14T04:53:45.370Z"
+ },
+ {
+  "group": "sfx/Effects/Doors/Sci-Fi Door/Open",
+  "file": "sci-fi-door-open-1.mp3",
+  "prompt": "a spaceship's sliding metal door hissing open with a quick pneumatic swoosh, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:32:11.228Z"
+ },
+ {
+  "group": "sfx/Effects/Doors/Sci-Fi Door/Open",
+  "file": "sci-fi-door-open-2.mp3",
+  "prompt": "a spaceship's sliding metal door hissing open with a quick pneumatic swoosh, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:32:12.325Z"
+ },
+ {
+  "group": "ambience/Starship Bridge",
+  "file": "starship-bridge-1.mp3",
+  "prompt": "a starship bridge, a low steady engine hum, quiet air circulation, occasional soft computer chirps, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T17:32:29.228Z"
+ },
+ {
+  "group": "sfx/Effects/Doors/Sci-Fi Door/Close",
+  "file": "sci-fi-door-close-1.mp3",
+  "prompt": "a spaceship's sliding metal door swooshing shut with a soft pneumatic hiss and a solid thunk, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:32:50.502Z"
+ },
+ {
+  "group": "sfx/Effects/Doors/Sci-Fi Door/Close",
+  "file": "sci-fi-door-close-2.mp3",
+  "prompt": "a spaceship's sliding metal door swooshing shut with a soft pneumatic hiss and a solid thunk, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:32:51.600Z"
+ },
+ {
+  "group": "sfx/Effects/Doors/Airlock/Open",
+  "file": "airlock-open-1.mp3",
+  "prompt": "a heavy starship airlock cycling open: a warning chime, air pressure hissing, thick metal doors grinding apart, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:32:53.899Z"
+ },
+ {
+  "group": "sfx/Effects/Doors/Airlock/Close",
+  "file": "airlock-close-1.mp3",
+  "prompt": "a heavy starship airlock sealing shut: thick metal doors slamming together, locks clamping, air pressure hiss, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:32:55.837Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Laser Pistol",
+  "file": "laser-pistol-1.mp3",
+  "prompt": "a single laser pistol shot, a sharp bright zap, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:32:57.896Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Laser Pistol",
+  "file": "laser-pistol-2.mp3",
+  "prompt": "a single laser pistol shot, a sharp bright zap, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:32:59.280Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Laser Pistol",
+  "file": "laser-pistol-3.mp3",
+  "prompt": "a single laser pistol shot, a sharp bright zap, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:00.752Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Laser Rifle",
+  "file": "laser-rifle-1.mp3",
+  "prompt": "a powerful laser rifle shot, a charged high-pitched beam firing, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:02.236Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Laser Rifle",
+  "file": "laser-rifle-2.mp3",
+  "prompt": "a powerful laser rifle shot, a charged high-pitched beam firing, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:03.489Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Blaster",
+  "file": "blaster-1.mp3",
+  "prompt": "a single blaster pistol shot, a punchy retro energy bolt pew, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:05.610Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Blaster",
+  "file": "blaster-2.mp3",
+  "prompt": "a single blaster pistol shot, a punchy retro energy bolt pew, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:06.643Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Blaster",
+  "file": "blaster-3.mp3",
+  "prompt": "a single blaster pistol shot, a punchy retro energy bolt pew, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:07.836Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Heavy Blaster",
+  "file": "heavy-blaster-1.mp3",
+  "prompt": "a heavy blaster rifle firing a deep booming energy bolt, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:09.497Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Heavy Blaster",
+  "file": "heavy-blaster-2.mp3",
+  "prompt": "a heavy blaster rifle firing a deep booming energy bolt, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:10.592Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Plasma Cannon",
+  "file": "plasma-cannon-1.mp3",
+  "prompt": "a plasma cannon charging up with a rising whine, then firing a huge crackling blast, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:12.223Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Laser Hit",
+  "file": "laser-hit-1.mp3",
+  "prompt": "an energy bolt striking armour, a sizzling impact with sparks, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:13.802Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Laser Hit",
+  "file": "laser-hit-2.mp3",
+  "prompt": "an energy bolt striking armour, a sizzling impact with sparks, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:14.796Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Stun Blast",
+  "file": "stun-blast-1.mp3",
+  "prompt": "a stun gun firing a crackling electric pulse, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:16.499Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Shield Hit",
+  "file": "shield-hit-1.mp3",
+  "prompt": "an energy shield absorbing a blast, a deep electric hum and shimmering ripple, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:18.212Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Shield Hit",
+  "file": "shield-hit-2.mp3",
+  "prompt": "an energy shield absorbing a blast, a deep electric hum and shimmering ripple, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:19.406Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Ship Flyby",
+  "file": "ship-flyby-1.mp3",
+  "prompt": "a small starfighter roaring past overhead, engine whine doppler fly-by, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:21.162Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Ship Flyby",
+  "file": "ship-flyby-2.mp3",
+  "prompt": "a small starfighter roaring past overhead, engine whine doppler fly-by, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:22.335Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Ship Takeoff",
+  "file": "ship-takeoff-1.mp3",
+  "prompt": "a spaceship lifting off a landing pad, thrusters igniting and rising into a roar as it climbs away, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:24.019Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Ship Landing",
+  "file": "ship-landing-1.mp3",
+  "prompt": "a spaceship descending and landing, thrusters roaring down, landing gear thudding onto the pad, engines powering down, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:26.037Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Hyperspace Jump",
+  "file": "hyperspace-jump-1.mp3",
+  "prompt": "a starship jumping to faster than light speed, a rising energy whine then a deep whoosh into the distance, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:27.785Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Hyperspace Jump",
+  "file": "hyperspace-jump-2.mp3",
+  "prompt": "a starship jumping to faster than light speed, a rising energy whine then a deep whoosh into the distance, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:29.221Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Ship Explosion",
+  "file": "ship-explosion-1.mp3",
+  "prompt": "a spaceship exploding, a deep booming blast with metal debris, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:31.331Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Hull Impact",
+  "file": "hull-impact-1.mp3",
+  "prompt": "a starship hull struck by weapons fire, a heavy metallic boom, groaning metal and sparks, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:32.884Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Red Alert",
+  "file": "red-alert-1.mp3",
+  "prompt": "a starship red alert klaxon blaring three times, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:34.592Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Teleport",
+  "file": "teleport-1.mp3",
+  "prompt": "a teleporter beam shimmering, a rising sparkling hum that fades away, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:36.312Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Computer Beep",
+  "file": "computer-beep-1.mp3",
+  "prompt": "a short friendly computer console beep chirp, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:38.317Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Computer Beep",
+  "file": "computer-beep-2.mp3",
+  "prompt": "a short friendly computer console beep chirp, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:39.856Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Computer Beep",
+  "file": "computer-beep-3.mp3",
+  "prompt": "a short friendly computer console beep chirp, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:41.210Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Access Granted",
+  "file": "access-granted-1.mp3",
+  "prompt": "a computer access granted chime, two rising tones, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:43.541Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Access Denied",
+  "file": "access-denied-1.mp3",
+  "prompt": "a computer access denied buzz, a low harsh double beep, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:44.948Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Computer Processing",
+  "file": "computer-processing-1.mp3",
+  "prompt": "a futuristic computer processing data, quick electronic chirps and soft beeps, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:46.446Z"
+ },
+ {
+  "group": "sfx/Effects/Sci-Fi/Console Typing",
+  "file": "console-typing-1.mp3",
+  "prompt": "fingers tapping on a futuristic touchscreen console, soft electronic tones on each tap, sci-fi sound effect, clean, no music, no voice",
+  "at": "2026-12-01T17:33:48.126Z"
+ },
+ {
+  "group": "ambience/Starship Engine Room",
+  "file": "starship-engine-room-1.mp3",
+  "prompt": "a starship engine room, a deep pulsing reactor drone, humming machinery and faint rhythmic mechanical throb, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T17:33:53.474Z"
+ },
+ {
+  "group": "ambience/Starship Corridor",
+  "file": "starship-corridor-1.mp3",
+  "prompt": "a quiet starship corridor, a soft distant engine hum and gentle ventilation, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T17:33:59.014Z"
+ },
+ {
+  "group": "ambience/Starship Cargo Hold",
+  "file": "starship-cargo-hold-1.mp3",
+  "prompt": "a large empty starship cargo hold, a deep low hum, faint creaks of metal, air moving in a big space, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T17:34:04.726Z"
+ },
+ {
+  "group": "ambience/Computer Core",
+  "file": "computer-core-1.mp3",
+  "prompt": "a starship computer core room, servers humming, cooling fans, soft data chirps and blinking electronic tones, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T17:34:10.734Z"
+ },
+ {
+  "group": "ambience/Space Station",
+  "file": "space-station-1.mp3",
+  "prompt": "a busy space station concourse, a steady station hum, distant indistinct crowd murmur, far-off soft announcement tones, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T17:34:16.354Z"
+ },
+ {
+  "group": "ambience/Medical Bay",
+  "file": "medical-bay-1.mp3",
+  "prompt": "a starship medical bay, a calm low hum, a gentle steady heart monitor beep and soft machines, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T17:34:21.847Z"
+ },
+ {
+  "group": "ambience/Cryo Bay",
+  "file": "cryo-bay-1.mp3",
+  "prompt": "a starship cryogenic sleep bay, a cold low hum, soft hissing coolant and quiet electronic pulses, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T17:34:28.517Z"
+ },
+ {
+  "group": "ambience/Red Alert",
+  "file": "red-alert-ambience-1.mp3",
+  "prompt": "a starship under red alert, a low pulsing alarm tone far in the background over the steady engine hum, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T17:34:39.232Z"
+ },
+ {
+  "group": "ambience/Derelict Ship",
+  "file": "derelict-ship-1.mp3",
+  "prompt": "an abandoned derelict spaceship, eerie low drone, distant metal groans and creaks, faint dripping, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T17:35:20.612Z"
+ },
+ {
+  "group": "sfx/Weapons/Blaster/Attack",
+  "file": "weapons-blaster-attack-1.mp3",
+  "prompt": "a blaster pistol firing a single bright energy bolt, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:35.668Z"
+ },
+ {
+  "group": "sfx/Weapons/Blaster/Attack",
+  "file": "weapons-blaster-attack-2.mp3",
+  "prompt": "a blaster pistol firing a single bright energy bolt, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:35.974Z"
+ },
+ {
+  "group": "sfx/Weapons/Blaster/Hit",
+  "file": "weapons-blaster-hit-1.mp3",
+  "prompt": "a blaster bolt striking its target, a sizzling burst with crackling sparks, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:36.058Z"
+ },
+ {
+  "group": "sfx/Weapons/Blaster/Hit",
+  "file": "weapons-blaster-hit-2.mp3",
+  "prompt": "a blaster bolt striking its target, a sizzling burst with crackling sparks, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:36.855Z"
+ },
+ {
+  "group": "sfx/Weapons/Blaster/Crit",
+  "file": "weapons-blaster-crit-1.mp3",
+  "prompt": "a blaster firing a fully charged overpowered shot that explodes on impact, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:37.477Z"
+ },
+ {
+  "group": "sfx/Weapons/Blaster/Crit",
+  "file": "weapons-blaster-crit-2.mp3",
+  "prompt": "a blaster firing a fully charged overpowered shot that explodes on impact, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:38.157Z"
+ },
+ {
+  "group": "sfx/Weapons/Blaster/Fumble",
+  "file": "weapons-blaster-fumble-1.mp3",
+  "prompt": "a blaster misfiring, the energy cell sputtering and fizzling out with a sad electronic whine, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:38.422Z"
+ },
+ {
+  "group": "sfx/Weapons/Blaster/Fumble",
+  "file": "weapons-blaster-fumble-2.mp3",
+  "prompt": "a blaster misfiring, the energy cell sputtering and fizzling out with a sad electronic whine, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:38.674Z"
+ },
+ {
+  "group": "sfx/Weapons/Laser/Attack",
+  "file": "weapons-laser-attack-1.mp3",
+  "prompt": "a laser pistol firing a single bright energy bolt, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:44.589Z"
+ },
+ {
+  "group": "sfx/Weapons/Laser/Attack",
+  "file": "weapons-laser-attack-2.mp3",
+  "prompt": "a laser pistol firing a single bright energy bolt, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:44.685Z"
+ },
+ {
+  "group": "sfx/Weapons/Laser/Hit",
+  "file": "weapons-laser-hit-1.mp3",
+  "prompt": "a laser bolt striking its target, a sizzling burst with crackling sparks, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:44.876Z"
+ },
+ {
+  "group": "sfx/Weapons/Laser/Hit",
+  "file": "weapons-laser-hit-2.mp3",
+  "prompt": "a laser bolt striking its target, a sizzling burst with crackling sparks, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:45.692Z"
+ },
+ {
+  "group": "sfx/Weapons/Laser/Crit",
+  "file": "weapons-laser-crit-1.mp3",
+  "prompt": "a laser firing a fully charged overpowered shot that explodes on impact, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:46.150Z"
+ },
+ {
+  "group": "sfx/Weapons/Laser/Crit",
+  "file": "weapons-laser-crit-2.mp3",
+  "prompt": "a laser firing a fully charged overpowered shot that explodes on impact, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:46.563Z"
+ },
+ {
+  "group": "sfx/Weapons/Laser/Fumble",
+  "file": "weapons-laser-fumble-1.mp3",
+  "prompt": "a laser misfiring, the energy cell sputtering and fizzling out with a sad electronic whine, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:47.205Z"
+ },
+ {
+  "group": "sfx/Weapons/Laser/Fumble",
+  "file": "weapons-laser-fumble-2.mp3",
+  "prompt": "a laser misfiring, the energy cell sputtering and fizzling out with a sad electronic whine, impact sound only, no voice, no vocals, no grunt, no scream, sci-fi sound effect",
+  "at": "2026-12-01T17:44:47.797Z"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "Ember and String (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/kj295pr5pvay",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "Ember and String (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/tbrwgzxff8bg",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "The Door Sticks (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/k3hxp74xpvvx",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "The Door Sticks (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/hrb84796r8rb",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "One More Cup (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/uj9zvr8qhvuz",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "One More Cup (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/p6tqjxep4ikh",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "Keep Your Coin (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/7nek2jjpbz2s",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "Keep Your Coin (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/enixrnrb4ed2",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "Don't Trust the Stew (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/2qdxitabb4a4",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "Don't Trust the Stew (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/3ufn89bdw7pp",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "One Stool Quicker (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/ib3pqwnd75b2",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "One Stool Quicker (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/iquxif3puuby",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "One Lute (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/4tybfurcxaym",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "One Lute (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/hu8avn57ueqp",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "Fingertips Only (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/55euwnzgbtxh",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "Fingertips Only (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/q4bmmxzprk34",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "The Bright String Alone (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/kbdw6ccw9kd8",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "The Bright String Alone (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/m8q27v6wcq7k",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "A Coin for the Next Round (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/sxw3a6b4zsgm",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "A Coin for the Next Round (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/9x6u557twugb",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "One Stool by the Fire (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/z3pr7cnmxrwh",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "One Stool by the Fire (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/abtzqt93iwh4",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "Pavane for an Untrod Courtyard (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/qd2mnxe8fg2p",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "Pavane for an Untrod Courtyard (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/85k6j4dyszq2",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "Lanterns of the Lion's Rest (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/5zgbbpuxxwj3",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "Lanterns of the Lion's Rest (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/r8eipiru2bvj",
+  "source": "ACE Music",
+  "at": "2026-12-01T17:55:47.188Z"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "Hearthsmoke (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/3kn3fjti6i59",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:06:17.310617+00:00"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "Hearthsmoke (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/6e7z5khhdn9f",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:06:26.424392+00:00"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "Rain on the Thatch (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/ja8sepp689mc",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:06:31.904959+00:00"
+ },
+ {
+  "group": "music/Tavern",
+  "file": "Rain on the Thatch (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/abvbzw43wptj",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:06:37.629004+00:00"
+ },
+ {
+  "group": "music/Dance",
+  "file": "Reel of the Copper Kettle (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/yz37z6eaa7xg",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:06:40.937190+00:00"
+ },
+ {
+  "group": "music/Dance",
+  "file": "Reel of the Copper Kettle (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/zgv37zbqeimu",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:06:44.425220+00:00"
+ },
+ {
+  "group": "music/Dance",
+  "file": "Harvest Fair Galliard (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/jz3jjn9hjqa3",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:06:47.513031+00:00"
+ },
+ {
+  "group": "music/Dance",
+  "file": "Harvest Fair Galliard (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/uu2znuew8uck",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:06:51.008504+00:00"
+ },
+ {
+  "group": "music/Exploration",
+  "file": "The Road Beyond the Ridge (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/82b4nbz6h26u",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:06:54.507041+00:00"
+ },
+ {
+  "group": "music/Exploration",
+  "file": "The Road Beyond the Ridge (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/ez7648kbwjyx",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:06:58.215139+00:00"
+ },
+ {
+  "group": "music/Exploration",
+  "file": "Wind over the Wildlands (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/j8ecfcmpikym",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:07:01.931069+00:00"
+ },
+ {
+  "group": "music/Exploration",
+  "file": "Wind over the Wildlands (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/9k9sdj3fum6g",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:07:15.493963+00:00"
+ },
+ {
+  "group": "music/Boss Battle",
+  "file": "The Wyrm Awakens (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/kjrfnpjrw76e",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:07:23.612468+00:00"
+ },
+ {
+  "group": "music/Boss Battle",
+  "file": "The Wyrm Awakens (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/eckfu4w7qhf2",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:07:28.857646+00:00"
+ },
+ {
+  "group": "music/Battle",
+  "file": "Steel in the Dark (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/gf5e4c8bu3s2",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:07:34.877069+00:00"
+ },
+ {
+  "group": "music/Battle",
+  "file": "Steel in the Dark (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/j64hpwe9s86u",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:07:38.985103+00:00"
+ },
+ {
+  "group": "music/Horror",
+  "file": "The House Remembers (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/4att4d99ntpd",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:08:07.492341+00:00"
+ },
+ {
+  "group": "music/Horror",
+  "file": "The House Remembers (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/3xqw3nfgx7di",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:08:15.240116+00:00"
+ },
+ {
+  "group": "music/Horror Chase",
+  "file": "Something on the Stairs (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/jegjts2s7h3g",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:08:21.406740+00:00"
+ },
+ {
+  "group": "music/Horror Chase",
+  "file": "Something on the Stairs (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/8gbqu9b252nx",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:08:32.455087+00:00"
+ },
+ {
+  "group": "music/Sci-Fi Exploration",
+  "file": "Drift Between Stars (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/ku86gmphyqjp",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:08:42.831831+00:00"
+ },
+ {
+  "group": "music/Sci-Fi Exploration",
+  "file": "Drift Between Stars (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/5w9mqfgm26u8",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:08:50.940522+00:00"
+ },
+ {
+  "group": "music/Sci-Fi Battle",
+  "file": "Hull Breach (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/a4zu875jt49j",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:08:54.560138+00:00"
+ },
+ {
+  "group": "music/Sci-Fi Battle",
+  "file": "Hull Breach (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/4i7fkg7vypee",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:08:57.793523+00:00"
+ },
+ {
+  "group": "music/Sci-Fi Ambient",
+  "file": "Station Night Shift (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/3pcbstca3v55",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:09:01.383283+00:00"
+ },
+ {
+  "group": "music/Sci-Fi Ambient",
+  "file": "Station Night Shift (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/nbec2w4d3kun",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:09:05.064245+00:00"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "Lanterns on the Barrow Road (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/vaauejna65x4",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:09:11.687720+00:00"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "Lanterns on the Barrow Road (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/z6y49jsyes3a",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:09:15.430059+00:00"
+ },
+ {
+  "group": "music/Sea Shanties",
+  "file": "Haul Away for Saltmere (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/6iu47vgiebty",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:09:18.282264+00:00"
+ },
+ {
+  "group": "music/Sea Shanties",
+  "file": "Haul Away for Saltmere (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/r5vsjuufuta3",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:09:23.784964+00:00"
+ },
+ {
+  "group": "music/Elven",
+  "file": "Under the Silver Boughs (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/4mqwv8v9evc9",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:09:28.369190+00:00"
+ },
+ {
+  "group": "music/Elven",
+  "file": "Under the Silver Boughs (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/ry2c82dt7siz",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:09:31.996555+00:00"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "The Dragon Who Collected Spoons (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/5bjsryds3eyi",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:09:52.732322+00:00"
+ },
+ {
+  "group": "music/Bard Songs",
+  "file": "The Dragon Who Collected Spoons (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/xtehrv7qwdc6",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:09:56.091133+00:00"
+ },
+ {
+  "group": "music/Dwarven",
+  "file": "Hammer Hearth and Stone (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/nhhu66cmiq8f",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:09:59.883156+00:00"
+ },
+ {
+  "group": "music/Dwarven",
+  "file": "Hammer Hearth and Stone (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/uumq6c5jz42y",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:10:05.562577+00:00"
+ },
+ {
+  "group": "music/Halfling",
+  "file": "Pie Before Noon (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/7ckty9wk8acw",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:10:10.068173+00:00"
+ },
+ {
+  "group": "music/Halfling",
+  "file": "Pie Before Noon (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/tynqgwbqdtj4",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:10:14.285201+00:00"
+ },
+ {
+  "group": "music/Gnomish",
+  "file": "The Tinkers Clockwork Waltz (1).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/m4x52h2nzrzu",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:10:17.648545+00:00"
+ },
+ {
+  "group": "music/Gnomish",
+  "file": "The Tinkers Clockwork Waltz (2).mp3",
+  "prompt": "ACE Music song, made on the GM own ACE Music account: https://acemusic.ai/song/238wrynrzfh6",
+  "source": "ACE Music",
+  "at": "2026-12-01T18:10:22.856611+00:00"
+ },
+ {
+  "group": "sfx/Doors/Wood/Open",
+  "file": "wood-door-open-1.mp3",
+  "prompt": "a heavy wooden dungeon door opening, a creak of old iron hinges and wood, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:32.889Z"
+ },
+ {
+  "group": "sfx/Doors/Wood/Open",
+  "file": "wood-door-open-2.mp3",
+  "prompt": "a heavy wooden dungeon door opening, a creak of old iron hinges and wood, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:34.124Z"
+ },
+ {
+  "group": "sfx/Doors/Wood/Close",
+  "file": "wood-door-close-1.mp3",
+  "prompt": "a heavy wooden door swinging shut with a solid wooden thud and a latch click, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:36.037Z"
+ },
+ {
+  "group": "sfx/Doors/Wood/Close",
+  "file": "wood-door-close-2.mp3",
+  "prompt": "a heavy wooden door swinging shut with a solid wooden thud and a latch click, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:37.655Z"
+ },
+ {
+  "group": "sfx/Doors/Metal/Open",
+  "file": "metal-door-open-1.mp3",
+  "prompt": "a heavy iron door opening, a deep metallic groan and scrape, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:39.422Z"
+ },
+ {
+  "group": "sfx/Doors/Metal/Open",
+  "file": "metal-door-open-2.mp3",
+  "prompt": "a heavy iron door opening, a deep metallic groan and scrape, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:40.526Z"
+ },
+ {
+  "group": "sfx/Doors/Metal/Close",
+  "file": "metal-door-close-1.mp3",
+  "prompt": "a heavy iron door slamming shut with a deep ringing metallic boom, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:42.472Z"
+ },
+ {
+  "group": "sfx/Doors/Metal/Close",
+  "file": "metal-door-close-2.mp3",
+  "prompt": "a heavy iron door slamming shut with a deep ringing metallic boom, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:43.995Z"
+ },
+ {
+  "group": "sfx/Doors/Rusty/Open",
+  "file": "rusty-door-open-1.mp3",
+  "prompt": "a rusty iron door forced open, loud screeching rusted hinges and grinding metal, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:45.478Z"
+ },
+ {
+  "group": "sfx/Doors/Rusty/Open",
+  "file": "rusty-door-open-2.mp3",
+  "prompt": "a rusty iron door forced open, loud screeching rusted hinges and grinding metal, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:46.611Z"
+ },
+ {
+  "group": "sfx/Doors/Rusty/Close",
+  "file": "rusty-door-close-1.mp3",
+  "prompt": "a rusty iron door pushed shut, squealing rusted hinges and a dull metallic clang, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:48.772Z"
+ },
+ {
+  "group": "sfx/Doors/Rusty/Close",
+  "file": "rusty-door-close-2.mp3",
+  "prompt": "a rusty iron door pushed shut, squealing rusted hinges and a dull metallic clang, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:49.994Z"
+ },
+ {
+  "group": "sfx/Doors/Grate/Open",
+  "file": "grate-open-1.mp3",
+  "prompt": "an iron portcullis grate being raised, rattling chains and a clanking winch, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:56.032Z"
+ },
+ {
+  "group": "sfx/Doors/Grate/Open",
+  "file": "grate-open-2.mp3",
+  "prompt": "an iron portcullis grate being raised, rattling chains and a clanking winch, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:57.460Z"
+ },
+ {
+  "group": "sfx/Doors/Grate/Close",
+  "file": "grate-close-1.mp3",
+  "prompt": "an iron portcullis grate dropping shut with a rattle of chains and a heavy iron crash, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:02:58.938Z"
+ },
+ {
+  "group": "sfx/Doors/Grate/Close",
+  "file": "grate-close-2.mp3",
+  "prompt": "an iron portcullis grate dropping shut with a rattle of chains and a heavy iron crash, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:00.450Z"
+ },
+ {
+  "group": "sfx/Doors/Oiled/Open",
+  "file": "oiled-door-open-1.mp3",
+  "prompt": "a well-oiled wooden door opening smoothly and quietly, a soft latch click and a gentle swish, no creak, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:01.891Z"
+ },
+ {
+  "group": "sfx/Doors/Oiled/Open",
+  "file": "oiled-door-open-2.mp3",
+  "prompt": "a well-oiled wooden door opening smoothly and quietly, a soft latch click and a gentle swish, no creak, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:03.081Z"
+ },
+ {
+  "group": "sfx/Doors/Oiled/Close",
+  "file": "oiled-door-close-1.mp3",
+  "prompt": "a well-oiled wooden door closing smoothly and quietly with a soft latch click, no creak, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:04.739Z"
+ },
+ {
+  "group": "sfx/Doors/Oiled/Close",
+  "file": "oiled-door-close-2.mp3",
+  "prompt": "a well-oiled wooden door closing smoothly and quietly with a soft latch click, no creak, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:06.330Z"
+ },
+ {
+  "group": "sfx/Doors/Plain/Open",
+  "file": "door-open-1.mp3",
+  "prompt": "a door opening, a short creak of hinges and a latch, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:07.853Z"
+ },
+ {
+  "group": "sfx/Doors/Plain/Open",
+  "file": "door-open-2.mp3",
+  "prompt": "a door opening, a short creak of hinges and a latch, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:08.920Z"
+ },
+ {
+  "group": "sfx/Doors/Plain/Close",
+  "file": "door-close-1.mp3",
+  "prompt": "a door closing with a thud and a latch click, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:11.069Z"
+ },
+ {
+  "group": "sfx/Doors/Plain/Close",
+  "file": "door-close-2.mp3",
+  "prompt": "a door closing with a thud and a latch click, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:12.234Z"
+ },
+ {
+  "group": "sfx/Impacts/Plate",
+  "file": "plate-1.mp3",
+  "prompt": "a sword striking plate armour, one loud metallic clang, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:14.096Z"
+ },
+ {
+  "group": "sfx/Impacts/Plate",
+  "file": "plate-2.mp3",
+  "prompt": "a sword striking plate armour, one loud metallic clang, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:15.256Z"
+ },
+ {
+  "group": "sfx/Impacts/Plate",
+  "file": "plate-3.mp3",
+  "prompt": "a sword striking plate armour, one loud metallic clang, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:16.268Z"
+ },
+ {
+  "group": "sfx/Impacts/Chain",
+  "file": "chain-1.mp3",
+  "prompt": "a weapon striking chain mail, a jangling crunch of metal rings, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:18.136Z"
+ },
+ {
+  "group": "sfx/Impacts/Chain",
+  "file": "chain-2.mp3",
+  "prompt": "a weapon striking chain mail, a jangling crunch of metal rings, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:19.180Z"
+ },
+ {
+  "group": "sfx/Impacts/Chain",
+  "file": "chain-3.mp3",
+  "prompt": "a weapon striking chain mail, a jangling crunch of metal rings, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:20.125Z"
+ },
+ {
+  "group": "sfx/Impacts/Leather",
+  "file": "leather-1.mp3",
+  "prompt": "a weapon striking leather armour, a dull leathery thud, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:21.724Z"
+ },
+ {
+  "group": "sfx/Impacts/Leather",
+  "file": "leather-2.mp3",
+  "prompt": "a weapon striking leather armour, a dull leathery thud, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:22.880Z"
+ },
+ {
+  "group": "sfx/Impacts/Leather",
+  "file": "leather-3.mp3",
+  "prompt": "a weapon striking leather armour, a dull leathery thud, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:23.971Z"
+ },
+ {
+  "group": "sfx/Impacts/Cloth",
+  "file": "cloth-1.mp3",
+  "prompt": "a weapon striking cloth robes and the body beneath, a soft muffled thump, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:25.713Z"
+ },
+ {
+  "group": "sfx/Impacts/Cloth",
+  "file": "cloth-2.mp3",
+  "prompt": "a weapon striking cloth robes and the body beneath, a soft muffled thump, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:26.764Z"
+ },
+ {
+  "group": "sfx/Impacts/Cloth",
+  "file": "cloth-3.mp3",
+  "prompt": "a weapon striking cloth robes and the body beneath, a soft muffled thump, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:27.885Z"
+ },
+ {
+  "group": "sfx/Impacts/Flesh",
+  "file": "flesh-1.mp3",
+  "prompt": "a weapon striking a beast's hide and flesh, a meaty thwack, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:29.781Z"
+ },
+ {
+  "group": "sfx/Impacts/Flesh",
+  "file": "flesh-2.mp3",
+  "prompt": "a weapon striking a beast's hide and flesh, a meaty thwack, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:31.090Z"
+ },
+ {
+  "group": "sfx/Impacts/Flesh",
+  "file": "flesh-3.mp3",
+  "prompt": "a weapon striking a beast's hide and flesh, a meaty thwack, impact sound only, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:32.148Z"
+ },
+ {
+  "group": "sfx/Weapons/Club/Attack",
+  "file": "club-attack-1.mp3",
+  "prompt": "a heavy wooden club swung hard, a low fast whoosh through the air, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:34.276Z"
+ },
+ {
+  "group": "sfx/Weapons/Club/Attack",
+  "file": "club-attack-2.mp3",
+  "prompt": "a heavy wooden club swung hard, a low fast whoosh through the air, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:35.324Z"
+ },
+ {
+  "group": "sfx/Weapons/Club/Hit",
+  "file": "club-hit-1.mp3",
+  "prompt": "a heavy wooden club striking a body, a dull crunching wooden thud, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:36.929Z"
+ },
+ {
+  "group": "sfx/Weapons/Club/Hit",
+  "file": "club-hit-2.mp3",
+  "prompt": "a heavy wooden club striking a body, a dull crunching wooden thud, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:38.111Z"
+ },
+ {
+  "group": "sfx/Weapons/Club/Crit",
+  "file": "club-crit-1.mp3",
+  "prompt": "a devastating blow with a heavy wooden club, a bone-crunching smash, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:39.789Z"
+ },
+ {
+  "group": "sfx/Weapons/Club/Crit",
+  "file": "club-crit-2.mp3",
+  "prompt": "a devastating blow with a heavy wooden club, a bone-crunching smash, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:40.996Z"
+ },
+ {
+  "group": "sfx/Weapons/Club/Fumble",
+  "file": "club-fumble-1.mp3",
+  "prompt": "a wooden club slipping from a hand and clattering and rolling across stone, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:42.683Z"
+ },
+ {
+  "group": "sfx/Weapons/Club/Fumble",
+  "file": "club-fumble-2.mp3",
+  "prompt": "a wooden club slipping from a hand and clattering and rolling across stone, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:43.910Z"
+ },
+ {
+  "group": "sfx/Weapons/Chain/Attack",
+  "file": "chain-attack-1.mp3",
+  "prompt": "a spiked chain whirled overhead and lashed out, rattling links and a whoosh, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:45.519Z"
+ },
+ {
+  "group": "sfx/Weapons/Chain/Attack",
+  "file": "chain-attack-2.mp3",
+  "prompt": "a spiked chain whirled overhead and lashed out, rattling links and a whoosh, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:46.597Z"
+ },
+ {
+  "group": "sfx/Weapons/Chain/Hit",
+  "file": "chain-hit-1.mp3",
+  "prompt": "a spiked chain lashing into an opponent, a rattling metallic impact, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:47.875Z"
+ },
+ {
+  "group": "sfx/Weapons/Chain/Hit",
+  "file": "chain-hit-2.mp3",
+  "prompt": "a spiked chain lashing into an opponent, a rattling metallic impact, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:48.899Z"
+ },
+ {
+  "group": "sfx/Weapons/Chain/Crit",
+  "file": "chain-crit-1.mp3",
+  "prompt": "a spiked chain wrapping and tearing into an opponent, a brutal rattling crunch, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:50.696Z"
+ },
+ {
+  "group": "sfx/Weapons/Chain/Crit",
+  "file": "chain-crit-2.mp3",
+  "prompt": "a spiked chain wrapping and tearing into an opponent, a brutal rattling crunch, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:51.771Z"
+ },
+ {
+  "group": "sfx/Weapons/Chain/Fumble",
+  "file": "chain-fumble-1.mp3",
+  "prompt": "a spiked chain tangling and clattering in a heap onto stone, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:53.391Z"
+ },
+ {
+  "group": "sfx/Weapons/Chain/Fumble",
+  "file": "chain-fumble-2.mp3",
+  "prompt": "a spiked chain tangling and clattering in a heap onto stone, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:54.462Z"
+ },
+ {
+  "group": "sfx/Weapons/Throwing Knife/Attack",
+  "file": "knife-throw-1.mp3",
+  "prompt": "a throwing knife flung hard, a fast spinning whistle through the air, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:03:56.440Z"
+ },
+ {
+  "group": "sfx/Weapons/Throwing Knife/Attack",
+  "file": "knife-throw-2.mp3",
+  "prompt": "a throwing knife flung hard, a fast spinning whistle through the air, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:00.985Z"
+ },
+ {
+  "group": "sfx/Weapons/Throwing Knife/Hit",
+  "file": "knife-hit-1.mp3",
+  "prompt": "a thrown knife thudding into its target, a sharp short thunk, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:02.431Z"
+ },
+ {
+  "group": "sfx/Weapons/Throwing Knife/Hit",
+  "file": "knife-hit-2.mp3",
+  "prompt": "a thrown knife thudding into its target, a sharp short thunk, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:03.466Z"
+ },
+ {
+  "group": "sfx/Weapons/Throwing Knife/Crit",
+  "file": "knife-crit-1.mp3",
+  "prompt": "a thrown knife punching deep into its target with a heavy thunk, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:04.960Z"
+ },
+ {
+  "group": "sfx/Weapons/Throwing Knife/Crit",
+  "file": "knife-crit-2.mp3",
+  "prompt": "a thrown knife punching deep into its target with a heavy thunk, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:06.004Z"
+ },
+ {
+  "group": "sfx/Weapons/Throwing Knife/Fumble",
+  "file": "knife-fumble-1.mp3",
+  "prompt": "a thrown knife missing and clattering and skittering across a stone floor, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:07.541Z"
+ },
+ {
+  "group": "sfx/Weapons/Throwing Knife/Fumble",
+  "file": "knife-fumble-2.mp3",
+  "prompt": "a thrown knife missing and clattering and skittering across a stone floor, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:08.585Z"
+ },
+ {
+  "group": "sfx/Effects/Traps/Sprung",
+  "file": "trap-sprung-1.mp3",
+  "prompt": "a hidden trap springing with a sharp mechanical snap and a clank, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:10.165Z"
+ },
+ {
+  "group": "sfx/Effects/Traps/Sprung",
+  "file": "trap-sprung-2.mp3",
+  "prompt": "a hidden trap springing with a sharp mechanical snap and a clank, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:15.791Z"
+ },
+ {
+  "group": "sfx/Effects/Lock Pick",
+  "file": "lock-pick-1.mp3",
+  "prompt": "picking an old iron lock with thin metal picks, small scratches and clicks, then the lock clicking open, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:17.652Z"
+ },
+ {
+  "group": "sfx/Effects/Lock Pick",
+  "file": "lock-pick-2.mp3",
+  "prompt": "picking an old iron lock with thin metal picks, small scratches and clicks, then the lock clicking open, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:19.289Z"
+ },
+ {
+  "group": "sfx/Effects/Chains",
+  "file": "chains-1.mp3",
+  "prompt": "heavy iron chains rattling and dragging on a stone floor, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:21.556Z"
+ },
+ {
+  "group": "sfx/Effects/Chains",
+  "file": "chains-2.mp3",
+  "prompt": "heavy iron chains rattling and dragging on a stone floor, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:22.654Z"
+ },
+ {
+  "group": "sfx/Effects/Splash",
+  "file": "splash-1.mp3",
+  "prompt": "something heavy falling into deep water, a big splash, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:24.539Z"
+ },
+ {
+  "group": "sfx/Effects/Splash",
+  "file": "splash-2.mp3",
+  "prompt": "something heavy falling into deep water, a big splash, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:25.660Z"
+ },
+ {
+  "group": "sfx/Effects/Heartbeat",
+  "file": "heartbeat-1.mp3",
+  "prompt": "a slow tense heartbeat, deep thumping, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:27.344Z"
+ },
+ {
+  "group": "sfx/Effects/Drink",
+  "file": "drink-1.mp3",
+  "prompt": "someone gulping down a mug of ale and setting the mug down on a wooden table, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:29.324Z"
+ },
+ {
+  "group": "sfx/Effects/Drink",
+  "file": "drink-2.mp3",
+  "prompt": "someone gulping down a mug of ale and setting the mug down on a wooden table, fantasy sound effect, clean, no music, no voice",
+  "at": "2026-12-01T20:04:30.442Z"
+ },
+ {
+  "group": "ambience/Dripping Water",
+  "file": "dripping-water-1.mp3",
+  "prompt": "water dripping slowly in a dark stone cave, echoing drops, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T20:04:36.445Z"
+ },
+ {
+  "group": "ambience/Insects",
+  "file": "insects-1.mp3",
+  "prompt": "insects buzzing and chirping in the undergrowth on a warm evening, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T20:04:41.837Z"
+ },
+ {
+  "group": "ambience/Rats",
+  "file": "rats-1.mp3",
+  "prompt": "rats squeaking and scurrying in the walls and straw of a cellar, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T20:04:48.562Z"
+ },
+ {
+  "group": "ambience/Wizard Tower",
+  "file": "wizard-tower-1.mp3",
+  "prompt": "a wizard's tower study, bubbling alembics, a crackling hearth, soft magical humming and a gentle wind outside, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T20:04:54.815Z"
+ },
+ {
+  "group": "ambience/Library",
+  "file": "library-1.mp3",
+  "prompt": "a quiet old library, soft page turns, a quill scratching, a clock ticking and distant footsteps on wood, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T20:05:00.167Z"
+ },
+ {
+  "group": "ambience/Haunted House",
+  "file": "haunted-house-1.mp3",
+  "prompt": "a haunted old manor at night, creaking floorboards, faint ghostly whispers of wind and a distant slow clock, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T20:05:05.531Z"
+ },
+ {
+  "group": "ambience/Mine",
+  "file": "mine-1.mp3",
+  "prompt": "a dwarven mine, distant pickaxes on rock, creaking timber supports, a mine cart rolling far away, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T20:05:11.146Z"
+ },
+ {
+  "group": "ambience/Feast Hall",
+  "file": "feast-hall-1.mp3",
+  "prompt": "a great feast hall, a roaring fire, many people murmuring and laughing, plates and goblets clinking, seamless loop, steady, no music, no voices, no sudden sounds",
+  "loop": true,
+  "at": "2026-12-01T20:05:16.629Z"
  }
 ]

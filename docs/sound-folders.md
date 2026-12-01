@@ -8,7 +8,7 @@ instead (an axe with no `Hit` sounds falls back to any melee hit). Make a pack w
 `node scripts/build-sound-packs.mjs <folder> <out> --name "<Name>"`; ask the app what is still empty with
 `kraken_sound` action `folders`.
 
-331 folders (sound triggers version 3). Sounds: .mp3, .ogg, .wav, .m4a, .webm, .flac or .opus.
+349 folders (sound triggers version 3). Sounds: .mp3, .ogg, .wav, .m4a, .webm, .flac or .opus.
 Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 seconds or more, seamless.
 
 ## Shipped with the app (the table's own)
@@ -35,6 +35,10 @@ Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 second
 | `sfx/Weapons/Bite/Crit` | a devastating critical hit with a beast's bite, a brutal crunching impact with a heavy ringing clang | attack (crit): Bite | 5 |
 | `sfx/Weapons/Bite/Fumble` | a clumsy fumble with a beast's bite, the weapon slipping from the hand and clattering onto stone | attack (fumble): Bite | 5 |
 | `sfx/Weapons/Bite/Hit` | a beast's bite striking an armoured opponent, a solid impact of steel on armour and flesh | damage: Bite | 5 |
+| `sfx/Weapons/Blaster/Attack` | a blaster pistol firing a single bright energy bolt | attack: Blaster | 5 |
+| `sfx/Weapons/Blaster/Crit` | a blaster firing a fully charged overpowered shot that explodes on impact | attack (crit): Blaster | 5 |
+| `sfx/Weapons/Blaster/Fumble` | a blaster misfiring, the energy cell sputtering and fizzling out with a sad electronic whine | attack (fumble): Blaster | 5 |
+| `sfx/Weapons/Blaster/Hit` | a blaster bolt striking its target, a sizzling burst with crackling sparks | damage: Blaster | 5 |
 | `sfx/Weapons/Bow/Attack` | a bow and arrow loosed, the string twanging and the shot whistling away | attack: Bow | 5 |
 | `sfx/Weapons/Bow/Crit` | a bow and arrow loosed, a perfect shot punching deep into its target with a heavy thud | attack (crit): Bow | 5 |
 | `sfx/Weapons/Bow/Fumble` | a bow and arrow misfired, the string snapping or the shot dropping to the ground | attack (fumble): Bow | 5 |
@@ -67,6 +71,10 @@ Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 second
 | `sfx/Weapons/Greatsword/Crit` | a devastating critical hit with a huge two-handed greatsword, a brutal crunching impact with a heavy ringing clang | attack (crit): Greatsword | 5 |
 | `sfx/Weapons/Greatsword/Fumble` | a clumsy fumble with a huge two-handed greatsword, the weapon slipping from the hand and clattering onto stone | attack (fumble): Greatsword | 5 |
 | `sfx/Weapons/Greatsword/Hit` | a huge two-handed greatsword striking an armoured opponent, a solid impact of steel on armour and flesh | damage: Greatsword | 5 |
+| `sfx/Weapons/Laser/Attack` | a laser pistol firing a single bright energy bolt | attack: Laser | 5 |
+| `sfx/Weapons/Laser/Crit` | a laser firing a fully charged overpowered shot that explodes on impact | attack (crit): Laser | 5 |
+| `sfx/Weapons/Laser/Fumble` | a laser misfiring, the energy cell sputtering and fizzling out with a sad electronic whine | attack (fumble): Laser | 5 |
+| `sfx/Weapons/Laser/Hit` | a laser bolt striking its target, a sizzling burst with crackling sparks | damage: Laser | 5 |
 | `sfx/Weapons/Mace/Attack` | a heavy iron mace swung hard, a fast whoosh through the air | attack: Mace | 5 |
 | `sfx/Weapons/Mace/Crit` | a devastating critical hit with a heavy iron mace, a brutal crunching impact with a heavy ringing clang | attack (crit): Mace | 5 |
 | `sfx/Weapons/Mace/Fumble` | a clumsy fumble with a heavy iron mace, the weapon slipping from the hand and clattering onto stone | attack (fumble): Mace | 5 |
@@ -297,6 +305,7 @@ Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 second
 |---|---|---|---|
 | `sfx/Effects/Bell` | a large church bell tolling once | the GM, or a quick slot | 5 |
 | `sfx/Effects/Book` | turning the pages of an old book | the GM, or a quick slot | 5 |
+| `sfx/Effects/Chains` | heavy iron chains rattling and dragging on a stone floor | the GM, or a quick slot | 5 |
 | `sfx/Effects/Crowd/Cheer` | a tavern crowd cheering | the GM, or a quick slot | 5 |
 | `sfx/Effects/Crowd/Gasp` | a crowd gasping in shock | the GM, or a quick slot | 5 |
 | `sfx/Effects/Doors/Iron Door` | a heavy iron dungeon door grinding open | the GM, or a quick slot | 5 |
@@ -304,16 +313,20 @@ Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 second
 | `sfx/Effects/Doors/Portcullis` | an iron portcullis being raised with chains | the GM, or a quick slot | 5 |
 | `sfx/Effects/Doors/Slam` | a door slamming shut with a boom | the GM, or a quick slot | 5 |
 | `sfx/Effects/Doors/Wooden Door` | a heavy wooden door creaking open slowly | the GM, or a quick slot | 5 |
+| `sfx/Effects/Drink` | someone gulping down a mug of ale and setting it down on a table | the GM, or a quick slot | 5 |
 | `sfx/Effects/Evil Laugh` | a villain's evil laugh echoing | the GM, or a quick slot | 5 |
 | `sfx/Effects/Footsteps` | heavy footsteps approaching in a stone corridor | the GM, or a quick slot | 5 |
 | `sfx/Effects/Glass Shatter` | a glass bottle shattering on stone | the GM, or a quick slot | 5 |
+| `sfx/Effects/Heartbeat` | a slow tense heartbeat, deep thumping | the GM, or a quick slot | 5 |
 | `sfx/Effects/Lever` | pulling a heavy stone lever with a clunk | the GM, or a quick slot | 5 |
+| `sfx/Effects/Lock Pick` | picking an old iron lock, small scratches and clicks, then the lock clicking open | the GM, or a quick slot | 5 |
 | `sfx/Effects/Magic/Explosion` | a huge magical explosion | the GM, or a quick slot | 5 |
 | `sfx/Effects/Magic/Portal` | a magical portal swirling open | the GM, or a quick slot | 5 |
 | `sfx/Effects/Magic/Teleport` | a magical teleport whoosh | the GM, or a quick slot | 5 |
 | `sfx/Effects/Resist` | a magical shield flaring and repelling a spell | the GM, or a quick slot | 5 |
 | `sfx/Effects/Scream` | a terrified scream in the distance | the GM, or a quick slot | 5 |
 | `sfx/Effects/Secret Door` | a hidden stone wall sliding open with grinding | the GM, or a quick slot | 5 |
+| `sfx/Effects/Splash` | something heavy falling into deep water, a big splash | the GM, or a quick slot | 5 |
 | `sfx/Effects/Torch` | lighting a torch, a whoosh of flame | the GM, or a quick slot | 5 |
 | `sfx/Effects/Traps/Boulder` | a huge boulder rolling and rumbling down a corridor | a trap or pit sprung on the map | 5 |
 | `sfx/Effects/Traps/Click` | a pressure plate clicking underfoot | a trap or pit sprung on the map | 5 |
@@ -342,14 +355,18 @@ Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 second
 | `ambience/Docks` | a harbour dock, seagulls, creaking ropes and lapping water | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Dripping Water` | water dripping slowly in a dark stone cave, echoing drops | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Dungeon` | a dark stone dungeon, distant dripping, chains rattling and a faint moan | the GM (ambience, music, a map's sound) | 3 |
+| `ambience/Feast Hall` | a great feast hall, a roaring fire, laughter and clinking goblets | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Forest at Night` | a forest at night, crickets, an owl hooting and wind in the trees | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Forest by Day` | a forest in the daytime, birds, rustling leaves and a distant woodpecker | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Gentle Meadow` | a gentle summer meadow, birdsong, buzzing insects and a soft breeze | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Graveyard at Night` | a graveyard at night, wind, a crow and creaking branches | the GM (ambience, music, a map's sound) | 3 |
+| `ambience/Haunted House` | a haunted old manor at night, creaking floorboards and ghostly wind | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Insects` | insects buzzing and chirping in the undergrowth | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Jungle` | a dense tropical jungle, exotic birds, monkeys and insects | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Lava Cavern` | a volcanic cavern, bubbling lava and hissing steam | the GM (ambience, music, a map's sound) | 3 |
+| `ambience/Library` | a quiet old library, page turns, a quill scratching and a clock ticking | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Market` | a medieval market square, haggling merchants and livestock | the GM (ambience, music, a map's sound) | 3 |
+| `ambience/Mine` | a dwarven mine, distant pickaxes, creaking timbers and a far-off mine cart | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Mountain Wind` | strong wind howling across a mountain peak | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Ocean Shore` | waves breaking gently on a beach with seagulls | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Rain` | steady rain falling on a forest | the GM (ambience, music, a map's sound) | 3 |
@@ -366,6 +383,7 @@ Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 second
 | `ambience/Thunderstorm` | a heavy thunderstorm with rolling thunder | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Underdark` | a vast underground cavern, deep rumbles and distant echoes | the GM (ambience, music, a map's sound) | 3 |
 | `ambience/Waterfall` | a roaring waterfall | the GM (ambience, music, a map's sound) | 3 |
+| `ambience/Wizard Tower` | a wizard's tower study, bubbling alembics, a crackling hearth and soft magical humming | the GM (ambience, music, a map's sound) | 3 |
 
 ## Music
 

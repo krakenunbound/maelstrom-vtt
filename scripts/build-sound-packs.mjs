@@ -6,7 +6,7 @@
 // Anything not a sound under one of the four kinds is left out (and listed).
 import { mkdirSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { zipWriter } from "./lib/zipWriter.mjs";
+import { zipWriter } from "../shared/zipWriter.mjs";
 
 const KINDS = ["sfx", "ambience", "music", "oneshots"];
 const AUDIO = /\.(mp3|ogg|oga|wav|m4a|webm|flac|opus)$/i;

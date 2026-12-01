@@ -165,8 +165,10 @@ function impactFor(line, library, lookup) {
   if (!library) return null;
   const match = /^\[DAMAGE\]\s*(.+?)\s*->\s*(.+?):\s*(\d+)\b/.exec(String(line.text ?? ""));
   if (!match || Number(match[3]) <= 0) return null;
-  const { WEAPONS } = require("./soundCatalog.cjs");
-  if (!WEAPONS.some(([, keys]) => new RegExp(keys, "i").test(match[1]))) return null;
+  const { WEAPONS, ENERGY } = require("./soundCatalog.cjs");
+  // The first weapon the words name (as the triggers read them); an energy bolt makes no armour clang.
+  const weapon = WEAPONS.find(([, keys]) => new RegExp(keys, "i").test(match[1]));
+  if (!weapon || ENERGY.has(weapon[0])) return null;
   const folder = armourOf(lookup(match[2].trim()));
   return library.pick(`sfx/Impacts/${folder}`)?.id ?? null;
 }
