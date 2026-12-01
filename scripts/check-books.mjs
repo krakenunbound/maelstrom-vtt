@@ -136,6 +136,9 @@ assert(text.includes('data-page="inn"') && text.includes('data-file="images/keep
   const kraken = toHtml(`<p><link class="kraken" recordname="${recordname.replace(/"/g, "&quot;")}">The plan</link></p>`, () => null);
   const carried = /data-kraken="([^"]*)"/.exec(kraken)?.[1]?.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
   assert(kraken.includes('class="book-link kraken"') && JSON.stringify(linkOfRecordname(carried)) === JSON.stringify({ kind: "note", id: "n1", label: 'The "plan"' }), `a Maelstrom link: ${kraken}`);
+  // A sound dropped into the words is drawn as a sound (its speaker and colour), and carries what it plays.
+  const sounded = toHtml(`<p><link class="kraken" recordname="${krakenRecordname({ kind: "sound", sound: "ambience/Temple/temple-1.mp3", soundKind: "ambience", label: "temple 1" })}">temple 1</link></p>`, () => null);
+  assert(sounded.includes('class="book-link kraken kraken-sound"') && sounded.includes('data-sound-id="ambience/Temple/temple-1.mp3"'), `a sound link: ${sounded}`);
 }
 // A link to a record the book holds opens it (FG's link to a creature, spell, item); one to nothing is dead.
 {
