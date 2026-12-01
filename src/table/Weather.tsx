@@ -208,8 +208,8 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
       const drift = kind.streak ? 0.45 : 0.25;
       for (let index = 0; index < count; index += 1) {
         const s = seeds[index * 3 + 2];
-        const sway = kind.streak ? 0 : Math.sin(t * 1.3 + index) * 12 * dt;
-        let x = seeds[index * 3] + (wind.x * kind.speed * pace * drift * s + sway * 40) * dt;
+        const sway = kind.streak ? 0 : Math.sin(t * 1.3 + index) * 24;
+        let x = seeds[index * 3] + (wind.x * kind.speed * pace * drift * s + sway) * dt;
         let y = seeds[index * 3 + 1] + (fall * kind.speed * pace * s + wind.y * kind.speed * pace * drift * s) * dt;
         if (y > height + 20) y -= height + 40;
         if (y < -20) y += height + 40;

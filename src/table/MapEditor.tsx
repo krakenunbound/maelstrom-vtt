@@ -12,8 +12,9 @@ import { GM } from "../ui/gmTitle";
 // has as a tool too (kraken_wall, kraken_light, kraken_scene_settings,
 // kraken_map_undo).
 
-export type EditTab = "walls" | "lights" | "mask" | "text" | "grid" | "paint" | "fx" | "images";
+export type EditTab = "walls" | "lights" | "mask" | "text" | "grid" | "paint" | "fx" | "images" | "regions";
 export type EditTool = "select" | "line" | "rect" | "poly" | "light" | "cell" | "text" | "number" | "free" | "ellipse" | "grid" | null;
+export type RegionDraft = { kind: "trap" | "pit" | "difficult" | "teleport"; name: string; note: string; damage: string; damageType: string; saveAttr: string; saveDc: string; cost: number; to: string };
 
 // What the Paint tab draws next.
 export type PaintStyle = { color: string; width: number; alpha: number; fill: string | null; fillAlpha: number; group: string };
@@ -85,6 +86,8 @@ type Props = {
   // The tile library: its pictures and their addresses.
   tilePictures: () => Promise<DecalItem[]>;
   tileUrl: (id: string) => string;
+  regionDraft: RegionDraft;
+  setRegionDraft: (draft: RegionDraft) => void;
   actions: {
     tile: (action: string, payload?: Record<string, unknown>) => void;
     fx: (action: string, payload?: Record<string, unknown>) => void;
@@ -93,7 +96,9 @@ type Props = {
     mapGroup: (action: string, payload?: Record<string, unknown>) => void;
     mask: (action: string, payload?: Record<string, unknown>) => void;
     wall: (action: string, payload?: Record<string, unknown>) => void;
+    setDoor?: (id: string, state?: number) => void;
     setDoorKind: (id: string, kind: string) => void;
+    region?: (action: string, payload?: Record<string, unknown>) => void;
     mapUndo: () => void;
     updateSettings: (patch: SceneSettingsPatch) => void;
     updateLight: (id: string, patch: Partial<SceneLightRecord>) => void;
@@ -138,11 +143,23 @@ export function MapEditor(props: Props) {
             ["paint", "🖌", "Paint"],
             ["fx", "ƒx", "FX"],
             ["images", "🖼", "Image layers: pictures placed on the map, in order"],
+            ["regions", "⚠", "Regions: traps, pits, difficult terrain and teleports"],
           ] as const
         ).map(([id, icon, title]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} title={title} data-edit-tab={id} onClick={() => setTab(id)}>
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            title={title}
+            data-edit-tab={id}
+            onClick={() => {
+              if (tab !== id) setTool(null);
+              setTab(id);
+            }}
+          >
             <span aria-hidden>{icon}</span>
-            <small>{{ walls: "Walls", lights: "Lights", mask: "Mask", grid: "Grid", text: "Text", paint: "Paint", fx: "FX", images: "Images" }[id]}</small>
+            <small>{{ walls: "Walls", lights: "Lights", mask: "Mask", grid: "Grid", text: "Text", paint: "Paint", fx: "FX", images: "Images", regions: "Regions" }[id]}</small>
           </button>
         ))}
       </nav>
@@ -208,6 +225,37 @@ export function MapEditor(props: Props) {
                   <button type="button" onClick={() => changeWalls({ dir: ((Number(one?.dir) || 0) + 1) % 3 })} title="One way: both sides, left only, right only">
                     Direction: {["both", "left", "right"][Number(one?.dir) || 0]}
                   </button>
+                  {chosen.length === 1 && one ? (
+                    <button
+                      type="button"
+                      data-action="wall-split"
+                      title="Split this wall in half at its midpoint (razor)"
+                      onClick={() => {
+                        actions.wall("split", { id: one.id, x: Math.round((one.x1 + one.x2) / 2), y: Math.round((one.y1 + one.y2) / 2) });
+                        setSelected([]);
+                      }}
+                    >
+                      Split
+                    </button>
+                  ) : null}
+                  {chosen.every((wall) => wall.door > 0 || wall.kind === "window") && actions.setDoor ? (
+                    (() => {
+                      const locked = chosen.every((wall) => (map.doors.find((item) => item.id === wall.id)?.state ?? 0) === 2);
+                      return (
+                        <button
+                          type="button"
+                          data-action="wall-lock"
+                          title={locked ? "Unlock the selected door or window" : "Lock the selected door or window so players cannot open it"}
+                          onClick={() => {
+                            const doors = new Map(chosen.map((wall) => [wall.group ?? /^(fg-.+)-\d+$/.exec(wall.id)?.[1] ?? wall.id, wall.id]));
+                            for (const id of doors.values()) actions.setDoor?.(id, locked ? 0 : 2);
+                          }}
+                        >
+                          {locked ? "Unlock" : "Lock"}
+                        </button>
+                      );
+                    })()
+                  ) : null}
                 </div>
                 {chosen.every((wall) => wall.door > 0) ? (
                   // What the door is made of: the sound it makes opening and closing, and its words in chat.
@@ -546,6 +594,7 @@ export function MapEditor(props: Props) {
           </div>
         </>
       ) : null}
+      {tab === "regions" ? <RegionsTab {...props} /> : null}
     </aside>
   );
 }
@@ -936,7 +985,7 @@ function ImagesTab(props: Props) {
     tile ? (
       <label>
         {label}
-        <input type="number" value={tile[key]} disabled={tile.locked && key !== "rotation"} onChange={(event) => set({ [key]: Number(event.target.value) })} aria-label={`Image layer ${label}`} data-tile-field={key} />
+        <input type="number" value={tile[key]} disabled={Boolean(tile.locked)} onChange={(event) => set({ [key]: Number(event.target.value) })} aria-label={`Image layer ${label}`} data-tile-field={key} />
       </label>
     ) : null;
   return (
@@ -1071,6 +1120,104 @@ function ImagesTab(props: Props) {
               {item.group ? ` · ${item.group}` : ""}
             </small>
           </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function RegionsTab(props: Props) {
+  const { map, tool, setTool, regionDraft: draft, setRegionDraft: setDraft, actions } = props;
+  const regions = map.regions ?? [];
+  const toolButton = (id: EditTool, icon: string, title: string) => (
+    <button key={String(id)} type="button" className={tool === id ? "me-tool on" : "me-tool"} aria-pressed={tool === id} title={title} aria-label={title} data-edit-tool={id ?? "none"} onClick={() => setTool(tool === id ? null : id)}>
+      {icon}
+    </button>
+  );
+  return (
+    <>
+      <div className="me-tools">
+        {toolButton("rect", "▭", "Draw a rectangular region: click two corners")}
+        {toolButton("poly", "⬠", "Draw a polygon region: click corners, double-click or Enter to finish")}
+        <span className="me-spacer" />
+        <span className="hint">{regions.length} regions</span>
+      </div>
+      <div className="me-box">
+        <p className="me-caption">Pick a region type below, choose ▭ or ⬠, and draw on the map. Traps and pits spring when a player token enters them.</p>
+        <div className="me-grid2">
+          <label>
+            Kind
+            <select value={draft.kind} onChange={(event) => setDraft({ ...draft, kind: event.target.value as RegionDraft["kind"] })} aria-label="Region kind" data-region-kind>
+              <option value="trap">⚠ Trap</option>
+              <option value="pit">🕳 Pit</option>
+              <option value="difficult">🪨 Difficult terrain</option>
+              <option value="teleport">✦ Teleport</option>
+            </select>
+          </label>
+          <label>
+            Name
+            <input value={draft.name} placeholder="Spiked pit" onChange={(event) => setDraft({ ...draft, name: event.target.value })} aria-label="Region name" data-region-name />
+          </label>
+          {draft.kind === "trap" || draft.kind === "pit" ? (
+            <>
+              <label>
+                Damage
+                <input value={draft.damage} placeholder="2d6" onChange={(event) => setDraft({ ...draft, damage: event.target.value })} aria-label="Trap damage" />
+              </label>
+              <label>
+                Damage type
+                <input value={draft.damageType} placeholder="piercing" onChange={(event) => setDraft({ ...draft, damageType: event.target.value })} aria-label="Trap damage type" />
+              </label>
+              <label>
+                Save ability
+                <input value={draft.saveAttr} placeholder="dex" onChange={(event) => setDraft({ ...draft, saveAttr: event.target.value })} aria-label="Trap save ability" />
+              </label>
+              <label>
+                Save DC
+                <input type="number" min={1} max={40} value={draft.saveDc} placeholder="14" onChange={(event) => setDraft({ ...draft, saveDc: event.target.value })} aria-label="Trap save DC" />
+              </label>
+            </>
+          ) : null}
+          {draft.kind === "difficult" ? (
+            <label>
+              Movement cost
+              <input type="number" min={1} max={5} value={draft.cost} onChange={(event) => setDraft({ ...draft, cost: Math.max(1, Math.min(5, Number(event.target.value) || 2)) })} aria-label="Difficult terrain cost" />
+            </label>
+          ) : null}
+          {draft.kind === "teleport" ? (
+            <label>
+              Destination region name
+              <input value={draft.to} placeholder="Exit pad" onChange={(event) => setDraft({ ...draft, to: event.target.value })} aria-label="Teleport destination" />
+            </label>
+          ) : null}
+        </div>
+        <label className="me-row">
+          GM note
+          <input value={draft.note} placeholder="Optional note for you when triggered" onChange={(event) => setDraft({ ...draft, note: event.target.value })} aria-label="Region note" />
+        </label>
+      </div>
+      <div className="me-layers" aria-label="Map regions">
+        <div className="me-layer head">
+          <b>REGIONS</b> <small className="hint">{GM("GM only")}</small>
+        </div>
+        {regions.length === 0 ? <p className="me-caption">No regions on this map yet.</p> : null}
+        {regions.map((region) => (
+          <div key={region.id} className="me-region-row" data-region-row={region.id}>
+            <span className="me-layer-name">
+              {region.kind === "trap" ? "⚠" : region.kind === "pit" ? "🕳" : region.kind === "difficult" ? "🪨" : "✦"} {region.name}
+            </span>
+            <button type="button" onClick={() => actions.region?.("update", { id: region.id, patch: { on: !region.on } })} title={region.on ? "Active: click to disarm/disable" : "Disabled: click to arm"}>
+              {region.on ? "Armed" : "Off"}
+            </button>
+            {region.kind === "trap" || region.kind === "pit" ? (
+              <button type="button" onClick={() => actions.region?.("update", { id: region.id, patch: { revealed: !region.revealed } })} title="Toggle visibility to players">
+                {region.revealed ? "Shown" : "Hidden"}
+              </button>
+            ) : null}
+            <button type="button" data-action="region-remove" onClick={() => actions.region?.("remove", { id: region.id })} aria-label={`Remove ${region.name}`}>
+              ×
+            </button>
+          </div>
         ))}
       </div>
     </>

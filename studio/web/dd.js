@@ -18,7 +18,7 @@
         clearTimeout(timer);
         timer = setTimeout(refresh, 2500);
       } else {
-        status.textContent = data.folders.length ? '' : "No Dungeondraft folders yet: add yours in Kraken's Settings, under Map Studio art.";
+        status.textContent = data.folders.length ? '' : "No Dungeondraft folders yet: add yours in Maelstrom's Settings, under Map Studio art.";
         loaded = true;
       }
     } catch (e) { status.textContent = 'Dungeondraft packs unavailable: ' + e.message; }

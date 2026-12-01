@@ -13,8 +13,8 @@
   const button = document.createElement('button');
   button.className = 'gold';
   button.id = 'saveKrakenBtn';
-  button.textContent = 'Save to Kraken';
-  button.title = 'Write this map into its image in Kraken: walls, doors, windows, lights and weather, and the painted art as its picture';
+  button.textContent = 'Save to Maelstrom';
+  button.title = 'Write this map into its image in Maelstrom: walls, doors, windows, lights and weather, and the painted art as its picture';
   actions.prepend(button);
 
   // The tab of the image Kraken opened here: what Map Studio saves into its master.
@@ -41,7 +41,7 @@
   let again = false;
   async function save(quiet) {
     if (!inFront()) {
-      if (!quiet) S().toast('This tab is not the campaign map Kraken opened here.', true);
+      if (!quiet) S().toast('This tab is not the campaign map Maelstrom opened here.', true);
       return;
     }
     if (saving) { again = true; return saving; }
@@ -57,9 +57,9 @@
         if (!r.ok) throw Error(data.error || 'Could not save.');
         S().markSaved?.();
         button.dataset.saved = String(Date.now());
-        if (!quiet) S().toast(`Saved to Kraken: ${data.walls} wall segments, ${data.lights} lights, ${data.fx} weather layers${data.picture ? ', and the painted map' : ''}.`);
+        if (!quiet) S().toast(`Saved to Maelstrom: ${data.walls} wall segments, ${data.lights} lights, ${data.fx} weather layers${data.picture ? ', and the painted map' : ''}.`);
       } catch (e) {
-        S().toast('Save to Kraken failed: ' + e.message, true);
+        S().toast('Save to Maelstrom failed: ' + e.message, true);
       } finally {
         button.disabled = false;
         button.textContent = label;

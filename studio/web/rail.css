@@ -1,20 +1,20 @@
-/* Familiar FG image-editor rail: mode icons, tools, view settings, then layers. */
+/* Dark Maelstrom inspector rail: obsidian panels, brass rules, crisp light icons. */
 .fg-rail {
-  background: #e7e6e2;
-  color: #202322;
-  border-left: 2px solid #bca865;
-  padding: 0 5px 8px;
-  scrollbar-color: #aaa #e7e6e2;
+  background: #14181e;
+  color: #e6e2d8;
+  border-left: 1px solid #3a3226;
+  padding: 0 6px 10px;
+  scrollbar-color: #6b532e #14181e;
 }
 .fg-icons {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
-  gap: 1px;
-  padding: 5px 0 0;
-  background: #d5d4d0;
+  gap: 2px;
+  padding: 6px 0 4px;
+  background: #11151b;
 }
 .fg-icons.second {
-  grid-template-columns: repeat(6, 27px);
+  grid-template-columns: repeat(5, 28px);
   padding: 2px 0 6px;
 }
 .fg-icons button {
@@ -22,13 +22,14 @@
   min-width: 0;
   padding: 3px;
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: 4px;
   background: transparent;
+  color: #e6e2d8;
 }
 .fg-icons button:hover:not(:disabled),
 .fg-icons button.active {
-  border-color: #a89045;
-  background: #f4edda;
+  border-color: #d2a15a;
+  background: rgba(210, 161, 90, 0.18);
 }
 .fg-icons button:disabled {
   opacity: 0.28;
@@ -39,17 +40,20 @@
   display: block;
   width: 21px;
   height: 21px;
-  filter: brightness(0);
+  filter: brightness(0) invert(0.9) sepia(0.18) saturate(0.8);
+}
+.fg-icons button.active img {
+  filter: brightness(0) invert(0.8) sepia(0.6) saturate(2.5) hue-rotate(4deg);
 }
 .fg-settings {
-  margin: 3px 0 12px;
-  padding: 5px 7px;
-  background: #e7e6e2;
-  color: #252625;
-  border: 2px solid #222;
-  border-radius: 9px;
+  margin: 4px 0 12px;
+  padding: 6px 8px;
+  background: #1b2028;
+  color: #e6e2d8;
+  border: 1px solid #3a3226;
+  border-radius: 7px;
   display: grid;
-  gap: 0;
+  gap: 2px;
   font-size: 12px;
 }
 .fg-settings label {
@@ -57,6 +61,8 @@
   display: flex;
   align-items: center;
   gap: 7px;
+  padding: 0 4px;
+  border-radius: 4px;
 }
 .fg-settings label:first-child {
   justify-content: space-between;
@@ -64,33 +70,36 @@
 }
 .fg-settings select {
   width: 60%;
-  height: 22px;
-  border: 1px solid #aaa;
-  background: #eeede9;
+  height: 24px;
+  border: 1px solid #3a424d;
+  background: #101419;
+  color: #ece7dc;
+  border-radius: 4px;
 }
 .fg-settings button {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #d2d1ce;
-  color: #242625;
-  border: 0;
-  border-radius: 0;
-  padding: 5px 0;
+  background: #232933;
+  color: #ece7dc;
+  border: 1px solid #353d49;
+  border-radius: 4px;
+  padding: 5px 8px;
   text-align: left;
 }
 .fg-settings button:hover {
-  background: #c7c6c1;
+  background: #2c3440;
+  border-color: #8c6a38;
 }
 .fg-settings button img {
   height: 17px;
-  filter: brightness(0);
+  filter: brightness(0) invert(0.88);
 }
 .fg-settings label:has(input:disabled) {
-  color: #979792;
+  color: #6b727d;
 }
 .fg-settings label:nth-child(even) {
-  background: #d2d1ce;
+  background: rgba(255, 255, 255, 0.03);
 }
 .mode-controls {
   padding: 0 3px 7px;
@@ -98,7 +107,7 @@
 }
 .mode-controls b {
   display: block;
-  color: #333;
+  color: #d2a15a;
   font-size: 10px;
   letter-spacing: 0.6px;
   margin-bottom: 5px;
@@ -107,55 +116,59 @@
   font-size: 11px;
   padding: 4px 6px;
   margin: 0 3px 4px 0;
-  background: #d0cfca;
-  color: #222;
-  border-color: #aaa;
+  background: #222832;
+  color: #e6e2d8;
+  border-color: #3a424d;
 }
 .mode-controls button.active {
-  border-color: #a48733;
-  background: #f1dfac;
+  border-color: #d2a15a;
+  background: rgba(210, 161, 90, 0.22);
+  color: #ffe3a8;
 }
 .layers-title {
-  border: 2px solid #222;
-  border-bottom: 1px solid #999;
-  border-radius: 9px 9px 0 0;
-  padding: 6px;
-  color: #171a19;
+  border: 1px solid #3a3226;
+  border-bottom: 1px solid #2b323d;
+  border-radius: 7px 7px 0 0;
+  padding: 6px 8px;
+  background: #1d222b;
+  color: #d2a15a;
   font-size: 11px;
   font-weight: 700;
+  letter-spacing: 0.08em;
 }
 .fg-rail #layerList {
-  border: 2px solid #222;
+  border: 1px solid #3a3226;
   border-top: 0;
   border-bottom: 0;
   min-height: 180px;
   max-height: 30vh;
   overflow: auto;
-  background: #eeede9;
+  background: #11151b;
   padding: 2px 4px;
 }
 .fg-rail .layer {
-  border-bottom: 1px solid #d1d0cc;
+  border-bottom: 1px solid #232a34;
   grid-template-columns: 18px minmax(0, 1fr) 19px 18px 18px;
-  padding: 4px 1px;
+  padding: 4px 2px;
   font-size: 11px;
   gap: 1px;
+  color: #e6e2d8;
 }
 .fg-rail .layer img {
   width: 14px;
   height: 14px;
-  filter: brightness(0);
+  filter: brightness(0) invert(0.85);
 }
 .fg-rail .layer button:disabled {
   opacity: 0.25;
   cursor: default;
 }
 .fg-rail .layer.selected {
-  background: #ddd1aa;
-  color: #26231b;
+  background: rgba(210, 161, 90, 0.22);
+  color: #fff3d6;
 }
 .fg-rail .layer button {
-  color: #333;
+  color: #b7c0cc;
   padding: 1px;
   font-size: 15px;
   background: none;
@@ -166,22 +179,24 @@
 .layer-bottom {
   display: flex;
   gap: 6px;
-  padding: 4px;
-  border: 2px solid #222;
-  border-top: 1px solid #bbb;
-  border-radius: 0 0 9px 9px;
+  padding: 4px 6px;
+  background: #1b2028;
+  border: 1px solid #3a3226;
+  border-top: 1px solid #2b323d;
+  border-radius: 0 0 7px 7px;
   margin-bottom: 9px;
 }
 .layer-bottom button {
   width: 30px;
   height: 25px;
   padding: 2px;
-  color: #111;
+  color: #e6e2d8;
   background: none;
   border: 1px solid transparent;
 }
 .layer-bottom button:hover {
-  border-color: #aaa;
+  border-color: #8c6a38;
+  background: rgba(210, 161, 90, 0.14);
 }
 .layer-bottom img {
   width: 18px;
@@ -189,44 +204,45 @@
 }
 .fg-rail #properties {
   padding: 9px 4px;
-  border-top: 1px solid #bbb;
+  border-top: 1px solid #2c333e;
 }
 .fg-rail .property-heading {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.6px;
+  color: #d2a15a;
   margin: 0 0 10px;
 }
 .fg-rail .field label {
-  color: #555;
+  color: #a39e93;
   font-size: 10px;
 }
 .fg-rail .field input {
-  background: #f7f6f2;
-  border: 1px solid #aaa;
-  color: #262826;
+  background: #0f1217;
+  border: 1px solid #363e4a;
+  color: #ece7dc;
 }
 .fg-rail input[type="checkbox"] {
   width: auto;
-  accent-color: #8b7335;
+  accent-color: #d2a15a;
 }
 .fg-rail .empty {
-  color: #777;
+  color: #8d949e;
   font-size: 11px;
 }
 .fg-rail .effect-label {
-  color: #56513c;
+  color: #d2a15a;
   margin-bottom: 8px;
 }
 .fg-rail .danger {
-  background: #e5d9d4;
-  color: #813d31;
-  border-color: #b9988c;
+  background: #3a1f1d;
+  color: #f0a497;
+  border-color: #6b3630;
 }
 .fg-rail #fitBtn {
-  background: #d6d4cb;
-  color: #222;
-  border-color: #aaa;
+  background: #232933;
+  color: #ece7dc;
+  border-color: #3a424d;
 }
 .toolbar {
   height: 36px;

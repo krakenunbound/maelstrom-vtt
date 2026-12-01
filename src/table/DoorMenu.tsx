@@ -14,6 +14,7 @@ export function DoorMenu({
   left,
   top,
   list,
+  setDoor,
   setKind,
   setSounds,
   setFound,
@@ -23,6 +24,7 @@ export function DoorMenu({
   left: number;
   top: number;
   list?: () => Promise<SoundLibrary>;
+  setDoor?: (id: string, state?: number) => void;
   setKind?: (id: string, kind: string) => void;
   setSounds?: (id: string, sounds: { open?: string; close?: string }) => void;
   setFound?: (id: string, on: boolean) => void;
@@ -75,9 +77,16 @@ export function DoorMenu({
       </label>
     );
   };
+  const isWindow = door.kind === "window";
+  const locked = door.state === 2;
   return (
     <div className="token-menu door-menu" role="menu" data-door-menu={door.id} style={{ left, top }} onPointerDown={(event) => event.stopPropagation()}>
-      <strong>Door</strong>
+      <strong>{isWindow ? "Window" : "Door"}</strong>
+      {setDoor ? (
+        <button type="button" data-action="door-lock" onClick={() => setDoor(door.id, locked ? 0 : 2)}>
+          {locked ? (isWindow ? "Unlock window" : "Unlock door") : isWindow ? "Lock window" : "Lock door"}
+        </button>
+      ) : null}
       <label className="token-menu-row">
         Made of
         <select aria-label="What the door is made of" data-door-menu-kind value={door.doorKind ?? ""} onChange={(event) => setKind?.(door.id, event.target.value)}>
