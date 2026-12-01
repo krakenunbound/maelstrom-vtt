@@ -229,6 +229,10 @@ try {
     const rolls = (await tool("kraken_chat_log", { count: 50 })).length;
     await page.mouse.move(at.x, at.y, { steps: 4 });
     await settle(400);
+    // The dice in the hand are over everything (the top layer), where the hand is.
+    const hand = await page.$eval(".dice-ghost.held", (element) => ({ top: element.matches(":popover-open"), box: element.getBoundingClientRect().toJSON() }));
+    assert(hand.top && Math.abs(hand.box.x - at.x) < 80 && Math.abs(hand.box.y - at.y) < 80, `the dice in the hand ${how} are on top, at the hand: ${JSON.stringify(hand)} vs ${JSON.stringify(at)}`);
+    if (how === "over a window" && process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
     await page.mouse.down();
     await settle(300);
     await page.mouse.up();
