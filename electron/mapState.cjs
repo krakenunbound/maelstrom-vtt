@@ -928,7 +928,9 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   function sightOn() {
     if (!scene) return false;
     if (scene.id in state.sight) return state.sight[scene.id];
-    return wallsHere().some((wall) => geometry.blocksSight(wall, {}));
+    // Every shared map starts with line of sight on (blacked out until the GM
+    // places a player's token, or actively switches Reveal whole map on).
+    return true;
   }
 
   // A change to the map. The cached sight and light polygons depend only on
@@ -1306,11 +1308,14 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     const mine = shown.filter((token) => token.owner === seat.name || ((seat.everyone || partyToken(token, seat)) && token.owner && !token.owner.startsWith("@")) || unheldCharacter(token));
     // The tokens that see for their player: a token with no sight shows them nothing (all of them blind: nothing but themselves).
     const seers = mine.filter((token) => !token.noSight);
-    // A seat with a token here (one the GM hid included) or whose character has been on this map (its token
-    // since removed) sees by sight, which may be nothing; only a seat that never had a token here sees the whole map.
-    const ownsAny = all.some((token) => token.owner === seat.name) || (!seat.everyone && records.list?.({ type: "character" })?.some((record) => record.owner === seat.name && enteredHere().includes(record.id)));
-    // The GM looking through the tokens (seat.looking: the vision preview, a play test) sees by line of sight always.
-    const vision = (sightOn() || seat.looking) && (mine.length > 0 || ownsAny) ? seers.map(polygonFor) : null;
+    // Line of sight on (the default for every shared map) or the GM's vision preview (seat.looking):
+    // players only see what their placed tokens see. Without a token on the map, vision is [] (solid black)
+    // until the GM places their token or actively reveals the whole map (setSight(false)).
+    const vision = sightOn() || seat.looking ? seers.map(polygonFor) : null;
+    const exploredCount = seat.everyone
+      ? Object.values(state.explored[scene.id] ?? {}).reduce((sum, list) => sum + list.length, 0)
+      : (state.explored[scene.id]?.[seat.name] ?? []).length;
+    const blackedOut = Boolean(vision && vision.length === 0 && exploredCount === 0);
     const slack = geometry.gridSize(scene) * 0.05;
     // A hidden token's light neither reaches a player nor lights anything for them.
     const shining = sources.filter((light) => !light.hidden);
@@ -1373,9 +1378,10 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       sounds: soundsHeard(mine),
       // Their own moves waiting for the GM, and the difficult terrain (no traps, no notes) the ruler counts.
       moveRequests: requestsHere().filter((request) => request.by === seat.name),
-      terrain: terrainOut(),
+      terrain: blackedOut ? [] : terrainOut(),
+      ...(blackedOut ? { templates: [] } : {}),
       // The traps the GM has shown them: where they are, nothing of what they do.
-      traps: regionsHere().filter((region) => region.revealed && (region.kind === "trap" || region.kind === "pit")).map(({ id, kind, points }) => ({ id, kind, points })),
+      traps: blackedOut ? [] : regionsHere().filter((region) => region.revealed && (region.kind === "trap" || region.kind === "pit")).map(({ id, kind, points }) => ({ id, kind, points })),
       // Magical darkness reaching what the player sees, and where their truesight sees through it.
       darkAreas: darkAreas.filter((area) => !area.hidden && (!vision || mine.some((token) => Math.hypot(token.x - area.x, token.y - area.y) <= area.radiusPx) || vision.some((polygon) => geometry.polygonsOverlap(area.polygon, polygon)))).map(({ hidden: _hidden, ...area }) => area),
       trueSeeing,
@@ -1392,17 +1398,21 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       // Labels: not hidden, in a group players see, not under the mask; a pin's link only when the player may open the record.
       // Paint in a group players may not see, and the GM's own FX, stay with the GM.
       // Paint wholly under the mask stays with the GM too (a player's own lines are theirs).
-      drawings: drawingsHere().filter((line) => groupLets(line.group, seat) && (line.by === seat.name || !drawnUnderMask(line))),
-      deathMarkers: deathMarkersHere().filter((marker) => !masked(marker.x, marker.y)),
-      fx: fxHere().filter((layer) => layer.players && layer.shown && groupLets(layer.group, seat)),
-      labels: labelsHere()
-        .filter((label) => !label.hidden && groupLets(label.group, seat) && !masked(label.x, label.y))
-        .map((label) => (label.link && label.link.kind === "record" && !records.get(label.link.id, seat) ? { ...label, link: null } : label)),
+      drawings: blackedOut ? [] : drawingsHere().filter((line) => groupLets(line.group, seat) && (line.by === seat.name || !drawnUnderMask(line))),
+      deathMarkers: blackedOut ? [] : deathMarkersHere().filter((marker) => !masked(marker.x, marker.y)),
+      fx: blackedOut ? [] : fxHere().filter((layer) => layer.players && layer.shown && groupLets(layer.group, seat)),
+      labels: blackedOut
+        ? []
+        : labelsHere()
+            .filter((label) => !label.hidden && groupLets(label.group, seat) && !masked(label.x, label.y))
+            .map((label) => (label.link && label.link.kind === "record" && !records.get(label.link.id, seat) ? { ...label, link: null } : label)),
       groups: groups.filter((group) => group.shown && group.players).map(({ name }) => ({ name })),
       // Image layers: not hidden, in a group players see, not wholly under the mask.
-      tiles: tilesHere()
-        .filter((tile) => !tile.hidden && groupLets(tile.group, seat) && ![[0.5, 0.5], [0, 0], [1, 0], [0, 1], [1, 1]].every(([u, v]) => masked(tile.x + tile.width * u, tile.y + tile.height * v)))
-        .map(({ locked: _locked, ...tile }) => tileOut(tile, assetToken)),
+      tiles: blackedOut
+        ? []
+        : tilesHere()
+            .filter((tile) => !tile.hidden && groupLets(tile.group, seat) && ![[0.5, 0.5], [0, 0], [1, 0], [0, 1], [1, 1]].every(([u, v]) => masked(tile.x + tile.width * u, tile.y + tile.height * v)))
+            .map(({ locked: _locked, ...tile }) => tileOut(tile, assetToken)),
     };
   }
 
@@ -1659,7 +1669,9 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
           const party = tokensHere().filter((token) => token.owner !== "" && !token.hidden);
           if (party.length > 0) {
             if (!geometry.seen(point.x, point.y, party.map(polygonFor), 0)) throw new Error("Place your token where the party can see.");
-          } else if (record && enteredHere().includes(record.id)) throw new Error(`${record.name} has been on this map: the GM places it again.`);
+          } else {
+            throw new Error(record && enteredHere().includes(record.id) ? `${record.name} has been on this map: the GM places it again.` : "The GM places your token on this map first.");
+          }
         }
       }
       const token = cleanToken({

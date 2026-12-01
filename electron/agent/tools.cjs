@@ -2338,10 +2338,11 @@ const TOOLS = [
   {
     name: "kraken_line_of_sight",
     description:
-      "Turn line of sight on or off for the scene (on: players see only what their tokens see, and walls stop their tokens), lock or unlock player token movement, and report what a player sees now: the tokens and doors shown to them, and how much of the scene they have explored (fog of war: what they have seen stays dimly shown; the host keeps it per player and scene, saved with the campaign). resetExplored: forget what a player has explored of this scene (their name), or everyone (\"*\"), as the Scene settings' Reset explored.",
-    inputSchema: object({ on: { type: "boolean" }, lockMovement: { type: "boolean", description: "Stop players moving their tokens (FG's token lock)" }, player: string("Player name to look through"), resetExplored: string("A player's name, or * for everyone") }),
+      "Turn line of sight on or off for the scene (on by default: the map stays black for players until the GM places their token, players see only what their tokens see, and walls stop their tokens; set revealAll: true or on: false to reveal the whole map to players at once), lock or unlock player token movement, and report what a player sees now: the tokens and doors shown to them, and how much of the scene they have explored (fog of war: what they have seen stays dimly shown; the host keeps it per player and scene, saved with the campaign). resetExplored: forget what a player has explored of this scene (their name), or everyone (\"*\"), as the Scene settings' Reset explored.",
+    inputSchema: object({ on: { type: "boolean" }, revealAll: { type: "boolean", description: "Reveal whole map to players at once (true = sight off, false = sight on)" }, lockMovement: { type: "boolean", description: "Stop players moving their tokens (FG's token lock)" }, player: string("Player name to look through"), resetExplored: string("A player's name, or * for everyone") }),
     run(args, ctx) {
       const agent = needTable(ctx);
+      if (args.revealAll !== undefined) agent.map.setSight(!args.revealAll);
       if (args.on !== undefined) agent.map.setSight(args.on);
       if (args.lockMovement !== undefined) agent.map.setLocked(args.lockMovement);
       if (args.resetExplored) agent.map.resetExplored(args.resetExplored === "*" ? "" : args.resetExplored, agent.seat);
@@ -2349,6 +2350,7 @@ const TOOLS = [
       if (view) view.dark = view.darkness;
       return out({
         sight: agent.map.sightOn(),
+        revealedAll: !agent.map.sightOn(),
         lockMovement: agent.map.lockedNow(),
         ...(view ? { player: args.player, sees: view.tokens.map((token) => token.name), doors: view.doors.map((door) => door.id), limited: Boolean(view.vision), explored: agent.map.exploredFor(args.player).length } : {}),
         exploredBy: Object.fromEntries(agent.map.exploredPlayers().map((name) => [name, agent.map.exploredFor(name).length])),

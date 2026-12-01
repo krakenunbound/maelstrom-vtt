@@ -114,10 +114,19 @@ try {
   dm.ws.send(JSON.stringify({ type: "scene", scene }));
   await latest(ann, "map", (m) => m.sceneId === "keep", "Ann's first map");
 
-  // Ann has no token yet: she sees the whole map, as in FG.
+  // Ann has no token yet: the shared map stays blacked out until the GM places her token or actively reveals the whole map.
   let view = await latest(ann, "map", (m) => m.sceneId === "keep");
-  assert(view.vision === null && view.tokens.some((t) => t.name === "Orc"), "no token of her own: Ann sees the map");
+  assert(Array.isArray(view.vision) && view.vision.length === 0 && view.tokens.length === 0 && view.doors.length === 0, "no token of her own: Ann sees a blacked-out map");
+  // The GM actively switches "Reveal whole map" on: now Ann sees the map (still never secret doors).
+  const revealed = await tool("kraken_line_of_sight", { revealAll: true });
+  assert(revealed.sight === false && revealed.revealedAll === true, `revealAll on ${JSON.stringify(revealed)}`);
+  view = await latest(ann, "map", (m) => m.vision === null, "Ann sees whole map when GM reveals it");
+  assert(view.tokens.some((t) => t.name === "Orc"), "GM revealed map: Ann sees the orc");
   assert(!view.doors.some((d) => d.id === "secret"), "players never see secret doors");
+  // Switching Reveal whole map off restores the blackout.
+  await tool("kraken_line_of_sight", { revealAll: false });
+  view = await latest(ann, "map", (m) => Array.isArray(m.vision) && m.vision.length === 0, "Ann back to blacked-out map");
+  assert(view.tokens.length === 0, "blackout hides the orc again");
 
   const annRecord = server.agent.records.create({ type: "character", name: "Ann's Fighter", owner: "Ann", visibility: "owner", data: {} }, server.agent.seat);
   const placed = await tool("kraken_token_place", { recordId: annRecord.id, col: 1, row: 2 });

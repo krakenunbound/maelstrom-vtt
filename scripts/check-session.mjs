@@ -142,9 +142,9 @@ try {
   assert(shown.scene.walls === undefined && shownToo.scene.walls === undefined, "players did not receive walls");
 
   const firstMap = await playerMap;
-  assert(shown.scene.lights === undefined && firstMap.lights.length === 1 && firstMap.lights[0].dimPx === 100, `the lamp comes with the map view: ${JSON.stringify(firstMap.lights)}`);
+  assert(shown.scene.lights === undefined && firstMap.lights.length === 0, `blacked-out map hides lights until token placed or map revealed: ${JSON.stringify(firstMap.lights)}`);
   assert(shown.scene.tokens === undefined, "tokens come with the map view, not the scene");
-  assert(firstMap.tokens.length === 1 && firstMap.tokens[0].name === "Orc", `hidden and secret tokens stayed off the player map: ${firstMap.tokens.map((t) => t.name)}`);
+  assert(Array.isArray(firstMap.vision) && firstMap.vision.length === 0 && firstMap.tokens.length === 0, `blacked-out map hides all tokens until placed or revealed: ${firstMap.tokens.map((t) => t.name)}`);
   assert(typeof shown.scene.image === "string" && shown.scene.image.includes("token="), "scene points at the image");
   assert(!shown.scene.image.includes(info.hostToken), "image url is not the host token");
 
@@ -181,6 +181,18 @@ try {
   assert(server.snapshot().tokens.find((item) => item.id === orc.id).x === orc.x, "the orc did not move");
 
   const heroId = server.agent.records.create({ type: "character", name: "Halvar", owner: "Player", visibility: "owner", data: { hp: { total: 10, wounds: 6 } } }, server.agent.seat).id;
+  // Shared map starts blacked out until the GM places tokens or actively reveals the whole map.
+  const preView = server.agent.viewFor("Player");
+  assert(Array.isArray(preView.vision) && preView.vision.length === 0 && preView.tokens.length === 0, "unplaced player sees a blacked-out map (even without walls)");
+  const placeRefused = nextOf(player.ws, "error");
+  player.ws.send(JSON.stringify({ type: "token-place", recordId: heroId, x: 130, y: 70 }));
+  assert((await placeRefused).reason.includes("GM"), "player cannot self-place onto a blacked-out map before the GM places them");
+  // Once the GM actively reveals the whole map, the player sees the lamp and Orc (still not hidden/secret) and can place their own token.
+  const revealedMap = nextOf(player.ws, "map");
+  server.agent.map.setSight(false);
+  const revealed = await revealedMap;
+  assert(revealed.lights.length === 1 && revealed.lights[0].dimPx === 100, `the lamp comes with the revealed map view: ${JSON.stringify(revealed.lights)}`);
+  assert(revealed.tokens.length === 1 && revealed.tokens[0].name === "Orc", `hidden and secret tokens stayed off the player map: ${revealed.tokens.map((t) => t.name)}`);
   player.ws.send(JSON.stringify({ type: "token-place", recordId: heroId, x: 130, y: 70 }));
   let hero = null;
   const placeDeadline = Date.now() + 2000;

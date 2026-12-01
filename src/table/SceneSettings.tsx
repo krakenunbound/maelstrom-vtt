@@ -76,7 +76,11 @@ export function SceneSettings({
         <legend>Players</legend>
         <label className="check">
           <input type="checkbox" checked={map.sight} onChange={(event) => onSight(event.target.checked)} />
-          Line of sight (players see what their tokens see)
+          Line of sight (map stays black until tokens are placed)
+        </label>
+        <label className="check">
+          <input type="checkbox" data-setting="reveal-map" checked={!map.sight} onChange={(event) => onSight(!event.target.checked)} />
+          Reveal whole map to players
         </label>
         <label className="check">
           <input type="checkbox" checked={!map.locked} onChange={(event) => onLocked(!event.target.checked)} />

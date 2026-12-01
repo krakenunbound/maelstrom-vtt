@@ -113,3 +113,33 @@ console.log(`ok ${throws} throws: every die shows the host's number (${still} se
   assert(high[high.length - 1].freq === Math.max(...high.map((note) => note.freq)) && high[high.length - 1].length === Math.max(...high.map((note) => note.length)), "the fanfare ends on its highest note, held");
   console.log("ok a natural 20's fanfare and a natural 1's sad trombone");
 }
+
+// Per-device Light mode: detects iPads/mobile/slow GPUs while keeping desktops on Full,
+// and simulates lighter throws that still land on the host's exact face.
+{
+  const { detectLightDevice } = await import("../src/dice/perf");
+  assert(!detectLightDevice({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", maxTouchPoints: 0, hardwareConcurrency: 12, isElectron: true }), "Electron desktop stays Full");
+  assert(!detectLightDevice({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 0, hardwareConcurrency: 8, isElectron: false }), "macOS desktop browser stays Full");
+  assert(detectLightDevice({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 5, hardwareConcurrency: 4, isElectron: false }), "iPadOS Safari auto-selects Light");
+  assert(detectLightDevice({ userAgent: "Mozilla/5.0 (iPad; CPU OS 12_5 like Mac OS X)", maxTouchPoints: 5, hardwareConcurrency: 2, isElectron: false }), "older iPad auto-selects Light");
+  assert(detectLightDevice({ userAgent: "Mozilla/5.0 (Windows NT 10.0)", renderer: "Google SwiftShader", isElectron: true }), "software renderer auto-selects Light");
+
+  const polyhedral = [
+    { kind: "d4", label: "3" },
+    { kind: "d6", label: "5" },
+    { kind: "d8", label: "7" },
+    { kind: "d10", label: "0" },
+    { kind: "d12", label: "11" },
+    { kind: "d20", label: "20" },
+    { kind: "d100tens", label: "60" },
+    { kind: "d100", label: "4" },
+  ] as const;
+  const light = simulate([...polyhedral], { x: 0.2, y: 0.78, vx: 0.6, vy: -0.45 }, width, depth, undefined, [], { light: true });
+  assert(light.count <= 210, `light simulation respects 3.5s limit (${light.count})`);
+  polyhedral.forEach((die, index) => {
+    const labels = labelsFor(die, light.rest[index]);
+    const shown = die.kind === "d4" ? labels.find((_, face) => face !== bottomFace(die.kind, light.rest[index])) : labels[topFace(die.kind, light.rest[index])];
+    assert(shown === die.label, `light ${die.kind} landed on ${shown}, expected ${die.label}`);
+  });
+  console.log(`ok per-device Light mode detection and light physics (${light.count} frames)`);
+}

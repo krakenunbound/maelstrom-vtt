@@ -5,6 +5,7 @@ import { ArtChoice } from "./ArtPicker";
 import { InkFilter } from "../core/wizard/RailFrame";
 import { STATS, abilityBonus, exactRow, levelGain, parseCost, progressionRow, raceLanguages, spellChoices, spellPicksAllowed, CORE_BOOK } from "./siege";
 import { ALIGNMENTS as COMBO_ALIGNMENTS, COMBO, alignmentAllowed, alignmentText, canPlus, classKey, dieOf, enhancedDie, enhancedRule, isRaceClass, multiDie, multiRule, plusText, startXP, supportLevel, supportOptions, supportPrime } from "../../shared/siege/combine.mjs";
+import { plainHtml, usableBy } from "../../shared/siege/usable.mjs";
 
 // Character creation for Castles & Crusades, after the SC C&C Character
 // Creation Wizard in Fantasy Grounds (KrakenCharWizardCC): eight pages in any
@@ -100,16 +101,7 @@ function alignmentsFor(className: string): { allowed: string[]; rule: string } {
 
 const num = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : 0);
 const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
-const plain = (html: unknown) =>
-  String(html ?? "")
-    .replace(/<\/p>/gi, "\n\n")
-    .replace(/<li>/gi, "  - ")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+const plain = (html: unknown) => plainHtml(html);
 const sourceOf = (row: Row) => /@(.+)$/.exec(String(row.fgPath ?? ""))?.[1]?.replace(/^C&C /, "SC C&C ") ?? "Campaign";
 const artKey = (name: string) => name.replace(/\(.*?\)/g, "").toLowerCase().replace(/[^a-z]/g, "");
 const copper = (cp: number) => {
@@ -122,52 +114,6 @@ const copper = (cp: number) => {
 // A race class of the Adventurer's Backpack ("Dwarf, Iron Born") is only for its race.
 const RACE_CLASS = /^(dwarf|elf|gnome|halfling)\b/i;
 const PEOPLE: Record<string, string> = { dwarf: "dwarves", elf: "elves", gnome: "gnomes", halfling: "halflings" };
-
-// What a class may use, from its "WEAPONS:" and "ARMOR:" lines.
-function usableBy(cls: Row | null) {
-  const text = plain(cls?.text).replace(/\n/g, " ");
-  const line = (label: string) => new RegExp(`${label}:\\s*([^|]*?)(?=\\s+(?:PRIME ATTRIBUTE|ALIGNMENT|WEAPONS|ARMOR|ABILITIES|Description)\\b|$)`).exec(text)?.[1]?.trim() ?? "";
-  const parse = (value: string) => {
-    if (!value || /^any\b/i.test(value)) return null;
-    if (/^none\b/i.test(value)) return [];
-    return value
-      .replace(/^special,\s*/i, "")
-      .split(/,|\band\b/)
-      .map((part) => part.trim().toLowerCase())
-      .filter(Boolean)
-      .flatMap((part) => (/light or heavy (\w+)/.test(part) ? [part.replace(/light or heavy /, "")] : [part]));
-  };
-  const words = (text: string) => text.toLowerCase().replace(/\(any\)|\(.*?\)/g, "").split(/[^a-z]+/).filter(Boolean).map((word) => word.replace(/s$/, ""));
-  const fits = (entries: string[] | null, itemName: string) => {
-    if (entries === null) return true;
-    const have = new Set(words(itemName));
-    return entries.some((entry) => {
-      const want = words(entry);
-      if (want.length === 0) return false;
-      return want.every((word) => [...have].some((item) => item === word || item.endsWith(word) || word.endsWith(item)));
-    });
-  };
-  const weapons = parse(line("WEAPONS"));
-  const armor = parse(line("ARMOR"));
-  return (item: Row) => {
-    const type = String(item.type ?? "").toLowerCase();
-    const subtype = String(item.subtype ?? "").toLowerCase();
-    const name = String(item.name ?? "");
-    if (type === "weapon") {
-      // Arrows and bolts follow bows and crossbows.
-      if (/arrow/i.test(name)) return fits(weapons, "bow");
-      if (/bolt/i.test(name)) return fits(weapons, "crossbow");
-      return fits(weapons, name);
-    }
-    if (type === "armor" || subtype === "shield" || subtype === "helm") {
-      if (armor === null) return true;
-      if (armor.length === 0) return false;
-      if (subtype === "shield" || subtype === "helm") return true;
-      return fits(armor, name);
-    }
-    return true;
-  };
-}
 
 const CATEGORIES = [
   ["all", "Everything"],
@@ -316,13 +262,11 @@ function PickList({ rows, chosen, onPick, blockedWhy, kind }: { rows: Row[]; cho
 
 export function Wizard({ session, onDone }: { session: Session; onDone: (id: string | null) => void }) {
   const rollOnHost = useHostRolls(session);
-  const records = Object.values(session.records);
   const library = useMemo(() => {
-    const data = (type: string) => records.filter((record) => record.type === type).map((record) => record.data as Row);
+    const all = Object.values(session.records);
+    const data = (type: string) => all.filter((record) => record.type === type).map((record) => record.data as Row);
     return { packages: data("siegepackage"), items: data("item"), powers: data("siegepower"), game: data("siegegame")[0] };
-    // The books change only on activation.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [records.length]);
+  }, [session.records]);
   const byName = (type: string) => {
     const seen = new Map<string, Row>();
     for (const pkg of library.packages) if (String(pkg.packagetype).toLowerCase() === type && !seen.has(String(pkg.name))) seen.set(String(pkg.name), pkg);
@@ -347,6 +291,7 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
   const [cart, setCart] = useState<{ name: string; cost: number; count: number }[]>([]);
   const [shopCategory, setShopCategory] = useState("all");
   const [shopSearch, setShopSearch] = useState("");
+  const [showAllItems, setShowAllItems] = useState(false);
   const [spells, setSpells] = useState<string[]>([]);
   const [spellSearch, setSpellSearch] = useState("");
   const [spellLevel, setSpellLevel] = useState("all");
@@ -403,8 +348,8 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
   const listChoices = onSecond ? choices2 : choices;
   const listSpells = onSecond ? spells2 : spells;
   const picksAt = (n: number) => listChoices.filter((choice) => choice.level === n && listSpells.includes(String(choice.power.name))).length;
-  const usableMain = useMemo(() => usableBy(cls), [cls]);
-  const usableMulti = useMemo(() => (multi ? usableBy(multi) : null), [multi]);
+  const usableMain = useMemo(() => usableBy(cls, library.items), [cls, library.items]);
+  const usableMulti = useMemo(() => (multi ? usableBy(multi, library.items) : null), [multi, library.items]);
   // The shop offers what the class or the multi-class may use (FG).
   const usable = (item: Row) => usableMain(item) || Boolean(usableMulti?.(item));
   const levelRow = cls ? progressionRow(cls, level) : null;
@@ -574,7 +519,8 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
     }
     return [...kept.values()].sort((a, b) => CATEGORY_ORDER.indexOf(categoryOf(a)) - CATEGORY_ORDER.indexOf(categoryOf(b)) || String(a.name).localeCompare(String(b.name)));
   }, [library.items]);
-  const shown = gold === null || !cls ? [] : shop.filter((item) => (shopCategory === "all" || categoryOf(item) === shopCategory) && String(item.name).toLowerCase().includes(shopSearch.toLowerCase()) && (parseCost(item.cost) ?? Infinity) <= left && usable(item));
+  const affordableInFilter = gold === null || !cls ? [] : shop.filter((item) => (shopCategory === "all" || categoryOf(item) === shopCategory) && String(item.name).toLowerCase().includes(shopSearch.toLowerCase()) && (parseCost(item.cost) ?? Infinity) <= left);
+  const shown = showAllItems ? affordableInFilter : affordableInFilter.filter(usable);
   function buy(item: Row) {
     const cost = parseCost(item.cost) ?? 0;
     if (gold === null) return say("Roll your starting coin first.");
@@ -1086,8 +1032,25 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
                 <label>
                   Search <input value={shopSearch} onChange={(event) => setShopSearch(event.target.value)} aria-label="Shop search" />
                 </label>
+                <label>
+                  <input type="checkbox" checked={showAllItems} onChange={(event) => setShowAllItems(event.target.checked)} aria-label="Show all items" /> Show all items
+                </label>
               </div>
-              {!cls ? <p className="hint">Choose a class first: your class sets your starting coin.</p> : gold === null ? <p className="hint">Roll your starting coin first. The shop opens once you know what you can spend.</p> : shown.length === 0 ? <p className="hint">Nothing here that you can afford.</p> : null}
+              {!cls ? (
+                <p className="hint">Choose a class first: your class sets your starting coin.</p>
+              ) : gold === null ? (
+                <p className="hint">Roll your starting coin first. The shop opens once you know what you can spend.</p>
+              ) : shown.length === 0 ? (
+                <p className="hint">
+                  {affordableInFilter.length > 0
+                    ? "No items here match your class restrictions. Tick 'Show all items' to browse everything you can afford."
+                    : shop.length === 0
+                      ? "No equipment is loaded from the active books yet."
+                      : shopSearch.trim() || shopCategory !== "all"
+                        ? "No affordable items match this filter."
+                        : "Nothing here that you can afford."}
+                </p>
+              ) : null}
               <div className="ccw-shop">
                 {shown.map((item) => (
                   <div key={String(item.fgPath ?? item.name)} className="ccw-shop-row">

@@ -669,7 +669,7 @@ function MapViewInner({
   const units = scene.grid.units || "ft";
   const tokens = map.sceneId === scene.id ? map.tokens : [];
   const doorStates = useMemo(() => Object.fromEntries(map.doors.map((door) => [door.id, door.state])), [map.doors]);
-  const vision = !gm && map.sceneId === scene.id ? map.vision : null;
+  const vision = !gm ? (map.sceneId === scene.id ? map.vision : []) : null;
   const mine = tokens.filter((token) => token.mine);
 
   // Areas a player has seen stay dimly shown after their tokens move on: the
@@ -2812,7 +2812,7 @@ function MapViewInner({
         ) : null}
       </div>
 
-      {map.sceneId === scene.id
+      {map.sceneId === scene.id && !(!gm && vision !== null && vision.length === 0 && exploredPolygons.length === 0)
         ? (map.fx ?? [])
             .filter((layer) => layer.shown && (!layer.group || (map.groups ?? []).find((group) => group.name === layer.group)?.shown !== false))
             .map((layer) => {
@@ -2826,7 +2826,7 @@ function MapViewInner({
               );
             })
         : null}
-      {map.sceneId === scene.id && map.settings.weather.type !== "none" ? (
+      {map.sceneId === scene.id && map.settings.weather.type !== "none" && !(!gm && vision !== null && vision.length === 0 && exploredPolygons.length === 0) ? (
         <Suspense fallback={null}>
           <Weather type={map.settings.weather.type} intensity={map.settings.weather.intensity} direction={map.settings.weather.direction} camera={camera} />
         </Suspense>
@@ -3280,7 +3280,7 @@ function MapViewInner({
             >
               <Icon name="sun" />
             </button>
-            <button type="button" className={map.sight ? "tool on" : "tool"} data-action="sight" aria-pressed={map.sight} aria-label={`Line of sight ${map.sight ? "on" : "off"}`} onClick={() => actions.setSight(!map.sight)} title={`Line of sight ${map.sight ? "on" : "off"}: players see only what their tokens see, and walls stop their tokens`}>
+            <button type="button" className={map.sight ? "tool on" : "tool"} data-action="sight" aria-pressed={map.sight} aria-label={map.sight ? "Line of sight on (click to reveal whole map)" : "Whole map revealed (click to restore line of sight)"} onClick={() => actions.setSight(!map.sight)} title={map.sight ? "Line of sight on: map stays black until tokens are placed, and players only see what their tokens see. Click to reveal the whole map to players." : "Whole map revealed to players: click to restore line of sight and blackout."}>
               {/* Walls, not an eye: the eye is the player vision preview (the map window's corner), a different thing. */}
               <Icon name="walls" />
             </button>
