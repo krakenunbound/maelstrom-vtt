@@ -8,6 +8,10 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+## 0.1.0-beta.6: Sound packs, your own sound packs, and sounds you can stop one at a time
+
+Maelstrom's sound packs are published and complete: every folder Maelstrom listens for now has sounds, with new music for taverns, dances, adventure, battles and bosses, bard songs, sea shanties, elven, dwarven, halfling and gnomish tunes, horror and sci-fi, plus sci-fi and fantasy effects and loops. Make your own packs in the Sound window, stop one sound while the rest plays on, and let players help each other with effects.
+
 - **Sound packs filled out:** every folder Maelstrom listens for now has shared sounds. New music (tavern, dance, exploration, battle and boss themes; bard songs with male and female singers; sea shanties; elven, dwarven, halfling and gnomish tunes; horror and sci-fi electronic), sci-fi effects and looping starship ambience, door sounds for every door kind, armour impacts, club, chain and throwing-knife sounds, and new loops (wizard's tower, library, haunted house, mine, feast hall). **Blaster** and **Laser** chat triggers, with their own shots, hits, crits and misfires; older campaigns get them once.
 - **Make your own sound packs:** the Sound window's new **Make a pack** tab lists every folder Maelstrom listens for (music, ambience, sound effects, chat triggers, voices), each with what goes in it and what plays it. Drop sounds on a folder (or use its +), add folders of your own, name the pack and press **Create pack**: one `.kpack` lands in your Sound Packs folder and its sounds play at once. Agents do the same with `kraken_sound_pack_maker`.
 - **Players help each other with effects:** players may now put effects on any player's character (a cleric's Bless on the fighter), never on the GM's creatures. The GM's Effects window has a new **on** choice beside **Players may add**: any player's character (the default) or their own character only.
