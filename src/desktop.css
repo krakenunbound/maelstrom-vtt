@@ -846,6 +846,7 @@ span.ct-init { display: inline-block; }
 .roll-card.rolling .die.spinning { animation: die-spin 0.7s linear infinite; opacity: 0.75; }
 .roll-card.rolling .roll-pending-tag { margin-left: auto; padding: 2px 8px; border-radius: 6px; border: 1px dashed var(--brass-dim); color: var(--muted); font-size: 0.9rem; font-weight: 700; letter-spacing: 0.12em; }
 @keyframes die-spin { to { transform: rotate(360deg); } }
+.dice-ghost[popover] { inset: auto; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; color: inherit; width: auto; height: auto; }
 .dice-ghost { position: fixed; z-index: 950; display: flex; gap: 2px; transform: translate(-50%, -50%) rotate(-8deg); pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55)); }
 .dice-ghost.over-tower { transform: translate(-50%, -50%) scale(0.8); opacity: 0.7; }
 .tower.drop { border-color: var(--brass); box-shadow: 0 0 0 2px rgba(210, 161, 90, 0.45), 0 0 14px rgba(210, 161, 90, 0.55); }

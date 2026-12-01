@@ -11,7 +11,7 @@ Collected here until the next major release.
 - **Dice roll wherever you let go:** dice dragged or picked up from the tray now roll when let go over the table, the chat or any window, a still hand included (they toss gently). To not roll after all, let go over the dice tray, right-click, or press Escape.
 - **Make a pack works with your folders:** the pack being made now lives in `Documents/Kraken VTT/Sound Packs/Make a pack`, a folder per category, laid out as Maelstrom reads sounds. A folder's **+** opens it in Explorer to drop sounds into, and the tab shows them when you come back. Making the pack leaves those files where they are (a sound moved there may be your only copy), so you can change it and make it again; **Start again** empties it.
 - **Picking dice sets works at a click:** a set's tile in the Dice window (Voidglass, Paladin...) now puts those dice on at once; a set with several choices still shows them below to pick another. Before, the tile only opened its row and the dice did not change.
-- **Dice roll over everything:** the 3D dice roll in the browser's top layer, above every window, panel and menu, raised again at each roll.
+- **Dice always on top:** the 3D dice roll in the browser's top layer, above every window, panel and menu, raised again at each roll; the dice in your hand, dragged from the tray or picked up, ride there too.
 
 ## 0.1.0-beta.7: Preview or table, said plainly
 

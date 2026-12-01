@@ -799,6 +799,12 @@ export function ChatDock({ session }: { session: Session }) {
   // them on a quick slot; a right-click or Escape puts them back.
   const [held, setHeld] = useState<number[] | null>(null);
   const ghostEl = useRef<HTMLSpanElement | null>(null);
+  // The dice in the hand ride in the top layer, as the rolling dice do: over every window, panel and menu.
+  const holding = Boolean(ghost);
+  useEffect(() => {
+    const element = ghostEl.current;
+    if (holding && element && typeof element.showPopover === "function" && !element.matches(":popover-open")) element.showPopover();
+  }, [holding]);
   const dragged = useRef(false);
   const towerButton = useRef<HTMLButtonElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -1442,7 +1448,7 @@ export function ChatDock({ session }: { session: Session }) {
           )
         : null}
       {ghost ? (
-        <span ref={ghostEl} className={["dice-ghost", ghost.overTower ? "over-tower" : "", ghost.held ? "held" : ""].filter(Boolean).join(" ")} style={{ left: cssX(ghost.x), top: cssY(ghost.y) }} aria-hidden="true" data-held={ghost.held ? formulaOf(ghost.held) : undefined}>
+        <span ref={ghostEl} {...({ popover: "manual" } as object)} className={["dice-ghost", ghost.overTower ? "over-tower" : "", ghost.held ? "held" : ""].filter(Boolean).join(" ")} style={{ left: cssX(ghost.x), top: cssY(ghost.y) }} aria-hidden="true" data-held={ghost.held ? formulaOf(ghost.held) : undefined}>
           {(ghost.held ?? (ghost.sides ? [...pool, ghost.sides] : pool)).slice(-6).map((sides, index) => (
             <span key={index}>{trayDie(sides, 46)}</span>
           ))}
