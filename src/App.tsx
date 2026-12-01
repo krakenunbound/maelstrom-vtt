@@ -757,6 +757,11 @@ export function App() {
           {testing ? "End play test" : "Play test"}
         </button>
       ) : null}
+      {dm && window.kraken ? (
+        <button type="button" className="ghost" data-action="table-studio" title="Open this map in Map Studio: paint art, walls, doors, lights and regions; Save to Maelstrom updates the table" onClick={() => void openInStudio(scene).catch((caught: Error) => setError(caught.message))}>
+          Open in Map Studio
+        </button>
+      ) : null}
     </div>
   ) : null);
 
@@ -786,7 +791,7 @@ export function App() {
           session={session}
           scene={
             scene ? (
-              <MapView scene={scene} gm={dm && !testing && !previewing} map={session.map} records={recordList} pings={session.pings} floats={diceSettingsNow.tokenFloats === false ? [] : session.floats} bubbles={diceSettingsNow.speechBubbles === false ? [] : session.bubbles} notice={session.notice} actions={mapActions} targeted={targeted} targeters={targeters} targetLinks={targetLinks} templateAsk={session.templateAsk} onTemplateDone={session.clearTemplateAsk} fxMode={session.options.tokenEffects ?? "full"} tokenLook={{ facing: session.options.facingIndicator !== false, fill: session.options.tokenFill === "100" ? 1 : 0.8, initIndicator: session.options.initIndicator ?? "glow" }} me={testing ? "@test" : myName} startEditing={dm && Boolean(prep) && !testing} gmSeat={dm} readAloud={session.readAloudNow} onReadAloudDone={session.dismissReadAloud} viewPull={session.viewPull} />
+              <MapView scene={scene} gm={dm && !testing && !previewing} map={session.map} records={recordList} pings={session.pings} floats={diceSettingsNow.tokenFloats === false ? [] : session.floats} bubbles={diceSettingsNow.speechBubbles === false ? [] : session.bubbles} notice={session.notice} actions={mapActions} targeted={targeted} targeters={targeters} targetLinks={targetLinks} templateAsk={session.templateAsk} onTemplateDone={session.clearTemplateAsk} fxMode={diceSettingsNow.tokenEffectsLocal || session.options.tokenEffects || "full"} tokenLook={{ facing: session.options.facingIndicator !== false, fill: session.options.tokenFill === "100" ? 1 : 0.8, initIndicator: session.options.initIndicator ?? "glow" }} me={testing ? "@test" : myName} startEditing={dm && Boolean(prep) && !testing} gmSeat={dm} readAloud={session.readAloudNow} onReadAloudDone={session.dismissReadAloud} viewPull={session.viewPull} />
             ) : null
           }
           sceneId={scene?.id ?? ""}

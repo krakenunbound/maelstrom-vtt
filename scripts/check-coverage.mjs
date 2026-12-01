@@ -100,6 +100,7 @@ const MESSAGES = {
   "token-route": "kraken_token_move",
   "move-approve": "kraken_token_move",
   trap: "kraken_region",
+  "map-region": "kraken_region",
   "door-found": "kraken_door",
   "door-kind": "kraken_door",
   "door-sounds": "kraken_door",

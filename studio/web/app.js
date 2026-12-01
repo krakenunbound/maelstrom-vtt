@@ -605,7 +605,7 @@
     $("#assetGrid").innerHTML = a
       .map(
         (v) =>
-          `<button class="asset ${v.id === asset ? "selected" : ""}" data-id="${esc(v.id)}"><img loading="lazy" src="/api/asset/${encodeURIComponent(v.id)}?thumb=1"><span>${esc(v.name)}</span></button>`,
+          `<button class="asset ${v.id === asset ? "selected" : ""}" data-id="${esc(v.id)}"><img loading="lazy" src="/api/asset/${encodeURIComponent(v.id)}?thumb=1" onerror="this.style.opacity='0.25'"><span>${esc(v.name)}</span></button>`,
       )
       .join("");
     $("#assetGrid")
@@ -912,7 +912,7 @@
   $("#portableBtn").onclick = async () => {
     try {
       const r = await post("/api/portable", { project: validProject(p) });
-      down(await r.blob(), filename(".kraken.zip"));
+      down(await r.blob(), filename(".maelstrom.zip"));
       toast("Portable project saved with its artwork");
     } catch (e) {
       toast("Portable export failed: " + e.message, true);

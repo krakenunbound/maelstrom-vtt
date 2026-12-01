@@ -41,7 +41,13 @@
     if (key.startsWith('dd:')) return key.slice(3) + ' (Dungeondraft)';
     return key === 'Fantasy Grounds' ? 'Fantasy Grounds map art' : key;
   }
-  const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, {numeric: true, sensitivity: 'base'});
+  const isMarkerTile = a => kindOf(a) === 'Markers' || /^\d+$/.test(String(a.name || '').trim());
+  const byName = (a, b) => {
+    const am = isMarkerTile(a) ? 1 : 0;
+    const bm = isMarkerTile(b) ? 1 : 0;
+    if (am !== bm) return am - bm;
+    return String(a.name || '').localeCompare(String(b.name || ''), undefined, {numeric: true, sensitivity: 'base'});
+  };
 
   const api = {KINDS, OWN_PACK, kindOf, sourceOf, sourceLabel, byName};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

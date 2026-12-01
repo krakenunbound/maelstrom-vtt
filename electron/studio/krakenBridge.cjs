@@ -29,7 +29,7 @@ const uid = (prefix) => `${prefix}-${crypto.randomBytes(6).toString("hex")}`;
 // --- walls --------------------------------------------------------------------
 
 // Kraken's wall kinds as Map Studio's types (its own default flags for each).
-const STUDIO_TYPE = { wall: "wall", terrain: "terrain", door: "door", secret: "secret", toggle: "toggle", window: "window", invisible: "invisible", illusion: "illusion", ethereal: "illusion", shadow: "shadow" };
+const STUDIO_TYPE = { wall: "wall", terrain: "terrain", door: "door", secret: "secret", toggle: "toggle", window: "window", invisible: "invisible", illusion: "illusion", ethereal: "ethereal", shadow: "shadow" };
 const TYPE_FLAGS = {
   wall: [],
   terrain: ["terrain"],
@@ -39,6 +39,7 @@ const TYPE_FLAGS = {
   window: ["toggleable", "allow_vision"],
   invisible: ["allow_vision"],
   illusion: ["allow_move"],
+  ethereal: ["allow_move"],
   shadow: ["shadow"],
 };
 function studioWalls(walls, origin) {
@@ -49,7 +50,14 @@ function studioWalls(walls, origin) {
     if (wall.door > 0 && wall.ds === 2) flags.add("locked");
     if (wall.dir === 1 || wall.dir === 2) flags.add("single_sided");
     if (wall.dir === 2) flags.add("counterclockwise");
-    return { id: String(wall.id).slice(0, 80), type, points: [wall.x1 - origin.x, wall.y1 - origin.y, wall.x2 - origin.x, wall.y2 - origin.y].map(round), flags: [...flags] };
+    return {
+      id: String(wall.id).slice(0, 80),
+      type,
+      points: [wall.x1 - origin.x, wall.y1 - origin.y, wall.x2 - origin.x, wall.y2 - origin.y].map(round),
+      flags: [...flags],
+      ...(wall.doorKind ? { doorKind: wall.doorKind } : {}),
+      ...(wall.doorSounds ? { doorSounds: wall.doorSounds } : {}),
+    };
   });
 }
 // Map Studio's walls as Kraken's segments: one per stretch of a wall's path.
@@ -61,7 +69,7 @@ function krakenWalls(walls, origin) {
     if (flags.has("closed") && points.length >= 6) points.push(points[0], points[1]);
     const type = wall.type;
     // Map Studio's types Kraken keeps as they are; a pit (Kraken has none) stops movement only.
-    const kind = { wall: "wall", terrain: "terrain", door: "door", secret: "secret", toggle: "toggle", window: "window", invisible: "invisible", illusion: "illusion", shadow: "shadow", pit: "invisible" }[type] ?? (flags.has("toggleable") ? "door" : "wall");
+    const kind = { wall: "wall", terrain: "terrain", door: "door", secret: "secret", toggle: "toggle", window: "window", invisible: "invisible", illusion: "illusion", ethereal: "ethereal", shadow: "shadow", pit: "invisible" }[type] ?? (flags.has("toggleable") ? "door" : "wall");
     const door = kind === "door" ? 1 : kind === "secret" ? 2 : 0;
     const ds = door ? (flags.has("locked") ? 2 : flags.has("open") ? 1 : 0) : 0;
     const dir = flags.has("single_sided") ? (flags.has("counterclockwise") ? 2 : 1) : 0;
@@ -72,10 +80,11 @@ function krakenWalls(walls, origin) {
     const base = String(wall.id ?? uid("w")).slice(0, 60);
     // A door, window or toggle drawn as a path is one door: its stretches open as one.
     const grouped = !single && (door > 0 || kind === "window" || kind === "toggle") ? { group: base } : {};
+    const extras = { ...(wall.doorKind ? { doorKind: wall.doorKind } : {}), ...(wall.doorSounds ? { doorSounds: wall.doorSounds } : {}) };
     for (let i = 0; i + 3 < points.length; i += 2) {
       const [x1, y1, x2, y2] = [points[i] + origin.x, points[i + 1] + origin.y, points[i + 2] + origin.x, points[i + 3] + origin.y];
       if (x1 === x2 && y1 === y2) continue;
-      out.push({ id: single ? base : `${base}-${i / 2}`, x1: round(x1), y1: round(y1), x2: round(x2), y2: round(y2), kind, door, ds, dir, ...grouped });
+      out.push({ id: single ? base : `${base}-${i / 2}`, x1: round(x1), y1: round(y1), x2: round(x2), y2: round(y2), kind, door, ds, dir, ...grouped, ...extras });
     }
   }
   return out;
@@ -83,6 +92,7 @@ function krakenWalls(walls, origin) {
 
 // --- lights -------------------------------------------------------------------
 
+const LIGHT_ANIMATIONS = new Set(["flicker", "pulse", "torch", "flash"]);
 // Kraken's light radii are in the scene's units (feet), as Map Studio's are.
 function studioLights(lights, origin) {
   return lights.map((light) => ({
@@ -93,8 +103,10 @@ function studioLights(lights, origin) {
     strength: 100,
     bright: Math.max(0, Number(light.bright) || 0),
     dim: Math.max(Number(light.bright) || 0, Number(light.dim) || 0),
-    ...(light.animation === "flicker" || light.animation === "pulse" ? { animation: light.animation, speed: Math.round(Number(light.speed ?? 0.5) * 100) } : {}),
+    ...(LIGHT_ANIMATIONS.has(light.animation) ? { animation: light.animation, speed: Math.round(Number(light.speed ?? 0.5) * 100) } : {}),
     ...(light.on === false ? { on: false } : {}),
+    ...(light.hidden ? { hidden: true } : {}),
+    ...(Number.isFinite(Number(light.angle)) && Number(light.angle) > 0 && Number(light.angle) < 360 ? { angle: Number(light.angle), rotation: Number(light.rotation) || 0 } : {}),
     // Kraken's magical darkness is Map Studio's inverse light.
     ...(light.darkness ? { inverse: true } : {}),
   }));
@@ -108,19 +120,21 @@ function krakenLights(lights, origin) {
     dim: Math.max(Number(light.bright) || 0, Number(light.dim) || 0),
     color: /^#[0-9a-f]{6}$/i.test(light.color) ? light.color.toUpperCase() : "#FFB347",
     on: light.on !== false,
+    ...(light.hidden ? { hidden: true } : {}),
+    ...(Number.isFinite(Number(light.angle)) && Number(light.angle) > 0 && Number(light.angle) < 360 ? { angle: Number(light.angle), rotation: Number(light.rotation) || 0 } : {}),
     darkness: light.inverse === true,
-    ...(light.animation === "flicker" || light.animation === "pulse" ? { animation: light.animation, speed: Math.min(1, Math.max(0, (Number(light.speed) || 50) / 100)) } : {}),
+    ...(LIGHT_ANIMATIONS.has(light.animation) ? { animation: light.animation, speed: Math.min(1, Math.max(0, (Number(light.speed) || 50) / 100)) } : {}),
   }));
 }
 
 // --- weather ------------------------------------------------------------------
 
 // Map Studio's effects (FG's) and Kraken's FX: the same weather, FG's settings
-// for each kind of effect, and where it falls (a mask, drawn as polygons).
-const TO_KRAKEN_FX = { rain: "rain", snow: "snow", blizzard: "blizzard", myst: "fog", clouds: "clouds", water: "water", ocean: "water" };
-const TO_STUDIO_FX = { rain: "rain", snow: "snow", blizzard: "blizzard", fog: "myst", clouds: "clouds", water: "water" };
-const INTENSITY = { rain: "RainIntensity", snow: "SnowIntensity", water: "WaterIntensity", clouds: "CloudDensity", myst: "MystFade", blizzard: "BlizzardSize", ocean: "OceanDistortion" };
-const SPEED = { rain: "RainSpeed", snow: "SnowSpeed", water: "WaterSpeed", clouds: "CloudSpeed", myst: "MystSpeed", blizzard: "BlizzardSpeed", ocean: "OceanSpeed" };
+// for each kind of effect, and where it falls (a mask, drawn as polygons or strokes).
+const TO_KRAKEN_FX = { rain: "rain", snow: "snow", blizzard: "blizzard", myst: "fog", fog: "fog", clouds: "clouds", water: "water", ocean: "water", ash: "ash", embers: "embers", leaves: "leaves", sand: "sand", storm: "storm" };
+const TO_STUDIO_FX = { rain: "rain", snow: "snow", blizzard: "blizzard", fog: "myst", clouds: "clouds", water: "water", ash: "ash", embers: "embers", leaves: "leaves", sand: "sand", storm: "storm" };
+const INTENSITY = { rain: "RainIntensity", snow: "SnowIntensity", water: "WaterIntensity", clouds: "CloudDensity", myst: "MystFade", blizzard: "BlizzardSize", ocean: "OceanDistortion", ash: "Intensity", embers: "Intensity", leaves: "Intensity", sand: "Intensity", storm: "RainIntensity" };
+const SPEED = { rain: "RainSpeed", snow: "SnowSpeed", water: "WaterSpeed", clouds: "CloudSpeed", myst: "MystSpeed", blizzard: "BlizzardSpeed", ocean: "OceanSpeed", ash: "Speed", embers: "Speed", leaves: "Speed", sand: "Speed", storm: "RainSpeed" };
 function krakenFx(effects, origin) {
   return (effects ?? [])
     .filter((effect) => TO_KRAKEN_FX[effect.type])
@@ -129,16 +143,21 @@ function krakenFx(effects, origin) {
       // Its outline as Map Studio worked it out, else the mask's own shown polygons.
       const outline = Array.isArray(effect.polygons) && effect.polygons.length ? effect.polygons : (effect.mask?.ops ?? []).filter((op) => op.op === "show" && op.shape === "poly").map((op) => op.points);
       const polygons = outline.filter((points) => Array.isArray(points) && points.length >= 6).map((points) => points.map((value, index) => Number(value) + (index % 2 ? origin.y : origin.x)));
+      const strokes = Array.isArray(effect.mask?.strokes)
+        ? effect.mask.strokes.map((s) => ({ ...s, points: (s.points ?? []).map((value, index) => Number(value) + (index % 2 ? origin.y : origin.x)) }))
+        : [];
+      const mode = effect.mask?.mode === "outside" ? "outside" : "inside";
+      const hasMask = effect.mask != null && (polygons.length > 0 || strokes.length > 0);
       return {
         id: String(effect.id ?? uid("fx")).slice(0, 40),
         name: String(effect.name ?? effect.type).slice(0, 40),
         type: TO_KRAKEN_FX[effect.type],
         intensity: Number(settings[INTENSITY[effect.type]] ?? 0.5),
         speed: Number(settings[SPEED[effect.type]] ?? 0.5),
-        direction: effect.type === "rain" ? Math.round(((Number(settings.RainDirection ?? 0.7) % 1) + 1) % 1 * 360) : 250,
-        mask: { use: effect.mask != null && polygons.length > 0, mode: "inside", polygons },
+        direction: effect.type === "rain" || effect.type === "storm" ? Math.round(((Number(settings.RainDirection ?? 0.7) % 1) + 1) % 1 * 360) : 250,
+        mask: { use: hasMask, mode, polygons, ...(strokes.length ? { strokes } : {}), ...(Number.isFinite(Number(effect.mask?.soft)) ? { soft: Number(effect.mask.soft) } : {}) },
         shown: effect.visible !== false,
-        players: true,
+        players: effect.players !== false,
       };
     });
 }
@@ -150,15 +169,28 @@ function studioEffects(fx, origin) {
       const settings = {};
       if (INTENSITY[type]) settings[INTENSITY[type]] = Math.min(1, Math.max(0, Number(layer.intensity) || 0));
       if (SPEED[type]) settings[SPEED[type]] = Math.min(1, Math.max(0, Number(layer.speed) || 0));
-      if (type === "rain") settings.RainDirection = ((Number(layer.direction) || 0) % 360) / 360;
+      if (type === "rain" || type === "storm") settings.RainDirection = ((Number(layer.direction) || 0) % 360) / 360;
       const polygons = layer.mask?.use ? (layer.mask.polygons ?? []).map((points) => points.map((value, index) => round(Number(value) - (index % 2 ? origin.y : origin.x)))) : [];
+      const strokes = layer.mask?.use && Array.isArray(layer.mask.strokes)
+        ? layer.mask.strokes.map((s) => ({ ...s, points: (s.points ?? []).map((value, index) => round(Number(value) - (index % 2 ? origin.y : origin.x))) }))
+        : [];
+      const hasMask = polygons.length > 0 || strokes.length > 0;
       return {
         id: String(layer.id).slice(0, 40),
         type,
         name: String(layer.name || type).slice(0, 40),
         settings,
         visible: layer.shown !== false,
-        mask: polygons.length ? { base: "none", ops: polygons.map((points) => ({ op: "show", shape: "poly", points })) } : null,
+        players: layer.players !== false,
+        mask: hasMask
+          ? {
+              base: "none",
+              mode: layer.mask?.mode === "outside" ? "outside" : "inside",
+              ops: polygons.map((points) => ({ op: "show", shape: "poly", points })),
+              ...(strokes.length ? { strokes } : {}),
+              ...(Number.isFinite(Number(layer.mask?.soft)) ? { soft: Number(layer.mask.soft) } : {}),
+            }
+          : null,
         // The outline Map Studio works out from the mask (kept with the effect).
         ...(polygons.length ? { polygons } : {}),
       };
@@ -206,6 +238,7 @@ function projectFor({ view, pictureId, size, name }) {
     if (tableGrid.alpha != null && Number.isFinite(Number(tableGrid.alpha))) project.gridAlpha = Number(tableGrid.alpha);
     project.gridShow = tableGrid.show !== false;
     project.gridStyle = tableGrid.style || "solid";
+    if (tableGrid.type) project.gridType = tableGrid.type;
   }
   project.walls = studioWalls(walls, origin);
   project.lights = studioLights(lights, origin);

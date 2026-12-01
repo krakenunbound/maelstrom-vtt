@@ -14,7 +14,7 @@ import type { DecalItem, EditWall, MapDoor, MapLabel, MapTemplate, MapTile, MapT
 import { useBookWindows } from "../books/Books";
 import { createPortal } from "react-dom";
 import { useWindowSlot, useWindows } from "../ui/Windows";
-import { MapEditor, kindColor, placePicture, type EditTab, type EditTool, type LabelStyle, type PaintStyle } from "./MapEditor";
+import { MapEditor, kindColor, placePicture, type EditTab, type EditTool, type LabelStyle, type PaintStyle, type RegionDraft } from "./MapEditor";
 import { Lighting } from "./Lighting";
 import { FogOfWar } from "./FogOfWar";
 import { fxMaskImage, fxMaskStyle } from "./fxMask";
@@ -195,6 +195,7 @@ export type MapActions = {
   paint?: (payload: Record<string, unknown>) => void;
   fx?: (action: string, payload?: Record<string, unknown>) => void;
   tile?: (action: string, payload?: Record<string, unknown>) => void;
+  region?: (action: string, payload?: Record<string, unknown>) => void;
   decalList?: (kind?: PictureKind) => Promise<DecalItem[]>;
   decalUrl?: (id: string, kind?: PictureKind) => string;
   mapUndo?: () => void;
@@ -273,7 +274,7 @@ type Menu = { id: string; left: number; top: number };
 // FG's doors: a door is one shape (its sides arrive as wall lines named
 // fg-<door>-<n>, or share a group), drawn and clicked as one. A shape that
 // closes on itself is a polygon; a single door line stays a line.
-type DoorShape = { id: string; group: string; points: number[]; closed: boolean; cx: number; cy: number; state: number; secret: boolean; found: boolean };
+type DoorShape = { id: string; group: string; points: number[]; closed: boolean; cx: number; cy: number; state: number; secret: boolean; found: boolean; kind: string };
 function doorShapes(doors: MapDoor[]): DoorShape[] {
   const groups = new Map<string, MapDoor[]>();
   for (const door of doors) {
@@ -297,6 +298,7 @@ function doorShapes(doors: MapDoor[]): DoorShape[] {
       state: list[0].state,
       secret: Boolean(list[0].secret),
       found: Boolean(list[0].found),
+      kind: list[0].kind ?? "",
     };
   });
 }
@@ -431,6 +433,14 @@ function MapViewInner({
   // A map pin (FG's shortcut): its story entry opens in the book; an encounter goes to the tracker.
   // Another map: its picture in the image window. Any other record (a story entry, a creature): its window.
   function openPin(link: { kind: string; id: string }, text = "") {
+    if (link.kind === "record") {
+      windows.open("record", text || "Record", link.id);
+      return;
+    }
+    if (link.kind === "note") {
+      windows.open("note", text || "Note", link.id);
+      return;
+    }
     if (link.kind !== "fg") return;
     const [record, ...rest] = link.id.split("@");
     // A map made before pins dropped FG's "@*" (this module) kept it in front of the book's name.
@@ -461,6 +471,25 @@ function MapViewInner({
   const [editTab, setEditTab] = useState<EditTab>("walls");
   const [editTool, setEditTool] = useState<EditTool>(null);
   const [wallKind, setWallKind] = useState<WallKind>("wall");
+  const [regionDraft, setRegionDraft] = useState<RegionDraft>({ kind: "trap", name: "", note: "", damage: "2d6", damageType: "piercing", saveAttr: "dex", saveDc: "14", cost: 2, to: "" });
+  const [tplMove, setTplMove] = useState<{ pointerId: number; id: string; start: Point; origX: number; origY: number; origAngle: number; rotate: boolean; x: number; y: number; angle: number } | null>(null);
+  const buildRegionPayload = (points: number[]) => ({
+    kind: regionDraft.kind,
+    name: regionDraft.name.trim() || (regionDraft.kind === "difficult" ? "Difficult terrain" : regionDraft.kind[0].toUpperCase() + regionDraft.kind.slice(1)),
+    note: regionDraft.note.trim(),
+    points,
+    ...(regionDraft.kind === "trap" || regionDraft.kind === "pit"
+      ? {
+          trap: {
+            ...(regionDraft.damage.trim() ? { damage: regionDraft.damage.trim() } : {}),
+            ...(regionDraft.damageType.trim() ? { damageType: regionDraft.damageType.trim() } : {}),
+            ...(regionDraft.saveAttr.trim() ? { save: { attribute: regionDraft.saveAttr.trim(), ...(regionDraft.saveDc ? { dc: Number(regionDraft.saveDc) } : {}) } } : {}),
+          },
+        }
+      : {}),
+    ...(regionDraft.kind === "difficult" ? { cost: regionDraft.cost } : {}),
+    ...(regionDraft.kind === "teleport" ? { to: regionDraft.to.trim() } : {}),
+  });
   // Grid snap for walls is off unless the GM turns it on (kept on this screen): a
   // wall goes where it is drawn. Point snap (to the ends of walls) stays on.
   const [gridSnap, setGridSnapState] = useState(() => {
@@ -1361,7 +1390,8 @@ function MapViewInner({
       return;
     }
     if (editTab === "mask" && editTool === "poly" && pending.length >= 6 && actions.mask) actions.mask(maskMode, { points: pending });
-    else if (editTool === "poly" && pending.length >= 6 && actions.wall) actions.wall("add", { wall: { points: pending, closed: true, kind: wallKind, ...doorGroupFor(wallKind) } });
+    else if (editTab === "regions" && editTool === "poly" && pending.length >= 6 && actions.region) actions.region("add", { region: buildRegionPayload(pending) });
+    else if (editTab === "walls" && editTool === "poly" && pending.length >= 6 && actions.wall) actions.wall("add", { wall: { points: pending, closed: true, kind: wallKind, ...doorGroupFor(wallKind) } });
     setPending([]);
     setHover(null);
   }
@@ -1426,7 +1456,7 @@ function MapViewInner({
   const measurePoints = measureRaw && (measureRaw.length > 4 || measureRaw[0] !== measureRaw[2] || measureRaw[1] !== measureRaw[3]) ? measureRaw : null;
   useRulerBroadcast(map.sceneId === scene.id && !map.prep ? measurePoints : null, actions.ruler);
   useRulerKeys(viewport, measure ? { add: () => setMeasure((current) => (current ? { ...current, waypoints: [...current.waypoints, current.at].slice(0, 30) } : current)), undo: () => setMeasure((current) => (current ? { ...current, waypoints: current.waypoints.slice(0, -1) } : current)) } : null);
-  const placeable = records.filter((record) => record.type === "character" && (gm || record.owner !== ""));
+  const placeable = records.filter((record) => record.type === "character" && (gm || record.owner === me));
   const dragging = drag ? tokens.find((token) => token.id === drag.id) : null;
   const dragTo = drag ? { x: drag.start.x + drag.at.x - drag.grab.x, y: drag.start.y + drag.at.y - drag.grab.y } : null;
   // The token under a point: the top-most one (the last drawn), as a click finds it.
@@ -1748,7 +1778,20 @@ function MapViewInner({
           } else if (editTool === "poly") setPending((current) => [...current, point.x, point.y]);
           return;
         }
-        if (gm && editorOpen && editTool && actions.wall) {
+        if (gm && editorOpen && editTool && editTab === "regions" && actions.region) {
+          const raw = worldAt(cssX(event.clientX), cssY(event.clientY));
+          if (!raw) return;
+          const point = snapPoint(raw, !event.shiftKey);
+          if (editTool === "rect") {
+            if (pending.length >= 2) {
+              const [x1, y1] = pending;
+              actions.region("add", { region: buildRegionPayload([x1, y1, point.x, y1, point.x, point.y, x1, point.y]) });
+              setPending([]);
+            } else setPending([point.x, point.y]);
+          } else if (editTool === "poly") setPending((current) => [...current, point.x, point.y]);
+          return;
+        }
+        if (gm && editorOpen && editTool && actions.wall && (editTab === "walls" || (editTab === "lights" && editTool === "light"))) {
           const raw = worldAt(cssX(event.clientX), cssY(event.clientY));
           if (!raw) return;
           const point = snapPoint(raw, !event.shiftKey);
@@ -1817,6 +1860,18 @@ function MapViewInner({
         if (templateAsk) {
           const point = worldAt(cssX(event.clientX), cssY(event.clientY));
           if (point) setAim(point);
+        }
+        if (tplMove && tplMove.pointerId === event.pointerId) {
+          const point = worldAt(cssX(event.clientX), cssY(event.clientY));
+          if (point) {
+            if (tplMove.rotate) {
+              const angle = (Math.atan2(point.y - tplMove.origY, point.x - tplMove.origX) * 180) / Math.PI;
+              setTplMove({ ...tplMove, angle: Math.round(angle) });
+            } else {
+              setTplMove({ ...tplMove, x: Math.round(tplMove.origX + (point.x - tplMove.start.x)), y: Math.round(tplMove.origY + (point.y - tplMove.start.y)) });
+            }
+          }
+          return;
         }
         if (tplDrag && tplDrag.pointerId === event.pointerId) {
           const point = worldAt(cssX(event.clientX), cssY(event.clientY));
@@ -1938,6 +1993,16 @@ function MapViewInner({
           }
           actions.updateSettings({ grid: { size: drawn.size, sizeY: drawn.sizeY, offsetX: drawn.offsetX, offsetY: drawn.offsetY } });
           setHint(drawn.sizeY ? `Grid set: ${drawn.size} × ${drawn.sizeY} px cells.` : `Grid set: ${drawn.size} px squares.`);
+          return;
+        }
+        if (tplMove && tplMove.pointerId === event.pointerId) {
+          const moved = tplMove;
+          setTplMove(null);
+          if (moved.rotate) {
+            if (moved.angle !== moved.origAngle) actions.template?.("move", { id: moved.id, patch: { angle: moved.angle } });
+          } else if (Math.hypot(moved.x - moved.origX, moved.y - moved.origY) > 2) {
+            actions.template?.("move", { id: moved.id, patch: { x: moved.x, y: moved.y } });
+          }
           return;
         }
         if (tplDrag && tplDrag.pointerId === event.pointerId) {
@@ -2192,6 +2257,33 @@ function MapViewInner({
           if (at) actions.ct("place-token", { id: entryId, x: at.x, y: at.y });
           return;
         }
+        // A campaign record or note dragged onto the map (the GM's): places a clickable map pin.
+        const slotRaw = event.dataTransfer.getData("text/kraken-slot");
+        if (slotRaw && gm && actions.label) {
+          try {
+            const slot = JSON.parse(slotRaw) as { kind?: string; record?: string; id?: string; label?: string };
+            if ((slot.kind === "record" || slot.kind === "note") && (slot.record || slot.id)) {
+              event.preventDefault();
+              event.stopPropagation();
+              const at = worldAt(cssX(event.clientX), cssY(event.clientY));
+              if (at) {
+                actions.label("add", {
+                  label: {
+                    x: Math.round(at.x),
+                    y: Math.round(at.y),
+                    text: slot.label || "Pin",
+                    icon: "pin",
+                    size: 0.7,
+                    link: { kind: slot.kind, id: slot.record || slot.id },
+                  },
+                });
+              }
+              return;
+            }
+          } catch {
+            /* not a slot pin */
+          }
+        }
         const recordId = event.dataTransfer.getData("application/x-kraken-record");
         if (!recordId) return;
         event.preventDefault();
@@ -2326,18 +2418,22 @@ function MapViewInner({
         ) : null}
         {gm && editorOpen ? (
           <svg className="overlay edit-overlay" width={frame.worldWidth} height={frame.worldHeight} viewBox={`0 0 ${frame.worldWidth} ${frame.worldHeight}`} data-editing={editTool ?? ""}>
-            {(map.walls ?? [])
-              .filter((wall) => selectedWalls.includes(wall.id))
-              .map((wall) => (
-                <line key={`sel-${wall.id}`} x1={wall.x1} y1={wall.y1} x2={wall.x2} y2={wall.y2} stroke="#ff9f1a" strokeWidth={6 / camera.scale} strokeLinecap="round" opacity={0.85} data-selected-wall={wall.id} />
-              ))}
-            {(map.walls ?? []).map((wall) => (
-              <g key={`end-${wall.id}`}>
-                <circle cx={wall.x1} cy={wall.y1} r={3 / camera.scale} fill={kindColor(wall.kind)} />
-                <circle cx={wall.x2} cy={wall.y2} r={3 / camera.scale} fill={kindColor(wall.kind)} />
-                {wall.hidden ? <line x1={wall.x1} y1={wall.y1} x2={wall.x2} y2={wall.y2} stroke="#ff4444" strokeWidth={2 / camera.scale} strokeDasharray={`${4 / camera.scale} ${4 / camera.scale}`} /> : null}
-              </g>
-            ))}
+            {editTab === "walls"
+              ? (map.walls ?? [])
+                  .filter((wall) => selectedWalls.includes(wall.id))
+                  .map((wall) => (
+                    <line key={`sel-${wall.id}`} x1={wall.x1} y1={wall.y1} x2={wall.x2} y2={wall.y2} stroke="#ff9f1a" strokeWidth={6 / camera.scale} strokeLinecap="round" opacity={0.85} data-selected-wall={wall.id} />
+                  ))
+              : null}
+            {editTab === "walls"
+              ? (map.walls ?? []).map((wall) => (
+                  <g key={`end-${wall.id}`}>
+                    <circle cx={wall.x1} cy={wall.y1} r={3 / camera.scale} fill={kindColor(wall.kind)} />
+                    <circle cx={wall.x2} cy={wall.y2} r={3 / camera.scale} fill={kindColor(wall.kind)} />
+                    {wall.hidden ? <line x1={wall.x1} y1={wall.y1} x2={wall.x2} y2={wall.y2} stroke="#ff4444" strokeWidth={2 / camera.scale} strokeDasharray={`${4 / camera.scale} ${4 / camera.scale}`} /> : null}
+                  </g>
+                ))
+              : null}
             {editTab === "mask" && stroke ? <polyline points={(stroke.points.length === 2 ? [...stroke.points, ...stroke.points] : stroke.points).join(" ")} fill="none" stroke={maskMode === "reveal" ? "rgba(255, 255, 255, 0.35)" : "rgba(120, 20, 160, 0.45)"} strokeWidth={maskBrush} strokeLinecap="round" strokeLinejoin="round" data-mask-brush /> : null}
             {editTab === "fx"
               ? (() => {
@@ -2458,16 +2554,27 @@ function MapViewInner({
                     if (rect) setDoorMenu({ id: door.id, left: cssX(event.clientX) - rect.left, top: cssY(event.clientY) - rect.top });
                   } : undefined}
                 >
-                  <title>{`${locked ? (gm ? "Locked door. Click to open (right-click the wall to unlock in the editor)." : "Locked door") : open ? "Open door. Click to close." : "Closed door. Click to open."}${gm && door.secret ? (door.found ? " Found: the players see it." : " Secret: the players do not see it.") : ""}${gm ? " Right-click for its sounds" + (door.secret ? " and to mark it found." : ".") : ""}`}</title>
+                  <title>{`${locked ? (gm ? `Locked ${door.kind === "window" ? "window" : "door"}. Click to open (right-click to unlock).` : `Locked ${door.kind === "window" ? "window" : "door"}`) : open ? `Open ${door.kind === "window" ? "window" : "door"}. Click to close.` : `Closed ${door.kind === "window" ? "window" : "door"}. Click to open.`}${gm && door.secret ? (door.found ? " Found: the players see it." : " Secret: the players do not see it.") : ""}${gm ? " Right-click for lock & sounds" + (door.secret ? " or to mark it found." : ".") : ""}`}</title>
                   {door.closed ? (
                     <polygon className="door-shape" points={door.points.join(" ")} />
                   ) : (
                     <polyline className="door-shape line" points={door.points.join(" ")} strokeWidth={Math.max(size * 0.35, 14 / camera.scale)} />
                   )}
-                  <g className="door-icon" transform={`translate(${door.cx} ${door.cy}) scale(${icon})`}>
-                    <rect x={-9} y={-15} width={18} height={30} rx={1.5} fill={locked ? "#e07a6a" : "#f2f2f0"} stroke="#1b1d22" strokeWidth={1.6} />
-                    {open ? <path d="M-9 -15 L3 -11 L3 13 L-9 15 Z" fill="#cfd2d8" stroke="#1b1d22" strokeWidth={1.4} /> : null}
-                    <circle cx={open ? 0 : 5} cy={1} r={1.4} fill="#1b1d22" />
+                  <g className="door-icon" data-door-icon={door.kind === "window" ? "window" : "door"} transform={`translate(${door.cx} ${door.cy}) scale(${icon})`}>
+                    {door.kind === "window" ? (
+                      <>
+                        <rect x={-12} y={-12} width={24} height={24} rx={2} fill={locked ? "#e07a6a" : open ? "#b7e4ff" : "#dceeff"} stroke="#1b1d22" strokeWidth={1.8} />
+                        <line x1={0} y1={-12} x2={0} y2={12} stroke="#1b1d22" strokeWidth={1.6} />
+                        <line x1={-12} y1={0} x2={12} y2={0} stroke="#1b1d22" strokeWidth={1.6} />
+                        {open ? <path d="M-12 -12 L-4 -8 L-4 8 L-12 12 Z" fill="rgba(255,255,255,0.55)" stroke="#1b1d22" strokeWidth={1.2} /> : null}
+                      </>
+                    ) : (
+                      <>
+                        <rect x={-9} y={-15} width={18} height={30} rx={1.5} fill={locked ? "#e07a6a" : "#f2f2f0"} stroke="#1b1d22" strokeWidth={1.6} />
+                        {open ? <path d="M-9 -15 L3 -11 L3 13 L-9 15 Z" fill="#cfd2d8" stroke="#1b1d22" strokeWidth={1.4} /> : null}
+                        <circle cx={open ? 0 : 5} cy={1} r={1.4} fill="#1b1d22" />
+                      </>
+                    )}
                   </g>
                 </g>
               );
@@ -2476,7 +2583,10 @@ function MapViewInner({
         ) : null}
         {(map.templates?.length ?? 0) > 0 || askedShape || draggedShape ? (
           <svg className="overlay templates" width={frame.worldWidth} height={frame.worldHeight} viewBox={`0 0 ${frame.worldWidth} ${frame.worldHeight}`} aria-label="Area templates">
-            {[...(map.templates ?? []).map((template) => ({ ...template, key: template.id, live: true })), ...(askedShape ? [{ ...askedShape, width: askedShape.width ?? 5, key: "aim", live: false }] : []), ...(draggedShape ? [{ ...draggedShape, key: "drag", live: false }] : [])].map((template) => {
+            {[...(map.templates ?? []).map((template) => {
+              const moving = tplMove && tplMove.id === template.id;
+              return { ...template, ...(moving ? { x: tplMove.x, y: tplMove.y, angle: tplMove.angle } : {}), key: template.id, live: true };
+            }), ...(askedShape ? [{ ...askedShape, width: askedShape.width ?? 5, key: "aim", live: false }] : []), ...(draggedShape ? [{ ...draggedShape, key: "drag", live: false }] : [])].map((template) => {
               const shape = toPixels(template, size, gridInfo.feetPerSquare);
               const mine = gm || template.key === "aim" || template.key === "drag" || ("by" in template && template.by === me);
               return (
@@ -2484,8 +2594,35 @@ function MapViewInner({
                   {gridInfo.gridless
                     ? null
                     : coveredSquares(shape, gridInfo, 900).map((cell, index) => <rect key={index} className="area-square" x={cell.x - size / 2} y={cell.y - sizeY / 2} width={size} height={sizeY} />)}
-                  <path className="area-outline" d={outline(shape)} style={{ pointerEvents: template.live && mine ? "visiblePainted" : "none", strokeWidth: Math.max(2, 2.5 / camera.scale) }}>
-                    {template.live ? <title>{`${template.label || "Template"}${mine ? " (right-click to remove)" : ""}`}</title> : null}
+                  <path
+                    className="area-outline"
+                    d={outline(shape)}
+                    style={{ pointerEvents: template.live && mine ? "visiblePainted" : "none", cursor: template.live && mine ? "grab" : undefined, strokeWidth: Math.max(2, 2.5 / camera.scale) }}
+                    onPointerDown={
+                      template.live && mine
+                        ? (event) => {
+                            if (event.button !== 0 || templateAsk || tool === "template") return;
+                            const point = worldAt(cssX(event.clientX), cssY(event.clientY));
+                            if (!point) return;
+                            event.stopPropagation();
+                            capture(viewport.current!, event.pointerId);
+                            setTplMove({
+                              pointerId: event.pointerId,
+                              id: template.key,
+                              start: point,
+                              origX: template.x,
+                              origY: template.y,
+                              origAngle: template.angle ?? 0,
+                              rotate: event.shiftKey && (template.shape === "cone" || template.shape === "line"),
+                              x: template.x,
+                              y: template.y,
+                              angle: template.angle ?? 0,
+                            });
+                          }
+                        : undefined
+                    }
+                  >
+                    {template.live ? <title>{`${template.label || "Template"}${mine ? " (drag to move, Shift+drag to rotate, right-click to remove)" : ""}`}</title> : null}
                   </path>
                   {template.label ? (
                     // A circle's or square's name goes under it: effects on tokens inside (Sleep's Zzz) drift upwards.
@@ -2836,8 +2973,13 @@ function MapViewInner({
         ? (() => {
             const token = tokens.find((item) => item.id === menu.id);
             if (!token) return null;
+            const vw = cssRect(viewport.current)?.width ?? 900;
+            const vh = cssRect(viewport.current)?.height ?? 700;
+            const mLeft = Math.max(8, Math.min(menu.left, vw - 250));
+            const mTop = Math.max(8, Math.min(menu.top, vh - 340));
+            const cellDist = scene.grid.distance > 0 ? scene.grid.distance : 5;
             return (
-              <div className="token-menu" role="menu" style={{ left: menu.left, top: menu.top }} onPointerDown={(event) => event.stopPropagation()}>
+              <div className="token-menu" role="menu" style={{ left: mLeft, top: mTop }} onPointerDown={(event) => event.stopPropagation()}>
                 <strong>{token.name}</strong>
                 <label className="token-menu-row">
                   Light
@@ -2848,7 +2990,7 @@ function MapViewInner({
                     <option value="none">None</option>
                     {Object.entries(LIGHT_PRESETS).map(([key, preset]) => (
                       <option key={key} value={key}>
-                        {preset.name} ({preset.bright * 5}/{preset.dim * 5} ft)
+                        {preset.name} ({preset.bright * cellDist}/{preset.dim * cellDist} {units})
                       </option>
                     ))}
                     {token.light && !Object.values(LIGHT_PRESETS).some((preset) => preset.name === token.light?.name) ? <option value="custom">{token.light.name}</option> : null}
@@ -2960,7 +3102,11 @@ function MapViewInner({
         ? (() => {
             const door = map.doors.find((item) => item.id === doorMenu.id);
             if (!door) return null;
-            return <DoorMenu door={door} left={doorMenu.left} top={doorMenu.top} list={actions.soundList} setKind={actions.setDoorKind} setSounds={actions.setDoorSounds} setFound={actions.doorFound} onClose={() => setDoorMenu(null)} />;
+            const vw = cssRect(viewport.current)?.width ?? 900;
+            const vh = cssRect(viewport.current)?.height ?? 700;
+            const dLeft = Math.max(8, Math.min(doorMenu.left, vw - 260));
+            const dTop = Math.max(8, Math.min(doorMenu.top, vh - 280));
+            return <DoorMenu door={door} left={dLeft} top={dTop} list={actions.soundList} setDoor={actions.setDoor} setKind={actions.setDoorKind} setSounds={actions.setDoorSounds} setFound={actions.doorFound} onClose={() => setDoorMenu(null)} />;
           })()
         : null}
 
@@ -2968,8 +3114,12 @@ function MapViewInner({
         ? (() => {
             const light = map.sceneLights.find((item) => item.id === lightMenu.id);
             if (!light) return null;
+            const vw = cssRect(viewport.current)?.width ?? 900;
+            const vh = cssRect(viewport.current)?.height ?? 700;
+            const lLeft = Math.max(8, Math.min(lightMenu.left, vw - 250));
+            const lTop = Math.max(8, Math.min(lightMenu.top, vh - 300));
             return (
-              <div className="token-menu" role="menu" style={{ left: lightMenu.left, top: lightMenu.top }} onPointerDown={(event) => event.stopPropagation()}>
+              <div className="token-menu" role="menu" style={{ left: lLeft, top: lTop }} onPointerDown={(event) => event.stopPropagation()}>
                 <strong>Light</strong>
                 <label className="token-menu-row">
                   Bright
@@ -3312,14 +3462,24 @@ function MapViewInner({
           Bright light spoils your {map.spoiled.length > 1 ? "tokens'" : ""} darkvision: you see only what the light shows.
         </p>
       ) : null}
+      {!gm && !gmSeat && map.sight && mine.length === 0 ? (
+        <p className="map-chip map-blackout-hint" role="status">
+          {placeable.length > 0 ? "Your token is not on this map yet. Open Tokens (top left) to place it, or wait for the GM." : GM("Waiting for the GM to place your token on the map.")}
+        </p>
+      ) : null}
       {gm && editorOpen && actions.wall && actions.mapUndo ? (
         <MapEditor
           map={map}
           tab={editTab}
-          setTab={setEditTab}
+          setTab={(next) => {
+            setEditTab(next);
+            setPending([]);
+            setHover(null);
+          }}
           tool={editTool}
           setTool={(next) => {
             setEditTool(next);
+            setPending([]);
             if (next) setTool("pan");
             // A drawing tool lets go of the picked walls (else the next wall type picked would change them).
             if (next && next !== "select") setSelectedWalls([]);
@@ -3355,10 +3515,12 @@ function MapViewInner({
           viewCenter={() => viewCenter()}
           tilePictures={() => (actions.decalList ? actions.decalList("tile") : Promise.resolve([]))}
           tileUrl={(id) => (actions.decalUrl ? actions.decalUrl(id, "tile") : "")}
+          regionDraft={regionDraft}
+          setRegionDraft={setRegionDraft}
           selectedLabel={selectedLabel}
-          actions={{ tile: actions.tile ?? (() => undefined), fx: actions.fx ?? (() => undefined), clearDrawings: actions.clearDrawings, label: actions.label ?? (() => undefined), mapGroup: actions.mapGroup ?? (() => undefined), mask: actions.mask ?? (() => undefined), wall: actions.wall, setDoorKind: actions.setDoorKind ?? (() => undefined), mapUndo: actions.mapUndo, updateSettings: actions.updateSettings, updateLight: actions.updateLight, removeLight: actions.removeLight }}
+          actions={{ tile: actions.tile ?? (() => undefined), fx: actions.fx ?? (() => undefined), clearDrawings: actions.clearDrawings, label: actions.label ?? (() => undefined), mapGroup: actions.mapGroup ?? (() => undefined), mask: actions.mask ?? (() => undefined), wall: actions.wall, setDoor: actions.setDoor, setDoorKind: actions.setDoorKind ?? (() => undefined), region: actions.region, mapUndo: actions.mapUndo, updateSettings: actions.updateSettings, updateLight: actions.updateLight, removeLight: actions.removeLight }}
           onClose={() => setEditorOpen(false)}
-          summary={<SceneLegend walls={wallsShown} lights={map.lights} tokens={scene.tokens} markers={scene.markers} regions={scene.regions} />}
+          summary={<SceneLegend walls={wallsShown} lights={map.lights} tokens={(map.tokens.length ? map.tokens : scene.tokens) as OverlayToken[]} markers={scene.markers} regions={scene.regions} />}
         />
       ) : null}
       {gm ? <MoveApprovals requests={map.moveRequests} approve={actions.approveMoves} /> : null}
