@@ -24,7 +24,7 @@ import { setActionRolls } from "./InlineRolls";
 import { has, rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { Mark } from "./Emblem";
 import { DecalPicker, SettingsWindow, TableDecal, ThemesWindow } from "./Settings";
-import { isLightTheme } from "./themes";
+import { isLightTheme, themeInfoOf } from "./themes";
 import { DiceWindow } from "../dice/DiceWindow";
 import { LevelUpDialog } from "../characters/LevelUpDialog";
 import { SoundWindow } from "../sound/SoundWindow";
@@ -245,14 +245,18 @@ function AccountsPanel({ session }: { session: Session }) {
   );
 }
 
-// The GM's wallpaper tiles the desktop, darkened so the decal and windows stand
-// out. A small tile (Kraken's game patterns, 768 drawn at 384 for sharpness)
-// repeats at 384; a big picture (a hex grid on black, 2048 across, as FG's
-// desktop) shows at its own size, so the repeat hardly shows and a grid keeps
-// its scale.
+// The GM's custom wallpaper tiles the desktop, darkened so the decal and windows
+// stand out. When no custom wallpaper is set (or when a player overrides their own
+// local theme), each theme supplies its own seamless painted tabletop wallpaper.
 function useWallpaperStyle(session: Session) {
-  const wallpaper = usePreviewed("wallpaper", session.options.wallpaper);
-  const url = wallpaper ? session.decalUrl(wallpaper, "wallpaper") : "";
+  const localSettings = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
+  const localOverride = localSettings.themeOverride ?? "";
+  const effectiveTheme = localOverride ? (localOverride === "default" ? "" : localOverride) : (session.options.theme ?? "");
+  const customWallpaper = usePreviewed("wallpaper", session.options.wallpaper);
+  // A player's own local theme override switches them to that theme's painted wallpaper
+  // rather than forcing the GM's custom dark/light wallpaper underneath a mismatched theme.
+  const useCustom = Boolean(customWallpaper) && !(session.role !== "dm" && localOverride);
+  const url = useCustom ? session.decalUrl(customWallpaper, "wallpaper") : "";
   const [big, setBig] = useState<Record<string, boolean>>({});
   useEffect(() => {
     if (!url || url in big) return;
@@ -261,16 +265,31 @@ function useWallpaperStyle(session: Session) {
     image.src = url;
   }, [url]);
   const fit = usePreviewed("wallpaperFit", session.options.wallpaperFit) || "tile";
-  if (!url) return undefined;
-  // As Windows': fill (covers the screen, cropped), fit (the whole picture), stretch, tile, center.
-  const shade = big[url] || fit !== "tile" ? 0.2 : 0.42;
-  const size = fit === "fill" ? "cover" : fit === "fit" ? "contain" : fit === "stretch" ? "100% 100%" : fit === "center" ? "auto" : big[url] ? "auto" : "384px 384px";
+  if (url) {
+    // As Windows': fill (covers the screen, cropped), fit (the whole picture), stretch, tile, center.
+    const shade = big[url] || fit !== "tile" ? 0.2 : 0.42;
+    const size = fit === "fill" ? "cover" : fit === "fit" ? "contain" : fit === "stretch" ? "100% 100%" : fit === "center" ? "auto" : big[url] ? "auto" : "384px 384px";
+    return {
+      backgroundImage: `linear-gradient(rgba(6, 8, 10, ${shade}), rgba(6, 8, 10, ${shade})), url("${url}")`,
+      backgroundSize: `auto, ${size}`,
+      backgroundRepeat: fit === "tile" ? "repeat" : "no-repeat",
+      backgroundPosition: "center",
+      backgroundColor: "#06080a",
+    };
+  }
+  const info = themeInfoOf(effectiveTheme);
+  const vignette =
+    info.mode === "light"
+      ? info.id === "parchment"
+        ? "radial-gradient(ellipse at 50% 42%, rgba(255, 250, 236, 0.14) 0%, rgba(130, 96, 52, 0.24) 100%)"
+        : "radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, 0.16) 0%, rgba(155, 172, 195, 0.22) 100%)"
+      : "radial-gradient(ellipse at 50% 42%, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.48) 100%)";
   return {
-    backgroundImage: `linear-gradient(rgba(6, 8, 10, ${shade}), rgba(6, 8, 10, ${shade})), url("${url}")`,
-    backgroundSize: `auto, ${size}`,
-    backgroundRepeat: fit === "tile" ? "repeat" : "no-repeat",
-    backgroundPosition: "center",
-    backgroundColor: "#06080a",
+    backgroundImage: `${vignette}, url("${info.wallpaper}")`,
+    backgroundSize: `100% 100%, ${info.tileSize}px ${info.tileSize}px`,
+    backgroundRepeat: "no-repeat, repeat",
+    backgroundPosition: "center, center",
+    backgroundColor: info.panel,
   };
 }
 

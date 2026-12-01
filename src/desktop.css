@@ -683,10 +683,11 @@ span.ct-init { display: inline-block; }
 .window.popped { position: static; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
 .popout-bar { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 14px; background: linear-gradient(#2a2620, #1e1b17); border-bottom: 1px solid var(--panel-edge); color: var(--brass); font-family: var(--serif); letter-spacing: 0.06em; user-select: none; }
 .popout-bar span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-popout { position: absolute; top: 6px; right: 8px; z-index: 2; padding: 2px 4px; background: rgba(20, 23, 28, 0.8); border-color: transparent; color: var(--muted); opacity: 0.55; }
+.chat-popout { position: absolute; top: 6px; right: 8px; z-index: 2; padding: 3px 5px; background: color-mix(in srgb, var(--panel) 88%, transparent); border-color: var(--line); color: var(--muted); opacity: 0.72; }
 .chat-dock:hover .chat-popout { opacity: 1; }
-.chat-export { position: absolute; top: 6px; right: 36px; z-index: 2; padding: 2px 4px; background: rgba(20, 23, 28, 0.8); border-color: transparent; color: var(--muted); opacity: 0.55; }
+.chat-export { position: absolute; top: 6px; right: 36px; z-index: 2; padding: 3px 5px; background: color-mix(in srgb, var(--panel) 88%, transparent); border-color: var(--line); color: var(--muted); opacity: 0.72; }
 .chat-dock:hover .chat-export { opacity: 1; }
+.chat-export:hover { color: var(--text); border-color: var(--brass-dim); background: var(--btn-bg); }
 /* The GM's Session Log: a sitting's chat, read back and exported. */
 .session-log { display: flex; flex-direction: column; gap: 6px; height: 100%; }
 .session-log-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -695,7 +696,7 @@ span.ct-init { display: inline-block; }
 .session-log-lines time { color: var(--muted); font-size: 0.72rem; margin-right: 4px; }
 .session-log-lines li.roll span { color: var(--brass); }
 .session-log-lines li.story span { font-style: italic; }
-.chat-popout:hover { color: var(--text); border-color: var(--panel-edge); }
+.chat-popout:hover { color: var(--text); border-color: var(--brass-dim); background: var(--btn-bg); }
 .chat-dock.popped { position: static; width: auto; height: 100%; resize: none; border: 0; border-radius: 0; box-shadow: none; }
 
 /* --- 3D dice ---------------------------------------------------------------- */
@@ -3470,6 +3471,90 @@ label.set-row { cursor: pointer; }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .quick-slots { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16); }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .quick-slot,
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .chat-dock .dice-tray button { background: var(--btn-bg); color: var(--text); }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .chat-dock .chat-popout,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .chat-dock .chat-export {
+  top: 12px;
+  background: color-mix(in srgb, var(--btn-bg) 94%, var(--field));
+  border: 1px solid var(--panel-edge);
+  color: var(--text);
+  opacity: 0.86;
+  box-shadow: 0 1px 3px rgba(60, 40, 15, 0.14);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .chat-dock .chat-popout { right: 30px; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .chat-dock .chat-export { right: 62px; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .chat-dock .chat-popout:hover,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .chat-dock .chat-export:hover {
+  background: var(--btn-hover);
+  border-color: var(--brass);
+  color: var(--brass);
+  opacity: 1;
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .chat-dock .chat-grip {
+  top: 10px;
+  right: 10px;
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .settings-button {
+  background: var(--btn-bg);
+  color: var(--text);
+  border-color: var(--panel-edge);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .settings-button:hover {
+  background: var(--btn-hover);
+  border-color: var(--brass);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .settings-hub > .settings-tabs .settings-button.on,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .settings-hub > .settings-tabs .settings-button[aria-selected="true"] {
+  background: var(--brass-soft);
+  color: var(--brass);
+  border-color: var(--brass);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .window-controls button,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .window-title button {
+  color: var(--text);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .dice-panel,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .dice-set,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .dice-display-die,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .decal-tile {
+  background-color: var(--field);
+  border-color: var(--line);
+  color: var(--text);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .dice-stepper button {
+  background: var(--btn-bg);
+  color: var(--text);
+  border-color: var(--panel-edge);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .tray-menu {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--panel-edge);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .modifier-box .modifier-value,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .modifier-box input {
+  background: var(--field);
+  color: var(--text);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .modifier-box button,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .modifier-keys button {
+  background: var(--btn-bg);
+  color: var(--text);
+  border-color: var(--panel-edge);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .modifier-box button:hover,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .modifier-keys button:hover {
+  background: var(--btn-hover);
+  border-color: var(--brass);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .dice-pool,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .roll-card {
+  background: var(--field);
+  border-color: var(--panel-edge);
+  color: var(--text);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .roll-card .roll-total {
+  color: #ffffff;
+}
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .turn-flag { color: #ffffff; }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) button.danger { color: #a3261d; border-color: #d6968e; }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .combat-list { background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); }
