@@ -150,6 +150,14 @@ export function DiceWindow({ session }: { session: Session }) {
     if (found) found.items.push(item);
     else families.push({ name, items: [item] });
   }
+  if (group === "All") {
+    families.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+    for (const family of families) {
+      if (family.items.length > 1) {
+        family.items.sort((a, b) => a.preset.name.localeCompare(b.preset.name, undefined, { sensitivity: "base" }));
+      }
+    }
+  }
   const glowOf = (preset: Shown) => (preset.effect === "none" ? preset.accent : preset.effect === "fire" ? "#ff8a2a" : preset.effect === "frost" ? "#bfe8ff" : preset.effect === "shadow" ? "#7a3cff" : preset.accent);
   const setButton = ({ preset, picture, index }: Item) => (
     <button

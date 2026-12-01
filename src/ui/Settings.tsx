@@ -3,7 +3,7 @@ import type { StudioSettings } from "../kraken";
 import { pickerPreview, usePreviewed, type PreviewKey } from "./pickerPreview";
 import { diceStore } from "../dice/diceStore";
 import { DiceWindow, PALETTE } from "../dice/DiceWindow";
-import { TOWER_LOOKS, TowerArt, towerLook } from "./TowerArt";
+import { TowerArt, towerLook } from "./TowerArt";
 import { useEffect, useMemo, useState, useSyncExternalStore, type DragEvent, useRef } from "react";
 import { cardsStore } from "../cards/cardsStore";
 import type { DecalItem, PictureKind, Session, WallpaperFit } from "../session/useSession";
@@ -62,16 +62,6 @@ function YouAtTheTable({ session }: { session: Session }) {
         </div>
       </div>
       <UiScaleRow />
-      <SettingRow label="Theme (this screen)" hint={GM("Follow the GM's table theme, or pick your own look (including light parchment or modern light) just for your screen.")}>
-        <select value={settings.themeOverride ?? ""} onChange={(event) => diceStore.update({ themeOverride: event.target.value })} aria-label="Theme override" data-setting="theme-override">
-          <option value="">Follow the table</option>
-          {TABLE_THEMES.map((theme) => (
-            <option key={theme.id || "default"} value={theme.id || "default"}>
-              {theme.label} ({theme.mode === "light" ? "Light" : "Dark"})
-            </option>
-          ))}
-        </select>
-      </SettingRow>
       <SettingRow label="3D dice on table (this screen)" hint="Follow the table setting, or switch 3D dice off on a slower device so rolls go straight to chat.">
         <select
           value={settings.diceInChatLocal === true ? "chat" : settings.diceInChatLocal === false ? "3d" : ""}
@@ -184,6 +174,7 @@ export function SettingsWindow({ session }: { session: Session }) {
   const gm = session.role === "dm";
   const [tab, setTab] = useState<SettingsTab>("you");
   const manifestSettings = manifestOf(session.ruleset).settings ?? [];
+  const hasBookkeeping = gm && Boolean(rulesetFor(session.ruleset ?? "").bookkeeping);
   const hasHouseRules =
     gm &&
     (manifestSettings.some((item) => "key" in item) ||
@@ -192,19 +183,19 @@ export function SettingsWindow({ session }: { session: Session }) {
 
   const tabs: { id: SettingsTab; setting?: string; label: string; title?: string; gmOnly?: boolean; show?: boolean }[] = [
     { id: "you", label: "You", title: "Your colour, UI scale, chimes, turn alerts, bubbles and ability cards" },
-    { id: "themes", label: "Themes", title: "Choose a full table theme (window borders, textures, fonts and light or dark mode)" },
+    { id: "themes", label: "Themes", title: "Choose a full table theme (window borders, wallpapers, fonts and light or dark mode)" },
     { id: "dice", label: "Dice", title: gm ? "Your 3D dice skins, sets and table dice rules" : "Your 3D dice skins, presets, colours and quality" },
     { id: "decal", label: "Background Decal", gmOnly: true },
     { id: "wallpaper", label: "Desktop Wallpaper", gmOnly: true },
     { id: "gmicon", label: GM("GM Icon"), gmOnly: true },
     { id: "tower", setting: "tower-look", label: "Dice Tower", title: "Dice tower placement, visibility and appearance", gmOnly: true },
-    { id: "combat", label: "Combat", title: "Combat tracker, targeting, fog of war, initiative, NPC HP and wound display", gmOnly: true },
-    { id: "tokens", label: "Tokens", title: "Token health bars, effect badges, animated effects, facing arrows and names", gmOnly: true },
+    { id: "combat", label: "Combat", title: "Combat tracker, targeting, initiative, NPC HP and wound display", gmOnly: true },
+    { id: "tokens", label: "Tokens & Map", title: "Token health bars, effect badges, animated effects, fog of war, facing arrows and diagonals", gmOnly: true },
     { id: "krits", label: "Crits & Fumbles", title: "Critical hits and fumbles on a natural 20 or 1", gmOnly: true },
     { id: "deathmarkers", setting: "death-markers", label: "Death Markers", title: "Markers left on the map when creatures die", gmOnly: true },
-    { id: "bookkeeping", label: "Bookkeeping", title: "Ammunition, consumables, rations, torches and encumbrance", gmOnly: true },
+    { id: "bookkeeping", label: "Bookkeeping", title: "Ammunition, consumables, rations, torches and encumbrance", show: hasBookkeeping },
     { id: "party", label: "Party", title: "Party sheet visibility, top portraits and campaign currency", gmOnly: true },
-    { id: "chat", label: "Chat", title: "Whispers, creature voice, spoken languages and modifier presets", gmOnly: true },
+    { id: "chat", label: "Chat", title: "Creature voice, spoken languages and modifier presets", gmOnly: true },
     { id: "rules", label: "House Rules", title: "Ruleset house rules and campaign creation options", show: hasHouseRules || hasPlayerManifestPanels },
     { id: "table", label: "Table & Tools", title: "Campaign folders, Map Studio art folders, export/import settings and logs", gmOnly: true },
   ];
@@ -291,12 +282,6 @@ export function SettingsWindow({ session }: { session: Session }) {
                 <option value="turn">At the end of the creature's turn</option>
               </select>
             </SettingRow>
-            <SettingRow label="Fog of war" hint="What the players' tokens have seen stays on their map, dim; or they see only what is in sight now.">
-              <select value={(session.options as { tokenFog?: string }).tokenFog ?? "pc"} onChange={(event) => session.setTableOptions({ tokenFog: event.target.value } as never)} aria-label="Fog of war" data-setting="token-fog">
-                <option value="pc">Remember what they saw</option>
-                <option value="off">Only what is in sight</option>
-              </select>
-            </SettingRow>
             <SettingRow label="Remove on miss" hint="After an attack, the targets it missed come off the attacker's targets: never, always, or only when it had several targets.">
               <select value={(session.options as { removeOnMiss?: string }).removeOnMiss ?? "multi"} onChange={(event) => session.setTableOptions({ removeOnMiss: event.target.value } as never)} aria-label="Remove on miss" data-setting="remove-on-miss">
                 <option value="multi">With several targets</option>
@@ -370,7 +355,13 @@ export function SettingsWindow({ session }: { session: Session }) {
 
         {activeTab === "tokens" && gm ? (
           <>
-            <SettingsSection title="Token effects" setting="token-effects-section">
+            <SettingsSection title="Map vision & effects" setting="token-effects-section">
+              <SettingRow label="Fog of war" hint="What the players' tokens have seen stays on their map, dim; or they see only what is in sight now.">
+                <select value={(session.options as { tokenFog?: string }).tokenFog ?? "pc"} onChange={(event) => session.setTableOptions({ tokenFog: event.target.value } as never)} aria-label="Fog of war" data-setting="token-fog">
+                  <option value="pc">Remember what they saw</option>
+                  <option value="off">Only what is in sight</option>
+                </select>
+              </SettingRow>
               <SettingRow label="Token effects" hint="Conditions and effects on tokens (Zzz, flames, frost, a buff's glow): animated, icons only, or not drawn. Everyone's screen; motion stops anyway where the computer asks for reduced motion.">
                 <select value={session.options.tokenEffects ?? "full"} onChange={(event) => session.setTableOptions({ tokenEffects: event.target.value as "full" })} aria-label="Token effects" data-setting="token-effects">
                   <option value="full">Animated</option>
@@ -406,7 +397,6 @@ export function SettingsWindow({ session }: { session: Session }) {
         {activeTab === "chat" && gm ? (
           <>
             <SettingsSection title="Chat & table voice" setting="chat">
-              <Toggle label="See players' whispers to each other" hint="Off: a whisper between players is theirs alone (one to or from you, you always see)." setting="gm-sees-whispers" checked={Boolean((session.options as { gmSeesWhispers?: boolean }).gmSeesWhispers)} onChange={(on) => session.setTableOptions({ gmSeesWhispers: on } as never)} />
               <Toggle label="Speak as the creature whose turn it is" hint="Your chat speaks as the active creature on its turn, and as you again on a character's turn." setting="gm-voice-active" checked={Boolean((session.options as { gmVoiceActive?: boolean }).gmVoiceActive)} onChange={(on) => session.setTableOptions({ gmVoiceActive: on } as never)} />
             </SettingsSection>
             <LanguagesSetting session={session} />
@@ -542,7 +532,9 @@ export function ThemesWindow({ session }: { session: Session }) {
 
   const pick = (id: string) => {
     if (gm) {
-      session.setTableOptions({ theme: id });
+      // Switching theme also switches the desktop to that theme's built-in wallpaper
+      // (clearing any previous wallpaper override; GMs can still pick a custom one under Desktop Wallpaper).
+      session.setTableOptions({ theme: id, wallpaper: "" });
       // Clearing a stale local override makes the GM immediately see the table theme they just picked.
       if (override) diceStore.update({ themeOverride: "" });
     } else {
@@ -880,8 +872,17 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
   }, [session.decalList, kind]);
 
   const all = useMemo(
-    () => [...(tower ? TOWER_LOOKS.map((look): DecalItem => ({ id: look.id, name: look.name, group: "Maelstrom" })) : wallpaper || gmIcon ? [] : [KRAKEN]), ...(items ?? [])],
-    [items, wallpaper, gmIcon, tower],
+    () => [
+      ...(tower
+        ? current && towerLook(current)
+          ? [{ id: current, name: towerLook(current)!.name, group: "Maelstrom" }]
+          : []
+        : wallpaper || gmIcon
+          ? []
+          : [KRAKEN]),
+      ...(items ?? []),
+    ],
+    [items, wallpaper, gmIcon, tower, current],
   );
   // A chip for each set: this campaign's game first, then Kraken's, then the rest.
   const sets = useMemo(() => {
@@ -1050,7 +1051,7 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
         ) : null}
         {tower ? null : (
           <button type="button" data-action="decal-empty" onClick={() => apply("")}>
-            {wallpaper ? "Plain Desktop" : gmIcon ? "Name Only" : "Use Empty Decal"}
+            {wallpaper ? "Use Theme Wallpaper" : gmIcon ? "Name Only" : "Use Empty Decal"}
           </button>
         )}
         <span className="spacer" />

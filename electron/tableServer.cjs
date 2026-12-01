@@ -1613,13 +1613,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (line.self) return sentIt;
     // A line for the players a map is shared with (its doors): theirs and the GM's alone.
     if (Array.isArray(line.audience) && client.role !== "dm" && !line.audience.some((name) => sameName(name, client.name))) return false;
-    // A whisper: who sent it and who it is to; the GM when it is to or from the GM, sent by the table itself, or the
-    // GM chose to see players' whispers. A whisper to a character reaches whoever holds it.
+    // A whisper: who sent it, who it is to, and always the GM (mandatory).
+    // Other players never see whispers they are neither sender nor recipient of.
     if (line.to)
       return (
-        // FG's Show all whispers to GM (SHPW, off): the GM sees players' whispers to each other only when on; a
-        // whisper to or from the GM always.
-        (client.role === "dm" && (options.gmSeesWhispers || line.id === "agent" || line.to.some((name) => /^(gm|dm)$/i.test(String(name))) || line.sentBy === "@gm")) ||
+        client.role === "dm" ||
         sentIt ||
         // To a seat by its name (a player, the GM's "GM"): that seat; otherwise to whoever holds the character of that name.
         line.to.some((name) => sameName(name, client.name) || (!RESERVED_NAMES.has(String(name).toLowerCase()) && ![...clients.values()].some((seat) => sameName(seat.name, name)) && records.list({ type: "character", owner: client.name }).some((record) => sameName(name, record.name))))
