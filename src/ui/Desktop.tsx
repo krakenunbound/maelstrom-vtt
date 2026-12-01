@@ -16,7 +16,7 @@ import { shareDrop, UndoToast } from "../books/RecordEditor";
 import { CombatTracker } from "../combat/CombatTracker";
 import { PartySheet } from "../party/PartySheet";
 import { savedSignIn, type QuickSlot, type Session, type CombatEntry } from "../session/useSession";
-import { diceStore } from "../dice/diceStore";
+import { diceStore, rolling } from "../dice/diceStore";
 import { agentCommands } from "./agentCommands";
 import { ChatDock } from "./ChatDock";
 import { manifestOf, PANELS } from "../rulesets";
@@ -1167,7 +1167,8 @@ function ActionToasts({ session }: { session: Session }) {
       const tag = /^\[(ATTACK|DAMAGE|HEAL|SAVE|EFFECT|CONCENTRATION)\]/i.exec(label)?.[1] ?? /^\[(EFFECT)\]|^Effect \[/.exec(line.text ?? "")?.[0];
       if (!tag) continue;
       const words = label ? `${label.replace(/\[(?:TYPE|MANUAL)[^\]]*\]/g, "").replace(/\s+/g, " ").trim()}${line.roll ? ` = ${line.roll.total}` : ""}` : String(line.text ?? "");
-      show("combat", line.from, words.slice(0, 160), settings.toastCombat ?? 0);
+      const secs = settings.toastCombat ?? 0;
+      if (secs > 0) rolling.whenSettled(() => show("combat", line.from, words.slice(0, 160), secs));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.chat]);

@@ -348,7 +348,7 @@ export function throwIntent(): { throw?: DiceThrow; look: DiceLook; looks?: { np
 // --- Cards still rolling ----------------------------------------------------
 
 export function lineKey(line: ChatLine) {
-  return `${line.at}|${line.id}|${line.roll?.formula ?? ""}|${line.roll?.total ?? ""}`;
+  return `${line.at}|${line.id}|${line.roll?.label ?? ""}|${line.roll?.formula ?? ""}|${line.roll?.total ?? ""}`;
 }
 
 export function hasShapedDice(roll: RollResult) {
@@ -357,12 +357,25 @@ export function hasShapedDice(roll: RollResult) {
 
 const pending = new Set<string>();
 const queue: ChatLine[] = [];
+const settledQueue: (() => void)[] = [];
 const pendingListeners = new Set<() => void>();
 let layers = 0;
 let version = 0;
+const flushSettled = () => {
+  if (pending.size > 0 || settledQueue.length === 0) return;
+  const run = settledQueue.splice(0, settledQueue.length);
+  for (const fn of run) {
+    try {
+      fn();
+    } catch {
+      /* a deferred UI update never blocks the rest */
+    }
+  }
+};
 const pendingChanged = () => {
   version += 1;
   pendingListeners.forEach((listener) => listener());
+  flushSettled();
 };
 
 export const rolling = {
@@ -374,6 +387,11 @@ export const rolling = {
   has: (line: ChatLine) => pending.has(lineKey(line)),
   // Any dice still in the air (a damage roll landing while its wound line has already come).
   busy: () => pending.size > 0,
+  // Run now if no 3D dice are rolling; otherwise run in FIFO order the moment the active throw settles.
+  whenSettled(fn: () => void) {
+    if (pending.size === 0) fn();
+    else settledQueue.push(fn);
+  },
   // A roll arrived live: its dice are thrown, and its card waits for them.
   arrived(line: ChatLine) {
     if (!line.roll || !settings.show || layers === 0 || !hasShapedDice(line.roll)) return;

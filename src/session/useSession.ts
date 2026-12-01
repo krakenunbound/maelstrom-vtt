@@ -694,6 +694,7 @@ export function useSession() {
         let seated = false;
         // Why the host sent this seat away (kicked, signed in elsewhere): kept past the close.
         let sentAway = "";
+        let lastMapPosSig = "";
         const timer = window.setTimeout(() => {
           if (settled) return;
           settled = true;
@@ -795,13 +796,31 @@ export function useSession() {
           if (msg.type === "players") setPlayers((msg.players as Seat[]) ?? []);
           if (msg.type === "roster" && Array.isArray(msg.roster)) setRoster(msg.roster as RosterEntry[]);
           if (msg.type === "accounts") setAccounts({ list: Array.isArray(msg.accounts) ? (msg.accounts as PlayerAccount[]) : [], note: typeof msg.done === "string" ? msg.done : "", error: typeof msg.error === "string" ? msg.error : "" });
-          if (msg.type === "map") applyMap(msg as unknown as TableMap);
-          // The sounds placed on the map this seat hears now (the host decides how loud).
-          if (msg.type === "map") sound.setPlaced(Array.isArray(msg.sounds) ? (msg.sounds as { id: string; sound: string; gain: number; muffled?: boolean }[]) : []);
+          if (msg.type === "map") {
+            const nextMap = msg as unknown as TableMap;
+            const posSig = `${nextMap.sceneId ?? ""}|${(nextMap.tokens ?? []).map((t) => `${t.id}:${Math.round(t.x)},${Math.round(t.y)}`).join(";")}`;
+            const sounds = Array.isArray(msg.sounds) ? (msg.sounds as { id: string; sound: string; gain: number; muffled?: boolean }[]) : [];
+            if (rolling.busy() && posSig === lastMapPosSig) {
+              rolling.whenSettled(() => {
+                applyMap(nextMap);
+                sound.setPlaced(sounds);
+              });
+            } else {
+              lastMapPosSig = posSig;
+              applyMap(nextMap);
+              sound.setPlaced(sounds);
+            }
+          }
           if (msg.type === "library" && Array.isArray(msg.items)) setLibrary((current) => ({ ...current, [`${msg.module}|${msg.kind}`]: msg.items as LibraryItem[] }));
           if (msg.type === "krits" && msg.settings) setKrits(msg.settings as Record<string, string>);
-          if (msg.type === "party" && msg.party) setParty(msg.party as import("../party/PartySheet").PartyView);
-          if (msg.type === "combat" && msg.combat) setCombat(msg.combat as CombatView);
+          if (msg.type === "party" && msg.party) {
+            const nextParty = msg.party as import("../party/PartySheet").PartyView;
+            rolling.whenSettled(() => setParty(nextParty));
+          }
+          if (msg.type === "combat" && msg.combat) {
+            const nextCombat = msg.combat as CombatView;
+            rolling.whenSettled(() => setCombat(nextCombat));
+          }
           if (msg.type === "calendar" && msg.calendar) setCalendar(msg.calendar as CalendarView);
           if (msg.type === "clocks" && msg.clocks) setClocks(msg.clocks as ClocksView);
           if (msg.type === "read-aloud" && typeof msg.text === "string") {
@@ -829,9 +848,13 @@ export function useSession() {
           if (msg.type === "ruler") rulerStore.put(msg);
           if (msg.type === "explored") exploredStore.put(msg);
           if (msg.type === "float" && typeof msg.tokenId === "string" && Number(msg.amount)) {
-            const float = { id: ++pingCounter.current, tokenId: msg.tokenId, amount: Number(msg.amount) };
-            setFloats((current) => [...current, float].slice(-24));
-            window.setTimeout(() => setFloats((current) => current.filter((item) => item.id !== float.id)), 1800);
+            const tokenId = msg.tokenId;
+            const amount = Number(msg.amount);
+            rolling.whenSettled(() => {
+              const float = { id: ++pingCounter.current, tokenId, amount };
+              setFloats((current) => [...current, float].slice(-24));
+              window.setTimeout(() => setFloats((current) => current.filter((item) => item.id !== float.id)), 1800);
+            });
           }
           if (msg.type === "ping") {
             const ping = { id: ++pingCounter.current, x: Number(msg.x), y: Number(msg.y), from: String(msg.from ?? ""), color: String(msg.color ?? "#fff") };
@@ -896,18 +919,32 @@ export function useSession() {
           }
           if (msg.type === "chat") {
             const line = msg as unknown as ChatLine;
-            // Its dice are thrown first; its card waits for them to land.
-            rolling.arrived(line);
-            // Its triggered sound plays as its result shows.
-            sound.lineArrived(line);
-            setChat((current) => [...current, line].slice(-1000));
-            // Spoken (or emoted) as a character or creature, to the table: a bubble over its token.
-            if (line.recordId && !line.roll && !line.to?.length && !line.secret && line.text.trim() && (!line.kind || ["say", "emote", "mood"].includes(line.kind))) {
-              const bubble = { id: ++pingCounter.current, recordId: line.recordId, text: line.text.trim().slice(0, 240), kind: line.kind ?? "say" };
-              setBubbles((current) => [...current.filter((item) => item.recordId !== bubble.recordId), bubble].slice(-12));
-              // As long as it takes to read, or the person's own time (Settings: Speech bubble time).
-              const seconds = Number(diceStore.settings().speechSeconds) || 0;
-              window.setTimeout(() => setBubbles((current) => current.filter((item) => item.id !== bubble.id)), seconds ? seconds * 1000 : Math.min(10000, 3500 + bubble.text.length * 55));
+            const isFollowupOutcome =
+              !line.roll &&
+              rolling.busy() &&
+              (line.from === "Combat" ||
+                line.id === "table" ||
+                line.id === "combat" ||
+                /^\[(ATTACK|DAMAGE|HEAL|SAVE|CHECK|CRITICAL|FUMBLE|KRAKEN|EFFECT|RESIST|TABLE|DEATH|MORALE|SCAR|TURN UNDEAD|RECHARGE|STABILIZE)/i.test(line.text ?? ""));
+            if (isFollowupOutcome) {
+              rolling.whenSettled(() => {
+                sound.lineArrived(line);
+                setChat((current) => [...current, line].slice(-1000));
+              });
+            } else {
+              // Its dice are thrown first; its card waits for them to land.
+              rolling.arrived(line);
+              // Its triggered sound plays as its result shows.
+              sound.lineArrived(line);
+              setChat((current) => [...current, line].slice(-1000));
+              // Spoken (or emoted) as a character or creature, to the table: a bubble over its token.
+              if (line.recordId && !line.roll && !line.to?.length && !line.secret && line.text.trim() && (!line.kind || ["say", "emote", "mood"].includes(line.kind))) {
+                const bubble = { id: ++pingCounter.current, recordId: line.recordId, text: line.text.trim().slice(0, 240), kind: line.kind ?? "say" };
+                setBubbles((current) => [...current.filter((item) => item.recordId !== bubble.recordId), bubble].slice(-12));
+                // As long as it takes to read, or the person's own time (Settings: Speech bubble time).
+                const seconds = Number(diceStore.settings().speechSeconds) || 0;
+                window.setTimeout(() => setBubbles((current) => current.filter((item) => item.id !== bubble.id)), seconds ? seconds * 1000 : Math.min(10000, 3500 + bubble.text.length * 55));
+              }
             }
           }
           // Every record this seat may see, again (the GM shared a book with the players, or stopped).
