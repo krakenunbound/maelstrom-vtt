@@ -5,18 +5,20 @@ import { SettingsSection, Toggle } from "../ui/SettingsParts";
 import { KINDS, sound, type SoundKind } from "./soundEngine";
 import { mediaPlayerStore } from "./MediaPlayer";
 import { GM } from "../ui/gmTitle";
+import { PackMaker } from "./PackMaker";
 
 // The Sound window (Syrinscape's, inside Kraken): the GM's one-shots, sound
 // effects, ambience loops and music, all from the GM's own sounds and played
 // to every seat; the chat's sound triggers; and each seat's own volumes.
 
-type Tab = SoundKind | "triggers" | "volume";
+type Tab = SoundKind | "triggers" | "pack" | "volume";
 const TABS: { id: Tab; name: string; gm: boolean }[] = [
   { id: "oneshots", name: "Voices", gm: true },
   { id: "sfx", name: "Sound effects", gm: true },
   { id: "ambience", name: "Ambience", gm: true },
   { id: "music", name: "Music", gm: true },
   { id: "triggers", name: "Chat triggers", gm: true },
+  { id: "pack", name: "Make a pack", gm: true },
   { id: "volume", name: "Volume", gm: false },
 ];
 
@@ -476,7 +478,7 @@ export function SoundWindow({ session }: { session: Session }) {
           </button>
         ))}
       </div>
-      {gm && empty && tab !== "volume" ? (
+      {gm && empty && tab !== "volume" && tab !== "pack" ? (
         <div className="sound-empty">
           <b>No sounds yet</b>
           <p>
@@ -484,7 +486,7 @@ export function SoundWindow({ session }: { session: Session }) {
           </p>
         </div>
       ) : null}
-      {tab === "volume" ? <VolumePanel /> : !library ? <p className="hint">Gathering sounds…</p> : tab === "triggers" ? <Triggers session={session} library={library} /> : <Browser session={session} kind={tab} library={library} reload={reload} />}
+      {tab === "volume" ? <VolumePanel /> : !library ? <p className="hint">Gathering sounds…</p> : tab === "triggers" ? <Triggers session={session} library={library} /> : tab === "pack" ? <PackMaker onMade={reload} /> : <Browser session={session} kind={tab} library={library} reload={reload} />}
     </div>
   );
 }

@@ -1105,6 +1105,29 @@ span.ct-init { display: inline-block; }
 .sound-now-row input[type="range"] { width: 120px; }
 .sound-stop { align-self: flex-start; }
 .sound-add { display: flex; gap: 6px; }
+/* The Sound window's Make a pack (src/sound/PackMaker.tsx). */
+.pack-maker { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.pack-maker-head { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 8px; align-items: end; }
+.pack-maker-head label { display: flex; flex-direction: column; gap: 3px; font-weight: 600; font-size: 0.85em; }
+.pack-maker-blurb { grid-column: 1 / -1; }
+.pack-maker-make { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.pack-maker-make .hint { margin-right: auto; }
+.pack-maker-only { display: flex; align-items: center; gap: 4px; white-space: nowrap; accent-color: var(--brass); }
+.pack-maker-note { margin: 0; padding: 4px 8px; border-left: 3px solid var(--brass); }
+.pack-maker-sections { display: flex; flex-direction: column; gap: 6px; overflow: auto; min-height: 0; }
+.pack-maker-section > summary { cursor: pointer; font-weight: 700; padding: 4px 2px; display: flex; gap: 8px; align-items: baseline; }
+.pack-maker-section > summary small { font-weight: 400; opacity: 0.7; }
+.pack-maker-own { margin: 2px 0 6px 12px; }
+.pack-maker-folders, .pack-maker-files { list-style: none; margin: 0; padding: 0; }
+.pack-maker-folders > li { border-bottom: 1px solid var(--line); border-radius: 4px; }
+.pack-maker-folders > li.is-over { outline: 2px dashed var(--brass); background: color-mix(in srgb, var(--brass) 14%, transparent); }
+.pack-maker-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; padding: 2px 4px; }
+.pack-maker-name { display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: none; border: 0; padding: 2px 0; color: inherit; min-width: 0; }
+.pack-maker-name:disabled { cursor: default; opacity: 1; }
+.pack-maker-name small { opacity: 0.65; }
+.pack-maker-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.pack-maker-files { padding: 0 4px 4px 18px; }
+.pack-maker-files li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: center; }
 .sound-add input { flex: 1; }
 .sound-volumes { display: flex; flex-direction: column; gap: 10px; padding: 4px; accent-color: var(--brass); }
 .sound-volumes .set-section { gap: 6px; }

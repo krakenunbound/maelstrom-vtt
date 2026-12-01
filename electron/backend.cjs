@@ -879,6 +879,20 @@ function downloadArtPacks(ids) {
 // Maelstrom's sound packs (shared/sound/packs.mjs): which are in Documents/Kraken VTT/Sound Packs, and downloads of
 // more (the start screen's Sound packs, kraken_sound_packs), one at a time, each to a .part file named when whole.
 const soundDownload = { queue: [], current: null, percent: 0, done: [], failed: [] };
+// The GM's sound pack maker (the Sound window's Make a pack, kraken_sound_pack_maker): its draft in the app's data.
+let soundPackMakerOne = null;
+function soundPackMaker() {
+  if (!soundPackMakerOne) {
+    const { SOUND_PACKS } = require("../shared/sound/packs.mjs");
+    soundPackMakerOne = require("./soundPackMaker.cjs").createSoundPackMaker({
+      draft: path.join(USER_DATA, "sound-pack-draft"),
+      packs: require("./kfolders.cjs").folderOf("soundpacks"),
+      official: SOUND_PACKS.map((pack) => pack.file),
+      onMade: () => sounds().forget(),
+    });
+  }
+  return soundPackMakerOne;
+}
 function soundPackState() {
   const { SOUND_PACKS } = require("../shared/sound/packs.mjs");
   const folder = require("./kfolders.cjs").folderOf("soundpacks");
@@ -1062,6 +1076,10 @@ const calls = {
   // Maelstrom's sound packs: which are installed, and downloads of more (the start screen's Sound packs).
   "sound-packs": () => soundPackState(),
   "sound-packs-download": (input) => downloadSoundPacks(input?.ids),
+  // The window's Make a pack: files come with their bytes, never as paths the page names.
+  "sound-pack-maker": (action, input) => soundPackMaker().run(String(action ?? "state"), input ?? {}),
+  // Files the GM chose in the Add files dialog (the main process asked, so these paths are the GM's own choice).
+  "sound-pack-maker-files": (folder, files) => soundPackMaker().run("add", { folder, files }, { paths: true }),
   "installed-games": () => {
     packGames();
     const names = require("../shared/rulesets/registry.mjs").CAMPAIGN_RULESETS.slice();
@@ -1299,6 +1317,8 @@ const agentContext = {
   artPacks: { state: () => artPackState(), download: (ids) => downloadArtPacks(ids) },
   // Maelstrom's sound packs (kraken_sound_packs): the start screen's list and downloads.
   soundPacks: { state: () => soundPackState(), download: (ids) => downloadSoundPacks(ids) },
+  // The GM's own sound packs (kraken_sound_pack_maker): the agent names files on this computer by path.
+  soundPackMaker: { run: (action, input) => soundPackMaker().run(action, input, { paths: true }) },
   // Map Studio's asset pack folders (Settings > Map Studio art).
   // Map Studio's agent tools (kraken_map_studio, electron/studio/agentTools.cjs): an action of the editor
   // (studio/web/agent.js, in the GM's Map Studio window), and the editor's Save to Kraken into the open image.

@@ -147,6 +147,7 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | `/kick` (and the Players window's Kick, Ban), `/vote`, `/readycheck` or `/rc` (and the party sheet's Ready check), `/save` | `kraken_kick` (ban), `kraken_vote`, `kraken_ready_check`, `kraken_save` |
 | **Sound** | |
 | The Sound window: one-shots and effects for the table, ambience loops, music, the chat's sound triggers, a scene's own sound | `kraken_sound` (list, play, stop, ambience, music, scene, triggers, scape) |
+| The Sound window's Make a pack: sounds into the folders Maelstrom listens for (or the GM's own under music, ambience, voices, effects), a name, one .kpack in the Sound Packs folder | `kraken_sound_pack_maker` (state, categories, add, remove, set, clear, make) |
 | GM-only roll (the GM's dice tower) | `kraken_roll` with `secret` |
 | Dice tower: players see their own result | `kraken_table_options` |
 | How long dice stay on the table before they fade (the GM's Settings) | `kraken_table_options` diceHold |

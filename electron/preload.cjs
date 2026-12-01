@@ -26,6 +26,9 @@ contextBridge.exposeInMainWorld("kraken", {
   // Maelstrom's sound packs: which are installed; download some (ids), progress in the state.
   soundPacks: () => ipcRenderer.invoke("sound-packs"),
   soundPacksDownload: (ids) => ipcRenderer.invoke("sound-packs-download", { ids }),
+  // The GM's sound pack maker (electron/soundPackMaker.cjs): an action and its input; Add files asks for files.
+  soundPackMaker: (action, input) => ipcRenderer.invoke("sound-pack-maker", action, input),
+  soundPackPick: (folder) => ipcRenderer.invoke("sound-pack-pick", folder),
   studioUrl: () => ipcRenderer.invoke("studio-url"),
   studioOpenImage: (input) => ipcRenderer.invoke("studio-open-image", input),
   studioSettings: (input) => ipcRenderer.invoke("studio-settings", input),
