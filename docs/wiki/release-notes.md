@@ -2,22 +2,22 @@
 
 Maelstrom's releases, with their downloads, are on [GitHub Releases](https://github.com/krakenunbound/maelstrom-vtt/releases), and the full list of changes is in the [changelog](../../CHANGELOG.md). New builds reach the GM through the start screen's update (see [Installing and updates](installing-and-updates.md)). This page sums up the latest release and what came before it.
 
-## 0.1.0-beta.4: Audit fixes, audible doors, dice packs, and tighter map sight (latest)
+## 0.1.0-beta.5: Full tabletop themes, tabbed Settings, Combat Mode portraits, and Map Editor overhaul (latest)
 
-A major polish, security, and usability release across the whole table. The highlights:
+A major visual, usability, and table-play upgrade across Maelstrom VTT. The highlights:
 
-- **Shared maps stay blacked out until tokens are placed:** every shared map starts with line of sight on and stays pitch black for unplaced players (hiding tokens, doors, lights, traps, labels, tiles, drawings, weather, and templates) until the GM places their token or toggles **Reveal whole map to players** in Scene settings.
-- **Adaptive 3D dice for tablets and older devices:** desktops keep full shadows, reflections, and physics, while iPads and slower devices automatically switch locally to a smooth **Light** mode (also selectable per screen under Dice > *On this screen* > *3D quality*).
-- **Castles & Crusades wizard shop fix:** fixed class weapon and armour parsing for Archer, Blade Dancer, Skald, Primal Druid, Thief, Monk, and others, plus a **Show all items** toggle.
-- **Full-table audit resolved:** 63 reports audited across safety, hidden info, stability, combat, dice, all rulesets, maps, bookkeeping, sound, and chat.
-- **Audible doors and door kinds:** doors play wooden, metal, rusty, oiled, portcullis, or custom sounds for everyone who can see them and announce who opened or closed them in chat.
-- **Single-file `.kpack` dice packs and class grouping:** dice packs live in `Documents/Kraken VTT/Dice` as `.kpack` files, display full-face pictures, and group sets by class.
-- **Save & Backups window and Sound packs:** named manual backups with one-click restore, `.zip` campaign export/import, `.kpack` sound packs, and armour impact sounds.
-- **Table & layout polish:** window size/monitor layout persists across launches, the map stays underneath other windows, maps can be pinned to quick slots, Card tabs organize hands, and players have an **End my turn** button in the top bar.
+- **10 Complete Tabletop Themes:** Settings > **Themes** updates the entire table cohesively — seamless painted desktop wallpaper, matching centerpiece decal, matching painted dice tower, custom window frames & corner ornaments, right sidebar texture, bottom quick-slots bar, and top portrait bezels — across **Maelstrom**, **Dry Parchment** (Light), **Wizard's Sanctum**, **Dungeon Stone**, **Gothic Horror**, **Hearth & Tavern**, **Kraken Ocean**, **Arcane Tome**, **Starship HUD**, and **Modern Light** (Light), plus per-player local overrides.
+- **Tabbed Settings Hub & Permission Audit:** Every settings category now sits in a top tab bar and loads inline (zero popup windows or mile-long scroll); players see only their personal tabs (**You**, **Themes**, **Dice**), the DM always sees all whispers unconditionally, and **Dice** sets sort alphabetically under **All**.
+- **Hanging Animated Top Portraits & Combat Mode Cards:** Big 66×66 framed portraits hang cleanly from the top bar, play animated art live, glow on the active turn, and include a one-click **Pass / End Turn (`»`)** button; clicking the crossed-swords toggle switches into **Combat Mode** turn cards with faction badges, initiative pills, condition badges, health orbs, and round dividers.
+- **Suspenseful Dice Reveals:** Verdict labels, damage rows, follow-up combat lines, floating damage numbers, HP updates, and combat toasts all stay hidden while 3D dice bounce and reveal together the moment the dice land.
+- **Tabletop Map Editor & Dark Map Studio Overhaul:** Live **Regions** tab (traps, pits, difficult terrain, teleports), door **Lock/Unlock**, **Split** wall tool, distinct window icons, draggable/rotatable **Area Templates**, campaign record/note map pins, and a fully dark-themed **Map Studio** with lossless map round-trips.
+- **`Ctrl+K` Quick Search, Dockable GM Media Player & Reliability:** Jump to any record, character, note, book, or window with `Ctrl+K`; advance calendar by `+1m` or `+10m` dungeon turns; edit Quick Slots on right-click; dock/float the GM mini media player; added `ETag` map image caching, atomic saves, crash recovery banner, 3 new GM icons (**Beholder Tyrant**, **Hourglass of Fate**, **Lich Crown**), and multi-ruleset combat, effect-duration, and FG book formatting fixes.
 
 The full list is in the [changelog](../../CHANGELOG.md).
 
 ## Recent releases
+
+- **0.1.0-beta.4:** audit fixes (63 reports), audible doors, single-file `.kpack` dice packs, Save & Backups, adaptive Light 3D dice mode, and shared map blackout until tokens are placed.
 
 - **0.1.0-beta.3:** your books ready to play, optional art packs, D&D BECMI from your own books, 5E pregenerated characters, and Find a game listings on maelstromvtt.com.
 - **0.1.0-beta.2:** cleaner sheets, map and book polish across rulesets.
