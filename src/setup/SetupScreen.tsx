@@ -3,6 +3,7 @@ import { BRAND } from "../../shared/brand.mjs";
 import { emblemKey, RulesetEmblem } from "./RulesetEmblem";
 import { UpdateNotice } from "./UpdateNotice";
 import { ArtPacksNotice } from "./ArtPacksNotice";
+import { SoundPacksNotice } from "./SoundPacksNotice";
 import { CampaignMenu } from "./CampaignMenu";
 import { LivingEmblem, Mark } from "../ui/Emblem";
 import type { KrakenCampaign, KrakenNetwork } from "../kraken";
@@ -565,7 +566,7 @@ export function SetupScreen({
       <BackdropDots theme={theme} onPick={setTheme} />
       <header className="setup-bar">
         <div className="brand">
-          <Mark /> {BRAND.short} <span className="brand-sub">{BRAND.sub}</span> <span className="brand-version" title="Alpha test version">{__KRAKEN_VERSION__}</span>
+          <Mark /> {BRAND.short} <span className="brand-sub">{BRAND.sub}</span> <span className="brand-version" title="Beta version">{__KRAKEN_VERSION__}</span>
         </div>
         {inBrowser || mode === "home" ? null : (
           <button type="button" className="join-toggle" data-action="home" onClick={() => setMode("home")}>
@@ -576,6 +577,7 @@ export function SetupScreen({
       {/* A new Kraken: on the start screen only, never once a campaign is open. */}
       {inBrowser ? null : <UpdateNotice />}
       {inBrowser ? null : <ArtPacksNotice />}
+      {inBrowser ? null : <SoundPacksNotice />}
 
       {mode === "home" ? (
         <main className="home-stage">
@@ -656,7 +658,7 @@ export function SetupScreen({
                 </label>
                 <label className="field">
                   <span>Your password</span>
-                  <input name="account-password" type="password" placeholder="Yours alone: it keeps your characters yours" autoComplete="current-password" minLength={4} maxLength={200} required />
+                  <input name="account-password" type="password" placeholder="Yours alone: it keeps your characters yours" autoComplete="current-password" minLength={6} maxLength={200} required />
                 </label>
                 <p className="hint">The first time at this table, choose one. Next time this browser remembers you.</p>
               </>
@@ -799,6 +801,23 @@ export function SetupScreen({
                     </p>
                   </div>
                 </div>
+                {selected.hasRecovery ? (
+                  <div className="recovery-banner" role="alert">
+                    <span>An unsaved crash-recovery copy exists for this campaign.</span>
+                    <button
+                      type="button"
+                      data-action="restore-recovery"
+                      onClick={() => {
+                        void window.kraken
+                          ?.restoreRecovery?.(selected.id)
+                          .then(() => reloadCampaigns(selected.id))
+                          .catch((reason: Error) => setLocalError(reason.message));
+                      }}
+                    >
+                      Restore recovery
+                    </button>
+                  </div>
+                ) : null}
                 <div className="detail-grid">
                   <label className="field">
                     <span>Your name</span>

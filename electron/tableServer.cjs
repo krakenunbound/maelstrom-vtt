@@ -425,6 +425,8 @@ function savedOptions(value) {
     // FG's Set GM voice to active CT (CTAV) and Limit rolls to chat window (DRMO).
     ...(options.gmVoiceActive ? { gmVoiceActive: true } : {}),
     ...(options.diceInChat ? { diceInChat: true } : {}),
+    // Whether players may enter their own physical dice faces (off by default: GM opt-in).
+    ...(options.allowPlayerManualDice ? { allowPlayerManualDice: true } : {}),
     // The game's house rules (its manifest's settings: 5E's auto death saves, fixed NPC damage...): key -> the
     // GM's choice; read through houseRule(), which holds them to the manifest's own choices.
     ...(options.rules && typeof options.rules === "object" && !Array.isArray(options.rules)
@@ -451,7 +453,7 @@ function savedOptions(value) {
     ...(Array.isArray(options.languages) && options.languages.length ? { languages: [...new Set(options.languages.map((name) => String(name ?? "").trim().slice(0, 40)).filter(Boolean))].slice(0, 60) } : {}),
   };
 }
-const THEMES = ["abyss", "ember", "arcane", "iron"];
+const THEMES = ["abyss", "ember", "arcane", "iron", "parchment", "wizards-desk", "dungeon", "gothic", "modern-light"];
 function bookkeepingOptions(value) {
   const raw = value && typeof value === "object" ? value : {};
   return { ammo: raw.ammo !== false, consumables: raw.consumables !== false, rations: raw.rations !== false, light: raw.light !== false, encumbrance: raw.encumbrance !== false, variant: raw.variant === true };
@@ -943,12 +945,27 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const level = (item) => Math.min(1, Math.max(0, Number(item?.volume ?? 1)));
     return {
       ambience: (Array.isArray(scape.ambience) ? scape.ambience : []).filter((item) => typeof item?.id === "string").slice(0, 8).map((item) => ({ id: item.id.slice(0, 300), volume: level(item) })),
+      ...(scape.ambiencePaused ? { ambiencePaused: true } : {}),
       // When the track started (the host's clock), so every seat hears the same bar; a folder's playlist plays in
       // order or shuffled, and repeats or stops at its end (docs/feature-parity.md S9).
-      music: scape.music && typeof scape.music.id === "string" ? { id: scape.music.id.slice(0, 300), volume: level(scape.music), loop: scape.music.loop !== false, group: typeof scape.music.group === "string" ? scape.music.group.slice(0, 300) : null, startedAt: Number.isFinite(Number(scape.music.startedAt)) ? Number(scape.music.startedAt) : Date.now(), order: scape.music.order === "order" ? "order" : "shuffle", repeat: scape.music.repeat !== false, played: Array.isArray(scape.music.played) ? scape.music.played.filter((id) => typeof id === "string").slice(-500) : [] } : null,
+      music: scape.music && typeof scape.music.id === "string"
+        ? {
+            id: scape.music.id.slice(0, 300),
+            volume: level(scape.music),
+            loop: scape.music.loop !== false,
+            group: typeof scape.music.group === "string" ? scape.music.group.slice(0, 300) : null,
+            startedAt: Number.isFinite(Number(scape.music.startedAt)) ? Number(scape.music.startedAt) : Date.now(),
+            order: scape.music.order === "order" ? "order" : "shuffle",
+            repeat: scape.music.repeat !== false,
+            played: Array.isArray(scape.music.played) ? scape.music.played.filter((id) => typeof id === "string").slice(-500) : [],
+            ...(scape.music.paused ? { paused: true, pausedAt: Number.isFinite(Number(scape.music.pausedAt)) ? Math.max(0, Number(scape.music.pausedAt)) : 0 } : {}),
+          }
+        : null,
     };
   };
   let soundscape = cleanScape(saved.sound);
+  // Last played music track/folder, so the GM's media player Play button can restart it after Stop.
+  let lastMusic = soundscape.music ? { id: soundscape.music.id, group: soundscape.music.group, volume: soundscape.music.volume, order: soundscape.music.order, repeat: soundscape.music.repeat } : null;
   // A scene's own sound (Syrinscape's moods in FG, per map): the ambience and
   // music the GM kept for it, started when the scene is opened.
   const sceneSounds = new Map(
@@ -977,11 +994,18 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // When each folder last played (the same sound again only after a pause).
   const lastSound = new Map();
   // What is sent: the music with how far into its track it is now (no seat's clock needed to join in time).
-  const scapeOut = () => (soundscape.music ? { ...soundscape, music: { ...soundscape.music, elapsed: Math.max(0, Date.now() - soundscape.music.startedAt) } } : soundscape);
+  const scapeOut = () => ({
+    ...soundscape,
+    ...(soundscape.music
+      ? { music: { ...soundscape.music, elapsed: soundscape.music.paused ? (soundscape.music.pausedAt ?? 0) : Math.max(0, Date.now() - soundscape.music.startedAt) } }
+      : {}),
+    ...(lastMusic ? { lastMusic: { id: lastMusic.id, group: lastMusic.group } } : {}),
+  });
   // A kept soundscape (a scene's own) played again: its music from the top, now.
-  const freshScape = (kept) => (kept?.music ? { ...kept, music: { ...kept.music, startedAt: Date.now() } } : kept);
+  const freshScape = (kept) => (kept?.music ? { ...kept, ambiencePaused: false, music: { ...kept.music, paused: false, pausedAt: 0, startedAt: Date.now() } } : kept);
   function setSoundscape(next) {
     soundscape = cleanScape(next);
+    if (soundscape.music) lastMusic = { id: soundscape.music.id, group: soundscape.music.group, volume: soundscape.music.volume, order: soundscape.music.order, repeat: soundscape.music.repeat };
     broadcast({ type: "soundscape", soundscape: scapeOut() });
     onChange("table");
     return soundscape;
@@ -1461,7 +1485,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // hidden token's.
   const lastHurt = new Map();
   function floatScan() {
-    for (const token of map.tokens()) {
+    const tokens = map.tokens();
+    const liveIds = new Set(tokens.map((t) => t.id));
+    for (const id of lastHurt.keys()) if (!liveIds.has(id)) lastHurt.delete(id);
+    for (const token of tokens) {
       // Its tracker entry: tied to this token, else (added from its record) the record's.
       const entries = combat.entries();
       const entry = entries.find((item) => item.tokenId === token.id) ?? (token.recordId ? entries.find((item) => !item.tokenId && item.recordId === token.recordId) : undefined);
@@ -1690,9 +1717,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // The host's draws when the typed faces went in (or at the last line marked): a line whose dice were not all typed
   // in says so.
   let manualDraws = 0;
-  const manualOf = (msg) => (Array.isArray(msg.manual) ? msg.manual.slice(0, 40).map((value) => Math.round(Number(value))).filter((value) => Number.isFinite(value) && value >= 1 && value <= 1000) : []);
-  async function withManual(msg, go) {
-    const faces = manualOf(msg);
+  const manualOf = (msg, client) => {
+    if (client && client.role !== "dm" && !options.allowPlayerManualDice) return [];
+    return Array.isArray(msg.manual) ? msg.manual.slice(0, 40).map((value) => Math.round(Number(value))).filter((value) => Number.isFinite(value) && value >= 1 && value <= 100) : [];
+  };
+  async function withManual(msg, go, client = null) {
+    const faces = manualOf(msg, client);
     if (!faces.length) return go();
     dice.clearForced?.();
     dice.force(faces);
@@ -2225,6 +2255,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         res.end();
         return;
       }
+      const etag = image.etag || (image.etag = `"${image.bytes.length}-${crypto.createHash("sha1").update(image.bytes.subarray(0, 65536)).digest("hex").slice(0, 12)}"`);
+      if (req.headers["if-none-match"] === etag && !req.headers.range) {
+        res.writeHead(304, { ETag: etag, "Cache-Control": "private, max-age=3600", "Access-Control-Allow-Origin": "*" });
+        res.end();
+        return;
+      }
       // An animated map is a video: the browser asks for it in ranges to play and loop it.
       const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
       if (range && (range[1] || range[2])) {
@@ -2236,7 +2272,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           res.end();
           return;
         }
-        res.writeHead(206, { "Content-Type": image.mime, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": end - start + 1, "Accept-Ranges": "bytes", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" });
+        res.writeHead(206, { "Content-Type": image.mime, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": end - start + 1, "Accept-Ranges": "bytes", ETag: etag, "Cache-Control": "private, max-age=3600", "Access-Control-Allow-Origin": "*" });
         res.end(image.bytes.subarray(start, end + 1));
         return;
       }
@@ -2244,7 +2280,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         "Content-Type": image.mime,
         "Content-Length": image.bytes.length,
         "Accept-Ranges": "bytes",
-        "Cache-Control": "no-store",
+        ETag: etag,
+        "Cache-Control": "private, max-age=3600",
         "Access-Control-Allow-Origin": "*",
       });
       res.end(image.bytes);
@@ -3383,7 +3420,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         // The tray's and /roll's: a plain roll for the modifier box, whatever its label says.
         const PLAIN = { modKind: "roll" };
         // FG's manual entry (the roller's own setting): the faces their own dice showed, rolled as given; marked.
-        const manual = Array.isArray(msg.manual) ? msg.manual.slice(0, 40).map((value) => Math.round(Number(value))).filter((value) => Number.isFinite(value) && value >= 1 && value <= 1000) : [];
+        const manual = manualOf(msg, client);
         if (manual.length && !msg.tower && /\d*d(\d|F|%)/i.test(String(msg.formula ?? ""))) {
           // The person's own faces, first in line: anything queued before is dropped.
           dice.clearForced?.();
@@ -3835,7 +3872,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           send(ws, { type: "error", reason: "You cannot roll for that character." });
           return;
         }
-        withManual(msg, () => siegeCheck(agentHandle, record, { attribute: msg.attribute, cl: msg.cl, bonus: msg.bonus, label: msg.label, addLevel: typeof msg.addLevel === "boolean" ? msg.addLevel : undefined, ...(["check", "save", "skill", "morale", ...(require("../shared/rulesets/registry.mjs").rulesetOfRecord(record.data?.ruleset).rollKinds ?? [])].includes(msg.kind) ? { kind: msg.kind, skill: text(msg.skill, ""), dc: num(msg.dc, 0), advantage: ["advantage", "disadvantage", "boon", "bane"].includes(msg.advantage) ? msg.advantage : "" } : {}) }, client.role === "dm" ? record.name : client.name)).catch((error) =>
+        withManual(msg, () => siegeCheck(agentHandle, record, { attribute: msg.attribute, cl: msg.cl, bonus: msg.bonus, label: msg.label, addLevel: typeof msg.addLevel === "boolean" ? msg.addLevel : undefined, ...(["check", "save", "skill", "morale", ...(require("../shared/rulesets/registry.mjs").rulesetOfRecord(record.data?.ruleset).rollKinds ?? [])].includes(msg.kind) ? { kind: msg.kind, skill: text(msg.skill, ""), dc: num(msg.dc, 0), advantage: ["advantage", "disadvantage", "boon", "bane"].includes(msg.advantage) ? msg.advantage : "" } : {}) }, client.role === "dm" ? record.name : client.name), client).catch((error) =>
           send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not roll that." }),
         );
         return;
@@ -4037,7 +4074,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       }
       // The map: tokens, doors, line of sight and pings (mapState.cjs decides
       // who may do what).
-      if (["token-place", "token-move", "token-remove", "token-update", "door", "sight", "lock", "scene-settings", "light-place", "light-update", "light-remove", "draw", "draw-update", "draw-erase", "draw-clear", "death-marker", "wall", "map-undo", "mask", "label", "map-group", "fx", "tile", "explored-reset", "token-undo", "move-approve", "map-sound", "trap", "door-found", "door-kind", "door-sounds"].includes(msg.type)) {
+      if (["token-place", "token-move", "token-remove", "token-update", "door", "sight", "lock", "scene-settings", "light-place", "light-update", "light-remove", "draw", "draw-update", "draw-erase", "draw-clear", "death-marker", "wall", "map-undo", "mask", "label", "map-group", "fx", "tile", "explored-reset", "token-undo", "move-approve", "map-sound", "trap", "map-region", "door-found", "door-kind", "door-sounds"].includes(msg.type)) {
         const working = mapOf(client);
         // Testing: the GM's moves of the test token are a player's (walls, locks).
         const testToken = (id) => testing && client.role === "dm" && working.tokens().some((token) => token.id === id && token.owner === TEST_SEAT.name);
@@ -4092,6 +4129,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             if (msg.action === "reveal") working.updateRegion(String(msg.region ?? ""), { revealed: msg.on !== false }, seat);
             else if (["save", "damage", "roll", "apply", "release"].includes(msg.action)) resolveTrap(working, String(msg.tokenId ?? ""), msg.action).catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "The trap could not do that." }));
             else throw new Error("What should the trap do?");
+          } else if (msg.type === "map-region") {
+            // Tabletop Map Editor's Regions tab (traps, pits, difficult terrain, teleports).
+            if (msg.action === "add") working.addRegion(msg.region ?? {}, seat);
+            else if (msg.action === "update") working.updateRegion(String(msg.id ?? ""), msg.patch ?? {}, seat);
+            else if (msg.action === "remove") working.removeRegion(String(msg.id ?? ""), seat);
+            else throw new Error("Unknown region action.");
           } else if (msg.type === "door") {
             // Who opens it, for the chat line (doorMoved): the character a player speaks as, the GM's voice.
             const as = client.role === "dm" ? text(msg.as, "").slice(0, 24) : speaksAs(client, msg.as);
@@ -4490,7 +4533,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
               throw new Error("Unknown tracker action.");
           }
         };
-        withManual(["attack", "save", "death-save"].includes(msg.action) ? msg : {}, run).catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." }));
+        withManual(["attack", "save", "death-save"].includes(msg.action) ? msg : {}, run, client).catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." }));
         return;
       }
 
@@ -5035,27 +5078,61 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   function playSound(idOrGroup, volume) {
     const picked = sounds?.pick(idOrGroup);
     if (!picked) throw new Error(`No sound "${idOrGroup}".`);
+    // Ambience and music always run through the looping soundscape; only sfx and oneshots (voices) play once.
+    if (picked.kind === "ambience") {
+      ambience("add", picked.id, volume);
+      return picked;
+    }
+    if (picked.kind === "music") {
+      music("play", idOrGroup, { volume });
+      return picked;
+    }
     broadcast({ type: "sound", id: picked.id, kind: picked.kind, volume: Math.min(1, Math.max(0, Number(volume ?? 1))) });
     return picked;
   }
-  // Ambience: loops playing together (add, remove, volume, clear).
+  // Ambience: loops playing together (add, remove, volume, pause, resume, toggle, clear).
   function ambience(action, idOrGroup, volume) {
     const list = soundscape.ambience.slice();
-    if (action === "clear") return setSoundscape({ ...soundscape, ambience: [] });
-    if (action === "remove") return setSoundscape({ ...soundscape, ambience: list.filter((item) => item.id !== idOrGroup) });
+    if (action === "clear") return setSoundscape({ ...soundscape, ambience: [], ambiencePaused: false });
+    if (action === "pause") return list.length ? setSoundscape({ ...soundscape, ambiencePaused: true }) : soundscape;
+    if (action === "resume") return setSoundscape({ ...soundscape, ambiencePaused: false });
+    if (action === "toggle") return list.length ? setSoundscape({ ...soundscape, ambiencePaused: !soundscape.ambiencePaused }) : soundscape;
+    if (action === "remove") {
+      const next = list.filter((item) => item.id !== idOrGroup);
+      return setSoundscape({ ...soundscape, ambience: next, ambiencePaused: next.length ? Boolean(soundscape.ambiencePaused) : false });
+    }
     if (action === "volume") return setSoundscape({ ...soundscape, ambience: list.map((item) => (item.id === idOrGroup ? { ...item, volume } : item)) });
     const picked = sounds?.pick(idOrGroup);
     if (!picked) throw new Error(`No ambience "${idOrGroup}".`);
-    if (list.some((item) => item.id === picked.id)) return soundscape;
-    return setSoundscape({ ...soundscape, ambience: [...list, { id: picked.id, volume: volume ?? 0.8 }] });
+    if (list.some((item) => item.id === picked.id)) return soundscape.ambiencePaused ? setSoundscape({ ...soundscape, ambiencePaused: false }) : soundscape;
+    return setSoundscape({ ...soundscape, ambience: [...list, { id: picked.id, volume: volume ?? 0.8 }], ambiencePaused: false });
   }
   // Music: one track, looped; or a folder, a track at a time from it, never
   // the same one twice running, and round again (a folder of one track loops it).
+  // Supports pause, resume, toggle, next, stop, volume and playlist changes.
   function music(action, idOrGroup, extra = {}) {
-    if (action === "stop") return setSoundscape({ ...soundscape, music: null });
-    if (action === "volume" && soundscape.music) return setSoundscape({ ...soundscape, music: { ...soundscape.music, volume: extra.volume } });
-    // The playlist's order and repeat: as asked, else as it was.
     const current = soundscape.music;
+    if (action === "stop") return setSoundscape({ ...soundscape, music: null });
+    if (action === "pause") {
+      if (!current || current.paused) return soundscape;
+      return setSoundscape({ ...soundscape, music: { ...current, paused: true, pausedAt: Math.max(0, Date.now() - current.startedAt) } });
+    }
+    if (action === "resume") {
+      if (!current) return lastMusic ? music("play", lastMusic.group ?? lastMusic.id, { volume: lastMusic.volume, order: lastMusic.order, repeat: lastMusic.repeat }) : soundscape;
+      if (!current.paused) return soundscape;
+      return setSoundscape({ ...soundscape, music: { ...current, paused: false, pausedAt: 0, startedAt: Date.now() - (current.pausedAt ?? 0) } });
+    }
+    if (action === "toggle") {
+      if (current) return music(current.paused ? "resume" : "pause");
+      return lastMusic ? music("play", lastMusic.group ?? lastMusic.id, { volume: lastMusic.volume, order: lastMusic.order, repeat: lastMusic.repeat }) : soundscape;
+    }
+    if (action === "play" && !idOrGroup) {
+      if (current?.paused) return music("resume");
+      if (!current && lastMusic) return music("play", lastMusic.group ?? lastMusic.id, { volume: lastMusic.volume, order: lastMusic.order, repeat: lastMusic.repeat });
+      if (current) return soundscape;
+    }
+    if (action === "volume" && current) return setSoundscape({ ...soundscape, music: { ...current, volume: extra.volume } });
+    // The playlist's order and repeat: as asked, else as it was.
     if (action === "playlist" && current) {
       const next = { ...current, ...(extra.order ? { order: extra.order } : {}), ...(typeof extra.repeat === "boolean" ? { repeat: extra.repeat } : {}) };
       // A folder of one track loops with Repeat, and plays out without it.
@@ -5065,8 +5142,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       }
       return setSoundscape({ ...soundscape, music: next });
     }
-    const order = extra.order === "order" || extra.order === "shuffle" ? extra.order : (current?.order ?? "shuffle");
-    const repeat = typeof extra.repeat === "boolean" ? extra.repeat : (current?.repeat ?? true);
+    const order = extra.order === "order" || extra.order === "shuffle" ? extra.order : (action === "next" ? (current?.order ?? "shuffle") : "shuffle");
+    const repeat = typeof extra.repeat === "boolean" ? extra.repeat : (action === "next" ? (current?.repeat ?? true) : true);
     const wanted = String((action === "next" ? current?.group : idOrGroup) ?? idOrGroup ?? "");
     const fromFolder = sounds?.has(wanted) ? null : wanted;
     const inFolder = fromFolder ? sounds.list("music").filter((item) => `music/${item.group}` === fromFolder || `music/${item.group}`.startsWith(`${fromFolder}/`)).sort((a, b) => a.id.localeCompare(b.id)) : [];
@@ -5091,7 +5168,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (!picked) throw new Error(`No music "${wanted}".`);
     // A track on its own loops; a folder of one loops only with Repeat on (else it plays once and stops).
     const loop = extra.loop !== false && (!fromFolder || (inFolder.length <= 1 && repeat));
-    return setSoundscape({ ...soundscape, music: { id: picked.id, volume: extra.volume ?? current?.volume ?? 0.7, loop, group: fromFolder, startedAt: Date.now(), order, repeat, played } });
+    return setSoundscape({ ...soundscape, music: { id: picked.id, volume: extra.volume ?? current?.volume ?? 0.7, loop, group: fromFolder, startedAt: Date.now(), order, repeat, played, paused: false, pausedAt: 0 } });
   }
   function setTriggers(list) {
     const cleaned = list === "default" ? defaultTriggers() : cleanTriggers(list);

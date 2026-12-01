@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { QuickSlot, Session } from "../session/useSession";
 import { Icon } from "./icons";
 import { useWindows } from "./Windows";
 import { useBookWindows } from "../books/Books";
 import { sound } from "../sound/soundEngine";
+import { MediaPlayerDocked, mediaPlayerStore } from "../sound/MediaPlayer";
 import { chatRunner } from "./chatRunner";
 import { agentCommands } from "./agentCommands";
 import { cssRect, cssX, cssY } from "./pageZoom";
@@ -91,18 +92,23 @@ export function useOpenLink(session: Session) {
         if (session.role === "dm") stopSoundForTable(session, link.sound, link.soundKind);
         sound.stop(link.sound);
       } else if (session.role === "dm") playSoundForTable(session, link.sound, link.soundKind);
-      else void sound.play(link.sound, link.soundKind === "oneshots" ? "oneshots" : "sfx");
+      else {
+        const resolved = link.soundKind === "ambience" || link.soundKind === "music" || link.soundKind === "oneshots" || link.soundKind === "sfx" ? link.soundKind : "sfx";
+        void sound.play(link.sound, resolved);
+      }
     }
   };
 }
 export function playSoundForTable(session: Session, id: string, kind: string) {
-  if (kind === "ambience") session.soundCommand({ type: "ambience", action: "add", id });
-  else if (kind === "music") session.soundCommand({ type: "music", action: "play", id });
+  const resolved = kind === "ambience" || kind === "music" ? kind : id.split("/")[0];
+  if (resolved === "ambience") session.soundCommand({ type: "ambience", action: "add", id });
+  else if (resolved === "music") session.soundCommand({ type: "music", action: "play", id });
   else session.soundCommand({ type: "sound-play", id });
 }
 export function stopSoundForTable(session: Session, id: string, kind: string) {
-  if (kind === "ambience") for (const loop of session.soundscape.ambience.filter((item) => item.id === id || item.id.startsWith(`${id}/`))) session.soundCommand({ type: "ambience", action: "remove", id: loop.id });
-  else if (kind === "music") session.soundCommand({ type: "music", action: "stop" });
+  const resolved = kind === "ambience" || kind === "music" ? kind : id.split("/")[0];
+  if (resolved === "ambience") for (const loop of session.soundscape.ambience.filter((item) => item.id === id || item.id.startsWith(`${id}/`))) session.soundCommand({ type: "ambience", action: "remove", id: loop.id });
+  else if (resolved === "music") session.soundCommand({ type: "music", action: "stop" });
   else session.soundCommand({ type: "sound-stop", id });
 }
 
@@ -155,8 +161,8 @@ const USE_LABEL: Record<QuickSlot["kind"], string> = { book: "Open", picture: "O
 export function QuickSlots({ session }: { session: Session }) {
   const openLink = useOpenLink(session);
   const [over, setOver] = useState(-1);
-  // A slot's right-click menu (where it opened), and a rename being typed.
-  const [menu, setMenu] = useState<{ index: number; x: number; y: number; rename?: string } | null>(null);
+  // A slot's right-click menu (where it opened), rename, or custom dice/macro editor.
+  const [menu, setMenu] = useState<{ index: number; x: number; y: number; rename?: string; edit?: { kind: "dice" | "macro"; label: string; value: string } } | null>(null);
   const [place, setPlace] = useState<Place>(readPlace);
   const [style, setStyleState] = useState<BarStyle>(readStyle);
   const setStyle = (patch: Partial<BarStyle>) =>
@@ -239,7 +245,7 @@ export function QuickSlots({ session }: { session: Session }) {
   // The menu goes in the top layer (a popover): the docked bar is centred by a transform and
   // scrolls sideways, which made a fixed menu inside it open inside the bar, clipped and hidden.
   const menuRef = useRef<HTMLDivElement>(null);
-  const menuOpen = Boolean(menu && menuSlot);
+  const menuOpen = Boolean(menu);
   useEffect(() => {
     const element = menuRef.current;
     if (menuOpen && element && !element.matches(":popover-open")) element.showPopover?.();
@@ -312,8 +318,10 @@ export function QuickSlots({ session }: { session: Session }) {
   }, [gripMenu]);
   const docked = !place;
   const upright = docked ? style.dock === "left" || style.dock === "right" : style.upright;
+  const mediaLayout = useSyncExternalStore(mediaPlayerStore.subscribe, mediaPlayerStore.layout);
+  const mediaDockOver = useSyncExternalStore(mediaPlayerStore.subscribe, mediaPlayerStore.dockHover);
   return (
-    <div ref={bar} className={`${place ? "quick-slots undocked" : "quick-slots"}${upright ? " upright" : ""}`} role="toolbar" aria-label="Quick slots" aria-orientation={upright ? "vertical" : "horizontal"} data-docked={place ? "false" : "true"} data-dock={place ? undefined : style.dock} data-locked={style.locked ? "true" : undefined} style={place ? { left: place.x, top: place.y } : undefined}>
+    <div ref={bar} className={`${place ? "quick-slots undocked" : "quick-slots"}${upright ? " upright" : ""}${mediaDockOver ? " media-dock-over" : ""}`} role="toolbar" aria-label="Quick slots" aria-orientation={upright ? "vertical" : "horizontal"} data-docked={place ? "false" : "true"} data-dock={place ? undefined : style.dock} data-locked={style.locked ? "true" : undefined} style={place ? { left: place.x, top: place.y } : undefined}>
       <span
         className="quick-slots-grip"
         title={style.locked ? "Locked here (right-click: unlock, or dock it to an edge)" : `${place ? "Drag to move the quick slots" : "Drag to undock and move the quick slots"}; double-click: dock; right-click: dock it to an edge, lock it, stand it upright`}
@@ -336,13 +344,13 @@ export function QuickSlots({ session }: { session: Session }) {
           type="button"
           className={`quick-slot${slot ? " full" : ""}${over === index ? " over" : ""}`}
           data-quick-slot={index}
-          title={slot ? `${slot.label}${slot.kind === "macro" ? ` (${slot.text})` : slot.kind === "dice" && slot.label !== slot.formula ? ` (${slot.formula})` : ""}: click or press F${index + 1}; right-click for its menu` : "Drag anything here: a book, a page, a map, a character, a sound, a note, dice from the tray, or a line from the chat's entry"}
+          title={slot ? `${slot.label}${slot.kind === "macro" ? ` (${slot.text})` : slot.kind === "dice" && slot.label !== slot.formula ? ` (${slot.formula})` : ""}: click or press F${index + 1}; right-click to edit or clear` : `Right-click to add a dice roll or macro, or drag anything here (F${index + 1})`}
           {...(slot ? slotDrag(slot) : {})}
           aria-label={slot ? `Open ${slot.label}` : `Empty quick slot ${index + 1}`}
           onClick={() => slot && open(slot)}
           onContextMenu={(event) => {
             event.preventDefault();
-            if (slot) setMenu({ index, x: cssX(event.clientX), y: cssY(event.clientY) });
+            setMenu({ index, x: cssX(event.clientX), y: cssY(event.clientY) });
           }}
           onDragOver={(event) => {
             const types = [...event.dataTransfer.types];
@@ -368,6 +376,7 @@ export function QuickSlots({ session }: { session: Session }) {
           )}
         </button>
       ))}
+      <MediaPlayerDocked session={session} upright={upright} />
       {gripMenu ? (
         <div ref={gripMenuRef} {...({ popover: "manual" } as object)} className="quick-slot-menu quick-slots-grip-menu tray-menu" role="menu" aria-label="Quick slots: where the bar stands" style={{ left: gripMenu.x, top: gripMenu.y }}>
           <span className="quick-slot-menu-head">Quick slots</span>
@@ -384,24 +393,46 @@ export function QuickSlots({ session }: { session: Session }) {
           <button type="button" role="menuitemcheckbox" aria-checked={style.locked} data-bar-action="lock" onClick={() => (setGripMenu(null), setStyle({ locked: !style.locked }))}>
             {style.locked ? "Unlock (drag it again)" : "Lock it where it is"}
           </button>
+          {session.role === "dm" ? (
+            <button
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={!mediaLayout.hidden}
+              data-bar-action="media-player"
+              onClick={() => (setGripMenu(null), mediaPlayerStore.update({ hidden: !mediaLayout.hidden, ...(mediaLayout.hidden ? { docked: true } : {}) }))}
+            >
+              {mediaLayout.hidden ? "Show media player" : "Hide media player"}
+            </button>
+          ) : null}
         </div>
       ) : null}
-      {menu && menuSlot ? (
+      {menu ? (
         <div ref={menuRef} {...({ popover: "manual" } as object)} className="quick-slot-menu tray-menu" role="menu" aria-label={`Quick slot F${menu.index + 1}`} style={{ left: menu.x, top: menu.y }}>
-          <span className="quick-slot-menu-head">{menuSlot.label}</span>
-          {menu.rename === undefined ? (
-            <>
-              <button type="button" role="menuitem" data-slot-action="use" onClick={() => (setMenu(null), open(menuSlot))}>
-                {USE_LABEL[menuSlot.kind] ?? "Open"}
+          <span className="quick-slot-menu-head">{menuSlot ? menuSlot.label : `Quick slot F${menu.index + 1}`}</span>
+          {menu.edit ? (
+            <form
+              className="quick-slot-rename quick-slot-edit"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const value = menu.edit!.value.trim().slice(0, 200);
+                if (!value) return;
+                const label = menu.edit!.label.trim().slice(0, 80) || value.slice(0, 40);
+                if (menu.edit!.kind === "dice") set(menu.index, { kind: "dice", formula: value, label });
+                else set(menu.index, { kind: "macro", text: value, label });
+                setMenu(null);
+              }}
+            >
+              <select aria-label="Slot type" value={menu.edit.kind} onChange={(event) => setMenu({ ...menu, edit: { ...menu.edit!, kind: event.target.value as "dice" | "macro" } })}>
+                <option value="dice">Dice roll</option>
+                <option value="macro">Chat macro</option>
+              </select>
+              <input aria-label="Label" placeholder="Label (e.g. Fireball)" value={menu.edit.label} maxLength={80} onChange={(event) => setMenu({ ...menu, edit: { ...menu.edit!, label: event.target.value } })} />
+              <input autoFocus aria-label={menu.edit.kind === "dice" ? "Dice formula" : "Chat command or text"} placeholder={menu.edit.kind === "dice" ? "e.g. 8d6 or 1d20+5" : "e.g. /emote draws a sword"} value={menu.edit.value} maxLength={200} onChange={(event) => setMenu({ ...menu, edit: { ...menu.edit!, value: event.target.value } })} />
+              <button type="submit" data-slot-action="edit-save">
+                Save
               </button>
-              <button type="button" role="menuitem" data-slot-action="rename" onClick={() => setMenu({ ...menu, rename: menuSlot.label })}>
-                Rename…
-              </button>
-              <button type="button" role="menuitem" data-slot-action="clear" className="danger" onClick={() => (setMenu(null), set(menu.index, null))}>
-                Clear this slot
-              </button>
-            </>
-          ) : (
+            </form>
+          ) : menu.rename !== undefined && menuSlot ? (
             <form
               className="quick-slot-rename"
               onSubmit={(event) => {
@@ -416,6 +447,37 @@ export function QuickSlots({ session }: { session: Session }) {
                 Save
               </button>
             </form>
+          ) : menuSlot ? (
+            <>
+              <button type="button" role="menuitem" data-slot-action="use" onClick={() => (setMenu(null), open(menuSlot))}>
+                {USE_LABEL[menuSlot.kind] ?? "Open"}
+              </button>
+              <button type="button" role="menuitem" data-slot-action="rename" onClick={() => setMenu({ ...menu, rename: menuSlot.label })}>
+                Rename…
+              </button>
+              {menuSlot.kind === "dice" || menuSlot.kind === "macro" ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-slot-action="edit"
+                  onClick={() => setMenu({ ...menu, edit: { kind: menuSlot.kind, label: menuSlot.label, value: menuSlot.kind === "dice" ? menuSlot.formula : menuSlot.text } })}
+                >
+                  Edit {menuSlot.kind === "dice" ? "roll" : "macro"}…
+                </button>
+              ) : null}
+              <button type="button" role="menuitem" data-slot-action="clear" className="danger" onClick={() => (setMenu(null), set(menu.index, null))}>
+                Clear this slot
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" role="menuitem" data-slot-action="new-dice" onClick={() => setMenu({ ...menu, edit: { kind: "dice", label: "", value: "1d20" } })}>
+                New dice roll…
+              </button>
+              <button type="button" role="menuitem" data-slot-action="new-macro" onClick={() => setMenu({ ...menu, edit: { kind: "macro", label: "", value: "" } })}>
+                New chat macro…
+              </button>
+            </>
           )}
         </div>
       ) : null}

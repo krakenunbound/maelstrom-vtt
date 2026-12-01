@@ -94,6 +94,12 @@ export function CalendarWindow({ session }: { session: Session }) {
               <input type="number" min={0} max={23} aria-label="Hour" data-field="cal-hour" value={view.hour} onChange={(event) => op({ action: "set", patch: { hour: Number(event.target.value) } })} />:
               <input type="number" min={0} max={59} aria-label="Minute" data-field="cal-minute" value={String(view.minute).padStart(2, "0")} onChange={(event) => op({ action: "set", patch: { minute: Number(event.target.value) } })} />
             </span>
+            <button type="button" className="ghost" data-action="cal-min-on" title="One minute passes (10 combat rounds)" onClick={() => op({ action: "advance", minutes: 1 })}>
+              +1m
+            </button>
+            <button type="button" className="ghost" data-action="cal-turn-on" title="A dungeon turn: ten minutes pass" onClick={() => op({ action: "advance", minutes: 10 })}>
+              +10m
+            </button>
             <button type="button" className="ghost" data-action="cal-hour-on" title="An hour passes" onClick={() => op({ action: "advance", hours: 1 })}>
               +1h
             </button>

@@ -303,7 +303,7 @@ export type SoundItem = { id: string; kind: string; group: string; name: string 
 export type SoundLibrary = { sounds: SoundItem[]; groups: { id: string; count: number }[]; folder: string; triggers?: SoundTrigger[] };
 // Bookkeeping, each part the GM may switch off (electron/bookkeeping.cjs); variant: 5E variant encumbrance.
 export type BookkeepingOptions = { ammo: boolean; consumables: boolean; rations: boolean; light: boolean; encumbrance: boolean; variant: boolean };
-export type TableOptions = { partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; playerEffects?: "none" | "lights" | "conditions" | "all"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; rules?: Record<string, string | boolean> };
+export type TableOptions = { partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; allowPlayerManualDice?: boolean; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; playerEffects?: "none" | "lights" | "conditions" | "all"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; rules?: Record<string, string | boolean> };
 // The D&D 3.5E character wizard's options (the GM's, as FG's KrakenCharWizard35E).
 export type Wizard35Options = { methods: number[]; rollLock: boolean; lowReroll: boolean; vault: boolean };
 // The AD&D 2E character wizard's options (the GM's): ability rolls once only, the PHB methods allowed, gold above 1st level.
@@ -456,8 +456,10 @@ function keepSignIn(table: string, signIn: SignIn) {
 }
 
 function endpoint(address: string, port: number, scheme: "ws" | "http"): string {
+  const secure = typeof window !== "undefined" && window.location.protocol === "https:" && address !== "127.0.0.1" && address !== "localhost" && address !== "::1";
+  const proto = secure ? `${scheme}s` : scheme;
   const host = address.includes(":") && !address.startsWith("[") ? `[${address}]` : address;
-  return `${scheme}://${host}:${port}`;
+  return `${proto}://${host}:${port}`;
 }
 
 export function cleanAddress(value: string): string {
@@ -538,12 +540,16 @@ export function useSession() {
   const [ruleset, setRuleset] = useState("");
   const rulesetNow = useRef("");
   rulesetNow.current = ruleset;
+  const roleNow = useRef(role);
+  roleNow.current = role;
+  const optionsNow = useRef<TableOptions>({ towerReveal: false, decal: "kraken", wallpaper: "", gmIcon: "", soundHidden: "combat", soundRepeat: 1 });
+  const canManualDice = () => Boolean(diceStore.settings().manualDice && (roleNow.current === "dm" || optionsNow.current.allowPlayerManualDice));
   // FG's manual entry for the sheet's and the tracker's rolls (this person's "Type in my own dice"): the faces of the
   // ruleset's own die (its manualDie; two with advantage or disadvantage) asked first, sent with the roll; cancelled,
   // no roll.
   const manualFor = (kind: string) => {
     const game = rulesetFor(rulesetNow.current);
-    return diceStore.settings().manualDice && game.manualDie && (!game.manualKinds || game.manualKinds.includes(kind)) ? game.manualDie : "";
+    return canManualDice() && game.manualDie && (!game.manualKinds || game.manualKinds.includes(kind)) ? game.manualDie : "";
   };
   const withManual = (kind: string, advantage: unknown, go: (manual?: number[]) => void) => {
     const die = manualFor(kind);
@@ -569,6 +575,7 @@ export function useSession() {
   const [imageShown, setImageShown] = useState<{ id: string; at: number } | null>(null);
   const [soundTriggers, setSoundTriggers] = useState<SoundTrigger[]>([]);
   const [options, setOptions] = useState<TableOptions>({ towerReveal: false, decal: "kraken", wallpaper: "", gmIcon: "", soundHidden: "combat", soundRepeat: 1 });
+  optionsNow.current = options;
   const [pings, setPings] = useState<Ping[]>([]);
   const [floats, setFloats] = useState<Float[]>([]);
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
@@ -1243,7 +1250,7 @@ export function useSession() {
         }),
       );
     // FG's manual entry (this person's Settings): the faces their own dice show; cancelled, no roll. Not for the tower.
-    if (!tower && diceStore.settings().manualDice) {
+    if (!tower && canManualDice()) {
       void import("../dice/ManualDice").then(({ manualDice }) => manualDice.ask(formula.trim()).then((values) => values !== null && send(values)));
       return;
     }
@@ -1668,6 +1675,8 @@ export function useSession() {
   const mapSound = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "map-sound", action, ...payload }), [send]);
   // A trap: its rolls, applied, let go (tokenId), shown to the players or hidden (region, on); a secret door found.
   const trap = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "trap", action, ...payload }), [send]);
+  // Tabletop Map Editor Regions tab (add, update, remove).
+  const region = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "map-region", action, ...payload }), [send]);
   const doorFound = useCallback((id: string, on: boolean) => send({ type: "door-found", id, on }), [send]);
   const approveMoves = useCallback((ids: string[] | "all", accept: boolean) => send({ type: "move-approve", ...(ids === "all" ? { all: true } : { ids }), accept }), [send]);
   // The GM: the map opens on every player's screen.
@@ -1916,6 +1925,7 @@ export function useSession() {
     paint,
     fx,
     tile,
+    region,
     changeClass,
   };
 }

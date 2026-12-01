@@ -24,10 +24,13 @@ import { setActionRolls } from "./InlineRolls";
 import { has, rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { Mark } from "./Emblem";
 import { DecalPicker, SettingsWindow, TableDecal } from "./Settings";
+import { isLightTheme } from "./themes";
 import { DiceWindow } from "../dice/DiceWindow";
 import { LevelUpDialog } from "../characters/LevelUpDialog";
 import { SoundWindow } from "../sound/SoundWindow";
+import { MediaPlayerFloating } from "../sound/MediaPlayer";
 import { QuickSlots, slotDrag } from "./QuickSlots";
+import { QuickSearch } from "./QuickSearch";
 import { KritsWindow } from "../combat/KritsWindow";
 import { DeathMarkersWindow } from "../combat/DeathMarkersWindow";
 import { AdventureList, LibraryWindow, StoryWindow, type Kind as AdventureKind } from "../books/Library";
@@ -407,7 +410,7 @@ export function Desktop({
       entries: [
         ...(gm ? [{ kind: "books" as const, payload: "activation", label: "Modules", icon: "package", title: "Modules", hint: "Make a book active for this campaign" }] : []),
         { kind: "books", label: "Books", icon: "book", title: "Books" },
-        { kind: "sound", label: "Sound Sets", icon: "music", title: "Sound" },
+        { kind: "sound", label: gm ? "Sound Sets" : "Audio", icon: "music", title: gm ? "Sound" : "Audio & Volume" },
         ...(gm ? [{ kind: "assets" as const, label: "Assets", icon: "image", title: "Assets" }] : []),
       ],
     },
@@ -447,7 +450,11 @@ export function Desktop({
             listEntry("quest", "Quests", "flag"),
             listEntry("vehicle", "Vehicles", "ship"),
           ]
-        : [listEntry("item", "Items", "bag"), listEntry("npc", "NPCs", "skull"), ...sharedLists],
+        : [
+            ...(Object.values(session.records).some((r) => r.type === "item") ? [listEntry("item", "Items", "bag")] : []),
+            ...(Object.values(session.records).some((r) => r.type === "npc") ? [listEntry("npc", "NPCs", "skull")] : []),
+            ...sharedLists,
+          ],
     },
     ...(gm ? [{ id: "world", label: "World", entries: [listEntry("location", "Locations", "map"), { kind: "adventure" as const, payload: "story", label: "Story", icon: "scroll", title: "Story", hint: "Every active adventure's story entries" }] }] : []),
     { id: "character", label: "Character", entries: characterLists },
@@ -661,14 +668,16 @@ export function Desktop({
   const alerts = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
   const anyMapShown = useAnyMapShown();
   const wallpaperStyle = useWallpaperStyle(session);
-  // The GM's theme for the table (Settings > Look): the page's colours, live on every screen; gone with the table.
-  const theme = session.options.theme ?? "";
+  // The table theme (Settings > Look), or this seat's own override (Settings > You at the table).
+  const theme = alerts.themeOverride === "default" ? "" : alerts.themeOverride || (session.options.theme ?? "");
   useEffect(() => {
     const root = document.documentElement;
     if (theme) root.dataset.theme = theme;
     else delete root.dataset.theme;
+    root.style.colorScheme = isLightTheme(theme) ? "light" : "dark";
     return () => {
       delete root.dataset.theme;
+      root.style.colorScheme = "dark";
     };
   }, [theme]);
   const turnRang = useRef("");
@@ -713,7 +722,7 @@ export function Desktop({
     <div className="shell desktop-shell" data-session={session.role}>
       <header className="menubar">
         <div className="brand">
-          <Mark /> {BRAND.short} <span className="brand-version" title="Alpha test version">{__KRAKEN_VERSION__}</span>
+          <Mark /> {BRAND.short} <span className="brand-version" title="Beta version">{__KRAKEN_VERSION__}</span>
         </div>
         <div ref={stripRef} className={portraits.length > 3 ? "portrait-strip compact" : "portrait-strip"} aria-label={gm ? "The party" : "Your characters"}>
           {portraits.map((entry) => {
@@ -761,6 +770,16 @@ export function Desktop({
           })}
         </div>
         <div className="session-status">
+          <button
+            type="button"
+            className="ghost quick-search-trigger"
+            data-action="quick-search"
+            title="Quick search records, notes, books & windows (Ctrl+K)"
+            aria-label="Quick search"
+            onClick={() => window.dispatchEvent(new Event("kraken:quick-search"))}
+          >
+            <Icon name="search" size={14} /> <kbd>Ctrl+K</kbd>
+          </button>
           {myTurn ? <span className="turn-flag">Your turn</span> : null}
           {/* A player's End my turn, always to hand (the combat tracker need not be open); the GM moves a forgotten turn on. */}
           {!gm && myTurn && session.combat.round > 0 ? (
@@ -881,6 +900,7 @@ export function Desktop({
         <WindowTray />
         {/* Above the windows, as FG's hotkey bar: always there to drop onto. */}
         <QuickSlots session={session} />
+        <MediaPlayerFloating session={session} />
         {overlay}
         <PauseVeil session={session} />
         <SceneTitleCard session={session} />
@@ -890,10 +910,11 @@ export function Desktop({
       <ReconnectBanner session={session} />
       <LevelUpDialog />
       <AskHost />
+      <QuickSearch session={session} />
       {dice.show ? (
         <Suspense fallback={null}>
-          {/* FG's Limit rolls to chat window (DRMO): no dice across the table, the results in the chat alone. */}
-          {(session.options as { diceInChat?: boolean }).diceInChat ? null : <DiceLayer holdSeconds={session.options.diceHold} naturalTests={rulesetFor(session.ruleset ?? "").naturalTests} />}
+          {/* FG's Limit rolls to chat window (DRMO), with optional per-seat override. */}
+          {(typeof alerts.diceInChatLocal === "boolean" ? alerts.diceInChatLocal : Boolean((session.options as { diceInChat?: boolean }).diceInChat)) ? null : <DiceLayer holdSeconds={session.options.diceHold} naturalTests={rulesetFor(session.ruleset ?? "").naturalTests} />}
         </Suspense>
       ) : null}
       {/* Asked for whether or not 3D dice are shown: a roll waiting for its faces never waits unseen. */}
