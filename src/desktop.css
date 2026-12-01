@@ -141,43 +141,182 @@ li.empty-state { list-style: none; }
 /* --- Menu bar -------------------------------------------------------------- */
 .menubar {
   position: relative;
-  z-index: 20;
+  z-index: 25;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 50px;
-  padding: 0 10px 0 0;
+  gap: 8px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 10px 0 8px;
+  overflow: visible;
   background: linear-gradient(#1d2128, #15181d);
   border-bottom: 1px solid var(--panel-edge);
   box-shadow: 0 1px 0 rgba(210, 161, 90, 0.12);
 }
 
-.menubar .brand { gap: 6px; font-family: var(--serif); font-size: 0.95rem; letter-spacing: 0.18em; }
-.menubar .portrait-strip { padding: 0; gap: 4px; }
-.portrait-chip { background: transparent; border-color: transparent; padding: 3px 10px 3px 3px; }
-.portrait-chip:hover { background: var(--brass-soft); border-color: var(--panel-edge); }
-.portrait-chip.active { border-color: var(--brass); box-shadow: 0 0 12px rgba(210, 161, 90, 0.45); }
-.portrait-chip .chip-face { width: 36px; height: 36px; border: 2px solid var(--brass-dim); }
-/* Whose turn it is, unmissable: a gold and sea-teal ring spinning round the portrait, the chip breathing
-   a warm glow, the name lit, and a "Turn" ribbon over the face. Still (but lit) for reduced motion. */
-.portrait-chip { position: relative; }
-.portrait-chip .chip-face { position: relative; overflow: visible; }
-.portrait-chip .chip-face > :not(.chip-turn-ring) { border-radius: 50%; overflow: hidden; }
-.portrait-chip .chip-face img, .portrait-chip .chip-face video { border-radius: 50%; }
-.portrait-chip.active { background: linear-gradient(90deg, rgba(210, 161, 90, 0.28), rgba(40, 170, 170, 0.12) 70%, transparent); animation: turn-breathe 1.8s ease-in-out infinite; }
-.portrait-chip.active .chip-face { border-color: transparent; }
-.portrait-chip.active .chip-name { color: #ffe3a8; text-shadow: 0 0 8px rgba(255, 196, 92, 0.75); }
-.chip-turn-ring { position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(from 0deg, #ffd27a, #ff9d3d, #3fd0c8, #ffd27a 55%, #fff3c4, #ffd27a); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); filter: drop-shadow(0 0 5px rgba(255, 190, 90, 0.9)); animation: turn-spin 2.2s linear infinite; pointer-events: none; }
-/* On the face's lower edge, inside the strip (which clips anything above it). */
-.chip-turn { position: absolute; left: 23px; bottom: 0; translate: -50% 0; padding: 0 5px; border-radius: 6px; background: linear-gradient(90deg, #ff9d3d, #ffd27a); color: #2a1600; font-size: 0.58rem; font-weight: 900; letter-spacing: 0.08em; line-height: 1.35; text-transform: uppercase; box-shadow: 0 1px 6px rgba(255, 160, 60, 0.7); animation: turn-bob 1.8s ease-in-out infinite; pointer-events: none; }
+.menubar .brand { gap: 6px; font-family: var(--serif); font-size: 0.95rem; letter-spacing: 0.18em; flex: none; }
+.menubar .brand.brand-mark { padding: 0 2px; }
+.menubar .brand.brand-mark img,
+.menubar .brand.brand-mark svg { width: 28px; height: 28px; }
+
+/* Top-left hanging portrait & combat mode dock (FG-style) */
+.top-token-dock {
+  position: relative;
+  z-index: 26;
+  align-self: flex-start;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+  min-width: 0;
+  max-width: calc(100vw - 430px);
+}
+.top-bar-toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 2px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid var(--panel-edge);
+  background: var(--btn-bg);
+  color: var(--muted);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.top-bar-toggle:hover { color: var(--brass); border-color: var(--brass); }
+.top-bar-toggle.on {
+  border-color: var(--brass);
+  background: var(--brass-soft);
+  color: var(--brass);
+  box-shadow: inset 0 0 0 1px var(--brass), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.top-bar-toggle.live {
+  border-color: var(--brass);
+  color: var(--brass);
+  animation: turn-pulse 1.8s ease-in-out infinite;
+}
+
+.menubar .portrait-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 4px 4px 0;
+  overflow: visible;
+}
+.portrait-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 2px 4px 3px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.portrait-chip:hover {
+  transform: translateY(1px);
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  border-color: var(--panel-edge);
+}
+.portrait-chip .chip-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 3px solid var(--brass-dim);
+  background: var(--panel);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  overflow: visible;
+}
+.portrait-strip.compact .portrait-chip .chip-face { width: 56px; height: 56px; }
+.portrait-chip .chip-face > :not(.chip-turn-ring) { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; object-fit: cover; display: grid; place-items: center; }
+.portrait-chip .chip-face img, .portrait-chip .chip-face video { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.portrait-chip .chip-initials { font-family: var(--serif); font-size: 1.35rem; font-weight: 700; color: var(--brass); }
+.portrait-chip .chip-name {
+  position: relative;
+  z-index: 2;
+  margin-top: -10px;
+  padding: 1px 8px;
+  max-width: 7.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--panel-edge);
+  background: color-mix(in srgb, var(--panel) 95%, #000);
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.portrait-chip .chip-holder {
+  margin-top: 1px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  color: var(--muted);
+  font-size: 0.62rem;
+  line-height: 1.25;
+  max-width: 6.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Whose turn it is, unmissable: a gold and sea-teal ring spinning round the big hanging portrait,
+   breathing aura, glowing name pill, and a "Turn" ribbon over the top rim. */
+.portrait-chip.active {
+  background: transparent;
+  border-color: transparent;
+}
+.portrait-chip.active .chip-face {
+  border-color: transparent;
+  animation: turn-breathe 1.8s ease-in-out infinite;
+}
+.portrait-chip.active .chip-name {
+  border-color: var(--brass);
+  color: #ffe3a8;
+  text-shadow: 0 0 8px rgba(255, 196, 92, 0.75);
+}
+.chip-turn-ring { position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(from 0deg, #ffd27a, #ff9d3d, #3fd0c8, #ffd27a 55%, #fff3c4, #ffd27a); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); filter: drop-shadow(0 0 6px rgba(255, 190, 90, 0.95)); animation: turn-spin 2.2s linear infinite; pointer-events: none; }
+.chip-turn { position: absolute; left: 50%; top: -5px; translate: -50% 0; z-index: 4; padding: 0 6px; border-radius: 6px; background: linear-gradient(90deg, #ff9d3d, #ffd27a); color: #2a1600; font-size: 0.58rem; font-weight: 900; letter-spacing: 0.08em; line-height: 1.35; text-transform: uppercase; box-shadow: 0 1px 6px rgba(255, 160, 60, 0.8); animation: turn-bob 1.8s ease-in-out infinite; pointer-events: none; }
+.portrait-chip .chip-hand { position: absolute; right: 2px; top: 0; z-index: 4; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--brass); color: #1a1206; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+
+/* Handy Pass / End Turn arrow button at the right end of the hanging bar */
+.top-pass-turn {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-top: 12px;
+  padding: 0;
+  border-radius: 9px;
+  border: 2px solid var(--brass);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brass) 30%, var(--panel)), var(--panel));
+  color: var(--brass);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.top-pass-turn:hover {
+  transform: scale(1.06);
+  background: var(--brass);
+  color: #16120b;
+}
 @keyframes turn-spin { to { transform: rotate(1turn); } }
-@keyframes turn-breathe { 0%, 100% { box-shadow: 0 0 10px rgba(255, 190, 90, 0.45); } 50% { box-shadow: 0 0 22px rgba(255, 190, 90, 0.85), 0 0 34px rgba(63, 208, 200, 0.35); } }
+@keyframes turn-breathe { 0%, 100% { box-shadow: 0 0 12px rgba(255, 190, 90, 0.55); } 50% { box-shadow: 0 0 24px rgba(255, 190, 90, 0.92), 0 0 36px rgba(63, 208, 200, 0.4); } }
 @keyframes turn-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) {
-  .portrait-chip.active, .chip-turn-ring, .chip-turn { animation: none; }
-  .portrait-chip.active { box-shadow: 0 0 18px rgba(255, 190, 90, 0.75); }
+  .portrait-chip.active .chip-face, .chip-turn-ring, .chip-turn, .top-bar-toggle.live { animation: none; }
+  .portrait-chip.active .chip-face { box-shadow: 0 0 18px rgba(255, 190, 90, 0.8); }
 }
-.chip-name { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .scene-bar { display: flex; align-items: center; min-width: 0; }
 .scene-bar .toolbar { background: transparent; border: none; padding: 0; gap: 8px; flex-wrap: nowrap; }
 .scene-bar .adventure-name { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--serif); color: var(--brass); }
@@ -1742,9 +1881,7 @@ textarea.cc-field.tall { min-height: 220px; }
 /* The top bar never overlaps: the brand and the status keep their room, the party and the scene names give way. */
 .menubar .brand, .menubar .session-status { flex: none; white-space: nowrap; }
 .brand-version { white-space: nowrap; }
-.menubar .portrait-strip { flex: 0 1 auto; min-width: 0; overflow: hidden; }
-.menubar .portrait-strip.compact .chip-name { display: none; }
-.menubar .portrait-strip.compact .portrait-chip { padding: 3px; }
+.menubar .portrait-strip { flex: 0 1 auto; min-width: 0; overflow: visible; }
 .menubar .scene-bar { flex: 1 1 auto; min-width: 0; overflow: hidden; }
 .scene-bar .toolbar { min-width: 0; }
 .scene-bar .adventure-name { flex: 0 1 auto; min-width: 0; }
@@ -1859,11 +1996,7 @@ textarea.cc-field.tall { min-height: 220px; }
 .wizard-5e-skills, .wizard-5e-spells { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 10px; max-height: 220px; overflow: auto; }
 .ct-death-save { margin-left: 6px; font-size: 12px; }
 
-/* FG's character list: whose each one is beneath the name; an absent holder's faded. */
-.portrait-chip { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 6px; align-items: center; text-align: left; }
-.portrait-chip .chip-face { grid-row: 1 / 3; }
-.portrait-chip .chip-name { line-height: 1.1; }
-.portrait-chip .chip-holder { font-size: 0.68rem; line-height: 1.1; color: var(--muted); max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* FG's character list: absent holder's faded; non-owned portraits keep default cursor. */
 .portrait-chip.away { opacity: 0.55; }
 .portrait-chip.theirs { cursor: default; }
 .menubar .portrait-strip.compact .chip-holder { display: none; }
@@ -3215,14 +3348,190 @@ label.set-row { cursor: pointer; }
 .action-toast.record { border-color: var(--line); }
 
 /* FG's desktop combat list: the turn order to come, along the top of the table. */
-.combat-list { position: fixed; left: 50%; top: 52px; translate: -50% 0; z-index: 5; display: flex; gap: 6px; align-items: center; margin: 0; padding: 4px 8px; list-style: none; border-radius: 22px; background: rgba(10, 12, 16, 0.72); }
-.combat-list-entry button { position: relative; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; overflow: hidden; border: 2px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--text); cursor: pointer; }
-.combat-list-entry.friend button { border-color: #3f9a5a; }
-.combat-list-entry.foe button { border-color: #b4483c; }
-.combat-list-entry.on button { width: 46px; height: 46px; border-color: var(--brass); box-shadow: 0 0 10px var(--brass-soft, rgba(200, 160, 80, 0.4)); }
-.combat-list-entry img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.combat-list-initials { font-size: 0.78em; font-weight: 600; }
-.combat-list-end { padding: 0 6px; border-inline: 2px solid var(--brass-dim); color: var(--muted); font-size: 0.8em; }
+/* FG-style hanging Combat Mode turn-order cards */
+.combat-list.combat-cards {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: transparent;
+  border: none;
+}
+.combat-cards .combat-list-entry {
+  position: relative;
+  flex: none;
+}
+.combat-cards .combat-list-entry button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 86px;
+  height: 102px;
+  padding: 3px 4px 5px;
+  border: 2px solid var(--panel-edge);
+  border-radius: 7px;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  color: var(--text);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.55);
+  overflow: visible;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.combat-cards .combat-list-entry button:hover {
+  transform: translateY(1px);
+  border-color: var(--brass-dim);
+}
+.combat-cards .combat-list-entry.on button {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 1px var(--brass), 0 0 18px color-mix(in srgb, var(--brass) 65%, transparent), 0 6px 16px rgba(0, 0, 0, 0.65);
+  transform: translateY(2px);
+}
+.combat-cards .cl-head {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+}
+.combat-cards .cl-faction {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  background: #c9973e;
+}
+.combat-cards .cl-faction.friend { background: #38a852; }
+.combat-cards .cl-faction.foe { background: #c94038; }
+.combat-cards .cl-name {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  color: var(--text);
+  font-size: 0.66rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.combat-cards .cl-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid var(--panel-edge);
+  background: var(--bg);
+  overflow: visible;
+}
+.combat-cards .combat-list-entry.friend .cl-face { border-color: #3f9a5a; }
+.combat-cards .combat-list-entry.foe .cl-face { border-color: #b4483c; }
+.combat-cards .combat-list-entry.on .cl-face { border-color: var(--brass); }
+.combat-cards .cl-face img,
+.combat-cards .cl-face video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+.combat-cards .combat-list-initials {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--brass);
+}
+.combat-cards .cl-effects {
+  position: absolute;
+  left: -3px;
+  top: 22px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.combat-cards .cl-ef {
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 16px;
+  padding: 0 2px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  font-style: normal;
+  font-size: 0.56rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #ffffff;
+  background: #335c81;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+.combat-cards .cl-ef.sleep { background: #7d2028; }
+.combat-cards .cl-ef.debuff { background: #1d5d7a; }
+.combat-cards .cl-ef.buff { background: #2c7a43; }
+.combat-cards .cl-init {
+  position: relative;
+  z-index: 2;
+  margin-top: -8px;
+  min-width: 26px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-edge);
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.combat-cards .cl-health-orb {
+  position: absolute;
+  right: 4px;
+  bottom: 5px;
+  z-index: 2;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.65);
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.combat-cards .combat-list-end {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 102px;
+  padding: 0;
+  border: 2px solid var(--panel-edge);
+  border-radius: 7px;
+  background: linear-gradient(180deg, var(--bar), var(--panel));
+  color: var(--brass);
+  font-family: var(--serif);
+  font-size: 0.95rem;
+  font-weight: 800;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45);
+}
+.combat-cards .combat-pass-item {
+  display: flex;
+  align-items: center;
+}
+.combat-cards .combat-pass-btn {
+  margin-top: 0;
+  width: 36px;
+  height: 44px;
+}
 
 /* The character wizard's details: who the character is, and the background's traits rolled on its tables. */
 .w5-details-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 12px; margin-bottom: 8px; }
@@ -3305,15 +3614,120 @@ label.set-row { cursor: pointer; }
   background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--panel-2) 70%, var(--bg)) 0%, var(--bg) 74%);
 }
 :root[data-theme] .quick-slots {
-  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
   border-color: var(--brass-dim);
+  box-shadow: var(--shadow);
 }
 :root[data-theme] .action-toast {
   background: var(--panel);
   color: var(--text);
 }
+:root[data-theme="wizards-desk"] .sidebar,
+:root[data-theme="wizards-desk"] .quick-slots {
+  background-color: var(--panel);
+  background-image: repeating-linear-gradient(0deg, rgba(255, 224, 175, 0.03) 0 1px, transparent 1px 14px, rgba(0, 0, 0, 0.14) 14px 15px);
+  border-color: #8f6435;
+}
+:root[data-theme="wizards-desk"] .portrait-chip .chip-face {
+  border-color: #e0b464;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), 0 0 0 2px #4d331d;
+}
+:root[data-theme="dungeon"] .sidebar,
+:root[data-theme="dungeon"] .quick-slots {
+  background-color: var(--panel);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 56px);
+  border-color: #5a606b;
+}
+:root[data-theme="dungeon"] .portrait-chip .chip-face {
+  border-radius: 10px;
+  border-color: #8c939f;
+}
+:root[data-theme="dungeon"] .portrait-chip .chip-face > :not(.chip-turn-ring),
+:root[data-theme="dungeon"] .portrait-chip .chip-face img,
+:root[data-theme="dungeon"] .portrait-chip .chip-face video {
+  border-radius: 7px;
+}
+:root[data-theme="gothic"] .sidebar,
+:root[data-theme="gothic"] .quick-slots {
+  background-color: var(--panel);
+  background-image:
+    repeating-linear-gradient(60deg, rgba(209, 83, 98, 0.035) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(-60deg, rgba(209, 83, 98, 0.035) 0 1px, transparent 1px 18px);
+  border-color: #6b2935;
+}
+:root[data-theme="gothic"] .portrait-chip .chip-face {
+  border-color: #c94a59;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), 0 0 0 2px #2c1218;
+}
+:root[data-theme="iron"] .sidebar,
+:root[data-theme="iron"] .quick-slots {
+  background-color: var(--panel);
+  background-image:
+    linear-gradient(rgba(88, 213, 247, 0.04) 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, rgba(88, 213, 247, 0.04) 1px, transparent 1px) 0 0 / 20px 20px;
+  border-color: rgba(88, 213, 247, 0.45);
+  border-radius: 4px;
+}
+:root[data-theme="iron"] .portrait-chip .chip-face {
+  border-radius: 8px;
+  border-color: #58d5f7;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 10px rgba(88, 213, 247, 0.28);
+}
+:root[data-theme="iron"] .portrait-chip .chip-face > :not(.chip-turn-ring),
+:root[data-theme="iron"] .portrait-chip .chip-face img,
+:root[data-theme="iron"] .portrait-chip .chip-face video {
+  border-radius: 5px;
+}
+:root[data-theme="ember"] .sidebar,
+:root[data-theme="ember"] .quick-slots {
+  background-color: var(--panel);
+  background-image: repeating-linear-gradient(0deg, rgba(255, 200, 140, 0.03) 0 2px, transparent 2px 26px);
+  border-color: #7c4527;
+}
+:root[data-theme="abyss"] .sidebar,
+:root[data-theme="abyss"] .quick-slots {
+  background-color: var(--panel);
+  background-image: repeating-radial-gradient(circle at 0 0, transparent 0 24px, rgba(79, 209, 197, 0.035) 24px 26px);
+  border-color: #27646e;
+}
+:root[data-theme="arcane"] .sidebar,
+:root[data-theme="arcane"] .quick-slots {
+  background-color: var(--panel);
+  background-image: radial-gradient(ellipse at 50% 0%, rgba(181, 140, 245, 0.12), transparent 65%);
+  border-color: #634696;
+}
+:root[data-theme="parchment"] .sidebar,
+:root[data-theme="parchment"] .quick-slots {
+  background-color: var(--panel);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 250, 236, 0.55), transparent 65%),
+    repeating-linear-gradient(15deg, rgba(125, 86, 36, 0.035) 0 1px, transparent 1px 16px);
+  border-color: #8c6230;
+}
+:root[data-theme="parchment"] .portrait-chip .chip-face {
+  border-color: #8c4e1f;
+  box-shadow: 0 4px 12px rgba(80, 50, 16, 0.35), 0 0 0 2px #f7edd4;
+}
+:root[data-theme="parchment"] .portrait-chip .chip-name,
+:root[data-theme="modern-light"] .portrait-chip .chip-name {
+  background: var(--field);
+  color: var(--text);
+  border-color: var(--panel-edge);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+:root[data-theme="modern-light"] .portrait-chip .chip-face {
+  border-color: #2b628c;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2), 0 0 0 2px #ffffff;
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .quick-slot.full {
+  color: var(--text);
+  background: var(--field);
+  border-color: var(--brass);
+}
 
-/* --- 1. Wizard's Desk: dark walnut planks + brass clasps --- */
+/* --- 1. Wizard's Sanctum: dark walnut planks + brass clasps --- */
 :root[data-theme="wizards-desk"] .desktop-surface {
   background:
     radial-gradient(ellipse at 50% 35%, rgba(224, 180, 100, 0.12), transparent 60%),
@@ -3554,6 +3968,12 @@ label.set-row { cursor: pointer; }
 }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .roll-card .roll-total {
   color: #ffffff;
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .turn-card {
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border-color: var(--brass);
+  color: var(--text);
+  box-shadow: var(--shadow);
 }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .turn-flag { color: #ffffff; }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) button.danger { color: #a3261d; border-color: #d6968e; }

@@ -18,7 +18,7 @@ import { DeathMarkersWindow } from "../combat/DeathMarkersWindow";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { gameLanguages } from "../../shared/text/languages.mjs";
 import { GM } from "./gmTitle";
-import { TABLE_THEMES, suggestedThemeForRuleset } from "./themes";
+import { TABLE_THEMES, suggestedThemeForRuleset, themeInfoOf } from "./themes";
 
 // Settings, as FG's settings cog: a button for each thing to set. Everyone
 // sets their own dice; the GM also sets what the whole table sees.
@@ -532,9 +532,10 @@ export function ThemesWindow({ session }: { session: Session }) {
 
   const pick = (id: string) => {
     if (gm) {
-      // Switching theme also switches the desktop to that theme's built-in wallpaper
-      // (clearing any previous wallpaper override; GMs can still pick a custom one under Desktop Wallpaper).
-      session.setTableOptions({ theme: id, wallpaper: "" });
+      const info = themeInfoOf(id);
+      // A full tabletop theme switches the chrome, wallpaper, matching decal, and matching painted dice tower together.
+      // Any of those can still be customized individually afterwards in their own tabs.
+      session.setTableOptions({ theme: id, wallpaper: "", decal: info.decal, towerStyle: info.towerStyle });
       // Clearing a stale local override makes the GM immediately see the table theme they just picked.
       if (override) diceStore.update({ themeOverride: "" });
     } else {
@@ -547,7 +548,7 @@ export function ThemesWindow({ session }: { session: Session }) {
       <div className="theme-picker-stack">
         <p className="hint" style={{ margin: 0 }}>
           {gm
-            ? "Custom window borders, textures, fonts and colours on every screen, changed live. Players can still pick their own look on their screen."
+            ? "Full tabletop theme: updates window borders, desktop wallpaper, decal, dice tower, right menu, quick slots and top portraits live. You can still customize the wallpaper, decal or dice tower individually afterwards."
             : `The table is currently using ${tableInfo.label}. Follow the table, or pick any theme below just for your screen.`}
         </p>
         <div className="theme-header-actions">
