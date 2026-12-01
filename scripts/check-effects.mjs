@@ -163,8 +163,18 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 150));
   assert((await fx({ action: "on", to: { tokenId: tokenOf(hagar).id } })).effects.some((effect) => effect.label === "Glowstone; LIGHT: 10/20"), "a light typed in is still a light");
   player.ws.send(JSON.stringify({ type: "effects", action: "apply", to: { tokenId: tokenOf(goblin).id }, preset: "prone" }));
-  await latest(player, "error", (m) => /only on your own character/.test(m.reason), "another's creature refused");
-  assert(true, "players are held to their own and the GM's option");
+  await latest(player, "error", (m) => /never on the GM's creatures/.test(m.reason), "the GM's creature refused");
+  // Another player's character: yes by default (a cleric's help), no when the GM keeps players to their own.
+  player.ws.send(JSON.stringify({ type: "effects", action: "apply", to: { tokenId: tokenOf(vex).id }, preset: "blinded" }));
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert((await fx({ action: "on", to: { tokenId: tokenOf(vex).id } })).effects.some((effect) => effect.label === "Blinded"), "a player puts a condition on another player's character");
+  server.agent.setOptions({ playerEffectsOn: "self" });
+  player.ws.send(JSON.stringify({ type: "effects", action: "apply", to: { tokenId: tokenOf(vex).id }, preset: "deafened" }));
+  await latest(player, "error", (m) => /only on your own character/.test(m.reason), "kept to their own: another player's refused");
+  assert(!(await fx({ action: "on", to: { tokenId: tokenOf(vex).id } })).effects.some((effect) => effect.label === "Deafened"), "and nothing went on");
+  server.agent.setOptions({ playerEffectsOn: "party" });
+  await fx({ action: "remove", to: { tokenId: tokenOf(vex).id }, effectId: (await fx({ action: "on", to: { tokenId: tokenOf(vex).id } })).effects.find((effect) => effect.label === "Blinded").id });
+  assert(true, "players are held to the players' characters and the GM's option");
   // A paused game holds a player's effects (and templates) as it holds their moves and rolls.
   server.agent.setOptions({ paused: true });
   player.ws.send(JSON.stringify({ type: "effects", action: "apply", to: { tokenId: tokenOf(hagar).id }, preset: "blinded" }));

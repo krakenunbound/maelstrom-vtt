@@ -92,7 +92,9 @@ function createEffects(table) {
   }
   function mayTouch(where, seat, kind) {
     if (seat.role === "dm") return;
-    if (!where.owner || where.owner !== seat.name) throw new Error("You can put effects only on your own character.");
+    // Their own character, and (unless the GM keeps them to their own) any other player's; never the GM's creatures.
+    const party = (table.options?.().playerEffectsOn ?? "party") === "party";
+    if (where.owner !== seat.name && !(party && where.owner)) throw new Error(party ? "Players put effects only on the players' characters, never on the GM's creatures." : "You can put effects only on your own character.");
     const allowed = table.options?.().playerEffects ?? "conditions";
     const ok = allowed === "all" || (allowed === "conditions" && (kind === "light" || kind === "condition")) || (allowed === "lights" && kind === "light");
     if (!ok) throw new Error(allowed === "none" ? "The GM has not let players put on effects." : `The GM lets players put on ${allowed === "lights" ? "lights" : "lights and conditions"} only.`);
