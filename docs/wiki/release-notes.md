@@ -2,20 +2,15 @@
 
 Maelstrom's releases, with their downloads, are on [GitHub Releases](https://github.com/krakenunbound/maelstrom-vtt/releases), and the full list of changes is in the [changelog](../../CHANGELOG.md). New builds reach the GM through the start screen's update (see [Installing and updates](installing-and-updates.md)). This page sums up the latest release and what came before it.
 
-## 0.1.0-beta.6: Sound packs, your own sound packs, and sounds you can stop one at a time (latest)
+## 0.1.0-beta.7: Preview or table, said plainly (latest)
 
-The sound release. The highlights:
-
-- **Sound packs, complete:** the start screen's **Sound packs** download four packs (Music, Ambience, Sound Effects, Chat Triggers), and every folder Maelstrom listens for has sounds: doors of every kind, armour impacts, blasters and lasers, sci-fi and fantasy effects, starship and fantasy loops, and new music from tavern tunes and bard songs to boss fights and synthwave.
-- **Make your own sound packs:** the Sound window's **Make a pack** tab: drop sounds on the folders Maelstrom listens for, name the pack, and it plays at once.
-- **Stop one sound, keep the rest:** the media player's **Playing for the table** list stops the music and leaves the tavern's chatter on, and brings the music back.
-- **Sound links look like sounds:** a sound in a book page shows a speaker and its name, and a stop square while it plays.
-- **Players help each other:** players may put effects on any player's character, never on the GM's creatures (the GM can keep them to their own).
+- **Preview or table, said plainly:** the Sound window's Voices, Sound effects, Ambience and Music tabs open with a note: the ▶ beside a sound is a preview only you hear; **Table** on a sound, or the speaker beside a folder, plays it for everyone.
 
 The full list is in the [changelog](../../CHANGELOG.md).
 
 ## Recent releases
 
+- **0.1.0-beta.6:** the complete sound packs, Make a pack, players' effects on each other's characters, sound links drawn as sounds, and the media player's Playing for the table list.
 - **0.1.0-beta.5:** full tabletop themes, the tabbed Settings hub, hanging animated portraits and Combat Mode cards, spoiler-free dice reveals, the Map Editor and Map Studio overhaul, `Ctrl+K` quick search and the dockable GM media player.
 - **0.1.0-beta.4:** audit fixes (63 reports), audible doors, single-file `.kpack` dice packs, Save & Backups, adaptive Light 3D dice mode, and shared map blackout until tokens are placed.
 
