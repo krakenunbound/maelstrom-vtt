@@ -291,7 +291,12 @@ export function DiceWindow({ session }: { session: Session }) {
                 aria-controls="dice-family-choices"
                 data-family={family.name}
                 style={{ ["--set-glow" as string]: glowOf(face.preset) }}
-                onClick={() => setOpenFamily(family.name)}
+                // Picking a tile sets those dice at once (its first choice, unless one of its choices is on already);
+                // a class with several shows them below, to pick another.
+                onClick={() => {
+                  setOpenFamily(family.name);
+                  if (!current) setLook(lookOf(face.preset));
+                }}
               >
                 {face.picture ? <img src={face.picture} alt="" draggable={false} /> : <span className="dice-set-blank" style={{ background: face.preset.body, color: face.preset.ink, ...FONT_STYLE[face.preset.font] }}>20</span>}
                 <span>{family.name}</span>
@@ -301,7 +306,7 @@ export function DiceWindow({ session }: { session: Session }) {
           })}
         </div>
         {(() => {
-          // The picked class's choices (one, or many): choosing one sets the dice.
+          // The picked class's choices (one, or many): its tile set the first; choosing another sets that.
           const family = families.find((item) => item.name === openFamily);
           return family ? (
             <div className="dice-family-choices" id="dice-family-choices" role="group" aria-label={`${family.name} choices`} data-family-choices={family.name}>

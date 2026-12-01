@@ -8,6 +8,9 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Picking dice sets works at a click:** a set's tile in the Dice window (Voidglass, Paladin...) now puts those dice on at once; a set with several choices still shows them below to pick another. Before, the tile only opened its row and the dice did not change.
+- **Dice roll over everything:** the 3D dice roll in the browser's top layer, above every window, panel and menu, raised again at each roll.
+
 ## 0.1.0-beta.7: Preview or table, said plainly
 
 A small fix for a confusing spot: the Sound window now says which play button only you hear and which one the whole table hears.
