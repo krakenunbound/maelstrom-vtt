@@ -285,12 +285,9 @@ There is no Discord bot. A **GitHub Actions workflow** posts each release throug
   exporter session.
 - Pack-game and investigator work:
   - `electron/combat.cjs`, `electron/packGame.cjs`, `electron/siege.cjs`
-  - `shared/packgame/*`, `shared/rulesets/types.d.ts`, `shared/siege/usable.mjs`
-  - `scripts/check-pack-game.mjs`, `scripts/check-siege-usable.mjs`
+  - `shared/packgame/*`, `shared/rulesets/types.d.ts`
+  - `scripts/check-pack-game.mjs`
   - `src/core/wizard/*`, `src/rulesets/parts.tsx`
-- Other dirty files from other sessions: `electron/agent/tools.cjs`, `electron/mapState.cjs`,
-  `src/dice/*`, `src/table/MapView.tsx`, `src/table/SceneSettings.tsx`,
-  `src/characters/Wizard.tsx` and some `scripts/check-*`.
 - Never commit any of these: `.claude/`, `Maelstrom VTT Setup.exe`, `branding/`,
   `sheet-*.png`, `scripts/_site-shot.tmp.mjs`, `__pycache__/`.
 
