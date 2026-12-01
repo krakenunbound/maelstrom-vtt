@@ -29,6 +29,7 @@ export function EffectsWindow({ session }: { session: Session }) {
   const [editing, setEditing] = useState<{ id?: string; label: string; kind: string; icon: string; duration: string; burn: string; text: string; apply?: string; units?: string } | null>(null);
   const roundSeconds = rulesetFor(session.ruleset).actions?.roundSeconds ?? 6;
   const allowed = session.options.playerEffects ?? "conditions";
+  const party = (session.options.playerEffectsOn ?? "party") === "party";
   const items: Item[] = useMemo(() => {
     const own = Object.values(session.records)
       .filter((record) => record.type === "effect")
@@ -56,7 +57,7 @@ export function EffectsWindow({ session }: { session: Session }) {
         <input type="search" placeholder="Find an effect" aria-label="Find an effect" value={search} onChange={(event) => setSearch(event.target.value)} />
         {gm ? (
           <>
-            <label className="effects-option" title="What players may put on their own characters from this list">
+            <label className="effects-option" title="What players may put on characters from this list">
               Players may add{" "}
               <select aria-label="What players may add" value={allowed} onChange={(event) => session.setTableOptions({ playerEffects: event.target.value as "none" })}>
                 <option value="none">nothing</option>
@@ -65,12 +66,19 @@ export function EffectsWindow({ session }: { session: Session }) {
                 <option value="all">everything</option>
               </select>
             </label>
+            <label className="effects-option" title="Whose characters players may put effects on; never your creatures">
+              on{" "}
+              <select aria-label="On whom players may add effects" data-option="player-effects-on" value={party ? "party" : "self"} onChange={(event) => session.setTableOptions({ playerEffectsOn: event.target.value as "party" })}>
+                <option value="party">any player's character</option>
+                <option value="self">their own character</option>
+              </select>
+            </label>
             <button type="button" className="effects-new" data-action="effect-new" onClick={() => setEditing({ label: "", kind: "buff", icon: "buff", duration: "10", burn: "", text: "" })}>
               New effect
             </button>
           </>
         ) : (
-          <p className="muted">Drag one onto your character{allowed === "none" ? GM(" (the GM has not allowed any)") : ""}.</p>
+          <p className="muted">Drag one onto {party ? "your character or another player's" : "your character"}{allowed === "none" ? GM(" (the GM has not allowed any)") : ""}.</p>
         )}
       </div>
       {editing ? (

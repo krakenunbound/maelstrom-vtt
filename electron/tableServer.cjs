@@ -355,6 +355,8 @@ function savedOptions(value) {
     tokenEffects: ["full", "icons", "off"].includes(options.tokenEffects) ? options.tokenEffects : "full",
     // What players may put on their own characters from the Effects list: nothing, lights, lights and conditions, or everything.
     playerEffects: ["none", "lights", "conditions", "all"].includes(options.playerEffects) ? options.playerEffects : "conditions",
+    // On whom: their own character only, or any player's character (party, the default); never the GM's creatures.
+    playerEffectsOn: options.playerEffectsOn === "self" ? "self" : "party",
     // Damage and healing land as the roll does (FG), or wait on the chat card's buttons (Foundry).
     autoApply: options.autoApply !== false,
     // The same sound again only after this many seconds.
