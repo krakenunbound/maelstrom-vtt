@@ -189,6 +189,20 @@ export function RichText({
     else (root.lastElementChild ?? root).appendChild(node);
     save();
   };
+  const saveTimer = useRef<number | null>(null);
+  const scheduleSave = () => {
+    if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      saveTimer.current = null;
+      save();
+    }, 900);
+  };
+  useEffect(() => () => {
+    if (saveTimer.current !== null) {
+      window.clearTimeout(saveTimer.current);
+      save();
+    }
+  }, []);
   if (!editable) return <div className={`rich-text read ${className}`} aria-label={label}>{read}</div>;
   return (
     <div className={`rich-text ${className}${dropping ? " dropping" : ""}`}>
@@ -212,7 +226,12 @@ export function RichText({
           event.currentTarget.ownerDocument.execCommand("defaultParagraphSeparator", false, "p");
           setFocused(true);
         }}
+        onInput={() => scheduleSave()}
         onBlur={() => {
+          if (saveTimer.current !== null) {
+            window.clearTimeout(saveTimer.current);
+            saveTimer.current = null;
+          }
           save();
           setFocused(false);
         }}

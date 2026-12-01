@@ -125,10 +125,12 @@ function createEffects(table) {
       const lit = item.kind === "light" && item.id ? (table.bookkeeping?.light(where, item.id, seat) ?? null) : null;
       if (lit?.note) say(lit.note, where, false);
       const made = fromPreset(item, { duration, gmOnly: seat.role === "dm" ? gmOnly : false, source: seat.role === "dm" ? "" : seat.name });
+      const { inRounds } = require("./combat.cjs");
+      const timed = inRounds(made, table.combat?.roundSeconds?.() ?? 6);
       let placed;
-      if (where.kind === "entry") placed = table.combat.putOn(where.entry.id, made);
+      if (where.kind === "entry") placed = table.combat.putOn(where.entry.id, timed);
       else {
-        const list = mapOf().setTokenEffects(where.token.id, [...mapOf().tokenEffects(where.token.id), made]);
+        const list = mapOf().setTokenEffects(where.token.id, [...mapOf().tokenEffects(where.token.id), timed]);
         placed = list[list.length - 1];
       }
       const name = item.label.split(";")[0].trim();

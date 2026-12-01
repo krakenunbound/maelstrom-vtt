@@ -40,6 +40,10 @@ export type PartyMember = {
   coins: { name: string; amount: number }[];
   /** Forged in the Dark: the playbook, stress and trauma, harm, xp, stash. */
   forged?: { playbook: string; alias: string; stress: number; stressmax: number; traumas: string[]; harm: string[]; xp: Record<string, number>; stash: number; status: string };
+  /** Ironsworn / Starforged: health, spirit, supply, momentum (no AC/XP). */
+  ironsworn?: { health: number; spirit: number; supply: number; momentum: number };
+  /** Traveller (MgT2): armour and UPP (no AC/XP). */
+  traveller?: { armour: number; upp: string; careers: string };
 };
 type Entry = { name: string; xp: number; awarded?: number };
 // A coin as a coin (the GM asked for better than FG's lists): platinum, gold, electrum, silver,
@@ -266,7 +270,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                       </small>
                     ) : null}
                   </span>
-                  {!member.fate && member.hp > 0 ? (
+                  {!member.fate && !member.forged && !member.ironsworn && member.hp > 0 ? (
                     <span className="party-bars">
                       <Meter label="HP" value={current} max={member.hp} kind="hp" />
                       {member.hitdice ? <Meter label={`HD${member.hitdice.die ? ` ${member.hitdice.die}` : ""}`} value={member.hitdice.total - member.hitdice.used} max={member.hitdice.total} kind="hd" /> : null}
@@ -284,30 +288,67 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                         {member.fate.milestones.length}
                       </span>
                     </>
+                  ) : member.forged ? (
+                    // Forged in the Dark: Harm & Stress (no D&D HP/AC/XP).
+                    <>
+                      <span className="party-stat" title={member.forged.harm.length ? `Harm: ${member.forged.harm.join(", ")}` : "No harm"}>
+                        <small>Harm</small>
+                        {member.forged.harm.length}
+                      </span>
+                      <span className="party-stat" title={`${member.forged.playbook}${member.forged.alias ? ` "${member.forged.alias}"` : ""}: stress ${member.forged.stress}/${member.forged.stressmax}, trauma ${member.forged.traumas.join(", ") || "none"}${member.forged.harm.length ? `; harm: ${member.forged.harm.join(", ")}` : ""}; stash ${member.forged.stash}${member.forged.status ? `; ${member.forged.status}` : ""}`} data-forged-member={member.id}>
+                        <small>Stress</small>
+                        {member.forged.stress}/{member.forged.stressmax}
+                      </span>
+                    </>
+                  ) : member.ironsworn ? (
+                    // Ironsworn / Starforged: Health, Spirit, Supply, Momentum (no AC/XP).
+                    <>
+                      <span className="party-stat" title="Health / Spirit / Supply">
+                        <small>H / Sp / Su</small>
+                        {member.ironsworn.health}/{member.ironsworn.spirit}/{member.ironsworn.supply}
+                      </span>
+                      <span className="party-stat" title="Momentum">
+                        <small>Momentum</small>
+                        {member.ironsworn.momentum >= 0 ? `+${member.ironsworn.momentum}` : member.ironsworn.momentum}
+                      </span>
+                    </>
+                  ) : member.traveller ? (
+                    // Traveller: Armour & UPP (no AC/XP).
+                    <>
+                      <span className="party-stat" title="Armour">
+                        <small>Armour</small>
+                        {member.traveller.armour}
+                      </span>
+                      {member.traveller.upp ? (
+                        <span className="party-stat" title={member.traveller.careers || "UPP"}>
+                          <small>UPP</small>
+                          {member.traveller.upp}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : member.cairn ? (
+                    <>
+                      <span className="party-stat" title="Armour">
+                        <small>Armour</small>
+                        {member.ac}
+                      </span>
+                      <span className="party-stat" title={`STR ${member.cairn.str}, DEX ${member.cairn.dex}, WIL ${member.cairn.wil}; ${member.cairn.slots} of 10 slots, ${member.cairn.fatigue} Fatigue${member.cairn.status ? `; ${member.cairn.status}` : ""}`} data-cairn-member={member.id}>
+                        <small>STR/DEX/WIL</small>
+                        {member.cairn.str}/{member.cairn.dex}/{member.cairn.wil}
+                      </span>
+                    </>
                   ) : (
                     <>
                       <span className="party-stat" title="Armour class">
                         <small>AC</small>
                         {member.ac}
                       </span>
+                      <span className={`party-stat${member.expnext > 0 && member.exp >= member.expnext ? " ready-level" : ""}`} title={member.expnext > 0 && member.exp >= member.expnext ? "Ready to level up!" : "Experience / next level"}>
+                        <small>{member.expnext > 0 && member.exp >= member.expnext ? "XP ↑" : "XP"}</small>
+                        {member.exp}
+                        {member.expnext ? `/${member.expnext}` : ""}
+                      </span>
                     </>
-                  )}
-                  {member.fate ? null : member.forged ? (
-                    <span className="party-stat" title={`${member.forged.playbook}${member.forged.alias ? ` "${member.forged.alias}"` : ""}: stress ${member.forged.stress}/${member.forged.stressmax}, trauma ${member.forged.traumas.join(", ") || "none"}${member.forged.harm.length ? `; harm: ${member.forged.harm.join(", ")}` : ""}; stash ${member.forged.stash}${member.forged.status ? `; ${member.forged.status}` : ""}`} data-forged-member={member.id}>
-                      <small>Stress</small>
-                      {member.forged.stress}/{member.forged.stressmax}
-                    </span>
-                  ) : member.cairn ? (
-                    <span className="party-stat" title={`STR ${member.cairn.str}, DEX ${member.cairn.dex}, WIL ${member.cairn.wil}; ${member.cairn.slots} of 10 slots, ${member.cairn.fatigue} Fatigue${member.cairn.status ? `; ${member.cairn.status}` : ""}`} data-cairn-member={member.id}>
-                      <small>STR/DEX/WIL</small>
-                      {member.cairn.str}/{member.cairn.dex}/{member.cairn.wil}
-                    </span>
-                  ) : (
-                    <span className="party-stat" title="Experience / next level">
-                      <small>XP</small>
-                      {member.exp}
-                      {member.expnext ? `/${member.expnext}` : ""}
-                    </span>
                   )}
                   {gm ? (
                     <button type="button" className="party-remove" title="Take out of the party" onClick={() => patch({ members: party.members.filter((item) => item.id !== member.id).map((item) => item.id) })}>
@@ -394,15 +435,17 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                       <Icon name="chat" size={14} />
                     </button>
                   </span>
-                  {/* FG's Party Attack: a d20 + bonus at each member's AC (a trap, a volley). */}
-                  <span className="party-attack cc-inline">
-                    <label>
-                      Attack +<input type="number" value={attackBonus} onChange={(event) => setAttackBonus(Number(event.target.value) || 0)} style={{ width: "3.6rem" }} aria-label="Party attack bonus" />
-                    </label>
-                    <button type="button" data-action="party-attack" onClick={() => session.partyAttack(attackBonus)}>
-                      Attack the party
-                    </button>
-                  </span>
+                  {/* FG's Party Attack: a d20 + bonus at each member's AC (only for AC-based combat rulesets). */}
+                  {!["fate", "forged", "ironsworn", "starforged", "cairn", "mgt2"].includes(game.id) ? (
+                    <span className="party-attack cc-inline">
+                      <label>
+                        Attack +<input type="number" value={attackBonus} onChange={(event) => setAttackBonus(Number(event.target.value) || 0)} style={{ width: "3.6rem" }} aria-label="Party attack bonus" />
+                      </label>
+                      <button type="button" data-action="party-attack" onClick={() => session.partyAttack(attackBonus)}>
+                        Attack the party
+                      </button>
+                    </span>
+                  ) : null}
                   <button type="button" className="play-button" data-action="party-roll" onClick={() => session.partyRoll({ kind: rollKind, ...(rollKind === "skill" ? { skill: groupChoice } : { attribute: groupChoice }), dc: checkCl, mode: groupMode })} disabled={party.members.length === 0 || !groupChoice}>
                     {groupMode === "ask" ? "Ask" : "Roll"}
                   </button>
@@ -460,7 +503,17 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                       <input type="checkbox" title="Identified (players see its real name)" aria-label={`${item.name} identified`} checked={isIdentified(item)} onChange={(event) => session.partyIdentify(id, event.target.checked)} />
                       {item.name} ×{item.count}
                     </span>
-                    <Field value={item.assign ?? ""} editable label={`Who gets ${item.name}`} onSave={(text) => patch({ parcel: { items: { [id]: { assign: text } } } })} />
+                    <select
+                      aria-label={`Who gets ${item.name}`}
+                      value={item.assign ?? ""}
+                      onChange={(event) => patch({ parcel: { items: { [id]: { assign: event.target.value } } } })}
+                    >
+                      <option value="">Unassigned (sell / stash)</option>
+                      {party.members.map((m) => (
+                        <option key={m.id} value={m.name}>{m.name}</option>
+                      ))}
+                      {item.assign && !party.members.some((m) => m.name === item.assign) ? <option value={item.assign}>{item.assign}</option> : null}
+                    </select>
                     <button type="button" onClick={() => patch({ parcel: { items: { [id]: null } } })} title="Take out of the parcel">
                       ×
                     </button>

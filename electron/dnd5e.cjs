@@ -54,11 +54,14 @@ async function check5e(table, record, { kind = "check", attribute, skill, dc, bo
   const key = kind === "skill" ? rules.skillKey(skill) : kind === "init" ? "dexterity" : String(attribute ?? "").toLowerCase();
   if (kind !== "skill" && !rules.STATS.includes(key)) throw new Error("Pick an ability.");
   const { modifier, label: tag } = rules.testModifier(record.data, kind, key);
-  const total = modifier + (Number(bonus) || 0);
+  const fx = table.combat?.rollModifiers?.(record.id, kind, key) ?? { bonus: 0, dice: "", advantage: false, disadvantage: false, autoFail: false };
+  const total = modifier + (Number(bonus) || 0) + fx.bonus;
   const shaken = rules.dreadAdvantage(record.data, kind, key, advantage);
-  advantage = shaken.advantage;
+  const adv = shaken.advantage === "advantage" || fx.advantage;
+  const dis = shaken.advantage === "disadvantage" || fx.disadvantage;
+  advantage = adv && !dis ? "advantage" : dis && !adv ? "disadvantage" : "";
   const dice = advantage === "advantage" ? "2d20kh1" : advantage === "disadvantage" ? "2d20kl1" : "1d20";
-  const formula = `${dice}${total ? rules.signed(total) : ""}`;
+  const formula = `${dice}${total ? rules.signed(total) : ""}${fx.dice}`;
   const against = Number(dc) > 0 ? Math.round(Number(dc)) : null;
   // The result goes with the roll card (FG's [SUCCESS] / [FAILURE] after the roll).
   const rolled = table.act(formula, kind === "save" ? "save" : "check");
@@ -68,8 +71,8 @@ async function check5e(table, record, { kind = "check", attribute, skill, dc, bo
   const kept = (rolled.terms?.[0]?.rolls ?? []).filter((_die, index) => rolled.terms[0].kept?.[index] !== false);
   const natural = kept.length ? Math.max(...kept) : null;
   if (reliable && natural !== null && natural < 10) rolled.total += 10 - natural;
-  const success = against === null ? null : rolled.total >= against;
-  const words = `${label ? `${label} ` : ""}${tag}${reliable ? " [RELIABLE]" : ""}${shaken.dread ? " [DREAD]" : ""}${advantage ? ` [${advantage.toUpperCase()}]` : ""}${against !== null ? ` [DC ${against}] [${success ? "SUCCESS" : "FAILURE"} ${rolled.total} vs ${against}]` : ""}`;
+  const success = fx.autoFail ? false : against === null ? null : rolled.total >= against;
+  const words = `${label ? `${label} ` : ""}${tag}${reliable ? " [RELIABLE]" : ""}${shaken.dread ? " [DREAD]" : ""}${advantage ? ` [${advantage.toUpperCase()}]` : ""}${fx.autoFail ? " [AUTOMATIC FAILURE]" : ""}${against !== null ? ` [DC ${against}] [${success ? "SUCCESS" : "FAILURE"} ${rolled.total} vs ${against}]` : ""}`;
   table.postRoll(rolled, words, from || record.name, false, { by: record.name, ...(against !== null ? { result: success ? "SUCCESS" : "FAILURE", against } : {}) });
   // Initiative rolled from the sheet sets the character's place on the tracker (FG's).
   if (kind === "init") {

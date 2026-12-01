@@ -293,6 +293,25 @@ async function importCharacter(table, fileText, { owner = "", seat } = {}) {
       return { record, format: "fg", report: `Imported from Fantasy Grounds as a ${game} character.` };
     }
   }
+  // Preserve native .kraken.json exports for any ruleset (never force a 5E/2E/3.5E/Traveller/etc. sheet into C&C).
+  if (body.trim().startsWith("{")) {
+    try {
+      const parsed = JSON.parse(body);
+      if (parsed?.format === "kraken-character" && parsed?.data && typeof parsed.data === "object") {
+        const data = { ...parsed.data };
+        for (const field of ["portrait", "token"]) if (typeof data[field] === "string" && /^data:|^https?:/.test(data[field])) delete data[field];
+        const name = String(data.name || parsed.name || "Imported character").slice(0, 80);
+        const recRuleset = String(data.ruleset || "").toLowerCase();
+        // If the exported sheet belongs to a non-C&C ruleset (or matches this non-C&C campaign), keep it intact.
+        if (recRuleset && recRuleset !== "cnc") {
+          const record = table.records.create({ type: "character", name, owner, visibility: owner ? "owner" : "gm", data: { ...data, name } }, seat ?? table.seat);
+          return { record, format: "kraken", report: `Imported Maelstrom character (${parsed.ruleset || recRuleset}).` };
+        }
+      }
+    } catch {
+      /* fall through to interchange */
+    }
+  }
   const library = siegeLibrary(table.records);
   const { format, character, report } = interchange.readCharacterFile(body, library, { fgXml: convertXml });
   // A portrait or token from another collection may not be in this GM's.
@@ -306,7 +325,8 @@ async function importCharacter(table, fileText, { owner = "", seat } = {}) {
 async function exportCharacter(record, format = "kraken") {
   const { interchange } = await siege();
   if (format === "fg") return { text: interchange.toFgXml(record), file: `${record.name}.xml`, type: "application/xml" };
-  return { text: interchange.toKrakenFile(record), file: `${record.name}.kraken.json`, type: "application/json" };
+  const rs = record?.data?.ruleset ? (require("../shared/rulesets/registry.mjs").rulesetOfRecord(record.data.ruleset)?.names?.[0] ?? String(record.data.ruleset)) : "Castles & Crusades";
+  return { text: interchange.toKrakenFile(record, rs), file: `${record.name}.kraken.json`, type: "application/json" };
 }
 
 // A record dropped on a character sheet goes where it belongs, as FG's

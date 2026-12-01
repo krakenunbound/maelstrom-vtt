@@ -39,11 +39,13 @@ const ABILITIES = ["strength", "dexterity", "constitution", "intelligence", "wis
 // The six scores (5E, 3.5E, 2E's abilities; C&C's attributes), each with its bonus as the sheet keeps it.
 function abilitiesOf(data) {
   const stats = data.abilities && typeof data.abilities === "object" ? data.abilities : data.attributes && typeof data.attributes === "object" ? data.attributes : {};
-  return ABILITIES.filter((stat) => stats[stat] && Number.isFinite(Number(stats[stat].score)) && Number(stats[stat].score) > 0).map((stat) => {
-    const score = Number(stats[stat].score);
-    const bonus = Number(stats[stat].bonus);
+  return ABILITIES.map((stat) => {
+    const slot = stats[stat] ?? stats[stat.slice(0, 3)];
+    if (!slot || !Number.isFinite(Number(slot.score)) || Number(slot.score) <= 0) return null;
+    const score = Number(slot.score);
+    const bonus = Number(slot.bonus ?? slot.mod);
     return { key: stat.slice(0, 3).toUpperCase(), score, bonus: Number.isFinite(bonus) ? bonus : Math.floor((score - 10) / 2) };
-  });
+  }).filter(Boolean);
 }
 function summary(record) {
   const data = record.data ?? {};
@@ -75,6 +77,8 @@ function summary(record) {
     // Fate: no experience or coin; fate points, refresh, the high concept and milestones instead.
     ...(data.ruleset === "fate" ? { fate: { game: String(data.game ?? "core"), fatepoints: Number(data.fatepoints) || 0, refresh: Number(data.refresh) || 0, highconcept: String(data.aspects?.highconcept ?? ""), trouble: String(data.aspects?.trouble ?? ""), status: String(data.status ?? ""), consequences: rows(data.consequences).map(([, row]) => String(row.text ?? "")).filter(Boolean), milestones: rows(data.milestones).map(([, row]) => `${row.kind ?? "minor"}${row.text ? `: ${row.text}` : ""}`), skillpoints: Number(data.skillpoints) || 0 } } : {}),
     ...(data.ruleset === "cairn" ? { cairn: { str: Number(data.attributes?.str?.score) || 0, dex: Number(data.attributes?.dex?.score) || 0, wil: Number(data.attributes?.wil?.score) || 0, fatigue: Number(data.fatigue) || 0, slots: Number(data.slots?.used) || 0, status: String(data.status ?? ""), scars: rows(data.scars).map(([, scar]) => String(scar.name ?? "")), growth: rows(data.growth).map(([, entry]) => String(entry.text ?? "")) } } : {}),
+    ...(data.ruleset === "ironsworn" || data.ruleset === "starforged" ? { ironsworn: { health: Number(data.health?.value ?? data.health ?? 5), spirit: Number(data.spirit?.value ?? data.spirit ?? 5), supply: Number(data.supply?.value ?? data.supply ?? 5), momentum: Number(data.momentum?.value ?? data.momentum ?? 2) } } : {}),
+    ...(data.ruleset === "mgt2" ? { traveller: { armour: Number(data.ac?.total ?? data.armour ?? 0), upp: String(data.upp ?? ""), careers: Array.isArray(data.careers) ? data.careers.map((c) => c.name).filter(Boolean).join(" / ") : "" } } : {}),
     expnext: Number(data.expnext) || 0,
     coins: rows(data.coins)
       .map(([, coin]) => ({ name: String(coin.name ?? ""), amount: Number(coin.amount) || 0 }))
@@ -633,8 +637,24 @@ function sellParcel(table, percent = 50, from = "") {
       unpriced.push(item.name);
       continue;
     }
-    const value = Math.floor((each * Math.max(1, Number(item.count) || 1) * pct) / 100);
-    const key = Object.keys(coins).find((name) => name.toLowerCase() === cost[2].toLowerCase()) ?? cost[2].toUpperCase();
+    const raw = (each * Math.max(1, Number(item.count) || 1) * pct) / 100;
+    const unit = cost[2].toLowerCase();
+    // Convert fractional sales into smaller fantasy coins (e.g. 1 gp @ 50% -> 5 sp instead of 0 GP).
+    const SUB = { pp: ["gp", 10], gp: ["sp", 10], ep: ["sp", 5], sp: ["cp", 10] };
+    let outUnit = cost[2];
+    let value = Math.floor(raw);
+    if (value === 0 && raw > 0 && SUB[unit]) {
+      const [nextUnit, mult] = SUB[unit];
+      const nextRaw = raw * mult;
+      if (Math.floor(nextRaw) > 0) {
+        outUnit = nextUnit;
+        value = Math.floor(nextRaw);
+      } else if (SUB[nextUnit] && Math.floor(nextRaw * SUB[nextUnit][1]) > 0) {
+        outUnit = SUB[nextUnit][0];
+        value = Math.floor(nextRaw * SUB[nextUnit][1]);
+      }
+    }
+    const key = Object.keys(coins).find((name) => name.toLowerCase() === outUnit.toLowerCase()) ?? outUnit.toUpperCase();
     coins[key] = (Number(coins[key]) || 0) + value;
     items[id] = null;
     // Said to the whole table: an unidentified item by the name the players know.

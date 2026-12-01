@@ -177,7 +177,7 @@ export function Supplies() {
           <Icon name="tired" size={14} title="Exhaustion" />
           <span className={exhaustion > 0 ? "supplies-warn" : ""} data-exhaustion={exhaustion}>
             Exhaustion {exhaustion}
-            {exhaustion > 0 ? ` (d20 tests -${exhaustion * 2}, Speed -${exhaustion * 5} ft.)` : ""}
+            {exhaustion > 0 && (session.options.rules as Record<string, unknown> | undefined)?.GAVE !== "2014" ? ` (d20 tests -${exhaustion * 2}, Speed -${exhaustion * 5} ft.)` : ""}
           </span>
           {gm ? (
             <>
