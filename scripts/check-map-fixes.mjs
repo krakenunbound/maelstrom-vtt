@@ -87,9 +87,11 @@ const hero = records.create({ type: "character", name: "Hero", owner: "Ann", vis
 
 // --- placing and removing ------------------------------------------------------
 {
-  // The first time, a player drops their character anywhere on the map (FG).
+  // Before the GM places any party token on a line-of-sight map, players see black and cannot self-place.
+  assert(Array.isArray(map.viewFor(ann, "").vision) && map.viewFor(ann, "").vision.length === 0, "a player without a token sees a blacked-out map");
   refused(() => map.place({ recordId: hero.id, x: 5000, y: 125 }, ann), /on the map/, "a player places on the map only");
-  const first = map.place({ recordId: hero.id, x: 75, y: 125 }, ann);
+  refused(() => map.place({ recordId: hero.id, x: 75, y: 125 }, ann), /GM/, "the GM places the first token on a blacked-out map");
+  const first = map.place({ recordId: hero.id, x: 75, y: 125 }, gm);
   assert(first.x === 75 && first.y === 125, `placed where dropped: ${first.x},${first.y}`);
   // Locked: no taking it off, no putting it on.
   map.setLocked(true);
@@ -217,12 +219,13 @@ const hero = records.create({ type: "character", name: "Hero", owner: "Ann", vis
   const offView = own.viewFor(preview, "");
   assert(Array.isArray(offView.vision) && offView.vision.length === 1 && !offView.tokens.some((token) => token.id === orc.id), "with line of sight off, the preview still sees only what the character sees");
   own.setSight(true);
-  // A monster held by no one is no viewer: alone on a map, the preview has no sight to show.
+  // A monster held by no one is no viewer: alone on a map, the preview sees solid black (vision: []), matching players.
   const bare = createMapState({ saved: {}, records });
   bare.setScene({ ...scene, id: "rooms-bare", tokens: [], walls: [...scene.walls], lights: [] });
   bare.setSight(true);
   bare.place({ name: "Orc", x: 75, y: 125, faction: "foe" }, gm);
-  assert(bare.viewFor(preview, "").vision === null, "a monster alone gives the preview no sight");
+  const bareView = bare.viewFor(preview, "");
+  assert(Array.isArray(bareView.vision) && bareView.vision.length === 0 && bareView.tokens.length === 0, "a monster alone gives the preview solid black");
   console.log("ok the GM's vision preview sees through a character no player holds");
 }
 

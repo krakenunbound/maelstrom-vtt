@@ -51,11 +51,22 @@ export type Area = { left: number; top: number; right: number; bottom: number };
 // `until` (this throw's frame when they fade away).
 export type OnTable = { kinds: ShapeKind[]; frames: Float32Array; count: number; from: number; until: number };
 
+export type SimulateOptions = { light?: boolean };
+
 // The throw in its own physics world, recorded frame by frame. width, depth:
 // the whole window (the throw is in fractions of it); area: the table's rails;
 // onTable: the dice already there, which the new dice knock against and
 // cannot pass through or come to rest inside (they move as they were recorded).
-export function simulate(dice: Die[], thrown: DiceThrow, width: number, depth: number, area: Area = { left: 0, top: 0, right: width, bottom: depth }, onTable: OnTable[] = []) {
+export function simulate(
+  dice: Die[],
+  thrown: DiceThrow,
+  width: number,
+  depth: number,
+  area: Area = { left: 0, top: 0, right: width, bottom: depth },
+  onTable: OnTable[] = [],
+  options: SimulateOptions = {},
+) {
+  const light = Boolean(options.light);
   // A die is a little over a unit across, so gravity this strong makes it fall
   // as a real one does, not drift down as through water. The felt takes some
   // of a bounce, the rails throw the dice back, and the dice clack off each other.
@@ -118,13 +129,17 @@ export function simulate(dice: Die[], thrown: DiceThrow, width: number, depth: n
   });
 
   // The dice already on the table: bodies that follow their recorded flight.
-  const others = onTable.flatMap((item) =>
-    item.kinds.map((kind, die) => {
-      const body = new CANNON.Body({ type: CANNON.Body.KINEMATIC, shape: collider(kind), material: diceStuff });
-      world.addBody(body);
-      return { body, item, die };
-    }),
-  );
+  // In light mode (low-power tablets/devices), skip kinematic on-table bodies so
+  // rapid roll bursts (e.g. character creation) never compound O(N^2) collisions.
+  const others = light
+    ? []
+    : onTable.flatMap((item) =>
+        item.kinds.map((kind, die) => {
+          const body = new CANNON.Body({ type: CANNON.Body.KINEMATIC, shape: collider(kind), material: diceStuff });
+          world.addBody(body);
+          return { body, item, die };
+        }),
+      );
   const gone = -500;
   const placeOthers = (count: number) => {
     for (const { body, item, die } of others) {
@@ -155,20 +170,23 @@ export function simulate(dice: Die[], thrown: DiceThrow, width: number, depth: n
     }),
   );
 
-  const limit = 6 * 60;
+  const limit = light ? 210 : 6 * 60;
+  const settleFrame = light ? 90 : 150;
+  const substeps = light ? 2 : 4;
+  const stepDt = light ? 1 / 120 : STEP;
   const frames = new Float32Array(limit * bodies.length * 7);
   let count = 0;
   for (; count < limit; count++) {
     frame = count;
-    // Past 2.5 s a die still rocking settles quickly, as a real one stops wobbling.
-    if (count === 150) bodies.forEach((body) => ((body.linearDamping = 0.7), (body.angularDamping = 0.8)));
+    // Past settleFrame a die still rocking settles quickly, as a real one stops wobbling.
+    if (count === settleFrame) bodies.forEach((body) => ((body.linearDamping = 0.7), (body.angularDamping = 0.8)));
     // No die spins wildly: a tumbling die keeps its spin in hand.
     bodies.forEach((body) => {
       const spin = body.angularVelocity.length();
       if (spin > 24) body.angularVelocity.scale(24 / spin, body.angularVelocity);
     });
     if (others.length) placeOthers(count);
-    for (let step = 0; step < 4; step++) world.step(STEP);
+    for (let step = 0; step < substeps; step++) world.step(stepDt);
     bodies.forEach((body, index) => {
       const at = (count * bodies.length + index) * 7;
       frames[at] = body.position.x;

@@ -3,6 +3,7 @@ import type { Session } from "../session/useSession";
 import { dicePacks } from "./dicePacks";
 import type { DiceKind } from "./models";
 import { characterDice, DESIGNS, DICE_LOOK_DRAG, diceStore, EFFECTS, FONTS, MATERIALS, PRESETS, SET_GROUPS, type DiceLook, type DiceSet } from "./diceStore";
+import { dicePerf, type DiceQuality } from "./perf";
 import { SettingRow, Toggle } from "../ui/SettingsParts";
 
 // The preview's three.js loads with the window.
@@ -86,6 +87,8 @@ function Stepper({ label, value, onChange, low, high }: { label: string; value: 
 export const PALETTE = ["#e8c46a", "#ff5a5a", "#ff9f43", "#ffe066", "#6ee7a0", "#4fd6d0", "#5aa9ff", "#a78bfa", "#ff7ad9", "#f4f1ea"];
 export function DiceWindow({ session }: { session: Session }) {
   const settings = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
+  const qualityMode = useSyncExternalStore(dicePerf.subscribe, dicePerf.mode);
+  const effectiveQuality = useSyncExternalStore(dicePerf.subscribe, dicePerf.effective);
   // Whose dice: "" mine, else one of my characters (its record id).
   const me = session.players.find((seat) => seat.id === session.selfId)?.name ?? "";
   const characters = session.role === "dm" ? [] : Object.values(session.records).filter((record) => record.type === "character" && record.owner === me).sort((a, b) => a.name.localeCompare(b.name));
@@ -331,6 +334,29 @@ export function DiceWindow({ session }: { session: Session }) {
       <section className="dice-panel">
         <h3>On this screen</h3>
         <Toggle label="3D dice" hint="Dice roll across the table on this screen." checked={settings.show} onChange={(on) => diceStore.update({ show: on })} attrs={{ "data-dice": "show" }} />
+        {settings.show ? (
+          <>
+            <Chips<DiceQuality>
+              label="3D quality"
+              items={[
+                { id: "auto", name: `Auto (${effectiveQuality === "light" ? "Light" : "Full"})` },
+                { id: "full", name: "Full" },
+                { id: "light", name: "Light" },
+              ]}
+              value={qualityMode}
+              onPick={(mode) => dicePerf.setMode(mode)}
+            />
+            <p className="hint">
+              {qualityMode === "auto"
+                ? effectiveQuality === "light"
+                  ? "This device uses Light mode automatically (no shadows, faster physics) for smoother rolls. Only affects this screen."
+                  : "Full shadows and reflections on this screen. Automatically drops to Light on slower tablets and devices."
+                : qualityMode === "light"
+                  ? "Light mode on this screen only: crisp 3D dice without shadows or reflections, for older tablets and phones."
+                  : "Full shadows, reflections, and physics on this screen."}
+            </p>
+          </>
+        ) : null}
         <Toggle label="Dice sounds" hint="The rattle and the landing, here only." checked={settings.sound} onChange={(on) => diceStore.update({ sound: on })} attrs={{ "data-dice": "sound" }} />
         {settings.sound ? (
           <SettingRow label="Volume" className="dice-sound">

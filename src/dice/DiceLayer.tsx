@@ -1,5 +1,5 @@
 import { naturalCheered } from "../../shared/rulesets/naturals.mjs";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import type { ChatLine } from "../session/useSession";
 import { diceStore, FATE_FACES, FATE_SIDES, fullLook, rolling, SHAPED, tower, type DiceLook, type DiceThrow, type TowerDrop } from "./diceStore";
@@ -7,6 +7,7 @@ import { createEffects } from "./effects";
 import { bottomFace, buildDie, model, pulseDice, tensLook, topFace, type ShapeKind } from "./models";
 import { sparkColors, studioScene } from "./gilded";
 import { TRAILS } from "./effects";
+import { dicePerf } from "./perf";
 import { playHit } from "./sound";
 import { playNatural } from "./critSound";
 import { defaultThrow, diceOf, labelsFor, MAX_DICE, simulate, type Die, type Hit, type OnTable } from "./throw";
@@ -45,31 +46,48 @@ function lookOf(line: ChatLine): DiceLook {
   return look && typeof look.body === "string" ? fullLook(look) : diceStore.settings().look;
 }
 
-function createEngine(host: HTMLDivElement) {
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+function createEngine(host: HTMLDivElement, light: boolean) {
+  const maxOnTable = light ? 8 : MAX_ON_TABLE;
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !light, powerPreference: light ? "default" : "high-performance" });
+  renderer.setPixelRatio(light ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !light;
+  if (!light) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
+  host.dataset.diceQuality = light ? "light" : "full";
+  if (!light && dicePerf.mode() === "auto") dicePerf.inspectRenderer(renderer.getContext());
   host.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const lighting = pmrem.fromScene(studioScene(), 0.04);
-  scene.environment = lighting.texture;
-  scene.environmentIntensity = 1.2;
-  scene.add(new THREE.HemisphereLight("#f7e8cf", "#20232a", 1.5));
-  const key = new THREE.DirectionalLight("#ffe6bd", 2.4);
-  key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.bias = -0.0008;
+  let pmrem: THREE.PMREMGenerator | null = null;
+  let lighting: THREE.WebGLRenderTarget | null = null;
+  let fill: THREE.DirectionalLight | null = null;
+  if (!light) {
+    pmrem = new THREE.PMREMGenerator(renderer);
+    lighting = pmrem.fromScene(studioScene(), 0.04);
+    scene.environment = lighting.texture;
+    scene.environmentIntensity = 1.2;
+    scene.add(new THREE.HemisphereLight("#f7e8cf", "#20232a", 1.5));
+  } else {
+    // Lightweight balanced rig without PMREM cube-map rendering or shadow pass.
+    scene.add(new THREE.HemisphereLight("#fff1d6", "#2c313d", 2.0));
+    fill = new THREE.DirectionalLight("#cfe2ff", 1.15);
+    scene.add(fill, fill.target);
+  }
+  const key = new THREE.DirectionalLight("#ffe6bd", light ? 2.5 : 2.4);
+  if (!light) {
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.bias = -0.0008;
+  }
   scene.add(key, key.target);
-  // The dice cast their shadows on the map below.
-  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.38 }));
-  catcher.rotation.x = -Math.PI / 2;
-  catcher.receiveShadow = true;
-  scene.add(catcher);
+  // The dice cast their shadows on the map below (full mode only).
+  const catcher = !light ? new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.38 })) : null;
+  if (catcher) {
+    catcher.rotation.x = -Math.PI / 2;
+    catcher.receiveShadow = true;
+    scene.add(catcher);
+  }
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 200);
   camera.up.set(0, 0, -1);
   const effects = createEffects(scene);
@@ -89,13 +107,21 @@ function createEngine(host: HTMLDivElement) {
     camera.lookAt(width / 2, 0, depth / 2);
     camera.updateProjectionMatrix();
     effects.setScale(h * renderer.getPixelRatio(), camera.fov);
-    catcher.scale.set(width, depth, 1);
-    catcher.position.set(width / 2, 0, depth / 2);
+    if (catcher) {
+      catcher.scale.set(width, depth, 1);
+      catcher.position.set(width / 2, 0, depth / 2);
+    }
     key.position.set(width * 0.32, 40, depth * 0.1);
     key.target.position.set(width / 2, 0, depth / 2);
-    const reach = Math.max(width, depth) / 2 + 6;
-    Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 120 });
-    key.shadow.camera.updateProjectionMatrix();
+    if (fill) {
+      fill.position.set(width * 0.78, 28, depth * 0.9);
+      fill.target.position.set(width / 2, 0, depth / 2);
+    }
+    if (!light) {
+      const reach = Math.max(width, depth) / 2 + 6;
+      Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 120 });
+      key.shadow.camera.updateProjectionMatrix();
+    }
   };
   resize();
   window.addEventListener("resize", resize);
@@ -112,6 +138,9 @@ function createEngine(host: HTMLDivElement) {
   const flights: Flight[] = [];
   let frame = 0;
   let lastTick = performance.now();
+  let trailTick = 0;
+  let slowFrames = 0;
+  let pendingDowngrade = false;
   const quaternion = new THREE.Quaternion();
   const ahead2 = new THREE.Quaternion();
   // A die's effect, given off as it moves (how far since the last frame).
@@ -119,7 +148,7 @@ function createEngine(host: HTMLDivElement) {
   const trail = (look: DiceLook, group: THREE.Group, last: THREE.Vector3) => {
     const speed = group.position.distanceTo(last);
     motion.subVectors(group.position, last);
-    if (speed < 2) effects.emit(look.effect, group.position.x, group.position.y, group.position.z, speed, sparkColors(look), motion);
+    if (speed < 2 && (!light || trailTick % 3 === 0)) effects.emit(look.effect, group.position.x, group.position.y, group.position.z, speed, sparkColors(look), motion);
     last.copy(group.position);
   };
 
@@ -134,8 +163,18 @@ function createEngine(host: HTMLDivElement) {
 
   const tick = () => {
     const now = performance.now();
-    const dt = Math.min(0.05, (now - lastTick) / 1000);
+    const rawMs = now - lastTick;
+    const dt = Math.min(0.05, rawMs / 1000);
     lastTick = now;
+    trailTick += 1;
+    // Live frame-time watchdog: if Auto mode started in Full on a slow device,
+    // automatically switch this device to Light once the active throw settles.
+    const activeRoll = throws.some((item) => !item.landed);
+    if (!light && dicePerf.mode() === "auto" && activeRoll) {
+      if (rawMs > 45 && rawMs < 500) slowFrames += 1;
+      else slowFrames = 0;
+      if (slowFrames >= 8) pendingDowngrade = true;
+    }
     const volume = diceStore.settings().sound ? diceStore.settings().volume : 0;
     for (let index = throws.length - 1; index >= 0; index--) {
       const item = throws[index];
@@ -225,6 +264,11 @@ function createEngine(host: HTMLDivElement) {
     }
     const sparks = effects.update(dt);
     renderer.render(scene, camera);
+    if (pendingDowngrade && !throws.some((item) => !item.landed)) {
+      pendingDowngrade = false;
+      dicePerf.reportSlow();
+      return;
+    }
     frame = throws.length || flights.length || sparks ? requestAnimationFrame(tick) : 0;
     if (!frame) renderer.clear();
   };
@@ -245,12 +289,16 @@ function createEngine(host: HTMLDivElement) {
       const thrown = (line.roll as { throw?: DiceThrow } | undefined)?.throw ?? defaultThrow();
       // The dice already on the table, where they are now and where they go, until they fade.
       const now = performance.now();
-      const already: OnTable[] = throws.map((item) => {
-        const from = Math.max(0, Math.floor((now - item.start) / FRAME_MS));
-        const landsAt = item.landed || item.start + item.count * FRAME_MS;
-        return { kinds: item.dice.map((die) => die.kind), frames: item.frames, count: item.count, from, until: Math.max(0, Math.floor((landsAt + HOLD_MS + SHRINK_MS - now) / FRAME_MS)) };
-      });
-      const result = simulate(dice, thrown, width, depth, table(), already);
+      const already: OnTable[] = light
+        ? []
+        : throws.map((item) => {
+            const from = Math.max(0, Math.floor((now - item.start) / FRAME_MS));
+            const landsAt = item.landed || item.start + item.count * FRAME_MS;
+            return { kinds: item.dice.map((die) => die.kind), frames: item.frames, count: item.count, from, until: Math.max(0, Math.floor((landsAt + HOLD_MS + SHRINK_MS - now) / FRAME_MS)) };
+          });
+      const simStart = performance.now();
+      const result = simulate(dice, thrown, width, depth, table(), already, { light });
+      if (!light && dicePerf.mode() === "auto" && performance.now() - simStart > 120) pendingDowngrade = true;
       const look = lookOf(line);
       const labels = dice.map((die, index) => labelsFor(die, result.rest[index]));
       const groups = dice.map((die, index) => {
@@ -259,10 +307,10 @@ function createEngine(host: HTMLDivElement) {
         return group;
       });
       // A crowded table (a pack of kobolds, an agent's quick rolls): the oldest
-      // landed dice make way at once, so no more than MAX_ON_TABLE lie there.
+      // landed dice make way at once, so no more than maxOnTable lie there.
       let onTable = throws.reduce((sum, item) => sum + item.groups.length, 0) + groups.length;
       for (const item of throws) {
-        if (onTable <= MAX_ON_TABLE) break;
+        if (onTable <= maxOnTable) break;
         // Dice still rolling land first: their chat line waits for them.
         if (!item.landed) continue;
         const now = performance.now();
@@ -310,11 +358,11 @@ function createEngine(host: HTMLDivElement) {
       });
       flights.forEach((flight) => removeGroups(flight.groups));
       effects.dispose();
-      lighting.dispose();
-      catcher.geometry.dispose();
-      catcher.material.dispose();
+      lighting?.dispose();
+      catcher?.geometry.dispose();
+      catcher?.material.dispose();
       renderer.dispose();
-      pmrem.dispose();
+      pmrem?.dispose();
       renderer.domElement.remove();
     },
   };
@@ -323,6 +371,7 @@ function createEngine(host: HTMLDivElement) {
 // The layer over the whole window that the dice roll on. Clicks go through it.
 export default function DiceLayer({ holdSeconds, naturalTests }: { holdSeconds?: number; naturalTests?: string[] }) {
   const host = useRef<HTMLDivElement>(null);
+  const quality = useSyncExternalStore(dicePerf.subscribe, dicePerf.effective);
   useEffect(() => {
     const seconds = Number(holdSeconds);
     HOLD_MS = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 2600;
@@ -335,7 +384,7 @@ export default function DiceLayer({ holdSeconds, naturalTests }: { holdSeconds?:
     if (!element) return;
     let engine: ReturnType<typeof createEngine>;
     try {
-      engine = createEngine(element);
+      engine = createEngine(element, quality === "light");
     } catch {
       return; // No WebGL: results show at once, as without 3D dice.
     }
@@ -350,6 +399,6 @@ export default function DiceLayer({ holdSeconds, naturalTests }: { holdSeconds?:
       detach();
       engine.dispose();
     };
-  }, []);
+  }, [quality]);
   return <div className="dice-layer" ref={host} aria-hidden="true" />;
 }
