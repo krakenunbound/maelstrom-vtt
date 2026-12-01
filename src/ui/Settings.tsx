@@ -2,18 +2,19 @@ import { tellUser } from "./Ask";
 import type { StudioSettings } from "../kraken";
 import { pickerPreview, usePreviewed, type PreviewKey } from "./pickerPreview";
 import { diceStore } from "../dice/diceStore";
-import { PALETTE } from "../dice/DiceWindow";
+import { DiceWindow, PALETTE } from "../dice/DiceWindow";
 import { TOWER_LOOKS, TowerArt, towerLook } from "./TowerArt";
 import { useEffect, useMemo, useState, useSyncExternalStore, type DragEvent, useRef } from "react";
 import { cardsStore } from "../cards/cardsStore";
 import type { DecalItem, PictureKind, Session, WallpaperFit } from "../session/useSession";
 import { Emblem } from "./Emblem";
-import { useWindows } from "./Windows";
 import { getUiScale, setUiScale } from "./chatCommands";
 import { SettingRow, SettingsSection, Toggle } from "./SettingsParts";
 import { manifestOf, PANELS } from "../rulesets";
 import { TokenOptionsSection } from "../table/TokenOptions";
 import { BookkeepingSettings } from "../bookkeeping/BookkeepingSettings";
+import { KritsWindow } from "../combat/KritsWindow";
+import { DeathMarkersWindow } from "../combat/DeathMarkersWindow";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { gameLanguages } from "../../shared/text/languages.mjs";
 import { GM } from "./gmTitle";
@@ -161,242 +162,329 @@ function YouAtTheTable({ session }: { session: Session }) {
   );
 }
 
+type SettingsTab =
+  | "you"
+  | "themes"
+  | "dice"
+  | "decal"
+  | "wallpaper"
+  | "gmicon"
+  | "tower"
+  | "combat"
+  | "tokens"
+  | "krits"
+  | "deathmarkers"
+  | "bookkeeping"
+  | "party"
+  | "chat"
+  | "rules"
+  | "table";
+
 export function SettingsWindow({ session }: { session: Session }) {
-  const windows = useWindows();
   const gm = session.role === "dm";
+  const [tab, setTab] = useState<SettingsTab>("you");
+  const manifestSettings = manifestOf(session.ruleset).settings ?? [];
+  const hasHouseRules =
+    gm &&
+    (manifestSettings.some((item) => "key" in item) ||
+      manifestSettings.some((item) => "component" in item && Boolean(PANELS[item.component])));
+  const hasPlayerManifestPanels = !gm && manifestSettings.some((item) => "component" in item && !item.gm && Boolean(PANELS[item.component]));
+
+  const tabs: { id: SettingsTab; setting?: string; label: string; title?: string; gmOnly?: boolean; show?: boolean }[] = [
+    { id: "you", label: "You", title: "Your colour, UI scale, chimes, turn alerts, bubbles and ability cards" },
+    { id: "themes", label: "Themes", title: "Choose a full table theme (window borders, textures, fonts and light or dark mode)" },
+    { id: "dice", label: "Dice", title: gm ? "Your 3D dice skins, sets and table dice rules" : "Your 3D dice skins, presets, colours and quality" },
+    { id: "decal", label: "Background Decal", gmOnly: true },
+    { id: "wallpaper", label: "Desktop Wallpaper", gmOnly: true },
+    { id: "gmicon", label: GM("GM Icon"), gmOnly: true },
+    { id: "tower", setting: "tower-look", label: "Dice Tower", title: "Dice tower placement, visibility and appearance", gmOnly: true },
+    { id: "combat", label: "Combat", title: "Combat tracker, targeting, fog of war, initiative, NPC HP and wound display", gmOnly: true },
+    { id: "tokens", label: "Tokens", title: "Token health bars, effect badges, animated effects, facing arrows and names", gmOnly: true },
+    { id: "krits", label: "Crits & Fumbles", title: "Critical hits and fumbles on a natural 20 or 1", gmOnly: true },
+    { id: "deathmarkers", setting: "death-markers", label: "Death Markers", title: "Markers left on the map when creatures die", gmOnly: true },
+    { id: "bookkeeping", label: "Bookkeeping", title: "Ammunition, consumables, rations, torches and encumbrance", gmOnly: true },
+    { id: "party", label: "Party", title: "Party sheet visibility, top portraits and campaign currency", gmOnly: true },
+    { id: "chat", label: "Chat", title: "Whispers, creature voice, spoken languages and modifier presets", gmOnly: true },
+    { id: "rules", label: "House Rules", title: "Ruleset house rules and campaign creation options", show: hasHouseRules || hasPlayerManifestPanels },
+    { id: "table", label: "Table & Tools", title: "Campaign folders, Map Studio art folders, export/import settings and logs", gmOnly: true },
+  ];
+  const visibleTabs = tabs.filter((item) => (item.show !== undefined ? item.show : !item.gmOnly || gm));
+  const activeTab: SettingsTab = visibleTabs.some((item) => item.id === tab) ? tab : "you";
+
   return (
-    <div className="settings-window">
-      <div className="settings-grid" role="group" aria-label="Look and feel">
-        <button type="button" className="settings-button" data-setting="dice" onClick={() => windows.toggle("dice", "Dice", undefined, "settings")}>
-          Dice
-        </button>
-        {gm ? (
+    <div className="settings-window settings-hub">
+      <div className="settings-grid settings-tabs" role="tablist" aria-label="Settings categories">
+        {visibleTabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === item.id}
+            className={activeTab === item.id ? "settings-button on" : "settings-button"}
+            data-setting={item.setting ?? item.id}
+            title={item.title}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="settings-panel" role="tabpanel" data-settings-panel={activeTab}>
+        {activeTab === "you" ? (
           <>
-            <button type="button" className="settings-button" data-setting="decal" onClick={() => windows.toggle("decals", "Background Decal", undefined, "settings")}>
-              Background Decal
-            </button>
-            <button type="button" className="settings-button" data-setting="wallpaper" onClick={() => windows.toggle("wallpapers", "Desktop Wallpaper", undefined, "settings")}>
-              Desktop Wallpaper
-            </button>
-            <button type="button" className="settings-button" data-setting="gmicon" onClick={() => windows.toggle("gmicons", GM("GM Icon"), undefined, "settings")}>
-              {GM("GM Icon")}
-            </button>
-            <button type="button" className="settings-button" data-setting="tower-look" title="The dice tower's look: six drawn towers, painted ones, or a picture of your own" onClick={() => windows.toggle("towers", "Dice Tower", undefined, "settings")}>
-              Dice Tower
-            </button>
-            <button type="button" className="settings-button" data-setting="krits" onClick={() => windows.toggle("krits", "Critical Hits & Fumbles", undefined, "settings")}>
-              Critical Hits &amp; Fumbles
-            </button>
-            <button type="button" className="settings-button" data-setting="death-markers" onClick={() => windows.toggle("deathmarkers", "Death Markers", undefined, "settings")}>
-              Death Markers
-            </button>
-            {window.kraken?.openKrakenFolder ? (
-              <button type="button" className="settings-button" data-setting="kraken-folder" title={GM("Documents/Kraken VTT: a folder for each kind of thing you add (books, dice packs, dice towers, GM icons, decals, wallpapers), each with a README on what goes in it and how to make one")} onClick={() => void window.kraken?.openKrakenFolder?.("")}>
-                Your Maelstrom folder
-              </button>
-            ) : null}
-            {/* FG's Export and Import Campaign Options: the table's settings (house rules, combat, tokens, chat) as a file. */}
-            <button
-              type="button"
-              className="settings-button"
-              data-setting="settings-export"
-              title="Save the table's settings (house rules, combat, tokens, chat, look) as a file, to load into another campaign"
-              onClick={() => {
-                const { paused: _paused, ...kept } = session.options as Record<string, unknown>;
-                const file = new Blob([JSON.stringify({ maelstromSettings: 1, options: kept }, null, 2)], { type: "application/json" });
-                const link = document.createElement("a");
-                link.href = URL.createObjectURL(file);
-                link.download = "maelstrom-settings.json";
-                link.click();
-                URL.revokeObjectURL(link.href);
-              }}
-            >
-              Export settings
-            </button>
-            <label className="settings-button" data-setting="settings-import" title="Load a settings file saved by Export settings (it replaces these settings)">
-              Import settings
-              <input
-                type="file"
-                accept=".json,application/json"
-                hidden
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (!file) return;
-                  void file.text().then((words) => {
-                    try {
-                      const loaded = JSON.parse(words) as { maelstromSettings?: number; options?: Record<string, unknown> };
-                      if (loaded.maelstromSettings !== 1 || !loaded.options || typeof loaded.options !== "object") throw new Error("not a settings file");
-                      const { paused: _paused, ...options } = loaded.options;
-                      session.setTableOptions(options as never);
-                    } catch {
-                      void tellUser("That is not a Maelstrom settings file.");
-                    }
-                  });
-                }}
-              />
-            </label>
-            {window.kraken?.openLogs ? (
-              <button type="button" className="settings-button" data-setting="open-logs" title="Maelstrom's logs: what went wrong in the table server and in this window (the newest three files of each), for a bug report" onClick={() => void window.kraken?.openLogs?.()}>
-                Open logs
-              </button>
+            <YouAtTheTable session={session} />
+            <CardsSetting />
+          </>
+        ) : null}
+
+        {activeTab === "themes" ? <ThemesWindow session={session} /> : null}
+
+        {activeTab === "dice" ? (
+          <>
+            <DiceWindow session={session} />
+            {gm ? (
+              <SettingsSection title="Table dice rules" setting="dice-table">
+                <Toggle label="Allow players to enter manual dice" hint="Off: only you may type in physical dice results. On: players may turn on Type in my own dice in their own settings." checked={Boolean(session.options.allowPlayerManualDice)} onChange={(on) => session.setTableOptions({ allowPlayerManualDice: on })} setting="allow-player-manual-dice" />
+                <DiceHoldSetting session={session} />
+                <Toggle label="Dice roll in the chat only" hint="No dice across the table: every roll's result goes straight to the chat." setting="dice-in-chat" checked={Boolean((session.options as { diceInChat?: boolean }).diceInChat)} onChange={(on) => session.setTableOptions({ diceInChat: on } as never)} />
+                <Toggle label="Dice by type" hint="Damage dice in their damage type's colours (fire red, cold blue, necrotic black...), a creature's dice in its type's (undead, fiends, celestials...), over each person's own set." setting="typed-dice" checked={(session.options as { typedDice?: boolean }).typedDice !== false} onChange={(on) => session.setTableOptions({ typedDice: on } as never)} />
+                <Toggle label="Players see your rolls" hint="Off: your rolls, and your creatures' attacks, damage and saves, are yours alone." setting="reveal-gm-rolls" checked={(session.options as { revealGmRolls?: boolean }).revealGmRolls !== false} onChange={(on) => session.setTableOptions({ revealGmRolls: on } as never)} />
+                <SettingRow label="Players see results" hint="Whether an attack hit, a save succeeded: always, when an ally is involved, only between allies, or never. You always see them; a hidden target's are never shown.">
+                  <select value={(session.options as { resultsToPlayers?: string }).resultsToPlayers ?? "on"} onChange={(event) => session.setTableOptions({ resultsToPlayers: event.target.value } as never)} aria-label="Players see results" data-setting="results-to-players">
+                    <option value="on">Always</option>
+                    <option value="pc">When an ally is involved</option>
+                    <option value="pconly">Only between allies</option>
+                    <option value="off">Never</option>
+                  </select>
+                </SettingRow>
+              </SettingsSection>
             ) : null}
           </>
         ) : null}
-      </div>
-      <YouAtTheTable session={session} />
-      <CardsSetting />
-      {gm ? <ThemeSetting session={session} /> : null}
-      {gm ? (
-        <SettingsSection title="Dice and the dice tower" setting="dice-table">
-          <Toggle label="Allow players to enter manual dice" hint="Off: only you may type in physical dice results. On: players may turn on Type in my own dice in their own settings." checked={Boolean(session.options.allowPlayerManualDice)} onChange={(on) => session.setTableOptions({ allowPlayerManualDice: on })} setting="allow-player-manual-dice" />
-          <Toggle label="Players see their own tower rolls" hint="Off: only you see what goes into the dice tower." checked={Boolean(session.options.towerReveal)} onChange={(on) => session.setTableOptions({ towerReveal: on })} setting="tower-reveal" />
-          <Toggle
-            label="Dice tower on the table"
-            hint="It stands apart from the chat, for everyone; each person places it where they like (right-click to lock it). Off: it sits in the chat."
-            setting="tower-external"
-            checked={Boolean(session.options.towerExternal)}
-            onChange={(on) => session.setTableOptions({ towerExternal: on })}
-          />
-          <DiceHoldSetting session={session} />
-          {/* FG's dice and chat options. */}
-          <Toggle label="Dice roll in the chat only" hint="No dice across the table: every roll's result goes straight to the chat." setting="dice-in-chat" checked={Boolean((session.options as { diceInChat?: boolean }).diceInChat)} onChange={(on) => session.setTableOptions({ diceInChat: on } as never)} />
-          <Toggle label="Players see your rolls" hint="Off: your rolls, and your creatures' attacks, damage and saves, are yours alone." setting="reveal-gm-rolls" checked={(session.options as { revealGmRolls?: boolean }).revealGmRolls !== false} onChange={(on) => session.setTableOptions({ revealGmRolls: on } as never)} />
-          <SettingRow label="Players see results" hint="Whether an attack hit, a save succeeded: always, when an ally is involved, only between allies, or never. You always see them; a hidden target's are never shown.">
-            <select value={(session.options as { resultsToPlayers?: string }).resultsToPlayers ?? "on"} onChange={(event) => session.setTableOptions({ resultsToPlayers: event.target.value } as never)} aria-label="Players see results" data-setting="results-to-players">
-              <option value="on">Always</option>
-              <option value="pc">When an ally is involved</option>
-              <option value="pconly">Only between allies</option>
-              <option value="off">Never</option>
-            </select>
-          </SettingRow>
-          <Toggle label="See players' whispers to each other" hint="Off: a whisper between players is theirs alone (one to or from you, you always see)." setting="gm-sees-whispers" checked={Boolean((session.options as { gmSeesWhispers?: boolean }).gmSeesWhispers)} onChange={(on) => session.setTableOptions({ gmSeesWhispers: on } as never)} />
-          <Toggle label="Speak as the creature whose turn it is" hint="Your chat speaks as the active creature on its turn, and as you again on a character's turn." setting="gm-voice-active" checked={Boolean((session.options as { gmVoiceActive?: boolean }).gmVoiceActive)} onChange={(on) => session.setTableOptions({ gmVoiceActive: on } as never)} />
-        </SettingsSection>
-      ) : null}
-      {gm ? (
-        <SettingsSection title="Combat" setting="combat">
-          <SettingRow label="Clear targets" hint="When a creature's targets are cleared on the combat tracker.">
-            <select value={(session.options as { clearTargets?: string }).clearTargets ?? "never"} onChange={(event) => session.setTableOptions({ clearTargets: event.target.value } as never)} aria-label="Clear targets" data-setting="clear-targets">
-              <option value="never">Never</option>
-              <option value="action">After a spell or an attack's damage</option>
-              <option value="turn">At the end of the creature's turn</option>
-            </select>
-          </SettingRow>
-          <Toggle label="Dice by type" hint="Damage dice in their damage type's colours (fire red, cold blue, necrotic black...), a creature's dice in its type's (undead, fiends, celestials...), over each person's own set." setting="typed-dice" checked={(session.options as { typedDice?: boolean }).typedDice !== false} onChange={(on) => session.setTableOptions({ typedDice: on } as never)} />
-          <SettingRow label="Fog of war" hint="What the players' tokens have seen stays on their map, dim; or they see only what is in sight now.">
-            <select value={(session.options as { tokenFog?: string }).tokenFog ?? "pc"} onChange={(event) => session.setTableOptions({ tokenFog: event.target.value } as never)} aria-label="Fog of war" data-setting="token-fog">
-              <option value="pc">Remember what they saw</option>
-              <option value="off">Only what is in sight</option>
-            </select>
-          </SettingRow>
-          <SettingRow label="Remove on miss" hint="After an attack, the targets it missed come off the attacker's targets: never, always, or only when it had several targets.">
-            <select value={(session.options as { removeOnMiss?: string }).removeOnMiss ?? "multi"} onChange={(event) => session.setTableOptions({ removeOnMiss: event.target.value } as never)} aria-label="Remove on miss" data-setting="remove-on-miss">
-              <option value="multi">With several targets</option>
-              <option value="on">Always</option>
-              <option value="off">Never</option>
-            </select>
-          </SettingRow>
-          <SettingRow label="Initiative" hint="Each creature rolls its own, one roll for each kind of creature (all the goblins together), or one plain roll a side (the party and their friends, then their foes; a tie goes to the party).">
-            <select value={(session.options as { initGroup?: string }).initGroup ?? "each"} onChange={(event) => session.setTableOptions({ initGroup: event.target.value } as never)} aria-label="Initiative" data-setting="init-group">
-              <option value="each">Each creature</option>
-              <option value="kind">By kind of creature</option>
-              <option value="sides">One roll a side (the party, their foes)</option>
-            </select>
-          </SettingRow>
-          <SettingRow label="Creatures' hit points" hint="When a creature joins the tracker: the book's listed hit points, its hit dice rolled each time (no two goblins alike), or the most they can be.">
-            <select value={(session.options as { npcHp?: string }).npcHp ?? "listed"} onChange={(event) => session.setTableOptions({ npcHp: event.target.value } as never)} aria-label="Creatures' hit points" data-setting="npc-hp">
-              <option value="listed">As listed</option>
-              <option value="roll">Rolled</option>
-              <option value="max">Maximum</option>
-            </select>
-          </SettingRow>
-          <Toggle label="Players see the party's details" hint="On the party sheet: every member's abilities, health, AC and senses (off: names and portraits only)." checked={session.options.partyDetails !== false} onChange={(on) => session.setTableOptions({ partyDetails: on } as never)} setting="party-details" />
-          <Toggle label="Players see what the party carries" hint="On the party sheet: everyone's items and coins (off: the loot and the stash only)." checked={session.options.partyCarried !== false} onChange={(on) => session.setTableOptions({ partyCarried: on } as never)} setting="party-carried" />
-          <Toggle label="Party portraits in initiative order" hint="During a fight the portraits along the top of every screen re-arrange into turn order, the first to act on the left. Off: they keep the party's order." checked={Boolean((session.options as { partyByInitiative?: boolean }).partyByInitiative)} onChange={(on) => session.setTableOptions({ partyByInitiative: on } as never)} setting="party-by-initiative" />
-          <SettingRow label="Characters along the top" hint="Every character's portrait, or only those whose players are at the table.">
-            <select value={session.options.partyShown ?? "all"} onChange={(event) => session.setTableOptions({ partyShown: event.target.value } as never)} aria-label="Characters along the top" data-setting="party-shown">
-              <option value="all">All</option>
-              <option value="active">Players at the table</option>
-            </select>
-          </SettingRow>
-          <SettingRow label="Background decal" hint="A decal picture in the middle of the table, covering it, or as large as fits. Maelstrom's own emblem stays in the middle.">
-            <select value={session.options.decalFit ?? "center"} onChange={(event) => session.setTableOptions({ decalFit: event.target.value } as never)} aria-label="Background decal" data-setting="decal-fit">
-              <option value="center">In the middle</option>
-              <option value="fill">Covering the table</option>
-              <option value="fit">As large as fits</option>
-            </select>
-          </SettingRow>
-          <Toggle label="Roll initiative every round" hint="A house rule: at each new round everyone rolls initiative again and the order changes." checked={Boolean((session.options as { initEachRound?: boolean }).initEachRound)} onChange={(on) => session.setTableOptions({ initEachRound: on } as never)} setting="init-each-round" />
-          <Toggle label="Stop at the start of each round" hint="A new round waits for your next click before anyone acts, so you can handle what happens at the top of the round." checked={Boolean((session.options as { roundStop?: boolean }).roundStop)} onChange={(on) => session.setTableOptions({ roundStop: on } as never)} setting="round-stop" />
-          <SettingRow label="Skip turns" hint="Whose turns the tracker passes over: dead and unconscious creatures, characters too, or no one.">
-            <select value={(session.options as { skipDead?: string }).skipDead ?? "enemies"} onChange={(event) => session.setTableOptions({ skipDead: event.target.value } as never)} aria-label="Skip turns" data-setting="skip-dead">
-              <option value="enemies">The dead and unconscious creatures</option>
-              <option value="all">Characters too</option>
-              <option value="off">No one</option>
-            </select>
-          </SettingRow>
-          <SettingRow label="NPC numbering" hint="The same creature added again: numbered in order (Goblin 1, Goblin 2), with a random number (Goblin 14), or left as it is.">
-            <select value={(session.options as { npcNumbering?: string }).npcNumbering ?? "append"} onChange={(event) => session.setTableOptions({ npcNumbering: event.target.value } as never)} aria-label="NPC numbering" data-setting="npc-numbering">
-              <option value="append">In order</option>
-              <option value="random">Random</option>
-              <option value="off">Off</option>
-            </select>
-          </SettingRow>
-          {/* FG's combat display options: what players see on the tracker, the turn notice, wound categories. */}
-          {(() => {
-            const o = session.options as { ctHealthPc?: string; ctHealthNpc?: string; turnOrder?: string; skipHidden?: boolean; woundCategories?: string; healthColors?: string; turnEffects?: string };
-            const pick = (key: string, label: string, hint: string, value: string, options: [string, string][]) => (
-              <SettingRow key={key} label={label} hint={hint}>
-                <select value={value} onChange={(event) => session.setTableOptions({ [key]: event.target.value } as never)} aria-label={label} data-setting={key}>
-                  {options.map(([id, text]) => (
-                    <option key={id} value={id}>
-                      {text}
-                    </option>
-                  ))}
+
+        {activeTab === "decal" && gm ? <DecalPicker key="decal" session={session} kind="decal" /> : null}
+        {activeTab === "wallpaper" && gm ? <DecalPicker key="wallpaper" session={session} kind="wallpaper" /> : null}
+        {activeTab === "gmicon" && gm ? <DecalPicker key="gmicon" session={session} kind="gmicon" /> : null}
+        {activeTab === "tower" && gm ? (
+          <>
+            <SettingsSection title="Dice tower options" setting="tower-options">
+              <Toggle
+                label="Dice tower on the table"
+                hint="It stands apart from the chat, for everyone; each person places it where they like (right-click to lock it). Off: it sits in the chat."
+                setting="tower-external"
+                checked={Boolean(session.options.towerExternal)}
+                onChange={(on) => session.setTableOptions({ towerExternal: on })}
+              />
+              <Toggle label="Players see their own tower rolls" hint="Off: only you see what goes into the dice tower." checked={Boolean(session.options.towerReveal)} onChange={(on) => session.setTableOptions({ towerReveal: on })} setting="tower-reveal" />
+            </SettingsSection>
+            <DecalPicker key="tower" session={session} kind="tower" />
+          </>
+        ) : null}
+
+        {activeTab === "combat" && gm ? (
+          <SettingsSection title="Combat" setting="combat">
+            <SettingRow label="Clear targets" hint="When a creature's targets are cleared on the combat tracker.">
+              <select value={(session.options as { clearTargets?: string }).clearTargets ?? "never"} onChange={(event) => session.setTableOptions({ clearTargets: event.target.value } as never)} aria-label="Clear targets" data-setting="clear-targets">
+                <option value="never">Never</option>
+                <option value="action">After a spell or an attack's damage</option>
+                <option value="turn">At the end of the creature's turn</option>
+              </select>
+            </SettingRow>
+            <SettingRow label="Fog of war" hint="What the players' tokens have seen stays on their map, dim; or they see only what is in sight now.">
+              <select value={(session.options as { tokenFog?: string }).tokenFog ?? "pc"} onChange={(event) => session.setTableOptions({ tokenFog: event.target.value } as never)} aria-label="Fog of war" data-setting="token-fog">
+                <option value="pc">Remember what they saw</option>
+                <option value="off">Only what is in sight</option>
+              </select>
+            </SettingRow>
+            <SettingRow label="Remove on miss" hint="After an attack, the targets it missed come off the attacker's targets: never, always, or only when it had several targets.">
+              <select value={(session.options as { removeOnMiss?: string }).removeOnMiss ?? "multi"} onChange={(event) => session.setTableOptions({ removeOnMiss: event.target.value } as never)} aria-label="Remove on miss" data-setting="remove-on-miss">
+                <option value="multi">With several targets</option>
+                <option value="on">Always</option>
+                <option value="off">Never</option>
+              </select>
+            </SettingRow>
+            <SettingRow label="Initiative" hint="Each creature rolls its own, one roll for each kind of creature (all the goblins together), or one plain roll a side (the party and their friends, then their foes; a tie goes to the party).">
+              <select value={(session.options as { initGroup?: string }).initGroup ?? "each"} onChange={(event) => session.setTableOptions({ initGroup: event.target.value } as never)} aria-label="Initiative" data-setting="init-group">
+                <option value="each">Each creature</option>
+                <option value="kind">By kind of creature</option>
+                <option value="sides">One roll a side (the party, their foes)</option>
+              </select>
+            </SettingRow>
+            <SettingRow label="Creatures' hit points" hint="When a creature joins the tracker: the book's listed hit points, its hit dice rolled each time (no two goblins alike), or the most they can be.">
+              <select value={(session.options as { npcHp?: string }).npcHp ?? "listed"} onChange={(event) => session.setTableOptions({ npcHp: event.target.value } as never)} aria-label="Creatures' hit points" data-setting="npc-hp">
+                <option value="listed">As listed</option>
+                <option value="roll">Rolled</option>
+                <option value="max">Maximum</option>
+              </select>
+            </SettingRow>
+            <Toggle label="Roll initiative every round" hint="A house rule: at each new round everyone rolls initiative again and the order changes." checked={Boolean((session.options as { initEachRound?: boolean }).initEachRound)} onChange={(on) => session.setTableOptions({ initEachRound: on } as never)} setting="init-each-round" />
+            <Toggle label="Stop at the start of each round" hint="A new round waits for your next click before anyone acts, so you can handle what happens at the top of the round." checked={Boolean((session.options as { roundStop?: boolean }).roundStop)} onChange={(on) => session.setTableOptions({ roundStop: on } as never)} setting="round-stop" />
+            <SettingRow label="Skip turns" hint="Whose turns the tracker passes over: dead and unconscious creatures, characters too, or no one.">
+              <select value={(session.options as { skipDead?: string }).skipDead ?? "enemies"} onChange={(event) => session.setTableOptions({ skipDead: event.target.value } as never)} aria-label="Skip turns" data-setting="skip-dead">
+                <option value="enemies">The dead and unconscious creatures</option>
+                <option value="all">Characters too</option>
+                <option value="off">No one</option>
+              </select>
+            </SettingRow>
+            <SettingRow label="NPC numbering" hint="The same creature added again: numbered in order (Goblin 1, Goblin 2), with a random number (Goblin 14), or left as it is.">
+              <select value={(session.options as { npcNumbering?: string }).npcNumbering ?? "append"} onChange={(event) => session.setTableOptions({ npcNumbering: event.target.value } as never)} aria-label="NPC numbering" data-setting="npc-numbering">
+                <option value="append">In order</option>
+                <option value="random">Random</option>
+                <option value="off">Off</option>
+              </select>
+            </SettingRow>
+            {(() => {
+              const o = session.options as { ctHealthPc?: string; ctHealthNpc?: string; turnOrder?: string; skipHidden?: boolean; woundCategories?: string; healthColors?: string; turnEffects?: string };
+              const pick = (key: string, label: string, hint: string, value: string, options: [string, string][]) => (
+                <SettingRow key={key} label={label} hint={hint}>
+                  <select value={value} onChange={(event) => session.setTableOptions({ [key]: event.target.value } as never)} aria-label={label} data-setting={key}>
+                    {options.map(([id, text]) => (
+                      <option key={id} value={id}>
+                        {text}
+                      </option>
+                    ))}
+                  </select>
+                </SettingRow>
+              );
+              return (
+                <>
+                  {pick("turnOrder", "Players see the turn order", "Everyone's initiative, the allies' alone, or none (the tracker then lists allies first, by name).", o.turnOrder ?? "on", [["on", "Everyone"], ["friend", "Allies only"], ["off", "None"]])}
+                  {pick("ctHealthPc", "Players see allies' health", "On the tracker: the hit points, the status words, or nothing.", o.ctHealthPc ?? "detailed", [["detailed", "Hit points"], ["status", "Status"], ["off", "Nothing"]])}
+                  {pick("ctHealthNpc", "Players see enemies' health", "On the tracker: the hit points, the status words, or nothing.", o.ctHealthNpc ?? "status", [["detailed", "Hit points"], ["status", "Status"], ["off", "Nothing"]])}
+                  {pick("woundCategories", "Wound categories", "Simple: Wounded and Heavy. Detailed: Light, Moderate, Heavy and Critical, a quarter of the hit points each.", o.woundCategories ?? "simple", [["simple", "Simple"], ["detailed", "Detailed"]])}
+                  {pick("healthColors", "Health colours", "A smooth fade from green to red, or one colour for each wound category.", o.healthColors ?? "gradient", [["gradient", "Gradient"], ["tiered", "Tiered"]])}
+                  {pick("turnEffects", "Effects on the turn notice", "The creature's effects with its turn in the chat: all of them, its conditions, or none. Players see an ally's, never the GM's own.", o.turnEffects ?? "conditions", [["all", "All"], ["conditions", "Conditions"], ["off", "None"]])}
+                  <Toggle label="Skip hidden creatures" hint="A creature hidden from the players has no turn of its own." checked={Boolean(o.skipHidden)} onChange={(on) => session.setTableOptions({ skipHidden: on } as never)} setting="skip-hidden" />
+                </>
+              );
+            })()}
+            <SettingRow label="Apply damage" hint="Damage and healing land as the roll does, or wait on the chat card's buttons. Either way the card's buttons change what a creature took.">
+              <select value={session.options.autoApply === false ? "card" : "auto"} onChange={(event) => session.setTableOptions({ autoApply: event.target.value === "auto" })} aria-label="Apply damage" data-setting="auto-apply">
+                <option value="auto">At once</option>
+                <option value="card">From the chat card</option>
+              </select>
+            </SettingRow>
+          </SettingsSection>
+        ) : null}
+
+        {activeTab === "tokens" && gm ? (
+          <>
+            <SettingsSection title="Token effects" setting="token-effects-section">
+              <SettingRow label="Token effects" hint="Conditions and effects on tokens (Zzz, flames, frost, a buff's glow): animated, icons only, or not drawn. Everyone's screen; motion stops anyway where the computer asks for reduced motion.">
+                <select value={session.options.tokenEffects ?? "full"} onChange={(event) => session.setTableOptions({ tokenEffects: event.target.value as "full" })} aria-label="Token effects" data-setting="token-effects">
+                  <option value="full">Animated</option>
+                  <option value="icons">Icons only</option>
+                  <option value="off">Off</option>
                 </select>
               </SettingRow>
-            );
-            return (
-              <>
-                {pick("turnOrder", "Players see the turn order", "Everyone's initiative, the allies' alone, or none (the tracker then lists allies first, by name).", o.turnOrder ?? "on", [["on", "Everyone"], ["friend", "Allies only"], ["off", "None"]])}
-                {pick("ctHealthPc", "Players see allies' health", "On the tracker: the hit points, the status words, or nothing.", o.ctHealthPc ?? "detailed", [["detailed", "Hit points"], ["status", "Status"], ["off", "Nothing"]])}
-                {pick("ctHealthNpc", "Players see enemies' health", "On the tracker: the hit points, the status words, or nothing.", o.ctHealthNpc ?? "status", [["detailed", "Hit points"], ["status", "Status"], ["off", "Nothing"]])}
-                {pick("woundCategories", "Wound categories", "Simple: Wounded and Heavy. Detailed: Light, Moderate, Heavy and Critical, a quarter of the hit points each.", o.woundCategories ?? "simple", [["simple", "Simple"], ["detailed", "Detailed"]])}
-                {pick("healthColors", "Health colours", "A smooth fade from green to red, or one colour for each wound category.", o.healthColors ?? "gradient", [["gradient", "Gradient"], ["tiered", "Tiered"]])}
-                {pick("turnEffects", "Effects on the turn notice", "The creature's effects with its turn in the chat: all of them, its conditions, or none. Players see an ally's, never the GM's own.", o.turnEffects ?? "conditions", [["all", "All"], ["conditions", "Conditions"], ["off", "None"]])}
-                <Toggle label="Skip hidden creatures" hint="A creature hidden from the players has no turn of its own." checked={Boolean(o.skipHidden)} onChange={(on) => session.setTableOptions({ skipHidden: on } as never)} setting="skip-hidden" />
-              </>
-            );
-          })()}
-          <SettingRow label="Token effects" hint="Conditions and effects on tokens (Zzz, flames, frost, a buff's glow): animated, icons only, or not drawn. Everyone's screen; motion stops anyway where the computer asks for reduced motion.">
-            <select value={session.options.tokenEffects ?? "full"} onChange={(event) => session.setTableOptions({ tokenEffects: event.target.value as "full" })} aria-label="Token effects" data-setting="token-effects">
-              <option value="full">Animated</option>
-              <option value="icons">Icons only</option>
-              <option value="off">Off</option>
-            </select>
-          </SettingRow>
-          <SettingRow label="Apply damage" hint="Damage and healing land as the roll does, or wait on the chat card's buttons. Either way the card's buttons change what a creature took.">
-            <select value={session.options.autoApply === false ? "card" : "auto"} onChange={(event) => session.setTableOptions({ autoApply: event.target.value === "auto" })} aria-label="Apply damage" data-setting="auto-apply">
-              <option value="auto">At once</option>
-              <option value="card">From the chat card</option>
-            </select>
-          </SettingRow>
-        </SettingsSection>
-      ) : null}
-      {gm ? <LanguagesSetting session={session} /> : null}
-      {gm ? <CurrencySetting session={session} /> : null}
-      {gm ? <ModifierPresetsSetting session={session} /> : null}
-      {gm ? <BookkeepingSettings session={session} /> : null}
-      {gm ? <TokenOptionsSection session={session} /> : null}
-      {gm ? <HouseRulesSetting session={session} /> : null}
-      {/* The rows the game adds (its manifest's settings), only in that game. */}
-      {(manifestOf(session.ruleset).settings ?? []).map((item) => {
-        const ref = "component" in item && (!item.gm || gm) ? item.component : "";
-        const Part = ref ? PANELS[ref] : null;
-        return Part ? <Part key={ref} session={session} /> : null;
-      })}
-      {gm ? <StudioFoldersSetting /> : null}
+            </SettingsSection>
+            <TokenOptionsSection session={session} />
+          </>
+        ) : null}
+        {activeTab === "krits" && gm ? <KritsWindow session={session} /> : null}
+        {activeTab === "deathmarkers" && gm ? <DeathMarkersWindow session={session} /> : null}
+        {activeTab === "bookkeeping" && gm ? <BookkeepingSettings session={session} /> : null}
+
+        {activeTab === "party" && gm ? (
+          <>
+            <SettingsSection title="Party & portraits" setting="party">
+              <Toggle label="Players see the party's details" hint="On the party sheet: every member's abilities, health, AC and senses (off: names and portraits only)." checked={session.options.partyDetails !== false} onChange={(on) => session.setTableOptions({ partyDetails: on } as never)} setting="party-details" />
+              <Toggle label="Players see what the party carries" hint="On the party sheet: everyone's items and coins (off: the loot and the stash only)." checked={session.options.partyCarried !== false} onChange={(on) => session.setTableOptions({ partyCarried: on } as never)} setting="party-carried" />
+              <Toggle label="Party portraits in initiative order" hint="During a fight the portraits along the top of every screen re-arrange into turn order, the first to act on the left. Off: they keep the party's order." checked={Boolean((session.options as { partyByInitiative?: boolean }).partyByInitiative)} onChange={(on) => session.setTableOptions({ partyByInitiative: on } as never)} setting="party-by-initiative" />
+              <SettingRow label="Characters along the top" hint="Every character's portrait, or only those whose players are at the table.">
+                <select value={session.options.partyShown ?? "all"} onChange={(event) => session.setTableOptions({ partyShown: event.target.value } as never)} aria-label="Characters along the top" data-setting="party-shown">
+                  <option value="all">All</option>
+                  <option value="active">Players at the table</option>
+                </select>
+              </SettingRow>
+            </SettingsSection>
+            <CurrencySetting session={session} />
+          </>
+        ) : null}
+
+        {activeTab === "chat" && gm ? (
+          <>
+            <SettingsSection title="Chat & table voice" setting="chat">
+              <Toggle label="See players' whispers to each other" hint="Off: a whisper between players is theirs alone (one to or from you, you always see)." setting="gm-sees-whispers" checked={Boolean((session.options as { gmSeesWhispers?: boolean }).gmSeesWhispers)} onChange={(on) => session.setTableOptions({ gmSeesWhispers: on } as never)} />
+              <Toggle label="Speak as the creature whose turn it is" hint="Your chat speaks as the active creature on its turn, and as you again on a character's turn." setting="gm-voice-active" checked={Boolean((session.options as { gmVoiceActive?: boolean }).gmVoiceActive)} onChange={(on) => session.setTableOptions({ gmVoiceActive: on } as never)} />
+            </SettingsSection>
+            <LanguagesSetting session={session} />
+            <ModifierPresetsSetting session={session} />
+          </>
+        ) : null}
+
+        {activeTab === "rules" ? (
+          <>
+            {gm ? <HouseRulesSetting session={session} /> : null}
+            {manifestSettings.map((item) => {
+              const ref = "component" in item && (!item.gm || gm) ? item.component : "";
+              const Part = ref ? PANELS[ref] : null;
+              return Part ? <Part key={ref} session={session} /> : null;
+            })}
+          </>
+        ) : null}
+
+        {activeTab === "table" && gm ? (
+          <>
+            <SettingsSection title="Campaign tools & files" setting="tools">
+              <div className="settings-tools-row">
+                {window.kraken?.openKrakenFolder ? (
+                  <button type="button" className="settings-button" data-setting="kraken-folder" title={GM("Documents/Kraken VTT: a folder for each kind of thing you add (books, dice packs, dice towers, GM icons, decals, wallpapers), each with a README on what goes in it and how to make one")} onClick={() => void window.kraken?.openKrakenFolder?.("")}>
+                    Your Maelstrom folder
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="settings-button"
+                  data-setting="settings-export"
+                  title="Save the table's settings (house rules, combat, tokens, chat, look) as a file, to load into another campaign"
+                  onClick={() => {
+                    const { paused: _paused, ...kept } = session.options as Record<string, unknown>;
+                    const file = new Blob([JSON.stringify({ maelstromSettings: 1, options: kept }, null, 2)], { type: "application/json" });
+                    const link = document.createElement("a");
+                    link.href = URL.createObjectURL(file);
+                    link.download = "maelstrom-settings.json";
+                    link.click();
+                    URL.revokeObjectURL(link.href);
+                  }}
+                >
+                  Export settings
+                </button>
+                <label className="settings-button" data-setting="settings-import" title="Load a settings file saved by Export settings (it replaces these settings)">
+                  Import settings
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    hidden
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (!file) return;
+                      void file.text().then((words) => {
+                        try {
+                          const loaded = JSON.parse(words) as { maelstromSettings?: number; options?: Record<string, unknown> };
+                          if (loaded.maelstromSettings !== 1 || !loaded.options || typeof loaded.options !== "object") throw new Error("not a settings file");
+                          const { paused: _paused, ...options } = loaded.options;
+                          session.setTableOptions(options as never);
+                        } catch {
+                          void tellUser("That is not a Maelstrom settings file.");
+                        }
+                      });
+                    }}
+                  />
+                </label>
+                {window.kraken?.openLogs ? (
+                  <button type="button" className="settings-button" data-setting="open-logs" title="Maelstrom's logs: what went wrong in the table server and in this window (the newest three files of each), for a bug report" onClick={() => void window.kraken?.openLogs?.()}>
+                    Open logs
+                  </button>
+                ) : null}
+              </div>
+            </SettingsSection>
+            <StudioFoldersSetting />
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -437,32 +525,69 @@ function HouseRulesSetting({ session }: { session: Session }) {
   );
 }
 
-// The table's theme (the GM's, every screen, live): full FG-style themes with window borders, textures, typography and light/dark modes.
-function ThemeSetting({ session }: { session: Session }) {
-  const now = session.options.theme ?? "";
+// Dedicated Themes window (Settings > Themes button): GM sets the live table
+// theme for every screen (and can optionally override their own); players choose
+// "Follow the table" or pick any of the 10 themes just for their own screen.
+export function ThemesWindow({ session }: { session: Session }) {
+  const gm = session.role === "dm";
+  const settings = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
+  const tableTheme = session.options.theme ?? "";
+  const override = settings.themeOverride ?? "";
+  const active = gm ? tableTheme : override === "default" ? "" : override;
+  const following = !gm && !override;
   const game = rulesetFor(session.ruleset ?? "");
   const suggestedId = suggestedThemeForRuleset(game.id);
   const suggested = TABLE_THEMES.find((item) => item.id === suggestedId) ?? TABLE_THEMES[0];
+  const tableInfo = TABLE_THEMES.find((item) => item.id === tableTheme) ?? TABLE_THEMES[0];
+
+  const pick = (id: string) => {
+    if (gm) {
+      session.setTableOptions({ theme: id });
+      // Clearing a stale local override makes the GM immediately see the table theme they just picked.
+      if (override) diceStore.update({ themeOverride: "" });
+    } else {
+      diceStore.update({ themeOverride: id || "default" });
+    }
+  };
+
   return (
-    <SettingsSection title="Look" setting="theme">
-      <SettingRow className="set-row-wide" label="Table theme" hint="Custom window borders, textures, fonts and colours on every screen, changed live (players can still override for their own screen).">
-        <div className="theme-picker-stack">
-          <div className="theme-header-actions">
-            <button type="button" className="theme-match-btn" data-theme-match onClick={() => session.setTableOptions({ theme: suggested.id })}>
+    <div className="settings-window themes-window" data-setting="theme">
+      <div className="theme-picker-stack">
+        <p className="hint" style={{ margin: 0 }}>
+          {gm
+            ? "Custom window borders, textures, fonts and colours on every screen, changed live. Players can still pick their own look on their screen."
+            : `The table is currently using ${tableInfo.label}. Follow the table, or pick any theme below just for your screen.`}
+        </p>
+        <div className="theme-header-actions">
+          {gm ? (
+            <button type="button" className="theme-match-btn" data-theme-match onClick={() => pick(suggested.id)}>
               Match {session.ruleset || game.names?.[0] || "this game"}: {suggested.label}
             </button>
-          </div>
-          <div className="theme-cards" role="radiogroup" aria-label="Theme">
-            {TABLE_THEMES.map((theme) => (
+          ) : (
+            <button
+              type="button"
+              className={`theme-match-btn${following ? " on" : ""}`}
+              aria-pressed={following}
+              data-theme-follow
+              onClick={() => diceStore.update({ themeOverride: "" })}
+            >
+              {following ? `Following table: ${tableInfo.label}` : `Follow table (${tableInfo.label})`}
+            </button>
+          )}
+        </div>
+        <div className="theme-cards" role="radiogroup" aria-label="Theme">
+          {TABLE_THEMES.map((theme) => {
+            const checked = gm ? tableTheme === theme.id : !following && active === theme.id;
+            return (
               <button
                 key={theme.id || "kraken"}
                 type="button"
                 role="radio"
-                aria-checked={now === theme.id}
+                aria-checked={checked}
                 className={`theme-card${theme.mode === "light" ? " is-light" : ""}`}
                 data-theme-pick={theme.id || "kraken"}
                 style={{ "--swatch-accent": theme.accent, "--swatch-panel": theme.panel, "--swatch-edge": theme.edge } as React.CSSProperties}
-                onClick={() => session.setTableOptions({ theme: theme.id })}
+                onClick={() => pick(theme.id)}
               >
                 <span className="theme-card-preview" aria-hidden="true">
                   <i className="theme-card-bar" />
@@ -476,11 +601,11 @@ function ThemeSetting({ session }: { session: Session }) {
                   <small>{theme.blurb}</small>
                 </span>
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
-      </SettingRow>
-    </SettingsSection>
+      </div>
+    </div>
   );
 }
 
@@ -707,7 +832,7 @@ function useCampaignRuleset(session: Session) {
 // (this campaign's first), a search, none at all. Better than FG: Browse picks
 // a picture from anywhere on this computer (or drop one here); it is copied
 // into Kraken's assets folder, so every campaign can use it from then on.
-export function DecalPicker({ session, kind = "decal", onClose }: { session: Session; kind?: PictureKind; onClose: () => void }) {
+export function DecalPicker({ session, kind = "decal", onClose }: { session: Session; kind?: PictureKind; onClose?: () => void }) {
   const wallpaper = kind === "wallpaper";
   const gmIcon = kind === "gmicon";
   // The dice tower: Kraken's drawn looks first, then the GM's own tower pictures.
@@ -772,11 +897,16 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
       .sort((a, b) => mine(b) - mine(a));
   }, [all, group, search, ruleset]);
 
+  const [savedNote, setSavedNote] = useState(false);
   function apply(id: string) {
     pickerPreview.set(previewKey, tower ? id || "stone" : id);
     kept.current = true;
     session.setTableOptions(wallpaper ? { wallpaper: id, wallpaperFit: fit } : gmIcon ? { gmIcon: id } : tower ? { towerStyle: id || "stone" } : { decal: id });
-    onClose();
+    if (onClose) onClose();
+    else {
+      setSavedNote(true);
+      window.setTimeout(() => setSavedNote(false), 1800);
+    }
   }
 
   function added(item: DecalItem) {
@@ -884,6 +1014,20 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
             Browse…
           </button>
         ) : null}
+        {kind === "decal" ? (
+          <label className="wallpaper-fit" title="A decal picture in the middle of the table, covering it, or as large as fits. Maelstrom's own emblem stays in the middle.">
+            Position{" "}
+            <select
+              data-setting="decal-fit"
+              value={session.options.decalFit ?? "center"}
+              onChange={(event) => session.setTableOptions({ decalFit: event.target.value } as never)}
+            >
+              <option value="center">In the middle</option>
+              <option value="fill">Covering the table</option>
+              <option value="fit">As large as fits</option>
+            </select>
+          </label>
+        ) : null}
         {wallpaper ? (
           <label className="wallpaper-fit" title="How the picture meets the screen, as Windows' desktop background">
             Position{" "}
@@ -910,12 +1054,29 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
           </button>
         )}
         <span className="spacer" />
+        {savedNote ? <span className="hint decal-saved">Applied</span> : null}
         <button type="button" className="primary" data-action="decal-ok" onClick={() => apply(chosen)}>
-          OK
+          {onClose ? "OK" : "Apply"}
         </button>
-        <button type="button" onClick={onClose}>
-          Cancel
-        </button>
+        {onClose ? (
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setChosen(current);
+              pickerPreview.clear(previewKey);
+              if (wallpaper) {
+                setFit(session.options.wallpaperFit ?? "tile");
+                pickerPreview.clear("wallpaperFit");
+              }
+            }}
+          >
+            Revert
+          </button>
+        )}
       </div>
     </div>
   );
