@@ -126,16 +126,30 @@ function useTrayArt(look: DiceLook) {
   return art;
 }
 
+// Strip outcome/verdict tags from a roll's label while its 3D dice are still bouncing
+// so the chat card never spoils HIT/MISS/CRITICAL/SAVED/FAILED/totals before the dice settle.
+function pendingRollLabel(label: string): string {
+  return label
+    .replace(
+      /\s*\[(CRITICAL(?:\s+HIT)?|AUTOMATIC\s+(?:HIT|MISS)|HIT|MISS|SAVED?|FAILED?|SUCCESS|FAILURE|SUCCEED|STYLE|STANDS|BREAKS|FLEES|NATURAL\s+\d+|CONVERTED\s+TO\s+CRIT|DAMAGE\s+\d[^[\]]*|ARMOU?R\s+\d[^[\]]*|FUMBLE|BOTCH|HALF|RESISTED|PASSED)\b[^[\]]*\]/gi,
+      "",
+    )
+    .replace(/\s*:\s*(CRITICAL(?:\s+HIT)?|AUTOMATIC\s+(?:HIT|MISS)|HIT|MISS|SAVED?|FAILED?|SUCCESS|FAILURE)\b.*$/i, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 // A roll as FG shows it in chat: what it was for, each die (dropped dice
 // faded), the modifier, and the total. While its dice are still rolling on
-// the table it shows only what was rolled.
+// the table it shows only what was rolled (with verdicts & totals hidden).
 // The dice on a card wear the roller's set (the look the roll carries).
 export function RollCard({ roll, pending = false }: { roll: RollResult; pending?: boolean }) {
   const look = (roll as { look?: DiceLook }).look;
   if (pending) {
+    const cleanLabel = roll.label ? pendingRollLabel(roll.label) : "";
     return (
       <span className="roll-card rolling" data-rolling="true">
-        {roll.label ? <span className="roll-label">{roll.label}</span> : null}
+        {cleanLabel ? <span className="roll-label">{cleanLabel}</span> : null}
         <span className="roll-dice">
           {roll.terms.flatMap((term, index) =>
             term.kind === "dice"
@@ -148,6 +162,7 @@ export function RollCard({ roll, pending = false }: { roll: RollResult; pending?
           )}
         </span>
         <span className="roll-formula">{roll.formula}</span>
+        <span className="roll-pending-tag" aria-label="Rolling">…</span>
       </span>
     );
   }
@@ -242,10 +257,11 @@ function Line({ line, gmIcon, session }: { line: ChatLine; gmIcon: string; sessi
   const classes = ["chat-line", system ? "system" : "", line.secret || line.tower || line.self ? "secret" : "", line.to ? "whisper" : "", line.kind ? `kind-${line.kind}` : "", line.local ? "local" : ""].filter(Boolean).join(" ");
   const mark = iconOf(line);
   const me = session.players.find((seat) => seat.id === session.selfId)?.name ?? "";
-  const applied = line.roll && session.role === "dm" && /^\[(DAMAGE|HEAL)/i.test(line.roll.label ?? "") ? { amount: Number(line.roll.total) || 0, heal: /^\[HEAL/i.test(line.roll.label ?? "") } : null;
+  const isRolling = Boolean(line.roll && rolling.has(line));
+  const applied = !isRolling && line.roll && session.role === "dm" && /^\[(DAMAGE|HEAL)/i.test(line.roll.label ?? "") ? { amount: Number(line.roll.total) || 0, heal: /^\[HEAL/i.test(line.roll.label ?? "") } : null;
   // What the line is when dropped on a creature (FG's drop of a chat result): damage with its
   // type, healing, an attack's total and d20, or an effect's words.
-  const dropped = session.role === "dm" ? rollDrop(line) : null;
+  const dropped = !isRolling && session.role === "dm" ? rollDrop(line) : null;
   const myVote = line.vote ? (line.vote.yes.includes(me) ? "yes" : line.vote.no.includes(me) ? "no" : "") : "";
   return (
     <div
@@ -256,9 +272,9 @@ function Line({ line, gmIcon, session }: { line: ChatLine; gmIcon: string; sessi
       // Every line drags (FG's chat entries): its words into a note (or the Notes
       // list, a new note); a damage or healing roll also onto a creature (the
       // tracker, its token) to apply it, as in FG.
-      draggable
+      draggable={!isRolling}
       onDragStart={(event: React.DragEvent) => {
-        if ((event.target as HTMLElement).closest?.("button, a, input")) return;
+        if (isRolling || (event.target as HTMLElement).closest?.("button, a, input")) return;
         event.dataTransfer.setData("text/plain", chatWords(line));
         event.dataTransfer.setData("application/x-kraken-chat", chatWords(line));
         if (applied) event.dataTransfer.setData("application/x-kraken-damage", JSON.stringify(applied));
@@ -267,7 +283,7 @@ function Line({ line, gmIcon, session }: { line: ChatLine; gmIcon: string; sessi
         if (line.roll && Number.isFinite(Number(line.roll.total))) event.dataTransfer.setData(NUMBER_DRAG, JSON.stringify({ value: Number(line.roll.total), label: (line.roll.label ?? "").replace(/^\[[A-Z ]+\]\s*/, "").replace(/\s*\[.*$/, "").slice(0, 40) }));
         event.dataTransfer.effectAllowed = "copy";
       }}
-      title={dropped ? `Drag onto a creature to ${dropped.kind === "attack" ? "attack it" : dropped.kind === "effect" ? "put it on" : dropped.kind === "heal" ? `heal ${dropped.total}` : `deal ${dropped.total}${dropped.type ? ` ${dropped.type}` : ""}`}, or into a note` : applied ? `Drag onto a creature to ${applied.heal ? "heal" : "deal"} ${applied.amount}, or into a note` : "Drag into a note to keep it"}
+      title={isRolling ? "Rolling…" : dropped ? `Drag onto a creature to ${dropped.kind === "attack" ? "attack it" : dropped.kind === "effect" ? "put it on" : dropped.kind === "heal" ? `heal ${dropped.total}` : `deal ${dropped.total}${dropped.type ? ` ${dropped.type}` : ""}`}, or into a note` : applied ? `Drag onto a creature to ${applied.heal ? "heal" : "deal"} ${applied.amount}, or into a note` : "Drag into a note to keep it"}
     >
       {mark ? (
         <span className={`chat-kind tone-${mark.tone}`} aria-hidden="true">
@@ -291,9 +307,9 @@ function Line({ line, gmIcon, session }: { line: ChatLine; gmIcon: string; sessi
       {line.tower ? <span className="chat-tag">{GM("To the GM")}</span> : null}
       {line.roll ? (
         <>
-          <RollCard roll={line.roll} pending={rolling.has(line)} />
-          {line.roll.apply && line.roll.card ? <DamageCardRows card={line.roll.apply} cardId={line.roll.card} session={session} /> : null}
-          {line.roll.links?.length ? (
+          <RollCard roll={line.roll} pending={isRolling} />
+          {!isRolling && line.roll.apply && line.roll.card ? <DamageCardRows card={line.roll.apply} cardId={line.roll.card} session={session} /> : null}
+          {!isRolling && line.roll.links?.length ? (
             // A table result's links: the records they name, opened where this seat may see them.
             <span className="chat-links">
               {line.roll.links.map((item, index) => {
