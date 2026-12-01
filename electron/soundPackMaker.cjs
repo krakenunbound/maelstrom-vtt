@@ -6,7 +6,9 @@ const { createSoundLibrary, SOUND_KINDS } = require("./sounds.cjs");
 // folders Maelstrom listens for (soundCatalog's soundFolders, so a chat trigger, a door or a trap finds them), or
 // into a folder of the GM's own under music, ambience, voices or sound effects; then a name, and one .kpack in
 // Documents/Kraken VTT/Sound Packs, laid out as Maelstrom's own packs are (scripts/build-sound-set.mjs).
-// The draft is a folder of its own (a sound library, so names are cleaned and never clash) and stays until made.
+// The draft is a folder the GM can see (Sound Packs/Make a pack, one folder per category: sounds dropped there in
+// Explorer count, as do those dropped on the window). Making the pack leaves the folder as it is (a sound moved
+// there may be the GM's only copy); Start again empties it.
 
 // Where the GM may make folders of their own (a chat trigger listens only at its own folder).
 const OWN = [
@@ -55,6 +57,8 @@ function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }
   const fileName = (name) => `${clean(name).replace(/\.kpack$/i, "") || "My Sounds"}.kpack`;
 
   function state() {
+    // Read the folder again: the GM may have dropped sounds into it in Explorer.
+    library.forget();
     const files = library.list();
     const bytes = files.reduce((sum, item) => sum + (fs.statSync(library.file(item.id).path).size || 0), 0);
     const folders = new Map();
@@ -136,6 +140,13 @@ function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }
     return state();
   }
 
+  // A folder of the draft on disk (made if need be), to open in Explorer and drop sounds into.
+  function dir(folder) {
+    const where = path.join(draft, ...folderOf(folder).split("/"));
+    fs.mkdirSync(where, { recursive: true });
+    return where;
+  }
+
   // The bytes of one drafted sound (the window's preview).
   function bytes(id) {
     const at = library.file(String(id));
@@ -143,7 +154,7 @@ function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }
     return { mime: at.mime, bytes: fs.readFileSync(at.path) };
   }
 
-  // The pack, written into the Sound Packs folder; the draft is emptied once it is there.
+  // The pack, written into the Sound Packs folder; the draft's folder stays as it is (to change and make again).
   async function make({ replace = false } = {}) {
     const info = meta();
     if (!info.name) throw new Error("Name the pack first.");
@@ -185,7 +196,6 @@ function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }
         await new Promise((resolve) => setImmediate(resolve));
       }
       const done = zip.end();
-      clear();
       onMade(target);
       return { file: target, name: info.name, sounds: items.length, folders: Object.keys(groups).length, mb: Math.round((done.bytes / 1048576) * 10) / 10 };
     } catch (error) {
@@ -202,11 +212,12 @@ function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }
     if (action === "set") return set(input);
     if (action === "clear") return clear();
     if (action === "bytes") return bytes(input.id);
+    if (action === "dir") return { folder: folderOf(input.folder), path: dir(input.folder) };
     if (action === "make") return make({ replace: input.replace === true });
     return state();
   }
 
-  return { run, state, categories, add, remove, set, clear, make, folderOf };
+  return { run, state, categories, add, remove, set, clear, make, folderOf, dir };
 }
 
 module.exports = { createSoundPackMaker };

@@ -1,9 +1,10 @@
 // The GM's sound pack maker (electron/soundPackMaker.cjs, the Sound window's Make a pack, kraken_sound_pack_maker):
 // sounds go only into folders Maelstrom listens for or the GM's own under music, ambience, voices and effects; the
 // pack it makes is read by the sound library as Maelstrom's own packs are (ids, groups, pick, bytes); Maelstrom's
-// own pack names are refused, an existing pack is replaced only when asked, and the draft is emptied once made.
+// own pack names are refused, an existing pack is replaced only when asked; a sound put straight into a folder of the
+// draft on disk counts; the draft stays once made (a moved sound may be the GM's only copy), Start again empties it.
 import { createRequire } from "node:module";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -57,6 +58,16 @@ assert(maker.categories().folders.some((item) => item.folder === "music/My Campa
 const thud = state.folders.find((item) => item.folder === "sfx/Weapons/Sword/Hit").files.find((item) => item.name === "thud");
 state = maker.remove(thud.id);
 assert(state.sounds === 4, "a sound taken out");
+// A folder on disk (the window's +): a sound put there in Explorer is in the draft; nowhere outside the draft.
+const caveDir = maker.dir("ambience/Cave");
+assert(caveDir.startsWith(draft) && existsSync(caveDir), `the Cave folder is made in the draft: ${caveDir}`);
+writeFileSync(path.join(root, "drip.mp3"), "ID3 drip");
+copyFileSync(path.join(root, "drip.mp3"), path.join(caveDir, "drip.mp3"));
+assert(maker.state().folders.some((item) => item.folder === "ambience/Cave" && item.files.length === 1), "a sound dropped into the folder on disk counts at once");
+await rejects(() => maker.dir("../../Windows"), /folder under/, "no folder outside the draft");
+await rejects(() => maker.dir("sfx/Weapons/Raygun"), /not a folder Maelstrom listens for/, "nor one Maelstrom does not listen for");
+state = maker.remove(maker.state().folders.find((item) => item.folder === "ambience/Cave").files[0].id);
+assert(state.sounds === 4, "and taken out again");
 console.log("ok drafting: listened-for and own folders only, names kept apart, sounds taken out");
 
 // 3. Making it.
@@ -66,7 +77,7 @@ await rejects(() => maker.make(), /Maelstrom's own packs/, "Maelstrom's own pack
 maker.set({ name: "Cinder Barrow Sounds", blurb: "Sounds for the barrow" });
 const done = await maker.make();
 assert(existsSync(done.file) && done.sounds === 4 && made === 1, "the pack is written");
-assert(maker.state().sounds === 0 && !maker.state().name, "the draft is emptied once made");
+assert(maker.state().sounds === 4 && maker.state().name === "Cinder Barrow Sounds", "the draft stays once made, to change and make again");
 const library = createSoundLibrary({ folder: mkdtempSync(path.join(tmpdir(), "maelstrom-none-")), packs });
 const pack = library.packs()[0];
 assert(pack.kind === "sound-pack" && pack.name === "Cinder Barrow Sounds" && pack.author === "Test GM" && pack.sounds === 4, `its manifest: ${JSON.stringify(pack)}`);
@@ -83,7 +94,9 @@ maker.add("ambience/Barrow Wind", [sound("wind")]);
 const exists = await rejects(() => maker.make(), /already a Cinder Barrow Sounds.kpack/, "an existing pack is not overwritten");
 assert(exists.code === "exists" && maker.state().exists, "the window can ask to replace it");
 const again = await maker.make({ replace: true });
-assert(again.sounds === 1, "replaced when asked");
+assert(again.sounds === 5, "replaced when asked, the new sound in it");
+maker.clear();
+assert(maker.state().sounds === 0 && !maker.state().name && !existsSync(caveDir), "Start again empties the draft");
 console.log("ok replacing: only when asked");
 
 // 5. The agent's tool: the same maker, files by path.
