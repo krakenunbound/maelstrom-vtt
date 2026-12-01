@@ -17,7 +17,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { zipWriter } from "./lib/zipWriter.mjs";
+import { zipWriter } from "../shared/zipWriter.mjs";
 
 const require = createRequire(import.meta.url);
 const sharp = require("sharp");

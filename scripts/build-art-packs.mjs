@@ -7,7 +7,7 @@
 //   node scripts/build-art-packs.mjs <out folder>
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { zipWriter } from "./lib/zipWriter.mjs";
+import { zipWriter } from "../shared/zipWriter.mjs";
 
 const out = process.argv[2] ?? "release/art-packs";
 mkdirSync(out, { recursive: true });

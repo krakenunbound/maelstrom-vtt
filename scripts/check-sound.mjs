@@ -137,10 +137,10 @@ assert(bleed("[DAMAGE] Dying -> Quickfingers: 1 (Dead, HP -10/6)") === "sfx/Body
 {
   const old = createTableServer({ sounds, saved: { soundTriggers: [{ id: "attack-sword-miss", name: "Sword", on: "attack", match: "sword", result: "failure", sound: "sfx/Weapons/Sword/Miss", enabled: true }] } });
   assert(old.agent.triggers().length === defaultTriggers().length && !old.agent.triggers().some((one) => one.sound.endsWith("/Miss")), "old saved triggers are replaced by the new defaults");
-  const kept = createTableServer({ sounds, saved: { soundTriggers: old.agent.triggers().slice(0, 3), soundTriggersVersion: old.persisted().soundTriggersVersion, soundTriggersDoors: old.persisted().soundTriggersDoors } });
+  const kept = createTableServer({ sounds, saved: { soundTriggers: old.agent.triggers().slice(0, 3), soundTriggersVersion: old.persisted().soundTriggersVersion, soundTriggersDoors: old.persisted().soundTriggersDoors, soundTriggersEnergy: old.persisted().soundTriggersEnergy } });
   assert(kept.agent.triggers().length === 3, "triggers saved with this version are kept (a deleted doors' trigger stays deleted)");
   // A campaign saved before doors were a trigger gets the doors' one, once, with its own triggers.
-  const before = createTableServer({ sounds, saved: { soundTriggers: old.agent.triggers().slice(0, 3), soundTriggersVersion: old.persisted().soundTriggersVersion } });
+  const before = createTableServer({ sounds, saved: { soundTriggers: old.agent.triggers().slice(0, 3), soundTriggersVersion: old.persisted().soundTriggersVersion, soundTriggersEnergy: true } });
   assert(before.agent.triggers().length === 4 && before.agent.triggers().at(-1).on === "door", "an older campaign gains the doors' trigger");
 }
 // Kraken's own sounds (shipped with the app) and the GM's are one library; the GM's win.

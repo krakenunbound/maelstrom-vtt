@@ -7,7 +7,7 @@
 //   node scripts/build-sound-set.mjs [out folder] [--source <folder>]
 import { mkdirSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { zipWriter } from "./lib/zipWriter.mjs";
+import { zipWriter } from "../shared/zipWriter.mjs";
 
 const AUDIO = /\.(mp3|ogg|oga|wav|m4a|webm|flac|opus)$/i;
 const KINDS = new Set(["sfx", "ambience", "music", "oneshots"]);
@@ -23,9 +23,9 @@ const out = positional[0] ?? "release/sound-packs";
 const source = path.resolve(flag("source") ?? "sound-packs/Placeholder");
 
 const PACKS = [
-  { id: "music", file: "Maelstrom-Sounds-Music.kpack", title: "Music", blurb: "Battle, boss fight, dungeon, exploration, tavern, mystery and victory themes" },
-  { id: "ambience", file: "Maelstrom-Sounds-Ambience.kpack", title: "Ambience", blurb: "Looping soundscapes for taverns, caves, dungeons, forests, cities, weather and seas" },
-  { id: "sfx", file: "Maelstrom-Sounds-SFX.kpack", title: "Sound Effects", blurb: "Doors, traps, treasure, horns, crowds, weather and NPC voices for the GM" },
+  { id: "music", file: "Maelstrom-Sounds-Music.kpack", title: "Music", blurb: "Tavern, dance, exploration, battle and boss themes, bard songs and sea shanties, elven, dwarven, halfling and gnomish tunes, horror and sci-fi" },
+  { id: "ambience", file: "Maelstrom-Sounds-Ambience.kpack", title: "Ambience", blurb: "Looping soundscapes for taverns, caves, dungeons, forests, cities, weather, seas and starships" },
+  { id: "sfx", file: "Maelstrom-Sounds-SFX.kpack", title: "Sound Effects", blurb: "Doors, traps, treasure, horns, crowds, weather, sci-fi and NPC voices for the GM" },
   { id: "triggers", file: "Maelstrom-Sounds-Chat-Triggers.kpack", title: "Chat Triggers", blurb: "Automatic combat sounds for weapons, armour impacts, spells, wounds and creatures" },
 ];
 
