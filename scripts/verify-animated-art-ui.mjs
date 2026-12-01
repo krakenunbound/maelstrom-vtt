@@ -85,11 +85,10 @@ try {
     });
   const onMap = await playing(".token video");
   assert(onMap.loop && onMap.moved && !onMap.paused && onMap.width === 256, `the token on the map is a playing loop: ${JSON.stringify(onMap)}`);
-  // The portrait bar is small: it shows the portrait's still, not the video (every video playing costs frames).
-  await page.waitForSelector('.portrait-strip .chip-face img[src*="Elf%20Illusionist.png"]', { timeout: 10000 });
-  assert(!(await page.$(".portrait-strip video")), "no video plays on the portrait bar");
-  const loaded = await page.$eval(".portrait-strip .chip-face img", (image) => image.complete && image.naturalWidth > 0);
-  assert(loaded, "the still loads");
+  // Animated portraits also play live on the top portrait bar.
+  await page.waitForSelector(".portrait-strip .chip-face video", { timeout: 10000 });
+  const onTopBar = await playing(".portrait-strip .chip-face video");
+  assert(onTopBar.loop && onTopBar.moved && !onTopBar.paused, `the top bar portrait plays live: ${JSON.stringify(onTopBar)}`);
   // The sheet's portrait plays, filling its frame.
   await page.click('.portrait-strip [data-portrait]');
   await page.waitForSelector(".cc-portrait video, .portrait-frame video", { timeout: 10000 });

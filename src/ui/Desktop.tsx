@@ -739,56 +739,102 @@ export function Desktop({
     return () => window.clearTimeout(timer);
   }, [banner]);
 
+  const [combatBarMode, setCombatBarMode] = useState(false);
+  useEffect(() => {
+    if (session.combat.entries.length === 0 && combatBarMode) setCombatBarMode(false);
+  }, [session.combat.entries.length, combatBarMode]);
+  const hasCombatEntries = session.combat.entries.length > 0;
+  const combatLive = session.combat.round > 0 && Boolean(session.combat.active);
+  const canPassTurn = (gm && combatLive) || (myTurn && session.combat.round > 0);
+
   return (
     <div className="shell desktop-shell" data-session={session.role}>
       <header className="menubar">
-        <div className="brand">
-          <Mark /> {BRAND.short} <span className="brand-version" title="Beta version">{__KRAKEN_VERSION__}</span>
+        <div className="brand brand-mark" title={`${BRAND.name} ${__KRAKEN_VERSION__}`}>
+          <Mark />
         </div>
-        <div ref={stripRef} className={portraits.length > 3 ? "portrait-strip compact" : "portrait-strip"} aria-label={gm ? "The party" : "Your characters"}>
-          {portraits.map((entry) => {
-            const active = session.combat.entries.some((item) => item.recordId === entry.id && item.id === session.combat.active);
-            // The GM opens any sheet; a player their own. Whose it is shows beneath, as FG's.
-            const opens = gm || (Boolean(me) && entry.owner === me);
-            // Its holder away (/afk), idle or reconnecting: the portrait dims; a raised hand shows on it.
-            const holder = entry.owner ? session.players.find((seat) => seat.role === "player" && seat.name === entry.owner) : undefined;
-            const quiet = seatState(holder);
-            const classes = ["portrait-chip", active ? "active" : "", entry.owner && !entry.online ? "away" : "", quiet ? "quiet" : "", opens ? "" : "theirs"].filter(Boolean).join(" ");
-            return (
-              <button
-                key={entry.id}
-                type="button"
-                className={classes}
-                data-portrait={entry.id}
-                data-quiet={quiet || undefined}
-                title={(opens ? `${entry.name}: open the sheet` : entry.owner ? `${entry.name} (${entry.owner})` : `${entry.name}: no one holds it yet; take it in Character Selection`) + (quiet ? ` · ${entry.owner} is ${quiet}` : "") + (gm ? " · right-click: give, release or keep it" + (holder ? "; Ring bell, View as, Kick, Ban" : "") : "")}
-                onClick={() => (opens ? windows.open("sheet", entry.name, entry.id) : !entry.owner ? windows.open("charselect", "Character Selection") : undefined)}
-                // The GM's: Whisper, Ring bell, View as, Kick, Ban; a player's: Whisper (to whoever holds it).
-                // The GM: give, release or keep the character, and its player's menu; a player: Whisper its player.
-                onContextMenu={gm ? (event) => playerMenu.open(entry.owner, event, { id: entry.id, name: entry.name, owner: entry.owner, released: Boolean(entry.released) }) : entry.owner && entry.owner.toLowerCase() !== me.toLowerCase() ? (event) => playerMenu.open(entry.owner, event) : undefined}
-                {...(opens ? slotDrag({ kind: "sheet", record: entry.id, label: entry.name }) : {})}
-                // FG's share with one: a record, a note, a story or a picture dropped on a player's portrait (the GM's).
-                {...(gm && entry.owner ? shareDrop(session, entry.owner) : {})}
-              >
-                <span className="chip-face">
-                  {entry.portrait ? <Picture session={session} id={entry.portrait} alt="" still /> : entry.name.slice(0, 1)}
-                  {active ? <i className="chip-turn-ring" aria-hidden="true" /> : null}
-                </span>
-                {active ? (
-                  <span className="chip-turn" data-turn-badge>
-                    Turn
-                  </span>
-                ) : null}
-                <span className="chip-name">{entry.name}</span>
-                <span className="chip-holder">{entry.owner || "Server"}</span>
-                {holder?.hand ? (
-                  <span className="chip-hand" aria-label={`${entry.owner} raised a hand`}>
-                    <Icon name="raise" size={14} />
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
+        <div className="top-token-dock" data-mode={combatBarMode ? "combat" : "party"}>
+          <button
+            type="button"
+            className={["top-bar-toggle", combatBarMode ? "on" : "", !combatBarMode && combatLive ? "live" : ""].filter(Boolean).join(" ")}
+            data-action="top-bar-mode"
+            title={
+              combatBarMode
+                ? "Switch back to character portraits"
+                : hasCombatEntries
+                  ? "Combat mode: show turn order cards, initiative, health, effects and pass turn"
+                  : "Open Combat Tracker"
+            }
+            aria-label={combatBarMode ? "Show party portraits" : "Switch to combat mode"}
+            aria-pressed={combatBarMode}
+            onClick={() => {
+              if (hasCombatEntries) setCombatBarMode((now) => !now);
+              else windows.open("combat", "Combat Tracker");
+            }}
+          >
+            <Icon name={combatBarMode ? "party" : "combat"} size={16} />
+          </button>
+          {combatBarMode && hasCombatEntries ? (
+            <CombatList session={session} onOpenSheet={(id, name) => windows.open("sheet", name, id)} />
+          ) : (
+            <div ref={stripRef} className={portraits.length > 5 ? "portrait-strip compact" : "portrait-strip"} aria-label={gm ? "The party" : "Your characters"}>
+              {portraits.map((entry) => {
+                const active = session.combat.entries.some((item) => item.recordId === entry.id && item.id === session.combat.active);
+                // The GM opens any sheet; a player their own. Whose it is shows beneath, as FG's.
+                const opens = gm || (Boolean(me) && entry.owner === me);
+                // Its holder away (/afk), idle or reconnecting: the portrait dims; a raised hand shows on it.
+                const holder = entry.owner ? session.players.find((seat) => seat.role === "player" && seat.name === entry.owner) : undefined;
+                const quiet = seatState(holder);
+                const classes = ["portrait-chip", active ? "active" : "", entry.owner && !entry.online ? "away" : "", quiet ? "quiet" : "", opens ? "" : "theirs"].filter(Boolean).join(" ");
+                return (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    className={classes}
+                    data-portrait={entry.id}
+                    data-quiet={quiet || undefined}
+                    title={(opens ? `${entry.name}: open the sheet` : entry.owner ? `${entry.name} (${entry.owner})` : `${entry.name}: no one holds it yet; take it in Character Selection`) + (quiet ? ` · ${entry.owner} is ${quiet}` : "") + (gm ? " · right-click: give, release or keep it" + (holder ? "; Ring bell, View as, Kick, Ban" : "") : "")}
+                    onClick={() => (opens ? windows.open("sheet", entry.name, entry.id) : !entry.owner ? windows.open("charselect", "Character Selection") : undefined)}
+                    // The GM's: Whisper, Ring bell, View as, Kick, Ban; a player's: Whisper (to whoever holds it).
+                    // The GM: give, release or keep the character, and its player's menu; a player: Whisper its player.
+                    onContextMenu={gm ? (event) => playerMenu.open(entry.owner, event, { id: entry.id, name: entry.name, owner: entry.owner, released: Boolean(entry.released) }) : entry.owner && entry.owner.toLowerCase() !== me.toLowerCase() ? (event) => playerMenu.open(entry.owner, event) : undefined}
+                    {...(opens ? slotDrag({ kind: "sheet", record: entry.id, label: entry.name }) : {})}
+                    // FG's share with one: a record, a note, a story or a picture dropped on a player's portrait (the GM's).
+                    {...(gm && entry.owner ? shareDrop(session, entry.owner) : {})}
+                  >
+                    <span className="chip-face">
+                      {entry.portrait ? <Picture session={session} id={entry.portrait} alt="" /> : <span className="chip-initials">{entry.name.slice(0, 1)}</span>}
+                      {active ? <i className="chip-turn-ring" aria-hidden="true" /> : null}
+                    </span>
+                    {active ? (
+                      <span className="chip-turn" data-turn-badge>
+                        Turn
+                      </span>
+                    ) : null}
+                    <span className="chip-name">{entry.name}</span>
+                    <span className="chip-holder">{entry.owner || "Server"}</span>
+                    {holder?.hand ? (
+                      <span className="chip-hand" aria-label={`${entry.owner} raised a hand`}>
+                        <Icon name="raise" size={14} />
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+              {canPassTurn ? (
+                <button
+                  type="button"
+                  className="top-pass-turn"
+                  data-action="top-pass-turn"
+                  title={gm ? "Next turn" : "End my turn"}
+                  aria-label={gm ? "Next turn" : "End my turn"}
+                  onClick={() => session.ct("next")}
+                >
+                  <Icon name="next" size={16} />
+                </button>
+              ) : null}
+            </div>
+          )}
         </div>
         <div className="session-status">
           <button
@@ -852,7 +898,6 @@ export function Desktop({
         <TableToast session={session} mapOpen={Boolean(scene)} />
         <ReadyBanner session={session} />
         <ActionToasts session={session} />
-        <CombatList session={session} />
 
         <div className="window-layer">
           {windows.windows.map((item) =>
@@ -947,39 +992,143 @@ export function Desktop({
 
 // What the host said to this seat: a refusal or failure (it is in the chat log too), or, with no map
 // open to show it, a notice such as "Campaign saved.". Gone after a few seconds, or on a click.
-// FG's desktop combat list (Desktop: Combat list size, DESKTOPCTSIZE, this person's 6, 8, 10 or 12): during a fight,
-// the creatures to come in turn order from the one acting, the round's end marked, then those who have acted; a click
-// finds its token on the map. Hidden creatures stay hidden (the tracker's view for this seat).
-function CombatList({ session }: { session: Session }) {
+function healthOrbColor(entry: CombatEntry): string | null {
+  const status = (entry.health?.status ?? "").toLowerCase();
+  if (!status && !entry.health?.color && typeof entry.bar !== "number") return null;
+  if (status.includes("dead") || status.includes("dying") || status.includes("unconscious") || entry.bar === 0) return "#363b42";
+  if (entry.health?.color) return entry.health.color;
+  if (typeof entry.bar === "number") {
+    if (entry.bar <= 0.25) return "#d93829";
+    if (entry.bar <= 0.5) return "#e67324";
+    if (entry.bar < 1) return "#d9b526";
+  }
+  return "#2fb344";
+}
+
+function effectBadge(label: string): { text: string; tone: "sleep" | "debuff" | "buff" | "info" } {
+  const low = label.toLowerCase();
+  if (/(unconscious|asleep|sleep|stunned|paralyzed|incapacitated)/.test(low)) return { text: "Zzz", tone: "sleep" };
+  if (/(prone|restrained|grappled|slow|frightened|poisoned|blinded|deafened|charmed|exhaustion|cursed|disadv|hex|bane|bleed)/.test(low)) return { text: "↓", tone: "debuff" };
+  if (/(bless|haste|shield|inspired|invisible|adv|rage|regen|ward|heroism|guidance)/.test(low)) return { text: "↑", tone: "buff" };
+  return { text: label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "•", tone: "info" };
+}
+
+// FG's desktop combat mode strip: rich turn-order cards with faction square, name plate,
+// animated circular portrait, active condition badges, initiative pill, health orb, round
+// divider pillar, active-turn highlight, and a convenient Pass Turn arrow button at the end.
+function CombatList({ session, onOpenSheet }: { session: Session; onOpenSheet?: (id: string, name: string) => void }) {
   const size = useSyncExternalStore(diceStore.subscribe, diceStore.settings).combatList ?? 6;
   const view = session.combat;
-  if (!size || !view || !view.active || view.round < 1) return null;
+  const gm = session.role === "dm";
+  if (!view || view.entries.length === 0) return null;
+  const limit = size > 0 ? size : 6;
   const order = view.entries.filter((entry) => !entry.delayed);
-  const at = Math.max(0, order.findIndex((entry) => entry.id === view.active));
+  const at = view.active ? Math.max(0, order.findIndex((entry) => entry.id === view.active)) : 0;
   const coming = order.slice(at);
   const acted = order.slice(0, at);
-  const shown: (CombatEntry | "end")[] = [...coming, "end" as const, ...acted].slice(0, size + 1);
+  const shown: (CombatEntry | "end")[] = view.round > 0 && acted.length > 0 ? [...coming, "end" as const, ...acted].slice(0, limit + 1) : coming.slice(0, limit);
   if (shown[shown.length - 1] === "end") shown.pop();
-  const art = (entry: CombatEntry) => {
+  const activeEntry = view.entries.find((entry) => entry.id === view.active);
+  const canPass = gm || Boolean(activeEntry?.mine && view.round > 0);
+
+  const portraitId = (entry: CombatEntry) => {
+    const record = entry.recordId ? session.records[entry.recordId] : null;
+    if (!record) return "";
+    const p = record.data?.portrait || record.data?.token || record.data?.picture;
+    return typeof p === "string" ? p : "";
+  };
+  const fallbackArt = (entry: CombatEntry) => {
     const record = entry.recordId ? session.records[entry.recordId] : null;
     return record && (record.data?.portrait || record.data?.token || record.data?.picture) ? session.recordArtUrl(record.id) : "";
   };
+
   return (
-    <ol className="combat-list" aria-label="Turn order" data-combat-list={size}>
-      {shown.map((entry, index) =>
-        entry === "end" ? (
-          <li key="end" className="combat-list-end" title={`Round ${view.round + 1} begins`} data-combat-list-end>
-            {view.round + 1}
-          </li>
-        ) : (
-          <li key={entry.id} className={["combat-list-entry", entry.faction, entry.id === view.active ? "on" : ""].filter(Boolean).join(" ")} data-combat-list-entry={entry.name}>
-            <button type="button" title={`${entry.name}${index === 0 ? " (acting)" : ""}`} onClick={() => entry.tokenId && window.dispatchEvent(new CustomEvent("kraken:focus-token", { detail: entry.tokenId }))}>
-              <span className="combat-list-initials" aria-hidden="true">{entry.name.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase()}</span>
-              {art(entry) ? <img src={art(entry)} alt="" onError={(event) => (event.currentTarget.style.display = "none")} /> : null}
+    <ol className="combat-list combat-cards" aria-label="Turn order" data-combat-list={limit}>
+      {shown.map((entry) => {
+        if (entry === "end") {
+          return (
+            <li key="end" className="combat-list-end" title={`Round ${view.round + 1} begins`} data-combat-list-end>
+              <span>{view.round + 1}</span>
+            </li>
+          );
+        }
+        const isActive = entry.id === view.active && view.round > 0;
+        const orb = healthOrbColor(entry);
+        const activeEffects = (entry.effects ?? []).filter((ef) => !ef.inactive && !ef.skip);
+        const artId = portraitId(entry);
+        const artUrl = !artId ? fallbackArt(entry) : "";
+        const tip = [
+          `${entry.name}${isActive ? " (Acting now)" : ""}`,
+          `Initiative: ${entry.initresult ?? 0}`,
+          entry.health?.status ? `Status: ${entry.health.status}` : "",
+          activeEffects.length ? `Effects: ${activeEffects.map((e) => e.label).join(", ")}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+        const canSheet = Boolean(entry.recordId && (gm || entry.mine));
+        return (
+          <li key={entry.id} className={["combat-list-entry", entry.faction, isActive ? "on" : ""].filter(Boolean).join(" ")} data-combat-list-entry={entry.name}>
+            <button
+              type="button"
+              title={tip}
+              onClick={() => {
+                if (entry.tokenId) window.dispatchEvent(new CustomEvent("kraken:focus-token", { detail: entry.tokenId }));
+                else if (canSheet && entry.recordId && onOpenSheet) onOpenSheet(entry.recordId, entry.name);
+              }}
+              onDoubleClick={() => {
+                if (canSheet && entry.recordId && onOpenSheet) onOpenSheet(entry.recordId, entry.name);
+              }}
+            >
+              <span className="cl-head">
+                <i className={`cl-faction ${entry.faction || "neutral"}`} aria-hidden="true" />
+                <span className="cl-name">{entry.name}</span>
+              </span>
+              <span className="cl-face">
+                <span className="combat-list-initials" aria-hidden="true">
+                  {entry.name
+                    .split(/\s+/)
+                    .map((word) => word[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </span>
+                {artId ? <Picture session={session} id={artId} alt="" /> : artUrl ? <img src={artUrl} alt="" onError={(event) => (event.currentTarget.style.display = "none")} /> : null}
+                {isActive ? <i className="chip-turn-ring" aria-hidden="true" /> : null}
+              </span>
+              {activeEffects.length > 0 ? (
+                <span className="cl-effects" aria-hidden="true">
+                  {activeEffects.slice(0, 3).map((ef) => {
+                    const badge = effectBadge(ef.label);
+                    return (
+                      <i key={ef.id} className={`cl-ef ${badge.tone}`} title={ef.label}>
+                        {badge.text}
+                      </i>
+                    );
+                  })}
+                </span>
+              ) : null}
+              <span className="cl-init" title={`Initiative ${entry.initresult ?? 0}`}>
+                {entry.initresult ?? 0}
+              </span>
+              {orb ? <i className="cl-health-orb" style={{ background: orb }} title={entry.health?.status || "Health"} aria-hidden="true" /> : null}
             </button>
           </li>
-        ),
-      )}
+        );
+      })}
+      {canPass ? (
+        <li className="combat-pass-item">
+          <button
+            type="button"
+            className="top-pass-turn combat-pass-btn"
+            data-action="combat-pass-turn"
+            title={view.round > 0 ? (gm ? "Next turn" : "Pass turn (End my turn)") : "Start combat"}
+            aria-label={view.round > 0 ? (gm ? "Next turn" : "Pass turn") : "Start combat"}
+            onClick={() => session.ct("next")}
+          >
+            <Icon name="next" size={18} />
+          </button>
+        </li>
+      ) : null}
     </ol>
   );
 }
