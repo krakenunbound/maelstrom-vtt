@@ -133,15 +133,25 @@ try {
     return { peak: s.peak, starts: s.starts.length, last: s.starts.at(-1) ?? null, states: s.contexts.map((c) => c.state) };
   });
   const reset = () => seat.evaluate(() => { window.__playerSound.peak = 0; });
-  const heard = async (what, loop) => {
+  // What the player starts after the GM's act (counted before it, so a cached sound that starts at once counts too).
+  const startsAfter = async (what, loop, act) => {
     const before = (await read()).starts;
     await reset();
+    await act();
     for (let wait = 0; wait < 120; wait++) {
       const now = await read();
-      if (now.starts > before && now.last?.loop === loop && now.peak > 0.005) {
-        assert(now.states.includes("running"), `${what}: the player's audio is held shut (${now.states})`);
-        return `${what} ${now.last.seconds}s peak ${now.peak.toFixed(3)}`;
-      }
+      if (now.starts > before && now.last?.loop === loop && now.peak > 0.005) { assert(now.states.includes("running"), `${what}: the player's audio is held shut (${now.states})`); return `${what} peak ${now.peak.toFixed(3)}`; }
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    throw new Error(`the player did not hear ${what}: ${JSON.stringify(await read())}`);
+  };
+  // Music streams (an audio element, no buffer started): heard as sound where there was silence.
+  const soundsAfter = async (what, act) => {
+    await quiet(`before ${what}`);
+    await act();
+    for (let wait = 0; wait < 120; wait++) {
+      const now = await read();
+      if (now.peak > 0.005) return `${what} peak ${now.peak.toFixed(3)}`;
       await new Promise((resolve) => setTimeout(resolve, 150));
     }
     throw new Error(`the player did not hear ${what}: ${JSON.stringify(await read())}`);
@@ -155,18 +165,26 @@ try {
   };
 
   const results = [];
-  await tool("kraken_sound", { action: "ambience", do: "add", id: "ambience/Tavern" });
-  results.push(await heard("Kraken's Tavern loop", true));
+  results.push(await startsAfter("Kraken's Tavern loop", true, () => tool("kraken_sound", { action: "ambience", do: "add", id: "ambience/Tavern" })));
   await tool("kraken_sound", { action: "ambience", do: "clear" });
   await quiet("the Tavern loop, cleared");
 
-  await tool("kraken_sound", { action: "ambience", do: "add", id: "ambience/GM Test Loop" });
-  results.push(await heard("the GM's own loop", true));
+  results.push(await startsAfter("the GM's own loop", true, () => tool("kraken_sound", { action: "ambience", do: "add", id: "ambience/GM Test Loop" })));
   await tool("kraken_sound", { action: "ambience", do: "clear" });
   await quiet("the GM's own loop, cleared");
 
-  await tool("kraken_sound", { action: "play", id: "oneshots/Innkeeper" });
-  results.push(await heard("the Innkeeper one-shot", false));
+  results.push(await startsAfter("the Innkeeper one-shot", false, () => tool("kraken_sound", { action: "play", id: "oneshots/Innkeeper" })));
+
+  // The GM's Mute this screen is the GM's alone: the player still hears the table's loops, music and sounds.
+  await page.evaluate(() => window.__krakenSound.setVolumes({ muted: true }));
+  results.push(await startsAfter("the Tavern loop, the GM muted", true, () => tool("kraken_sound", { action: "ambience", do: "add", id: "ambience/Tavern" })));
+  await tool("kraken_sound", { action: "ambience", do: "clear" });
+  results.push(await soundsAfter("music, the GM muted", () => tool("kraken_sound", { action: "music", do: "play", id: "music/Tavern" })));
+  await tool("kraken_sound", { action: "music", do: "stop" });
+  await quiet("the music, stopped, the GM muted");
+  results.push(await startsAfter("a one-shot, the GM muted", false, () => tool("kraken_sound", { action: "play", id: "oneshots/Innkeeper" })));
+  assert(await page.evaluate(() => window.__krakenSound.volumes().muted), "the GM's screen is still muted");
+  await page.evaluate(() => window.__krakenSound.setVolumes({ muted: false }));
 
   assert(failures.length === 0, `page errors: ${failures.join(" | ")}`);
   console.log(`ok player sound ui: a test player in Chrome hears the GM's sounds and the loops stop when cleared (${results.join("; ")})`);
