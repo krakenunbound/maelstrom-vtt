@@ -175,7 +175,8 @@
     "kpack:verify": "node skills/pdf-to-kpack/scripts/verify-conversion.mjs",
     "check-dice-skill": "node scripts/check-dice-skill.mjs",
     "layout-restart-ui": "node scripts/verify-layout-restart-ui.mjs",
-    "art-packs": "node scripts/build-art-packs.mjs release/art-packs"
+    "art-packs": "node scripts/build-art-packs.mjs release/art-packs",
+    "sound-packs:build": "node scripts/build-sound-set.mjs release/sound-packs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",
