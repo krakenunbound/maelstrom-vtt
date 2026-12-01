@@ -81,6 +81,8 @@ try {
 
   // The GM's Settings: the seconds typed in.
   await page.click('[data-launch="settings"], [title="Settings"]');
+  // The Settings hub's Dice tab holds the table's dice rules.
+  await page.click('.settings-button:has-text("Dice"):not(:has-text("Tower"))');
   await page.waitForSelector('[data-setting="dice-hold"]');
   await page.fill('[data-setting="dice-hold"]', "1");
   await page.press('[data-setting="dice-hold"]', "Enter");

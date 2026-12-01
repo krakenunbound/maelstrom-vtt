@@ -382,17 +382,34 @@ export default function DiceLayer({ holdSeconds, naturalTests }: { holdSeconds?:
   useEffect(() => {
     const element = host.current;
     if (!element) return;
+    // Shown before the engine measures it (a popover not yet shown has no size).
+    if (typeof element.showPopover === "function" && !element.matches(":popover-open")) element.showPopover();
     let engine: ReturnType<typeof createEngine>;
     try {
       engine = createEngine(element, quality === "light");
     } catch {
       return; // No WebGL: results show at once, as without 3D dice.
     }
+    // Over everything: the browser's top layer, which no window, panel or menu can cover (raised again at each
+    // roll, above anything put there since). Without it, the layer's z-index keeps it over the windows.
+    const raise = () => {
+      if (typeof element.showPopover !== "function") return;
+      if (element.matches(":popover-open")) element.hidePopover();
+      element.showPopover();
+    };
+    raise();
     const detach = rolling.attach();
-    const drain = () => rolling.take().forEach((line) => engine.throwLine(line));
+    const drain = () => {
+      const lines = rolling.take();
+      if (lines.length) raise();
+      lines.forEach((line) => engine.throwLine(line));
+    };
     drain();
     const stopRolling = rolling.subscribe(drain);
-    const stopTower = tower.subscribe((drop) => engine.towerDrop(drop));
+    const stopTower = tower.subscribe((drop) => {
+      raise();
+      engine.towerDrop(drop);
+    });
     return () => {
       stopRolling();
       stopTower();
@@ -400,5 +417,5 @@ export default function DiceLayer({ holdSeconds, naturalTests }: { holdSeconds?:
       engine.dispose();
     };
   }, [quality]);
-  return <div className="dice-layer" ref={host} aria-hidden="true" />;
+  return <div className="dice-layer" ref={host} aria-hidden="true" {...({ popover: "manual" } as object)} />;
 }
