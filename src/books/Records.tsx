@@ -423,7 +423,7 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
             </form>
           </div>
         ) : null}
-        {gm && list === "npc" ? <NpcImport session={session} onMade={(record) => onOpen(record)} /> : null}
+        {gm && list === "npc" && rulesetFor(session.ruleset ?? "").id === "dnd5e" ? <NpcImport session={session} onMade={(record) => onOpen(record)} /> : null}
         {gm && list === "item" && rulesetFor(session.ruleset ?? "").itemImport ? <ItemImport session={session} onMade={(record) => onOpen(record)} /> : null}
         {gm && list === "race" && rulesetFor(session.ruleset ?? "").raceImport ? <RaceImport session={session} onMade={(record) => onOpen(record)} /> : null}
         {gm && (list === "item" || list === "itemtemplate") && rulesetFor(session.ruleset ?? "").forge ? <ItemForge session={session} onMade={(record) => onOpen(record)} /> : null}
@@ -529,7 +529,7 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
 
 // FG's formatted text, as elements: only the tags FG's text uses, never raw
 // HTML (a record's text comes from a module or another seat).
-const TAGS: Record<string, string> = { p: "p", b: "b", strong: "b", i: "i", em: "i", u: "u", h: "h4", list: "ul", ul: "ul", ol: "ol", li: "li", table: "table", tr: "tr", td: "td", th: "th", frame: "blockquote", linklist: "ul", sup: "sup", sub: "sub" };
+const TAGS: Record<string, string> = { p: "p", b: "b", strong: "b", i: "i", em: "i", u: "u", h: "h4", list: "ul", ul: "ul", ol: "ol", li: "li", table: "table", tr: "tr", td: "td", th: "th", frame: "blockquote", linklist: "ul", listlink: "ul", sup: "sup", sub: "sub" };
 // A link in a record's text: followed when the record is a book's (onLink), else shown as its words;
 // a Kraken link (a chip the editor made: a page, a picture, a sound...) opens with onOpen.
 type OnLink = (linkClass: string, recordname: string, words: string) => void;
@@ -538,12 +538,24 @@ function nodes(parent: Node, key = "n", onLink?: OnLink, onOpen?: OnOpen): React
   const out: ReactNode[] = [];
   parent.childNodes.forEach((child, index) => {
     const id = `${key}.${index}`;
-    // Words, with their dice as roll chips ([[1d20+3]], 2d6 + 3).
-    if (child.nodeType === 3 || child.nodeType === 4) out.push(...inlineRollNodes(child.nodeValue ?? "", id));
+    // Words, with their dice as roll chips ([[1d20+3]], 2d6 + 3) and FG's standalone \r line breaks.
+    if (child.nodeType === 3 || child.nodeType === 4) {
+      const text = (child.nodeValue ?? "").replace(/\r\n/g, "\n");
+      if (text.includes("\r")) {
+        const parts = text.split("\r");
+        parts.forEach((part, partIndex) => {
+          if (partIndex > 0) out.push(<br key={`${id}.br.${partIndex}`} />);
+          if (part) out.push(...inlineRollNodes(part, `${id}.${partIndex}`));
+        });
+      } else out.push(...inlineRollNodes(text, id));
+    }
     if (child.nodeType !== 1) return;
     const tag = (child as Element).tagName.toLowerCase();
     if (tag === "br") return void out.push(<br key={id} />);
     const inner = nodes(child, id, onLink, onOpen);
+    if (tag === "frameid") {
+      return void out.push(<strong key={id} className="frame-speaker">{inner}</strong>);
+    }
     if (tag === "link") {
       const element = child as Element;
       const words = element.textContent?.trim() || "Link";
@@ -562,13 +574,20 @@ function nodes(parent: Node, key = "n", onLink?: OnLink, onOpen?: OnOpen): React
     const html = TAGS[tag];
     if (!html) return void out.push(<Fragment key={id}>{inner}</Fragment>);
     // A list of links: one row a link (the spaces between them are not rows).
-    if (tag === "linklist") return void out.push(<ul key={id}>{inner.filter((item) => typeof item !== "string" || item.trim()).map((item, n) => <li key={n}>{item}</li>)}</ul>);
+    if (tag === "linklist" || tag === "listlink") return void out.push(<ul key={id}>{inner.filter((item) => typeof item !== "string" || item.trim()).map((item, n) => <li key={n}>{item}</li>)}</ul>);
     // FG's boxed text (read-aloud): the GM reads it to the table with a click.
     if (tag === "frame") {
-      const words = (child as Element).textContent ?? "";
+      const el = child as Element;
+      const speakerEl = Array.from(el.children).find((c) => c.tagName.toLowerCase() === "frameid");
+      const speaker = speakerEl?.textContent?.trim() || undefined;
+      const body = Array.from(el.childNodes)
+        .filter((n) => n !== speakerEl)
+        .map((n) => n.textContent ?? "")
+        .join("")
+        .trim();
       return void out.push(
         <blockquote key={id} className="read-aloud-frame">
-          <ReadAloudButton text={() => words} />
+          <ReadAloudButton text={() => body || (el.textContent ?? "")} title={speaker} />
           {inner}
         </blockquote>,
       );
@@ -599,7 +618,7 @@ export function FormattedText({ text, onLink, onOpen }: { text: string; onLink?:
 const HIDDEN = new Set(["name", "fgPath", "fgCategory", "version", "picture", "public", "token", "isidentified", "locked", "ccgen", "nonid_name", "nonidentified", "abilities", "packagetype", "token3Dflat", "text"]);
 const LABELS: Record<string, string> = { savingthrows: "Saving throws", abilityadjust: "Ability increases", castingtime: "Casting time", ac: "AC", hp: "Hit points", hd: "Hit dice", cr: "Challenge", xp: "XP", acbonus: "AC bonus", bth: "BtH", subtype: "Subtype", damagetype: "Damage type" };
 const labelOf = (key: string) => LABELS[key] ?? key.replace(/[_-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (letter) => letter.toUpperCase());
-const isText = (value: unknown) => typeof value === "string" && /<\/?(p|b|i|h|list|li|table|frame|linklist)\b/.test(value);
+const isText = (value: unknown) => typeof value === "string" && /<\/?(p|b|i|h|list|li|table|frame|linklist|listlink)\b/.test(value);
 const STATS = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
 
 // One record, read only (FG's record window as a player sees it; the GM's

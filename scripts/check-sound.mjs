@@ -339,6 +339,45 @@ try {
   await settle();
   const quiet = late.events.filter((event) => event.type === "soundscape").at(-1).soundscape;
   assert(quiet.ambience.length === 0 && quiet.music === null, "loops and music stop");
+  assert(quiet.lastMusic && quiet.lastMusic.group === "music/Battle", "stopping music remembers lastMusic for quick replay");
+
+  // Play with no id restarts lastMusic; pause freezes elapsed; resume continues from pausedAt; toggle switches cleanly.
+  gm.send({ type: "music", action: "play" });
+  await settle();
+  const restarted = lastScape();
+  assert(restarted && restarted.group === "music/Battle" && !restarted.paused && restarted.repeat === true, `play restarts last music with repeat on: ${JSON.stringify(restarted)}`);
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  gm.send({ type: "music", action: "pause" });
+  await settle();
+  const paused1 = lastScape();
+  assert(paused1.paused === true && paused1.elapsed >= 150, `music paused with frozen elapsed: ${JSON.stringify(paused1)}`);
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  const pausedCheck = (await tool("kraken_sound", { action: "scape" })).music;
+  assert(pausedCheck.paused === true && pausedCheck.pausedAt === paused1.pausedAt, "elapsed stays frozen while music is paused");
+  await tool("kraken_sound", { action: "music", do: "resume" });
+  await settle();
+  const resumed = lastScape();
+  assert(!resumed.paused && resumed.elapsed >= paused1.pausedAt, `music resumed from paused position: ${JSON.stringify(resumed)}`);
+  await tool("kraken_sound", { action: "music", do: "toggle" });
+  await settle();
+  assert(lastScape().paused === true, "toggle pauses playing music");
+  await tool("kraken_sound", { action: "music", do: "stop" });
+  await settle();
+  assert(lastScape() === null, "music stopped again");
+
+  // Ambience pause/resume/toggle and sound-play routing: ambience/music always loop; sfx/oneshots never enter looping soundscape.
+  await tool("kraken_sound", { action: "play", id: "ambience/Rain" });
+  await settle();
+  const ambScape = () => player.events.filter((event) => event.type === "soundscape").at(-1).soundscape;
+  assert(ambScape().ambience.some((item) => item.id.startsWith("ambience/Rain/")), "playing ambience via play routes into looping soundscape");
+  await tool("kraken_sound", { action: "ambience", do: "pause" });
+  await settle();
+  assert(ambScape().ambiencePaused === true && ambScape().ambience.length === 1, "ambience pauses without losing its active loops");
+  await tool("kraken_sound", { action: "ambience", do: "resume" });
+  await settle();
+  assert(!ambScape().ambiencePaused && ambScape().ambience.length === 1, "ambience resumes active loops");
+  await tool("kraken_sound", { action: "ambience", do: "clear" });
+  await settle();
 
   // The files: for every seat, a range of one; the list for the GM.
   const base = `http://127.0.0.1:${port}`;

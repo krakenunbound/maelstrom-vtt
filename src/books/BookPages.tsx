@@ -282,11 +282,13 @@ function BlockView({ shared, page, block, editing, onChange }: { shared: Shared;
     );
   }
   if (block.kind === "links") return <LinksBlock shared={shared} block={block} editing={editing} onChange={onChange} />;
-  // Text, boxed or not.
-  const frame = block.frame ?? "";
+  // Text, boxed or not. FG's "noframe" means plain unframed text.
+  const rawFrame = (block.frame ?? "").trim();
+  const frame = rawFrame.toLowerCase() === "noframe" ? "" : rawFrame;
+  const isReadAloudBlock = Boolean(frame) && READ_FRAMES.has(frame) && !/<blockquote\b/i.test(block.html);
   return (
-    <div className={frame ? `book-text framed ${frame}${READ_FRAMES.has(frame) ? " read-aloud-frame" : ""}` : "book-text"}>
-      {frame && READ_FRAMES.has(frame) && !editing ? <ReadAloudButton text={() => new DOMParser().parseFromString(block.html, "text/html").body.textContent ?? ""} title={page.name} /> : null}
+    <div className={frame ? `book-text framed ${frame}${isReadAloudBlock ? " read-aloud-frame" : ""}` : "book-text"}>
+      {isReadAloudBlock && !editing ? <ReadAloudButton text={() => new DOMParser().parseFromString(block.html, "text/html").body.textContent ?? ""} title={page.name} /> : null}
       {words(block.text, block.html, (text) => onChange({ text }), "The page's text")}
     </div>
   );

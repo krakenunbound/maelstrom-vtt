@@ -3,6 +3,7 @@ import type { Session, SoundItem, SoundLibrary, SoundTrigger } from "../session/
 import { Icon } from "../ui/icons";
 import { SettingsSection, Toggle } from "../ui/SettingsParts";
 import { KINDS, sound, type SoundKind } from "./soundEngine";
+import { mediaPlayerStore } from "./MediaPlayer";
 import { GM } from "../ui/gmTitle";
 
 // The Sound window (Syrinscape's, inside Kraken): the GM's one-shots, sound
@@ -81,9 +82,11 @@ function soundDrag(ref: { sound: string; kind: string; label: string }) {
 }
 
 // A play button that is a stop button while its sound (or any sound in its
-// folder) plays on this screen.
+// folder) plays on this screen. scope: "local" for the GM's own preview ▶,
+// "table" for the table's ambience/music/effect buttons.
 function PlayToggle({
   id,
+  scope = "any",
   className,
   label,
   title,
@@ -93,6 +96,7 @@ function PlayToggle({
   children,
 }: {
   id: string;
+  scope?: "local" | "table" | "any";
   className: string;
   label: string;
   title: string;
@@ -102,7 +106,7 @@ function PlayToggle({
   children: React.ReactNode;
 }) {
   useSyncExternalStore(sound.subscribe, sound.playingNow);
-  const on = sound.isPlaying(id);
+  const on = scope === "local" ? sound.isPlayingLocal(id) : scope === "table" ? sound.isPlayingTable(id) : sound.isPlaying(id);
   return (
     <button type="button" className={on ? `${className} playing` : className} title={on ? "Stop it" : title} aria-label={on ? `Stop ${label}` : label} aria-pressed={on} onClick={on ? onStop : onPlay} {...data}>
       {on ? "\u25a0" : children}
@@ -145,6 +149,7 @@ function Folder({
         {node.group ? (
           <PlayToggle
             id={node.path}
+            scope={kind === "ambience" || kind === "music" ? "table" : "any"}
             className="sound-play"
             title={kind === "ambience" ? "Play this loop for the table" : kind === "music" ? "Play this folder for the table, track after track" : "Play one of these, at random, for the table"}
             label={`Play ${node.path}`}
@@ -166,13 +171,13 @@ function Folder({
         <div className="sound-files">
           {files.map((item) => (
             <div key={item.id} className={loop(item.id) ? "sound-file on" : "sound-file"} {...soundDrag({ sound: item.id, kind, label: item.name })}>
-              <PlayToggle id={item.id} className="sound-hear" title="Hear it (on your screen only)" label={`Hear ${item.name}`} data={{ "data-hear": item.id }} onPlay={() => void sound.play(item.id, kind)} onStop={() => sound.stop(item.id)}>
+              <PlayToggle id={item.id} scope="local" className="sound-hear" title="Preview on your screen only (use Table or the folder speaker to play for everyone)" label={`Hear ${item.name}`} data={{ "data-hear": item.id }} onPlay={() => void sound.play(item.id, kind)} onStop={() => sound.stop(item.id)}>
                 {"\u25b6"}
               </PlayToggle>
               <span className="sound-file-name">
                 {variant(item.name) ? <b>#{variant(item.name)}</b> : null} {item.name}
               </span>
-              <PlayToggle id={item.id} className="ghost" title="Play it for the table" label={`Play ${item.name} for the table`} data={{ "data-sound": item.id }} onPlay={() => play(item.id)} onStop={() => stop(item.id)}>
+              <PlayToggle id={item.id} scope={kind === "ambience" || kind === "music" ? "table" : "any"} className="ghost" title="Play it for the table" label={`Play ${item.name} for the table`} data={{ "data-sound": item.id }} onPlay={() => play(item.id)} onStop={() => stop(item.id)}>
                 <Icon name="sound" size={12} /> Table
               </PlayToggle>
             </div>
@@ -226,7 +231,7 @@ function Browser({ session, kind, library, reload }: { session: Session; kind: S
     <div className="sound-browser">
       {kind === "ambience" && scape.ambience.length > 0 ? (
         <div className="sound-now">
-          <b>Playing now</b>
+          <b>{scape.ambiencePaused ? "Paused" : "Playing now (looping)"}</b>
           {scape.ambience.map((item) => (
             <div key={item.id} className="sound-now-row">
               <span>{leaf(item.id.split("/").slice(1, -1).join("/") || item.id)}</span>
@@ -236,17 +241,25 @@ function Browser({ session, kind, library, reload }: { session: Session; kind: S
               </button>
             </div>
           ))}
-          <button type="button" onClick={() => session.soundCommand({ type: "ambience", action: "clear" })}>
-            Stop all
-          </button>
+          <div className="sound-now-actions">
+            <button type="button" onClick={() => session.soundCommand({ type: "ambience", action: scape.ambiencePaused ? "resume" : "pause" })}>
+              {scape.ambiencePaused ? "Resume" : "Pause"}
+            </button>
+            <button type="button" onClick={() => session.soundCommand({ type: "ambience", action: "clear" })}>
+              Stop all
+            </button>
+          </div>
         </div>
       ) : null}
       {kind === "music" && scape.music ? (
         <div className="sound-now">
-          <b>Playing now</b>
+          <b>{scape.music.paused ? "Paused" : "Playing now (looping)"}</b>
           <div className="sound-now-row">
             <span>{leaf(scape.music.id.replace(/\.[^.]+$/, ""))}</span>
             <input type="range" min={0} max={1} step={0.05} value={scape.music.volume} aria-label="Music volume" onChange={(event) => session.soundCommand({ type: "music", action: "volume", volume: Number(event.target.value) })} />
+            <button type="button" data-action="music-pause-resume" onClick={() => session.soundCommand({ type: "music", action: scape.music!.paused ? "resume" : "pause" })}>
+              {scape.music.paused ? "Play" : "Pause"}
+            </button>
             {scape.music.group ? (
               <>
                 <button type="button" onClick={() => session.soundCommand({ type: "music", action: "next" })}>
@@ -304,6 +317,20 @@ function Browser({ session, kind, library, reload }: { session: Session; kind: S
         <button type="button" className="sound-stop ghost" data-hear-stop onClick={() => sound.stopAll()}>
           Stop what I hear
         </button>
+        {session.role === "dm" ? (
+          <button
+            type="button"
+            className="sound-stop ghost"
+            data-action="show-media-player"
+            title="Show or undock the mini media player on the table"
+            onClick={() => {
+              const cur = mediaPlayerStore.layout();
+              mediaPlayerStore.update({ hidden: false, docked: cur.hidden ? true : !cur.docked });
+            }}
+          >
+            Mini player
+          </button>
+        ) : null}
       </div>
       <input type="search" placeholder="Search" aria-label="Search sounds" value={search} onChange={(event) => setSearch(event.target.value)} />
       <div className="sound-groups" role="tree">
@@ -453,7 +480,7 @@ export function SoundWindow({ session }: { session: Session }) {
         <div className="sound-empty">
           <b>No sounds yet</b>
           <p>
-            Maelstrom's own set (about 500 sounds: weapons, spells, creatures, monsters, one-shots and ambience loops, in the folders the chat triggers use) is made with your ElevenLabs account: run <code>node scripts/generate-sounds.mjs</code> with your key set as <code>ELEVENLABS_API_KEY</code>. Or add your own sounds below; any folder works.
+            Download Maelstrom's optional Sound Packs (Music, Ambience, Sound Effects, and Chat Triggers) from the Start screen, drop any <code>.kpack</code> sound packs into <code>Documents/Kraken VTT/Sound Packs</code>, or add your own audio files below.
           </p>
         </div>
       ) : null}

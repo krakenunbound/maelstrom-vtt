@@ -10,7 +10,23 @@ import { rolling } from "../dice/diceStore";
 export type SoundKind = "oneshots" | "sfx" | "ambience" | "music";
 export type Volumes = { master: number; oneshots: number; sfx: number; ambience: number; music: number; muted: boolean };
 // music: startedAt on the host's clock; elapsed, how far into the track it was when the host sent it (a seat joins in time).
-export type Soundscape = { ambience: { id: string; volume: number }[]; music: { id: string; volume: number; loop: boolean; group: string | null; startedAt?: number; elapsed?: number; order?: "order" | "shuffle"; repeat?: boolean } | null };
+export type Soundscape = {
+  ambience: { id: string; volume: number }[];
+  ambiencePaused?: boolean;
+  music: {
+    id: string;
+    volume: number;
+    loop: boolean;
+    group: string | null;
+    startedAt?: number;
+    elapsed?: number;
+    order?: "order" | "shuffle";
+    repeat?: boolean;
+    paused?: boolean;
+    pausedAt?: number;
+  } | null;
+  lastMusic?: { id: string; group: string | null } | null;
+};
 
 const DEFAULTS: Volumes = { master: 0.8, oneshots: 0.9, sfx: 0.8, ambience: 0.5, music: 0.45, muted: false };
 export const KINDS: { id: SoundKind; name: string }[] = [
@@ -39,16 +55,19 @@ let master: GainNode | null = null;
 const buses = new Map<SoundKind, GainNode>();
 let urlOf: (id: string) => string = () => "";
 const buffers = new Map<string, Promise<AudioBuffer>>();
-const ambience = new Map<string, { source: AudioBufferSourceNode; gain: GainNode }>();
-let music: { id: string; startedAt: number; element: HTMLAudioElement; source: MediaElementAudioSourceNode; gain: GainNode } | null = null;
+const ambience = new Map<string, { source: AudioBufferSourceNode | MediaElementAudioSourceNode; element?: HTMLAudioElement; gain: GainNode }>();
+let wantedAmbience = new Map<string, number>();
+const ambienceLoading = new Set<string>();
+let music: { id: string; startedAt: number; paused: boolean; asked: boolean; element: HTMLAudioElement; source: MediaElementAudioSourceNode; gain: GainNode } | null = null;
+let ambiencePausedState = false;
 // Where the track is meant to be now (seconds), from how far in the host said it was and when that arrived.
-function seekTo(element: HTMLAudioElement, elapsedMs: number, received: number) {
+function seekTo(element: HTMLAudioElement, elapsedMs: number, received: number, frozen = false) {
   const go = () => {
-    const seconds = (elapsedMs + (performance.now() - received)) / 1000;
+    const seconds = (elapsedMs + (frozen ? 0 : performance.now() - received)) / 1000;
     const length = element.duration;
     if (!Number.isFinite(length) || length <= 0) return;
     // A second or two late is in time enough; a loop (or a host that restarted) goes round.
-    if (seconds > 1.5) element.currentTime = seconds % length;
+    if (frozen || seconds > 1.5) element.currentTime = seconds % length;
   };
   if (element.readyState >= 1) go();
   else element.addEventListener("loadedmetadata", go, { once: true });
@@ -64,12 +83,13 @@ function retire(old: NonNullable<typeof music>) {
 }
 // How long a playlist's tracks overlap as one gives way to the next.
 const CROSSFADE_SECONDS = 4;
-// The one-shots and effects playing here, by the sound's id (so a play
-// button can show it is playing, and stop just that one).
+// The one-shots, effects and local previews playing here, by the sound's id.
 const playing = new Map<AudioBufferSourceNode, string>();
 let nowPlaying: ReadonlySet<string> = new Set();
+let localIds: readonly string[] = [];
 const playingChanged = () => {
-  nowPlaying = new Set([...playing.values(), ...ambience.keys(), ...(music ? [music.id] : [])]);
+  localIds = [...new Set(playing.values())];
+  nowPlaying = new Set([...localIds, ...ambience.keys(), ...(music && !music.paused ? [music.id] : [])]);
   changed();
 };
 
@@ -189,14 +209,18 @@ export const sound = {
   setSource(fn: (id: string) => string) {
     urlOf = fn;
   },
-  // A one-shot or effect, once.
+  // Play a sound on this screen: ambience and music loop continuously;
+  // oneshots (voices), sfx, and chat triggers always play once and never loop.
   async play(id: string, kind: SoundKind = "sfx", level = 1) {
     const ctx = graph();
     if (!ctx || !id) return;
+    void ctx.resume().catch(() => undefined);
+    const shouldLoop = kind === "ambience" || kind === "music" || id.startsWith("ambience/") || id.startsWith("music/");
     try {
       const data = await buffer(id);
       const source = ctx.createBufferSource();
       source.buffer = data;
+      source.loop = shouldLoop;
       const gain = ctx.createGain();
       gain.gain.value = level;
       source.connect(gain).connect(buses.get(kind) ?? master!);
@@ -213,9 +237,20 @@ export const sound = {
   },
   // What is playing on this screen now: effects, loops and the music, by id.
   playingNow: () => nowPlaying,
+  // Local previews / one-shots playing on this screen only (not the table soundscape).
+  localNow: () => localIds,
   // Is this sound, or any sound in this folder, playing here?
   isPlaying(idOrFolder: string) {
     for (const id of nowPlaying) if (id === idOrFolder || id.startsWith(`${idOrFolder}/`)) return true;
+    return false;
+  },
+  isPlayingLocal(idOrFolder: string) {
+    for (const id of localIds) if (id === idOrFolder || id.startsWith(`${idOrFolder}/`)) return true;
+    return false;
+  },
+  isPlayingTable(idOrFolder: string) {
+    for (const id of ambience.keys()) if (id === idOrFolder || id.startsWith(`${idOrFolder}/`)) return true;
+    if (music && !music.paused && (music.id === idOrFolder || music.id.startsWith(`${idOrFolder}/`))) return true;
     return false;
   },
   // Stop one sound, or every sound in a folder, playing here.
@@ -234,6 +269,8 @@ export const sound = {
   // The table left: its music, ambience and placed sounds stop, and any still loading never start.
   leaveTable() {
     scapeGen += 1;
+    wantedAmbience.clear();
+    ambienceLoading.clear();
     // The next table's sounds are its own (one may share an id with this one's).
     buffers.clear();
     void sound.setScape({ ambience: [], music: null } as unknown as Soundscape);
@@ -255,45 +292,97 @@ export const sound = {
   async setScape(scape: Soundscape) {
     const ctx = graph();
     if (!ctx) return;
-    // The newest soundscape wins: one still loading when another arrives (or the table is left) stops there.
+    void ctx.resume().catch(() => undefined);
+    // Keep ambience loading independent from music updates so starting music or
+    // tweaking volume never cancels an ambience loop that is still decoding.
     const gen = ++scapeGen;
-    const wanted = new Map(scape.ambience.map((item) => [item.id, item.volume]));
+    ambiencePausedState = Boolean(scape.ambiencePaused);
+    const nextWanted = ambiencePausedState ? new Map<string, number>() : new Map(scape.ambience.map((item) => [item.id, item.volume]));
+    wantedAmbience = nextWanted;
+
+    const retireAmbience = (loop: { source: AudioBufferSourceNode | MediaElementAudioSourceNode; element?: HTMLAudioElement; gain: GainNode }) => {
+      try {
+        if (loop.element) {
+          loop.element.pause();
+          loop.element.removeAttribute("src");
+          loop.element.load();
+        } else if ("stop" in loop.source) {
+          loop.source.stop();
+        }
+      } catch {
+        /* gone */
+      }
+      try {
+        loop.source.disconnect();
+        loop.gain.disconnect();
+      } catch {
+        /* gone */
+      }
+    };
+
     for (const [id, loop] of ambience) {
-      if (wanted.has(id)) {
-        loop.gain.gain.setTargetAtTime(wanted.get(id)!, ctx.currentTime, 0.3);
+      if (nextWanted.has(id)) {
+        loop.gain.gain.setTargetAtTime(nextWanted.get(id)!, ctx.currentTime, 0.3);
         continue;
       }
-      loop.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
-      setTimeout(() => {
-        try {
-          loop.source.stop();
-        } catch {
-          /* gone */
-        }
-      }, 2000);
+      loop.gain.gain.setTargetAtTime(0, ctx.currentTime, ambiencePausedState ? 0.15 : 0.4);
+      setTimeout(() => retireAmbience(loop), ambiencePausedState ? 700 : 2000);
       ambience.delete(id);
       playingChanged();
     }
-    for (const [id, level] of wanted) {
-      if (ambience.has(id)) continue;
+
+    const startAmbienceLoop = async (id: string) => {
+      if (ambience.has(id) || ambienceLoading.has(id)) return;
+      ambienceLoading.add(id);
       try {
         const data = await buffer(id);
-        if (gen !== scapeGen) return;
-        if (ambience.has(id)) continue;
+        const level = wantedAmbience.get(id);
+        if (level === undefined || ambience.has(id)) return;
         const source = ctx.createBufferSource();
         source.buffer = data;
         source.loop = true;
         const gain = ctx.createGain();
         gain.gain.value = 0;
         source.connect(gain).connect(buses.get("ambience")!);
+        void ctx.resume().catch(() => undefined);
         source.start();
         gain.gain.setTargetAtTime(level, ctx.currentTime, 0.6);
         ambience.set(id, { source, gain });
         playingChanged();
       } catch {
-        /* a missing loop is quiet */
+        // Fallback to a looping HTMLAudioElement if Web Audio decode fails on a large/streaming file.
+        const level = wantedAmbience.get(id);
+        if (level === undefined || ambience.has(id)) return;
+        try {
+          const element = new Audio(urlOf(id));
+          element.crossOrigin = "anonymous";
+          element.loop = true;
+          element.addEventListener("ended", () => {
+            if (ambience.get(id)?.element === element) {
+              element.currentTime = 0;
+              void element.play().catch(() => undefined);
+            }
+          });
+          const source = ctx.createMediaElementSource(element);
+          const gain = ctx.createGain();
+          gain.gain.value = 0;
+          source.connect(gain).connect(buses.get("ambience")!);
+          ambience.set(id, { source, element, gain });
+          playingChanged();
+          void element.play().catch(() => undefined);
+          gain.gain.setTargetAtTime(level, ctx.currentTime, 0.6);
+        } catch {
+          /* a missing loop is quiet */
+        }
+      } finally {
+        ambienceLoading.delete(id);
       }
-    }
+    };
+
+    for (const id of nextWanted.keys()) void startAmbienceLoop(id);
+
+    // Handle music immediately (never blocked while ambience buffers decode).
+    if (gen !== scapeGen) return;
     const track = scape.music;
     if (!track) {
       if (music) {
@@ -306,21 +395,37 @@ export const sound = {
       return;
     }
     const received = performance.now();
-    if (music?.id === track.id && music.startedAt !== (track.startedAt ?? music.startedAt)) {
-      // The same track started again (a folder of one, or played again): from where the host says it is now.
-      music.startedAt = track.startedAt ?? music.startedAt;
-      music.element.currentTime = 0;
-      seekTo(music.element, track.elapsed ?? 0, received);
-      void music.element.play().catch(() => undefined);
-    }
+    const paused = Boolean(track.paused);
     if (music?.id === track.id) {
-      music.gain.gain.setTargetAtTime(track.volume, ctx.currentTime, 0.3);
+      const restarted = !paused && music.startedAt !== (track.startedAt ?? music.startedAt);
+      music.startedAt = track.startedAt ?? music.startedAt;
       music.element.loop = track.loop;
-      // The same track again after it ended (a folder of one): from the top.
-      if (music.element.ended) {
-        music.element.currentTime = 0;
-        void music.element.play().catch(() => undefined);
+      if (paused) {
+        music.paused = true;
+        music.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+        const target = music;
+        setTimeout(() => {
+          if (music === target && music.paused) target.element.pause();
+        }, 350);
+        playingChanged();
+        return;
       }
+      const wasPaused = music.paused;
+      music.paused = false;
+      if (restarted && !wasPaused) {
+        music.asked = false;
+        music.element.currentTime = 0;
+        seekTo(music.element, track.elapsed ?? 0, received);
+      } else if (wasPaused && track.elapsed != null) {
+        music.asked = false;
+        seekTo(music.element, track.elapsed, received, true);
+      } else if (music.element.ended) {
+        music.asked = false;
+        music.element.currentTime = 0;
+      }
+      music.gain.gain.setTargetAtTime(track.volume, ctx.currentTime, wasPaused ? 0.2 : 0.3);
+      void music.element.play().catch(() => undefined);
+      playingChanged();
       return;
     }
     if (music) {
@@ -335,25 +440,34 @@ export const sound = {
     const gain = ctx.createGain();
     gain.gain.value = 0;
     source.connect(gain).connect(buses.get("music")!);
+    const entry = { id: track.id, startedAt: track.startedAt ?? 0, paused, asked: false, element, source, gain };
     // A playlist's next track is asked for a few seconds before this one ends, so the two cross-fade (the old fades
     // out as the new fades in, below); "ended" stays for a track too short to have been caught.
-    let asked = false;
     const next = () => {
-      // A track fading out (another is playing now) asks for nothing.
-      if (asked || music?.element !== element) return;
-      asked = true;
+      // A track fading out or paused asks for nothing.
+      if (music !== entry || entry.paused) return;
+      if (element.loop) {
+        // Belt-and-suspenders loop restart if a looped stream still fires ended.
+        element.currentTime = 0;
+        void element.play().catch(() => undefined);
+        return;
+      }
+      if (entry.asked) return;
+      entry.asked = true;
       musicDone?.();
     };
     element.addEventListener("timeupdate", () => {
-      if (!element.loop && Number.isFinite(element.duration) && element.duration > CROSSFADE_SECONDS * 2 && element.duration - element.currentTime <= CROSSFADE_SECONDS) next();
+      if (!element.loop && !element.paused && !entry.asked && Number.isFinite(element.duration) && element.duration > CROSSFADE_SECONDS * 2 && element.duration - element.currentTime <= CROSSFADE_SECONDS) next();
     });
     element.addEventListener("ended", next);
-    music = { id: track.id, startedAt: track.startedAt ?? 0, element, source, gain };
+    music = entry;
     playingChanged();
     // Joined after the track began (a late seat, a reload): in at the same bar as everyone else.
-    seekTo(element, track.elapsed ?? 0, received);
-    void element.play().catch(() => undefined);
-    gain.gain.setTargetAtTime(track.volume, ctx.currentTime, 0.8);
+    seekTo(element, track.elapsed ?? 0, received, paused);
+    if (!paused) {
+      void element.play().catch(() => undefined);
+      gain.gain.setTargetAtTime(track.volume, ctx.currentTime, 0.8);
+    }
   },
   // The map's placed sounds this seat hears now ({id, sound, gain, muffled}); the rest fade out.
   setPlaced(list: { id: string; sound: string; gain: number; muffled?: boolean }[]) {
@@ -438,7 +552,7 @@ export const sound = {
     if (music) music.element.currentTime = Math.max(0, seconds);
   },
   // musicAt: where the music is in its track (seconds), to see a seat joined in time.
-  playingHere: () => ({ ambience: [...ambience.keys()], music: music?.id ?? null, musicAt: music ? music.element.currentTime : null, effects: playing.size, running: context?.state === "running" }),
+  playingHere: () => ({ ambience: [...ambience.keys()], ambiencePaused: ambiencePausedState, music: music?.id ?? null, musicPaused: Boolean(music?.paused), musicAt: music ? music.element.currentTime : null, effects: playing.size, running: context?.state === "running" }),
 };
 
 // Tests and the agent's eyes (kraken_ui_eval) can see what plays on this screen.

@@ -725,10 +725,23 @@ export function BookWindow({ session, book }: { session: Session; book: string }
                   </div>
                 ))}
         </div>
-        <input type="search" className="books-search" placeholder="Search" aria-label="Search this book" value={search} onChange={(event) => {
-          setSearch(event.target.value);
-          setTextHits(null);
-        }} />
+        <input
+          type="search"
+          className="books-search"
+          placeholder="Search"
+          aria-label="Search this book"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setTextHits(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing && search.trim().length > 1) {
+              event.preventDefault();
+              void session.bookFetch<{ results: { page: string; name: string; snippet: string }[] }>("search", { book, q: search.trim() }).then((found) => setTextHits(found.results)).catch(() => setTextHits([]));
+            }
+          }}
+        />
         {/* The words of every page (Enter, or the button): the pages they are on, a few words around each. */}
         {search.trim().length > 1 ? (
           <button type="button" className="ghost book-text-search" data-action="book-text-search" title="Search the words of every page" onClick={() => void session.bookFetch<{ results: { page: string; name: string; snippet: string }[] }>("search", { book, q: search.trim() }).then((found) => setTextHits(found.results)).catch(() => setTextHits([]))}>

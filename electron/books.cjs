@@ -287,13 +287,18 @@ function packHasStory(file) {
 
 // FG's formatted text, as HTML Kraken shows: only these tags, text escaped,
 // and links turned into Kraken's own (a page, a picture, or plain text).
-const TAGS = { p: "p", b: "b", strong: "b", i: "i", em: "i", u: "u", h: "h3", list: "ul", li: "li", table: "table", tr: "tr", td: "td", th: "th", frame: "blockquote", linklist: "ul", sup: "sup", sub: "sub" };
+const TAGS = { p: "p", b: "b", strong: "b", i: "i", em: "i", u: "u", h: "h3", list: "ul", li: "li", table: "table", tr: "tr", td: "td", th: "th", frame: "blockquote", linklist: "ul", listlink: "ul", sup: "sup", sub: "sub" };
 const escape = (text) => String(text).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
 
 // A book's text that carries a superscript, subscript or line break as
-// typed text ("Quarterstaff<sup>2</sup>", escaped in the module): shown as
-// one, as the book meant (a fixed few, so nothing else gets through).
-const typeset = (escaped) => escaped.replace(/&lt;(\/?)(sup|sub)&gt;/gi, (_, close, tag) => `<${close}${tag.toLowerCase()}>`).replace(/&lt;br\s*\/?&gt;/gi, "<br>");
+// typed text ("Quarterstaff<sup>2</sup>", escaped in the module) or FG's
+// standalone carriage return (&#13;): shown as one, as the book meant.
+const typeset = (escaped) =>
+  escaped
+    .replace(/&lt;(\/?)(sup|sub)&gt;/gi, (_, close, tag) => `<${close}${tag.toLowerCase()}>`)
+    .replace(/&lt;br\s*\/?&gt;/gi, "<br>")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "<br>");
 // Where on a map a link opens: the middle of the spots (FG's, from the picture's centre, y down) and
 // how far they spread, as "x,y,r" (data-at), so the map opens on that lair, not the whole picture.
 function aroundOf(spots) {
@@ -388,15 +393,21 @@ function toHtml(formatted, resolve, found = null) {
         }
         continue;
       }
+      if (tag === "frameid") {
+        const speaker = walk(child).trim();
+        if (speaker) out += `<strong class="frame-speaker">${speaker}</strong>`;
+        continue;
+      }
       const html = TAGS[tag];
       if (!html) {
         out += walk(child);
         continue;
       }
       const span = tag === "td" && /^\d+$/.test(child.getAttribute("colspan") || "") ? ` colspan="${child.getAttribute("colspan")}"` : "";
-      const className = tag === "frame" ? ' class="frame"' : tag === "linklist" ? ' class="links"' : "";
+      const isLinkList = tag === "linklist" || tag === "listlink";
+      const className = tag === "frame" ? ' class="frame"' : isLinkList ? ' class="links"' : "";
       const inner = walk(child);
-      out += tag === "linklist" ? `<ul${className}>${inner.replace(/(<a [^]*?<\/a>|<span class="book-link dead"[^>]*>[^]*?<\/span>)/g, "<li>$1</li>")}</ul>` : `<${html}${className}${span}>${inner}</${html}>`;
+      out += isLinkList ? `<ul${className}>${inner.replace(/(<a [^]*?<\/a>|<span class="book-link dead"[^>]*>[^]*?<\/span>)/g, "<li>$1</li>")}</ul>` : `<${html}${className}${span}>${inner}</${html}>`;
     }
     return out;
   };

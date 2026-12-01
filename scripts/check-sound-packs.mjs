@@ -157,6 +157,26 @@ try {
   for (const ws of sockets) ws.close();
   await server.close?.();
 }
+
+// Split sound pack set: Music, Ambience, Sound Effects, Chat Triggers (shared/sound/packs.mjs).
+{
+  const { SOUND_PACKS } = await import("../shared/sound/packs.mjs");
+  const splitSrc = mkdtempSync(path.join(tmpdir(), "mvtt-sp-split-src-"));
+  const splitOut = mkdtempSync(path.join(tmpdir(), "mvtt-sp-split-out-"));
+  put(splitSrc, "music/Battle/battle-1.mp3", "music");
+  put(splitSrc, "ambience/Cave/cave-1.mp3", "ambience");
+  put(splitSrc, "sfx/Effects/Bell/bell-1.mp3", "bell");
+  put(splitSrc, "oneshots/Guard/halt.mp3", "guard");
+  put(splitSrc, "sfx/Weapons/Sword/Hit/hit-1.mp3", "sword");
+  put(splitSrc, "sfx/Spells/Fire/Cast/fire-1.mp3", "fire");
+  const builtSet = JSON.parse(execFileSync(process.execPath, ["scripts/build-sound-set.mjs", splitOut, "--source", splitSrc], { encoding: "utf8" }));
+  assert(builtSet.packs.length === 4, `four split sound packs built: ${JSON.stringify(builtSet)}`);
+  for (const pack of SOUND_PACKS) assert(readdirSync(splitOut).includes(pack.file), `split pack present: ${pack.file}`);
+  const splitLib = createSoundLibrary({ folder: mkdtempSync(path.join(tmpdir(), "mvtt-sp-empty-")), packs: splitOut });
+  assert(splitLib.packs().length === 4 && splitLib.list().length === 6, `all four split packs load together (${splitLib.packs().length} packs, ${splitLib.list().length} sounds)`);
+  done.push("four split sound packs (music, ambience, sfx, chat triggers)");
+}
+
 execFileSync(process.execPath, ["scripts/sound-folders.mjs", "--check"], { stdio: "inherit" });
 console.log(`ok sound packs: ${done.join("; ")}`);
 process.exit(0);
