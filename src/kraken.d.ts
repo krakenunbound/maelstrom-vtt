@@ -110,7 +110,7 @@ export type KrakenApi = {
     (action: "bytes", input: { id: string }): Promise<{ mime: string; bytes: Uint8Array }>;
     (action: "make", input?: { replace?: boolean }): Promise<{ file: string; name: string; sounds: number; folders: number; mb: number }>;
   };
-  soundPackPick?: (folder: string) => Promise<SoundPackAdded | null>;
+  soundPackOpen?: (folder: string) => Promise<string>;
   studioUrl?: () => Promise<{ url: string }>;
   updater?: {
     state: () => Promise<UpdaterState>;

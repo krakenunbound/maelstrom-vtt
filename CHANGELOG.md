@@ -8,6 +8,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Make a pack works with your folders:** the pack being made now lives in `Documents/Kraken VTT/Sound Packs/Make a pack`, a folder per category, laid out as Maelstrom reads sounds. A folder's **+** opens it in Explorer to drop sounds into, and the tab shows them when you come back. Making the pack leaves those files where they are (a sound moved there may be your only copy), so you can change it and make it again; **Start again** empties it.
 - **Picking dice sets works at a click:** a set's tile in the Dice window (Voidglass, Paladin...) now puts those dice on at once; a set with several choices still shows them below to pick another. Before, the tile only opened its row and the dice did not change.
 - **Dice roll over everything:** the 3D dice roll in the browser's top layer, above every window, panel and menu, raised again at each roll.
 

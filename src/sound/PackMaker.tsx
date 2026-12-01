@@ -5,7 +5,8 @@ import { askConfirm } from "../ui/Ask";
 import { GM } from "../ui/gmTitle";
 
 // The Sound window's Make a pack (electron/soundPackMaker.cjs; its agent tool is kraken_sound_pack_maker): every
-// folder Maelstrom listens for, by section, each a place to drop sounds; a folder of the GM's own under music,
+// folder Maelstrom listens for, by section, each a place to drop sounds (on its row, or in its folder on disk,
+// Documents/Kraken VTT/Sound Packs/Make a pack, which its + opens in Explorer); a folder of the GM's own under music,
 // ambience, voices or effects; then a name and Create pack, and one .kpack lands in Documents/Kraken VTT/Sound Packs,
 // laid out as Maelstrom's own packs are, so its sounds play from the chat triggers, doors and the Sound window at once.
 
@@ -36,7 +37,13 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
   };
   useEffect(() => {
     void load();
-    return () => audio.current?.pause();
+    // Back from Explorer: the sounds dropped into the folders show.
+    const back = () => void load();
+    window.addEventListener("focus", back);
+    return () => {
+      window.removeEventListener("focus", back);
+      audio.current?.pause();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -68,12 +75,11 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
     }
   };
 
-  const pick = async (folder: string) => {
-    const done = await api?.soundPackPick?.(folder);
-    if (!done) return;
-    setDraft(done.state);
+  // Its folder on disk, opened in Explorer: sounds dropped there are in the pack when Maelstrom is looked at again.
+  const openFolder = async (folder: string) => {
+    await api?.soundPackOpen?.(folder);
     setOpen((current) => new Set(current).add(folder));
-    report(done.added, done.refused);
+    setNote(`${leaf(folder)}'s folder is open: drop sounds into it, then come back here.`);
   };
 
   const hear = async (id: string) => {
@@ -114,8 +120,7 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
     setNote(`Making ${draft.file}…`);
     try {
       const done = await api.soundPackMaker("make", { replace });
-      setNote(`Made ${done.name}: ${done.sounds} sounds in ${done.folders} folders (${done.mb} MB), in your Sound Packs folder. Its sounds play now.`);
-      setPending([]);
+      setNote(`Made ${done.name}: ${done.sounds} sounds in ${done.folders} folders (${done.mb} MB), in your Sound Packs folder. Its sounds play now. Its folders stay, to change and make it again.`);
       await load();
       onMade();
     } catch (error) {
@@ -126,7 +131,7 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
   };
 
   const clear = async () => {
-    if (!(await askConfirm("Take every sound out of this pack and start again?", { ok: "Start again", danger: true }))) return;
+    if (!(await askConfirm("Start again? Every sound in the Make a pack folder is deleted (a pack you made already stays).", { ok: "Start again", danger: true }))) return;
     setPending([]);
     setDraft((await api?.soundPackMaker?.("clear")) ?? draft);
     setNote("");
@@ -169,7 +174,9 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
           </button>
         </div>
       </div>
-      <p className="hint">Drop sounds on a folder (or use its +). A folder plays one of its sounds at random; the chat triggers, doors and traps listen for these folders by name.</p>
+      <p className="hint">
+        Drop sounds on a folder here, or use its <b>+</b> to open that folder on your computer and drop them in there. A folder plays one of its sounds at random; the chat triggers, doors and traps listen for these folders by name.
+      </p>
       <div className="sound-add">
         <input type="search" placeholder="Find a folder: sword, door, tavern…" aria-label="Find a folder" value={search} onChange={(event) => setSearch(event.target.value)} />
         <label className="pack-maker-only" title="Show only the folders that have sounds in this pack">
@@ -254,7 +261,7 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
                         <span className={inside.length ? "sound-count has" : "sound-count"} data-count={inside.length}>
                           {inside.length}
                         </span>
-                        <button type="button" className="ghost" data-action="pack-add" title={`Add sounds to ${leaf(item.folder)}`} aria-label={`Add sounds to ${item.folder}`} disabled={busy} onClick={() => void pick(item.folder)}>
+                        <button type="button" className="ghost" data-action="pack-add" title={`Open ${leaf(item.folder)}'s folder (Documents/Kraken VTT/Sound Packs/Make a pack/${item.folder}) to drop sounds into`} aria-label={`Open the folder for ${item.folder}`} disabled={busy} onClick={() => void openFolder(item.folder)}>
                           <Icon name="plus" size={16} />
                         </button>
                       </div>

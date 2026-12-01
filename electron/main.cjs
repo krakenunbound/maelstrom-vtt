@@ -337,16 +337,8 @@ ipcMain.handle("sound-pick", async (_event, kind, group) => {
   if (picked.canceled) return [];
   return call("sound-add-files", kind, group, picked.filePaths);
 });
-// The pack maker's Add files: sounds from anywhere, copied into one of the draft's folders.
-ipcMain.handle("sound-pack-pick", async (_event, folder) => {
-  const picked = await dialog.showOpenDialog(mainWindow, {
-    title: `Add sounds to ${String(folder ?? "").split("/").pop()}`,
-    properties: ["openFile", "multiSelections"],
-    filters: [{ name: "Sounds", extensions: ["mp3", "ogg", "wav", "m4a", "webm", "flac", "opus"] }],
-  });
-  if (picked.canceled) return null;
-  return call("sound-pack-maker-files", String(folder ?? ""), picked.filePaths);
-});
+// The pack maker's +: that category's folder of the draft, opened in Explorer to drop sounds into.
+ipcMain.handle("sound-pack-open", async (_event, folder) => shell.openPath(await call("sound-pack-maker-dir", String(folder ?? ""))));
 ipcMain.handle("sound-folder", async () => shell.openPath(await call("sound-folder")));
 ipcMain.handle("packs-folder", async () => shell.openPath(await call("packs-folder")));
 ipcMain.handle("decal-folder", async (_event, kind) => shell.openPath(await call("decal-folder", kind)));

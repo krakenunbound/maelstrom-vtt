@@ -98,7 +98,9 @@ try {
   assert(library.sounds.some((item) => item.id === "music/Barrow Theme/barrow-theme.mp3"), `its sounds are in the library at once: ${JSON.stringify(library.sounds)}`);
   const packs = await tool("kraken_sound", { action: "packs" });
   assert(packs.packs.some((item) => item.name === "Barrow Sounds" && item.sounds === 2), "and it is listed with the sound packs");
-  assert((await tool("kraken_sound_pack_maker", { action: "state" })).sounds === 0, "the draft is empty again");
+  assert((await tool("kraken_sound_pack_maker", { action: "state" })).sounds === 2, "the draft stays, to change and make again");
+  const dir = await tool("kraken_sound_pack_maker", { action: "dir", folder: "music/Barrow Theme" });
+  assert(dir.path.split(path.sep).join("/").endsWith("Sound Packs/Make a pack/music/Barrow Theme"), `its folder on disk is in the Sound Packs folder: ${dir.path}`);
   console.log("SOUND_PACK_MAKER_UI_OK dropped on a trigger's folder and an own folder, named, made; the library reads it");
 } finally {
   child.kill();

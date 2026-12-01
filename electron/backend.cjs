@@ -884,9 +884,21 @@ let soundPackMakerOne = null;
 function soundPackMaker() {
   if (!soundPackMakerOne) {
     const { SOUND_PACKS } = require("../shared/sound/packs.mjs");
+    const packs = require("./kfolders.cjs").folderOf("soundpacks");
+    // In the Sound Packs folder, where the GM can drop sounds into it (a draft from before, in the app's data, moves there).
+    const draft = path.join(packs, "Make a pack");
+    const before = path.join(USER_DATA, "sound-pack-draft");
+    try {
+      if (fs.existsSync(before) && !fs.existsSync(draft)) {
+        fs.mkdirSync(packs, { recursive: true });
+        fs.renameSync(before, draft);
+      }
+    } catch {
+      /* a new draft, then */
+    }
     soundPackMakerOne = require("./soundPackMaker.cjs").createSoundPackMaker({
-      draft: path.join(USER_DATA, "sound-pack-draft"),
-      packs: require("./kfolders.cjs").folderOf("soundpacks"),
+      draft,
+      packs,
       official: SOUND_PACKS.map((pack) => pack.file),
       onMade: () => sounds().forget(),
     });
@@ -1078,8 +1090,8 @@ const calls = {
   "sound-packs-download": (input) => downloadSoundPacks(input?.ids),
   // The window's Make a pack: files come with their bytes, never as paths the page names.
   "sound-pack-maker": (action, input) => soundPackMaker().run(String(action ?? "state"), input ?? {}),
-  // Files the GM chose in the Add files dialog (the main process asked, so these paths are the GM's own choice).
-  "sound-pack-maker-files": (folder, files) => soundPackMaker().run("add", { folder, files }, { paths: true }),
+  // One of its folders on disk (a category the maker knows, never a path the page names), for Explorer.
+  "sound-pack-maker-dir": (folder) => soundPackMaker().run("dir", { folder }).path,
   "installed-games": () => {
     packGames();
     const names = require("../shared/rulesets/registry.mjs").CAMPAIGN_RULESETS.slice();
