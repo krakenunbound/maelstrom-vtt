@@ -1,0 +1,184 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Session } from "../session/useSession";
+import { useWindows, type WindowKind } from "./Windows";
+import { useBookWindows } from "../books/Books";
+import { Icon } from "./icons";
+
+type SearchHit = {
+  id: string;
+  label: string;
+  category: string;
+  detail?: string;
+  open: () => void;
+};
+
+// Global Quick Search / Command Palette (Ctrl+K): instant fuzzy search across
+// campaign records, notes, books, and desktop windows.
+export function QuickSearch({ session }: { session: Session }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const windows = useWindows();
+  const bookWindows = useBookWindows();
+  const gm = session.role === "dm";
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !event.altKey) {
+        event.preventDefault();
+        setOpen((was) => {
+          const next = !was;
+          if (next) {
+            setQuery("");
+            setPicked(0);
+          }
+          return next;
+        });
+      } else if (event.key === "Escape" && open) {
+        event.preventDefault();
+        setOpen(false);
+      }
+    };
+    const onTrigger = () => {
+      setQuery("");
+      setPicked(0);
+      setOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("kraken:quick-search", onTrigger);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("kraken:quick-search", onTrigger);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open) requestAnimationFrame(() => inputRef.current?.focus());
+  }, [open]);
+
+  const items = useMemo<SearchHit[]>(() => {
+    const list: SearchHit[] = [];
+    const quickWindows: { id: string; label: string; kind: WindowKind; title: string; gmOnly?: boolean }[] = [
+      { id: "win-combat", label: "Combat Tracker", kind: "combat", title: "Combat Tracker" },
+      { id: "win-party", label: "Party Sheet", kind: "party", title: "Party Sheet" },
+      { id: "win-chars", label: "Character Selection", kind: "charselect", title: "Character Selection" },
+      { id: "win-books", label: "Books & Modules", kind: "books", title: "Books" },
+      { id: "win-notes", label: "Notes", kind: "notes", title: "Notes" },
+      { id: "win-calendar", label: "Calendar", kind: "calendar", title: "Calendar" },
+      { id: "win-sound", label: gm ? "Sound Sets" : "Audio & Volume", kind: "sound", title: gm ? "Sound Sets" : "Audio" },
+      { id: "win-dice", label: "Dice & Skins", kind: "dice", title: "Dice" },
+      { id: "win-settings", label: "Settings", kind: "settings", title: "Settings" },
+      { id: "win-log", label: "Session Log", kind: "sessionlog", title: "Session Log" },
+      { id: "win-effects", label: "Effects", kind: "effects", title: "Effects" },
+      { id: "win-studio", label: "Map Studio", kind: "studio", title: "Map Studio", gmOnly: true },
+      { id: "win-campaign", label: "Campaign Setup", kind: "campaign", title: "Campaign", gmOnly: true },
+    ];
+    for (const win of quickWindows) {
+      if (win.gmOnly && !gm) continue;
+      list.push({ id: win.id, label: win.label, category: "Window", open: () => windows.open(win.kind, win.title) });
+    }
+    const books = gm ? session.bookShelf.active : session.bookShelf.shared;
+    for (const book of books) {
+      list.push({
+        id: `book-${book}`,
+        label: book,
+        category: "Book",
+        open: () => bookWindows.openBook(book, book),
+      });
+    }
+    for (const record of Object.values(session.records)) {
+      const kind = record.type === "character" ? "sheet" : record.type === "note" ? "note" : "record";
+      const cat = record.type ? record.type[0].toUpperCase() + record.type.slice(1) : "Record";
+      list.push({
+        id: `rec-${record.id}`,
+        label: record.name || "(Unnamed)",
+        category: cat,
+        detail: record.owner ? `Owner: ${record.owner}` : undefined,
+        open: () => windows.open(kind, record.name || cat, record.id),
+      });
+    }
+    return list;
+  }, [session.records, session.bookShelf.active, session.bookShelf.shared, gm, windows, bookWindows]);
+
+  const filtered = useMemo(() => {
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length) return items.slice(0, 30);
+    return items
+      .filter((item) => {
+        const hay = `${item.label} ${item.category} ${item.detail ?? ""}`.toLowerCase();
+        return terms.every((term) => hay.includes(term));
+      })
+      .sort((a, b) => {
+        const q = terms[0];
+        const aStarts = a.label.toLowerCase().startsWith(q) ? 0 : 1;
+        const bStarts = b.label.toLowerCase().startsWith(q) ? 0 : 1;
+        if (aStarts !== bStarts) return aStarts - bStarts;
+        return a.label.localeCompare(b.label);
+      })
+      .slice(0, 40);
+  }, [items, query]);
+
+  if (!open) return null;
+
+  const choose = (hit: SearchHit | undefined) => {
+    if (!hit) return;
+    setOpen(false);
+    hit.open();
+  };
+
+  return (
+    <div className="quick-search-backdrop" role="presentation" onPointerDown={() => setOpen(false)}>
+      <div className="quick-search-modal" role="dialog" aria-label="Quick search" data-quick-search onPointerDown={(event) => event.stopPropagation()}>
+        <div className="quick-search-head">
+          <Icon name="search" size={16} />
+          <input
+            ref={inputRef}
+            type="search"
+            value={query}
+            placeholder="Jump to a record, character, note, book, or window… (Esc to close)"
+            aria-label="Quick search"
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPicked(0);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                setPicked((now) => (filtered.length ? (now + 1) % filtered.length : 0));
+              } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                setPicked((now) => (filtered.length ? (now - 1 + filtered.length) % filtered.length : 0));
+              } else if (event.key === "Enter") {
+                event.preventDefault();
+                choose(filtered[picked] ?? filtered[0]);
+              }
+            }}
+          />
+          <kbd>Ctrl+K</kbd>
+        </div>
+        <div className="quick-search-list" role="listbox">
+          {filtered.length === 0 ? (
+            <p className="quick-search-empty">No matching records, books, or windows.</p>
+          ) : (
+            filtered.map((hit, index) => (
+              <button
+                key={hit.id}
+                type="button"
+                role="option"
+                aria-selected={index === picked}
+                className={index === picked ? "quick-search-hit on" : "quick-search-hit"}
+                onMouseEnter={() => setPicked(index)}
+                onClick={() => choose(hit)}
+              >
+                <span className="quick-search-cat">{hit.category}</span>
+                <span className="quick-search-name">{hit.label}</span>
+                {hit.detail ? <small className="quick-search-detail">{hit.detail}</small> : null}
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

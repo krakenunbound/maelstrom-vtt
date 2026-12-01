@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("kraken", {
   addresses: () => ipcRenderer.invoke("addresses"),
   network: () => ipcRenderer.invoke("network"),
   campaigns: () => ipcRenderer.invoke("campaigns"),
+  restoreRecovery: (id) => ipcRenderer.invoke("restore-recovery", { id }),
   saveCampaign: (input) => ipcRenderer.invoke("save-campaign", input),
   touchCampaign: (input) => ipcRenderer.invoke("touch-campaign", input),
   setCampaignRuleset: (input) => ipcRenderer.invoke("campaign-ruleset", input),
@@ -22,6 +23,9 @@ contextBridge.exposeInMainWorld("kraken", {
   // Maelstrom's art packs: which are installed; download some (ids), progress in the state.
   artPacks: () => ipcRenderer.invoke("art-packs"),
   artPacksDownload: (ids) => ipcRenderer.invoke("art-packs-download", { ids }),
+  // Maelstrom's sound packs: which are installed; download some (ids), progress in the state.
+  soundPacks: () => ipcRenderer.invoke("sound-packs"),
+  soundPacksDownload: (ids) => ipcRenderer.invoke("sound-packs-download", { ids }),
   studioUrl: () => ipcRenderer.invoke("studio-url"),
   studioOpenImage: (input) => ipcRenderer.invoke("studio-open-image", input),
   studioSettings: (input) => ipcRenderer.invoke("studio-settings", input),

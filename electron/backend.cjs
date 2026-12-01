@@ -520,6 +520,13 @@ function studioSettings() {
     return { dungeondraftFolders: [], packFolders: [] };
   }
 }
+function writeAtomic(file, content) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, content);
+  fs.renameSync(tmp, file);
+}
+
 // Changed by the GM: kept, and Map Studio's library read again with them.
 async function setStudioSettings(input) {
   const now = studioSettings();
@@ -527,8 +534,7 @@ async function setStudioSettings(input) {
     dungeondraftFolders: input?.dungeondraftFolders !== undefined ? folderList(input.dungeondraftFolders) : now.dungeondraftFolders,
     packFolders: input?.packFolders !== undefined ? folderList(input.packFolders) : now.packFolders,
   };
-  fs.mkdirSync(path.dirname(STUDIO_SETTINGS()), { recursive: true });
-  fs.writeFileSync(STUDIO_SETTINGS(), JSON.stringify(next, null, 1));
+  writeAtomic(STUDIO_SETTINGS(), JSON.stringify(next, null, 1));
   if (studioServer) {
     const studio = studioAssets();
     const { config } = studio;
@@ -870,6 +876,56 @@ function downloadArtPacks(ids) {
   return artPackState();
 }
 
+// Maelstrom's sound packs (shared/sound/packs.mjs): which are in Documents/Kraken VTT/Sound Packs, and downloads of
+// more (the start screen's Sound packs, kraken_sound_packs), one at a time, each to a .part file named when whole.
+const soundDownload = { queue: [], current: null, percent: 0, done: [], failed: [] };
+function soundPackState() {
+  const { SOUND_PACKS } = require("../shared/sound/packs.mjs");
+  const folder = require("./kfolders.cjs").folderOf("soundpacks");
+  return {
+    folder,
+    packs: SOUND_PACKS.map((pack) => ({ ...pack, installed: fs.existsSync(path.join(folder, pack.file)) })),
+    downloading: soundDownload.current ? { id: soundDownload.current, percent: soundDownload.percent, queued: [...soundDownload.queue] } : null,
+    done: [...soundDownload.done],
+    failed: [...soundDownload.failed],
+  };
+}
+async function runSoundDownloads() {
+  if (soundDownload.current) return;
+  const { SOUND_PACKS, SOUND_URL } = require("../shared/sound/packs.mjs");
+  const folder = require("./kfolders.cjs").folderOf("soundpacks");
+  fs.mkdirSync(folder, { recursive: true });
+  while (soundDownload.queue.length) {
+    const id = soundDownload.queue.shift();
+    const pack = SOUND_PACKS.find((item) => item.id === id);
+    if (!pack || soundPackState().packs.find((item) => item.id === id)?.installed) continue;
+    soundDownload.current = id;
+    soundDownload.percent = 0;
+    const part = path.join(folder, `${pack.file}.part`);
+    try {
+      await fetchToFile(process.env.KRAKEN_SOUND_URL ? `${process.env.KRAKEN_SOUND_URL}/${pack.file}` : `${SOUND_URL}/${pack.file}`, part, (percent) => (soundDownload.percent = percent));
+      fs.renameSync(part, path.join(folder, pack.file));
+      soundDownload.done.push(id);
+      soundLibrary?.forget?.();
+      table?.agent?.contentChanged?.();
+    } catch (error) {
+      fs.rmSync(part, { force: true });
+      soundDownload.failed.push({ id, reason: error instanceof Error ? error.message : String(error) });
+    }
+  }
+  soundDownload.current = null;
+  soundDownload.percent = 0;
+}
+function downloadSoundPacks(ids) {
+  const { SOUND_PACKS } = require("../shared/sound/packs.mjs");
+  const wanted = (Array.isArray(ids) ? ids : []).map(String).filter((id) => SOUND_PACKS.some((pack) => pack.id === id));
+  if (!wanted.length) throw new Error(`Which sound packs? ${SOUND_PACKS.map((pack) => pack.id).join(", ")}.`);
+  soundDownload.failed = soundDownload.failed.filter((item) => !wanted.includes(item.id));
+  for (const id of wanted) if (!soundDownload.queue.includes(id) && soundDownload.current !== id) soundDownload.queue.push(id);
+  void runSoundDownloads();
+  return soundPackState();
+}
+
 function contentRefresh() {
   books().refresh();
   for (const library of [soundLibrary, wallpapers(), decals(), gmIcons(), towers(), dicePacks(), tiles()]) {
@@ -979,7 +1035,20 @@ async function manageCampaign(input) {
 const calls = {
   addresses: () => eachAddress().v4,
   network: () => networkSnapshot(),
-  campaigns: () => campaigns.read(campaignFile()),
+  campaigns: () => {
+    const recDir = path.join(path.dirname(campaignFile()), "recovery");
+    return campaigns.read(campaignFile()).map((item) => ({ ...item, hasRecovery: fs.existsSync(path.join(recDir, `${item.id}.json`)) }));
+  },
+  "restore-recovery": (input) => {
+    const id = String(input?.id ?? "").replace(/[^\w-]/g, "");
+    if (!id) throw new Error("No campaign selected.");
+    const recFile = path.join(path.dirname(campaignFile()), "recovery", `${id}.json`);
+    if (!fs.existsSync(recFile)) throw new Error("No recovery file found for this campaign.");
+    const state = JSON.parse(fs.readFileSync(recFile, "utf8"));
+    campaigns.writeState(campaignFile(), id, state, { records: true });
+    fs.rmSync(recFile, { force: true });
+    return { ok: true };
+  },
   "save-campaign": (input) => campaigns.create(campaignFile(), input),
   "touch-campaign": (input) => campaigns.touch(campaignFile(), input),
   "campaign-ruleset": (input) => setCampaignRuleset(input),
@@ -990,6 +1059,9 @@ const calls = {
   // Maelstrom's art packs: which are installed, and downloads of more (the start screen's Art packs).
   "art-packs": () => artPackState(),
   "art-packs-download": (input) => downloadArtPacks(input?.ids),
+  // Maelstrom's sound packs: which are installed, and downloads of more (the start screen's Sound packs).
+  "sound-packs": () => soundPackState(),
+  "sound-packs-download": (input) => downloadSoundPacks(input?.ids),
   "installed-games": () => {
     packGames();
     const names = require("../shared/rulesets/registry.mjs").CAMPAIGN_RULESETS.slice();
@@ -1025,8 +1097,7 @@ const calls = {
     const logs = campaignId ? path.join(campaigns.folder(campaignFile(), campaignId), "chat-logs") : path.join(USER_DATA, "chat-logs");
     const archive = {
       save: (id, lines) => {
-        fs.mkdirSync(logs, { recursive: true });
-        fs.writeFileSync(path.join(logs, `${String(id).replace(/[^\w-]/g, "")}.json`), JSON.stringify(lines));
+        writeAtomic(path.join(logs, `${String(id).replace(/[^\w-]/g, "")}.json`), JSON.stringify(lines));
       },
       read: (id) => {
         try {
@@ -1226,6 +1297,8 @@ const agentContext = {
   folders: { list: () => contentFolders(), refresh: () => contentRefresh() },
   // Maelstrom's art packs (kraken_art_packs): the start screen's list and downloads.
   artPacks: { state: () => artPackState(), download: (ids) => downloadArtPacks(ids) },
+  // Maelstrom's sound packs (kraken_sound_packs): the start screen's list and downloads.
+  soundPacks: { state: () => soundPackState(), download: (ids) => downloadSoundPacks(ids) },
   // Map Studio's asset pack folders (Settings > Map Studio art).
   // Map Studio's agent tools (kraken_map_studio, electron/studio/agentTools.cjs): an action of the editor
   // (studio/web/agent.js, in the GM's Map Studio window), and the editor's Save to Kraken into the open image.
@@ -1269,8 +1342,7 @@ function setAssistantChoice(patch) {
   if (!assistantModule.PROVIDERS[next.provider]) throw new Error("No such provider.");
   // Another provider: its own model, chosen from its list.
   if (patch?.provider && patch.provider !== assistantChoice().provider && patch.model === undefined) next.model = "";
-  fs.mkdirSync(USER_DATA, { recursive: true });
-  fs.writeFileSync(assistantChoiceFile(), JSON.stringify({ provider: next.provider, model: String(next.model).slice(0, 200), base: String(next.base).slice(0, 300) }));
+  writeAtomic(assistantChoiceFile(), JSON.stringify({ provider: next.provider, model: String(next.model).slice(0, 200), base: String(next.base).slice(0, 300) }));
   return assistantStatus();
 }
 const assistant = assistantModule.createAssistant({

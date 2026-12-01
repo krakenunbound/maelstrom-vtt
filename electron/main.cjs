@@ -256,6 +256,9 @@ for (const name of [
   "own-games",
   "art-packs",
   "art-packs-download",
+  "sound-packs",
+  "sound-packs-download",
+  "restore-recovery",
   "studio-url",
   "studio-open-image",
   "studio-settings",
@@ -436,7 +439,9 @@ function keepWindowState(win) {
     clearTimeout(timer);
     if (win.isDestroyed() || win.isMinimized()) return;
     try {
-      fs.writeFileSync(WINDOW_STATE, JSON.stringify({ bounds: win.getNormalBounds(), maximized: win.isMaximized(), fullScreen: win.isFullScreen() }));
+      const tmp = `${WINDOW_STATE}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({ bounds: win.getNormalBounds(), maximized: win.isMaximized(), fullScreen: win.isFullScreen() }));
+      fs.renameSync(tmp, WINDOW_STATE);
     } catch {
       /* not kept this time */
     }
