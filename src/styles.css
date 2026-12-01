@@ -12,11 +12,11 @@
   font-family: "Segoe UI", sans-serif;
 }
 /* A select's open list takes its colours from its options: a transparent select (the sheets') would
-   otherwise open as a white list with pale text. Dark, readable, everywhere. */
+   otherwise open as a white list with pale text. Theme-aware, readable everywhere. */
 select option,
-select optgroup { background-color: #1a1e24; color: #ece7dc; }
-select option:disabled { color: #7d786f; }
-select option:checked { background-color: #6b4f24; color: #fff4dc; }
+select optgroup { background-color: var(--bar, #1a1e24); color: var(--text, #ece7dc); }
+select option:disabled { color: var(--muted, #7d786f); }
+select option:checked { background-color: var(--brass-dim, #6b4f24); color: #fff4dc; }
 
 * { box-sizing: border-box; }
 
@@ -33,7 +33,7 @@ body {
 button, select { font: inherit; color: inherit; }
 
 button {
-  background: #262b33;
+  background: var(--btn-bg, #262b33);
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 0.4rem 0.75rem;
@@ -41,10 +41,10 @@ button {
 }
 
 button:hover { border-color: var(--brass-dim); }
-button:disabled { opacity: 0.6; cursor: wait; }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 select {
-  background: #262b33;
+  background: var(--btn-bg, #262b33);
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 0.35rem 0.5rem;
