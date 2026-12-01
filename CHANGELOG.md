@@ -8,6 +8,8 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Preview or table, said plainly:** the Sound window's Voices, Sound effects, Ambience and Music tabs open with a note: the ▶ beside a sound is a preview only you hear; **Table** on a sound, or the speaker beside a folder, plays it for everyone.
+
 ## 0.1.0-beta.6: Sound packs, your own sound packs, and sounds you can stop one at a time
 
 Maelstrom's sound packs are published and complete: every folder Maelstrom listens for now has sounds, with new music for taverns, dances, adventure, battles and bosses, bard songs, sea shanties, elven, dwarven, halfling and gnomish tunes, horror and sci-fi, plus sci-fi and fantasy effects and loops. Make your own packs in the Sound window, stop one sound while the rest plays on, and let players help each other with effects.
