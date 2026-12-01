@@ -231,6 +231,15 @@ function Browser({ session, kind, library, reload }: { session: Session; kind: S
   };
   return (
     <div className="sound-browser">
+      {/* The two play buttons look alike: say which one the players hear. */}
+      <p className="sound-how" data-sound-how>
+        <span>
+          <b>▶</b> beside a sound is a <b>preview</b>: only you hear it.
+        </span>
+        <span>
+          For everyone, use <b className="sound-how-key"><Icon name="sound" size={12} /> Table</b> on a sound, or the <b className="sound-how-key"><Icon name="sound" size={12} /></b> beside a folder.
+        </span>
+      </p>
       {kind === "ambience" && scape.ambience.length > 0 ? (
         <div className="sound-now">
           <b>{scape.ambiencePaused ? "Paused" : "Playing now (looping)"}</b>
