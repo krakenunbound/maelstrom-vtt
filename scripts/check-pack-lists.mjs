@@ -19,13 +19,19 @@ const bare = (value) => String(value ?? "").replace(/@.*$/, "").replace(/^refere
 function tablesOf(file) {
   if (!shelves.has(file)) {
     const records = readModule(file).records.filter((record) => record.data?.tablerows);
-    shelves.set(file, { names: new Set(records.map((record) => record.name.toLowerCase())), paths: new Set(records.map((record) => bare(record.data.fgPath))) });
+    // The book its records name (FG's module name, "@DD Dungeon Masters Guide"), which a link names it by.
+    const book = String(records[0]?.data?.fgPath ?? "").split("@").slice(1).join("@");
+    shelves.set(file, { book, names: new Set(records.map((record) => record.name.toLowerCase())), paths: new Set(records.map((record) => bare(record.data.fgPath))) });
   }
   return shelves.get(file);
 }
+// A link with no book ("tables.id-03639") is its own book's; one naming a book ("...@DD Dungeon Masters Guide") is only
+// that book's (books number their tables alike). A bracketed name may be any book's, as FG finds it by name.
 function tableHome(file, want) {
-  const has = (pack) => (want.name ? tablesOf(pack).names.has(want.name.toLowerCase()) : tablesOf(pack).paths.has(bare(want.path)));
+  const named = want.path ? want.path.split("@").slice(1).join("@").trim() : "";
+  const has = (pack) => (want.name ? tablesOf(pack).names.has(want.name.toLowerCase()) : tablesOf(pack).paths.has(bare(want.path)) && (!named || named === "*" || tablesOf(pack).book === named));
   if (has(file)) return path.basename(file).replace(/\.kpack$/i, "");
+  if (want.path && !named) return null;
   const folder = path.dirname(file);
   for (const other of readdirSync(folder).filter((entry) => entry.toLowerCase().endsWith(".kpack")).map((entry) => path.join(folder, entry))) {
     if (other !== file && has(other)) return path.basename(other).replace(/\.kpack$/i, "");
@@ -71,7 +77,7 @@ for (const file of packs) {
         if (!rowsIn.length) problems.push(`table "${row.name}": no rows`);
         else if (!tableFormula(data)) problems.push(`table "${row.name}": no die to roll`);
       }
-      if (kind === "story" && typeof data.text !== "string" && !data.blocks) problems.push(`story "${row.name}": no text`);
+      if (kind === "story" && typeof data.text !== "string" && !data.blocks && !data.subchapter) problems.push(`story "${row.name}": no text`);
     }
   }
   // A table that rolls on another ("[Treasure Hoard: Challenge 0-4]", or a link): found in this pack or, as FG's "Requires
@@ -81,7 +87,8 @@ for (const file of packs) {
     for (const row of Object.values(table.data.tablerows)) {
       for (const result of Object.values(row?.results ?? {})) {
         const wanted = [...String(result?.result ?? "").matchAll(/\[([^\]]+)\]/g)].map((match) => ({ name: match[1].trim() })).filter(({ name }) => !/^[\s\d+\-*/()dD%,]+x?$/.test(name));
-        if (/^tables?$/.test(String(result?.resultlink?.class ?? ""))) wanted.push({ path: String(result.resultlink.recordname) });
+        // FG's empty link ("......", a row left linking nothing) is no roll.
+        if (/^tables?$/.test(String(result?.resultlink?.class ?? "")) && !/^\.*$/.test(String(result.resultlink.recordname ?? ""))) wanted.push({ path: String(result.resultlink.recordname) });
         for (const want of wanted) {
           const book = tableHome(file, want);
           // A bracketed word that names no table ("[True]", "[sword]") is the row's text, as FG leaves it; a link
