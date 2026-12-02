@@ -98,6 +98,7 @@ export interface BoxSpec {
   text?: Nodes; // a list: one text node each ("END ", "8", " · STR ", ...)
   field?: FieldSpec;
   lines?: BoxLine[]; // small lines under the number, each its own span
+  fold?: boolean; // the lines behind a gear (a <details>), opened when wanted
   // What the shown number means, the first that holds (Dead at -10, Dying under 0...): a hint with data-status.
   states?: { status: string; text: string; atMost?: number; under?: number; equals?: number; when?: Cond }[];
   when?: Cond;

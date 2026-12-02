@@ -553,6 +553,16 @@ function DerivedBox({ box }: { box: BoxSpec }) {
   const hook = box.hook ? { "data-stat": box.hook } : {};
   // The first state the shown number is in (Dead, Dying, Stable, Disabled).
   const state = box.states?.find((item) => (item.atMost === undefined || shown <= item.atMost) && (item.under === undefined || shown < item.under) && (item.equals === undefined || shown === item.equals) && holds(item.when, scope, sheet));
+  const lines = (box.lines ?? []).map((line, index) => (
+    <span key={index} className="cc-inline">
+      {line.items.map((item, place) => (
+        <Fragment key={place}>
+          {`${place ? (line.sep ?? " ") : ""}${item.before} `}
+          {"field" in item ? <FieldView spec={item.field} scope={scope} /> : <b {...(item.hook ? { "data-stat": item.hook } : {})}>{num(at(sheet.data, item.value))}</b>}
+        </Fragment>
+      ))}
+    </span>
+  ));
   return (
     <div className="five-big" title={box.title ? textOf(box.title, scope, sheet.modifiers) : undefined} {...(box.attr ? { [`data-${box.attr.name}`]: box.attr.value } : {})}>
       <small>{Array.isArray(box.label) ? box.label.map((word, index) => <Fragment key={index}>{word}</Fragment>) : box.label}</small>
@@ -602,20 +612,17 @@ function DerivedBox({ box }: { box: BoxSpec }) {
         </span>
       ) : null}
       {box.quick && box.show === "remaining" && box.minus && sheet.editable ? <QuickHp minus={box.minus} plus={box.plus} /> : null}
-      {(box.lines ?? []).map((line, index) => (
-        <span key={index} className="cc-inline">
-          {line.items.map((item, place) => (
-            <Fragment key={place}>
-              {`${place ? (line.sep ?? " ") : ""}${item.before} `}
-              {"field" in item ? (
-                <FieldView spec={item.field} scope={scope} />
-              ) : (
-                <b {...(item.hook ? { "data-stat": item.hook } : {})}>{num(at(sheet.data, item.value))}</b>
-              )}
-            </Fragment>
-          ))}
-        </span>
-      ))}
+      {box.fold && box.lines?.length ? (
+        // The box's rarely changed lines behind a gear, opened when wanted (a compact sheet).
+        <details className="cc-box-fold">
+          <summary title="Details" aria-label="Details">
+            <Icon name="settings" size={13} />
+          </summary>
+          {lines}
+        </details>
+      ) : (
+        lines
+      )}
       {state ? (
         <span className="hint" data-status={state.status}>
           {state.text}

@@ -266,10 +266,17 @@ export function Dnd5eHitDice() {
   return (
     <div className="five-big five-hitdice" data-stat="hitdice" title="Hit Point Dice: a short rest spends them, or roll one here">
       <small>Hit dice</small>
-      <b>
-        {left}/{total}
-      </b>
-      <span className="hint">d{num(dice.die) || 8}{num(dice.mod) ? ` ${num(dice.mod) > 0 ? "+" : ""}${num(dice.mod)}` : ""}</span>
+      <span className="five-hitdice-line">
+        <b>
+          {left}/{total}
+        </b>
+        <span className="hint">d{num(dice.die) || 8}{num(dice.mod) ? ` ${num(dice.mod) > 0 ? "+" : ""}${num(dice.mod)}` : ""}</span>
+        {editable && pools.length <= 1 ? (
+          <button type="button" className="five-roll-icon" data-action="hit-die" disabled={!left} title="Roll a hit die (spends one)" onClick={() => spend()}>
+            <Icon name="d20" size={16} title="Roll" />
+          </button>
+        ) : null}
+      </span>
       {editable && pools.length > 1 ? (
         <span className="five-hitdice-pools">
           {pools.map((pool) => (
@@ -278,15 +285,13 @@ export function Dnd5eHitDice() {
             </button>
           ))}
         </span>
-      ) : editable ? (
-        <button type="button" data-action="hit-die" disabled={!left} onClick={() => spend()}>
-          Roll one
-        </button>
       ) : null}
       {/* FG's Hit Dice details: the ability added (Constitution), a second one, and misc. */}
       {editable ? (
         <details className="five-hitdice-details">
-          <summary>Details</summary>
+          <summary title="Details" aria-label="Hit dice details">
+            <Icon name="settings" size={13} />
+          </summary>
           <label>
             Ability{" "}
             <select value={String(dice.stat ?? "constitution")} aria-label="Hit die ability" onChange={(event) => change("hitdice.stat", event.target.value)}>

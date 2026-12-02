@@ -119,6 +119,7 @@ export default {
                     path: "ac.total",
                     hook: "ac",
                     title: "{@acLong}[: {ac.armor}][ and a shield{?ac.shield}]",
+                    fold: true,
                     lines: [
                       { items: [{ before: "Misc", field: { path: "ac.misc", kind: "number", label: "{@ac} adjustment", title: "Added to the {@acLong} (a ring, a spell, cover)" } }] },
                       // FG's AC details: the Dexterity cap by hand, and a second ability added (Unarmored Defense by hand).
@@ -146,6 +147,7 @@ export default {
                     path: "initiative.total",
                     hook: "init",
                     format: "signed",
+                    fold: true,
                     lines: [{ items: [{ before: "Misc", field: { path: "initiative.misc", kind: "number", label: "Initiative adjustment", title: "Added to initiative (Alert, a magic item)" } }] }],
                     // FG's Roll Initiative: a Dexterity check with the initiative; on the tracker, its place.
                     actions: [{ hook: "roll-init", label: "Roll", title: "Roll initiative (on the combat tracker, it sets your place)", action: roll("init") }],
@@ -157,6 +159,7 @@ export default {
                     path: "speedtotal",
                     hook: "speed",
                     title: "Speed in feet[: heavy armor {speedarmor}][, {speedspecial}]",
+                    fold: true,
                     lines: [
                       { items: [{ before: "Base", field: { path: "speed", kind: "text", label: "Base speed", title: "The base speed (30 ft.)" } }] },
                       { items: [{ before: "Misc", field: { path: "speedmisc", kind: "number", label: "Speed adjustment", title: "Added to the speed (Mobile, Longstrider, a magic item)" } }] },
@@ -171,7 +174,7 @@ export default {
                   { custom: "dnd5e.hitDice", when: { feature: "deathSaves" } },
                   // FG's Classes window: each class, its level and hit die, a level more in it, another class.
                   { custom: "dnd5e.classes", when: { feature: "deathSaves" } },
-                  // Descending Darkness's Dread, its bleeding out at 0 Health; 5E's death saves, always on the sheet as in FG.
+                  // Descending Darkness's Dread, its bleeding out at 0 Health; 5E's death saves, always on the sheet.
                   { custom: "dnd5e.dread", when: { feature: "dread" } },
                   { custom: "dnd5e.dying", when: { all: [{ feature: "dying.bleed" }, { zero: { path: "hp.total", minus: "hp.wounds" } }] } },
                   { custom: "dnd5e.deathSaves", when: { feature: "deathSaves" } },
