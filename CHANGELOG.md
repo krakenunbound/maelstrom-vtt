@@ -8,6 +8,8 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **A module's records edit like FG's:** a parcel, table or other record opened from a module has a lock (the pencil): unlocked, the campaign's own copy opens ready to change, the module's stays as it was. A parcel or table copied from any module is now the campaign's kind, so it shows in the campaign's Parcels and Tables lists (they were kept under the module's section names and never showed).
+- **Tables show their dice and ranges:** a table that names no die (the DMG's 100 gp Gemstones) shows the die its rows make (1d10) and each row's range, as FG's table window does.
 - **Fixed a blank window:** rolling a one-row table (Ghosts of Saltmarsh's Shipwreck Treasure Hoard, a "d1") left a roll in chat that blanked the GM's window every time the campaign opened. The roll is drawn now, and the window never goes blank over a roll again.
 - **Spells used up as each game says:** spell cards in 3.5E and Basic Fantasy no longer show every spell as spent; 3.5E cantrips and orisons use their level-0 spells a day; AD&D 2E cards show memorized spells (a spell with no memorized copy left waits for the rest), a refused cast no longer loses its memorized copy, and a mage's spell is cast from the mage's spells; only 5E casts from a higher slot; a 5E warlock's Pact Magic slots count on the cards; Castles & Crusades' night's rest gives the day's spells back.
 - **Sight in the dark:** AD&D 2E infravision and Basic Fantasy darkvision now work on the map (shades of grey), truesight and Devil's Sight see in colour, and senses written "Darkvision (60 ft.)" or "Devil’s Sight" read.

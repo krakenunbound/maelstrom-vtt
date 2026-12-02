@@ -169,9 +169,12 @@ export function useRecordActions(session: Session) {
     return made;
   };
   // A book's record (read from its page, or an active book's) as the campaign's own.
-  const copyToCampaign = async (record: TableRecord, book?: string) => {
+  // unlock: FG's lock on a book's record: the campaign's copy is made and opens with its lock open.
+  const copyToCampaign = async (record: TableRecord, book?: string, { unlock = false }: { unlock?: boolean } = {}) => {
     const path = typeof record.data.fgPath === "string" ? record.data.fgPath : "";
     const made = await session.content<TableRecord>("record-copy", session.records[record.id] ? { id: record.id, name: record.name } : { book, path });
+    // Unlocked: the campaign's copy opens with its lock open, to change at once.
+    if (unlock) openUnlocked.add(made.id);
     open(made.id, made.name);
     return made;
   };
