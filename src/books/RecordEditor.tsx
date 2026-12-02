@@ -984,7 +984,14 @@ export function ParcelView({ session, record, editable }: { session: Session; re
         {items.length === 0 ? <li className="hint">No items.</li> : null}
         {items.map(([key, item]) => (
           <li key={key} data-parcel-item={key}>
-            {item.count && item.count > 1 ? `${item.count} × ` : ""}
+            {editable ? (
+              // FG's count: how many of it the parcel holds.
+              <input type="number" className="parcel-count" min={1} max={9999} aria-label={`How many ${item.name}`} data-parcel-count={key} defaultValue={item.count || 1} key={`${key}-${item.count}`} onBlur={(event) => Number(event.target.value) !== (item.count || 1) && void act("count", { key, count: Number(event.target.value) })} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && event.currentTarget.blur()} />
+            ) : item.count && item.count > 1 ? (
+              `${item.count} × `
+            ) : (
+              ""
+            )}
             {item.name}
             {item.isidentified === 0 ? <small className="hint"> (unidentified: {item.nonid_name || "Unidentified item"})</small> : null}
             {editable ? (

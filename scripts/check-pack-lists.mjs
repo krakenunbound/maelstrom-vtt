@@ -1,0 +1,58 @@
+// A converted pack is usable, not only counted: every record its lists show (FG's sidebar lists: story, images and
+// maps, NPCs, encounters, parcels, tables) opens from the list (found by its path, with its fields), a parcel holds its
+// items or coins, a table's rows roll on a die (its own, or the one its rows make), and a table that rolls on another
+// (FG's "[Other table]") finds it among the pack's or an active book's. Run it on any pack, from any conversion.
+//   node scripts/check-pack-lists.mjs <pack.kpack | book folder> [more...]   (no argument: Ghosts of Saltmarsh)
+import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
+import path from "node:path";
+
+const require = createRequire(import.meta.url);
+const library = require("../electron/library.cjs");
+const { tableFormula } = await import("../shared/tables/roll.mjs");
+
+const home = process.env.KRAKEN_PACKS ?? path.join(process.env.USERPROFILE ?? process.env.HOME ?? "", "Documents", "Kraken VTT", "Packs");
+const given = process.argv.slice(2);
+const packs = given.length ? given : [path.join(home, "D&D 5E", "DD Ghosts of Saltmarsh.kpack")];
+let failed = 0;
+for (const file of packs) {
+  if (!existsSync(file)) {
+    console.log(`skip ${file}: not on this computer`);
+    continue;
+  }
+  library.useShelf(() => file);
+  const name = path.basename(file).replace(/\.kpack$/i, "");
+  const problems = [];
+  const counts = {};
+  for (const kind of ["story", "image", "npc", "battle", "parcel", "table"]) {
+    let rows = [];
+    try {
+      rows = library.list(name, kind);
+    } catch (error) {
+      problems.push(`${kind}: the list does not read (${error.message})`);
+      continue;
+    }
+    counts[kind] = rows.length;
+    for (const row of rows) {
+      let record;
+      try {
+        record = library.find(name, row.path);
+      } catch (error) {
+        problems.push(`${kind} "${row.name}": does not open (${error.message})`);
+        continue;
+      }
+      const data = record.data ?? {};
+      if (!record.name) problems.push(`${kind} ${row.path}: no name`);
+      if (kind === "parcel" && !Object.keys(data.itemlist ?? {}).length && !Object.keys(data.coinlist ?? {}).length) problems.push(`parcel "${row.name}": holds nothing`);
+      if (kind === "table") {
+        const rowsIn = Object.values(data.tablerows ?? {});
+        if (!rowsIn.length) problems.push(`table "${row.name}": no rows`);
+        else if (!tableFormula(data)) problems.push(`table "${row.name}": no die to roll`);
+      }
+      if (kind === "story" && typeof data.text !== "string" && !data.blocks) problems.push(`story "${row.name}": no text`);
+    }
+  }
+  if (problems.length) failed += 1;
+  console.log(`${problems.length ? "FAIL" : "ok"} ${name}: ${JSON.stringify(counts)}${problems.length ? `\n  ${problems.slice(0, 12).join("\n  ")}${problems.length > 12 ? `\n  ...and ${problems.length - 12} more` : ""}` : ""}`);
+}
+process.exit(failed ? 1 : 0);

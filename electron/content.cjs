@@ -369,6 +369,11 @@ async function parcelAction(table, args, from = "GM") {
   const parcel = must(table, args.id, "treasureparcel");
   if (action === "add") return addToParcel(table, parcel.id, args);
   if (action === "remove") return table.records.update(parcel.id, { data: { [args.coin ? "coinlist" : "itemlist"]: { [String(args.key)]: null } } }, table.seat);
+  // FG's count on a parcel's item row.
+  if (action === "count") {
+    if (!parcel.data?.itemlist?.[String(args.key)]) throw new Error("No such item in the parcel.");
+    return table.records.update(parcel.id, { data: { itemlist: { [String(args.key)]: { count: Math.max(1, Math.min(9999, Math.round(Number(args.count) || 1))) } } } }, table.seat);
+  }
   // To the party sheet's parcel (FG: a parcel dropped on the party sheet), to hand out from there.
   if (action === "party") return party.addToParcel(table, parcelContents(parcel));
   // To one character (FG: a parcel dropped on a sheet): its items into the gear, its coins added.

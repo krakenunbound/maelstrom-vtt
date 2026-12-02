@@ -240,6 +240,13 @@ try {
   const parcel = await tool("kraken_parcel", { action: "create", name: "Dragon hoard" });
   await tool("kraken_parcel", { action: "add", id: parcel.id, item: ring.id });
   await tool("kraken_parcel", { action: "add", id: parcel.id, coin: "GP", amount: 30 });
+  // FG's count on an item row.
+  {
+    const key = Object.keys(server.agent.records.get(parcel.id).data.itemlist)[0];
+    await tool("kraken_parcel", { action: "count", id: parcel.id, key, count: 3 });
+    assert(server.agent.records.get(parcel.id).data.itemlist[key].count === 3, "a parcel's item count set");
+    await tool("kraken_parcel", { action: "count", id: parcel.id, key, count: 1 });
+  }
   await tool("kraken_parcel", { action: "party", id: parcel.id });
   const partyNow = agent.records.get("party").data.parcel;
   const rowKey = Object.keys(partyNow.items).find((key) => partyNow.items[key].name === "Ring of Sunfire");
