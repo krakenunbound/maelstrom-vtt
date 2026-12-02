@@ -8,6 +8,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Converted books show their line breaks:** FG writes a line break in a plain text field as \n and shows it as a line break; Maelstrom showed the two characters (an NPC's Spellcasting trait: "prepared: \nCantrips..."). Read now as FG shows them, from a module and from every pack already made (44 packs, 1,131 records had them, Ghosts of Saltmarsh among them).
 - **A parcel's counts:** an unlocked parcel's items have a count to change, as FG's (`kraken_parcel` count too).
 - **Conversions checked for use, not only counts:** `npm run pack-lists -- <pack>` opens every record a converted pack's lists show, checks each parcel holds something and each table rolls; the FG module guide requires it.
 - **A module's records edit like FG's:** a parcel, table or other record opened from a module has a lock (the pencil): unlocked, the campaign's own copy opens ready to change, the module's stays as it was. A parcel or table copied from any module is now the campaign's kind, so it shows in the campaign's Parcels and Tables lists (they were kept under the module's section names and never showed).
