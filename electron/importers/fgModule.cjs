@@ -40,7 +40,9 @@ function elements(node) {
 function innerXml(node) {
   const serializer = new XMLSerializer();
   let text = "";
-  for (let child = node.firstChild; child; child = child.nextSibling) text += serializer.serializeToString(child);
+  // A CDATA section (a module written by a tool: <text type="formattedtext"><![CDATA[<p>...</p>]]>): its markup, as
+  // FG reads it, never the <![CDATA[ ]]> wrapper.
+  for (let child = node.firstChild; child; child = child.nextSibling) text += child.nodeType === 4 ? child.data : serializer.serializeToString(child);
   return text.trim();
 }
 
@@ -51,10 +53,13 @@ function convert(node) {
   const type = node.getAttribute("type");
   const kids = elements(node);
   if (type === "number") {
-    const value = Number((node.textContent || "").trim());
+    // A decimal comma ("0,5" lb., written on a computer set to it) is the same number.
+    const value = Number((node.textContent || "").trim().replace(/^(-?\d*),(\d+)$/, "$1.$2"));
     return Number.isFinite(value) ? value : 0;
   }
-  if (type === "formattedtext") return innerXml(node);
+  // FG's formatted text; and a "string" field written with markup in it (a 5E class's starting equipment: <p> and a
+  // <list> of <li>), which FG shows as formatted: kept whole, never taken apart into fields (that kept one <li>).
+  if (type === "formattedtext" || (type === "string" && kids.length)) return innerXml(node);
   if (type === "windowreference") {
     const ref = {};
     for (const kid of kids) ref[kid.tagName] = (kid.textContent || "").trim();
@@ -130,6 +135,10 @@ function slug(text) {
 // deeper: reference.refmanualdata.<page> and reference.refmanualindex.
 function rootRecords(root) {
   const out = [];
+  // A root that is one record itself (FG's <license static="true">: its name, text and link are fields, each with
+  // its type): the root, whole.
+  const fields = elements(root);
+  if (root.tagName !== "reference" && fields.length && fields.every((field) => field.getAttribute("type"))) return [{ node: root, category: "", whole: true }];
   if (root.tagName === "reference") {
     for (const container of elements(root)) {
       if (container.tagName === "refmanualdata") {
@@ -138,10 +147,10 @@ function rootRecords(root) {
           if (page.tagName === "category") for (const inner of elements(page)) out.push({ node: inner, category: page.getAttribute("name") || "", type: "refpage", parent: "reference.refmanualdata" });
           else out.push({ node: page, category: "", type: "refpage", parent: "reference.refmanualdata" });
         }
-      } else if (REFERENCE_TYPES[container.tagName]) {
+      } else if (referenceType(container)) {
         // A section of records of one type (reference.spelldata), by category: each record on its own, in its group.
         const parent = `reference.${container.tagName}`;
-        const type = REFERENCE_TYPES[container.tagName];
+        const type = referenceType(container);
         for (const record of elements(container)) {
           if (record.tagName === "category") for (const inner of elements(record)) out.push({ node: inner, category: record.getAttribute("name") || "", type, parent });
           else out.push({ node: record, category: "", type, parent });
@@ -396,6 +405,23 @@ const REFERENCE_TYPES = {
   // templates.
   featdata: "feat", class_specializationdata: "class_specialization", battles: "battle", battlerandoms: "battlerandom", storytemplates: "storytemplate",
 };
+// Sections other books keep their records in under other names: 3.5E's weapons, armour, magic items and special
+// abilities, Descending Darkness's items and creatures, a 5E book's pictures.
+Object.assign(REFERENCE_TYPES, {
+  weapon: "item", armor: "item", magicitems: "item", items: "item", specialabilities: "specialability",
+  npc: "npc", npcs: "npc", backgrounds: "background", imagedata: "image",
+});
+// A section no list names that still holds records (each an element with its own <name>, maybe in categories): its
+// records too, each of the section's own type ("traits" -> "trait"), never one lump. FG's sidebar lists (imagelists,
+// equipmentlists...) and the book's own index are not records.
+function referenceType(container) {
+  if (REFERENCE_TYPES[container.tagName]) return REFERENCE_TYPES[container.tagName];
+  if (/lists$|^refmanual/.test(container.tagName)) return null;
+  const children = elements(container).flatMap((child) => (child.tagName === "category" ? elements(child) : [child]));
+  const named = children.filter((child) => elements(child).some((field) => field.tagName === "name" && !elements(field).length));
+  if (!children.length || named.length < children.length / 2) return null;
+  return container.tagName.replace(/data$/, "").replace(/ies$/, "y").replace(/s$/, "") || null;
+}
 const REFERENCE_SECTION = new RegExp(String.raw`<reference[\s>][\s\S]*?<(${Object.keys(REFERENCE_TYPES).join("|")})[\s>]`);
 function spreadReference(records) {
   const out = [];
@@ -449,6 +475,20 @@ function lineBreaks(value) {
   return value;
 }
 
+// An XML file's text in the encoding it declares, as FG reads it: most FG modules say iso-8859-1 (a 3.5E book's
+// "1½ times your Strength bonus"), read as Windows-1252 (its superset, as FG on Windows writes it); a file that
+// says so but holds UTF-8 (written by a tool: "Hog’s Breath") is read as UTF-8, its own bytes.
+function xmlText(bytes) {
+  const head = Buffer.from(bytes.subarray(0, 200)).toString("latin1");
+  const declared = (/encoding\s*=\s*["']([^"']+)["']/i.exec(head)?.[1] ?? "utf-8").toLowerCase();
+  if (/^utf-?8$/.test(declared)) return strFromU8(bytes);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder(/^(iso-8859-1|latin-?1|us-ascii|ascii)$/.test(declared) ? "windows-1252" : declared).decode(bytes);
+  }
+}
+
 function parseModule(file, only) {
   // A Kraken pack: its records are already Kraken's, as JSON.
   if (packs.isPack(file)) {
@@ -460,7 +500,7 @@ function parseModule(file, only) {
   const files = readFiles(file, { xmlOnly: true });
   const definitionBytes = files.get("definition.xml");
   if (!definitionBytes) throw new Error("That is not a .mod module (no definition.xml).");
-  const definition = parseXml(strFromU8(definitionBytes));
+  const definition = parseXml(xmlText(definitionBytes));
   const field = (tag) => {
     const found = elements(definition).find((node) => node.tagName === tag);
     return found ? (found.textContent || "").trim() : "";
@@ -480,15 +520,15 @@ function parseModule(file, only) {
   ]) {
     const bytes = files.get(part);
     if (!bytes) continue;
-    const text = strFromU8(bytes);
+    const text = xmlText(bytes);
     // A 3.5E book keeps its classes, races, gear... under <reference>: that section too, when they are wanted.
     const wanted = only && [...only].some((type) => Object.values(REFERENCE_TYPES).includes(type)) && REFERENCE_SECTION.test(text) ? new Set([...only, "reference"]) : only;
     const root = parseXml(wanted ? pickRoots(text, wanted) : text);
     for (const typeNode of elements(root)) {
       const type = typeNode.tagName.toLowerCase();
       if (SKIP_ROOTS.has(type)) continue;
-      for (const { node, category, type: innerType, parent } of rootRecords(typeNode)) {
-        const fgPath = `${parent ?? typeNode.tagName}.${node.tagName}`;
+      for (const { node, category, type: innerType, parent, whole } of rootRecords(typeNode)) {
+        const fgPath = whole ? typeNode.tagName : `${parent ?? typeNode.tagName}.${node.tagName}`;
         if (seen.has(fgPath)) continue;
         seen.add(fgPath);
         const data = convert(node);
