@@ -60,6 +60,9 @@ function convert(node) {
     for (const kid of kids) ref[kid.tagName] = (kid.textContent || "").trim();
     return ref;
   }
+  // FG writes a line break in a plain text field as the two characters \n and shows it as a line break (an NPC's
+  // Spellcasting trait, a spell's lines); read as FG shows it.
+  if (type === "string" && kids.length === 0) return (node.textContent || "").replace(/\\n/g, "\n");
   if (type && kids.length === 0) return node.textContent || "";
   if (kids.length === 0) {
     const text = (node.textContent || "").trim();
@@ -438,11 +441,20 @@ function nestedSubraces(records) {
   return out;
 }
 
+// Every text in a record with FG's written line break (the two characters \n) as a line break.
+function lineBreaks(value) {
+  if (typeof value === "string") return value.includes("\\n") ? value.replace(/\\n/g, "\n") : value;
+  if (Array.isArray(value)) return value.map(lineBreaks);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, lineBreaks(item)]));
+  return value;
+}
+
 function parseModule(file, only) {
   // A Kraken pack: its records are already Kraken's, as JSON.
   if (packs.isPack(file)) {
     const pack = packs.readPack(file);
-    pack.records = spreadReference(pack.records);
+    // A pack made before the reader turned FG's \n into line breaks keeps the two characters: read them as FG shows them.
+    pack.records = spreadReference(pack.records.map((record) => lineBreaks(record)));
     return only ? { ...pack, records: pack.records.filter((record) => wantedRecord(only, record)) } : pack;
   }
   const files = readFiles(file, { xmlOnly: true });
