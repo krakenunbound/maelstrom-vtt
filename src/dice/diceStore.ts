@@ -352,7 +352,7 @@ export function lineKey(line: ChatLine) {
 }
 
 export function hasShapedDice(roll: RollResult) {
-  return roll.terms.some((term) => term.kind === "dice" && SHAPED.has(term.sides) && term.rolls.length > 0);
+  return (roll.terms ?? []).some((term) => term.kind === "dice" && SHAPED.has(term.sides) && term.rolls.length > 0);
 }
 
 const pending = new Set<string>();

@@ -143,7 +143,10 @@ function pendingRollLabel(label: string): string {
 // faded), the modifier, and the total. While its dice are still rolling on
 // the table it shows only what was rolled (with verdicts & totals hidden).
 // The dice on a card wear the roller's set (the look the roll carries).
-export function RollCard({ roll, pending = false }: { roll: RollResult; pending?: boolean }) {
+export function RollCard({ roll: given, pending = false }: { roll: RollResult; pending?: boolean }) {
+  // A roll with no dice listed (a one-row table's, a "d1"; or one saved before rolls carried their dice) is drawn
+  // as its total alone, never a broken card that takes the window with it.
+  const roll = Array.isArray(given.terms) ? given : { ...given, terms: [] };
   const look = (roll as { look?: DiceLook }).look;
   if (pending) {
     const cleanLabel = roll.label ? pendingRollLabel(roll.label) : "";
