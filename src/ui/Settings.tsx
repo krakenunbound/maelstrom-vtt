@@ -837,14 +837,16 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
   const [group, setGroup] = useState("");
   const [chosen, setChosen] = useState(current);
   const [dropping, setDropping] = useState(false);
-  // Tried on this screen as it is clicked (pickerPreview); OK makes it the table's, Cancel or closing puts back what was.
+  // A click makes it the table's at once (no Apply); Revert, or Cancel in the picker's own window, puts back what was
+  // there when the picker opened.
   const previewKey: PreviewKey = wallpaper ? "wallpaper" : gmIcon ? "gmIcon" : tower ? "towerStyle" : "decal";
   const kept = useRef(false);
-  // The wallpaper's position (as Windows'), tried at once like the pictures.
+  // The wallpaper's position (as Windows'), set at once like the pictures.
   const [fit, setFit] = useState<WallpaperFit>(session.options.wallpaperFit ?? "tile");
+  const opened = useRef({ id: current, fit: session.options.wallpaperFit ?? "tile" });
   const choose = (id: string) => {
     setChosen(id);
-    pickerPreview.set(previewKey, tower ? id || "stone" : id);
+    apply(id);
   };
   useEffect(
     () => () => {
@@ -900,15 +902,20 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
   }, [all, group, search, ruleset]);
 
   const [savedNote, setSavedNote] = useState(false);
-  function apply(id: string) {
-    pickerPreview.set(previewKey, tower ? id || "stone" : id);
+  function apply(id: string, at: WallpaperFit = fit) {
+    // The table's own setting, not a preview: it comes straight back (and a change made elsewhere shows at once).
+    pickerPreview.clear(previewKey);
+    if (wallpaper) pickerPreview.clear("wallpaperFit");
     kept.current = true;
-    session.setTableOptions(wallpaper ? { wallpaper: id, wallpaperFit: fit } : gmIcon ? { gmIcon: id } : tower ? { towerStyle: id || "stone" } : { decal: id });
-    if (onClose) onClose();
-    else {
-      setSavedNote(true);
-      window.setTimeout(() => setSavedNote(false), 1800);
-    }
+    session.setTableOptions(wallpaper ? { wallpaper: id, wallpaperFit: at } : gmIcon ? { gmIcon: id } : tower ? { towerStyle: id || "stone" } : { decal: id });
+    setSavedNote(true);
+    window.setTimeout(() => setSavedNote(false), 1800);
+  }
+  // Back to what was there when the picker opened.
+  function revert() {
+    setChosen(opened.current.id);
+    if (wallpaper) setFit(opened.current.fit);
+    apply(opened.current.id, opened.current.fit);
   }
 
   function added(item: DecalItem) {
@@ -978,7 +985,7 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
             data-decal={item.id}
             title={`${item.group}\n${item.name}`}
             onClick={() => choose(item.id)}
-            onDoubleClick={() => apply(item.id)}
+            onDoubleClick={() => onClose?.()}
           >
             {wallpaper ? (
               <span className="decal-thumb wall" style={{ backgroundImage: `url("${session.decalUrl(item.id, "wallpaper")}")` }} />
@@ -1039,7 +1046,7 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
               onChange={(event) => {
                 const next = event.target.value as WallpaperFit;
                 setFit(next);
-                pickerPreview.set("wallpaperFit", next);
+                apply(chosen, next);
               }}
             >
               <option value="fill">Fill</option>
@@ -1051,34 +1058,20 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
           </label>
         ) : null}
         {tower ? null : (
-          <button type="button" data-action="decal-empty" onClick={() => apply("")}>
+          <button type="button" data-action="decal-empty" onClick={() => choose("")}>
             {wallpaper ? "Use Theme Wallpaper" : gmIcon ? "Name Only" : "Use Empty Decal"}
           </button>
         )}
         <span className="spacer" />
         {savedNote ? <span className="hint decal-saved">Applied</span> : null}
-        <button type="button" className="primary" data-action="decal-ok" onClick={() => apply(chosen)}>
-          {onClose ? "OK" : "Apply"}
+        <button type="button" data-action="decal-revert" title="Put back what was there when this opened" disabled={chosen === opened.current.id && (!wallpaper || fit === opened.current.fit)} onClick={revert}>
+          Revert
         </button>
         {onClose ? (
-          <button type="button" onClick={onClose}>
-            Cancel
+          <button type="button" className="primary" data-action="decal-done" onClick={onClose}>
+            Done
           </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setChosen(current);
-              pickerPreview.clear(previewKey);
-              if (wallpaper) {
-                setFit(session.options.wallpaperFit ?? "tile");
-                pickerPreview.clear("wallpaperFit");
-              }
-            }}
-          >
-            Revert
-          </button>
-        )}
+        ) : null}
       </div>
     </div>
   );

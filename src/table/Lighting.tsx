@@ -89,7 +89,9 @@ export function Lighting({
           </feComponentTransfer>
         </filter>
         <mask id="night-grey-area" maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
-          {seeing.map((item, index) => (
+          {seeing.map((item, index) =>
+            // Truesight and Devil's Sight see in colour; darkvision (and infravision) in shades of grey.
+            item.colour ? null : (
             <circle key={`grey-${index}`} cx={item.x} cy={item.y} r={item.radiusPx} fill="#fff" clipPath={`url(#seeing-reach-${index})`} />
           ))}
           {lights.map((light, index) => (

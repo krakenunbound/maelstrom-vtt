@@ -117,7 +117,12 @@ export function Sidebar({
         <Icon name={entry.icon} size={tool ? 18 : 20} />
       </span>
       {tool ? null : <span className="sidebar-label">{entry.label}</span>}
-      {entry.badge ? <i className="launcher-badge">{entry.badge}</i> : null}
+      {/* The fight's round, a quiet marker (not an alert): R1, R2... */}
+      {entry.badge ? (
+        <i className="launcher-badge" title={`Round ${entry.badge} of the fight`} data-round={entry.badge}>
+          R{entry.badge}
+        </i>
+      ) : null}
     </button>
   );
   return (

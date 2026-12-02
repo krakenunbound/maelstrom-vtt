@@ -52,21 +52,52 @@ export function freeSlot(slots, level) {
 }
 
 // data: the character's data; spells: the campaign's spell records ({ id, name, data }).
-// A character's spell slots by level ({ l1: { max, used } }): 5E's own, or AD&D 2E's spells per day (spellcasting: a
-// row per casting class, perday and used by spell level from 1st), added up across its classes.
+// A character's spell slots by level ({ l1: { max, used } }): 5E's own (a slot of the level or higher, a warlock's
+// Pact Magic too), else spells per day, spent at the spell's own level as the cast spends them (combat.cjs): AD&D
+// 2E's row per casting class and Basic Fantasy's from 1st level, 3.5E's from level 0 (cantrips and orisons count),
+// added up across classes.
+const isFiveE = (data) => [data?.slots, data?.pactslots].some((slots) => slots && typeof slots === "object" && Object.keys(slots).length);
 export function slotsOf(data) {
-  if (data?.slots && typeof data.slots === "object" && Object.keys(data.slots).length) return data.slots;
-  const rows = Array.isArray(data?.spellcasting) ? data.spellcasting.filter((row) => row && Array.isArray(row.perday)) : [];
+  if (isFiveE(data)) {
+    // The two pools side by side, as one count a level (the cast spends the spell slots first, then the pact's).
+    const out = {};
+    for (const slots of [data.slots, data.pactslots])
+      for (const [key, slot] of Object.entries(slots ?? {})) {
+        const now = out[key] ?? { max: 0, used: 0 };
+        out[key] = { max: now.max + num(slot?.max), used: now.used + num(slot?.used) };
+      }
+    return out;
+  }
+  const cast = data?.spellcasting;
+  const rows = (Array.isArray(cast) ? cast : cast && typeof cast === "object" ? [cast] : []).filter((row) => row && Array.isArray(row.perday));
+  // 3.5E's spells a day start at level 0 (it names a class and its stat); 2E's rows and Basic Fantasy's at 1st.
+  const fromZero = !Array.isArray(cast) && Boolean(cast?.stat);
   const out = {};
   for (const row of rows) {
     row.perday.forEach((max, index) => {
       if (!(num(max) > 0)) return;
-      const key = `l${index + 1}`;
+      const key = `l${fromZero ? index : index + 1}`;
       const now = out[key] ?? { max: 0, used: 0 };
       out[key] = { max: now.max + num(max), used: now.used + num(row.used?.[index]) };
     });
   }
   return out;
+}
+// The slot a spell would use in this game: 5E's of its level or higher; elsewhere only its own level's, and a 3.5E
+// cantrip or orison too (its level-0 spells a day). null when none is left; 0 when nothing is spent.
+function slotFor(data, slots, level) {
+  if (isFiveE(data)) return freeSlot(slots, level);
+  const own = slots[`l${level}`];
+  if (level <= 0 && !own) return 0;
+  return own && num(own.used) < num(own.max) ? level : null;
+}
+// 2E: a spell is cast from a memorized copy once the character memorizes any; none memorized, or every copy cast
+// today, and it waits for the next rest (combat.cjs refuses it then).
+function memorizedOut(data, name) {
+  const rows = Object.values(data?.spellrows ?? {}).filter((row) => row && typeof row === "object");
+  if (!rows.some((row) => num(row.memorized) > 0)) return false;
+  const row = rows.find((item) => String(item.name ?? "").toLowerCase() === String(name).toLowerCase());
+  return !row || num(row.memorized) <= num(row.cast);
 }
 
 export function cardsFor(data, spells = []) {
@@ -85,7 +116,7 @@ export function cardsFor(data, spells = []) {
     const damage = rows.find((row) => row.type === "damage");
     const damageType = String(Object.values(damage?.damagelist ?? {})[0]?.type ?? "").toLowerCase();
     const heals = rows.some((row) => row.type === "heal");
-    const slot = freeSlot(slots, level);
+    const slot = slotFor(data, slots, level);
     const pool = Object.entries(slots)
       .filter(([key]) => num(String(key).slice(1)) === level)
       .map(([, value]) => ({ max: num(value?.max), used: num(value?.used) }))[0] ?? null;
@@ -104,8 +135,8 @@ export function cardsFor(data, spells = []) {
       text: plain(sd.description),
       sparks: heals ? "healing" : SPARKS[damageType] ?? "motes",
       art: Boolean(sd.picture || sd.card),
-      // A cantrip is never spent; a spell is when no slot of its level or higher is left.
-      spent: level > 0 && slot === null,
+      // Spent: no slot left it may use (a 5E cantrip never is), or (2E) no memorized copy left today.
+      spent: slot === null || memorizedOut(data, spell?.name ?? name),
       slot,
       pool,
       known: Boolean(spell),

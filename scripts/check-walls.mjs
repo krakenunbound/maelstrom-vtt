@@ -263,6 +263,27 @@ try {
   assert(darkView().tokens.some((item) => item.id === orc.id) && !darkView().spoiled, "out of its bright light (still in its dim light), the darkvision works again");
   await tool("kraken_light", { action: "remove", id: lamp.id });
   assert(darkView().tokens.some((item) => item.id === orc.id), "light gone: darkvision back");
+  // Sight in the dark kept as a number (AD&D 2E's infravision, Basic Fantasy's darkvision) sees too, in shades of grey;
+  // truesight sees in colour.
+  {
+    await tool("kraken_token_update", { id: hero.id, vision: 0 });
+    assert(!darkView().tokens.some((item) => item.id === orc.id), "no sight in the dark: the orc is unseen");
+    const elf = server.agent.records.create({ type: "character", name: "Elf", owner: "Tester", data: { infravision: 60 } }, seat);
+    const elfToken = map.place({ name: "Elf", x: 75, y: 125, owner: "Tester", recordId: elf.id }, seat);
+    const at = () => map.tokens().find((item) => item.id === elfToken.id);
+    const grey = darkView().seeing.find((item) => item.x === at().x && item.y === at().y);
+    assert(darkView().tokens.some((item) => item.id === orc.id) && grey && !grey.colour, `2E infravision 60 ft sees the orc, in grey: ${JSON.stringify(grey)}`);
+    server.agent.records.update(elf.id, { data: { infravision: 0, darkvision: 60 } }, seat);
+    assert(darkView().tokens.some((item) => item.id === orc.id), "Basic Fantasy's darkvision (a number) sees the orc");
+    server.agent.records.update(elf.id, { data: { darkvision: 0, senses: "Truesight 60 ft." } }, seat);
+    const colour = darkView().seeing.find((item) => item.x === at().x && item.y === at().y);
+    assert(darkView().tokens.some((item) => item.id === orc.id) && colour?.colour, `truesight sees the orc, in colour: ${JSON.stringify(colour)}`);
+    map.remove?.(elfToken.id, seat);
+    const geometry = await import("../shared/map/geometry.mjs");
+    assert(geometry.parseSenses("Darkvision (60 ft.)").darkvision === 60 && geometry.parseSenses("darkvision: 30").darkvision === 30, "darkvision in brackets or after a colon reads");
+    assert(geometry.parseSenses("Devil’s Sight").devilsight === 120, "Devil's Sight with a curly apostrophe reads");
+    assert(geometry.parseSenses("Infravision 60 ft").darkvision === 60, "infravision written out reads");
+  }
   await tool("kraken_scene_settings", { darkness: null });
 
   // Audit 060: a viewer beside the map's picture sees nothing (not the whole map round the walls).

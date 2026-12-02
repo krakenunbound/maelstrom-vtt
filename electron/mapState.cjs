@@ -922,7 +922,9 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   function sensesOf(token) {
     const record = token.recordId ? records.get(token.recordId) : null;
     const parsed = geometry.parseSenses(token.senses || record?.data?.senses);
-    return { ...parsed, darkvision: token.vision != null ? token.vision : parsed.darkvision };
+    // Games that keep sight in the dark as a number: AD&D 2E's infravision, Basic Fantasy's darkvision (in feet).
+    const kept = Math.max(Number(record?.data?.infravision) || 0, Number(record?.data?.darkvision) || 0);
+    return { ...parsed, darkvision: token.vision != null ? token.vision : Math.max(parsed.darkvision, kept) };
   }
 
   function sightOn() {
@@ -1332,7 +1334,10 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       .map((token, index) => {
         // Darkvision (a bright light spoils it in C&C); blindsight, truesight and Devil's Sight see in the dark too.
         const sense = senses.get(token.id);
-        return { x: token.x, y: token.y, radiusPx: Math.max(spoiled.includes(token.id) ? 0 : sense.darkvision, sense.blindsight, sense.truesight, sense.devilsight) * per, polygon: vision ? vision[index] : null };
+        const dark = spoiled.includes(token.id) ? 0 : sense.darkvision;
+        // Truesight and Devil's Sight see normally (in colour) in the dark; darkvision only in shades of grey.
+        const colour = Math.max(sense.truesight, sense.devilsight) >= Math.max(dark, sense.blindsight);
+        return { x: token.x, y: token.y, radiusPx: Math.max(dark, sense.blindsight, sense.truesight, sense.devilsight) * per, polygon: vision ? vision[index] : null, ...(colour ? { colour: true } : {}) };
       })
       .filter((item) => item.radiusPx > 0);
     const trueSeeing = seers

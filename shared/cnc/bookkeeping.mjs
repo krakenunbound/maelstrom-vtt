@@ -34,6 +34,7 @@ export default {
     note: "SiegeCore's encumbrance values (EV) against the rating (ER), its bands and moves.",
   },
   rest: {
-    long: { hours: 8, hp: 1, rations: true },
+    // A night's rest: 1 HP, and the day's spells back (each level's slots, and each class's pool).
+    long: { hours: 8, hp: 1, reset: ["slots.*.used", "spellpools.*.*.used"], rations: true },
   },
 };

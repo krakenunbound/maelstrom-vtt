@@ -1136,8 +1136,11 @@ function CombatList({ session, onOpenSheet }: { session: Session; onOpenSheet?: 
 // FG's Desktop: Combat actions and Interface actions (TOAST_COMBAT, TOAST_INTERFACE, this person's seconds): a note
 // in the corner for each attack, damage, healing, save and effect this person sees in the chat, and for a record added
 // or deleted (not a book's, copied in when it is made active; a burst is one note).
-type ActionToast = { id: number; kind: "combat" | "record"; title: string; text: string };
+type ActionToast = { id: number; kind: "combat" | "record"; title: string; text: string; open?: { id: string; name: string } };
 let toastCount = 0;
+// A record's kind in the GM's words (not its type's id: "treasureparcel" is a parcel), as the sidebar's lists say it.
+const RECORD_WORDS: Record<string, string> = { treasureparcel: "parcel", battle: "encounter", battlerandom: "random encounter", npc: "NPC", item: "item", table: "table", story: "story", note: "note", character: "character", image: "image", quest: "quest", effect: "effect", spell: "spell" };
+const recordWord = (type: string) => RECORD_WORDS[type] ?? type.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
 function ActionToasts({ session }: { session: Session }) {
   const settings = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
   const [toasts, setToasts] = useState<ActionToast[]>([]);
@@ -1145,11 +1148,12 @@ function ActionToasts({ session }: { session: Session }) {
   // GM's; not the line object: a damage card's update replaces it).
   const seen = useRef<Set<string> | null>(null);
   const keyOf = (line: { at: number; from: string; text?: string; roll?: { label?: string } }) => `${line.at}|${line.from}|${line.roll?.label ?? line.text ?? ""}`;
-  const known = useRef<Map<string, { name: string; type: string }> | null>(null);
-  const show = (kind: ActionToast["kind"], title: string, text: string, seconds: number) => {
+  const known = useRef<Map<string, { id: string; name: string; type: string }> | null>(null);
+  const windows = useWindows();
+  const show = (kind: ActionToast["kind"], title: string, text: string, seconds: number, open?: ActionToast["open"]) => {
     if (!seconds) return;
     const id = ++toastCount;
-    setToasts((now) => [...now, { id, kind, title, text }].slice(-4));
+    setToasts((now) => [...now, { id, kind, title, text, ...(open ? { open } : {}) }].slice(-4));
     window.setTimeout(() => setToasts((now) => now.filter((item) => item.id !== id)), seconds * 1000);
   };
   // Combat: the chat's new lines.
@@ -1174,17 +1178,19 @@ function ActionToasts({ session }: { session: Session }) {
   }, [session.chat]);
   // Records: added or deleted (the campaign's own; a book's copied in on activation are not news).
   useEffect(() => {
-    const now = new Map(Object.values(session.records).filter((record) => !record.source).map((record) => [record.id, { name: record.name, type: record.type }]));
+    const now = new Map(Object.values(session.records).filter((record) => !record.source).map((record) => [record.id, { id: record.id, name: record.name, type: record.type }]));
     const before = known.current;
     known.current = now;
     if (!before) return;
     const added = [...now.entries()].filter(([id]) => !before.has(id)).map(([, record]) => record);
     const gone = [...before.entries()].filter(([id]) => !now.has(id)).map(([, record]) => record);
-    const say = (list: { name: string; type: string }[], verb: string) => {
+    // "New parcel: Shipwreck Treasure Hoard" (a click opens it); "Deleted note: Old plans".
+    const say = (list: { id: string; name: string; type: string }[], verb: string) => {
       if (!list.length) return;
-      show("record", verb, list.length > 3 ? `${list.length} records` : list.map((record) => `${record.type}: ${record.name}`).join(", "), settings.toastInterface ?? 3);
+      const one = list.length === 1 ? list[0] : null;
+      show("record", one ? `${verb} ${recordWord(one.type)}:` : verb, one ? one.name : list.length > 3 ? `${list.length} records` : list.map((record) => `${recordWord(record.type)} ${record.name}`).join(", "), settings.toastInterface ?? 3, verb === "New" && one ? { id: one.id, name: one.name } : undefined);
     };
-    say(added, "Added");
+    say(added, "New");
     say(gone, "Deleted");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.records]);
@@ -1193,7 +1199,14 @@ function ActionToasts({ session }: { session: Session }) {
     <div className="action-toasts" role="status" aria-live="polite">
       {toasts.map((toast) => (
         <p key={toast.id} className={`action-toast ${toast.kind}`} data-action-toast={toast.kind}>
-          <b>{toast.title}</b> {toast.text}
+          <b>{toast.title}</b>{" "}
+          {toast.open ? (
+            <button type="button" className="link action-toast-open" title={`Open ${toast.open.name}`} onClick={() => windows.open("record", toast.open!.name, toast.open!.id)}>
+              {toast.text}
+            </button>
+          ) : (
+            toast.text
+          )}
         </p>
       ))}
     </div>

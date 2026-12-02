@@ -91,7 +91,7 @@ export type TemplateAsk = { power: string; slot?: number; recordId: string | nul
 // A light shining now, with its own line of sight (pixels).
 export type MapLight = { id: string; x: number; y: number; brightPx: number; dimPx: number; color: string; polygon: number[] | null; animation?: string; speed?: number };
 // A player's token seeing in the dark (darkvision), pixels.
-export type MapSeeing = { x: number; y: number; radiusPx: number; polygon: number[] | null };
+export type MapSeeing = { x: number; y: number; radiusPx: number; polygon: number[] | null; colour?: boolean };
 // A light placed on the scene, as the GM edits it (radii in feet).
 export type SceneLightRecord = { id: string; x: number; y: number; bright: number; dim: number; color: string; on: boolean; hidden: boolean; angle?: number; rotation?: number; animation?: string; speed?: number; darkness?: boolean };
 export type MapSettings = {
