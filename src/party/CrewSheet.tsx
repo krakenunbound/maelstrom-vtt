@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Session } from "../session/useSession";
 import { COHORT_HARM, CREW_XP, EDGES, FLAWS, GANG_TYPES, REPUTATIONS, ROMAN, STATUS_WORDS, titled } from "../../shared/forged/rules.mjs";
 import { GM } from "../ui/gmTitle";
+import { Icon } from "../ui/icons";
 
 // Forged in the Dark's crew sheet, on the party sheet's Crew tab: the whole
 // table's. With no crew yet, the crew wizard (the book's steps: a crew type,
@@ -194,7 +195,7 @@ function CrewView({ session, crew }: { session: Session; crew: Crew }) {
                   ))}
                 </select>
                 <button type="button" data-action="cohort-roll" title="Send them: their quality rolled" onClick={() => act("cohort-roll", { id: cohort.id })}>
-                  Roll
+                  <Icon name="d20" size={16} title="Roll" />
                 </button>
               </li>
             ))}

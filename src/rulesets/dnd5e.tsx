@@ -4,6 +4,7 @@ import { useState } from "react";
 import { classLine, signed, spellSlug } from "../../shared/dnd5e/rules.mjs";
 import { num, rows, useSheet, type Row } from "../core/sheet/context";
 import { GM } from "../ui/gmTitle";
+import { Icon } from "../ui/icons";
 
 // D&D 5E's own parts, where no core part fits (docs/core-ui-design.md 4.4,
 // level 3), shared with Descending Darkness (its variant): the Spells page
@@ -214,30 +215,39 @@ export function Dnd5eDying() {
   );
 }
 
-// 5E at 0 hit points: the death saves (FG's three boxes each, ticked by hand), and their roll in a fight.
+// 5E's death saves, always on the sheet: three successes and three failures, ticked by hand, and the d20 that rolls one
+// (through the combat tracker, so only while the character is in the fight and dying).
 export function Dnd5eDeathSaves() {
   const { data, session, record, editable, change } = useSheet();
   const saves = (data.deathsaves ?? {}) as Row;
+  const hp = (data.hp ?? {}) as Row;
+  const dying = num(hp.total) > 0 && num(hp.total) - num(hp.wounds) <= 0;
   const inFight = session.combat.entries.find((entry) => entry.recordId === record.id);
-  const boxes = (key: "success" | "failure", mark: string, word: string) => (
+  const boxes = (key: "success" | "failure", letter: string, word: string) => (
     <span className={`five-death-${key}`}>
+      <b title={word === "Success" ? "Successes" : "Failures"}>{letter}</b>
       {[1, 2, 3].map((n) => (
         <button key={n} type="button" className={num(saves[key]) >= n ? "on" : ""} disabled={!editable} aria-label={`${word} ${n}`} aria-pressed={num(saves[key]) >= n} onClick={() => change(`deathsaves.${key}`, num(saves[key]) === n ? n - 1 : n)}>
-          {mark}
+          {num(saves[key]) >= n ? (key === "success" ? "✓" : "✗") : ""}
         </button>
       ))}
     </span>
   );
+  const canRoll = Boolean(inFight) && dying;
   return (
-    <div className="five-big five-death" data-death-saves>
+    <div className="five-big five-death" data-death-saves {...(dying ? { "data-dying": "" } : {})}>
       <small>Death saves</small>
-      {boxes("success", "✓", "Success")}
-      {boxes("failure", "✗", "Failure")}
-      {inFight && editable ? (
-        <button type="button" data-action="death-save" onClick={() => session.ct("death-save", { id: inFight.id })}>
-          Roll
-        </button>
-      ) : null}
+      <span className="five-death-rows">
+        <span className="five-death-marks">
+          {boxes("success", "S", "Success")}
+          {boxes("failure", "F", "Failure")}
+        </span>
+        {editable ? (
+          <button type="button" className="five-death-roll" data-action="death-save" disabled={!canRoll} title={canRoll ? "Roll a death saving throw" : "Roll a death saving throw (in a fight, at 0 hit points)"} onClick={() => inFight && session.ct("death-save", { id: inFight.id })}>
+            <Icon name="d20" size={18} title="Roll" />
+          </button>
+        ) : null}
+      </span>
     </div>
   );
 }

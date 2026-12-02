@@ -36,6 +36,7 @@ import {
 } from "../../shared/dnd5e/wizard.mjs";
 import { GM } from "../ui/gmTitle";
 import { backgroundKit2014, entryText, legacyKit, legacyKitItems } from "../../shared/dnd5e/kits2014.mjs";
+import { Icon } from "../ui/icons";
 
 // The D&D 5E character wizard, after Fantasy Grounds' 5E wizard (and the same
 // for Descending Darkness, which FG plays through the 5E ruleset): six tabs,
@@ -881,7 +882,7 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                 <div className="ccw-row" title="Rolled Wealth will disable kit selection until rolled wealth reset to zero.">
                   <b>Rolled</b> <span data-wealth="rolled">{rolled}</span>
                   <button type="button" data-action="roll-wealth" disabled={!wealthDice || rolling} onClick={() => void rollWealth()}>
-                    Roll
+                    <Icon name="d20" size={16} title="Roll" />
                   </button>
                   <span className="hint">{klass?.wealthRoll}</span>
                   <button type="button" data-action="clear-wealth" onClick={() => setRolled(0)}>
@@ -1089,7 +1090,7 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                     {label}
                     {detailTables[key] ? (
                       <button type="button" className="ccw-button" data-roll-detail={key} disabled={Boolean(rollingDetail)} title={`Roll on ${detailTables[key]} (the roll goes to chat)`} onClick={() => rollDetail(key)}>
-                        {rollingDetail === key ? "Rolling…" : "Roll"}
+                        {rollingDetail === key ? "Rolling…" : <Icon name="d20" size={16} title="Roll" />}
                       </button>
                     ) : null}
                   </span>

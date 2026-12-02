@@ -447,7 +447,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                     </span>
                   ) : null}
                   <button type="button" className="play-button" data-action="party-roll" onClick={() => session.partyRoll({ kind: rollKind, ...(rollKind === "skill" ? { skill: groupChoice } : { attribute: groupChoice }), dc: checkCl, mode: groupMode })} disabled={party.members.length === 0 || !groupChoice}>
-                    {groupMode === "ask" ? "Ask" : "Roll"}
+                    {groupMode === "ask" ? "Ask" : <Icon name="d20" size={16} title="Roll" />}
                   </button>
                 </div>
               )}

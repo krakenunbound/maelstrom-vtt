@@ -8,6 +8,8 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Dice, not "Roll":** every button that only rolled says so with a d20 (initiative, a 2E proficiency, a death save, Traveller and Apeira Astra skills, crew rolls, the wizard's wealth and details, Ironsworn moves, the party roll). The small die on a roll box (saves, checks) no longer sits under its number, and is a little bigger.
+- **5E death saves always on the sheet:** S and F, three boxes each, ticked by hand at any time; the d20 beside them rolls one in a fight at 0 hit points, and the box turns red while dying.
 - **Conversions checked field by field:** `npm run fg-conversion -- "<book>" "<pack>"` reads every record of a book from a running FG (raw, not through Maelstrom's converter) and compares every field with the pack, naming what was lost or changed. The D&D Dungeon Master's Guide, Monster Manual, Player's Handbook and Ghosts of Saltmarsh now match FG in every field.
 - **Converted books show their line breaks:** FG writes a line break in a plain text field as \n and shows it as a line break; Maelstrom showed the two characters (an NPC's Spellcasting trait: "prepared: \nCantrips..."). Read now as FG shows them, from a module and from every pack already made (44 packs, 1,131 records had them, Ghosts of Saltmarsh among them).
 - **A parcel's counts:** an unlocked parcel's items have a count to change, as FG's (`kraken_parcel` count too).
