@@ -3086,6 +3086,21 @@ label.set-row { cursor: pointer; }
 .rt-chip { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--brass-dim); background: rgba(255, 255, 255, 0.05); padding: 0 8px; margin: 0 1px; font-size: 0.88em; cursor: pointer; user-select: none; }
 .rt-chip button { border: none; background: transparent; padding: 1px 0; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; }
 .encounter-identity { display: flex; align-items: center; gap: 6px; }
+/* FG 5E's encounter: CR and XP at the top; each row a token, a count box, the creature's link, its faction, identified. */
+.encounter-totals { display: flex; gap: 24px; align-items: baseline; margin: 2px 0 8px; font-size: 14px; }
+.encounter-totals b { color: var(--accent, #d6a84a); margin-right: 6px; font-weight: 600; }
+.encounter-npcs td { vertical-align: middle; }
+.encounter-token img { width: 28px; height: 28px; object-fit: contain; display: block; cursor: grab; }
+.encounter-count { width: 3.2rem; text-align: center; }
+.encounter-count[readonly] { opacity: 0.85; }
+.encounter-npcs .record-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
+.encounter-npcs .record-link:disabled { text-decoration: none; cursor: default; }
+.encounter-faction { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; }
+.encounter-faction .faction-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.encounter-faction.faction-foe { color: #e0554b; }
+.encounter-faction.faction-neutral { color: #d8b84a; }
+.encounter-faction.faction-friend { color: #5cc46a; }
+.encounter-faction:disabled { opacity: 1; cursor: default; }
 .five-items li.is-container { border-left: 2px solid var(--brass-dim); padding-left: 4px; }
 .five-items li.drop-over { outline: 2px dashed var(--brass); outline-offset: 2px; background: var(--brass-soft); }
 .five-items li.in-container { padding-left: 14px; }

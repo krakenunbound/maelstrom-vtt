@@ -859,21 +859,30 @@ export function StoryView({ session, record, editable }: { session: Session; rec
 
 // --- Encounters -----------------------------------------------------------------------
 
-type NpcRow = { name?: string; count?: string | number; faction?: string; unidentified?: string; link?: { recordname?: string } };
+type NpcRow = { name?: string; count?: string | number; faction?: string; unidentified?: string; isidentified?: number | string; token?: string; link?: { recordname?: string } };
+const FACTIONS = ["foe", "neutral", "friend"] as const;
+const FACTION_WORDS: Record<string, string> = { foe: "Foe", neutral: "Neutral", friend: "Friend" };
 export function EncounterView({ session, record, editable }: { session: Session; record: TableRecord; editable: boolean }) {
   const windows = useWindows();
+  const openLink = useOpenLink(session);
   const [status, setStatus] = useState("");
   const [xp, setXp] = useState<number | null>(null);
-  // Each creature's challenge rating (the host reads it from the creature, a book's too).
+  // Each creature's challenge rating and its record to open (the host reads them from the creature, a book's too).
   const [crs, setCrs] = useState<Record<string, string>>({});
+  const [npcs, setNpcs] = useState<Record<string, string>>({});
   const rows = Object.entries((record.data.npclist ?? {}) as Record<string, NpcRow>).sort(([a], [b]) => a.localeCompare(b));
+  // A book's encounter (opened from its list or a page): read, run and ended as the book has it; its lock makes the
+  // campaign's copy to change.
+  const fgPath = typeof record.data.fgPath === "string" ? record.data.fgPath : "";
+  const fromBook = !session.records[record.id] && Boolean(fgPath);
   const act = (action: string, more: Record<string, unknown> = {}) =>
     session
-      .content<Record<string, unknown>>("encounter", { action, id: record.id, ...more })
+      .content<Record<string, unknown>>("encounter", { action, ...(fromBook ? { path: fgPath } : { id: record.id }), ...more })
       .then((result) => {
         if (action === "xp") {
           setXp(Number(result.xp) || 0);
           setCrs((result.crs as Record<string, string>) ?? {});
+          setNpcs((result.npcs as Record<string, string>) ?? {});
         }
         if (action === "run") setStatus(`On the tracker: ${(result.added as string[]).join(", ")}.`);
         if (action === "place") setStatus(`${result.placed} spots kept for ${result.scene}.`);
@@ -884,43 +893,95 @@ export function EncounterView({ session, record, editable }: { session: Session;
         }
       })
       .catch((error) => setStatus(error instanceof Error ? error.message : "Could not do that."));
-  const npcs = rows.map(([, row]) => String(row.link?.recordname ?? "")).join("|");
-  useEffect(() => void act("xp"), [npcs, rows.map(([, row]) => row.count).join("|")]);
+  const linked = rows.map(([, row]) => String(row.link?.recordname ?? "")).join("|");
+  useEffect(() => void act("xp"), [linked, rows.map(([, row]) => row.count).join("|")]);
+  // A row's token: its book's picture ("tokens/displacerbeast.png@DD MM Monster Manual"), else its creature's.
+  const tokenUrl = (row: NpcRow, key: string) => {
+    const token = String(row.token ?? "");
+    const file = token.split("@")[0];
+    const book = token.split("@").slice(1).join("@").trim() || fgPath.split("@").slice(1).join("@");
+    if (file && book) return session.bookUrl("picture", book, file);
+    return npcs[key] && !npcs[key].includes("|") ? session.recordArtUrl(npcs[key], "token") : "";
+  };
+  const linkOf = (row: NpcRow, key: string) => ({ kind: "record" as const, record: npcs[key] || String(row.link?.recordname ?? ""), label: String(row.name ?? "") });
+  // FG 5E's encounter CR and XP: the record's own, else what its creatures make.
+  const cr = String(record.data.cr ?? "");
+  const exp = record.data.exp !== undefined && record.data.exp !== "" ? Number(record.data.exp) : xp;
+  const identified = (row: NpcRow) => !row.unidentified && Number(row.isidentified ?? 1) !== 0;
+  const faction = (row: NpcRow) => (FACTIONS as readonly string[]).includes(String(row.faction)) ? String(row.faction) : "foe";
   return (
     <div className="encounter-view" data-encounter={record.id}>
-      <table className="record-table">
+      <div className="encounter-totals">
+        <span data-encounter-total-cr={cr}>
+          <b>CR</b> {cr || "–"}
+        </span>
+        <span data-encounter-total-xp={exp ?? ""} title={xp !== null && exp !== xp ? `Its creatures make ${xp} XP` : undefined}>
+          <b>XP</b> {exp ?? "…"}
+        </span>
+      </div>
+      <table className="record-table encounter-npcs">
         <thead>
           <tr>
-            <th>Count</th>
-            <th>Creature</th>
+            <th aria-label="Token" />
+            <th>#</th>
+            <th>Name</th>
             {Object.values(crs).some(Boolean) ? <th title="Challenge rating">CR</th> : null}
             <th>Faction</th>
-            <th title="Blank, the players know what it is; else what they call it until they find out">Players see</th>
+            <th title="Ticked, the players know what it is; else they see the name you give it until they find out">Identified</th>
             {editable ? <th /> : null}
           </tr>
         </thead>
         <tbody>
           {rows.map(([key, row]) => (
             <tr key={key} data-encounter-row={key}>
-              <td>{editable ? <Field value={row.count ?? 1} editable label={`${row.name} count`} onSave={(value) => void act("set-npc", { row: key, count: value })} /> : String(row.count ?? 1)}</td>
+              <td className="encounter-token">{tokenUrl(row, key) ? <img src={tokenUrl(row, key)} alt="" loading="lazy" {...slotDrag(linkOf(row, key))} /> : <Icon name="character" size={18} />}</td>
               <td>
-                <span {...slotDrag({ kind: "record", record: String(row.link?.recordname ?? ""), label: String(row.name ?? "") })}>{row.name}</span>
+                {/* The count: a number, or dice (1d4+1, $PC) rolled when it goes on the tracker. */}
+                <input
+                  type="text"
+                  className="encounter-count"
+                  aria-label={`How many ${row.name}`}
+                  data-encounter-count={key}
+                  readOnly={!editable}
+                  defaultValue={String(row.count ?? 1)}
+                  key={`${key}-${row.count}`}
+                  onBlur={(event) => editable && event.target.value.trim() !== String(row.count ?? 1) && void act("set-npc", { row: key, count: event.target.value.trim() || "1" })}
+                  onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && event.currentTarget.blur()}
+                />
+              </td>
+              <td>
+                <button type="button" className="record-link" data-encounter-npc={key} title={`Open ${row.name}`} disabled={!npcs[key]} onClick={() => openLink(linkOf(row, key))} {...slotDrag(linkOf(row, key))}>
+                  {row.name}
+                </button>
               </td>
               {Object.values(crs).some(Boolean) ? <td data-encounter-cr={crs[key] ?? ""}>{crs[key] ?? ""}</td> : null}
               <td>
-                {editable ? (
-                  <select aria-label={`${row.name} faction`} value={row.faction ?? "foe"} onChange={(event) => void act("set-npc", { row: key, faction: event.target.value })}>
-                    <option value="foe">Foe</option>
-                    <option value="neutral">Neutral</option>
-                    <option value="friend">Friend</option>
-                  </select>
-                ) : (
-                  row.faction ?? "foe"
-                )}
+                <button
+                  type="button"
+                  className={`encounter-faction faction-${faction(row)}`}
+                  data-encounter-faction={key}
+                  disabled={!editable}
+                  title={`${FACTION_WORDS[faction(row)]}${editable ? ": click for the next" : ""}`}
+                  aria-label={`${row.name} faction: ${FACTION_WORDS[faction(row)]}`}
+                  onClick={() => void act("set-npc", { row: key, faction: FACTIONS[(FACTIONS.indexOf(faction(row) as (typeof FACTIONS)[number]) + 1) % FACTIONS.length] })}
+                >
+                  <span className="faction-dot" /> {FACTION_WORDS[faction(row)]}
+                </button>
               </td>
               <td className="encounter-identity">
-                <Icon name={row.unidentified ? "eye" : "accept"} size={13} title={row.unidentified ? "Unidentified" : "Identified"} />
-                {editable ? <Field value={row.unidentified ?? ""} editable label={`${row.name} players see`} onSave={(value) => void act("set-npc", { row: key, unidentified: value })} /> : row.unidentified || "Its name"}
+                <input
+                  type="checkbox"
+                  aria-label={`${row.name} identified`}
+                  data-encounter-identified={key}
+                  checked={identified(row)}
+                  disabled={!editable}
+                  onChange={(event) => void act("set-npc", { row: key, unidentified: event.target.checked ? "" : `Unknown ${String(row.name ?? "creature").toLowerCase()}`.slice(0, 48) })}
+                />
+                {identified(row) ? null : editable ? (
+                  <Field value={row.unidentified ?? ""} editable label={`${row.name} players see`} onSave={(value) => void act("set-npc", { row: key, unidentified: value })} />
+                ) : (
+                  <span className="hint">{row.unidentified || "Unidentified"}</span>
+                )}
               </td>
               {editable ? (
                 <td>
@@ -938,7 +999,6 @@ export function EncounterView({ session, record, editable }: { session: Session;
           <span className="hint">Drop NPCs here (from the NPCs list). A count may be dice (1d4+1), rolled when they go on the tracker.</span>
         </DropZone>
       ) : null}
-      <p className="hint">XP {xp ?? "…"}</p>
       <div className="cc-inline">
         <button type="button" data-action="encounter-run" title="Its creatures onto the combat tracker (counts rolled), hidden at their spots on this map" onClick={() => void act("run")}>
           <Icon name="combat" size={14} /> Add to tracker

@@ -101,7 +101,7 @@ const TOOLS = [
       {
         action: { type: "string", enum: ["create", "generate", "add-npc", "set-npc", "remove-npc", "xp", "place", "run", "end"] },
         id: string("The encounter"),
-        path: string("generate: a book's encounter or random encounter by its FG path (battlerandom.x@Book), instead of id"),
+        path: string("generate, xp, run, end: a book's encounter or random encounter by its FG path (battle.x@Book, battlerandom.x@Book), instead of id; read as the book has it (xp also gives each creature's record to open: its id, or book|path)"),
         name: string("create: its name"),
         npc: string("add-npc: an NPC record's id"),
         count: string("A number, or dice and $PC (the party's members): 1d4+1, $PC+1"),

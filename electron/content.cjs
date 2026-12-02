@@ -391,16 +391,38 @@ function encounterXp(table, battle) {
   const field = rulesetFor(table.ruleset?.() ?? "").encounter?.xp ?? "xp";
   let xp = 0;
   for (const [, row] of rows(battle.data.npclist)) {
-    const npc = npcOf(table, row);
+    const npc = npcOf(table, row, bookOf(battle));
     const count = /d/i.test(String(row.count ?? "")) ? 1 : Math.max(1, Number(row.count) || 1);
     xp += (Number(String(field.split(".").reduce((value, key) => value?.[key], npc?.data ?? {}) ?? "").replace(/,/g, "")) || 0) * count;
   }
   return xp;
 }
-function npcOf(table, row) {
-  const recordname = String(row.link?.recordname ?? "");
-  return table.records.get(recordname) ?? table.records.list({ type: "npc" }).find((record) => record.data?.fgPath === recordname) ?? null;
+// An encounter row's creature: the campaign's, else its book's (an active book's encounter: its creatures are the
+// book's, or another book's, "reference.npcdata.displacerbeast@DD MM Monster Manual"; one named without a book is the
+// encounter's own book's).
+function npcOf(table, row, book = "") {
+  const linked = String(row.link?.recordname ?? "").replace(/@\*$/, "");
+  const recordname = linked && !linked.includes("@") && book && !table.records.get(linked) ? `${linked}@${book}` : linked;
+  const own = table.records.get(recordname) ?? table.records.list({ type: "npc" }).find((record) => record.data?.fgPath === recordname);
+  if (own || !recordname.includes("@")) return own ?? null;
+  try {
+    const library = require("./library.cjs");
+    return library.find(library.moduleOf(recordname), recordname);
+  } catch {
+    return null;
+  }
 }
+// The encounter asked for: the campaign's (id), or an active book's, read as the book has it (path: its FG path).
+function battleOf(table, args) {
+  if (!args.id && args.path) {
+    const library = require("./library.cjs");
+    const found = library.find(library.moduleOf(String(args.path)), String(args.path));
+    if (!["battle", "battlerandom"].includes(found.type)) throw new Error("That is not an encounter.");
+    return found;
+  }
+  return must(table, args.id, "battle");
+}
+const bookOf = (battle) => String(battle.data?.fgPath ?? "").split("@").slice(1).join("@");
 // FG's Generate (a random encounter's): a new encounter, each creature's count rolled (dice, $PC the party's size),
 // one that comes to 0 left out. From a campaign encounter (its counts may be dice) or a book's encounter or random
 // encounter (path: its FG path); its creatures linked as they were (a book's own by its name).
@@ -434,7 +456,9 @@ async function encounterAction(table, args, from = "GM") {
   const action = String(args.action ?? "");
   if (action === "create") return table.records.create({ type: "battle", name: text(args.name) || "New encounter", visibility: "gm", data: { npclist: {} } }, table.seat);
   if (action === "generate") return generateEncounter(table, args);
-  const battle = must(table, args.id, "battle");
+  // A book's encounter (opened from its list or a page) is read, run and ended as the book has it; changing it is
+  // the campaign's copy's (its window's lock makes one).
+  const battle = ["xp", "run", "end"].includes(action) ? battleOf(table, args) : must(table, args.id, "battle");
   if (action === "add-npc") {
     const npc = must(table, args.npc, "npc");
     const list = battle.data.npclist ?? {};
@@ -474,7 +498,7 @@ async function encounterAction(table, args, from = "GM") {
     table.records.update(battle.id, { data: { npclist } }, table.seat);
     return { encounter: battle.name, scene: scene.name, placed };
   }
-  if (action === "run") return require("./library.cjs").addBattle(table, battle, { place: args.place !== false });
+  if (action === "run") return require("./library.cjs").addBattle(table, battle.id && table.records.get(battle.id) ? battle : battle.data.fgPath, { place: args.place !== false });
   // End encounter: its experience onto the party sheet's Encounters, to award there (FG's XP tab).
   if (action === "end") {
     const party = require("./party.cjs");
@@ -488,8 +512,18 @@ async function encounterAction(table, args, from = "GM") {
   if (action === "xp") {
     const { rulesetFor } = require("../shared/rulesets/registry.mjs");
     const field = rulesetFor(table.ruleset?.() ?? "").encounter?.cr ?? "cr";
-    const crs = Object.fromEntries(rows(battle.data.npclist).map(([key, row]) => [key, String(npcOf(table, row)?.data?.[field] ?? "")]));
-    return { encounter: battle.name, xp: encounterXp(table, battle), crs };
+    const list = Object.entries(battle.data.npclist ?? {}).filter(([, row]) => row && typeof row === "object");
+    const found = Object.fromEntries(list.map(([key, row]) => [key, npcOf(table, row, bookOf(battle))]));
+    const crs = Object.fromEntries(list.map(([key]) => [key, String(found[key]?.data?.[field] ?? "")]));
+    // Each creature's record to open: the campaign's (its id), or its book's ("book|path", the book's record window).
+    const npcs = Object.fromEntries(list.map(([key]) => {
+      const npc = found[key];
+      if (!npc) return [key, ""];
+      if (table.records.get(npc.id)) return [key, npc.id];
+      const path = String(npc.data?.fgPath ?? "");
+      return [key, path ? `${path.split("@").slice(1).join("@")}|${path}` : ""];
+    }));
+    return { encounter: battle.name, xp: encounterXp(table, battle), crs, npcs };
   }
   throw new Error("kraken_encounter does create, generate, add-npc, set-npc, remove-npc, place, run, end or xp.");
 }

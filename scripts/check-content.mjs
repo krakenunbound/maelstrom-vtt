@@ -48,6 +48,10 @@ assert(tableFormula({ tablerows: { a: { fromrange: 2, torange: 6 }, b: { fromran
 assert(tableFormula({ dice: "d10,d100", tablerows: { a: { fromrange: 1, torange: 100 } } }) === "1d100", "old modules' d10,d100 is a d100");
 let roll = rollTable(weather, { roll: fixed([4, 7]) });
 assert(roll.results[0].text === "Fog for 7 hours", `[2d6] rolled into the result: ${roll.results[0].text}`);
+// A number written with thousands commas (Ghosts of Saltmarsh's "[5d6*1,000] gp") rolls as FG rolls it.
+const asked = [];
+roll = rollTable({ dice: "d1", tablerows: { a: { fromrange: 1, torange: 1, results: { a: { result: "[5d6*1,000] gp and [10d10*100] sp" } } } } }, { roll: (formula) => (asked.push(formula), { total: 4200, formula }) });
+assert(roll.results[0].text === "4200 gp and 4200 sp" && asked.join() === "5d6*1000,10d10*100", `thousands commas in a roll: ${roll.results[0].text} ${asked}`);
 const tables = {
   Treasure: { name: "Treasure", data: { dice: "d4", tablerows: { a: { fromrange: 1, torange: 4, results: { a: { result: "[2x] Gems", resultlink: { class: "table", recordname: "gems" } } } } } } },
   gems: { name: "Gems", data: { dice: "d2", tablerows: { a: { fromrange: 1, torange: 1, results: { a: { result: "Ruby" } } }, b: { fromrange: 2, torange: 2, results: { a: { result: "Jade, and [Treasure Chest]" } } } } } },
