@@ -48,6 +48,14 @@ assert(tableFormula({ tablerows: { a: { fromrange: 2, torange: 6 }, b: { fromran
 assert(tableFormula({ dice: "d10,d100", tablerows: { a: { fromrange: 1, torange: 100 } } }) === "1d100", "old modules' d10,d100 is a d100");
 let roll = rollTable(weather, { roll: fixed([4, 7]) });
 assert(roll.results[0].text === "Fog for 7 hours", `[2d6] rolled into the result: ${roll.results[0].text}`);
+// A parcel's amount a book gives as dice (X9: "2d6 × 100 cp", "each of the 20 holds 1d6 pp"), rolled when handed out.
+{
+  const { rollAmount } = createRequire(import.meta.url)("../electron/library.cjs");
+  const rolled = [];
+  const table = { dice: { roll: (formula) => (rolled.push(formula), { total: 7 }) } };
+  assert(rollAmount(table, 12) === 12 && rollAmount(table, "1,000") === 1000 && rollAmount(table, "2d6*100") === 7 && rollAmount(table, "2d6 × 100") === 7 && rollAmount(table, "") === 0, "parcel amounts: numbers, thousands, dice");
+  assert(rolled.join() === "2d6*100,2d6*100", `dice rolled as written: ${rolled}`);
+}
 // A number written with thousands commas (Ghosts of Saltmarsh's "[5d6*1,000] gp") rolls as FG rolls it.
 const asked = [];
 roll = rollTable({ dice: "d1", tablerows: { a: { fromrange: 1, torange: 1, results: { a: { result: "[5d6*1,000] gp and [10d10*100] sp" } } } } }, { roll: (formula) => (asked.push(formula), { total: 4200, formula }) });

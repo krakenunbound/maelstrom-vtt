@@ -610,7 +610,10 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       if (moduleName === "*") {
         const candidates = [book.info, ...[...load().values()].filter((info) => info.id !== book.info.id && (info.kraken ?? info.ruleset) === (book.info.kraken ?? book.info.ruleset))];
         for (const info of candidates) {
-          const found = resolver(info.id === book.info.id ? book : (() => { try { return read(info.id); } catch { return null; } })() ?? book)(linkClass, `${inner}@${info.name}`);
+          const holder = info.id === book.info.id ? book : (() => { try { return read(info.id); } catch { return null; } })();
+          const found = resolver(holder ?? book)(linkClass, `${inner}@${info.name}`);
+          // A page only where the book has it (an adventure's "Madness" link is the DMG's page, not a page of its own).
+          if (found?.page && !holder?.records?.get(`${inner}@${info.name}`)) continue;
           if (found && (found.page || found.file || found.record)) return found;
         }
         return null;
