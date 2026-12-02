@@ -27,13 +27,19 @@ const must = (table, id, type) => {
 
 // FG's Duplicate (a campaign record, "(copy)") and Copy to campaign (a book's
 // record, its own name, the book's path dropped so it is the campaign's own).
+// A book keeps some kinds under FG's module section names (shared/packs/exportable.mjs BOOK_TYPE: a parcel is
+// "treasureparcels", a table "tables"); copied into the campaign, each is the campaign's kind again, so its list and
+// its window find it (any module's, every conversion's).
+const CAMPAIGN_TYPE = { treasureparcels: "treasureparcel", tables: "table" };
+const asCampaign = (record) => (CAMPAIGN_TYPE[record.type] ? { ...record, type: CAMPAIGN_TYPE[record.type] } : record);
 async function copyRecord(table, { id, name, book, path }, readBook = table.readBookRecord) {
   if (book && path) {
     const found = await readBook?.(book, path);
     if (!found) throw new Error(`No record ${path} in ${book}.`);
-    return table.records.duplicate("", table.seat, { name: name ?? found.name, record: found });
+    return table.records.duplicate("", table.seat, { name: name ?? found.name, record: asCampaign(found) });
   }
   const record = must(table, id);
+  if (record.source && CAMPAIGN_TYPE[record.type]) return table.records.duplicate("", table.seat, { name: name ?? record.name, record: asCampaign(record) });
   return table.records.duplicate(record.id, table.seat, { name: name ?? (record.source ? record.name : `${record.name} (copy)`) });
 }
 

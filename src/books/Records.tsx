@@ -1,4 +1,5 @@
 import { categoryOf, categoryOrder } from "../../shared/records/categorize.mjs";
+import { tableFormula } from "../../shared/tables/roll.mjs";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { castsSpell as castsBy, spellCasters } from "../../shared/rulesets/summary.mjs";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -155,7 +156,9 @@ function tableOf(data: Record<string, unknown>) {
   const rows = Object.values(rowsIn as Record<string, { fromrange?: number; torange?: number; results?: Record<string, { result?: string }> }>)
     .map((row) => ({ from: Number(row.fromrange) || 0, to: Number(row.torange) || Number(row.fromrange) || 0, results: Object.keys(row.results ?? {}).sort().map((key) => String(row.results?.[key]?.result ?? "")) }))
     .sort((a, b) => a.from - b.from);
-  return { dice: String(data.dice ?? "").trim(), labels, rows };
+  // The die as the roll works it out when the table names none (FG's DMG tables: 1d10 from rows 1 to 10), so the
+  // window shows it and every row's range, as FG's does.
+  return { dice: String(data.dice ?? "").trim() || tableFormula(data), labels, rows };
 }
 
 export function listOf(record: TableRecord) {
@@ -728,6 +731,11 @@ export function RecordWindow({ session, id, record: given, book }: { session: Se
           {canEdit && !Block ? (
             <button type="button" className={editing ? "records-lock on" : "records-lock"} data-action="record-lock" aria-pressed={editing} title={editing ? "Lock it (done editing)" : "Unlock it to edit"} aria-label={editing ? "Lock" : "Edit"} onClick={() => setUnlocked(!editing)}>
               <Icon name={editing ? "unlock" : "pen"} size={15} />
+            </button>
+          ) : session.role === "dm" && given && !Block ? (
+            // FG's lock on a module's record: unlocked, it is edited (the campaign keeps its own copy; the book stays as it is).
+            <button type="button" className="records-lock" data-action="record-lock" aria-pressed={false} title="Unlock it to edit (your changes stay with this campaign; the book stays as it is)" aria-label="Edit" onClick={() => void actions.copyToCampaign(record, book, { unlock: true }).catch((error) => setStatus(error instanceof Error ? error.message : "Could not unlock that."))}>
+              <Icon name="pen" size={15} />
             </button>
           ) : null}
           {gm ? <ShareMenu session={session} record={record} words /> : null}

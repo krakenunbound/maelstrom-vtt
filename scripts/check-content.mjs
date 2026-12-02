@@ -136,6 +136,15 @@ try {
   const copy = await tool("kraken_record_duplicate", { id: goblin.id });
   assert(copy.id !== goblin.id && copy.name === "Goblin (copy)" && copy.data.hp === 7 && !copy.data.fgPath && copy.source === "" && copy.visibility === "gm", `duplicate: ${JSON.stringify(copy)}`);
   assert((await ask(ann, { type: "record-copy", id: goblin.id })).ok === false, "a player cannot copy records");
+  // A book's parcel and table copied into the campaign are the campaign's kinds (a module keeps them as
+  // "treasureparcels" and "tables"), so the campaign's Parcels and Tables lists show them.
+  {
+    const { copyRecord } = require("../electron/content.cjs");
+    const book = { treasureparcels: { type: "treasureparcels", name: "3. Study", data: { itemlist: { a: { name: "Potion of Healing", count: 2 } } } }, tables: { type: "tables", name: "Gems", data: { tablerows: {} } } };
+    const parcel = await copyRecord(server.agent, { book: "Some Book", path: "treasureparcels.study@Some Book" }, async () => book.treasureparcels);
+    const gems = await copyRecord(server.agent, { book: "Some Book", path: "tables.gems@Some Book" }, async () => book.tables);
+    assert(parcel.type === "treasureparcel" && parcel.data.itemlist.a.name === "Potion of Healing" && gems.type === "table", `a book's parcel and table copied as the campaign's kinds: ${parcel.type}, ${gems.type}`);
+  }
 
   // --- Shared with one player: the named one gets it, the other does not.
   await tool("kraken_record_update", { id: copy.id, visibility: ["a test player"] });
