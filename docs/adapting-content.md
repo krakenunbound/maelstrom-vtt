@@ -102,9 +102,13 @@ Fantasy Grounds modules and their history, [kraken-pack-format.md](kraken-pack-f
   and tables come along. When a book's map uses something Maelstrom cannot
   yet do, the job is to add it to Maelstrom, not to leave it out. A store book FG keeps encrypted is read through FG itself:
   `scripts/fg-bridge-export/export_book.py` with the book loaded in a running FG
-  campaign and the Kraken Agent Bridge on. A conversion is done only when
-  `npm run pack-lists -- <the pack>` passes: every record its lists show opens
-  with its fields, every parcel holds something and every table rolls on a die.
+  campaign and the Kraken Agent Bridge on. A conversion is done only when both
+  checks pass: `npm run fg-conversion -- "<book>" "<the pack>"` (with the book
+  loaded in a running FG: every field of every record, read raw from FG, against
+  the pack; it names each field lost or changed, so a fault in the converter
+  shows, not only in one book), and `npm run pack-lists -- <the pack>` (every
+  record its lists show opens with its fields, every parcel holds something and
+  every table rolls on a die).
   Make active, in the campaign, the books its tables roll on (a Ghosts of
   Saltmarsh hoard rolls on the DMG's), as FG's campaign had them.
 - **From a PDF or your own notes**: `npm run kpack:make` builds a pack from a
