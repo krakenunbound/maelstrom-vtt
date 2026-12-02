@@ -174,7 +174,10 @@ function findTable(table, link, seat = null) {
   const name = String(link?.name ?? "").trim().toLowerCase();
   const player = seat && seat.role !== "dm";
   const campaign = table.records.list(player ? { seat } : {}).filter((record) => isTable(record.data));
-  const matchOf = (record) => (want && (record.id === want || record.data?.fgPath === want || String(record.data?.fgPath ?? "").replace(/@.*$/, "") === want.replace(/@.*$/, ""))) || (name && record.name.toLowerCase() === name);
+  // A book's table linked as an older copy of it kept it ("tables.x@DD Dungeon Masters Guide", where the book now has
+  // "reference.tables.x"): the same table.
+  const bare = (value) => String(value ?? "").replace(/@.*$/, "").replace(/^reference\./, "");
+  const matchOf = (record) => (want && (record.id === want || record.data?.fgPath === want || bare(record.data?.fgPath) === bare(want))) || (name && record.name.toLowerCase() === name);
   // A player: the campaign's tables shared with them, then those of the books shared with them (a handbook's).
   const found = campaign.find(matchOf) ?? (table.bookTables?.(player ? { shared: true } : undefined) ?? []).find(matchOf);
   return found ? { name: found.name, data: found.data, id: found.id } : null;
