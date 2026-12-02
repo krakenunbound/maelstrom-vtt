@@ -2031,7 +2031,7 @@ textarea.cc-field.tall { min-height: 220px; }
   .sheet-5e .d5e-main { grid-template-columns: max-content minmax(0, 1fr); grid-template-areas: "abilities saves" "combat combat"; }
   .sheet-5e .d5e-main > .d5e-saves { align-self: stretch; }
 }
-@container (min-width: 760px) {
+@container (min-width: 820px) {
   .sheet-5e .d5e-main { grid-template-columns: max-content minmax(0, 1fr) max-content; grid-template-areas: "abilities combat saves"; }
   .sheet-5e .d5e-main > [aria-label="Abilities"] { align-self: stretch; }
 }
@@ -2060,11 +2060,12 @@ textarea.cc-field.tall { min-height: 220px; }
 .cc-box-fold > summary:hover, .cc-box-fold[open] > summary { color: var(--brass, #d6aa5c); }
 .cc-box-fold[open] { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; font-size: 0.85rem; }
 .five-big:has(> .cc-box-fold) { position: relative; }
+.five-big:has(> .cc-box-fold) > small, .sheet-5e .five-hitdice > small { padding-inline: 18px; }
 .sheet-5e .five-defence.d5e-combat > .five-big:has(> .cc-box-fold[open]) { grid-column: 1 / -1; }
 .cc-box-fold[open] > .cc-inline { flex-wrap: wrap; justify-content: center; }
 /* Hit dice on one line: left of total, the die, the d20 that rolls one; the details behind a gear. */
 .sheet-5e .five-hitdice { position: relative; }
-.sheet-5e .five-hitdice-line { display: flex; align-items: center; gap: 6px; font-size: 1.05rem; }
+.sheet-5e .five-hitdice-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 6px; font-size: 1.05rem; }
 .five-roll-icon { display: grid; place-items: center; padding: 3px; color: var(--brass, #d6aa5c); }
 .sheet-5e .five-hitdice-details > summary { position: absolute; top: 3px; right: 4px; display: grid; place-items: center; width: 18px; height: 18px; list-style: none; cursor: pointer; color: var(--muted, #b9ad98); }
 .sheet-5e .five-hitdice-details > summary::-webkit-details-marker { display: none; }
@@ -2085,7 +2086,7 @@ textarea.cc-field.tall { min-height: 220px; }
 .wizard-5e-skills, .wizard-5e-spells { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 10px; max-height: 220px; overflow: auto; }
 .ct-death-save { margin-left: 6px; font-size: 12px; }
 /* 5E's death saves: S and F, three boxes each, the d20 that rolls one beside them. */
-.sheet-5e .five-death-rows { display: flex; align-items: center; gap: 8px; }
+.sheet-5e .five-death-rows { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; }
 .sheet-5e .five-death-marks { display: flex; flex-direction: column; gap: 3px; }
 .sheet-5e :is(.five-death-success, .five-death-failure) { display: flex; align-items: center; gap: 3px; }
 .sheet-5e :is(.five-death-success, .five-death-failure) > b { width: 1em; font-size: 0.8rem; text-align: center; color: var(--muted, #b9ad98); }

@@ -49,7 +49,8 @@ const GAMES = {
       { who: "Mira Holt", label: "healed", changes: () => [{ path: "hp.wounds", value: 0 }, { path: "deathsaves.success", value: 0 }, { path: "deathsaves.failure", value: 0 }] },
     ],
     // Pressed once in a state, then put back: [who, changes in, the control, changes back].
-    extra: [{ who: "Mira Holt", into: (data) => [{ path: "hp.wounds", value: data.hp.total }], control: '[data-action="death-save"]', back: () => [{ path: "hp.wounds", value: 0 }] }],
+    // The death saves are on the sheet at any hit points, so the presses above left them ticked: cleared first.
+    extra: [{ who: "Mira Holt", into: (data) => [{ path: "hp.wounds", value: data.hp.total }, { path: "deathsaves.success", value: 0 }, { path: "deathsaves.failure", value: 0 }], control: '[data-action="death-save"]:not(:disabled)', back: () => [{ path: "hp.wounds", value: 0 }, { path: "deathsaves.success", value: 0 }, { path: "deathsaves.failure", value: 0 }] }],
   },
   descending: {
     ruleset: "Descending Darkness",
@@ -627,6 +628,10 @@ try {
       for (const target of targets) {
         const control = sheet.locator(target.in).locator(CONTROLS).nth(target.index);
         if (!(await control.count())) continue;
+        // A control behind a box's gear (a closed <details>): the gear opened first, as a player would.
+        await control.evaluate((item) => {
+          for (let up = item.parentElement?.closest("details"); up; up = up.parentElement?.closest("details")) up.open = true;
+        });
         const info = await control.evaluate((item) => ({ tag: item.tagName, type: item.type, text: item.textContent?.trim(), aria: item.getAttribute("aria-label"), title: item.getAttribute("title"), ghost: item.classList.contains("ghost"), disabled: item.disabled, readonly: item.readOnly, value: item.value, checked: item.checked, options: item.tagName === "SELECT" ? [...item.options].map((option) => option.value) : [] }));
         const what = `${spec.name} ${tab}: ${info.tag.toLowerCase()} ${info.aria ?? info.title ?? info.text ?? ""}`.trim();
         if (info.disabled || info.readonly) {
@@ -697,7 +702,18 @@ try {
   for (const spec of game.specs) {
     const sheet = await gmOpen(spec.name);
     const ups = await sheet.locator('[data-action="level-up"]').count();
-    for (let index = 0; index < ups; index++) await press(sheet, ids[spec.name], `${spec.name}: level up (GM) ${index + 1}`, () => sheet.locator('[data-action="level-up"]').nth(index).click());
+    // A level up that asks (5E's new spells, a feat): its dialog confirmed with what it starts with, else cancelled,
+    // so it does not stay open over the next sheet.
+    const levelUp = async (index) => {
+      await sheet.locator('[data-action="level-up"]').nth(index).click();
+      const dialog = sheet.page().locator("dialog[data-level-up-dialog][open]");
+      if (!(await dialog.waitFor({ timeout: 3000 }).then(() => true, () => false))) return;
+      const confirm = dialog.locator('[data-action="level-up-confirm"]');
+      if (await confirm.isEnabled()) await confirm.click();
+      else await dialog.getByRole("button", { name: "Cancel" }).click();
+      await dialog.waitFor({ state: "detached", timeout: 10000 }).catch(() => dialog.waitFor({ state: "hidden", timeout: 10000 }));
+    };
+    for (let index = 0; index < ups; index++) await press(sheet, ids[spec.name], `${spec.name}: level up (GM) ${index + 1}`, () => levelUp(index));
     // The GM's own controls (a field typed one up, a button pressed), each where the sheet shows it.
     for (const selector of game.gmControls ?? []) {
       const control = sheet.locator(selector).first();
