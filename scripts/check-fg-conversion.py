@@ -16,34 +16,63 @@ import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
-sys.path.insert(0, str(Path(os.environ["APPDATA"]) / "SmiteWorks" / "Fantasy Grounds" / "extensions" / "KrakenAgentBridge" / "server"))
-import fgu_mcp  # noqa: E402
-
 REPO = Path(__file__).resolve().parent.parent
 book, pack = sys.argv[1], sys.argv[2]
 out_json = sys.argv[sys.argv.index("--json") + 1] if "--json" in sys.argv else None
 ID = re.compile(r"^id-\d+$")
+# A: a module file (.mod, read raw from its zip: db.xml and client.xml, as FG loads it), or a book loaded in a running
+# FG (its name), read through the Kraken Agent Bridge (a store book FG keeps encrypted).
+FROM_FILE = book.lower().endswith(".mod") and os.path.isfile(book)
 
 
 def batch(steps):
+    import fgu_mcp  # noqa: E402
     r = fgu_mcp.call_tool("fgu_batch", {"steps": steps, "timeout": 600})
     if not r.get("ok"):
         raise RuntimeError(json.dumps(r)[:600])
     return [s["data"] for s in r["data"]["steps"]]
 
 
-# ---- A: the book in FG, raw ---------------------------------------------------
-strip = "@" + book
-roots = sorted(batch([{"cmd": "call", "args": {"package": "DB", "fn": "getRoot", "args": [book]}},
-                      {"cmd": "call", "args": {"package": "DB", "fn": "getChildren", "args": [{"$ref": "1.result.1"}]}}])[1]["result"][0].keys())
-INDEX = {"library", "list"}  # FG's sidebar index of the book, not records
+if not FROM_FILE:
+    sys.path.insert(0, str(Path(os.environ["APPDATA"]) / "SmiteWorks" / "Fantasy Grounds" / "extensions" / "KrakenAgentBridge" / "server"))
+
+# ---- A: the book as FG has it, raw --------------------------------------------
+INDEX = {"library", "list", "lists"}  # FG's sidebar index of the book (and reference.*lists), not records
+FILE_ROOTS = {}
+if FROM_FILE:
+    import zipfile
+    with zipfile.ZipFile(book) as z:
+        names = {n.lower(): n for n in z.namelist()}
+        for part in ("db.xml", "client.xml"):
+            if part not in names:
+                continue
+            # In its own encoding (the file's declaration: iso-8859-1, utf-8...); a file that says iso-8859-1 but holds
+            # UTF-8 (Hog’s, written by a tool) is read as UTF-8, as Maelstrom reads it.
+            raw = z.read(names[part])
+            try:
+                text_xml = raw.decode("utf-8")
+                root_el = ET.fromstring(re.sub(r"^<\?xml[^>]*\?>", "", text_xml.lstrip("﻿")))
+            except (UnicodeDecodeError, ET.ParseError):
+                root_el = ET.fromstring(raw)
+            for child in root_el:
+                if child.tag in FILE_ROOTS:
+                    FILE_ROOTS[child.tag].extend(list(child))
+                else:
+                    FILE_ROOTS[child.tag] = child
+    roots = sorted(FILE_ROOTS)
+    strip = ""
+else:
+    strip = "@" + book
+    roots = sorted(batch([{"cmd": "call", "args": {"package": "DB", "fn": "getRoot", "args": [book]}},
+                          {"cmd": "call", "args": {"package": "DB", "fn": "getChildren", "args": [{"$ref": "1.result.1"}]}}])[1]["result"][0].keys())
 
 
 def text_of(el):
     """A leaf's value as text: formatted text and links whole (their markup), else its text."""
     kind = el.get("type", "")
     if kind == "formattedtext" or len(el):
-        return re.sub(r"\s+", " ", "".join(ET.tostring(child, encoding="unicode") for child in el) or (el.text or "")).strip()
+        # its words before the first tag too ("Two main subraces...<listlink>")
+        return re.sub(r"\s+", " ", (el.text or "") + "".join(ET.tostring(child, encoding="unicode") for child in el)).strip()
     return (el.text or "").strip()
 
 
@@ -52,7 +81,8 @@ def leaves(el, prefix, out):
         tag = "#" if ID.match(child.tag) else child.tag
         path = f"{prefix}.{tag}" if prefix else tag
         kind = child.get("type", "")
-        if kind in ("formattedtext", "windowreference", "token", "image", "dice", "string", "number") or not len(child):
+        # a picture's layers (type image, with children) are fields like any other: looked inside
+        if kind in ("formattedtext", "windowreference", "token", "dice", "string", "number") or (kind == "image" and not len(child)) or not len(child):
             out[path] = text_of(child)
         else:
             leaves(child, path, out)
@@ -79,12 +109,22 @@ A = {}
 for root in roots:
     if root in INDEX:
         continue
-    xml = batch([{"cmd": "db_xml", "args": {"paths": [root + strip], "strip": strip}}])[0]["xml"][root + strip]
-    if not xml:
+    if FROM_FILE:
+        el = FILE_ROOTS[root]
+    else:
+        xml = batch([{"cmd": "db_xml", "args": {"paths": [root + strip], "strip": strip}}])[0]["xml"][root + strip]
+        if not xml:
+            continue
+        el = ET.fromstring(xml)
+    # a root that is one record (FG's <license>: its children are fields, each with a type)
+    if len(el) and all(child.get("type") for child in el):
+        A[root] = (root, leaves(el, "", {}))
         continue
-    el = ET.fromstring(xml)
     for path, rec in records_of(el, root):
-        A[path] = (root, leaves(rec, "", {}))
+        if re.search(r"^reference\.[a-z_]*lists($|\.)", path):
+            continue
+        # two records of one key (in two categories): the first, as Maelstrom's converter keeps it
+        A.setdefault(path, (root, leaves(rec, "", {})))
 
 # ---- B: the pack, as Maelstrom reads it --------------------------------------
 dump = subprocess.run(["node", "-e", f"""
@@ -101,7 +141,7 @@ B = json.loads(dump.stdout)
 
 def flat(value, prefix, out):
     if isinstance(value, dict):
-        if "recordname" in value and "class" in value:  # a link
+        if "recordname" in value and "class" in value and set(value) <= {"class", "recordname"}:  # a link (a map pin has x and y too)
             out[prefix] = value.get("recordname", "")
             return out
         for key, child in value.items():
@@ -117,14 +157,26 @@ def flat(value, prefix, out):
     return out
 
 
+def fg_shows(text):
+    """A's value as FG shows it: its written line break (the two characters backslash n) is a line break."""
+    return str(text).replace("\\n", "\n")
+
+
+EMPTY_LINK = {"power", "item", "npc", "spell", "imagewindow", "reference_manualtextwide", "encounter", "battle", "table", "tables"}
+
+
 def norm(text):
     text = str(text)
     text = re.sub(r"<[^>]+>", " ", text)
     text = text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"').replace("&#39;", "'")
     text = re.sub(r"\s+", " ", text).strip()
-    # FG's own notations that mean the same in Maelstrom: a link written "class path", a path ending "@book" or "@*",
-    # a picture "file@book". (FG's written line break is NOT forgiven: B must hold a real line break, as FG shows it.)
-    text = re.sub(r"^[a-z_0-9]+ ([a-z_0-9]+\.\S+(@.*)?)$", r"\1", text, flags=re.I)
+    # FG's own notations that mean the same in Maelstrom: a link written "class path" (a path relative to the record,
+    # "....inventorylist.id-00002", or ".." too), a path ending "@book" or "@*", a picture "file@book", an empty link
+    # (its class alone). A's written line break is read as FG shows it (fg_shows); a literal backslash-n left in B is
+    # a loss.
+    text = re.sub(r"^[a-z_0-9]+ (\.*[a-z_0-9-]*\.\S*(@.*)?|\.\.)$", r"\1", text, flags=re.I)
+    if text.lower() in EMPTY_LINK:
+        text = ""
     if re.match(r"^(tokens|images|campaign)/", text, re.I) or re.match(r"^[a-z_0-9]+\.\S+@", text, re.I):
         text = re.sub(r"@[^@]*$", "", text)
     # FG's dice as a list ("d6,d6", "d12,d8") is Maelstrom's count ("2d6", "d12+d8")
@@ -151,6 +203,7 @@ for path, (section, fields) in A.items():
     got = flat(rec["data"], "", {})
     got_norm = {k: norm(v) for k, v in got.items()}
     for field, value in fields.items():
+        value = fg_shows(value)
         # a coin row of none (FG lists PP to CP empty): Maelstrom keeps only coins there are
         if field in ("locked",) or value == "" or (field.startswith("coinlist.") and (value in ("0",) or fields.get(field.rsplit(".", 1)[0] + ".amount") in ("0", None))):
             continue
@@ -163,12 +216,22 @@ for path, (section, fields) in A.items():
             a, b = norm(value), got_norm[field]
             # A token's picture swapped for a better one (FG's stand-in letter token, Maelstrom's own creature art):
             # the art, not the record's data
-            if field.endswith("token"):
+            # a price Maelstrom gave an item the book prices "Free" or not at all, the book's kept beside it (bookcost)
+            if field == "cost" and norm(got.get("bookcost", "")) == a:
+                continue
+            # an empty link (a class with no record) kept as none
+            if re.search(r"(link|shortcut)$", field) and re.fullmatch(r"[a-z_0-9]+", a) and b == "":
+                continue
+            if field.endswith("token") or (field.endswith("picture") and re.match(r"^(images|tokens|portraits)/", a) and re.match(r"^(images|tokens|portraits|art:)", b)):
                 continue
             # numbers written differently (1 and 1.0), dice (1d1 and d1)
-            if re.sub(r"^1d", "d", a) == re.sub(r"^1d", "d", b) or (re.fullmatch(r"-?\d+(\.\d+)?", a) and re.fullmatch(r"-?\d+(\.\d+)?", b) and float(a) == float(b)):
+            # (a decimal comma, "0,5", is the number 0.5)
+            a = re.sub(r"^(-?\d*),(\d+)$", r"\1.\2", a)
+            if re.sub(r"^1d", "d", a) == re.sub(r"^1d", "d", b) or (re.fullmatch(r"-?(\d+|\d*\.\d+)", a) and re.fullmatch(r"-?(\d+|\d*\.\d+)", b) and float(a) == float(b)):
                 continue
-            changed[section][field].append((path, a[:80], b[:80]))
+            # where they part, with a little before it
+            at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+            changed[section][field].append((path, a[max(0, at - 30):at + 60], b[max(0, at - 30):at + 60]))
 
 bad = 0
 report = {}
