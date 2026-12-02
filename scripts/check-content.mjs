@@ -58,6 +58,8 @@ const find = (link) => tables[link.recordname] ?? tables[String(link.name ?? "")
 roll = rollTable(tables.Treasure.data, { name: "Treasure", roll: fixed([3, 2, 1, 2]), find });
 assert(roll.results[0].text === "[2x] Gems" && roll.nested.length === 2 && roll.nested[0].results[0].text === "Ruby", `[2x] rolls the linked table twice: ${JSON.stringify(roll.nested.map((n) => n.results))}`);
 assert(roll.nested[1].nested[0]?.results[0].text === "A chest", "a table named in brackets is rolled too");
+// A one-row table (a "d1") throws no dice, and its roll still lists its dice (none): the chat draws it.
+assert(Array.isArray(rollTable(tables["treasure chest"].data, { name: "Treasure Chest", roll: fixed([]), find }).rolled.terms), "a d1 table's roll carries an empty dice list");
 roll = rollTable(tables.loop.data, { name: "Loop", roll: fixed([]), find });
 let depth = 0;
 for (let at = roll; at; at = at.nested[0]) depth += 1;
