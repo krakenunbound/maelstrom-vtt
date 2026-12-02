@@ -3093,7 +3093,7 @@ label.set-row { cursor: pointer; }
 .encounter-token img { width: 28px; height: 28px; object-fit: contain; display: block; cursor: grab; }
 .encounter-count { width: 3.2rem; text-align: center; }
 .encounter-count[readonly] { opacity: 0.85; }
-.encounter-npcs .record-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
+.encounter-npcs .record-link { background: none; border: 0; padding: 0; color: var(--brass); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
 .encounter-npcs .record-link:disabled { text-decoration: none; cursor: default; }
 .encounter-faction { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; }
 .encounter-faction .faction-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }

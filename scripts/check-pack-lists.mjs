@@ -14,15 +14,17 @@ const { readModule } = require("../electron/importers/fgModule.cjs");
 
 // The tables of a pack and of the packs beside it, by name and by FG path; which book holds the one wanted.
 const shelves = new Map();
+// A table's path without its book, "reference." too (an older copy of a book linked "tables.x"; Maelstrom finds it).
+const bare = (value) => String(value ?? "").replace(/@.*$/, "").replace(/^reference\./, "");
 function tablesOf(file) {
   if (!shelves.has(file)) {
     const records = readModule(file).records.filter((record) => record.data?.tablerows);
-    shelves.set(file, { names: new Set(records.map((record) => record.name.toLowerCase())), paths: new Set(records.map((record) => String(record.data.fgPath ?? "").replace(/@.*$/, ""))) });
+    shelves.set(file, { names: new Set(records.map((record) => record.name.toLowerCase())), paths: new Set(records.map((record) => bare(record.data.fgPath))) });
   }
   return shelves.get(file);
 }
 function tableHome(file, want) {
-  const has = (pack) => (want.name ? tablesOf(pack).names.has(want.name.toLowerCase()) : tablesOf(pack).paths.has(want.path.replace(/@.*$/, "")));
+  const has = (pack) => (want.name ? tablesOf(pack).names.has(want.name.toLowerCase()) : tablesOf(pack).paths.has(bare(want.path)));
   if (has(file)) return path.basename(file).replace(/\.kpack$/i, "");
   const folder = path.dirname(file);
   for (const other of readdirSync(folder).filter((entry) => entry.toLowerCase().endsWith(".kpack")).map((entry) => path.join(folder, entry))) {
@@ -82,8 +84,10 @@ for (const file of packs) {
         if (/^tables?$/.test(String(result?.resultlink?.class ?? ""))) wanted.push({ path: String(result.resultlink.recordname) });
         for (const want of wanted) {
           const book = tableHome(file, want);
-          if (book === null) problems.push(`table "${table.name}": rolls on ${want.name ? `[${want.name}]` : want.path}, which no book here has`);
-          else if (book !== name) needs.set(book, (needs.get(book) ?? 0) + 1);
+          // A bracketed word that names no table ("[True]", "[sword]") is the row's text, as FG leaves it; a link
+          // to a table no book here has is a roll that cannot happen (the book it names is not on this computer).
+          if (book === null && want.path) problems.push(`table "${table.name}": rolls on ${want.path}, which no book here has${want.path.includes("@") ? ` (needs ${want.path.split("@").slice(1).join("@")})` : ""}`);
+          else if (book !== null && book !== name) needs.set(book, (needs.get(book) ?? 0) + 1);
         }
       }
     }
