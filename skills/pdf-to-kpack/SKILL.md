@@ -265,7 +265,7 @@ Shapes every game shares:
 - **image** (a picture or a map): `{ "image": { "grid": "on", "gridsize": "70,70", "gridoffset": "0,0", "layers": { "layer": [ { "name": "...", "type": "image", "bitmap": "images/maps/keep.webp" } ] } } }`. Battle and building maps have their grid (`gridsize` the square's size in pixels, both numbers equal; `gridoffset` from the picture's top left); region maps may have `"grid": "off"`. Keyed maps `visibility: "gm"`, player maps `all`.
 - **encounter** (an adventure's keyed area): `{ "name": "12. Guard Room", "text": "<p>...</p>" }`, its text linking the area's creatures, battle, treasure and map in a `<linklist>`.
 - **battle**: `{ "name": "...", "npclist": { "id-00001": { "count": 4, "name": "Goblin", "faction": "foe", "link": { "class": "npc", "recordname": "npc.goblin@<pack>" }, "maplink": { "id-00001": { "imageref": { "class": "imagewindow", "recordname": "image.caves@<pack>" }, "imagex": -120, "imagey": 85 } } } } }` (one `maplink` entry per creature placed). Factions `friend`, `neutral`, `foe`; at most 20 in one row; `imagex`/`imagey` in pixels from the map picture's centre, y down.
-- **treasureparcels**: `{ "name": "...", "coinlist": { "id-00001": { "amount": 32, "description": "SP" } }, "itemlist": { "id-00001": { "name": "Silver chain and five gems", "count": 1, "cost": "400 gp" } } }`; copy a real one with `sample_record.mjs` for items that link an `item` record.
+- **treasureparcels**: `{ "name": "...", "coinlist": { "id-00001": { "amount": 32, "description": "SP" } }, "itemlist": { "id-00001": { "name": "Silver chain and five gems", "count": 1, "cost": "400 gp" } } }`; copy a real one with `sample_record.mjs` for items that link an `item` record. Every piece of the treasure the book gives goes in as a coin or an item row, never only in the parcel's text: a parcel with empty lists hands out nothing. Where the book rolls, the `amount` or `count` is the dice, as text, rolled when the parcel is handed out: "2–12 pp" is `"2d6"`, "1d4 × 100 gp per lair, across 4 lairs" is `"4d4*100"`, "each of the 20 holds 1d6 pp" is `"20d6"`. Goods with a value range keep the range in `cost` (`"1,000–4,000 gp"`).
 - **npc** and **item** also carry `"picture": "images/portraits/goblin.webp"` (square, 1024) and, for a living creature, `"token": "tokens/goblin.webp"` (round, 512, transparent outside the ring), files in the zip. Many records may share one file.
 
 An adventure links the rules book's standard records (`npc.goblin@Set 1: Basic Rules`)
@@ -405,7 +405,11 @@ in **Modules**, then:
   melee, a thrown and a missile weapon, roll a save and a skill, put three of
   the book's creatures on the tracker and fight;
 - an adventure: add each battle to the tracker on its map (the creatures land
-  in their room), open each encounter's links, hand out a parcel;
+  in their room), open each encounter's links, hand out a parcel (its coins and
+  items reach the party sheet; dice amounts come out rolled);
+- open every list in the Library (Story, Images, NPCs, Encounters, Parcels,
+  Tables) and click its entries: each opens what it names. `npm run pack-lists
+  -- "<pack>"` does this for every entry; run it after every build;
 - pregenerated characters: build each through the wizard and compare it with
   the printed sheet.
 
@@ -440,6 +444,12 @@ gates:
 8. The contents list is not empty, opens every page it names, and names every
    page.
 9. `playtest.md` says what phase D tried.
+10. It plays (`npm run pack-lists -- "<pack>"`, run by the gate): every record
+    the Library's lists show opens with its fields, every parcel holds its
+    treasure as coins or items, every table has rows and a die, every table a
+    row rolls on is found, and every link in every record opens something in
+    the pack or in the book it names (`@<that book's name>`, which must be
+    here).
 
 When it prints `DONE`, copy the pack from the test home into
 `Documents/Kraken VTT/Packs/<game>/` (in Maelstrom: **Folders > Refresh**), and
@@ -490,6 +500,14 @@ hand over, and nothing less:
 - **Battle maps with no grid**, **oblong squares** (scale the picture so the
   squares are square), **battles with no `maplink`**, **parcels no encounter
   links**, **encounters with no links**.
+- **Treasure left in a parcel's text** with empty coin and item lists (X9 The
+  Savage Coast had eleven): the parcel hands out nothing. Enter each coin and
+  item, dice where the book rolls (section 5.2). Gate 10 fails it.
+- **Links that open nothing**: a path with a typo, a record never made, a link
+  naming the pack by a name it does not have. Gate 10 names each one.
+- **A table that rolls on another only by a name that differs** (`[Gems, 100
+  gp]` for the table "100 gp Gemstones"): give the row a `resultlink` to the
+  table, or write its exact name.
 - **Ships, wagons and airships as pages or creatures**: each is a `vehicle`.
 - **Picture links with a made-up class**: use `imagewindow`.
 - **Notes for the app inside the book's text**: they go in the hand-over.

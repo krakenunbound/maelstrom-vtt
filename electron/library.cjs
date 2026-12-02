@@ -102,6 +102,16 @@ function rollCount(table, expression) {
   return words.match(/[+-]?\d+/g)?.reduce((sum, term) => sum + Number(term), 0) ?? 0;
 }
 
+// A parcel's coin amount or item count: a number ("1,000" too), or dice a book gives for treasure ("2d6*100" cp,
+// "20d6" pp: each of 20 holds 1d6), rolled on the host when the parcel is handed out.
+function rollAmount(table, value) {
+  if (typeof value === "number") return value;
+  const words = String(value ?? "").replace(/(\d),(?=\d{3}(?!\d))/g, "$1").replace(/[x×]/gi, "*").replace(/\s+/g, "");
+  if (!words) return 0;
+  if (/d/i.test(words) && /^[\d+\-*/dD()]+$/.test(words)) return Math.max(0, table.dice.roll(words).total);
+  return Number(words) || 0;
+}
+
 // An encounter onto the combat tracker; tokens where FG put them when that map is open.
 // battle: a module's encounter by its FG path, or a campaign encounter record
 // (kraken_encounter: its NPCs the campaign's own, a count that may be dice,
@@ -174,9 +184,9 @@ function giveParcel(table, fgPath, party) {
   const coins = {};
   for (const coin of rows(parcel.data.coinlist)) {
     const name = String(coin.description ?? coin.name ?? "GP").toUpperCase().slice(0, 6) || "GP";
-    coins[name] = (coins[name] ?? 0) + (Number(coin.amount) || 0);
+    coins[name] = (coins[name] ?? 0) + rollAmount(table, coin.amount);
   }
-  const items = rows(parcel.data.itemlist).map((item) => ({ name: String(item.name ?? "Item"), count: Number(item.count) || 1, item: item }));
+  const items = rows(parcel.data.itemlist).map((item) => ({ name: String(item.name ?? "Item"), count: Math.max(1, rollAmount(table, item.count) || 1), item: item }));
   return party.addToParcel(table, { coins, items, from: parcel.name });
 }
 
@@ -213,4 +223,4 @@ function tables(moduleName) {
   return moduleRecords(moduleName).filter((record) => record.type === KINDS.table || ALSO.table.includes(record.type));
 }
 
-module.exports = { rollCount, useShelf, resolved: (name) => resolveBook(name), tables, list, find, moduleOf, ensureNpc, addBattle, giveParcel, rollTable, storyEntry, KINDS };
+module.exports = { rollCount, rollAmount, useShelf, resolved: (name) => resolveBook(name), tables, list, find, moduleOf, ensureNpc, addBattle, giveParcel, rollTable, storyEntry, KINDS };

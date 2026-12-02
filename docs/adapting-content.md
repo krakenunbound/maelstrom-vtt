@@ -95,26 +95,86 @@ that kind and name, or the one the GM drops on the link.
 Read **[kpack-format.md](kpack-format.md)** (format 3: the contract) and, for
 Fantasy Grounds modules and their history, [kraken-pack-format.md](kraken-pack-format.md).
 
-- **From a Fantasy Grounds module (`.mod`)**: Maelstrom reads it directly
-  (Modules) and makes a pack from it (**Modules > Packs > Make pack**). Its
-  records, pages, pictures, maps (walls, doors, terrain, lights, FG's lighting
-  and ambient light with its mask, weather, pins, encounters), tokens, sounds
-  and tables come along. When a book's map uses something Maelstrom cannot
-  yet do, the job is to add it to Maelstrom, not to leave it out. A store book FG keeps encrypted is read through FG itself:
-  `scripts/fg-bridge-export/export_book.py` with the book loaded in a running FG
-  campaign and the Kraken Agent Bridge on. A conversion is done only when both
-  checks pass: `npm run fg-conversion -- "<book>" "<the pack>"` (with the book
-  loaded in a running FG: every field of every record, read raw from FG, against
-  the pack; it names each field lost or changed, so a fault in the converter
-  shows, not only in one book), and `npm run pack-lists -- <the pack>` (every
-  record its lists show opens with its fields, every parcel holds something and
-  every table rolls on a die).
-  Make active, in the campaign, the books its tables roll on (a Ghosts of
-  Saltmarsh hoard rolls on the DMG's), as FG's campaign had them.
+- **From a Fantasy Grounds module, book or campaign export**: Maelstrom reads a
+  `.mod` directly (Modules) and makes a pack from it (**Modules > Packs > Make
+  pack**, or `kraken_packs` `make`). Its records, pages, pictures, maps (walls,
+  doors, terrain, lights, FG's lighting and ambient light with its mask,
+  weather, pins, encounters), tokens, sounds and tables come along. A store
+  book FG keeps encrypted (a `.dat` in FG's vault) is read through FG itself:
+  `scripts/fg-bridge-export/export_book.py` with the book loaded in a running
+  FG campaign and the Kraken Agent Bridge on (its raw records stay in
+  `<FG data>/kraken_exports/<book>/db.xml`).
+
+  **A conversion is done only when both checks pass, and their reports are
+  pasted in the hand-over.** Never call it done on a record count, and never
+  stop at "it opens".
+
+  1. **Every field matches the source**:
+     `npm run fg-conversion -- "<module.mod>" "<the pack>"`, or with the book
+     loaded in a running FG, `npm run fg-conversion -- "<book name>" "<the pack>"`
+     (a store book; a bridge export's `db.xml` zipped as a `.mod` works too).
+     It reads the source raw, not through Maelstrom's converter, and compares
+     every field of every record. It reads the source as FG shows it, so FG's
+     own ways of writing a thing are not reported: `\n` as a line break, a
+     link written `class path` or relative (`....inventorylist.id-00002`), an
+     empty link, `@*` and `@book`, dice lists (`d6,d6` is `2d6`), a decimal
+     comma, a file that says ISO-8859-1 but holds UTF-8, and Maelstrom's own
+     additions (creature art for FG's letter tokens, a shop price beside the
+     book's "Free" in `bookcost`). Anything it still names, as `MISSING`,
+     `lost` or `change`, is a real loss.
+  2. **It plays**: `npm run pack-lists -- "<the pack>"`. Every record its lists
+     show (story, images, NPCs, encounters, parcels, tables) opens with its
+     fields, every parcel holds its treasure, every table rolls on a die, every
+     table it rolls on is found, and every link in every record opens
+     something: in the pack, or in the book it names, if that book is here. A
+     gap the source module has itself (a link to a record it never wrote, an
+     entry with no text) is listed as `source`: FG shows the same. `needs` and
+     `linksNeed` name the other books it uses (a Ghosts of Saltmarsh hoard
+     rolls on the DMG's). Make those active in the campaign, as FG's campaign
+     had them loaded.
+
+  **When a check finds something, fix the converter, never the pack.** The
+  converter is `electron/importers/fgModule.cjs`. A loss there is a loss in
+  every book that has the same thing, so:
+
+  1. find what FG does with it (`fgu_source_search` in the ruleset, or the
+     module's own XML);
+  2. make the converter read it the same way;
+  3. add the case to `scripts/check-fg-converter.mjs` (`npm run
+     fg-converter`);
+  4. repair the packs already made: `npm run repair-packs -- "<module.mod>"
+     "<the pack>" [more pairs]`, `--dry` first. It reads each record from the
+     module again and keeps what was added to the pack since (creature and item
+     art, purchased maps, shop prices, records added by hand). It takes the
+     module's value only where the pack's is damaged or missing, keeps record
+     ids (campaigns link to them), and leaves the old pack in
+     `.repair-backup`;
+  5. run both checks again on every book the fault touched, not only the one
+     that showed it.
+
+  Things FG modules do that the converter must handle, each found in a real
+  book:
+  - **Encodings.** A file in the encoding it declares (ISO-8859-1's "1½"); a
+    file that says ISO-8859-1 but holds UTF-8 ("Hog’s").
+  - **Text.** `\n` in a string field is a line break. A CDATA section's markup
+    is kept, never its `<![CDATA[ ]]>` wrapper. A `string` field holding markup
+    (a 5E class's starting equipment) is kept whole as formatted text.
+  - **Numbers.** "0,5" is 0.5.
+  - **Records.** A root that is one record (`<license>`) stays one record. Any
+    `reference` section holding records becomes records, under any name (3.5E's
+    `weapon`, `armor`, `magicitems`, `specialabilities`; Descending Darkness's
+    `callings`); FG's sidebar lists (`*lists`) are not records.
+  - **Repeats.** Repeated elements keep every copy (a map's several
+    `<shortcut>` pins).
+  - **Links.** `tables.x` and `reference.tables.x` are the same record. `@*`
+    means any open book of the game.
+
+  When a book's map uses something Maelstrom cannot yet do, the job is to add
+  it to Maelstrom, not to leave it out.
 - **From a PDF or your own notes**: `npm run kpack:make` builds a pack from a
   folder of records and pictures. A PDF is converted by
   [skills/pdf-to-kpack/SKILL.md](../skills/pdf-to-kpack/SKILL.md), the one guide for it, and is done only
-  when `npm run kpack:verify` says so. Every page becomes a book page; creatures,
+  when `npm run kpack:verify` says so (its last gate runs `pack-lists`: the pack plays, not only opens). Every page becomes a book page; creatures,
   items, spells and tables become records the game's ruleset reads. The old D&D
   boxed sets (Basic, Expert, Companion, Master, Immortals) and their adventures:
   [becmi-packs.md](becmi-packs.md). A game Maelstrom has no code for is taught

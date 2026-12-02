@@ -355,14 +355,16 @@ function addToParcel(table, id, { item, name, count = 1, coin, amount }) {
   const list = parcel.data.itemlist ?? {};
   return table.records.update(parcel.id, { data: { itemlist: { [nextKey(list)]: { ...data, count: Math.max(1, Number(count) || 1) } } } }, table.seat);
 }
-// The parcel as the party sheet's parcel takes it (library.giveParcel's shape).
-function parcelContents(parcel) {
+// The parcel as the party sheet's parcel takes it (library.giveParcel's shape); an amount a book gives as dice
+// ("2d6*100" cp) rolled now.
+function parcelContents(table, parcel) {
+  const { rollAmount } = require("./library.cjs");
   const coins = {};
   for (const [, coin] of rows(parcel.data.coinlist)) {
     const name = String(coin.description ?? coin.name ?? "GP").toUpperCase().slice(0, 6) || "GP";
-    coins[name] = (coins[name] ?? 0) + (Number(coin.amount) || 0);
+    coins[name] = (coins[name] ?? 0) + rollAmount(table, coin.amount);
   }
-  const items = rows(parcel.data.itemlist).map(([, item]) => ({ name: String(item.name ?? "Item"), count: Number(item.count) || 1, item }));
+  const items = rows(parcel.data.itemlist).map(([, item]) => ({ name: String(item.name ?? "Item"), count: Math.max(1, rollAmount(table, item.count) || 1), item }));
   return { coins, items, from: parcel.name };
 }
 async function parcelAction(table, args, from = "GM") {
@@ -378,9 +380,9 @@ async function parcelAction(table, args, from = "GM") {
     return table.records.update(parcel.id, { data: { itemlist: { [String(args.key)]: { count: Math.max(1, Math.min(9999, Math.round(Number(args.count) || 1))) } } } }, table.seat);
   }
   // To the party sheet's parcel (FG: a parcel dropped on the party sheet), to hand out from there.
-  if (action === "party") return party.addToParcel(table, parcelContents(parcel));
+  if (action === "party") return party.addToParcel(table, parcelContents(table, parcel));
   // To one character (FG: a parcel dropped on a sheet): its items into the gear, its coins added.
-  if (action === "character") return party.giveTo(table, must(table, args.character, "character"), parcelContents(parcel), from);
+  if (action === "character") return party.giveTo(table, must(table, args.character, "character"), parcelContents(table, parcel), from);
   throw new Error("kraken_parcel does create, add, remove, party or character.");
 }
 

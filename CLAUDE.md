@@ -10,6 +10,14 @@ Kraken's own agent tools (the MCP server in the app) are described in
 done only when `npm run kpack:verify` prints `DONE`; a game Maelstrom does not
 play means stop and ask the user.
 
+## Converting a Fantasy Grounds book into a pack
+
+[docs/adapting-content.md](docs/adapting-content.md), section 3, is the one guide. A conversion
+is done only when `npm run fg-conversion` (every field against the source) and
+`npm run pack-lists` (it plays: lists open, parcels hold, tables roll, links open)
+both pass. A loss is fixed in the converter (`electron/importers/fgModule.cjs`),
+never in the pack; packs already made are mended with `npm run repair-packs`.
+
 ## Making a dice pack
 
 [skills/dice-set/SKILL.md](skills/dice-set/SKILL.md) is the one guide (the app copies it into

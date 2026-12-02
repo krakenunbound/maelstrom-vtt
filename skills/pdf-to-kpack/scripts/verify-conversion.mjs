@@ -240,6 +240,14 @@ let ledger = [];
   gate("played in Maelstrom (playtest.md)", lines >= 10 ? [] : [`${existsSync(file) ? "playtest.md is too short" : `no ${file}`}: do phase D and write what was tried and what it showed`]);
 }
 
+// 10. It plays: every record its lists show opens, every parcel holds its treasure (coins or items, dice where the
+// book rolls), every table rolls, every link opens something (in the pack, or a named book beside it).
+{
+  const run = spawnSync(process.execPath, [path.join(repo, "scripts", "check-pack-lists.mjs"), packFile], { encoding: "utf8" });
+  const lines = `${run.stdout}${run.stderr}`.split("\n").filter((line) => /^\s+\S/.test(line)).map((line) => line.trim());
+  gate("it plays: lists open, parcels hold their treasure, tables roll, links open (pack-lists)", run.status === 0 ? [] : lines.length ? lines : [`pack-lists exited ${run.status}`]);
+}
+
 console.log(`Conversion gate: ${path.basename(packFile)}  (PDF: ${pdf.count} pages)`);
 for (const result of results) {
   console.log(`${result.ok ? "PASS" : "FAIL"}  ${result.name}${result.detail ? `  [${result.detail}]` : ""}`);
