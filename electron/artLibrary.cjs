@@ -66,6 +66,11 @@ function characterItems(characters) {
     for (const kind of KINDS) {
       out.push({ id: ids[kind], kind, group: `Characters · ${pair.race}`, name: `${pair.race} ${pair.cls}, ${pair.gender} (${String(pair.name).replace(/_/g, " ")})`, video: false, ...(inPack ? { pack: pair.pack, entry: `characters/${pair[kind]}`, file: "" } : { file: path.join(characters.dir, ...pair[kind].split("/")) }), mime: "image/webp", race: pair.race, cls: pair.cls, gender: pair.gender, pair: ids[kind === "portrait" ? "token" : "portrait"], serves, ...(unlike[pair.portrait] ? { unlike: true } : {}) });
     }
+    // An animated portrait of the pair (a WebM, played muted): offered in the picker with its token, never chosen by itself.
+    if (pair.animated) {
+      const id = `characters/${pair.animated}`;
+      out.push({ id, kind: "portrait", group: `Characters · ${pair.race}`, name: `${pair.race} ${pair.cls}, ${pair.gender} (${String(pair.name).replace(/_/g, " ")}, animated)`, video: true, ...(inPack ? { pack: pair.pack, entry: id, file: "" } : { file: path.join(characters.dir, ...pair.animated.split("/")) }), mime: "video/webm", race: pair.race, cls: pair.cls, gender: pair.gender, pair: ids.token, serves });
+    }
   }
   return out;
 }
