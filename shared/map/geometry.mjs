@@ -760,12 +760,13 @@ export const LIGHT_PRESETS = {
   light: { name: "Light spell", bright: 4, dim: 8, color: "#F2F5FF" },
 };
 
-// How far a C&C character sees in complete darkness, in feet, from its
-// senses line: Deepvision and Darkvision ("in shades of gray", PHB). 0 for none.
+// How far a character sees in complete darkness, in feet, from its senses line: Darkvision and C&C's Deepvision
+// ("in shades of gray", PHB), and AD&D's Infravision (heat, no colour). "Darkvision 60 ft.", "Darkvision (60 ft.)"
+// and "Darkvision: 60" alike. 0 for none.
 export function sensesRange(senses) {
   const text = String(senses ?? "").toLowerCase();
   let best = 0;
-  for (const match of text.matchAll(/(darkvision|deepvision)\s*(\d+)/g)) best = Math.max(best, Number(match[2]));
+  for (const match of text.matchAll(/(darkvision|deepvision|infravision)\s*(?:\(|:)?\s*(\d+)/g)) best = Math.max(best, Number(match[2]));
   return best;
 }
 
@@ -775,7 +776,8 @@ export function sensesRange(senses) {
 // what is near without sight; tremorsense feels what touches the ground;
 // truesight and the warlock's Devil's Sight (120 ft) see in magical darkness.
 export function parseSenses(senses) {
-  const text = String(senses ?? "").toLowerCase();
+  // A curly apostrophe (Devil’s Sight, as books print it) reads as a straight one.
+  const text = String(senses ?? "").toLowerCase().replace(/[‘’]/g, "'");
   const range = (pattern) => {
     let best = 0;
     for (const match of text.matchAll(pattern)) best = Math.max(best, Number(match[1]) || 0);

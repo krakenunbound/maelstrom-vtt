@@ -156,6 +156,7 @@
     "gm-calls": "node scripts/check-gm-calls.mjs",
     "energy-weapons": "node scripts/check-energy-weapons.mjs",
     "sound-pack-maker": "node scripts/check-sound-pack-maker.mjs",
+    "spell-uses": "node scripts/check-spell-uses.mjs",
     "sound-pack-maker-ui": "node scripts/verify-sound-pack-maker-ui.mjs",
     "media-playing-ui": "node scripts/verify-media-playing-ui.mjs",
     "doors-ui": "node scripts/verify-doors-ui.mjs",

@@ -3124,23 +3124,33 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const casterLevel = isCharacter ? Math.max(1, Math.max(num(data.level, 0), ...(data.classes ?? []).map((item) => num(item.level, 0)))) : Math.max(1, Number(/^(\d+)/.exec(String(data.hd ?? data.hitdice ?? "").replace(/[()]/g, ""))?.[1] ?? 1));
     // A memorized copy (2E, once the character memorizes spells): cast from one, refused when none is left.
     const memo = isCharacter && data.spellrows ? Object.entries(data.spellrows) : [];
+    let memorized = null;
     if (memo.some(([, row]) => num(row?.memorized, 0) > 0)) {
       const [key, row] = memo.find(([, item]) => String(item?.name ?? "").toLowerCase() === spell.name.toLowerCase()) ?? [];
       if (!row || num(row.memorized, 0) <= num(row.cast, 0)) throw new Error(`${caster.name} has no ${spell.name} memorized${row && num(row.memorized, 0) ? " left today" : ""}.`);
-      table().records.update(caster.id, { data: { spellrows: { ...data.spellrows, [key]: { ...row, cast: num(row.cast, 0) + 1 } } } }, table().seat);
+      memorized = { key, row };
     }
-    // A slot of its level (3.5E: spellcasting.used by level; 2E: each class's row, from 1st level).
-    if (isCharacter && level > 0 && data.spellcasting) {
-      const rows = Array.isArray(data.spellcasting) ? data.spellcasting : [data.spellcasting];
-      // 3.5E counts from level 0 (cantrips); 2E's rows and Basic Fantasy's perday from 1st level.
-      const index = Array.isArray(data.spellcasting) || dbf() || pg() ? level - 1 : level;
-      const row = rows.find((item) => num(item?.perday?.[index], 0) > num(item?.used?.[index], 0));
+    // A slot of its level (3.5E: spellcasting.used by level, from level 0: its cantrips and orisons are spells a day
+    // too; 2E: each class's row, from 1st level, the row of the spell's kind (a mage's spell from the mage's row);
+    // Basic Fantasy from 1st level). The slot is checked before anything is spent: a refused cast loses nothing.
+    const cast = data.spellcasting;
+    const fromZero = isCharacter && cast && !Array.isArray(cast) && !dbf() && !pg();
+    const spellcastingNext = (() => {
+      if (!isCharacter || !cast || (level <= 0 && !fromZero)) return null;
+      const rows = Array.isArray(cast) ? cast : [cast];
+      const index = fromZero ? level : level - 1;
+      const has = (item) => num(item?.perday?.[index], 0) > num(item?.used?.[index], 0);
+      // 2E: a spell's own kind first (arcane: a wizard's school; divine: a priest's sphere), else any row with one left.
+      const kind = spell.data?.sphere ? "divine" : spell.data?.school ? "arcane" : "";
+      const ofKind = kind ? rows.filter((item) => item?.kind === kind) : [];
+      const row = (ofKind.length ? ofKind : rows).find(has);
       if (!row) throw new Error(`${caster.name} has no level ${level} spell left today.`);
       const used = [...(row.used ?? [])];
       used[index] = num(used[index], 0) + 1;
-      const next = Array.isArray(data.spellcasting) ? data.spellcasting.map((item) => (item === row ? { ...item, used } : item)) : { ...row, used };
-      table().records.update(caster.id, { data: { spellcasting: next } }, table().seat);
-    }
+      return Array.isArray(cast) ? cast.map((item) => (item === row ? { ...item, used } : item)) : { ...row, used };
+    })();
+    if (memorized) table().records.update(caster.id, { data: { spellrows: { ...data.spellrows, [memorized.key]: { ...memorized.row, cast: num(memorized.row.cast, 0) + 1 } } } }, table().seat);
+    if (spellcastingNext) table().records.update(caster.id, { data: { spellcasting: spellcastingNext } }, table().seat);
     const say = from ?? caster.name;
     const decl = rulesetActions();
     const dc = decl?.saves?.dc === "spell" ? 10 + level + num(data.spellcasting?.dc, 10) - 10 : 0;

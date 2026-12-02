@@ -33,6 +33,8 @@ export function LibraryWindow({ session, openMaps }: { session: Session; openMap
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [preview, setPreview] = useState<{ book: BookInfo; item: LibraryItem } | null>(null);
+  // A click on a row's name opens it in a window of its own (a parcel, an encounter, a creature, a table).
+  const { openRecord } = useBookWindows();
   useEffect(() => {
     session
       .bookFetch<{ books: BookInfo[] }>("list")
@@ -139,10 +141,10 @@ export function LibraryWindow({ session, openMaps }: { session: Session; openMap
                   ) : (
                     list.map((item) => (
                       <div key={item.path} className="library-row" data-library-item={item.name}>
-                        <span>
+                        <button type="button" className="library-open" data-action="library-open" title={`Open ${item.name}`} onClick={() => openRecord(book.id, item.path, item.name)}>
                           <b>{item.name}</b>
                           <small className="hint"> {item.npcs ?? item.summary ?? ""}</small>
-                        </span>
+                        </button>
                         {kind === "battle" ? (
                           <button type="button" data-action="library-battle" title="Onto the combat tracker; on the open map, tokens where the book placed them (hidden)" onClick={() => session.libraryAction("battle", { path: item.path })}>
                             ⚔ Add
@@ -252,15 +254,19 @@ function CampaignRecords({ session, type, label, search }: { session: Session; t
 
 export function AdventureList({ session, kind, onStory }: { session: Session; kind: Kind; onStory?: (path: string, name: string) => void }) {
   const windows = useWindows();
+  // A click on its name opens it (FG's list: a parcel, an encounter, a creature, a table in a window of its own).
+  const { openRecord } = useBookWindows();
   const [modules, setModules] = useState<BookInfo[] | null>(null);
   const [search, setSearch] = useState("");
   useEffect(() => {
     session
       .bookFetch<{ books: BookInfo[] }>("list")
-      .then(({ books }) => setModules(books.filter((book) => book.adventure && book.active)))
+      // Every active module's (a rulebook's tables and creatures too, as FG's lists: the DMG's 100 gp Gemstones);
+      // the story only from adventures.
+      .then(({ books }) => setModules(books.filter((book) => book.active && (kind !== "story" || book.adventure))))
       .catch(() => setModules([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [kind]);
   useEffect(() => {
     for (const book of modules ?? []) session.libraryAction("list", { module: book.name, kind, search });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -274,7 +280,7 @@ export function AdventureList({ session, kind, onStory }: { session: Session; ki
         </div>
         <div className="records-list">
           {CAMPAIGN_TYPES[kind] ? <CampaignRecords session={session} type={CAMPAIGN_TYPES[kind]!} label={label} search={search} /> : null}
-          {modules && modules.length === 0 ? <p className="hint empty-state"><b>No adventure is active</b>Tick one under Modules.</p> : null}
+          {modules && modules.length === 0 ? <p className="hint empty-state"><b>{kind === "story" ? "No adventure is active" : "No module is active"}</b>Tick one under Modules.</p> : null}
           {(modules ?? []).map((book) => {
             const items = session.library[`${book.name}|${kind}`] ?? [];
             const groups = new Map<string, typeof items>();
@@ -293,10 +299,10 @@ export function AdventureList({ session, kind, onStory }: { session: Session; ki
                             {item.name}
                           </button>
                         ) : (
-                          <span className="records-name">
+                          <button type="button" className="records-name" data-action="library-open" title={`Open ${item.name}`} onClick={() => openRecord(book.id, item.path, item.name)}>
                             {item.name}
                             <small className="hint"> {item.npcs ?? item.summary ?? ""}</small>
-                          </span>
+                          </button>
                         )}
                         {kind === "story" ? null : kind === "battle" && item.random ? (
                           // FG's random encounter: Generate makes an encounter of it, every count rolled now.

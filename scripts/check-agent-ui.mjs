@@ -104,7 +104,8 @@ try {
   assert(damageSet.damageSet === "Magma Vein" && damageSet.npcSet === "Goblin Scrap" && damageSet.look.material === "glass", `damage dice from the window: ${damageSet.damageSet}`);
   assert((await tool("kraken_dice_settings", { set: "npc", same: true })).npcSet === "as my dice", "NPC dice back to my dice");
   await tool("kraken_dice_settings", { set: "damage", same: true });
-  await tool("kraken_windows", { action: "close", kind: "dice" });
+  // The Dice window may be the Settings hub's Dice tab (then there is no window of its own to close).
+  await tool("kraken_windows", { action: "close", kind: "dice" }).catch(() => {});
   await tool("kraken_windows", { action: "close", kind: "settings" });
   // FG's tray: the dice are 3D in this seat's set; a right-click picks up several (a click on the table throws them), the modifier's quick values add up.
   await page.waitForSelector(".tray-die img.tray-die-3d");
@@ -202,10 +203,9 @@ try {
   await page.waitForSelector('[data-setting="decal"]');
   await page.click('[data-setting="decal"]');
   await page.waitForSelector('.decal-tile[data-decal="kraken/Floating Keep.webp"]');
+  // A click puts it on at once (no Apply).
   await page.click('.decal-tile[data-decal="kraken/Floating Keep.webp"]');
-  await page.click('[data-action="decal-ok"]');
   await page.waitForSelector('img.decal[src*="Floating%20Keep"]');
-  assert(!(await tool("kraken_windows")).open.some((item) => item.kind === "decals"), "OK closes the picker");
   assert((await tool("kraken_decal")).decal === "kraken/Floating Keep.webp", "the GM's pick is the table's decal");
   await tool("kraken_decal", { action: "set", id: "" });
   await page.waitForFunction(() => !document.querySelector(".desktop-empty img"));
