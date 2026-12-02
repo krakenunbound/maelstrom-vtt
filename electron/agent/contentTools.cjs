@@ -119,17 +119,17 @@ const TOOLS = [
   {
     name: "kraken_parcel",
     description:
-      "Treasure parcels (FG's): action create (name); add (id: item (an item record: its whole record, identified or not) and count, or name for a plain item; or coin (the game's money: GP, Cr, Supply...) and amount); remove (id, key of an item row, coin true for a coin row); party (id: into the party sheet's parcel to hand out, as a parcel dropped on the party sheet); character (id, character: its items into that sheet's gear, its coins into the purse, as a parcel dropped on a sheet). A table rolled with output parcel fills a new one.",
+      "Treasure parcels (FG's): action create (name); add (id: item (an item record: its whole record, identified or not) and count, or name for a plain item; or coin (the game's money: GP, Cr, Supply...) and amount); remove (id, key of an item row, coin true for a coin row); count (id, key of an item row, count: how many of it, as FG's parcel's count); party (id: into the party sheet's parcel to hand out, as a parcel dropped on the party sheet); character (id, character: its items into that sheet's gear, its coins into the purse, as a parcel dropped on a sheet). A table rolled with output parcel fills a new one.",
     inputSchema: object(
       {
-        action: { type: "string", enum: ["create", "add", "remove", "party", "character"] },
+        action: { type: "string", enum: ["create", "add", "remove", "count", "party", "character"] },
         id: string("The parcel"),
         name: string("create: its name; add: a plain item's name"),
         item: string("add: an item record's id"),
-        count: number("add: how many"),
+        count: number("add, count: how many"),
         coin: string("add: a coin's name"),
         amount: number("add: how many coins"),
-        key: string("remove: the row's key"),
+        key: string("remove, count: the row's key"),
         character: string("character: the character's id"),
       },
       ["action"],

@@ -522,7 +522,7 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
             </section>
           ))}
           {rows.length > LIMIT ? <p className="hint">{rows.length - LIMIT} more: search to narrow the list.</p> : null}
-          {list && rows.length === 0 ? <p className="hint" data-records-empty>{sharedOnly ? "Nothing in this list is shared." : wanted ? "Nothing by that name." : spells && !gm && inList.length > 0 ? (myClasses.length ? "Your character's class casts none of these spells." : "Take a character first: you see the spells its class casts.") : gm ? "Nothing here yet: make a book active (Modules)." : GM("The GM has shared nothing here yet.")}</p> : null}
+          {list && rows.length === 0 ? <p className="hint" data-records-empty>{sharedOnly ? "Nothing in this list is shared." : wanted ? "Nothing by that name." : spells && !gm && inList.length > 0 ? (myClasses.length ? "Your character's class casts none of these spells." : "Take a character first: you see the spells its class casts.") : gm ? "None in this campaign or its active books: make one with New, or make another book active (Modules)." : GM("The GM has shared nothing here yet.")}</p> : null}
           {recordMenu.element}
         </div>
       </section>

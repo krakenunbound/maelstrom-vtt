@@ -4126,3 +4126,4 @@ label.set-row { cursor: pointer; }
 .settings-panel > .death-markers-window { padding: 0; }
 .settings-tools-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0; }
 .decal-saved { color: var(--brass); font-weight: 600; align-self: center; }
+.parcel-count { width: 4.5em; margin-right: 6px; }
