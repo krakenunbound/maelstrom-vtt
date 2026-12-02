@@ -8,6 +8,9 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Kraken decals for 5E, AD&D 2E and Castles & Crusades:** the Kraken holding each game's name, among that game's background decals.
+- **Stone Lighthouse dice tower:** a new tower look, dark when idle and its lamp lit while dice are over it.
+- **Animated portraits in the character art:** a portrait pair may carry a looping WebM (played muted), offered in the portrait picker with the pair's token and never picked for a new character by itself. The first: Zhree Limelight, a Half-Elf Bard (Female), with her portrait and 3D token.
 - **Dice, not "Roll":** every button that only rolled says so with a d20 (initiative, a 2E proficiency, a death save, Traveller and Apeira Astra skills, crew rolls, the wizard's wealth and details, Ironsworn moves, the party roll). The small die on a roll box (saves, checks) no longer sits under its number, and is a little bigger.
 - **A compact 5E Main tab:** the abilities and saves each as wide as they need, with AC, initiative and speed, hit points, passive Perception, Inspiration, hit dice, classes and death saves between them; the whole tab fits without scrolling at a 900 px wide sheet (it was 1,219 px tall). Rarely changed details (AC misc and Dexterity, initiative misc, speed base and special, hit dice details) open from a gear on their box; hit dice roll from a d20.
 - **5E death saves always on the sheet:** S and F, three boxes each, ticked by hand at any time; the d20 beside them rolls one in a fight at 0 hit points, and the box turns red while dying.

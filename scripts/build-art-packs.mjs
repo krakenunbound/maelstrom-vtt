@@ -52,7 +52,7 @@ for (const pack of PACKS) {
     zip.add("characters/manifest.json", Buffer.from(JSON.stringify({ ...manifest, pairs: mine, removed: undefined })));
     zip.add("characters/review.json", Buffer.from(JSON.stringify({ notLikeRace })));
     for (const pair of mine) {
-      for (const kind of ["portrait", "token"]) if (existsSync(path.join(CHARACTERS, ...pair[kind].split("/")))) zip.add(`characters/${pair[kind]}`, path.join(CHARACTERS, ...pair[kind].split("/")));
+      for (const kind of ["portrait", "token", "animated"]) if (pair[kind] && existsSync(path.join(CHARACTERS, ...pair[kind].split("/")))) zip.add(`characters/${pair[kind]}`, path.join(CHARACTERS, ...pair[kind].split("/")));
       pairs++;
     }
   }

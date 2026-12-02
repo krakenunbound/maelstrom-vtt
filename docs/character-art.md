@@ -36,6 +36,9 @@ games/characters/
 ```
 
 `rulesets` are the systems the pair serves (a shared pair lists several).
+A pair may also have `animated`: a WebM of the same portrait (played muted, looping), offered in the portrait
+picker beside the picture and bringing the pair's token, never chosen for a character by itself
+(`in_common/Half-Elf/Bard/Female/Zhree_Limelight_Animated.webm`). Keep it small: about 720 px, VP9, no sound.
 
 ## 2. Which art a campaign sees
 

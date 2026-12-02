@@ -44,8 +44,8 @@ const same = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").
 // match) class and gender. items: the art list's portraits that carry their pair (race, cls, gender, pair).
 /** @param {any[]} items @param {{ race?: string, cls?: string, gender?: string }} want */
 export function fitting(items, { race = "", cls = "", gender = "" }) {
-  // Not one that does not look like its race (review.json's list).
-  const pairs = items.filter((item) => item.kind === "portrait" && item.pair && item.race && !item.unlike);
+  // Not one that does not look like its race (review.json's list), nor an animated one (the player's to choose).
+  const pairs = items.filter((item) => item.kind === "portrait" && item.pair && item.race && !item.unlike && !item.video);
   const g = genderOf(gender);
   const tiers = [
     (item) => same(item.race, race) && same(item.cls, cls) && (!g || item.gender === g),
