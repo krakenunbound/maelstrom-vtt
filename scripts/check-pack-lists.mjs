@@ -4,12 +4,32 @@
 // (FG's "[Other table]") finds it among the pack's or an active book's. Run it on any pack, from any conversion.
 //   node scripts/check-pack-lists.mjs <pack.kpack | book folder> [more...]   (no argument: Ghosts of Saltmarsh)
 import { createRequire } from "node:module";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 const require = createRequire(import.meta.url);
 const library = require("../electron/library.cjs");
 const { tableFormula } = await import("../shared/tables/roll.mjs");
+const { readModule } = require("../electron/importers/fgModule.cjs");
+
+// The tables of a pack and of the packs beside it, by name and by FG path; which book holds the one wanted.
+const shelves = new Map();
+function tablesOf(file) {
+  if (!shelves.has(file)) {
+    const records = readModule(file).records.filter((record) => record.data?.tablerows);
+    shelves.set(file, { names: new Set(records.map((record) => record.name.toLowerCase())), paths: new Set(records.map((record) => String(record.data.fgPath ?? "").replace(/@.*$/, ""))) });
+  }
+  return shelves.get(file);
+}
+function tableHome(file, want) {
+  const has = (pack) => (want.name ? tablesOf(pack).names.has(want.name.toLowerCase()) : tablesOf(pack).paths.has(want.path.replace(/@.*$/, "")));
+  if (has(file)) return path.basename(file).replace(/\.kpack$/i, "");
+  const folder = path.dirname(file);
+  for (const other of readdirSync(folder).filter((entry) => entry.toLowerCase().endsWith(".kpack")).map((entry) => path.join(folder, entry))) {
+    if (other !== file && has(other)) return path.basename(other).replace(/\.kpack$/i, "");
+  }
+  return null;
+}
 
 const home = process.env.KRAKEN_PACKS ?? path.join(process.env.USERPROFILE ?? process.env.HOME ?? "", "Documents", "Kraken VTT", "Packs");
 const given = process.argv.slice(2);
@@ -52,6 +72,23 @@ for (const file of packs) {
       if (kind === "story" && typeof data.text !== "string" && !data.blocks) problems.push(`story "${row.name}": no text`);
     }
   }
+  // A table that rolls on another ("[Treasure Hoard: Challenge 0-4]", or a link): found in this pack or, as FG's "Requires
+  // DMG module open" says, in another book on this computer, which the campaign must have active.
+  const needs = new Map();
+  for (const table of readModule(file).records.filter((record) => record.data?.tablerows)) {
+    for (const row of Object.values(table.data.tablerows)) {
+      for (const result of Object.values(row?.results ?? {})) {
+        const wanted = [...String(result?.result ?? "").matchAll(/\[([^\]]+)\]/g)].map((match) => ({ name: match[1].trim() })).filter(({ name }) => !/^[\s\d+\-*/()dD%,]+x?$/.test(name));
+        if (/^tables?$/.test(String(result?.resultlink?.class ?? ""))) wanted.push({ path: String(result.resultlink.recordname) });
+        for (const want of wanted) {
+          const book = tableHome(file, want);
+          if (book === null) problems.push(`table "${table.name}": rolls on ${want.name ? `[${want.name}]` : want.path}, which no book here has`);
+          else if (book !== name) needs.set(book, (needs.get(book) ?? 0) + 1);
+        }
+      }
+    }
+  }
+  if (needs.size) counts.needs = Object.fromEntries(needs);
   if (problems.length) failed += 1;
   console.log(`${problems.length ? "FAIL" : "ok"} ${name}: ${JSON.stringify(counts)}${problems.length ? `\n  ${problems.slice(0, 12).join("\n  ")}${problems.length > 12 ? `\n  ...and ${problems.length - 12} more` : ""}` : ""}`);
 }

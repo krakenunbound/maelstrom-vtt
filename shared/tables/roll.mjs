@@ -154,7 +154,8 @@ function rollOne(data, name, options, budget, depth, dice, column) {
     if (result.link && /^tables?$/.test(String(result.link.class))) tables.push(result.link);
     const text = result.text.replace(/\[([^\]]+)\]/g, (whole, tag) => {
       const repeat = /x$/i.test(tag.trim());
-      const formulaIn = repeat ? tag.trim().slice(0, -1) : tag;
+      // A number written with thousands commas ("[5d6*1,000]" gp) rolls as FG rolls it.
+      const formulaIn = (repeat ? tag.trim().slice(0, -1) : tag).replace(/(\d),(?=\d{3}(?!\d))/g, "$1");
       if (isDice(formulaIn)) {
         if (budget.rolls >= MAX_ROLLS) return whole;
         budget.rolls += 1;
