@@ -171,10 +171,10 @@ export default {
                   { custom: "dnd5e.hitDice", when: { feature: "deathSaves" } },
                   // FG's Classes window: each class, its level and hit die, a level more in it, another class.
                   { custom: "dnd5e.classes", when: { feature: "deathSaves" } },
-                  // Descending Darkness's Dread, its bleeding out at 0 Health; 5E's death saves.
+                  // Descending Darkness's Dread, its bleeding out at 0 Health; 5E's death saves, always on the sheet as in FG.
                   { custom: "dnd5e.dread", when: { feature: "dread" } },
                   { custom: "dnd5e.dying", when: { all: [{ feature: "dying.bleed" }, { zero: { path: "hp.total", minus: "hp.wounds" } }] } },
-                  { custom: "dnd5e.deathSaves", when: { all: [{ feature: "deathSaves" }, { zero: { path: "hp.total", minus: "hp.wounds" } }] } },
+                  { custom: "dnd5e.deathSaves", when: { feature: "deathSaves" } },
                 ],
                 hint: "{senses}",
               },

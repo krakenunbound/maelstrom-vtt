@@ -6,6 +6,7 @@ import { useSheet } from "../core/sheet/context";
 import { FormattedText } from "../books/Records";
 import { DEBILITIES, LEGACY, RANK_NAMES, RANKS, TRACK_KINDS, boxes, signed } from "../../shared/ironsworn/rules.mjs";
 import { GM } from "../ui/gmTitle";
+import { Icon } from "../ui/icons";
 
 // Ironsworn's and Starforged's own parts, where no core part fits
 // (docs/core-ui-design.md 4.4, level 3): the initiative (or position) button
@@ -354,7 +355,7 @@ function MovesPanel({ record, session, editable, act }: { record: TableRecord; s
                 </label>
               ) : null}
               <button type="button" data-action="make-move" disabled={busy || (progress && !where)} onClick={() => void roll()}>
-                {md.rolltype === "no_roll" ? "Make the move" : "Roll"}
+                {md.rolltype === "no_roll" ? "Make the move" : <Icon name="d20" size={16} title="Roll" />}
               </button>
             </div>
           ) : null}

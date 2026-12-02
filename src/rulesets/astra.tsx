@@ -146,7 +146,7 @@ export function AstraSkillPickers({ props }: { props?: Record<string, unknown> }
             ))}
         </select>
         <button type="button" disabled={!untrained} onClick={() => act(roll, { key: untrained })}>
-          Roll
+          <Icon name="d20" size={16} title="Roll" />
         </button>
       </p>
       <p className="cc-inline" title="Spend experience: a skill's next level costs that level x 2 (a new skill at 0 costs 1); a characteristic +1 costs 6">

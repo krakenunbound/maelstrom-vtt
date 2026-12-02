@@ -186,6 +186,11 @@ function RollButton({ roll, scope, className: base }: { roll: RollSpec; scope: S
   );
 }
 
+// A button that only says it rolls ("Roll", "d20") shows a d20 instead of the word (the user's ask: dice, not text).
+function rollLabel(text: string | string[]) {
+  return text === "Roll" || text === "d20" ? <Icon name="d20" size={16} title="Roll" /> : text;
+}
+
 // Scores in rows (FG's ability block): a short name, a column per value, a roll.
 function StatBlock({ spec }: { spec: StatBlockSpec }) {
   return (
@@ -634,7 +639,7 @@ function DerivedBox({ box }: { box: BoxSpec }) {
             .filter((action) => holds(action.when, scope, sheet))
             .map((action) => (
               <button key={action.hook} type="button" className={action.className ?? "cc-roll-die"} data-action={action.hook} disabled={!sheet.editable} title={action.title ? textOf(action.title, scope, sheet.modifiers) : undefined} onClick={(event) => sheet.act(action.action, { shift: event.shiftKey })} {...actionDrag(action.action, sheet.record.id, "", sheet.editable)}>
-                {nodesOf(action.label, scope, sheet.modifiers)}
+                {rollLabel(nodesOf(action.label, scope, sheet.modifiers))}
               </button>
             ))}
         </span>
@@ -797,7 +802,7 @@ function List({ spec, formats }: { spec: Extract<Part, { part: "list" }>; format
                 .filter((action) => holds(action.when, scope, sheet))
                 .map((action) => (
                   <button key={action.hook} type="button" className={action.className} data-action={action.hook} disabled={!editable} title={action.title ? textOf(action.title, scope, modifiers) : undefined} onClick={(event) => sheet.act(action.action, { key, shift: event.shiftKey })} {...actionDrag(action.action, sheet.record.id, key, editable)}>
-                    {nodesOf(action.label, scope, modifiers)}
+                    {rollLabel(nodesOf(action.label, scope, modifiers))}
                   </button>
                 ))}
               {smalls("end")}

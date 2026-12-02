@@ -3,6 +3,7 @@ import type { Session } from "../session/useSession";
 import { ACTIONS, EFFECTS, HEAT_EXPOSURE, PLANS, POSITIONS, titled } from "../../shared/forged/rules.mjs";
 import { ClockFace } from "../notes/ClocksWindow";
 import { ofGame } from "../../shared/rulesets/registry.mjs";
+import { Icon } from "../ui/icons";
 
 // Forged in the Dark has no initiative: the Combat window is the Score panel.
 // The GM sets the phase (free play, the score, downtime), the position and
@@ -183,7 +184,7 @@ export function ScorePanel({ session }: { session: Session }) {
             <input aria-label="Fortune label" placeholder="What is uncertain (a faction's move, information)" value={fortuneLabel} onChange={(event) => setFortuneLabel(event.target.value)} />
             <input type="number" min={0} max={8} aria-label="Fortune dice" value={fortuneDice} onChange={(event) => setFortuneDice(Number(event.target.value) || 0)} style={{ width: "3rem" }} />
             <button type="button" data-action="fortune" onClick={() => crewAct("fortune", { dice: fortuneDice, label: fortuneLabel })}>
-              Roll
+              <Icon name="d20" size={16} title="Roll" />
             </button>
           </div>
           {scoundrels.length > 1 ? (

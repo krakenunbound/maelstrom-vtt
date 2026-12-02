@@ -2,6 +2,7 @@ import { useState } from "react";
 import { PHYSICAL, SKILLS, STATS, dm, physicalNow, signed, skillName } from "../../shared/mgt2/rules.mjs";
 import type { ActionCall } from "../../shared/rulesets/types";
 import { num, useSheet, type Row } from "../core/sheet/context";
+import { Icon } from "../ui/icons";
 
 // Traveller's own parts, where no core part fits (docs/core-ui-design.md 4.4,
 // level 3): the two skill pickers under the skills (roll a skill not listed,
@@ -46,7 +47,7 @@ export function Mgt2SkillPickers({ props }: { props?: Record<string, unknown> })
           ))}
         </select>
         <button type="button" disabled={!other} data-action="roll-other-skill" onClick={() => act(roll, { key: skillName(other) })}>
-          Roll
+          <Icon name="d20" size={16} title="Roll" />
         </button>
       </p>
       <p className="cc-inline">
