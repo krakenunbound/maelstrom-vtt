@@ -1039,7 +1039,7 @@ const TOOLS = [
   {
     name: "kraken_character_import",
     description:
-      "Bring a character in from another table: a Kraken export (.kraken.json), a Fantasy Grounds character XML (an SC C&C character comes over whole; another ruleset's is mapped), a Foundry VTT actor's Export Data JSON or a Roll20 character JSON. A character from another game becomes a C&C character with this campaign's books (race, class, level, scores, hit points and spells through the builder; gear and coin as they were); what did not match is listed in its notes. Give path (a file on this computer) or text (its contents). owner: the player it is for (empty for the GM).",
+      "Bring a character in from another table: a Kraken export (.kraken.json), a Fantasy Grounds character XML (FG's /exportchar: in a 5E campaign an FG 5E character comes over whole as a 5E character, as FG's /importchar takes it (class and level, scores, saves, skills, hit points and wounds, AC, weapons as attacks, gear, coins, features and traits linked to the campaign's books, spellcasting); an SC C&C character whole into C&C), a Foundry VTT actor's Export Data JSON or a Roll20 character JSON. Anything else becomes a C&C character with this campaign's books (race, class, level, scores, hit points and spells through the builder; gear and coin as they were); what did not match is listed in its notes. Give path (a file on this computer) or text (its contents). owner: the player it is for (empty for the GM).",
     inputSchema: object({ path: string("A character file on this computer"), text: string("The file's contents, instead of path"), owner: string("The player's name it is for") }),
     async run(args, ctx) {
       const table = needTable(ctx);
