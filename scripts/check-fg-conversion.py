@@ -1,9 +1,15 @@
 """What a conversion lost: every record of a book as Fantasy Grounds has it (A), against the same record in its
-Maelstrom pack (B), field by field. For any book: FG must be running with the book loaded and the Kraken Agent
-Bridge connected. A is read raw from FG (the bridge's db_xml), not through Maelstrom's converter, so the
-converter's own losses show.
+Maelstrom pack (B), field by field, for any book. A is read raw, not through Maelstrom's converter, so the
+converter's own losses show; it is read as FG shows it (its line breaks, relative and empty links, encodings), so
+only real losses are named. A is one of:
+  - the module file (.mod: its db.xml and client.xml);
+  - a store book FG keeps encrypted, loaded in a running FG with the Kraken Agent Bridge connected (its name);
+  - the FG campaign a book was exported from (its db.xml zipped as a .mod, with --campaign: its rules sit at the top,
+    the exported book has them under reference; its own play, characters and the tracker, is not the book's).
 
-  python scripts/check-fg-conversion.py "D&D Ghosts of Saltmarsh" "<pack.kpack>"   [--json out.json]
+  python scripts/check-fg-conversion.py "<module.mod>" "<pack.kpack>"               [--json out.json]
+  python scripts/check-fg-conversion.py "D&D Ghosts of Saltmarsh" "<pack.kpack>"   (the book loaded in FG)
+  python scripts/check-fg-conversion.py "<campaign db.xml as .mod>" "<pack.kpack>" --campaign
 
 Prints, per section: records in A, records missing from B, and each field that A has and B lost or changed
 (how many records, with an example), most first. Exit 1 when anything is lost."""
@@ -23,6 +29,10 @@ ID = re.compile(r"^id-\d+$")
 # A: a module file (.mod, read raw from its zip: db.xml and client.xml, as FG loads it), or a book loaded in a running
 # FG (its name), read through the Kraken Agent Bridge (a store book FG keeps encrypted).
 FROM_FILE = book.lower().endswith(".mod") and os.path.isfile(book)
+# --campaign: A is a campaign's db.xml (zipped as a .mod) a book was exported from: its rules sit at the top, not
+# under reference, and its own play (characters, the tracker, settings) is not the book's
+CAMPAIGN = "--campaign" in sys.argv
+CAMPAIGN_ONLY = {"charsheet", "combattracker", "currencies", "export", "languages", "settings", "options", "partysheet", "calendar", "effects", "modifiers", "colorlist", "options", "partyinformation", "ps"}
 
 
 def batch(steps):
@@ -179,6 +189,8 @@ def norm(text):
         text = ""
     if re.match(r"^(tokens|images|campaign)/", text, re.I) or re.match(r"^[a-z_0-9]+\.\S+@", text, re.I):
         text = re.sub(r"@[^@]*$", "", text)
+    # a campaign's picture ("campaign/images/x.webp") is its exported module's "images/x.webp"
+    text = re.sub(r"^campaign/", "", text, flags=re.I)
     # FG's dice as a list ("d6,d6", "d12,d8") is Maelstrom's count ("2d6", "d12+d8")
     if re.fullmatch(r"(d\d+,)+d\d+", text, re.I):
         sides = text.lower().split(",")
@@ -194,6 +206,16 @@ total = defaultdict(int)
 for path, (section, fields) in A.items():
     total[section] += 1
     rec = B.get(path)
+    # A campaign (--campaign: its db.xml as A) keeps its rules at the top (spell.id-00001); the module FG exports
+    # from it puts them under reference (reference.spells.id-00001)
+    if not rec and CAMPAIGN:
+        root, _, key = path.partition(".")
+        for section in (f"{root}s", f"{root}es", root, f"{root}data", "equipment" if root == "item" else "", "spells" if root == "spell" else ""):
+            if section and B.get(f"reference.{section}.{key}"):
+                rec = B[f"reference.{section}.{key}"]
+                break
+        if not rec and root in CAMPAIGN_ONLY:
+            continue
     if not rec:
         # FG's book (reference.refmanualdata) is one node of pages; Maelstrom keeps each page as a record
         if path.endswith(".refmanualdata") and any(k.startswith(path + ".") for k in B):
@@ -205,7 +227,7 @@ for path, (section, fields) in A.items():
     for field, value in fields.items():
         value = fg_shows(value)
         # a coin row of none (FG lists PP to CP empty): Maelstrom keeps only coins there are
-        if field in ("locked",) or value == "" or (field.startswith("coinlist.") and (value in ("0",) or fields.get(field.rsplit(".", 1)[0] + ".amount") in ("0", None))):
+        if field in ("locked",) or (CAMPAIGN and field.endswith("allowplayerdrawing")) or value == "" or (field.startswith("coinlist.") and (value in ("0",) or fields.get(field.rsplit(".", 1)[0] + ".amount") in ("0", None))):
             continue
         if field not in got:
             # a field kept under another spelling (FG's dice element as text) counts as kept when its value is there
