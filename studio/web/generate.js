@@ -1,5 +1,5 @@
 /* Generate layout: a seeded Battle Map Forge dungeon as ordinary editable
- * Map Studio floors, walls, doors and stairs. */
+ * Map Maker floors, walls, doors and stairs. */
 (() => {
   'use strict';
   const S=window.KrakenStudio,L=window.KrakenLayout,$=s=>document.querySelector(s);
@@ -38,7 +38,7 @@
   }
   // The floor texture repeats from the map's origin, so neighbouring regions
   // with the same floor join without a seam. Cells outside the region stay clear.
-  // A region's floor (the generator's rooms and corridors, and Map Studio's agent tools' floors):
+  // A region's floor (the generator's rooms and corridors, and Map Maker's agent tools' floors):
   // region {id, name, bounds {x, y, width, height}, and cells (grid squares) or polygons (outlines in
   // map pixels, filled even-odd)}, feather (px: a soft edge that blends into what is under it).
   async function floorObject(region,asset,art,grid,feather=0){
@@ -46,7 +46,13 @@
     const tile=document.createElement('canvas');tile.width=Math.max(1,Math.round(art.naturalWidth*scale));tile.height=Math.max(1,Math.round(art.naturalHeight*scale));
     tile.getContext('2d').drawImage(art,0,0,tile.width,tile.height);
     const b=region.bounds,canvas=document.createElement('canvas');canvas.width=b.width;canvas.height=b.height;
-    const ctx=canvas.getContext('2d'),pattern=ctx.createPattern(tile,'repeat');pattern.setTransform(new DOMMatrix().translate(-b.x,-b.y));
+    const ctx=canvas.getContext('2d'),pattern=ctx.createPattern(tile,'repeat');
+    let matrix=new DOMMatrix().translate(-b.x,-b.y);
+    if(region.tileRotation){
+      const cx=b.x+b.width/2,cy=b.y+b.height/2;
+      matrix=matrix.translate(cx,cy).rotate(region.tileRotation).translate(-cx,-cy);
+    }
+    pattern.setTransform(matrix);
     const outline=c=>{c.beginPath();if(region.cells)for(const q of region.cells)c.rect(q.x*grid-b.x,q.y*grid-b.y,grid,grid);else for(const poly of region.polygons){poly.forEach((v,i)=>i?c.lineTo(v.x-b.x,v.y-b.y):c.moveTo(v.x-b.x,v.y-b.y));c.closePath()}};
     if(feather>0){
       ctx.fillStyle=pattern;ctx.fillRect(0,0,b.width,b.height);
@@ -55,12 +61,12 @@
       ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);ctx.globalCompositeOperation='source-over';
     }else{outline(ctx);ctx.clip('evenodd');ctx.fillStyle=pattern;ctx.fillRect(0,0,b.width,b.height)}
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.92));
-    const r=await fetch('/api/upload?name='+encodeURIComponent('Layout '+region.name),{method:'POST',body:blob});
+    const r=await fetch('/api/upload?internal=1&name='+encodeURIComponent('Layout '+region.name),{method:'POST',body:blob});
     if(!r.ok)throw Error((await r.json()).error||'Upload failed');
     const {asset:made}=await r.json();
     return {asset:made,object:{id:region.id,assetId:made.id,name:region.name,x:b.x,y:b.y,width:b.width,height:b.height,rotation:0,visible:true,locked:true}};
   }
-  // A generated layout opened as a new map. The dialog's way, and Map Studio's agent tools':
+  // A generated layout opened as a new map. The dialog's way, and Map Maker's agent tools':
   // {setting, seed, composition, rooms, loops, deadEnds, roomFloor, corridorFloor (art id or name; empty for
   // the setting's), doorsOpen, stairs, stairArt (art id or name; empty for the starter kit's), grid}. Throws on failure; returns what it made.
   async function build(o){

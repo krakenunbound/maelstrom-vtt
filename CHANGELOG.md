@@ -8,6 +8,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Map Studio caught up with the stand-alone Map Maker (0.10.7):** the Studio layout (a tabbed right dock, a bottom art tray, tools above the map, Edit and Play test switches), the Water tool (ponds, rivers, swamp, lava and more, painted or carved, with tints, surface bubbles and its moving surface), the Pro Path and Wall tool (smooth curves, tapers, over/under, soft shadow), stamps from a set of art at random with shadow and tint, rooms, openings cut by dragging a door onto a wall, reshaping, tracing walls off a picture, sight rehearsal in Play test and a search across every art pack; the Maelstrom Assets art pack (539 first-party pieces) ships beside Kraken Map Art and Battle Map Forge. `kraken_map_studio` gains water and stamp. Fantasy Grounds, Foundry and Universal VTT export stay in the stand-alone app.
 - **Kraken decals for 5E, AD&D 2E and Castles & Crusades:** the Kraken holding each game's name, among that game's background decals.
 - **Stone Lighthouse dice tower:** a new tower look, dark when idle and its lamp lit while dice are over it.
 - **Animated portraits in the character art:** a portrait pair may carry a looping WebM (played muted), offered in the portrait picker with the pair's token and never picked for a new character by itself. The first: Zhree Limelight, a Half-Elf Bard (Female), with her portrait and 3D token.

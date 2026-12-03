@@ -26,7 +26,7 @@ window.KrakenLOS = (() => {
   const FLAG_IDS = FLAGS.map(f => f[0]);
   const LEGACY = {wall: 'wall', door: 'door', window: 'window'};
 
-  let tool = 'line', type = 'wall', draft = [...TYPES.wall[1]], split = false, pointSnap = true;
+  let tool = 'line', type = 'wall', draft = [...TYPES.wall[1]], split = true, pointSnap = true;
   let drawing = null, gesture = null, hover = null, sel = new Map(), project = null, cursorAt = null;
   let artSel = new Set();  // ids of wall art pieces selected with the Select tool
   const uid = () => 'wall-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -86,11 +86,13 @@ window.KrakenLOS = (() => {
     const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l));
     return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
   }
-  function intersect(a, b, c, d) {
+  function intersect(a, b, c, d, endpoints = false) {
     const r = {x: b.x - a.x, y: b.y - a.y}, s = {x: d.x - c.x, y: d.y - c.y}, den = r.x * s.y - r.y * s.x;
     if (Math.abs(den) < 1e-9) return null;
     const t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / den, u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
-    return t > 1e-6 && t < 1 - 1e-6 && u > 1e-6 && u < 1 - 1e-6 ? {x: a.x + t * r.x, y: a.y + t * r.y, t} : null;
+    const margin = endpoints ? -1e-12 : 1e-6;
+    if (t <= margin || t >= 1 - margin || u <= margin || u >= 1 - margin) return null;
+    return {x: a.x + t * r.x, y: a.y + t * r.y, t, u};
   }
   function simplify(list, eps) {
     if (list.length < 3) return list.map((_, i) => i);
@@ -104,9 +106,39 @@ window.KrakenLOS = (() => {
   }
 
   // --- snapping ----------------------------------------------------------------
+  function snapToWall(q, zoom, p, includeArt = false) {
+    if (!pointSnap) return null;
+    const tolerance = 8 / zoom;
+    let vertex = null, edge = null, vertexDist = tolerance, edgeDist = tolerance;
+    function consider(points, closed) {
+      for (let i = 0; i < points.length; i += 2) {
+        const x = points[i], y = points[i + 1], d = Math.hypot(x - q.x, y - q.y);
+        if (d < vertexDist) { vertexDist = d; vertex = {x, y}; }
+        const j = (i + 2) % points.length;
+        if (j === 0 && !closed) continue;
+        const dx = points[j] - x, dy = points[j + 1] - y, len2 = dx * dx + dy * dy;
+        if (!len2) continue;
+        const t = ((q.x - x) * dx + (q.y - y) * dy) / len2;
+        if (t <= 0 || t >= 1) continue;
+        const near = {x: x + t * dx, y: y + t * dy}, gap = dist(q, near);
+        if (gap < edgeDist) { edgeDist = gap; edge = near; }
+      }
+    }
+    for (const w of p.walls) consider(w.points, isClosed(w));
+    if (includeArt) {
+      const groups = new Set(p.walls.map(w => w.groupId).filter(Boolean));
+      for (const o of p.objects) if (o.wallPath?.points && !groups.has(o.groupId) && o.visible !== false && !window.KrakenLayers?.hidden(o)) {
+        consider(o.wallPath.points, o.wallPath.closed);
+      }
+    }
+    return vertex || edge;
+  }
   function snapPoint(q, e, exclude) {
-    const p = S().project, grid = (p.wallGridSnap !== false) !== !!(e && (e.ctrlKey || e.metaKey));
-    if (pointSnap) {
+    const p = S().project, grid = p.gridType !== 'gridless' && ((p.wallGridSnap !== false) !== !!(e && (e.ctrlKey || e.metaKey)));
+    if (!exclude && tool !== 'select' && type !== 'razor') {
+      const joint = snapToWall(q, S().zoom, p);
+      if (joint) return joint;
+    } else if (pointSnap) {
       const tol = Math.max(p.grid * 0.1, 6 / S().zoom);
       let best = null, bd = tol;
       for (const w of p.walls) pts(w).forEach((v, i) => {
@@ -127,10 +159,10 @@ window.KrakenLOS = (() => {
 
   // --- creating ------------------------------------------------------------------
   function dedupe(list) { return list.filter((q, i) => !i || dist(q, list[i - 1]) > 0.01); }
-  // A drawn wall, with the panel's type and options; Map Studio's agent tools pass their own
+  // A drawn wall, with the panel's type and options; Map Maker's agent tools pass their own
   // (options.type, options.flags, options.split). Returns the wall made.
   function addShape(list, closed, options = {}) {
-    const p = S().project, kind = options.type ?? type;
+    const kind = options.type ?? type;
     list = dedupe(list);
     if (closed && list.length > 2 && dist(list[0], list.at(-1)) < 0.01) list.pop();
     if (list.length < 2 || (list.length === 2 && dist(list[0], list[1]) < 1)) return null;
@@ -140,24 +172,83 @@ window.KrakenLOS = (() => {
     if (needClosed && list.length >= 3) flags.push('closed');
     S().snapshot();
     const w = normalizeWall({id: uid(), type: kind, points: list.flatMap(q => [q.x, q.y]), flags});
-    if (options.split ?? split) splitAgainst(w);
-    p.walls.push(w);
+    appendWall(w, options.split);
     S().save(); S().draw();
     return w;
   }
-  function splitAgainst(w) {  // add a point to existing walls where the new one crosses them
-    const segsW = segsOf(w);
-    for (const other of S().project.walls) {
-      const list = pts(other), out = [];
-      const segs = segsOf(other);
-      segs.forEach(([a, b], i) => {
-        out.push(a);
-        const hits = segsW.map(([c, d]) => intersect(a, b, c, d)).filter(Boolean).sort((m, n) => m.t - n.t);
-        hits.forEach(h => out.push({x: h.x, y: h.y}));
-        if (i === segs.length - 1 && !isClosed(other)) out.push(b);
-      });
-      if (out.length !== list.length) setPts(other, out);
+  // Collect against the original segments before inserting anything. With a new wall,
+  // only its crossings are relevant. The repair command also visits existing crossings.
+  const samePoint = (a, b) => dist(a, b) < 1e-7;
+  function junctionEdits(walls, added) {
+    const segments = walls.flatMap(w => segsOf(w).map(([a, b], i) => ({
+      w, i, a, b, left: Math.min(a.x, b.x), right: Math.max(a.x, b.x),
+      top: Math.min(a.y, b.y), bottom: Math.max(a.y, b.y),
+    })));
+    const hits = new Map();
+    function record(s, t, q) {
+      if (samePoint(q, s.a) || samePoint(q, s.b)) return;
+      if (!hits.has(s.w)) hits.set(s.w, new Map());
+      const byEdge = hits.get(s.w);
+      if (!byEdge.has(s.i)) byEdge.set(s.i, []);
+      byEdge.get(s.i).push({t, q});
     }
+    function compare(s, v) {
+      if (s.right < v.left || v.right < s.left || s.bottom < v.top || v.bottom < s.top) return;
+      const h = intersect(s.a, s.b, v.a, v.b, true);
+      if (!h) return;
+      const q = [s.a, s.b, v.a, v.b].find(p => samePoint(h, p)) || h;
+      record(s, h.t, q);
+      record(v, h.u, q);
+    }
+    segments.sort((a, b) => a.left - b.left);
+    const ends = [...segments].sort((a, b) => a.right - b.right);
+    const active = new Set(), activeNew = new Set();
+    let end = 0;
+    for (const s of segments) {
+      while (ends[end].right < s.left) {
+        active.delete(ends[end]);
+        activeNew.delete(ends[end++]);
+      }
+      const fresh = added?.has(s.w);
+      for (const v of (!added || fresh ? active : activeNew)) compare(s, v);
+      active.add(s);
+      if (fresh) activeNew.add(s);
+    }
+    const edits = new Map();
+    for (const [w, byEdge] of hits) {
+      const out = [];
+      pts(w).forEach((p, i) => {
+        out.push(p);
+        const edge = byEdge.get(i);
+        if (edge) for (const {q} of edge.sort((a, b) => a.t - b.t)) {
+          if (!samePoint(out.at(-1), q)) out.push(q);
+        }
+      });
+      edits.set(w, out);
+    }
+    return edits;
+  }
+  function applyJunctions(edits) {
+    for (const [w, points] of edits) {
+      setPts(w, points);
+      sel.delete(w.id); // The original point indices shifted.
+    }
+  }
+  function appendWall(w, join = split) {
+    appendWalls([w], join);
+  }
+  function appendWalls(fresh, join = split) {
+    const walls = S().project.walls;
+    if (join) applyJunctions(junctionEdits([...walls, ...fresh], new Set(fresh)));
+    walls.push(...fresh);
+  }
+  function joinExisting() {
+    const edits = junctionEdits(S().project.walls);
+    if (!edits.size) { S().toast('All wall crossings already have junctions.'); return; }
+    S().snapshot();
+    applyJunctions(edits);
+    S().save(); S().draw();
+    S().toast('Added junction points to ' + edits.size + (edits.size === 1 ? ' wall.' : ' walls.'));
   }
   function razor(list) {
     const p = S().project, cut = list.slice(1).map((q, i) => [list[i], q]), next = [];
@@ -237,9 +328,14 @@ window.KrakenLOS = (() => {
   }
   function selectPoint(w, i, add, toggle) {
     if (!add && !toggle) sel.clear();
-    const set = sel.get(w.id) || new Set();
-    if (toggle && set.has(i)) set.delete(i); else set.add(i);
-    set.size ? sel.set(w.id, set) : sel.delete(w.id);
+    const target = {x: w.points[2 * i], y: w.points[2 * i + 1]}, remove = toggle && sel.get(w.id)?.has(i);
+    for (const wall of S().project.walls) {
+      const set = sel.get(wall.id) || new Set();
+      pts(wall).forEach((p, j) => {
+        if (samePoint(p, target)) { if (remove) set.delete(j); else set.add(j); }
+      });
+      if (set.size) sel.set(wall.id, set); else sel.delete(wall.id);
+    }
   }
   function selectWall(w, add) {
     if (!add) sel.clear();
@@ -247,6 +343,24 @@ window.KrakenLOS = (() => {
   }
 
   // --- actions on selected points ------------------------------------------------------
+  function withWallType(w, kind) {
+    if (!Object.hasOwn(TYPES, kind) || kind === 'razor') throw Error('Unknown wall type.');
+    if (w.type === kind) return w;
+    const flags = [...TYPES[kind][1]];
+    if (isClosed(w) && !flags.includes('closed')) flags.push('closed');
+    if (flags.includes('toggleable')) for (const f of ['open', 'locked']) if (w.flags.includes(f)) flags.push(f);
+    return normalizeWall({...w, type: kind, flags});
+  }
+
+  function setWallType(id, kind) {
+    const w = S().project.walls.find(w => w.id === id);
+    if (!w || w.type === kind) return;
+    const updated = withWallType(w, kind);
+    S().snapshot();
+    Object.assign(w, updated);
+    S().save(); S().draw();
+  }
+
   function changeType() {
     if (!sel.size) { S().toast('Select walls first (Select tool), then choose a type and press Change type.', true); return; }
     S().snapshot();
@@ -321,6 +435,8 @@ window.KrakenLOS = (() => {
     if (picking() && e.button === 0 && S().tool !== 'pan') {
       const raw = S().point(e), hit = pointAt(raw), w = hit ? null : wallAt(raw);
       if (!hit && !w) { if (sel.size) { sel.clear(); artSel.clear(); S().draw(); } return false; }
+      window.KrakenBeta02?.clearSelection?.();
+      S().selected = (hit?.w || w).id;
       // A point grabbed moves that point (Shift adds it to those picked); a wall's line moves the whole wall.
       if (hit) selectPoint(hit.w, hit.i, e.shiftKey, false);
       else selectWall(w, e.shiftKey);
@@ -506,6 +622,7 @@ window.KrakenLOS = (() => {
   function swatch(id) { const t = TYPES[id]; return `<i style="border-top:3px ${t[3].length ? (t[3][0] < 5 ? 'dotted' : 'dashed') : 'solid'} ${t[2]}"></i>`; }
   function renderPanel() {
     const box = $('#losPanel'); if (!box) return;
+    const sensesOpen = box.querySelector('.wall-senses')?.open ?? (box.dataset.senses === '1');
     const p = S().project, ws = selectedWalls(), count = [...sel.values()].reduce((n, s) => n + s.size, 0);
     const shownFlags = ws.length ? FLAG_IDS.filter(f => ws.every(w => w.flags.includes(f))) : draft;
     box.innerHTML = `
@@ -515,20 +632,33 @@ window.KrakenLOS = (() => {
         ['rect', 'Rectangle', 'Drag a rectangle. Alt draws from the centre, Shift makes a square.'],
         ['ellipse', 'Ellipse', 'Drag an ellipse. Alt draws from the centre, Shift makes a circle.']].map(([id, label, help]) =>
           `<button data-los-tool="${id}" class="${tool === id ? 'on' : ''}" title="${esc(help)}">${label}</button>`).join('')}
-        <label class="los-opt" title="Add a point to existing walls where the new one crosses them."><input type="checkbox" id="losSplit" ${split ? 'checked' : ''}> Split</label></div>
+        <label class="los-opt" title="Create shared points wherever a drawn wall crosses or meets another wall."><input type="checkbox" id="losSplit" ${split ? 'checked' : ''}> Auto junctions</label></div>
+      <button class="los-action" id="losJoinExisting" title="Add shared points at crossings already on this map. Undo restores the original walls.">Join existing crossings</button>
       <div class="los-title">Type</div>
       <div class="los-types">${Object.entries(TYPES).map(([id, t]) =>
         `<button data-los-type="${id}" class="${type === id ? 'on' : ''}" title="${esc(t[4])}">${swatch(id)}${t[0]}</button>`).join('')}</div>
       <button class="los-action los-change" ${ws.length ? '' : 'disabled'} title="Give the selected walls the type chosen above.">Change type of selected to ${esc(TYPES[type][0])}</button>
       <details class="los-advanced" ${$('#losPanel').dataset.adv === '1' ? 'open' : ''}><summary>Advanced options ${ws.length ? `(for the ${ws.length} selected)` : '(for new walls)'}</summary>
         <div class="los-flags">${FLAGS.map(([id, label, help]) => `<label title="${esc(help)}"><input type="checkbox" data-los-flag="${id}" ${shownFlags.includes(id) ? 'checked' : ''}> ${label}</label>`).join('')}</div></details>
+      ${ws.length ? `<details class="los-advanced wall-senses" ${sensesOpen ? 'open' : ''}>
+        <summary>Foundry wall restrictions</summary>
+        ${[['sight', 'Sight'], ['light', 'Light'], ['sound', 'Sound'], ['move', 'Movement']].map(([id, label]) => {
+          const current = ws[0].foundrySenses?.[id] || 'auto';
+          const same = ws.every(w => (w.foundrySenses?.[id] || 'auto') === current);
+          const options = [['auto', 'Use wall type'], ['normal', 'Block'], ['none', 'Allow through']];
+          if (id !== 'move') options.push(['limited', 'Require two walls to block']);
+          return `<label>${label}<select data-wall-sense="${id}">${!same ? '<option disabled selected>Mixed</option>' : ''}${options.map(([v, text]) =>
+            `<option value="${v}" ${same && v === current ? 'selected' : ''}>${text}</option>`).join('')}</select></label>`;
+        }).join('')}
+        <p class="los-help">Fantasy Grounds and Play test use the wall flags above.</p>
+      </details>` : ''}
       <div class="los-title">Selected: ${[ws.length ? `${count} point${count === 1 ? '' : 's'} on ${ws.length} wall${ws.length === 1 ? '' : 's'}` : '', artSel.size ? `${artSel.size} piece${artSel.size === 1 ? '' : 's'} of wall art` : ''].filter(Boolean).join(', ') || 'nothing'}</div>
       <div class="los-actions">
         <button data-los-act="remove" ${count ? '' : 'disabled'} title="Remove the points but keep the wall joined. Commonly used to simplify walls.">Remove points</button>
         <button data-los-act="delete" ${count ? '' : 'disabled'} title="Delete the points and the wall segments that use them (Delete key).">Delete points</button>
         <button data-los-act="simplify" ${count ? '' : 'disabled'} title="Reduce the number of points. Can be used more than once.">Simplify</button>
         <button data-los-act="art" ${artSel.size ? '' : 'disabled'} title="Delete the selected wall art (Delete key). A wall drawn with the Wall tool takes its line-of-sight wall with it.">Delete wall art</button></div>
-      <div class="los-snaps"><label title="Snap points to the grid's corners, edge middles and square centres (Ctrl flips it while held). Line the grid up with the picture first under Grid &amp; map size."><input type="checkbox" id="losGridSnap" ${p.wallGridSnap !== false ? 'checked' : ''}> Grid snap</label>
+      <div class="los-snaps"><label title="Snap points to the grid's corners, edge middles and square centres (Ctrl flips it while held). Line the grid up with the picture first under Grid &amp; map size."><input type="checkbox" id="losGridSnap" ${p.gridType === 'gridless' ? 'disabled' : p.wallGridSnap !== false ? 'checked' : ''}> Grid snap</label>
         <label title="Snap to existing wall points within 10% of a grid square."><input type="checkbox" id="losPointSnap" ${pointSnap ? 'checked' : ''}> Point snap</label>
         <label title="How far players see past a wall, in grid squares (0.1 = a tenth of a square). Lets them see the wall's own artwork.">Peek <input type="number" id="losPeek" min="0" max="10" step="0.05" value="${Number(p.peek) || 0}"></label></div>
       <p class="los-help">${p.walls.length} wall${p.walls.length === 1 ? '' : 's'} on this map. Hover any button for how it works.</p>`;
@@ -536,12 +666,27 @@ window.KrakenLOS = (() => {
     box.querySelectorAll('[data-los-type]').forEach(b => b.onclick = () => { type = b.dataset.losType; draft = [...TYPES[type][1]]; if (tool === 'select' && !sel.size) tool = 'line'; renderPanel(); hint(); });
     box.querySelector('.los-change').onclick = changeType;
     box.querySelector('.los-advanced').ontoggle = ev => { box.dataset.adv = ev.target.open ? '1' : '0'; };
+    const senses = box.querySelector('.wall-senses');
+    if (senses) {
+      senses.ontoggle = () => { box.dataset.senses = senses.open ? '1' : '0'; };
+      senses.querySelectorAll('[data-wall-sense]').forEach(input => input.onchange = () => {
+        const {wallSense} = input.dataset;
+        S().snapshot();
+        for (const w of ws) {
+          const next = {...w.foundrySenses};
+          if (input.value === 'auto') delete next[wallSense]; else next[wallSense] = input.value;
+          if (Object.keys(next).length) w.foundrySenses = next; else delete w.foundrySenses;
+        }
+        S().save(); S().draw();
+      });
+    }
     box.querySelectorAll('[data-los-flag]').forEach(c => c.onchange = () => setFlag(c.dataset.losFlag, c.checked));
     box.querySelector('[data-los-act="remove"]').onclick = removePoints;
     box.querySelector('[data-los-act="delete"]').onclick = deletePoints;
     box.querySelector('[data-los-act="simplify"]').onclick = simplifyPoints;
     box.querySelector('[data-los-act="art"]').onclick = deleteSelection;
     $('#losSplit').onchange = e => { split = e.target.checked; };
+    $('#losJoinExisting').onclick = joinExisting;
     // The same switch as Use Grid Snap at the top: the map's one grid snap, kept as the GM leaves it.
     $('#losGridSnap').onchange = e => { S().project.wallGridSnap = e.target.checked; S().project.gridSnapChosen = true; S().save(); S().draw(); };
     $('#losPointSnap').onchange = e => { pointSnap = e.target.checked; };
@@ -559,7 +704,7 @@ window.KrakenLOS = (() => {
     const p = S().project, ids = new Set(p.walls.map(w => w.id));
     for (const id of [...sel.keys()]) if (!ids.has(id)) sel.delete(id);
     const objs = new Set(p.objects.map(o => o.id)); for (const id of [...artSel]) if (!objs.has(id)) artSel.delete(id);
-    const sig = JSON.stringify([p.walls.length, [...artSel], [...sel].map(([k, s]) => [k, [...s]]), type, tool, p.peek, p.wallGridSnap, selectedWalls().map(w => w.flags)]);
+    const sig = JSON.stringify([p.walls.length, [...artSel], [...sel].map(([k, s]) => [k, [...s]]), type, tool, p.peek, p.wallGridSnap, p.gridType, selectedWalls().map(w => [w.flags, w.foundrySenses])]);
     if (sig !== lastSig) { lastSig = sig; renderPanel(); }
     hint();
   }
@@ -567,7 +712,7 @@ window.KrakenLOS = (() => {
 
   const canvas = $('#mapCanvas');
   canvas.addEventListener('dblclick', dblclick);
-  return {normalizeWall, normalizeAll, visionSegments, addShape, razor, render, pointerDown, pointerMove, pointerUp, keyDown, modeChanged, refresh,
-    selectWallById(id) { const w = S().project.walls.find(v => v.id === id); if (w) { selectWall(w); tool = 'select'; } }, TYPES,
+  return {normalizeWall, normalizeAll, visionSegments, addShape, appendWall, appendWalls, snapToWall, razor, render, pointerDown, pointerMove, pointerUp, keyDown, modeChanged, refresh,
+    selectWallById(id) { const w = S().project.walls.find(v => v.id === id); if (w) { selectWall(w); tool = 'select'; } }, TYPES, setWallType, withWallType,
     label: w => (TYPES[w.type] || TYPES.wall)[0]};
 })();

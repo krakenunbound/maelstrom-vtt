@@ -42,7 +42,7 @@ window.KrakenPlay = (() => {
   };
   const st = {token: null, light: 'torch', vision: 'normal', darkness: 0.85, sky: '', tint: null, snap: true, collide: true, showWalls: false,
     facing: 0, doors: {}, drag: null, project: null,
-    // Characters dragged in from Maelstrom (the Party Sheet, the tracker): tokens of their own; who: the one whose eyes the test uses.
+    // Test tokens and the token whose eyes the test uses.
     party: [], who: null,
     // The door or window under the pointer (all of it lights up), and whether the secret doors have been found.
     hover: null, secretsFound: false};
@@ -58,19 +58,19 @@ window.KrakenPlay = (() => {
 
   // --- walls as the test sees them (doors opened in the test count as open) --
   const flagsOf = w => new Set(w.flags || []);
-  function isOpen(w) {
+  function isOpen(w, states = st.doors) {
     const f = flagsOf(w);
     if (!f.has('toggleable')) return false;
-    return w.id in st.doors ? st.doors[w.id].open : f.has('open');
+    return Object.hasOwn(states, w.id) ? states[w.id].open : f.has('open');
   }
   function isLocked(w) {
-    return w.id in st.doors ? st.doors[w.id].locked : flagsOf(w).has('locked');
+    return Object.hasOwn(st.doors,w.id) ? st.doors[w.id].locked : flagsOf(w).has('locked');
   }
   function segs(w) {
     const a = []; for (let i = 0; i < w.points.length; i += 2) a.push({x: w.points[i], y: w.points[i + 1]});
     const s = a.slice(1).map((q, i) => [a[i], q]);
     if (flagsOf(w).has('closed') && a.length > 2) s.push([a.at(-1), a[0]]);
-    return s.map(([m, n]) => ({kind: 'wall', x1: m.x, y1: m.y, x2: n.x, y2: n.y}));
+    return s.map(([m, n]) => ({kind: 'wall', wallId: w.id, x1: m.x, y1: m.y, x2: n.x, y2: n.y}));
   }
   // Which walls stop sight, light or feet for someone at `from` (FG's rules, Foundry's senses):
   // - open doors stop nothing; windows (allow vision) stop only feet; illusions (allow movement) not feet;
@@ -85,11 +85,12 @@ window.KrakenPlay = (() => {
     }
     return hit;
   }
-  function wallsFor(p, from, sense) {
+  function wallsFor(p, from, sense, states = st.doors) {
+    if (sense === 'light' && from?.shadows === false) return [];
     const out = [];
     for (const w of p.walls) {
       const f = flagsOf(w);
-      if (isOpen(w)) continue;
+      if (isOpen(w, states)) continue;
       if (f.has('pit')) { if (from && insideShape(w, from)) out.push(...segs(w)); continue; }
       if (f.has('terrain')) { if (sense !== 'move' && !(from && insideShape(w, from))) out.push(...segs(w).map(x => ({...x, limited: true}))); continue; }
       if (sense === 'move') { if (!f.has('allow_move') && !f.has('shadow')) out.push(...segs(w)); continue; }
@@ -120,21 +121,28 @@ window.KrakenPlay = (() => {
     return best;
   }
   function moveTo(q) {
+    if (st.drag && st.trapStopped) return;
     const p = S().project, from = st.token;
-    let to = st.snap ? snapCentre(p, q) : q;
+    const snap = st.snap && p.gridType !== 'gridless';
+    let to = snap ? snapCentre(p, q) : q;
     if (st.collide) {
       const t = blocked(p, from, to);
       if (t < 1) {
         const back = Math.max(0, t - 2 / Math.hypot(to.x - from.x, to.y - from.y || 1));
         to = {x: from.x + (to.x - from.x) * back, y: from.y + (to.y - from.y) * back};
-        if (st.snap) { const c = snapCentre(p, to); if (blocked(p, from, c) >= 1) to = c; }
+        if (snap) { const c = snapCentre(p, to); if (blocked(p, from, c) >= 1) to = c; }
       }
     }
     // A trap or pit on the way springs: the token stops on its first square, and the GM sees what it does (as at the table).
     const sprung = trapOnTheWay(p, from, to);
-    if (sprung) { to = sprung.at; S().toast(`${st.who?.name || 'The token'} sprang ${sprung.region.kind === 'pit' ? 'the pit' : 'the trap'} "${sprung.region.name}"${trapWords(sprung.region)}`); }
+    if (sprung) {
+      to = sprung.at;
+      st.trapStopped = st.drag;
+      S().toast(`${st.who?.name || 'The token'} sprang ${sprung.region.kind === 'pit' ? 'the pit' : 'the trap'} "${sprung.region.name}"${trapWords(sprung.region)}`);
+    }
     if (Math.hypot(to.x - from.x, to.y - from.y) > 1) st.facing = Math.atan2(to.y - from.y, to.x - from.x);
     st.token = to;
+    window.KrakenRehearsal?.recordMove(to);
     if (st.who) Object.assign(st.who, {x: to.x, y: to.y, facing: st.facing});
   }
   const insideOf = (pts, q) => { let hit = false; for (let i = 0, j = pts.length - 2; i < pts.length; j = i, i += 2) if ((pts[i + 1] > q.y) !== (pts[j + 1] > q.y) && q.x < (pts[j] - pts[i]) * (q.y - pts[i + 1]) / (pts[j + 1] - pts[i + 1]) + pts[i]) hit = !hit; return hit; };
@@ -151,16 +159,16 @@ window.KrakenPlay = (() => {
   // What a trap does, in words: its note, its save and its damage.
   function trapWords(r) {
     const d = r.trap || {}, bits = [];
-    if (d.save?.attribute) bits.push(`save ${d.save.attribute}${d.save.dc ? ` ${d.save.dc}` : ''}${d.half ? ' for half' : ''}`);
+    if (d.save?.attribute) bits.push(`save ${d.save.attribute}${d.save.dc != null ? ` ${d.save.dc}` : ''}${d.half ? ' for half' : ''}`);
     if (d.damage) bits.push(`${d.damage}${d.damageType ? ` ${d.damageType}` : ''} damage`);
     if (d.effect?.label) bits.push(d.effect.label);
     return (r.note ? `: ${r.note}` : '') + (bits.length ? ` (${bits.join(', ')})` : '');
   }
-  // A character on the test map (dropped from the Party Sheet or the tracker, or the agent's render): its own token, and the test sees with it.
+  // A character on the test map: its own token, and the test sees with it.
   function addCharacter(p, {name, record, picture}, at) {
-    const q = st.snap ? snapCentre(p, at) : at;
+    const q = st.snap && p.gridType !== 'gridless' ? snapCentre(p, at) : at;
     let one = st.party.find(c => record && c.record === record);
-    if (!one) { one = {name: String(name || 'Character').slice(0, 40), record: record || null, x: q.x, y: q.y, facing: 0}; st.party.push(one); }
+    if (!one) { one = {id:crypto.randomUUID(), name: String(name || 'Character').slice(0, 40), record: record || null, x: q.x, y: q.y, facing: 0}; st.party.push(one); }
     else Object.assign(one, {x: q.x, y: q.y});
     if (typeof picture === 'string' && picture.startsWith('data:image/') && one.picture !== picture) {
       one.picture = picture; one.image = new Image(); one.image.onload = () => S().draw(); one.image.src = picture;
@@ -178,6 +186,7 @@ window.KrakenPlay = (() => {
     else st.ownLight = st.light;
     st.who = one; st.token = {x: one.x, y: one.y}; st.facing = one.facing || 0;
     st.light = one.light || 'none';
+    window.KrakenRehearsal?.changeWalker(st.token);
     renderPanel();
   }
 
@@ -195,16 +204,31 @@ window.KrakenPlay = (() => {
     return Math.hypot(q.x - s.x1 - k * dx, q.y - s.y1 - k * dy);
   }
   const doorAt = (p, q) => doors(p).find(w => segs(w).some(s => nearSegment(q, s) <= reachOf(p)));
+  function setDoor(w, action) {
+    const state = {open:isOpen(w), locked:isLocked(w)};
+    const lock = action === 'lock' || action === 'unlock';
+    const key = lock ? 'locked' : 'open', value = action === 'open' || action === 'lock';
+    if (state[key] === value) return state;
+    if (!lock && state.locked) throw Error('Locked. Shift-click to unlock it (the GM can).');
+    state[key] = value;
+    Object.defineProperty(st.doors, w.id, {value: state, writable:true, enumerable:true, configurable:true});
+    window.KrakenRehearsal?.recordDoor(w,state,lock);
+    S().draw();
+    return state;
+  }
+  function resetDoors() {
+    st.doors = {}; window.KrakenRehearsal?.resetDoors(st.token); S().draw();
+  }
 
   // --- lights -----------------------------------------------------------------
-  function lightsFor(p) {
-    const v = VISION[st.vision], k = v[2] === 'lowlight' ? 2 : 1, list = [];
-    const L = window.KrakenLighting, now = performance.now() / 1000;
+  function lightsFor(p, viewer = st, now = performance.now() / 1000) {
+    const v = VISION[viewer.vision], k = v[2] === 'lowlight' ? 2 : 1, list = [];
+    const L = window.KrakenLighting;
     for (const l of p.lights || []) if (l.on !== false) {
       // FG's light: its strength, falloffs and flicker or pulse (reach and strength move together)
       const a = L.level(l, now);
       list.push({x: l.x, y: l.y, bright: px(p, Number(l.bright) || 0) * k * a.r, dim: px(p, Number(l.dim) || 0) * k * a.r, reach: px(p, Number(l.dim) || 0) * k, color: l.color || '#ffbb66', cone: 360,
-        strength: (l.strength ?? 100) / 100 * a.k, falloff: l.falloff, dimFalloff: l.dimFalloff, inverse: !!l.inverse, key: `${l.x},${l.y},${l.bright},${l.dim}`});
+        strength: (l.strength ?? 100) / 100 * a.k, falloff: l.falloff, dimFalloff: l.dimFalloff, inverse: !!l.inverse, shadows: l.shadows, key: `${l.x},${l.y},${l.bright},${l.dim}`});
     }
     // What each token carries: the one whose eyes the test uses, the panel's Light source; the others, their own.
     const carried = (holder, id, at, facing) => {
@@ -212,14 +236,14 @@ window.KrakenPlay = (() => {
       if (c && c.dim > 0) list.push({x: at.x, y: at.y, bright: px(p, c.bright) * k, dim: px(p, c.dim) * k, color: c.color, cone: 360, strength: 1});
       else if (t && t[2] > 0) list.push({x: at.x, y: at.y, bright: px(p, t[1]) * k, dim: px(p, t[2]) * k, color: t[4], cone: t[3], strength: 1, facing});
     };
-    if (st.token) carried(st.who ?? st, st.light, st.token, st.facing);
-    for (const c of st.party) if (c !== st.who) carried(c, c.light, c, c.facing || 0);
+    if (viewer.token) carried(viewer.who ?? viewer, viewer.light, viewer.token, viewer.facing);
+    for (const c of viewer.party) if (c !== viewer.who) carried(c, c.light, c, c.facing || 0);
     return list;
   }
   // Shapes are kept until the walls, doors or the source move: redrawing on pan or zoom costs nothing.
   const shapes = new Map();
   function shape(kind, from, radius, walls) {
-    const key = `${kind}|${Math.round(from.x * 10)}|${Math.round(from.y * 10)}|${Math.round(radius)}|${wallKey}`;
+    const key = `${kind}|${Math.round(from.x * 10)}|${Math.round(from.y * 10)}|${Math.round(radius)}|${from.shadows === false}`;
     let poly = shapes.get(key);
     if (!poly) {
       if (shapes.size > 400) shapes.clear();
@@ -229,19 +253,15 @@ window.KrakenPlay = (() => {
     return poly;
   }
   let wallKey = '';
-  // Every wall's kind, flags and corners, and the doors: a shape is worked out again when any of them changes
-  // (a hash, not a string of every wall: it is asked for each light on every draw).
-  const keyOfWalls = p => {
-    let h = 2166136261;
-    const mix = v => { h = Math.imul(h ^ v, 16777619); };
-    const text = s => { for (let i = 0; i < s.length; i += 1) mix(s.charCodeAt(i)); };
-    for (const w of p.walls) { text(String(w.type || '')); text((w.flags || []).join(' ')); for (const v of w.points) mix(Math.round(Number(v) * 10)); mix(-1); }
-    return `${p.walls.length}|${h >>> 0}|${JSON.stringify(st.doors)}`;
-  };
+  function refreshShapes(p, doors) {
+    const key = JSON.stringify([p.walls.map(w => [w.id, w.points, w.flags]), doors]);
+    if (wallKey !== key) { shapes.clear(); wallKey = key; }
+  }
   // What a light reaches past the walls (the editor's light preview too): kept until the walls or the light move.
-  function lightPolygon(p, l, radius) {
-    wallKey = keyOfWalls(p);
-    return shape('light', l, radius, lightWalls(p, l));
+  function lightPolygon(p, l, radius, states) {
+    const doors = states ?? st.doors;
+    refreshShapes(p, doors);
+    return shape('light', l, radius, lightWalls(p, l, doors));
   }
   function trace(ctx, poly) { poly.forEach((v, i) => i ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y)); ctx.closePath(); }
   function cone(ctx, l) {
@@ -252,86 +272,16 @@ window.KrakenPlay = (() => {
   }
 
   let layer = null;
+  function syncSession() {
+    const p = S().project;
+    if (p !== st.project) { st.project = p; st.doors = {}; st.token = null; st.party = []; st.who = null; window.KrakenRehearsal?.sync(); }
+    if (!st.token) st.token = snapCentre(p, {x: p.width / 2, y: p.height / 2});
+    return p;
+  }
   function render(ctx, zoom) {
     if (!active()) return;
-    const p = S().project;
-    if (p !== st.project) { st.project = p; st.doors = {}; st.token = null; st.party = []; st.who = null; }
-    if (!st.token) st.token = snapCentre(p, {x: p.width / 2, y: p.height / 2});
-    const scale = Math.min(1, 2400 / Math.max(p.width, p.height));
-    layer ||= document.createElement('canvas');
-    layer.width = Math.ceil(p.width * scale); layer.height = Math.ceil(p.height * scale);
-    const g = layer.getContext('2d');
-    g.setTransform(scale, 0, 0, scale, 0, 0);
-    wallKey = keyOfWalls(p);
-    const v = VISION[st.vision], sight = shape('sight', st.token, Math.hypot(p.width, p.height), sightWalls(p));
-    const dark = st.darkness;
-    // 0. The outdoor light's colour over the map (dawn's warmth, moonlight's blue).
-    if (st.tint && dark < 1) {
-      ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = st.tint.alpha; ctx.fillStyle = st.tint.color;
-      ctx.fillRect(0, 0, p.width, p.height); ctx.restore();
-    }
-
-    // 1. Darkness everywhere, then each light takes it away inside what it reaches.
-    g.globalCompositeOperation = 'source-over';
-    g.fillStyle = `rgba(0,0,0,${0.94 * dark})`; g.fillRect(0, 0, p.width, p.height);
-    g.globalCompositeOperation = 'destination-out';
-    const lights = lightsFor(p);
-    const glow = (c, l, rgb, scale) => {
-      const grad = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.dim);
-      for (const [pos, v] of window.KrakenLighting.profile(l, l.bright, l.dim))
-        grad.addColorStop(Math.min(1, Math.max(0, pos)), `rgba(${rgb},${Math.min(1, v * scale * l.strength).toFixed(3)})`);
-      c.fillStyle = grad; c.fillRect(l.x - l.dim, l.y - l.dim, l.dim * 2, l.dim * 2);
-    };
-    for (const l of lights) {
-      if (l.dim <= 0 || l.inverse) continue;
-      g.save();
-      g.beginPath(); trace(g, shape('light', l, l.reach ?? l.dim, lightWalls(p, l))); g.clip();
-      cone(g, l);
-      glow(g, l, '0,0,0', 1);  // FG's dim light is half: the profile already says so
-      g.restore();
-    }
-    // Darkness (FG's inverse lights) takes light back, the map's own lights included.
-    g.globalCompositeOperation = 'source-over';
-    for (const l of lights) {
-      if (l.dim <= 0 || !l.inverse) continue;
-      g.save(); g.beginPath(); trace(g, shape('light', l, l.reach ?? l.dim, lightWalls(p, l))); g.clip();
-      glow(g, l, '0,0,0', 0.97); g.restore();
-    }
-    g.globalCompositeOperation = 'destination-out';
-    // 2. Seeing in the dark, within its range and line of sight.
-    const range = px(p, v[1]);
-    if (range > 0 && dark > 0) {
-      g.save(); g.beginPath(); trace(g, sight); g.clip();
-      g.beginPath(); g.arc(st.token.x, st.token.y, range, 0, Math.PI * 2); g.clip();
-      g.fillStyle = v[2] === 'devil' ? 'rgba(0,0,0,1)' : 'rgba(0,0,0,0.6)'; g.fillRect(0, 0, p.width, p.height);
-      g.restore();
-    }
-    // 3. Beyond line of sight: nothing.
-    g.globalCompositeOperation = 'source-over';
-    g.save(); g.beginPath(); g.rect(0, 0, p.width, p.height); trace(g, sight); g.fillStyle = '#000'; g.fill('evenodd'); g.restore();
-    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(layer, 0, 0, p.width, p.height); ctx.restore();
-
-    // Light's colour, a warm wash where lights fall (under the token, over the map).
-    ctx.save(); ctx.globalCompositeOperation = 'soft-light';
-    for (const l of lights) {
-      if (l.dim <= 0 || dark === 0 || l.inverse) continue;
-      ctx.save(); ctx.beginPath(); trace(ctx, shape('light', l, l.reach ?? l.dim, lightWalls(p, l))); ctx.clip(); cone(ctx, l);
-      const n = parseInt(l.color.slice(1), 16);
-      glow(ctx, l, `${n >> 16},${(n >> 8) & 255},${n & 255}`, 0.67); ctx.restore();
-    }
-    ctx.restore();
-    // Darkvision in greys, infravision in reds (only where it is otherwise dark).
-    if (range > 0 && dark > 0.3 && (v[2] === 'dark' || v[2] === 'infra' || v[2] === 'devil')) {
-      ctx.save(); ctx.beginPath(); trace(ctx, sight); ctx.clip();
-      ctx.beginPath(); ctx.arc(st.token.x, st.token.y, range, 0, Math.PI * 2); ctx.clip();
-      const strength = Math.min(1, (dark - 0.3) * 1.6);
-      // greys first (darkvision stops there); infravision then a dull red over the greys
-      ctx.globalAlpha = strength; ctx.globalCompositeOperation = 'saturation';
-      ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, p.width, p.height);
-      if (v[2] === 'infra') { ctx.globalAlpha = strength * 0.45; ctx.globalCompositeOperation = 'color'; ctx.fillStyle = '#9c3b30'; ctx.fillRect(0, 0, p.width, p.height); }
-      ctx.restore();
-    }
-
+    const p = syncSession();
+    renderView(ctx, p, st);
     // Doors and windows: all of one lights up under the pointer (a click opens or closes it); a small mark shows its state.
     const lit = st.hover && doors(p).find(w => w.id === st.hover);
     if (lit) {
@@ -364,6 +314,86 @@ window.KrakenPlay = (() => {
       ctx.lineTo(t.x + Math.cos(st.facing - 0.35) * tr * 1.05, t.y + Math.sin(st.facing - 0.35) * tr * 1.05); ctx.closePath();
       ctx.fill(); ctx.stroke(); ctx.restore();
     }
+    window.KrakenRehearsal?.drawRoute(ctx, zoom);
+  }
+  function renderView(ctx, p, viewer) {
+    const scale = Math.min(1, 2400 / Math.max(p.width, p.height));
+    layer ||= document.createElement('canvas');
+    const width = Math.ceil(p.width * scale), height = Math.ceil(p.height * scale);
+    if (layer.width !== width || layer.height !== height) { layer.width = width; layer.height = height; }
+    const g = layer.getContext('2d');
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    g.clearRect(0, 0, p.width, p.height);
+    refreshShapes(p, viewer.doors);
+    const v = VISION[viewer.vision], sight = shape('sight', viewer.token, Math.hypot(p.width, p.height), wallsFor(p, viewer.token, 'sight', viewer.doors));
+    const dark = viewer.darkness;
+    // 0. The outdoor light's colour over the map (dawn's warmth, moonlight's blue).
+    if (viewer.tint && dark < 1) {
+      ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = viewer.tint.alpha; ctx.fillStyle = viewer.tint.color;
+      ctx.fillRect(0, 0, p.width, p.height); ctx.restore();
+    }
+
+    // 1. Darkness everywhere, then each light takes it away inside what it reaches.
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = `rgba(0,0,0,${0.94 * dark})`; g.fillRect(0, 0, p.width, p.height);
+    g.globalCompositeOperation = 'destination-out';
+    const lights = lightsFor(p, viewer);
+    const glow = (c, l, rgb, scale) => {
+      const grad = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.dim);
+      for (const [pos, v] of window.KrakenLighting.profile(l, l.bright, l.dim))
+        grad.addColorStop(Math.min(1, Math.max(0, pos)), `rgba(${rgb},${Math.min(1, v * scale * l.strength).toFixed(3)})`);
+      c.fillStyle = grad; c.fillRect(l.x - l.dim, l.y - l.dim, l.dim * 2, l.dim * 2);
+    };
+    for (const l of lights) {
+      if (l.dim <= 0 || l.inverse) continue;
+      g.save();
+      g.beginPath(); trace(g, shape('light', l, l.reach ?? l.dim, wallsFor(p, l, 'light', viewer.doors))); g.clip();
+      cone(g, l);
+      glow(g, l, '0,0,0', 1);  // FG's dim light is half: the profile already says so
+      g.restore();
+    }
+    // Darkness (FG's inverse lights) takes light back, the map's own lights included.
+    g.globalCompositeOperation = 'source-over';
+    for (const l of lights) {
+      if (l.dim <= 0 || !l.inverse) continue;
+      g.save(); g.beginPath(); trace(g, shape('light', l, l.reach ?? l.dim, wallsFor(p, l, 'light', viewer.doors))); g.clip();
+      glow(g, l, '0,0,0', 0.97); g.restore();
+    }
+    g.globalCompositeOperation = 'destination-out';
+    // 2. Seeing in the dark, within its range and line of sight.
+    const range = px(p, v[1]);
+    if (range > 0 && dark > 0) {
+      g.save(); g.beginPath(); trace(g, sight); g.clip();
+      g.beginPath(); g.arc(viewer.token.x, viewer.token.y, range, 0, Math.PI * 2); g.clip();
+      g.fillStyle = v[2] === 'devil' ? 'rgba(0,0,0,1)' : 'rgba(0,0,0,0.6)'; g.fillRect(0, 0, p.width, p.height);
+      g.restore();
+    }
+    // 3. Beyond line of sight: nothing.
+    g.globalCompositeOperation = 'source-over';
+    g.save(); g.beginPath(); g.rect(0, 0, p.width, p.height); trace(g, sight); g.fillStyle = '#000'; g.fill('evenodd'); g.restore();
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(layer, 0, 0, p.width, p.height); ctx.restore();
+
+    // Light's colour, a warm wash where lights fall (under the token, over the map).
+    ctx.save(); ctx.globalCompositeOperation = 'soft-light';
+    for (const l of lights) {
+      if (l.dim <= 0 || dark === 0 || l.inverse) continue;
+      ctx.save(); ctx.beginPath(); trace(ctx, shape('light', l, l.reach ?? l.dim, wallsFor(p, l, 'light', viewer.doors))); ctx.clip(); cone(ctx, l);
+      const n = parseInt(l.color.slice(1), 16);
+      glow(ctx, l, `${n >> 16},${(n >> 8) & 255},${n & 255}`, 0.67); ctx.restore();
+    }
+    ctx.restore();
+    // Darkvision in greys, infravision in reds (only where it is otherwise dark).
+    if (range > 0 && dark > 0.3 && (v[2] === 'dark' || v[2] === 'infra' || v[2] === 'devil')) {
+      ctx.save(); ctx.beginPath(); trace(ctx, sight); ctx.clip();
+      ctx.beginPath(); ctx.arc(viewer.token.x, viewer.token.y, range, 0, Math.PI * 2); ctx.clip();
+      const strength = Math.min(1, (dark - 0.3) * 1.6);
+      // greys first (darkvision stops there); infravision then a dull red over the greys
+      ctx.globalAlpha = strength; ctx.globalCompositeOperation = 'saturation';
+      ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, p.width, p.height);
+      if (v[2] === 'infra') { ctx.globalAlpha = strength * 0.45; ctx.globalCompositeOperation = 'color'; ctx.fillStyle = '#9c3b30'; ctx.fillRect(0, 0, p.width, p.height); }
+      ctx.restore();
+    }
+
   }
   // One token: the character's picture in a circle (else the first letter of the name), its name under it;
   // the one whose eyes the test uses ringed in gold. who null: the test's own token.
@@ -394,18 +424,17 @@ window.KrakenPlay = (() => {
   function pointerDown(e) {
     if (!active() || e.button !== 0) return false;
     const p = S().project, q = S().point(e);
+    if (window.KrakenRehearsal?.pickCheck(q)) return true;
     const d = doorAt(p, q);
     if (d) {
-      const cur = {open: isOpen(d), locked: isLocked(d)};
-      if (e.shiftKey) cur.locked = !cur.locked;
-      else if (cur.locked) { S().toast('Locked. Shift-click to unlock it (the GM can).'); return true; }
-      else cur.open = !cur.open;
-      st.doors[d.id] = cur; S().draw(); return true;
+      const action = e.shiftKey ? (isLocked(d) ? 'unlock' : 'lock') : (isOpen(d) ? 'close' : 'open');
+      try { setDoor(d, action); } catch (error) { S().toast(error.message); }
+      return true;
     }
     const other = st.party.find(c => c !== st.who && Math.hypot(q.x - c.x, q.y - c.y) <= p.grid * 0.6);
     if (other) { lookWith(other); S().draw(); return true; }
     if (st.token && Math.hypot(q.x - st.token.x, q.y - st.token.y) <= p.grid * 0.6) {
-      st.drag = true; $('#mapCanvas').setPointerCapture(e.pointerId); return true;
+      st.drag = true; st.trapStopped = false; $('#mapCanvas').setPointerCapture(e.pointerId); return true;
     }
     moveTo(q); S().draw(); return true;
   }
@@ -422,14 +451,22 @@ window.KrakenPlay = (() => {
   function pointerUp() {
     if (!st.drag) return false;
     st.drag = false;
-    if (st.snap) { const p = S().project, c = snapCentre(p, st.token); if (!st.collide || blocked(p, st.token, c) >= 1) st.token = c; }
+    if (st.snap && !st.trapStopped && S().project.gridType !== 'gridless') {
+      const p = S().project, c = snapCentre(p, st.token);
+      if (!st.collide || blocked(p, st.token, c) >= 1) {
+        st.token = c;
+        window.KrakenRehearsal?.recordMove(c);
+        if (st.who) Object.assign(st.who, c);
+      }
+    }
     S().draw(); return true;
   }
   function keyDown(e) {
     if (!active() || e.ctrlKey || e.metaKey || e.altKey || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return false;
-    const p = S().project, step = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1]}[e.key];
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const p = S().project, step = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1]}[k];
     if (step && st.token) { e.preventDefault(); moveTo({x: st.token.x + step[0] * p.grid, y: st.token.y + step[1] * (Number(p.gridY) > 0 ? Number(p.gridY) : p.grid)}); S().draw(); return true; }
-    if (e.key === 'q' || e.key === 'e') { st.facing += (e.key === 'q' ? -1 : 1) * Math.PI / 8; S().draw(); return true; }
+    if (k === 'q' || k === 'e') { st.facing += (k === 'q' ? -1 : 1) * Math.PI / 8; S().draw(); return true; }
     return false;
   }
 
@@ -446,7 +483,12 @@ window.KrakenPlay = (() => {
     const p = S().project;
     box.innerHTML = `
       <div class="los-title">Play test</div>
-      <p class="los-help">Drag a character from the Party Sheet or the tracker onto the map to test with their token; click another to look through their eyes. Drag the token, click where to walk, or use the arrow keys / WASD. Click a door or window to open or close it; Shift-click locks or unlocks. Nothing here changes the map.</p>
+      <p class="los-help">Drag a token, click where to walk, or use the arrow keys / WASD. Click another token to see through its eyes. Click a door or window to open or close it; Shift-click locks or unlocks.</p>
+      <div class="los-tools">
+        <input id="playTokenName" maxlength="40" aria-label="Token name" placeholder="Token name">
+        <button id="playTokenAdd" type="button">Add token</button>
+      </div>
+      <label class="play-row">Add a token from a picture <input id="playTokenFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
       <label class="play-row">Light source${st.who ? ` (${esc(st.who.name)})` : ''} <select id="playLight">${(st.who ?? st).carried ? `<option value="carried" ${st.light === 'carried' ? 'selected' : ''}>${esc((st.who ?? st).carried.name)} (${(st.who ?? st).carried.bright}/${(st.who ?? st).carried.dim} ft)</option>` : ''}${Object.entries(LIGHTS).map(([id, l]) => `<option value="${id}" ${id === st.light ? 'selected' : ''}>${esc(l[0])}${l[2] ? ` (${l[1]}/${l[2]} ft)` : ''}</option>`).join('')}</select></label>
       <label class="play-row">Vision <select id="playVision">${Object.entries(VISION).map(([id, v]) => `<option value="${id}" ${id === st.vision ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}</select></label>
       <label class="play-row">Time of day <select id="playSky"><option value="">The map's own (${esc(skyName(p))})</option>${Object.entries(window.KrakenLighting?.AMBIENT || {}).filter(([id]) => id !== 'custom').map(([id, a]) => `<option value="${id}" ${id === st.sky ? 'selected' : ''}>${esc(a.label)}</option>`).join('')}</select></label>
@@ -458,17 +500,34 @@ window.KrakenPlay = (() => {
       <label class="play-row">Feet per square <input id="playFeet" type="number" min="1" max="100" step="1" value="${feetPerSquare(p)}"></label>
       <p class="los-help" id="playInfo">${esc(describe(p))}</p>
       <button class="los-action" id="playReset">Close every door again</button>`;
+    window.KrakenRehearsal?.mount(box);
     const redraw = () => { $('#playInfo').textContent = describe(S().project); S().draw(); };
+    const add = (name, picture) => {
+      const origin = st.token || {x: p.width / 2, y: p.height / 2};
+      const at = {x: Math.min(p.width - 1, origin.x + p.grid), y: origin.y};
+      addCharacter(p, {name: name || 'Token ' + (st.party.length + 1), picture}, at);
+      S().draw();
+    };
+    $('#playTokenAdd').onclick = () => add($('#playTokenName').value.trim());
+    $('#playTokenFile').onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const name = $('#playTokenName').value.trim() || file.name.replace(/\.[^.]+$/, '');
+      const reader = new FileReader();
+      reader.onload = () => { if (active() && p === S().project) add(name, reader.result); };
+      reader.onerror = () => S().toast('Could not read the token picture.', true);
+      reader.readAsDataURL(file);
+    };
     $('#playLight').onchange = e => { st.light = e.target.value; redraw(); };
     $('#playVision').onchange = e => { st.vision = e.target.value; redraw(); };
-    $('#playDark').oninput = e => { st.darkness = Number(e.target.value); S().draw(); };
+    $('#playDark').oninput = e => { st.darkness = Number(e.target.value); st.manualDarkness = true; S().draw(); };
     $('#playSky').onchange = e => { st.sky = e.target.value; sky(S().project); $('#playDark').value = st.darkness; S().draw(); };
     $('#playSnap').onchange = e => { st.snap = e.target.checked; S().draw(); };
     $('#playCollide').onchange = e => { st.collide = e.target.checked; };
     $('#playWalls').onchange = e => { st.showWalls = e.target.checked; S().draw(); };
     $('#playSecrets').onchange = e => { st.secretsFound = e.target.checked; S().draw(); };
     $('#playFeet').onchange = e => { const v = Math.max(1, Math.min(100, Number(e.target.value) || 5)); S().snapshot(); S().project.gridDistance = v; S().save(); redraw(); };
-    $('#playReset').onclick = () => { st.doors = {}; S().draw(); };
+    $('#playReset').onclick = resetDoors;
   }
   // The outdoor light: the map's own (Lighting), or one picked here to try.
   function skyName(p) { return p.ambient ? window.KrakenLighting.AMBIENT[p.ambient.preset].label : 'not set'; }
@@ -477,10 +536,16 @@ window.KrakenPlay = (() => {
     if (!L) return;
     const a = st.sky ? L.normalizeAmbient({preset: st.sky}) : p.ambient;
     const view = {...p, ambient: a};
-    st.darkness = L.darkness(view); st.tint = L.tint(view);
+    st.darkness = L.darkness(view); st.tint = L.tint(view); st.manualDarkness = false;
   }
   function modeChanged(mode) {
-    if (mode !== 'play') return;
+    window.KrakenRehearsal?.modeChanged(mode);
+    if (mode !== 'play') {
+      const canvas = $('#mapCanvas');
+      if (canvas) canvas.style.cursor = '';
+      st.hover = null; st.drag = false;
+      return;
+    }
     const p = S().project;
     st.sky = ''; sky(p);
     renderPanel();
@@ -488,6 +553,14 @@ window.KrakenPlay = (() => {
   }
   // While testing, the editor's own wall lines, light markers and trap outlines are hidden (players never see them).
   const hidesEditing = () => active() && !st.showWalls;
+  function goToLanding(p, point) {
+    if (p !== S().project) return;
+    st.project = p; st.drag = false; st.trapStopped = false; st.doors = {}; st.hover = null;
+    st.token = {x: point.x, y: point.y};
+    if (st.who) Object.assign(st.who, st.token);
+    window.KrakenRehearsal?.sync();
+    sky(p); renderPanel(); S().draw();
+  }
   // A character dragged in from Maelstrom (its Party Sheet, its tracker) onto the map: Play test starts, with them on that spot.
   const CHARACTER = ['application/x-kraken-token', 'text/kraken-slot', 'application/x-kraken-record', 'application/x-kraken-ct'];
   const carries = ev => [...(ev.dataTransfer?.types || [])].some(type => CHARACTER.includes(type));
@@ -500,8 +573,8 @@ window.KrakenPlay = (() => {
     const id = d.getData('application/x-kraken-record') || d.getData('application/x-kraken-ct');
     return id ? {name: 'Character', record: id} : null;
   }
-  document.addEventListener('dragover', ev => { if (carries(ev) && ev.target?.closest?.('#viewport')) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; } });
-  document.addEventListener('drop', ev => {
+  document.addEventListener?.('dragover', ev => { if (carries(ev) && ev.target?.closest?.('#viewport')) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; } });
+  document.addEventListener?.('drop', ev => {
     if (!carries(ev) || !ev.target?.closest?.('#viewport')) return;
     const one = who(ev);
     if (!one) return;
@@ -512,7 +585,7 @@ window.KrakenPlay = (() => {
     S().toast(`${st.who.name} is on the map: the test sees with them. Click another character to look through their eyes.`);
   });
   // An effect from Maelstrom's Effects list dropped on a token: a light is that token's to carry (a torch for Bardo).
-  window.addEventListener('message', ev => {
+  window.addEventListener?.('message', ev => {
     if (ev.source !== window.parent || ev.data?.kind !== 'kraken-effect-drop' || !S()?.project) return;
     const {effect, x, y} = ev.data, p = S().project, q = S().point({clientX: Number(x), clientY: Number(y)});
     if (!active()) { S().toast('Drop it on a token in Play test.'); return; }
@@ -529,7 +602,7 @@ window.KrakenPlay = (() => {
     S().toast(`${who} carries a ${on.carried.name.toLowerCase()} (${on.carried.bright}/${on.carried.dim} ft).`);
   });
   // The same, handed over by Maelstrom (its drop zone over Map Studio: a browser carries no drag into another site's frame).
-  window.addEventListener('message', ev => {
+  window.addEventListener?.('message', ev => {
     if (ev.source !== window.parent || ev.data?.kind !== 'kraken-token-drop' || !S()?.project) return;
     const {token, x, y} = ev.data;
     if (!active()) S().switchMode('play');
@@ -537,7 +610,7 @@ window.KrakenPlay = (() => {
     S().draw();
     S().toast(`${st.who.name} is on the map: the test sees with them. Click another character to look through their eyes.`);
   });
-  return {render, lightPolygon, addCharacter, pointerDown, pointerMove, pointerUp, keyDown, modeChanged, hidesEditing, LIGHTS, VISION, _state: st,
+  return {renderView, wallsFor, isOpen, isLocked, segs, doors, doorPoint, setDoor, resetDoors, lightsFor, trapOnTheWay, goToLanding, render, lightPolygon, addCharacter, lookWith, moveTo, syncSession, renderPanel, sky, pointerDown, pointerMove, pointerUp, keyDown, modeChanged, hidesEditing, LIGHTS, VISION, _state: st,
     // for test_play.js
     _test: {sightWalls, lightWalls, moveWalls, blocked, moveTo, px, snapCentre, isOpen, isLocked, doors, doorPoint, lightsFor, feetPerSquare}};
 })();

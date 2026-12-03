@@ -4,7 +4,7 @@
  * 5c08e3b plus working-tree changes:
  *   site-families.mjs sha256 cd144b319bca48933ff7d2ba8043eed3a853880cbdd771d529ed51484c07b830
  *   map-engine.mjs sha256 3eaf08899ae0e874e3937982fa540205cf19abcf7e074ccf8cbbe587d9a2457e
- * Battle Map Forge is used here with its author's go-ahead.
+ * Battle Map Forge is Mike's own private project, reused here with his go-ahead.
  */
 (function (root, factory) {
   const api = factory();

@@ -1,4 +1,4 @@
-/* Map Studio for agents: Kraken's kraken_map_studio tool drives the editor through here.
+/* Map Maker for agents: Kraken's kraken_map_studio tool drives the editor through here.
  *
  * Every action goes through the editor's own code (the generator, the floor fill the generator
  * uses, the Texture and Scatter brushes, the Wall tool's baked wall art, the Walls & doors tool,
@@ -11,7 +11,7 @@
 window.KrakenStudioAgent = (() => {
   'use strict';
   const S = () => window.KrakenStudio, K = window.KrakenEditorCore;
-  const SHIPPED = new Set(['Kraken Map Art', 'Battle Map Forge']);
+  const SHIPPED = new Set(['Kraken Map Art', 'Maelstrom Assets', 'Battle Map Forge']);
   const uid = k => k + '-' + crypto.randomUUID().slice(0, 13);
   const r2 = v => Math.round(v * 100) / 100;
   const g = () => S().project.grid;
@@ -47,8 +47,7 @@ window.KrakenStudioAgent = (() => {
   }
   // The art's size on this map, in pixels, the way clicking it onto the map sizes it.
   function natural(a) {
-    const q = S().image(a.id), size = Number(a.gridSize) || 100;
-    return {w: (a.width || q.naturalWidth || 100) * g() / size, h: (a.height || q.naturalHeight || 100) * g() / size};
+    return S().artworkSize(a);
   }
   async function loadArt(a) { const q = S().image(a.id); try { await q.decode(); } catch { throw Error('Could not load the art ' + a.name + '.'); } return q; }
   function ensureLayer(id) {
@@ -57,7 +56,9 @@ window.KrakenStudioAgent = (() => {
     window.KrakenLayers.ensure(p);
     const found = p.layers.find(l => l.id === id || l.name.toLowerCase() === String(id).toLowerCase());
     if (found) return found.id;
-    const layer = {id: String(id).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) || uid('layer'), name: String(id).slice(0, 60).replace(/^./, c => c.toUpperCase()), visible: true, locked: false};
+    const key = String(id).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) || uid('layer');
+    if (p.layers.some(l => l.id === key)) return key;
+    const layer = {id:key, name: String(id).slice(0, 60).replace(/^./, c => c.toUpperCase()), visible: true, locked: false};
     p.layers.push(layer);
     return layer.id;
   }
@@ -125,7 +126,7 @@ window.KrakenStudioAgent = (() => {
     if (!p.lights.length) notes.push('no lights: a dungeon with no light sources plays pitch dark.');
     // Where the art came from: maps that ship with Kraken use the shipped packs alone.
     const sources = new Set(p.objects.map(o => o.wallPath?.assetId || o.sourceArt || o.assetId));
-    const outside = [...sources].map(id => S().assets.find(a => a.id === id)).filter(a => a && !SHIPPED.has(a.sourcePack) && !/^(Layout |Terrain brush|Wall - |Path - )/.test(a.name));
+    const outside = [...sources].map(id => S().assets.find(a => a.id === id)).filter(a => a && !a.internal && !SHIPPED.has(a.sourcePack) && !/^(Layout |Terrain brush|Terrain fill|Wall - |Path - )/.test(a.name));
     const art = {shipped: [...sources].filter(id => SHIPPED.has(S().assets.find(a => a.id === id)?.sourcePack)).length, outside: outside.map(a => `${a.name} (${a.sourcePack || 'own'})`)};
     if (outside.length) notes.push(`${outside.length} pieces of art are not from the shipped packs (${art.outside.slice(0, 6).join(', ')}): fine for the GM's own maps, never in a map that ships with Kraken.`);
     if (!p.objects.some(o => !o.floor && !o.wallPath)) notes.push('no props at all: the map is bare floor.');
@@ -135,8 +136,11 @@ window.KrakenStudioAgent = (() => {
 
   // --- the actions -----------------------------------------------------------------
   const ACTIONS = {
+    ...window.MaelstromRoomActions,
+    ...window.MaelstromLibraryActions,
+    ...window.MaelstromPlayActions,
     library({search = '', kind = '', pack = '', shippedOnly = false, limit = 60}) {
-      const q = String(search).toLowerCase(), all = S().assets;
+      const q = String(search).toLowerCase(), all = S().assets.filter(a => !a.internal && S().isLibraryAsset?.(a) !== false);
       const pool = all.filter(a => (!pack || (a.sourcePack || sourceOf(a)).toLowerCase().includes(String(pack).toLowerCase())) && (!shippedOnly || SHIPPED.has(a.sourcePack)));
       const kinds = {}; for (const a of pool) kinds[kindOf(a)] = (kinds[kindOf(a)] || 0) + 1;
       const packs = {}; for (const a of all) packs[a.sourcePack || sourceOf(a)] = (packs[a.sourcePack || sourceOf(a)] || 0) + 1;
@@ -210,16 +214,45 @@ window.KrakenStudioAgent = (() => {
     async paint({art: ref, path, size = 2, softness = 40, name, layer = 'objects'}) {
       const a = art(ref), list = pts(path, 'path');
       await loadArt(a);
-      const o = await window.KrakenBeta02.textureStroke({assetId: a.id, path: list, size: Math.min(500, Math.max(10, px(size))), softness: Number(softness), name: name || 'Paint - ' + a.name, layer: ensureLayer(layer)});
-      o.sourceArt = a.id;
+      const o = await window.KrakenBeta02.textureStroke({assetId: a.id, sourceArt: a.id, path: list, size: Math.min(500, Math.max(10, px(size))), softness: Number(softness), name: name || 'Paint - ' + a.name, layer: ensureLayer(layer)});
       return brief(o);
     },
     // The Scatter brush: copies along a stroke, turned and sized at random from the seed.
     async scatter({art: ref, path, size = 1, seed = 1, spacing, scale = [0.7, 1.3], rotation = [-180, 180], layer = 'objects'}) {
-      const a = art(ref), list = pts(path, 'path');
-      await loadArt(a);
-      const made = window.KrakenBeta02.paintScatter({assetId: a.id, path: list, size: px(size), seed: String(seed), spacing: spacing ? px(spacing) : undefined, scaleRange: scale, rotationRange: rotation, layer: ensureLayer(layer), strict: true});
+      const palette = (Array.isArray(ref) ? ref : [ref]).map(id => art(id)), list = pts(path, 'path');
+      if (!palette.length) throw Error('Choose at least one scatter asset.');
+      const project = S().project;
+      await Promise.all(palette.map(a => loadArt(a)));
+      if (S().project !== project) throw Error('The active map changed while loading scatter art.');
+      const made = window.KrakenBeta02.paintScatter({assetId: palette[0].id, assetIds: palette.map(a => a.id), path: list, size: px(size), seed: String(seed), spacing: spacing ? px(spacing) : undefined, scaleRange: scale, rotationRange: rotation, layer: ensureLayer(layer), strict: true});
       return {placed: made.length, ids: made.map(o => o.id)};
+    },
+    // Multi-asset randomized stamping (same shared implementation as the Stamp tool).
+    async stamp({art: ref, points, minScale = 1, maxScale = 1, randomRotation = false, rotation = 0, randomFlipX = false, flipX = false, shadow = false, tint = null, seed = 1, snap = false, layer = 'objects'}) {
+      const palette = (Array.isArray(ref) ? ref : [ref]).map(id => art(id));
+      const list = pts(points, 'points');
+      if (!palette.length) throw Error('Choose at least one stamp asset.');
+      if (!list.length) throw Error('Provide at least one point to stamp.');
+      const project = S().project;
+      await Promise.all(palette.map(a => loadArt(a)));
+      if (S().project !== project) throw Error('The active map changed while loading stamp art.');
+      const made = window.KrakenStamp.stampPoints({
+        assetIds: palette.map(a => a.id),
+        points: list,
+        minScale: num(minScale, 'minScale'),
+        maxScale: num(maxScale, 'maxScale'),
+        randomRotation: !!randomRotation,
+        rotation: Number(rotation) || 0,
+        randomFlipX: !!randomFlipX,
+        flipX: !!flipX,
+        shadow: !!shadow,
+        tint,
+        seed,
+        snap: !!snap,
+        layer: ensureLayer(layer),
+        strict: true,
+      });
+      return {placed: made.length, items: made.map(brief)};
     },
     // Art stamped on the map, as clicking it from the library does: at its own size on the grid unless told.
     async place(args) {
@@ -230,6 +263,8 @@ window.KrakenStudioAgent = (() => {
         const a = art(it.art), n = natural(a), c = pt(it.at ?? [it.x, it.y], 'at'), scale = Number(it.scale) || 1;
         let w = it.width ? px(it.width) : n.w * scale, h = it.height ? px(it.height) : (it.width ? n.h * px(it.width) / n.w : n.h * scale);
         const o = {id: uid('obj'), assetId: a.id, name: String(it.name || a.name), x: c.x - w / 2, y: c.y - h / 2, width: w, height: h, rotation: Number(it.rotation) || 0, visible: true,
+          ...(it.flipX ? {flipX: true} : {}), ...(it.flipY ? {flipY: true} : {}), ...(it.roof ? {roof: true} : {}),
+          ...(it.shadow ? {shadow: true} : {}), ...(it.tint && /^#[0-9a-f]{6}$/i.test(it.tint) ? {tint: it.tint} : {}),
           layer: ensureLayer(it.layer || 'objects'), ...(it.opacity !== undefined ? {opacity: Math.max(0, Math.min(1, Number(it.opacity)))} : {})};
         S().project.objects.push(o);
         made.push(brief(o));
@@ -238,21 +273,61 @@ window.KrakenStudioAgent = (() => {
       done();
       return items.length === 1 && !Array.isArray(args.items) ? made[0] : {placed: made.length, items: made};
     },
-    // A wall: with art, the Wall tool's (the art repeated along the path, joined at corners, with end caps,
-    // baked into one picture, and its line-of-sight wall); without, a Walls & doors line of the given type.
-    async wall({art: ref, points, closed = false, los = true, type = 'wall', flags, layer = 'walls'}) {
+    // A wall or curved/tapered path: with art, uses KrakenWallArt.bakeWall (Width, Smoothness, Grow/Shrink/Fade,
+    // Flip Side, Sorting, Soft Shadow, optional LOS); without art, adds a Walls & doors LOS line.
+    async wall({art: ref, points, closed = false, los, type = 'wall', flags, layer = 'walls', widthScale, width, smoothness, transitionIn, transitionOut, flipSide, sorting, shadow}) {
       const list = pts(points);
-      if (list.length < 2) throw Error('A wall needs at least two points.');
+      if (list.length < 2) throw Error('A wall or path needs at least two points.');
       if (ref) {
         const a = art(ref);
-        if (!window.KrakenWallArt.isWallArt(a)) throw Error(`${a.name} is not wall art: pick art the library marks wallArt (walls, fences, hedges, paths).`);
-        const made = await window.KrakenWallArt.bakeWall(a.id, list, !!closed && list.length > 2, {los: los !== false, layer: ensureLayer(layer)});
+        if (!window.KrakenWallArt.isWallArt(a)) throw Error(`${a.name} is not wall or path art: pick art the library marks wallArt (walls, cliffs, roads, coastlines, hedges, paths).`);
+        const made = await window.KrakenWallArt.bakeWall(a.id, list, !!closed && list.length > 2, {
+          ...(los !== undefined ? {los: !!los} : {}),
+          layer: ensureLayer(layer),
+          widthScale: widthScale ?? width,
+          smoothness,
+          transitionIn,
+          transitionOut,
+          flipSide,
+          sorting,
+          shadow,
+        });
         return {art: brief(made.object), wall: made.wall?.id ?? null};
       }
       if (!window.KrakenLOS.TYPES[type] || type === 'razor') throw Error('type is one of ' + Object.keys(window.KrakenLOS.TYPES).filter(t => t !== 'razor').join(', ') + '.');
-      const w = window.KrakenLOS.addShape(list, !!closed, {type, flags: flags ?? window.KrakenLOS.TYPES[type][1], split: false});
+      const w = window.KrakenLOS.addShape(list, !!closed, {type, flags: flags ?? window.KrakenLOS.TYPES[type][1]});
       if (!w) throw Error('That wall is too short.');
       return {wall: w.id};
+    },
+    // Smart Water brush: paint or carve organic rivers/lakes/ponds/swamps/lava and auto-mask animated Water/Ocean weather.
+    async water({points, shape = 'brush', radius = 1.5, action = 'add', preset, shallow, deep, tint, bubbles, bubbleSize, flowSpeed, drift, roughness, showBank, showRipples, weatherType, difficultTerrain, clear = false, replace = false}) {
+      if (clear) {
+        await window.KrakenWater.clearWater();
+        return {cleared: true};
+      }
+      const list = pts(points);
+      if (shape === 'poly' && list.length < 3) throw Error('Water polygon needs at least three points.');
+      if (!list.length) throw Error('Water brush needs at least one point.');
+      return await window.KrakenWater.paintWater({
+        points: list,
+        shape,
+        radius: px(num(radius, 'radius')),
+        action,
+        preset,
+        shallow,
+        deep,
+        tint,
+        bubbles,
+        bubbleSize,
+        flowSpeed,
+        drift,
+        roughness,
+        showBank,
+        showRipples,
+        weatherType,
+        difficultTerrain,
+        replace,
+      });
     },
     // A door (or secret door, or window) across a gap in a wall line, from one end of the gap to the
     // other; walls running through the gap are cut there (the Razor). Door art is stamped on it unless art false.
@@ -262,12 +337,17 @@ window.KrakenStudioAgent = (() => {
       if (!['door', 'secret', 'window'].includes(kind)) throw Error('kind is door, secret or window.');
       const p = S().project, d = {x: (b.x - a.x) / len, y: (b.y - a.y) / len}, n = {x: -d.y, y: d.x}, reach = p.grid / 4;
       // Walls lying along the gap: cut at both ends, the piece inside goes.
-      // (A closed wall's last corner joins its first: that side is a side too.)
-      const along = w => { const q = w.flags?.includes('closed') && w.points.length >= 6 ? [...w.points, w.points[0], w.points[1]] : w.points;
-        for (let i = 2; i < q.length; i += 2) { const p1 = {x: q[i - 2], y: q[i - 1]}, p2 = {x: q[i], y: q[i + 1]};
-        const off1 = Math.abs((p1.x - a.x) * n.x + (p1.y - a.y) * n.y), off2 = Math.abs((p2.x - a.x) * n.x + (p2.y - a.y) * n.y);
-        const t1 = (p1.x - a.x) * d.x + (p1.y - a.y) * d.y, t2 = (p2.x - a.x) * d.x + (p2.y - a.y) * d.y;
-        if (off1 < 1 && off2 < 1 && Math.max(t1, t2) > 1 && Math.min(t1, t2) < len - 1) return true; } return false; };
+      const along = w => {
+        const count = w.points.length / 2, closed = w.flags?.includes('closed') && count > 2;
+        for (let idx = 0; idx < count - (closed ? 0 : 1); idx++) {
+          const i1 = idx * 2, i2 = ((idx + 1) % count) * 2;
+          const p1 = {x: w.points[i1], y: w.points[i1 + 1]}, p2 = {x: w.points[i2], y: w.points[i2 + 1]};
+          const off1 = Math.abs((p1.x - a.x) * n.x + (p1.y - a.y) * n.y), off2 = Math.abs((p2.x - a.x) * n.x + (p2.y - a.y) * n.y);
+          const t1 = (p1.x - a.x) * d.x + (p1.y - a.y) * d.y, t2 = (p2.x - a.x) * d.x + (p2.y - a.y) * d.y;
+          if (off1 < 1 && off2 < 1 && Math.max(t1, t2) > 1 && Math.min(t1, t2) < len - 1) return true;
+        }
+        return false;
+      };
       if (p.walls.some(w => !['door', 'secret', 'window'].includes(w.type) && along(w))) {
         for (const e of [a, b]) window.KrakenLOS.razor([{x: e.x - n.x * reach, y: e.y - n.y * reach}, {x: e.x + n.x * reach, y: e.y + n.y * reach}]);
         const mid = (w) => { const q = {x: 0, y: 0}, c = w.points.length / 2; for (let i = 0; i < w.points.length; i += 2) { q.x += w.points[i] / c; q.y += w.points[i + 1] / c; } return q; };
@@ -305,17 +385,30 @@ window.KrakenStudioAgent = (() => {
       return {ambient: p.ambient ?? null, darkness: r2(p.darkness)};
     },
     // A weather effect (rain, snow, blizzard, myst (fog), clouds, water, ocean), over the whole map or only in areas.
-    weather({type, settings = {}, areas, name}) {
+    weather({type, settings = {}, areas, name, preset, tint, bubbles, bubbleSize, drift, dropSize}) {
       const W = window.KrakenWeather;
       if (!W.TYPES[type]) throw Error('type is one of ' + Object.keys(W.TYPES).join(', ') + '.');
-      const clean = K.effectSettings(type, settings);
-      W.add(type);
+      const wp = (type === 'water' || type === 'ocean') && preset ? W.resolveWaterPreset?.(preset) : null;
+      if (preset && (type === 'water' || type === 'ocean') && !wp) {
+        throw Error('preset is one of ' + Object.keys(W.WATER_PRESETS || {}).join(', ') + '.');
+      }
+      const presetSettings = wp ? {[type === 'ocean' ? 'OceanSpeed' : 'WaterSpeed']: wp.flowSpeed} : {};
+      const clean = K.effectSettings(type, {...presetSettings, ...settings});
+      W.add(type, {wholeMap: true});
       const p = S().project, e = p.effects.find(v => v.id === S().selected) || p.effects.at(-1);
-      Object.assign(e, {settings: {...(e.settings || {}), ...clean}, ...(name ? {name: String(name).slice(0, 40)} : {})});
+      Object.assign(e, {
+        settings: {...(e.settings || {}), ...clean},
+        ...(name ? {name: String(name).slice(0, 60)} : wp ? {name: wp.label} : {}),
+        ...(drift !== undefined ? {drift} : {}),
+        ...(dropSize !== undefined ? {dropSize} : {}),
+        ...(tint !== undefined ? {tint} : wp ? {tint: wp.tint} : {}),
+        ...(bubbles !== undefined ? {bubbles} : wp ? {bubbles: wp.bubbles} : {}),
+        ...(bubbleSize !== undefined ? {bubbleSize} : wp ? {bubbleSize: wp.bubbleSize} : {}),
+      });
       let now = W.normalize(e, p.width, p.height);
       p.effects[p.effects.indexOf(e)] = now;
       if (Array.isArray(areas) && areas.length) {
-        W.reset(now, 'none');
+        if (areas.some(area => !area.hide)) W.reset(now, 'none');
         for (const area of areas) {
           now = p.effects.find(v => v.id === now.id);
           const outline = area.rect ? rectPts(area.rect) : pts(area.polygon ?? area, 'areas');
@@ -323,7 +416,7 @@ window.KrakenStudioAgent = (() => {
         }
       }
       done();
-      return {effect: now.id, type, name: now.name};
+      return {effect: now.id, type, name: now.name, ...(now.tint ? {tint: now.tint} : {}), ...(now.bubbles ? {bubbles: now.bubbles} : {}), ...(now.bubbleSize ? {bubbleSize: now.bubbleSize} : {})};
     },
     region({kind = 'trap', points, rect, name, note, cost, to, trap}) {
       const outline = rect ? rectPts(rect) : pts(points);
@@ -336,36 +429,84 @@ window.KrakenStudioAgent = (() => {
       const p = S().project;
       const key = ['objects', 'walls', 'lights', 'effects', 'regions'].find(k => (p[k] || []).some(o => o.id === id));
       if (!key) throw Error(`Nothing on the map has id ${id}.`);
-      S().snapshot();
-      const o = p[key].find(v => v.id === id);
+      const index = p[key].findIndex(v => v.id === id);
+      const current = p[key][index];
       if (key === 'objects') {
+        const next = structuredClone(p);
+        const o = next.objects[index];
         const c = f.at ? pt(f.at) : {x: o.x + o.width / 2, y: o.y + o.height / 2};
-        if (f.size) { o.width = px(f.size[0]); o.height = px(f.size[1]); }
-        if (f.scale) { o.width *= Number(f.scale); o.height *= Number(f.scale); }
-        o.x = c.x - o.width / 2; o.y = c.y - o.height / 2;
-        if (f.rotation !== undefined) o.rotation = Number(f.rotation) || 0;
-        if (f.opacity !== undefined) o.opacity = Math.max(0, Math.min(1, Number(f.opacity)));
+        let nw = o.width, nh = o.height;
+        if (f.size) { nw = px(num(f.size[0], 'size[0]')); nh = px(num(f.size[1], 'size[1]')); }
+        if (f.scale !== undefined) { const sc = num(f.scale, 'scale'); if (sc <= 0) throw Error('scale must be positive.'); nw *= sc; nh *= sc; }
+        if (nw < 1 || nh < 1) throw Error('size must be positive.');
+        const nx = c.x - nw / 2, ny = c.y - nh / 2;
+        if (f.at) {
+          if (!window.KrakenRoomGeometry?.editRoomProperty(next, o, 'x', nx)) o.x = nx;
+          if (!window.KrakenRoomGeometry?.editRoomProperty(next, o, 'y', ny)) o.y = ny;
+        }
+        if (f.size || f.scale !== undefined) {
+          if (!window.KrakenRoomGeometry?.editRoomProperty(next, o, 'width', nw)) { o.width = nw; o.x = nx; }
+          if (!window.KrakenRoomGeometry?.editRoomProperty(next, o, 'height', nh)) { o.height = nh; o.y = ny; }
+        }
+        if (f.rotation !== undefined) {
+          const rot = num(f.rotation, 'rotation');
+          if (!window.KrakenRoomGeometry?.editRoomProperty(next, o, 'rotation', rot)) o.rotation = rot;
+        }
+        if (f.opacity !== undefined) o.opacity = Math.max(0, Math.min(1, num(f.opacity, 'opacity')));
+        if (f.flipX !== undefined) { if (f.flipX) o.flipX = true; else delete o.flipX; }
+        if (f.flipY !== undefined) { if (f.flipY) o.flipY = true; else delete o.flipY; }
+        if (f.roof !== undefined) { if (f.roof) o.roof = true; else delete o.roof; }
+        if (f.shadow !== undefined) { if (f.shadow) o.shadow = true; else delete o.shadow; }
+        if (f.tint !== undefined) { if (f.tint && /^#[0-9a-f]{6}$/i.test(f.tint)) o.tint = f.tint; else delete o.tint; }
         if (f.layer) o.layer = ensureLayer(f.layer);
         if (f.name) o.name = String(f.name);
         if (f.hidden !== undefined) o.visible = !f.hidden;
+        S().validate(next);
+        S().snapshot();
+        Object.assign(p, next);
       } else if (key === 'lights') {
         const L = window.KrakenLighting;
         const at = f.at ? pt(f.at) : null;
-        Object.assign(o, lightFields(f), at ? at : {});
-        if (o.dim < o.bright) o.dim = o.bright;
-        p.lights[p.lights.indexOf(o)] = L.normalizeLight(o);
+        const candidate = {...structuredClone(current), ...lightFields(f), ...(at || {})};
+        if (candidate.dim < candidate.bright) candidate.dim = candidate.bright;
+        const normalized = L.normalizeLight(candidate);
+        S().snapshot();
+        p.lights[index] = normalized;
       } else if (key === 'walls') {
-        if (f.type) { if (!window.KrakenLOS.TYPES[f.type]) throw Error('Unknown wall type.'); o.type = f.type; o.flags = [...window.KrakenLOS.TYPES[f.type][1]]; }
-        for (const flag of ['open', 'locked', 'hidden']) if (f[flag] !== undefined) o.flags = f[flag] ? [...new Set([...o.flags, flag])] : o.flags.filter(v => v !== flag);
-        if (f.points) o.points = pts(f.points).flatMap(v => [v.x, v.y]);
-        p.walls[p.walls.indexOf(o)] = window.KrakenLOS.normalizeWall(o);
+        const candidate = structuredClone(current);
+        if (f.type) Object.assign(candidate, window.KrakenLOS.withWallType(candidate, f.type));
+        for (const flag of ['open', 'locked', 'hidden']) if (f[flag] !== undefined) candidate.flags = f[flag] ? [...new Set([...candidate.flags, flag])] : candidate.flags.filter(v => v !== flag);
+        if (f.points) candidate.points = pts(f.points).flatMap(v => [v.x, v.y]);
+        const normalized = window.KrakenLOS.normalizeWall(candidate);
+        S().snapshot();
+        p.walls[index] = normalized;
       } else if (key === 'effects') {
-        if (f.settings) o.settings = {...o.settings, ...K.effectSettings(o.type, f.settings)};
-        if (f.name) o.name = String(f.name).slice(0, 40);
-        if (f.hidden !== undefined) o.visible = !f.hidden;
-        p.effects[p.effects.indexOf(o)] = window.KrakenWeather.normalize(o, p.width, p.height);
+        const candidate = structuredClone(current);
+        const wp = (candidate.type === 'water' || candidate.type === 'ocean') && f.preset ? window.KrakenWeather.resolveWaterPreset?.(f.preset) : null;
+        if (wp) {
+          candidate.tint = wp.tint;
+          candidate.bubbles = wp.bubbles;
+          candidate.bubbleSize = wp.bubbleSize;
+          const speedKey = candidate.type === 'ocean' ? 'OceanSpeed' : 'WaterSpeed';
+          candidate.settings = {...candidate.settings, [speedKey]: wp.flowSpeed};
+        }
+        if (f.settings) candidate.settings = {...candidate.settings, ...K.effectSettings(candidate.type, f.settings)};
+        if (f.name) candidate.name = String(f.name).slice(0, 60);
+        if (f.hidden !== undefined) candidate.visible = !f.hidden;
+        if (f.tint !== undefined) { if (f.tint) candidate.tint = f.tint; else delete candidate.tint; }
+        if (f.bubbles !== undefined) candidate.bubbles = f.bubbles;
+        if (f.bubbleSize !== undefined) candidate.bubbleSize = f.bubbleSize;
+        if (f.drift !== undefined) candidate.drift = f.drift;
+        if (f.dropSize !== undefined) candidate.dropSize = f.dropSize;
+        const normalized = window.KrakenWeather.normalize(candidate, p.width, p.height);
+        S().snapshot();
+        p.effects[index] = normalized;
       } else {
-        p.regions[p.regions.indexOf(o)] = window.KrakenRegions.normalize({...o, ...f});
+        const patch = {...f};
+        if (patch.points) patch.points = pts(patch.points, 'points').flatMap(v => [v.x, v.y]);
+        const normalized = window.KrakenRegions.normalize({...current, ...patch});
+        S().snapshot();
+        p.regions[index] = normalized;
       }
       done();
       return {updated: id, kind: key};
@@ -385,6 +526,63 @@ window.KrakenStudioAgent = (() => {
     undo() { document.querySelector('#undoBtn').click(); return summary(false); },
     redo() { document.querySelector('#redoBtn').click(); return summary(false); },
     map({detail = true}) { return summary(detail); },
+    document() {
+      return {revision:S().revision, tab:window.KrakenShell.active, project:structuredClone(S().project)};
+    },
+    replace_document({project, revision, tab}) {
+      if (revision !== S().revision || tab !== window.KrakenShell.active) throw Error('Map changed. Read document before editing again.');
+      S().replace(project);
+      return summary(false);
+    },
+    async refresh_library() { await S().refreshAssets(); return {assets:S().assets.length}; },
+    atlas({operation = 'list', id, state, name, elevation, a, b}) {
+      const p = structuredClone(S().project), m = window.KrakenAtlasModel, atlas = m.ensure(p);
+      const current = m.current(p);
+      switch (operation) {
+        case 'list': break;
+        case 'add_floor': {
+          const level = {id:uid('floor'), name:String(name || 'Upper floor').slice(0,80),
+            elevation:elevation ?? Math.max(...atlas.levels.map(l => l.elevation)) + 10, states:[],
+            base:{objects:[],walls:[],lights:[],effects:[],regions:[],background:p.background}};
+          atlas.levels.push(level);
+          m.switchView(p, level.id, null);
+          break;
+        }
+        case 'add_state': {
+          const item = {id:uid('state'), name:String(name || 'Encounter state').slice(0,80), patch:current.state ? m.diff(current.base,p) : null};
+          current.states.push(item);
+          m.switchView(p, current.id, item.id);
+          break;
+        }
+        case 'switch': m.switchView(p, id || current.id, state || null); break;
+        case 'link': atlas.stairs.push({id:uid('stair'), name:String(name || 'Stairs').slice(0,80), a, b}); break;
+        default: throw Error('Choose list, add_floor, add_state, switch or link.');
+      }
+      if (operation !== 'list') { m.validate(atlas); S().replace(p); }
+      return {active:atlas.active, levels:atlas.levels.map(({id,name,elevation,state,states}) => ({id,name,elevation,state,states:states.map(({id,name})=>({id,name}))})), stairs:atlas.stairs};
+    },
+    rehearse({id, route}) {
+      const plan = route || S().project.rehearsals?.find(r => r.id === id);
+      if (!plan) throw Error('Provide a saved route id or a rehearsal route.');
+      return window.KrakenRehearsal.replay(S().project,plan);
+    },
+    sightline({from, to, doors = {}}) {
+      return window.KrakenRehearsal.sightline(S().project,pt(from),pt(to),doors,true);
+    },
+    async export_data({target, all = false, grid = false, lighting = false, weather = false, ppi = null, quality = 0.9, brightness = 1, filter = 'none', crop = null, hiddenLayers = null, exportLayers = null}) {
+      await S().loaded();
+      if (target === 'portable') return {project:structuredClone(S().project)};
+      if (['png', 'webp', 'jpeg'].includes(target)) {
+        return {image: await S().flat({format: target, grid, lighting, weather, ppi, quality, brightness, filter, crop, hiddenLayers})};
+      }
+      if (target === 'uvtt') {
+        const project = window.KrakenLayers.forExport(structuredClone(S().project));
+        if (project.atlas) { project.name = window.KrakenAtlasModel.sceneName(project); delete project.atlas; }
+        const image = await S().flat({format: 'webp', quality, grid, lighting, weather, ppi, brightness, filter, hiddenLayers});
+        return {project, image, bakedLighting: !!lighting};
+      }
+      return window.MaelstromAtlasExport.prepare(target, all, undefined, {grid, lighting, weather, ppi, brightness, filter, hiddenLayers, exportLayers});
+    },
     check,
     // A picture of the map at full size: picture (what Kraken shows: the art alone), editor (with the
     // walls, grid and the lighting preview, as the editor draws it) or play (the play test: a test token
@@ -395,7 +593,8 @@ window.KrakenStudioAgent = (() => {
       if (view === 'editor') return {image: await s.capture({grid, walls, lighting}), width: s.project.width, height: s.project.height};
       if (view !== 'play') throw Error('view is picture, editor or play.');
       const P = window.KrakenPlay, before = s.mode;
-      s.switchMode('play');
+      const savedPlay = {light: P._state.light, vision: P._state.vision, darkness: P._state.darkness, showWalls: P._state.showWalls, manualDarkness: P._state.manualDarkness};
+      if (before !== 'play') s.switchMode('play');
       try {
         // Characters on the map (as dragged in from the Party Sheet or the tracker): the last one is whose eyes the test uses.
         if (party !== undefined) {
@@ -410,10 +609,14 @@ window.KrakenStudioAgent = (() => {
         if (darkness !== undefined) P._state.darkness = Math.max(0, Math.min(1, Number(darkness)));
         return {image: await s.capture({grid: !!grid, walls: false, lighting: false}), width: s.project.width, height: s.project.height,
           token: [sq(P._state.token.x), sq(P._state.token.y)], party: P._state.party.map(c => ({name: c.name, at: [sq(c.x), sq(c.y)], looking: c === P._state.who}))};
-      } finally { s.switchMode(before === 'play' ? 'view' : before); }
+      } finally {
+        Object.assign(P._state, savedPlay);
+        if (before !== 'play') s.switchMode(before);
+        else { P.renderPanel(); s.draw(); }
+      }
     },
-    // Map Studio's Save project (Open > Saved project finds it again).
-    async save() { await window.KrakenBeta02.saveProject(true); return {project: S().project.projectId ?? null, name: S().project.name}; },
+    // Map Maker's Save project (Open > Saved project finds it again).
+    async save() { const saved = await window.KrakenBeta02.saveProject(true, true); return {project:saved.id, name:saved.name}; },
     // What export and Save to Kraken need: the project (hidden layers out) and its painted picture.
     async picture() {
       await S().loaded();
@@ -426,7 +629,7 @@ window.KrakenStudioAgent = (() => {
       return summary(false);
     },
     async projects() { const r = await fetch('/api/projects'); const d = await r.json(); return (d.projects || []).map(x => ({id: x.id, name: x.name, saved: x.savedAt || x.updated || null})); },
-    async openDemo() { const r = await fetch('/api/demo'); const d = await r.json(); if (!r.ok) throw Error(d.error || 'No example map.'); await S().refreshAssets(); S().openDocument(d.project); S().switchMode('view'); return summary(false); },
+    async openDemo() { const r = await fetch('/api/demo'); const d = await r.json(); if (!r.ok) throw Error(d.error || 'No example map.'); await S().refreshAssets(); S().openDocument(d.project || d); S().switchMode('view'); return summary(false); },
     async openSaved({id}) { const r = await fetch('/api/projects/' + encodeURIComponent(id)); const d = await r.json(); if (!r.ok) throw Error(d.error || 'No such project.'); S().openDocument(d.project || d); S().switchMode('view'); return summary(false); },
     // The open maps (the tab bar): list them, switch to one (select: its index), close one (close: its index; discard drops unsaved changes).
     async tabs({select, close, discard = false}) {
@@ -463,12 +666,13 @@ window.KrakenStudioAgent = (() => {
     // or made the layer new art goes on; walls, lights, effects and regions groups shown or hidden.
     layer({id, name, hidden, locked, rename, move, active}) {
       const p = S().project, ref = id ?? name;
+      if (!ref) throw Error('Provide a layer id or name.');
       window.KrakenLayers.ensure(p);
       S().snapshot();
       if (['walls', 'lights', 'effects', 'regions'].includes(String(ref)) && !p.layers.some(l => l.id === ref)) {
         if (hidden !== undefined) p.groups[ref].visible = !hidden;
       } else {
-        const l = p.layers.find(v => v.id === ref || v.name.toLowerCase() === String(ref).toLowerCase()) || p.layers.find(v => v.id === ensureLayer(ref));
+        const key = ensureLayer(ref), l = p.layers.find(v => v.id === key);
         if (hidden !== undefined) l.visible = !hidden;
         if (locked !== undefined) l.locked = !!locked;
         if (rename) l.name = String(rename).slice(0, 60);
@@ -500,8 +704,8 @@ window.KrakenStudioAgent = (() => {
 
   function run(action, args) {
     const job = queue.then(async () => {
-      if (!S()) throw Error('Map Studio has not loaded.');
-      if (!ACTIONS[action]) throw Error(`Map Studio has no action ${action}.`);
+      if (!S()) throw Error('Map Maker has not loaded.');
+      if (!Object.hasOwn(ACTIONS, action)) throw Error(`Map Maker has no action ${action}.`);
       return ACTIONS[action](args && typeof args === 'object' ? args : {});
     });
     queue = job.catch(() => {});

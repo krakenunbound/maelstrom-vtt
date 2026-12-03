@@ -60,7 +60,7 @@ window.KrakenRegions = (() => {
   }
   const at = q => [...list()].reverse().find(r => inside(r.points, q));
 
-  // A region drawn with the panel's kind; Map Studio's agent tools give their own ({kind, name, note, cost}).
+  // A region drawn with the panel's kind; Map Maker's agent tools give their own ({kind, name, note, cost}).
   function add(points, options = {}) {
     const k = KINDS[options.kind] ? options.kind : kind;
     const r = normalize({...options, kind: k, points, name: options.name || `${KINDS[k][3]} ${list().filter(x => x.kind === k).length + 1}`});
@@ -96,16 +96,34 @@ window.KrakenRegions = (() => {
     box.querySelectorAll('[data-region-tool]').forEach(b => b.onclick = () => { tool = b.dataset.regionTool; drawing = null; render(); hint(); S().draw(); });
     box.querySelectorAll('[data-region-id]').forEach(b => b.onclick = () => { selected = b.dataset.regionId; render(); S().draw(); });
     if (r) {
-      const edit = (field, value) => { S().snapshot(); r[field] = value; const next = normalize(r); if (!next.trap) delete r.trap; Object.assign(r, next); S().save(); S().draw(); };
-      $('#regionName').onchange = e => { edit('name', e.target.value); render(); };
+      const id = r.id;
+      const edit = (field, value) => {
+        const cur = list().find(x => x.id === id);
+        if (!cur) return;
+        S().snapshot();
+        cur[field] = value;
+        const next = normalize(cur);
+        if (!next.trap) delete cur.trap;
+        Object.assign(cur, next);
+        S().save(); S().draw();
+      };
+      $('#regionName').onchange = e => {
+        edit('name', e.target.value);
+        const cur = list().find(x => x.id === id);
+        const row = box.querySelector(`.region-row[data-region-id="${CSS.escape(id)}"]`);
+        if (cur && row) {
+          const swatch = row.querySelector('i');
+          row.replaceChildren(...(swatch ? [swatch] : []), document.createTextNode(cur.name));
+        }
+      };
       $('#regionNote').onchange = e => edit('note', e.target.value);
       if ($('#regionCost')) $('#regionCost').onchange = e => edit('cost', Number(e.target.value));
       if ($('#regionTo')) $('#regionTo').onchange = e => edit('to', e.target.value);
-      $('#regionDelete').onclick = () => remove(r.id);
+      $('#regionDelete').onclick = () => remove(id);
       if ($('#trapDamage')) {
         const read = () => ({damage: $('#trapDamage').value, damageType: $('#trapType').value, save: {attribute: $('#trapSave').value, dc: $('#trapDc').value === '' ? null : Number($('#trapDc').value)}, half: $('#trapHalf').checked,
           effect: {label: $('#trapEffect').value, duration: Number($('#trapDuration').value) || 0}, auto: $('#trapAuto').value});
-        for (const id of ['trapDamage', 'trapType', 'trapSave', 'trapDc', 'trapHalf', 'trapEffect', 'trapDuration', 'trapAuto']) $('#' + id).onchange = () => { edit('trap', read()); if (!r.trap) delete r.trap; };
+        for (const fid of ['trapDamage', 'trapType', 'trapSave', 'trapDc', 'trapHalf', 'trapEffect', 'trapDuration', 'trapAuto']) $('#' + fid).onchange = () => { edit('trap', read()); };
       }
     }
   }
@@ -173,7 +191,7 @@ window.KrakenRegions = (() => {
     if (!active()) return false;
     if (drawing && e.key === 'Enter') { e.preventDefault(); finish(); return true; }
     if (drawing && e.key === 'Escape') { drawing = null; S().draw(); return true; }
-    if (selected && e.key === 'Delete' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { remove(selected); return true; }
+    if (selected && e.key === 'Delete' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { e.preventDefault(); remove(selected); return true; }
     return false;
   }
 
@@ -204,6 +222,7 @@ window.KrakenRegions = (() => {
     }
     ctx.restore();
   }
+  function select(id) { selected = id; tool = 'select'; render(); hint(); S().draw(); }
   function modeChanged(mode) { drawing = null; drag = null; if (mode === 'regions') { render(); hint(); } }
-  return {KINDS, normalize, add, pointerDown, pointerMove, pointerUp, keyDown, draw, modeChanged, render};
+  return {KINDS, normalize, add, select, pointerDown, pointerMove, pointerUp, keyDown, draw, modeChanged, render};
 })();

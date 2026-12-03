@@ -1,4 +1,4 @@
-/* Kraken Map Studio editor geometry.  Deliberately dependency-free so it can
+/* Maelstrom Map Maker editor geometry.  Deliberately dependency-free so it can
  * run in the browser and in Node tests/export tooling. */
 (function (root, factory) {
   const api = factory();
@@ -247,13 +247,21 @@
     const random = seededRandom(o.seed), ranges = {
       rotation: o.rotationRange || [-180, 180], scale: o.scaleRange || [1, 1]
     };
-    const segments = [], total = points.slice(1).reduce((sum, end, index) => { const start = points[index], d = length(sub(end, start)); segments.push({ start, end, d }); return sum + d; }, 0);
+    const segments = [];
+    let total = 0;
+    for (let i = 1; i < points.length; i++) {
+      const start = points[i - 1], end = points[i], d = length(sub(end, start));
+      if (d < EPSILON) continue;
+      segments.push({start, end, d, offset: total});
+      total += d;
+    }
     if (total < EPSILON) return [{ x: points[0].x, y: points[0].y, rotation: ranges.rotation[0] + random() * (ranges.rotation[1] - ranges.rotation[0]), scale: ranges.scale[0] + random() * (ranges.scale[1] - ranges.scale[0]) }];
     const result = [];
+    let index = 0;
     for (let travelled = o.startOffset == null ? spacing / 2 : Number(o.startOffset); travelled <= total + EPSILON; travelled += spacing) {
-      let remaining = travelled, segment = segments[segments.length - 1];
-      for (const candidate of segments) { if (remaining <= candidate.d || candidate === segments[segments.length - 1]) { segment = candidate; break; } remaining -= candidate.d; }
-      const t = clamp(remaining / Math.max(segment.d, EPSILON), 0, 1), direction = { x: (segment.end.x - segment.start.x) / segment.d, y: (segment.end.y - segment.start.y) / segment.d };
+      while (index + 1 < segments.length && segments[index + 1].offset < travelled) index++;
+      const segment = segments[index];
+      const t = clamp((travelled - segment.offset) / segment.d, 0, 1), direction = { x: (segment.end.x - segment.start.x) / segment.d, y: (segment.end.y - segment.start.y) / segment.d };
       const normal = { x: -direction.y, y: direction.x }, along = (random() * 2 - 1) * jitter, across = (random() * 2 - 1) * jitter;
       result.push({ x: segment.start.x + (segment.end.x - segment.start.x) * t + direction.x * along + normal.x * across, y: segment.start.y + (segment.end.y - segment.start.y) * t + direction.y * along + normal.y * across, rotation: ranges.rotation[0] + random() * (ranges.rotation[1] - ranges.rotation[0]), scale: ranges.scale[0] + random() * (ranges.scale[1] - ranges.scale[0]) });
     }
@@ -484,5 +492,177 @@
     return segments;
   }
 
-  return { rotatedCorners, rotatedHitTest, getObjectHandles, resizeRotatedObject, createRectRoom, insertPortalInWalls, effectiveVisionWalls, visibilityPolygon, scatterBrush, FX_SETTINGS, FX_BLUR, effectSettings, maskPolygons, polyArea, inPolygons, wallPathSegments };
+  // Smooth Catmull-Rom curve subdivision blended by `smoothness` (0 = sharp corners, 1 = full spline).
+  function smoothPath(points, closed = false, smoothness = 0) {
+    const src = [];
+    for (const v of points || []) {
+      const q = Array.isArray(v) ? point(v[0], v[1]) : point(v.x, v.y);
+      if (!src.length || length(sub(q, src[src.length - 1])) > 1e-4) src.push(q);
+    }
+    if (closed && src.length > 2 && length(sub(src[0], src[src.length - 1])) <= 1e-4) src.pop();
+    const s = clamp(Number(smoothness) || 0, 0, 1);
+    const n = src.length;
+    if (s <= 0.001 || n < 3) return src;
+    const loop = closed && n > 2;
+    const count = loop ? n : n - 1;
+    const get = i => loop ? src[(i % n + n) % n] : src[clamp(i, 0, n - 1)];
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const p0 = get(i - 1), p1 = get(i), p2 = get(i + 1), p3 = get(i + 2);
+      const segLen = length(sub(p2, p1));
+      const steps = Math.max(4, Math.min(28, Math.ceil(segLen / 10)));
+      // Tension-scaled Hermite/Catmull-Rom tangents: s=0 -> linear chord, s=1 -> classic Catmull-Rom.
+      const m1x = 0.5 * s * (p2.x - p0.x) + (1 - s) * (p2.x - p1.x);
+      const m1y = 0.5 * s * (p2.y - p0.y) + (1 - s) * (p2.y - p1.y);
+      const m2x = 0.5 * s * (p3.x - p1.x) + (1 - s) * (p2.x - p1.x);
+      const m2y = 0.5 * s * (p3.y - p1.y) + (1 - s) * (p2.y - p1.y);
+      for (let k = 0; k < steps; k++) {
+        const t = k / steps, t2 = t * t, t3 = t2 * t;
+        const h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2;
+        out.push({
+          x: h00 * p1.x + h10 * m1x + h01 * p2.x + h11 * m2x,
+          y: h00 * p1.y + h10 * m1y + h01 * p2.y + h11 * m2y,
+        });
+      }
+    }
+    if (!loop) out.push(src[n - 1]);
+    return out;
+  }
+
+  // Tapered & smoothed textured ribbon segments (Dungeondraft Path Tool parity + Grow/Shrink/Fade transitions).
+  function ribbonPathSegments(points, closed, half, options = {}) {
+    const smoothness = clamp(Number(options.smoothness) || 0, 0, 1);
+    const transitionIn = String(options.transitionIn || "none");
+    const transitionOut = String(options.transitionOut || "none");
+    const overlap = options.overlap ?? 0.75;
+    if (smoothness <= 0.001 && transitionIn === "none" && transitionOut === "none") {
+      return wallPathSegments(points, closed, half, overlap).map(s => ({
+        ...s, halfA: half, halfB: half, widthScale: 1, alpha: 1,
+      }));
+    }
+    let pts = smoothPath(points, closed, smoothness);
+    const loop = !!closed && pts.length > 2;
+    if (pts.length < 2) return [];
+    // Subdivide segments so tapers & fades curve smoothly even when smoothness = 0.
+    const needsSubdiv = !loop && (transitionIn !== "none" || transitionOut !== "none");
+    if (needsSubdiv) {
+      const fine = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], len = length(sub(b, a));
+        const steps = Math.max(1, Math.min(48, Math.ceil(len / 8)));
+        for (let k = 0; k < steps; k++) {
+          const t = k / steps;
+          fine.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        }
+      }
+      fine.push(pts[pts.length - 1]);
+      pts = fine;
+    }
+    const n = pts.length, count = loop ? n : n - 1;
+    const dists = [0];
+    const segs = [];
+    let total = 0;
+    for (let i = 0; i < count; i++) {
+      const a = pts[i], b = pts[(i + 1) % n], len = length(sub(b, a));
+      if (len <= 1e-6) continue;
+      const d = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+      segs.push({ a, b, length: len, angle: Math.atan2(d.y, d.x), start: total, d, n: { x: -d.y, y: d.x } });
+      total += len;
+      dists.push(total);
+    }
+    if (!segs.length) return [];
+    const taperLen = Number(options.taperLength) > 0
+      ? Math.min(total * 0.48, Number(options.taperLength))
+      : Math.min(total * 0.45, Math.max(half * 3.0, 96));
+    const widthAt = dist => {
+      if (loop || taperLen <= 1e-4) return 1;
+      let w = 1;
+      if ((transitionIn === "grow" || transitionIn === "grow-fade") && dist < taperLen) {
+        const t = clamp(dist / taperLen, 0, 1);
+        w = Math.min(w, Math.max(0.02, Math.pow(t, 0.85)));
+      }
+      const rem = total - dist;
+      if ((transitionOut === "shrink" || transitionOut === "shrink-fade") && rem < taperLen) {
+        const t = clamp(rem / taperLen, 0, 1);
+        w = Math.min(w, Math.max(0.02, Math.pow(t, 0.85)));
+      }
+      return w;
+    };
+    const alphaAt = dist => {
+      if (loop || taperLen <= 1e-4) return 1;
+      let a = 1;
+      if ((transitionIn === "fade" || transitionIn === "grow-fade") && dist < taperLen) {
+        const t = clamp(dist / taperLen, 0, 1);
+        a = Math.min(a, t * t * (3 - 2 * t));
+      }
+      const rem = total - dist;
+      if ((transitionOut === "fade" || transitionOut === "shrink-fade") && rem < taperLen) {
+        const t = clamp(rem / taperLen, 0, 1);
+        a = Math.min(a, t * t * (3 - 2 * t));
+      }
+      return clamp(a, 0.02, 1);
+    };
+    const joint = (s1, s2, hw) => {
+      const m = add(s1.n, s2.n), ml = length(m);
+      if (ml < 1e-9) return null;
+      const c = dot({ x: m.x / ml, y: m.y / ml }, s1.n);
+      return c < 0.35 ? null : { x: m.x / ml * hw / c, y: m.y / ml * hw / c };
+    };
+    segs.forEach((s, i) => {
+      const prev = i ? segs[i - 1] : loop ? segs[segs.length - 1] : null;
+      const next = i < segs.length - 1 ? segs[i + 1] : loop ? segs[0] : null;
+      const wA = widthAt(s.start), wB = widthAt(s.start + s.length);
+      const halfA = half * wA, halfB = half * wB;
+      const end = (v, other, sign, hw) => {
+        const off = other ? (sign < 0 ? joint(other, s, hw) : joint(s, other, hw)) : null;
+        const side = off || { x: s.n.x * hw, y: s.n.y * hw };
+        const push = other ? { x: s.d.x * overlap * sign, y: s.d.y * overlap * sign } : { x: 0, y: 0 };
+        return [add(add(v, side), push), add(sub(v, side), push)];
+      };
+      const [ls, rs] = end(s.a, prev, -1, halfA);
+      const [le, re] = end(s.b, next, 1, halfB);
+      const mid = s.start + s.length / 2;
+      Object.assign(s, {
+        clip: [ls, le, re, rs],
+        halfA,
+        halfB,
+        widthScale: Math.max(0.02, (wA + wB) / 2),
+        alpha: alphaAt(mid),
+        capStart: !prev && transitionIn === "none",
+        capEnd: !next && transitionOut === "none",
+      });
+    });
+    return segs;
+  }
+
+  // Subdivide and organically roughen a closed polygon outline (for natural water shorelines & caves).
+  function organicPolygon(points, options = {}) {
+    const src = (points || []).map(v => Array.isArray(v) ? point(v[0], v[1]) : point(v.x, v.y));
+    if (src.length < 3) return src;
+    const step = Math.max(8, Number(options.step) || 18);
+    const roughness = clamp(Number(options.roughness) || 0, 0, 1);
+    const amp = (Number(options.amplitude) || 14) * roughness;
+    const rng = seededRandom(options.seed ?? "shore");
+    const out = [];
+    for (let i = 0; i < src.length; i++) {
+      const a = src[i], b = src[(i + 1) % src.length];
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+      if (len < 1e-4) continue;
+      const nx = -dy / len, ny = dx / len;
+      const segs = roughness > 0.01 ? Math.max(1, Math.min(40, Math.ceil(len / step))) : 1;
+      for (let k = 0; k < segs; k++) {
+        const t = k / segs;
+        let x = a.x + dx * t, y = a.y + dy * t;
+        if (k > 0 && amp > 0.1) {
+          const jitter = (rng() * 2 - 1) * amp;
+          x += nx * jitter;
+          y += ny * jitter;
+        }
+        out.push({ x, y });
+      }
+    }
+    return out;
+  }
+
+  return { rotatedCorners, rotatedHitTest, getObjectHandles, resizeRotatedObject, createRectRoom, insertPortalInWalls, effectiveVisionWalls, visibilityPolygon, seededRandom, scatterBrush, FX_SETTINGS, FX_BLUR, effectSettings, maskPolygons, polyArea, inPolygons, wallPathSegments, smoothPath, ribbonPathSegments, organicPolygon };
 });

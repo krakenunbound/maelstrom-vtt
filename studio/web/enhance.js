@@ -2,28 +2,7 @@
 (() => {
   "use strict";
   const $ = (s) => document.querySelector(s);
-  const say = (m, bad = false) => {
-    const t = $("#toast");
-    t.textContent = m;
-    t.style.borderColor = bad ? "#bd6057" : "";
-    t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 2800);
-  };
-  async function updatePackNote() {
-    try {
-      const r = await fetch("/api/assets");
-      if (!r.ok) return;
-      const data = await r.json(),
-        count = Number(data.subscriptionPacks) || 0,
-        note = document.querySelector(".pack-note");
-      if (note)
-        note.innerHTML = `<b>Starter pack</b><br>${count ? `${count} subscription packs detected` : "No subscription packs available"}<br><span>${count ? "Subscription art access is being prepared." : "Portable bundle uses its included starter art."}</span>`;
-    } catch {}
-  }
-  updatePackNote();
-  document.querySelectorAll("button[title]").forEach((b) => {
-    if (!b.hasAttribute("aria-label")) b.setAttribute("aria-label", b.title);
-  });
+  const say = (m, bad = false) => window.KrakenStudio?.toast(m, bad);
   $("#artBtn").addEventListener("click", () => $("#artInput").click());
   $("#artInput").addEventListener("change", async (ev) => {
     const files = [...ev.target.files];
@@ -43,10 +22,10 @@
         if (!r.ok) throw Error((await r.text()) || r.status);
       }
       await window.KrakenStudio.refreshAssets();
-      $("#categories").dataset.active = "Imported artwork";
+      $("#categories").dataset.active = "Imported";
       window.KrakenStudio.showAssets();
-      window.KrakenStudio.toast(
-        `Added ${files.length} picture${files.length === 1 ? "" : "s"} to the library (shown now under "Imported artwork"). Click one, then click the map to place it. To open a picture as a whole map, use New > Map from a picture.`,
+      say(
+        `Added ${files.length} picture${files.length === 1 ? "" : "s"} to the library (shown under "Imported"). Click one to stamp it on the map.`,
       );
     } catch (e) {
       say("Artwork import failed: " + e.message, true);
@@ -67,7 +46,6 @@
       const input = $("#fileInput");
       input.files = dt.files;
       input.dispatchEvent(new Event("change", { bubbles: true }));
-      say("Demo map loaded");
     } catch (e) {
       say("Could not load demo: " + e.message, true);
     }

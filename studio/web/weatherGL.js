@@ -22,7 +22,8 @@ uniform float uTime;
 uniform int uType;
 uniform vec2 uDir;        // the way it drifts
 uniform vec4 uA;          // the effect's settings (see setting() in weatherGL.js)
-uniform vec4 uB;
+uniform vec4 uB;          // x: dropSize, y: bubbles (0..1), z: bubbleSize (0.4..2.5)
+uniform vec4 uTint;       // rgb: custom water/ocean tint, a: 1 when tinted else 0
 uniform float uAlpha;     // the preview's opacity (and dimming)
 uniform sampler2D uMask;  // where it shows (red), over the whole map
 uniform float uMasked;
@@ -53,6 +54,67 @@ vec3 scatter(vec2 w, float cell, float seed) {
 }
 vec4 over(vec4 top, vec4 under) { float a = top.a + under.a * (1.0 - top.a); return vec4((top.rgb * top.a + under.rgb * under.a * (1.0 - top.a)) / max(a, 1e-4), a); }
 
+// Surface bubbles forming, swelling into glossy 3D blisters, bursting, and leaving expanding ripple rings.
+vec3 scatterBubble(vec2 w, float cell, float seed) {
+  vec2 q = w / cell, id = floor(q), f = fract(q);
+  vec2 at = 0.24 + 0.52 * hash2(id + seed);
+  return vec3((f - at) * cell, hash(id + seed * 1.7));
+}
+vec4 surfaceBubbles(vec2 w, float t, float amount, float bSize, float speed) {
+  if (amount <= 0.005) return vec4(0.0);
+  float many = 1.0 - pow(1.0 - clamp(amount, 0.0, 1.0), 2.8);
+  vec3 tintRgb = uTint.a > 0.5 ? uTint.rgb : vec3(0.32, 0.78, 0.86);
+  vec3 domeCol = mix(min(tintRgb * 1.42, vec3(1.0)), vec3(1.0, 0.98, 0.92), 0.36);
+  vec3 rimDark = tintRgb * 0.22;
+  vec3 specCol = mix(min(tintRgb * 1.65, vec3(1.0)), vec3(1.0, 0.99, 0.96), 0.80);
+  vec3 ringCol = mix(min(tintRgb * 1.48, vec3(1.0)), vec3(1.0, 0.98, 0.94), 0.58);
+  vec4 outCol = vec4(0.0);
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    float cell = uGrid * (0.74 + fi * 0.30) * bSize;
+    vec2 drift = uDir * t * uGrid * (0.04 + speed * 0.22) * (0.7 + fi * 0.2);
+    vec3 s = scatterBubble(w - drift, cell, 47.0 + fi * 29.0);
+    float live = step(s.z, many);
+    if (live < 0.5) continue;
+    float pace = (0.36 + speed * 0.92 + amount * 0.32) * (0.85 + fi * 0.14);
+    float phase = fract(t * pace + s.z * 11.37 + fi * 0.31);
+    float maxR = uGrid * (0.048 + fi * 0.024 + fract(s.z * 19.7) * 0.032) * bSize;
+    float d = length(s.xy);
+    if (phase < 0.72) {
+      float g = phase / 0.72;
+      float r = maxR * (0.16 + 0.84 * pow(g, 0.55));
+      float fadeIn = smoothstep(0.0, 0.14, g);
+      // Dark outer meniscus rim around the base of the bubble
+      float shadowRim = (1.0 - smoothstep(r * 0.88, r * 1.26, d)) * smoothstep(r * 0.72, r * 0.96, d);
+      outCol = over(vec4(rimDark, shadowRim * 0.58 * fadeIn), outCol);
+      // Swelling glossy dome
+      float body = 1.0 - smoothstep(r * 0.88, r * 1.04, d);
+      float edge = smoothstep(r * 0.42, r * 0.92, d) * body;
+      float spec = (1.0 - smoothstep(0.0, r * 0.44, length(s.xy - vec2(-0.30, -0.30) * r))) * body;
+      vec3 c = mix(tintRgb * 0.95, domeCol, 0.35 + edge * 0.55) + specCol * spec * 0.88;
+      float a = (0.38 + edge * 0.44 + spec * 0.45) * body * fadeIn;
+      outCol = over(vec4(clamp(c, 0.0, 1.0), clamp(a, 0.0, 0.95)), outCol);
+    } else if (phase < 0.79) {
+      // Crisp pop flash right as the bubble bursts
+      float p = (phase - 0.72) / 0.07;
+      float r = maxR * (1.0 + p * 0.14);
+      float thick = max(1.2, uGrid * 0.024 * bSize);
+      float burst = (1.0 - smoothstep(thick * 0.3, thick * 1.1, abs(d - r))) * (1.0 - p * 0.35);
+      outCol = over(vec4(specCol, burst * 0.94), outCol);
+    } else {
+      // Expanding concentric ripple rings after popping
+      float p = (phase - 0.79) / 0.21;
+      float r1 = maxR * (1.04 + p * 0.62);
+      float r2 = maxR * (0.70 + p * 0.48);
+      float thick = max(1.0, uGrid * 0.018 * bSize);
+      float ring1 = (1.0 - smoothstep(thick * 0.3, thick, abs(d - r1))) * (1.0 - p);
+      float ring2 = (1.0 - smoothstep(thick * 0.3, thick, abs(d - r2))) * (1.0 - p) * 0.45;
+      outCol = over(vec4(ringCol, clamp(ring1 + ring2, 0.0, 1.0) * 0.80), outCol);
+    }
+  }
+  return outCol;
+}
+
 vec4 effect(vec2 w) {
   float t = uTime;
   if (uType == 0) {
@@ -81,8 +143,13 @@ vec4 effect(vec2 w) {
     vec2 r = w / (uGrid * 1.4) - flow * 1.5;
     float c = clamp(1.0 - abs(fbm(r + t * (0.08 + uA.z * 0.3)) - fbm(r * 1.3 + 4.0 - t * (0.06 + uA.z * 0.25))) * 6.0, 0.0, 1.0);
     c = pow(c, 5.0);
-    vec3 col = mix(vec3(0.06, 0.25, 0.34), vec3(0.25, 0.58, 0.66), smoothstep(0.2, 0.85, waves)) + vec3(0.6, 0.8, 0.9) * c * (0.8 + uA.w * 1.5);
-    return vec4(col, 0.45 + 0.4 * uA.y);
+    vec3 deepCol = uTint.a > 0.5 ? uTint.rgb * 0.36 : vec3(0.06, 0.25, 0.34);
+    vec3 midCol  = uTint.a > 0.5 ? mix(uTint.rgb, vec3(1.0), 0.08) : vec3(0.25, 0.58, 0.66);
+    vec3 hiCol   = uTint.a > 0.5 ? mix(min(uTint.rgb * 1.45, vec3(1.0)), vec3(1.0, 0.98, 0.92), 0.48) : vec3(0.6, 0.8, 0.9);
+    vec3 col = mix(deepCol, midCol, smoothstep(0.2, 0.85, waves)) + hiCol * c * (0.8 + uA.w * 1.5);
+    vec4 base = vec4(clamp(col, 0.0, 1.0), 0.45 + 0.4 * uA.y);
+    vec4 bub = surfaceBubbles(w, t, uB.y, uB.z, uA.z);
+    return over(bub, base);
   }
   if (uType == 3) {
     // uA: ripples, wave width, wave height, speed
@@ -91,8 +158,13 @@ vec4 effect(vec2 w) {
     float warp = fbm(w / (uGrid * 5.0) + t * 0.05) * (1.0 + uA.x * 4.0);
     float swell = 0.5 + 0.5 * sin((s - t * (0.2 + uA.w * 1.5)) * 6.2832 + warp + sin(d * 2.0) * 0.8);
     float foam = smoothstep(0.86, 0.98, swell) * smoothstep(0.35, 0.7, fbm(w / (uGrid * 1.2) + t * 0.1));
-    vec3 col = mix(vec3(0.05, 0.2, 0.32), vec3(0.14, 0.42, 0.55), swell) + foam * 0.7;
-    return vec4(col, 0.55);
+    vec3 deepCol = uTint.a > 0.5 ? uTint.rgb * 0.30 : vec3(0.05, 0.2, 0.32);
+    vec3 midCol  = uTint.a > 0.5 ? mix(uTint.rgb, vec3(1.0), 0.06) : vec3(0.14, 0.42, 0.55);
+    vec3 foamCol = uTint.a > 0.5 ? mix(min(uTint.rgb * 1.4, vec3(1.0)), vec3(1.0), 0.65) : vec3(1.0);
+    vec3 col = mix(deepCol, midCol, swell) + foamCol * foam * 0.7;
+    vec4 base = vec4(clamp(col, 0.0, 1.0), 0.55);
+    vec4 bub = surfaceBubbles(w, t, uB.y, uB.z, uA.w);
+    return over(bub, base);
   }
   if (uType == 4) {
     // Rain seen from above: drops land and their rings spread. uA: amount, intensity, speed, wind; uB.x: drop size
@@ -176,7 +248,7 @@ void main() {
     gl.bindAttribLocation(prog, 0, 'aPos'); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) throw Error('Weather shader: ' + gl.getProgramInfoLog(prog));
     const u = {};
-    for (const name of ['uRes', 'uView', 'uMap', 'uGrid', 'uTime', 'uType', 'uDir', 'uA', 'uB', 'uAlpha', 'uMask', 'uMasked']) u[name] = gl.getUniformLocation(prog, name);
+    for (const name of ['uRes', 'uView', 'uMap', 'uGrid', 'uTime', 'uType', 'uDir', 'uA', 'uB', 'uTint', 'uAlpha', 'uMask', 'uMasked']) u[name] = gl.getUniformLocation(prog, name);
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -218,6 +290,8 @@ void main() {
       gl.uniform1f(u.uGrid, Math.max(10, map.grid || 100));
       gl.uniform1f(u.uTime, time);
       gl.uniform1i(u.uMask, 0);
+      const activeIds = new Set(effects.filter(e => e.polygons).map(e => e.id));
+      for (const [id, m] of masks) if (!activeIds.has(id)) { gl.deleteTexture(m.texture); masks.delete(id); }
       for (const e of effects) {
         if (e.visible === false || TYPE[e.type] === undefined) continue;
         if (e.polygons && !e.polygons.length) continue;
@@ -225,7 +299,12 @@ void main() {
         gl.uniform1i(u.uType, TYPE[e.type]);
         gl.uniform2f(u.uDir, Math.cos(a), Math.sin(a));
         gl.uniform4f(u.uA, s[0], s[1], s[2], s[3]);
-        gl.uniform4f(u.uB, Number(e.dropSize) || 1, 0, 0, 0);
+        const bub = (e.type === 'water' || e.type === 'ocean') ? Math.max(0, Math.min(1, Number(e.bubbles) || 0)) : 0;
+        const bubSize = Math.max(0.4, Math.min(2.5, Number(e.bubbleSize) || 1));
+        gl.uniform4f(u.uB, Number(e.dropSize) || 1, bub, bubSize, 0);
+        const tm = (e.type === 'water' || e.type === 'ocean') && /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(e.tint || '');
+        if (tm) gl.uniform4f(u.uTint, parseInt(tm[1], 16) / 255, parseInt(tm[2], 16) / 255, parseInt(tm[3], 16) / 255, 1);
+        else gl.uniform4f(u.uTint, 0, 0, 0, 0);
         gl.uniform1f(u.uAlpha, alphaOf(e));
         const mask = maskFor(e, map);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, mask);
@@ -240,7 +319,7 @@ void main() {
   // ---- the live view over the map ------------------------------------------------
   let live = null, liveCanvas = null, frames = 0;
   function overlay() {
-    if (liveCanvas?.isConnected && live) return live;
+    if (liveCanvas?.isConnected) return live;
     const host = document.querySelector('#viewport');
     if (!host) return null;
     liveCanvas = document.createElement('canvas');

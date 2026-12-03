@@ -6,17 +6,17 @@ window.KrakenGrid = (() => {
   'use strict';
   const S = () => window.KrakenStudio, $ = s => document.querySelector(s);
   // Drawing is on whenever Grid & map size is open: a drag over one square sets the grid.
-  let setting = false, drag = null, unlinked = null;
+  let setting = false, drag = null;
   const active = () => S().mode === 'grid';
   const cellY = p => (Number(p.gridY) > 0 ? Number(p.gridY) : p.grid);
-  const linkedNow = p => (unlinked === null ? !(Number(p.gridY) > 0) : !unlinked);
+  const linkedNow = p => !(Number(p.gridY) > 0);
 
   // The grid's look, for the canvas and Save to Kraken.
   function look(p) {
     return {
       color: /^#[0-9a-f]{6}$/i.test(p.gridColor || '') ? p.gridColor : '#ffffff',
       alpha: p.gridAlpha !== null && p.gridAlpha !== undefined && Number.isFinite(Number(p.gridAlpha)) ? Math.min(1, Math.max(0, Number(p.gridAlpha))) : 0.4,
-      show: p.gridShow !== false,
+      show: p.gridType !== 'gridless' && p.gridShow !== false,
       style: ['dashed', 'dotted'].includes(p.gridStyle) ? p.gridStyle : 'solid',
     };
   }
@@ -43,12 +43,21 @@ window.KrakenGrid = (() => {
     const p = S().project, off = p.gridOffset || {x: 0, y: 0}, l = look(p), linked = linkedNow(p);
     const squaresAcross = (p.width / p.grid).toFixed(1).replace('.0', ''), squaresDown = (p.height / cellY(p)).toFixed(1).replace('.0', '');
     box.innerHTML = `
-      <div class="los-title">Grid</div>
+      <div class="los-title">Map size &amp; background</div>
+      <div class="grid-fields">
+        <label>Map width (px) <span><input type="number" id="mapWidth" min="100" max="16384" step="50" value="${p.width}"></span></label>
+        <label>Map height (px) <span><input type="number" id="mapHeight" min="100" max="16384" step="50" value="${p.height}"></span></label>
+        <label>Background <span><input type="color" id="mapBg" value="${/^#[0-9a-f]{6}$/i.test(p.background || '') ? p.background : '#292d27'}"></span></label>
+      </div>
+      <div class="los-title" style="margin-top:8px">Grid</div>
+      <div class="grid-fields">
+        <label>Geometry <select id="gridGeometry"><option value="square">Square / rectangular</option><option value="gridless">Gridless</option></select></label>
+      </div>
       <div class="grid-tools">
         <button class="gold grid-set ${setting ? 'on' : ''}" aria-pressed="${setting}" title="Drag from one corner of a square in the picture to the opposite corner">⌖ ${setting ? 'Drawing: drag over one square' : 'Draw the grid'}</button>
         <button class="grid-eye ${l.show ? 'on' : ''}" aria-pressed="${l.show}" aria-label="${l.show ? 'Hide the grid' : 'Show the grid'}" title="${l.show ? 'Shown: click to hide the grid (it still snaps and measures)' : 'Hidden: click to show the grid'}">${l.show ? '👁' : '◌'}</button>
       </div>
-      <p class="los-help">Zoom in, then drag from one corner of a square printed in the picture to the opposite corner: the grid takes that square's size and lines up with it. Drag again to redo it.</p>
+      <p class="los-help">Zoom in, then click Draw the grid and drag over one square printed in the picture to align it.</p>
       <div class="grid-fields grid-cell">
         <label>Width <span><input type="number" id="gridSize" min="5" max="1000" step="0.1" value="${p.grid}"></span></label>
         <button class="grid-link ${linked ? 'on' : ''}" aria-pressed="${linked}" aria-label="${linked ? 'Width and height linked: click to unlink' : 'Width and height unlinked: click to link'}" title="${linked ? 'Linked: square cells. Click to set width and height apart.' : 'Unlinked: each cell its own width and height. Click to make them square.'}">${linked ? '🔗' : '⛓️‍💥'}</button>
@@ -59,7 +68,7 @@ window.KrakenGrid = (() => {
         <label title="0 hides the lines; the grid still snaps and measures">Alpha ${Math.round(l.alpha * 255)} <span><input type="range" id="gridAlpha" min="0" max="255" step="1" value="${Math.round(l.alpha * 255)}"></span></label>
         <label>Line <span><select id="gridStyle"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option></select></span></label>
         <label>Distance a square <span><input type="number" id="gridDistance" min="0.1" step="0.5" value="${Number(p.gridDistance) > 0 ? p.gridDistance : 5}"></span></label>
-        <label>Suffix <span><input id="gridUnits" maxlength="12" value="${String(p.gridUnits || 'ft').replace(/"/g, '&quot;')}"></span></label>
+        <label>Suffix <span><input id="gridUnits" maxlength="12" value="${String(p.gridUnits || 'ft').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"></span></label>
       </div>
       <div class="grid-nudge">
         <span>Adjust position</span>
@@ -73,17 +82,27 @@ window.KrakenGrid = (() => {
         <label>Down <input type="number" id="gridOy" step="0.1" value="${off.y || 0}"></label>
       </div>
       <p class="los-help">This map is ${squaresAcross} × ${squaresDown} squares. Arrow keys nudge the grid 1 px (Alt 0.1, Shift 10); Ctrl+arrows change the square size.</p>`;
+    const resizeMap = (w, h) => {
+      const nw = Math.min(16384, Math.max(100, Math.round(Number(w) || p.width)));
+      const nh = Math.min(16384, Math.max(100, Math.round(Number(h) || p.height)));
+      if (nw * nh > 120_000_000) { S().toast('Map must be at most 120 million pixels.', true); render(); return; }
+      change({width: nw, height: nh});
+    };
+    box.querySelector('#mapWidth').onchange = e => resizeMap(e.target.value, p.height);
+    box.querySelector('#mapHeight').onchange = e => resizeMap(p.width, e.target.value);
+    box.querySelector('#mapBg').onchange = e => change({background: e.target.value});
+    box.querySelector('#gridGeometry').value = p.gridType === 'gridless' ? 'gridless' : 'square';
+    box.querySelector('#gridGeometry').onchange = e => change({gridType: e.target.value});
     box.querySelector('#gridStyle').value = l.style;
-    box.querySelector('.grid-set').onclick = () => { setting = true; render(); hint(); };
+    for (const control of ['.grid-eye', '.grid-link', '.grid-set', '#gridColor', '#gridAlpha', '#gridStyle']) box.querySelector(control).disabled = p.gridType === 'gridless';
+    box.querySelector('.grid-set').onclick = () => { setting = !setting; render(); hint(); };
     box.querySelector('.grid-eye').onclick = () => change({gridShow: !l.show});
     box.querySelector('.grid-link').onclick = () => {
-      if (linked) { unlinked = true; render(); return; }
-      unlinked = false;
-      apply(p.grid, off.x || 0, off.y || 0, null);
+      apply(p.grid, off.x || 0, off.y || 0, linked ? p.grid : null);
     };
     $('#gridSize').onchange = e => { const v = Number(e.target.value) || p.grid; apply(v, off.x || 0, off.y || 0, linked ? null : cellY(p)); };
     $('#gridSizeY').onchange = e => { const v = Number(e.target.value) || cellY(p); linked ? apply(v, off.x || 0, off.y || 0, null) : apply(p.grid, off.x || 0, off.y || 0, v); };
-    $('#gridColor').oninput = e => change({gridColor: e.target.value});
+    $('#gridColor').onchange = e => change({gridColor: e.target.value});
     $('#gridAlpha').onchange = e => change({gridAlpha: Number(e.target.value) / 255});
     $('#gridStyle').onchange = e => change({gridStyle: e.target.value});
     $('#gridDistance').onchange = e => change({gridDistance: Math.min(1000, Math.max(0.1, Number(e.target.value) || 5))});
@@ -104,6 +123,7 @@ window.KrakenGrid = (() => {
 
   function pointerDown(e) {
     if (!active() || !setting || e.button !== 0) return false;
+    if (S().project.gridType === 'gridless') return true;
     const q = S().point(e);
     drag = {a: q, b: q};
     $('#mapCanvas').setPointerCapture(e.pointerId);
@@ -173,11 +193,11 @@ window.KrakenGrid = (() => {
     ctx.fillText(`${Math.round(Math.abs(drag.b.x - drag.a.x))} × ${Math.round(Math.abs(drag.b.y - drag.a.y))}`, Math.max(drag.a.x, drag.b.x) + 6 / zoom, Math.min(drag.a.y, drag.b.y) + 14 / zoom);
     ctx.restore();
   }
-  function modeChanged(mode) { setting = mode === 'grid'; drag = null; unlinked = null; if (mode === 'grid') { render(); hint(); } }
+  function modeChanged(mode) { setting = false; drag = null; if (mode === 'grid') { render(); hint(); } }
   let lastSig = '';
   function refresh() {
     if (!active()) return;
-    const p = S().project, sig = JSON.stringify([p.grid, p.gridY, p.gridOffset, p.width, p.height, p.gridColor, p.gridAlpha, p.gridShow, p.gridStyle, p.gridDistance, p.gridUnits, setting, unlinked]);
+    const p = S().project, sig = JSON.stringify([p.grid, p.gridY, p.gridOffset, p.width, p.height, p.background, p.gridColor, p.gridAlpha, p.gridShow, p.gridStyle, p.gridDistance, p.gridUnits, p.gridType, setting]);
     if (sig !== lastSig) { lastSig = sig; render(); }
   }
   return {pointerDown, pointerMove, pointerUp, keyDown, draw, paint, look, cellY, modeChanged, refresh};
