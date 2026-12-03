@@ -95,6 +95,12 @@ assert(back.fx[0].type === "rain" && Math.abs(back.fx[0].intensity - 0.4) < 1e-9
   const tableRain = bridge.masterFrom(project, scene).fx[0];
   const withEmbers = bridge.projectFor({ view: { ...view, studio, fx: [tableRain, embers] }, pictureId: picture.id, size: { width: 1400, height: 1000 } });
   assert(withEmbers.effects.length === 1 && withEmbers.effects[0].brushes === "kept", `the table's embers do not throw away Map Studio's rain: ${JSON.stringify(withEmbers.effects)}`);
+  // ...and the project still saves: Map Studio refuses weather it has no settings for ("Unknown environmental effect").
+  for (const type of ["ash", "embers", "leaves", "sand", "storm"]) {
+    const opened = bridge.projectFor({ view: { ...view, studio: null, fx: [tableRain, { ...embers, id: type, type }] }, pictureId: picture.id, size: { width: 1400, height: 1000 } });
+    assert(!opened.effects.some((e) => e.type === type), `the table's ${type} stays on the table`);
+    assets.validateProject(JSON.parse(JSON.stringify({ ...opened, objects: [] })));
+  }
   const edited = bridge.projectFor({ view: { ...view, studio, fx: [{ ...tableRain, intensity: 0.9 }] }, pictureId: picture.id, size: { width: 1400, height: 1000 } });
   assert(Math.abs(edited.effects[0].settings.RainIntensity - 0.9) < 1e-9, `the rain made stronger at the table opens stronger: ${JSON.stringify(edited.effects[0].settings)}`);
 }

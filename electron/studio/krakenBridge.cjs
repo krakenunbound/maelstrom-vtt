@@ -132,7 +132,9 @@ function krakenLights(lights, origin) {
 // Map Studio's effects (FG's) and Kraken's FX: the same weather, FG's settings
 // for each kind of effect, and where it falls (a mask, drawn as polygons or strokes).
 const TO_KRAKEN_FX = { rain: "rain", snow: "snow", blizzard: "blizzard", myst: "fog", fog: "fog", clouds: "clouds", water: "water", ocean: "water", ash: "ash", embers: "embers", leaves: "leaves", sand: "sand", storm: "storm" };
-const TO_STUDIO_FX = { rain: "rain", snow: "snow", blizzard: "blizzard", fog: "myst", clouds: "clouds", water: "water", ash: "ash", embers: "embers", leaves: "leaves", sand: "sand", storm: "storm" };
+// Only the weather Map Studio can hold (assets.cjs FX_SETTINGS; mapState.cjs STUDIO_WEATHER): the table's own
+// kinds (ash, embers, leaves, sand, storm) stay on the table, never in a project Map Studio would refuse to save.
+const TO_STUDIO_FX = { rain: "rain", snow: "snow", blizzard: "blizzard", fog: "myst", clouds: "clouds", water: "water" };
 const INTENSITY = { rain: "RainIntensity", snow: "SnowIntensity", water: "WaterIntensity", clouds: "CloudDensity", myst: "MystFade", blizzard: "BlizzardSize", ocean: "OceanDistortion", ash: "Intensity", embers: "Intensity", leaves: "Intensity", sand: "Intensity", storm: "RainIntensity" };
 const SPEED = { rain: "RainSpeed", snow: "SnowSpeed", water: "WaterSpeed", clouds: "CloudSpeed", myst: "MystSpeed", blizzard: "BlizzardSpeed", ocean: "OceanSpeed", ash: "Speed", embers: "Speed", leaves: "Speed", sand: "Speed", storm: "RainSpeed" };
 function krakenFx(effects, origin) {
