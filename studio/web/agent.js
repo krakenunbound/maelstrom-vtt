@@ -136,7 +136,12 @@ window.KrakenStudioAgent = (() => {
 
   // --- the actions -----------------------------------------------------------------
   const ACTIONS = {
-    ...window.MaelstromRoomActions,
+    // Rooms and openings (agent-rooms.js take library ids): art may be named here as everywhere else.
+    ...Object.fromEntries(Object.entries(window.MaelstromRoomActions || {}).map(([name, run]) => [name, (args = {}) => {
+      const named = {...args};
+      for (const key of ['floor', 'wallArt', 'doorArt', 'art']) if (typeof named[key] === 'string') named[key] = art(named[key]).id;
+      return run(named);
+    }])),
     ...window.MaelstromLibraryActions,
     ...window.MaelstromPlayActions,
     library({search = '', kind = '', pack = '', shippedOnly = false, limit = 60}) {
@@ -275,6 +280,13 @@ window.KrakenStudioAgent = (() => {
     },
     // A wall or curved/tapered path: with art, uses KrakenWallArt.bakeWall (Width, Smoothness, Grow/Shrink/Fade,
     // Flip Side, Sorting, Soft Shadow, optional LOS); without art, adds a Walls & doors LOS line.
+    // A path or wall strip's points (and options) changed: Edit Points, done by the agent.
+    async path({id, points, closed, widthScale, width, smoothness, transitionIn, transitionOut, flipSide, shadow, los}) {
+      if (!id) throw Error('path needs the id of a path or wall art (map lists them).');
+      const changes = Object.fromEntries(Object.entries({closed, widthScale: widthScale ?? width, smoothness, transitionIn, transitionOut, flipSide, shadow, los}).filter(([, v]) => v !== undefined));
+      const made = await window.KrakenWallArt.reshapePath(id, pts(points), changes);
+      return {art: brief(made.object), wall: made.wall?.id ?? null};
+    },
     async wall({art: ref, points, closed = false, los, type = 'wall', flags, layer = 'walls', widthScale, width, smoothness, transitionIn, transitionOut, flipSide, sorting, shadow}) {
       const list = pts(points);
       if (list.length < 2) throw Error('A wall or path needs at least two points.');
