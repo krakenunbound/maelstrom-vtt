@@ -8,6 +8,8 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Fixed, Save to Maelstrom on a map with table-only weather:** a map whose table has ash, embers, falling leaves, sand or a storm now opens in Map Studio without that weather (it stays on the table), so saving no longer fails with "Unknown environmental effect" and Map Studio's own weather is kept.
+
 ## 0.1.0-beta.8: Map Studio caught up, and a compact 5E sheet
 
 Map Studio takes in everything the stand-alone Map Maker gained (a new layout, the Water tool, paths, stamps, rooms) and its agent tool can build rooms and edit paths; the 5E sheet's Main tab is compact, with death saves always on it; 86 of the GM's own characters join the art library; converted books are checked field by field; and dice, lists and pictures answer at a click.
