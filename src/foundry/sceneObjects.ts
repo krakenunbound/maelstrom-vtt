@@ -41,6 +41,17 @@ export type SceneLight = {
   units: string;
   color: string;
   hidden: boolean;
+  // Its animation, as the table draws one (Foundry's many, each as the nearest of the table's), and how fast (0..1).
+  animation?: string;
+  speed?: number;
+};
+
+// Foundry's light animations as the table's: torch and flame flicker, the pulsing kinds pulse, the swelling kinds
+// (dome, emanation, sunburst, wave) swell, smoke and fog drift, ghostly lights fade, stars twinkle, colour cycles.
+const LIGHT_ANIMATION: Record<string, string> = {
+  torch: "torch", flame: "torch", flicker: "flicker", pulse: "pulse", energy: "pulse", hexa: "pulse", grid: "pulse", siren: "flash", revolving: "pulse", vortex: "pulse",
+  dome: "wave", emanation: "wave", sunburst: "wave", wave: "wave", witchwave: "wave", fog: "fog", smokepatch: "fog", roiling: "fog", ghost: "ghost",
+  starlight: "twinkle", fairy: "twinkle", chroma: "chroma", rainbowswirl: "chroma", radialrainbow: "chroma",
 };
 
 export type SceneToken = {
@@ -73,6 +84,8 @@ export type SceneRegion = {
   // difficult terrain (Modify Movement Cost) or a teleport (Teleport Token).
   kind?: "trap" | "pit" | "difficult" | "teleport" | null;
   cost?: number;
+  // A teleport's destination (a Foundry module's stairs to another floor's map, as its pack keeps them).
+  to?: { sceneId: string; x: number; y: number };
 };
 
 export const CATEGORY_COLOR: Record<WallCategory, string> = {
@@ -260,6 +273,12 @@ export function readLights(
         units: grid.units,
         color,
         hidden: light.hidden === true,
+        ...(() => {
+          const animation = asRecord(config.animation);
+          const type = LIGHT_ANIMATION[asString(animation?.type, "")];
+          // Foundry's speed is 1 to 10.
+          return type ? { animation: type, speed: Math.min(1, Math.max(0, (asNumber(animation?.speed, 5) - 1) / 9)) } : {};
+        })(),
       },
     ];
   });
@@ -358,7 +377,9 @@ export function readRegions(value: unknown): SceneRegion[] {
     // Its behaviours say what it does; else its name.
     const types = (Array.isArray(region.behaviors) ? region.behaviors : []).map((behavior) => asString(asRecord(behavior)?.type, "")).filter(Boolean);
     const kind = types.includes("teleportToken") ? "teleport" : types.includes("pauseGame") ? (/pit/i.test(name) ? "pit" : "trap") : types.includes("modifyMovementCost") || /difficult/i.test(name) ? "difficult" : /pit/i.test(name) ? "pit" : isTrap(name) ? "trap" : null;
-    return [{ id: asString(region._id, `region-${index}`), name, trap: kind === "trap" || kind === "pit" || isTrap(name), polygons, kind }];
+    const to = asRecord(asRecord(asRecord(region.flags)?.kraken)?.to);
+    const destination = to && typeof to.sceneId === "string" ? { to: { sceneId: to.sceneId, x: asNumber(to.x, 0), y: asNumber(to.y, 0) } } : {};
+    return [{ id: asString(region._id, `region-${index}`), name, trap: kind === "trap" || kind === "pit" || isTrap(name), polygons, kind, ...destination }];
   });
 }
 

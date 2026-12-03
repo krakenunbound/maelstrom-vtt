@@ -144,6 +144,8 @@ function sanitizeScene(input) {
       units: text(light.units, "ft").slice(0, 12),
       color: text(light.color, "#ffb347").slice(0, 32),
       hidden: Boolean(light.hidden),
+      // Its animation (a Foundry module's: torch, pulse, wave, fog, ghost, twinkle, chroma...), how fast (0..1).
+      ...(typeof light.animation === "string" && /^[a-z]{1,20}$/.test(light.animation) ? { animation: light.animation, speed: Math.min(1, Math.max(0, num(light.speed, 0.5))) } : {}),
     });
   }
   const tokens = [];
@@ -197,6 +199,8 @@ function sanitizeScene(input) {
       kind: ["trap", "pit", "difficult", "teleport"].includes(region.kind) ? region.kind : null,
       note: typeof region.note === "string" ? region.note.slice(0, 4000) : "",
       cost: num(region.cost, 2),
+      // A teleport's destination (stairs to another floor's map): a scene and a point.
+      ...(region.to && typeof region.to === "object" && typeof region.to.sceneId === "string" ? { to: { sceneId: text(region.to.sceneId, "").slice(0, 80), x: num(region.to.x, 0), y: num(region.to.y, 0) } } : {}),
       polygons: (Array.isArray(region.polygons) ? region.polygons : []).filter((points) => Array.isArray(points) && points.length >= 6 && points.length <= 2000).slice(0, 20).map((points) => points.map((value) => num(value, 0))),
     }));
   return {

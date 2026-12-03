@@ -231,7 +231,8 @@ function foundryModulesView() {
       const content = (manifest.packs ?? []).filter((pack) => ["Scene", "JournalEntry", "Actor", "Item", "RollTable", "Adventure"].includes(pack.type));
       if (!content.length) continue;
       const title = String(manifest.title ?? entry.name).replace(/\s*\|\s*The MAD Cartographer$/i, "").trim();
-      rows.push({ id: entry.name, title, packs: content.map((pack) => `${pack.label ?? pack.name} (${pack.type})`), system: (manifest.relationships?.systems ?? [])[0]?.id ?? (manifest.packs ?? []).find((pack) => pack.system)?.system ?? "", made: made.has(title.toLowerCase()), state: packJob.current === `foundry:${entry.name}` ? "making" : packJob.queue.includes(`foundry:${entry.name}`) ? "waiting" : "" });
+      const words = { Adventure: "an adventure", Scene: "maps", JournalEntry: "journals", Actor: "creatures", Item: "items", RollTable: "tables" };
+      rows.push({ id: entry.name, title, packs: [...new Set(content.map((pack) => words[pack.type]))], system: (manifest.relationships?.systems ?? [])[0]?.id ?? (manifest.packs ?? []).find((pack) => pack.system)?.system ?? "", made: made.has(title.toLowerCase()), state: packJob.current === `foundry:${entry.name}` ? "making" : packJob.queue.includes(`foundry:${entry.name}`) ? "waiting" : "" });
     } catch {
       /* not a module Maelstrom can read */
     }

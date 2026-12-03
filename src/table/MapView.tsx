@@ -1228,7 +1228,33 @@ function MapViewInner({
               : undefined
           }
         >
-          <img src={tile.url} alt={tile.name} draggable={false} style={{ transform: `scale(${tile.flipX ? -1 : 1}, ${tile.flipY ? -1 : 1})` }} />
+          {tile.scroll ? (
+            // Tile Scroll's moving water or clouds: the picture repeated, drifting one tile's length a cycle.
+            <div
+              className="map-tile-scroll"
+              role="img"
+              aria-label={tile.name}
+              style={{
+                backgroundImage: `url("${tile.url}")`,
+                transform: `scale(${tile.flipX ? -1 : 1}, ${tile.flipY ? -1 : 1})`,
+                animationDuration: `${Math.max(2, 1 / tile.scroll.speed).toFixed(1)}s`,
+                ["--scroll-x" as string]: `${Math.round(Math.cos((tile.scroll.direction * Math.PI) / 180) * tile.width)}px`,
+                ["--scroll-y" as string]: `${Math.round(Math.sin((tile.scroll.direction * Math.PI) / 180) * tile.height)}px`,
+              }}
+            />
+          ) : (
+            <img
+              src={tile.url}
+              alt={tile.name}
+              draggable={false}
+              className={tile.spin ? "map-tile-spin" : undefined}
+              style={{
+                transform: `scale(${tile.flipX ? -1 : 1}, ${tile.flipY ? -1 : 1})`,
+                // Tile Scroll's turning fan or wheel: a whole turn in 360 / its degrees a second.
+                ...(tile.spin ? { animationDuration: `${(360 / Math.abs(tile.spin)).toFixed(2)}s`, animationDirection: tile.spin < 0 ? "reverse" : "normal" } : {}),
+              }}
+            />
+          )}
           {picked && !tile.locked ? (
             <span
               className="map-tile-grip"

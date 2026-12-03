@@ -72,8 +72,23 @@ const adventure = {
       lights: [{ _id: "l1", x: 500, y: 400, config: { bright: 10, dim: 20, color: "#ff8800", animation: { type: "torch" } } }],
       sounds: [{ _id: "s1", x: 400, y: 400, radius: 20, path: "modules/test-adventure/audio/drip.ogg", volume: 0.5 }],
       notes: [{ _id: "n1", x: 450, y: 350, entryId: "jrn1", pageId: "pg2", text: "", iconSize: 40 }],
-      tiles: [{ _id: "t1", x: 700, y: 500, width: 200, height: 200, elevation: 20, texture: { src: "modules/test-adventure/images/roof.png" } }],
+      tiles: [
+        { _id: "t1", x: 700, y: 500, width: 200, height: 200, elevation: 20, texture: { src: "modules/test-adventure/images/roof.png" }, flags: { "tile-scroll": { enableRotate: true, scrollSpeed: 60 } } },
+        // Monk's Active Tiles: clicked, it opens the introduction.
+        { _id: "t2", x: 100, y: 100, width: 100, height: 100, texture: { src: "modules/test-adventure/images/roof.png" }, flags: { "monks-active-tiles": { trigger: ["click"], actions: [{ action: "openjournal", data: { entity: { id: "JournalEntry.jrn1", name: "The Crypt" }, page: "pg1" } }] } } },
+      ],
       tokens: [],
+    },
+    // Two floors (Foundry 14's levels) and stairs between them (a floor change on both).
+    {
+      _id: "scn2", name: "02. The Tower", width: 1000, height: 800, padding: 0, grid: { size: 100, type: 1, distance: 5, units: "ft" },
+      levels: [
+        { _id: "low", name: "Ground", elevation: { bottom: 0, top: 9 }, background: { src: "modules/test-adventure/images/Crypt%20Map.webp" } },
+        { _id: "high", name: "Upstairs", elevation: { bottom: 10, top: 19 }, background: { src: "modules/test-adventure/images/ghoul.webp" } },
+      ],
+      walls: [{ _id: "w9", c: [0, 0, 100, 0], levels: ["high"], sight: 20, light: 20, move: 20, sound: 20 }],
+      regions: [{ _id: "st1", name: "", levels: ["low", "high"], shapes: [{ type: "rectangle", x: 200, y: 200, width: 100, height: 100 }], behaviors: [{ type: "changeLevel" }] }],
+      lights: [], sounds: [], notes: [], tiles: [], tokens: [],
     },
   ],
   journal: [
@@ -113,7 +128,7 @@ assert(db.size === 1 && JSON.parse(db.get("!adventures!adv1")).name === "Test Ad
 const read = readFoundryModule(mod);
 read.done();
 const types = Object.fromEntries(["image", "encounter", "npc", "item", "tables"].map((t) => [t, read.records.filter((r) => r.type === t).length]));
-assert(JSON.stringify(types) === JSON.stringify({ image: 1, encounter: 2, npc: 1, item: 1, tables: 1 }), `the records: ${JSON.stringify(types)}`);
+assert(JSON.stringify(types) === JSON.stringify({ image: 3, encounter: 2, npc: 1, item: 1, tables: 1 }), `the records: ${JSON.stringify(types)}`);
 assert(read.info.ruleset === "5E" && read.info.name === "Test Adventure", `a dnd5e module is a 5E book: ${JSON.stringify(read.info)}`);
 const intro = read.records.find((r) => r.name === "Introduction");
 assert(/<h>Below the Chapel<\/h>/.test(intro.data.text) && /<b>ghouls<\/b>/.test(intro.data.text) && /<link class="encounter" recordname="encounter\.jrn1-pg2@Test Adventure">the vault<\/link>/.test(intro.data.text), `story text and its link: ${intro.data.text}`);
@@ -121,22 +136,34 @@ assert(/<frame>/.test(read.records.find((r) => r.name === "1. The Vault").data.t
 const ghoul = read.records.find((r) => r.type === "npc").data;
 assert(ghoul.ac === 12 && ghoul.hp === 22 && ghoul.cr === "1" && ghoul.abilities.dexterity.bonus === 2 && /darkvision 60/.test(ghoul.senses) && ghoul.conditionimmunities === "charmed", `the ghoul's numbers: ${JSON.stringify(ghoul).slice(0, 300)}`);
 assert(ghoul.actions["id-00001"].desc === "Melee Attack Roll: +3, reach 5 ft. Hit: 6 (2d4 + 1) Slashing damage. The target has the Paralyzed condition.", `the claws worked out: ${ghoul.actions["id-00001"].desc}`);
-assert(ghoul.picture === "images/ghoul.webp", "its portrait is the pack's own file");
+assert(ghoul.picture === "images/ghoul.webp", "its portrait is the pack's own file (one creature: not a shared placeholder)");
 const key = read.records.find((r) => r.type === "item").data;
 assert(key.cost === "5 gp" && key.weight === 0.1, `the item: ${JSON.stringify(key)}`);
 const table = read.records.find((r) => r.type === "tables").data;
 assert(table.dice === "1d4" && table.tablerows["id-00002"].fromrange === 3 && table.tablerows["id-00002"].results["id-00001"].result === "A moan.", `the table: ${JSON.stringify(table)}`);
-const scene = read.records.find((r) => r.type === "image").data.foundryScene;
+const scene = read.records.find((r) => r.name === "01. The Crypt").data.foundryScene;
 assert(scene.background.src === "images/Crypt Map.webp" && scene.walls.length === 2 && scene.sounds[0].path === "audio/drip.ogg" && scene.tiles[0].texture.src === "images/roof.png", `the map's parts: ${JSON.stringify(scene).slice(0, 300)}`);
 assert(scene.notes[0].krakenLink === "encounter.jrn1-pg2@Test Adventure" && scene.notes[0].text === "1. The Vault", "a note links to its page, named by it");
+assert(scene.notes[1]?.krakenLink === "encounter.jrn1-pg1@Test Adventure" && scene.notes[1].text === "Introduction" && scene.notes[1].x === 150, `a tile clicked open to a page is a pin on it: ${JSON.stringify(scene.notes[1])}`);
+// The tower's two floors: a map each, the upstairs walls on the upstairs map, the stairs on both leading to the other.
+const ground = read.records.find((r) => r.name === "02. The Tower · Ground").data.foundryScene;
+const upstairs = read.records.find((r) => r.name === "02. The Tower · Upstairs").data.foundryScene;
+assert(ground.walls.length === 0 && upstairs.walls.length === 1, "each floor's map has its own walls");
+assert(ground.regions[0]?.flags?.kraken?.toPath === "image.scn2-high" && upstairs.regions[0]?.flags?.kraken?.toPath === "image.scn2" && ground.regions[0].flags.kraken.x === 250, `the stairs lead to the other floor: ${JSON.stringify([ground.regions, upstairs.regions])}`);
 
 // Made a pack, and its map read as the table reads a book's.
 const made = makeFoundryPack(mod, { folder: path.join(root, "packs") });
-assert(made.ruleset === "D&D 5E" && existsSync(made.file) && made.records === 6, `the pack: ${JSON.stringify(made)}`);
+assert(made.ruleset === "D&D 5E" && existsSync(made.file) && made.records === 8, `the pack: ${JSON.stringify(made)}`);
 const bundle = fgModuleBundle(made.file);
-assert(bundle.scenes.length === 1 && bundle.scenes[0].walls === 2 && bundle.scenes[0].lights === 1, `the table's map: ${JSON.stringify(bundle.scenes)}`);
+assert(bundle.scenes.length === 3 && bundle.scenes[0].walls === 2 && bundle.scenes[0].lights === 1, `the table's maps: ${JSON.stringify(bundle.scenes)}`);
 const extras = Object.values(bundle.extras)[0];
-assert(extras.pins.length === 1 && extras.pins[0].text === "1. The Vault" && extras.pins[0].link.id === "encounter.jrn1-pg2@Test Adventure", `the map pin: ${JSON.stringify(extras.pins)}`);
+assert(extras.pins.length === 2 && extras.pins[0].text === "1. The Vault" && extras.pins[0].link.id === "encounter.jrn1-pg2@Test Adventure", `the map pin: ${JSON.stringify(extras.pins)}`);
+// The stairs on the table: a teleport to the other floor's scene.
+const { unzipSync, strFromU8 } = await import("fflate");
+const bundled = JSON.parse(strFromU8(unzipSync(bundle.bytes, { filter: (f) => f.name === "bundle.json" })["bundle.json"])).adventureData.scenes;
+const groundScene = bundled.find((s) => /Ground/.test(s.name));
+const upId = bundled.find((s) => /Upstairs/.test(s.name))._id;
+assert(groundScene.regions[0].flags.kraken.to.sceneId === upId, `the table's stairs go to the upstairs scene: ${JSON.stringify(groundScene.regions)}`);
 console.log(`ok foundry import: a module's pack (LevelDB log) read without Foundry; ${made.records} records (map, story with links and read-aloud, a 2024 creature's attack worked out, item, table); its map on the table with walls, light, sound, roof and a pin to its page`);
 
 // The GM's own Foundry modules, by id (this computer only; licensed content is never in the repository).

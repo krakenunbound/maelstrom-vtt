@@ -46,7 +46,7 @@ export type ParsedScene = {
 };
 
 // A Foundry tile (v9's img and overhead, v10+'s texture and occlusion/elevation).
-export type SceneTile = { name: string; src: string; image: Uint8Array | null; x: number; y: number; width: number; height: number; rotation: number; alpha: number; hidden: boolean; level: "below" | "above"; flipX: boolean; flipY: boolean };
+export type SceneTile = { name: string; src: string; image: Uint8Array | null; x: number; y: number; width: number; height: number; rotation: number; alpha: number; hidden: boolean; level: "below" | "above"; flipX: boolean; flipY: boolean; spin?: number; scroll?: { direction: number; speed: number } };
 
 function readTiles(value: unknown): Omit<SceneTile, "image">[] {
   const list = Array.isArray(value) ? value : [];
@@ -75,6 +75,15 @@ function readTiles(value: unknown): Omit<SceneTile, "image">[] {
       level: above ? "above" : "below",
       flipX: asNumber(texture.scaleX, 1) < 0,
       flipY: asNumber(texture.scaleY, 1) < 0,
+      // Tile Scroll (a Foundry module): a fan or a wheel turning (degrees a second), water or cloud scrolling.
+      ...(() => {
+        const motion = asRecord(asRecord(tile.flags)?.["tile-scroll"]);
+        if (!motion) return {};
+        const speed = asNumber(motion.scrollSpeed, 0);
+        if (motion.enableRotate === true && speed) return { spin: Math.max(-720, Math.min(720, speed)) };
+        if (motion.enableScroll === true && speed) return { scroll: { direction: asNumber(motion.scrollDirection, 0), speed: Math.min(1, Math.abs(speed)) } };
+        return {};
+      })(),
     });
   }
   return out.slice(0, 300);
