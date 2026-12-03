@@ -59,8 +59,12 @@ window.KrakenLayers = (() => {
     ensure(p);
     const sel = s.selected;
     const signature = JSON.stringify([p.layers, p.activeLayer, p.groups, sel, [...open], p.objects.map(o => [o.id, o.name, o.layer, o.visible, o.locked]),
-      p.walls.length, p.lights.length, p.effects.length, (p.regions || []).length, p.fgKept]);
-    if (signature === lastSignature && $('#layerList').children.length) return;
+      p.walls.map(w => [w.id, w.type, w.flags]), p.lights.map(l => [l.id, l.name, l.preset, l.on]), p.effects.map(e => [e.id, e.name, e.type, e.visible]),
+      (p.regions || []).map(r => [r.id, r.name, r.kind]), p.fgKept]);
+    if (signature === lastSignature && $('#layerList').children.length) {
+      if ($('#paintLayer') && !$('#paintLayer').options.length) syncPaintLayer(p);
+      return;
+    }
     lastSignature = signature;
     const selectedObject = p.objects.find(o => o.id === sel);
     let html = '<div class="lp-head"><button class="lp-new" title="Add a new art layer above the active one">+ New layer</button>';
@@ -74,8 +78,9 @@ window.KrakenLayers = (() => {
       const isOpen = open.has(l.id);
       html += `<div class="lp-layer ${l.id === p.activeLayer ? 'active' : ''} ${l.visible === false ? 'off' : ''}" data-layer="${esc(l.id)}">
         <button class="lp-twist" title="${isOpen ? 'Hide' : 'Show'} what is on this layer">${isOpen ? '▾' : '▸'}</button>
-        <span class="lp-name" title="Click to open or close it and put new art on this layer. Double-click to rename.">${esc(l.name)}</span>
+        <span class="lp-name" title="Click to put new art on this layer. Double-click or click ✎ to rename.">${esc(l.name)}</span>
         <span class="lp-count">${items.length}</span>
+        <button class="lp-rename" title="Rename this layer">✎</button>
         <button class="lp-eye" title="${l.visible === false ? 'Show' : 'Hide'} this layer"><img src="icons/eye.svg" alt="" style="opacity:${l.visible === false ? .25 : 1}"></button>
         <button class="lp-lock" title="${l.locked ? 'Unlock' : 'Lock'} this layer (locked art can't be clicked or moved)"><img src="icons/lock.svg" alt="" style="opacity:${l.locked ? 1 : .25}"></button>
         <button class="lp-up" title="Move layer up">↑</button><button class="lp-down" title="Move layer down">↓</button>
@@ -101,13 +106,32 @@ window.KrakenLayers = (() => {
     const box = $('#layerList');
     box.innerHTML = html;
     wire(box);
+    syncPaintLayer(p);
+  }
+
+  function syncPaintLayer(p) {
+    const sel = $('#paintLayer');
+    if (!sel) return;
+    sel.replaceChildren(...p.layers.slice().reverse().map(l => {
+      const opt = new Option(`${l.name}${l.locked ? ' (locked)' : ''}${l.visible === false ? ' (hidden)' : ''}`, l.id);
+      return opt;
+    }));
+    sel.value = p.activeLayer;
+    sel.onchange = () => {
+      const s = S();
+      if (s.project.activeLayer === sel.value) return;
+      s.project.activeLayer = sel.value;
+      s.save();
+      s.draw();
+    };
   }
 
   function wire(box) {
     const s = S();
-    box.querySelector('.lp-new').onclick = () => {
-      const name = prompt('Name for the new layer:', 'Layer ' + (s.project.layers.length + 1));
-      if (!name) return;
+    box.querySelector('.lp-new').onclick = async () => {
+      const project = s.project;
+      const name = await window.KrakenWorkspace.ask({title: 'New layer', value: 'Layer ' + (project.layers.length + 1), accept: 'Create layer'});
+      if (!name || s.project !== project) return;
       change(p => {
         const at = p.layers.findIndex(l => l.id === p.activeLayer);
         const l = {id: newId(), name: name.slice(0, 60), visible: true, locked: false};
@@ -117,15 +141,17 @@ window.KrakenLayers = (() => {
     };
     const move = box.querySelector('.lp-move select');
     if (move) move.onchange = () => change(p => {
-      const o = p.objects.find(o => o.id === s.selected);
-      if (o) o.layer = move.value;
+      const selIds = window.KrakenBeta02?.selectionInfo?.().ids;
+      const ids = selIds?.length ? new Set(selIds) : new Set([s.selected]);
+      for (const o of p.objects) if (ids.has(o.id)) o.layer = move.value;
     });
     box.querySelectorAll('.lp-layer').forEach(row => {
       const id = row.dataset.layer, group = row.dataset.group, key = id || group;
-      // A click anywhere on the row opens or closes it; its own buttons (eye, lock, arrows, delete) do their own thing.
+      // Clicking the chevron (or a group row) expands/collapses; clicking a layer name activates it without destroying the element before dblclick.
       row.onclick = e => {
         const b = e.target.closest('button');
         if (b && !b.classList.contains('lp-twist')) return;
+        if (id && e.target.closest('.lp-name')) return;
         open.has(key) ? open.delete(key) : open.add(key); render();
       };
       if (group) {
@@ -134,11 +160,24 @@ window.KrakenLayers = (() => {
       }
       const layer = () => s.project.layers.find(l => l.id === id);
       const name = row.querySelector('.lp-name');
-      name.onclick = () => { s.project.activeLayer = id; s.save(); s.draw(); };
-      name.ondblclick = () => {
-        const next = prompt('Rename layer:', layer().name);
-        if (next) change(() => { layer().name = next.slice(0, 60); });
+      name.onclick = e => {
+        e.stopPropagation();
+        if (s.project.activeLayer !== id) {
+          s.project.activeLayer = id;
+          box.querySelectorAll('.lp-layer.active').forEach(el => el.classList.remove('active'));
+          row.classList.add('active');
+          s.save(); s.draw();
+        }
       };
+      const renameLayer = async e => {
+        e.stopPropagation();
+        const original = layer();
+        if (!original) return;
+        const next = await window.KrakenWorkspace.ask({title: 'Rename layer', value: original.name});
+        if (next && layer() === original) change(() => { original.name = next.slice(0, 60); });
+      };
+      name.ondblclick = renameLayer;
+      row.querySelector('.lp-rename').onclick = renameLayer;
       row.querySelector('.lp-eye').onclick = () => change(() => { layer().visible = layer().visible === false; });
       row.querySelector('.lp-lock').onclick = () => change(() => { layer().locked = !layer().locked; });
       row.querySelector('.lp-up').onclick = () => change(p => {
@@ -149,10 +188,11 @@ window.KrakenLayers = (() => {
         const i = p.layers.findIndex(l => l.id === id);
         if (i > 0) [p.layers[i], p.layers[i - 1]] = [p.layers[i - 1], p.layers[i]];
       });
-      row.querySelector('.lp-del').onclick = () => {
+      row.querySelector('.lp-del').onclick = async () => {
         const p = s.project, count = p.objects.filter(o => o.layer === id).length;
         if (p.layers.length < 2) { s.toast('A map needs at least one layer.', true); return; }
-        if (count && !confirm(`Delete the layer "${layer().name}" and the ${count} piece(s) of art on it? Undo brings it back.`)) return;
+        if (count && !await window.KrakenWorkspace.ask({title: 'Delete layer', message: `Delete "${layer().name}" and its ${count} artwork items? Undo restores the layer.`, accept: 'Delete layer'})) return;
+        if (s.project !== p) return;
         change(p => {
           p.objects = p.objects.filter(o => o.layer !== id);
           p.layers = p.layers.filter(l => l.id !== id);
@@ -167,7 +207,11 @@ window.KrakenLayers = (() => {
         } else if (b.closest('.lp-items').previousElementSibling?.dataset.group === 'effects') {
           // an effect opens Weather effects with it selected, ready to paint or edit
           s.selected = b.dataset.id; s.switchMode('fx', false);
-        } else s.select(b.dataset.id);
+        } else if (b.closest('.lp-items').previousElementSibling?.dataset.group === 'lights') {
+          window.KrakenLighting.focus(b.dataset.id, true);
+        } else if (b.closest('.lp-items').previousElementSibling?.dataset.group === 'regions') {
+          s.switchMode('regions'); window.KrakenRegions?.select?.(b.dataset.id);
+        } else window.KrakenBeta02.setSelection([b.dataset.id]);
       };
     });
   }

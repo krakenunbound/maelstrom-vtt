@@ -1,6 +1,6 @@
-/* Kraken Map Studio: turn a Battle Map Forge layout into editor geometry.
+/* Maelstrom Map Maker: turn a Battle Map Forge layout into editor geometry.
  * Dependency-free so it runs in the browser and in the Node tests. One
- * generator cell is one Map Studio grid square (5 ft). */
+ * generator cell is one Map Maker grid square (5 ft). */
 (function (root, factory) {
   const api = factory(root.KrakenBattleMapForge || (typeof require === "function" ? require("./vendor/battle-map-forge.js") : null));
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -74,7 +74,7 @@
   }
 
   /**
-   * Map Studio geometry for a generated layout: floor regions by cell, wall
+   * Map Maker geometry for a generated layout: floor regions by cell, wall
    * runs on every edge between floor and void or between different rooms
    * and corridors, a door on each canonical opening, and stair placements.
    * Coordinates are pixels in a map trimmed to the layout plus `margin` cells.

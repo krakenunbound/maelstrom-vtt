@@ -172,21 +172,27 @@ const STUDIO = {
   refreshAssets: "library", allAssets: "library", favoriteAssets: "library", recentAssets: "library", subscriptionBtn: "library",
   addAsset: "place", railDelete: "remove", eraseTool: "remove", drawTool: "wall", layoutDice: "generate", layoutGo: "generate",
   closeSave: "save", closeDiscard: "tabs", saveKrakenBtn: "kraken",
+  waterRailBtn: "water", ddPackBtn: "ddpacks", fillTerrainBtn: "floor", wsPlayBtn: "render",
   // rail modes
   "mode:view": "map", "mode:layers": "layer", "mode:paint": "place", "mode:fx": "weather", "mode:los": "wall", "mode:regions": "region",
   "mode:lighting": "light", "mode:play": "render", "mode:grid": "grid",
   // start cards
   "start:generate": "generate", "start:blank": "new", "start:project": "projects", "start:file": "open",
   // paint tools
-  "paint:stamp": "place", "paint:texture": "paint", "paint:scatter": "scatter", "paint:wall": "wall",
+  "paint:stamp": "stamp", "paint:water": "water", "paint:texture": "paint", "paint:scatter": "scatter", "paint:wall": "wall",
 };
 // Controls that only change what the GM sees (zoom, panels, dialogs closing), never the map.
-const VIEW_ONLY = new Set(["libraryBtn", "railFit", "panTool", "closeProjects", "closeSubscription", "closeLayout", "pictureCancel", "closeCancel", "mode:vision", "favoriteCurrent"]);
+const VIEW_ONLY = new Set(["libraryBtn", "railFit", "panTool", "closeProjects", "closeSubscription", "closeLayout", "pictureCancel", "closeCancel", "mode:vision", "favoriteCurrent",
+  "wsEditBtn", "focusBtn", "shortcutsBtn", "viewFit", "drawerCollapse", "assetMore", "workspacePromptCancel", "workspacePromptAccept"]);
+// The stand-alone Map Maker's own (Fantasy Grounds, export to other VTTs, floors & states, its sample map):
+// in studio/web, hidden in Maelstrom by kraken.css.
+const STANDALONE_ONLY = new Set(["fgOpenBtn", "fgSaveBtn", "fgClose", "exportOpen", "exportCropReset", "exportCancelBtn", "exportGoBtn", "atlasBadge", "start:sample", "start:fg"]);
 // Editor controls kraken_map_studio does not do yet (printed on every run, so they are not forgotten).
 const NOT_YET = new Map([
   ["artBtn", "add your own art to the library"], ["pictureCreate", "a new map from a picture on this computer"], ["start:picture", "a new map from a picture"],
   ["duplicateBtn", "duplicate the selection"], ["groupBtn", "group"], ["ungroupBtn", "ungroup"], ["lockBtn", "lock art"], ["alignBtn", "align tops"],
   ["prefabSaveBtn", "save an assembly"], ["prefabPlaceBtn", "place an assembly"],
+  ["mode:rooms", "draw rooms"], ["pathEditPoints", "edit a path's points"], ["pathSortOver", "a path over others"], ["pathSortUnder", "a path under others"],
 ]);
 const studioHtml = readFileSync(new URL("../studio/web/index.html", import.meta.url), "utf8");
 const studioControls = new Set([
@@ -198,7 +204,7 @@ const studioControls = new Set([
 ]);
 const studioActions = new Set(listTools().find((tool) => tool.name === "kraken_map_studio")?.inputSchema.properties.action.enum ?? []);
 for (const control of studioControls) {
-  if (VIEW_ONLY.has(control) || NOT_YET.has(control)) continue;
+  if (VIEW_ONLY.has(control) || NOT_YET.has(control) || STANDALONE_ONLY.has(control)) continue;
   if (!STUDIO[control]) problems.push(`Map Studio's "${control}" has no kraken_map_studio action`);
   else if (!studioActions.has(STUDIO[control])) problems.push(`Map Studio's "${control}" maps to action ${STUDIO[control]}, which kraken_map_studio does not have`);
 }

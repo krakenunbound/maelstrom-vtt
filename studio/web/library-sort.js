@@ -6,6 +6,7 @@
   const KINDS = ['Walls', 'Doors & windows', 'Floors', 'Ground & water', 'Dungeon tiles', 'Roofs', 'Paths', 'Furniture', 'Objects', 'Items',
     'Plants & trees', 'Terrain & scatter', 'Shore & sea', 'Effects & lights', 'Markers', 'Imported', 'FG map art', 'Other'];
   const OWN_PACK = 'Kraken Map Art';  // our own art: its folders are already named after the kinds
+  const OWN_PACKS = new Set(['Kraken Map Art', 'Maelstrom Assets']);
   // Things hung on a wall are not walls.
   const DECOR = /(torch|shield|sconce|banner|candle|lamp|lantern|painting|tapestry|mirror|clock|hook|trophy|plaque|shrine|relief)/i;
   const DD_KINDS = {walls: 'Walls', caves: 'Walls', portals: 'Doors & windows', roofs: 'Roofs', paths: 'Paths', lights: 'Effects & lights',
@@ -18,7 +19,7 @@
   function kindOf(a) {
     const name = String(a.name || ''), cat = String(a.category || '').replace(/^images\//, '');
     if (a.sourcePack === 'Fantasy Grounds') return 'FG map art';
-    if (a.sourcePack === OWN_PACK && KINDS.includes(cat)) return cat;
+    if (OWN_PACKS.has(a.sourcePack) && KINDS.includes(cat)) return cat;
     if (a.sourcePack === 'Imported artwork') return /^Wall - /.test(name) ? 'Walls' : /^Path - /.test(name) ? 'Paths' : 'Imported';  // drawn with the Wall tool
     const dd = isDD(a) ? ddKind(a) : '';
     if (DD_KINDS[dd]) return DD_KINDS[dd];
@@ -49,7 +50,7 @@
     return String(a.name || '').localeCompare(String(b.name || ''), undefined, {numeric: true, sensitivity: 'base'});
   };
 
-  const api = {KINDS, OWN_PACK, kindOf, sourceOf, sourceLabel, byName};
+  const api = {KINDS, OWN_PACK, OWN_PACKS, kindOf, sourceOf, sourceLabel, byName};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KrakenLibrarySort = api;
 })(this);

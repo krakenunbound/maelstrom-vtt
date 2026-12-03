@@ -41,7 +41,7 @@ window.KrakenLighting = (() => {
     custom: ['Custom', 10, 20, '#ffbb66', null, 100],
   };
   const FALLOFF = 25, DIM_FALLOFF = 50;
-  let tool = 'place', preset = 'torch', drag = null;
+  let tool = 'select', preset = 'torch', drag = null, rendered;
   const active = () => S().mode === 'lighting';
   // Select & move picks lights too: a click on one selects it, a drag moves it.
   const picking = () => S().mode === 'view';
@@ -83,17 +83,44 @@ window.KrakenLighting = (() => {
   // The outdoor light's colour on the map (multiplied over it), or null.
   const tint = p => p.ambient && p.ambient.preset !== 'night' ? {color: p.ambient.color, alpha: 0.25 + 0.3 * p.ambient.alpha} : null;
 
-  function change(fn) { S().snapshot(); fn(S().project); S().save(); S().draw(); render(); }
+  function change(fn) { S().snapshot(); fn(S().project); S().save(); if (active()) render(); S().draw(); }
   const selectedLight = () => S().project.lights.find(l => l.id === S().selected);
+  const lightName = (light, index) => light.name || (LIGHTS[light.preset]?.[0] || 'Light') + ' ' + (index + 1);
+
+  function focus(id, edit = false) {
+    const l = S().project.lights.find(item => item.id === id);
+    if (!l) return;
+    if (!active()) S().switchMode('lighting');
+    tool = 'select';
+    window.KrakenBeta02?.clearSelection?.();
+    S().selected = l.id;
+    render(); hint(); S().centerOn(l);
+    const target = edit ? $('#lightKind') : Array.from($('#lightingPanel').querySelectorAll('[data-light-id]')).find(b => b.dataset.lightId === id);
+    target?.focus({preventScroll: true});
+    target?.scrollIntoView({block: 'nearest'});
+  }
+
+  function refresh() {
+    if (!active()) return;
+    const p = S().project;
+    if (!rendered || rendered.project !== p || rendered.lights !== p.lights ||
+        rendered.count !== p.lights.length || rendered.selected !== S().selected) {
+      if (rendered?.project !== p) { tool = 'select'; drag = null; }
+      render(); hint();
+    }
+  }
 
   function render() {
     const box = $('#lightingPanel'); if (!box) return;
+    const listScroll = box.querySelector('.light-list')?.scrollTop || 0;
     const p = S().project, a = p.ambient, l = selectedLight();
+    const outdoorOpen = $('#outdoorLighting')?.open;
+    rendered = {project: p, lights: p.lights, count: p.lights.length, selected: S().selected};
     const pick = a?.preset || '';
     const slider = (id, label, min, max, step, value, unit, help) =>
       `<label class="fx-slider" title="${esc(help || '')}">${label}<input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" data-unit="${unit}"><span>${value}${unit}</span></label>`;
-    box.innerHTML = `
-      <div class="los-title">Outdoor light · time of day</div>
+    const ambient = `
+      <details id="outdoorLighting" class="lighting-ambient" ${outdoorOpen ? 'open' : ''}><summary>Outdoor light</summary>
       <div class="los-types">
         <button class="los-type ${!pick ? 'on' : ''}" data-ambient="" title="Default: a map with lights is dark, a map without them fully lit.">Not set</button>
         ${Object.entries(AMBIENT).map(([id, v]) => `<button class="los-type ${pick === id ? 'on' : ''}" data-ambient="${id}"><i style="border-top:3px solid ${v.color || '#000'}"></i>${v.label}</button>`).join('')}
@@ -108,15 +135,26 @@ window.KrakenLighting = (() => {
         ${a.shadows ? `${slider('ambAngle', 'Sun direction', 0, 359, 1, a.angle, '°', 'Where the light comes from (0 east, 90 south)')}
           ${slider('ambLength', 'Shadow length', 0, 20, 0.2, a.length, ' sq', 'In squares')}
           <div class="fx-row"><label>Shadow colour <input id="ambShadowColor" type="color" value="${a.shadowColor}"></label></div>
-          ${slider('ambShadowAlpha', 'Shadow strength', 0, 100, 5, Math.round(a.shadowAlpha * 100), '%')}` : ''}` : ''}
-      <div class="los-title">Lights</div>
-      <div class="los-tools">
-        <button class="los-tool ${tool === 'place' ? 'on' : ''}" data-light-tool="place" title="Click the map to put a light there.">Place light</button>
-        <button class="los-tool ${tool === 'select' ? 'on' : ''}" data-light-tool="select" title="Click a light to change it; drag it to move it.">Select &amp; move</button>
+          ${slider('ambShadowAlpha', 'Shadow strength', 0, 100, 5, Math.round(a.shadowAlpha * 100), '%')}` : ''}` : ''}</details>`;
+    box.innerHTML = `
+      <div class="lighting-heading"><b>Lights on this floor</b><span>${p.lights.length}</span></div>
+      <div class="lighting-add">
+        <select id="lightPreset" aria-label="New light preset">${Object.entries(LIGHTS).map(([id, v]) => `<option value="${id}" ${id === preset ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}</select>
+        <button id="addLight" class="${tool === 'place' ? '' : 'gold'}">${tool === 'place' ? 'Cancel' : '+ Add light'}</button>
       </div>
-      <label class="play-row">New lights are <select id="lightPreset">${Object.entries(LIGHTS).map(([id, v]) => `<option value="${id}" ${id === preset ? 'selected' : ''}>${esc(v[0])}${id === 'custom' ? '' : ` (${v[1]}/${v[2]} ft)`}</option>`).join('')}</select></label>
-      ${l ? `<div class="region-edit">
-        <b>${esc(LIGHTS[l.preset]?.[0] || 'Light')}</b>
+      ${tool === 'place' ? '<p class="los-help">Click the map to place one light. Esc cancels.</p>' : ''}
+      <div class="light-list">${p.lights.map((item, i) => {
+        const name = esc(lightName(item, i)), id = esc(item.id), selected = item.id === S().selected;
+        return `<div class="light-row ${selected ? 'selected' : ''}">
+          <button class="light-locate" data-light-id="${id}" aria-pressed="${selected}" title="Center on ${name}">
+            <i style="--light-color:${item.color}"></i><span>${name}<small>${item.bright} / ${item.dim} ft${item.on === false ? ' · Off' : ''}</small></span>
+          </button>
+          <button class="light-icon" data-light-edit="${id}" aria-label="Edit ${name}" title="Edit ${name}"><img src="icons/pencil.svg" alt=""></button>
+          <button class="light-icon light-remove" data-light-remove="${id}" aria-label="Delete ${name}" title="Delete ${name}"><img src="icons/delete.svg" alt=""></button>
+        </div>`;
+      }).join('') || '<p class="los-help">Use Add light to place your first light.</p>'}</div>
+      ${l ? `<div class="region-edit light-properties">
+        <b>${esc(lightName(l, p.lights.indexOf(l)))}</b>
         <label>Kind <select id="lightKind">${Object.entries(LIGHTS).map(([id, v]) => `<option value="${id}" ${id === (l.preset || 'custom') ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}</select></label>
         <div class="fx-row"><label>Colour <input id="lightColor" type="color" value="${l.color}"></label></div>
         ${slider('lightStrength', 'Strength', 1, 100, 1, l.strength ?? 100, '%', "How strongly it lights")}
@@ -126,10 +164,10 @@ window.KrakenLighting = (() => {
         <label>Animation <select id="lightAnim"><option value="">None</option><option value="flicker" ${l.animation === 'flicker' ? 'selected' : ''}>Flicker (flame)</option><option value="pulse" ${l.animation === 'pulse' ? 'selected' : ''}>Pulse</option></select></label>
         ${l.animation ? slider('lightSpeed', 'Speed', 1, 100, 1, l.speed ?? 100, '%', "Animation speed (a torch is 25%)") : ''}
         <label class="fx-check" title="Inverse light: takes light away, like the Darkness spell"><input id="lightInverse" type="checkbox" ${l.inverse ? 'checked' : ''}> Darkness (inverse: takes light away)</label>
-        <label class="fx-check"><input id="lightOn" type="checkbox" ${l.on !== false ? 'checked' : ''}> On (an unlit light still exports, switched off)</label>
-        <button class="los-action" id="lightDelete">Delete this light</button>
+        <label class="fx-check"><input id="lightOn" type="checkbox" ${l.on !== false ? 'checked' : ''}> Light on</label>
       </div>` : ''}
-      <div class="region-list">${p.lights.map((x, i) => `<button class="region-row ${x.id === S().selected ? 'on' : ''}" data-light-id="${esc(x.id)}"><i style="background:${x.color};opacity:${x.on === false ? 0.3 : 1}"></i>${esc(LIGHTS[x.preset]?.[0] || 'Light')} ${i + 1} · ${x.bright}/${x.dim} ft${x.animation ? ' · ' + x.animation : ''}${x.inverse ? ' · darkness' : ''}</button>`).join('') || '<p class="los-help">No lights yet. Pick a kind, then click the map.</p>'}</div>`;
+      ${ambient}`;
+    box.querySelector('.light-list').scrollTop = listScroll;
 
     box.querySelectorAll('[data-ambient]').forEach(b => b.onclick = () => change(p => {
       const id = b.dataset.ambient;
@@ -142,9 +180,11 @@ window.KrakenLighting = (() => {
       el.onchange = ev => change(p => { p.ambient = normalizeAmbient({...p.ambient, [field]: f(el.type === 'checkbox' ? el.checked : ev.target.value)}); p.darkness = darkness(p); }); };
     amb('ambColor', 'color'); amb('ambAlpha', 'alpha', v => v / 100); amb('ambShadows', 'shadows');
     amb('ambAngle', 'angle', Number); amb('ambLength', 'length', Number); amb('ambShadowColor', 'shadowColor'); amb('ambShadowAlpha', 'shadowAlpha', v => v / 100);
-    box.querySelectorAll('[data-light-tool]').forEach(b => b.onclick = () => { tool = b.dataset.lightTool; render(); hint(); });
-    $('#lightPreset').onchange = e => { preset = e.target.value; tool = 'place'; render(); hint(); };
-    box.querySelectorAll('[data-light-id]').forEach(b => b.onclick = () => { S().selected = b.dataset.lightId; tool = 'select'; render(); hint(); S().draw(); });
+    $('#addLight').onclick = () => { tool = tool === 'place' ? 'select' : 'place'; render(); hint(); };
+    $('#lightPreset').onchange = e => { preset = e.target.value; hint(); };
+    box.querySelectorAll('[data-light-id]').forEach(b => b.onclick = () => focus(b.dataset.lightId));
+    box.querySelectorAll('[data-light-edit]').forEach(b => b.onclick = () => focus(b.dataset.lightEdit, true));
+    box.querySelectorAll('[data-light-remove]').forEach(b => b.onclick = () => remove(b.dataset.lightRemove));
     if (l) {
       const set = (fields) => change(p => { const x = p.lights.find(v => v.id === l.id); Object.assign(x, fields); if (x.dim < x.bright) x.dim = x.bright; Object.assign(x, normalizeLight(x)); for (const k of Object.keys(x)) if (x[k] === undefined) delete x[k]; });
       $('#lightKind').onchange = e => { set(e.target.value === 'custom' ? {preset: 'custom'} : fromPreset(e.target.value)); };
@@ -158,11 +198,15 @@ window.KrakenLighting = (() => {
       $('#lightDimFalloff').onchange = e => set({dimFalloff: Number(e.target.value)});
       $('#lightInverse').onchange = e => set({inverse: e.target.checked || undefined});
       $('#lightOn').onchange = e => set({on: e.target.checked ? undefined : false});
-      $('#lightDelete').onclick = () => remove(l.id);
     }
   }
-  function remove(id) { change(p => { p.lights = p.lights.filter(x => x.id !== id); if (S().selected === id) S().selected = null; }); }
-  function hint() { if (active()) $('#canvasHint').textContent = tool === 'place' ? `Click to place a ${LIGHTS[preset][0].toLowerCase()}; drag a light to move it` : 'Click a light to change it; drag it to move it'; }
+  function remove(id) {
+    if (!S().project.lights.some(l => l.id === id)) return false;
+    change(p => { p.lights = p.lights.filter(x => x.id !== id); if (S().selected === id) S().selected = null; });
+    S().toast('Light deleted. Undo restores it.');
+    return true;
+  }
+  function hint() { if (active()) $('#canvasHint').textContent = tool === 'place' ? `Click to place a ${LIGHTS[preset][0].toLowerCase()}` : 'Click a light marker to select it. Drag to move it.'; }
 
   // A preset's settings, FG's defaults for the rest (switching kind resets them all).
   function fromPreset(kind) {
@@ -176,28 +220,38 @@ window.KrakenLighting = (() => {
     return l;
   }
   function lightAt(q) {
-    const r = 14 / S().zoom;
-    return [...S().project.lights].reverse().find(l => Math.hypot(l.x - q.x, l.y - q.y) <= r);
+    const r = (active() ? 13 : 8) / S().zoom;
+    let nearest, distance = r;
+    for (const l of S().project.lights) {
+      const d = Math.hypot(l.x - q.x, l.y - q.y);
+      if (d < distance) { nearest = l; distance = d; }
+    }
+    return nearest;
   }
   function pointerDown(e) {
-    if (picking() && e.button === 0 && S().tool !== 'pan') {
+    if (picking() && e.button === 0 && S().tool === 'select' && !S().asset) {
+      if (window.KrakenLayers?.groupHidden('lights')) return false;
       const hit = lightAt(S().point(e));
       if (!hit) { if (selectedLight()) { S().selected = null; S().draw(); } return false; }
     } else if (!active() || e.button !== 0 || S().tool === 'pan') return false;
     const q = S().point(e), hit = lightAt(q);
     if (hit) {
-      S().selected = hit.id; S().snapshot();
+      window.KrakenBeta02?.clearSelection?.();
+      S().selected = hit.id;
       drag = {id: hit.id, dx: q.x - hit.x, dy: q.y - hit.y, moved: false};
       $('#mapCanvas').setPointerCapture?.(e.pointerId); render(); S().draw(); return true;
     }
-    if (tool === 'place') add(S().snap(q.x, 'x'), S().snap(q.y, 'y'));
+    if (tool === 'place') { tool = 'select'; add(S().snap(q.x, 'x'), S().snap(q.y, 'y')); hint(); }
     else { S().selected = null; render(); S().draw(); }
     return true;
   }
   function pointerMove(e) {
     if (!drag) return false;
     const q = S().point(e), l = S().project.lights.find(v => v.id === drag.id);
-    if (l) { l.x = q.x - drag.dx; l.y = q.y - drag.dy; drag.moved = true; S().draw(); }
+    if (l && (drag.moved || Math.hypot(q.x - drag.dx - l.x, q.y - drag.dy - l.y) * S().zoom > 3)) {
+      if (!drag.moved) S().snapshot();
+      l.x = q.x - drag.dx; l.y = q.y - drag.dy; drag.moved = true; S().draw();
+    }
     return true;
   }
   function pointerUp() {
@@ -207,14 +261,18 @@ window.KrakenLighting = (() => {
     drag = null; render(); return true;
   }
   function keyDown(e) {
+    if (e.key === 'Escape' && active() && tool === 'place') {
+      tool = 'select'; render(); hint(); return true;
+    }
     if (!(active() || picking()) || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return false;
-    if ((e.key === 'Delete' || e.key === 'Backspace') && selectedLight()) { remove(S().selected); return true; }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selectedLight()) { e.preventDefault(); return remove(S().selected); }
     return false;
   }
   // The outdoor light in the editor (Lighting mode, with Preview Lighting on): its colour and how dark it is.
-  function drawAmbient(ctx) {
+  function drawAmbient(ctx, showLighting) {
     const p = S().project;
-    if (!active() || !$('#previewLighting')?.checked || !p.ambient) return;
+    const allowed = showLighting !== undefined ? showLighting : ($('#previewLighting')?.checked && !window.KrakenLayers?.groupHidden?.('lights'));
+    if (!active() || !allowed || !p.ambient) return;
     ctx.save();
     const t = tint(p);
     if (t) { ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = t.alpha; ctx.fillStyle = t.color; ctx.fillRect(0, 0, p.width, p.height); }
@@ -247,12 +305,13 @@ window.KrakenLighting = (() => {
   const rgba = (hexColor, a) => { const n = parseInt(hexColor.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a)).toFixed(3)})`; };
   // The editor's preview of one light (radii in map px from feet: grid px per 5 ft).
   function paint(ctx, l, grid, t) {
-    const a = level(l, t), dim = (l.dim * grid / 5) * a.r, bright = (l.bright * grid / 5) * a.r;
+    const project = S().project, distance = Number(project.gridDistance) || 5;
+    const a = level(l, t), dim = (l.dim * grid / distance) * a.r, bright = (l.bright * grid / distance) * a.r;
     if (dim <= 0) return;
     const k = (l.strength ?? 100) / 100 * a.k, g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, dim);
     for (const [pos, v] of profile(l, bright, dim)) g.addColorStop(Math.min(1, Math.max(0, pos)), l.inverse ? rgba('#000000', 0.85 * v * k) : rgba(l.color, 0.67 * v * k));
-    // Only as far as it reaches past the walls (as at the table and in Play test).
-    const reach = l.dim * grid / 5, poly = reach > 0 ? window.KrakenPlay?.lightPolygon?.(S().project, l, reach) : null;
+    // Only as far as it reaches past the walls (using the map's own door flags, never temporary Play test overrides).
+    const reach = l.dim * grid / distance, poly = reach > 0 ? window.KrakenPlay?.lightPolygon?.(project, l, reach, {}) : null;
     ctx.save();
     if (poly?.length > 2) { ctx.beginPath(); poly.forEach((v, i) => i ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y)); ctx.closePath(); ctx.clip(); }
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(l.x, l.y, dim, 0, 7); ctx.fill();
@@ -271,12 +330,23 @@ window.KrakenLighting = (() => {
   // The selected light gets a ring, so it is clear which one the panel is changing.
   function draw(ctx, zoom) {
     schedule();
-    const l = (active() || picking()) && selectedLight();
-    if (!l) return;
-    ctx.save(); ctx.strokeStyle = '#ffd25e'; ctx.lineWidth = 2 / zoom; ctx.setLineDash([5 / zoom, 3 / zoom]);
-    ctx.beginPath(); ctx.arc(l.x, l.y, 11 / zoom, 0, 7); ctx.stroke(); ctx.restore();
+    if (!(active() || picking()) || (picking() && window.KrakenLayers?.groupHidden('lights'))) return;
+    ctx.save();
+    ctx.lineWidth = 2 / zoom;
+    for (const l of S().project.lights) {
+      const selected = l.id === S().selected;
+      const radius = (selected ? 10 : active() ? 7 : 4) / zoom;
+      ctx.fillStyle = l.on === false ? '#263139' : l.color;
+      ctx.strokeStyle = selected ? '#ffd25e' : active() ? '#edf2ed' : '#161e23';
+      ctx.beginPath(); ctx.arc(l.x, l.y, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (l.on === false && (active() || selected)) {
+        ctx.beginPath(); ctx.moveTo(l.x - radius / 2, l.y + radius / 2);
+        ctx.lineTo(l.x + radius / 2, l.y - radius / 2); ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
-  function modeChanged(mode) { drag = null; if (mode === 'lighting') { render(); hint(); } }
-  return {AMBIENT, LIGHTS, FALLOFF, DIM_FALLOFF, normalizeAmbient, normalizeLight, darkness, tint, profile, level, paint, add, render, pointerDown, pointerMove, pointerUp, keyDown, draw, drawAmbient, modeChanged,
+  function modeChanged(mode) { tool = 'select'; drag = null; if (mode === 'lighting') { render(); hint(); } }
+  return {AMBIENT, LIGHTS, FALLOFF, DIM_FALLOFF, normalizeAmbient, normalizeLight, darkness, tint, profile, level, paint, add, focus, remove, refresh, render, pointerDown, pointerMove, pointerUp, keyDown, draw, drawAmbient, modeChanged,
     get tool() { return tool; }, set tool(v) { tool = v; }, get preset() { return preset; }, set preset(v) { preset = v; }};
 })();

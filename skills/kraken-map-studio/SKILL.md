@@ -150,7 +150,13 @@ squares of margin round the outside.
   on `doors` (the tool does these by default). Things hung on walls
   (tapestries, reliefs) go on `walls`.
 - Clutter (rocks, bones, mushrooms) can be strewn with `scatter` along a path
-  (seeded).
+  (seeded), or put on chosen spots with `stamp`: `art` a list makes a stamp
+  set (each spot one of them at random), with `minScale`/`maxScale`,
+  `randomRotation` and a soft `shadow`.
+- Ponds, rivers, swamps and lava pools: `water` (a brush stroke, or
+  `shape: "poly"` corners), a `preset` (shallow_pond, clear_river,
+  scummy_swamp, lava...), `tint`, `bubbles`; `erase: true` carves an island or
+  a bank. Its moving surface is added as a water or ocean weather layer.
 
 ### 7. Lights and time of day
 

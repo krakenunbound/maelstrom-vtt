@@ -532,6 +532,17 @@ function validateProject(p) {
     // Rain's drop size (Map Studio, its Foundry rain and Kraken VTT; FG has none).
     if (o.dropSize !== undefined && o.dropSize !== null && o.type === "rain") number(o, "dropSize", 1, 0.25, 3);
     else delete o.dropSize;
+    // Water and ocean: a liquid tint (an empty one is none) and surface bubbles.
+    if (o.type === "water" || o.type === "ocean") {
+      if (o.tint === null || o.tint === "") delete o.tint;
+      else if (hasOwn(o, "tint") && (typeof o.tint !== "string" || !HEX.test(o.tint))) fail("Invalid water tint color.");
+      if (o.bubbles !== undefined && o.bubbles !== null) number(o, "bubbles", 0, 0, 1);
+      if (o.bubbleSize !== undefined && o.bubbleSize !== null) number(o, "bubbleSize", 1, 0.4, 2.5);
+    } else {
+      delete o.tint;
+      delete o.bubbles;
+      delete o.bubbleSize;
+    }
     const settings = hasOwn(o, "settings") ? o.settings : {};
     if (!isDict(settings)) fail("Invalid effect settings.");
     for (const k of Object.keys(settings)) {
@@ -551,7 +562,7 @@ function validateProject(p) {
 // The fields of an asset the editor sees (never where it is on disk).
 function publicAsset(a) {
   const out = {};
-  for (const k of ["id", "name", "category", "width", "height", "gridSize", "defaultGrid", "sourcePack", "tags", "assetType"]) if (hasOwn(a, k)) out[k] = a[k];
+  for (const k of ["id", "name", "category", "width", "height", "gridSize", "defaultGrid", "sourcePack", "tags", "assetType", "internal"]) if (hasOwn(a, k)) out[k] = a[k];
   return out;
 }
 
@@ -819,24 +830,32 @@ async function registerDdPack(key) {
   return assets.filter((a) => ASSETS.has(a.id)).map((a) => publicAsset(ASSETS.get(a.id)));
 }
 
-// A picture in the library folder as an asset; its name is kept beside it in <id>.json.
-async function describeLocal(file, name) {
+// A picture in the library folder as an asset; its name is kept beside it in <id>.json, with
+// internal: true for pictures the editor made for itself (a water body, a terrain brush), which the
+// art library does not list.
+const metaFileOf = (file) => file.slice(0, file.length - path.extname(file).length) + ".json";
+function readMeta(file) {
+  try {
+    return JSON.parse(fs.readFileSync(metaFileOf(file), "utf8"));
+  } catch {
+    return {}; /* none, or a damaged name file: the picture keeps its id as its name */
+  }
+}
+async function describeLocal(file, name, internal = false) {
   const [w, h] = await imageSize(await fs.promises.readFile(file));
-  const meta = file.slice(0, file.length - path.extname(file).length) + ".json";
-  if (name) fs.writeFileSync(meta, JSON.stringify({ name }));
-  else if (fs.existsSync(meta)) {
-    try {
-      name = JSON.parse(fs.readFileSync(meta, "utf8")).name;
-    } catch {
-      /* a damaged name file: the picture keeps its id as its name */
-    }
+  let hidden = internal;
+  if (name || internal) fs.writeFileSync(metaFileOf(file), JSON.stringify({ ...(name ? { name } : {}), ...(internal ? { internal: true } : {}) }));
+  else {
+    const meta = readMeta(file);
+    name = meta.name;
+    hidden = meta.internal === true;
   }
   const id = path.parse(file).name;
-  return { id, name: name || id, category: "Imported artwork", local: file, width: w, height: h, gridSize: null, sourcePack: "Imported artwork", tags: ["Imported artwork"], assetType: "tile" };
+  return { id, name: name || id, category: "Imported artwork", local: file, width: w, height: h, gridSize: null, sourcePack: "Imported artwork", tags: ["Imported artwork"], assetType: "tile", ...(hidden ? { internal: true } : {}) };
 }
 
-async function registerLocal(file, name) {
-  const a = await describeLocal(file, name);
+async function registerLocal(file, name, internal = false) {
+  const a = await describeLocal(file, name, internal);
   ASSETS.set(a.id, a);
   return publicAsset(a);
 }
@@ -886,7 +905,7 @@ function mimeFor(ext) {
 }
 
 // Adds a picture to the library. PNG, JPEG and WebP are kept exactly as they are.
-async function imageImport(data, name) {
+async function imageImport(data, name, { internal = false } = {}) {
   data = Buffer.from(data);
   if (data.length > 100 * MiB) fail("Pictures must be under 100 MB.");
   let raw;
@@ -907,8 +926,11 @@ async function imageImport(data, name) {
   }
   fs.mkdirSync(dirs.library, { recursive: true });
   const file = path.join(dirs.library, sha256(raw).slice(0, 24) + ext);
-  if (!fs.existsSync(file)) fs.writeFileSync(file, raw);
-  return registerLocal(file, clip(pyStem(name), 120));
+  // An internal picture that is already in the library as the GM's own stays listed.
+  const existed = fs.existsSync(file);
+  if (!existed) fs.writeFileSync(file, raw);
+  const markInternal = internal && !(existed && readMeta(file).internal !== true);
+  return registerLocal(file, clip(pyStem(name), 120), markInternal);
 }
 
 // ---------------------------------------------------------------------------

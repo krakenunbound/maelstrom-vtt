@@ -126,6 +126,17 @@ try {
   assert(flagged.notes.some((n) => n.includes(stray.id)), "check: a light with no light-source art is flagged");
   report.push(`built: ${map.counts.objects} art, ${map.counts.walls} walls, ${map.counts.doors} doors, ${map.counts.lights} lights; check flags a stray light`);
 
+  // stamp (a set of art at random), water (a pond with a tint and bubbles, then a bite carved out of it).
+  const stamped = await studio("stamp", { art: ["Rocks", "Boulder"], points: [[2, 8.5], [4, 8.5], [6, 8.5]], minScale: 0.8, maxScale: 1.1, randomRotation: true, shadow: true, seed: 3 });
+  assert(stamped.placed === 3, `stamp placed ${stamped.placed}`);
+  const pond = await studio("water", { shape: "poly", points: [[8, 8], [11, 8], [11, 9.6], [8, 9.6]], preset: "shallow_pond", tint: "#3a7d6e", bubbles: 0.4 });
+  assert(pond.id && pond.polygons >= 1 && pond.tint === "#3a7d6e" && pond.bubbles === 0.4, `water: a tinted pond ${JSON.stringify(pond)}`);
+  const carved = await studio("water", { points: [[8.3, 8.3]], radius: 0.6, erase: true });
+  assert(carved.polygons >= 1, `water: carved, still water left ${JSON.stringify(carved)}`);
+  map = await studio("map", {});
+  assert(map.effects.some((e) => e.type === "water"), "water: its moving surface is a water weather layer");
+  report.push(`stamp: ${stamped.placed} from a set; water: a tinted pond, carved`);
+
   // update, remove, undo, redo.
   await studio("update", { id: placed.id, at: [5.5, 4], rotation: 45 });
   await studio("update", { id: stray.id, bright: 5, dim: 10 });

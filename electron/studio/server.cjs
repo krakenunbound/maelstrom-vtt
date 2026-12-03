@@ -164,7 +164,8 @@ async function handleGet(req, res, url, webRoot) {
 async function handlePost(req, res, url, raw) {
   await assets.whenReady();
   const pathname = url.pathname;
-  if (pathname === "/api/upload") return json(res, { asset: await assets.imageImport(raw, url.searchParams.get("name") || "Artwork") });
+  if (pathname === "/api/upload")
+    return json(res, { asset: await assets.imageImport(raw, url.searchParams.get("name") || "Artwork", { internal: ["1", "true"].includes(url.searchParams.get("internal")) }) });
   // Saved to Kraken: the image's master (walls, lights, weather) and, when it paints art, its picture.
   if (pathname === "/api/kraken/save") {
     if (!kraken) return json(res, { error: "Map Studio is not running inside Maelstrom." }, 400);

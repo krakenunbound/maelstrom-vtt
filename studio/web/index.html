@@ -9,31 +9,32 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23e4b84e' d='M32 4 40 24 60 32 40 40 32 60 24 40 4 32 24 24z'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="rail.css" /><link rel="stylesheet" href="beta2.css" /><link rel="stylesheet" href="dialogs.css" /><link rel="stylesheet" href="kraken.css" /><link rel="stylesheet" href="generate.css" /><link rel="stylesheet" href="shell.css" />
+    <link rel="stylesheet" href="rail.css" /><link rel="stylesheet" href="beta2.css" /><link rel="stylesheet" href="dialogs.css" /><link rel="stylesheet" href="kraken.css" /><link rel="stylesheet" href="generate.css" /><link rel="stylesheet" href="shell.css" /><link rel="stylesheet" href="workspace.css" />
   </head>
   <body>
     <header>
       <div class="brand">
-        <span class="kraken">✦</span>
+        <img class="brand-mark" src="icons/map-studio.png" alt="">
         <div>
-          <b>MAELSTROM</b> <em>MAP STUDIO</em
-          ><small>Maelstrom VTT's map maker</small>
+          <b>Maelstrom</b> <em>Map Studio</em>
         </div>
       </div>
       <nav class="menus" aria-label="Main menu">
         <details class="menu"><summary>New</summary><div class="menu-items">
           <button id="newBtn" title="An empty map you build from scratch">Blank map</button>
-          <button class="open-picture" title="Use a map picture (PNG, JPG or WebP) from your computer">Map from a picture on this computer…</button>
+          <button class="open-picture" title="Use a map picture (PNG, JPG or WebP) from your computer">Map from a picture…</button>
           <button id="layoutBtn" title="Rooms, corridors, walls and doors from a seed">Generate a dungeon…</button>
           <button id="demoBtn" title="A small example map to try things on">Example map</button>
         </div></details>
         <details class="menu"><summary>Open</summary><div class="menu-items">
           <button class="open-picture" title="Use a map picture (PNG, JPG or WebP) from your computer">Map picture from this computer…</button>
+          <button id="fgOpenBtn" title="A map in one of your Fantasy Grounds campaigns or modules">Map from Fantasy Grounds…</button>
           <button id="projectsBtn" title="Projects you saved in Map Studio">Saved project…</button>
-          <button id="openBtn" title="A .json or portable .zip project file">Project file (.json or .zip)…</button>
+          <button id="openBtn" title="Open a Map Studio project (.json or portable .zip)">Project file…</button>
         </div></details>
-        <details class="menu"><summary>Save</summary><div class="menu-items">
+        <details class="menu" id="saveMenu"><summary>Save</summary><div class="menu-items">
           <button id="saveProjectBtn" title="Keep this map in Map Studio's project list (Ctrl+S)">Save project</button>
+          <button id="fgSaveBtn" hidden title="Write this map back into the campaign or module it came from">Save back to Fantasy Grounds</button>
           <button id="saveBtn" title="Download the project as a .json file">Download project file (.json)</button>
           <button id="portableBtn" title="Download the project with all of its art, to move it to another computer">Download portable ZIP (with art)</button>
           <button id="closeMapBtn" title="Close this map (asks first if it has changes that are not saved)">Close this map</button>
@@ -43,40 +44,88 @@
         <label for="projectName">Map name</label>
         <input id="projectName" value="Untitled Map" aria-label="Map name" /><span id="savedState">SAVED</span>
       </div>
+      <div class="ws-switch" role="group" aria-label="Workspace mode">
+        <button id="wsEditBtn" type="button" class="active" aria-pressed="true" title="Authoring and map building workspace">Edit</button>
+        <button id="wsPlayBtn" type="button" aria-pressed="false" title="Test tokens, doors, line of sight, lights and vision">Play test</button>
+      </div>
       <div class="actions">
-        <button id="libraryBtn" title="Show or hide the art library">Art library</button>
+        <button id="libraryBtn" type="button" aria-pressed="true" title="Show or hide the bottom art library drawer">Art tray</button>
+        <button id="focusBtn" type="button" title="Toggle canvas focus (Shift+F)" aria-pressed="false">Focus</button>
+        <button id="shortcutsBtn" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+        <button class="gold" id="exportOpen">Export map</button>
         <input id="fileInput" type="file" accept=".json,.zip" hidden />
         <input id="artInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
         <input id="mapPictureInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
       </div>
+      <div id="fgBar" hidden></div>
     </header>
     <nav id="tabBar" aria-label="Open maps"></nav>
-    <main>
-      <aside class="assets panel">
-        <div class="panel-title">
-          ART LIBRARY <span><button id="artBtn" title="Adds pictures to this library so you can place them on maps. To open a picture as a whole map, use New &gt; Map from a picture.">＋ Add your own art</button><button id="refreshAssets" title="Reload the library">↻</button></span>
-        </div>
-        <input id="assetSearch" class="search" placeholder="Search art…" />
-        <p class="library-help">Click a picture, then click the map to place it.</p>
-        <div class="asset-filters"><button id="allAssets">All</button><button id="favoriteAssets">Favorites</button><button id="recentAssets">Recent</button><button id="favoriteCurrent" title="Favorite the selected asset">☆</button></div><button id="subscriptionBtn" class="subtle">FG subscription packs</button><select id="ddPack" class="dd-pack" aria-label="Dungeondraft packs"><option value="">Dungeondraft packs...</option></select><div id="ddStatus" class="dd-status"></div><select id="assetSource" class="dd-pack" aria-label="Show art from" title="Show art from one source, or from all of them"></select><div id="categories" class="categories"></div>
-        <div id="assetStatus" class="muted">Loading asset library…</div>
-        <div id="assetGrid" class="asset-grid"></div>
-      </aside>
+    <main class="studio-main">
+      <nav class="tool-rail" aria-label="Map tools">
+        <button data-mode="view" aria-label="Select and move" title="Select &amp; move (S)">
+          <img src="icons/view.svg" alt=""><span>Select</span>
+        </button>
+        <button data-mode="paint" aria-label="Paint and stamp art" title="Paint, stamp &amp; scatter art (B)">
+          <img src="icons/brush.svg" alt=""><span>Art</span>
+        </button>
+        <button id="waterRailBtn" type="button" aria-label="Paint water and liquids" title="Paint water, rivers, swamps, lava &amp; bubbles">
+          <img src="icons/water.svg" alt=""><span>Water</span>
+        </button>
+        <button data-mode="rooms" aria-label="Build rooms" title="Build &amp; reshape rooms (R)">
+          <img src="icons/rooms.svg" alt=""><span>Rooms</span>
+        </button>
+        <button data-mode="los" aria-label="Walls and doors" title="Walls, doors &amp; line of sight (W)">
+          <img src="icons/los.svg" alt=""><span>Walls</span>
+        </button>
+        <button data-mode="lighting" aria-label="Lights" title="Lights &amp; outdoor lighting (L)">
+          <img src="icons/light.svg" alt=""><span>Lights</span>
+        </button>
+        <button data-mode="fx" aria-label="Weather effects" title="Weather effects (E)">
+          <img src="icons/fx.svg" alt=""><span>Weather</span>
+        </button>
+        <button data-mode="regions" aria-label="Traps and regions" title="Traps, pits, terrain &amp; teleports (T)">
+          <img src="icons/regions.svg" alt=""><span>Regions</span>
+        </button>
+        <button data-mode="grid" aria-label="Grid and map size" title="Grid &amp; map size (G)">
+          <img src="icons/grid.svg" alt=""><span>Grid</span>
+        </button>
+        <hr class="rail-sep" />
+        <button data-mode="play" aria-label="Play test" title="Play test tokens, doors &amp; vision">
+          <img src="icons/vision.svg" alt=""><span>Play</span>
+        </button>
+      </nav>
       <section class="work">
         <div class="toolbar">
-          <span id="modeLabel">VIEW</span>
-          <div>
-            <button id="undoBtn" title="Undo">↶</button
-            ><button id="redoBtn" title="Redo">↷</button
-            ><button id="viewCloseBtn" class="view-close" title="Close this map (asks first if it has changes that are not saved)" aria-label="Close this map">✕</button>
+          <div class="toolbar-left">
+            <span id="modeLabel">VIEW</span>
+            <button id="atlasBadge" hidden title="Open floors and encounter states"></button>
+            <div id="ctxTools" class="ctx-tools"></div>
+          </div>
+          <div class="toolbar-right">
+            <label class="tb-toggle" title="Snap walls, rooms, and stamps to grid"><input id="snapToggle" type="checkbox" checked /> Snap</label>
+            <select id="snapStep" class="tb-select" aria-label="Grid snap step" title="Grid snap increment (Custom Snap)">
+              <option value="1">1 sq</option>
+              <option value="0.5">½ sq</option>
+              <option value="0.25">¼ sq</option>
+            </select>
+            <label class="tb-toggle" title="Preview map lighting and outdoor light"><input id="previewLighting" type="checkbox" checked /> Lighting</label>
+            <button id="panTool" type="button" aria-pressed="false" title="Pan anywhere in the map view (or hold Space)">Pan</button>
+            <button id="viewFit" type="button" title="Center the map and fit it to the view">Fit</button>
+            <button id="undoBtn" type="button" title="Undo (Ctrl+Z)">↶</button>
+            <button id="redoBtn" type="button" title="Redo (Ctrl+Y / Ctrl+Shift+Z)">↷</button>
           </div>
         </div>
         <div id="startScreen" hidden>
-          <h2>What would you like to do?</h2>
+          <h1>Start a map</h1>
+          <button data-start="sample" class="start-example">
+            <img src="/sample/smugglers-cove.webp" alt="" width="1600" height="1000">
+            <span><strong>Smugglers’ Cove</strong><small>Open the editable example map</small></span>
+          </button>
           <div class="start-cards">
-            <button data-start="picture"><b>Open a map picture</b><span>A PNG, JPG or WebP from your computer. You can also drag it onto this window.</span></button>
+            <button data-start="blank"><b>Start a blank map</b><span>Draw rooms or build from the art library.</span></button>
             <button data-start="generate"><b>Generate a dungeon</b><span>Rooms, corridors, walls and doors from a seed.</span></button>
-            <button data-start="blank"><b>Start a blank map</b><span>Build it from the art library.</span></button>
+            <button data-start="picture"><b>Open a map picture</b><span>A PNG, JPG or WebP from your computer. You can also drag it onto this window.</span></button>
+            <button data-start="fg"><b>Open a map from Fantasy Grounds</b><span>Edit a map in one of your campaigns or modules, then save it back.</span></button>
             <button data-start="project"><b>Open a saved project</b><span>Maps you saved in Map Studio.</span></button>
             <button data-start="file"><b>Open a project file</b><span>A .json or portable .zip file.</span></button>
           </div>
@@ -84,112 +133,160 @@
         <div id="viewport">
           <canvas id="mapCanvas" width="1600" height="1000"></canvas>
           <div class="canvas-hint" id="canvasHint">
-            Choose an asset, then click to place it
+            Drag artwork to move it · Drag empty space to box-select
           </div>
           <div id="zoomReadout">100%</div>
+          <div id="canvasMenu" class="canvas-menu" role="menu" hidden>
+            <button type="button" data-cm="pick">Pick artwork <kbd>I</kbd></button>
+            <button type="button" data-cm="similar">Select similar</button>
+            <button type="button" data-cm="duplicate">Duplicate <kbd>Ctrl+D</kbd></button>
+            <hr />
+            <button type="button" data-cm="shadow">Toggle soft shadow</button>
+            <button type="button" data-cm="flipX">Flip horizontal</button>
+            <button type="button" data-cm="flipY">Flip vertical</button>
+            <button type="button" data-cm="roof">Toggle roof</button>
+            <button type="button" data-cm="behind-rooms">Send behind rooms (Exterior)</button>
+            <button type="button" data-cm="lock">Lock / Unlock</button>
+            <button type="button" data-cm="assembly">Save as assembly…</button>
+            <hr />
+            <button type="button" class="danger" data-cm="delete">Delete <kbd>Del</kbd></button>
+          </div>
         </div>
+        <aside class="assets panel art-drawer" aria-label="Art library">
+          <div id="drawerResize" class="drawer-resize" title="Drag to resize the art tray"></div>
+          <div class="drawer-bar">
+            <div class="drawer-bar-left">
+              <h2>Art library</h2>
+              <input id="assetSearch" class="search" aria-label="Search art" placeholder="Search art… ( / )" />
+              <div class="asset-filters" role="group" aria-label="Filter artwork">
+                <button id="allAssets" type="button">All</button>
+                <button id="favoriteAssets" type="button">★ Favorites</button>
+                <button id="recentAssets" type="button">Recent</button>
+                <button id="favoriteCurrent" type="button" title="Favorite the selected asset">☆</button>
+              </div>
+              <select id="assetSource" class="dd-pack" aria-label="Show art from" title="Show art from one source, or from all of them"></select>
+            </div>
+            <div class="drawer-bar-right">
+              <span class="drawer-assemblies" title="Place a saved reusable assembly onto the map">
+                <select id="prefabSelect" aria-label="Reusable assemblies"><option value="">Assemblies…</option></select>
+                <button id="prefabPlaceBtn" type="button">Place</button>
+              </span>
+              <span id="shelfTriggerSlot"></span>
+              <details class="drawer-packs">
+                <summary>Packs &amp; import</summary>
+                <div class="drawer-packs-menu">
+                  <button id="artBtn" type="button" title="Adds pictures to this library so you can place them on maps">Import art…</button>
+                  <button id="ddPackBtn" type="button" class="dd-pack">Browse Dungeondraft packs…</button>
+                  <button id="subscriptionBtn" type="button" class="subtle">FG subscription packs</button>
+                  <button id="refreshAssets" type="button" title="Reload the library">↻ Reload library</button>
+                  <div id="ddStatus" class="dd-status"></div>
+                </div>
+              </details>
+              <span id="assetStatus" class="muted">Loading…</span>
+              <button id="drawerCollapse" type="button" title="Hide art tray" aria-label="Hide art tray">▾</button>
+            </div>
+          </div>
+          <div id="categories" class="categories"></div>
+          <div class="drawer-scroll">
+            <div id="assetGrid" class="asset-grid"></div>
+            <button id="assetMore" type="button" hidden>Show more artwork</button>
+          </div>
+        </aside>
         <footer>
-          <span id="coordReadout">X 0 · Y 0</span
-          ><span id="mapReadout">1600 × 1000 · Grid 50</span
-          ><span>Preview effects are approximate</span>
+          <span id="coordReadout">X 0 · Y 0</span>
+          <span id="mapReadout">1600 × 1000 · Grid 50</span>
+          <span class="footer-keys">Space + drag pan · Scroll zoom · V player lens · Ctrl+click multi-stamp · ? shortcuts</span>
         </footer>
       </section>
-      <aside class="inspector panel fg-rail">
-        <div class="fg-icons">
-          <button data-mode="view" aria-label="View" title="View">
-            <img src="icons/view.svg" /><span class="rail-label">Select &amp; move</span></button
-          ><button data-mode="layers" aria-label="Layers" title="Layers">
-            <img src="icons/layers.svg" /><span class="rail-label">Layers</span></button
-          ><button
-            data-mode="paint"
-            aria-label="Paint assets"
-            title="Paint assets"
-          >
-            <img src="icons/brush.svg" /><span class="rail-label">Paint &amp; place art</span></button
-          ><button data-mode="fx" aria-label="Effects" title="Effects">
-            <img src="icons/fx.svg" /><span class="rail-label">Weather effects</span></button
-          ><button
-            data-mode="los"
-            aria-label="Line of sight"
-            title="Line of sight"
-          >
-            <img src="icons/los.svg" /><span class="rail-label">Walls &amp; doors</span></button
-          ><button data-mode="regions" aria-label="Traps and regions" title="Traps, pits and difficult terrain">
-            <img src="icons/regions.svg" /><span class="rail-label">Traps &amp; regions</span></button
-          ><button data-mode="lighting" aria-label="Lighting" title="Lighting">
-            <img src="icons/light.svg" /><span class="rail-label">Lights</span></button
-          ><button data-mode="play" aria-label="Play test" title="Walk a test token round the map: doors, windows, line of sight, lights and vision">
-            <img src="icons/vision.svg" /><span class="rail-label">Play test</span></button
-          ><button
-            data-mode="grid"
-            aria-label="Grid settings"
-            title="Grid settings"
-          >
-            <img src="icons/grid.svg" /><span class="rail-label">Grid &amp; map size</span></button>
+      <aside class="inspector panel fg-rail" aria-label="Inspector and layers">
+        <div class="dock-tabs" role="tablist">
+          <button type="button" class="dock-tab active" role="tab" data-dock="tool" aria-selected="true">Inspector</button>
+          <button type="button" class="dock-tab" role="tab" data-dock="layers" aria-selected="false">Layers</button>
+          <button type="button" class="dock-tab" role="tab" data-dock="atlas" aria-selected="false">Floors</button>
         </div>
-        <div class="fg-icons second" hidden>
-          <button
-            id="panTool"
-            aria-label="Pan"
-            title="Pan: hold Space or middle mouse"
-          >
-            <img src="icons/hand.svg" /></button
-          ><button
-            data-tool="select"
-            class="active"
-            title="Select / place assets"
-          >
-            <img src="icons/select.svg" /></button
-          ><button data-tool="select" title="Move selected item">
-            <img src="icons/move.svg" /></button
-          ><button
-            id="drawTool"
-            aria-label="Draw"
-            title="Draw current wall or effect"
-          >
-            <img src="icons/pencil.svg" /></button
-          ><button
-            id="eraseTool"
-            aria-label="Delete selected item"
-            title="Delete selected item"
-          >
-            <img src="icons/eraser.svg" />
-          </button>
+        <div class="dock-body">
+          <div data-dock-pane="tool">
+            <div data-panel="paint" class="beta-settings" hidden>
+              <label>Tool <select id="paintTool"><option value="stamp">Stamp artwork</option><option value="texture">Texture brush</option><option value="scatter">Scatter brush</option><option value="wall">Path &amp; Wall tool</option><option value="water">Water brush</option></select></label>
+              <label>Active layer <select id="paintLayer" title="Which art layer new stamps and strokes land on"></select></label>
+              <div id="stampOptions"></div>
+              <label class="brush-only">Brush size <input id="brushSize" type="number" min="10" max="500" value="100"></label>
+              <label class="brush-only">Soft edge <input id="brushSoftness" type="range" min="0" max="80" value="30"></label>
+              <div id="textureActions" hidden>
+                <button type="button" id="fillTerrainBtn" class="gold" title="Tile the selected ground texture across the entire map on the Terrain layer">Fill entire map with texture</button>
+                <p class="los-help" style="margin:4px 0 0">Tiles the selected art seamlessly onto the bottom Terrain layer (locked so it stays out of your way).</p>
+              </div>
+              <div id="wallOptions" hidden>
+                <div class="path-head">
+                  <button type="button" id="pathEditPoints" aria-pressed="false" title="Click any placed path or wall to drag, add, or remove control points">✎ Edit points</button>
+                  <div class="path-sort" role="group" aria-label="Sorting">
+                    <button type="button" id="pathSortOver" class="on" data-path-sort="over" title="Place new path on top of the active layer">↑ Over</button>
+                    <button type="button" id="pathSortUnder" data-path-sort="under" title="Place new path underneath other art in the active layer">↓ Under</button>
+                  </div>
+                </div>
+                <label class="fx-slider">Width <input id="pathWidth" type="range" min="0.25" max="3" step="0.05" value="1"><span id="pathWidthVal">1.0×</span></label>
+                <label class="fx-slider">Smoothness <input id="pathSmoothness" type="range" min="0" max="1" step="0.05" value="0.65"><span id="pathSmoothVal">0.65</span></label>
+                <div class="two">
+                  <label>Transition In <select id="pathTransIn"><option value="none">None</option><option value="grow">Grow (point)</option><option value="fade">Fade in</option><option value="grow-fade">Grow &amp; fade</option></select></label>
+                  <label>Transition Out <select id="pathTransOut"><option value="none">None</option><option value="shrink">Shrink (point)</option><option value="fade">Fade out</option><option value="shrink-fade">Shrink &amp; fade</option></select></label>
+                </div>
+                <div class="path-toggles">
+                  <label class="play-check" title="Flip the texture left-to-right across the path (ideal for cliffs, slopes &amp; coastlines)"><input id="pathFlipSide" type="checkbox"> Flip side</label>
+                  <label class="play-check" title="Cast a soft elevation drop shadow under cliffs &amp; ridges"><input id="pathShadow" type="checkbox"> Soft shadow</label>
+                  <label class="play-check" title="Adds a line-of-sight wall along this path so it blocks vision and light"><input id="wallLos" type="checkbox" checked> Block light / LOS</label>
+                </div>
+                <p id="wallLosNote" class="los-help" hidden style="margin:2px 0 0">Paths default to no LOS — enable Block light / LOS above for steep cliffs or hedges.</p>
+                <p class="los-help" style="margin:2px 0 0">Click points along the route · Double-click or Enter finishes · Click first point to close · Esc cancels.</p>
+              </div>
+              <div id="waterOptions" hidden></div>
+            </div>
+            <section data-panel="rooms" id="roomsPanel" class="los-panel" hidden></section>
+            <section data-panel="los" id="tracePanel" class="los-panel" hidden></section>
+            <section data-panel="los" id="wallOpeningsPanel" class="los-panel" hidden></section>
+            <div data-panel="los" id="losPanel" class="los-panel" hidden></div>
+            <div data-panel="grid" id="gridPanel" class="los-panel" hidden></div>
+            <div data-panel="fx" id="weatherPanel" class="los-panel" hidden></div>
+            <div data-panel="regions" id="regionsPanel" class="los-panel" hidden></div>
+            <div data-panel="play" id="playPanel" class="los-panel" hidden></div>
+            <div data-panel="lighting" id="lightingPanel" class="los-panel" hidden></div>
+            <div class="selection-actions" hidden>
+              <button id="duplicateBtn" type="button" title="Duplicate (Ctrl+D)">Duplicate</button>
+              <button id="groupBtn" type="button" title="Group (Ctrl+G)">Group</button>
+              <button id="ungroupBtn" type="button" title="Ungroup (Ctrl+Shift+G)">Ungroup</button>
+              <button id="lockBtn" type="button">Lock</button>
+              <button id="alignBtn" type="button">Align top</button>
+              <button id="prefabSaveBtn" type="button">Save assembly</button>
+            </div>
+            <div id="properties" class="tab-content">
+              <div class="empty">Select an item to edit its properties.</div>
+            </div>
+          </div>
+          <div data-dock-pane="layers" hidden>
+            <section id="layerControls">
+              <label class="export-setting" title="Off: all art is flattened into one map picture in FG"><input id="layeredExport" type="checkbox"> Keep each piece of art as its own layer in FG</label>
+              <div class="layers-title">LAYERS</div>
+              <div id="layerList"></div>
+              <div class="layer-bottom">
+                <button id="addAsset" type="button" title="Add artwork">＋</button>
+                <button id="railDelete" type="button" title="Delete selected"><img src="icons/delete.svg" alt="" /></button>
+              </div>
+            </section>
+          </div>
+          <div data-dock-pane="atlas" hidden>
+            <section data-panel="atlas" id="atlasPanel" class="los-panel"></section>
+          </div>
         </div>
-        <div class="fg-settings">
-          <button id="railFit">
-            <span>Fit map to window</span><img src="icons/fit.svg" /></button
-          ><label><input id="visionToggle" type="checkbox" /> Player vision preview</label
-          ><label
-            ><input id="previewLighting" type="checkbox" checked /> Preview
-            Lighting</label
-          ><label
-            ><input id="snapToggle" type="checkbox" checked /> Use Grid
-            Snap</label
-          >
+        <!-- Hidden legacy compatibility hooks for MCP/vision tools -->
+        <div hidden aria-hidden="true">
+          <input id="visionToggle" type="checkbox" />
+          <input id="visionRange" type="number" min="5" max="500" value="60" />
         </div>
-        <div class="mode-controls">
-        </div>
-        <div data-panel="paint" class="beta-settings" hidden><label>Tool <select id="paintTool"><option value="stamp">Stamp artwork</option><option value="texture">Texture brush</option><option value="scatter">Scatter brush</option><option value="wall">Wall (draw a path)</option></select></label><label class="brush-only">Brush size <input id="brushSize" type="number" min="10" max="500" value="100"></label><label class="brush-only">Soft edge <input id="brushSoftness" type="range" min="0" max="80" value="30"></label><div id="wallOptions" hidden><p class="muted">Pick wall art in the library (Dungeondraft walls, or a wall brush), then click along the wall. Double-click or Enter finishes; click the first point to close it.</p><label style="justify-content:flex-start" title="Adds a line-of-sight wall along the same path, grouped with the art."><input id="wallLos" type="checkbox" checked style="width:auto"> Also block line of sight</label></div></div>
-        <div data-panel="los" id="losPanel" class="los-panel" hidden></div><div data-panel="grid" id="gridPanel" class="los-panel" hidden></div><div data-panel="fx" id="weatherPanel" class="los-panel" hidden></div><div data-panel="regions" id="regionsPanel" class="los-panel" hidden></div><div data-panel="play" id="playPanel" class="los-panel" hidden></div><div data-panel="lighting" id="lightingPanel" class="los-panel" hidden></div>
-        <div data-panel="vision" class="beta-settings" hidden><label>Sight range (ft) <input id="visionRange" type="number" min="5" max="500" value="60"></label><span>Click or drag the test token. Geometry preview.</span></div>
-        <div class="selection-actions"><button id="duplicateBtn" title="Duplicate (Ctrl+D)">Duplicate</button><button id="groupBtn">Group</button><button id="ungroupBtn">Ungroup</button><button id="lockBtn">Lock</button><button id="alignBtn">Align top</button><button id="prefabSaveBtn">Save assembly</button><select id="prefabSelect" aria-label="Reusable assemblies"><option value="">Assemblies...</option></select><button id="prefabPlaceBtn">Place</button></div>
-        <label class="export-setting" title="Off: all art is flattened into one map picture in FG"><input id="layeredExport" type="checkbox"> Keep each piece of art as its own layer in FG</label>
-        <div class="layers-title">LAYERS</div>
-        <div id="layerList"></div>
-        <div class="layer-bottom">
-          <button id="addAsset" title="Add asset">＋</button
-          ><button id="railDelete" title="Delete selected">
-            <img src="icons/delete.svg" />
-          </button>
-        </div>
-        <div id="properties" class="tab-content">
-          <div class="empty">Select an item to edit its properties.</div>
-        </div>
-        <div id="layers" class="tab-content hidden"></div>
       </aside>
     </main>
-    <dialog id="projectDialog"><div class="dialog-head"><b>Saved projects and recovery</b><button id="closeProjects">Close</button></div><div id="projectList"></div></dialog><dialog id="subscriptionDialog"><div class="dialog-head"><b>Fantasy Grounds asset packs</b><button id="closeSubscription">Close</button></div><div id="subscriptionContent"></div></dialog><dialog id="layoutDialog"><form method="dialog" id="layoutForm"><div class="dialog-head"><b>Generate layout</b><button type="button" id="closeLayout">Close</button></div>
+    <dialog id="projectDialog" class="workspace-dialog"><div class="dialog-head"><b>Saved projects and recovery</b><button id="closeProjects">Close</button></div><div id="projectList"></div></dialog>
+    <dialog id="subscriptionDialog" class="workspace-dialog"><div class="dialog-head"><b>Fantasy Grounds asset packs</b><button id="closeSubscription">Close</button></div><div id="subscriptionContent"></div></dialog>
+    <dialog id="fgDialog" class="workspace-dialog"><div class="dialog-head"><b>Open a map from Fantasy Grounds</b><input id="fgSearch" placeholder="Find a campaign or module" aria-label="Find a campaign or module"><label class="fg-all"><input id="fgAll" type="checkbox"> Show pictures too</label><button id="fgClose">Close</button></div><div class="fg-browser"><nav id="fgSources"></nav><section id="fgMaps"><p>Pick a campaign or module on the left.</p></section></div><p id="fgNote"></p></dialog>
+    <dialog id="layoutDialog" class="workspace-dialog"><form method="dialog" id="layoutForm"><div class="dialog-head"><b>Generate layout</b><button type="button" id="closeLayout">Close</button></div>
       <p class="layout-note">Makes a new map: floor for every room and corridor, walls on every edge, doors on every opening, and stairs. The same seed and settings always give the same layout. It opens in a new tab.</p>
       <div class="layout-grid">
         <label>Setting <select id="layoutSetting"></select></label>
@@ -204,20 +301,181 @@
       <label class="layout-check"><input id="layoutDoorsOpen" type="checkbox"> Doors start open</label>
       <label class="layout-check"><input id="layoutStairs" type="checkbox" checked> Place stairs where rooms change level</label>
       <div class="layout-actions"><span id="layoutStatus"></span><button type="submit" class="gold" id="layoutGo">Generate</button></div>
-    </form></dialog><dialog id="pictureDialog"><form method="dialog" id="pictureForm"><div class="dialog-head"><b>New map from a picture</b><button type="button" id="pictureCancel">Cancel</button></div>
+    </form></dialog>
+    <dialog id="pictureDialog" class="workspace-dialog"><form method="dialog" id="pictureForm"><div class="dialog-head"><b>New map from a picture</b><button type="button" id="pictureCancel">Cancel</button></div>
       <div class="picture-body"><img id="picturePreview" alt="Map picture preview"><div class="picture-fields">
         <label>Map name <input id="pictureName" maxlength="120" required></label>
         <label>Each grid square is <span><input id="pictureGrid" type="number" min="5" max="1000" required> pixels</span></label>
         <p id="pictureInfo"></p>
-        <p class="picture-note">Most battle maps use 50, 70, 100 or 140 pixels per square. Not sure? Leave it, then open Grid &amp; map size and drag over one square of the picture. The picture goes on its own locked layer so it can't be moved by accident.</p>
+        <p class="picture-note">Most battle maps use 50, 70, 100 or 140 pixels per square. Not sure? Leave it, then use Grid &amp; map size to drag over one square. The picture goes on its own locked layer so it can't be moved by accident.</p>
         <button class="gold" id="pictureCreate">Create map</button></div></div></form></dialog>
-    <dialog id="closeDialog"><div class="dialog-head"><b id="closeTitle">Save changes?</b></div><p id="closeText"></p>
+    <dialog id="closeDialog" class="workspace-dialog"><div class="dialog-head"><b id="closeTitle">Save changes?</b></div><p id="closeText"></p>
       <div class="close-actions"><button class="gold" id="closeSave">Save project</button><button id="closeDiscard">Close without saving</button><button id="closeCancel">Cancel</button></div></dialog>
-    <div id="dropHint">Drop a map picture to open it, or a .json / .zip project</div>
+    <div id="dropHint">Drop a map picture, project, or Universal VTT export</div>
     <div id="toast"></div>
-    <script src="editor-core.js"></script><script src="library-sort.js"></script><script src="layers.js"></script><script src="los.js"></script><script src="grid.js"></script><script src="regions.js"></script><script src="weatherGL.js"></script><script src="weather.js"></script><script src="lighting.js"></script><script src="play.js"></script><script src="app.js"></script><script src="beta2.js"></script><script src="wallart.js"></script><script src="dd.js"></script>
+    <dialog id="packDialog" class="workspace-dialog">
+      <div class="workspace-dialog-head"><h2>Dungeondraft packs</h2><form method="dialog"><button aria-label="Close pack browser">✕</button></form></div>
+      <input type="search" id="packSearch" class="search" placeholder="Search pack names…" aria-label="Search pack names">
+      <p id="packStatus" class="workspace-note" role="status"></p>
+      <div id="packResults" class="pack-results"></div>
+    </dialog>
+    <dialog id="exportDialog" class="workspace-dialog">
+      <div class="workspace-dialog-head"><h2>Export Options</h2><form method="dialog"><button aria-label="Close export">✕</button></form></div>
+      <p id="exportSummary" class="workspace-note"></p>
+      <div class="export-form">
+        <div class="export-col">
+          <label class="export-field">Export Format
+            <select id="exportTarget">
+              <optgroup label="Virtual Tabletops (with walls, lights &amp; data)">
+                <option value="maelstrom">Maelstrom VTT (.zip)</option>
+                <option value="foundry">Foundry VTT (.zip)</option>
+                <option value="fg">Fantasy Grounds Unity (.mod)</option>
+                <option value="uvtt">Universal VTT (.dd2vtt)</option>
+              </optgroup>
+              <optgroup label="Flat Map Images">
+                <option value="webp">WebP Image (.webp)</option>
+                <option value="png">PNG Image (.png)</option>
+                <option value="jpeg">JPEG Image (.jpg)</option>
+              </optgroup>
+            </select>
+          </label>
+          <p id="exportTargetDesc" class="export-desc"></p>
+
+          <label class="export-slider" id="exportQualityRow">Quality <input id="exportQuality" type="range" min="10" max="100" step="5" value="90"><span id="exportQualityVal">90%</span></label>
+
+          <div class="export-toggles">
+            <label><input id="exportImageGrid" type="checkbox"> Grid</label>
+            <label><input id="exportLighting" type="checkbox"> Bake lighting</label>
+            <label><input id="exportWeather" type="checkbox" checked> Weather</label>
+            <label id="exportKeepLayersRow"><input id="exportKeepLayers" type="checkbox"> Separate art layers</label>
+          </div>
+
+          <label class="export-check-row" id="exportAllScenesRow" hidden>
+            <input id="exportAllScenes" type="checkbox" checked> <span id="exportAllScenesLabel">Export all floors &amp; encounter states</span>
+          </label>
+
+          <div class="export-group">
+            <div class="export-group-title">Art Layers</div>
+            <div id="exportLayerChecks" class="export-layers"></div>
+          </div>
+
+          <div class="export-group" id="exportOverlayRow" hidden>
+            <div class="export-group-title">Overlay Floor</div>
+            <label class="export-field">Floor <select id="exportOverlayFloor"><option value="">None</option></select></label>
+            <label class="export-slider">Opacity <input id="exportOverlayOpacity" type="range" min="0" max="100" step="5" value="40"><span id="exportOverlayOpacityVal">40%</span></label>
+          </div>
+        </div>
+
+        <div class="export-col">
+          <div class="export-group">
+            <div class="export-group-title">Appearance</div>
+            <label class="export-slider">Brightness <input id="exportBrightness" type="range" min="50" max="150" step="5" value="100"><span id="exportBrightnessVal">100%</span></label>
+            <label class="export-field">Camera Filter
+              <select id="exportFilter">
+                <option value="none">None</option>
+                <option value="sepia">Parchment / Sepia</option>
+                <option value="bw">Blueprint / Black &amp; White</option>
+                <option value="night">Moonlit Night</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="export-group" id="exportPpiGroup">
+            <div class="export-group-title">Resolution &amp; Grid PPI</div>
+            <label class="export-field">Grid Preset
+              <select id="exportPpiPreset">
+                <option value="native">Native map grid</option>
+                <option value="70">Roll20 (70 px)</option>
+                <option value="100">Foundry VTT (100 px)</option>
+                <option value="128">Dungeondraft (128 px)</option>
+                <option value="140">High-Res VTT (140 px)</option>
+                <option value="256">Print / Ultra (256 px)</option>
+                <option value="custom">Custom</option>
+              </select>
+            </label>
+            <label class="export-field">Grid PPI (px / square) <input id="exportPpi" type="number" min="20" max="512" step="2" value="100"></label>
+            <div id="exportResolution" class="export-res">Output: 1600 × 1000 pixels</div>
+          </div>
+
+          <div class="export-group" id="exportCropGroup">
+            <div class="export-group-head">
+              <span class="export-group-title">Crop (grid squares)</span>
+              <button type="button" id="exportCropReset">Reset crop</button>
+            </div>
+            <div class="export-crop-grid">
+              <label>X <input id="exportCropX" type="number" min="0" step="1" value="0"></label>
+              <label>Y <input id="exportCropY" type="number" min="0" step="1" value="0"></label>
+              <label>W <input id="exportCropW" type="number" min="1" step="1" value="30"></label>
+              <label>H <input id="exportCropH" type="number" min="1" step="1" value="20"></label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul id="exportNotes" class="export-notes"></ul>
+      <div class="export-footer">
+        <button type="button" id="exportCancelBtn">Close</button>
+        <button type="button" class="gold" id="exportGoBtn">Export for Maelstrom VTT</button>
+      </div>
+    </dialog>
+    <dialog id="workspacePrompt" class="workspace-dialog">
+      <form method="dialog">
+        <h2 id="workspacePromptTitle"></h2>
+        <p id="workspacePromptText" class="workspace-note"></p>
+        <input id="workspacePromptInput" class="search" maxlength="60" aria-labelledby="workspacePromptTitle">
+        <div class="prompt-actions">
+          <button type="button" id="workspacePromptCancel">Cancel</button>
+          <button type="submit" value="accept" class="gold" id="workspacePromptAccept">Save</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="shortcutsDialog" class="workspace-dialog">
+      <div class="workspace-dialog-head"><h2>Keyboard shortcuts</h2><form method="dialog"><button aria-label="Close shortcuts">✕</button></form></div>
+      <div class="shortcuts-grid">
+        <div><h3>Tools</h3>
+          <dl>
+            <dt><kbd>S</kbd></dt><dd>Select &amp; move</dd>
+            <dt><kbd>B</kbd></dt><dd>Paint, stamp &amp; scatter art</dd>
+            <dt><kbd>R</kbd></dt><dd>Build &amp; reshape rooms</dd>
+            <dt><kbd>W</kbd></dt><dd>Walls, doors &amp; openings</dd>
+            <dt><kbd>L</kbd></dt><dd>Lights &amp; outdoor lighting</dd>
+            <dt><kbd>E</kbd></dt><dd>Weather effects</dd>
+            <dt><kbd>T</kbd></dt><dd>Traps &amp; regions</dd>
+            <dt><kbd>G</kbd></dt><dd>Grid &amp; map size</dd>
+          </dl>
+        </div>
+        <div><h3>Stamping &amp; Editing</h3>
+          <dl>
+            <dt><kbd>Ctrl</kbd> + Click art</dt><dd>Multi-select models for random stamping</dd>
+            <dt><kbd>Q</kbd> / <kbd>E</kbd></dt><dd>Rotate stamp preview ±15° (Shift: ±45°)</dd>
+            <dt><kbd>[</kbd> / <kbd>]</kbd></dt><dd>Scale stamp preview or weather brush</dd>
+            <dt><kbd>F</kbd> / <kbd>R</kbd></dt><dd>Flip stamp preview / Re-roll random stamp</dd>
+            <dt><kbd>I</kbd></dt><dd>Pick artwork from selected object (Eyedropper)</dd>
+            <dt><kbd>Ctrl+D</kbd></dt><dd>Duplicate selected</dd>
+            <dt><kbd>Ctrl+G</kbd> / <kbd>Shift+G</kbd></dt><dd>Group / Ungroup</dd>
+            <dt><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Shift+Z</kbd></dt><dd>Undo / Redo</dd>
+            <dt><kbd>Ctrl+S</kbd></dt><dd>Save project</dd>
+          </dl>
+        </div>
+        <div><h3>Navigation &amp; Preview</h3>
+          <dl>
+            <dt><kbd>Space</kbd> + Drag</dt><dd>Pan canvas</dd>
+            <dt>Scroll wheel</dt><dd>Zoom in / out</dd>
+            <dt><kbd>V</kbd> (hold)</dt><dd>Live Player Lens (LoS peek)</dd>
+            <dt><kbd>Shift+F</kbd></dt><dd>Toggle canvas focus</dd>
+            <dt><kbd>/</kbd></dt><dd>Search artwork</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Cancel tool / Return to Select</dd>
+            <dt><kbd>WASD</kbd> / Arrows</dt><dd>Walk token in Play test</dd>
+            <dt><kbd>Shift</kbd> + Click door</dt><dd>Lock / unlock in Play test</dd>
+          </dl>
+        </div>
+      </div>
+    </dialog>
+    <script src="editor-core.js"></script><script src="library-sort.js"></script><script src="layers.js"></script><script src="los.js"></script><script src="grid.js"></script><script src="regions.js"></script><script src="weatherGL.js"></script><script src="weather.js"></script><script src="lighting.js"></script><script src="play.js"></script><script src="room-geometry.js"></script><script src="atlas-model.js"></script><script src="app.js"></script><script src="beta2.js"></script><script src="stamp.js"></script><script src="wallart.js"></script><script src="water.js"></script><script src="dd.js"></script>
     <script src="vendor/battle-map-forge.js"></script><script src="layout-generator.js"></script><script src="generate.js"></script>
     <script src="enhance.js"></script>
-    <script src="shell.js"></script><script src="kraken.js"></script><script src="agent.js"></script>
+    <script src="shell.js"></script><script src="rooms.js"></script><script src="openings.js"></script><script src="reshape.js"></script><script src="workspace.js"></script>
+    <script src="picture-trace.js"></script><script src="shelf.js"></script><script src="rehearsal.js"></script>
+    <script src="agent-rooms.js"></script><script src="agent-library.js"></script><script src="agent-play.js"></script>
+    <script src="kraken.js"></script><script src="agent.js"></script>
   </body>
 </html>

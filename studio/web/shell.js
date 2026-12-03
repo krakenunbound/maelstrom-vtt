@@ -6,7 +6,7 @@ window.KrakenShell = (() => {
   let tabs = [], active = -1, persistTimer = null, nextId = 1;
   const esc = s => String(s).replace(/[&<>"']/g, m => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[m]);
 
-  const isEmpty = p => !p.objects.length && !p.walls.length && !p.lights.length && !p.effects.length;
+  const isEmpty = p => !p.atlas && !p.rehearsals?.length && !p.objects.length && !p.walls.length && !p.lights.length && !p.effects.length && !p.regions?.length;
   const current = () => tabs[active];
 
   function sync() {
@@ -18,15 +18,21 @@ window.KrakenShell = (() => {
 
   function showStart(show) {
     $('#startScreen').hidden = !show;
-    document.body.classList.toggle('no-map', show && active < 0);
+    const noMap = show && active < 0;
+    document.body.classList.toggle('no-map', noMap);
     document.body.classList.toggle('start-shown', show);
+    const saveMenu = $('#saveMenu');
+    if (saveMenu) {
+      if (noMap) saveMenu.open = false;
+      saveMenu.querySelectorAll('button').forEach(b => { b.disabled = noMap; });
+    }
   }
 
   function activate(i) {
     sync();
     active = i;
-    S.setDocument(tabs[i].doc);
     showStart(false);
+    S.setDocument(tabs[i].doc);
     render();
     persist();
   }
@@ -110,8 +116,9 @@ window.KrakenShell = (() => {
     persist();
   }
 
-  function markSaved() {
-    if (active >= 0) current().doc.dirty = false;
+  function markSaved(project = S.project) {
+    const tab = tabs.find(t => t.doc.project === project);
+    if (tab) tab.doc.dirty = false;
     render();
     persist();
   }
@@ -199,7 +206,7 @@ window.KrakenShell = (() => {
       asset = data.asset;
     } catch (e) { S.toast('Could not open the picture: ' + e.message, true); return; }
     if (asset.width > 16384 || asset.height > 16384) {
-      S.toast(`That picture is ${asset.width} × ${asset.height} pixels; Map Studio edits maps up to 16384 pixels per side.`, true);
+      S.toast(`That picture is ${asset.width} × ${asset.height} pixels; Map Maker edits maps up to 16384 pixels per side.`, true);
       return;
     }
     S.addAsset(asset);
@@ -243,7 +250,9 @@ window.KrakenShell = (() => {
   document.addEventListener('click', e => {
     if (!e.target.closest('.menu')) document.querySelectorAll('.menu').forEach(m => { m.open = false; });
   });
-  $('#closeMapBtn').onclick = $('#viewCloseBtn').onclick = () => { if (active >= 0 && $('#startScreen').hidden) close(active); else S.toast('No map is open.'); };
+  const closeCurrent = () => { if (active >= 0 && $('#startScreen').hidden) close(active); else S.toast('No map is open.'); };
+  $('#closeMapBtn').onclick = closeCurrent;
+  if ($('#viewCloseBtn')) $('#viewCloseBtn').onclick = closeCurrent;
   // Inside Maelstrom, Open asks Maelstrom: its own dialog starts in the campaign's maps folder
   // (Documents/Kraken VTT/Campaigns/<campaign>/Maps), where a web page's file picker would start
   // wherever it last was. On its own (no Maelstrom), the page's picker.
@@ -280,10 +289,24 @@ window.KrakenShell = (() => {
   document.querySelectorAll('.open-picture').forEach(b => { b.onclick = pickPicture; });
   $('#openBtn').onclick = pickProject;
   $('#mapPictureInput').onchange = e => { openPicture(e.target.files[0]); e.target.value = ''; };
-  const startActions = {picture: pickPicture,
+  async function openSample(button) {
+    button.disabled = true;
+    try {
+      const sample = await fetch('/sample/smugglers-cove.zip');
+      if (!sample.ok) throw Error('Sample file unavailable.');
+      const response = await fetch('/api/import', {method: 'POST', body: await sample.blob()});
+      const data = await response.json();
+      if (!response.ok) throw Error(data.error);
+      await S.refreshAssets();
+      openDocument(data.project);
+      S.switchMode('view');
+    } catch (e) { S.toast('Could not open Smugglers’ Cove. ' + e.message, true); }
+    finally { button.disabled = false; }
+  }
+  const startActions = {sample: openSample, picture: pickPicture,
     generate: () => $('#layoutBtn').click(), blank: newBlank, project: () => $('#projectsBtn').click(),
     file: pickProject};
-  document.querySelectorAll('[data-start]').forEach(b => { b.onclick = () => startActions[b.dataset.start](); });
+  document.querySelectorAll('[data-start]').forEach(b => { b.onclick = () => startActions[b.dataset.start](b); });
 
   let dragDepth = 0;
   window.addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')) { dragDepth++; document.body.classList.add('dragging'); } });
@@ -303,7 +326,14 @@ window.KrakenShell = (() => {
     } else adoptOrOpen(file);
   });
   window.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('#saveProjectBtn').click(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      if (document.querySelector('dialog[open]') || document.body.classList.contains('no-map') || document.body.classList.contains('start-shown')) return;
+      e.preventDefault();
+      $('#saveProjectBtn').click();
+    }
+    if (e.key === 'Escape') {
+      document.querySelectorAll('header details.menu[open]').forEach(d => d.open = false);
+    }
   });
   window.addEventListener('beforeunload', () => {
     clearTimeout(persistTimer);
@@ -312,13 +342,24 @@ window.KrakenShell = (() => {
   });
 
   setTimeout(restore, 0);
-  // Map Studio's agent tools: switch to a tab, close one (discard: drop its unsaved changes instead of asking).
-  function closeTab(i, discard = false) {
-    if (!tabs[i]) throw Error('There is no tab ' + i + '.');
-    if (discard) { sync(); tabs[i].doc.dirty = false; }
-    else { sync(); if (tabs[i].doc.dirty && !isEmpty(tabs[i].doc.project)) throw Error('That map has changes that are not saved: save it, or close it with discard.'); }
-    return close(i);
+  function closeTab(index, discard = false) {
+    if (!tabs[index]) throw Error('There is no tab ' + index + '.');
+    sync();
+    const doc = tabs[index].doc;
+    if (discard) doc.dirty = false;
+    else if (doc.dirty && !isEmpty(doc.project)) throw Error('Save the map or close it with discard.');
+    return close(index);
   }
-  function selectTab(i) { if (!tabs[i]) throw Error('There is no tab ' + i + '.'); activate(i); }
-  return {openDocument, newBlank, changed, markSaved, openPicture, closeTab, selectTab, get tabs() { return tabs; }, get active() { return active; }};
+  function selectTab(index) {
+    if (!tabs[index]) throw Error('There is no tab ' + index + '.');
+    activate(index);
+  }
+  function syncTitle() {
+    if (current()) {
+      current().doc.project.name = S.project.name;
+      render();
+      persist();
+    }
+  }
+  return {openDocument, newBlank, changed, markSaved, syncTitle, openPicture, closeTab, selectTab, get tabs() { return tabs; }, get active() { return active; }};
 })();
