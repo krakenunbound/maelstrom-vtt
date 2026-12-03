@@ -795,7 +795,11 @@ function ddScan() {
 // Lists a Dungeondraft pack's art in the library (Python's register_dd_pack).
 async function registerDdPack(key) {
   const [, assets] = await ddScan().packAssets(key);
-  const fresh = assets.filter((a) => !ASSETS.has(a.id));
+  return registerDdAssets(assets);
+}
+// Dungeondraft pack art made library art: its size read, kept in dd-art.json.
+async function registerDdAssets(assets) {
+  const fresh = assets.filter((a) => !ASSETS.has(a.id)).map((a) => ({ ...a }));
   await eachLimited(fresh, 6, async (a) => {
     // Most packs' pictures (PNG, WebP) say their size in their first bytes: a 4,000-picture pack opens in seconds.
     const quick = a.ddSize >= 32 ? headerSize(await ddPacks.readSlice(a.ddPack, a.ddOffset, 32)) : null;
@@ -828,6 +832,83 @@ async function registerDdPack(key) {
     for (const a of kept) ASSETS.set(a.id, a);
   }
   return assets.filter((a) => ASSETS.has(a.id)).map((a) => publicAsset(ASSETS.get(a.id)));
+}
+
+// Search all packs (the stand-alone's shelf): every Dungeondraft pack's art, unopened, read from each pack's
+// file table once; library art and pack art searched together, a pick made library art.
+const shelfPacks = new Map(); // pack key -> its art
+const shelfItems = new Map(); // art id -> its record
+async function shelfIndex() {
+  const scan = ddScan();
+  scan.start();
+  for (const key of scan.state.packs.keys()) {
+    if (shelfPacks.has(key)) continue;
+    let list = [];
+    try {
+      list = (await scan.packAssets(key))[1];
+    } catch {
+      list = []; // a damaged pack: nothing from it
+    }
+    shelfPacks.set(key, list);
+    for (const a of list) shelfItems.set(a.id, a);
+  }
+  return { scanning: scan.state.scanning, packs: scan.state.packs.size };
+}
+const words = (text) => new Set(String(text ?? "").toLowerCase().split(/[^a-z]+/).filter(Boolean));
+async function shelfSearch(options = {}) {
+  const status = await shelfIndex();
+  const lookup = (id) => ASSETS.get(id) ?? shelfItems.get(id);
+  const terms = String(options.query ?? "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 20);
+  const reference = options.reference ? lookup(String(options.reference)) : null;
+  const refWords = words(reference?.name);
+  for (const t of ["the", "of", "a", "table", "tables"]) refWords.delete(t);
+  const preferred = new Set(Array.isArray(options.preferred) ? options.preferred.map(String) : []);
+  const rows = [];
+  const score = (a) => {
+    const name = String(a.name ?? "").toLowerCase();
+    if (terms.length) {
+      const hay = `${name} ${a.author ?? ""} ${a.category ?? ""} ${a.sourcePack ?? ""} ${(a.tags ?? []).join(" ")}`.toLowerCase();
+      if (terms.some((t) => !hay.includes(t))) return;
+    }
+    let rank = terms.filter((t) => name.includes(t)).length * 20;
+    if (reference) {
+      rank += (preferred.has(a.id) ? 10 : 0) + 3 * [...words(name)].filter((w) => refWords.has(w)).length;
+      for (const [k, weight] of [["ddPack", 4], ["author", 2], ["sourcePack", 1]]) if (a[k] === reference[k] && (weight === 1 || a[k])) rank += weight;
+    }
+    rows.push([rank, name, a.id]);
+  };
+  if (Array.isArray(options.ids)) {
+    for (const id of new Set(options.ids.map(String))) {
+      const a = lookup(id);
+      if (a) score(a);
+    }
+  } else {
+    for (const a of ASSETS.values()) if (!a.internal) score(a);
+    for (const [id, a] of shelfItems) if (!ASSETS.has(id)) score(a);
+  }
+  rows.sort((x, y) => y[0] - x[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : x[2] < y[2] ? -1 : 1));
+  const offset = Math.max(0, Number(options.offset) || 0);
+  const items = rows.slice(offset, offset + 48).map(([, , id]) => publicAsset(lookup(id)));
+  return { assets: items, total: rows.length, scanning: status.scanning, packs: status.packs };
+}
+async function shelfUse(id) {
+  await shelfIndex();
+  let asset = ASSETS.has(id) ? publicAsset(ASSETS.get(id)) : null;
+  if (!asset) {
+    const item = shelfItems.get(id);
+    if (!item) fail("Artwork is unavailable. Check that the source pack is connected.");
+    [asset] = await registerDdAssets([item]);
+    if (!asset) fail("Unreadable artwork.");
+  }
+  // A wall or path strip from a pack: its end cap (the same picture's _end) comes with it.
+  const raw = ASSETS.get(id);
+  let companions = [];
+  if (raw?.ddEntry && (raw.tags ?? []).some((t) => t === "walls" || t === "paths")) {
+    const stem = raw.ddEntry.replace(/\.[^.]+$/, "");
+    const cap = [...shelfItems.values(), ...ASSETS.values()].find((a) => a.ddPack === raw.ddPack && a.ddEntry && a.ddEntry.replace(/\.[^.]+$/, "") === `${stem}_end`);
+    if (cap) companions = await registerDdAssets([cap]);
+  }
+  return { asset, companions };
 }
 
 // A picture in the library folder as an asset; its name is kept beside it in <id>.json, with
@@ -870,7 +951,8 @@ function fgSource(fgMaps, kind, key) {
 
 // The bytes and extension of an asset (Python's asset_bytes): [Buffer, ".webp"].
 async function assetBytes(key) {
-  const a = ASSETS.get(key);
+  // Unopened pack art (Search all packs) shows before it is picked.
+  const a = ASSETS.get(key) ?? shelfItems.get(key);
   if (!a) fail("Artwork is missing. Open the portable project or import the source artwork.");
   if (hasOwn(a, "local")) return [await fs.promises.readFile(a.local), pySuffix(a.local)];
   if (hasOwn(a, "ddPack")) return [await ddPacks.readSlice(a.ddPack, a.ddOffset, a.ddSize), pySuffix(a.ddEntry)];
@@ -1280,6 +1362,8 @@ module.exports = {
   fgAssetInfo,
   fgSource,
   registerDdPack,
+  shelfSearch,
+  shelfUse,
   ddScan,
   // projects
   validateProject,

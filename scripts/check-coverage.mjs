@@ -172,10 +172,10 @@ const STUDIO = {
   refreshAssets: "library", allAssets: "library", favoriteAssets: "library", recentAssets: "library", subscriptionBtn: "library",
   addAsset: "place", railDelete: "remove", eraseTool: "remove", drawTool: "wall", layoutDice: "generate", layoutGo: "generate",
   closeSave: "save", closeDiscard: "tabs", saveKrakenBtn: "kraken",
-  waterRailBtn: "water", pathEditPoints: "path", pathSortOver: "wall", pathSortUnder: "wall", ddPackBtn: "ddpacks", fillTerrainBtn: "floor", wsPlayBtn: "render",
+  waterRailBtn: "water", pathEditPoints: "path", pathSortOver: "wall", pathSortUnder: "wall", fgOpenBtn: "fgopen", atlasBadge: "floors", ddPackBtn: "ddpacks", fillTerrainBtn: "floor", wsPlayBtn: "render",
   // rail modes
   "mode:view": "map", "mode:layers": "layer", "mode:paint": "place", "mode:fx": "weather", "mode:los": "wall", "mode:regions": "region",
-  "mode:lighting": "light", "mode:play": "render", "mode:grid": "grid", "mode:rooms": "room",
+  "mode:lighting": "light", "mode:play": "render", "mode:grid": "grid", "mode:rooms": "room", "start:fg": "fgopen",
   // start cards
   "start:generate": "generate", "start:blank": "new", "start:project": "projects", "start:file": "open",
   // paint tools
@@ -183,10 +183,10 @@ const STUDIO = {
 };
 // Controls that only change what the GM sees (zoom, panels, dialogs closing), never the map.
 const VIEW_ONLY = new Set(["libraryBtn", "railFit", "panTool", "closeProjects", "closeSubscription", "closeLayout", "pictureCancel", "closeCancel", "mode:vision", "favoriteCurrent",
-  "wsEditBtn", "focusBtn", "shortcutsBtn", "viewFit", "drawerCollapse", "assetMore", "workspacePromptCancel", "workspacePromptAccept"]);
-// The stand-alone Map Maker's own (Fantasy Grounds, export to other VTTs, floors & states, its sample map):
+  "wsEditBtn", "focusBtn", "shortcutsBtn", "viewFit", "drawerCollapse", "assetMore", "workspacePromptCancel", "workspacePromptAccept", "fgClose"]);
+// The stand-alone Map Maker's own (saving into FG, maps for other VTTs, its sample map):
 // in studio/web, hidden in Maelstrom by kraken.css.
-const STANDALONE_ONLY = new Set(["fgOpenBtn", "fgSaveBtn", "fgClose", "exportOpen", "exportCropReset", "exportCancelBtn", "exportGoBtn", "atlasBadge", "start:sample", "start:fg"]);
+const STANDALONE_ONLY = new Set(["fgSaveBtn", "exportOpen", "exportCropReset", "exportCancelBtn", "exportGoBtn", "start:sample"]);
 // Editor controls kraken_map_studio does not do yet (printed on every run, so they are not forgotten).
 const NOT_YET = new Map([
   ["artBtn", "add your own art to the library"], ["pictureCreate", "a new map from a picture on this computer"], ["start:picture", "a new map from a picture"],

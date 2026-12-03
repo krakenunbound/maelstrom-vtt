@@ -573,6 +573,23 @@ window.KrakenStudioAgent = (() => {
       if (operation !== 'list') { m.validate(atlas); S().replace(p); }
       return {active:atlas.active, levels:atlas.levels.map(({id,name,elevation,state,states}) => ({id,name,elevation,state,states:states.map(({id,name})=>({id,name}))})), stairs:atlas.stairs};
     },
+    // Open a map from Fantasy Grounds (import only): fgmaps lists the GM's campaigns and modules, or one's maps.
+    async fgmaps({kind, key, all = false}) {
+      const get = async url => { const r = await fetch(url), d = await r.json(); if (!r.ok) throw Error(d.error || r.status); return d; };
+      if (!kind || !key) {
+        const d = await get('/api/fg/sources');
+        return {dataFolder: d.dataFolder, campaigns: d.campaigns, modules: d.modules, vaultPacks: d.vaultPacks};
+      }
+      return get(`/api/fg/maps?kind=${encodeURIComponent(kind)}&key=${encodeURIComponent(key)}&all=${all ? 1 : 0}`);
+    },
+    async fgopen({kind, key, file, path, n = 0}) {
+      const r = await fetch('/api/fg/open', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind, key, file, path, n})});
+      const data = await r.json();
+      if (!r.ok) throw Error(data.error || 'Could not open that map.');
+      data.assets.forEach(a => S().addAsset(a));
+      S().openDocument(data.project);
+      return {name: data.project.name, size: [sq(data.project.width), sq(data.project.height)], walls: data.project.walls.length, art: data.project.objects.length};
+    },
     rehearse({id, route}) {
       const plan = route || S().project.rehearsals?.find(r => r.id === id);
       if (!plan) throw Error('Provide a saved route id or a rehearsal route.');

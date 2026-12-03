@@ -12,7 +12,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const ACTIONS = ["library", "ddpacks", "ddpack", "new", "generate", "floor", "paint", "scatter", "stamp", "water", "room", "opening", "reshape", "mount", "path", "place", "wall", "door", "light", "ambient", "weather", "region", "update", "remove", "undo", "redo", "map", "check", "render", "save", "projects", "open", "tabs", "grid", "layer", "export", "kraken"];
+const ACTIONS = ["library", "ddpacks", "ddpack", "new", "generate", "floor", "paint", "scatter", "stamp", "water", "room", "opening", "reshape", "mount", "path", "floors", "fgmaps", "fgopen", "rehearse", "sightline", "place", "wall", "door", "light", "ambient", "weather", "region", "update", "remove", "undo", "redo", "map", "check", "render", "save", "projects", "open", "tabs", "grid", "layer", "export", "kraken"];
 
 const point = { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2, description: "[x, y] in squares" };
 const points = (description) => ({ type: "array", items: point, description });
@@ -35,6 +35,9 @@ const DESCRIPTION = [
   "reshape (from: a point on a built room's edge, to: where it goes; the edge moves across, its floor and walls with it);",
   "mount (id: fixture art, at: a point on a wall, anchor: the point of the art that touches it: hung on that wall, moving with it);",
   "path (id of path or wall art (map lists it), points: its new points, closed; widthScale, smoothness 0-1, transitionIn none|grow|fade|grow-fade, transitionOut none|shrink|fade|shrink-fade, flipSide, shadow, los: Edit Points; wall takes the same options for a new one, with sorting over|under);",
+  "floors (operation list | add_floor (name, elevation in feet) | add_state (name: an encounter state of this floor, e.g. after the fight) | switch (id: a floor, state) | link (a, b: {level: a floor id, at: [x, y]}, name: a staircase between two floors); Save to Kraken makes each floor and state its own map in the campaign, the stairs teleports between them);",
+  "fgmaps (no kind: the GM's Fantasy Grounds campaigns and modules; kind campaign|module and key: its maps, all true with handouts and other pictures); fgopen (kind, key, file, path, n from fgmaps: that map opened in a new tab with its walls, doors, lights and art; Maelstrom never writes into FG);",
+  "rehearse (id of a saved route, or route: walk a route and report movement, light and sight); sightline (from, to in squares, doors {id: open}: what an observer sees);",
   "place (art, at [x, y] centre, rotation degrees, scale (1 = its own size on the grid) or width/height in squares, opacity, layer (default objects), name, light (a light preset or light fields: a light on it); or items: [many of these]);",
   "wall (points, closed; art: wall art (the Wall tool: repeated along the path, joined at corners, end caps, baked into one picture, with its line-of-sight wall unless los false); without art: a line-of-sight wall of type wall, terrain, door, secret, window, invisible, illusion, pit, shadow);",
   "door (from, to: the ends of a gap in a wall line; kind door|secret|window; open, locked; art (default Door, wooden / Window; none for secret; false for none): the door's wall, any wall along the gap cut away, door art stamped across it);",
@@ -86,7 +89,7 @@ const inputSchema = {
     feather: { type: "number", description: "Squares of soft edge" },
     room: { type: "boolean" },
     layer: { type: "string" },
-    path: points("A stroke"),
+    path: { type: "array", description: "A stroke: [x, y] in squares (paint, scatter); fgopen: the map's path as fgmaps gives it" },
     size: { description: "paint, scatter: brush size in squares; update: [width, height] in squares", type: ["number", "array"] },
     softness: { type: "number" },
     spacing: { type: "number" },
@@ -198,6 +201,16 @@ const inputSchema = {
     transitionIn: { type: "string", enum: ["none", "grow", "fade", "grow-fade"] },
     transitionOut: { type: "string", enum: ["none", "shrink", "fade", "shrink-fade"] },
     flipSide: { type: "boolean" },
+    // floors, FG maps, rehearsal
+    operation: { type: "string", enum: ["list", "add_floor", "add_state", "switch", "link"] },
+    state: { type: "string", description: "floors: an encounter state's id" },
+    elevation: { type: "number" },
+    a: { type: "object", description: "floors link: {level, at: [x, y] in squares}" },
+    b: { type: "object", description: "floors link: {level, at: [x, y] in squares}" },
+    n: { type: "number" },
+    route: { type: "object" },
+    doors: { type: "object" },
+    all: { type: "boolean" },
   },
 };
 
@@ -330,6 +343,20 @@ async function run(args, ctx) {
   }
   if (action === "reshape") return out(await page("reshape_wall", { from: rest.from, to: rest.to }));
   if (action === "mount") return out(await page("mount_fixture", { id: rest.id, at: rest.at, anchor: rest.anchor }));
+  // Floors: the stand-alone's atlas (landings given in squares here, map pixels in the editor).
+  if (action === "floors") {
+    const { operation = "list", id, state, name, elevation, a, b } = rest;
+    let ends = {};
+    if (operation === "link") {
+      const map = await page("map", { detail: false });
+      const end = (e, which) => {
+        if (!e?.level || !Array.isArray(e.at)) throw new Error(`${which} is {level, at: [x, y]}.`);
+        return { level: String(e.level), x: Number(e.at[0]) * map.grid, y: Number(e.at[1]) * map.grid };
+      };
+      ends = { a: end(a, "a"), b: end(b, "b") };
+    }
+    return out(await page("atlas", { operation, id, state, name, elevation, ...ends }));
+  }
   // The Water tool's own add or erase (action is the tool's).
   if (action === "water") {
     const { erase, ...water } = rest;

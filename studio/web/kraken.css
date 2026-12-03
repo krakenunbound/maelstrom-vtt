@@ -2,5 +2,6 @@
    Fantasy Grounds (its subscription vault, art kept as FG layers) is not shown. */
 #subscriptionBtn,
 .export-setting,
-#fgOpenBtn, #fgSaveBtn, #fgBar, #exportOpen, #atlasBadge, .dock-tab[data-dock="atlas"],
-[data-start="sample"], [data-start="fg"] { display: none !important; }
+/* Maelstrom imports from FG but never writes into it; maps for other VTTs are the stand-alone Map Maker's. */
+#fgSaveBtn, #fgBar, #exportOpen,
+[data-start="sample"] { display: none !important; }

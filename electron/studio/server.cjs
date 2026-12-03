@@ -119,8 +119,25 @@ async function handleGet(req, res, url, webRoot) {
       res.writeHead(204);
       return res.end();
     }
-    res.writeHead(200, { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(picked.name), "Cache-Control": "no-store" });
+    res.writeHead(200, { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(picked.name), ...(picked.file ? { "X-File-Path": encodeURIComponent(picked.file) } : {}), "Cache-Control": "no-store" });
     return res.end(picked.bytes);
+  }
+  // Open a map from Fantasy Grounds (import only: Maelstrom never writes into FG): the GM's campaigns and
+  // modules, their maps, and a map's preview.
+  if (url.pathname === "/api/fg/sources") return json(res, fgMaps().listSources(fgOptions()));
+  if (url.pathname === "/api/fg/maps") {
+    const q = url.searchParams;
+    return json(res, { maps: fgMaps().listMaps(q.get("kind") || "", q.get("key") || "", q.get("all") === "1", fgOptions()) });
+  }
+  if (url.pathname === "/api/fg/thumb") {
+    const q = url.searchParams;
+    let recordPath;
+    try {
+      recordPath = JSON.parse(q.get("path") || "[]");
+    } catch {
+      return json(res, { error: "Invalid map path." }, 400);
+    }
+    return reply(res, await fgMaps().mapThumbnail(q.get("kind") || "", q.get("key") || "", q.get("file") || "", recordPath, pyInt(q.get("n") || "0"), fgOptions()), "image/webp");
   }
   const pathname = decodeURIComponent(url.pathname);
   const q = query(url);
@@ -178,7 +195,33 @@ async function handlePost(req, res, url, raw) {
     if (!kraken?.adopt) return json(res, { error: "Map Studio is not running inside Maelstrom." }, 400);
     return json(res, { adopted: await kraken.adopt({ name: url.searchParams.get("name") || "Map.png", bytes: raw }) });
   }
-  if (pathname === "/api/import") return json(res, { project: await assets.importPortable(raw) });
+  if (pathname === "/api/fg/open") {
+    const data = parseJson(raw);
+    return json(res, await openFgMap(String(data.kind ?? ""), String(data.key ?? ""), String(data.file ?? ""), data.path, data.n));
+  }
+  // Search all packs: library art and every Dungeondraft pack's art together; a pick joins the library.
+  if (pathname === "/api/shelf/search") return json(res, await assets.shelfSearch(parseJson(raw)));
+  if (pathname === "/api/shelf/use") return json(res, await assets.shelfUse(String(parseJson(raw).id ?? "")));
+  // A floor of a map with floors: its own map in the campaign (made from its picture the first time).
+  if (pathname === "/api/kraken/floor") {
+    if (!kraken?.floor) return json(res, { error: "Map Studio is not running inside Maelstrom." }, 400);
+    const data = parseJson(raw);
+    const match = /^data:image\/(png|jpeg|webp);base64,(.+)$/.exec(String(data.image ?? ""));
+    const bytes = match ? await require("sharp")(Buffer.from(match[2], "base64"), { limitInputPixels: 200_000_000 }).webp({ quality: 92 }).toBuffer() : null;
+    if (!bytes && !data.file) return json(res, { error: "Map Studio sent no picture of the floor." }, 400);
+    return json(res, await kraken.floor({ token: String(data.token ?? ""), file: data.file ? String(data.file) : "", name: String(data.name ?? "Floor"), bytes }));
+  }
+  // Open a project: a portable .zip or .json, a Universal VTT map, or a Dungeondraft project through its exports.
+  if (pathname === "/api/import") {
+    const name = url.searchParams.get("name") || "";
+    const uvtt = require("./uvtt.cjs");
+    if (/\.(dd2vtt|df2vtt|uvtt)$/i.test(name) && raw[0] !== 0x50) return json(res, { project: await uvtt.importUvtt(raw, name, assets) });
+    if (/\.dungeondraft_map$/i.test(name)) {
+      const folders = (Array.isArray(assets.config.ddFolders) ? assets.config.ddFolders : []).map(String);
+      return json(res, await uvtt.importDungeondraftMap(raw, name, assets, { source: url.searchParams.get("source") || "", folders }));
+    }
+    return json(res, { project: await assets.importPortable(raw) });
+  }
   if (pathname === "/api/projects") {
     const data = parseJson(raw);
     return json(res, await assets.saveProject(field(data, "project"), data.thumbnail));

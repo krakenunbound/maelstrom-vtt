@@ -555,7 +555,7 @@ async function studioUrl() {
       ddFolders: studioSettings().dungeondraftFolders,
       packFolders: studioSettings().packFolders,
     };
-    options.kraken = { open: studioOpen, save: studioSave, pick: studioPick, adopt: studioAdopt };
+    options.kraken = { open: studioOpen, save: studioSave, pick: studioPick, adopt: studioAdopt, floor: studioFloor };
     studioServer = createStudioServer({ ...options, port: 47821 }).catch(() => createStudioServer({ ...options, port: 0 }));
     studioServer.catch(() => {
       studioServer = null;
@@ -607,11 +607,11 @@ function campaignMapsFolder() {
 // Map Studio asks for a file (a map picture, or a project): Maelstrom's own dialog,
 // opened in that folder (a web page's file picker starts wherever it last was).
 async function studioPick(kind) {
-  const filters = kind === "project" ? [{ name: "Map Studio project", extensions: ["json", "zip"] }] : [{ name: "Map picture", extensions: ["png", "jpg", "jpeg", "webp"] }];
+  const filters = kind === "project" ? [{ name: "Map Studio project or Universal VTT map", extensions: ["json", "zip", "dd2vtt", "df2vtt", "uvtt", "dungeondraft_map"] }] : [{ name: "Map picture", extensions: ["png", "jpg", "jpeg", "webp"] }];
   // The dialog is the app window's (this process has none); the GM may take their time.
   const file = await ask("pick", { title: kind === "project" ? "Open a project file" : "Open a map picture", defaultPath: campaignMapsFolder(), filters }, 30 * 60000);
   if (!file) return null;
-  return { name: path.basename(file), bytes: fs.readFileSync(file) };
+  return { name: path.basename(file), bytes: fs.readFileSync(file), file };
 }
 // Map Studio opened a picture of the GM's: it becomes one of the campaign's own maps,
 // as FG's: its file in the campaign's Maps folder, a record in Campaign > Images,
@@ -646,7 +646,17 @@ async function studioAdopt({ name, bytes }) {
   await studio.whenReady();
   const asset = await studio.imageImport(bytes, scene.name);
   const token = bridge().openSession({ sceneId: id, scene, name: scene.name, pictureId: asset.id, size: { width: asset.width, height: asset.height }, campaignId: hosted.id });
-  return { url: `${url}/?kraken=${token}`, file, record: known?.id ?? null };
+  return { url: `${url}/?kraken=${token}`, token, file, sceneId: id, record: known?.id ?? null };
+}
+// A floor (or an encounter state) of a map with floors, opened from the map Map Studio works on: its own
+// map in the campaign (Campaign > Images), made from its picture the first time, found by its file after.
+async function studioFloor({ token, file, name, bytes }) {
+  sameCampaign(bridge().session(token));
+  const folder = campaignMapsFolder();
+  const kept = file && !/[\\/]/.test(file) && fs.existsSync(path.join(folder, file)) ? fs.readFileSync(path.join(folder, file)) : null;
+  const made = await studioAdopt(kept ? { name: file, bytes: kept } : { name: `${String(name || "Floor").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").slice(0, 70)}.webp`, bytes });
+  if (!made) throw new Error("Host the campaign first: Map Studio saves into its images.");
+  return { token: made.token, file: made.file, sceneId: made.sceneId };
 }
 // A Map Studio session works on the campaign it was opened from, and only while that one is hosted.
 function sameCampaign(found) {
@@ -657,7 +667,7 @@ function sameCampaign(found) {
 async function studioOpen(token) {
   const found = sameCampaign(bridge().session(token));
   const view = openMaster(found.sceneId, found.scene ?? null);
-  return { project: bridge().projectFor({ view, pictureId: found.pictureId, size: found.size, name: found.name }), kraken: { scene: view.scene.name } };
+  return { project: bridge().projectFor({ view, pictureId: found.pictureId, size: found.size, name: found.name }), kraken: { scene: view.scene.name, sceneId: view.scene.id } };
 }
 // Map Studio's pictures for an image, kept with the GM's data by campaign and scene.
 const studioPictureFile = (campaignId, picture) => path.join(USER_DATA, "studio", "pictures", String(campaignId).replace(/[^\w.-]/g, "_"), String(picture?.file ?? "").replace(/[^\w.-]/g, "_"));

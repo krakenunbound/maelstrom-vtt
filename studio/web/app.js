@@ -1355,7 +1355,9 @@
       let additional = [], skipped = [];
       if (/\.(zip|dd2vtt|df2vtt|uvtt|dungeondraft_map)$/i.test(f.name)) {
         if (/\.dungeondraft_map$/i.test(f.name)) toast("Finding and opening the Dungeondraft exports…");
-        const r = await fetch("/api/import?name=" + encodeURIComponent(f.name), { method: "POST", body: f });
+        // Picked in Maelstrom's own dialog: where it is, so a Dungeondraft project finds its exports.
+        const source = window.KrakenPickedPath && window.KrakenPickedPath.split(/[\\/]/).pop() === f.name ? "&source=" + encodeURIComponent(window.KrakenPickedPath) : "";
+        const r = await fetch("/api/import?name=" + encodeURIComponent(f.name) + source, { method: "POST", body: f });
         if (!r.ok) throw Error((await r.json()).error);
         const data = await r.json();
         candidate = validProject(data.project || data);

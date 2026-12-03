@@ -294,6 +294,24 @@ try {
   await studio("render", { view: "play", token: [3, 4.4], light: "none", darkness: 1, file: path.join(out, "rooms-play.png") });
   report.push(`rooms: built, door cut and slid, edge moved, filled to drawn walls, a torch mounted, a road bent (${wallsBefore} -> ${map.walls.length} walls)`);
 
+  // sightline and rehearse on the rooms map: the hall's door is shut, so the storeroom is out of sight from the hall.
+  const sight = await studio("sightline", { from: [3, 3], to: [11, 3] });
+  assert(sight && typeof sight === "object", `sightline answers: ${JSON.stringify(sight).slice(0, 120)}`);
+  const walk = await studio("rehearse", { route: { start: { x: 300, y: 300 }, steps: [{ kind: "move", at: { x: 500, y: 300 } }, { kind: "move", at: { x: 1100, y: 300 } }] } });
+  assert(Array.isArray(walk) && walk.length === 2 && walk[1].pass === false, `rehearse: the walk is stopped by the wall ${JSON.stringify(walk).slice(0, 200)}`);
+  // floors: a cellar under the rooms, joined by stairs; back to the ground floor.
+  const cellarFloor = (await studio("floors", { operation: "add_floor", name: "Cellar", elevation: -10 })).levels.find((l) => l.name === "Cellar");
+  const linked = await studio("floors", { operation: "link", name: "Stairs", a: { level: "ground", at: [6, 4] }, b: { level: cellarFloor.id, at: [2, 2] } });
+  assert(linked.stairs.length === 1 && linked.stairs[0].a.x === 480, `floors: the stairs join them (squares to pixels) ${JSON.stringify(linked.stairs)}`);
+  const toGround = await studio("floors", { operation: "switch", id: "ground" });
+  assert(toGround.active === "ground" && toGround.levels.length === 2, "floors: back on the ground floor");
+  // fgmaps / fgopen: this test computer has no FG data folder; the answer says so rather than failing quietly.
+  const fgList = await studio("fgmaps", {}).catch((error) => ({ error: error.message }));
+  assert(fgList && (Array.isArray(fgList.modules) || fgList.error), `fgmaps answers: ${JSON.stringify(fgList).slice(0, 160)}`);
+  const fgTry = await studio("fgopen", { kind: "module", key: "No such module.mod", file: "db.xml", path: [], n: 0 }).catch((error) => ({ error: error.message }));
+  assert(fgTry.error, "fgopen: an unknown FG map is refused");
+  report.push(`floors: a cellar with stairs; sightline and rehearse; fgmaps answers, fgopen refuses an unknown map`);
+
   const missed = ACTIONS.filter((a) => !done.has(a));
   assert(!missed.length, `every action checked (missing: ${missed.join(", ")})`);
   console.log(report.map((line) => `  ${line}`).join("\n"));
