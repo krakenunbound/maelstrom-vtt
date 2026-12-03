@@ -277,13 +277,14 @@ const gameFolder = (folder, ruleset) => {
   return path.join(folder, !name || /^\.+$/.test(name) ? "Any" : name);
 };
 
-function makePack(source, { read, describe, folder = packFolder(), onProgress = () => undefined } = {}) {
+function makePack(source, { read, describe, folder = packFolder(), onProgress = () => undefined, fileName = "", from = null } = {}) {
   const module = read(source);
   const about = describe(source) ?? {};
   const { info } = module;
   const home = gameFolder(folder, krakenRuleset(info.ruleset));
   fs.mkdirSync(home, { recursive: true });
-  const target = path.join(home, path.basename(source).replace(/\.mod$/i, "") + EXTENSION);
+  // fileName: the pack's own (a Foundry module is named by its title, not its folder's id).
+  const target = path.join(home, (fileName || path.basename(source).replace(/\.mod$/i, "")) + EXTENSION);
   // The same pack left flat in the packs folder by an older Maelstrom: replaced by this one.
   const flat = path.join(folder, path.basename(target));
   const temporary = `${target}.part`;
@@ -309,7 +310,7 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
     records: records.length,
     pictures: kept.map((item) => item.name),
     made: new Date().toISOString(),
-    from: { kind: "fg-module", name: info.name, ruleset: info.ruleset || "" },
+    from: from ?? { kind: "fg-module", name: info.name, ruleset: info.ruleset || "" },
   };
   const fd = fs.openSync(temporary, "w");
   let failed = null;
