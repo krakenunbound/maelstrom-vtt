@@ -8,6 +8,10 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+## 0.1.0-beta.8: Map Studio caught up, and a compact 5E sheet
+
+Map Studio takes in everything the stand-alone Map Maker gained (a new layout, the Water tool, paths, stamps, rooms) and its agent tool can build rooms and edit paths; the 5E sheet's Main tab is compact, with death saves always on it; 86 of the GM's own characters join the art library; converted books are checked field by field; and dice, lists and pictures answer at a click.
+
 - **Map Studio caught up with the stand-alone Map Maker (0.10.7):** the Studio layout (a tabbed right dock, a bottom art tray, tools above the map, Edit and Play test switches), the Water tool (ponds, rivers, swamp, lava and more, painted or carved, with tints, surface bubbles and its moving surface), the Pro Path and Wall tool (smooth curves, tapers, over/under, soft shadow), stamps from a set of art at random with shadow and tint, rooms, openings cut by dragging a door onto a wall, reshaping, tracing walls off a picture, sight rehearsal in Play test and a search across every art pack; the Maelstrom Assets art pack (539 first-party pieces) ships beside Kraken Map Art and Battle Map Forge. `kraken_map_studio` gains water, stamp, room (built or filled to drawn walls), opening (cut or slid), reshape (a room's edge), mount (a fixture on a wall) and path (a path's points and options changed, as Edit Points; wall draws a path over or under). Fantasy Grounds, Foundry and Universal VTT export stay in the stand-alone app.
 - **Kraken decals for 5E, AD&D 2E and Castles & Crusades:** the Kraken holding each game's name, among that game's background decals.
 - **Stone Lighthouse dice tower:** a new tower look, dark when idle and its lamp lit while dice are over it.
