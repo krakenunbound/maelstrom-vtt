@@ -30,7 +30,7 @@
           <button class="open-picture" title="Use a map picture (PNG, JPG or WebP) from your computer">Map picture from this computer…</button>
           <button id="fgOpenBtn" title="A map in one of your Fantasy Grounds campaigns or modules">Map from Fantasy Grounds…</button>
           <button id="projectsBtn" title="Projects you saved in Map Studio">Saved project…</button>
-          <button id="openBtn" title="Open a Map Studio project (.json or portable .zip)">Project file…</button>
+          <button id="openBtn" title="Open a Map Studio project, a Universal VTT map or a Dungeondraft project">Project or Universal VTT file…</button>
         </div></details>
         <details class="menu" id="saveMenu"><summary>Save</summary><div class="menu-items">
           <button id="saveProjectBtn" title="Keep this map in Map Studio's project list (Ctrl+S)">Save project</button>
@@ -53,7 +53,7 @@
         <button id="focusBtn" type="button" title="Toggle canvas focus (Shift+F)" aria-pressed="false">Focus</button>
         <button id="shortcutsBtn" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
         <button class="gold" id="exportOpen">Export map</button>
-        <input id="fileInput" type="file" accept=".json,.zip" hidden />
+        <input id="fileInput" type="file" accept=".json,.zip,.dd2vtt,.df2vtt,.uvtt,.dungeondraft_map" hidden />
         <input id="artInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
         <input id="mapPictureInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
       </div>
@@ -127,7 +127,7 @@
             <button data-start="picture"><b>Open a map picture</b><span>A PNG, JPG or WebP from your computer. You can also drag it onto this window.</span></button>
             <button data-start="fg"><b>Open a map from Fantasy Grounds</b><span>Edit a map in one of your campaigns or modules, then save it back.</span></button>
             <button data-start="project"><b>Open a saved project</b><span>Maps you saved in Map Studio.</span></button>
-            <button data-start="file"><b>Open a project file</b><span>A .json or portable .zip file.</span></button>
+            <button data-start="file"><b>Open a project or Universal VTT file</b><span>A Map Studio project, a Universal VTT map (.dd2vtt, .df2vtt, .uvtt) or a Dungeondraft project.</span></button>
           </div>
         </div>
         <div id="viewport">
@@ -470,11 +470,11 @@
         </div>
       </div>
     </dialog>
-    <script src="editor-core.js"></script><script src="library-sort.js"></script><script src="layers.js"></script><script src="los.js"></script><script src="grid.js"></script><script src="regions.js"></script><script src="weatherGL.js"></script><script src="weather.js"></script><script src="lighting.js"></script><script src="play.js"></script><script src="room-geometry.js"></script><script src="atlas-model.js"></script><script src="app.js"></script><script src="beta2.js"></script><script src="stamp.js"></script><script src="wallart.js"></script><script src="water.js"></script><script src="dd.js"></script>
+    <script src="editor-core.js"></script><script src="library-sort.js"></script><script src="layers.js"></script><script src="los.js"></script><script src="grid.js"></script><script src="regions.js"></script><script src="weatherGL.js"></script><script src="weather.js"></script><script src="lighting.js"></script><script src="play.js"></script><script src="room-geometry.js"></script><script src="atlas-model.js"></script><script src="app.js"></script><script src="beta2.js"></script><script src="stamp.js"></script><script src="wallart.js"></script><script src="water.js"></script><script src="fg.js"></script><script src="dd.js"></script>
     <script src="vendor/battle-map-forge.js"></script><script src="layout-generator.js"></script><script src="generate.js"></script>
     <script src="enhance.js"></script>
     <script src="shell.js"></script><script src="rooms.js"></script><script src="openings.js"></script><script src="reshape.js"></script><script src="workspace.js"></script>
-    <script src="picture-trace.js"></script><script src="shelf.js"></script><script src="rehearsal.js"></script>
+    <script src="atlas.js"></script><script src="picture-trace.js"></script><script src="shelf.js"></script><script src="rehearsal.js"></script>
     <script src="agent-rooms.js"></script><script src="agent-library.js"></script><script src="agent-play.js"></script>
     <script src="kraken.js"></script><script src="agent.js"></script>
   </body>

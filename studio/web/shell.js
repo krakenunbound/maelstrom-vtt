@@ -277,6 +277,8 @@ window.KrakenShell = (() => {
     if (response.status === 204) return;
     if (!response.ok) return S.toast('Could not open that file.');
     const name = decodeURIComponent(response.headers.get('X-File-Name') || 'map');
+    // Where it is on this computer (a Dungeondraft project finds the exports saved beside it).
+    window.KrakenPickedPath = decodeURIComponent(response.headers.get('X-File-Path') || '');
     const file = new File([await response.arrayBuffer()], name);
     if (kind === 'picture') return adoptOrOpen(file);
     const dt = new DataTransfer();
@@ -318,7 +320,7 @@ window.KrakenShell = (() => {
     dragDepth = 0;
     document.body.classList.remove('dragging');
     const file = e.dataTransfer.files[0];
-    if (/\.(json|zip)$/i.test(file.name)) {
+    if (/\.(json|zip|dd2vtt|df2vtt|uvtt|dungeondraft_map)$/i.test(file.name)) {
       const dt = new DataTransfer();
       dt.items.add(file);
       $('#fileInput').files = dt.files;

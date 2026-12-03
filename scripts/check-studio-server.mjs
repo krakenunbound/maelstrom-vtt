@@ -155,7 +155,13 @@ const artPack = {
   "readme.txt": "not art",
 };
 writeFileSync(path.join(fgData, "modules", "Test Art Kit.mod"), zip(artPack));
-writeFileSync(path.join(fgData, "modules", "Some Adventure.mod"), zip({ "definition.xml": "<root/>", "db.xml": "<root/>", "images/map.png": await png(10, 10), "images/map.xml": gridsize(50) }));
+// The adventure has one map (a door across it), for Map Studio's Open a map from Fantasy Grounds.
+const adventureDb = `<?xml version="1.0" encoding="utf-8"?>
+<root version="4.1"><image><id-00001><image type="image"><grid>on</grid><gridsize>50,50</gridsize><layers>
+<layer><name>Map</name><id>0</id><parentid>-1</parentid><type>image</type><bitmap>images/map.png</bitmap>
+<occluders><occluder><id>0</id><points>-5,0,5,0</points><toggleable /></occluder></occluders></layer>
+</layers></image><name type="string">Crypt Map</name></id-00001></image></root>`;
+writeFileSync(path.join(fgData, "modules", "Some Adventure.mod"), zip({ "definition.xml": "<root/>", "db.xml": adventureDb, "images/map.png": await png(10, 10), "images/map.xml": gridsize(50) }));
 writeFileSync(path.join(fgData, "modules", "Locked.mod"), crypto.randomBytes(256));
 writeFileSync(path.join(fgData, "vault", "SomePack.dat"), crypto.randomBytes(16));
 
@@ -362,6 +368,16 @@ try {
   }
   equal(packs.packs.map((p) => [p.name, p.images, p.key]), [["Test Pack", 3, "abc123"]], "each pack is found once");
   equal([packs.scanned, packs.folders], [2, [ddFolder]], "both copies were scanned");
+  // Search all packs: a pack's art found before the pack is opened, shown, and joined to the library when picked.
+  const found = (await ok(post("/api/shelf/search", { query: "barrel" }), "shelf search")).json;
+  assert(found.packs === 1 && !found.scanning && found.assets.some((a) => a.name === "barrel (1x1)"), `the shelf finds unopened pack art: ${JSON.stringify(found).slice(0, 200)}`);
+  const shelfBarrel = found.assets.find((a) => a.name === "barrel (1x1)");
+  assert(!(await ok(get("/api/assets"), "assets before use")).json.assets.some((a) => a.id === shelfBarrel.id), "searching does not add it to the library");
+  equal((await ok(get(`/api/asset/${shelfBarrel.id}?thumb=1`), "shelf thumb")).headers["content-type"], "image/webp", "its thumbnail shows before it is picked");
+  const used = (await ok(post("/api/shelf/use", { id: shelfBarrel.id }), "shelf use")).json;
+  equal([used.asset.id, used.asset.width, used.companions.length], [shelfBarrel.id, 256, 0], "picked, it is library art with its size");
+  assert((await ok(get("/api/assets"), "assets after use")).json.assets.some((a) => a.id === shelfBarrel.id), "and in the library");
+  equal((await post("/api/shelf/use", { id: "nope" })).status, 400, "an unknown pick");
   const dd = Object.fromEntries((await ok(get("/api/dd/pack?key=abc123"), "dd pack")).json.assets.map((a) => [a.name, a]));
   equal(Object.keys(dd).sort(), ["barrel (1x1)", "grass", "stone_wall"], "the pack's art");
   equal([dd.stone_wall.width, dd.stone_wall.height], [600, 200], "a WebP over 64 KB is read whole");
@@ -372,6 +388,43 @@ try {
   equal((await sharp(barrel.body).metadata()).width, 256, "Dungeondraft art is read from the pack");
   const unknown = await get("/api/dd/pack?key=nope");
   equal([unknown.status, unknown.json.error], [400, "Dungeondraft pack not found (still scanning?)."], "an unknown pack");
+
+  // --- Open a map from Fantasy Grounds (import only: there is no route that writes into FG)
+  const fgSources = (await ok(get("/api/fg/sources"), "fg sources")).json;
+  assert(fgSources.modules.some((m) => m.key === "Some Adventure.mod") && fgSources.vaultPacks === 1, `FG's modules listed: ${JSON.stringify(fgSources.modules)}`);
+  const fgMod = fgSources.modules.find((m) => m.key === "Some Adventure.mod");
+  const fgList = (await ok(get(`/api/fg/maps?kind=module&key=${encodeURIComponent(fgMod.key)}&all=0`), "fg maps")).json.maps;
+  equal(fgList.map((m) => m.name), ["Crypt Map"], "its map");
+  const fgQuery = `kind=module&key=${encodeURIComponent(fgMod.key)}&file=${encodeURIComponent(fgList[0].file)}&path=${encodeURIComponent(JSON.stringify(fgList[0].path))}&n=${fgList[0].n}`;
+  equal((await ok(get(`/api/fg/thumb?${fgQuery}`), "fg thumb")).headers["content-type"], "image/webp", "its preview");
+  const fgOpened = (await ok(post("/api/fg/open", { kind: "module", key: fgMod.key, file: fgList[0].file, path: fgList[0].path, n: fgList[0].n }), "fg open")).json;
+  assert(fgOpened.project.name === "Crypt Map" && fgOpened.project.walls.some((w) => w.type === "door") && fgOpened.assets.length === 1, `opened with its door and art: ${JSON.stringify(fgOpened.project.walls)}`);
+  equal((await post("/api/fg/save", { project: fgOpened.project })).status, 404, "nothing writes back into FG");
+
+  // --- a Universal VTT map: its picture, walls, a window (Dungeondraft's open portal), a secret door, a light
+  const uvttMap = async (extra = {}) => ({
+    format: 0.3, resolution: { map_origin: { x: 0, y: 0 }, map_size: { x: 4, y: 2 }, pixels_per_grid: 50 },
+    line_of_sight: [[{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 2 }]], objects_line_of_sight: [],
+    portals: [{ bounds: [{ x: 1, y: 2 }, { x: 2, y: 2 }], closed: false }, { bounds: [{ x: 0, y: 1 }, { x: 0, y: 2 }], closed: true, secret: true }],
+    lights: [{ position: { x: 2, y: 1 }, range: 4, intensity: 1, color: "ffffaa66", shadows: true }],
+    environment: { baked_lighting: false, ambient_light: "ff202040" },
+    image: (await png(200, 100)).toString("base64"), ...extra,
+  });
+  const fromUvtt = (await ok(post("/api/import?name=Cellar.dd2vtt", Buffer.from(JSON.stringify(await uvttMap()))), "uvtt import")).json.project;
+  equal([fromUvtt.name, fromUvtt.width, fromUvtt.height, fromUvtt.grid], ["Cellar", 200, 100, 50], "a Universal VTT map's size and grid");
+  equal(fromUvtt.walls.map((w) => w.type).sort(), ["secret", "wall", "window"], "its walls, window and secret door");
+  equal([fromUvtt.lights[0].color, fromUvtt.lights[0].dim, fromUvtt.lights[0].x], ["#ffaa66", 20, 100], "its light (feet, map pixels)");
+  assert((await ok(get("/api/assets"), "assets after uvtt")).json.assets.some((a) => a.id === fromUvtt.objects[0].assetId), "its picture joins the library");
+  equal((await post("/api/import?name=Bad.uvtt", Buffer.from(JSON.stringify(await uvttMap({ resolution: { map_size: { x: 9, y: 9 }, pixels_per_grid: 50 } }))))).status, 400, "a picture that does not match its grid is refused");
+  // A Dungeondraft project: its Universal VTT exports beside it, one tab each.
+  const ddProject = path.join(temp, "dd-maps", "Keep.dungeondraft_map");
+  mkdirSync(path.dirname(ddProject), { recursive: true });
+  const ddSource = Buffer.from(JSON.stringify({ world: { width: 4, height: 2, levels: { 0: {} } } }));
+  writeFileSync(ddProject, ddSource);
+  writeFileSync(path.join(temp, "dd-maps", "Keep - Ground.dd2vtt"), JSON.stringify(await uvttMap()));
+  writeFileSync(path.join(temp, "dd-maps", "Keep - Cellar.dd2vtt"), JSON.stringify(await uvttMap()));
+  const fromDd = (await ok(post(`/api/import?name=Keep.dungeondraft_map&source=${encodeURIComponent(ddProject)}`, ddSource), "dungeondraft import")).json;
+  equal([fromDd.project.name, fromDd.additionalProjects.map((p) => p.name), fromDd.skippedExports], ["Cellar", ["Ground"], []], "a Dungeondraft project opens each of its exports");
 
   // --- a restart: uploads, Dungeondraft art and projects are remembered (and packs come from the cache)
   await server.close();
