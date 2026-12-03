@@ -8,6 +8,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Map pins with personality, and the GM's alone:** a pin is a gold-rimmed medallion on a point, its enamel and glyph saying what it opens (story, map, encounter, creature, parcel, item, quest, table, sound, note, location, character, any other link). Pins are the GM's alone; the map editor's Text tab (or `kraken_label` public) shares one with the players, marked with an eye. Ctrl+wheel over the map makes every pin bigger or smaller (kept on that screen). The pointer says what a press does: an arrow over the map, a hand over a pin or token, a closed hand while dragging, a zoom pointer while Ctrl is held; a pin lifts and glows under the pointer.
 - **Fixed, Save to Maelstrom on a map with table-only weather:** a map whose table has ash, embers, falling leaves, sand or a storm now opens in Map Studio without that weather (it stays on the table), so saving no longer fails with "Unknown environmental effect" and Map Studio's own weather is kept.
 
 ## 0.1.0-beta.8: Map Studio caught up, and a compact 5E sheet

@@ -216,10 +216,18 @@ select {
   overflow: hidden;
   background: var(--canvas);
   touch-action: none;
-  cursor: grab;
+  /* An arrow over the map; a hand only over what a press picks up (a pin, a token); a closed hand while it moves. */
+  cursor: default;
 }
 
 .viewport.dragging { cursor: grabbing; }
+/* Ctrl held: the wheel resizes the pins (and the token under the pointer). */
+.viewport[data-ctrl] { cursor: zoom-in; }
+.viewport[data-ctrl] .map-pin { cursor: zoom-in !important; }
+/* A pin under the pointer lifts and glows: it can be opened, or dragged by the GM. */
+.map-pin .pin-medallion { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 120ms ease-out, filter 120ms ease-out; }
+.map-pin:hover .pin-medallion, .map-pin.lifted .pin-medallion { transform: translateY(-8%) scale(1.14); filter: drop-shadow(0 0 4px rgba(255, 214, 120, 0.9)); }
+@media (prefers-reduced-motion: reduce) { .map-pin .pin-medallion { transition: none; } }
 .tool .tool-label { margin-left: 5px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
 /* The pointer says what a press does: pan (hand), draw or place (crosshair), pick (arrow), rub out. */
 .viewport[data-pointer="place"], .viewport[data-pointer="erase"] { cursor: crosshair; }
