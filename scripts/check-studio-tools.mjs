@@ -278,6 +278,8 @@ try {
   map = await studio("map", {});
   const edited = map.objects.find((o) => o.id === bent.art.id);
   assert(edited && bent.art.id === road.art.id, `path: Edit Points re-baked the same road ${JSON.stringify(bent)}`);
+  await studio("render", { file: path.join(out, "rooms-picture.png") });
+  await studio("render", { view: "editor", file: path.join(out, "rooms-editor.png") });
   report.push(`rooms: built, door cut and slid, edge moved, filled to drawn walls, a torch mounted, a road bent (${wallsBefore} -> ${map.walls.length} walls)`);
 
   const missed = ACTIONS.filter((a) => !done.has(a));
