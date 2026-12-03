@@ -309,10 +309,14 @@ try {
   await tool("kraken_line_of_sight", { lockMovement: false });
   console.log("ok approvals");
 
-  // 7. Elevation: Ann flies her own token up; everyone gets it.
+  // 7. Elevation: Ann flies her own token up; everyone gets it. (Bob needs his own token beside her to see
+  // anything: a shared map stays black for a player with no token on it.)
+  const bobRecord = server.agent.records.create({ type: "character", name: "Bob's Rogue", owner: "Bob", visibility: "owner", data: {} }, server.agent.seat);
+  const bobToken = await tool("kraken_token_place", { recordId: bobRecord.id, col: 4, row: 5 });
   ann.send({ type: "token-update", id: annToken.id, patch: { elevation: 15 } });
   await latest(bob, "map", (m) => m.tokens.some((t) => t.id === annToken.id && t.elevation === 15), "Bob sees her 15 ft up");
   ann.send({ type: "token-update", id: annToken.id, patch: { elevation: 0 } });
+  await tool("kraken_token_remove", { id: bobToken.id });
   console.log("ok elevation");
 
   // 8. Regions: a trap stops a player's token on its first square and holds that token alone (the
