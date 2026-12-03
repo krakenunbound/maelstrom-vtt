@@ -92,7 +92,7 @@ const pinText = (name) => String(name ?? "").replace(/^\d+(\.\d+)+\s+/, "").slic
 // A map from a Foundry module (electron/importers/foundryModule.cjs keeps its Foundry scene whole): the
 // scene as the table reads an Adventure Bundler scene, its notes as pins to their story pages, and the
 // pictures its tiles and placed creatures use carried with it.
-function foundryImageScene(record, moduleName, sceneId, label) {
+function foundryImageScene(record, moduleName, sceneId, label, sceneOf = () => null) {
   const given = record.data.foundryScene;
   const picture = modulePicture(given.background?.src, moduleName);
   if (!picture) return null;
@@ -118,7 +118,8 @@ function foundryImageScene(record, moduleName, sceneId, label) {
       link: { kind: "fg", id: note.krakenLink, class: String(note.krakenLink).split(".")[0] },
     }));
   return {
-    scene: { ...given, _id: sceneId, name: record.name, background: { ...(given.background ?? {}), src: file }, notes: [] },
+    // Stairs to another floor (foundryModule.cjs: a record path) lead to that floor's scene on the table.
+    scene: { ...given, _id: sceneId, name: record.name, background: { ...(given.background ?? {}), src: file }, notes: [], regions: (given.regions ?? []).map((region) => { const to = region.flags?.kraken; if (!to?.toPath) return region; const id = sceneOf(to.toPath); return id ? { ...region, flags: { ...region.flags, kraken: { to: { sceneId: id, x: to.x, y: to.y } } } } : null; }).filter(Boolean) },
     gridOffset: { x: 0, y: 0 },
     legacyGridOffset: { x: 0, y: 0 },
     file,
@@ -134,8 +135,8 @@ function foundryImageScene(record, moduleName, sceneId, label) {
   };
 }
 
-function imageScene(record, moduleName, sceneId, label = moduleName, names = new Map()) {
-  if (record.data?.foundryScene) return foundryImageScene(record, moduleName, sceneId, label);
+function imageScene(record, moduleName, sceneId, label = moduleName, names = new Map(), sceneOf = () => null) {
+  if (record.data?.foundryScene) return foundryImageScene(record, moduleName, sceneId, label, sceneOf);
   const image = record.data?.image ?? {};
   const layers = list(image.layers?.layer);
   // FG Unity's layers; an older module's image is its bitmap alone (no layers).
@@ -446,7 +447,10 @@ function fgModuleBundle(moduleName, { only, all = false, file = "", picture = ()
     if (only && !exact.length && !only.some((name) => String(record.name).toLowerCase().includes(String(name).toLowerCase()))) continue;
     if (!only && !all && !isMap(record)) continue;
     const id = sceneIdOf(record);
-    const made = imageScene(record, moduleName, id, label, namesFor(record));
+    const made = imageScene(record, moduleName, id, label, namesFor(record), (at) => {
+      const found = everyImage.find((item) => String(item.data?.fgPath ?? "").replace(/@.*$/, "") === at);
+      return found ? sceneIdOf(found) : null;
+    });
     if (!made) continue;
     const painted = picture(id);
     if (painted) {

@@ -1944,6 +1944,17 @@ textarea.cc-field.tall { min-height: 220px; }
 .light-anim.flicker, .light-anim.torch { animation-name: light-flicker; animation-timing-function: steps(6, end); }
 .light-anim.pulse { animation-name: light-pulse; animation-direction: alternate; }
 .light-anim.flash { animation-name: light-flash; }
+/* Foundry's other kinds (a module's maps): a swell, drifting haze, a ghostly fade, twinkling, colour cycling. */
+.light-anim.wave { animation-name: light-wave; animation-direction: alternate; }
+.light-anim.fog { animation-name: light-fog; animation-direction: alternate; }
+.light-anim.ghost { animation-name: light-ghost; }
+.light-anim.twinkle { animation-name: light-twinkle; animation-timing-function: steps(5, end); }
+.light-anim.chroma { animation-name: light-chroma; animation-timing-function: linear; }
+@keyframes light-wave { from { opacity: 0.75; transform: scale(0.88); } to { opacity: 1; transform: scale(1.06); } }
+@keyframes light-fog { from { opacity: 0.7; transform: translate(-2%, 1%) scale(1.02); } to { opacity: 0.95; transform: translate(2%, -1%) scale(0.97); } }
+@keyframes light-ghost { 0%, 100% { opacity: 0.9; } 40% { opacity: 0.35; } 55% { opacity: 0.8; } 70% { opacity: 0.45; } }
+@keyframes light-twinkle { 0%, 100% { opacity: 1; } 25% { opacity: 0.6; } 50% { opacity: 0.95; } 75% { opacity: 0.7; } }
+@keyframes light-chroma { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
 @keyframes light-flicker { 0%, 100% { opacity: 1; transform: scale(1); } 20% { opacity: 0.82; transform: scale(0.97); } 45% { opacity: 0.95; transform: scale(1.01); } 70% { opacity: 0.78; transform: scale(0.96); } }
 @keyframes light-pulse { from { opacity: 1; transform: scale(1); } to { opacity: 0.65; transform: scale(0.9); } }
 @keyframes light-flash { 0%, 88%, 100% { opacity: 1; } 92% { opacity: 0.15; } }
@@ -1979,6 +1990,12 @@ textarea.cc-field.tall { min-height: 220px; }
 /* Image layers (FG's image layers, Foundry's tiles). */
 .world .map-tile { position: absolute; transform-origin: center; }
 .world .map-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; user-select: none; }
+/* Tile Scroll's motion (a Foundry module's maps): a fan or wheel turning, water or clouds drifting. */
+.world .map-tile img.map-tile-spin { animation-name: tile-spin; animation-timing-function: linear; animation-iteration-count: infinite; }
+.world .map-tile .map-tile-scroll { position: absolute; inset: 0; background-repeat: repeat; background-size: 100% 100%; animation-name: tile-scroll; animation-timing-function: linear; animation-iteration-count: infinite; }
+@keyframes tile-spin { to { rotate: 360deg; } }
+@keyframes tile-scroll { from { background-position: 0 0; } to { background-position: var(--scroll-x) var(--scroll-y); } }
+@media (prefers-reduced-motion: reduce) { .world .map-tile img.map-tile-spin, .world .map-tile .map-tile-scroll { animation: none; } }
 .world .map-tile.editing { cursor: move; outline: 1px dashed rgba(255, 210, 120, 0.35); }
 .world .map-tile.hidden { outline: 2px dashed rgba(200, 120, 255, 0.7); }
 .world .map-tile.picked { outline: 3px solid #ff9f1a; z-index: 5; }

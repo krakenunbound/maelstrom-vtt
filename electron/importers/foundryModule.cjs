@@ -152,7 +152,7 @@ function enrich(html, ctx) {
     });
 }
 
-function actorToNpc(actor, media) {
+function actorToNpc(actor, media, placeholder = () => false) {
   const s = actor.system ?? {};
   const abilities = {};
   for (const [key, name] of Object.entries(ABILITY)) {
@@ -210,8 +210,9 @@ function actorToNpc(actor, media) {
     text: richText(s.details?.biography?.value ?? "", () => ""),
     ...Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, Object.keys(v).length ? v : undefined]).filter(([, v]) => v)),
   };
-  const picture = media(actor.img);
-  const token = media(actor.prototypeToken?.texture?.src);
+  // A picture three or more creatures share is a placeholder (MAD's FoundryToken disc): Maelstrom's own creature art instead.
+  const picture = placeholder(actor.img) ? "" : media(actor.img);
+  const token = placeholder(actor.prototypeToken?.texture?.src) ? "" : media(actor.prototypeToken?.texture?.src);
   if (picture) data.picture = picture;
   if (token) data.token = token;
   return data;
@@ -310,7 +311,10 @@ function readFoundryModule(source) {
       });
     }
     // Creatures.
-    for (const a of docs.actors) add("npc", `npc.${a._id}`, a.name, actorToNpc(a, media));
+    const shared = new Map();
+    for (const a of docs.actors) for (const src of new Set([a.img, a.prototypeToken?.texture?.src].filter(Boolean))) shared.set(src, (shared.get(src) ?? 0) + 1);
+    const placeholder = (src) => !src || (shared.get(src) ?? 0) >= 3 || /mystery-man|FoundryToken/i.test(src);
+    for (const a of docs.actors) add("npc", `npc.${a._id}`, a.name, actorToNpc(a, media, placeholder));
     // Items.
     for (const i of docs.items) add("item", `item.${i._id}`, i.name, itemData(i, media, link));
     // Tables.
@@ -360,12 +364,43 @@ function readFoundryModule(source) {
           walls: (s.walls ?? []).filter(onFloor),
           lights: (s.lights ?? []).filter(onFloor),
           sounds: (s.sounds ?? []).filter(onFloor).map((sound) => ({ ...sound, path: media(sound.path) })).filter((sound) => sound.path),
-          notes: (s.notes ?? []).filter(onFloor).map((note) => {
-            const at = note.entryId ? target(note.pageId ? `JournalEntry.${note.entryId}.JournalEntryPage.${note.pageId}` : `JournalEntry.${note.entryId}`) : null;
-            return { ...note, krakenLink: at ? `${at}@${label}` : null, text: String(note.text ?? "").trim() || (at ? nameOf.get(at) ?? "" : "") };
-          }),
+          notes: [
+            ...(s.notes ?? []).filter(onFloor).map((note) => {
+              const at = note.entryId ? target(note.pageId ? `JournalEntry.${note.entryId}.JournalEntryPage.${note.pageId}` : `JournalEntry.${note.entryId}`) : null;
+              return { ...note, krakenLink: at ? `${at}@${label}` : null, text: String(note.text ?? "").trim() || (at ? nameOf.get(at) ?? "" : "") };
+            }),
+            // Monk's Active Tiles: a tile that opens a journal page when clicked is a pin on that tile to the same page.
+            ...(s.tiles ?? []).filter(onFloor).flatMap((tile) =>
+              (tile.flags?.["monks-active-tiles"]?.actions ?? [])
+                .filter((action) => action.action === "openjournal" && action.data?.entity?.id)
+                .map((action) => {
+                  const entry = String(action.data.entity.id).replace(/^JournalEntry\./, "");
+                  const at = target(action.data.page ? `JournalEntry.${entry}.JournalEntryPage.${action.data.page}` : `JournalEntry.${entry}`);
+                  return at ? { _id: `tile-${tile._id}`, x: Number(tile.x) + Number(tile.width) / 2, y: Number(tile.y) + Number(tile.height) / 2, iconSize: 40, krakenLink: `${at}@${label}`, text: nameOf.get(at) ?? action.data.entity.name ?? "" } : null;
+                })
+                .filter(Boolean),
+            ),
+          ],
           tiles: (s.tiles ?? []).filter(onFloor).map((tile) => ({ ...tile, texture: { ...(tile.texture ?? {}), src: media(tile.texture?.src) } })).filter((tile) => tile.texture.src),
-          regions: (s.regions ?? []).filter(onFloor),
+          // Foundry 14's floor change (a region on two floors, the stairs): on each floor's map a teleport to the
+          // same place on the other floor's map (the nearest floor by height when it spans more).
+          regions: (s.regions ?? []).filter(onFloor).map((region) => {
+            if (!(region.behaviors ?? []).some((b) => b.type === "changeLevel" && !b.disabled)) return region;
+            const here = Number((s.levels ?? []).find((l) => l._id === level._id)?.elevation?.bottom ?? 0);
+            const others = floors
+              .map((floor, at) => ({ floor, at }))
+              .filter(({ floor }) => floor._id && floor._id !== level._id && (region.levels ?? []).includes(floor._id))
+              .sort((a, b) => Math.abs(Number((s.levels ?? []).find((l) => l._id === a.floor._id)?.elevation?.bottom ?? 0) - here) - Math.abs(Number((s.levels ?? []).find((l) => l._id === b.floor._id)?.elevation?.bottom ?? 0) - here));
+            const shape = (region.shapes ?? [])[0];
+            if (!others.length || !shape) return null;
+            const centre = shape.type === "rectangle" ? { x: shape.x + shape.width / 2, y: shape.y + shape.height / 2 } : (() => {
+              const pts = shape.points ?? [];
+              const xs = pts.filter((_, i) => i % 2 === 0), ys = pts.filter((_, i) => i % 2 === 1);
+              return { x: xs.reduce((a, b) => a + b, 0) / (xs.length || 1), y: ys.reduce((a, b) => a + b, 0) / (ys.length || 1) };
+            })();
+            const to = others[0];
+            return { _id: `stairs-${region._id}`, name: `Stairs to ${to.floor.name}`, shapes: region.shapes, behaviors: [{ type: "teleportToken" }], flags: { kraken: { toPath: `image.${s._id}${to.at ? `-${to.floor._id}` : ""}`, x: Math.round(centre.x), y: Math.round(centre.y) } } };
+          }).filter(Boolean),
           drawings: (s.drawings ?? []).filter(onFloor),
           tokens: (s.tokens ?? []).filter(onFloor).map((token) => ({ ...token, texture: { ...(token.texture ?? {}), src: media(token.texture?.src) }, krakenRecord: token.actorId && pathOf.get(`Actor.${token.actorId}`) ? `${pathOf.get(`Actor.${token.actorId}`)}@${label}` : null })),
         };

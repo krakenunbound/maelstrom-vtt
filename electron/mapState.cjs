@@ -170,7 +170,7 @@ function cleanLight(raw) {
     // FG's Angle and Rotation (a lantern's beam), Animation and Speed.
     angle: Math.min(360, Math.max(1, Math.round(num(raw.angle, 360)))),
     rotation: ((Math.round(num(raw.rotation, 0)) % 360) + 360) % 360,
-    animation: ["none", "flicker", "pulse", "flash", "torch"].includes(raw.animation) ? raw.animation : "none",
+    animation: ["none", "flicker", "pulse", "flash", "torch", "wave", "fog", "ghost", "twinkle", "chroma"].includes(raw.animation) ? raw.animation : "none",
     speed: Math.min(1, Math.max(0, num(raw.speed, 0.5))),
     // Magical darkness (the Darkness spell, Foundry's negative light): its dim
     // radius is dark whatever else lights it; darkvision does not see in it.
@@ -452,6 +452,9 @@ function cleanTile(raw) {
     // Never dimmed by the darkness (FG's layer that ignores lights).
     unlit: Boolean(raw.unlit),
     group: text(raw.group, "").slice(0, 40),
+    // Turning (degrees a second) or scrolling (a direction in degrees, a share of the tile a second): Tile Scroll's.
+    ...(Number.isFinite(Number(raw.spin)) && Number(raw.spin) !== 0 ? { spin: Math.max(-720, Math.min(720, Number(raw.spin))) } : {}),
+    ...(raw.scroll && Number(raw.scroll.speed) > 0 ? { scroll: { direction: ((num(raw.scroll.direction, 0) % 360) + 360) % 360, speed: Math.min(1, num(raw.scroll.speed, 0)) } } : {}),
   };
 }
 
@@ -1574,7 +1577,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       }
       if (!state.lights[next.id]) {
         state.lights[next.id] = (next.lights ?? [])
-          .map((light) => cleanLight({ id: light.id, x: light.x, y: light.y, bright: light.bright, dim: light.dim, color: light.color, on: !light.hidden }))
+          .map((light) => cleanLight({ id: light.id, x: light.x, y: light.y, bright: light.bright, dim: light.dim, color: light.color, on: !light.hidden, ...(light.animation ? { animation: light.animation, speed: light.speed } : {}) }))
           .filter(Boolean);
       }
       if (!state.tokens[next.id]) {
