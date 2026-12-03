@@ -157,6 +157,15 @@ squares of margin round the outside.
   `shape: "poly"` corners), a `preset` (shallow_pond, clear_river,
   scummy_swamp, lava...), `tint`, `bubbles`; `erase: true` carves an island or
   a bank. Its moving surface is added as a water or ocean weather layer.
+- Rooms in one call: `room` (floor art, shape rectangle/ellipse/hexagon with
+  `from`/`to`, or polygon `points`; perimeter los, art with `wallArt`, or
+  open), or `room` with `at` inside walls already drawn to floor them. Then
+  `opening` cuts a door, window, bars or breach into a wall (`slide: true`
+  moves one along it), `reshape` drags a room's edge, `mount` hangs fixture
+  art on a wall.
+- A path or wall strip already drawn: `path` with its `id` and new `points`
+  (and smoothness, tapers, flipSide, shadow). A new one under other art:
+  `wall` with `sorting: "under"`.
 
 ### 7. Lights and time of day
 

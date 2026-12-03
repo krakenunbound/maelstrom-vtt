@@ -571,9 +571,31 @@ window.KrakenWallArt = (() => {
   });
   $('#paintTool').addEventListener('change', () => { if (!syncingTool) autoPicked = false; drawing = null; if ($('#paintTool').value !== 'wall') setEditMode(false); showOptions(); S.draw(); });
   $('#mapCanvas').addEventListener('dblclick', dblclick);
+  // Maelstrom's agent tool: a path or wall strip given new points (and any of its options), re-baked with
+  // what it keeps (width, smoothness, tapers, flip, shadow, its line of sight), as Edit Points does.
+  async function reshapePath(id, points, changes = {}) {
+    const obj = S.project.objects.find(o => o.id === id && o.wallPath);
+    if (!obj) throw Error('There is no path or wall art ' + id + '.');
+    if (busy) throw Error('A path is still being drawn.');
+    const wp = obj.wallPath, closed = changes.closed ?? !!wp.closed;
+    if (points.length < (closed ? 3 : 2)) throw Error('A path needs at least two points (three when closed).');
+    const pick = (key, fallback) => changes[key] !== undefined ? changes[key] : (wp[key] ?? fallback);
+    busy = true;
+    try {
+      return await bakeWall(wp.assetId, points, closed, {
+        replaceId: obj.id, groupId: obj.groupId, name: obj.name, layer: obj.layer, caps: wp.caps, capAssetId: wp.capAssetId,
+        widthScale: pick('widthScale', 1), smoothness: pick('smoothness', 0), transitionIn: pick('transitionIn', 'none'),
+        transitionOut: pick('transitionOut', 'none'), flipSide: pick('flipSide', false),
+        shadow: changes.shadow !== undefined ? changes.shadow : !!obj.shadow,
+        los: changes.los !== undefined ? changes.los : S.project.walls.some(w => w.groupId === obj.groupId),
+      });
+    } finally {
+      busy = false;
+    }
+  }
   showOptions();
   return {
-    pointerDown, pointerMove, pointerUp, keyDown, render, assetPicked, isWallArt, isPath, bakeWall, setEditMode,
+    pointerDown, pointerMove, pointerUp, keyDown, render, assetPicked, isWallArt, isPath, bakeWall, setEditMode, reshapePath,
     modeChanged() { drawing = null; editDrag = null; if (S.mode !== 'paint') setEditMode(false); },
   };
 })();

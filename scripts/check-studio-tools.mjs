@@ -255,6 +255,31 @@ try {
   assert(scene.scene?.name, "kraken: a scene on the table");
   report.push(`Save to Kraken: scene "${savedIn.scene.name}" with ${savedIn.walls} wall segments, ${savedIn.lights} lights`);
 
+  // room (built and filled), opening (cut, slid), reshape, mount, path (Edit Points) and a path drawn under, on a map of their own.
+  await studio("new", { name: "Rooms Test", width: 14, height: 10, grid: 80 });
+  const room = await studio("room", { floor: "Flagstone", shape: "rectangle", from: [1, 1], to: [6, 5], door: false });
+  map = await studio("map", {});
+  assert(map.walls.length >= 1 && map.objects.some((o) => o.name && /flagstone/i.test(o.name)), `room: floor and walls ${JSON.stringify(room).slice(0, 200)}`);
+  const wallsBefore = map.walls.length;
+  const opening = await studio("opening", { from: [2.5, 1], to: [3.5, 1], kind: "door" });
+  map = await studio("map", {});
+  assert(map.counts.doors >= 1, `opening: a door cut into the room's wall ${JSON.stringify(opening).slice(0, 200)} (${map.counts.doors} doors)`);
+  await studio("opening", { from: [3, 1], to: [4, 1], slide: true });
+  const reshaped = await studio("reshape", { from: [6, 3], to: [7, 3] });
+  assert(reshaped.walls?.length >= 1, `reshape: the edge moved ${JSON.stringify(reshaped).slice(0, 200)}`);
+  await studio("wall", { type: "wall", closed: true, points: [[9, 1], [13, 1], [13, 5], [9, 5]] });
+  const filled = await studio("room", { at: [11, 3], floor: "Dirt" });
+  assert(filled, "room: filled inside walls already drawn");
+  const torch = await studio("place", { art: "Torch", at: [5, 1.3], width: 0.4 });
+  const mounted = await studio("mount", { id: torch.id, at: [5, 1] });
+  assert(mounted.wallAnchor, `mount: the torch hangs on the wall ${JSON.stringify(mounted)}`);
+  const road = await studio("wall", { art: "Dirt road", points: [[1, 7], [6, 7]], sorting: "under" });
+  const bent = await studio("path", { id: road.art.id, points: [[1, 7], [4, 8.5], [8, 7]], smoothness: 0.6 });
+  map = await studio("map", {});
+  const edited = map.objects.find((o) => o.id === bent.art.id);
+  assert(edited && bent.art.id === road.art.id, `path: Edit Points re-baked the same road ${JSON.stringify(bent)}`);
+  report.push(`rooms: built, door cut and slid, edge moved, filled to drawn walls, a torch mounted, a road bent (${wallsBefore} -> ${map.walls.length} walls)`);
+
   const missed = ACTIONS.filter((a) => !done.has(a));
   assert(!missed.length, `every action checked (missing: ${missed.join(", ")})`);
   console.log(report.map((line) => `  ${line}`).join("\n"));

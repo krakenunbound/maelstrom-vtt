@@ -12,7 +12,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const ACTIONS = ["library", "ddpacks", "ddpack", "new", "generate", "floor", "paint", "scatter", "stamp", "water", "place", "wall", "door", "light", "ambient", "weather", "region", "update", "remove", "undo", "redo", "map", "check", "render", "save", "projects", "open", "tabs", "grid", "layer", "export", "kraken"];
+const ACTIONS = ["library", "ddpacks", "ddpack", "new", "generate", "floor", "paint", "scatter", "stamp", "water", "room", "opening", "reshape", "mount", "path", "place", "wall", "door", "light", "ambient", "weather", "region", "update", "remove", "undo", "redo", "map", "check", "render", "save", "projects", "open", "tabs", "grid", "layer", "export", "kraken"];
 
 const point = { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2, description: "[x, y] in squares" };
 const points = (description) => ({ type: "array", items: point, description });
@@ -30,6 +30,11 @@ const DESCRIPTION = [
   "scatter (art, path, size, seed, spacing, scale [min, max], rotation [min, max]: the Scatter brush);",
   "stamp (art: one id or a list (a stamp set: each stamp one of them at random), points: where, minScale, maxScale, rotation or randomRotation, flipX or randomFlipX, shadow (a soft drop shadow), tint #rrggbb, seed, snap (to the grid), layer: the Stamp tool);",
   "water (points: a brush stroke, or the corners with shape poly; radius in squares; erase true carves water away; preset shallow_pond|deep_ocean|clear_river|scummy_swamp|muddy_river|glacial|boiling_spring|lava|acid|tar_pit|blood|arcane, or shallow, deep, tint #rrggbb; bubbles 0-1, bubbleSize 0.4-2.5, flowSpeed, drift degrees, roughness, showBank, showRipples; weatherType water|ocean|none (the moving surface over it); difficultTerrain true; replace true repaints the water body; clear true removes all of it: the Water tool);",
+  "room (floor: floor art; shape rectangle|ellipse|hexagon with from, to (opposite corners), or shape polygon with points; angle degrees; perimeter los (line-of-sight walls, default) | art (wallArt: a wall strip) | open (none); door true|false (a door in its wall, default on), doorArt; or at [x, y] inside walls already drawn: the floor filled to them: the Rooms tool);",
+  "opening (from, to: two points on a wall; kind door|window|bars|breach; art: the opening cut into the wall, its line of sight with it; slide true: from on an opening, it slides to where to is along its wall);",
+  "reshape (from: a point on a built room's edge, to: where it goes; the edge moves across, its floor and walls with it);",
+  "mount (id: fixture art, at: a point on a wall, anchor: the point of the art that touches it: hung on that wall, moving with it);",
+  "path (id of path or wall art (map lists it), points: its new points, closed; widthScale, smoothness 0-1, transitionIn none|grow|fade|grow-fade, transitionOut none|shrink|fade|shrink-fade, flipSide, shadow, los: Edit Points; wall takes the same options for a new one, with sorting over|under);",
   "place (art, at [x, y] centre, rotation degrees, scale (1 = its own size on the grid) or width/height in squares, opacity, layer (default objects), name, light (a light preset or light fields: a light on it); or items: [many of these]);",
   "wall (points, closed; art: wall art (the Wall tool: repeated along the path, joined at corners, end caps, baked into one picture, with its line-of-sight wall unless los false); without art: a line-of-sight wall of type wall, terrain, door, secret, window, invisible, illusion, pit, shadow);",
   "door (from, to: the ends of a gap in a wall line; kind door|secret|window; open, locked; art (default Door, wooden / Window; none for secret; false for none): the door's wall, any wall along the gap cut away, door art stamped across it);",
@@ -163,7 +168,7 @@ const inputSchema = {
     snap: { type: "boolean" },
     tint: { type: "string", description: "stamp, water: #rrggbb" },
     // water
-    shape: { type: "string", enum: ["brush", "poly"] },
+    shape: { type: "string", enum: ["brush", "poly", "rectangle", "ellipse", "hexagon", "polygon"], description: "water: brush or poly; room: rectangle, ellipse, hexagon or polygon" },
     radius: { type: "number", description: "water: brush radius in squares" },
     erase: { type: "boolean", description: "water: carve water away" },
     clear: { type: "boolean", description: "water: remove all of it" },
@@ -179,6 +184,20 @@ const inputSchema = {
     showRipples: { type: "boolean" },
     weatherType: { type: "string", enum: ["water", "ocean", "none"] },
     difficultTerrain: { type: "boolean" },
+    // rooms, openings, paths
+    floor: { type: "string", description: "room: floor art (id or name)" },
+    perimeter: { type: "string", enum: ["los", "art", "open"] },
+    wallArt: { type: "string", description: "room: the wall strip when perimeter is art" },
+    door: { type: "boolean", description: "room: a door in its wall" },
+    doorArt: { type: "string" },
+    slide: { type: "boolean", description: "opening: slide the opening at from to to" },
+    anchor: point,
+    sorting: { type: "string", enum: ["over", "under"], description: "wall with art: over or under the layer's other art" },
+    widthScale: { type: "number" },
+    smoothness: { type: "number" },
+    transitionIn: { type: "string", enum: ["none", "grow", "fade", "grow-fade"] },
+    transitionOut: { type: "string", enum: ["none", "shrink", "fade", "shrink-fade"] },
+    flipSide: { type: "boolean" },
   },
 };
 
@@ -298,6 +317,19 @@ async function run(args, ctx) {
   }
   // A big pack (Forgotten Adventures' have 4,000 to 11,000 pictures) takes minutes: each picture's size is read.
   if (action === "ddpack") return out(await ctx.studio.page(action, rest, 1200000));
+  // Rooms and openings: the Rooms tool's own actions (agent-rooms.js).
+  if (action === "room") {
+    const { at, floor, angle } = rest;
+    if (at && !rest.from && !rest.points) return out(await page("fill_room", { at, floor, angle }));
+    const { shape = "rectangle", from, to, points, perimeter, wallArt, door, doorArt } = rest;
+    return out(await page("build_room", { shape, from, to, points, floor, angle, perimeter, wallArt, door, doorArt }));
+  }
+  if (action === "opening") {
+    const { from, to, kind = "door", art, slide } = rest;
+    return out(await page(slide ? "slide_opening" : "cut_opening", slide ? { from, to } : { from, to, kind, ...(art ? { art } : {}) }));
+  }
+  if (action === "reshape") return out(await page("reshape_wall", { from: rest.from, to: rest.to }));
+  if (action === "mount") return out(await page("mount_fixture", { id: rest.id, at: rest.at, anchor: rest.anchor }));
   // The Water tool's own add or erase (action is the tool's).
   if (action === "water") {
     const { erase, ...water } = rest;
