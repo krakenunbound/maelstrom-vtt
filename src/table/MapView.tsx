@@ -35,6 +35,7 @@ import { MapSoundMarkers, MapSoundsPanel } from "./MapSounds";
 import { DoorMenu } from "./DoorMenu";
 import { MapVideo, isVideoScene } from "./MapVideo";
 import { GM } from "../ui/gmTitle";
+import { PinDefs, PinMedallion, PIN_LOOKS, pinKind } from "./MapPin";
 // three.js only loads when a scene has weather.
 const Weather = lazy(() => import("./Weather").then((module) => ({ default: module.Weather })));
 
@@ -635,6 +636,24 @@ function MapViewInner({
   };
   const [navOpen, setNavOpen] = useState(() => readFlag("kraken-map-nav", false));
   const [pinsShown, setPinsShown] = useState(() => readFlag("kraken-map-pins", true));
+  // Every pin's size on this screen (Ctrl+wheel over the map, as FG's): kept between sessions.
+  const [pinScale, setPinScale] = useState(() => {
+    try {
+      const value = Number(window.localStorage.getItem("kraken-pin-scale"));
+      return value >= 0.4 && value <= 4 ? value : 1;
+    } catch {
+      return 1;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("kraken-pin-scale", String(pinScale));
+    } catch {
+      /* not kept: this session only */
+    }
+  }, [pinScale]);
+  // Ctrl held over the map: the pointer says the wheel resizes pins (and the token under it).
+  const [ctrlHeld, setCtrlHeld] = useState(false);
   const [lightMenu, setLightMenu] = useState<{ id: string; left: number; top: number } | null>(null);
   const [doorMenu, setDoorMenu] = useState<{ id: string; left: number; top: number } | null>(null);
   const lightDrag = useRef<{ pointerId: number; id: string } | null>(null);
@@ -809,6 +828,11 @@ function MapViewInner({
         const over = (event.target as HTMLElement | null)?.closest?.("[data-token]")?.getAttribute("data-token");
         const step = -Math.sign(event.deltaY || event.deltaX);
         if (over && step && sizeRef.current(over, step)) return;
+        // Anywhere else on the map: every pin bigger or smaller (FG's Ctrl+wheel), not the map's zoom.
+        if (step) {
+          setPinScale((current) => Math.round(Math.min(4, Math.max(0.4, current * (step > 0 ? 1.15 : 1 / 1.15))) * 100) / 100);
+          return;
+        }
       }
       if (event.shiftKey) {
         const over = (event.target as HTMLElement | null)?.closest?.("[data-token]")?.getAttribute("data-token");
@@ -830,6 +854,19 @@ function MapViewInner({
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
+  }, []);
+  useEffect(() => {
+    const view = viewport.current?.ownerDocument.defaultView ?? window;
+    const track = (event: KeyboardEvent) => setCtrlHeld(event.ctrlKey);
+    const off = () => setCtrlHeld(false);
+    view.addEventListener("keydown", track);
+    view.addEventListener("keyup", track);
+    view.addEventListener("blur", off);
+    return () => {
+      view.removeEventListener("keydown", track);
+      view.removeEventListener("keyup", track);
+      view.removeEventListener("blur", off);
+    };
   }, []);
 
   // Keyboard: arrows move the selected token a square, Delete removes it (GM),
@@ -1106,6 +1143,7 @@ function MapViewInner({
           // Text on the map (FG's text layers): outlined, with a shadow; size in squares.
           <svg className="overlay labels" data-labels={which} width={frame.worldWidth} height={frame.worldHeight} viewBox={`0 0 ${frame.worldWidth} ${frame.worldHeight}`}>
             <defs>
+              <PinDefs />
               {list
                 .filter((label) => label.shadow.blur > 0 || label.shadow.offset > 0)
                 .map((label) => (
@@ -1125,6 +1163,26 @@ function MapViewInner({
                 const anchor = label.anchor === "left" ? "start" : label.anchor === "right" ? "end" : "middle";
                 const baseline = label.anchor === "top" ? "hanging" : label.anchor === "bottom" ? "auto" : "central";
                 const icon = { pin: "📍", trap: "⚠", door: "🚪", chest: "🧰" }[label.icon as "pin"] ?? "";
+                // A pin (a link, or the pin icon): its medallion with its tip on the spot, its words beside it.
+                if (label.link || label.icon === "pin") {
+                  const kind = pinKind(label.link, records);
+                  const r = size * 0.3 * pinScale;
+                  const words = fontSize * pinScale;
+                  return (
+                    <g key={label.id} className={["map-pin", grabbable ? "grabbable" : "", labelDrag?.id === label.id ? "lifted" : ""].filter(Boolean).join(" ")} transform={`rotate(${label.rotation} ${label.x} ${label.y})`} opacity={label.hidden ? 0.45 : 1} data-label={label.id} data-label-text={label.text} data-pin-kind={kind} style={label.link || grabbable ? { pointerEvents: "auto", cursor: grabbable ? (labelDrag?.id === label.id ? "grabbing" : "grab") : "pointer" } : undefined} onPointerDown={label.link || grabbable ? (event) => (grabbable ? grabLabel(event, shownLabel) : event.stopPropagation()) : undefined} onClick={label.link ? () => !labelDragged.current && openPin(label.link as { kind: string; id: string }, label.text) : undefined} filter={label.shadow.blur > 0 || label.shadow.offset > 0 ? `url(#shadow-${label.id})` : undefined}>
+                      <title>{`${PIN_LOOKS[kind].label}: ${label.text}${gm ? (label.public ? " (the players see it)" : " (GM only)") : ""}`}</title>
+                      <g transform={`translate(${label.x} ${label.y})`}>
+                        <PinMedallion kind={kind} r={r} shared={gm && Boolean(label.public)} />
+                      </g>
+                      {label.text ? (
+                        <text x={label.x + r * 1.3} y={label.y - r * 1.55} textAnchor="start" dominantBaseline="central" fontFamily={`"${label.font}", Cinzel, sans-serif`} fontSize={words} fill={label.color} stroke={label.outline.width > 0 ? label.outline.color : "none"} strokeWidth={label.outline.width * words * 0.04} paintOrder="stroke" strokeLinejoin="round">
+                          {label.text}
+                        </text>
+                      ) : null}
+                      {gm && editorOpen && selectedLabel === label.id ? <circle cx={label.x} cy={label.y - r * 1.55} r={r * 1.4} fill="none" stroke="#ff9f1a" strokeWidth={3 / camera.scale} /> : null}
+                    </g>
+                  );
+                }
                 return (
                   <g key={label.id} transform={`rotate(${label.rotation} ${label.x} ${label.y})`} opacity={label.hidden ? 0.45 : 1} data-label={label.id} data-label-text={label.text} style={label.link || grabbable ? { pointerEvents: "auto", cursor: grabbable ? (labelDrag?.id === label.id ? "grabbing" : "grab") : "pointer" } : undefined} onPointerDown={label.link || grabbable ? (event) => (grabbable ? grabLabel(event, shownLabel) : event.stopPropagation()) : undefined} onClick={label.link ? () => !labelDragged.current && openPin(label.link as { kind: string; id: string }, label.text) : undefined} filter={label.shadow.blur > 0 || label.shadow.offset > 0 ? `url(#shadow-${label.id})` : undefined}>
                     <text x={label.x} y={label.y} textAnchor={anchor} dominantBaseline={baseline} fontFamily={`"${label.font}", Cinzel, sans-serif`} fontSize={fontSize} fill={label.color} stroke={label.outline.width > 0 ? label.outline.color : "none"} strokeWidth={label.outline.width * fontSize * 0.04} paintOrder="stroke" strokeLinejoin="round">
@@ -1563,6 +1621,7 @@ function MapViewInner({
   return (
     <div
       className={panning ? "viewport dragging" : "viewport"}
+      data-ctrl={ctrlHeld ? "1" : undefined}
       ref={viewport}
       tabIndex={-1}
       data-pointer={pointerMode}

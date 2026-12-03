@@ -261,6 +261,8 @@ function cleanLabel(raw) {
     icon: ["pin", "trap", "door", "chest", ""].includes(raw.icon) ? raw.icon : "",
     // Dark where the map is dark (FG's text with lighting on), else always readable.
     lit: Boolean(raw.lit),
+    // A pin (a link, or the pin icon) is the GM's alone unless the GM makes it public.
+    public: Boolean(raw.public),
     link: raw.link && typeof raw.link === "object" && raw.link.id ? { kind: text(raw.link.kind, "record").slice(0, 20), id: text(raw.link.id, "").slice(0, 160) } : null,
   };
 }
@@ -1409,7 +1411,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       labels: blackedOut
         ? []
         : labelsHere()
-            .filter((label) => !label.hidden && groupLets(label.group, seat) && !masked(label.x, label.y))
+            .filter((label) => !label.hidden && (label.public || (!label.link && label.icon !== "pin")) && groupLets(label.group, seat) && !masked(label.x, label.y))
             .map((label) => (label.link && label.link.kind === "record" && !records.get(label.link.id, seat) ? { ...label, link: null } : label)),
       groups: groups.filter((group) => group.shown && group.players).map(({ name }) => ({ name })),
       // Image layers: not hidden, in a group players see, not wholly under the mask.

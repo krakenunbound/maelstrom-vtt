@@ -688,6 +688,12 @@ function TextTab(props: Props) {
         {chosen ? (
           <div className="me-row">
             <button type="button" onClick={() => actions.label("update", { id: chosen.id, patch: { hidden: !chosen.hidden } })}>{chosen.hidden ? "Show to players" : "Hide from players"}</button>
+            {chosen.link || chosen.icon === "pin" ? (
+              // A pin is the GM's alone; made public, the players see it too (and open what it links to, if they may).
+              <button type="button" data-action="label-public" aria-pressed={Boolean(chosen.public)} title="Pins are yours alone unless you share one" onClick={() => actions.label("update", { id: chosen.id, patch: { public: !chosen.public } })}>
+                {chosen.public ? "Pin: players see it" : "Pin: GM only"}
+              </button>
+            ) : null}
             <button type="button" data-action="label-delete" onClick={() => actions.label("remove", { id: chosen.id })}>
               Delete
             </button>

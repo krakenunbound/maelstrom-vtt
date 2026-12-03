@@ -2166,7 +2166,7 @@ const TOOLS = [
   {
     name: "kraken_label",
     description:
-      "Text on the map (FG's Text tab): labels, numbers and pins. action list; add (x, y in scene pixels or col/row; text; font Bebas Neue, Cinzel, Georgia, Signika, Arial, Courier New; size in squares (1); color; rotation; anchor; outline {width, color}; shadow {offset, blur, color}; hidden; group (a layer group, made if new); icon pin, trap, door, chest for a map pin; link {kind: record, id} to open a record from it); number (places the group's next number, default group Numbers; never reused unless renumbered, as FG); update (id and fields); remove (id); renumber (group, start: 1). Players never get hidden text, text in a group they may not see, text under the mask, or a link to a record they may not open.",
+      "Text on the map (FG's Text tab): labels, numbers and pins. action list; add (x, y in scene pixels or col/row; text; font Bebas Neue, Cinzel, Georgia, Signika, Arial, Courier New; size in squares (1); color; rotation; anchor; outline {width, color}; shadow {offset, blur, color}; hidden; group (a layer group, made if new); icon pin, trap, door, chest for a map pin; link {kind: record, id} to open a record from it; a pin is the GM's alone unless public: true); number (places the group's next number, default group Numbers; never reused unless renumbered, as FG); update (id and fields); remove (id); renumber (group, start: 1). Players never get a pin that is not public, hidden text, text in a group they may not see, text under the mask, or a link to a record they may not open.",
     inputSchema: object({
       action: { type: "string", enum: ["list", "add", "number", "update", "remove", "renumber"] },
       id: string("Text id"),
@@ -2182,6 +2182,7 @@ const TOOLS = [
       anchor: { type: "string", enum: ["center", "top", "bottom", "left", "right"] },
       outline: { type: "object" },
       shadow: { type: "object" },
+      public: { type: "boolean", description: "A pin the players see too (pins are the GM's alone by default)" },
       hidden: { type: "boolean" },
       group: string("Layer group (folder) name"),
       icon: { type: "string", enum: ["", "pin", "trap", "door", "chest"] },

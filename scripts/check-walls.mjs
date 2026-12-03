@@ -202,11 +202,13 @@ try {
   }
   assert(/locked/.test(lockedRefusal), `a locked group refuses edits: ${lockedRefusal}`);
   await tool("kraken_map_group", { action: "update", name: "Numbers", locked: false });
-  // A pin linked to a record the player may not open keeps its place but loses the link.
+  // A pin (a link) is the GM's alone; made public, it keeps its place but a link to a record the player may not open is not sent.
   const secret = server.agent.records.create({ type: "note", name: "GM notes", visibility: "gm", data: {} }, seat);
-  await tool("kraken_label", { action: "add", x: 300, y: 100, text: "Trap", icon: "trap", link: { kind: "record", id: secret.id } });
+  const trap = await tool("kraken_label", { action: "add", x: 300, y: 100, text: "Trap", icon: "trap", link: { kind: "record", id: secret.id } });
+  assert(!map.viewFor(playerSeat, "").labels.some((label) => label.text === "Trap"), "a pin is not sent to players");
+  await tool("kraken_label", { action: "update", id: trap.id, public: true });
   const pin = map.viewFor(playerSeat, "").labels.find((label) => label.text === "Trap");
-  assert(pin && pin.link === null && pin.icon === "trap", "a pin's GM-only link is not sent");
+  assert(pin && pin.link === null && pin.icon === "trap", "a public pin's GM-only link is not sent");
   // Under the mask: not sent.
   await tool("kraken_mask", { action: "on" });
   assert(!playerLabels().includes("Throne Room"), "text under the mask is not sent");

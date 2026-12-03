@@ -281,4 +281,25 @@ const hero = records.create({ type: "character", name: "Hero", owner: "Ann", vis
   console.log("ok a long walk round a wall arrives, and a drag undoes as one");
 }
 
+// --- pins are the GM's alone unless the GM makes one public ---------------------
+{
+  const own = createMapState({ saved: {}, records });
+  own.setScene({ ...scene, id: "pins" });
+  own.setSight(false);
+  const note = records.create({ type: "note", name: "Throne room", visibility: "all", data: {} }, gm);
+  own.addLabel({ text: "11. Throne Room", x: 100, y: 100, icon: "pin", link: { kind: "record", id: note.id } }, gm);
+  own.addLabel({ text: "Secret stair", x: 150, y: 100, icon: "pin" }, gm);
+  own.addLabel({ text: "Bridge", x: 200, y: 100 }, gm);
+  const seen = () => own.viewFor(ann, "").labels.map((label) => label.text).sort().join(", ");
+  assert(own.viewFor(gm, "").labels.length === 3, "the GM sees every pin");
+  assert(seen() === "Bridge", `a player sees the map's words, no pin: ${seen()}`);
+  const pin = own.labels().find((label) => label.text === "11. Throne Room");
+  own.updateLabel(pin.id, { public: true }, gm);
+  assert(seen() === "11. Throne Room, Bridge", `a public pin reaches the players: ${seen()}`);
+  assert(own.viewFor(ann, "").labels.find((label) => label.text === "11. Throne Room")?.link?.id === note.id, "with its link when they may open it");
+  own.updateLabel(pin.id, { public: false }, gm);
+  assert(seen() === "Bridge", "made the GM's again, it is gone from the players");
+  console.log("ok pins are the GM's unless made public");
+}
+
 console.log("map fixes: all ok");
