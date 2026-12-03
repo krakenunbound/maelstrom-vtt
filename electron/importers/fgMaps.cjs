@@ -89,7 +89,53 @@ const pinText = (name) => String(name ?? "").replace(/^\d+(\.\d+)+\s+/, "").slic
 
 // One FG image record as a scene for the bundle, and Kraken's extras for it.
 // names: the module's records' names by path ("encounter.id-00007"), for an older module's pins (they carry no name).
+// A map from a Foundry module (electron/importers/foundryModule.cjs keeps its Foundry scene whole): the
+// scene as the table reads an Adventure Bundler scene, its notes as pins to their story pages, and the
+// pictures its tiles and placed creatures use carried with it.
+function foundryImageScene(record, moduleName, sceneId, label) {
+  const given = record.data.foundryScene;
+  const picture = modulePicture(given.background?.src, moduleName);
+  if (!picture) return null;
+  const size = pictureSize(picture.bytes);
+  if (!size) return null;
+  const file = `${sceneId}${String(given.background.src).slice(String(given.background.src).lastIndexOf(".")).toLowerCase()}`;
+  const extraFiles = {};
+  for (const src of [...(given.tiles ?? []).map((tile) => tile.texture?.src), ...(given.tokens ?? []).map((token) => token.texture?.src)]) {
+    if (!src || extraFiles[src]) continue;
+    const found = modulePicture(src, moduleName);
+    if (found) extraFiles[src] = found.bytes;
+  }
+  const grid = Number(given.grid?.size) || 100;
+  const pins = (given.notes ?? [])
+    .filter((note) => note.krakenLink)
+    .map((note) => ({
+      x: Math.round(Number(note.x) || 0),
+      y: Math.round(Number(note.y) || 0),
+      text: pinText(String(note.text ?? "").trim() || String(note.krakenLink).replace(/@.*$/, "")),
+      icon: "pin",
+      size: Math.round(Math.min(0.6, Math.max(0.2, (Number(note.iconSize) || 40) / grid)) * 100) / 100,
+      group: "Map keys",
+      link: { kind: "fg", id: note.krakenLink, class: String(note.krakenLink).split(".")[0] },
+    }));
+  return {
+    scene: { ...given, _id: sceneId, name: record.name, background: { ...(given.background ?? {}), src: file }, notes: [] },
+    gridOffset: { x: 0, y: 0 },
+    legacyGridOffset: { x: 0, y: 0 },
+    file,
+    bytes: picture.bytes,
+    extraFiles,
+    pins,
+    fx: [],
+    tiles: [],
+    texts: [],
+    groups: [],
+    baseAt: { x: 0, y: 0 },
+    label,
+  };
+}
+
 function imageScene(record, moduleName, sceneId, label = moduleName, names = new Map()) {
+  if (record.data?.foundryScene) return foundryImageScene(record, moduleName, sceneId, label);
   const image = record.data?.image ?? {};
   const layers = list(image.layers?.layer);
   // FG Unity's layers; an older module's image is its bitmap alone (no layers).
@@ -408,6 +454,8 @@ function fgModuleBundle(moduleName, { only, all = false, file = "", picture = ()
       made.scene.background = { ...made.scene.background, src: made.file };
       files[made.file] = new Uint8Array(painted);
     } else files[made.file] = new Uint8Array(made.bytes);
+    // A Foundry map's tile and creature pictures, by the paths its scene names them by.
+    for (const [src, bytes] of Object.entries(made.extraFiles ?? {})) if (!files[src]) files[src] = new Uint8Array(bytes);
     scenes.push(made.scene);
     extras[id] = { pins: [...made.pins, ...made.texts], fx: made.fx, tiles: made.tiles, groups: made.groups, gridOffset: made.gridOffset, legacyGridOffset: made.legacyGridOffset, walls: made.scene.walls.length, lights: made.scene.lights.length, frame: { image: String(record.data.fgPath ?? "").replace(/@.*$/, ""), module: label, width: made.scene.width, height: made.scene.height, base: made.baseAt }, ...(record.data.kraken && typeof record.data.kraken === "object" ? { own: record.data.kraken } : {}) };
   }

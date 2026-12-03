@@ -93,6 +93,62 @@ export function PacksPanel({ ruleset }: { ruleset: string }) {
           );
         })}
       </div>
+      <FoundryModules onMade={() => void api.view({ ruleset: wanted }).then(setView)} making={view?.making?.id ?? ""} />
     </div>
+  );
+}
+
+// Foundry VTT's modules on this computer (what the GM bought for Foundry: adventures, map packs), made packs:
+// their maps (walls, doors, lights, sounds, pins), story, creatures, items and tables come with the GM.
+function FoundryModules({ onMade, making }: { onMade: () => void; making: string }) {
+  const api = window.kraken?.packs;
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState<Awaited<ReturnType<NonNullable<NonNullable<typeof api>["foundry"]>>> | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!open || !api?.foundry) return;
+    let live = true;
+    void api
+      .foundry()
+      .then((next) => live && setView(next))
+      .catch((reason: Error) => live && setError(reason.message));
+    return () => {
+      live = false;
+    };
+  }, [open, api, making]);
+  if (!api?.foundry || !api.makeFoundry) return null;
+  const make = (ids: string[]) =>
+    api.makeFoundry!(ids)
+      .then(() => {
+        onMade();
+        return api.foundry!().then(setView);
+      })
+      .catch((reason: Error) => setError(reason.message));
+  return (
+    <section className="packs-foundry" data-packs-foundry>
+      <button type="button" className="ghost" data-action="packs-foundry" aria-expanded={open} onClick={() => setOpen((was) => !was)} title="Bring in what you bought for Foundry VTT: adventures and map packs">
+        <Icon name="open" size={15} /> From Foundry VTT
+      </button>
+      {open ? (
+        <div className="packs-list" role="list">
+          {error ? <p className="hint">{error}</p> : null}
+          {!view ? <p className="hint">Looking for your Foundry modules…</p> : null}
+          {view && view.modules.length === 0 ? <p className="hint">No Foundry modules with maps, journals or creatures in {view.folder}.</p> : null}
+          {(view?.modules ?? []).map((module) => (
+            <div key={module.id} className={module.made ? "packs-row done" : "packs-row"} role="listitem" data-foundry-module={module.id} data-pack-state={module.state || (module.made ? "made" : "none")}>
+              <span className="packs-title">
+                <b>{module.title}</b>
+                <small>
+                  {module.system === "dnd5e" ? "D&D 5E" : module.system || "Any game"} · {module.packs.join(", ")} · {module.state === "making" ? "Making…" : module.state === "waiting" ? "Waiting" : module.made ? "Pack made" : "No pack yet"}
+                </small>
+              </span>
+              <button type="button" className="ghost" data-foundry-make={module.id} disabled={Boolean(module.state)} onClick={() => void make([module.id])}>
+                {module.made ? "Make again" : "Make pack"}
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </section>
   );
 }

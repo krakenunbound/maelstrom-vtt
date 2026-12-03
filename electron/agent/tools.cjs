@@ -2815,12 +2815,20 @@ const TOOLS = [
   {
     name: "kraken_packs",
     description:
-      "Kraken packs (the Books window's Packs tab): the GM's Fantasy Grounds books made into Kraken's own files (.kpack, one per book: its pages, records, maps with walls, pictures), kept in one folder (Documents/Kraken VTT/Packs) that can be copied to any computer, where the books open with no Fantasy Grounds. action list (ruleset: a Kraken ruleset such as \"Castles & Crusades\" or \"D&D 3.5E\", empty for every game: each FG module, its pack (current or older than the module), and packs with no module here; making: the pack being made, how far); make (books: module ids or names, or [\"all\"] for every listed one without a current pack; made one at a time in the background, then they show on the shelf); folder (where the packs are). Packs hold the GM's own books: never share them.",
-    inputSchema: object({ action: { type: "string", enum: ["list", "make", "folder"] }, ruleset: string("A Kraken ruleset (list, make all); empty for every game"), books: { type: "array", items: { type: "string" }, description: "make: module ids or names, or [\"all\"]" } }),
+      "Kraken packs (the Books window's Packs tab): the GM's Fantasy Grounds books made into Kraken's own files (.kpack, one per book: its pages, records, maps with walls, pictures), kept in one folder (Documents/Kraken VTT/Packs) that can be copied to any computer, where the books open with no Fantasy Grounds. action list (ruleset: a Kraken ruleset such as \"Castles & Crusades\" or \"D&D 3.5E\", empty for every game: each FG module, its pack (current or older than the module), and packs with no module here; making: the pack being made, how far); make (books: module ids or names, or [\"all\"] for every listed one without a current pack; made one at a time in the background, then they show on the shelf); folder (where the packs are). Packs hold the GM's own books: never share them. action foundry: the Foundry VTT modules on this computer (its Data/modules: adventures and map packs bought for Foundry) that hold maps, journals, creatures, items or tables, and whether each is a pack; foundry-make (modules: ids, or a folder or .zip): each made a pack, in the background (its maps keep their walls, doors, lights, sounds and pins; journals become story; dnd5e creatures and items the 5E sheet's fields).",
+    inputSchema: object({ action: { type: "string", enum: ["list", "make", "folder", "foundry", "foundry-make"] }, modules: { type: "array", items: { type: "string" }, description: "foundry-make: Foundry modules, by their id in Foundry's Data/modules (foundry lists them) or a folder or .zip" }, ruleset: string("A Kraken ruleset (list, make all); empty for every game"), books: { type: "array", items: { type: "string" }, description: "make: module ids or names, or [\"all\"]" } }),
     async run(args, ctx) {
       if (!ctx.packs) throw new Error("Packs are made in the Kraken app.");
       const action = args.action ?? "list";
       if (action === "folder") return out({ folder: ctx.packs.view({}).folder });
+      // What the GM bought for Foundry VTT (its Data/modules): listed, and made packs (maps with walls, doors,
+      // lights, sounds and pins; story; creatures, items, tables), in the background as FG books are.
+      if (action === "foundry") return out(ctx.packs.foundry());
+      if (action === "foundry-make") {
+        const wanted = Array.isArray(args.modules) ? args.modules.map(String) : [];
+        if (!wanted.length) throw new Error("Name the Foundry modules to make packs of (action foundry lists them).");
+        return out(ctx.packs.makeFoundry(wanted));
+      }
       if (action === "make") {
         const wanted = Array.isArray(args.books) ? args.books.map(String) : [];
         if (wanted.length === 0) throw new Error("Name the books to make packs of, or [\"all\"].");

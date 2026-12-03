@@ -198,15 +198,72 @@ function makePacks(ids) {
   setImmediate(nextPack);
   return { queued, waiting: packJob.queue.length + (packJob.current ? 1 : 0) };
 }
+// Foundry VTT's own data folder (its modules: what the GM bought for Foundry), as Foundry keeps it on this
+// computer, or the folder the GM named in Settings (foundryDataFolder).
+function foundryDataFolder() {
+  let given = "";
+  try {
+    given = String(JSON.parse(fs.readFileSync(STUDIO_SETTINGS(), "utf8")).foundryDataFolder ?? "").trim();
+  } catch {
+    given = "";
+  }
+  if (given) return given;
+  const home = require("os").homedir();
+  if (process.platform === "win32") return path.join(process.env.LOCALAPPDATA || path.join(home, "AppData", "Local"), "FoundryVTT", "Data");
+  if (process.platform === "darwin") return path.join(home, "Library", "Application Support", "FoundryVTT", "Data");
+  return path.join(home, ".local", "share", "FoundryVTT", "Data");
+}
+// The GM's Foundry modules that hold content (scenes, journals, actors, items, tables or an adventure), and
+// whether each is a pack here already.
+function foundryModulesView() {
+  const folder = path.join(foundryDataFolder(), "modules");
+  const made = new Map(books().files().filter((item) => item.pack).map((item) => [String(item.title ?? item.name).toLowerCase(), item]));
+  const rows = [];
+  let entries = [];
+  try {
+    entries = fs.readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  } catch {
+    return { folder, modules: [] };
+  }
+  for (const entry of entries) {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(path.join(folder, entry.name, "module.json"), "utf8"));
+      const content = (manifest.packs ?? []).filter((pack) => ["Scene", "JournalEntry", "Actor", "Item", "RollTable", "Adventure"].includes(pack.type));
+      if (!content.length) continue;
+      const title = String(manifest.title ?? entry.name).replace(/\s*\|\s*The MAD Cartographer$/i, "").trim();
+      rows.push({ id: entry.name, title, packs: content.map((pack) => `${pack.label ?? pack.name} (${pack.type})`), system: (manifest.relationships?.systems ?? [])[0]?.id ?? (manifest.packs ?? []).find((pack) => pack.system)?.system ?? "", made: made.has(title.toLowerCase()), state: packJob.current === `foundry:${entry.name}` ? "making" : packJob.queue.includes(`foundry:${entry.name}`) ? "waiting" : "" });
+    } catch {
+      /* not a module Maelstrom can read */
+    }
+  }
+  return { folder, modules: rows.sort((a, b) => a.title.localeCompare(b.title)) };
+}
+// Foundry modules made packs (one at a time, with the FG books, off the backend's thread): by id in Foundry's
+// Data/modules, or a folder or .zip anywhere.
+function makeFoundryPacks(ids) {
+  const queued = [];
+  for (const given of (Array.isArray(ids) ? ids : [ids]).map(String)) {
+    const file = fs.existsSync(given) ? given : path.join(foundryDataFolder(), "modules", given);
+    if (!fs.existsSync(file)) throw new Error(`No Foundry module "${given}" on this computer.`);
+    const id = `foundry:${fs.existsSync(given) ? given : path.basename(file)}`;
+    if (packJob.current === id || packJob.queue.includes(id)) continue;
+    packJob.failed = packJob.failed.filter((failed) => failed.id !== id);
+    packJob.queue.push(id);
+    queued.push(id);
+  }
+  setImmediate(nextPack);
+  return { queued, waiting: packJob.queue.length + (packJob.current ? 1 : 0) };
+}
 function nextPack() {
   if (packJob.current || packJob.queue.length === 0) return;
   const id = packJob.queue.shift();
-  const found = books().files().find((item) => !item.pack && item.id === id);
+  const foundry = id.startsWith("foundry:") ? id.slice(8) : null;
+  const found = foundry ? { file: fs.existsSync(foundry) ? foundry : path.join(foundryDataFolder(), "modules", foundry) } : books().files().find((item) => !item.pack && item.id === id);
   if (!found) return setImmediate(nextPack);
   packJob.current = id;
   packJob.progress = { done: 0, total: 0 };
   const { Worker } = require("worker_threads");
-  const worker = new Worker(path.join(__dirname, "packWorker.cjs"), { workerData: { file: found.file, folder: packs.packFolder() } });
+  const worker = new Worker(path.join(__dirname, "packWorker.cjs"), { workerData: { file: found.file, folder: packs.packFolder(), ...(foundry ? { foundry: found.file } : {}) } });
   let answered = false;
   const finish = (ok, value) => {
     if (answered) return;
@@ -1301,6 +1358,8 @@ const calls = {
   },
   packs: (input) => packsView(input ?? {}),
   "packs-make": (ids) => makePacks(ids),
+  "packs-foundry": () => foundryModulesView(),
+  "packs-foundry-make": (ids) => makeFoundryPacks(ids),
   // The packs folder (made if new): the window's process opens it.
   "packs-folder": () => {
     fs.mkdirSync(packs.packFolder(), { recursive: true });
@@ -1332,7 +1391,7 @@ const agentContext = {
   // Kraken's updater (in the main process): its state, a download, an install.
   updater: (action) => ask("updater", { action }),
   assistant: () => assistant,
-  packs: { view: (input) => packsView(input ?? {}), make: (ids) => makePacks(ids), job: () => packJob },
+  packs: { view: (input) => packsView(input ?? {}), make: (ids) => makePacks(ids), job: () => packJob, foundry: () => foundryModulesView(), makeFoundry: (ids) => makeFoundryPacks(ids) },
   // The GM's Folders window: Maelstrom's folders, and everything in them read again with the table running.
   folders: { list: () => contentFolders(), refresh: () => contentRefresh() },
   // Maelstrom's art packs (kraken_art_packs): the start screen's list and downloads.

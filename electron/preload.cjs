@@ -88,6 +88,8 @@ contextBridge.exposeInMainWorld("kraken", {
   packs: {
     view: (input) => ipcRenderer.invoke("packs", input),
     make: (ids) => ipcRenderer.invoke("packs-make", ids),
+    foundry: () => ipcRenderer.invoke("packs-foundry"),
+    makeFoundry: (ids) => ipcRenderer.invoke("packs-foundry-make", ids),
     openFolder: () => ipcRenderer.invoke("packs-folder"),
     onEvent: (handler) => {
       const listener = (_event, value) => handler(value);

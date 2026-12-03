@@ -287,6 +287,8 @@ for (const name of [
   "assistant-models",
   "packs",
   "packs-make",
+  "packs-foundry",
+  "packs-foundry-make",
   "content-folders",
   "content-add",
   "content-refresh",

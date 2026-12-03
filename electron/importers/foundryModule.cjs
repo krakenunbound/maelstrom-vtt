@@ -1,0 +1,412 @@
+"use strict";
+// A Foundry VTT module (an installed folder in Foundry's Data/modules, or its .zip) made a Maelstrom pack
+// (.kpack): what a GM bought for Foundry comes with them. Its compendium packs (LevelDB, read without Foundry)
+// give the records, an Adventure's contents unpacked:
+//   Scene        -> image (a map): its Foundry scene kept whole (walls, doors, lights, sounds, notes, tiles,
+//                   regions, floors), read by the table as an Adventure Bundler scene is (fgMaps imageScene)
+//   JournalEntry -> encounter (story), a record per page, in the journal's order
+//   Actor (npc)  -> npc in the 5E sheet's fields; (character) -> npc too, for now
+//   Item         -> item
+//   RollTable    -> tables
+// Media keep their paths in the module (modules/<id>/images/x.webp -> images/x.webp), the pack's own files.
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const { unzipSync } = require("fflate");
+const { readPack } = require("./foundryPack.cjs");
+
+const SYSTEM_RULESET = { dnd5e: "5E", pf2e: "PF2E", pf1: "PF1", ose: "OSE", "castles-and-crusades": "SiegeCore", swade: "SWADE", "cyberpunk-red-core": "CPRED", mgt2e: "MGT2", "twodsix": "MGT2" };
+
+const slug = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "x";
+const stripTags = (html) => String(html ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{3,}/g, "\n\n").trim();
+
+// A module given as a folder or a zip: its folder (a zip is unpacked to a temporary folder first).
+function moduleFolder(source) {
+  if (fs.statSync(source).isDirectory()) return { folder: source, done: () => undefined };
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "maelstrom-foundry-"));
+  const files = unzipSync(new Uint8Array(fs.readFileSync(source)));
+  for (const [name, bytes] of Object.entries(files)) {
+    if (name.endsWith("/")) continue;
+    const target = path.join(folder, name);
+    if (!target.startsWith(folder)) continue;
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, bytes);
+  }
+  // A zip of the module's folder: the folder with module.json in it.
+  const inner = fs.existsSync(path.join(folder, "module.json")) ? folder : fs.readdirSync(folder).map((n) => path.join(folder, n)).find((p) => fs.existsSync(path.join(p, "module.json")));
+  if (!inner) throw new Error("That zip holds no Foundry module (no module.json).");
+  return { folder: inner, done: () => fs.rmSync(folder, { recursive: true, force: true }) };
+}
+
+// Foundry's Rich Text as the small markup Maelstrom's records keep (p, h, b, i, u, list, table, frame, link).
+function richText(html, link) {
+  let text = String(html ?? "");
+  // @UUID[Compendium.mod.pack.Type.id]{Label} and @UUID[JournalEntry.id.JournalEntryPage.id]{Label}: links.
+  text = text.replace(/@UUID\[([^\]]+)\](?:\{([^}]*)\})?/g, (_, uuid, label) => link(uuid, label));
+  text = text.replace(/\[\[\/(?:r|roll|gmr)\s+([^\]]+?)\]\](?:\{([^}]*)\})?/g, (_, formula, label) => label || formula);
+  text = text.replace(/\[\[([^\]]+)\]\]/g, "$1");
+  text = text
+    .replace(/<h[1-6][^>]*>/gi, "<h>").replace(/<\/h[1-6]>/gi, "</h>")
+    .replace(/<(strong)\b[^>]*>/gi, "<b>").replace(/<\/strong>/gi, "</b>")
+    .replace(/<(em)\b[^>]*>/gi, "<i>").replace(/<\/em>/gi, "</i>")
+    .replace(/<(ul|ol)\b[^>]*>/gi, "<list>").replace(/<\/(ul|ol)>/gi, "</list>")
+    .replace(/<(blockquote|aside)\b[^>]*>/gi, "<frame>").replace(/<\/(blockquote|aside)>/gi, "</frame>")
+    .replace(/<section\b[^>]*class="[^"]*(boxed|read-aloud|readaloud)[^"]*"[^>]*>/gi, "<frame>")
+    .replace(/<th\b[^>]*>/gi, "<td><b>").replace(/<\/th>/gi, "</b></td>")
+    .replace(/<(thead|tbody|tfoot|colgroup|col|figure|figcaption|div|span|section|article|header|footer)\b[^>]*>/gi, "")
+    .replace(/<\/(thead|tbody|tfoot|colgroup|col|figure|figcaption|div|span|section|article|header|footer)>/gi, "")
+    .replace(/<(p|li|tr|td|table|b|i|u|h|list|frame)\b[^>]*>/gi, "<$1>")
+    .replace(/<hr\b[^>]*>/gi, "")
+    .replace(/<img\b[^>]*>/gi, "");
+  return text.trim();
+}
+
+// --- dnd5e actors and items ---------------------------------------------------------------------------
+const ABILITY = { str: "strength", dex: "dexterity", con: "constitution", int: "intelligence", wis: "wisdom", cha: "charisma" };
+const SIZE = { tiny: "Tiny", sm: "Small", med: "Medium", lg: "Large", huge: "Huge", grg: "Gargantuan" };
+const SKILL = { acr: "Acrobatics", ani: "Animal Handling", arc: "Arcana", ath: "Athletics", dec: "Deception", his: "History", ins: "Insight", itm: "Intimidation", inv: "Investigation", med: "Medicine", nat: "Nature", prc: "Perception", prf: "Performance", per: "Persuasion", rel: "Religion", slt: "Sleight of Hand", ste: "Stealth", sur: "Survival" };
+const crText = (cr) => (cr === 0.125 ? "1/8" : cr === 0.25 ? "1/4" : cr === 0.5 ? "1/2" : cr == null ? "" : String(cr));
+const CR_XP = { 0: 10, 0.125: 25, 0.25: 50, 0.5: 100, 1: 200, 2: 450, 3: 700, 4: 1100, 5: 1800, 6: 2300, 7: 2900, 8: 3900, 9: 5000, 10: 5900, 11: 7200, 12: 8400, 13: 10000, 14: 11500, 15: 13000, 16: 15000, 17: 18000, 18: 20000, 19: 22000, 20: 25000 };
+const mod = (score) => Math.floor((Number(score) - 10) / 2);
+const signed = (n) => (n >= 0 ? `+${n}` : String(n));
+const list = (v) => (Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : v == null ? [] : [v]);
+const traitList = (trait) => [...list(trait?.value), ...(trait?.custom ? String(trait.custom).split(";").map((s) => s.trim()).filter(Boolean) : [])].join(", ");
+
+// dnd5e's live text (2024 statblocks): Foundry fills these in on screen from the creature's numbers; the pack
+// keeps the words a book prints. ctx: { actor, item, prof, mods }.
+const TITLE = (t) => String(t ?? "").replace(/\b\w/g, (c) => c.toUpperCase());
+function damageText(parts, ctx, mod) {
+  return parts.map((part) => {
+    const number = Number(part.number) || 0;
+    const den = Number(part.denomination) || 0;
+    const bonusRaw = String(part.bonus ?? "").trim();
+    const bonus = bonusRaw === "@mod" ? mod : Number(bonusRaw) || 0;
+    const average = Math.floor((number * (den + 1)) / 2) + bonus;
+    const dice = number && den ? `${number}d${den}` : "";
+    const formula = [dice, bonus ? `${bonus > 0 ? "+" : "-"} ${Math.abs(bonus)}` : ""].filter(Boolean).join(" ");
+    return `${average} (${formula || average}) ${TITLE(list(part.types)[0] ?? "")} damage`.replace(/\s+damage$/, " damage");
+  }).join(" plus ");
+}
+function enrich(html, ctx) {
+  const { actor, item, prof, mods } = ctx;
+  const sys = item?.system ?? {};
+  const activities = list(sys.activities);
+  const activityOf = (id) => (id ? activities.find((a) => a._id === id) : null) ?? activities.find((a) => a.type === "attack" || a.type === "save") ?? activities[0] ?? {};
+  const meleeRanged = String(sys.type?.value ?? "").toLowerCase();
+  const ranged = /r$|ranged/.test(meleeRanged) || Number(sys.range?.value) > 0 && !sys.range?.reach;
+  const props = list(sys.properties);
+  const attackAbility = (act) => act?.attack?.ability || (props.includes("fin") ? (mods.dex > mods.str ? "dex" : "str") : ranged ? "dex" : "str");
+  const attack = activities.find((a) => a.type === "attack");
+  const abilityKey = attackAbility(attack);
+  const mod = mods[abilityKey] ?? 0;
+  const parts = () => {
+    const act = attack ?? activityOf();
+    const base = act?.damage?.includeBase !== false && sys.damage?.base?.number ? [{ ...sys.damage.base, bonus: sys.damage.base.bonus || "@mod" }] : [];
+    return [...base, ...list(act?.damage?.parts)];
+  };
+  const saveDc = (act) => {
+    const dc = act?.save?.dc ?? {};
+    if (Number(dc.value) > 0 && !dc.formula) return Number(dc.value);
+    const key = dc.calculation && dc.calculation !== "spellcasting" ? dc.calculation : actor.system?.attributes?.spellcasting || "con";
+    return 8 + prof + (mods[key] ?? 0);
+  };
+  return String(html ?? "")
+    .replace(/&(?:amp;)?Reference\[([^\]\s]+)[^\]]*\](?:\{([^}]*)\})?/g, (_, name, label) => label || TITLE(name))
+    .replace(/\[\[([^\]]+)\]\](?:\{([^}]*)\})?/g, (whole, inner, label) => {
+      if (label) return label;
+      const words = inner.trim();
+      const act = activityOf(/activity=(\S+)/.exec(words)?.[1]);
+      if (/^\/attack\b/.test(words)) {
+        const bonus = mod + prof + (Number(attack?.attack?.bonus) || 0);
+        const reach = Number(sys.range?.reach) || 5;
+        return ranged ? `Ranged Attack Roll: ${signed(bonus)}, range ${sys.range?.value ?? 30}${sys.range?.long ? `/${sys.range.long}` : ""} ft` : `Melee Attack Roll: ${signed(bonus)}, reach ${reach} ft`;
+      }
+      if (/^\/damage\b/.test(words)) {
+        const all = act?.type === "save" ? list(act.damage?.parts) : parts();
+        const text = damageText(all, ctx, mod);
+        // The book's own words follow a short one ("[[/damage average]] damage"): not said twice.
+        return /extended/.test(words) && act?.type !== "save" ? `Hit: ${text}` : text.replace(/ damage$/, "");
+      }
+      if (/^\/item\s+\.?(\S+)/.test(words)) {
+        const id = /^\/item\s+\.?(\S+)/.exec(words)[1];
+        return (actor.items ?? []).find((i) => i._id === id)?.name ?? id;
+      }
+      if (/^lookup\s+@name/.test(words)) return /lowercase/.test(words) ? String(actor.name).toLowerCase() : actor.name;
+      if (/^lookup\s+@save\.dc/.test(words)) return String(saveDc(act));
+      if (/^lookup\s+@range\.value/.test(words)) return String(act?.range?.value ?? sys.range?.value ?? 5);
+      const passive = /^lookup\s+@skills\.(\w+)\.passive/.exec(words);
+      if (passive) {
+        const skill = actor.system?.skills?.[passive[1]] ?? {};
+        return String(10 + (mods[skill.ability ?? "str"] ?? 0) + Math.round((Number(skill.value) || 0) * prof));
+      }
+      // Any other lookup: a field of the attack, the item or the creature (@target.affects.special, @activation.condition).
+      const field = /^lookup\s+@([\w.]+)/.exec(words);
+      if (field) {
+        const at = (root) => field[1].split(".").reduce((v, k) => (v == null ? v : v[k]), root);
+        const found = [at(act), at(sys), at(actor.system)].find((v) => v != null && typeof v !== "object" && String(v) !== "");
+        return found == null ? "" : String(found);
+      }
+      const roll = /^\/(?:r|roll|gmr)\s+(.+)$/.exec(words);
+      if (roll) return roll[1];
+      return words.replace(/^lookup\s+/, "");
+    });
+}
+
+function actorToNpc(actor, media) {
+  const s = actor.system ?? {};
+  const abilities = {};
+  for (const [key, name] of Object.entries(ABILITY)) {
+    const score = Number(s.abilities?.[key]?.value ?? 10);
+    abilities[name] = { score, bonus: mod(score) };
+  }
+  const prof = Math.max(2, Math.floor((Math.max(1, Number(s.details?.cr ?? 1)) - 1) / 4) + 2);
+  const dex = abilities.dexterity.bonus;
+  const ac = Number(s.attributes?.ac?.flat ?? s.attributes?.ac?.value) || 10 + dex;
+  const move = s.attributes?.movement ?? {};
+  const units = move.units || "ft";
+  const speed = ["walk", "burrow", "climb", "fly", "swim"].filter((k) => Number(move[k]) > 0).map((k) => (k === "walk" ? `${move[k]} ${units}.` : `${k} ${move[k]} ${units}.`)).join(", ") + (move.hover ? " (hover)" : "");
+  const senseBits = ["darkvision", "blindsight", "tremorsense", "truesight"].filter((k) => Number(s.attributes?.senses?.[k]) > 0).map((k) => `${k} ${s.attributes.senses[k]} ${s.attributes.senses.units || "ft"}.`);
+  const wis = abilities.wisdom.bonus;
+  const perception = s.skills?.prc;
+  const passive = 10 + wis + (perception?.value ? Math.round(Number(perception.value) * prof) : 0);
+  const skills = Object.entries(s.skills ?? {}).filter(([, v]) => Number(v?.value) > 0).map(([k, v]) => `${SKILL[k] ?? k} ${signed(mod(s.abilities?.[v.ability]?.value ?? 10) + Math.round(Number(v.value) * prof))}`).join(", ");
+  const saves = Object.entries(s.abilities ?? {}).filter(([, v]) => Number(v?.proficient) > 0).map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)} ${signed(mod(v.value) + prof)}`).join(", ");
+  const groups = { actions: {}, bonusactions: {}, reactions: {}, legendaryactions: {}, traits: {}, lairactions: {} };
+  let n = 0;
+  for (const item of actor.items ?? []) {
+    if (!["weapon", "feat", "consumable", "equipment"].includes(item.type) || (item.type === "equipment" && !list(item.system?.activities).length)) continue;
+    const activation = list(item.system?.activities)[0]?.activation?.type ?? item.system?.activation?.type ?? "";
+    const group = activation === "bonus" ? "bonusactions" : activation === "reaction" ? "reactions" : activation === "legendary" ? "legendaryactions" : activation === "lair" ? "lairactions" : activation === "action" || item.type === "weapon" ? "actions" : "traits";
+    const mods = Object.fromEntries(Object.keys(ABILITY).map((k) => [k, mod(s.abilities?.[k]?.value ?? 10)]));
+    let desc = stripTags(enrich(item.system?.description?.value, { actor, item, prof, mods }));
+    if (!desc && item.type === "weapon") {
+      const attack = list(item.system?.activities).find((a) => a.type === "attack");
+      const ability = item.system?.properties?.includes?.("fin") ? Math.max(abilities.strength.bonus, dex) : item.system?.type?.value?.includes?.("R") ? dex : abilities.strength.bonus;
+      const parts = list(item.system?.damage?.base ? [item.system.damage.base] : []).map((d) => `${d.number ?? 1}d${d.denomination ?? 6}${ability ? ` + ${ability}` : ""} ${list(d.types)[0] ?? ""}`.trim());
+      desc = `${attack ? "Weapon Attack" : "Attack"}: ${signed(ability + prof)} to hit. Hit: ${parts.join(" plus ") || "damage as the weapon"}.`;
+    }
+    groups[group][`id-${String(++n).padStart(5, "0")}`] = { name: item.name, desc };
+  }
+  const data = {
+    name: actor.name,
+    abilities,
+    ac,
+    hp: Number(s.attributes?.hp?.max ?? s.attributes?.hp?.value ?? 1),
+    hd: s.attributes?.hp?.formula ? `(${s.attributes.hp.formula})` : "",
+    speed: speed || "30 ft.",
+    senses: [...senseBits, `passive Perception ${passive}`].join(", "),
+    languages: traitList(s.traits?.languages),
+    cr: crText(s.details?.cr),
+    xp: CR_XP[Number(s.details?.cr)] ?? 0,
+    size: SIZE[s.traits?.size] ?? "Medium",
+    type: [s.details?.type?.value, s.details?.type?.subtype ? `(${s.details.type.subtype})` : ""].filter(Boolean).join(" "),
+    alignment: s.details?.alignment ?? "",
+    skills,
+    savingthrows: saves,
+    damageimmunities: traitList(s.traits?.di),
+    damageresistances: traitList(s.traits?.dr),
+    damagevulnerabilities: traitList(s.traits?.dv),
+    conditionimmunities: traitList(s.traits?.ci),
+    text: richText(s.details?.biography?.value ?? "", () => ""),
+    ...Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, Object.keys(v).length ? v : undefined]).filter(([, v]) => v)),
+  };
+  const picture = media(actor.img);
+  const token = media(actor.prototypeToken?.texture?.src);
+  if (picture) data.picture = picture;
+  if (token) data.token = token;
+  return data;
+}
+
+const ITEM_TYPE = { weapon: "Weapon", equipment: "Armor", consumable: "Adventuring Gear", tool: "Tools", loot: "Treasure", container: "Adventuring Gear", backpack: "Adventuring Gear" };
+function itemData(item, media, link) {
+  const s = item.system ?? {};
+  const price = s.price?.value ? `${s.price.value} ${s.price.denomination || "gp"}` : "";
+  const data = { name: item.name, type: ITEM_TYPE[item.type] ?? "Adventuring Gear", subtype: s.type?.value ?? "", cost: price, weight: Number(s.weight?.value ?? s.weight ?? 0) || 0, description: richText(s.description?.value, link), rarity: s.rarity ?? "" };
+  if (s.properties?.includes?.("mgc") || (s.rarity && s.rarity !== "common")) data.ismagic = 1;
+  const picture = media(item.img);
+  if (picture) data.picture = picture;
+  return data;
+}
+
+// --- the module -----------------------------------------------------------------------------------------
+function readFoundryModule(source) {
+  const { folder, done } = moduleFolder(source);
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(folder, "module.json"), "utf8"));
+    const moduleId = manifest.id ?? manifest.name ?? path.basename(folder);
+    const name = String(manifest.title ?? moduleId).replace(/\s*\|\s*The MAD Cartographer$/i, "").trim() || moduleId;
+    const system = (manifest.relationships?.systems ?? [])[0]?.id ?? (manifest.packs ?? []).find((p) => p.system)?.system ?? "";
+    const label = name;
+    const fileExists = (rel) => fs.existsSync(path.join(folder, rel));
+    // A Foundry media path as the pack's own path (only the module's own files are carried).
+    const media = (src) => {
+      if (!src || typeof src !== "string") return "";
+      let rel = src;
+      try {
+        rel = decodeURIComponent(src);
+      } catch {
+        /* kept as it is */
+      }
+      rel = rel.replace(/^\/+/, "");
+      const prefix = `modules/${moduleId}/`;
+      if (rel.startsWith(prefix)) rel = rel.slice(prefix.length);
+      return fileExists(rel) ? rel : "";
+    };
+    // Every document of every pack, an Adventure's contents unpacked.
+    const docs = { scenes: [], journal: [], actors: [], items: [], tables: [] };
+    const take = (collection, doc) => {
+      const key = { scenes: "scenes", journal: "journal", actors: "actors", items: "items", tables: "tables" }[collection];
+      if (key) docs[key].push(doc);
+    };
+    for (const pack of manifest.packs ?? []) {
+      const dir = path.join(folder, pack.path ?? `packs/${pack.name}`);
+      if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
+      for (const { collection, doc } of readPack(dir)) {
+        if (collection === "adventures") for (const k of ["scenes", "journal", "actors", "items", "tables"]) for (const d of doc[k] ?? []) take(k, d);
+        else take(collection, doc);
+      }
+    }
+    // Record paths, so links and pins find their records (as FG modules' records are found: path@book).
+    const pathOf = new Map();
+    for (const a of docs.actors) pathOf.set(`Actor.${a._id}`, `npc.${a._id}`);
+    for (const i of docs.items) pathOf.set(`Item.${i._id}`, `item.${i._id}`);
+    for (const t of docs.tables) pathOf.set(`RollTable.${t._id}`, `tables.${t._id}`);
+    for (const s of docs.scenes) pathOf.set(`Scene.${s._id}`, `image.${s._id}`);
+    for (const j of docs.journal) {
+      const pages = [...(j.pages ?? [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+      if (pages[0]) pathOf.set(`JournalEntry.${j._id}`, `encounter.${j._id}-${pages[0]._id}`);
+      for (const p of pages) pathOf.set(`JournalEntry.${j._id}.JournalEntryPage.${p._id}`, `encounter.${j._id}-${p._id}`);
+    }
+    // Each record's name by its path (a map pin with no label of its own shows what it opens).
+    const nameOf = new Map();
+    for (const a of docs.actors) nameOf.set(`npc.${a._id}`, a.name);
+    for (const j of docs.journal) for (const p of j.pages ?? []) nameOf.set(`encounter.${j._id}-${p._id}`, p.name);
+    const target = (uuid) => {
+      const tail = String(uuid).replace(/^Compendium\.[^.]+\.[^.]+\./, "");
+      return pathOf.get(tail) ?? pathOf.get(tail.replace(/\.JournalEntryPage\..*$/, "")) ?? null;
+    };
+    const link = (uuid, label2) => {
+      const at = target(uuid);
+      const words = label2 || String(uuid).split(".").pop();
+      return at ? `<link class="${at.split(".")[0]}" recordname="${at}@${label}">${words}</link>` : words;
+    };
+    const recordId = (p) => `${slug(label)}:${p}`;
+    const records = [];
+    const add = (type, p, recordName, data) => records.push({ id: recordId(p), type, name: recordName, visibility: "gm", source: label, data: { ...data, fgPath: `${p}@${label}` } });
+
+    // Journals: a story entry per page, in the journal's order, filed under the journal.
+    for (const j of docs.journal) {
+      const pages = [...(j.pages ?? [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+      pages.forEach((page, index) => {
+        let text = "";
+        if (page.type === "text") text = richText(page.text?.content, link);
+        else if (page.type === "image") {
+          const src = media(page.src);
+          text = `${src ? `<p><link class="imagewindow" recordname="${src}">${page.name}</link></p>` : ""}${page.image?.caption ? `<p>${page.image.caption}</p>` : ""}`;
+        } else if (page.type === "video") text = `<p>${page.name} (a video in the original: ${media(page.src) || page.src || ""})</p>`;
+        else if (page.type === "map") text = richText(page.text?.content ?? "", link);
+        const p = `encounter.${j._id}-${page._id}`;
+        add("encounter", p, page.name, { name: page.name, text, __category: j.name, order: index });
+      });
+    }
+    // Creatures.
+    for (const a of docs.actors) add("npc", `npc.${a._id}`, a.name, actorToNpc(a, media));
+    // Items.
+    for (const i of docs.items) add("item", `item.${i._id}`, i.name, itemData(i, media, link));
+    // Tables.
+    for (const t of docs.tables) {
+      const rows = {};
+      [...(t.results ?? [])].sort((a, b) => (a.range?.[0] ?? 0) - (b.range?.[0] ?? 0)).forEach((r, index) => {
+        const words = stripTags(r.description ?? r.text ?? r.name ?? "");
+        rows[`id-${String(index + 1).padStart(5, "0")}`] = { fromrange: r.range?.[0] ?? index + 1, torange: r.range?.[1] ?? index + 1, results: { "id-00001": { result: words, resultlink: { class: "", recordname: "" } } } };
+      });
+      const dice = /^\s*(\d*d\d+)\s*$/i.exec(String(t.formula ?? ""))?.[1] ?? String(t.formula ?? "");
+      add("tables", `tables.${t._id}`, t.name, { name: t.name, description: stripTags(t.description), dice, mod: 0, output: "chat", resultscols: 1, labelcol1: "Result", tablerows: rows });
+    }
+    // Maps: each Foundry floor with its own picture a map of its own; the scene kept whole for the table.
+    for (const s of docs.scenes) {
+      const levels = (s.levels ?? []).filter((l) => l.background?.src);
+      // A scene with no picture of its own keeps its art in a tile as big as the map (one that changes, as the
+      // Dragon Pit's colours, or moves, as the Whirlpool's video): that tile, the one shown, is the map's picture.
+      const onLevel = (thing, id) => !id || !Array.isArray(thing?.levels) || !thing.levels.length || thing.levels.includes(id);
+      const coveringTile = (id) =>
+        (s.tiles ?? [])
+          .filter((tile) => onLevel(tile, id) && Number(tile.width) >= 0.95 * s.width && Number(tile.height) >= 0.95 * s.height && media(tile.texture?.src))
+          .sort((a, b) => Number(Boolean(a.hidden)) - Number(Boolean(b.hidden)) || (a.elevation ?? 0) - (b.elevation ?? 0) || (a.sort ?? 0) - (b.sort ?? 0))[0] ?? null;
+      const baseTiles = new Set();
+      const floorsFromTiles = () => {
+        const ids = (s.levels ?? []).length ? s.levels.map((l) => l) : [{ _id: "", name: s.name }];
+        return ids
+          .map((level) => {
+            const tile = coveringTile(level._id);
+            if (!tile) return null;
+            baseTiles.add(tile._id);
+            return { _id: level._id, name: level.name ?? s.name, background: { src: tile.texture.src } };
+          })
+          .filter(Boolean);
+      };
+      const own = media(s.background?.src ?? s.img);
+      const floors = levels.length ? levels : own ? [{ _id: "", name: s.name, background: s.background ?? { src: s.img } }] : floorsFromTiles();
+      floors.forEach((level, index) => {
+        const src = media(level.background?.src);
+        if (!src) return;
+        const onFloor = (thing) => !baseTiles.has(thing?._id) && onLevel(thing, level._id);
+        const foundryScene = {
+          _id: s._id + (index ? `-${level._id}` : ""),
+          name: floors.length > 1 ? `${s.name} · ${level.name}` : s.name,
+          width: s.width, height: s.height, padding: s.padding ?? 0, backgroundColor: s.backgroundColor ?? "#000000",
+          grid: s.grid, environment: s.environment, darkness: s.darkness,
+          background: { ...(s.background ?? {}), ...(level.background ?? {}), src },
+          walls: (s.walls ?? []).filter(onFloor),
+          lights: (s.lights ?? []).filter(onFloor),
+          sounds: (s.sounds ?? []).filter(onFloor).map((sound) => ({ ...sound, path: media(sound.path) })).filter((sound) => sound.path),
+          notes: (s.notes ?? []).filter(onFloor).map((note) => {
+            const at = note.entryId ? target(note.pageId ? `JournalEntry.${note.entryId}.JournalEntryPage.${note.pageId}` : `JournalEntry.${note.entryId}`) : null;
+            return { ...note, krakenLink: at ? `${at}@${label}` : null, text: String(note.text ?? "").trim() || (at ? nameOf.get(at) ?? "" : "") };
+          }),
+          tiles: (s.tiles ?? []).filter(onFloor).map((tile) => ({ ...tile, texture: { ...(tile.texture ?? {}), src: media(tile.texture?.src) } })).filter((tile) => tile.texture.src),
+          regions: (s.regions ?? []).filter(onFloor),
+          drawings: (s.drawings ?? []).filter(onFloor),
+          tokens: (s.tokens ?? []).filter(onFloor).map((token) => ({ ...token, texture: { ...(token.texture ?? {}), src: media(token.texture?.src) }, krakenRecord: token.actorId && pathOf.get(`Actor.${token.actorId}`) ? `${pathOf.get(`Actor.${token.actorId}`)}@${label}` : null })),
+        };
+        const gridSize = Number(s.grid?.size) || 100;
+        add("image", `image.${foundryScene._id}`, foundryScene.name, {
+          name: foundryScene.name,
+          fgCategory: "Maps",
+          image: { grid: Number(s.grid?.type ?? 1) ? "on" : "off", gridsize: `${gridSize},${gridSize}`, layers: { layer: [{ name: foundryScene.name, id: "0", parentid: "-1", type: "image", bitmap: src }] } },
+          foundryScene,
+        });
+      });
+    }
+    return {
+      info: { name: label, displayName: label, ruleset: SYSTEM_RULESET[system] ?? (system || "Any"), author: (manifest.authors ?? []).map((a) => a.name).filter(Boolean).join(", "), foundry: { id: moduleId, version: manifest.version, system } },
+      records,
+      folder,
+      done,
+      counts: { scenes: docs.scenes.length, journals: docs.journal.length, actors: docs.actors.length, items: docs.items.length, tables: docs.tables.length },
+    };
+  } catch (error) {
+    done();
+    throw error;
+  }
+}
+
+// Make the pack (packs.cjs makePack writes it beside the GM's other packs, in its game's folder).
+function makeFoundryPack(source, options = {}) {
+  const packs = require("../packs.cjs");
+  const read = readFoundryModule(source);
+  try {
+    const made = packs.makePack(read.folder, {
+      ...options,
+      read: () => ({ info: read.info, records: read.records }),
+      describe: () => ({ title: read.info.displayName, category: read.counts.journals ? "Adventures" : "Maps", hasBook: false }),
+      fileName: read.info.displayName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").slice(0, 100),
+      from: { kind: "foundry-module", name: read.info.foundry.id, version: read.info.foundry.version, system: read.info.foundry.system },
+    });
+    return { ...made, counts: read.counts };
+  } finally {
+    read.done();
+  }
+}
+
+module.exports = { readFoundryModule, makeFoundryPack, richText, actorToNpc, enrich };
