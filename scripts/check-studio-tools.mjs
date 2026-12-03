@@ -278,8 +278,20 @@ try {
   map = await studio("map", {});
   const edited = map.objects.find((o) => o.id === bent.art.id);
   assert(edited && bent.art.id === road.art.id, `path: Edit Points re-baked the same road ${JSON.stringify(bent)}`);
+  // Dressed: a hall with a table, a bookshelf and a brazier; a storeroom round a campfire; night outside.
+  const props = await studio("place", { items: [
+    { art: "Rug, rectangular", at: [3, 3.2], width: 2.6 },
+    { art: "Table, tavern", at: [3, 3.2], width: 1.6 }, { art: "Chair", at: [1.75, 3.2], rotation: 90, width: 0.55 }, { art: "Chair", at: [4.25, 3.2], rotation: 270, width: 0.55 },
+    { art: "Bookshelf", at: [6.5, 2.5], rotation: 270, width: 1.4 }, { art: "Brazier", at: [5.6, 4.3], light: { preset: "campfire", color: "#ff8a3d", bright: 5, dim: 15, animation: "flicker" } },
+    { art: "Campfire", at: [11, 3], light: { preset: "campfire", color: "#ffa04a", bright: 5, dim: 15, animation: "flicker" } },
+    { art: "Barrels", at: [9.8, 1.9], width: 1 }, { art: "Crates", at: [12.2, 1.9], width: 1 }, { art: "Sacks", at: [12.2, 4.2], width: 0.9 },
+  ] });
+  assert(props.placed >= 9, `rooms dressed: ${props.placed} props`);
+  await studio("light", { at: [5, 1.5], preset: "torch", color: "#ffb35c", bright: 5, dim: 10, animation: "flicker" });
+  await studio("ambient", { preset: "night" });
   await studio("render", { file: path.join(out, "rooms-picture.png") });
-  await studio("render", { view: "editor", file: path.join(out, "rooms-editor.png") });
+  await studio("render", { view: "editor", lighting: true, file: path.join(out, "rooms-editor.png") });
+  await studio("render", { view: "play", token: [3, 4.4], light: "none", darkness: 1, file: path.join(out, "rooms-play.png") });
   report.push(`rooms: built, door cut and slid, edge moved, filled to drawn walls, a torch mounted, a road bent (${wallsBefore} -> ${map.walls.length} walls)`);
 
   const missed = ACTIONS.filter((a) => !done.has(a));
