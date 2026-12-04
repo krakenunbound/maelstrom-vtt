@@ -302,6 +302,10 @@ function effectDice(entry, tag, against) {
 
 // The number an effect's components add for a tag: "Bless; ATK: 1; AC: -2"
 // gives ATK 1, AC -2 (CoreRPG effect components, numeric ones only).
+// An effect's parts ("Bless; ADVSAV: wis; SAVE: 1d4"), each trimmed (the saves' ADVSAV and DISSAV tags read them).
+function effectParts(label) {
+  return String(label ?? "").split(";").map((part) => part.trim()).filter(Boolean);
+}
 function effectBonus(entry, tag, against) {
   let total = 0;
   for (const effect of entry?.effects ?? []) {
