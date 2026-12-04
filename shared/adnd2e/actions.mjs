@@ -28,7 +28,8 @@ export default {
     "light-spell",
     "daylight",
     "faerie-fire",
-    "glowing-weapon"
+    "glowing-weapon",
+    "darkness"
   ],
   burn: {
     torch: 60,
