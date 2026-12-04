@@ -113,7 +113,7 @@ async function libraryParcel(ctx, title) {
 async function handParcel(ctx, { coin = "GP", amount = 50, item }) {
   const { page, tool } = ctx;
   await openSide(page, "party");
-  await page.click('[role="tab"]:has-text("Inventory")');
+  await page.click('[data-window="party"] [role="tab"]:has-text("Inventory")');
   // (A game without coin, Fate, hands out only things.)
   if (coin) {
     const coinBox = page.locator(`[aria-label="Parcel ${coin}"]`).first();
@@ -694,7 +694,7 @@ export const RULESETS = {
       const { page, tool, check } = ctx;
       const before = (await tool("kraken_record_get", { id: ctx.character.id })).data.xp?.playbook ?? 0;
       await openSide(page, "party");
-      await page.click('[role="tab"]:has-text("XP")');
+      await page.click('[data-window="party"] [role="tab"]:has-text("XP")');
       await page.locator('.party-xp input[type="number"]').first().fill("2");
       await page.click('button:has-text("Award to the party")');
       await wait(800);

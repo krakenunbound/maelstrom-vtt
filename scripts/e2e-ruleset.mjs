@@ -354,11 +354,15 @@ async function runRuleset(ruleset, plan) {
       const itemsBefore = itemCount(before.data.inventorylist);
       const expBefore = Number(before.data.exp ?? 0);
       await openSide(page, "party");
-      await page.click('[role="tab"]:has-text("Inventory")');
+      await page.click('[data-window="party"] [role="tab"]:has-text("Inventory")');
       for (const [index, name] of (ctx.parcelItems ?? []).entries()) {
         const box = page.locator(`[aria-label="Who gets ${name}"]`);
         // A list of the party now (Unassigned, then each member).
-        if (await box.count()) await box.selectOption({ label: ctx.character.name }).catch(() => box.fill(ctx.character.name));
+        ctx.assignSeen = [...(ctx.assignSeen ?? []), `${name}: ${await box.count()} box(es)`];
+        if (await box.count()) {
+          await box.selectOption({ label: ctx.character.name }).catch(() => box.fill(ctx.character.name));
+          ctx.assignSeen.push(`value ${await box.inputValue().catch((error) => error.message)}`);
+        }
         void index;
       }
       // Each choice goes to the host and back before the hand-out reads it.
@@ -367,7 +371,7 @@ async function runRuleset(ruleset, plan) {
       await page.waitForTimeout(800);
       // Experience, where the game has it (Traveller has none: FG's MGT2 neither).
       if (plan.xp !== null) {
-        await page.click('[role="tab"]:has-text("XP")');
+        await page.click('[data-window="party"] [role="tab"]:has-text("XP")');
         await page.fill('[aria-label="XP"], .party-xp input[type="number"]', String(plan.xp ?? 100)).catch(async () => page.locator('input[type="number"]').first().fill(String(plan.xp ?? 100)));
         await page.click('button:has-text("Award to the party")');
         await page.waitForTimeout(800);
@@ -379,7 +383,7 @@ async function runRuleset(ruleset, plan) {
         // A game with no money says where a parcel's goes (plan.parcelReached: Ironsworn's supply).
         if (plan.parcelReached) check(...plan.parcelReached(before, after));
         else check(coinTotal(after.data.coins) > coinsBefore, "the parcel's money reached the character", `${coinsBefore} -> ${coinTotal(after.data.coins)} ${JSON.stringify(after.data.coins)}`);
-        if (ctx.parcelItems?.length) check(itemCount(after.data.inventorylist) > itemsBefore, "the parcel's items reached the character", `${itemsBefore} -> ${itemCount(after.data.inventorylist)}`);
+        if (ctx.parcelItems?.length) check(itemCount(after.data.inventorylist) > itemsBefore, "the parcel's items reached the character", `${itemsBefore} -> ${itemCount(after.data.inventorylist)}; parcel now ${JSON.stringify((await tool("kraken_party")).parcel?.items ?? {})}; asked ${JSON.stringify(ctx.parcelItems)}; members ${JSON.stringify(((await tool("kraken_party")).members ?? []).map((m) => m.name))}; ${JSON.stringify(ctx.assignSeen)}`);
       }
       if (plan.xp !== null) check(Number(after.data.exp ?? 0) >= expBefore + (plan.xp ?? 100), "the experience reached the character", `${expBefore} -> ${after.data.exp}`);
       // The player's sheet shows the experience.
