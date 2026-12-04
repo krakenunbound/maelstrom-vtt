@@ -184,6 +184,6 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 ## Housekeeping
 
 - [x] Foundry: the dnd5e system installed to study it is still in Foundry. **Decided (1.0):** kept; the Kraken Audit 5E world (docs/feature-parity.md's side-by-side) runs on it.
-- [ ] Merged agent worktrees under `.claude/worktrees/` can be cleaned up.
+- [x] Merged agent worktrees under `.claude/worktrees/` can be cleaned up. **Done (1.0):** 44 worktrees removed (none had uncommitted work); every branch kept.
 
 - Fixed 2026-11-19: verify-map-play-ui's player ruler (a waypoint lost when its press and release came before a redraw; the map's pointer maths off at a player's 90% UI scale) and the map behind every window (90% of the table at that scale). Window dragging and resizing, the minimized tray, quick slots, the player menus, the portrait strip's animation and the chat dock (tower drag, dock resize, dice ghost, menus) now work in CSS pixels at a player's UI scale too (src/ui/pageZoom.ts); screen coordinates (pop-outs, throws, elementFromPoint) left as they are. Checked in a player's browser at 90% by `verify-ui-scale-ui` (a window, the quick slots and the chat's stretch grip each follow the pointer exactly); the dice tower (GM-only by default) not covered.
