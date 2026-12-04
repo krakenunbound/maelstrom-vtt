@@ -844,7 +844,18 @@ function moduleExport(table, args) {
   const records = table.records.list({}).filter((record) => !record.source && EXPORTABLE.has(record.type) && (kinds.has(record.type) || ids.has(record.id)));
   // A campaign image: its picture, walls, lights and grid (the table's), so it opens as the map it is here.
   const maps = new Map(records.filter((record) => record.type === "image").map((record) => [record.id, table.mapForExport(record)]));
-  const made = exportPack({ records, maps, name: args.name, title: args.title, category: args.category, author: args.author, ruleset: table.ruleset?.() ?? "", anyGame: Boolean(args.anyGame), forPlayers: Boolean(args.forPlayers) });
+  // An NPC's or item's own pictures (portrait, token, picture), so they travel in the pack.
+  const art = new Map();
+  for (const record of records.filter((item) => item.type === "npc" || item.type === "item")) {
+    const found = {};
+    for (const key of ["picture", "token", "portrait"]) {
+      const reference = record.data?.[key];
+      const picture = typeof reference === "string" && reference ? table.pictureForExport?.(reference, record.source ?? "") : null;
+      if (picture) found[key] = { reference, ...picture };
+    }
+    if (Object.keys(found).length) art.set(record.id, found);
+  }
+  const made = exportPack({ records, maps, art, name:args.name, title: args.title, category: args.category, author: args.author, ruleset: table.ruleset?.() ?? "", anyGame: Boolean(args.anyGame), forPlayers: Boolean(args.forPlayers) });
   table.booksChanged?.();
   return made;
 }

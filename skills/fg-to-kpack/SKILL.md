@@ -27,7 +27,7 @@ in the hand-over:**
 
 ```bash
 npm run fg-conversion -- "<module.mod>" "<the pack>.kpack"
-npm run pack-lists -- "<the pack>.kpack"
+npm run pack-lists -- --module-gaps "<the pack>.kpack"
 ```
 
 - `fg-conversion` checks that every field of every record matches the source.
@@ -243,7 +243,7 @@ script exits 1 while anything is lost.
 ## 9. Gate 2: it plays
 
 ```bash
-npm run pack-lists -- "<the pack>.kpack"
+npm run pack-lists -- --module-gaps "<the pack>.kpack"
 ```
 
 Always name the pack (with no argument it checks a default book). Name several
@@ -265,8 +265,10 @@ FAIL <pack>: {...}
 
 - `FAIL` lines are real problems. Fix them in the converter (section 11).
 - `source`: gaps the module has itself (a link to a record it never wrote, an
-  entry with no text). FG shows the same. They are not failures; list them in
-  the hand-over.
+  entry with no text, a link misspelling the module's own name). FG shows the
+  same. With `--module-gaps` they are not failures for a pack made from a
+  module; list them in the hand-over. Without the flag (and for any pack not
+  made from a module) every one of them fails the pack.
 - `needs` and `linksNeed`: other books this one uses (a Ghosts of Saltmarsh
   hoard rolls on the DMG's tables). Make those books' packs too and make them
   active in the campaign, as FG's campaign had them loaded.

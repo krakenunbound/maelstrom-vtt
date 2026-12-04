@@ -7,7 +7,9 @@
 //    pack; links to anything else are kept as they are
 //  - a campaign image (a map) goes in with its picture (the one Map Studio painted, if any), its walls, doors, lights
 //    and grid as the table keeps them: the other campaign opens it as the same map
-//  - other pictures stay where they are (an NPC's "images/x.webp@Book", the art library's): the pack names them
+//  - an NPC's or item's own pictures (its portrait, token, picture: a book's or the art library's) go in with it, so
+//    the other campaign has them; other pictures stay where they are (a story's): the pack names them
+//  - a story's read-aloud blocks (frame boxed or sea) are kept as read-aloud text (<frame>)
 //  - the name, title, category, author; for this game or any game; whether the players may read it
 // A pack this did not make (a converted book) is never written over.
 const fs = require("fs");
@@ -30,16 +32,19 @@ function storyText(data) {
       if (block.kind === "separator") return "<p>* * *</p>";
       const words = [block.text, block.kind === "columns" ? block.text2 : ""].filter(Boolean).join("");
       const linked = block.link?.label ? `<p><i>${escape(block.link.label)}</i></p>` : "";
-      return `${linked}${words}`;
+      // A read-aloud block (the Story Editor's boxed or sea frame) stays read aloud in the book: <frame>.
+      const readAloud = ["boxed", "sea"].includes(String(block.frame ?? "")) && words.trim() && !/<frame\b/i.test(words);
+      return `${linked}${readAloud ? `<frame>${words}</frame>` : words}`;
     })
     .join("");
 }
 
 /**
  * maps: a campaign image's record id -> { bytes, ext, width, height, walls, lights, grid } (the host's mapForExport).
- * @param {{ records: any[]; maps?: Map<string, any>; name: string; title?: string; category?: string; author?: string; ruleset: string; anyGame?: boolean; forPlayers?: boolean; folder?: string }} input
+ * art: an NPC's or item's record id -> { picture | token | portrait: { reference, bytes, ext } } (the host's pictureForExport).
+ * @param {{ records: any[]; maps?: Map<string, any>; art?: Map<string, Record<string, { reference: string; bytes: Uint8Array; ext: string }>>; name: string; title?: string; category?: string; author?: string; ruleset: string; anyGame?: boolean; forPlayers?: boolean; folder?: string }} input
  */
-function exportPack({ records, maps = new Map(), name, title, category, author, ruleset, anyGame = false, forPlayers = false, folder = packs.packFolder() }) {
+function exportPack({ records, maps = new Map(), art = new Map(), name, title, category, author, ruleset, anyGame = false, forPlayers = false, folder = packs.packFolder() }) {
   const packName = String(name ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 100);
   if (!packName) throw new Error("Give the module a name.");
   const chosen = records.filter((record) => EXPORTABLE.has(record.type) && !record.source);
@@ -80,15 +85,31 @@ function exportPack({ records, maps = new Map(), name, title, category, author, 
   /** @type {Record<string, Uint8Array>} */
   const pictures = {};
   const used = new Set();
+  // A picture's file in the pack, by what the record named (every goblin's one token is one file).
+  const artFiles = new Map();
+  const stemOf = (text, fallback) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || fallback;
   const out = placed.map(({ record, type, fgPath }) => {
     let { fgPath: _old, ...data } = record.data ?? {};
     if (record.type === "story") data.text = storyText(data);
+    for (const [key, picture] of Object.entries(art.get(record.id) ?? {})) {
+      let file = artFiles.get(picture.reference);
+      if (!file) {
+        const folder = key === "token" ? "tokens" : "images";
+        const stem = stemOf(String(picture.reference).split("@")[0].split("/").pop().replace(/\.[a-z0-9]+$/i, ""), key);
+        file = `${folder}/${stem}${picture.ext}`;
+        for (let n = 2; used.has(file); n += 1) file = `${folder}/${stem}-${n}${picture.ext}`;
+        used.add(file);
+        artFiles.set(picture.reference, file);
+        pictures[file] = picture.bytes;
+      }
+      data[key] = file;
+    }
     const map = record.type === "image" ? maps.get(record.id) : null;
     if (record.type === "image") {
       if (!map) throw new Error(`The picture of ${record.name} was not found.`);
       // Its picture in the pack as a book's map is kept (FG's image record: one picture layer and the grid), and
       // the walls, lights and grid as the table keeps them (data.kraken: they come in the first time it opens).
-      const stem = String(record.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "map";
+      const stem = stemOf(record.name, "map");
       let file = `images/${stem}${map.ext}`;
       for (let n = 2; used.has(file); n += 1) file = `images/${stem}-${n}${map.ext}`;
       used.add(file);
@@ -138,7 +159,7 @@ function exportPack({ records, maps = new Map(), name, title, category, author, 
   for (const [file, bytes] of Object.entries(pictures)) entries[file] = [bytes, { level: 0 }];
   fs.writeFileSync(temporary, zipSync(entries, { level: 6 }));
   fs.renameSync(temporary, target);
-  return { file: target, book: bookId, name: packName, ruleset: game, records: out.length, maps: Object.keys(pictures).length, contents: manifest.contents };
+  return { file: target, book: bookId, name: packName, ruleset: game, records: out.length, maps: placed.filter(({ record }) => record.type === "image").length, pictures: Object.keys(pictures).length, contents: manifest.contents };
 }
 
 module.exports = { exportPack, EXPORTABLE, BOOK_TYPE };

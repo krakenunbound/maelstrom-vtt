@@ -2060,10 +2060,13 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       return [];
     }
   }
-  const RULES_TYPES = new Set(["siegepackage", "siegepower", "siegegame", "item", "itemtemplate", "npc", "vehicle", "spell", "pregencharsheet", "cairntable", "fateskill", "fatestunt", "ironmove", "ironasset", "ironoracle", "irondelve", "playbook", "crewtype", "forgedtable", ...require("./dnd5e.cjs").TYPES_5E]);
-  // Kinds the rules came to use after a book's records were first loaded (the Item Forge's templates): read once
-  // more for a book loaded before, if it has none of them yet (once a run; added to its records, the rest kept).
-  const LATER_TYPES = new Set(["itemtemplate"]);
+  // Quests and locations too (small; FG lists an active module's in its Quests and Locations): in the Records
+  // window's lists under the book, a quest dropped on the party's XP tab.
+  const RULES_TYPES = new Set(["siegepackage", "siegepower", "siegegame", "item", "itemtemplate", "npc", "vehicle", "spell", "pregencharsheet", "cairntable", "fateskill", "fatestunt", "ironmove", "ironasset", "ironoracle", "irondelve", "playbook", "crewtype", "forgedtable", "quest", "location", ...require("./dnd5e.cjs").TYPES_5E]);
+  // Kinds the campaign came to load after a book's records were first loaded (the Item Forge's templates, a book's
+  // quests and locations): read once more for a book loaded before, if it has none of them yet (once a run; added to
+  // its records, the rest kept).
+  const LATER_TYPES = new Set(["itemtemplate", "quest", "location"]);
   const laterRead = new Set();
   function loadRecords(info) {
     const file = books?.file?.(info.id);
@@ -5166,6 +5169,24 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       const painted = Boolean(studioPicture?.(sceneId));
       const ext = painted ? ".webp" : (/\.(png|jpe?g|webp|gif)$/i.exec(file)?.[0] ?? ".png").toLowerCase();
       return { sceneId, bytes: new Uint8Array(bytes), ext, width: size.width, height: size.height, ...map.mapOf(sceneId) };
+    },
+    // A record's own picture (an NPC's portrait or token, an item's picture) as a module export takes it: the art
+    // library's file, or the book's picture it names ("images/x.webp@Book"). null: not to be found.
+    pictureForExport(reference, source = "") {
+      const id = String(reference ?? "").trim();
+      if (!id) return null;
+      if (art?.has?.(id)) {
+        const file = art.file(id);
+        let bytes = null;
+        try {
+          bytes = file ? (file.read ? file.read() : fs.readFileSync(file.path)) : null;
+        } catch {
+          bytes = null;
+        }
+        return bytes ? { bytes: new Uint8Array(bytes), ext: (path.extname(id) || ".png").toLowerCase() } : null;
+      }
+      const found = modulePicture(id, source);
+      return found ? { bytes: new Uint8Array(found.bytes), ext: (path.extname(id.split("@")[0]) || ".png").toLowerCase() } : null;
     },
     // A record an active book's page links to (Copy to campaign), read from the book.
     async readBookRecord(book, bookPath) {

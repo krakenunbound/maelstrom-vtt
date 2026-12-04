@@ -22,6 +22,41 @@ const TYPES = new Set([
   "siegegame", "siegepackage", "siegepower", "ironasset", "ironmove", "ironoracle", "irondelve", "fateskill", "fatestunt", "playbook", "crewtype", "forgedtable", "cairntable",
 ]);
 
+// Every link a record holds: a field that is one ({ class, recordname }), and each <link> in its formatted text.
+function linksIn(value, out = []) {
+  if (typeof value === "string") {
+    for (const match of value.matchAll(/<link\b[^>]*>/g)) out.push((/recordname="([^"]*)"/.exec(match[0])?.[1] ?? "").replace(/&amp;/g, "&"));
+  } else if (Array.isArray(value)) value.forEach((item) => linksIn(item, out));
+  else if (value && typeof value === "object") {
+    if (typeof value.recordname === "string" && "class" in value) out.push(value.recordname);
+    else for (const item of Object.values(value)) linksIn(item, out);
+  }
+  return out;
+}
+// Links into this pack (no book named, "@*" or the pack's own name) that find no record by data.fgPath, where a
+// record of the pack is plainly the one meant (its id is the path, or ends in ":<path>"): [path, that record].
+function linkedWithoutPath(records, name, paths) {
+  const found = (where) => {
+    const parts = where.split(".");
+    for (let end = parts.length; end >= 2; end -= 1) {
+      const at = parts.slice(0, end).join(".");
+      if (paths.has(at) || paths.has(at.replace(/^reference\./, "")) || paths.has(`reference.${at}`)) return true;
+    }
+    return false;
+  };
+  const out = new Map();
+  for (const record of records) {
+    for (const recordname of linksIn(record?.data)) {
+      const [where, ...rest] = String(recordname).trim().split("@");
+      const named = rest.join("@").trim();
+      if (!where || where.startsWith(".") || /[|:]/.test(where) || (named && named !== "*" && named !== name) || found(where)) continue;
+      const meant = records.find((other) => other?.id === where || String(other?.id ?? "").endsWith(`:${where}`));
+      if (meant && !out.has(where)) out.set(where, meant);
+    }
+  }
+  return out;
+}
+
 async function check(file) {
   const errors = [];
   const warnings = [];
@@ -78,6 +113,9 @@ async function check(file) {
   }
   const ids = new Set();
   const unknown = new Map();
+  // Where each record is found: Maelstrom opens a link, and its lists open a row, by the record's data.fgPath.
+  const paths = new Set(records.map((record) => String(record?.data?.fgPath ?? "").replace(/@.*$/, "")).filter(Boolean));
+  let noPath = 0;
   const media = new Set(names.filter((name) => MEDIA.test(name)));
   let missingMedia = 0;
   for (const [index, record] of records.entries()) {
@@ -94,12 +132,26 @@ async function check(file) {
     if (!["gm", "all", "owner"].includes(record.visibility ?? "gm")) warnings.push(`${at}: visibility is gm, all or owner`);
     if (record.source && record.source !== m.name) warnings.push(`${at}: source "${record.source}" differs from the pack's name`);
     if (record.data == null || typeof record.data !== "object") errors.push(`${at}: no data object`);
+    else if (!String(record.data.fgPath ?? "").trim()) noPath += 1;
+    // A map or picture names its picture file (its layer's bitmap): one not in the zip opens as nothing.
+    if (record.type === "image") {
+      const layers = record.data?.image?.layers?.layer;
+      for (const layer of Array.isArray(layers) ? layers : layers ? [layers] : []) {
+        // (FG's empty <bitmap /> reads as true: no picture named)
+        const bitmap = typeof layer?.bitmap === "string" ? layer.bitmap.trim() : "";
+        if (MEDIA.test(bitmap) && !bitmap.includes("@") && !files[bitmap]) errors.push(`${at}: its picture "${bitmap}" is not in the zip`);
+      }
+    }
     // A picture a record names must be in the zip.
     for (const value of JSON.stringify(record.data ?? {}).match(/"(?:file|image|picture|token|portrait)"\s*:\s*"([^"]+\.(?:png|webp|jpe?g|gif|webm))"/gi) ?? []) {
       const name = /:\s*"([^"]+)"/.exec(value)[1];
       if (!media.has(name) && !name.includes("@")) missingMedia += 1;
     }
   }
+  // Every link into this pack must find a record by its data.fgPath: a record written without one (or with
+  // another) opens nothing from the link.
+  for (const [target, record] of linkedWithoutPath(records, m.name, paths)) errors.push(`record ${record.name ?? record.id}: links open it at "${target}", but its data.fgPath is ${record.data?.fgPath ? `"${record.data.fgPath}"` : "missing"} (it should be "${target}@${m.name}")`);
+  if (noPath) warnings.push(`${noPath} record(s) without data.fgPath: lists and links find records by it (write "<type>.<key>@${m.name}")`);
   for (const [type, count] of unknown) warnings.push(`${count} record(s) of type "${type}", not one Maelstrom's lists know (they are kept, but shown nowhere)`);
   if (missingMedia) warnings.push(`${missingMedia} picture reference(s) in records name files not in the zip`);
   if (m.records !== undefined && Number(m.records) !== records.length) warnings.push(`manifest says ${m.records} records, records.json has ${records.length}`);

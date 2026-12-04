@@ -2,7 +2,10 @@
 // maps, NPCs, encounters, parcels, tables) opens from the list (found by its path, with its fields), a parcel holds its
 // items or coins, a table's rows roll on a die (its own, or the one its rows make), and a table that rolls on another
 // (FG's "[Other table]") finds it among the pack's or an active book's. Run it on any pack, from any conversion.
+// Every link opens (a dead one, or one misspelling the pack's own name, fails it), every story entry has text.
 //   node scripts/check-pack-lists.mjs <pack.kpack | book folder> [more...]   (no argument: Ghosts of Saltmarsh)
+//   --module-gaps: for a pack made from a Fantasy Grounds or Foundry module, the gaps its module has itself are
+//   listed under `source` and do not fail it (any other pack fails on them all the same)
 import { createRequire } from "node:module";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -26,6 +29,8 @@ function tablesOf(file) {
   }
   return shelves.get(file);
 }
+const manifests = new Map();
+const manifestOf = (file) => (manifests.has(file) ? manifests.get(file) : (manifests.set(file, readManifest(file)), manifests.get(file)));
 // Every record path of a pack (all types), and the book it names: what a link anywhere in a book may open.
 const books = new Map();
 function pathsOf(file) {
@@ -58,10 +63,35 @@ function linkOpens(file, link, siblings) {
     return false;
   };
   if (!named || named === pathsOf(file).book) return opens(file);
+  // A book name that is this pack's own, misspelt ("@B2 Keep on the Borderland"): no book will ever answer it.
+  if (named !== "*" && !siblings.some((pack) => pathsOf(pack).book === named) && misspelt(named, [pathsOf(file).book, manifestOf(file).name])) return "misspelt";
   // "@*" (FG: any book open): this one, then the game's other books here, as Maelstrom finds it (books.cjs).
   if (named === "*") return opens(file) || siblings.some((pack) => pack !== file && opens(pack)) ? true : "needs another book of this game";
   const other = siblings.find((pack) => pathsOf(pack).book === named);
   return other ? opens(other) || "elsewhere" : `needs ${named}`;
+}
+
+// Is a book name a misspelling of one of these (the pack's own names)? The same letters but for case, spaces and
+// punctuation, or a few letters off (one in ten); never a name that differs only in its numbers (Volume 1, Volume 2:
+// another book of the series).
+function misspelt(named, own) {
+  const plain = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const distance = (a, b) => {
+    let row = Array.from({ length: b.length + 1 }, (_, index) => index);
+    for (let i = 1; i <= a.length; i += 1) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j += 1) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      row = next;
+    }
+    return row[b.length];
+  };
+  return own.filter(Boolean).some((name) => {
+    if (name === named) return false;
+    const [a, b] = [plain(named), plain(name)];
+    if (a === b) return true;
+    if (a.replace(/\d+/g, "") === b.replace(/\d+/g, "")) return false;
+    return Math.min(a.length, b.length) >= 6 && distance(a, b) <= Math.max(2, Math.floor(b.length / 10));
+  });
 }
 
 // Every link a record holds: a field that is one ({ class, recordname }), and each <link> in its formatted text.
@@ -94,7 +124,9 @@ function tableHome(file, want) {
 }
 
 const home = process.env.KRAKEN_PACKS ?? path.join(process.env.USERPROFILE ?? process.env.HOME ?? "", "Documents", "Kraken VTT", "Packs");
-const given = process.argv.slice(2);
+// --module-gaps: a Fantasy Grounds or Foundry conversion's gaps that its module has itself are said, not failed.
+const moduleGaps = process.argv.includes("--module-gaps");
+const given = process.argv.slice(2).filter((arg) => arg !== "--module-gaps");
 const packs = given.length ? given : [path.join(home, "D&D 5E", "DD Ghosts of Saltmarsh.kpack")];
 let failed = 0;
 for (const file of packs) {
@@ -106,13 +138,14 @@ for (const file of packs) {
   const name = path.basename(file).replace(/\.kpack$/i, "");
   const problems = [];
   const counts = {};
-  // A PDF conversion wrote every page, link and table itself: what is missing is its mistake. A pack made from an FG
-  // module holds what the module holds (check-fg-conversion proves it), so a gap the module itself has (a link to a
-  // record it never wrote, a story entry with no text, a table that rolls on one no book has) is the module's own: FG
-  // shows the same. Those are said (source), not failed.
-  const fromPdf = /pdf/i.test(JSON.stringify(readManifest(file).from ?? {}));
+  // A dead link, an empty story entry or a table rolling on one no book has fails the pack: a PDF conversion, an
+  // adventure written for Maelstrom or a campaign export wrote every link itself. Only with --module-gaps, and only
+  // for a pack made from a Fantasy Grounds or Foundry module (which holds what the module holds: check-fg-conversion
+  // proves it), is such a gap the module's own (FG shows the same): said under `source`, not failed.
+  const from = String(manifestOf(file).from?.kind ?? "");
+  const moduleOwn = moduleGaps && ["fg-module", "foundry-module"].includes(from);
   const source = [];
-  const gap = (line) => (fromPdf ? problems : source).push(line);
+  const gap = (line) => (moduleOwn ? source : problems).push(line);
   for (const kind of ["story", "image", "npc", "battle", "parcel", "table"]) {
     let rows = [];
     try {
@@ -166,15 +199,18 @@ for (const file of packs) {
   const siblings = readdirSync(path.dirname(file)).filter((entry) => entry.toLowerCase().endsWith(".kpack")).map((entry) => path.join(path.dirname(file), entry));
   const dead = new Map();
   const missingBooks = new Map();
+  const misspelled = new Set();
   for (const record of readModule(file).records) {
     for (const link of linksIn(record.data)) {
       const opens = linkOpens(file, link, siblings);
       if (opens === true || opens === "elsewhere") continue;
-      if (typeof opens === "string") missingBooks.set(opens, [...(missingBooks.get(opens) ?? []), link.recordname]);
+      if (opens === "misspelt") misspelled.add(link.recordname);
+      else if (typeof opens === "string") missingBooks.set(opens, [...(missingBooks.get(opens) ?? []), link.recordname]);
       else if (!dead.has(record.name)) dead.set(record.name, link.recordname);
     }
   }
   for (const [recordName, recordname] of dead) gap(`"${recordName}": a link opens nothing (${recordname})`);
+  if (misspelled.size) gap(`${misspelled.size} link(s) misspell this pack's own name "${manifestOf(file).name}": ${[...misspelled].slice(0, 4).join(", ")}`);
   if (source.length) counts.source = `${source.length} gaps the module has itself (first: ${source.slice(0, 2).join("; ")})`;
   // links to a book not on this computer: how many, and the first few (they open once that book is here and active)
   if (missingBooks.size) counts.linksNeed = Object.fromEntries([...missingBooks].map(([book, links]) => [book.replace(/^needs /, ""), `${links.length}: ${[...new Set(links)].slice(0, 4).join(", ")}`]));
