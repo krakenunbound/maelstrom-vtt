@@ -463,6 +463,7 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
 type BookFindHit = { book: string; bookTitle: string; kind: "page" | "record" | "picture"; page?: string; path?: string; file?: string; type: string; name: string; match: "name" | "text"; snippet: string; at: number; length: number };
 function BookFindHits({ session, query }: { session: Session; query: string }) {
   const { openBook, openRecord, openPicture } = useBookWindows();
+  const windows = useWindows();
   const [found, setFound] = useState<{ query: string; total: number; results: BookFindHit[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const wanted = query.trim();
@@ -490,6 +491,8 @@ function BookFindHits({ session, query }: { session: Session; query: string }) {
   }, [wanted, session.bookFetch, session.bookShelf.active.join("|"), session.bookShelf.shared.join("|")]);
   const open = (hit: BookFindHit) => {
     if (hit.kind === "page" && hit.page) openBook(hit.book, hit.bookTitle, hit.page);
+    // An adventure's story entry opens as the Library opens it (the GM's Story window); any other record, its window.
+    else if (hit.kind === "record" && hit.path && hit.type === "encounter" && session.role === "dm") windows.open("story", hit.name, hit.path);
     else if (hit.kind === "record" && hit.path) openRecord(hit.book, hit.path, hit.name);
     else if (hit.kind === "picture" && hit.file) openPicture({ book: hit.book, file: hit.file, name: hit.name });
   };

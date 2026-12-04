@@ -1236,8 +1236,8 @@ span.ct-init { display: inline-block; }
 .books-inside.on { color: var(--brass); border-color: var(--brass); background: var(--brass-soft); }
 .books-find { flex: 1; min-height: 0; overflow: auto; }
 .books-find .books-find-hits { max-height: none; }
-.books-find-where { color: var(--muted); }
-.books-find-snippet { color: var(--text); opacity: 0.85; overflow-wrap: anywhere; }
+.book-page-link .books-find-where { color: var(--muted); }
+.book-page-link .books-find-snippet { color: var(--text); opacity: 0.85; overflow-wrap: anywhere; }
 .books-find-snippet mark { color: inherit; background: color-mix(in srgb, var(--brass) 35%, transparent); border-radius: 2px; padding: 0 1px; text-decoration: underline; text-decoration-color: var(--brass); }
 .share-button { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
 .share-button.on { color: #10263a; background: #5cb8ff; border-color: #5cb8ff; }

@@ -451,7 +451,7 @@ function fileStamp(file) {
   }
 }
 // FG's formatted text as plain words: tags out (inside a word nothing, between words a space), entities read.
-const INLINE_TAG = /<\/?(?:b|i|u|strong|em|sup|sub|link|a|span)\b[^>]*>/gi;
+const INLINE_TAG = /<\/?(?:b|i|u|strong|em|sup|sub|span)\b[^>]*>/gi;
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 function plainText(formatted) {
   return String(formatted ?? "")
