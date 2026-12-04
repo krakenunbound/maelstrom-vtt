@@ -575,9 +575,6 @@ function studioSettingsFile() {
   } catch {
     return {};
   }
-};
-function studioSettings() {
-  return readStudioSettings(studioSettingsRaw());
 }
 const studioSettings = () => studioSettingsLib.readSettings(studioSettingsFile());
 // What Settings shows: the choices, the folders in use (and where they came from), and which are there.
