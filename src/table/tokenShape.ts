@@ -3,6 +3,9 @@
 export type TokenShape = "circle" | "square" | "hex" | "none";
 export const TOKEN_SHAPES: readonly TokenShape[] = ["circle", "square", "hex", "none"];
 
+// The hexagon, flat top and bottom, in a 100 x 100 box (the SVG ring's points; styles.css cuts the picture the same).
+export const HEX_POINTS = "25,3 75,3 100,50 75,97 25,97 0,50";
+
 export function tokenShapeOf(value: unknown): TokenShape {
   return TOKEN_SHAPES.includes(value as TokenShape) ? (value as TokenShape) : "circle";
 }

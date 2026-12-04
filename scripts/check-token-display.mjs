@@ -10,7 +10,8 @@
 import "./loopback.mjs";
 import { createRequire } from "node:module";
 import { WebSocket } from "ws";
-import { tokenShapeClass, tokenShapeOf } from "../src/table/tokenShape.ts";
+import { readFileSync } from "node:fs";
+import { HEX_POINTS, tokenShapeClass, tokenShapeOf } from "../src/table/tokenShape.ts";
 
 const require = createRequire(import.meta.url);
 const { createTableServer } = require("../electron/tableServer.cjs");
@@ -107,6 +108,9 @@ try {
   assert(oddShape.error || (oddShape.options ?? oddShape).tokenShape === "circle", `nonsense is a circle: ${JSON.stringify(oddShape).slice(0, 200)}`);
   // The class each token gets: none keeps the disc of a token without a picture.
   assert(tokenShapeClass("circle", true) === "" && tokenShapeClass("square", false) === "token-shape-square" && tokenShapeClass("hex", true) === "token-shape-hex" && tokenShapeClass("none", true) === "token-shape-none" && tokenShapeClass("none", false) === "" && tokenShapeOf("star") === "circle", "the token's frame class");
+  // The hexagon cut in styles.css is the ring's own points (tokenShape.ts HEX_POINTS).
+  const cut = /\.token-hex-art \{[^}]*clip-path: polygon\(([^)]*)\)/.exec(readFileSync(new URL("../src/styles.css", import.meta.url), "utf8"))?.[1] ?? "";
+  assert(cut.split(",").map((pair) => pair.trim().replace(/%/g, "").split(/\s+/).map(Number).join(",")).join(" ") === HEX_POINTS, `the picture cut to the ring's hexagon: ${cut}`);
   done.push("the token frame (circle, square, hex, none) reaches every player, live and on joining");
 
   // CMAT, TOKEN_COMBAT, CHATMAP: each person's own, kept by the GM's app under their name.

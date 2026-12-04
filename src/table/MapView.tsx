@@ -41,7 +41,7 @@ import { GM } from "../ui/gmTitle";
 import { PinDefs, PinMedallion, PIN_LOOKS, pinKind } from "./MapPin";
 import { sideColor } from "../ui/accessibility";
 import { EncounterPlacer } from "./EncounterPlacer";
-import { tokenShapeClass, type TokenShape } from "./tokenShape";
+import { HEX_POINTS, tokenShapeClass, type TokenShape } from "./tokenShape";
 // three.js only loads when a scene has weather.
 const Weather = lazy(() => import("./Weather").then((module) => ({ default: module.Weather })));
 
@@ -2889,12 +2889,10 @@ function MapViewInner({
                   // dark disc); no picture: the token's colour.
                   background: token.art ? "transparent" : sideColor(token.color, Boolean(token.owner)),
                   fontSize: span * tokenLook.fill * 0.38,
-                  // The ring for a frame drawn without a border (the hexagon: styles.css .token-shape-hex).
-                  ["--ring-color" as string]: sideColor(token.color, Boolean(token.owner)),
-                  ["--ring-width" as string]: `${Math.max(2, span * 0.05)}px`,
                 }}
               >
-                {token.art && token.artScale ? null : token.art && token.video ? (
+                {(() => {
+                  const content = token.art && token.artScale ? null : token.art && token.video ? (
                   <video src={token.art} autoPlay loop muted playsInline style={token.facing != null ? { transform: `rotate(${token.facing}deg)` } : undefined} />
                 ) : token.art ? (
                   <>
@@ -2914,7 +2912,22 @@ function MapViewInner({
                   </>
                 ) : (
                   <span>{initials(token.name)}</span>
-                )}
+                );
+                  // The hexagon: the picture cut to it by a frame that does not turn with the token's facing, and its ring
+                  // drawn over it (a picture's transparent ground shows the map, as in the circle).
+                  if (tokenShapeClass(tokenLook.shape ?? "circle", Boolean(token.art)) !== "token-shape-hex") return content;
+                  const ring = sideColor(token.color, Boolean(token.owner));
+                  return (
+                    <>
+                      <div className="token-hex-art" style={{ background: token.art ? "transparent" : ring }}>
+                        {content}
+                      </div>
+                      <svg className="token-hex-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                        <polygon points={HEX_POINTS} fill="none" stroke={ring} strokeWidth={Math.max(2, span * 0.05)} vectorEffect="non-scaling-stroke" />
+                      </svg>
+                    </>
+                  );
+                })()}
               </div>
               {token.art && token.artScale ? (
                 // A picture at its own scale (an animated top-down token): over the ring, centred, unclipped, its
