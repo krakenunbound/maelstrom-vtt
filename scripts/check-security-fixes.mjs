@@ -285,5 +285,44 @@ ok("a book's import takes the place of a creature already added from it");
   ok("a spell listed twice is one card");
 }
 
+// 1.0 pass, 097: an account is never made under the table's own names (GM, DM, Combat...).
+{
+  const { createAccountStore } = require("../electron/accounts.cjs");
+  const store = createAccountStore(path.join(scratch, "accounts-reserved.json"));
+  let said = "";
+  try {
+    store.create("GM", "a-good-password");
+  } catch (error) {
+    said = error.message;
+  }
+  assert(/keeps for itself/.test(said) && !store.has("GM"), `no account named GM: ${said}`);
+  store.create("Gemma", "a-good-password");
+  assert(store.has("Gemma"), "a name that only starts like one is fine");
+  ok("no account under the table's own names");
+}
+// 1.0 pass, 098: a player's character file is held to 4 MB.
+{
+  const server = createTableServer({});
+  const info = await server.listen({ port: 0, password: "" });
+  const ws = new WebSocket(`ws://127.0.0.1:${info.port}`);
+  const answers = [];
+  await new Promise((resolve, reject) => {
+    ws.on("message", (data) => {
+      const msg = JSON.parse(data.toString());
+      answers.push(msg);
+      if (msg.type === "ok") resolve();
+    });
+    ws.on("error", reject);
+    ws.on("open", () => ws.send(JSON.stringify({ type: "join", name: "Ann" })));
+  });
+  ws.send(JSON.stringify({ type: "character-import", req: 7, text: "x".repeat(4 * 1024 * 1024 + 10) }));
+  for (let tries = 0; tries < 100 && !answers.some((msg) => msg.type === "op-result" && msg.req === 7); tries += 1) await new Promise((resolve) => setTimeout(resolve, 30));
+  const answer = answers.find((msg) => msg.type === "op-result" && msg.req === 7);
+  assert(answer && answer.ok === false && /too big/.test(answer.error), `a 4 MB+ file from a player refused: ${JSON.stringify(answer)}`);
+  ws.close();
+  await server.stop?.();
+  ok("a player's character file is held to 4 MB");
+}
+
 fs.rmSync(scratch, { recursive: true, force: true });
-process.exit(0);
+setTimeout(() => process.exit(0), 200);

@@ -96,17 +96,22 @@ Checks:
 - **151** *Fixed:* face inlay shapes and gem places are made once and shared, so rolling designed dice no longer piles up graphics memory. Lighting and the shadow catcher are released when the dice close. *Not fixed:* the lighting is still made once per dice layer. *Why:* that is a single cost per layer, not a leak.
 - **152** *Fixed:* with party movement on, a player moves the party's tokens with the arrow keys, a Shift+drag box and a group drag. A recent game on the Home screen is joined where it is hosted now. *Not fixed:* pages served over HTTPS still use `ws://` and `http://`. *Why:* running a table behind an HTTPS proxy is not something Maelstrom offers yet. Supporting it is a feature decision, not a fix.
 
-### 1.0 pass (2026-12-03): what became of the leftovers
+### 1.0 pass (2026-12-03/04): every leftover settled
 
-- **096** Fixed: a relative name after a record's `@` (`@..`, `@.hidden`) now counts as a disk path too (`check-security-fixes`). Nothing of 096 is left open.
-- **097, 098, 100, 101, 106, 123, 141, 151, 152** By design, as written above; kept for 1.0.
-- **109** Maps saved before the fix are corrected on their next save, as written; kept.
-- **135** `window-state.json` is written to a temporary file and renamed (atomic) since c1ed2ba0. Nothing of 135 is left open.
-- **139** The door on a closed wall's corner is kept as written above (a rare layout; changing how corners are cut risks the doors that work).
-- **140** `shipAttack` has no one-shot effects to use; kept.
-- **143** A volley short of arrows now says so in chat (only N arrows for M shots), `check-bookkeeping`. A last-fed day far ahead (another calendar) is reset when it is more than a year ahead; a smaller jump back is left, so setting the date back never feeds everyone twice.
-- **148** C&C and the pack-game parts stay with the session working on those files (their changes are not committed yet).
-- New, found while testing for 1.0 and fixed: saves threw on any effect (`effectParts` was never defined, since 5c51e879); the GM's party sheet was sent the players' parcel; the table's state waited on 3D dice without a limit; the FG converter read a list's `<public />` flag as a record (BUGLIST 22).
+- **096 Fixed:** a relative name after a record's `@` (`@..`, `@.hidden`) counts as a disk path too (`check-security-fixes`).
+- **097 Fixed:** no account is made under the table's own names (GM, DM, Combat...); accounts made before keep theirs (`check-security-fixes`).
+- **098 Fixed:** a player's character file is held to 4 MB (the GM's are not); whispers are matched by name, safe now that names are guarded (`check-security-fixes`).
+- **100 Not a bug:** an area spell does affect a hidden creature inside its area, as the rules say; nothing shown to the players names it.
+- **101 Not a bug:** a typed-in light burns no fuel (a spell may be Light or Produce Flame); agreed with the GM.
+- **106 Fixed:** a token's move log keeps 200 steps (was 40), so a long walk round walls undoes in one go; the GM's drag walking round walls is intended (`check-move-route`).
+- **109 Fixed going forward:** every map is corrected on its next save from Map Studio; rewriting old saved maps when they load is not done, because a project older than the table's regions could lose its own.
+- **123 By design:** Forged's crew sheet and Fate's and Apeira Astra's owner-editable fields are the players' to keep in those games.
+- **134, 135, 152 Fixed:** nothing left (152: the session uses `wss://` and `https://` when the page is served over HTTPS).
+- **139 Kept:** a door lined up on a closed wall's corner is a rare layout; changing how corners are cut risks the doors that work.
+- **140, 141, 151 Not bugs:** effect ids are unique (a module-wide list cannot mix them up) and ship attacks have no one-shot effects; the card's save-for-half is as designed (`check-cards`); the dice lighting is one cost per layer, not a leak.
+- **143 Fixed:** a volley short of arrows says so in chat (`check-bookkeeping`); a last-fed day more than a year ahead (another calendar) is reset, and a smaller jump back is left on purpose so setting the date back never feeds everyone twice.
+- **148:** C&C's and the pack-game parts stay with the session working on those files (its changes are not committed).
+- New, found while testing for 1.0 and fixed: saves threw on any effect (`effectParts`, since 5c51e879); the GM's party sheet got the players' parcel; the table's state waited on 3D dice without a limit; the FG converter read a list's `<public />` flag as a record (BUGLIST 22); the map state's module load clash; Map Studio not adopting a picture as the campaign's map; the Players window's password note vanishing; three per-person settings wiped by the GM's app.
 
 ### Not a bug
 

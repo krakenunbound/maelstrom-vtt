@@ -3850,6 +3850,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (msg.type === "character-import") {
         const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
         const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
+        // A player's file is held to 4 MB (a big FG character with all its notes is well under 1 MB); the GM's is not.
+        if (client.role !== "dm" && String(msg.text ?? "").length > 4 * 1024 * 1024) {
+          answer({ ok: false, error: "That character file is too big to import (4 MB at most)." });
+          return;
+        }
         importCharacter(agentHandle, msg.text, { owner, seat: client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name } })
           .then(({ record: imported, format, report }) => {
             const record = worldbuilding.adoptImported(agentHandle, imported);
