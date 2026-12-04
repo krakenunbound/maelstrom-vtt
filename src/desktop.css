@@ -2823,6 +2823,14 @@ span.flip { display: inline-flex; transform: scaleX(-1); }
 .cal-day.noted { font-weight: 700; text-decoration: underline 2px; text-underline-offset: 2px; }
 .cal-day.today { color: #ff9f43; font-weight: 800; }
 .cal-day.chosen { border-color: var(--brass); background: rgba(210, 161, 90, 0.16); }
+/* Moons: a pale lit part on a dark disc, rimmed in the text colour, readable on dark and light themes. */
+.cal-moon { display: block; flex: none; }
+.cal-moon-dark { fill: #2a2833; }
+.cal-moon-lit { fill: #f3ead0; }
+.cal-moon-rim { fill: none; stroke: var(--text); stroke-opacity: 0.6; stroke-width: 0.8; }
+.cal-moons-today { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cal-moon-today { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.74rem; white-space: nowrap; }
+.cal-day-moons { display: flex; justify-content: center; gap: 2px; margin-top: 1px; }
 .cal-page { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line, #3a3a44); border-radius: 8px; overflow: auto; }
 .cal-page h3 { margin: 0; font-family: Cinzel, Georgia, serif; font-size: 0.98rem; }
 .cal-page h4 { margin: 6px 0 0; padding-bottom: 2px; border-bottom: 1px solid var(--line, #3a3a44); text-align: center; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }

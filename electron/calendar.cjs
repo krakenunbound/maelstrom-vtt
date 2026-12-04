@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { CALENDARS, addDays, calendarFor, calendarOf, dateWords, daysIn, holidaysOn, monthsOf, timeWords } = require("../shared/calendars.mjs");
+const { CALENDARS, addDays, calendarFor, calendarOf, dateWords, daysIn, holidaysOn, monthsOf, moonsOn, timeWords } = require("../shared/calendars.mjs");
 
 // The campaign's calendar (FG's Calendar, with the GM's Kraken Calendar Notes
 // extension): which calendar, today's date and the time, and notes on days.
@@ -83,6 +83,8 @@ function createCalendar({ saved, ruleset = "", onChange = () => undefined, onTim
     // Today in words, its holidays after it (FG's holiday names, " / " between two).
     today: `${dateWords(calendar(), state.year, state.day)}${todayHolidays().length ? ` (${todayHolidays().join(" / ")})` : ""}, ${timeWords(state.hour, state.minute)}`,
     holidays: holidays(),
+    // Today's moons (the calendar's own): name, phase, day of its cycle (1 the new moon), cycle in days.
+    moons: moonsOn(calendar(), state.year, state.day).map(({ name, phase, dayOfCycle, cycle }) => ({ name, phase, dayOfCycle, cycle })),
     calendars: CALENDARS.map(({ id, name }) => ({ id, name })),
     notes: state.notes.filter((note) => mayRead(note, seat)),
   });

@@ -180,7 +180,7 @@ export type ScoreState = { phase: "free" | "score" | "downtime"; position: strin
 export type ClocksView = { clocks: TableClock[]; score: ScoreState };
 // A holiday on its days (FG's): month 0-based, day 1-based, days long; builtin: the calendar's own, else the GM's.
 export type CalendarHoliday = { id?: string; name: string; month: number; monthName?: string; day: number; days: number; builtin?: boolean };
-export type CalendarView = { id: string; year: number; day: number; hour: number; minute: number; today: string; calendars: { id: string; name: string }[]; notes: CalendarNote[]; holidays?: CalendarHoliday[] };
+export type CalendarView = { id: string; year: number; day: number; hour: number; minute: number; today: string; calendars: { id: string; name: string }[]; notes: CalendarNote[]; holidays?: CalendarHoliday[]; moons?: { name: string; phase: string; dayOfCycle: number; cycle: number }[] };
 export type DeathMarker = { id: string; x: number; y: number; set: string; variant: number; rotation: number; size: number; name: string };
 export type MapDrawing = { id: string; by: string; color: string; width: number; points: number[]; shape?: "line" | "arrow" | "rect" | "ellipse" | "circle" | "cone" | "poly"; fill?: string; fillAlpha?: number; alpha?: number; group?: string };
 // An FX layer (FG's FX tab).
