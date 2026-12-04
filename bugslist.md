@@ -1,3 +1,2405 @@
+# Maelstrom VTT bug audit
+
+## Full project audit — Gemini 4 Neon (2026-11-28 15:55 PST, UTC-08:00)
+
+**Auditor:** Gemini 4 Neon · **Filed:** 2026-11-28 15:55:45 PST (UTC-08:00) · **Target:** Version `0.1.0-beta.4` on local `main`, commit `1984a4385151c87e1cbf19f885e9aebd4eddf13e`.
+
+**Scope:** Read-only full-project audit across all 376 source files: `electron/` (76 files), `shared/` (107 files), `src/` (172 files), and `studio/` (21 files). Baseline checks `npx tsc --noEmit` and `npm run coverage` both exited 0 at audit time. No application code was modified.
+
+**63 newly logged open findings (`MVT-20261128-094` through `MVT-20261128-156`)** — **36 High**, **25 Medium**, and **2 Low**.
+
+**Top immediate risks:**
+1. **Backend hangs / security boundaries:** Infinite synchronous loop freezing the backend on 70–80 character campaign `duplicate`/`importZip` (`094`); `codeMode.cjs` VM timeout bypass hanging the backend forever (`095`); `assistant.cjs` disk-access guard bypassed on every guarded tool by passing a single-element array (`096`); unbounded zip allocation / zip-bomb DoS in `dicePacks.cjs` (`104`).
+2. **Player authorization & GM-only leaks:** Players joining as `"GM"`/`"DM"` or using `build-character`/`character-import` to steal live and historical whispers (`097`, `098`); excluded players downloading player-restricted maps via `/table/image` (`099`); hidden creatures targeted and damaged via `castWithTemplate` and `target-area` (`100`); player effect permission bypass via part 0 of semicolon labels (`101`); players rolling GM-only adventure/book tables via forged `supportingtables` on a note (`102`); unidentified parcel items leaking real names in raw `"party"` sync and `sellParcel` chat (`103`).
+3. **Gameplay & UI regressions:** Map Studio `cleanRegion` silently wiping all trap automation on Save to Kraken (`105`); GM private image preview wiping live table token art for all players (`110`); popped-out map weather particles disappearing and storm lightning freezing (`111`); 5E temp HP double-counted in System Shock causing instant massive-damage death (`115`); single-class Warlock Pact Magic slots never recovering on Short Rest (`117`); Cairn reaching 10 inventory slots erasing `hp.wounds` for a free full heal (`122`); Basic Fantasy wizard clamping scores on every keystroke so 10–17 cannot be typed (`129`).
+
+"Source trace" means every line on the path was read directly in the repository at `1984a438`. "Reproduced" means the defective function was also executed directly in Node against the live module.
+
+## Resolution — Claude (2026-11-28)
+
+Every finding from `094` to `156` was checked against the code before anything was changed, and only the parts that turned out to be real were fixed. Each fix has a Node check wherever one could show the bug: it failed on the old code and passes now. The fixes are merged into `main` after `1984a438` and are in the build installed on 2026-11-28 at 8:53 PM.
+
+**45 Fixed, 17 Partly fixed, 1 Not a bug.**
+
+Checks:
+- `npx tsc --noEmit`, `vite build` and `npm run coverage` pass.
+- 123 of 125 Node checks pass. `check-animated-tokens` and `check-art-upload` print ok but never exit, the same as before these fixes.
+- In the real app, `verify-door-sounds-ui`, `verify-image-window-ui` and `verify-session-ui` pass.
+- `verify-map-share-ui` fails because the Character Selection window gets in the way. It fails the same way on `1984a438`.
+- Most screen-only fixes (popped-out weather, drops on party rows and portraits, Basic Fantasy typing, party movement, 5E upcasting) are covered by code checks only. They have not been tried by hand in the app.
+
+### Fixed: what changed
+
+- **094** Copies and imports of a campaign with a long name are numbered within 80 characters. Before, the numbering loop never ended.
+- **095** Code mode turns the code's objects into text only inside its time limit. It reads a thrown value only from a real error's own plain fields. Code waiting on a promise that can never settle stops at once instead of spinning until the limit.
+- **099** A map shared with chosen players is never served to the others' picture link and no longer pulls their view. The chosen names match in any letter case.
+- **102** A player's own note can no longer open one of the GM's book tables by naming it. A player who rolls a hidden table is not sent its results.
+- **103** A plain unidentified item is hidden in the party record that players receive. Selling one names it by its unidentified name. `kraken_item_identify` on the parcel also sets its Identified mark. A cost with no number in it is treated as no price instead of wiping the coins.
+- **104** Dice packs never trust a zip's stated sizes: a picture unpacks to 16 MB at most, and a damaged table of contents is not allocated. Zips made on Windows can be read. The pack's own `dice.json` wins over one in a subfolder.
+- **105** Save to Kraken and portable imports keep a trap's or pit's automation: damage, save, effect and auto.
+- **107** An FG secret door shown to the players is found on every side. A door drawn as a path in Map Studio opens as one door at the table.
+- **108** A darkness light the GM keeps hidden no longer hides tokens inside it from the players.
+- **110** An image opened privately in the GM's window adds its token pictures instead of wiping the live table's.
+- **111** Weather in a popped-out map window runs on that window's own clock. Rain and snow no longer vanish, and storm lightning no longer sticks on.
+- **113** Choosing other dice no longer leaves the old picture pack's faces or glow on the character.
+- **114** Joining by a bare IPv6 address (`::1`, `2001:db8::1`) keeps the whole address. Before, its last part was cut off as if it were a port.
+- **115** 5E Concentration's DC is half of the whole blow, temporary hit points included. System Shock no longer counts temporary hit points twice.
+- **116** Act now gives the creature it cuts in on its end-of-turn saves. Going Back past an Act now returns its round. Ending a fight clears delays and early turns, so the first round of the next fight reaches everyone.
+- **117** A 5E short rest restores Pact Magic slots for a single-class Warlock and for a Warlock with no other casting class.
+- **118** An attack set to the off hand stays off-hand when the sheet is worked out again.
+- **119** A level up that raises the Constitution modifier adds a hit point for every level, the new level at the new modifier. A race imported as text no longer counts its Ability Score Increase twice.
+- **120** 3.5E armor or a shield set to Carried no longer gives AC, Max Dex, check penalty or spell failure.
+- **121** A 2E dual-class level up raises the new class only. It gets no hit points until it passes the old class, and naming the old class is refused before any die is rolled. AC without a shield, and AC from behind, drop the shield's magic. AC from behind keeps a Dexterity penalty.
+- **122** A full Cairn inventory keeps the HP already lost, and dropping an item no longer heals. A relic with no uses left cannot be used.
+- **124** Forged coin spent on downtime rolls is checked before anything is spent. An asset's extra coin for quality is now charged. A recovery with a missing healer no longer spends the crew's rep first.
+- **125** Fate counts an aspect's free invokes by the aspect itself. Attacking a target that is already out is refused before any invoke is paid.
+- **126** Burning Ironsworn momentum reads the current momentum. It is refused when the momentum is no longer positive or would not improve the roll.
+- **127** A roll or action dropped on a party row or a sheet's portrait reaches that character's tracker entry. Party rows and buff bars set the attacker before the action rolls.
+- **128** Action links without a `d` (`[[/save wis 13]]`) become chips. A plain-text note's rolls are chips too. Links open with the note's current state.
+- **129** Basic Fantasy wizard scores can be typed. They are held to 3–18 only when the box is left or Enter is pressed.
+- **130** The agent server answers a malformed address with 400 instead of crashing. A failing book map or wizard picture gets an answer instead of hanging. NAT-PMP never closes its socket twice.
+- **131** Doors on a map that not all players can see are heard and read only by the GM and the players chosen for that map. Tokens on such a map, and a secret roll made as a creature, no longer open that creature's art to players.
+- **132** A banned name is checked as it will actually appear: cut to 24 characters, or Player when blank. A kicked or banned seat leaves the table at once and is cut off if its connection does not close.
+- **133** The GM's own window is never kept out by a full table or by wrong passwords tried from this PC. A seated player reconnecting to a full table can take their seat back.
+- **136** Renaming or removing a layer group carries its paint and FX with it.
+- **137** On a gridless map, elevation makes a distance longer, never shorter than the flat distance.
+- **138** UVTT object outlines (pillars, boulders) are closed walls. Foundry pictures whose paths are written as web addresses or in another letter case are found.
+- **142** `r=` and `rr=` reroll that face alone. Exploding dice are refused only when every face would explode. `ms<` margins are now the right way round. The modifier stack keeps a die's own drop, min and max. `NdS*M` keeps its multiplier.
+- **144** Harptos holidays keep their months in every year. The day of the week is counted 400 years at a time, so a huge year no longer stalls the host and years before 0 come out right. Years are held within a million either side of 0.
+- **145** An effect that an immune creature does not take is no longer announced as applied, and its GM-only label is not shown. Clocks find a rival or linked clock by its full name and cannot lock themselves.
+- **146** Note keys no longer collide after a deletion. A sale with a cost of bare punctuation no longer wipes the coins. The size cap on a player's data now covers merged patches for a player's notes; a player's large character sheet still saves.
+- **147** Refreshing a character from a book-defined game uses that game's rules. The party group check rolls by each game's own rules and keeps the chosen members. A moved book pack is found in its new folder. A module naming its ruleset `..` stays inside Packs. A re-downloaded art pack is read fresh. Greatswords, hand axes and hobgoblins get their own sounds.
+- **149** A track fading out no longer skips the next track, and faded tracks release their audio. A placed sound changed while loading plays the new sound.
+- **150** Leaving a table clears everything the next table will not send again, including caches and settings that had not been sent yet. A dice picture that failed is fetched again. A typed roll goes to the current table.
+- **153** A spent upcast slot falls back to the lowest slot, and a casting block with no ability no longer breaks the page. An NPC's damage after a save (a bite's poison) does its own damage. Cancelling the character wizard just closes it. The Cairn group roll sends the save it shows.
+- **154** Forged trauma and Ironsworn Delve theme/domain send what their lists show. The level up's +2 cannot go past 20. A link dropped on a book page still opens after the page is locked.
+- **155** Use mask works for a mask painted with the brush alone. Resetting the grid also resets an unlinked cell height. The image window releases its pictures when it closes, when it puts its image in play, when the table is left and when the app closes.
+- **156** A note dropped on the Message of the Day gives its words, not its markup. Quick slots keep their labels. `/rollon` reads `-c`, `-d` and `-hide` in any order. The tower and dice-hold boxes wait for an input method to finish (CJK).
+
+### Partly fixed: what was fixed, what was not, and why
+
+- **096** *Fixed:* the DM assistant's disk guard now counts a path given as a list or object. It covers decal and tower imports and Map Studio's folders, and it refuses a disk path after a record's `@`. *Not fixed:* the newly guarded tools still don't call `requireActiveBook`, and a relative name after `@` still reaches `fs.existsSync`. *Why:* the guard already stops these calls from touching the disk. The leftovers only matter if a tool forgets to check, so they were left for a smaller follow-up.
+- **097** *Fixed:* a player cannot join as GM, DM, any other name the table keeps, or the seated GM's name. *Not fixed:* `accounts.create` still accepts reserved names, and the GM's name is free while no GM is seated. *Why:* such an account can no longer join under that name, so it cannot steal whispers. Blocking names when accounts are created would also refuse GMs' existing accounts.
+- **098** *Fixed:* a character the host builds or imports for a player, including a Traveller lifepath, keeps the player's limits: no reserved or other character's name, and the player's record quota. *Not fixed:* there is still no size limit on built or imported sheets, and whispers are still matched by name when they are read. *Why:* now that the name guards hold, matching by name cannot reach another player's whispers. A size limit would refuse large legitimate FG imports and needs a chosen number.
+- **100** *Fixed:* players cannot target a hidden creature by hand or with an area. Effects, Turn Undead lines and Castles & Crusades cast lines about a hidden creature go to the GM only. An unidentified creature is named by its unidentified name. *Not fixed:* `castWithTemplate` still hits a hidden creature inside the area. *Why:* the area really covers it, so the spell should affect it. Nothing shown to the players names it.
+- **101** *Fixed:* a player held to lights and conditions can no longer slip a bonus in front of a light (`ATK: 100; LIGHT: 20/40`), and an effect named after a condition is not treated as a plain light. *Not fixed:* a custom light typed in by hand still skips torch and oil bookkeeping. *Why:* a typed light may be a spell, such as Light or Produce Flame, which burns no fuel. The GM agreed to keep it this way.
+- **106** *Fixed:* a walk round a wall longer than 31 squares reaches the drop point, and a waypoint drag that walks round a wall is undone as one move. *Not fixed:* the GM's drag still walks round walls, and the move log's 40 entries limit how far a long walk can be undone. *Why:* routing the GM round walls is intended (a code comment and `check-move-route` say so). Raising the log limit costs memory on every token and was not asked for.
+- **109** *Fixed:* Darkness lights stay darkness both ways. Regions removed at the table stay removed. The table's weather no longer resets Map Studio's, and its weather edits are kept. A teleport to another scene tells the GM. *Not fixed:* maps saved before this fix keep the old region behaviour until they are saved once more. *Why:* the stored data is fixed on the next save. Rewriting every saved map at load time is risky for little gain. The cross-scene teleport claim was not a bug: it round-trips unchanged (`check-studio-bridge`).
+- **123** *Fixed:* only the GM can force a Basic Fantasy character past the book's rules or start a Forged crew over. Ironsworn experience spent and legacy clears are the GM's to set. *Not fixed:* Forged crew XP, cohort and engagement, and Fate's and Apeira Astra's owner-editable fields stay editable by players. *Why:* those games let players keep those sheets themselves, so this is by design. A Fate compel offer from the GM would be a new feature.
+- **134** *Fixed:* stopping the table cuts a connection that never answers instead of waiting 40 seconds on it. Accounts change in memory only after they are saved. Hosting stopped while it was opening leaves no router port or Find a game listing behind. *Also fixed, after the GM's call:* a new password or a removed account now takes that player's seat off the table at once, with a message saying why (`scripts/check-gm-calls.mjs`). Nothing in 134 is left open.
+- **135** *Fixed:* the private image window no longer shows the vision preview. The folder button opens only Kraken's own folders. A window restored from an unplugged screen is no larger than the main window. *Not fixed:* `window-state.json` is not written atomically. *Why:* the "startup clobber" was not a bug, because the maximize event writes the right state just after startup. An atomic write only protects against a crash in the middle of writing.
+- **139** *Fixed:* an agent's door on a closed room's last side cuts the wall. Resizing or rotating a wall moves its line of sight with the art. Light and play-test shapes follow a wall's kind, flags and corners. *Not fixed:* a door lined up on a closed wall's corner (`points.length === 4`). *Why:* it is a rare layout, and changing the corner handling risks the doors that work now.
+- **140** *Fixed:* one-shot effects are now used up by 5E spell attacks and saves, concentration saves, and the attacks, damage and saves of 3.5E, 2E, Basic Fantasy, Apeira Astra and Castles & Crusades. *Not fixed:* `usedNow` stays module-wide, and `shipAttack` is not covered. *Why:* effect ids are unique, so a module-wide list cannot mix effects up. Ship attacks have no one-shot effects yet.
+- **141** *Fixed:* ×0 on a heal takes the healing back as wounds without damage's hooks (concentration, waking, System Shock). Taking damage back returns the temporary hit points it took. Healing taken back stops at the creature's hit points. *Not fixed:* the save-for-half "double halving". *Why:* not a bug. That is how the card's buttons are meant to work (`check-cards`).
+- **143** *Fixed:* a full attack draws its shots from the next stack when the first runs out. Rations are eaten only for the midnights the time actually crossed, so a date set by hand eats nothing. A rest ends effects set to end on it, even on tokens outside the fight. *Not fixed:* changing to a calendar with lower years can leave `fedDay` ahead, and a volley short of arrows still returns ok. *Why:* the multiclass Hit Dice and hunger-before-feeding claims were not bugs. The two leftovers are rare edge cases and were left for a follow-up.
+- **148** *Fixed:* the 5E FG import keeps temporary hit points, failed death saves and a skill's misc bonus. 3.5E: languages can be taken in the wizard, a built character gets at least 1 HP a level, and the experience for a level up counts a level adjustment. 2E: an abjurer starts with a wizard's gold, and high-level wizards and priests can pick their top spells. Ironsworn tick-only marks no longer add a whole mark too. *Not fixed:* Castles & Crusades `siege.cjs` and the pack-game `fromPregen` and `levelUp` parts. *Why:* those files hold another session's uncommitted work and were not touched. The Forged XP "overflow" is the SRD's own rule. The cleric and druid spells-per-day table was checked against the SRD and is correct.
+- **151** *Fixed:* face inlay shapes and gem places are made once and shared, so rolling designed dice no longer piles up graphics memory. Lighting and the shadow catcher are released when the dice close. *Not fixed:* the lighting is still made once per dice layer. *Why:* that is a single cost per layer, not a leak.
+- **152** *Fixed:* with party movement on, a player moves the party's tokens with the arrow keys, a Shift+drag box and a group drag. A recent game on the Home screen is joined where it is hosted now. *Not fixed:* pages served over HTTPS still use `ws://` and `http://`. *Why:* running a table behind an HTTPS proxy is not something Maelstrom offers yet. Supporting it is a feature decision, not a fix.
+
+### 1.0 pass (2026-12-03): what became of the leftovers
+
+- **096** Fixed: a relative name after a record's `@` (`@..`, `@.hidden`) now counts as a disk path too (`check-security-fixes`). Nothing of 096 is left open.
+- **097, 098, 100, 101, 106, 123, 141, 151, 152** By design, as written above; kept for 1.0.
+- **109** Maps saved before the fix are corrected on their next save, as written; kept.
+- **135** `window-state.json` is written to a temporary file and renamed (atomic) since c1ed2ba0. Nothing of 135 is left open.
+- **139** The door on a closed wall's corner: see the Map Studio note below.
+- **140** `shipAttack` has no one-shot effects to use; kept.
+- **143** A volley short of arrows now says so in chat (only N arrows for M shots), `check-bookkeeping`. A last-fed day far ahead (another calendar) is reset when it is more than a year ahead; a smaller jump back is left, so setting the date back never feeds everyone twice.
+- **148** C&C and the pack-game parts stay with the session working on those files (their changes are not committed yet).
+- New, found while testing for 1.0 and fixed: saves threw on any effect (`effectParts` was never defined, since 5c51e879); the GM's party sheet was sent the players' parcel; the table's state waited on 3D dice without a limit; the FG converter read a list's `<public />` flag as a record (BUGLIST 22).
+
+### Not a bug
+
+- **112** Placed map sounds do start on join. `sendMaps` runs on the next tick, so `ok` reaches the player before `map`; a join test saw `ok, record, party, map`.
+
+### Decisions for the GM (settled 2026-11-28)
+
+- **Corrected sounds for existing campaigns (147):** done without raising `TRIGGERS_VERSION`. A one-time fix (`mendTriggers` in `electron/soundCatalog.cjs`) changes only the axe and goblin triggers that still have the old default words, and moves each greatsword trigger in front of its sword trigger while that one is untouched. Triggers the GM edited are kept as they are. The campaign is saved as mended, so the fix runs once.
+- **A browser on the GM's PC joining under the GM's name (097, 133):** stays blocked without the host token. To test from a second browser, join under any player name.
+- **Typed-in lights and fuel (101):** they stay fuel-free (see 101 above).
+- **Password reset and account removal (134):** the seat is now cut automatically (see 134 above).
+
+| ID | Priority | Area | Finding | Evidence | Status |
+|---|---|---|---|---|---|
+| MVT-20261128-094 | High | Campaigns | Infinite synchronous loop hangs backend on `duplicate`/`importZip` with 70–80 char campaign names | Source trace | Fixed |
+| MVT-20261128-095 | High | Agent / Code Mode | `codeMode.cjs` VM timeout bypass via host-side `String()`/`JSON.parse()` hangs backend permanently (plus deadlocked-promise CPU spin) | Source trace | Fixed |
+| MVT-20261128-096 | High | Assistant Security | `assistant.cjs` disk guard (`touchesDisk`) bypassed by non-string array args on all guarded tools and omits 6 disk-touching tools | Source trace | Partly fixed |
+| MVT-20261128-097 | High | Auth / Chat | Players can join as `"GM"`/`"DM"` (or the GM's seated name) and steal all whispers to the GM | Source trace | Partly fixed |
+| MVT-20261128-098 | High | Auth / Chat | `build-character`/`character-import` spoofed DM seat bypasses name/quota guards and lets players intercept live & historical whispers | Source trace | Partly fixed |
+| MVT-20261128-099 | High | Maps / Security | Unshared / player-restricted map images (`sharedTo`) can be downloaded by excluded players on `GET /table/image` | Source trace | Fixed |
+| MVT-20261128-100 | High | Combat / Security | Hidden creatures can be targeted, attacked, and leaked via `castWithTemplate`, `targetArea`, `target`, `turnUndead*`, damage/cast chat, and `viewFor` | Source trace | Partly fixed |
+| MVT-20261128-101 | High | Effects / Security | Player effect permission bypass via part 0 of semicolon-delimited labels (`"ATK: 100; LIGHT: 20/40"`) and custom lights bypassing bookkeeping | Source trace | Partly fixed |
+| MVT-20261128-102 | High | Content / Security | Players can roll any active GM-only book/adventure random table via forged `supportingtables` on a note, and `hiderollresults` leaks in `op-result` | Source trace | Fixed |
+| MVT-20261128-103 | High | Party / Privacy | Unidentified parcel items leak true names in raw `"party"` sync and `sellParcel()` chat, and `identify()` desyncs from `identifyParcel()` | Source trace | Fixed |
+| MVT-20261128-104 | High | Dice Packs | Unbounded zip allocations / zip-bomb DoS, Windows backslash zip entries fail, and subfolder `dice.json` shadows root | Source trace | Fixed |
+| MVT-20261128-105 | High | Map Studio | `cleanRegion` silently strips all trap automation (`region.trap`) on Save to Kraken and portable `.kraken.zip` import | Source trace | Fixed |
+| MVT-20261128-106 | High | Map Engine | `move()`/`moveVia()` detours GM & non-LOS drags around walls, truncates routes >31 squares, and breaks `dragNow` undo grouping | Source trace | Partly fixed |
+| MVT-20261128-107 | High | Map / Doors | `setFound()` ignores `doorGroup(wall)` (breaking FG secret doors), and Map Studio `krakenWalls()` splits multi-segment doors without a `group` | Source trace | Fixed |
+| MVT-20261128-108 | High | Map / Vision | `darknessSources()` leaks hidden magical darkness zones into server-side player token visibility | Source trace | Fixed |
+| MVT-20261128-109 | High | Map Studio Bridge | Bridge converts Darkness (`inverse`) lights into bright lights, resurrects deleted regions, corrupts cross-scene teleports, and breaks FX sync | Source trace | Partly fixed |
+| MVT-20261128-110 | High | Frontend Session | Private image preview (`publish(..., { prep: true })`) wipes live table token artwork for all players | Source trace | Fixed |
+| MVT-20261128-111 | High | Map UI / Pop-Out | `Weather` animation vanishes particles and freezes storm lightning in popped-out map windows (cross-window clock mismatch) | Source trace | Fixed |
+| MVT-20261128-112 | High | Frontend Audio | Placed map sounds never start on initial join/reconnect (`"map"` arrives before `sound.setSource`, `"ok"` ignores `msg.map.sounds`) | Source trace | Not a bug |
+| MVT-20261128-113 | High | Dice UI | Switching a character's dice off a picture pack permanently strands `texture`/`glowTexture` on the character record | Source trace | Fixed |
+| MVT-20261128-114 | High | Networking UI | `cleanAddress()` corrupts unbracketed IPv6 addresses ending in decimal digits (`::1`, `2001:db8::1`) | Source trace | Fixed |
+| MVT-20261128-115 | High | Combat (5E) | 5E Temporary HP under-computes Concentration DC and double-counts temp HP in `systemShock`, causing instant massive-damage death | Source trace | Fixed |
+| MVT-20261128-116 | High | Combat Tracker | Delay / Act Now leaves stale `delayed`/`actedRound` across combats & undo, skipping future turns and interrupted end-of-turn saves | Source trace | Fixed |
+| MVT-20261128-117 | High | Ruleset (5E) | Single-class Warlock (and Warlock/non-caster multiclass) Pact Magic slots never recover on Short Rest | Source trace | Fixed |
+| MVT-20261128-118 | High | Ruleset (5E) | Off-hand (`hands = 3`) weapon mode is dropped by `weaponAttack()` and reverts to 1-hand on the next sheet edit | Reproduced | Fixed |
+| MVT-20261128-119 | High | Ruleset (5E) | Level-up Constitution ASI omits retroactive HP & uses old CON mod; imported 2014 races double-count Ability Score Increase | Source trace | Fixed |
+| MVT-20261128-120 | High | Ruleset (3.5E) | Unequipped (`carried: 1`) armor and shields in pack still apply full AC, Max Dex, ACP, and Arcane Spell Failure | Reproduced | Fixed |
+| MVT-20261128-121 | High | Ruleset (AD&D 2E) | Dual-class `levelUp()` strips `active: false` & levels inactive class; `armorClass()` leaks magic shields into `shieldless`/`rear` AC & rewards bad DEX from behind | Reproduced | Fixed |
+| MVT-20261128-122 | High | Ruleset (Cairn) | Reaching 10 inventory slots permanently erases `hp.wounds` (free full heal even while Deprived), and relic `cast` allows negative `uses` | Reproduced | Fixed |
+| MVT-20261128-123 | High | Ruleset Auth | Players bypass GM gates in Basic Fantasy (`spec.force`), Forged (`crew-xp`/`crew-build`/`engagement`/`cohort`), Fate (`compel`/`refresh`/`milestone`/`editFate`), Ironsworn (`expspent`/`legacy.*.cleared`), and Apeira Astra (`editAstra`) | Source trace | Partly fixed |
+| MVT-20261128-124 | High | Ruleset (Forged) | Unchecked `coin` on `project`/`acquire`/`reduce-heat`, uncharged `extraCoin` on `acquire`, and `recover` burning crew `rep` before validation | Source trace | Fixed |
+| MVT-20261128-125 | High | Ruleset (Fate) | `payInvokes` compares freshly allocated aspect objects by reference (`used === scene`, residual of `086`), and `fateCombat.attack` burns points before checking `skips(target)` | Source trace | Fixed |
+| MVT-20261128-126 | High | Ruleset (Ironsworn) | `resolveRoll` burns momentum using stale `burnOutcome` without re-validating live `data.momentum` | Source trace | Fixed |
+| MVT-20261128-127 | High | Frontend Drops | Creature drops (`ROLL_DRAG`/`ACTION_DRAG`) fail on Party Sheet rows, Character portraits, and Sheet BuffBars | Source trace | Fixed |
+| MVT-20261128-128 | High | Chat / Books UI | Inline action links (`[[/check]]`, `[[/save]]`, `[[/skill]]`) silently skipped without the letter `d`, and `FormattedText` freezes stale `onOpen`/`onLink` closures | Source trace | Fixed |
+| MVT-20261128-129 | High | Wizard UI (BFRPG) | Basic Fantasy Wizard clamps ability scores to `[3, 18]` on every keystroke, making two-digit scores (10–17) impossible to type | Source trace | Fixed |
+| MVT-20261128-130 | Medium | Networking / Stability | Pre-auth uncaught `new URL()` crash in `mcpServer.cjs`, unhandled HTTP rejections on `/table/fg-maps` & `/wizard-art`, and NAT-PMP double `socket.close()` | Source trace | Fixed |
+| MVT-20261128-131 | Medium | Privacy / Doors | Hidden-map and secret-roll art leak on `/table/record-art`, and door emotes/sounds broadcast to players on held-back/restricted maps | Source trace | Fixed |
+| MVT-20261128-132 | Medium | Auth / Moderation | Name-ban bypass via >24-char truncation or empty name, and kicked/banned sockets remain active during close handshake | Source trace | Fixed |
+| MVT-20261128-133 | Medium | Auth / Reconnect | GM and reconnecting accounts locked out of full table (`MAX_CLIENTS`), loopback rate-limit locks out GM, and table-password joins never clear `misses` | Source trace | Fixed |
+| MVT-20261128-134 | Medium | Host Lifecycle | Stopping host during `start-host` awaits leaks UPnP port & lobby listing; `table.stop()` hangs on stalled sockets skipping quit cleanup; `accounts.cjs` mutates memory before `save()` | Source trace | Partly fixed |
+| MVT-20261128-135 | Medium | Recent Features | `window-state.json` startup clobber & unclamped bounds; Vision Preview stuck on in private image window; `kraken-folder` accepts unvalidated `kind` | Source trace | Partly fixed |
+| MVT-20261128-136 | Medium | Map Groups | `updateGroup()`/`removeGroup()` orphan drawing & FX group references, leaking GM-only drawings and FX to players | Source trace | Fixed |
+| MVT-20261128-137 | Medium | Map Geometry | `gridDistance3()` ignores gridless mode (`grid.type === 0`), shrinking 3D distance below 2D distance when elevation is added | Reproduced | Fixed |
+| MVT-20261128-138 | Medium | Importers | `uvttBundle()` drops closing edge of `objects_line_of_sight` polygons; `loadBundle()` drops Foundry assets with percent-encoded or case-mismatched paths | Source trace | Fixed |
+| MVT-20261128-139 | Medium | Map Studio Editor | `agent.js:door` fails to cut closing segment of closed walls; `beta2.js` corrupts grouped Wall-tool LOS with `NaN`; `play.js:keyOfWalls()` caches stale vision/light polygons | Source trace | Partly fixed |
+| MVT-20261128-140 | Medium | Combat Effects | One-shot effects (`apply: "roll"\|"once"\|"action"`) never expire on spells, concentration checks, or non-5E rolls and leak via module-global `usedNow` | Source trace | Partly fixed |
+| MVT-20261128-141 | Medium | Combat Cards | Damage card overrides lose Temporary HP on `×0`, fire damage hooks when undoing a Heal card, and double-halve save-for-half damage | Source trace | Partly fixed |
+| MVT-20261128-142 | Medium | Dice & Modifiers | `r=`/`rr=` corrupts `=` to `<=`, `!<=0` false infinite-explode error, `ms<=` inverts roll-under margins, `withDie` breaks `dl`/`dh`, and modifier stack breaks `NdS*M` | Reproduced | Fixed |
+| MVT-20261128-143 | Medium | Bookkeeping / Rest | Multiclass Hit Dice pools (`packages.*.hdused`) never recover on Long Rest; Long Rest checks hunger before feeding; `endEffects` ignores `effect.ends` on tokens; manual `calendar.set` still triggers false ration burn (residual of `049`); multi-shot attacks under-spend ammo | Source trace | Partly fixed |
+| MVT-20261128-144 | Medium | Calendar | Harptos holidays shift by a month or disappear across leap years (`Shieldmeet`), and `weekday()` O(year) loop hangs on large years / breaks below year 0 | Reproduced | Fixed |
+| MVT-20261128-145 | Medium | Effects / Clocks | Effects on immune creatures falsely announce success & leak `gmOnly` labels; Clocks truncate `rival`/`after` names at 20 chars & allow self-locking | Source trace | Fixed |
+| MVT-20261128-146 | Medium | Content / Party / Records | `content.cjs` `nextKey()` collides after deletion; `party.cjs` `sellParcel()` cost regex matches bare punctuation wiping coins via `NaN -> null`; `records.cjs` `MAX_PLAYER_DATA` bypassed via incremental merge patches | Source trace | Fixed |
+| MVT-20261128-147 | Medium | Agent Tools / Stores | `kraken_character_refresh` corrupts PackGame sheets; `kraken_party_group_check` drops `members` & misroutes 5E checks; `books.cjs` stale move cache & `id` collisions; `packs.cjs` `gameFolder()` allows `".."` escape; `artPacks.cjs` stale zip offsets; `soundCatalog.cjs` shadows Greatsword/Thrown/Hobgoblin & emits phantom `sfx/Doors` | Source trace | Fixed |
+| MVT-20261128-148 | Medium | Ruleset Calculations | 5E FG import drops temp HP & death save failures; 3.5E language deadlock, wrong `DIVINE` slots & LA level-up; C&C container sync & package art dead code; 2E Abjurer wealth & Lv16–20 spells; Forged `markXp` overflow loss; Ironsworn `track-mark` double-mark; PackGame `fromPregen`/`levelUp` HP bugs | Reproduced (partial) | Partly fixed |
+| MVT-20261128-149 | Medium | Frontend Audio | `soundEngine.ts` fade-out listeners trigger spurious music skips, leak Web Audio nodes, and `startPlaced` races on rapid updates | Source trace | Fixed |
+| MVT-20261128-150 | Medium | Frontend Session | Stale per-table state, `accountUi` sync queue, and failed asset caches leak across disconnect/campaign switches; manual dice `roll()`/`siegeCheck()` capture stale WebSockets | Source trace | Fixed |
+| MVT-20261128-151 | Medium | 3D Dice GPU | Per-roll GPU memory leak in 3D dice (`insetFaceGeometry`, `InstancedMesh`, and `PMREMGenerator` render targets never disposed) | Source trace | Partly fixed |
+| MVT-20261128-152 | Medium | Map & Lobby UI | Vision preview (`gmSeat`) and party movement broken for arrow keys, Shift+drag box select, and multi-token drag; Home recent games skip lobby resolution; HTTPS pages hardcode `ws://`/`http://` | Source trace | Partly fixed |
+| MVT-20261128-153 | Medium | Sheets & Combat UI | 5E Spells tab traps spent upcast slot & crashes on empty `casting.stat`; NPC secondary damage clauses re-roll primary weapon damage; cancelling Character Wizard opens an unrelated character; Party Sheet group roll sends stale `kind: "check"` in Cairn | Source trace | Fixed |
+| MVT-20261128-154 | Medium | Ruleset & Book UI | Desynced `<select>` blocks 2nd Trauma (Forged), breaks Delve after module activation (Ironsworn), bypasses 20-cap on Level-Up ASI mode switch; Kraken links dropped in unlocked book pages become dead spans when locked | Source trace | Fixed |
+| MVT-20261128-155 | Low | Map Editor / Image UI | FX "Use mask" checkbox disabled for brush-only masks; Grid reset leaves `sizeY`; `App.tsx` leaks `prepUrls` blob URLs | Source trace | Fixed |
+| MVT-20261128-156 | Low | Chat / MOTD / IME | MOTD note drop leaks raw FG XML; QuickSlots drop dice labels/tags; `/rollon` flag parsing swallows `-c` into `-d` and truncates hyphenated names; missing CJK `isComposing` guards in `ChatDock` and `Settings` | Source trace | Fixed |
+
+---
+
+### MVT-20261128-094 · Infinite synchronous loop hangs backend on `duplicate` / `importZip` with 70–80 char campaign names
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** `create` and `rename` allow campaign names up to 80 characters. In `duplicate` (`campaigns.cjs:224–225`), the fallback loop computes ``name = `${found.name} (copy ${n})`.slice(0, 80)`` — truncating *after* appending the counter suffix. When `found.name.length >= 74` (on the 1st copy, or `>= 73` on the 2nd copy), the `n` suffix is sliced off completely, so every iteration produces the exact same 80-character string and `campaigns.some(...)` remains `true` forever. This executes a synchronous infinite loop that freezes the entire Electron backend process (halting the table server, autosaves, and all IPC). `importZip` (`campaigns.cjs:288–290`) has the identical flaw: `base` can be 70 chars and `" (imported)"` is 11 chars (`70 + 11 = 81`), so importing a 70-char campaign `.zip` twice loops forever.
+
+**Source** `electron/campaigns.cjs:221–226, 288–290`
+
+**How to fix.** Truncate the base name to leave room for the suffix before concatenating:
+```js
+const suffix = ` (copy ${n})`;
+name = `${found.name.slice(0, 80 - suffix.length).trimEnd()}${suffix}`;
+```
+Apply the same pattern to `importZip` lines 289–290.
+
+**Fix verification.** Duplicate an 80-character campaign twice and import a 70-character campaign `.zip` twice: all finish immediately with distinct names `<= 80` characters.
+
+---
+
+### MVT-20261128-095 · `codeMode.cjs` VM timeout bypass hangs backend permanently (plus deadlocked-promise CPU spin)
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** `codeMode.cjs` runs untrusted JS inside `vm.runInContext(source, context, { timeout: SLICE_MS })` (5 s per slice). However, `pump()` and `logsNow()` read mutable VM globals (`__queue`, `__logs`, `JSON.stringify`) and coerce the returned VM object on the **host** outside `vm.runInContext`: `String(requests)` (`codeMode.cjs:100`) and `JSON.parse(run("JSON.stringify(__logs)"))` (`codeMode.cjs:83, 124, 129`). If user code overwrites `globalThis.__queue` or `JSON.stringify` to return an object with `[Symbol.toPrimitive]() { while (true) {} }`, `run(...)` finishes immediately and host-side `String(requests)` executes the infinite loop **with no VM timeout**, hanging the Electron backend forever. Separately, at lines 133–134, `await new Promise(() => {})` has `inFlight.size === 0 && !answered.length`, causing `pump()` to busy-spin `setImmediate` at 100% CPU for the entire 120–600 s timeout despite the VM having no timers or I/O that could ever resolve the promise.
+
+**Source** `electron/agent/codeMode.cjs:69–70, 81–87, 99–100, 121–135`
+
+**How to fix.** Hide `__queue`, `__logs`, `__result`, `__settle`, `JSON.stringify`, `Array.prototype.splice`, and `Array.prototype.join` in closure-scoped constants inside the prelude before user code runs, and require `typeof value === "string"` before calling `String(...)` or `JSON.parse(...)` on the host. In `pump()`, abort immediately with an unsettled-promise error whenever `inFlight.size === 0 && !answered.length && typeof result !== "string"` after draining `__queue`.
+
+**Fix verification.** Run both the `[Symbol.toPrimitive]` override and `await new Promise(() => {})` through `runCode`: both fail cleanly in under 50 ms without hanging or spinning CPU.
+
+---
+
+### MVT-20261128-096 · `assistant.cjs` disk-access guard bypassed by non-string array args and omits 6 disk-touching tools
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** The in-app DM assistant reads player-authored chat/notes, so `touchesDisk(name, input)` (`assistant.cjs:64–78`) is meant to prevent prompt-injected disk reads/writes. Two flaws defeat it:
+1. **Type-confusion bypass on every tool in `DISK_ARGS`:** Lines 75–76 check `typeof input?.[key] === "string"` (and `typeof input?.module === "string"`), while neither `assistant.cjs` nor `tools.cjs` validates against `inputSchema`, and every guarded tool coerces via `String(args.path)`. Passing `path: ["C:\\Users\\GM\\secret.txt"]` has `typeof === "object"`, bypassing `touchesDisk` while `String(...)` resolves to `"C:\\Users\\GM\\secret.txt"`.
+2. **Omitted disk-touching tools (plain strings work):** `kraken_decal` (`action: "import"`, `tools.cjs:1815–1820`) and `kraken_tower` (`action: "import"`, `tools.cjs:1844–1849`) read arbitrary images (<30 MB) from disk and broadcast them to all players; `kraken_studio` (`action: "settings"`, `tools.cjs:2569–2577`) scans arbitrary disk folders; and `kraken_story` (`copy`), `kraken_table` (`roll`), and `kraken_encounter` (`generate`) pass `library.moduleOf(String(args.path))` directly to `fgModule.resolveModule()` (`fgModule.cjs:172`, `fs.existsSync(given)`) without `requireActiveBook` and without `touchesDisk` checking `@<disk-path>` in `input.path`.
+
+**Source** `electron/assistant.cjs:64–78, 213–216` · `electron/agent/tools.cjs:1815–1820, 1844–1849, 2569–2577` · `electron/content.cjs:114–120, 180–186, 389–392` · `electron/importers/fgModule.cjs:170–175`
+
+**How to fix.** In `touchesDisk`, treat any non-nullish value (`input?.[key] != null && String(input[key]).trim() !== ""`) as touching disk (and reject non-strings on path/module arguments in `tools.cjs`). Add `kraken_decal: ["path"]`, `kraken_tower: ["path"]`, and `kraken_studio: ["dungeondraftFolders", "packFolders"]` to `DISK_ARGS`; block `@<module>` suffixes containing path separators/leading dots in `input.path`; and enforce `table.requireActiveBook` in `content.cjs:117, 184, 390`.
+
+**Fix verification.** Call `touchesDisk` with `kraken_character_export` + `path: ["C:\\a.json"]`, `kraken_decal` + `path: "C:\\a.png"`, and `kraken_table` + `path: "tables.t1@C:\\x.mod"`: all are refused.
+
+---
+
+### MVT-20261128-097 · Players can join as `"GM"` / `"DM"` (or the GM's seated name) and steal all whispers to the GM
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** During WebSocket `join`, `tableServer.cjs:2977` only rejects player names starting with `@`, and line 2991 only checks name collisions against `seat.role === "player"`. It never rejects `RESERVED_NAMES` (`"gm"`, `"dm"`, `"agent"`, `"combat"`, `"map"`, `"table"`, `"maelstrom"`, `"calendar"`) or the GM's own seated name (`seat.role === "dm"`). Because `seesLine` (`tableServer.cjs:1592`) matches any whisper where `sameName(name, client.name)` is true, a player who joins with `name: "GM"` (or `"DM"`, or the GM's custom `gmName`) immediately receives every historical `/w GM` whisper in the join chat log and every future live `/w GM` whisper, and can also register `"GM"` as a persistent account in `accounts.cjs`.
+
+**Source** `electron/tableServer.cjs:1585–1593, 2973–2991` · `electron/accounts.cjs:93–106`
+
+**How to fix.** Reject player names starting with `@`, names in `RESERVED_NAMES`, and any name matching a seated `dm` client (case-insensitively) on both `tableServer.cjs` `join` (after line 2975) and `accounts.cjs:94` (`create`).
+
+**Fix verification.** Attempt to join or register a player account named `"GM"`, `"dm"`, or the GM's display name: all are refused before seating.
+
+---
+
+### MVT-20261128-098 · `build-character` / `character-import` spoofed DM seat bypasses name/quota guards and lets players intercept whispers
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** All 12 ruleset branches of `build-character` (`tableServer.cjs:3402–3540`) and `character-import` (`tableServer.cjs:3554`) pass a synthetic DM seat `{ role: "dm", name: client.name }` when creating a player's character. In `records.create` (`records.cjs:261–265, 300–310`), `seat.role === "dm"` bypasses `playerNameFree` (duplicate character name and `RESERVED_NAMES` checks), `MAX_PLAYER_RECORDS` (300), and `MAX_PLAYER_DATA` (256 KB). Meanwhile, `seesLine` (`tableServer.cjs:1592`) delivers any whisper whose recipient is not currently seated to **any** player owning a character with that name. A player can therefore import or build a character with the same name as another online player's character (e.g. `"Gandalf"`) and receive every live and historical whisper addressed to `"Gandalf"`, or create/rename a character to an offline player's seat name (`playerNameFree` does not check seat/account names) and read their historical whispers on reconnect.
+
+**Source** `electron/tableServer.cjs:1585–1593, 3402–3554` · `electron/records.cjs:261–265, 300–310`
+
+**How to fix.** Enforce `playerNameFree` (extended to reject existing seat/account names and `RESERVED_NAMES`), `MAX_PLAYER_RECORDS`, and `MAX_PLAYER_DATA` for player-initiated `build-character`/`character-import` instead of bypassing them with `{ role: "dm" }`. Resolve whisper recipients to canonical seat keys at send-time (`toSeats`) and check `toSeats` in `seesLine` rather than re-evaluating character ownership at read-time.
+
+**Fix verification.** A player cannot build or import a character matching `"GM"`, an existing character's name, or another player's account name; renaming a character after a whisper was sent never exposes past whispers.
+
+---
+
+### MVT-20261128-099 · Unshared / player-restricted map images (`sharedTo`) can be downloaded by excluded players on `GET /table/image`
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** `hiddenFor(client)` (`tableServer.cjs:634`) enforces both `heldBack` (`Share off`) and `sharedTo` (`Share with chosen players only`), and `sceneFor(client)` honors it. However, `GET /table/image` (`tableServer.cjs:2210`) checks only `asker.role === "dm" || !scene || !heldBack.has(scene.id)` — ignoring `sharedTo` completely and also permitting access when `!scene`. When the GM shares a secret map only with Alice, Bob receives `scene: null` on WebSocket but can still fetch `GET /table/image?token=<bob's assetToken>` and download the full map image/video. In addition, `hiddenFor` uses case-sensitive `.includes(client.name)` instead of `sameName`, and `pullView` (`tableServer.cjs:5132`) sends `view-pull` to seats excluded by `sharedTo`.
+
+**Source** `electron/tableServer.cjs:634, 2206–2215, 2781, 5130–5133`
+
+**How to fix.** Change line 2210 to `const allowed = Boolean(asker) && (asker.role === "dm" || (Boolean(scene) && !hiddenFor(asker)));`. Use `sameName` in `hiddenFor` and guard `pullView` with `!hiddenFor(client)`.
+
+**Fix verification.** Share a map with Alice only: Bob's `GET /table/image` returns 404 and `pullView` does not send him view coordinates.
+
+---
+
+### MVT-20261128-100 · Hidden creatures can be targeted, attacked, and leaked to players via `castWithTemplate`, `targetArea`, `target`, `turnUndead*`, damage/cast chat, and `viewFor`
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** Multiple combat paths omit `seat.role === "dm" || !entry.hidden` filtering:
+1. `castWithTemplate` (`tableServer.cjs:1556–1559`) collects all tokens inside the template (including `token.hidden === true`) and calls `combat.targetIds(caster.id, ids, { role: "dm", name: "GM" })` with a hardcoded DM seat, bypassing `combat.cjs:4237`'s hidden-entry filter and immediately casting the spell onto hidden creatures.
+2. `ct` `target-area` (`tableServer.cjs:4433`) and `combat.targetArea` (`combat.cjs:4196–4202`) never filter `entry.hidden`/`token.hidden` or check `hiddenFor(client)`, and `combat.target` (`combat.cjs:4183`) never rejects a hidden `targetId` for players. A player can send `target-area` with `radius: 99999` and populate their server-side targets with every hidden ambush creature on the map.
+3. All three `turnUndead*` handlers (`combat.cjs:689–729, 2260–2308, 2329–2373`) include hidden foe entries and post `lines.join("\n")` publicly (`secret = false`), exposing every hidden undead enemy's name.
+4. `damage35` (`1842`), `damage2e` (`1990`), `damageBf` (`2169`), C&C `cast` (`4561, 4634, 4663`), and `cast5e` (`2994, 3046` for hidden casters) post target/caster names publicly without checking `.hidden`.
+5. `combat.viewFor` (`combat.cjs:3331`) formats `effect.targets` using raw `item.name` without hiding hidden entries or substituting `unidentifiedName`.
+
+**Source** `electron/tableServer.cjs:1556–1567, 4422–4434` · `electron/combat.cjs:689–729, 1842, 1990, 2169, 2260–2373, 2994, 3046, 3331, 4180–4206, 4561–4663`
+
+**How to fix.** Enforce `!hiddenFor(client)` and `seat.role === "dm" || (!entry.hidden && !token?.hidden)` in `castWithTemplate` (passing `seat`, not `{ role: "dm" }`), `targetArea`, `target`, and player-initiated `turnUndead*` (or emit hidden-undead turn lines as GM-only). Pass `Boolean(target?.hidden || caster?.hidden)` as `secret` in `damage35`, `damage2e`, `damageBf`, `cast`, and `cast5e`. In `viewFor:3331`, exclude hidden target IDs for non-DM seats and render `unidentifiedName(item) || item.name`.
+
+**Fix verification.** Place a hidden creature on the map and tracker; a player casting an area template, calling `target-area`, or rolling Turn Undead neither targets, damages, nor sees the hidden creature's name in chat or tracker view.
+
+---
+
+### MVT-20261128-101 · Player effect permission bypass via part 0 of semicolon labels (plus free light bookkeeping bypass)
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** `kindOf(label)` (`effects.cjs:83–88`) splits on `;` and calls `.slice(1)`, completely ignoring part `0` when classifying whether an effect is a `"light"` or `"condition"`. However, `combat.cjs` evaluates **all** segments of `livePartsOf(effect)` including part `0`. Even under `playerEffects: "lights"` or the default `"conditions"`, any player can apply a custom effect with `label: "ATK: 100; LIGHT: 20/40"`, `"DMG: 50d6; LIGHT: 20/40"`, `"IMMUNE: all; LIGHT: 20/40"`, or `"AC: 50; Prone"`. `kindOf` discards part `0`, classifies the effect as `"light"`/`"condition"`, passes `mayTouch`, and `combat.cjs` grants the full mechanical buff. Separately, `apply()` (`effects.cjs:117, 121`) sets `item.id = ""` on custom effects, so `item.kind === "light" && item.id` skips `table.bookkeeping?.light(...)`, letting players create free custom lights (`"Torch; LIGHT: 20/40"`) without consuming torches or oil.
+
+**Source** `electron/effects.cjs:83–95, 115–121` · `electron/combat.cjs:222–227, 286–316`
+
+**How to fix.** Inspect **every** segment (including index `0`) in `kindOf(label)`: classify as `"light"` only when `effectsLib.componentsOf(label)` contains solely `LIGHT` tags and no mechanical tags/conditions/combat keywords (`ATK:`, `DMG:`, `AC:`, `IMMUNE:`, `ADVATK`, etc.); classify as `"condition"` only when `componentsOf(label)` is empty and no segment carries mechanical modifiers. When `bookkeeping.light` is enabled, require players to light from presets (or still charge torches/oil for custom lights).
+
+**Fix verification.** With `playerEffects: "conditions"`, applying `"ATK: 10; LIGHT: 20/40"` or `"AC: 5; Prone"` as a player is refused; with `bookkeeping.light` on, a player with no torches cannot apply a custom light.
+
+---
+
+### MVT-20261128-102 · Players can roll any active GM-only book/adventure random table via forged `supportingtables`, and `hiderollresults` leaks in `op-result`
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** Two defects in `electron/content.cjs` expose GM-only random tables to players:
+1. When a player sends `{ type: "table-roll" }` for a table not in shared books, `tableTarget()` (`content.cjs:190–196`) checks if *any* record visible to the seat (`table.records.list({ seat })`) lists that table name in `record.data?.supportingtables`, and then looks up the table in `table.bookTables?.()` **without `{ shared: true }`** (which includes all GM-only books and active adventures). Because players can create/edit `type: "note"` records with arbitrary `data` fields, any player can put `{ supportingtables: "Wandering Monsters" }` on a personal note and roll any GM-only table.
+2. `rollOn()` (`content.cjs:222`) returns the full `{ table, roll, result, results, secret: true }` even when `roll.secret` is `true` (`hiderollresults: 1`), and `tableServer.cjs:3816–3819` sends that full object back to the player's WebSocket in `op-result`, defeating hidden roll results.
+
+**Source** `electron/content.cjs:187–196, 205–223` · `electron/tableServer.cjs:3814–3821, 4735–4750`
+
+**How to fix.** Restrict `content.cjs:193` to GM/book-owned background records (`table.records.list({ type: "background", seat }).filter((r) => r.owner === "").some(names)`). When `seat.role !== "dm"` and `roll.secret` is `true`, strip `roll`, `result`, and `results` from the return value of `rollOn`.
+
+**Fix verification.** A player creating a note with `data.supportingtables` naming an unshared DMG/adventure table is refused with `"No table called ..."`; rolling a `hiderollresults: 1` table returns `{ table, secret: true }` with no roll or text in `op-result`.
+
+---
+
+### MVT-20261128-103 · Unidentified parcel items leak true names in raw `"party"` sync and `sellParcel()` chat, and `identify()` desyncs from `identifyParcel()`
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. **Raw `"party"` record leak:** The `"party"` record has `visibility: "all"` (`party.cjs:29`). When a parcel item has no nested `item` object (e.g., added via `kraken_party_edit` without `itemId` or `addToParcel` with `item: null`), `identifyParcel(table, id, false)` (`party.cjs:651`) writes only `{ identified: 0 }`, not `isidentified: 0`. `records.cjs:102` (`unidentified`) checks only `isidentified === 0 || isidentified === "0"`, so `viewFor` sends the real `name` to every player.
+2. **`sellParcel()` public chat leak:** `sellParcel()` (`party.cjs:638–641`) pushes raw `item.name` into `sold`, deletes the items from `"party"` on line 640 (invalidating `records.hiddenNames()` cache), and then broadcasts `[SOLD] At 50%: ...` publicly on line 641. Because the items are already deleted, `hiddenNames()` cannot redact them and every player sees the true names of sold unidentified items.
+3. **Identify desync:** `content.cjs:282–283` (`kraken_item_identify`) updates `item.isidentified` (or `isidentified`) without updating `identified`, leaving `identified: 0` so `playersParcel` (`party.cjs:595`) keeps hiding the item even after the GM identifies it.
+
+**Source** `electron/party.cjs:29, 592–600, 637–641, 646–655` · `electron/records.cjs:102–128, 135–142, 248` · `electron/content.cjs:269–285`
+
+**How to fix.** In `identifyParcel`, also write `isidentified: on ? 1 : 0` on the parcel row (and make `records.cjs:102` honor `identified === 0`). In `content.cjs:282–283`, also set `identified: flag` for `"party"` records. In `party.cjs:638`, use the unidentified display name whenever `Number(item.identified) === 0 || unidentified(item.item)`.
+
+**Fix verification.** Unidentify a plain parcel item and inspect a player's synced `"party"` record (real name absent); sell an unidentified parcel item and confirm chat shows the unidentified name; identify a parcel item via `kraken_item_identify` and confirm `playersParcel` shows its real name.
+
+---
+
+### MVT-20261128-104 · Dice packs: unbounded zip allocations / zip-bomb DoS, Windows backslash zip entries fail, and subfolder `dice.json` shadows root
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. **Unbounded allocations / zip-bomb DoS:** `readZip` (`dicePacks.cjs:29, 36–39`) checks `entry.unpacked > MAX_PICTURE * 2` against the untrusted zip central-directory header, never bounds `entry.packed` before `Buffer.alloc(entry.packed)` (line 36), and calls `inflateSync(data)` (line 39) with no decompressed byte cap. `zipEntries` (`decals.cjs:51–54`) likewise allocates `Buffer.alloc(dirSize)` directly from the untrusted 32-bit `dirSize` field. A crafted `.kpack` with a huge `packed`/`dirSize` or small deflate bomb can OOM-crash the Electron host during `scan()` or `check()`.
+2. **Windows backslash entries:** `zipEntries` (`decals.cjs:67`) preserves raw `\` separators, while `dicePacks.cjs:61–63, 103` tests `/(^|\/)dice\.json$/i` and normalizes `wanted` to `/`. A `.kpack`/`.zip` archived on Windows with `\` paths (e.g. `textures\face.png`) fails to match `dice.json` or textures.
+3. **Subfolder shadowing & metadata fallback:** `entries.find(...)` (`dicePacks.cjs:62`) takes the first matching `dice.json` rather than the root/shallowest one, so an archive listing `extra/dice.json` before root `dice.json` discards the real root pack. Also line 142 uses `manifest?.author ?? json?.author` (and `description`), so `""` in `kraken-pack.json` hides non-empty `author`/`description` in `dice.json`.
+
+**Source** `electron/dicePacks.cjs:28–44, 61–72, 103–115, 142` · `electron/decals.cjs:51–54, 67`
+
+**How to fix.** Cap `dirSize` (`<= 16 MB` and `<= fileSize`), cap `entry.packed <= MAX_PICTURE * 2`, and enforce a hard decompressed output cap during inflate (using `fflate`'s streaming `Inflate`). Normalize `entry.name.replace(/\\/g, "/")`, reject `..` segments, choose the shallowest `dice.json`, and use `||` instead of `??` for `author`/`description`.
+
+**Fix verification.** Load a `.kpack` zipped with backslash paths (textures load), a `.kpack` with `extra/dice.json` before root `dice.json` (root loads), and a zip with forged `packed`/`unpacked` sizes (rejected cleanly without OOM).
+
+---
+
+### MVT-20261128-105 · Map Studio `cleanRegion` silently strips all trap automation (`region.trap`) on Save to Kraken and portable import
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** When saving a Map Studio project to Kraken (`POST /api/kraken/save`), `server.cjs:172` passes the payload through `assets.validateProject()`, which normalizes every region via `cleanRegion()` (`assets.cjs:441–461`). `cleanRegion` constructs a fresh object containing only `id`, `kind`, `name`, `note`, `points`, `cost`, and `to` — silently discarding `r.trap` completely (`damage`, `damageType`, `save`, `dc`, `half`, `effect`, `auto`, `triggers`). `importPortable()` (`assets.cjs:963`) runs the same `cleanRegion`. Any trap or pit automation configured in Map Studio is wiped before `krakenBridge.masterFrom()` ever receives it.
+
+**Source** `electron/studio/assets.cjs:441–461, 521–524, 963` · `electron/studio/server.cjs:172` · `studio/web/regions.js:32, 38–51` · `electron/studio/krakenBridge.cjs:235`
+
+**How to fix.** Port `cleanTrap` (matching `electron/mapState.cjs:545–558` and `studio/web/regions.js:38–51`) into `electron/studio/assets.cjs` and copy `out.trap` inside `cleanRegion` whenever `r.kind === "trap" || r.kind === "pit"` and `r.trap` is present.
+
+**Fix verification.** Create a trap in Map Studio with damage `2d6 piercing`, save `DEX`, DC `14`, `auto: "apply"`, click Save to Kraken (and export/import portable `.zip`), and confirm `region.trap` arrives intact in Kraken.
+
+---
+
+### MVT-20261128-106 · `mapState.move()` / `moveVia()` detours GM & non-LOS drags around walls, truncates routes >31 squares, and breaks `dragNow` undo grouping
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. `move()` (`mapState.cjs:1692`) computes `blockByWalls = collide ?? (seat.role !== "dm" && sightOn())`, yet line 1696 checks `if (snap && !routed && Number(token.squares) <= 1 && geometry.gridKind(scene) === "square")` **without checking `blockByWalls`**. Whenever a wall sits between `from` and `target` and `routeSquares` finds any detour, even the **GM** (contrary to the comment on line 1695) and players on maps with **line of sight turned off** are rerouted all the way around walls instead of moving straight.
+2. `moveVia()` (`mapState.cjs:1723`) slices `points` with `.slice(0, 31)`, truncating any auto-routed walk over 31 squares mid-corridor while emitting up to 31 separate `changed()` broadcasts and consuming 31 of `moveLog`'s 40 entries.
+3. `dragNow` (`mapState.cjs:277`) is a single module-level string. When a multi-waypoint drag (`moveVia`) has a leg that triggers `routeSquares`, `this.move()` recursively calls `this.moveVia()` (`line 1701`), which overwrites `dragNow` and clears `dragNow = ""` in `finally` (`line 1734`). All subsequent legs lose their `drag` ID, breaking single-step `undoMove()`.
+
+**Source** `electron/mapState.cjs:277, 1681–1706, 1722–1737, 1773–1778`
+
+**How to fix.** Guard line 1696 with `if (blockByWalls && snap && !routed && ...)`; do not apply the 31-step cap to internal routed legs; save and restore `const prevDrag = dragNow` around `moveVia` (re-entrant) and emit `changed()` once when the outermost `moveVia` completes.
+
+**Fix verification.** Drag a token across a wall as GM (moves straight through); drag across a 40-square routed corridor as a player (reaches the destination); undo a multi-waypoint drag whose first leg routed around a corner (reverts to the original start).
+
+---
+
+### MVT-20261128-107 · `setFound()` ignores `doorGroup(wall)` (breaking FG secret doors), and Map Studio `krakenWalls()` splits multi-segment doors without a `group`
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. **FG multi-side secret doors:** Imported FG doors have 4 wall segments (`fg-<id>-0..3`) and no `wall.group` (`fgMaps.cjs:157`). `viewFor`, `setDoor`, `setDoorKind`, and `setDoorSounds` all group them via `doorGroup(wall)`. `setFound()` (`mapState.cjs:1909–1910`) only checks `const group = wall.group; ... (group && item.group === group)`, so marking an FG secret door as found only sets `found: true` on 1 of its 4 sides. Players approaching from the other 3 sides still cannot see or open it (`"You cannot see a door there."`).
+2. **Map Studio multi-segment doors:** When `krakenWalls()` (`krakenBridge.cjs:56–79`) splits a multi-point door/secret door/window/toggle (`points.length > 4`) into Kraken segments `${base}-0`, `${base}-1`, ..., line 76 omits `group: base`. Because `doorGroup()` only matches explicit `wall.group` or `fg-...-\d+`, every rectangular or multi-segment door from Map Studio becomes 2–4 ungrouped doors: clicking it opens only one edge while the others remain closed and blocking.
+
+**Source** `electron/mapState.cjs:186–190, 1362–1364, 1904–1913, 1984` · `electron/importers/fgMaps.cjs:157` · `electron/studio/krakenBridge.cjs:56–79`
+
+**How to fix.** Use `doorGroup(wall)` (and `remember("secret door")`) in `mapState.cjs:1909–1910`. In `krakenBridge.cjs:76`, add `...(single || !(door > 0 || kind === "window" || kind === "toggle") ? {} : { group: base })`.
+
+**Fix verification.** Reveal an FG secret door and verify all 4 sides have `found: true`; draw a rectangular door in Map Studio, save to Kraken, click one side, and verify all 4 sides open together.
+
+---
+
+### MVT-20261128-108 · `darknessSources()` leaks hidden magical darkness zones into server-side player token visibility
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** Unlike `lightSources()` (`mapState.cjs:886`, which skips `light.hidden`), `darknessSources()` (`mapState.cjs:907`) includes hidden darkness sources with `hidden: true`. In `viewFor()`, line 1377 strips `area.hidden` from the `darkAreas` array sent to the player's renderer, **but** line 1349 calls `within(darkAreas, x, y)` against the unfiltered `darkAreas` list. When a GM pre-places a Darkness spell light (`darkness: true, on: true, hidden: true`), players see a normally lit room with no darkness zone drawn, yet `visibleInDark()` treats the zone as active magical darkness and hides every other token standing inside it.
+
+**Source** `electron/mapState.cjs:903–918, 1338, 1348–1349, 1377`
+
+**How to fix.** Filter `const activeDarkAreas = darkAreas.filter((area) => !area.hidden)` in `viewFor()` and pass `activeDarkAreas` to `visibleInDark()` at line 1349 (as well as line 1377).
+
+**Fix verification.** Place a hidden Darkness light over a visible NPC in a lit room: players still see the NPC until the GM unhides the darkness light.
+
+---
+
+### MVT-20261128-109 · Studio ↔ Kraken bridge converts Darkness (`inverse`) lights into bright lights, resurrects deleted regions, corrupts cross-scene teleports, and breaks FX sync
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. **Darkness lights inverted:** Map Studio represents Darkness spells with `inverse: true` (`studio/web/lighting.js:38, 128`) and Kraken uses `darkness: true` (`mapState.cjs:177`). Neither `krakenLights()` (`krakenBridge.cjs:98–109`) nor `studioLights()` (`85–97`) maps `inverse` ↔ `darkness`. Saving a Darkness spell from Map Studio turns it into a bright light in Kraken; opening a Kraken darkness light in Map Studio turns it into an ordinary light.
+2. **Deleted regions resurrect:** Line 209 (`if (regions.length || !kept) project.regions = studioRegions(...)`) skips syncing when all regions were deleted in Kraken (`regions.length === 0`) and a prior `kept` project exists. Reopening Map Studio restores the deleted regions from `kept.regions`, and Map Studio's 2-second autosave writes them back into Kraken.
+3. **Cross-scene teleports corrupted & silent:** Lines 236 and 248 offset `region.to.x/y` by the *current* scene's Foundry padding `origin` even when `region.to.sceneId` targets another scene. In `mapState.cjs:1004–1012`, triggering a cross-scene teleport returns early on line 1011 before `onRegion` on line 1032, so the GM is never notified.
+4. **FX sync broken:** Lines 212–215 compare `krakenFx(kept.effects)` against *all* Kraken FX via `fxKey` (`type|polyCount`). Any Kraken-only FX (`storm`, `embers`, `ash`, `leaves`, `sandstorm`) forces the comparison to fail and wipes Map Studio brush masks on reopen; conversely, editing intensity/speed/direction/`shown` on a Studio-supported FX in Kraken keeps `fxKey` unchanged, so Map Studio overwrites Kraken's edits with stale `kept.effects`.
+
+**Source** `electron/studio/krakenBridge.cjs:85–109, 209, 212–215, 236, 248` · `studio/web/lighting.js:38, 128` · `electron/mapState.cjs:177, 1004–1012, 1032`
+
+**How to fix.** Map `inverse` ↔ `darkness` in both directions; sync `project.regions = studioRegions(regions, origin)` whenever `Array.isArray(kept?.regions)`; only shift `region.to` by `origin` when `!region.to.sceneId || region.to.sceneId === scene.id` and fire `onRegion` before returning at `mapState.cjs:1011`; filter Kraken `fx` to `TO_STUDIO_FX[layer.type]` before comparing and include intensity/speed/direction/`shown` in `fxKey`.
+
+**Fix verification.** Round-trip a Darkness light, a deleted region, a cross-scene teleport on a padded scene, and a scene combining Studio `rain` with Kraken `embers` between Kraken and Map Studio: all four preserve exact state.
+
+---
+
+### MVT-20261128-110 · Private image preview (`publish(..., { prep: true })`) wipes live table token artwork for all players
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** When the GM privately opens a map or handout in the Image Window (`openImage` → `session.publish(chosen, { prep: true })`), `useSession.ts:1126` skips `setSceneImage` so players keep seeing the live table map. However, lines 1150–1160 still execute unconditionally and call `window.kraken.setTokenArt(art)` with the prep scene's tokens (usually `[]`). On the host (`tableServer.cjs:5333`), `setTokenArt` immediately calls `tokenArt.clear()` and broadcasts `sendMaps()`. Previewing any image privately during a session therefore wipes every bundle token's artwork on the live table map for all players, reverting them to letter initials.
+
+**Source** `src/session/useSession.ts:1126–1160` · `src/App.tsx:527` · `electron/tableServer.cjs:5332–5341`
+
+**How to fix.** Wrap lines 1150–1160 in `if (!options.prep)` (or key `tokenArt` by `sceneId` on the host instead of clearing globally).
+
+**Fix verification.** Host a Foundry bundle map with token portraits, privately open a handout in the Image Window, and confirm players still see all live token portraits on the table map.
+
+---
+
+### MVT-20261128-111 · `Weather` animation vanishes particles and freezes storm lightning in popped-out map windows
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** `Weather.tsx` obtains the popped-out window `win = element.ownerDocument.defaultView ?? window` (line 191) and schedules `win.requestAnimationFrame(tick)` (lines 199, 234), whose `now` timestamp uses `win.performance.now()` (near `0 ms` for a newly popped-out window). However, `last` and `start` (lines 194, 196) are initialized with the **main window's** `performance.now()` (e.g. `300,000 ms` after 5 minutes). On frame 1, `dt = Math.min(0.05, (now - last) / 1000)` (line 200) has no lower bound and evaluates to `-299.95 s`. Every particle is displaced hundreds of thousands of pixels off-screen (`y ≈ -270,000`), which the single-step wrap (`if (y < -20) y += height + 40`) cannot recover, vanishing all rain/snow/embers/ash/leaves. For `storm`, `flash = Math.max(0, flash - dt)` (line 229) sets `flash = +300`, locking the popped-out map behind a bright white-blue flash overlay for minutes.
+
+**Source** `src/table/Weather.tsx:191–234`
+
+**How to fix.** Initialize `last` and `start` using `win.performance.now()` (or on the first `tick(now)` callback) and clamp `dt = Math.max(0, Math.min(0.05, (now - last) / 1000))`.
+
+**Fix verification.** After the app has been open >10 seconds, pop out a map with `rain` or `storm` weather: particles animate immediately and no stuck lightning overlay appears.
+
+---
+
+### MVT-20261128-112 · Placed map sounds never start on initial join or reconnect
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** On player join/reconnect, `tableServer.cjs:3044` calls `sendMaps()` **before** sending `{ type: "ok", map: ... }` (`line 3045`). That early `"map"` frame arrives at `useSession.ts:775` and calls `sound.setPlaced(msg.sounds)` **before** `sound.setSource(...)` has been called inside `"ok"` (`line 720`), so `urlOf(id)` returns `""` and buffer fetches fail silently. When `"ok"` arrives immediately afterwards, line 720 configures `sound.setSource(...)` and line 745 calls `applyMap(msg.map)`, but never calls `sound.setPlaced(...)`. Placed map sounds remain completely silent on join/reconnect until a later `"map"` broadcast arrives.
+
+**Source** `src/session/useSession.ts:720, 745, 773–775` · `electron/tableServer.cjs:3044–3052`
+
+**How to fix.** Call `sound.setPlaced(...)` inside the `"ok"` handler after `sound.setSource(...)` (using `msg.map?.sounds`), and ignore `"map"` frames before `settled` is true (or send `"ok"` before `sendMaps()` on the server).
+
+**Fix verification.** Join or reload a browser client onto a map with a placed ambient sound near the player's token: the sound begins playing immediately without moving a token.
+
+---
+
+### MVT-20261128-113 · Switching a character's dice off a picture pack permanently strands `texture` / `glowTexture` on the character record
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** `lookOf()` (`DiceWindow.tsx:24`) returns `texture: look.texture, glowTexture: look.glowTexture` (which are `undefined` for built-in sets), and `setLook()` (`line 105`) persists character dice via `session.op({ op: "update", id: character.id, patch: { data: { dice: { [charSet]: { ...look, ...patch } } } } })`. `JSON.stringify` omits `undefined` keys, and `records.cjs:75–84` deep-merges `patch.data` (only `null` deletes a key). Once a character equips a picture dice set, switching to any built-in set leaves the old `texture` and `glowTexture` stranded in `record.data.dice[charSet]`: the die keeps rendering the old texture, `sameLook()` fails so the UI shows `"Your own set"`, and switching to a picture set without `glowTexture` inherits the previous set's glow map. Clicking a non-picture theme under "Make your own" (`DiceWindow.tsx:299`) likewise leaves `texture`/`glowTexture` set for both user and character dice.
+
+**Source** `src/dice/DiceWindow.tsx:24–27, 102–105, 299` · `electron/records.cjs:75–84`
+
+**How to fix.** Explicitly send `texture: look.texture ?? null, glowTexture: look.glowTexture ?? null` when saving character dice in `saveCharacter`/`setLook`, and clear `texture: undefined, glowTexture: undefined` (mapped to `null` for character records) when picking a non-picture `theme` at line 299.
+
+**Fix verification.** Assign a picture+glow dice pack set to a character, then switch to a built-in set (and to a picture set with no glow): `record.data.dice` removes the old `texture`/`glowTexture` keys and the new set renders and highlights accurately.
+
+---
+
+### MVT-20261128-114 · `cleanAddress()` corrupts unbracketed IPv6 addresses ending in decimal digits
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** `endpoint()` (`useSession.ts:459`) explicitly supports unbracketed IPv6 addresses, but `cleanAddress()` (`useSession.ts:469`) runs `.replace(/:\d+$/, "")` unconditionally to strip a trailing port. Any unbracketed IPv6 address whose last hextet is all decimal digits — such as `::1`, `2001:db8::1`, or `fe80::100` — has its final hextet stripped (`"::1"` → `":"`, `"2001:db8::1"` → `"2001:db8:"`), producing a broken `ws://` / `http://` URL that always fails to connect.
+
+**Source** `src/session/useSession.ts:458–470`
+
+**How to fix.** Strip a trailing `:port` only when the address is bracketed IPv6 or contains a single colon: `.replace(/^(\[[^\]]+\]|[^:]+):\d+$/, "$1")`.
+
+**Fix verification.** `cleanAddress("::1") === "::1"`, `cleanAddress("[::1]:47300") === "[::1]"`, `cleanAddress("2001:db8::1") === "2001:db8::1"`, and `cleanAddress("192.168.1.5:47300") === "192.168.1.5"`.
+
+---
+
+### MVT-20261128-115 · 5E Temporary HP under-computes Concentration DC and double-counts temp HP in `systemShock`, causing instant death
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. In `applyWounds` (`combat.cjs:1195–1207`), when damage exceeds Temporary HP, `delta -= soaked` subtracts the temp HP portion and `const taken = delta` (`line 1207`) passes only the post-temp remainder to `concentrationCheck(entry, taken)` (`line 1270`). A concentrating Wizard with 10 temp HP taking 30 damage rolls Concentration DC 10 (`floor(20/2)`) instead of DC 15 (`floor(30/2)`), even though temp HP damage counts when fully soaked (`line 1202`).
+2. In `systemShock` (`combat.cjs:2695–2696`), `const left = num(hp, 0) - (num(wounds, 0) - num(temp, 0))` **already adds `temp`**, yet line 2696 passes `left + num(temp, 0)` to `applyWounds` — adding `temp` twice. A 10 HP character with 10 temp HP who rolls `2` ("dropped to 0 hit points, but stable") takes `20 + 10 = 30` damage: temp absorbs 10, leaving 20 against 10 current HP; overflow `20 - 10 = 10 >= hp (10)` triggers 5E massive-damage instant death (`deathsaves.failure = 3`) at line 1249, killing the character outright.
+
+**Source** `electron/combat.cjs:1195–1208, 1249, 1270, 2693–2699`
+
+**How to fix.** Capture `const totalDamage = delta` before subtracting `soaked` in `applyWounds` and pass `totalDamage` to `concentrationCheck`. In `systemShock:2696`, pass `left` (not `left + num(temp, 0)`) or set `temp: 0, wounds: hp` directly so System Shock cannot trigger massive-damage instant death.
+
+**Fix verification.** 5E Wizard with 10 temp HP taking 30 damage gets Concentration DC 15; 10 HP PC with 10 temp HP rolling 2 on System Shock drops to 0 HP stable (not Dead).
+
+---
+
+### MVT-20261128-116 · Delay / Act Now leaves stale `delayed` / `actedRound` across combats & undo, and skips interrupted end-of-turn saves
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. `combat.end()` (`combat.cjs:3994–4000`) clears `initresult`, `bleedRound`, `hitOn`, `effectOn`, and `lostTurn`, but never deletes `delayed`, `actingNow`, `actedRound`, `reacted`, `spent`, `inititem`, or `initrolled`. A creature that used Delay + Act Now in Round 1 of Fight 1 (`actedRound = 1`) is silently skipped in Round 1 of Fight 2 (`nextStep:3730`); a creature still delaying when Fight 1 ended (`delayed: true`) is permanently skipped on every round of Fight 2.
+2. `stepSnapshot()` (`line 893`) and `undoStep()` (`lines 939–943`) omit `actedRound`, so undoing `actNow` restores `delayed = true` while leaving `actedRound = state.round`.
+3. `actNow()` (`lines 3940–3955`) hands `state.active` to the interrupting creature without running `endOfTurnSaves(now)` on the creature whose turn was cut short, skipping its `SAVEOE` saves for the round.
+
+**Source** `electron/combat.cjs:893, 939–943, 3719, 3730, 3936–3958, 3994–4000`
+
+**How to fix.** Delete `delayed`, `actingNow`, `actedRound`, `reacted`, `spent`, `inititem`, and `initrolled` in `combat.end()`; include `actedRound` in `stepSnapshot`/`undoStep`; run `endOfTurnSaves(now)` in `actNow()` before moving `state.active`.
+
+**Fix verification.** Delay + Act Now in Round 1, end combat, start a second combat: the creature acts normally in Round 1.
+
+---
+
+### MVT-20261128-117 · D&D 5E: Single-class Warlock (and Warlock/non-caster multiclass) Pact Magic slots never recover on Short Rest
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** In `shared/dnd5e/rules.mjs:460–480`, a single-class Warlock (`classRows.length <= 1`, `caster.kind === "pact"`) and a Warlock multiclassed only with non-casters (`spellcasters.length === 0`) store their Pact Magic slots in `data.slots` (with `data.spellcasting.pact = true`) and explicitly execute `delete data.pactslots;` (lines 463, 480). Only a Warlock multiclassed with another spellcaster uses `data.pactslots`. However, `shared/dnd5e/bookkeeping.mjs:55` declares short-rest recovery solely as `reset: ["pactslots.*.used"]`. A Level 3 Warlock who spends both slots (`data.slots.l2.used = 2`) and takes a Short Rest recovers 0 spell slots.
+
+**Source** `shared/dnd5e/bookkeeping.mjs:55` · `shared/dnd5e/rules.mjs:460–480`
+
+**How to fix.** Either store Pact Magic slots under `data.pactslots` for all Warlocks (and render `pactslots` on single-class sheets), or in `electron/bookkeeping.cjs` also zero `slots.*.used` on Short Rest when `data.spellcasting?.pact === true`.
+
+**Fix verification.** Spend both Level-2 slots on a single-class Level-3 Warlock and run `kraken_rest` (`kind: "short"`): `data.slots.l2.used` returns to `0`.
+
+---
+
+### MVT-20261128-118 · D&D 5E: Off-hand (`hands = 3`) weapon mode is dropped by `weaponAttack()` and reverts on next sheet edit
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Reproduced**
+
+**Why it is a bug.** The 5E Combat tab (`manifest.mjs:219`) allows setting `attacks.<key>.hands` to `3` (Off hand). `derive()` reads `handsWas[key]` and passes it into `weaponAttack()` (`rules.mjs:260–286`), which computes `offHand = !thrown && num(hands, 1) === 3` and omits the ability modifier from damage — **but** line 284 only emits `hands` for versatile weapons, and writes `hands: twoHanded ? 2 : 1` (never `3`). Reproduced directly in Node: deriving a DEX 16 Rogue with a Shortsword set to `hands: 3` outputs `{ name: "Shortsword (off hand)", damage: "1d6" }` with **`hands` missing**; running `derive()` a second time (any subsequent sheet edit) reverts it to `{ name: "Shortsword", damage: "1d6+3" }`.
+
+**Source** `shared/dnd5e/rules.mjs:260–286, 430–438` · `shared/dnd5e/manifest.mjs:219`
+
+**How to fix.** Emit `hands: offHand ? 3 : twoHanded ? 2 : 1` on every non-thrown attack returned by `weaponAttack()`.
+
+**Fix verification.** Set a Shortsword to `hands: 3`, run `derive()` twice: `hands` remains `3` and damage remains `"1d6"`.
+
+---
+
+### MVT-20261128-119 · D&D 5E: Level-up CON ASI omits retroactive HP & uses old CON mod; imported 2014 races double-count Ability Score Increase
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. **CON ASI on level-up:** `levelUp5e()` (`electron/dnd5e.cjs:106–108`) calls `rules.levelUp(record.data, rolled, choice)` *before* `applyLevelUp(raised.data, plan, choices, lib)` applies `choices.asi`. `rules.levelUp` therefore uses the pre-ASI Constitution modifier for the new level's HP and never adds retroactive HP (`+1` per prior level) when the CON modifier increases. A Level 3 Fighter (CON 15 → 17 at Lv4) receives `+8` HP instead of `+12` HP.
+2. **Imported 2014 race double-ASI:** `parseRace()` (`raceblock.mjs:108–123`) writes a 2014 race's `Ability Score Increase` trait into `data.abilityadjust` (`"Dex +2"`) **and** keeps the `Ability Score Increase` trait in `data.traits` with `version: "2014"`. In `buildFromSpec()` (`rules.mjs:612–615`), `abilityAdjustments(species)` reads `data.abilityadjust` (`+2`), and `if (!bg?.is2024)` then adds `kin.increases` parsed from the same trait (`+2` again), turning base DEX 15 into **19** instead of **17**.
+
+**Source** `electron/dnd5e.cjs:106–108` · `shared/dnd5e/rules.mjs:481, 612–615, 769–770` · `shared/dnd5e/levelup.mjs:92–103` · `shared/dnd5e/raceblock.mjs:108–123` · `shared/dnd5e/wizard.mjs:183–189`
+
+**How to fix.** Apply `choices.asi` (or read its CON delta) before computing HP gain in `levelUp5e`, adding `(conAfter - conBefore) * oldLevel` retroactively and using `conAfter` for the new level. In `buildFromSpec()`, skip adding `kin.increases` when `abilityAdjustments(species)` already supplied adjustments (or do not duplicate into `abilityadjust` in `raceblock.mjs`).
+
+**Fix verification.** Level a Lv3 CON-15 Fighter to Lv4 with `asi: { constitution: 2 }` and average HP 6 (total gain `+12`); build a character from a `parseRace` 2014 Elf with base DEX 15 (final DEX `17`).
+
+---
+
+### MVT-20261128-120 · D&D 3.5E: Unequipped (`carried: 1`) armor and shields in the pack still apply full AC, Max Dex, ACP, and Arcane Spell Failure
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Reproduced**
+
+**Why it is a bug.** `shared/dnd35/rules.mjs:209` defines `worn` as `num(item?.carried, 1) === 2 || (num(item?.carried, 1) !== 0 && item?.equipped !== false && (isArmor(item) || isShield(item)))`. Because the 3.5E sheet (`manifest.mjs:250`) only edits `carried` (`2` Equipped, `1` Carried, `0` Not carried) and never sets `equipped: false`, any armor or shield simply carried in a backpack (`carried: 1`) is treated as worn. Reproduced in Node: a DEX 16 character with `Full Plate` set to `carried: 1` received `ac: { armor: 8, dex: 1, total: 19, maxdex: 1, acp: -6, spellfailure: 35 }`.
+
+**Source** `shared/dnd35/rules.mjs:209, 226–235` · `shared/dnd35/manifest.mjs:250`
+
+**How to fix.** Change `worn` to `const worn = (item) => num(item?.carried, 1) === 2;` (or check `equipped !== false` only when `item?.carried === undefined`).
+
+**Fix verification.** Derive a 3.5E character carrying `Full Plate` with `carried: 1`: `armor: 0`, `acp: 0`, `spellfailure: 0`, and full DEX bonus applies.
+
+---
+
+### MVT-20261128-121 · AD&D 2E: Dual-class `levelUp()` strips `active: false` & levels inactive class; `armorClass()` leaks magic shields and rewards bad DEX from behind
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Reproduced**
+
+**Why it is a bug.** Both bugs reproduced directly in Node:
+1. **Dual-class `levelUp()` (`rules.mjs:1280–1295`):** Line 1282 maps `data.classes` to `{ name, level, group }`, stripping `active: false` and turning a dual-class Human into an illegal multi-class. Line 1283 (`?? classes[0]`) and `electron/adnd2e.cjs:135` default to `classes[0]` — the **inactive** class — advancing Fighter 4 / Mage 1 to **Fighter 5 / Mage 1**, awarding HP while the new class is still `<=` old level, halving HP by `classes.length`, and splitting XP across both classes (`16000` each).
+2. **`armorClass()` (`rules.mjs:594–612`):** Sums all magic bonuses from armor and shields into one `magic` variable and returns `rear: armor - magic + misc, shieldless: armor - magic + dex + misc`. Reproduced in Node for DEX 4 (`defenseadj = +3` penalty) in Chain Mail (AC 5) + Shield +3: `total: 4` (correct), **`shieldless: 5`** (leaked Shield +3's `-3`; should be `8`), and **`rear: 2`** (leaked Shield +3 AND dropped the clumsy `+3` DEX penalty, giving 2 points *better* AC from behind than from the front with a Shield +3; should be `8`). Equipping two magic armors also stacks both magic bonuses.
+
+**Source** `shared/adnd2e/rules.mjs:594–612, 814–817, 1280–1295` · `electron/adnd2e.cjs:135`
+
+**How to fix.** In `levelUp()`, detect dual-class (`classes.some(c => c.active === false)`), preserve `active: false`, forbid leveling an inactive class (defaulting to the active class), grant `0` HP while `newLevel <= oldLevel` and full HP once `newLevel > oldLevel`, and do not split XP with inactive classes. In `armorClass()`, track `armorMagic` (best single armor only) and `shieldMagic` (best single shield only) separately: `shieldless = armor - armorMagic + dex + misc` and `rear = armor - armorMagic + Math.max(0, dex) + misc`.
+
+**Fix verification.** Level a Fighter 4 (inactive) / Mage 1: Mage becomes 2 with `0` HP gain and Fighter stays 4 (`active: false`). Compute AC for DEX 4, Chain Mail + Shield +3: `total: 4, shieldless: 8, rear: 8`.
+
+---
+
+### MVT-20261128-122 · Cairn: Reaching 10 inventory slots permanently erases `hp.wounds` (free full HP heal even while Deprived), and relic `cast` allows negative `uses`
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Reproduced**
+
+**Why it is a bug.**
+1. In `shared/cairn/rules.mjs:253–256`, when 10 inventory slots are filled (`data.encumbered = 1`), `total` drops to `0`, and `hp.wounds` is clamped with `clamp(..., 0, Math.max(total, 0))` — forcing `hp.wounds = 0`. Reproduced in Node: a character with `hp.max: 6, wounds: 5, deprived: 1` carrying 10 items derived `{ encumbered: 1, hp: { max: 6, total: 0, wounds: 0 } }`. Dropping 1 item immediately restores `total: 6, wounds: 0` — an instant full heal even while Deprived.
+2. In `electron/cairn.cjs:240–245`, `actionCairn(..., "cast")` for a `relic` checks `num(entry.charges) <= 0` when `charges` is defined, but never checks `num(entry.uses) <= 0` in the `else if (entry.uses !== undefined)` branch, allowing relic `uses` to decrement into negative numbers (`-1`, `-2`, …).
+
+**Source** `shared/cairn/rules.mjs:251–256` · `electron/cairn.cjs:240–245`
+
+**How to fix.** Clamp `hp.wounds` to `max` instead of `total` (`clamp(Math.round(num(input.hp?.wounds, 0)), 0, max)`). In `electron/cairn.cjs:241`, also throw when `entry.charges === undefined && entry.uses !== undefined && num(entry.uses) <= 0`.
+
+**Fix verification.** Fill 10 slots on a wounded Cairn PC, then drop 1 item: `hp.wounds` stays `5`; casting a 0-use relic throws an error.
+
+---
+
+### MVT-20261128-123 · Players bypass GM-only authorization gates across five rulesets (Basic Fantasy, Forged, Fate, Ironsworn, Apeira Astra)
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** Five ruleset host modules omit `seat.role === "dm"` checks on player-reachable messages:
+1. **Basic Fantasy (`electron/bfrpg.cjs:31–32`, `tableServer.cjs:3488`):** `buildBf` honors `spec.force` without checking if the caller is the GM, letting any player send `force: true` in `character-build` to bypass all race/class limits, Prime Requisites, and starting wealth rules.
+2. **Forged in the Dark (`electron/forged.cjs:109–115, 640–641, 722–739, 815–820, 888–904`):** `crewAction` lacks `gmOnly()` on `crew-build` (any player can `replace: true` the whole crew), `crew-xp` (mints unlimited crew advances and `+(tier+2)` stash for every PC, bypassing `crew-edit`'s explicit GM gate), `cohort` edits (clear cohort harm / edit edges), and `engagement` (which escalates by passing `{ role: "dm" }` to `clocks.setScore`).
+3. **Fate (`electron/fate.cjs:128–131, 292–317, 351–357`):** Despite blocking `fatepoints` (line 305), `refresh-all`, and `compel-offer` for players, `actionFate` allows any player to call `compel` (`accept: true`, minting unlimited fate points without an active GM offer), `refresh` (refilling fate points mid-scene), and `milestone` (`kind: "major"`, minting unlimited `skillpoints` and `refreshbase`); `editFate` also allows players to edit `fatepoints`, `refreshbase`, and `skillpoints` directly.
+4. **Ironsworn / Starforged (`electron/ironsworn.cjs:454–458`):** Line 456 blocks players from editing `exp`, but line 454 lets players edit `expspent` (reset to `0` to refund all spent XP) and Starforged `legacy.*.cleared` (which `derive()` converts directly into `exp`).
+5. **Apeira Astra (`electron/astra.cjs:60–80`, `shared/astra/manifest.mjs:31, 89`):** `editAstra` checks only ownership and allows players to directly edit `exp`, `skills.*.level`, `characteristics.*.score`, `ac.misc`, and `initiative.misc`, bypassing `improveAstra`'s XP costs.
+
+**Source** `electron/bfrpg.cjs:20–35` · `electron/forged.cjs:640–650, 722–739, 815–820, 888–904` · `electron/fate.cjs:128–131, 292–317, 351–357` · `electron/ironsworn.cjs:454–458` · `electron/astra.cjs:60–80`
+
+**How to fix.** Enforce real caller role checks (`seat.role === "dm"`) on `spec.force` in `buildBf`; on `crew-build`, `crew-xp`, `engagement` (pass `seat` to `setScore`), and `cohort` edits in `forged.cjs`; on `refresh`, `milestone`, and `editFate`'s `fatepoints`/`refreshbase`/`skillpoints` (and require an active GM `compel-offer` token for `compel`) in `fate.cjs`; on `expspent` and `legacy.*.cleared` in `ironsworn.cjs`; and on `exp`, `skills.*.level`, `characteristics.*.score`, `ac.misc`, and `initiative.misc` in `astra.cjs`.
+
+**Fix verification.** Send each action from a non-DM player seat: every one is rejected while GM calls continue to succeed.
+
+---
+
+### MVT-20261128-124 · Forged in the Dark: Unchecked `coin` on downtime actions, uncharged `extraCoin` on `acquire`, and `recover` burning crew `rep` before validation
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. Unlike `recover` (`forged.cjs:403`), `project` (`494–495`), `acquire` (`563–564`), and `reduce-heat` (`582–583`) never check `args.coin <= rules.coinOf(data)` before shifting the roll result and clamping with `Math.max(0, ...)`. A scoundrel with 0 coin can pass `coin: 3` to force a free `critical`.
+2. In `acquire` (`line 565`), `args.extraCoin` adds `+Math.floor(extraCoin / 2)` to asset quality but is neither validated against `rules.coinOf(data)` nor ever deducted from `data.coins` — passing `extraCoin: 20` grants +10 asset quality for free.
+3. In `recover` (`line 381`), `await spendActivity(...)` runs *before* validating `args.healer` (`line 386`) and `args.coin` (`line 403`). When paying with `pay: "rep"`, `spendActivity` (`lines 245–247`) immediately deducts and saves `crew.rep`. If `healer` or `coin` fails validation, the action throws while 1 crew rep is permanently destroyed.
+
+**Source** `electron/forged.cjs:243–248, 381–403, 494–495, 563–565, 582–583`
+
+**How to fix.** Validate `healer`, `coin`, and `extraCoin` (plus `pay === "coin"` cost) against `rules.coinOf(data)` *before* calling `spendActivity` or rolling dice across `recover`, `project`, `acquire`, and `reduce-heat`, and deduct both `coin` and `extraCoin` from `data.coins` in `acquire`.
+
+**Fix verification.** With 0 coin, `project`/`acquire`/`reduce-heat` with `coin: 1` or `extraCoin: 2` throw; `recover` with `pay: "rep"` and an invalid `healer` leaves `crew.rep` unchanged.
+
+---
+
+### MVT-20261128-125 · Fate: `payInvokes` compares aspect objects by reference (`used === scene`), and `fateCombat.attack` burns invokes before checking `skips(target)`
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace · Residual of 086**
+
+**Why it is a bug.**
+1. `findAspect()` (`fate.cjs:54–57`) calls `sceneAspects(table)`, allocating fresh `{ id, name, invokes }` objects on every call. In `payInvokes` (`fate.cjs:158`), `free.filter((used) => used === scene).length` compares distinct object references and is therefore **always `0`**. Listing a 1-free-invoke scene aspect twice with `free: true` alongside a paid invoke deducts the character's fate point on line 162, burns the free invoke/boost on the first iteration of line 163, and then throws `"has no free invoke left"` on the second — aborting the roll while both the fate point and the boost remain permanently lost.
+2. In `fateCombat.cjs:111–118`, `attack` calls `await fate.payInvokes(...)` on line 111 before checking `if (skips(target)) throw ...` on line 118. Attacking an already Taken Out or Conceded target throws after permanently spending the attacker's fate points and scene boosts.
+
+**Source** `electron/fate.cjs:41–43, 54–57, 154–164` · `electron/fateCombat.cjs:110–118`
+
+**How to fix.** Compare by ID (`used.id === scene.id`) at `fate.cjs:158`, and validate all free invokes before deducting fate points or mutating `fate-table`. Move `if (target && skips(target)) throw ...` above `fate.payInvokes(...)` in `fateCombat.cjs`.
+
+**Fix verification.** Invoke a 1-free-invoke aspect twice with `free: true`: the first uses the free invoke and the second charges 1 fate point without throwing. Attack a Conceded target with an invoke: throws with 0 fate points and 0 boosts spent.
+
+---
+
+### MVT-20261128-126 · Ironsworn / Starforged: `resolveRoll` burns momentum using stale `burnOutcome` without re-validating live `data.momentum`
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** `makeMove` (`ironsworn.cjs:278–288`) caches `burnOutcome` from `data.momentum` at roll time. Later, `resolveRoll(table, record, true, from)` (`lines 351–357`) unconditionally sets `roll.outcome = roll.burnOutcome`, `roll.score = data.momentum`, and `data.momentum = rules.momentumReset(data)` without verifying that live `data.momentum` is still positive or still beats the challenge dice. If momentum drops to `-4` before resolving (e.g. via `inflict` or sheet edit), burning momentum still upgrades a miss to a Strong Hit with `score: -4` and resets momentum **upward** from `-4` to `+2`.
+
+**Source** `electron/ironsworn.cjs:278–288, 346–359`
+
+**How to fix.** Inside `resolveRoll` when `burn` is true, recompute the burn outcome from current `data.momentum` against `roll.challenge`, requiring `data.momentum > 0` and a strictly better outcome than `roll.outcome`, and throw if momentum can no longer be burned.
+
+**Fix verification.** Roll a burnable miss at `+9` momentum, drop momentum to `-2`, then call `resolve` with `burn: true`: refused and momentum stays `-2`.
+
+---
+
+### MVT-20261128-127 · Creature drops (`ROLL_DRAG` / `ACTION_DRAG`) fail on Party Sheet rows, Character portraits, and Sheet BuffBars
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** `dropOnCreature()` (`drops.ts:46, 62`) builds the combat target solely as `to.entryId ? { targetId: to.entryId } : { tokenId: to.tokenId }`, completely ignoring `to.recordId`. Both `PartySheet.tsx:224` (`{ recordId: member.id }`) and `SheetFrame.tsx:109` (`{ recordId: record.id }`) pass only `recordId`, sending `{ tokenId: undefined }` which the server rejects even when the character is on the combat tracker. In addition, `PartySheet.tsx:224` and `BuffBar.tsx:89` omit `entryOfRecord` from `send`, so dropping an attack/damage/spell (`ACTION_DRAG`) leaves `source = undefined` (`drops.ts:59`), skips retargeting, and fires against the attacker's *previous* targets instead of the dropped-on creature.
+
+**Source** `src/effects/drops.ts:44–68` · `src/party/PartySheet.tsx:221–225` · `src/core/frame/SheetFrame.tsx:109` · `src/effects/BuffBar.tsx:86–90`
+
+**How to fix.** In `drops.ts`, resolve `const targetEntry = to.entryId ?? (to.recordId ? send.entryOfRecord?.(to.recordId) : undefined);` and use `targetEntry ? { targetId: targetEntry } : { tokenId: to.tokenId }` for both `ROLL_DRAG` and `ACTION_DRAG`. Pass `entryOfRecord` (or use `creatureDrop(session, ...)`) in `PartySheet.tsx:224` and `BuffBar.tsx:89`.
+
+**Fix verification.** Drag a chat damage roll and a weapon attack onto a Party Sheet row, a Character Sheet portrait, and a Sheet BuffBar: each targets and applies to that character's combat tracker entry.
+
+---
+
+### MVT-20261128-128 · Inline action links (`[[/check]]`, `[[/save]]`, `[[/skill]]`) silently skipped without the letter `d`, and `FormattedText` freezes stale `onOpen` / `onLink` closures
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. Both `inlineRollNodes()` (`InlineRolls.tsx:85`) and `markInlineRolls()` (`InlineRolls.tsx:172`) short-circuit with `if (!/d|&Reference/i.test(...))` before calling `splitActionLinks()`. Action links like `[[/save wis 13]]`, `[[/skill perception 12]]`, `[[/check str 15]]`, `[[/save con 14]]`, and `[[/skill stealth 15]]` contain no `d`, so whenever their text node contains no unrelated `d` (e.g. `"Make a [[/save wis 13]] or fail."`), they render as raw literal text instead of clickable chips.
+2. `FormattedText` (`Records.tsx:581–590`) memoizes its rendered React tree with `useMemo(..., [text])`, freezing the initial `onOpen` and `onLink` closures into every `<LinkChip>` and `<a className="record-link">`. Because `windows.open` closes over the `windows` array (`Windows.tsx:201–222`), clicking a link in an open Note a second time after minimizing, covering, or popping out the target window uses a stale `windows` list and fails to restore/focus it (or opens a duplicate popup). Also line 584 renders plain-text notes without `inlineRollNodes()`.
+
+**Source** `src/ui/InlineRolls.tsx:85, 172` · `shared/text/actionLinks.mjs:20` · `src/books/Records.tsx:581–590` · `src/ui/Windows.tsx:201–222`
+
+**How to fix.** Change both guards in `InlineRolls.tsx:85, 172` to `if (!/d|\[\[\/|&Reference/i.test(...))`. In `FormattedText`, hold `onLink` and `onOpen` in a ref (`handlers.current = { onLink, onOpen }`) so memoized nodes call stable wrappers, and pass plain-text lines at `Records.tsx:584` through `inlineRollNodes(line, String(index))`.
+
+**Fix verification.** Render `"Make a [[/save wis 13]] or fail."` in chat and a plain-text note (clickable chip appears); open a linked record from a note, minimize it, and click the note's link again (record restores and focuses).
+
+---
+
+### MVT-20261128-129 · Basic Fantasy Wizard clamps ability scores to `[3, 18]` on every keystroke, making two-digit scores (10–17) impossible to type
+
+**High · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** `WizardBf.tsx:124` instructs players to type exchanged ability scores, but line 133 runs `Math.max(3, Math.min(18, Number(event.target.value) || 3))` on every `onChange`. Typing `15` fires `onChange("1")` → immediately clamped to `3`, then `5` → `"35"` → immediately clamped to `18`. Backspacing `12` to type `14` produces `"1"` → `3`, then `"34"` → `18`. No score from `10` through `17` can be entered by keyboard.
+
+**Source** `src/characters/WizardBf.tsx:124, 133`
+
+**How to fix.** Buffer typed text in local state (or use `<Field number />`) and clamp to `[3, 18]` on `onBlur`, `Enter` (with `!event.nativeEvent.isComposing`), and in `finish()`.
+
+**Fix verification.** Clear a score box in the Basic Fantasy Wizard and type `14`: the box accepts `1` then `4` and commits `14`.
+
+---
+
+### MVT-20261128-130 · Pre-auth uncaught `new URL()` crash in `mcpServer.cjs`, unhandled HTTP rejections on `/table/fg-maps` & `/wizard-art`, and NAT-PMP double `socket.close()`
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. `mcpServer.cjs:83` executes `new URL(req.url || "/", "http://127.0.0.1")` synchronously without `try/catch` before Host, Origin, or Bearer token checks. Any local process sending a malformed request target (e.g. `GET //% HTTP/1.1`) triggers an uncaught `TypeError [ERR_INVALID_URL]`.
+2. In `tableServer.cjs`, neither `prepareModule(wanted).then(...)` on `/table/fg-maps` (`lines 2187–2203`) nor `wizardArtInked(...).then(...)` on `/wizard-art` (`lines 2256–2259`) has a `.catch()`, causing unhandled promise rejections and permanently hung HTTP responses on failure.
+3. In `portMapping.cjs:132–151`, `natPmpAsk` calls `socket.close()` directly in `setTimeout`, `error`, and `message` handlers without a `settled` guard or `try/catch`, throwing `ERR_SOCKET_DGRAM_NOT_RUNNING` if two events fire.
+
+**Source** `electron/agent/mcpServer.cjs:82–90` · `electron/tableServer.cjs:2187–2203, 2256–2259` · `electron/portMapping.cjs:132–151`
+
+**How to fix.** Wrap `new URL(...)` in `mcpServer.cjs:83` in `try/catch` returning HTTP 400; attach `.catch(...)` returning HTTP 500 to both HTTP routes in `tableServer.cjs`; guard `socket.close()` with a `done` flag and `try/catch` in `natPmpAsk`.
+
+**Fix verification.** Send `GET //% HTTP/1.1` to the MCP port (returns 400, process stays up); force a rejection in `prepareModule`/`wizardArtInked` (returns 500 cleanly).
+
+---
+
+### MVT-20261128-131 · Hidden-map and secret-roll artwork disclosure on `/table/record-art`, and door emotes/sounds leaking on held-back/restricted maps
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. `/table/record-art` (`tableServer.cjs:2576`) authorizes players whenever `map.tokens().some(item => item.recordId === record.id && !item.hidden)` without checking `!hiddenFor(client)` (leaking token art from held-back or `sharedTo`-restricted maps). Also `addChat` (`line 1771`) calls `spokenArt.add(found.id)` even for `entry.secret === true` lines, letting players fetch a hidden creature's art after any GM-only roll or secret action.
+2. When the GM clicks a door on a table map whose sharing is off (`sceneHiddenNow()`) or restricted (`sharedTo`), `map`'s `onDoor` (`tableServer.cjs:1099`) does not pass `secret: true` (unlike `prep`'s at line 1136), so `doorMoved` (`lines 1273–1305`) broadcasts `"DM opens the <kind> door"` and plays the door sound to all players.
+
+**Source** `electron/tableServer.cjs:1099, 1273–1305, 1767–1774, 2570–2577`
+
+**How to fix.** Gate the map-token check in `/table/record-art` with `!hiddenFor(client)`, and only call `spokenArt.add` when `!entry.secret && !entry.self && !entry.to`. In `doorMoved`, treat `sceneHiddenNow()` as `secret: true` and limit chat/sound broadcasts to seats where `!hiddenFor(client)` when `sharedTo` is set.
+
+**Fix verification.** Turn Share off, open a door on the map, and make a secret roll as a hidden NPC: players receive no door chat/sound and get 404 on `/table/record-art` for both records.
+
+---
+
+### MVT-20261128-132 · Name-ban bypass via >24-char truncation or empty name, and kicked/banned sockets remain active during close handshake
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. `tableServer.cjs:2941` checks `bannedAs(text(msg.name, ""), remote)` on the raw un-truncated, non-defaulted `msg.name`, whereas line 2975 defaults empty names to `"Player"` and truncates to 24 characters. A banned 24-character name can rejoin by appending a 25th character (bypasses line 2941, then gets sliced back to the banned name on line 2975); if `"Player"` is banned, joining with `name: ""` bypasses the ban and joins as `"Player"`.
+2. `kick()` (`tableServer.cjs:5082–5097`) sets `client.leaving = true` and schedules `ws.close(4001)` in 50 ms without removing `ws` from `clients`, ignoring messages from `client.leaving`, or calling `ws.terminate()`. A client that ignores the Close frame stays active in `clients` for up to 30 seconds.
+
+**Source** `electron/tableServer.cjs:2941, 2975, 5082–5097`
+
+**How to fix.** Normalize and truncate the join name (with default) before `bannedAs` (and re-check after `accounts.signIn`). In `kick()`, drop messages/HTTP requests when `client.leaving` is true, remove the client from `clients` immediately, and `ws.terminate()` after a brief flush timeout.
+
+**Fix verification.** Ban a 24-char name and try joining with a 25-char prefix (refused); kick a silent WebSocket and send a message immediately afterwards (ignored).
+
+---
+
+### MVT-20261128-133 · GM and reconnecting accounts locked out of full table (`MAX_CLIENTS`), loopback rate-limit locks out GM, and table-password joins never clear `misses`
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** Although line 2938 states `"The GM's own window ... is never refused, and takes back its seat"`, `waitFor(remote)` (line 2947), `password` (line 2953), and `clients.size >= MAX_CLIENTS` (line 2959) run *before* `theHost && msg.rejoin === true` (line 2965) and before account reconnection eviction (line 3016). On a full table (16 seats), a reconnecting GM or account player is rejected with `"This table is full."` before their stale socket can be evicted, and 5 failed loopback passwords lock out the GM's own `hostToken`. Separately, `misses.delete(remote)` only runs on line 3005 (account sign-in), so non-account players who enter the right table password never reset their IP failure counter.
+
+**Source** `electron/tableServer.cjs:2938–2972, 3004–3022`
+
+**How to fix.** Exempt `theHost` from `waitFor(remote)` and `MAX_CLIENTS`, run `theHost && msg.rejoin` eviction before the capacity check, permit an authenticated account reconnect that will replace its own existing seat, and call `misses.delete(remote)` on successful table-password joins.
+
+**Fix verification.** Fill 16 seats, drop and reconnect the GM (succeeds); enter 4 wrong passwords then the right password without an account, then 4 wrong passwords again (not locked out).
+
+---
+
+### MVT-20261128-134 · Host lifecycle leaks: stopping during `start-host` leaks port/lobby, `table.stop()` hangs on stalled sockets, and `accounts.cjs` mutates memory before `save()`
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. In `backend.cjs:1045–1075` (`start-host`), `table = next` is set before awaiting `networkSnapshot()` (2.5 s) and `openPort()` (9 s). If the GM leaves while those awaits are pending, `stopTable()` stops `next` and sets `table = null`, yet lines 1053 and 1066–1075 do not check `table === next`, leaking a live UPnP port mapping (with renewal timer) and an active public `lobby.startListing` for a dead table. Also the `catch` block (`1077–1080`) doesn't clear `table`/`portMapping`/`listing`/`invite`.
+2. `table.stop()` (`tableServer.cjs:5394–5405`) awaits `server.close()` after `ws.close(4003)` without terminating half-open sockets or calling `server.closeAllConnections?.()`. A single stalled client causes `main.cjs:629`'s 10-second quit timeout to kill the backend before `closeCampaign()` (leaves `hosting.lock`), `listed.stop()`, and `mapping.remove()` run.
+3. `accounts.cjs:99–105, 129–143` mutates the in-memory `accounts` Map *before* calling `save()`, so a failed write or damaged `accounts.json` leaves ghost/deleted accounts in memory. Also `tableServer.cjs:2685–2699` resets passwords or removes accounts without kicking active sessions for that player.
+
+**Source** `electron/backend.cjs:475–488, 1044–1082` · `electron/tableServer.cjs:2685–2699, 5394–5405` · `electron/main.cjs:624–635` · `electron/accounts.cjs:62–69, 99–105, 129–143`
+
+**How to fix.** Re-check `if (table !== next)` after each `await` in `start-host` (closing any late `mapped` port) and clean up globals in `catch`; terminate lingering sockets and call `server.closeAllConnections?.()` after a 300–500 ms close grace period in `table.stop()`; rollback or write-before-commit in `accounts.cjs` and disconnect matching active seats on password reset or removal.
+
+**Fix verification.** Cancel host during a delayed `openPort` stub (no port mapping or lobby listing left active); quit with a half-open TCP socket (stops in <1 s and cleans up `hosting.lock`); trigger a save failure in `accounts.cjs` (in-memory list unchanged).
+
+---
+
+### MVT-20261128-135 · Recent-feature edge cases: `window-state.json` startup clobber, Vision Preview stuck on in private image window, and unvalidated `kraken-folder`
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. **`window-state.json` (`main.cjs:418–447, 474–481`):** `keepWindowState(win)` attaches `resize`/`move` listeners on line 481 *before* `ready-to-show` restores `maximized`/`fullScreen` (lines 474–480), so startup resize/DPI events can overwrite saved state with `maximized: false, fullScreen: false` via non-atomic `writeFileSync`. When an old monitor is unplugged (`!onScreen`, line 424), `width`/`height` are kept unclamped to the active display's `workArea`.
+2. **Vision Preview in private image window (`tableServer.cjs:4577–4583`):** Opening a private prep image (`msg.prep: true`) resets `testing = false` but does **not** reset `previewing = false` (unlike `prep-close` lines 3977–3978). If Player Vision Preview was enabled, `sendMaps()` (`line 1502`) renders the prep image through `PREVIEW_SEAT`, showing a dark/empty view because the prep image has no player tokens.
+3. **`kraken-folder` (`backend.cjs:1142–1146`, `kfolders.cjs:42–45`):** Unlike `content-open`, `kraken-folder` passes `kind` straight to `folderOf(kind)` (`FOLDERS[kind] ?? kind`), which runs `fs.mkdirSync(folder, { recursive: true })` and `shell.openPath(folder)` on any arbitrary path string.
+
+**Source** `electron/main.cjs:418–447, 474–481` · `electron/tableServer.cjs:4577–4583` · `electron/backend.cjs:1142–1146` · `electron/kfolders.cjs:42–45`
+
+**How to fix.** Call `keepWindowState(win)` inside `ready-to-show` after restoring maximized/fullScreen, write atomically via `.tmp` + `renameSync`, and clamp dimensions to primary `workArea` when `!onScreen`. Reset `previewing = false; previewAs = "";` at `tableServer.cjs:4578`. Validate `Object.hasOwn(FOLDERS, kind)` in `kraken-folder`.
+
+**Fix verification.** Close maximized and relaunch (stays maximized); enable Vision Preview then open a private image (renders GM view, not black); call `kraken-folder` with an unknown path (rejected).
+
+---
+
+### MVT-20261128-136 · `updateGroup()` / `removeGroup()` orphan drawing and FX group references, leaking GM-only drawings and FX to players
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** Drawings (`line.group`) and weather FX (`layer.group`) rely on `groupLets(item.group, seat)` (`mapState.cjs:748–752, 1392, 1394`) to hide GM-only groups (`players: false` or `shown: false`) from players. However, `updateGroup()` (`lines 2662–2663`) and `removeGroup()` (`lines 2673–2674`) only update/clear `.group` on `labelsHere()` and `tilesHere()`, ignoring `drawingsHere()` and `fxHere()`. Renaming a hidden group `"GM Secrets"` to `"GM Notes"` leaves its drawings and FX pointing to `"GM Secrets"` (no longer in `groupsHere()`), so `groupLets()` (`if (!group) return true;`) immediately exposes them to all players.
+
+**Source** `electron/mapState.cjs:748–752, 1392, 1394, 2655–2676`
+
+**How to fix.** Update `line.group` in `drawingsHere()` and `layer.group` in `fxHere()` inside both `updateGroup()` and `removeGroup()`.
+
+**Fix verification.** Put a drawing and FX layer in a GM-only group (`players: false`), rename the group, and confirm neither appears in a player's `viewFor`.
+
+---
+
+### MVT-20261128-137 · `gridDistance3()` ignores gridless mode (`grid.type === 0`), shrinking 3D distance below 2D distance when elevation is added
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Reproduced**
+
+**Why it is a bug.** `gridDistance()` (`geometry.mjs:163`) forces `diagonal = "raw"` on gridless maps (`gridKind === "none"`), returning Euclidean distance. `gridDistance3()` (`geometry.mjs:245`) reads `diagonalRule(diagonal)` without checking for gridless mode. Reproduced directly in Node on a gridless map (`size: 100, distance: 5`, campaign diagonal `"1"`): two tokens 12.4 ft apart horizontally return `12.4` in `gridDistance`, but adding 2 ft of elevation returns **`10`** from `gridDistance3` (`round(12.4/5) = 2`, `round(2/5) = 0`, `max(2, 0) * 5 = 10` — shorter than the flat distance).
+
+**Source** `shared/map/geometry.mjs:162–163, 241–253`
+
+**How to fix.** In `gridDistance3()`, use `const rule = gridKind(scene) === "none" ? "raw" : diagonalRule(diagonal);`.
+
+**Fix verification.** On a gridless map, `gridDistance3` for 15 ft horizontal / 20 ft vertical returns `25`, and 12.4 ft horizontal / 2 ft vertical returns `12.56` (`>= 12.4`).
+
+---
+
+### MVT-20261128-138 · `uvttBundle()` drops closing edge of `objects_line_of_sight` polygons, and `loadBundle()` drops percent-encoded or case-mismatched Foundry assets
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. In Universal VTT (`.dd2vtt`), `objects_line_of_sight` entries are closed polygons (pillars, columns, boulders) whose last vertex wraps back to vertex 0 without repeating it. `uvttBundle()` (`importBundle.ts:419–427`) iterates `index + 1 < line.length` identically for open `line_of_sight` and closed `objects_line_of_sight`, dropping the closing wall segment on every object occluder so sight and movement pass through one side of every pillar.
+2. `loadBundle()` (`importBundle.ts:251–264`) collects raw case-sensitive `baseName(src)` without `decodeURIComponent` and filters zip entries with `needed.has(baseName(name))`. Foundry scenes routinely percent-encode spaces/punctuation (`"maps/Goblin%20Cave.webp"` while the zip holds `"maps/Goblin Cave.webp"`), causing those backgrounds, tiles, and tokens to silently fail to load.
+
+**Source** `src/foundry/importBundle.ts:228–264, 419–427`
+
+**How to fix.** Emit the closing segment `(last → first)` for `objects_line_of_sight` arrays with `length >= 3` when endpoints differ. Normalize paths and basenames in `loadBundle`, `indexAssets`, and `assetFor` using safe `decodeURIComponent` + `.toLowerCase()`.
+
+**Fix verification.** Import a `.dd2vtt` with a 4-vertex pillar in `objects_line_of_sight` (produces 4 wall segments) and a Foundry zip whose scene JSON references `"Goblin%20Cave.webp"` (loads `"Goblin Cave.webp"`).
+
+---
+
+### MVT-20261128-139 · Map Studio editor bugs: `agent.js:door` fails on closed-wall closing segments, `beta2.js` writes `NaN` on grouped Wall-tool resize/rotate, and `play.js:keyOfWalls()` caches stale LOS
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. **`agent.js:door` (`studio/web/agent.js:265–274`):** `along(w)` loops `i = 2 .. points.length - 1` and omits the closing segment `(last → first)` of `closed` walls. Placing a door on the 4th wall of a rectangular room skips `razor()`, overlaying the door on top of an uncut solid wall that stays blocking even when open. Corner-aligned doors also fail the `w.points.length === 4` filter on line 273.
+2. **`beta2.js` (`studio/web/beta2.js:97–110`):** Wall-tool walls group baked wall art with a `{ type: 'wall', points: [...] }` LOS wall. Multi-item `resize` (line 102) and `rotate` (line 109) only check `if ('x1' in o)`, hitting the `else` branch for `points`-based walls: `o.points` is never transformed (LOS detaches from the art) and `o.x = NaN, o.y = NaN` are written onto the wall.
+3. **`play.js:keyOfWalls()` (`studio/web/play.js:220–237`):** Hashes only `p.walls.length`, `points.length + points[0] + points.at(-1)`, `st.doors`, and open count — omitting `w.type`, flags (`allow_vision`, `shadow`, `single_sided`, `closed`, `terrain`, `pit`), and interior vertices. Changing a wall to a window, toggling flags, or dragging an interior vertex serves stale cached visibility/light polygons in both the Lighting editor and Play Test.
+
+**Source** `studio/web/agent.js:265–274` · `studio/web/beta2.js:29, 31, 97–110` · `studio/web/play.js:220–237`
+
+**How to fix.** Include the closing segment when `w.flags.includes('closed')` and handle vertex-aligned splits in `agent.js:door`; add `Array.isArray(o.points)` transforms to both `resize` and `rotate` in `beta2.js`; include `w.type`, `w.flags`, and all `w.points` (or a wall revision counter) in `keyOfWalls()`.
+
+**Fix verification.** Place a door on the closing edge of a closed room (wall is cut cleanly); rotate/resize a Wall-tool wall (LOS moves with art, no `NaN`); toggle a wall to a Window in Lighting/Play Test (light passes through immediately).
+
+---
+
+### MVT-20261128-140 · One-shot effects (`apply: "roll"|"once"|"action"`) never expire on spells, concentration checks, or non-5E rolls, and leak via module-global `usedNow`
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** `effectBonus` and `effectDice` record one-shot effects in a module-global `usedNow = new Map()` (`combat.cjs:207`), but `spendApplied` (`lines 520–530`) is called only in `attack5e`, `damage5e`, and `api.save`. It is never called in `cast5e` (`3023–3034`), `concentrationCheck` (`1318`), `attack35`/`damage35`/`save35`, `attack2e`/`damage2e`/`save2e`, `attackBf`/`damageBf`/`saveBf`, `attackAstra`/`damageAstra`/`saveAstra`, `shipAttack`, or C&C `attack`/`damageRoll`. A one-shot `"ATK: 10"` or `"SAVE: 1d4"` effect applies indefinitely to every spell attack and concentration check, while the entry ID stays stuck in module-global `usedNow`.
+
+**Source** `electron/combat.cjs:207–212, 294, 311, 520–530, 1318, 2604, 2852, 3023–3034, 4458`
+
+**How to fix.** Move `usedNow` inside `createCombat` and call `spendApplied(entry, ...)` inside `save5e` and every `cast*`, `attack*`, `damage*`, and `save*` path that reads `effectBonus`/`effectDice`.
+
+**Fix verification.** Put `{ label: "Guided; ATK: 10", apply: "once" }` on a 5E caster and cast `Fire Bolt` twice: `+10` applies on the first cast and the effect expires before the second.
+
+---
+
+### MVT-20261128-141 · Damage card overrides lose Temporary HP on `×0`, fire damage hooks when undoing a Heal card, and double-halve save-for-half damage
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. Clicking `×0` on a Heal card (`combat.cjs:2758–2766`) computes positive `delta = 0 - (-healed)` and calls `woundsLanded` → `applyWounds`, triggering `wakeOnDamage`, clearing `stabilized`, forcing a Concentration check, eating Temporary HP instead of restoring wounds, and potentially firing `systemShock` just to cancel an accidental heal.
+2. Clicking `×0` on a Damage card where Temporary HP absorbed part of the blow runs `applyWounds` with negative `delta`, which only subtracts `wounds` and never restores `temp` (and leaves `row.taken` desynced).
+3. In `cast5e:3052` and `castText:3171`, save-for-half targets store the already-halved amount in `row.base` (`2725`), so clicking `×1` stays halved and clicking `×½` deals quarter damage.
+
+**Source** `electron/combat.cjs:2723–2772, 3052, 3171`
+
+**How to fix.** Store `{ woundsDelta, tempDelta }` (or pre-hit snapshot) per card target row so undoing/re-scaling restores `temp` accurately and reverses heals without firing damage hooks. Store un-halved `roll.total` as `row.base` and represent save-for-half with `row.mult = 0.5`.
+
+**Fix verification.** Undo a Heal card on a concentrating Wizard (no Concentration check); undo a Damage card that soaked 5 temp HP (5 temp HP restored); click `×1` on a Fireball save-for-half target (applies full damage).
+
+---
+
+### MVT-20261128-142 · Dice & modifier parser bugs: `r=`/`rr=` corrupts `=` to `<=`, `!<=0` false error, `ms<=` inverts roll-under margins, `withDie` breaks `dl`/`dh`, and modifier stack breaks `NdS*M`
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Reproduced**
+
+**Why it is a bug.**
+1. `dice.cjs:101, 116` converts `op === "="` to `"<="` for `rr=`/`r=` and `meets()` (`line 159`) has no `"="` branch. Reproduced in Node: `4d6rr=6` throws `"Those dice would be rerolled for ever."` and `4d6r=3` rerolls 1, 2, and 3 instead of only 3.
+2. `dice.cjs:98` validates infinite explosion with `(explode.op === ">=" ? explode.n : explode.n + 1) <= 1` without checking operator direction. Reproduced in Node: `1d6!<=0` throws `"Those dice would explode for ever."` even though it can never explode, while `1d6!<=6` is allowed.
+3. `dice.cjs:189` (`if (term.margin) sum -= term.margin.n`) ignores `term.margin.op`. Reproduced in Node: `1d20ms<=12` rolling `7` reports `-5` instead of `+5`.
+4. `modifiers.cjs:57` skips die rewriting only for `/^[!xr]|^cs|^d\d/i`, missing `dl`/`dh`, so `withDie("4d6dl1", "adv")` produces `"5d6kh4dl1"`, where `kh4` is overwritten by `dl1`.
+5. `modifiers.cjs:168` appends `+bonus` after trailing `*N`, turning `"3d6*10"` into `"3d6*10+2"` which fails `dice.cjs:149` (`Could not read "3d6*10+2"`). Also `damage === "max"` (`lines 175–187`) forgets to apply `result.multiplier`.
+
+**Source** `electron/dice.cjs:96–103, 107–108, 114–116, 149–152, 159, 189` · `electron/modifiers.cjs:48–65, 168, 175–188`
+
+**How to fix.** Support `"="` in `meets()` and keep `"="` in `r`/`rr`/`cs`/`cf`; validate infinite-explode/reroll per operator direction; compute `term.margin.n - sum` when `margin.op` is `<`/`<=`; include `^d[hl]?\d|^cf|^ms|^min|^max` in `modifiers.cjs:57`; insert modifier bonuses before trailing `*N` and multiply by `result.multiplier ?? 1` in max-damage mode.
+
+**Fix verification.** Roll `4d6rr=6` (succeeds, never lands on 6), `1d6!<=0` (succeeds, never explodes), `1d20ms<=12` with forced `7` (margin `+5`), and `3d6*10` with `+2` modifier (parses cleanly).
+
+---
+
+### MVT-20261128-143 · Bookkeeping & Rest: multiclass Hit Dice pools never recover, Long Rest checks hunger before feeding, token `ends` effects ignored, manual `calendar.set` still burns rations, and multi-shot ammo under-spent
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace · Includes residual of 049**
+
+**Why it is a bug.**
+1. **Multiclass Hit Dice (`bookkeeping.cjs:545–551, 684–698`):** `spendHitDie` increments both `packages[k].hdused` and `hitdice.used`, but Long Rest only decrements `hitdice.used` and never resets `packages.*.hdused`, permanently locking spent class Hit Dice pools.
+2. **Hunger vs Exhaustion order (`bookkeeping.cjs:557–581`):** Exhaustion recovery checks `!(books.hungry > 0 || books.thirsty > 0)` at line 561 *before* `feed()` runs at line 581, denying recovery to a hungry character who now has food while granting recovery to an exhausted character with 0 food before `feed()` sees they are starving.
+3. **Token rest effects (`bookkeeping.cjs:588–599`):** `endEffects` uses `endsHere` (checking `effect.ends`) for combat tracker entries (line 592), but line 595 for map tokens checks only `endsOnRest(effect.label, kind)`, leaving `ends: "short"|"long"` effects stuck on map tokens during out-of-combat rests.
+4. **Manual `calendar.set` residual of 049 (`bookkeeping.cjs:290–316`, `calendar.cjs:91–107`):** `calendar.set` still does not sync `lastDay` in `bookkeeping.cjs`. Because `most = Math.ceil(minutes / 1440)` is `1` for any 10-minute advance, after setting the date forward (`lastDay < now`) or back (`lastDay > now`), advancing 10 daytime minutes without crossing midnight still triggers `feed()` for a full day. Switching to a lower-year calendar (e.g. Harptos 1492 → Greyhawk 576) also leaves `books.fedDay > day` permanently.
+5. **Multi-shot ammo (`shared/bookkeeping/bookkeeping.mjs:180–192`):** Non-magazine multi-shot attacks (`shots > 1`) only read `choices[0]` (`fired = Math.min(shots, have)`) and return `{ ok: true }`, letting a 3-shot full attack fire 3 arrows while spending only 1 from a 1-arrow stack even when a second stack exists (or when out of ammo).
+
+**Source** `electron/bookkeeping.cjs:218–219, 290–316, 545–599, 684–698` · `electron/calendar.cjs:91–107` · `shared/bookkeeping/bookkeeping.mjs:180–192`
+
+**How to fix.** Recover `packages.*.hdused` on Long Rest; run `feed()` before exhaustion recovery; use `!endsHere(effect)` at `bookkeeping.cjs:595`; add a `dateSet()` hook from `calendar.set` that updates `lastDay` and clamps future `fedDay`/`wateredDay` (and only loop `ended` when a midnight actually crossed); loop across `choices` in `spendAmmo` for all `shots`.
+
+**Fix verification.** Spend a multiclass Hit Die then Long Rest (pool recovers); set date forward 10 days then advance 10 minutes (0 rations eaten); make a 3-shot attack with stacks of 1 and 20 arrows (3 total arrows spent).
+
+---
+
+### MVT-20261128-144 · Calendar: Harptos holidays shift by a month or disappear across leap years, and `weekday()` hangs on large years / breaks below year 0
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Reproduced**
+
+**Why it is a bug.**
+1. `monthsOf(calendar, year)` (`calendars.mjs:176`) filters out 0-day months. In Harptos, `Shieldmeet` (`days: 0, leap: 1`) exists at index `10` in leap years (`1492 DR`, 18 months) and disappears in non-leap years (`1493 DR`, 17 months), shifting `Eleasis`..`Nightal` down by 1 index. Reproduced in Node: `monthsOf(harptos, 1492)[17]` is `"Nightal"` while `monthsOf(harptos, 1493)[17]` is `undefined`, and index `11` shifts from `"Eleasis"` to `"Eleint"`. Because `addHoliday` (`calendar.cjs:159`) and `holidaysOn` (`calendars.mjs:239`) store and match this filtered index, holidays after Shieldmeet shift a full month or vanish for 3 out of every 4 years.
+2. `weekday()` (`calendars.mjs:202–204`) loops `for (let y = 0; y < year; y++)`, and `calendar.set` (`calendar.cjs:100`) does not bound `year`. Setting `year < 0` skips the loop completely (breaking weekday continuity), and setting a large year (e.g. `50000000`) freezes the host on every `view()` call.
+
+**Source** `shared/calendars.mjs:78, 174–177, 198–205, 236–240` · `electron/calendar.cjs:100, 155–166`
+
+**How to fix.** Key holidays by month name (or unfiltered `calendar.months` index) instead of the filtered `monthsOf` index. Replace the `O(year)` loop in `weekday()` with `O(1)` leap-year arithmetic using Euclidean modulo for negative years, and bound `year` in `calendar.set`.
+
+**Fix verification.** Add a Harptos holiday on 15th Nightal in `1492 DR` and advance to 15th Nightal `1493 DR` (holiday still matches); compute `weekday` for year `-1` and `10000000` in `<1 ms`.
+
+---
+
+### MVT-20261128-145 · Effects on immune creatures falsely announce success & leak `gmOnly` labels; Clocks truncate `rival`/`after` names at 20 chars & allow self-locking
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. When a target is immune to an effect's conditions, `combat.putOn` (`combat.cjs:4103–4104`) posts `[IMMUNE]` and returns `{ immune: true, label }` (with `gmOnly: undefined`). `effects.cjs:125–132` does not check `placed.immune`, so it still posts `Effect ['<label>'] -> [to <name>]` — falsely reporting success and leaking a `gmOnly: true` effect label publicly to players because `placed.gmOnly` is `undefined`.
+2. In `clocks.cjs`, clock names allow up to 80 chars (`line 25`), but `cleanClock` truncates `rival` and `after` to 20 chars (`lines 36–37`) *before* `add()` resolves them with `find(clock[key]).id` (`line 104`), failing on any referenced clock whose name exceeds 20 chars. Also `update()` (`lines 119–128`) neither resolves names, blocks self-referencing `after: clock.id` (permanently self-locking the clock at line 68), nor syncs reverse `rival` pointers.
+
+**Source** `electron/effects.cjs:125–132` · `electron/combat.cjs:4098–4108` · `electron/clocks.cjs:25, 36–37, 68, 102–112, 119–128`
+
+**How to fix.** Return early in `effects.cjs:125` when `placed?.immune` is true without calling `say()`. In `clocks.cjs`, resolve `rival`/`after` via `find()` before `cleanClock`, reject self-references/cycles in `add()` and `update()`, and synchronize reverse `rival` links.
+
+**Fix verification.** Apply `{ label: "Frightened", gmOnly: true }` to an immune Undead (no public `Effect [...]` line); link a clock via `after` to a 30-char clock name (resolves cleanly) and try setting `after` to itself (rejected).
+
+---
+
+### MVT-20261128-146 · `content.cjs` `nextKey()` collides after deletion; `sellParcel()` cost regex wipes coins via `NaN -> null`; `records.cjs` `MAX_PLAYER_DATA` bypassed via merge patches
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. `content.cjs:14` computes `nextKey` strictly as `id-${length + 1}` without checking if that key already exists. Adding `id-00001` and `id-00002` to a parcel or encounter, deleting `id-00001`, and adding a third item returns `"id-00002"` and deep-merges over the existing item/NPC (corrupting it with stale fields).
+2. `party.cjs:629` matches item cost with `/([\d,.]+)\s*([a-z]+)/i`, which requires no digit. A cost like `"Approx. gp varies"` matches `". gp"`, producing `Number(".") = NaN`, setting `coins.GP = NaN`. When `records.update` runs `JSON.stringify` (`records.cjs:38`), `NaN` becomes `null`, **wiping out the parcel's existing GP** while deleting the item; `"See DMG, p. 120"` matches `", p"` and deletes the priceless item for `0 P`.
+3. `records.cjs:336` checks `MAX_PLAYER_DATA` (256 KB) only on the incoming `patch.data`, not on the merged result (`line 349`), letting a player grow a note to the 2 MB `MAX_DATA_BYTES` cap (8× limit) across sequential small patches.
+
+**Source** `electron/content.cjs:14, 330, 337, 422` · `electron/party.cjs:627–641` · `electron/records.cjs:38–41, 79, 336, 349`
+
+**How to fix.** Loop `while (key in map) n += 1` in `content.cjs:14`; require digits (`/\b(\d[\d,]*(?:\.\d+)?)\s*([a-z]+)\b/i`) and `Number.isFinite(raw) && raw > 0` in `party.cjs:629–634`; enforce `MAX_PLAYER_DATA` on the post-merge `next.data` in `records.cjs:349`.
+
+**Fix verification.** Delete `id-00001` from a 2-item parcel and add a 3rd item (gets `id-00003`); sell an item with `cost: "Approx. gp varies"` while holding 500 GP (item kept as unpriced, 500 GP intact); send two 200 KB patches to a player note (2nd patch refused).
+
+---
+
+### MVT-20261128-147 · Agent tool & store bugs: `kraken_character_refresh` corrupts PackGame sheets, `kraken_party_group_check` drops `members`/misroutes 5E, `books.cjs`/`packs.cjs`/`artPacks.cjs`/`soundCatalog.cjs` defects
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. **`kraken_character_refresh` (`tools.cjs:333–368`):** Omits `packGame.isPg(record)`, falling through to C&C `siege().engine.derive(...)` with `{ replace: true }` and corrupting BECMI / Call of Cthulhu 7e sheets with C&C SIEGE fields.
+2. **`kraken_party_group_check` (`tools.cjs:1657–1659`):** Routes attribute checks without `dc`/`mode`/`skill` to C&C's `party.groupCheck` even in non-C&C games and even when `args.members` is passed — silently dropping `members` and marking every 5E character as failed (`0 of N succeed`, because `dnd5e.cjs:71` returns `success: null` when `dc = 0`).
+3. **`books.cjs` (`211, 497–500, 531`):** Shelf cache key omits `dir`/`file`, so moving a `.kpack` between subfolders serves the stale deleted path (`ENOENT`); `id` uses `path.basename(file)` without subfolder, so two packs sharing a filename in different game folders collide and drop the first.
+4. **`packs.cjs` (`274–285`):** `gameFolder()` does not reject `"."` or `".."`, so a `.mod` declaring `<ruleset>..</ruleset>` writes its `.kpack` into the parent directory of `Packs/`.
+5. **`artPacks.cjs` (`40–43, 51, 68, 132`):** `read()`/`locate()`/`has()` read `cache.get(file)` directly without `indexOf()`'s `size|mtimeMs` freshness check (corrupt reads after updating a pack on disk), and `indexOf` caches `{ manifest: null }` before parsing `kraken-pack.json`.
+6. **`soundCatalog.cjs` (`19–35, 107–108, 327, 340–350`):** `Sword` precedes `Greatsword`, `Axe` precedes `Thrown` (`hand ?axe`), and `Goblin` precedes `Orc` (`hobgoblin`), shadowing those specific trigger folders; also `"sfx/Doors"` in `defaultTriggers` causes `soundFolders()` to emit a phantom missing folder with `what: ""` and `has: 0`.
+
+**Source** `electron/agent/tools.cjs:333–368, 1657–1659` · `electron/books.cjs:211, 497–500, 531` · `electron/packs.cjs:274–285` · `electron/artPacks.cjs:40–43, 51, 68, 132` · `electron/soundCatalog.cjs:19–35, 107–108, 327, 340–350`
+
+**How to fix.** Add a `packGame.isPg(record)` branch to `kraken_character_refresh` and refuse unknown rulesets; route `kraken_party_group_check` through `party.partyRoll` (or gate line 1658 on `!args.members?.length && ruleset === "Castles & Crusades"`); refresh `file` on `books.cjs` cache hits and disambiguate duplicate pack basenames; reject `.`/`..` and assert containment in `packs.cjs:gameFolder`; always validate via `indexOf(file)` in `artPacks.cjs` and cache only after manifest parse; reorder `Greatsword`/`Thrown`/`\bgoblin\b` and skip parent prefix `"sfx/Doors"` in `soundCatalog.cjs`.
+
+**Fix verification.** Refresh a PackGame PC (keeps PackGame schema); call `kraken_party_group_check` in 5E with `members: [id]` (rolls only that member without false failure); swing a Greatsword (matches `Greatsword` trigger).
+
+---
+
+### MVT-20261128-148 · Additional ruleset calculation defects (5E FG import, 3.5E wizard/rules, C&C bags/art, 2E wizard, Forged XP, Ironsworn `track-mark`, PackGame HP)
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Reproduced (partial)**
+
+**Why it is a bug.**
+1. **5E FG import (`shared/dnd5e/fgcharacter.mjs:39–40, 82–83`):** Writes `hp.temporary` and `deathsaves.fail` while `derive()` reads `hp.temp` and `deathsaves.failure` (dropping both to `0`), and line 40 drops `misc` bonuses on non-proficient skills.
+2. **3.5E (`shared/dnd35/wizard.mjs:557–572, 1262`, `rules.mjs:154, 635, 787`):** `languageLimit` includes Speak Language ranks while `languageOptions` caps non-humans to 5–6 racial languages, permanently blocking `readyToCommit()`; `DIVINE` spell table (`rules.mjs:154`) is a no-op copy of `FULL` (missing 5–6 0-level and 5 1st–4th-level Cleric/Druid slots); `buildFromSpec` omits `Math.max(1, ...)` per-level HP for negative CON; `levelUp` ignores Level Adjustment `data.la` when setting `exp`.
+3. **C&C (`electron/siege.cjs:195–196, 520, 545`, `shared/cnc/manifest.mjs:245`):** `withBagContents` checks `edit.string` for `"inventorylist.*.location"` while `cnc/manifest.mjs` lists it under `edit.text`, so dropping a backpack never drops its contents; `dropOnCharacter` sets `added = kind` (`"race"`/`"class"`), making `if (added === "package")` dead code so dropped C&C packages never assign portrait/token art.
+4. **AD&D 2E Wizard (`shared/adnd2e/wizard.mjs:325–332, 807–814`):** `wealthGroup()` omits `"abjur"`, giving Abjurers Warrior gold (`5d4×10`) instead of Wizard gold (`(1d4+1)×10`); `SPELL_TABLES.wizard` stops at level 15, blocking Lv16–20 Wizards from picking 8th–9th-level spells.
+5. **Forged XP overflow (`shared/forged/rules.mjs:292–305`, `electron/forged.cjs:724–736`):** Reproduced in Node: `markXp` at `6/8` + `4` returns `{ xp: 0, advanced: 1 }`, destroying the `2` overflow XP (`crew-xp` does the same).
+6. **Ironsworn `track-mark` (`electron/ironsworn.cjs:549–556`):** Defaults `times = num(args.times, 1)` even when `args.ticks` is passed, so `{ track, ticks: 2 }` marks a full rank *plus* 2 ticks.
+7. **PackGame HP (`shared/packgame/rules.mjs:692–726`):** `fromPregen` synthesizes `hp.rolls` without subtracting `fixedHp(cls, level)` past `abilityTo` (inflating high-level pregen HP) or handling `hpWanted <= conMod`; `levelUp` pushes `data.hp.total` as an unadjusted die roll when `hp.rolls` is absent, double-counting CON modifier.
+
+**Source** `shared/dnd5e/fgcharacter.mjs:39–40, 82–83` · `shared/dnd35/wizard.mjs:557–572` · `shared/dnd35/rules.mjs:154, 635, 787` · `electron/siege.cjs:195–196, 520, 545` · `shared/cnc/manifest.mjs:245` · `shared/adnd2e/wizard.mjs:325–332, 807–814` · `shared/forged/rules.mjs:292–305` · `electron/ironsworn.cjs:549–556` · `shared/packgame/rules.mjs:692–726`
+
+**How to fix.** Rename `temporary`→`temp` and `fail`→`failure` in `fgcharacter.mjs`; allow standard languages for Speak Language ranks, populate 3.5E `DIVINE` table, wrap per-level HP in `Math.max(1, ...)`, and add `data.la` in 3.5E `levelUp`; check both `string` and `text` in `withBagContents` and `source.type === "siegepackage"` at `siege.cjs:545`; add `"abjur"` to `wealthGroup` and source 2E wizard spell slots from `rules.mjs`; subtract `XP_TRACKS[track]` instead of zeroing in `markXp`/`crew-xp`; default `times` to `0` when `args.ticks !== undefined` in `ironsworn.cjs:551`; reconcile `fixedHp` and missing `hp.rolls` in `packgame/rules.mjs`.
+
+**Fix verification.** Unit-test each calculation directly in Node against the expected numbers above.
+
+---
+
+### MVT-20261128-149 · `soundEngine.ts` fade-out listeners trigger spurious music skips, leak Web Audio nodes, and `startPlaced` races on rapid updates
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. When music stops (`lines 288–294`) or switches tracks (`lines 315–319`), `old.element` continues playing during its 2.5–3 s fade-out without removing its `timeupdate` (4 s crossfade) or `ended` listeners or checking `music?.element === element`. Switching tracks within ~7 s of a non-looping track's end lets `old.element` fire `musicDone()` during fade-out, immediately skipping the newly started track.
+2. `old.source` (`MediaElementAudioSourceNode`) and `old.gain` (`GainNode`) are never disconnected from `buses.get("music")` after fade-out, leaking connected nodes on every track change.
+3. `startPlaced()` (`lines 134–157`) neither tracks in-flight fetches per `id` nor verifies `now.sound === want.sound` after `await buffer(want.sound)` (`line 141`), allowing duplicate playback or storing `sound: now.sound` with the old `AudioBuffer` so the new sound never plays.
+
+**Source** `src/sound/soundEngine.ts:134–157, 287–345` · `src/ui/Desktop.tsx:494`
+
+**How to fix.** Guard `next()` with `if (music?.element !== element) return;`; disconnect `old.source`/`old.gain` and clear `old.element.src = ""` after fade-out; track in-flight IDs and re-check `now.sound === want.sound && !placed.has(id)` after `await buffer(...)` in `startPlaced`.
+
+**Fix verification.** Switch tracks with 5 s remaining on track A (track B does not skip); swap a placed sound's track rapidly twice (only the latest track plays).
+
+---
+
+### MVT-20261128-150 · Stale per-table state, `accountUi` queue, and asset caches leak across disconnect/campaign switches; manual dice capture stale WebSockets
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. `useSession.ts:reset()` (`lines 627–656`) omits resetting `library`, `accounts`, `soundTriggers`, `bookShelf`, `bookSounds`, `bookPageStamps`, `bookContentsStamps`, `imageShown`, `calendar`, `clocks`, `krits`, `soundscape`, `sceneSound`, `ruleset`, `options`, `quickSlots`, `modifiers`, `templateAsk`, `floats`, `bubbles`, `gmTyping` (and `gmTypingTimer`), `rulerStore` (and its timers), `exploredStore`, `diceStore.disconnect()`, and `dicePacks`.
+2. `accountUi.ts` never clears `pending` or its 600 ms timer on disconnect or in `adoptAccountUi()`, so pre-switch edits can flush to the next table/account; `accountUiChanged()` (`line 88`) also ignores `value === null`, failing to propagate key removals across tabs.
+3. `models.ts:170` (`pictures`) and `soundEngine.ts:41` (`buffers`) are never cleared across table switches, and `dicePacks.ts:40–54` permanently caches rejected image Promises (one transient failure permanently breaks a picture dice set).
+4. Manual dice `roll()` (`useSession.ts:1208`) and `siegeCheck()` (`line 1342`) capture `socket = socketRef.current` before awaiting `manualDice.ask(...)`. If the socket reconnects while the dialog is open, submitting calls `socket.send(...)` on the closed socket and drops the roll.
+
+**Source** `src/session/useSession.ts:627–656, 1207–1230, 1341–1346` · `src/session/accountUi.ts:11–26, 54–56, 82–95` · `src/dice/dicePacks.ts:26–55` · `src/dice/models.ts:170–195` · `src/sound/soundEngine.ts:41`
+
+**How to fix.** Reset all per-table state, timers, external stores, `accountUi` queue, `soundEngine` buffers, and `models` pictures on disconnect/connect; remove rejected promises from `dicePacks.ts`'s cache; use `send(...)` (reading live `socketRef.current`) after `manualDice.ask(...)`.
+
+**Fix verification.** Switch between two campaigns with different calendars/books/clocks (no data leaks); reconnect while the Manual Dice dialog is open and submit (roll reaches the server).
+
+---
+
+### MVT-20261128-151 · Per-roll GPU memory leak in 3D dice (`insetFaceGeometry`, `InstancedMesh`, and `PMREMGenerator` render targets never disposed)
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.** For gilded themes with face inlays (13+ built-in sets), `buildDie()` allocates an uncached `THREE.BufferGeometry` via `insetFaceGeometry(...)` for every face (up to 20 per d20, `models.ts:734`) and a fresh `THREE.InstancedMesh` for Reliquary gems (`models.ts:753, 809`). Removing landed dice (`DiceLayer.tsx:132`) or changing preview options (`DicePreview.tsx:45`) only calls `scene.remove(group)` without disposing those geometries or instanced meshes. Additionally, `pmrem.fromScene(...)` (`DiceLayer.tsx:59`, `DicePreview.tsx:33`, `trayArt.ts:41`) allocates a `WebGLRenderTarget` that is never disposed (`pmrem.dispose()` does not dispose returned targets), and `DiceLayer.dispose()` never disposes `catcher`'s geometry/material.
+
+**Source** `src/dice/models.ts:729–753, 795–818` · `src/dice/DiceLayer.tsx:58–59, 68, 132, 302–315` · `src/dice/DicePreview.tsx:32–33, 44–49, 86–93` · `src/dice/trayArt.ts:40–41, 68–73`
+
+**How to fix.** Cache `insetFaceGeometry` by `(kind, faceIndex, inset)` in `models.ts`, dispose per-die `InstancedMesh` instances on removal, and store + `.dispose()` the `WebGLRenderTarget` returned by `pmrem.fromScene(...)` and `catcher` on cleanup.
+
+**Fix verification.** Roll 50 gilded d20s and toggle presets in `DicePreview`: `renderer.info.memory.geometries` stays flat instead of growing monotonically.
+
+---
+
+### MVT-20261128-152 · Vision preview (`gmSeat`) and party movement broken for keyboard/box/multi-drag; Home recent games skip lobby lookup; HTTPS hardcodes `ws://`/`http://`
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. `MapView.tsx:2529` sets `canDrag = gm || gmSeat || token.mine || Boolean(token.party)`, yet three sibling checks still use `(gm || token.mine)`: keyboard movement (`lines 868, 874` — short-circuiting before `gmSeat` on line 877 so arrow keys pan instead of moving tokens in vision preview), Shift+drag box selection (`line 1983`), and multi-token drag (`line 2565`).
+2. Home-screen recent games (`SetupScreen.tsx:531, 605`) call `join(game)` directly instead of `joinPast(game)` (used on the Join screen, line 614), skipping `addressOf(game.lobbyId)` and failing whenever a listed host's IP/port changes.
+3. `SetupScreen.tsx:224, 666` anticipates `https://` hosting, yet `useSession.ts:1101, 1104` hardcodes `endpoint(..., "ws")` and `endpoint(..., "http")`, which browsers block as mixed content on HTTPS pages.
+
+**Source** `src/table/MapView.tsx:868–879, 1983, 2529, 2565` · `src/setup/SetupScreen.tsx:224, 507–532, 605, 666` · `src/session/useSession.ts:1100–1105`
+
+**How to fix.** Share one `canMove(token)` helper (`gm || gmSeat || token.mine || Boolean(token.party)`) across lines 868, 874, 877, 1983, 2529, and 2565; call `joinPast(game)` at `SetupScreen.tsx:531`; choose `"wss"`/`"https"` when `window.location.protocol === "https:"` in `useSession.ts`.
+
+**Fix verification.** In GM Vision Preview, select tokens with Shift+drag and move them with arrow keys and multi-drag; click a listed recent game on Home whose port changed (resolves new port).
+
+---
+
+### MVT-20261128-153 · Sheet & Combat UI state bugs: 5E Spells stuck slot & crash, NPC secondary damage re-rolls primary weapon, Wizard Cancel opens wrong sheet, Cairn group check sends `"check"`
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. **5E Spells upcast slot (`src/rulesets/dnd5e.tsx:39–40, 102–119`):** After casting a spell with an upcast slot that spends the last slot of that level, the `<select>` unmounts (or hides the option) while `slotFor[name]` stays set to the spent level, causing every subsequent Cast click to fail on the server until the sheet is reopened.
+2. **5E Spells crash (`src/rulesets/dnd5e.tsx:15, 46`):** `titled(String(casting.stat ?? ""))` calls `word[0].toUpperCase()` without guarding `""`, throwing `TypeError` when `data.spellcasting` exists without `stat`.
+3. **NPC secondary damage (`src/combat/CreatureDetails.tsx:37–46`):** For multi-clause actions like *Bite* (piercing hit + poison save damage), line 43 unconditionally routes *any* damage clause to `damage-roll` when an attack matches `rowName`, re-rolling primary Bite damage instead of calling `power-damage` for the secondary poison clause (ignoring `formula`, `damageType`, and tracked `powerSaves`).
+4. **Wizard Cancel (`src/characters/CharacterPanel.tsx:31–46`, `Desktop.tsx:833`):** Cancelling a new Character Wizard sets `creating = false` with `selected = null`, falling back to `characters[0]` and triggering `onSheet(characters[0].id, ...)` — opening an unrelated character's sheet (or leaving a dead window when no characters exist).
+5. **Cairn group roll (`src/party/PartySheet.tsx:122, 159–160, 404`):** `groupKind` initializes to `"check"`. In Cairn (whose only group roll is `"save"`), `<select>` displays `"Save"` so `onChange` cannot fire, while clicking Roll/Ask still sends `kind: "check"` instead of `groupRoll.kind` (`"save"`).
+
+**Source** `src/rulesets/dnd5e.tsx:15, 39–46, 102–119` · `src/combat/CreatureDetails.tsx:37–46` · `src/characters/CharacterPanel.tsx:31–46` · `src/party/PartySheet.tsx:122, 159–160, 404`
+
+**How to fix.** Clamp `chosenSlot` to `freeLevels.includes(slotFor[name]) ? slotFor[name] : 0` and guard `titled("")`; route only the primary pre-save damage clause to `damage-roll` and secondary/save damage clauses to `power-damage`; close the wizard window directly on cancel when `create` is true; use `groupRoll?.kind ?? groupKind` in `PartySheet.tsx:404`.
+
+**Fix verification.** Spend the last Lv2 slot via upcast then click Cast again (uses Lv1); click Giant Spider's poison damage clause (rolls poison `power-damage`); cancel Character Wizard (window closes cleanly); run Party Sheet group roll in Cairn (sends `kind: "save"`).
+
+---
+
+### MVT-20261128-154 · Desynced `<select>` controls (Forged 2nd Trauma, Ironsworn Delve, 5E Level-Up ASI 20-cap) and dead Kraken links in book pages
+
+**Medium · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. **Forged 2nd Trauma (`src/rulesets/forged.tsx:37, 46, 214–228`):** After marking `"Cold"`, it is filtered out of the `<select>` while `trauma` state remains `"Cold"`. The dropdown visually shows `"Haunted"` (so clicking it doesn't fire `onChange`), yet clicking **Mark** resubmits `"Cold"` and fails with an unhandled rejection.
+2. **Ironsworn Delve (`src/ironsworn/IronswornWindows.tsx:78–79, 85–115`):** `theme`/`domain` initialize from `themes[0]`/`domains[0]` on mount only; opening `DelveWindow` before activating *Ironsworn Foes and Sites* leaves state `""` even after options populate, sending `{ theme: "", domain: "" }`.
+3. **Level-Up ASI 20-cap (`src/characters/LevelUpDialog.tsx:71–78`):** Selecting a score of `19` under `+1 to two`, then switching to `+2 to one`, leaves `first` set to that `19` stat without checking `room(first, 2)`, submitting `{ asi: { [stat]: 2 } }` to raise a score to `21`.
+4. **Book page Kraken links (`src/books/BookPages.tsx:253–256`, `electron/books.cjs:329–384`):** Dropping a Kraken link into an unlocked book page serializes `<link class="kraken" recordname="kraken:...">`, but locking the page renders server HTML where `books.cjs` has no `kraken` branch and emits `<span class="book-link dead">`, breaking every dropped link.
+
+**Source** `src/rulesets/forged.tsx:37, 46, 214–228` · `src/ironsworn/IronswornWindows.tsx:78–79, 85–115` · `src/characters/LevelUpDialog.tsx:71–78, 120–156` · `src/books/BookPages.tsx:253–256` · `electron/books.cjs:329–384`
+
+**How to fix.** Derive active `<select>` values from live filtered options in `forged.tsx` (and catch rejections on line 46) and `IronswornWindows.tsx`; enforce `room(first, 2)` and reset selections on mode toggle in `LevelUpDialog.tsx`; emit clickable `data-kraken` anchors in `books.cjs` and handle them in `Books.tsx:follow`.
+
+**Fix verification.** Mark a second Forged trauma without changing dropdown; activate Delve module while DelveWindow is open and roll; toggle ASI mode from `+1/+1` with a 19 stat to `+2`; drop a note link into a book page, lock it, and click the link.
+
+---
+
+### MVT-20261128-155 · Map Editor FX brush mask toggle disabled, Grid reset leaves `sizeY`, and `App.tsx` leaks `prepUrls` blob URLs
+
+**Low · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. `MapEditor.tsx:810` disables the FX `"Use mask"` checkbox via `disabled={!layer.mask.polygons.length}`, omitting `!layer.mask.strokes?.length` (unlike `"Clear mask"` at line 816). Painting a brush-only FX mask leaves the toggle permanently disabled.
+2. `MapEditor.tsx:431` resets grid overrides without `sizeY: null`, leaving an unlinked cell height stuck after clicking `"Back to the map's own grid"`.
+3. `App.tsx` allocates blob URLs in `prepUrls.current` during `openImage()` (`line 504`) but never revokes them on `closeImage()`, `playImage()`, disconnect, unmount, or the `onTable` early return (`lines 514–521`, after URLs were already created).
+
+**Source** `src/table/MapEditor.tsx:431, 810` · `src/App.tsx:194–200, 502–521, 558–569, 619–621`
+
+**How to fix.** Check `!layer.mask.polygons.length && !layer.mask.strokes?.length` at `MapEditor.tsx:810`; include `sizeY: null` at `MapEditor.tsx:431`; add a `revokePrep()` helper in `App.tsx` called on close, play, disconnect, unmount, and check `onTable` before creating blob URLs.
+
+**Fix verification.** Paint a brush-only FX mask and toggle `"Use mask"` off; unlink grid height then reset grid (`sizeY` returns to square); open and close 10 images (no orphaned `blob:` URLs).
+
+---
+
+### MVT-20261128-156 · MOTD note drop leaks raw FG XML; QuickSlots drop dice labels/tags; `/rollon` flag parsing & missing CJK `isComposing` guards
+
+**Low · Open · Filed 2026-11-28 15:55 PST (UTC-08:00) by Gemini 4 Neon · Source trace**
+
+**Why it is a bug.**
+1. `MotdWindow.tsx:24–31` copies `record.data.text` (FG formatted XML from `RichText`) verbatim into plain-text `motd.text`, exposing raw `<p>`, `<b>`, and `<link ...>` markup to players.
+2. `QuickSlots.tsx:77–80` invokes `/roll ${link.formula}` and drops `link.label`, stripping `[DAMAGE] <type>` / `[HEAL]` tags and custom roll labels dragged into quick slots.
+3. `chatCommands.ts:214–224` parses `/rollon` by running `/ -d(.+)$/` before `/ -c(.+)$/` without requiring whitespace after `-d`/`-c`, so `/rollon Rumours -d 2d6 -c Col1` swallows `-c Col1` into `dice`, and table names containing ` -d` or ` -c` (e.g. `"Loot -dark"`) are truncated.
+4. `ChatDock.tsx:606–607` (`ExternalTower` x/y inputs) and `Settings.tsx:589` (`DiceHoldSetting` input) trigger on `event.key === "Enter"` without `!event.nativeEvent.isComposing`, cutting short CJK IME composition (violating the project's `CLAUDE.md` rule).
+
+**Source** `src/notes/MotdWindow.tsx:24–31` · `src/ui/QuickSlots.tsx:77–80` · `src/ui/chatCommands.ts:214–224` · `src/ui/ChatDock.tsx:606–607` · `src/ui/Settings.tsx:589`
+
+**How to fix.** Convert dropped note XML with `plainOf()` in `MotdWindow.tsx`; include `#${link.label}` (or pass `link.label` directly) in `QuickSlots.tsx`; tokenize `-d` and `-c` with whitespace boundaries in any order in `chatCommands.ts`; add `&& !event.nativeEvent.isComposing` in `ChatDock.tsx:606–607` and `Settings.tsx:589`.
+
+**Fix verification.** Drop a formatted note on MOTD (clean plain text); drag a `[DAMAGE]` inline chip to a quick slot and click it (preserves label); run `/rollon Rumours -d 2d6 -c Col1` (passes `dice: "2d6", column: "Col1"`).
+
+---
+
+## Previous audit, filed 2026-11-19 19:10:06 PST (UTC-08:00)
+
+**Filed 2026-11-19 19:10:06 PST (UTC-08:00).** Version `0.1.0-alpha.96` on local `main`, commit `349a424f3341eff8be2eff5bcf12aa987ef49ad1`, including local exporter edits. The previous source audit used `41617678` on November 6. There are 544 commits between those revisions. Local `main` was 43 commits ahead of its recorded remote-tracking branch when this review began.
+
+**31 newly logged open findings** — 10 high, 19 medium and 2 low. The largest immediate risks are restoring the oldest retained backup (001), reporting a failed save as successful (006), and charging an entire season of rations across one midnight (008). For a 5E session, also see the trap save that turned a 17 into a 10 (009).
+
+“Filed” is the Pacific time this finding was added to the report. It does not date when a defect entered the product. For example, the November 6 source already contains the basename-only asset lookup, XP rounding, and premature quest award logic described in 016, 014 and 013. Findings 028–029 cover the FG export utility as it stood in the working tree. The original November 6 text and its recorded closure status follow this audit.
+
+**Status update, 2026-11-19 (Claude).** Scope for the public release is Maelstrom VTT itself; FG module and book conversion is out of scope. Fixed in local commit `5a5e2e4` (not pushed): the ten high findings 001–010 and the check runner 027, each with a regression check where noted below. 028–029 concern the FG exporter and are out of scope. 18 findings remain open: 011–026 (medium) and 030–031 (low).
+
+**Status, 2026-11-20 (Claude).** Fixed today, each committed on local `main` (not pushed) with its commit in the Status column, and checked by the project's own checks (new regressions in check-session, check-cards, check-walls, check-campaign-files, check-bookkeeping, check-dnd5e, check-party, check-studio-bridge, check-tiles, check-chat-languages, check-ironsworn; verify-campaigns-ui and the new verify-table-toast-ui in the real app). Later the same day the last six and the rest of 087 were fixed too: nothing in the audit is open. 028 and 029 (the FG exporter) are out of scope for the public release.
+
+**Follow-up, 2026-11-20 00:27:42 PST (UTC-08:00).** A second read-only audit is in the next section. In short: the 18 findings marked Open below are still open; five of the fixes are partial (004, 006, 007, 008, 009); and there are 62 new findings, 032–093. Where the paragraph above and the table below say "fixed" for those five, read "fixed in part".
+
+| Fixed | How it is verified |
+|---|---|
+| 001, 002, 003 | `check-campaign-files`: the oldest of ten restored with its state, adventure and painted picture, then undone; a legacy backup restores old table with old sheets |
+| 004 | `check-campaign-files`: the export carries the campaign's Maps folder. Rename moves it and duplicate copies it (source change, no separate test) |
+| 005 | Source change: Map Studio open and save refuse a session from another campaign, and save checks again after the picture is written |
+| 006 | Source change: manual save, the agent's save, duplicate, export and backups report a failed write; leaving or quitting writes a recovery copy |
+| 007 | `check-campaign-files`: a truncated roster refuses the next account and is left byte-for-byte; a missing roster still starts fresh |
+| 008 | `check-bookkeeping`: one hour across New Year eats one ration (fails on the old code); a date set by hand eats nothing |
+| 009 | `check-dnd5e`: a save written "dex" adds the DEX save bonus |
+| 010 | Source change: a new own map whose scene id another file already has gets a numbered name. Existing colliding pairs are not migrated |
+| 027 | `scripts/run-checks.mjs` exits 1 and lists every failed or timed-out check |
+
+## Follow-up audit, filed 2026-11-19 19:55:41 PST and completed 2026-11-20 00:27:42 PST (UTC-08:00)
+
+Read-only audit of local `main` at `97bc97a` (the fix commit `5a5e2e4` plus its CHANGELOG entry). No application code was changed. Findings 032–057 were filed on 19 November at 19:55:41 PST; findings 058–093 were filed on 20 November at 00:27:42 PST, when the remaining area passes had reported and been checked. Each finding carries its own time.
+
+**Is the existing list addressed? No.**
+
+- **Still open, confirmed in the code at `97bc97a`:** all 18 of 011–026, 030 and 031. Nothing has been done on them. Re-run against the shared code: `xpShares(9, six members)` still gives 2,2,2,2,2,0; `assignedShares(5, "A, B")` still gives 2 each; 1 January 2026 still reads Friday.
+- **Fixed and holding:** 001, 002, 003, 005, 010 (new maps only, as noted), 027. `check-campaign-files`, `check-bookkeeping`, `check-dnd5e` and `check-audit` all exit 0.
+- **Fixed only in part:** 006 (see 032 and 036), 007 (see 037), 008 (see 049), 009 (see 033), 004 (see 050).
+
+**62 new findings** — 7 high, 32 medium, 23 low. The ones to fix first: one malformed network message stops the host before the password is checked (058); the host's error messages are never shown at the table (032); a damage card's ×½ can bring a killed creature back (059); a token off the picture sees the whole map (060); trap saves in Castles & Crusades are still a bare d20 (033).
+
+"Source trace" means I read every line on the path myself. "Reproduced" means I also ran the shared function. Nothing below was exercised in the running app.
+
+| ID | Priority | Finding | Evidence | Status |
+|---|---|---|---|---|
+| MVT-20261119-032 | High | The host's error messages are never shown while seated, including "the campaign could not be saved" | Source trace | Fixed (c016d09) |
+| MVT-20261119-033 | High | Trap saves are still a bare d20 in Castles & Crusades and for any creature not on the tracker | Source trace | Fixed (c016d09) |
+| MVT-20261119-034 | High | Starforged legacy rewards are inverted (an epic vow pays 1 tick, a troublesome one 3 boxes) | Source trace | Fixed (c016d09) |
+| MVT-20261119-035 | High | `kraken_character_refresh` runs the C&C rules over six other games' sheets and saves the result | Source trace | Fixed (c016d09) |
+| MVT-20261119-036 | Medium | Leaving after a failed save writes a recovery copy of the old state, and nothing reads it | Source trace | Fixed (233fb21) |
+| MVT-20261119-037 | Medium | A damaged account roster drops every account for the sitting: names lose their passwords | Source trace | Fixed (233fb21) |
+| MVT-20261119-038 | Medium | A sheet field that only has the cursor in it writes its old value back, undoing a change made elsewhere | Source trace | Fixed (1a2220d) |
+| MVT-20261119-039 | Medium | The tracker's HP, AC and Bonus boxes send every keystroke; clearing HP kills a wounded creature | Source trace | Fixed (1a2220d) |
+| MVT-20261119-040 | Medium | A number field saves 0 for "1,200" | Source trace | Fixed (1a2220d) |
+| MVT-20261119-041 | Medium | Fate: a second hit before the player absorbs is added into one hit | Source trace | Fixed (4a12191) |
+| MVT-20261119-042 | Medium | 3.5E Strength to damage: penalties multiplied two-handed, slings get no bonus | Source trace | Fixed (4a12191) |
+| MVT-20261119-043 | Medium | Forged in the Dark: an action roll whose clock is gone loses the roller's costs but charges the helper | Source trace | Fixed (4a12191) |
+| MVT-20261119-044 | Medium | The assistant's file guard refuses record paths and misses Map Studio's file arguments | Source trace of the guard | Fixed (9a55208) |
+| MVT-20261119-045 | Medium | `kraken_chat_send` with a link drops `to`: a whispered link goes to the whole table | Source trace | Fixed (9a55208) |
+| MVT-20261119-046 | Medium | `kraken_token_move` with `ids` and `asPlayer` moves as the GM (no traps, no movement lock) | Source trace | Fixed (9a55208) |
+| MVT-20261119-047 | Medium | A router port opened after the 9-second wait is never closed | Source trace | Fixed (9a55208) |
+| MVT-20261119-048 | Medium | After a reload or reconnect, your own whispers and self-rolls are gone from your chat | Source trace | Fixed (1b30d4e) |
+| MVT-20261119-049 | Low | A date set by hand leaves the ration clock stale | Source trace | Fixed (0f858a3) |
+| MVT-20261119-050 | Low | Two campaigns with the same name share one maps folder; renaming one takes the other's maps | Source trace | Fixed (613bac5) |
+| MVT-20261119-051 | Low | An unreadable `prefs.json` is treated as empty and overwritten | Source trace | Fixed (0f858a3) |
+| MVT-20261119-052 | Low | `kraken_calendar` with `day` and no `month` lands in the first month | Source trace | Fixed (0f858a3) |
+| MVT-20261119-053 | Low | `kraken_door` with an unknown `state` toggles the door and reports success | Source trace | Fixed (0f858a3) |
+| MVT-20261119-054 | Low | `/w Ann, hello there` makes "hello" a recipient | Source trace | Fixed (0f858a3) |
+| MVT-20261119-055 | Low | `/volume` with no number mutes the master volume | Source trace | Fixed (0f858a3) |
+| MVT-20261119-056 | Low | Ironsworn: a player gets a free asset with `asset-add` and `free: true` | Source trace | Fixed (0f858a3) |
+| MVT-20261119-057 | Low | Party parcel inputs are driven by the host's echo, so fast typing loses characters | Source trace | Fixed (fcf2a59) |
+| MVT-20261120-058 | High | One malformed network message stops the host, before the table password is checked | Source trace | Fixed (c016d09) |
+| MVT-20261120-059 | High | A damage card's ×½ or ×0 on a creature the roll killed heals it back | Source trace | Fixed (c016d09) |
+| MVT-20261120-060 | High | A token off the map's picture sees the whole map through every wall | Reproduced | Fixed (c016d09) |
+| MVT-20261120-061 | Medium | A player with no visible token of their own is sent the whole map | Source trace | Fixed (1a2220d) |
+| MVT-20261120-062 | Medium | A player reads other people's whispers by naming a character "GM" or after theirs | Source trace | Fixed (1a2220d) |
+| MVT-20261120-063 | Medium | A Map Studio save resets doors (locked, open, found, grouped) | Source trace | Fixed (accfc40) |
+| MVT-20261120-064 | Medium | A Map Studio save rewrites lights and weather it does not understand | Source trace | Fixed (accfc40) |
+| MVT-20261120-065 | Medium | Terrain and Pit walls drawn in Map Studio arrive switched off | Source trace | Fixed (accfc40) |
+| MVT-20261120-066 | Medium | A line spoken in a language is plain text for everyone after the host restarts | Source trace | Fixed (1b30d4e) |
+| MVT-20261120-067 | Medium | 5E spell attacks ignore the caster's attack effects (Bless, Bane) | Source trace | Fixed (4a12191) |
+| MVT-20261120-068 | Medium | Healing from a spell or card does not stop a dying 3.5E or 2E creature bleeding | Source trace | Fixed (4a12191) |
+| MVT-20261120-069 | Medium | An Armor Class of exactly 0 on a sheet is treated as missing | Source trace | Fixed (9d839b2) |
+| MVT-20261120-070 | Medium | Basic Fantasy: a turn counted as one minute, spell slots off by one level | Source trace | Fixed (9d839b2) |
+| MVT-20261120-071 | Medium | 3.5E saves rolled from the sheet ignore natural 1 and natural 20 | Source trace | Fixed (9d839b2) |
+| MVT-20261120-072 | Medium | Act now during a tied initiative gives a second turn in the same round | Source trace | Fixed (9d839b2) |
+| MVT-20261120-073 | Medium | Activating a book can replace another active book's records | Source trace | Fixed (bd344c6) |
+| MVT-20261120-074 | Medium | "Back up now" can make no backup and say nothing | Source trace | Fixed (233fb21) |
+| MVT-20261120-075 | Medium | Players can take off or pause any debuff on their own character | Source trace | Fixed (9a55208) |
+| MVT-20261120-076 | Medium | The table map's picture is served to players while it is not shared | Source trace | Fixed (1a2220d) |
+| MVT-20261120-077 | Medium | Hiding an unidentified name rewrites every string that contains it | Source trace | Fixed (9a55208) |
+| MVT-20261120-078 | Medium | A hidden creature's death marker, with its name, goes to every player | Source trace | Fixed (1a2220d) |
+| MVT-20261120-079 | Medium | A gridless map still measures in whole squares | Reproduced | Fixed (9a55208) |
+| MVT-20261120-080 | Low | Only one map can be held back from players | Source trace | Fixed (a1e2f72) |
+| MVT-20261120-081 | Low | The GM's ping on a private image shows on the players' map | Source trace | Fixed (a1e2f72) |
+| MVT-20261120-082 | Low | Every token that shares the active creature's record is marked as the active turn | Source trace | Fixed (fac0a94) |
+| MVT-20261120-083 | Low | Maps from a Fantasy Grounds module can share one scene id | Source trace | Fixed (ca5c032) |
+| MVT-20261120-084 | Low | The assistant's conversation is unusable after a reply cut off mid tool call | Source trace | Fixed (fac0a94) |
+| MVT-20261120-085 | Low | Forged in the Dark: downtime coin is never checked; assisting stresses anyone's scoundrel | Source trace | Fixed (fac0a94) |
+| MVT-20261120-086 | Low | Fate: a free invoke listed twice spends then fails; a Will slot absorbs physical hits | Source trace | Fixed (dbf103f) |
+| MVT-20261120-087 | Low | Four smaller combat rules errors (3.5E, C&C, Basic Fantasy, 5E) | Source trace | Fixed (fe194b7, 84add5a) |
+| MVT-20261120-088 | Low | `kraken_template` place with `target` and no fight leaves the template, then errors | Source trace | Fixed (edf35d0) |
+| MVT-20261120-089 | Low | Chat sent while reconnecting is dropped and the box cleared | Source trace | Fixed (cb962bf) |
+| MVT-20261120-090 | Low | Two copies of the app can host and save the same campaign | Source trace | Fixed (cff0882) |
+| MVT-20261120-091 | Low | Who understands a language is capped at 24 character names | Source trace | Fixed (cb962bf) |
+| MVT-20261120-092 | Low | Every active book's file name is sent to players | Source trace | Fixed (cb962bf) |
+| MVT-20261120-093 | Low | The wizard-art copy writes outside its folder for a crafted archive | Source trace | Fixed (cb962bf) |
+
+### MVT-20261119-032 · The host's error messages are never shown while seated
+
+**High · Fixed 2026-11-20 (c016d09) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+The host sends `{ type: "error", reason }` from 61 places in `tableServer.cjs`. The client stores the reason in `session.error`, and the only thing that renders `session.error` is the start screen, which is shown only when not connected. A seated GM or player therefore sees nothing. This includes the message added for 006: a failed `/save` now sends an error instead of "Campaign saved", and the GM is shown neither. The success notice is passed only to the map view, so with no map open `/save` gives no feedback at all.
+
+**Source** `src/session/useSession.ts:799` · `src/App.tsx:525–529, 666` · `electron/tableServer.cjs:3005–3007`
+
+**How to fix.** Render `session.error` (and `session.notice`) as a toast in `Desktop`, whatever is open, and clear it after a few seconds. Also add the error as a local chat line so it stays in the log.
+
+**Fix verification.** With no map open, force a failed save and a refused action (`/kick` with a wrong name): each reason is on screen.
+
+### MVT-20261119-033 · Trap saves are still a bare d20 in C&C and for any creature not on the tracker
+
+**High · Fixed 2026-11-20 (c016d09) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+The fix for 009 maps "dex" to Dexterity inside `save5e` only. Two cases from the original finding remain:
+
+- **Castles & Crusades.** `combat.save` throws "Pick an attribute." for anything not in the six full names. `resolveTrap` swallows that and rolls `1d20` against the number in Save DC, which in C&C is the challenge level. A CL 3 trap is saved on a 3 or better, about 90% of the time, with no attribute bonus, level or prime.
+- **Any game, creature not on the tracker.** `rollSave` only asks the game for a save when the token has a tracker entry. Traps are mostly sprung while exploring, with no fight running, so those saves are a bare d20 too. `apply` adds the creature to the tracker afterwards, for the damage only.
+
+**Source** `electron/tableServer.cjs:925–941, 957–961` · `electron/combat.cjs:3727–3728, 2376–2378` · `studio/web/regions.js:117–118`
+
+**How to fix.** Resolve the save name once per ruleset in `combat.save` (the same prefix rule for C&C's `STATS`). In `rollSave`, add the token's record to the tracker before the save, as `apply` already does before damage. Report an unknown save name to the GM instead of rolling a flat d20 silently.
+
+**Fix verification.** C&C: a prime Dexterity save against CL 3 from a trap equals the tracker's own save on the same forced die. 5E: a character not on the tracker gets the save bonus.
+
+### MVT-20261119-034 · Starforged legacy rewards are inverted
+
+**High · Fixed 2026-11-20 (c016d09) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+`TICKS` is the progress a mark adds by rank (troublesome 12 … epic 1). `vowReward` and the `forge_a_bond` branch reuse it for the legacy track reward, which runs the other way. Fulfilling an epic vow marks 1 tick; a troublesome one marks 12 ticks (3 boxes, 6 experience). The game's own text in `games/ironsworn/rules-text.mjs:87` gives the right table: troublesome 1 tick, dangerous 2 ticks, formidable 1 box, extreme 2 boxes, epic 3 boxes.
+
+**Source** `shared/ironsworn/rules.mjs:55, 252–257` · `electron/ironsworn.cjs:147–168`
+
+**How to fix.** Add `LEGACY_TICKS = { troublesome: 1, dangerous: 2, formidable: 4, extreme: 8, epic: 12 }` and use it in the Starforged branch of `vowReward` and in `forge_a_bond`. The "one rank lower on a weak hit" step is already right.
+
+**Fix verification.** A strong hit on an epic vow marks 12 ticks on Quests; on a troublesome vow, 1.
+
+### MVT-20261119-035 · `kraken_character_refresh` runs the C&C rules over other games' sheets
+
+**High · Fixed 2026-11-20 (c016d09) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+The tool branches on 2E, Basic Fantasy, 3.5E and 5E, then falls through to the SIEGE engine's `derive` and saves the result with `replace: true`. A Traveller, Apeira Astra, Cairn, Fate, Forged or Ironsworn character is rewritten as a C&C character (its `ac`, `slots` and attribute rows replaced or added). There is also no check that the record is a character, so an NPC or item id is rewritten the same way. The sheet's own edit path (`electron/siege.cjs:187–196`) dispatches all ten games.
+
+**Source** `electron/agent/tools.cjs:320–348`
+
+**How to fix.** Dispatch through the same per-game `derive` the sheet edit uses; refuse a record that is not a character and a ruleset with no engine.
+
+**Fix verification.** Refresh a Cairn and a Traveller character: the data is unchanged apart from derived fields their own rules write.
+
+### MVT-20261119-036 · Leaving after a failed save writes a recovery copy of the old state
+
+**Medium · Fixed 2026-11-20 (233fb21) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace · Residual of 006**
+
+Every leave and quit goes through `stopTable`, which flushes (ignoring the result), sets `table = null`, then calls `closeCampaign`. In `closeCampaign` the retry runs with no table, so `table.persisted()` is not included. If the retry succeeds it writes the last state that was saved, marks the campaign clean and returns: the unsaved changes are gone and nothing is reported. If it fails, the recovery file is written from the same old state. Nothing in the app reads `recovery/` or tells the GM it exists. A manual backup that could not save returns `null` and the menu shows no error.
+
+**Source** `electron/backend.cjs:338–355, 358–366, 392–402`
+
+**How to fix.** In `stopTable`, take `table.persisted()` once before the table is stopped and keep it; have the flush and the recovery copy use that snapshot. Return the failure to the window so Leave and Quit can say so, and offer any `recovery/<id>-*.json` when the campaign is next opened.
+
+**Fix verification.** With writes to the campaign folder failing, change a token, then leave: the recovery file holds the moved token, the GM is told, and the next open offers it.
+
+### MVT-20261119-037 · A damaged account roster drops every account for the sitting
+
+**Medium · Fixed 2026-11-20 (233fb21) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace · Residual of 007**
+
+The fix keeps the damaged file, but the store still starts empty. `accounts.has(name)` is then false for everyone, so a name that had a password can be taken by anyone at the table address, with that name's characters. The GM is told only on the console, or when they try to add an account. A player who types a password gets the GM's recovery text ("Restore accounts.json …") as the refusal.
+
+**Source** `electron/accounts.cjs:36–64` · `electron/tableServer.cjs:2151–2184`
+
+**How to fix.** Expose `damaged` from the store. While it is set, refuse player seats for names that own characters (or all player joins) with a short reason, and show the GM a notice when the table opens.
+
+**Fix verification.** With a truncated roster, a join as a name that had an account is refused, and the GM sees why.
+
+### MVT-20261119-038 · A focused, untouched sheet field writes its old value back
+
+**Medium · Fixed 2026-11-20 (1a2220d) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+`Field` stops following the record while it has focus, and on blur saves whenever its text differs from the record's value. A player whose cursor is in Wounds while the GM applies damage from the tracker sees the old number, and clicking away saves it: the damage is undone without a word. This is the core field every sheet uses.
+
+**Source** `src/core/fields/Field.tsx:11–17`
+
+**How to fix.** Remember the value at focus (or set a dirty flag in `onChange`) and save only when the user changed the text. If the record changed underneath an unedited field, take the new value.
+
+**Fix verification.** Focus Wounds, apply 5 damage from the tracker, blur: wounds keep the damage.
+
+### MVT-20261119-039 · The tracker's HP, AC and Bonus boxes send every keystroke
+
+**Medium · Fixed 2026-11-20 (1a2220d) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+Each change sends `Number(value) || 0`. Clearing the HP box of a wounded NPC to retype it sends `hp: 0`, which reads as Dead, and `leaveDeathMarkers` runs on every tracker change, so a death marker is left on the map (when markers are on) and stays after the new number is typed. A first digit below the wounds does the same.
+
+**Source** `src/combat/CombatTracker.tsx:491, 497, 501` · `electron/tableServer.cjs:791–792, 809–832` · `shared/map/geometry.mjs:581–582`
+
+**How to fix.** Keep a local draft and commit on blur or Enter, as `RoundBox` in the same file does.
+
+**Fix verification.** Retype the HP of a wounded creature: one update is sent, and no marker appears.
+
+### MVT-20261119-040 · A number field saves 0 for "1,200"
+
+**Medium · Fixed 2026-11-20 (1a2220d) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+Number fields are text inputs saved with `Number(text) || 0`. "1,200", "2,5" or "12gp" is `NaN`, so 0 is saved and the old value is lost. XP and coin amounts are the likely victims.
+
+**Source** `src/core/parts/FieldView.tsx:23` · `src/core/parts/Parts.tsx:778` · `src/books/RecordEditor.tsx:293`
+
+**How to fix.** Strip thousands separators, parse strictly, and on `NaN` put the old value back without saving.
+
+**Fix verification.** Typing "1,200" in XP saves 1200; typing "abc" leaves the old number.
+
+### MVT-20261119-041 · Fate: a second hit before the player absorbs is added into one hit
+
+**Medium · Fixed 2026-11-20 (4a12191) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+A PC's pending hit is one object. A second hit on the same track adds its shifts (2 then 3 becomes one 5-shift hit, which no single stress box covers); a hit on the other track replaces the pending one, which is lost. In Fate each hit is absorbed on its own.
+
+**Source** `electron/fateCombat.cjs:148–154`
+
+**How to fix.** Keep pending hits as a queue of `{ shifts, track, by }` and absorb the first.
+
+**Fix verification.** Two hits of 2 and 3 are absorbed with the 2-box and the 3-box and no consequence.
+
+### MVT-20261119-042 · 3.5E Strength to damage
+
+**Medium · Fixed 2026-11-20 (4a12191) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+`Math.floor(str * 1.5)` is applied to penalties too, so Strength 8 with a quarterstaff is −2 where the rule gives −1 (only a bonus is multiplied). A sling is treated like a bow ("its penalty only"); the SRD gives a sling the full Strength modifier, as for thrown weapons.
+
+**Source** `shared/dnd35/rules.mjs:275–278`
+
+**How to fix.** `kind.twoHanded && str > 0 ? Math.floor(str * 1.5) : str`, and give `/sling/i` the full modifier.
+
+**Fix verification.** Str 8 quarterstaff 1d6−1; Str 14 sling 1d4+2.
+
+### MVT-20261119-043 · Forged in the Dark: a roll whose clock is gone loses the roller's costs
+
+**Medium · Fixed 2026-11-20 (4a12191) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+The helper's stress is saved and the dice are posted, then `clocks.tick` throws for a clock that was removed, hidden or locked, before `save()` runs. The roller's push stress and desperate xp are never stored and the client gets an error.
+
+**Source** `electron/forged.cjs:288–309` · `electron/clocks.cjs:73–76`
+
+**How to fix.** Check the clock before any cost is paid, or `save()` before ticking and report a failed tick in chat.
+
+**Fix verification.** A pushed, assisted roll naming a removed clock is refused before anyone pays, or completes with both costs stored.
+
+### MVT-20261119-044 · The assistant's file guard refuses record paths and misses Map Studio's file arguments
+
+**Medium · Fixed 2026-11-20 (9a55208) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace of the guard; the tools' arguments are as the area pass reported**
+
+`touchesDisk` refuses any tool call whose input has a `path` string. Several tools use `path` for a record path inside a book (`kraken_library`, `kraken_table`, `kraken_story`, `kraken_record_duplicate`), so the in-app assistant cannot start a book's encounter or roll a book's table. The same guard checks `file` for `kraken_tile` only, so `kraken_map_studio` render, export and open take a disk path from the assistant.
+
+**Source** `electron/assistant.cjs:47–52` · `electron/studio/agentTools.cjs:208–263` · `electron/agent/tools.cjs:2346`
+
+**How to fix.** Replace the blanket rule with a list of disk arguments per tool, including Map Studio's `file` and `folder`.
+
+**Fix verification.** The assistant can add a book's battle by its record path, and is refused a Map Studio render to a path.
+
+### MVT-20261119-045 · `kraken_chat_send` with a link drops `to`
+
+**Medium · Fixed 2026-11-20 (9a55208) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+With `link`, the tool calls `sayLink`, which accepts only `from`, `share` and `secret`. `to`, `kind`, `mood` and `lang` are dropped, so a whisper with a link is posted to every seat. The chat window's own path keeps `to` and `link` on one line.
+
+**Source** `electron/agent/tools.cjs:708–710` · `electron/tableServer.cjs:3644–3650`
+
+**How to fix.** Give `sayLink` the same `extra` object `say` takes and pass it from the tool.
+
+**Fix verification.** A linked whisper to one player is not in another player's chat.
+
+### MVT-20261119-046 · `kraken_token_move` with `ids` and `asPlayer` moves as the GM
+
+**Medium · Fixed 2026-11-20 (9a55208) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace of the tool**
+
+The single-token form moves as the token's owner when `asPlayer` is set. The group form passes the GM's seat, so the tokens do not spring traps or teleports and ignore a movement lock, although the description promises a player's move.
+
+**Source** `electron/agent/tools.cjs:1161–1170, 1176`
+
+**How to fix.** With `asPlayer`, move each token as its owner's seat and return `requested` and `sprang` per token.
+
+**Fix verification.** A group move across a trap holds the token that stepped in.
+
+### MVT-20261119-047 · A router port opened after the 9-second wait is never closed
+
+**Medium · Fixed 2026-11-20 (9a55208) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+Hosting races `openPort` against a 9-second timer. When the timer wins, the GM is told the router took too long, but the mapping can still complete; its handle is discarded, so Leave never removes it and its renewal keeps running until the app exits.
+
+**Source** `electron/backend.cjs:741–742, 405–407`
+
+**How to fix.** Keep the `openPort` promise; when it settles late, remove the mapping at once, or adopt it if the table is still hosted.
+
+**Fix verification.** With a stubbed router that answers after 10 seconds, the port is closed again.
+
+### MVT-20261119-048 · After a reload, your own whispers and self-rolls are gone
+
+**Medium · Fixed 2026-11-20 (1b30d4e) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+Chat lines store the sender's connection id, which is new on every connection. `seesLine` matches the sender by that id, so after a reload or a dropped connection the history sent on joining leaves out the whispers you sent and your self-rolls (the GM's self-rolls too).
+
+**Source** `electron/tableServer.cjs:1154–1165, 2058`
+
+**How to fix.** Store the sender's seat name (or `@gm`) on the line and match on that.
+
+**Fix verification.** Whisper, reload, and the sent whisper is still in the log.
+
+### MVT-20261119-049 · A date set by hand leaves the ration clock stale
+
+**Low · Fixed 2026-11-20 (0f858a3) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace · Residual of 008**
+
+`calendar.set` and a backwards `advance` never call `onTime`, so `lastDay` is not moved. After the date is set forward by hand, the next advance of any length eats a day's rations with no midnight crossed. After it is set back (or the calendar is changed to one with lower year numbers), each character's `fedDay` is in the future and nobody eats until the date passes it.
+
+**Source** `electron/calendar.cjs:68–84, 96–99` · `electron/bookkeeping.cjs:215–217, 287–311`
+
+**How to fix.** Tell bookkeeping when the date is set by hand: reset `lastDay` to the new day, and clamp a `fedDay`/`wateredDay` that is later than today.
+
+**Fix verification.** Set the date forward a month, advance one hour: nothing is eaten. Set it back a month, cross a midnight: one ration.
+
+### MVT-20261119-050 · Two campaigns with the same name share one maps folder
+
+**Low · Fixed 2026-11-20 (613bac5) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace · Residual of 004**
+
+Own maps live in `Documents/Kraken VTT/Campaigns/<display name>/Maps`, and names are not unique (`create` and `duplicate` do not check). Renaming one of two same-named campaigns moves the whole folder, and the other campaign's image records then name files that are gone. Deleting a campaign leaves its named folder behind for the next campaign of that name.
+
+**Source** `electron/backend.cjs:506–518, 644–657, 672–678` · `electron/campaigns.cjs:65–81, 208–217`
+
+**How to fix.** Key the folder by campaign id (with the name as a readable prefix), or refuse a duplicate name; on rename, move only the files this campaign's records name.
+
+**Fix verification.** Two campaigns named alike each keep their maps after one is renamed.
+
+### MVT-20261119-051 · An unreadable `prefs.json` is treated as empty and overwritten
+
+**Low · Fixed 2026-11-20 (0f858a3) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+The loader swallows every read and parse error. The next colour or dice change writes a file holding one person, and everyone else's colours and dice looks are gone. This is the pattern 007 fixed for accounts.
+
+**Source** `electron/prefs.cjs:55–66`
+
+**How to fix.** Apply the `accounts.cjs` guard: tell missing from damaged, keep a copy, and do not write over a damaged file.
+
+**Fix verification.** A truncated `prefs.json` is left byte for byte after a colour change.
+
+### MVT-20261119-052 · `kraken_calendar` with `day` and no `month` lands in the first month
+
+**Low · Fixed 2026-11-20 (0f858a3) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+`dayOf` uses `(args.month ?? 1)` and `args.day ?? 1`, though the schema says a missing month or day means today's. `set` with `day: 15` in mid-year jumps to the 15th of the first month; `note-add` writes on the wrong day.
+
+**Source** `electron/agent/tools.cjs:1676–1686`
+
+**How to fix.** Default the missing half from the current date.
+
+### MVT-20261119-053 · `kraken_door` with an unknown `state` toggles the door
+
+**Low · Fixed 2026-11-20 (0f858a3) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+`{ closed: 0, open: 1, locked: 2 }[args.state]` is `undefined` for "close" or "unlock", which `setDoor` treats as a toggle. A closed door opens and the tool reports success.
+
+**Source** `electron/agent/tools.cjs:2045–2046`
+
+**How to fix.** Throw when `state` is not one of the three words.
+
+### MVT-20261119-054 · `/w Ann, hello there` makes "hello" a recipient
+
+**Low · Fixed 2026-11-20 (0f858a3) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+After a comma, `splitNames` takes the next word as a name even when nobody has it. The whisper goes to `["Ann", "hello"]` with the text "there". A whisper to a name nobody has is sent with no warning.
+
+**Source** `src/ui/chatCommands.ts:79–93`
+
+**How to fix.** After a comma accept only a known name, else treat the rest as the message; say so when no recipient is at the table.
+
+### MVT-20261119-055 · `/volume` with no number mutes the master volume
+
+**Low · Fixed 2026-11-20 (0f858a3) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace**
+
+`Number("")` is 0, which passes the range check, so the help line is never reached and the volume is set to 0.
+
+**Source** `src/ui/chatCommands.ts:97–100, 331–336`
+
+**How to fix.** Return `null` from `percent()` for an empty string.
+
+### MVT-20261119-056 · Ironsworn: a player gets a free asset
+
+**Low · Fixed 2026-11-20 (0f858a3) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace · Crafted client only**
+
+The cost applies only to `advance`, and the `asset-add` guard tests the raw `args.free`, not the GM-gated `free`. A player's `asset-add` with `free: true` passes and costs nothing.
+
+**Source** `electron/ironsworn.cjs:582, 598–600`
+
+**How to fix.** `if (action === "asset-add" && seat.role !== "dm") throw …`.
+
+### MVT-20261119-057 · Party parcel inputs are driven by the host's echo
+
+**Low · Fixed 2026-11-20 (fcf2a59) · Filed 2026-11-19 19:55:41 PST (UTC-08:00) · Source trace; the lost keystroke depends on timing and was not exercised**
+
+The parcel's coin and "give to" inputs take their value from the party view and send a patch on every keystroke. Until the host's reply arrives the box shows the old value, so a second key inside that gap replaces the first, and an input method's composition is broken.
+
+**Source** `src/party/PartySheet.tsx:111, 374`
+
+**How to fix.** Keep a local draft, commit on blur or Enter, and follow the prop only when not focused.
+
+### MVT-20261120-058 · One malformed network message stops the host
+
+**High · Fixed 2026-11-20 (c016d09) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace; the throwing expression run in Node**
+
+`text()` and `num()` call `String(value)` and `Number(value)` on whatever JSON arrived. For an object whose `toString` is not a function, such as `{"toString":1}`, both throw. The WebSocket `message` listener has no `try/catch` and the backend process has no `uncaughtException` handler (`logFile.cjs:51` only logs), so the backend exits: the table stops, every player is dropped, and changes since the last save are lost. `{"type":"join","name":{"toString":1}}` throws at the ban check, which runs before the table password is tested, so anyone who can reach the port can do it. Joined seats can do the same through `chat`, `ping`, `ruler` and most sheet messages.
+
+**Source** `electron/tableServer.cjs:112–120, 2074, 2101, 2113, 3465, 3509` · `electron/logFile.cjs:51` · `electron/main.cjs:80–87`
+
+**How to fix.** Wrap the body of `onMessage` in `try/catch` (log it; close the socket when the seat has not joined). Make `text` and `num` accept only strings and numbers. Add an `uncaughtException` handler in the backend that logs, saves the hosted campaign and keeps running. Also put `accounts.signIn` at line 2156 inside a `try`, since its `save()` can throw.
+
+**Fix verification.** Send each of those frames to a hosted table: the host keeps running and the other seats stay connected.
+
+### MVT-20261120-059 · A damage card's ×½ or ×0 on a creature the roll killed heals it back
+
+**High · Fixed 2026-11-20 (c016d09) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+`landOn` records the amount asked for (`row.taken = dealt.amount`), but `applyWounds` clamps wounds at the creature's maximum in 5E, Basic Fantasy, Traveller and Apeira Astra. `applyCard` then works from the difference. A 5 HP orc takes a 12-point roll and dies; the GM clicks ×½ for a forgotten resistance; `want` is 6, the difference is −6, and 6 wounds are taken back: the orc stands at 5/5. Six damage should still kill it. A character at 3/20 who took 10 and gets ×½ ends at 5 HP with death saves cleared.
+
+**Source** `electron/combat.cjs:2270–2284, 2287–2317, 1076, 1080, 1085, 1092–1095`
+
+**How to fix.** When a card first lands on a creature, keep a snapshot on the row (wounds, temporary hit points, death saves, `stabilized`). On a button, put the snapshot back and apply `want` fresh from it.
+
+**Fix verification.** 5E: 12 damage on a 5 HP creature, then ×½, leaves it Dead. ×0 returns it to exactly its state before the roll.
+
+### MVT-20261120-060 · A token off the map's picture sees the whole map through every wall
+
+**High · Fixed 2026-11-20 (c016d09) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Reproduced against `shared/map/geometry.mjs`**
+
+Sight is clipped to the scene's rectangle and assumes the viewer is inside it. With the viewer outside, the rays that miss the box run to a far reach and the polygon closes around the whole scene. In a 2000×1000 scene with one wall across it, a viewer 150 px left of the picture saw a point behind the wall; the same viewer inside did not. A player's token gets there when the GM parks the party beside the map, when it is moved off an edge with no wall, or when it stands in a Foundry scene's padding. That player is then sent every unhidden token, door and light, and the area is merged into their saved explored map. Only placing a token checks the bounds; moving one does not.
+
+**Source** `shared/map/geometry.mjs:358–376, 486–489` · `electron/mapState.cjs:926–962, 1204, 1493`
+
+**How to fix.** In `sceneSight`, return an empty polygon when the origin is outside the scene's bounds. Clamp a player's move to the scene rectangle in `stepToken`, as `place()` does.
+
+**Fix verification.** A token outside the rectangle sees nothing behind a wall, and its player's explored map does not grow.
+
+### MVT-20261120-061 · A player with no visible token of their own is sent the whole map
+
+**Medium · Fixed 2026-11-20 (1a2220d) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace of the view; the player's own Remove button is as the map pass reported**
+
+The player view takes `mine` from the tokens that are shown, and uses sight only when `mine` is not empty. When the GM hides a player's token, or the player removes it, `vision` is `null`: that player gets every unhidden token and door with no sight mask. The comment says a player with no token sees the whole map on purpose, but a hidden token is not "no token", and a player can bring it about themselves.
+
+**Source** `electron/mapState.cjs:1199–1204, 1732–1743`
+
+**How to fix.** Work out `mine` from every token the seat owns, hidden ones included. Give a seat whose character has entered the scene an empty sight rather than none.
+
+**Fix verification.** Hide a player's token with sight on: their map goes dark instead of opening up.
+
+### MVT-20261120-062 · A player reads other people's whispers by naming a character
+
+**Medium · Fixed 2026-11-20 (1a2220d) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+A whisper reaches anyone who holds a character with the addressed name. The check that a player's character never takes another's name runs only on rename, only against other characters. Creating a character has no check, and nothing reserves "GM". A player who makes a character called `GM` receives every `/gm` whisper (the client sends `to: ["GM"]`); one named after another player or their character receives theirs and can speak as that name.
+
+**Source** `electron/tableServer.cjs:53–60, 1159–1164` · `electron/records.cjs:308–312` · `src/ui/chatCommands.ts:184`
+
+**How to fix.** One name check for create, rename, build and import: not another character's name, not a seat or account name, not GM, DM, Agent, Combat or Map. Refuse those as seat names at join. Send `/gm` to the GM's role, not to a name.
+
+**Fix verification.** A player cannot create or rename a character to "GM" or to another character's name; a `/gm` whisper reaches only the GM and its sender.
+
+### MVT-20261120-063 · A Map Studio save resets doors
+
+**Medium · Fixed 2026-11-20 (accfc40) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+Door state at the table is kept by wall id, and the bridge gives every wall a new id on each save (`<id>-<n>` appended again each cycle). It exports the wall's design state, never the live one, and does not carry `found`, `group` or a wall the GM switched off. After any save of a played map, doors the GM locked or players opened go back to their design state, a revealed secret door is secret again, and a double door's two sides stop opening together.
+
+**Source** `electron/studio/krakenBridge.cjs:44–54, 56–75` · `electron/mapState.cjs:1959`
+
+**How to fix.** Keep ids stable through the round trip (reuse the id for a one-segment wall). Carry `found`, `group` and `hidden`. In `fromStudio`, move the old door states to the new ids.
+
+**Fix verification.** Lock a door, reveal a secret door, save from Map Studio without touching them: both are as they were.
+
+### MVT-20261120-064 · A Map Studio save rewrites lights and weather it does not understand
+
+**Medium · Fixed 2026-11-20 (accfc40) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+`fromStudio` replaces the scene's lights and weather whole with what the bridge converts. Weather types the bridge has no name for (its table lists rain, snow, blizzard, fog, clouds and water) are deleted, and every surviving layer comes back with `players: true` and a plain inside mask. Lights keep only position, radius, colour, flicker or pulse, and on/off; any other setting a light had at the table is dropped.
+
+**Source** `electron/studio/krakenBridge.cjs:80–104, 110–137` · `electron/mapState.cjs:1967–1968`
+
+**How to fix.** Merge by id in `fromStudio`: keep table-only fields from the old record, and keep lights and layers the Studio project never held.
+
+**Fix verification.** A GM-only weather layer and a light hidden from players are unchanged after an unrelated save.
+
+### MVT-20261120-065 · Terrain and Pit walls drawn in Map Studio arrive switched off
+
+**Medium · Fixed 2026-11-20 (accfc40) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+Map Studio's Terrain and Pit types carry the `hidden` flag (it hides the toggle from players). The bridge turns `hidden` on anything but a secret door or toggle wall into the table's `hidden: true`, which means the wall is off, so it blocks neither sight nor movement. Map Studio's own play test honours those walls, so the GM tests one thing and plays another.
+
+**Source** `electron/studio/krakenBridge.cjs:64, 71` · `studio/web/los.js:8, 16`
+
+**How to fix.** Do not map the flag to `hidden` for terrain and pit. Carry `allow_move` as the importer in `electron/importers/fgMaps.cjs` does.
+
+**Fix verification.** A pit drawn in Map Studio stops a token at the table.
+
+### MVT-20261120-066 · A line spoken in a language is plain text for everyone after the host restarts
+
+**Medium · Fixed 2026-11-20 (1b30d4e) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+`savedChat` rebuilds each saved line from a fixed list of fields that has no `lang` or `understood`. After the campaign is closed and opened again, `heard` finds no language on the line and sends the words to every player. Read-aloud lines lose their kind and title the same way, and their text is cut to 500 characters.
+
+**Source** `electron/tableServer.cjs:396–423, 880–887`
+
+**How to fix.** Keep `lang`, `understood`, `title` and the read-aloud kind in `savedChat`, with the read-aloud length limit.
+
+**Fix verification.** A line in Elvish is still garbled for a non-speaker after a restart.
+
+### MVT-20261120-067 · 5E spell attacks ignore the caster's attack effects
+
+**Medium · Fixed 2026-11-20 (4a12191) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+A weapon attack adds `effectBonus(source, "ATK", target)` and `effectDice(...)`. A spell attack rolls `1d20 + spellcasting.attack` only, so Bless and Bane do nothing to it.
+
+**Source** `electron/combat.cjs:2433, 2523` (compare `2170–2173`)
+
+**How to fix.** Build the spell attack's formula as `attack5e` does.
+
+### MVT-20261120-068 · Healing from a spell or a card does not stop a dying creature bleeding (3.5E, 2E)
+
+**Medium · Fixed 2026-11-20 (4a12191) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+The tracker's Heal box marks a creature healed in the dying range as stable. `healBy`, used by spells, cards and dropped rolls, does not. A 3.5E fighter at −8 cured to −3 still rolls the 10% each turn and loses hit points; a 2E character keeps bleeding.
+
+**Source** `electron/combat.cjs:2261–2267, 3500, 974–987`
+
+**How to fix.** Move the stabilise-on-heal line into `healBy` (or into `applyWounds` for healing).
+
+### MVT-20261120-069 · An Armor Class of exactly 0 on a sheet is treated as missing
+
+**Medium · Fixed 2026-11-20 (9d839b2) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+`ac: Number(data.ac?.total) || entry.ac` falls back to the value captured when the character joined the tracker. A 2E character who reaches AC 0 is attacked against the old AC; an Apeira Astra or Traveller character who takes their armour off keeps its protection.
+
+**Source** `electron/combat.cjs:690`
+
+**How to fix.** Use the sheet's value whenever it is a finite number.
+
+### MVT-20261120-070 · Basic Fantasy: a turn is counted as one minute, and spell slots are off by one level
+
+**Medium · Fixed 2026-11-20 (9d839b2) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace; the slot table read with Node**
+
+A turn is 600 seconds only when the game's round is a minute, so in Basic Fantasy (10-second rounds, 10-minute turns) "1 turn" lasts 6 rounds where 60 is right, and turned undead flee for `turns × 10` rounds. Separately, `castText` uses `level` as the slot index for any game whose `spellcasting` is one object; Basic Fantasy's `perday[0]` is 1st level (a 1st-level Magic-User has `[1,0,0,0,0,0]`), so that caster is told there is no 1st-level spell left and others spend the next level up.
+
+**Source** `electron/combat.cjs:2676–2677, 2052–2053, 2609–2613` · `shared/bfrpg/actions.mjs:14` · `shared/bfrpg/rules.mjs:519–521`
+
+**How to fix.** Give each game a `turnSeconds`. Use `level − 1` for Basic Fantasy's slots.
+
+### MVT-20261120-071 · 3.5E saves rolled from the sheet ignore natural 1 and natural 20
+
+**Medium · Fixed 2026-11-20 (9d839b2) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+`check35` judges a save by the total alone. The tracker's `save35` applies the rule (a 1 fails, a 20 succeeds).
+
+**Source** `electron/dnd35.cjs:51–52` (compare `electron/combat.cjs:1707–1708`)
+
+**How to fix.** For a save without take 10 or 20, read the kept die and use the `save35` rule.
+
+### MVT-20261120-072 · Act now during a tied initiative gives a second turn in the same round
+
+**Medium · Fixed 2026-11-20 (9d839b2) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace; the tie order was not exercised**
+
+Act now gives the creature the interrupted creature's initiative. Nothing records that it has acted. When others share that initiative and sort before it, the order runs on from the interrupted creature and reaches the act-now creature again, with its start-of-turn effects a second time.
+
+**Source** `electron/combat.cjs:3127–3142, 3277–3297`
+
+**How to fix.** Mark the round the entry acted in and skip it in `nextStep`, or sort an act-now entry directly after the one it cut in on.
+
+### MVT-20261120-073 · Activating a book can replace another active book's records
+
+**Medium · Fixed 2026-11-20 (bd344c6) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace; the empty prefix run in Node**
+
+A book's record ids are `<slug of its name>:<FG path>`. The slug keeps only a–z and 0–9, so a name in Japanese, Russian, Chinese or Korean gives an empty prefix, and two long names can share their first 48 characters. `importModule` removes an existing record with the same id before creating its own, so the second book's `npc.id-00001` replaces the first's, and deactivating the second deletes it.
+
+**Source** `electron/importers/fgModule.cjs:116–122, 436, 463, 488`
+
+**How to fix.** Add a short hash of the full name to the prefix. Replace an existing id only when it came from the same book.
+
+### MVT-20261120-074 · "Back up now" can make no backup and say nothing
+
+**Medium · Fixed 2026-11-20 (233fb21) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+`backupCampaign` returns `null` when the save before it fails, when a copy fails, or when the campaign has no files yet. The menu ignores the value and redraws the unchanged list. A GM who presses it before a risky change believes a backup exists.
+
+**Source** `electron/backend.cjs:358–371, 681` · `electron/campaigns.cjs:278–279` · `src/setup/CampaignMenu.tsx:199–203`
+
+**How to fix.** For the manual action, throw with the reason and show it in the menu's note.
+
+### MVT-20261120-075 · Players can take off or pause any debuff on their own character
+
+**Medium · Fixed 2026-11-20 (9a55208) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+With the default "lights and conditions" setting, removing or pausing an effect classes anything that is not a light as a condition, so a player may take Bane off their own character although they could not put it on. Applying classes a label as a light when it has a `LIGHT:` part anywhere, so `Lamp; LIGHT: 1/1; ATK: 20` passes as a light with its bonus.
+
+**Source** `electron/effects.cjs:80–86, 108, 129, 141–142`
+
+**How to fix.** One classifier for apply, remove and update: a light only when every part is a light, a condition only when every part is a condition word, otherwise a buff or debuff.
+
+### MVT-20261120-076 · The table map's picture is served to players while it is not shared
+
+**Medium · Fixed 2026-11-20 (1a2220d) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace · Needs a deliberate request**
+
+With Share off, a player is sent no scene, but `/table/image` checks only that the token belongs to some seat. A player who requests it with their own token gets the full picture.
+
+**Source** `electron/tableServer.cjs:1537–1544`
+
+**How to fix.** Find the seat by its token and answer 404 when it is a player and the scene is held back.
+
+### MVT-20261120-077 · Hiding an unidentified name rewrites every string that contains it
+
+**Medium · Fixed 2026-11-20 (9a55208) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+`hideNames` replaces the real name wherever it occurs in any string sent to players. With a token "Goblin" shown as "Small shape", an identified "Goblin Archer" reads "Small shape Archer", "Goblin 12" becomes "Small shape2" when "Goblin 1" is hidden, and ids, paths and sound names in the same message are rewritten too.
+
+**Source** `electron/records.cjs:144–150` · `electron/tableServer.cjs:888–897`
+
+**How to fix.** Replace on word boundaries, longest names first, and only in display fields.
+
+### MVT-20261120-078 · A hidden creature's death marker, with its name, goes to every player
+
+**Medium · Fixed 2026-11-20 (1a2220d) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+`leaveDeathMarkers` does not look at whether the token or tracker entry is hidden, and the player view filters markers only by the GM's mask. A hidden foe that dies leaves a named marker on every player's map.
+
+**Source** `electron/tableServer.cjs:809–829` · `electron/mapState.cjs:1283`
+
+**How to fix.** Skip the marker, or keep it GM-only, when the token or entry is hidden; leave the name out of the player view.
+
+### MVT-20261120-079 · A gridless map still measures in whole squares
+
+**Medium · Fixed 2026-11-20 (9a55208) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Reproduced against `shared/map/geometry.mjs`**
+
+`pathDistance` means a gridless scene to be straight-line but calls `gridDistance`, which has no gridless branch. With the default diagonal rule, 300 by 400 px at 100 px per 5 ft reads 20 ft, the same as on a square grid; the straight line is 25 (which the "raw" rule gives).
+
+**Source** `shared/map/geometry.mjs:126–142, 170–172`
+
+**How to fix.** In `gridDistance`, treat grid type none as the raw measure.
+
+### MVT-20261120-080 · Only one map can be held back from players
+
+**Low · Fixed 2026-11-20 (a1e2f72) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+The held-back map is one id. Turning Share off on a second map, or sharing it, forgets the first, which is sent to players the next time it opens.
+
+**Source** `electron/tableServer.cjs:3012–3014, 3453–3456`
+
+**How to fix.** Keep a set of held-back scene ids.
+
+### MVT-20261120-081 · The GM's ping on a private image shows on the players' map
+
+**Low · Fixed 2026-11-20 (a1e2f72) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+A ping is broadcast to every seat with no scene id. The ruler beside it skips players when the GM is on a private image or the map is held back.
+
+**Source** `electron/tableServer.cjs:3464–3469` (compare `4027–4032`)
+
+**How to fix.** Apply the ruler's guard and send the scene id.
+
+### MVT-20261120-082 · Every token that shares the active creature's record is marked as the active turn
+
+**Low · Fixed 2026-11-20 (fac0a94) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+A token is active when its own entry is, or when its record is the active record. Four goblins placed from one record all light up.
+
+**Source** `electron/mapState.cjs:1115`
+
+**How to fix.** Use the record only when the active entry has no token.
+
+### MVT-20261120-083 · Maps from a Fantasy Grounds module can share one scene id
+
+**Low · Fixed 2026-11-20 (ca5c032) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace of the id**
+
+The id is 16 characters of the book's name plus the map's name. Two maps with the same name in one book, or in two books whose names start alike, share walls, tokens, explored areas and a painted picture.
+
+**Source** `electron/importers/fgMaps.cjs:282, 290`
+
+**How to fix.** Build the id from the record's path and a hash of the full book name; keep the old id as an alias for maps already played.
+
+### MVT-20261120-084 · The assistant's conversation is unusable after a reply cut off mid tool call
+
+**Low · Fixed 2026-11-20 (fac0a94) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace of the order; the provider's refusal was not exercised**
+
+The assistant's message, tool calls included, is stored before the cut-off check returns, so the history ends with tool calls that have no results. Later requests should fail until the GM resets.
+
+**Source** `electron/assistant.cjs:217–222, 246–251`
+
+**How to fix.** On a cut-off, drop the tool calls from the stored message or add an error result for each.
+
+### MVT-20261120-085 · Forged in the Dark: downtime coin is never checked, and assisting stresses anyone's scoundrel
+
+**Low · Fixed 2026-11-20 (fac0a94) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace · Agent tool or crafted client**
+
+`coin` raises a downtime result by that many levels while the purse only clamps at 0. `assist` may name any scoundrel, who takes the stress with no say.
+
+**Source** `electron/forged.cjs:396–397, 279–295`
+
+**How to fix.** Refuse when the coin is not there; require the helper to be the seat's own or the GM's.
+
+### MVT-20261120-086 · Fate: the same free invoke listed twice spends and then fails; a slot from Will absorbs physical hits
+
+**Low · Fixed 2026-11-20 (dbf103f) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+Both entries pass the test for a free invoke before either is used, so the fate point is spent and the second use throws. `freeOf` returns every free consequence slot whatever the track.
+
+**Source** `electron/fate.cjs:152–160` · `shared/fate/rules.mjs:153–161, 261`
+
+**How to fix.** Count free uses per aspect before spending anything. Leave `mild2` out for mental hits and `mild3` for physical ones.
+
+### MVT-20261120-087 · Four smaller combat rules errors
+
+**Low · Fixed 2026-11-20 (fe194b7, 84add5a) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+- **3.5E:** a confirmed critical repeats the whole formula, so extra damage dice from effects are multiplied too. `electron/combat.cjs:1662–1674`
+- **C&C:** a natural 20 that misses still rolls and applies a critical. `electron/combat.cjs:3601–3618`
+- **Basic Fantasy:** an attack roll dropped on a creature as a hit stores the word "hit", which the damage roll reads as a miss. `electron/combat.cjs:3413–3414, 1946–1947`
+- **5E:** a spell effect lasting days is put on for that many rounds. `electron/combat.cjs:2491`
+
+**How to fix.** Repeat only the weapon's dice on a critical; require a hit for a critical; accept "hit" and "crit" in `damageBf`; add the day to the unit table.
+
+### MVT-20261120-088 · `kraken_template` place with `target` and no fight leaves the template, then errors
+
+**Low · Fixed 2026-11-20 (edf35d0) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+The template is placed before the tool looks for whose targets to set. With no tracker entry it throws, the template stays on everyone's map, and a retry stacks another.
+
+**Source** `electron/agent/tools.cjs:2117–2127`
+
+**How to fix.** Find the source first, or skip targeting and say so.
+
+### MVT-20261120-089 · Chat sent while reconnecting is dropped and the box cleared
+
+**Low · Fixed 2026-11-20 (cb962bf) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+`sendChat` returns without sending when the socket is not open, and the chat box clears the draft anyway.
+
+**Source** `src/ui/ChatDock.tsx:1087–1088` · `src/session/useSession.ts:1271–1276`
+
+**How to fix.** Keep the draft when nothing was sent, or disable the box while reconnecting.
+
+### MVT-20261120-090 · Two copies of the app can host and save the same campaign
+
+**Low · Fixed 2026-11-20 (cff0882) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+There is no single-instance lock, and "being played" is known only inside one process. Two windows hosting one campaign each write its whole state from their own memory; the last to save wins.
+
+**Source** `electron/main.cjs` (no `requestSingleInstanceLock`) · `electron/backend.cjs:635–636`
+
+**How to fix.** Take the single-instance lock, or a lock file in the campaign's folder while it is hosted.
+
+### MVT-20261120-091 · Who understands a language is capped at 24 character names
+
+**Low · Fixed 2026-11-20 (cb962bf) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+`understoodBy` keeps the first 24 characters that know the language, by name. In a campaign with more characters than that, a later one reads its own language as noise.
+
+**Source** `electron/tableServer.cjs:873–879, 884–885`
+
+**How to fix.** Work it out per reader when the line is sent.
+
+### MVT-20261120-092 · Every active book's file name is sent to players
+
+**Low · Fixed 2026-11-20 (cb962bf) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace**
+
+`shelfView` filters pictures by seat but sends the whole active list, so players learn which adventure the GM has loaded.
+
+**Source** `electron/tableServer.cjs:560`
+
+**How to fix.** Send players only the active books that are shared.
+
+### MVT-20261120-093 · The wizard-art copy writes outside its folder for a crafted archive
+
+**Low · Fixed 2026-11-20 (cb962bf) · Filed 2026-11-20 00:27:42 PST (UTC-08:00) · Source trace · Crafted file only**
+
+Entry names from the extension's archive are joined to the copy folder with no check for `..`.
+
+**Source** `electron/wizardArt.cjs:30–45`
+
+**How to fix.** Skip names with a `..` part, or check the resolved path stays inside the folder.
+
+### Reported by the area passes, not confirmed by me
+
+Each came back with a file and line; I did not read these myself. Treat them as leads.
+
+| Area | Reported | Where |
+|---|---|---|
+| Maps | Players' sight keeps the old walls after a Map Studio save made while the image window is open | `electron/mapState.cjs:649–655, 1954–1973` · `electron/backend.cjs:487–492` |
+| Maps | On a padded (Foundry) scene, changing the grid size moves the picture away from walls and tokens | `shared/map/geometry.mjs:6–12` |
+| Maps | A token whose centre is on a wall's line slides into the wall from its free end | `shared/map/geometry.mjs:281, 304, 319` |
+| Maps | A play-test token is left on the map when the image window closes | `electron/tableServer.cjs:1017–1027, 3025–3028` |
+| Maps | Undo after a Map Studio save reverts all of its walls; map tile URLs revoked while in use | `electron/mapState.cjs:734–739, 2313–2337` · `src/table/mapTiles.ts` |
+| Table | A full table refuses the GM's own window | `electron/tableServer.cjs:2119–2132` |
+| Table | A tracker roll can go out with another seat's dice look | `electron/tableServer.cjs:686, 1226–1230, 2083` |
+| Files | A player who owns a book's record can request any picture in that book | `electron/tableServer.cjs:1777–1810` |
+| Files | Module pictures with non-ASCII names, `common.xml` modules and non-UTF-8 XML are misread | `electron/importers/fgModule.cjs:429–446, 574` |
+| Files | A second copy of a module in the folder can shadow the real one | `electron/books.cjs:326–336` |
+| Files | Chat logs and Map Studio settings are written in place | `electron/backend.cjs:433–449, 720–729` |
+| Agent | `kraken_party_group_check` ignores `members` when the call uses `cl` | `electron/agent/tools.cjs:1451` |
+| Rulesets | A Fate player can give their own character milestones; the 5E builder keeps gear it could not pay for; classic Ironsworn's action score is capped at 10 | `electron/fate.cjs:348–354` · `shared/dnd5e/rules.mjs:518–537` · `shared/ironsworn/rules.mjs:165` |
+| Client | The Pictures window reopens by itself on the next join | `src/session/useSession.ts:556–580` · `src/ui/Desktop.tsx:528–530` |
+
+### Coverage and limits of the follow-up audit
+
+- **Read:** the host (`electron/`), the shared rules (`shared/`), the client (`src/`) and Map Studio's bridge and editor pages, in seven area passes, plus my own reading of the party, bookkeeping, calendar, accounts, campaign and backup code. Every numbered finding was then checked by me against the code at `97bc97a`.
+- **Run:** `check-campaign-files`, `check-bookkeeping`, `check-dnd5e` and `check-audit` (all pass), and read-only Node calls against `shared/` for 014, 011, 030, 060, 070, 073 and 079.
+- **Not done:** nothing was exercised in the running app, in a browser, or with several seats. The UI checks (`verify-*-ui`) were not run. No real campaign, roster or backup was opened.
+- **Out of scope, as before:** the FG exporter (028, 029) and FG book conversion. The vendored `studio/web/vendor` file was not read.
+- **Checked and clean:** explicit Enter handlers on text inputs all test `isComposing` (the only ones without it are number inputs and buttons). The agent bridge checks its token, Origin and Host on every request. Dice are rolled by the host, and a hidden roll sends players no values. The route file-serving code blocks path traversal.
+
+## Second pass, 2026-11-20 (Claude)
+
+A review of every change made for this audit (about 860 lines in 38 files, `97bc97a..HEAD`), looking for new bugs the fixes brought in, and a pass over the host's web routes, which no earlier pass listed.
+
+| ID | Priority | Finding | Status |
+|---|---|---|---|
+| MVT-20261120-094 | Medium | Two campaigns that already shared a name (allowed until 050's fix) share one maps folder: renaming one moved that folder, and deleting one sent it to the recycle bin, taking the other campaign's maps | Fixed (4c92032) |
+| MVT-20261120-095 | Low | 065's fix stops Map Studio switching terrain and pit walls off, but the 063 merge would carry the wrongly-off state of an existing map forward at its next save | Fixed (4c92032) |
+
+**094.** `backend.cjs` `manageCampaign`: when another campaign has the same folder name (`campaigns.folderKey`), rename copies the folder instead of moving it, and delete leaves it in place. Checked with `check-campaign-files`.
+
+**095.** `mapState.cjs` `fromStudio`: a GM's "switched off" is kept through a save except on terrain and pit (`invisible`) walls, which were switched off by the old bridge and not by a GM. Checked with `check-studio-bridge` and `check-map-play`.
+
+**Looked at and sound.** The host's HTTP routes (`/table/image`, `/table/own-map`, `/table/fg-maps`, `/wizard-art`, `/wizard-text`, `/art/*`, `/book/*`, `/sound/*`, `/dice/*`, `/table/record-art`, `/table/token` and the static files): each checks the seat's asset token and its role where it matters; file names are kept inside their folders; the wizard's script calls are limited to a list of functions with their arguments quoted. The rest of the day's changes (the message guard, the seat stamp on chat lines, held-back maps, the ping's guard, damage cards, Act now, the toast, the sound engine's leave) read as intended.
+
+## Findings by priority
+
+| ID | Priority | Finding | Evidence | Status |
+|---|---|---|---|---|
+| MVT-20261119-001 | High | Restoring the oldest of ten backups deletes the selected snapshot | Reproduced | Fixed (5a5e2e4) |
+| MVT-20261119-002 | High | A restore can combine an old table with newer character sheets | Reproduced | Fixed (5a5e2e4) |
+| MVT-20261119-003 | High | Restoring a campaign leaves the newer painted map in place | Reproduced | Fixed (5a5e2e4) |
+| MVT-20261119-004 | High | Renaming, duplicating or exporting a campaign breaks references to its own maps | Source trace and archive check | Fixed (5a5e2e4 + 613bac5) |
+| MVT-20261119-005 | High | An old Map Studio session can save into the next campaign | Source trace | Fixed (5a5e2e4) |
+| MVT-20261119-006 | High | The GM can see “Campaign saved” after the disk write fails | Source trace | Fixed (5a5e2e4 + c016d09, 233fb21) |
+| MVT-20261119-007 | High | An unreadable account roster can be overwritten by the next account creation | Reproduced | Fixed (5a5e2e4 + 233fb21) |
+| MVT-20261119-008 | High | Crossing New Year consumes up to 60 days of supplies at once | Reproduced | Fixed (5a5e2e4 + 0f858a3) |
+| MVT-20261119-009 | High | The suggested 5E trap save ignores the character’s saving throw bonus | Reproduced | Fixed (5a5e2e4 + c016d09) |
+| MVT-20261119-010 | High | Different owned maps can share one editable scene and painted image | Source trace | Fixed (5a5e2e4) |
+| MVT-20261119-011 | Medium | Distributing assigned items can destroy or duplicate loot | Reproduced | Fixed (31f3530) |
+| MVT-20261119-012 | Medium | Overlapping Distribute commands pay the same parcel twice | Reproduced | Fixed (31f3530) |
+| MVT-20261119-013 | Medium | Awarding an empty party marks the quest as paid | Reproduced | Fixed (31f3530) |
+| MVT-20261119-014 | Medium | Small XP awards can create extra experience | Reproduced | Fixed (31f3530) |
+| MVT-20261119-015 | Medium | A rejected potion target still consumes the potion | Reproduced | Fixed (31f3530) |
+| MVT-20261119-016 | Medium | A Foundry adventure can display the wrong map, token or tile artwork | Reproduced | Fixed (7815d33) |
+| MVT-20261119-017 | Medium | Map Studio grid calibration does not reach the playable map | Reproduced | Fixed (accfc40) |
+| MVT-20261119-018 | Medium | Removing the final painted object leaves its old image on the table | Reproduced in map state | Fixed (accfc40) |
+| MVT-20261119-019 | Medium | A Map Studio save hides previously revealed traps | Reproduced | Fixed (accfc40) |
+| MVT-20261119-020 | Medium | Sharing an inactive book can leave its rules records unloaded | Reproduced | Fixed (233fb21) |
+| MVT-20261119-021 | Medium | A deactivated book can reload its records after campaign startup | Reproduced | Fixed (233fb21) |
+| MVT-20261119-022 | Medium | Turning Repeat off does not stop shuffled or one-track folders | Reproduced | Fixed (1b30d4e) |
+| MVT-20261119-023 | Medium | Stopping ambience during its first load can start it again | Reproduced with a delayed audio buffer | Fixed (1b30d4e) |
+| MVT-20261119-024 | Medium | Leaving a table can leave its audio playing on the join screen | Source trace | Fixed (1b30d4e) |
+| MVT-20261119-025 | Medium | A local chat command cuts the visible log down to 100 lines | Source trace | Fixed (c016d09) |
+| MVT-20261119-026 | Medium | Read-aloud history carries over to another campaign in the same app | Source trace | Fixed (1b30d4e) |
+| MVT-20261119-027 | Medium | The aggregate check runner exits successfully when a child check fails | Reproduced | Fixed (5a5e2e4) |
+| MVT-20261119-028 | Medium | The FG exporter installs incomplete packs before checking them | Source trace of the working tree | Out of scope |
+| MVT-20261119-029 | Medium | The FG exporter's grid toggle can click a different foreground window | Source trace of uncommitted edits | Out of scope |
+| MVT-20261119-030 | Low | Gregorian dates display the wrong weekday | Reproduced | Fixed (0f858a3) |
+| MVT-20261119-031 | Low | The version command still identifies the product as Kraken VTT | Source trace | Fixed (0f858a3) |
+
+## Findings and verification criteria
+
+The source locations refer to this checkout. Each verification criterion describes what a future fix should demonstrate.
+
+### MVT-20261119-001 · Restoring the oldest of ten backups deletes the selected snapshot
+
+**High · Fixed 2026-11-19 in commit 5a5e2e4 · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+With ten backups containing different state and map bytes, I selected the oldest. Restore returned that backup’s ID as a success. The state still contained revision 9 and the live bundle was gone. Creating the before-restore backup prunes the selected directory before the restore loop reads it. The existing campaign-files check restores the newest entry.
+
+**Source** `electron/campaigns.cjs:298, 302–318`
+
+**Fix verification.** Pin or stage the chosen snapshot before pruning. At the retention limit, restore the oldest entry and verify its state, records and exact bundle bytes, plus the ability to undo.
+
+### MVT-20261119-002 · A restore can combine an old table with newer character sheets
+
+**High · Fixed 2026-11-19 in commit 5a5e2e4 · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+I backed up a legacy state file with embedded records, then wrote a modern save with separate records. After restore the table said `old` and its only character said `new`. Restore leaves a newer records file in place when the selected backup lacks one. The loader gives that file precedence over the embedded records.
+
+**Source** `electron/campaigns.cjs:138–146, 309–317`
+
+**Fix verification.** Restore file presence as well as contents, including fallback copies that the loader might use. Round-trip both embedded and separate records.
+
+### MVT-20261119-003 · Restoring a campaign leaves the newer painted map in place
+
+**High · Fixed 2026-11-19 in commit 5a5e2e4 · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+A backup taken with an old painted image still displayed the new image bytes after restore. The backup contains state, records and the adventure bundle. Map Studio writes the painted image outside that set and reuses the same filename for each revision. Old wall and token positions can end up over newer terrain.
+
+**Source** `electron/campaigns.cjs:254, 273` · `electron/backend.cjs:556–574`
+
+**Fix verification.** Include referenced painted assets in the snapshot, or store immutable versions. Paint, back up, repaint and restore, then compare the restored image bytes.
+
+### MVT-20261119-004 · Renaming, duplicating or exporting a campaign breaks references to its own maps
+
+**High · Fixed 2026-11-20 (5a5e2e4) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Source trace and archive check**
+
+A Map Studio import stores the original under `Campaigns/<display name>/Maps` and saves only its filename in the image record. Rename changes the lookup directory. Duplicate copies the record and painted derivatives. Export walks the campaign data and painted-image directories. In the archive check the ZIP included the record and painted derivative but omitted the original. Even the painted-image route checks for the original first.
+
+**Source** `electron/backend.cjs:493–500, 516–531` · `electron/campaigns.cjs:184, 208–216, 228–244` · `electron/tableServer.cjs:1453–1480`
+
+**Fix verification.** Give owned assets stable campaign identity and include them in duplicate/export. Open an unpainted and a painted map after rename, from the duplicate, and from the exported files alone.
+
+### MVT-20261119-005 · An old Map Studio session can save into the next campaign
+
+**High · Fixed 2026-11-19 in commit 5a5e2e4 · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Source trace**
+
+Studio sessions survive a campaign change. For a map adopted from disk, the stored scene passes directly into the currently hosted map store. Save writes the painted file using the originating campaign ID, then commits walls, regions and the picture reference to the currently hosted table. A retained editor URL or a save already rendering when the GM changes campaigns can split one edit across two campaigns.
+
+**Source** `electron/studio/krakenBridge.cjs:241–248` · `electron/backend.cjs:474–480, 541–566` · `electron/mapState.cjs:1954–1974`
+
+**Fix verification.** Bind open and save to the originating campaign and table instance. Recheck after asynchronous rendering. A pending save from A must never change B, including when the scene IDs match.
+
+### MVT-20261119-006 · The GM can see “Campaign saved” after the disk write fails
+
+**High · Fixed 2026-11-20 (5a5e2e4 + c016d09, 233fb21) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Source trace**
+
+The save routine catches filesystem errors and logs them. The manual save handler then sends success unconditionally. Autosave can retry while the table remains open, but leaving or quitting can discard the dirty in-memory state after another failed attempt. A backup or export that forces a flush can also read the older disk state.
+
+**Source** `electron/backend.cjs:306–321, 336–355, 379–390, 607–611` · `electron/tableServer.cjs:3005–3006`
+
+**Fix verification.** Return the write result to the GM. Exercise a failed write during manual save, quit and export. Only report success after the current records and state are durable.
+
+### MVT-20261119-007 · An unreadable account roster can be overwritten by the next account creation
+
+**High · Fixed 2026-11-20 (5a5e2e4 + 233fb21) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+In a disposable roster I truncated the last byte. Reopening silently returned zero accounts. Creating one account replaced the file, and reopening showed only that new account. The loader treats every read and parse failure the same as first use.
+
+**Source** `electron/accounts.cjs:33–58, 77–96`
+
+**Fix verification.** Treat a missing roster separately from a damaged or inaccessible one. Preserve the original, report the error and block roster writes until recovery succeeds.
+
+### MVT-20261119-008 · Crossing New Year consumes up to 60 days of supplies at once
+
+**High · Fixed 2026-11-20 (5a5e2e4 + 0f858a3) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+A Cairn character using the Greyhawk calendar had 100 rations at 23:00 on 28 Sunsebb, 576 CY. At 00:00 on 1 Needfest, 577 CY, only 40 remained. The day key uses `year × 1000 + dayOfYear`. The consumption loop treats the gap between those keys as elapsed days, stopping at 60. The same loop drops days beyond 60 on a genuine long advance.
+
+**Source** `electron/bookkeeping.cjs:84–88, 286–296` · `electron/tableServer.cjs:846–851`
+
+**Fix verification.** Count real crossed midnights using the selected calendar. Test one hour across a year boundary, a leap day, calendar changes and a deliberate 61-day advance.
+
+### MVT-20261119-009 · The suggested 5E trap save ignores the character’s saving throw bonus
+
+**High · Fixed 2026-11-20 (5a5e2e4 + c016d09) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+On a tracked 5E character with a +7 Dexterity save, a forced 10 against DC 12 produced 17 and success through the tracker. The trap resolver on the same character with the Studio-suggested `dex` produced 10 and failure. Studio keeps the abbreviation, the 5E engine expects `dexterity`, and the resolver silently falls back to a flat d20. Automated traps can apply the wrong damage and condition.
+
+**Source** `studio/web/regions.js:117–119` · `electron/mapState.cjs:517–519` · `electron/tableServer.cjs:925–941` · `electron/combat.cjs:2373–2389`
+
+**Fix verification.** Resolve suggested names through the selected ruleset. Verify half damage and the failed-save effect on the same forced die, including saves made before a character joins the tracker.
+
+### MVT-20261119-010 · Different owned maps can share one editable scene and painted image
+
+**High · Fixed 2026-11-19 in commit 5a5e2e4 · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Source trace**
+
+`Keep.png` and `Keep.webp` both become `own-keep`. So do punctuation variants such as `Lower_Keep.png` and `Lower-Keep.png`. The source files can coexist, but walls, regions, tokens and painted art use the same scene key. Painting one can change the picture served for the other.
+
+**Source** `electron/backend.cjs:520–538, 558–562` · `electron/tableServer.cjs:1453, 1477–1481` · `electron/mapState.cjs:1954–1974`
+
+**Fix verification.** Persist a unique scene ID on each owned image record and handle existing records. Import both formats, mark each differently and reopen both.
+
+### MVT-20261119-011 · Distributing assigned items can destroy or duplicate loot
+
+**Medium · Fixed 2026-11-20 (31f3530) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+Splitting five rubies between two valid characters gave each two and emptied the parcel. In a second run, four opals assigned to one present and one absent name gave the present character two but left all four in the parcel for the absent name. A retry can therefore award six from an original stack of four.
+
+**Source** `shared/party/party.mjs:21–32` · `electron/party.cjs:258–275`
+
+**Fix verification.** Subtract the number actually delivered and retain the remaining count with any unresolved assignments. Check that inventory plus parcel totals remain constant.
+
+### MVT-20261119-012 · Overlapping Distribute commands pay the same parcel twice
+
+**Medium · Fixed 2026-11-20 (31f3530) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+Two concurrent calls to the party command on a single 10 GP parcel credited one character with 20 GP and left the parcel at zero. Each call reads the balance before the other commits the deduction. The GM button remains enabled and the host dispatches the async commands independently.
+
+**Source** `src/party/PartySheet.tsx:418` · `electron/tableServer.cjs:3431–3453` · `electron/party.cjs:246–300`
+
+**Fix verification.** Serialize a distribution per party or atomically reserve its contents. Two overlapping commands must credit ten in total, including when one comes from the GM assistant.
+
+### MVT-20261119-013 · Awarding an empty party marks the quest as paid
+
+**Medium · Fixed 2026-11-20 (31f3530) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+Awarding an 80 XP quest with zero party members returned “The party has no members.” The stored quest nevertheless had `awarded: 1`. The regular Award button can reach this path. Adding members later leaves the quest marked as already awarded. Encounter awards use the same function.
+
+**Source** `electron/party.cjs:143–159` · `src/party/PartySheet.tsx:537–547`
+
+**Fix verification.** Validate recipients first and commit the award flag with the XP updates. Retrying after adding the first party member should pay exactly once.
+
+### MVT-20261119-014 · Small XP awards can create extra experience
+
+**Medium · Fixed 2026-11-20 (31f3530) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+A 9 XP award to six members calculated shares of 2, 2, 2, 2, 2 and 0. That credits 10 before any ruleset-specific bonus. The helper rounds each early share up and clamps a negative final remainder to zero.
+
+**Source** `shared/party/party.mjs:5–12` · `electron/party.cjs:129–137`
+
+**Fix verification.** Cap each share by the amount still available or use integer quotient and remainder. Check conservation over small awards and party sizes.
+
+### MVT-20261119-015 · A rejected potion target still consumes the potion
+
+**Medium · Fixed 2026-11-20 (31f3530) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+Using the last healing potion on a token that had been removed returned “No such token.” The character’s inventory was already empty. Item use commits the reduced stack before it looks up the target or applies healing.
+
+**Source** `electron/bookkeeping.cjs:147–184` · `src/session/useSession.ts:1235`
+
+**Fix verification.** Validate that the recipient exists and can receive healing before spending. A failed or stale drop should leave both inventory and health intact.
+
+### MVT-20261119-016 · A Foundry adventure can display the wrong map, token or tile artwork
+
+**Medium · Fixed 2026-11-20 (7815d33) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+I loaded a small ZIP with two scenes pointing to `assets/one/map.webp` and `assets/two/map.webp`. Their distinct marker bytes were 12 and 34. Both loaded as 12. The importer indexes by the last filename component and keeps the first match. Tokens and tiles use the same lookup.
+
+**Source** `src/foundry/importBundle.ts:215–256`
+
+**Fix verification.** Resolve normalized archive paths first. Allow a filename-only fallback only when it has a unique match. Test duplicate names in different directories.
+
+### MVT-20261119-017 · Map Studio grid calibration does not reach the playable map
+
+**Medium · Fixed 2026-11-20 (accfc40) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+A Studio project saved at 50 pixels per square with offsets 11 and 9 retained those values in its project. The table still reported 100 pixels per square and offsets 0 and 0. The bridge transfers walls, lights, effects and regions but omits the calibrated grid. Tokens and rulers can disagree with the editor preview.
+
+**Source** `studio/web/grid.js:25–33` · `electron/studio/krakenBridge.cjs:165–180, 193–197` · `electron/mapState.cjs:1954–1979`
+
+**Fix verification.** Carry supported grid settings through save and reopen. Compare token snapping and one-square measurements in both views.
+
+### MVT-20261119-018 · Removing the final painted object leaves its old image on the table
+
+**Medium · Fixed 2026-11-20 (accfc40) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced in map state**
+
+After a painted save, I saved a project containing only the unchanged base picture. `paintsArt` returned false, which sends a null replacement. `fromStudio` kept the previous painted image reference. The serving path still prefers that image, so the last removed object can survive on the playable map.
+
+**Source** `electron/studio/krakenBridge.cjs:237–239` · `electron/backend.cjs:554–565` · `electron/mapState.cjs:1970–1972` · `electron/tableServer.cjs:1477–1481`
+
+**Fix verification.** Distinguish “keep existing paint” from “restore base picture.” Add a stamp, save, remove it, save again and compare the served picture to the original.
+
+### MVT-20261119-019 · A Map Studio save hides previously revealed traps
+
+**Medium · Fixed 2026-11-20 (accfc40) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+I marked a region as revealed, opened its Studio project and saved it back without editing that trap. The region’s `revealed` flag disappeared. Studio conversion omits the flag, and the map-state merge preserves disabled regions but drops their reveal state. The player view consequently stops drawing the trap.
+
+**Source** `electron/studio/krakenBridge.cjs:204–232` · `electron/mapState.cjs:1265, 1961–1968`
+
+**Fix verification.** Keep play-state fields by stable region ID. Revealing a trap must survive an unrelated edit, while an explicitly hidden trap stays hidden.
+
+### MVT-20261119-020 · Sharing an inactive book can leave its rules records unloaded
+
+**Medium · Fixed 2026-11-20 (233fb21) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+Through the supported GM book action, sharing a one-item manual marked it active and shared but loaded zero items. Asking to activate it again still loaded zero. Deactivating and reactivating loaded the item. The agent’s Share path sets the active flag directly and bypasses activation side effects. The Modules window normally requires activation first.
+
+**Source** `electron/tableServer.cjs:1308–1325, 1344–1353` · `electron/agent/tools.cjs:749–752`
+
+**Fix verification.** Route sharing an inactive book through the same activation logic, then grant sharing. Verify its records and setting calendar on the first share.
+
+### MVT-20261119-021 · A deactivated book can reload its records after campaign startup
+
+**Medium · Fixed 2026-11-20 (233fb21) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+I started with a one-item manual in the saved active list and immediately deactivated it. After the deferred loader ran, the active shelf was empty, but the manual’s item was back in the record store. The queue snapshots book IDs at startup and imports without rechecking membership. Large libraries extend the window for this race.
+
+**Source** `electron/tableServer.cjs:1320–1341`
+
+**Fix verification.** Recheck active membership after asynchronous preparation and before importing. Test deactivation of a book still queued behind another.
+
+### MVT-20261119-022 · Turning Repeat off does not stop shuffled or one-track folders
+
+**Medium · Fixed 2026-11-20 (1b30d4e) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+A three-track shuffled folder with Repeat off produced A, B, C, A, B, C in a deterministic host probe. A one-track ordered folder with Repeat off returned `loop: true`. The host checks Repeat only when an ordered playlist advances past the end. The renderer loops a one-track folder without ever requesting that check.
+
+**Source** `electron/tableServer.cjs:3809–3832` · `src/sound/SoundWindow.tsx:257–270` · `src/sound/soundEngine.ts:306–325`
+
+**Fix verification.** Track the remaining shuffled sequence and honor Repeat for single tracks. Verify that the final track plays to completion with Repeat off in all three folder configurations.
+
+### MVT-20261119-023 · Stopping ambience during its first load can start it again
+
+**Medium · Fixed 2026-11-20 (1b30d4e) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced with a delayed audio buffer**
+
+I delayed the first rain buffer, applied an empty soundscape, then completed the old load. The sound engine reported rain active. The earlier `setScape` resumes after its await without checking the latest desired state. It can also process the earlier music selection after a newer one.
+
+**Source** `src/sound/soundEngine.ts:236–278` · `src/session/useSession.ts:748–750`
+
+**Fix verification.** Make the newest soundscape authoritative after every await. Play, clear or change scene during first load, then complete old audio requests out of order.
+
+### MVT-20261119-024 · Leaving a table can leave its audio playing on the join screen
+
+**Medium · Fixed 2026-11-20 (1b30d4e) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Source trace**
+
+Leave returns the same app to its join screen and calls the session reset. Reset clears map and chat state but never clears the sound engine’s active music, ambient loops or placed sounds. Loops live outside React and survive the desktop unmount. This also applies to a player sent back to Join when the GM closes the table.
+
+**Source** `src/App.tsx:126` · `src/session/useSession.ts:555–581, 817–823, 887–903` · `src/sound/soundEngine.ts:236, 333`
+
+**Fix verification.** Stop table-owned audio and invalidate pending loads on a permanent leave. Check a looping track, rain and a placed sound on both voluntary leave and host shutdown.
+
+### MVT-20261119-025 · A local chat command cuts the visible log down to 100 lines
+
+**Medium · Fixed 2026-11-20 (c016d09) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Source trace**
+
+Normal chat retains 1,000 lines in the seat. A local informational line uses a separate 100-line cap. With 300 visible lines, entering `/version` leaves 99 earlier lines plus the reply. The host archive survives, but the rest of the current on-screen scrollback disappears.
+
+**Source** `src/session/useSession.ts:773, 1283` · `src/ui/chatCommands.ts:422–427`
+
+**Fix verification.** Apply the same retention helper to both paths. Add a local command reply to a 300-line session and check that all 301 lines remain.
+
+### MVT-20261119-026 · Read-aloud history carries over to another campaign in the same app
+
+**Medium · Fixed 2026-11-20 (1b30d4e) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Source trace**
+
+Joining a new table clears the current bubble but retains the last 30 read-aloud entries. The Read aloud window renders that array directly. A GM who switches campaigns without restarting can see the previous campaign’s passages in the next campaign’s window.
+
+**Source** `src/session/useSession.ts:489, 555–581, 660, 693–695` · `src/ui/Desktop.tsx:814`
+
+**Fix verification.** Scope the history to its campaign and seat. Preserve it for a reconnect to the same sitting and clear it when a different table is joined.
+
+### MVT-20261119-027 · The aggregate check runner exits successfully when a child check fails
+
+**Medium · Fixed 2026-11-19 in commit 5a5e2e4 · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+I ran the unchanged runner in a disposable directory with one existing check missing its inputs. The output said `FAIL check-coverage.mjs`, then `DONE`. The runner exited with status 0. Timeouts follow the same logging-only path. A script using `npm run checks` as a release gate can therefore accept failed checks.
+
+**Source** `scripts/run-checks.mjs:12–32` · `package.json (checks)`
+
+**Fix verification.** Keep running the remaining checks, accumulate failures and timeouts, and return a failing status at the end. Assert the parent exit status for a deliberately failing child.
+
+### MVT-20261119-028 · The FG exporter installs incomplete packs before checking them
+
+**Medium · Out of scope (module and book conversion is not part of the public release) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Source trace of the working tree**
+
+A failed image capture is recorded and processing continues. Export then writes the pack directly to its final destination before comparing section counts. Mismatches and capture failures appear in the JSON output, but the command can exit successfully and an existing pack of the same name can already have been replaced. The `pictures` key in that output is also overwritten by the number listed in FG, obscuring the number actually packed.
+
+**Source** `scripts/fg-bridge-export/export_book.py:257–281, 305–324` · `scripts/fg-bridge-export/make_pack.cjs:9` · `electron/packs.cjs:247–248, 311`
+
+**Fix verification.** Build to a staging directory, validate the requested sections and image captures, then replace the installed pack. Test an unavailable picture with an existing good pack and report expected, captured and packaged counts independently.
+
+### MVT-20261119-029 · The FG exporter's grid toggle can click a different foreground window
+
+**Medium · Out of scope (module and book conversion is not part of the public release) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Source trace of uncommitted edits**
+
+The new helper converts FG client coordinates to screen coordinates, moves the real mouse there, then sends a global button press. Another window covering that point receives the click. The grid-state helper also converts a failed bridge query to `False`, which can report that hiding succeeded without verifying it. An exception during grid restoration can skip re-locking the image and restoring pins.
+
+**Source** `scripts/fg-bridge-export/fgbridge.py:73–86` · `scripts/fg-bridge-export/export_book.py:173–192, 244–254`
+
+**Fix verification.** Target or verify the FG window for each click, distinguish read failure from a hidden grid, and restore each changed setting independently. Test loss of focus and a failed bridge read using stubs.
+
+### MVT-20261119-030 · Gregorian dates display the wrong weekday
+
+**Low · Fixed 2026-11-20 (0f858a3) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Reproduced**
+
+The calendar formatted January 1, 2026 as Friday. The same UTC date in the runtime is Thursday. The weekday calculation counts forward from a Sunday assigned to year zero, which gives Gregorian dates a one-day offset. The month and day numbers themselves are correct.
+
+**Source** `shared/calendars.mjs (weekday, dateWords)`
+
+**Fix verification.** Anchor the Gregorian calculation to a known date. Check weekdays across a leap year and a century boundary while preserving each fantasy calendar’s own convention.
+
+### MVT-20261119-031 · The version command still identifies the product as Kraken VTT
+
+**Low · Fixed 2026-11-20 (0f858a3) · Filed 2026-11-19 19:10:06 PST (UTC-08:00) · Source trace**
+
+Both `/version` and `/info` use the same hard-coded reply beginning `Kraken VTT`, although their own help text and the shared brand use Maelstrom VTT. This affects the text a GM or player might copy into a bug report.
+
+**Source** `src/ui/chatCommands.ts:420–427` · `shared/brand.mjs:5–8`
+
+**Fix verification.** Use the shared display name in the reply and verify both command aliases. The existing data-directory and integration identifiers serve a separate compatibility purpose.
+
+## Audit coverage and limits
+
+The review traced campaign save and recovery, the host and player session lifecycle, accounts, map storage and import, Map Studio, combat and trap saves, party and character bookkeeping, calendar progression, books and packs, audio, chat, the GM agent’s paths, the FG exporter and the check runner. Source findings are labeled separately from exercised behavior. Host probes used in-memory tables or purpose-built temporary fixtures. Backup and restore probes used only synthetic scratch campaigns. No user campaign, user account roster or existing campaign backup was restored or edited. No application code was changed.
+
+| Verification | Result |
+|---|---|
+| TypeScript | Passed with the repository compiler and `--noEmit`. |
+| 51 existing check scripts invoked individually | 33 completed successfully, 17 stopped on denied localhost connections, and one explicitly skipped. The individual exit statuses and output were read directly. |
+| Rules and gameplay checks that passed | `dnd5e`, `dnd35`, `adnd2e`, `bfrpg`, `cairn`, `fate`, `forged`, `ironsworn`, `mgt2`, `astra`, `starships`, `tcwizard`, `cast-text`, `spell-parse`, `combat-fixes`, `spells`, `krits`, `combine`. |
+| Other completed checks | `map-fixes`, `doors`, `campaign-files`, `coverage`, `manifests`, `restore`, `packs`, `reference-sections`, `studio-fg`, `studio-bridge`, `action-links`, `open-art`, `interchange`, `assistant`, `item-art`. The Studio FG check compared recorded fixtures. The assistant check used a provider stand-in. |
+| Checks blocked by localhost restrictions | `audit`, `map-play`, `map`, `targeting`, `walls`, `session`, `session-tools`, `sound`, `bookkeeping`, `modifiers`, `dice`, `effects`, `cards`, `books`, `content`, `studio-server`, `chat-languages`. Each stopped on a loopback connection with `EACCES`. |
+| Explicit skip | `sight-parity` reported that the live Foundry comparison bridge was unavailable. |
+| November 6 report | The current audit script completed the pre-connection assertions for historical findings 1, 4, 5, 6, 7, 9 and 11 before the player connection at `scripts/check-audit.mjs:237` failed. That execution did not reverify the entire historical list. |
+| Other limits | No live multi-seat or touch-device playtest, packaged install or update, router traversal, real FG export, or end-to-end listening test was performed. This is a code and targeted regression audit. It does not certify every path or shipped binary. |
+
+---
+
+## Historical report filed November 6, 2026
+
+The original report follows verbatim. Its item numbers and fixed statuses belong to that audit.
+
 # Kraken VTT: source audit, 0.1.0-alpha.56
 
 **All eleven are fixed in 0.1.0-alpha.58** (see [CHANGELOG.md](CHANGELOG.md)), each checked by `npm run audit` (`scripts/check-audit.mjs`). Two fixes differ from the suggestion here: for 1, damage with no attack since the last damage still lands on every target (Fantasy Grounds' Damage button does the same); for 10, the untrained −3 is the rule and the Crew Handbook says so.
