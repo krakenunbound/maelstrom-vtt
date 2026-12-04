@@ -126,7 +126,8 @@ try {
   await page.click(`[data-hear="${track}"]`);
   await page.waitForSelector(`[data-hear="${track}"][aria-pressed="true"]`, { timeout: 15000 });
   assert((await page.textContent(`[data-hear="${track}"]`)).trim() === "■", "playing, the button shows stop");
-  assert(await page.$('[data-sound-group="music/Tavern"][aria-pressed="true"]'), "and its folder's button too");
+  // A preview is this screen's alone (240dc7bb): the folder's speaker, the table's, stays as it was.
+  assert(await page.$('[data-sound-group="music/Tavern"][aria-pressed="false"]'), "a preview is not the table's: the folder's button is not pressed");
   await page.click(`[data-hear="${track}"]`);
   await page.waitForSelector(`[data-hear="${track}"][aria-pressed="false"]`, { timeout: 5000 });
   assert(!(await page.evaluate((id) => window.__krakenSound.isPlaying(id), track)), "clicked again, it stops");
