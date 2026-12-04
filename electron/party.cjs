@@ -2,6 +2,16 @@ const path = require("path");
 const { pathToFileURL } = require("url");
 const { siege, siegeLibrary, siegeCheck, ATTRIBUTES } = require("./siege.cjs");
 const { itemName, unidentified, viewFor } = require("./records.cjs");
+// A member's roll by their game: a Worldbuilding character rolls its number field of that name (no C&C rules).
+const worldbuilding = require("./worldbuilding.cjs");
+// One with no such field sits it out (chat says so) rather than stopping the others' rolls.
+const memberCheck = (table, member, spec, from) =>
+  worldbuilding.isWb(member)
+    ? worldbuilding.rollWb(table, member, { field: spec.skill || spec.attribute, dc: spec.dc ?? spec.cl, label: spec.label }, from).catch((error) => {
+        table.say(`${member.name}: ${error instanceof Error ? error.message : "no such field"}`, from);
+        return { total: 0, success: null };
+      })
+    : siegeCheck(table, member, spec, from);
 
 // The party sheet (FG's partysheet), kept by the host as one record anyone at
 // the table may read and only the GM may change:
@@ -386,7 +396,7 @@ async function groupCheck(table, kind, attribute, cl, from) {
   const failed = [];
   let passed = 0;
   for (const member of members) {
-    const result = await siegeCheck(table, member, { attribute, cl, label: `[${label.toUpperCase()}] ${stat} ${kind === "save" ? "save" : "check"}` }, member.name);
+    const result = await memberCheck(table, member, { attribute, cl, label: `[${label.toUpperCase()}] ${stat} ${kind === "save" ? "save" : "check"}` }, member.name);
     if (result.success) passed += 1;
     else failed.push(member.name);
   }
@@ -414,7 +424,7 @@ async function rollForMember(table, member, spec, from) {
   // C&C's SiegeCore roll takes the label as its whole name ("[GROUP SAVE] Strength save"); the others put it before their own.
   const what = String(spec.attribute ?? "");
   const tag = member.data?.ruleset ? `[GROUP ${kind.toUpperCase()}]` : `[GROUP ${kind.toUpperCase()}] ${what ? `${what[0].toUpperCase()}${what.slice(1)} ` : ""}${kind === "save" ? "save" : "check"}`;
-  const result = await siegeCheck(table, member, { kind, attribute: spec.attribute, skill: kind === "skill" ? spec.skill : undefined, dc, cl: dc, label: tag }, from || member.name);
+  const result = await memberCheck(table, member, { kind, attribute: spec.attribute, skill: kind === "skill" ? spec.skill : undefined, dc, cl: dc, label: tag }, from || member.name);
   const total = Number(result?.total ?? result?.score ?? result?.d20 ?? 0);
   return { total: Number.isFinite(total) ? total : 0, success: typeof result?.success === "boolean" ? result.success : null };
 }

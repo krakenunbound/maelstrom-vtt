@@ -19,6 +19,8 @@ import { Wizard2eSetting, Wizard35Setting } from "./WizardSettings";
 import { SheetRenderer } from "../core/sheet/SheetRenderer";
 import { WizardRenderer } from "../core/wizard/WizardRenderer";
 import { CUSTOM_PARTS, FORMATS, WIZARD_FUNCTIONS } from "./parts";
+import type { CustomPart } from "../core/parts/Parts";
+import { WbAddItem, WbFields, WbResources } from "./worldbuilding";
 
 // The React side of the manifests: every Ref a manifest names ("cairn.sheet")
 // and the component that is it (FG's windowclass by name; Foundry's
@@ -52,13 +54,21 @@ export const PANELS: Record<string, ComponentType<SessionProps>> = {
   "adnd2e.wizardSetting": Wizard2eSetting,
 };
 
+// Worldbuilding's own parts (its fields, resources and Add an item), beside the other games' (parts.tsx).
+const WORLDBUILDING_PARTS: Record<string, CustomPart> = {
+  "worldbuilding.fields": WbFields,
+  "worldbuilding.resources": WbResources,
+  "worldbuilding.addItem": WbAddItem,
+};
+const PARTS: Record<string, CustomPart> = { ...CUSTOM_PARTS, ...WORLDBUILDING_PARTS };
+
 const refOf = (spec: RulesetManifest["sheet"] | RulesetManifest["wizard"]) => (typeof spec === "string" ? spec : "");
 
 // A sheet the manifest lays out (its sheet is a SheetSpec, not a Ref): the core's parts in the core's frame.
 function ManifestSheet({ record, session }: SheetProps) {
   const manifest = rulesetOfRecord(record.data.ruleset);
   if (typeof manifest.sheet === "string") return null;
-  return <SheetRenderer spec={manifest.sheet} record={record} session={session} ruleset={manifest.id} custom={CUSTOM_PARTS} formats={FORMATS} words={manifest.labels} features={manifest.features} />;
+  return <SheetRenderer spec={manifest.sheet} record={record} session={session} ruleset={manifest.id} custom={PARTS} formats={FORMATS} words={manifest.labels} features={manifest.features} />;
 }
 
 // The sheet for a character: its own game's (data.ruleset), C&C's when it has none.

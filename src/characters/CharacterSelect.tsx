@@ -36,6 +36,11 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
     if (!gm) onClose();
   };
   const files = useCharacterFiles(session, (id) => done(id, session.records[id]?.name ?? "Character"));
+  const noWizard = canMakeBlank(session) && !rulesetFor(session.ruleset ?? "").wizard;
+  const makeBlank = () =>
+    createBlank(session)
+      .then((id) => done(id, "New character"))
+      .catch((error) => setStatus(error instanceof Error ? error.message : "Could not make the character."));
   const roster = new Map(session.roster.map((entry) => [entry.id, entry]));
   // The GM: every character record. A player: the table's roster (theirs, free ones, others' shown held).
   const cards: Card[] = gm
@@ -81,25 +86,23 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
           type="button"
           className="charselect-wizard"
           data-action="new-character"
-          title="Make a new character with the Character Wizard"
+          title={noWizard ? "Make a new character: a blank sheet, filled by hand" : "Make a new character with the Character Wizard"}
           onClick={() => {
+            // A game with no wizard (Worldbuilding): New character is its blank sheet.
+            if (noWizard) return void makeBlank();
             onWizard();
             if (!gm) onClose();
           }}
         >
           <Icon name="add-character" size={16} /> New character
         </button>
-        {canMakeBlank(session) ? (
+        {canMakeBlank(session) && !noWizard ? (
           <button
             type="button"
             className="ghost"
             data-action="blank-character"
             title="A blank sheet, filled by hand: drag a race, a class, spells and gear onto it from the sidebar's lists"
-            onClick={() =>
-              void createBlank(session)
-                .then((id) => done(id, "New character"))
-                .catch((error) => setStatus(error instanceof Error ? error.message : "Could not make the character."))
-            }
+            onClick={() => void makeBlank()}
           >
             Blank sheet
           </button>

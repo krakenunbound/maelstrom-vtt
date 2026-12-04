@@ -15,10 +15,13 @@ const { createDice } = require("./dice.cjs");
 const { createModifiers, kindOf: modifierKind, run: modifierScope } = require("./modifiers.cjs");
 const { siege, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, editCharacter: sheetEdit, importCharacter } = require("./siege.cjs");
 const { packingLoop } = require("../shared/bookkeeping/bookkeeping.mjs");
+const worldbuilding = require("./worldbuilding.cjs");
 // A sheet's change, refused when it packs a container inside itself or inside what it holds.
 function editCharacter(table, record, changes, seat) {
   const loop = packingLoop(record?.data, changes);
   if (loop) return Promise.reject(new Error(`The ${loop} cannot go inside itself or inside what it holds.`));
+  // A Worldbuilding character's sheet has no rules: its own host takes the edit as typed.
+  if (worldbuilding.isWb(record)) return worldbuilding.editWb(table, record, changes, seat);
   return sheetEdit(table, record, changes, seat);
 }
 const { createMapState, playerColor } = require("./mapState.cjs");
@@ -59,11 +62,16 @@ function leafPaths(value, prefix = "") {
   if (keys.length === 0) return [prefix];
   return keys.flatMap((key) => leafPaths(value[key], prefix ? `${prefix}.${key}` : key));
 }
-function playerOp(msg, records) {
+function playerOp(msg, records, ruleset = "") {
   if (msg.op === "create") {
     const type = String(msg.input?.type ?? "");
     if (type === "note") return;
     if (type !== "character") throw new Error("Players can make notes and characters only.");
+    // Worldbuilding's blank is its own system-free sheet.
+    if (worldbuilding.isWbRuleset(ruleset)) {
+      msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: worldbuilding.blank() };
+      return;
+    }
     const attributes = Object.fromEntries(["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"].map((stat) => [stat, { score: 10, prime: 0 }]));
     msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: { attributes, level: 0, hp: { total: 0, wounds: 0 } } };
     return;
@@ -1128,6 +1136,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     return seat.role === "dm" && record.visibility === "gm" && record.source && record.type !== "npc" && sharedBookNames().has(record.source) ? { ...seen, viaBook: true } : seen;
   };
   const records = createRecordStore({ saved: saved.records, onChange: () => onChange("records"), alsoSeen: (record) => Boolean(record.source) && record.type !== "npc" && sharedBookNames().has(record.source) });
+  // A Worldbuilding campaign's characters made before it had its own sheet (C&C-shaped, no data.ruleset) move onto it once.
+  worldbuilding.migrateCampaign(records, ruleset);
   const dice = createDice(saved.dice);
   // Each seat's modifier stack (FG's modifier box and keys), read by every roll the seat starts.
   const rulesetManifest = () => {
@@ -3797,6 +3807,15 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
           return;
         }
+        if (worldbuilding.isWbRuleset(ruleset)) {
+          // A Worldbuilding character: the system-free sheet from a plain spec (name, concept, fields, resources, items).
+          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
+          worldbuilding
+            .buildWb(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
+            .then(({ record, problems }) => answer({ ok: true, id: record.id, problems }))
+            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
+          return;
+        }
         if (require("./dnd5e.cjs").isD20Ruleset(ruleset)) {
           // A 5E character from its wizard's spec.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
@@ -3832,7 +3851,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
         const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
         importCharacter(agentHandle, msg.text, { owner, seat: client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name } })
-          .then(({ record, format, report }) => {
+          .then(({ record: imported, format, report }) => {
+            const record = worldbuilding.adoptImported(agentHandle, imported);
             addChat({ id: client.id, from: client.name, text: `Imported ${record.name}${client.role === "dm" ? "" : `, level ${Number(record.data?.level) || 0}`} (${format === "fg" ? "an XML file" : format === "foundry" ? "Foundry VTT" : format === "roll20" ? "Roll20" : format === "kraken" ? "Kraken" : "a file"}).`, at: Date.now() });
             answer({ ok: true, id: record.id, report });
           })
@@ -3852,6 +3872,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         const record = records.get(msg.id, seatOf(client));
         if (!record || (client.role !== "dm" && record.owner !== client.name)) {
           send(ws, { type: "error", reason: "You cannot level up that character." });
+          return;
+        }
+        if (worldbuilding.isWb(record)) {
+          send(ws, { type: "error", reason: "A Worldbuilding character has no levels: change its fields instead." });
           return;
         }
         const choices = msg.choices && typeof msg.choices === "object" ? { hp: msg.choices.hp === "average" ? "average" : "roll", subclass: text(msg.choices.subclass, "").slice(0, 120), asi: msg.choices.asi && typeof msg.choices.asi === "object" ? msg.choices.asi : {}, feat: text(msg.choices.feat, "").slice(0, 120), expertise: Array.isArray(msg.choices.expertise) ? msg.choices.expertise.slice(0, 4).map((key) => text(key, "").slice(0, 40)) : [], spells: Array.isArray(msg.choices.spells) ? msg.choices.spells.slice(0, 12).map((name) => text(name, "").slice(0, 120)) : [] } : {};
@@ -4005,6 +4029,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           send(ws, { type: "error", reason: "You cannot change that character's class." });
           return;
         }
+        if (worldbuilding.isWb(record)) {
+          send(ws, { type: "error", reason: "A Worldbuilding character has no classes: change its fields instead." });
+          return;
+        }
         changeClass(agentHandle, record, String(msg.mode), String(msg.className ?? ""), client.role === "dm" ? record.name : client.name).catch((error) =>
           send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not change the class." }),
         );
@@ -4031,7 +4059,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             .catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not give the parcel." }));
           return;
         }
-        dropOnCharacter(agentHandle, record, source, client.name).catch((error) =>
+        (worldbuilding.isWb(record) ? worldbuilding.dropWb(agentHandle, record, source, client.name) : dropOnCharacter(agentHandle, record, source, client.name)).catch((error) =>
           send(ws, { type: "error", reason: error instanceof Error ? error.message : "That does not go on the sheet." }),
         );
         return;
@@ -4083,6 +4111,13 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           send(ws, { type: "error", reason: "You cannot roll for that character." });
           return;
         }
+        // A Worldbuilding character's number field: d20 + it, or the field's own formula.
+        if (worldbuilding.isWb(record)) {
+          withManual(msg, () => worldbuilding.rollWb(agentHandle, record, { field: msg.attribute, bonus: msg.bonus, dc: msg.dc, label: msg.label }, client.role === "dm" ? record.name : client.name), client).catch((error) =>
+            send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not roll that." }),
+          );
+          return;
+        }
         withManual(msg, () => siegeCheck(agentHandle, record, { attribute: msg.attribute, cl: msg.cl, bonus: msg.bonus, label: msg.label, addLevel: typeof msg.addLevel === "boolean" ? msg.addLevel : undefined, ...(["check", "save", "skill", "morale", ...(require("../shared/rulesets/registry.mjs").rulesetOfRecord(record.data?.ruleset).rollKinds ?? [])].includes(msg.kind) ? { kind: msg.kind, skill: text(msg.skill, ""), dc: num(msg.dc, 0), advantage: ["advantage", "disadvantage", "boon", "bane"].includes(msg.advantage) ? msg.advantage : "" } : {}) }, client.role === "dm" ? record.name : client.name), client).catch((error) =>
           send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not roll that." }),
         );
@@ -4106,7 +4141,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (msg.type === "op") {
         const seat = seatOf(client);
         try {
-          if (seat?.role !== "dm") playerOp(msg, records);
+          if (seat?.role !== "dm") playerOp(msg, records, ruleset);
           let record;
           if (msg.op === "create") record = records.create(msg.input, seat);
           else if (msg.op === "update") record = records.update(msg.id, msg.patch, seat, { replace: msg.replace === true });
