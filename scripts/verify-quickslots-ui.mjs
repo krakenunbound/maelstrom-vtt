@@ -339,6 +339,33 @@ try {
   const kept = await tool("kraken_quickslots");
   assert((kept.slots ?? kept)[6]?.text === "/roll 2d20kh1", "the host keeps a macro slot");
   report.push("/roll 4d6k3 dragged from the chat's entry: a click, the 6 key and kraken_quickslots press run it");
+  // Pages: four of twelve. Page 2's first slot holds a macro; the arrow turns to it, its F1 runs it, the wheel and the agent turn pages.
+  const pageTwo = Array(48).fill(null);
+  pageTwo[6] = { kind: "macro", text: "/roll 2d20kh1", label: "Advantage" };
+  pageTwo[12] = { kind: "macro", text: "/roll 1d6+100", label: "Page two" };
+  await tool("kraken_quickslots", { slots: pageTwo });
+  await page.waitForSelector('[data-quick-page="1"]');
+  assert((await page.locator('[data-quick-slot="12"]').count()) === 0, "page 1 shows slots 1-12 only");
+  await page.click('[data-action="quickslots-page-down"]');
+  await page.waitForSelector('[data-quick-page="2"] ~ [data-quick-slot="12"]');
+  assert((await page.textContent('[data-quick-slot="12"]')).includes("Page two"), "page 2's first slot");
+  assert((await page.textContent('[data-quick-slot="13"]')).includes("F2"), "page 2's second slot is F2");
+  await page.click(".desktop-surface", { position: { x: 300, y: 300 } }).catch(() => undefined);
+  await page.keyboard.press("F1");
+  await settle(900);
+  roll = await lastRoll();
+  assert(roll?.formula === "1d6+100" && roll.total >= 101, `F1 on page 2 runs page 2's slot (${JSON.stringify(roll)})`);
+  const pager = await page.locator(".quick-slots-pager b").boundingBox();
+  await page.mouse.move(pager.x + pager.width / 2, pager.y + pager.height / 2);
+  await page.mouse.wheel(0, 100);
+  await page.waitForSelector('[data-quick-page="3"]', { timeout: 5000 });
+  const turned = await tool("kraken_quickslots", { page: 1 });
+  await page.waitForSelector('[data-quick-page="1"]', { timeout: 5000 });
+  assert(turned.page === 1, `kraken_quickslots page (${JSON.stringify(turned)})`);
+  const far = await tool("kraken_quickslots", { press: 12 });
+  assert(far.slot?.label === "Page two", `kraken_quickslots press reaches page 2 (${JSON.stringify(far)})`);
+  assert((await tool("kraken_quickslots")).length === 48 || (await tool("kraken_quickslots")).slots?.length === 48, "the host keeps 48 slots");
+  report.push("pages: the arrow turns to page 2, its F1 runs page 2's slot, the wheel turns to page 3, kraken_quickslots page and press reach any page");
   // The grip, docked: grabbed and moved a little, the bar moves with the pointer (no jump to the side).
   const grip = await page.locator('[data-action="quickslots-move"]').boundingBox();
   const barAt = async () => (await page.locator(".quick-slots").boundingBox()).x;

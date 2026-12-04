@@ -878,17 +878,22 @@ const TOOLS = [
   },
   {
     name: "kraken_quickslots",
-    description: "A seat's quick slots (the bar along the bottom of the table: twelve things kept at hand, opened with a click or F1-F12): the GM's, or a player's by name. Read them, or set slots to a list of twelve (null for an empty slot): { kind: book, book (id), page (id, optional), label } | { kind: picture, book, file, label } | { kind: sheet, record (character id), label } | { kind: dice, formula (3d6, 1d20+2), label } (rolled with a click, as dice dropped on it from the tray) | { kind: macro, text (a chat line: /roll 4d6k3), label } (run as if typed) | { kind: window, window (a desktop window's kind: cards, notes, party, tracker, dice...), title, payload (optional), label } | { kind: scene, adventure (an open adventure's name, kraken_scenes), scene (its scene id), label } (a map, as the map window's pin: back on the table with a click) (opens that window, as its title-bar anchor dragged to the slot). press: a slot's index (0-11; F1-F12) uses it as the seat's click does (the GM's own bar).",
+    description: "A seat's quick slots (the bar along the bottom of the table: four pages of twelve things kept at hand, the page shown opened with a click or F1-F12): the GM's, or a player's by name. Read them (48: page 1 is 0-11, page 2 12-23, page 3 24-35, page 4 36-47), or set slots to a list of up to 48 (null for an empty slot; a shorter list leaves the rest empty): { kind: book, book (id), page (id, optional), label } | { kind: picture, book, file, label } | { kind: sheet, record (character id), label } | { kind: dice, formula (3d6, 1d20+2), label } (rolled with a click, as dice dropped on it from the tray) | { kind: macro, text (a chat line: /roll 4d6k3), label } (run as if typed) | { kind: window, window (a desktop window's kind: cards, notes, party, tracker, dice...), title, payload (optional), label } | { kind: scene, adventure (an open adventure's name, kraken_scenes), scene (its scene id), label } (a map, as the map window's pin: back on the table with a click) (opens that window, as its title-bar anchor dragged to the slot). press: a slot's index (0-47; on its page F1-F12) uses it as the seat's click does (the GM's own bar). page: the page (1-4) the GM's bar shows, as its arrows.",
     inputSchema: object({
       seat: string("A player's name; empty for the GM"),
-      slots: { type: "array", description: "Twelve slots, or leave out to read" },
-      press: number("The GM's slot to use (0-11), as its click or F-key (F1 is 0)"),
+      slots: { type: "array", description: "Up to 48 slots (four pages of twelve), or leave out to read" },
+      press: number("The GM's slot to use (0-47: page 1 is 0-11), as its click or F-key (F1 on page 1 is 0)"),
+      page: number("The page (1-4) the GM's bar shows, as its arrows or the wheel over its page number"),
       dock: { type: "string", enum: ["bottom", "top", "left", "right"], description: "The GM's bar docked along that edge (left and right: upright), as its grip's right-click menu" },
       locked: { type: "boolean", description: "The GM's bar locked where it is (no drag), or unlocked" },
       upright: { type: "boolean", description: "The GM's bar, when loose: standing upright, or flat" },
     }),
     async run(args, ctx) {
       if (Number.isInteger(args.press)) return out(await ctx.ui({ kind: "quickslots", action: "press", index: args.press }));
+      if (Number.isInteger(args.page)) {
+        if (args.page < 1 || args.page > 4) throw new Error("page is 1 to 4.");
+        return out(await ctx.ui({ kind: "quickslots", action: "page", page: args.page - 1 }));
+      }
       if (args.dock || typeof args.locked === "boolean" || typeof args.upright === "boolean") return out(await ctx.ui({ kind: "quickslots", action: "bar", ...(args.dock ? { dock: args.dock } : {}), ...(typeof args.locked === "boolean" ? { locked: args.locked } : {}), ...(typeof args.upright === "boolean" ? { upright: args.upright } : {}) }));
       return out(needTable(ctx).quickSlots(args.seat || "@gm", args.slots));
     },

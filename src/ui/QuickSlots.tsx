@@ -135,6 +135,15 @@ function keepPlace(place: Place) {
 
 // How the bar stands (this screen's choice, as the dice tower's): docked along an edge (the bottom, the
 // top, or upright on the left or right) when it has no place of its own; locked (no drag); upright when loose.
+// Pages of slots (as an MMO's action bars): four pages of twelve, each seat on its own page (this browser's).
+export const SLOTS_PER_PAGE = 12;
+export const SLOT_PAGES = 4;
+const PAGE_KEY = "kraken-quickslots-page";
+function readPage() {
+  const value = Number(window.localStorage.getItem(PAGE_KEY));
+  return Number.isInteger(value) && value >= 0 && value < SLOT_PAGES ? value : 0;
+}
+
 const STYLE_KEY = "kraken-quickslots-style";
 type DockSide = "bottom" | "top" | "left" | "right";
 type BarStyle = { dock: DockSide; locked: boolean; upright: boolean };
@@ -175,19 +184,32 @@ export function QuickSlots({ session }: { session: Session }) {
   const [gripMenu, setGripMenu] = useState<{ x: number; y: number } | null>(null);
   const bar = useRef<HTMLDivElement>(null);
   const slots = session.quickSlots;
-  const set = (index: number, slot: QuickSlot | null) => session.setQuickSlots(slots.map((item, at) => (at === index ? slot : item)));
+  const set = (index: number, slot: QuickSlot | null) => session.setQuickSlots(Array.from({ length: Math.max(slots.length, SLOTS_PER_PAGE * SLOT_PAGES) }, (_, at) => (at === index ? slot : (slots[at] ?? null))));
+  // The page shown: its twelve slots, F1-F12 using them.
+  const [page, setPageState] = useState(readPage);
+  const setPage = (next: number) => {
+    const value = ((next % SLOT_PAGES) + SLOT_PAGES) % SLOT_PAGES;
+    setPageState(value);
+    try {
+      window.localStorage.setItem(PAGE_KEY, String(value));
+    } catch {
+      /* only this browser forgets */
+    }
+  };
+  const first = page * SLOTS_PER_PAGE;
+  const shown = Array.from({ length: SLOTS_PER_PAGE }, (_, at) => slots[first + at] ?? null);
   const open = openLink;
   // F1-F12 use the slots, as in other virtual tabletops; a key whose slot is empty is left to the browser
   // (F5 reloads, F11 is full screen).
-  const live = useRef({ slots, open, setStyle, setPlace });
-  live.current = { slots, open, setStyle, setPlace };
+  const live = useRef({ slots, open, setStyle, setPlace, page, setPage });
+  live.current = { slots, open, setStyle, setPlace, page, setPage };
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.repeat) return;
       const fkey = /^F([1-9]|1[0-2])$/.exec(event.key);
       if (!fkey) return;
       const index = Number(fkey[1]) - 1;
-      const slot = live.current.slots[index];
+      const slot = live.current.slots[live.current.page * SLOTS_PER_PAGE + index];
       // F11 with no slot: full screen, as in a browser (the GM's app has no browser to do it).
       if (!slot && index === 10 && window.kraken?.fullScreen) {
         event.preventDefault();
@@ -219,8 +241,13 @@ export function QuickSlots({ session }: { session: Session }) {
           live.current.setStyle(patch);
           return { ...readStyle(), ...patch };
         }
+        // The page the bar shows (kraken_quickslots page: 1-4).
+        if (command.action === "page") {
+          live.current.setPage(command.page);
+          return { page: command.page + 1 };
+        }
         const slot = live.current.slots[command.index];
-        if (!slot) throw new Error(`Quick slot F${command.index + 1} is empty.`);
+        if (!slot) throw new Error(`Quick slot F${(command.index % SLOTS_PER_PAGE) + 1} on page ${Math.floor(command.index / SLOTS_PER_PAGE) + 1} is empty.`);
         live.current.open(slot);
         return { used: command.index, slot };
       }),
@@ -338,15 +365,26 @@ export function QuickSlots({ session }: { session: Session }) {
         <i />
         <i />
       </span>
-      {slots.map((slot, index) => (
+      <span className="quick-slots-pager" data-quick-page={page + 1} onWheel={(event) => setPage(page + (event.deltaY > 0 ? 1 : -1))}>
+        <button type="button" title="Previous page of slots (or the mouse wheel here)" aria-label="Previous slot page" data-action="quickslots-page-up" onClick={() => setPage(page - 1)}>
+          <Icon name="chevron-up" size={14} />
+        </button>
+        <b title={`Slot page ${page + 1} of ${SLOT_PAGES}`} aria-live="polite">{page + 1}</b>
+        <button type="button" title="Next page of slots (or the mouse wheel here)" aria-label="Next slot page" data-action="quickslots-page-down" onClick={() => setPage(page + 1)}>
+          <Icon name="chevron-down" size={14} />
+        </button>
+      </span>
+      {shown.map((slot, at) => {
+        const index = first + at;
+        return (
         <button
           key={index}
           type="button"
           className={`quick-slot${slot ? " full" : ""}${over === index ? " over" : ""}`}
           data-quick-slot={index}
-          title={slot ? `${slot.label}${slot.kind === "macro" ? ` (${slot.text})` : slot.kind === "dice" && slot.label !== slot.formula ? ` (${slot.formula})` : ""}: click or press F${index + 1}; right-click to edit or clear` : `Right-click to add a dice roll or macro, or drag anything here (F${index + 1})`}
+          title={slot ? `${slot.label}${slot.kind === "macro" ? ` (${slot.text})` : slot.kind === "dice" && slot.label !== slot.formula ? ` (${slot.formula})` : ""}: click or press F${at + 1}; right-click to edit or clear` : `Right-click to add a dice roll or macro, or drag anything here (F${at + 1})`}
           {...(slot ? slotDrag(slot) : {})}
-          aria-label={slot ? `Open ${slot.label}` : `Empty quick slot ${index + 1}`}
+          aria-label={slot ? `Open ${slot.label}` : `Empty quick slot ${at + 1}, page ${page + 1}`}
           onClick={() => slot && open(slot)}
           onContextMenu={(event) => {
             event.preventDefault();
@@ -372,10 +410,11 @@ export function QuickSlots({ session }: { session: Session }) {
               <span>{slot.label}</span>
             </>
           ) : (
-            <span className="quick-slot-number">F{index + 1}</span>
+            <span className="quick-slot-number">F{at + 1}</span>
           )}
         </button>
-      ))}
+        );
+      })}
       <MediaPlayerDocked session={session} upright={upright} />
       {gripMenu ? (
         <div ref={gripMenuRef} {...({ popover: "manual" } as object)} className="quick-slot-menu quick-slots-grip-menu tray-menu" role="menu" aria-label="Quick slots: where the bar stands" style={{ left: gripMenu.x, top: gripMenu.y }}>
