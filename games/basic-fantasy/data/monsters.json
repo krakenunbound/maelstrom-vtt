@@ -1212,7 +1212,7 @@
   "morale": "– 10 –",
   "treasure": "– None –",
   "xp": "945",
-  "text": "A wood elemental appears to be a large, leafless tree.\nThey deal 1d8 points of extra damage to creatures in\ncontact with any woody materials, living or dead\n(including weapons or shields made mainly of wood).\nOn the other hand, they suffer double damage from fire\nor lightning attacks of any kind, including the attacks of\nfire or lightning elementals."
+  "text": "Water elementals resemble roiling waves of water, which seem to fall upon any creature attacked, only to reform the next round. They take double damage when attacked with air or wind attacks (including air elementals). A water elemental cannot move more than 60' from a body of water. They do an extra 1d8 points of damage against creatures, vehicles, or structures which are in the water."
  },
  {
   "name": "Device Elemental, Water",
@@ -1227,7 +1227,7 @@
   "morale": "– 10 –",
   "treasure": "– None –",
   "xp": "1,975",
-  "text": "A wood elemental appears to be a large, leafless tree.\nThey deal 1d8 points of extra damage to creatures in\ncontact with any woody materials, living or dead\n(including weapons or shields made mainly of wood).\nOn the other hand, they suffer double damage from fire\nor lightning attacks of any kind, including the attacks of\nfire or lightning elementals."
+  "text": "Water elementals resemble roiling waves of water, which seem to fall upon any creature attacked, only to reform the next round. They take double damage when attacked with air or wind attacks (including air elementals). A water elemental cannot move more than 60' from a body of water. They do an extra 1d8 points of damage against creatures, vehicles, or structures which are in the water."
  },
  {
   "name": "Spell Elemental, Water",
@@ -1242,7 +1242,7 @@
   "morale": "– 10 –",
   "treasure": "– None –",
   "xp": "3,385",
-  "text": "A wood elemental appears to be a large, leafless tree.\nThey deal 1d8 points of extra damage to creatures in\ncontact with any woody materials, living or dead\n(including weapons or shields made mainly of wood).\nOn the other hand, they suffer double damage from fire\nor lightning attacks of any kind, including the attacks of\nfire or lightning elementals."
+  "text": "Water elementals resemble roiling waves of water, which seem to fall upon any creature attacked, only to reform the next round. They take double damage when attacked with air or wind attacks (including air elementals). A water elemental cannot move more than 60' from a body of water. They do an extra 1d8 points of damage against creatures, vehicles, or structures which are in the water."
  },
  {
   "name": "Asiatic Elephant",

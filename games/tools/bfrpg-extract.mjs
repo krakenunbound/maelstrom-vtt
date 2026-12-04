@@ -267,6 +267,8 @@ for (const block of statBlocks) {
   };
   // (The source's monsters.json names a creature twice in places, and has a typo: "Dire Wold".)
   entry.name = entry.name.replace(/^Dire Wold$/, "Dire Wolf");
+  // The source files the three Water elementals under the Wood elemental's words: the SRD's own (CC BY-SA).
+  if (/Elemental, Water$/.test(entry.name) && /wood elemental/i.test(entry.text)) entry.text = "Water elementals resemble roiling waves of water, which seem to fall upon any creature attacked, only to reform the next round. They take double damage when attacked with air or wind attacks (including air elementals). A water elemental cannot move more than 60' from a body of water. They do an extra 1d8 points of damage against creatures, vehicles, or structures which are in the water.";
   if (!monsters.some((other) => other.name === entry.name)) monsters.push(entry);
   previous ={ section, "No. of Attacks": entry.attacks, Damage: entry.damage, Movement: entry.movement, "No. Appearing": entry.appearing, "Save As": entry.saveas, Morale: entry.morale, "Treasure Type": entry.treasure };
 }
