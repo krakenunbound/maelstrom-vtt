@@ -74,6 +74,7 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | Place, move (one, or several together), change (facing too), remove tokens | `kraken_token_place`, `kraken_token_move` (`ids`, `dcol`, `drow`), `kraken_token_update`, `kraken_token_remove` |
 | A token's ring (right-click): icon buttons round it (elevation, light, hide, combat, target, effects, sheet; a -7/+7 damage box in a fight), the gear for the whole menu | `kraken_token_hud` (token; full; close) |
 | Calendar moons: today's phase of each world's moons | `kraken_calendar` view (`moons`: name, phase, dayOfCycle, cycle) |
+| 5E sheet: a Race, Background or Class dropped from a list, applied with the wizard's choices | `kraken_character_apply` (plan: the choices; choices) |
 | A Worldbuilding character's fields and resources | `kraken_character_edit` fields.add, fields.<id> (label, kind, value, formula; null removes), resources.add, resources.<id> (value, max); roll a field: `kraken_siege_check` attribute = its label |
 | Token shape and art: W x H squares, a random picture from a folder (for a creature's tokens to come too) | `kraken_token_place` / `kraken_token_update` width, height, art, randomArt (forRecord) |
 | The GM's Getting started checklist and tour | `kraken_getting_started` (state, open, dismiss, tick, tour, tour-close) |

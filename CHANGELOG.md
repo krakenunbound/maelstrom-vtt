@@ -8,6 +8,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **5E: drop a Race, Background or Class on a sheet:** it asks the wizard's choices (subrace, skills, languages, tools, ability increases, feats, kit) and applies them; a class dropped on a character that has one is a level up. `kraken_character_apply`.
 - **Worldbuilding's own sheet:** no game rules: a concept, fields you make up (a number rolls d20 + it, or its own formula such as 2d6+{value}), resources (HP is what the tracker wounds), inventory, coins, abilities and notes. New character makes it (no wizard); older Worldbuilding characters move onto it when the campaign opens, nothing lost (the old data kept). `kraken_character_edit` fields and resources.
 - **Loads and ammunition in more games:** Traveller counts mass in kg against STR + END + Athletics (Encumbered: DM-1 to physical tasks, -1 to attacks); Forged in the Dark shows a load meter and warns over the chosen load; Apeira Astra's guns use magazines, with seven reload items in the Crew Handbook and spares in the starting kits; C&C and Worldbuilding sheets show Supplies, and Worldbuilding has its own rests.
 - **Token shapes and art:** a creature's tokens can pick their picture at random from a folder (ten goblins, not all alike); tokens can be width x height (a cart 2x1), with W and H in the token menu; size 2 and 3 tokens snap to the hex pattern on hex maps. `kraken_token_place` / `kraken_token_update` width, height, art, randomArt.

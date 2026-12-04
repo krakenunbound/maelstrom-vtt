@@ -170,7 +170,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 ## From the GM's FG walkthrough (FG Example1, 2026-11-15), not done yet
 
 - [x] FG character import and export in FG's own XML for 5E (now: FG sheets come in mapped to C&C; export writes C&C only). **Done (1.0):** 5E export as FG XML, round trip (check-fg5e-character-export).
-- [ ] Dropping a background, class or species on a 5E sheet with FG's choice prompts (pick 4 skills, +2 / +1, subrace). The wizard does it today.
+- [x] Dropping a background, class or species on a 5E sheet with FG's choice prompts (pick 4 skills, +2 / +1, subrace). The wizard does it today. **Done (1.0):** the drop asks the wizard's choices (check-dnd5e-apply); multiclass prerequisites stay with the level-up flow.
 - [x] A campaign assets folder in the Assets window (tokens, portraits, images filters; drop a file onto its folder icon). A picture dropped on Kraken's window already opens as a map to share. **Done (1.0):** Assets > This campaign (check-campaign-assets).
 - [x] A Lights list to drag onto tokens (FG's token lights); the presets are in the token's light menu now. **Done (1.0):** the Effects window lists the lights (candle to light spell, and Darkness), each dragged onto a creature; the token's ring has the presets too.
 - [x] Moon phases on the calendar (each world's moons and their cycles, from its books). **Done (1.0):** each world's moons drawn by day (check-moons).
