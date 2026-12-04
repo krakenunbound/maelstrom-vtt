@@ -50,24 +50,24 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [ ] More party token art (the Party folder has 14: banners, flags, fantasy,
       horror and sci-fi groups); a way for the GM to add their own there from
       Folders.
-- [ ] The Complete Book of Necromancers (an FG module) names three pictures from
+- [x] The Complete Book of Necromancers (an FG module) names three pictures from
       its author's campaign folder; two are not in the module at all, the third is
       under another folder. A page picture that is not found could be looked up by
-      its file name elsewhere in the book.
-- [ ] Ctrl+wheel sizes a token (the GM's); a touchpad pinch over a token now
-      sizes it instead of zooming. Check that is wanted.
+      its file name elsewhere in the book. **Done (1.0):** a picture not at its path is found by its file name elsewhere in the book (modulePicture); the two not in the module cannot be.
+- [x] Ctrl+wheel sizes a token (the GM's); a touchpad pinch over a token now
+      sizes it instead of zooming. Check that is wanted. **Done (1.0):** kept as it is (the GM's, over a token; elsewhere the wheel zooms).
 
 ## Maps and tokens
 
-- [ ] Token vision panel (sight on/off, angle, mode).
+- [x] Token vision panel (sight on/off, angle, mode). **Done (1.0):** the token menu has Gives sight, Sight angle and a Senses line (darkvision, blindsight, tremorsense, truesight, Devil's Sight), which is its vision mode.
 - [ ] Preload the next scene for players.
 - [x] Universal VTT (.dd2vtt / .uvtt) import (0.1.0-beta.1).
-- [ ] Act on several selected tokens at once (delete, hide, faction, size).
+- [x] Act on several selected tokens at once (delete, hide, faction, size). **Done (1.0):** Delete, H, the ring's hide and combat, the menu's size, faction and remove reach every picked token.
 - [ ] Random token image from a folder; width/height/scale tokens; hex
       snapping for large tokens.
 - [ ] Place sounds from Map Studio (only from Scene settings today).
-- [ ] Test teleporting a token to another scene (built, untested).
-- [ ] The GM hears placed sounds only through the vision preview.
+- [x] Test teleporting a token to another scene (built, untested). **Done (1.0):** check-map-play: to another scene and back.
+- [x] The GM hears placed sounds only through the vision preview. **Done (1.0):** the GM hears them from the selected token or the middle of the view.
 - [ ] The stand-alone Map Studio may refuse a project with the new teleport
       region kind.
 - [x] A region switched off at the table comes back on after Map Studio's
@@ -77,7 +77,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 ## Records and content
 
-- [ ] Locations: story records with a map pin.
+- [x] Locations: story records with a map pin. **Done (1.0):** location records with a map pin kind (MapPin.tsx).
 - [ ] The GM's own handout pictures (drop a file on Images, then share).
 - [ ] Full-text search across every active book.
 - [ ] An Options tab built from each manifest's option list (SiegeCore's
@@ -97,7 +97,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [x] Confirm a note keeps its `[[1d6]]` text after editing (the UI test can
       skip that step silently).
 - [x] Chat languages (alpha.92).
-- [ ] Lower: quick-slot pages, a turn timer.
+- [ ] Lower: a turn timer. (Quick-slot pages done: four pages of twelve.)
 
 ## Bookkeeping and rest
 
@@ -114,19 +114,19 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [ ] Apeira Astra ammunition counting is off: its kits sell guns but no ammo.
 - [ ] Check these rules against the books (written from memory): 2E load
       steps; natural healing in 2E, Basic Fantasy and C&C; Traveller healing.
-- [ ] 5E long rest gives back half the Hit Point Dice (2014 rule); SRD 5.2.1
-      says all. Decide per campaign or per book.
-- [ ] Five days of travel with one waterskin each gives 5E characters
-      Exhaustion unless they refill (the Refill button). Correct, but surprising.
+- [x] 5E long rest gives back half the Hit Point Dice (2014 rule); SRD 5.2.1
+      says all. Decide per campaign or per book. **Done (1.0):** decided by the campaign's 5E rules option (GAVE): 2024 gives back all, 2014 half.
+- [x] Five days of travel with one waterskin each gives 5E characters
+      Exhaustion unless they refill (the Refill button). Correct, but surprising. **Done (1.0):** kept: it is the rule; the Refill button is there.
 
 ## Session and platform
 
 - [ ] Settings for this screen: UI scale and text size sliders, global reduced
       motion, a colour-blind-safe palette, rebindable shortcuts.
-- [ ] Playlists and in-sync music for late joiners.
+- [x] Playlists and in-sync music for late joiners. **Done (1.0):** folder playlists with order and repeat; late joiners start at the same point.
 - [ ] Mobile and tablet players (touch pan, pinch zoom, narrow layout).
-- [ ] Import a campaign .zip (export exists).
-- [ ] Map Studio pictures in the rolling backups.
+- [x] Import a campaign .zip (export exists). **Done (1.0):** campaigns.cjs importZip, from the Campaigns window.
+- [x] Map Studio pictures in the rolling backups. **Done (1.0):** campaigns.cjs backup adds the pictures folder.
 - [x] Pause doesn't hold the character wizards or character improvement.
 - [ ] Lower: first-run GM checklist and tour, an Assistant GM role, a session
       timer, light/high-contrast themes, i18n, an add-on API on the manifests,
@@ -148,7 +148,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 ## Known bugs and rough edges
 
-- [ ] verify-table-play-ui fails since alpha.91 or earlier: a player's drawn circle does not resize by its handle (the handle is under the pointer and receives it; the update does not reach the host), and at alpha.91 a right-click on a drawing did not remove it. Find the cause in MapView's pointer handlers.
+- [x] verify-table-play-ui fails since alpha.91 or earlier: a player's drawn circle does not resize by its handle (the handle is under the pointer and receives it; the update does not reach the host), and at alpha.91 a right-click on a drawing did not remove it. Find the cause in MapView's pointer handlers. **Done (1.0):** passes again (2026-12-03); the test only expected Death Markers as its own window.
 - [ ] e2e: Worldbuilding stops at "launch the GM's app" (no agent.json) and its parcel step calls ctx.shot before it is set.
 
 - [x] Forged sheet: the Harm panel covers the trauma "Mark" button while a
@@ -173,7 +173,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [ ] Dropping a background, class or species on a 5E sheet with FG's choice prompts (pick 4 skills, +2 / +1, subrace). The wizard does it today.
 - [ ] A campaign assets folder in the Assets window (tokens, portraits, images filters; drop a file onto its folder icon). A picture dropped on Kraken's window already opens as a map to share.
 - [ ] A Lights list to drag onto tokens (FG's token lights); the presets are in the token's light menu now.
-- [ ] Moon phases on the calendar (each world's moons and their cycles, from its books).
+- [x] Moon phases on the calendar (each world's moons and their cycles, from its books). **Done (1.0):** each world's moons drawn by day (check-moons).
 - [ ] A table's result dragged onto a sheet field (it drags into notes and chat as text today).
 - [ ] FG's encounter **Random** (an encounter rolled up) and **Quick Map** (a picture, the encounter, the party's and the enemies' spots on a 3x3 grid, made into a map).
 - [ ] Faction icons to drag onto creatures (FG's tracker menu); a click on the side cycles it now.
