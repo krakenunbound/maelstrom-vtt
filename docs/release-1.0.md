@@ -18,6 +18,7 @@ To undo only one phase, revert its commits (list them with `git log <tag before>
 | Tag | Before |
 |---|---|
 | v1.0-phase0-start | anything for 1.0 (the token ring, 2a33131e, is the last commit) |
+| v1.0-phase3-tests-done | the whole suite passing (17 end-to-end games, every Node check, every UI test), before the version and the release |
 | v1.0-phase2-features-done | every todo item built (Worldbuilding's sheet, shops, Foundry import, 5E drops, token shapes, Map Studio sounds, Getting started, loads and ammunition, Basic Fantasy spells...), before the final test round and the release |
 | v1.0-phase1-done | after the known bugs, the test fixes and the first features (moons, book search, accessibility, preload, handouts, turn timer, nested containers, darkness and item lights, encounter spots and Quick Map, campaign assets, game options, damage cards, 3.5E SR) |
 
@@ -50,3 +51,15 @@ written in todo.md was taken. Each can be changed later.
 - Built by agents in worktrees, merged one by one after tsc, coverage, the build and their checks: Worldbuilding's own sheet, shops, Foundry JSON import, 5E drops with choices, token shapes and random art, Map Studio sounds, Getting started, loads and ammunition (Traveller, Forged, Apeira Astra), Basic Fantasy spells, FG 5E character XML, campaign assets.
 - By hand: AD&D 2E encumbrance by the PHB's Table 47, the C&C load switch, the GM's Tokens and Portraits folders, the session timer, quiet test windows, a volley short of arrows, backups of the campaign's own folders.
 - Found and fixed on the way: three per-person settings wiped by the GM's app (token effects, dice in chat, the tower's look).
+
+### Phase 3: the whole suite (2026-12-04)
+
+- All 17 end-to-end game runs pass (`scripts/e2e-ruleset.mjs all`).
+- `npm run checks`: every Node check and every UI test pass. 40 UI tests had gone stale, mostly since the 1 December Settings redesign; they drive today's interface now.
+- Real bugs found by the suite and fixed: the map state loading the rulesets while combat.cjs loaded them ("not yet fully loaded"); Map Studio not adopting a picture as the campaign's map (from the handouts refactor); the Players window's "Done: password" note vanishing; the token ring not showing a fighting token's effects; an address in its dark box unreadable on light themes.
+- Seven Apeira Astra reload items use existing pictures (the cartridges, the charge block) until their own are painted.
+
+### Phase 4: the release
+
+- Version 1.0.0; CHANGELOG.md and the wiki's release notes; README, the wiki and the website say 1.0.
+- Windows installer built with `npm run exe`, Linux packages in WSL (`npm run linux`), published as the GitHub release v1.0.0 with the updater's files.
