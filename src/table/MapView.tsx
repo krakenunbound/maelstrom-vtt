@@ -40,6 +40,7 @@ import { MapVideo, isVideoScene } from "./MapVideo";
 import { GM } from "../ui/gmTitle";
 import { PinDefs, PinMedallion, PIN_LOOKS, pinKind } from "./MapPin";
 import { sideColor } from "../ui/accessibility";
+import { EncounterPlacer } from "./EncounterPlacer";
 // three.js only loads when a scene has weather.
 const Weather = lazy(() => import("./Weather").then((module) => ({ default: module.Weather })));
 
@@ -3621,6 +3622,7 @@ function MapViewInner({
       </div>
       ) : null}
       </HeadTools>
+      <EncounterPlacer worldAt={worldAt} gm={gmSeat} />
       {templateAsk ? (
         <p className="map-toast template-ask" role="status" data-template-ask={templateAsk.name}>
           {`${templateAsk.name}: click where its ${templateAsk.area.label ? templateAsk.area.label.toLowerCase() : "area"} goes (it points from your token where it starts from you). Everyone inside is its target. Escape or right-click: put it away.`}

@@ -16,3 +16,8 @@ export const mapWindow: { front: (() => void) | null } = { front: null };
 
 // Map Studio's window, opened at a page Kraken made for an image (the desktop sets it).
 export const studioOpener: { open: ((url: string) => void) | null } = { open: null };
+
+// FG's Quick Map, from an encounter's window or the agent: a picture made a map and opened on the table, then the
+// party and the encounter's creatures put in the zones asked for (the app sets it on the GM's screen).
+export type QuickMapAsk = { id: string; party: string; enemies: string; image?: ImageRef; bytes?: Uint8Array; name?: string };
+export const quickMap: { make: ((ask: QuickMapAsk) => Promise<Record<string, unknown>>) | null } = { make: null };

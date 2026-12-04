@@ -484,24 +484,41 @@ async function encounterAction(table, args, from = "GM") {
   }
   // Place: where the encounter's creatures stand on the map that is open now, read from their tokens
   // there (put them on with Add to tracker or from the list, move them, then Place), kept with the
-  // encounter for that map: the next Add to tracker puts them there.
+  // encounter for that map: the next Add to tracker puts them there. A creature with no token on this
+  // map keeps the spots it has here (picked before), and its hidden tokens go on them.
   if (action === "place") {
     // The map the GM works on (the image window's while one is open): its scene and its tokens together.
-    const scene = table.map.scene?.() ?? table.scene?.();
-    if (!scene) throw new Error("No map is open.");
+    const scene = openScene(table);
     const tokens = table.map.tokens();
     const npclist = {};
     let placed = 0;
     for (const [key, row] of rows(battle.data.npclist)) {
       const npc = npcOf(table, row);
       const mine = npc ? tokens.filter((token) => token.recordId === npc.id) : [];
-      const spots = Array.isArray(args.spots?.[key]) ? args.spots[key] : mine.map((token) => ({ x: token.x, y: token.y }));
       const kept = rows(row.maplink).map(([, spot]) => spot).filter((spot) => spot.scene !== scene.id);
+      const here = rows(row.maplink).map(([, spot]) => spot).filter((spot) => spot.scene === scene.id);
+      if (!Array.isArray(args.spots?.[key]) && !mine.length) {
+        for (const spot of here.slice(0, 100)) placeRowToken(table, row, Number(spot.x), Number(spot.y));
+        placed += Math.min(100, here.length);
+        continue;
+      }
+      const spots = Array.isArray(args.spots?.[key]) ? args.spots[key] : mine.map((token) => ({ x: token.x, y: token.y }));
       npclist[key] = { maplink: [...kept, ...spots.slice(0, 100).map((spot) => ({ scene: scene.id, x: Math.round(Number(spot.x) || 0), y: Math.round(Number(spot.y) || 0) }))] };
       placed += Math.min(100, spots.length);
     }
-    table.records.update(battle.id, { data: { npclist } }, table.seat);
+    if (Object.keys(npclist).length) table.records.update(battle.id, { data: { npclist } }, table.seat);
     return { encounter: battle.name, scene: scene.name, placed };
+  }
+  // Spots picked (FG's placement: the GM clicks a square for each creature in turn): squares { row: [{ col, row }] }
+  // or spots { row: [{ x, y }] } (map pixels), each creature's hidden token put there (snapped to the grid, the next
+  // free square) and the spot kept with the encounter for this map (add: after the ones it has here, else instead).
+  if (action === "spots") return pickSpots(table, battle, args);
+  // Quick map's tokens: the party in one of the map's nine zones (a 3x3 grid over the picture), the encounter's
+  // creatures in another (its friends with the party), their spots kept for this map.
+  if (action === "quick-map") {
+    // The new map reaches the table a moment after the GM's screen opens it.
+    for (let wait = 0; args.scene && wait < 100 && (table.map.scene?.() ?? table.scene?.())?.id !== args.scene; wait += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+    return quickMapPlace(table, battle, args);
   }
   if (action === "run") return require("./library.cjs").addBattle(table, battle.id && table.records.get(battle.id) ? battle : battle.data.fgPath, { place: args.place !== false });
   // End encounter: its experience onto the party sheet's Encounters, to award there (FG's XP tab).
@@ -530,7 +547,150 @@ async function encounterAction(table, args, from = "GM") {
     }));
     return { encounter: battle.name, xp: encounterXp(table, battle), crs, npcs };
   }
-  throw new Error("kraken_encounter does create, generate, add-npc, set-npc, remove-npc, place, run, end or xp.");
+  throw new Error("kraken_encounter does create, generate, add-npc, set-npc, remove-npc, place, spots, quick-map, run, end or xp.");
+}
+
+// The map the GM works on (the image window's while one is open).
+function openScene(table) {
+  const scene = table.map.scene?.() ?? table.scene?.();
+  if (!scene) throw new Error("No map is open.");
+  return scene;
+}
+// The campaign NPC an encounter row puts on the map (a book's creature copied in, as Add to tracker does).
+function rowRecord(table, row) {
+  const linked = String(row.link?.recordname ?? "").replace(/@\*$/, "");
+  if (!linked) throw new Error(`${row.name ?? "That row"} has no creature linked.`);
+  const own = table.records.get(linked);
+  return own?.type === "npc" ? own : require("./library.cjs").ensureNpc(table, linked, row.name);
+}
+// One of a row's tokens on the map, hidden (the players meet it when the GM reveals it), at x, y snapped.
+function placeRowToken(table, row, x, y, extra = {}) {
+  const record = rowRecord(table, row);
+  const unknown = String(row.unidentified ?? "").trim();
+  const faction = ["friend", "neutral"].includes(row.faction) ? row.faction : "foe";
+  return table.map.place({ recordId: record.id, name: row.name || record.name, x, y, hidden: true, faction, allowSecond: true, ...(unknown ? { unidentified: unknown } : {}), ...extra }, table.seat);
+}
+// A creature's tokens standing on spots of the open map and on no tracker line, taken off.
+function clearStanding(table, recordId, spots) {
+  if (!spots.length) return;
+  const claimed = new Set((table.combat.entries?.() ?? []).map((entry) => entry.tokenId).filter(Boolean));
+  const half = (Number(table.map.squareSize?.()) || 50) / 2;
+  for (const token of [...table.map.tokens()]) {
+    if (token.recordId !== recordId || claimed.has(token.id)) continue;
+    if (spots.some((spot) => Math.abs(token.x - Number(spot.x)) < half && Math.abs(token.y - Number(spot.y)) < half)) table.map.remove(token.id, table.seat);
+  }
+}
+function pickSpots(table, battle, args) {
+  const scene = openScene(table);
+  const list = battle.data.npclist ?? {};
+  // Squares and spots may be given together; a row's list may mix both.
+  const given = {};
+  for (const source of [args.squares, args.spots]) {
+    for (const [key, list] of Object.entries(source && typeof source === "object" ? source : {})) given[key] = Array.isArray(list) ? [...(given[key] ?? []), ...list] : list;
+  }
+  const npclist = {};
+  const tokens = [];
+  for (const [key, wanted] of Object.entries(given)) {
+    const row = list[key];
+    if (!row || typeof row !== "object") throw new Error(`No row ${key}.`);
+    if (!Array.isArray(wanted)) throw new Error(`Row ${key}: a list of squares ({ col, row }) or spots ({ x, y }).`);
+    const kept = rows(row.maplink).map(([, spot]) => spot).filter((spot) => args.add || spot.scene !== scene.id);
+    // Its spots here picked again: the hidden tokens on the old ones (on no one's tracker line) go with them.
+    if (!args.add && args.place !== false) clearStanding(table, rowRecord(table, row).id, rows(row.maplink).map(([, spot]) => spot).filter((spot) => spot.scene === scene.id));
+    const added = [];
+    for (const spot of wanted.slice(0, 100)) {
+      const square = Number.isFinite(Number(spot?.col)) && Number.isFinite(Number(spot?.row));
+      const point = square ? null : { x: Number(spot?.x), y: Number(spot?.y) };
+      if (!square && !(Number.isFinite(point.x) && Number.isFinite(point.y))) throw new Error(`Row ${key}: a square is { col, row }, a spot { x, y }.`);
+      const token = args.place === false
+        ? (square ? table.map.squareCenter(Number(spot.col), Number(spot.row), 1) : point)
+        : placeRowToken(table, row, point?.x, point?.y, square ? { col: Number(spot.col), row: Number(spot.row) } : {});
+      added.push({ scene: scene.id, x: Math.round(token.x), y: Math.round(token.y) });
+      if (token.id) tokens.push({ id: token.id, row: key, name: token.name, x: token.x, y: token.y, ...table.map.squareOf(token) });
+    }
+    npclist[key] = { maplink: [...kept, ...added].slice(-200) };
+  }
+  if (Object.keys(npclist).length) table.records.update(battle.id, { data: { npclist } }, table.seat);
+  return { encounter: battle.name, scene: scene.name, spots: Object.fromEntries(Object.entries(npclist).map(([key, value]) => [key, value.maplink.filter((spot) => spot.scene === scene.id)])), tokens };
+}
+
+// FG's Quick Map zones: a 3x3 grid over the picture, by name or number (0 top left .. 8 bottom right).
+const ZONES = ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"];
+function zoneOf(value, fallback) {
+  if (value === undefined || value === null || value === "") return fallback;
+  const index = Number.isInteger(Number(value)) ? Number(value) : ZONES.indexOf(String(value).toLowerCase().replace(/\s+/g, "-").replace(/^middle$|^centre$/, "center"));
+  if (!(index >= 0 && index < 9)) throw new Error(`A zone is one of ${ZONES.join(", ")} (or 0-8).`);
+  return index;
+}
+// A zone's squares, nearest its middle first (where a group stands together).
+function zoneSquares(table, scene, zone) {
+  const size = Number(table.map.squareSize?.()) || 50;
+  const pad = Number(scene.padding) || 0;
+  const left = Math.ceil((pad * scene.width) / size) * size;
+  const top = Math.ceil((pad * scene.height) / size) * size;
+  const width = scene.width / 3;
+  const height = scene.height / 3;
+  const box = { x: left + (zone % 3) * width, y: top + Math.floor(zone / 3) * height, width, height };
+  const middle = { x: box.x + width / 2, y: box.y + height / 2 };
+  const start = table.map.squareOf({ x: box.x, y: box.y, squares: 0 });
+  const end = table.map.squareOf({ x: box.x + width, y: box.y + height, squares: 0 });
+  const squares = [];
+  for (let row = start.row - 1; row <= end.row + 1; row += 1) {
+    for (let col = start.col - 1; col <= end.col + 1; col += 1) {
+      const centre = table.map.squareCenter(col, row, 1);
+      if (centre.x > box.x && centre.x < box.x + width && centre.y > box.y && centre.y < box.y + height) squares.push({ col, row, d: Math.hypot(centre.x - middle.x, centre.y - middle.y) });
+    }
+    if (squares.length > 4000) break;
+  }
+  return { box, squares: squares.sort((a, b) => a.d - b.d) };
+}
+function quickMapPlace(table, battle, args) {
+  const scene = openScene(table);
+  if (args.scene && scene.id !== args.scene) throw new Error("The quick map is not the open map yet.");
+  const partyZone = zoneOf(args.party, 6);
+  const enemyZone = zoneOf(args.enemies, 2);
+  if (partyZone === enemyZone) throw new Error("The party and the enemies start in different zones.");
+  const taken = new Set(table.map.tokens().map((token) => { const square = table.map.squareOf(token); return `${square.col},${square.row}`; }));
+  const zones = { party: zoneSquares(table, scene, partyZone), enemies: zoneSquares(table, scene, enemyZone) };
+  // The next free square of a zone (past a full zone: the next free square beyond it, as a drop finds one).
+  const nextIn = (zone) => {
+    const free = zones[zone].squares.find((square) => !taken.has(`${square.col},${square.row}`));
+    if (free) taken.add(`${free.col},${free.row}`);
+    return free ?? null;
+  };
+  const middleOf = (zone) => ({ x: zones[zone].box.x + zones[zone].box.width / 2, y: zones[zone].box.y + zones[zone].box.height / 2 });
+  const at = (zone) => {
+    const square = nextIn(zone);
+    return square ? { col: square.col, row: square.row } : middleOf(zone);
+  };
+  // The party: its members (the party sheet's), else every player's character.
+  const { partyRecord, PARTY_ID } = require("./party.cjs");
+  partyRecord(table);
+  const members = (table.records.get(PARTY_ID)?.data?.members ?? []).map((id) => table.records.get(id)).filter((record) => record?.type === "character");
+  const heroes = members.length ? members : table.records.list({ type: "character" }).filter((record) => record.owner);
+  const party = [];
+  for (const hero of heroes.slice(0, 30)) {
+    const existing = table.map.tokens().find((token) => token.recordId === hero.id);
+    if (existing) {
+      const spot = at("party");
+      const centre = spot.col !== undefined ? table.map.squareCenter(spot.col, spot.row, existing.squares) : spot;
+      table.map.move(existing.id, centre, table.seat, { snap: false });
+      party.push({ id: existing.id, name: existing.name });
+      continue;
+    }
+    const token = table.map.place({ recordId: hero.id, ...at("party") }, table.seat);
+    party.push({ id: token.id, name: token.name, ...table.map.squareOf(token) });
+  }
+  // The creatures: each row's count (dice rolled now), their spots kept for this map.
+  const library = require("./library.cjs");
+  const squares = {};
+  for (const [key, row] of rows(battle.data.npclist)) {
+    const count = Math.max(0, Math.min(100, library.rollCount(table, row.expr || row.count)));
+    const zone = row.faction === "friend" ? "party" : "enemies";
+    squares[key] = Array.from({ length: count }, () => at(zone));
+  }
+  const picked = pickSpots(table, battle, { squares });
+  return { encounter: battle.name, scene: scene.name, party, partyZone: ZONES[partyZone], enemiesZone: ZONES[enemyZone], tokens: picked.tokens };
 }
 
 // --- Quests -------------------------------------------------------------------
