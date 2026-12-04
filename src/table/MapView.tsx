@@ -31,6 +31,7 @@ import { useExplored } from "./explored";
 import { TokenMenuExtras } from "./TokenMenuExtras";
 import { TokenHud } from "./TokenHud";
 import { agentCommands } from "../ui/agentCommands";
+import { sound } from "../sound/soundEngine";
 import { DarknessAreas } from "./DarknessAreas";
 import { MoveApprovals, MoveRequestGhosts, RegionShapes, RevealedTraps, TokenPaths, TrapsSprung } from "./MovePlay";
 import { MapSoundMarkers, MapSoundsPanel } from "./MapSounds";
@@ -950,10 +951,12 @@ function MapViewInner({
         if (group.length > 1 && actions.moveTokens) actions.moveTokens(group.map((item) => ({ id: item.id, x: item.x + step[0] * size, y: item.y + step[1] * sizeY })), true);
         else actions.moveToken(token.id, token.x + step[0] * size, token.y + step[1] * sizeY, true);
       } else if (gm && (event.key === "Delete" || event.key === "Backspace")) {
-        actions.removeToken(token.id);
+        // The picked tokens together (Shift+click, the box, Ctrl+A), else the selected one.
+        for (const item of groupOf(token)) actions.removeToken(item.id);
         setSelected(null);
+        setPicked([]);
       } else if (gm && event.key.toLowerCase() === "h") {
-        actions.updateToken(token.id, { hidden: !token.hidden });
+        for (const item of groupOf(token)) actions.updateToken(item.id, { hidden: !token.hidden });
       }
     };
     // The window the map is in: the main one, or its own on another monitor.
@@ -1577,6 +1580,34 @@ function MapViewInner({
       }),
     [],
   );
+  // The GM hears the placed sounds as a player would, from the selected token or else the middle of the view (no
+  // walls muffle them: the GM hears the whole table). Players' are worked out by the host.
+  const gmListener = (() => {
+    if (!gm) return null;
+    const chosen = tokens.find((item) => item.id === selected);
+    if (chosen) return { x: chosen.x, y: chosen.y };
+    const box = cssRect(viewport.current);
+    return box ? { x: (box.width / 2 - camera.x) / camera.scale, y: (box.height / 2 - camera.y) / camera.scale } : null;
+  })();
+  const gmHeardKey = gmListener ? `${Math.round(gmListener.x / 10)},${Math.round(gmListener.y / 10)}` : "";
+  useEffect(() => {
+    // The vision preview is a player's view (no mapSounds): the host says what it hears then.
+    if (!gm || !gmListener || !Array.isArray(map.mapSounds)) return;
+    const perFoot = size / (scene.grid.distance > 0 ? scene.grid.distance : 5);
+    const heard = (map.mapSounds ?? [])
+      .filter((item) => item.on)
+      .map((item) => {
+        const reach = item.radius * perFoot;
+        const distance = Math.hypot(gmListener.x - item.x, gmListener.y - item.y);
+        return { id: item.id, sound: item.sound, gain: reach > 0 && distance < reach ? Math.round(item.volume * (1 - distance / reach) * 100) / 100 : 0 };
+      })
+      .filter((item) => item.gain > 0.01);
+    sound.setPlaced(heard);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gm, gmHeardKey, map.mapSounds, size, scene.grid.distance]);
+  useEffect(() => (gm ? () => sound.setPlaced([]) : undefined), [gm]);
+  // The tokens an action on this one also reaches: every picked token when it is one of them, else it alone.
+  const groupOf = (token: MapToken) => (picked.length > 1 && picked.includes(token.id) ? tokens.filter((item) => picked.includes(item.id)) : [token]);
   // A token's combat tracker entry: the one tied to that very token, else (a
   // token placed before the fight) the first for its record.
   const entryFor = (hit: MapToken | null) => {
@@ -3093,6 +3124,8 @@ function MapViewInner({
                   size={token.squares * tokenUnit * camera.scale}
                   gm={gm}
                   entryId={entryFor(token)?.id ?? null}
+                  group={groupOf(token)}
+                  entryOf={(item) => entryFor(item)?.id ?? null}
                   targeted={targeted.includes(token.id)}
                   units={units}
                   cellDist={cellDistance}
@@ -3170,7 +3203,7 @@ function MapViewInner({
                   </div>
                 ) : null}
                 {gm ? (
-                  <button type="button" role="menuitem" onClick={() => actions.updateToken(token.id, { hidden: !token.hidden })}>
+                  <button type="button" role="menuitem" onClick={() => groupOf(token).forEach((item) => actions.updateToken(item.id, { hidden: !token.hidden }))}>
                     {token.hidden ? "Show to players" : "Hide from players"}
                   </button>
                 ) : null}
@@ -3178,7 +3211,7 @@ function MapViewInner({
                   <div className="token-menu-row">
                     Size
                     {[1, 2, 3, 4].map((squares) => (
-                      <button key={squares} type="button" aria-pressed={token.squares === squares} onClick={() => actions.updateToken(token.id, { squares })}>
+                      <button key={squares} type="button" aria-pressed={token.squares === squares} onClick={() => groupOf(token).forEach((item) => actions.updateToken(item.id, { squares }))}>
                         {squares}
                       </button>
                     ))}
@@ -3198,7 +3231,7 @@ function MapViewInner({
                       }}
                       onBlur={(event) => {
                         const squares = Number(event.currentTarget.value);
-                        if (Number.isFinite(squares) && squares >= 0.25 && squares <= 50 && squares !== token.squares) actions.updateToken(token.id, { squares });
+                        if (Number.isFinite(squares) && squares >= 0.25 && squares <= 50 && squares !== token.squares) groupOf(token).forEach((item) => actions.updateToken(item.id, { squares }));
                       }}
                     />
                   </div>
@@ -3206,7 +3239,7 @@ function MapViewInner({
                 {gm ? (
                   <div className="token-menu-row">
                     {(["friend", "neutral", "foe"] as const).map((faction) => (
-                      <button key={faction} type="button" aria-pressed={token.faction === faction} onClick={() => actions.updateToken(token.id, { faction })}>
+                      <button key={faction} type="button" aria-pressed={token.faction === faction} onClick={() => groupOf(token).forEach((item) => actions.updateToken(item.id, { faction }))}>
                         {faction}
                       </button>
                     ))}
@@ -3217,11 +3250,12 @@ function MapViewInner({
                   role="menuitem"
                   className="danger"
                   onClick={() => {
-                    actions.removeToken(token.id);
+                    for (const item of groupOf(token)) actions.removeToken(item.id);
+                    setPicked([]);
                     setMenu(null);
                   }}
                 >
-                  Remove from map
+                  {groupOf(token).length > 1 ? `Remove ${groupOf(token).length} from map` : "Remove from map"}
                 </button>
               </div>
             );

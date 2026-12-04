@@ -81,6 +81,8 @@ function touchesDisk(name, input) {
   if (input?.module != null && /[\\/:]/.test(String(input.module))) return true;
   // A book is named after "@" in a record's path: a place on the disk there is a file read by a path.
   if (input?.path != null && /[\\/:]/.test(String(input.path).split("@").slice(1).join("@"))) return true;
+  // A relative name there ("@..", "@.hidden") is a place on the disk too, never a book's name.
+  if (input?.path != null && /^\s*\./.test(String(input.path).split("@").slice(1).join("@"))) return true;
   return false;
 }
 // One request at most runs this many tool rounds before it stops and says so.

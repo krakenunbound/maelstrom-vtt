@@ -243,6 +243,7 @@ assert(WITHHELD.has("kraken_accounts"), "no accounts for the assistant");
 assert(touchesDisk("kraken_character_export", { id: "x", path: "C:/Users/x/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/a.hta" }), "no export to a path");
 assert(touchesDisk("kraken_import_fg_module", { module: "..\\..\\x.mod" }) && !touchesDisk("kraken_import_fg_module", { module: "Salvage Rights" }), "a module by name only");
 assert(!touchesDisk("kraken_character_export", { id: "x" }), "an export without a path is fine");
+assert(touchesDisk("kraken_record_get", { path: "story.id-1@.." }) && !touchesDisk("kraken_record_get", { path: "story.id-1@C&C Players Handbook" }), "a relative name after @ is the disk, a book name is not");
 // Audit 1128-096: a path in a list, the decal, tower and Map Studio folders, and a disk path after a record's "@".
 assert(touchesDisk("kraken_character_export", { id: "x", path: ["C:\\a.json"] }), "a path in a list");
 assert(touchesDisk("kraken_import_fg_module", { module: ["..\\..\\x.mod"] }), "a module in a list");

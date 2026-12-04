@@ -5,7 +5,7 @@
 // 2. Hide (eye): the token is hidden; again: shown. Light (flame): the palette; Torch lights it.
 // 3. Combat (crossed swords): it joins the tracker; the box under it takes -5 as damage and +3 as healing.
 // 4. Elevation 10; the gear opens the whole menu; Escape closes it. 5. The agent's kraken_token_hud opens the ring
-//    by name and closes it. 6. Shots on Maelstrom (dark) and Dry Parchment (light).
+//    by name and closes it. 6. Shots on Maelstrom (dark) and Dry Parchment (light). 7. Several picked tokens at once.
 //   node scripts/verify-token-hud-ui.mjs        (npm run build first)
 import "./loopback.mjs";
 import { spawn } from "node:child_process";
@@ -167,6 +167,31 @@ try {
   check(look[0] !== look[1] && !/^rgb\(([0-6]?\d), \1, \1\)$/.test(look[0]), `parchment: the icons stay light on dark (${look.join(" on ")})`);
   await shoot(page, "4-ring-parchment-effects");
   await tool("kraken_table_options", { theme: "" });
+
+  // 7. Several tokens at once: Ctrl+A picks both, the ring says +1, its eye hides both, H shows both, Delete
+  //    removes both.
+  await tool("kraken_token_hud", { close: true });
+  await page.locator(sel).hover();
+  await page.keyboard.press("Control+a");
+  await settle(300);
+  await page.click(sel, { button: "right" });
+  await page.waitForSelector('.token-hud [data-hud-group="2"]');
+  check(true, "the ring of a picked group says +1");
+  await page.click('.token-hud [data-action="hud-hide"]');
+  await settle(600);
+  let all = (await tool("kraken_map", {})).tokens;
+  check(all.length === 2 && all.every((token) => token.hidden), "its eye hides both");
+  await page.keyboard.press("Escape");
+  await page.locator(sel).hover();
+  await page.keyboard.press("Control+a");
+  await page.click(sel);
+  await page.keyboard.press("h");
+  await settle(600);
+  all = (await tool("kraken_map", {})).tokens;
+  check(all.every((token) => !token.hidden), `H shows both (${all.map((token) => token.hidden).join(",")})`);
+  await page.keyboard.press("Delete");
+  await settle(600);
+  check((await tool("kraken_map", {})).tokens.length === 0, "Delete removes both");
 } catch (error) {
   problems.push(error instanceof Error ? error.stack ?? error.message : String(error));
 } finally {

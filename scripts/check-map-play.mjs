@@ -383,6 +383,27 @@ try {
   await tool("kraken_region", { action: "update", id: server.agent.map.regions().find((r) => r.name === "Far side").id, on: false });
   ann.send({ type: "token-move", id: annToken.id, x: 175, y: 275 });
   await latest(ann, "map", (m) => m.tokens.some((t) => t.id === annToken.id && t.x === 425 && t.y === 275), "the teleport sends her to the far side");
+  // A teleport to another scene (one the table has opened): she leaves this map and stands on the other one.
+  const cellar = { ...scene, id: "cellar", name: "Cellar", walls: [], lights: [], tokens: [] };
+  dm.send({ type: "scene", scene: cellar });
+  await latest(ann, "map", (m) => m.sceneId === "cellar", "the cellar opened once");
+  dm.send({ type: "scene", scene });
+  await latest(ann, "map", (m) => m.sceneId === "crypt", "back in the crypt");
+  await tool("kraken_region", { action: "add", kind: "teleport", name: "Trapdoor", to: { sceneId: "cellar", x: 125, y: 125 }, rect: { col: 9, row: 3, cols: 1, rows: 1 } });
+  ann.send({ type: "token-move", id: annToken.id, x: 475, y: 175 });
+  await latest(ann, "map", (m) => m.sceneId === "crypt" && !m.tokens.some((t) => t.id === annToken.id), "the trapdoor takes her off the crypt");
+  for (let tries = 0; tries < 50 && !server.persisted().map.tokens?.cellar?.some((t) => t.id === annToken.id); tries += 1) await wait(20);
+  const below = server.persisted().map.tokens?.cellar?.find((t) => t.id === annToken.id);
+  assert(below && below.x === 125 && below.y === 125, `she stands in the cellar where the trapdoor leads: ${JSON.stringify(below)}`);
+  // And back: a teleport in the cellar to the crypt.
+  dm.send({ type: "scene", scene: cellar });
+  await latest(ann, "map", (m) => m.sceneId === "cellar" && m.tokens.some((t) => t.id === annToken.id), "she is on the cellar's map");
+  await tool("kraken_region", { action: "add", kind: "teleport", name: "Ladder", to: { sceneId: "crypt", x: 425, y: 275 }, rect: { col: 4, row: 2, cols: 1, rows: 1 } });
+  ann.send({ type: "token-move", id: annToken.id, x: 225, y: 125 });
+  await latest(ann, "map", (m) => m.sceneId === "cellar" && !m.tokens.some((t) => t.id === annToken.id), "the ladder takes her up");
+  dm.send({ type: "scene", scene });
+  await latest(ann, "map", (m) => m.sceneId === "crypt" && m.tokens.some((t) => t.id === annToken.id && t.x === 425 && t.y === 275), "back in the crypt by the ladder");
+  console.log("ok a teleport to another scene moves the token there, and back");
   // Map Studio's regions come to the table with its walls (krakenBridge masterFrom).
   const bridge = require("../electron/studio/krakenBridge.cjs");
   const master = bridge.masterFrom({ walls: [], lights: [], effects: [], regions: [{ id: "s1", kind: "pit", name: "Well", note: "10 ft down", points: [0, 0, 50, 0, 50, 50, 0, 50], trap: { damage: "1d6", save: { attribute: "dex", dc: 10 }, auto: "roll" } }] }, server.agent.map.scene());

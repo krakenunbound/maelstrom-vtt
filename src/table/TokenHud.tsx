@@ -10,13 +10,16 @@ type Palette = "light" | "effects" | null;
 // The token's ring (right-click): icon buttons round the token itself, the common things one click away. Left:
 // elevation, its light, hide (GM), the full menu (gear). Right: combat (GM), target, effects, its sheet. Under it (GM, in
 // the fight): a box that takes "-7" as damage and "+7" as healing.
-export function TokenHud({ token, left, top, size, gm, entryId, targeted, units, cellDist, actions, onMore, onClose, onSheet }: {
+export function TokenHud({ token, left, top, size, gm, entryId, group, entryOf, targeted, units, cellDist, actions, onMore, onClose, onSheet }: {
   token: MapToken;
   left: number;
   top: number;
   size: number;
   gm: boolean;
   entryId: string | null;
+  // Every picked token when this one is among them (hide and combat reach them all), else it alone.
+  group: MapToken[];
+  entryOf: (token: MapToken) => string | null;
   targeted: boolean;
   units: string;
   cellDist: number;
@@ -53,7 +56,10 @@ export function TokenHud({ token, left, top, size, gm, entryId, targeted, units,
         onClose();
       }}
     >
-      <span className="token-hud-name">{token.name}</span>
+      <span className="token-hud-name">
+        {token.name}
+        {group.length > 1 ? <small data-hud-group={group.length}> +{group.length - 1}</small> : null}
+      </span>
       <div className="token-hud-col left">
         {gm || token.mine ? (
           <label className="token-hud-elevation" title={`Elevation (${units})`}>
@@ -64,7 +70,7 @@ export function TokenHud({ token, left, top, size, gm, entryId, targeted, units,
           <Icon name="flame" />
         </button>
         {gm ? (
-          <button type="button" className="control-icon" data-action="hud-hide" aria-pressed={token.hidden} aria-label={token.hidden ? "Show to players" : "Hide from players"} title={token.hidden ? "Show to players (H)" : "Hide from players (H)"} onClick={() => actions.updateToken(token.id, { hidden: !token.hidden })}>
+          <button type="button" className="control-icon" data-action="hud-hide" aria-pressed={token.hidden} aria-label={token.hidden ? "Show to players" : "Hide from players"} title={token.hidden ? "Show to players (H)" : "Hide from players (H)"} onClick={() => group.forEach((item) => actions.updateToken(item.id, { hidden: !token.hidden }))}>
             <Icon name={token.hidden ? "eye-off" : "eye"} />
           </button>
         ) : null}
@@ -81,11 +87,14 @@ export function TokenHud({ token, left, top, size, gm, entryId, targeted, units,
             aria-pressed={Boolean(entryId)}
             aria-label={entryId ? "Take out of combat" : "Add to combat"}
             title={entryId ? "Take out of combat" : "Add to combat"}
-            onClick={() =>
-              entryId
-                ? actions.ct("remove", { id: entryId })
-                : actions.ct("add", token.recordId ? { recordId: token.recordId } : { entry: { name: token.name, faction: token.faction === "none" ? "foe" : token.faction, hp: 1, ac: 10, tokenId: token.id } })
-            }
+            onClick={() => {
+              for (const item of group) {
+                const entry = item.id === token.id ? entryId : entryOf(item);
+                if (entryId) {
+                  if (entry) actions.ct("remove", { id: entry });
+                } else if (!entry) actions.ct("add", item.recordId ? { recordId: item.recordId } : { entry: { name: item.name, faction: item.faction === "none" ? "foe" : item.faction, hp: 1, ac: 10, tokenId: item.id } });
+              }
+            }}
           >
             <Icon name="combat" />
           </button>
