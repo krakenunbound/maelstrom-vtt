@@ -18,11 +18,25 @@ To undo only one phase, revert its commits (`git log v1.0-phaseN-start..v1.0-pha
 | Tag | Before |
 |---|---|
 | v1.0-phase0-start | anything for 1.0 (the token ring, 2a33131e, is the last commit) |
+| v1.0-phase1-done | after the known bugs, the test fixes and the first features (moons, book search, accessibility, preload, handouts, turn timer, nested containers, darkness and item lights, encounter spots and Quick Map, campaign assets, game options, damage cards, 3.5E SR) |
 
 ## Decisions taken without the GM
 
 Some items in todo.md waited on the GM's answer. To keep going, the proposal
 written in todo.md was taken. Each can be changed later.
 
+- **Mobile and tablet players:** left out of 1.0, as PLAN.md says (desktop browsers; touch pan and pinch zoom work).
+- **The stand-alone Map Studio:** a separate project, not in this repository.
+- **5E long rest Hit Dice:** the campaign's 5E rules option decides (2024: all back; 2014: half), as built.
+- **Ctrl+wheel over a token sizes it:** kept.
+- **A waterskin's Exhaustion on long travel:** kept, it is the rule.
+- **The 2E One-Shot Pregens' kit and damage text:** the GM's own FG module's data, left as written; only the converter's stray record was a bug.
+
 ## Phases
 
+### Phase 1: bugs, tests, first features (2026-12-03)
+
+- Bugs found and fixed while testing: saves threw on any effect (a missing helper since 1 December); the GM's party sheet got the players' parcel (items never handed out); the table's state waited on 3D dice without a limit; the FG converter read a list's `<public />` flag as a record.
+- Tests brought up to date with the app: verify-table-play-ui, e2e-ruleset (the portrait picker is a `<dialog>`, folded fields, the party window's tabs, the parcel's list), check-chat-options, check-books.
+- Features: see CHANGELOG.md, Next. Each came with its agent tool and a Node check; UI pieces built by agents in worktrees were merged after tsc, coverage, the build and their checks passed.
+- Work in electron/combat.cjs was committed hunk by hunk: the file holds another session's uncommitted work (an investigator profile), which is left as it is.
