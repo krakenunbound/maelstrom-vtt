@@ -19,16 +19,24 @@ let areas = null;
 let effectsLib = null;
 // The lights a character's equipped things shed (shared/bookkeeping), by its game's declaration.
 let bookkeepingLib = null;
-let registryLib = null;
 const actionsReady = Promise.all([
   import(pathToFileURL(path.join(__dirname, "..", "shared", "actions", "areas.mjs")).href).then((module) => (areas = module)),
   import(pathToFileURL(path.join(__dirname, "..", "shared", "actions", "effects.mjs")).href).then((module) => (effectsLib = module)),
   import(pathToFileURL(path.join(__dirname, "..", "shared", "bookkeeping", "bookkeeping.mjs")).href).then((module) => (bookkeepingLib = module)),
-  import(pathToFileURL(path.join(__dirname, "..", "shared", "rulesets", "registry.mjs")).href).then((module) => (registryLib = module)),
 ]);
 // An effect, as the tracker keeps it (combat.cjs): a token not in the fight carries its own (a torch lit while exploring).
 const { cleanEffect } = require("./combat.cjs");
 const doorKinds = require("../shared/map/doors.mjs");
+// The rulesets (an item's light by its game): required when first needed, never while combat.cjs's import() of the
+// same modules runs (Node: "not yet fully loaded").
+let registryCache = null;
+const registryOf = () => {
+  try {
+    return (registryCache ??= require("../shared/rulesets/registry.mjs"));
+  } catch {
+    return null;
+  }
+};
 const MAX_TEMPLATES = 60;
 
 // FG's faction colours (ColorManager token faction defaults).
@@ -951,6 +959,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   function itemLightsOf(token) {
     const record = token.recordId ? records.get(token.recordId) : null;
     const data = record?.data;
+    const registryLib = registryOf();
     if (!data?.inventorylist || !bookkeepingLib || !registryLib || !effectsLib) return [];
     if (itemLightCache.has(data)) return itemLightCache.get(data);
     const game = registryLib.rulesetOfRecord(data.ruleset);
