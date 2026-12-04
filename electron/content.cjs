@@ -726,6 +726,48 @@ async function npcImport(table, args) {
   return { ...record, problems: parsed.problems };
 }
 
+// A Foundry VTT export ("Export Data": one Actor, Item or JournalEntry as JSON; importers/foundryDocument.cjs) made
+// the campaign's record: a story, an item, an NPC (5E's fields), or a 5E character when it is simple (one class),
+// built from the campaign's books with Foundry's scores, gear, coins and spells. args: { text } (the JSON).
+const MAX_FOUNDRY_JSON = 8 * 1024 * 1024;
+async function foundryImport(table, args) {
+  const raw = String(args.text ?? "");
+  if (!raw.trim()) throw new Error("Give a Foundry export (its JSON).");
+  if (raw.length > MAX_FOUNDRY_JSON) throw new Error("That export is too big (8 MB at most).");
+  const { fromFoundry } = require("./importers/foundryDocument.cjs");
+  const found = fromFoundry(raw);
+  if (found.kind !== "character") {
+    const record = table.records.create({ type: found.record.type, name: found.record.name, visibility: "gm", data: found.record.data }, table.seat);
+    return { ...record, kind: found.kind, problems: found.problems };
+  }
+  const dnd5e = require("./dnd5e.cjs");
+  if (table.ruleset?.() !== dnd5e.RULESET_NAME) throw new Error("A Foundry character is imported into a D&D 5E campaign only.");
+  const rules = await dnd5e.rules5e();
+  const lib = dnd5e.library5e(table.records);
+  const spec = found.spec;
+  const same = (a, b) => String(a ?? "").toLowerCase() === String(b ?? "").toLowerCase();
+  if (!lib.classes.some((record) => same(record.name, spec.class))) throw new Error(`No class ${spec.class} in this campaign's books: make the book with it active (Modules), then import again.`);
+  // The books' items by name (as the books have them); the rest as Foundry exported them.
+  const known = spec.gear.filter((row) => lib.items.some((item) => same(item.name, row.name)));
+  const own = spec.gear.filter((row) => !known.includes(row));
+  const build = (increases) => rules.buildFromSpec({ ...spec, gear: known.map((row) => [row.name, row.count]), coins: {}, increases }, lib, dnd5e.D20[table.ruleset()]);
+  // Foundry's scores are final: whatever the books' species adds is taken off again.
+  let built = build({});
+  const increases = Object.fromEntries(Object.entries(spec.scores).map(([stat, score]) => [stat, score - (Number(built.data.abilities?.[stat]?.score) || score)]).filter(([, n]) => n));
+  if (Object.keys(increases).length) built = build(increases);
+  const data = structuredClone(built.data);
+  const list = (data.inventorylist ??= {});
+  let n = Object.keys(list).length;
+  for (const row of own) {
+    while (list[`id-${String(++n).padStart(5, "0")}`]);
+    const { count: _count, ...item } = row.item;
+    list[`id-${String(n).padStart(5, "0")}`] = { ...item, name: row.name, count: row.count, carried: 1 };
+  }
+  data.coins = Object.fromEntries(Object.entries(spec.coins).map(([coin, amount], index) => [`id-${String(index + 1).padStart(5, "0")}`, { name: coin, amount }]));
+  const record = table.records.create({ type: "character", name: built.name, owner: "", visibility: "gm", data: require("./characterArt.cjs").withArt(rules.derive(data), spec, table.art) }, table.seat);
+  return { ...record, kind: "character", problems: built.problems };
+}
+
 // FG's Item Forge: base items and templates (item templates, or items and spells used as them), each a campaign
 // record ({ id }) or a book's ({ book, path }), merged by the ruleset's forge rules (its manifest's forge) into new
 // campaign items; with no base item, the first template is the base and the result a template.
@@ -800,6 +842,7 @@ function moduleExport(table, args) {
 
 const MESSAGES = {
   "module-export": (table, msg) => moduleExport(table, msg),
+  "foundry-import": (table, msg) => foundryImport(table, msg),
   "item-import": (table, msg) => itemImport(table, msg),
   "race-import": (table, msg) => raceImport(table, msg),
   "item-forge": (table, msg, ctx) => itemForge(table, msg, ctx.readBook),
@@ -821,4 +864,4 @@ async function message(table, msg, ctx) {
   return handler(table, args, ctx);
 }
 
-module.exports = { moduleExport, itemImport, raceImport, itemForge, npcImport, message, copyRecord, revertRecord, storyAction, tableAction, rollOn, findTable, identify, parcelAction, parcelContents, encounterAction, encounterXp, questAction, unidentified, itemName };
+module.exports = { foundryImport, moduleExport, itemImport, raceImport, itemForge, npcImport, message, copyRecord, revertRecord, storyAction, tableAction, rollOn, findTable, identify, parcelAction, parcelContents, encounterAction, encounterXp, questAction, unidentified, itemName };

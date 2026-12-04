@@ -192,6 +192,25 @@ const TOOLS = [
     run: async (args, ctx) => out(await require("../shop.cjs").shopAction(needTable(ctx), args, { from: "GM" })),
   },
   {
+    name: "kraken_foundry_import",
+    description:
+      "Import a Foundry VTT export (a document's \"Export Data\" JSON: one Actor, Item or JournalEntry; the dnd5e system's actors and items), as a .json file dropped on the Records window or its Import from Foundry button (GM only): a JournalEntry becomes a story (each text page a header and its text, Foundry's HTML cleaned to the record's formatted text); an Item an item (type, cost, weight, rarity, description; a weapon's damage and properties, armor's AC, Dex cap, Strength, stealth); an npc Actor an NPC with the 5E NPC's fields (abilities, AC, hit points, CR and XP, skills, saves, senses, traits, actions: each attack worded as the SRD's, so the tracker rolls its to-hit and damage); a character Actor a 5E character (D&D 5E campaigns only, one class only: a multiclass character is refused), built from the campaign's books with Foundry's scores, its gear (the books' items by name, the rest as exported), coins and spells. path: the .json file on the GM's computer; or text: the JSON itself. Returns the record made, its kind and what could not be brought over (problems).",
+    inputSchema: object({ path: string("The export's .json file on the GM's computer"), text: string("The export's JSON (instead of path)") }),
+    async run(args, ctx) {
+      const table = needTable(ctx);
+      let text = args.text ?? "";
+      if (args.path) {
+        const fs = require("node:fs");
+        const file = String(args.path);
+        if (!/\.json$/i.test(file)) throw new Error("A Foundry export is a .json file.");
+        const size = fs.statSync(file).size;
+        if (size > 8 * 1024 * 1024) throw new Error("That export is too big (8 MB at most).");
+        text = fs.readFileSync(file, "utf8");
+      }
+      return out(await content.foundryImport(table, { text }));
+    },
+  },
+  {
     name: "kraken_npc_import",
     description:
       "FG's Import NPC from text: a 5E stat block pasted as text (2014: 'Armor Class', 'STR DEX CON...', 'Challenge'; 2024: 'AC ... Initiative', 'Str 8 -1 -1', 'CR ... (XP ...; PB ...)') becomes a campaign NPC record (GM only), its traits, actions, bonus actions, reactions and legendary actions as entries. Returns the record and what could not be read (problems).",
