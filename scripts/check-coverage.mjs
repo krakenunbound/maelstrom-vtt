@@ -174,7 +174,7 @@ const STUDIO = {
   closeSave: "save", closeDiscard: "tabs", saveKrakenBtn: "kraken",
   waterRailBtn: "water", pathEditPoints: "path", pathSortOver: "wall", pathSortUnder: "wall", fgOpenBtn: "fgopen", atlasBadge: "floors", ddPackBtn: "ddpacks", fillTerrainBtn: "floor", wsPlayBtn: "render",
   // rail modes
-  "mode:view": "map", "mode:layers": "layer", "mode:paint": "place", "mode:fx": "weather", "mode:los": "wall", "mode:regions": "region",
+  "mode:view": "map", "mode:layers": "layer", "mode:paint": "place", "mode:fx": "weather", "mode:los": "wall", "mode:regions": "region", "mode:sounds": "sound",
   "mode:lighting": "light", "mode:play": "render", "mode:grid": "grid", "mode:rooms": "room", "start:fg": "fgopen",
   // start cards
   "start:generate": "generate", "start:blank": "new", "start:project": "projects", "start:file": "open",

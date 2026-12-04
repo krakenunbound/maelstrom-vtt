@@ -2323,13 +2323,13 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     studioView(of = null) {
       // A map's master by its scene (one of the campaign's own maps), open anywhere or not; grid: the whole
       // grid as the GM set it (Map Studio opens with it: the table's grid is the truth).
-      if (of && of.id !== scene?.id) return { scene: of, grid: fullGrid(of), walls: state.walls[of.id] ?? [], lights: state.lights[of.id] ?? [], fx: state.fx[of.id] ?? [], regions: state.regions[of.id] ?? [], studio: state.studio[of.id] ?? null };
+      if (of && of.id !== scene?.id) return { scene: of, grid: fullGrid(of), walls: state.walls[of.id] ?? [], lights: state.lights[of.id] ?? [], fx: state.fx[of.id] ?? [], regions: state.regions[of.id] ?? [], sounds: state.sounds[of.id] ?? [], studio: state.studio[of.id] ?? null };
       if (!scene) return null;
-      return { scene, grid: fullGrid(scene), walls: wallsHere(), lights: lightsHere(), fx: fxHere(), regions: regionsHere(), studio: state.studio[scene.id] ?? null };
+      return { scene, grid: fullGrid(scene), walls: wallsHere(), lights: lightsHere(), fx: fxHere(), regions: regionsHere(), sounds: soundsHere(), studio: state.studio[scene.id] ?? null };
     },
     // picture: the painted picture; false: Map Studio paints nothing now (the base picture again); null: unchanged.
     // grid: the square size and offset Map Studio lined up with the picture.
-    fromStudio({ walls = [], lights = [], fx = [], regions = null, project = null, picture = null, of = null, grid = null }) {
+    fromStudio({ walls = [], lights = [], fx = [], regions = null, sounds = null, project = null, picture = null, of = null, grid = null }) {
       // Into the open scene, or (of) a map's master that is not open now: the same master wherever it is shown.
       const open = scene;
       const target = of ?? scene;
@@ -2377,9 +2377,12 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         .map(cleanFx)
         .filter(Boolean)
         .slice(0, 20);
+      // Map Studio's sounds are the scene's placed sounds; none to say (null: a project that never held the
+      // table's sounds) keeps the sounds placed at the table.
+      if (Array.isArray(sounds)) state.sounds[target.id] = sounds.map(cleanMapSound).filter(Boolean).slice(0, MAX_MAP_SOUNDS);
       const before = state.studio[target.id] ?? {};
-      // regionsKept: the table has Map Studio's regions now (none left there is none, not an older project's).
-      state.studio[target.id] = { project, picture: picture === false ? null : picture ?? before.picture ?? null, saved: Date.now(), ...(Array.isArray(regions) || before.regionsKept ? { regionsKept: true } : {}) };
+      // regionsKept: the table has Map Studio's regions now (none left there is none, not an older project's); soundsKept the same for sounds.
+      state.studio[target.id] = { project, picture: picture === false ? null : picture ?? before.picture ?? null, saved: Date.now(), ...(Array.isArray(regions) || before.regionsKept ? { regionsKept: true } : {}), ...(Array.isArray(sounds) || before.soundsKept ? { soundsKept: true } : {}) };
       // Map Studio's grid (Grid & map size: size, height, offset, measure and look), where it differs from the map's.
       const size = Number(grid?.size);
       if (grid && Number.isFinite(size) && size >= 10 && size <= 1000) {
@@ -2400,7 +2403,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       }
       if (open && open.id === target.id) liveScene();
       changed();
-      return { walls: state.walls[target.id].length, lights: state.lights[target.id].length, fx: state.fx[target.id].length, regions: (state.regions[target.id] ?? []).length };
+      return { walls: state.walls[target.id].length, lights: state.lights[target.id].length, fx: state.fx[target.id].length, regions: (state.regions[target.id] ?? []).length, sounds: (state.sounds[target.id] ?? []).length };
     },
     // A map's grid as the GM set it in the Grid tab (for one not open now: Map Studio working on its master).
     gridOf(sceneId) {

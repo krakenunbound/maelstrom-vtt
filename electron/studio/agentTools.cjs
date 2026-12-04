@@ -12,7 +12,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const ACTIONS = ["library", "ddpacks", "ddpack", "new", "generate", "floor", "paint", "scatter", "stamp", "water", "room", "opening", "reshape", "mount", "path", "floors", "fgmaps", "fgopen", "rehearse", "sightline", "place", "wall", "door", "light", "ambient", "weather", "region", "update", "remove", "undo", "redo", "map", "check", "render", "save", "projects", "open", "tabs", "grid", "layer", "export", "kraken"];
+const ACTIONS = ["library", "ddpacks", "ddpack", "new", "generate", "floor", "paint", "scatter", "stamp", "water", "room", "opening", "reshape", "mount", "path", "floors", "fgmaps", "fgopen", "rehearse", "sightline", "place", "wall", "door", "light", "ambient", "weather", "region", "sound", "update", "remove", "undo", "redo", "map", "check", "render", "save", "projects", "open", "tabs", "grid", "layer", "export", "kraken"];
 
 const point = { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2, description: "[x, y] in squares" };
 const points = (description) => ({ type: "array", items: point, description });
@@ -45,13 +45,14 @@ const DESCRIPTION = [
   "ambient (preset night|dawn|sunlight|dusk|moonlight|custom|none, color, alpha, shadows, angle, length: time of day);",
   "weather (type rain|snow|blizzard|myst|clouds|water|ocean, settings (FG's: e.g. RainIntensity 0-1), areas: [{rect} | {polygon} | {hide: true, ...}] where it shows; none = the whole map);",
   "region (kind trap|pit|difficult|teleport, rect or points, name, note, cost; a teleport's to: another region's name; a trap's or pit's trap: {damage (dice), damageType, save {attribute, dc}, half, effect {label, duration in rounds}, auto roll|apply: what the table does by itself when it springs});",
-  "update (id, and at, size, scale, rotation, opacity, layer, name, hidden for art; light fields; type, points, open, locked for walls; settings for weather; name, note for regions);",
+  "sound (at, sound: an ambience loop from the table's sound library (its id, e.g. ambience/Cave/drips.ogg, or its name; kraken_sound list kind ambience lists them), radius in feet (default 30), volume 0-1 (default 0.8), name, on: a sound looping at that point, heard by players whose tokens are within its radius, muffled through walls; Save to Kraken puts it in the scene's placed sounds);",
+  "update (id, and at, size, scale, rotation, opacity, layer, name, hidden for art; light fields; type, points, open, locked for walls; settings for weather; name, note for regions; sound, radius, volume, name, on for sounds);",
   "remove (ids); undo; redo;",
-  "map (detail: the map read back: size, layers, art, walls, doors, lights, effects, regions, in squares); check (the skill's quality rules: doors on wall lines, lights on light-source art, rooms with props...);",
+  "map (detail: the map read back: size, layers, art, walls, doors, lights, effects, regions, sounds, in squares); check (the skill's quality rules: doors on wall lines, lights on light-source art, rooms with props...);",
   "render (view picture (what Kraken shows) | editor (walls, grid, lighting preview) | play (the play test: token [x, y], party [{name, at}] (characters on the map, as dragged in from the Party Sheet or the tracker; the last one's eyes), light, vision, darkness 0-1); region (a box in squares to look at closely); scale; file (a .png path; default in Kraken's data); inline: also return the picture). Render at full size and LOOK at it;",
   "save (Map Studio's Save project); projects (saved projects); open (saved: a project id, file: a .json or portable .kraken.zip, or demo: the example map); tabs (the open maps; select: an index to switch to, close: an index to close, discard: drop its unsaved changes); grid (Grid & map size: width, height in squares, size px per square (a cell's width), sizeY a cell's height with width and height unlinked (linked true: square again), offsetX, offsetY, distance feet per square, units, color (#rrggbb), alpha 0-1 and show (the grid's look; alpha 0 or show false hide the lines, it still snaps and measures), style solid/dashed/dotted, background, name); layer (id or name of a layer, or walls, lights, effects, regions: hidden, locked, rename, move up|down, active: where new art goes);",
-  "export (folder, name: the picture as name.webp, its walls, doors and lights as name.walls.json (the shape a Kraken book's map takes), the project as name.kraken.zip with its art);",
-  "kraken (Save to Kraken: into open (default: the image open in Kraken's image window or on the table) or new (a new scene on the table from this map): its picture, walls, doors, windows, lights and weather).",
+  "export (folder, name: the picture as name.webp, its walls, doors, lights and sounds as name.walls.json (the shape a Kraken book's map takes), the project as name.kraken.zip with its art);",
+  "kraken (Save to Kraken: into open (default: the image open in Kraken's image window or on the table) or new (a new scene on the table from this map): its picture, walls, doors, windows, lights, weather, regions and sounds).",
 ].join(" ");
 
 const inputSchema = {
@@ -172,7 +173,9 @@ const inputSchema = {
     tint: { type: "string", description: "stamp, water: #rrggbb" },
     // water
     shape: { type: "string", enum: ["brush", "poly", "rectangle", "ellipse", "hexagon", "polygon"], description: "water: brush or poly; room: rectangle, ellipse, hexagon or polygon" },
-    radius: { type: "number", description: "water: brush radius in squares" },
+    radius: { type: "number", description: "water: brush radius in squares; sound: its reach in feet" },
+    sound: { type: "string", description: "sound, update: an ambience loop from the table's sound library, by id (ambience/Cave/drips.ogg) or name" },
+    volume: { type: "number", description: "sound: 0-1" },
     erase: { type: "boolean", description: "water: carve water away" },
     clear: { type: "boolean", description: "water: remove all of it" },
     replace: { type: "boolean" },
@@ -255,7 +258,9 @@ function bookWalls(project) {
     };
   });
   const lights = (project.lights ?? []).map((l) => ({ x: Math.round(l.x), y: Math.round(l.y), bright: l.bright, dim: l.dim, color: l.color, ...(l.animation ? { animation: l.animation } : {}), ...(l.on === false ? { on: false } : {}) }));
-  return { width: project.width, height: project.height, grid: project.grid, walls, lights };
+  // Sounds placed on the map (the table's placed sounds): picture pixels, radius in feet.
+  const sounds = (project.sounds ?? []).map((s) => ({ name: s.name, sound: s.sound, x: Math.round(s.x), y: Math.round(s.y), radius: s.radius, volume: s.volume, ...(s.on === false ? { on: false } : {}) }));
+  return { width: project.width, height: project.height, grid: project.grid, walls, lights, sounds };
 }
 
 async function run(args, ctx) {
@@ -297,7 +302,7 @@ async function run(args, ctx) {
       fs.writeFileSync(files.project, await studio.portableProject(project));
     }
     const counts = bookWalls(project);
-    return out({ ...files, width: project.width, height: project.height, grid: project.grid, counts: { walls: counts.walls.filter((w) => !w.door && !w.window).length, doors: counts.walls.filter((w) => w.door).length, windows: counts.walls.filter((w) => w.window).length, lights: counts.lights.length } });
+    return out({ ...files, width: project.width, height: project.height, grid: project.grid, counts: { walls: counts.walls.filter((w) => !w.door && !w.window).length, doors: counts.walls.filter((w) => w.door).length, windows: counts.walls.filter((w) => w.window).length, lights: counts.lights.length, sounds: counts.sounds.length } });
   }
   if (action === "kraken") {
     const table = ctx.table();

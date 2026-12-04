@@ -14,7 +14,7 @@
   button.className = 'gold';
   button.id = 'saveKrakenBtn';
   button.textContent = 'Save to Maelstrom';
-  button.title = 'Write this map into its image in Maelstrom: walls, doors, windows, lights and weather, and the painted art as its picture';
+  button.title = 'Write this map into its image in Maelstrom: walls, doors, windows, lights, weather and sounds, and the painted art as its picture';
   actions.prepend(button);
 
   // The tab of the image Kraken opened here: what Map Studio saves into its master.
@@ -71,7 +71,7 @@
         const data = await post('/api/kraken/save', { token, project, image });
         S().markSaved?.();
         button.dataset.saved = String(Date.now());
-        if (!quiet) S().toast(`Saved to Maelstrom: ${data.walls} wall segments, ${data.lights} lights, ${data.fx} weather layers${data.picture ? ', and the painted map' : ''}.`);
+        if (!quiet) S().toast(`Saved to Maelstrom: ${data.walls} wall segments, ${data.lights} lights, ${data.fx} weather layers${data.sounds ? `, ${data.sounds} sounds` : ''}${data.picture ? ', and the painted map' : ''}.`);
       } catch (e) {
         S().toast('Save to Maelstrom failed: ' + e.message, true);
       } finally {
