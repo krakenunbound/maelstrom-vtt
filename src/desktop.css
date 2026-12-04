@@ -4277,3 +4277,52 @@ label.set-row { cursor: pointer; }
   color: var(--text);
 }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .map-window > .scene-bar { background: #14171c; }
+
+/* ==========================================================================
+   Accessibility (Settings > You at the table; src/ui/accessibility.ts).
+   ========================================================================== */
+/* Colour-blind-safe palette (Okabe and Ito): sides blue / yellow / orange, health blue to vermillion. Tokens, health
+   badges, the tracker's numbers and target lines take theirs in code; these are the parts drawn by CSS alone. */
+:root[data-color-safe] {
+  .ct-row.faction-friend { border-left-color: #56b4e9; }
+  .ct-row.faction-foe { border-left-color: #e69f00; }
+  .ct-row.faction-neutral { border-left-color: #f0e442; }
+  .ct-faction.faction-friend i { background: #56b4e9; }
+  .ct-faction.faction-foe i { background: #e69f00; }
+  .ct-faction.faction-neutral i { background: #f0e442; }
+  .turn-card.faction-foe .turn-card-face { border-color: #e69f00; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.5), 0 0 18px rgba(230, 159, 0, 0.5); }
+  .turn-card.faction-friend .turn-card-face { border-color: #56b4e9; box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.5), 0 0 18px rgba(86, 180, 233, 0.45); }
+  .cc-hp-bar i { background: #56b4e9; }
+  .cc-hp-bar.low i { background: #d55e00; }
+  .cc-sheet[data-sheet-style="herald"] .cc-hp-bar i { background: linear-gradient(90deg, #0072b2, #56b4e9); box-shadow: 0 0 8px rgba(86, 180, 233, 0.5); }
+  .cc-sheet[data-sheet-style="herald"] .cc-hp-bar.low i { background: linear-gradient(90deg, #a34700, #d55e00); box-shadow: 0 0 8px rgba(213, 94, 0, 0.55); }
+  .crew-factions .good { color: #56b4e9; }
+  .crew-factions .bad { color: #e69f00; }
+  .target-reticle { stroke: #d55e00; filter: drop-shadow(0 0 4px rgba(213, 94, 0, 0.8)); }
+}
+
+/* Less motion: what this device's own reduced-motion setting does (the @media rules beside each part), also when the
+   person chose it in Settings; and every other loop plays once and stops. Token effects show as icons, and the 3D dice
+   keep rolling without their trails and flares (in code). */
+:root[data-reduce-motion] {
+  *, *::before, *::after { animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  .reconnect-spinner { animation-iteration-count: infinite !important; }
+  .kcard, .kcard-inner, .kcard-face { animation: none !important; transition: none !important; }
+  .kcard.hover .kcard-inner { transform: none; }
+  .kcard.flipped .kcard-inner { transform: rotateY(180deg); }
+  .kcard-sparks { display: none; }
+  .portrait-chip.active .chip-face, .chip-turn-ring, .chip-turn, .top-bar-toggle.live { animation: none; }
+  .portrait-chip.active .chip-face { box-shadow: 0 0 18px rgba(255, 190, 90, 0.8); }
+  .target-reticle, .light-anim, .token-active-ring::after, .token-bubble, .turn-banner, .turn-banner-glow, .turn-card, .cc-levelup.ready, .media-marquee-track, .emblem.decal, .read-aloud-bubble { animation: none; }
+  .world .map-tile img.map-tile-spin, .world .map-tile .map-tile-scroll { animation: none; }
+  .tower-art.on .tower-die, .tower-art.on .tower-door, .tower-art.busy, .tower-art.on .tower-gear { animation: none; }
+  .tower-art.on .tower-die.d1 { opacity: 1; transform: translate(0, 30px); }
+  .set-switch, .set-switch::before, .map-pin .pin-medallion, .party-meter > i, .help-link { transition: none; }
+  .help-link:hover { transform: none; }
+  .setup *, .setup *::before, .setup *::after { animation: none !important; transition: none !important; }
+  .token-float { animation: a11y-float-still 1.8s linear forwards; }
+  .bell-flash .icon { animation: none; }
+  /* What slides, grows or turns on hover and as it changes: at once instead. */
+  .portrait-chip, .top-pass-turn, .sidebar, .dice-set, .tray-die .tray-die-3d, .token .token-disc img, .token .token-disc video, .tower-external, .combat-cards .combat-list-entry button, .health-bar > b { transition: none; }
+}
+@keyframes a11y-float-still { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }

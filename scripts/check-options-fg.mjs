@@ -28,6 +28,14 @@ assert(cleanPrefs({ sheetStyle: "herald" }, {}).sheetStyle === "herald" && clean
 done.push("each person's sheet style");
 assert(cleanPrefs({ themeOverride: "parchment" }, {}).themeOverride === "parchment" && cleanPrefs({ themeOverride: "" }, {}).themeOverride === "" && !("themeOverride" in cleanPrefs({ themeOverride: "<b>" }, {})), "own theme kept");
 done.push("each person's own theme");
+// Accessibility (Settings > You at the table): text size clamped to 0.85-1.5, less motion system/on/off, the colour-safe palette.
+const access = cleanPrefs({ textSize: 1.25, reduceMotion: "on", colorSafe: true }, {});
+assert(access.textSize === 1.25 && access.reduceMotion === "on" && access.colorSafe === true, `accessibility kept: ${JSON.stringify(access)}`);
+assert(cleanPrefs({ textSize: 9 }, {}).textSize === 1.5 && cleanPrefs({ textSize: 0.1 }, {}).textSize === 0.85, "text size clamped");
+const accessJunk = cleanPrefs({ textSize: "big", reduceMotion: "maybe", colorSafe: "yes" }, {});
+assert(!("textSize" in accessJunk) && !("reduceMotion" in accessJunk) && !("colorSafe" in accessJunk), `accessibility nonsense dropped: ${JSON.stringify(accessJunk)}`);
+assert(cleanPrefs({ reduceMotion: "system" }, access).reduceMotion === "system" && cleanPrefs({ colorSafe: false }, access).colorSafe === false && cleanPrefs({ volume: 0.5 }, access).textSize === 1.25, "accessibility changed back, and kept through other changes");
+done.push("each person's text size, reduce motion and colour-safe palette");
 
 // 2. Fog of war.
 const scene = { id: "room", name: "Room", width: 600, height: 300, padding: 0, backgroundColor: "#000", grid: { size: 50, type: 1, color: "#000", alpha: 0.2, distance: 5, units: "ft" }, lights: [], tokens: [], walls: [] };
@@ -63,6 +71,13 @@ try {
   dm.send({ type: "sight", on: true });
   await settle();
   const explored = () => [...player.inbox].reverse().find((msg) => msg.type === "explored");
+  // The agent sets a player's accessibility settings; they are kept under the player's name and sent to their screen.
+  const set = await tool("kraken_dice_settings", { who: "Tester", textSize: 1.3, reduceMotion: "on", colorSafe: true });
+  assert(set.prefs.textSize === 1.3 && set.prefs.reduceMotion === "on" && set.prefs.colorSafe === true, `agent sets accessibility: ${JSON.stringify(set.prefs)}`);
+  await settle(200);
+  const sent = [...player.inbox].reverse().find((msg) => msg.type === "prefs");
+  assert(sent?.prefs?.textSize === 1.3 && sent.prefs.reduceMotion === "on" && sent.prefs.colorSafe === true, `player told: ${JSON.stringify(sent)?.slice(0, 200)}`);
+  done.push("kraken_dice_settings who sets a player's accessibility and their screen hears it");
   assert((await tool("kraken_table_options", {})).tokenFog === "pc", "FG's default: pc");
   map.move(hero.id, { x: 125, y: 125 }, server.agent.seat);
   await settle();

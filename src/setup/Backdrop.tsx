@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { reducedMotion } from "../ui/accessibility";
 import keepNight from "../assets/keep-night.webp";
 import greatHall from "../assets/great-hall.webp";
 import station from "../assets/backdrops/station.webp";
@@ -149,7 +150,8 @@ export const THEMES: Theme[] = [
   },
 ];
 
-const still = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+// Less motion: this device asks for it, or the person chose it (Settings > You at the table).
+const still = () => typeof window !== "undefined" && reducedMotion();
 
 // A theme picked at random when Kraken opens, never the last one shown.
 export function randomTheme(): number {
@@ -307,7 +309,7 @@ export function BackdropDots({ theme, onPick }: { theme: number; onPick: (index:
   const wheelAt = useRef(0);
   const step = (by: number) => onPick((theme + by + THEMES.length) % THEMES.length);
   useEffect(() => {
-    if (held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (held || reducedMotion()) return;
     // A new scene (by the timer or by hand) gets its full time.
     const timer = window.setTimeout(() => onPick((theme + 1) % THEMES.length), SCENE_SECONDS * 1000);
     return () => window.clearTimeout(timer);

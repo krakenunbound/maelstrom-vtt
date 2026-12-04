@@ -39,6 +39,7 @@ import { DoorMenu } from "./DoorMenu";
 import { MapVideo, isVideoScene } from "./MapVideo";
 import { GM } from "../ui/gmTitle";
 import { PinDefs, PinMedallion, PIN_LOOKS, pinKind } from "./MapPin";
+import { sideColor } from "../ui/accessibility";
 // three.js only loads when a scene has weather.
 const Weather = lazy(() => import("./Weather").then((module) => ({ default: module.Weather })));
 
@@ -2865,11 +2866,11 @@ function MapViewInner({
                 style={{
                   width: `${tokenLook.fill * 100}%`,
                   height: `${tokenLook.fill * 100}%`,
-                  borderColor: token.color,
+                  borderColor: sideColor(token.color, Boolean(token.owner)),
                   borderWidth: Math.max(2, span * 0.05),
                   // A picture shows on the map itself (a creature cut out on a transparent ground reads as it is, not on a
                   // dark disc); no picture: the token's colour.
-                  background: token.art ? "transparent" : token.color,
+                  background: token.art ? "transparent" : sideColor(token.color, Boolean(token.owner)),
                   fontSize: span * tokenLook.fill * 0.38,
                 }}
               >
@@ -2906,7 +2907,7 @@ function MapViewInner({
               {token.effects && fxMode !== "off" ? <EffectBadges badges={token.effects.badges.map((badge) => ({ ...badge, tone: badge.tone as "good" | "bad" | "neutral" }))} span={span} show={token.effectsShow} /> : null}
               {token.facing != null && tokenLook.facing ? (
                 <i className="token-facing" data-facing={token.facing} style={{ transform: `rotate(${token.facing}deg)` }} aria-hidden>
-                  <b style={{ borderBottomColor: token.color, borderWidth: `0 ${span * 0.09}px ${span * 0.13}px` }} />
+                  <b style={{ borderBottomColor: sideColor(token.color, Boolean(token.owner)), borderWidth: `0 ${span * 0.09}px ${span * 0.13}px` }} />
                 </i>
               ) : null}
               {targeted.includes(token.id) || targeters[token.id]?.length ? (
