@@ -92,6 +92,13 @@ try {
   assert(gm().darkAreas.length === 1 && gm().darkAreas[0].radiusPx === 600, "a number of feet replaces it");
   await tool("kraken_token_update", { id: tokenOf(goblin).id, darkness: null });
   assert(!gm().darkAreas.length && seesGoblin(), "null ends it");
+  // Its time runs out with game time (10 minutes): gone, the goblin seen.
+  await fx({ action: "apply", to: { tokenId: tokenOf(goblin).id }, preset: "darkness" });
+  await tool("kraken_calendar", { action: "advance", minutes: 9 });
+  assert(gm().darkAreas.length === 1 && !seesGoblin(), "9 minutes on, still dark");
+  await tool("kraken_calendar", { action: "advance", minutes: 2 });
+  assert(!gm().darkAreas.length && seesGoblin(), "10 minutes on, the darkness has ended");
+  assert(agent.chatLog(10).some((line) => /Darkness; DARK: 15'\] -> \[EXPIRED\] on Goblin/.test(line.text ?? "")), "its end is in chat");
   // A hidden bearer's darkness reaches the GM only.
   await tool("kraken_token_update", { id: tokenOf(goblin).id, darkness: true, hidden: true });
   assert(gm().darkAreas.length === 1 && !p1().darkAreas.length, "a hidden bearer's darkness is the GM's alone");
@@ -140,6 +147,26 @@ try {
   assert(itemLights().length === 1, "the effect gone: the sword shines again");
   setInventory({ s: { name: "Longsword", count: 1, carried: 0, light: "light-spell" } });
   assert(!itemLights().length, "left behind, it sheds nothing on Hagar");
+
+  // D&D 3.5E: Darkness is 20 feet, Deeper Darkness 60; kraken_token_update darkness true is the game's own.
+  const other = createTableServer({ ruleset: "D&D 3.5E" });
+  try {
+    await other.listen({ port: 0, password: "" });
+    const ctx35 = { table: () => other };
+    const tool35 = async (name, args) => JSON.parse((await callTool(name, args, ctx35)).content[0].text);
+    other.agent.map.setScene(scene);
+    await other.agent.map.ready;
+    await other.agent.effects.ready;
+    const names = (await tool35("kraken_effects", { action: "list" })).effects.filter((item) => /DARK:/.test(item.label)).map((item) => item.label);
+    assert(names.includes("Darkness; DARK: 20") && names.includes("Deeper Darkness; DARK: 60") && !names.includes("Darkness; DARK: 15"), `3.5E lists its own darkness: ${names}`);
+    const orc = other.agent.records.create({ type: "npc", name: "Orc", data: { hp: 6 } }, other.agent.seat);
+    await tool35("kraken_token_place", { recordId: orc.id, col: 5, row: 5 });
+    const orcToken = other.agent.map.tokens().find((token) => token.recordId === orc.id);
+    const put35 = await tool35("kraken_token_update", { id: orcToken.id, darkness: true });
+    assert(put35.darkness?.label === "Darkness; DARK: 20" && other.agent.map.viewFor({ role: "dm", name: "GM" }, "").darkAreas[0]?.radiusPx === 200, "3.5E: darkness true is its 20 feet");
+  } finally {
+    await other.close?.();
+  }
 
   console.log(`check-carried-light-dark: ${passed} checks passed`);
 } finally {
