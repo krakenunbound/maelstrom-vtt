@@ -433,6 +433,58 @@ function bitmapIn(value) {
   return "";
 }
 
+// A book file's size and time (a folder module's: its XML files'), so what is kept of it is read again once it changes.
+function fileStamp(file) {
+  try {
+    const stat = fs.statSync(file);
+    if (!stat.isDirectory()) return `${stat.size}|${Math.round(stat.mtimeMs)}`;
+    return ["definition.xml", "db.xml", "client.xml"].map((name) => {
+      try {
+        const inner = fs.statSync(path.join(file, name));
+        return `${inner.size}.${Math.round(inner.mtimeMs)}`;
+      } catch {
+        return "0";
+      }
+    }).join("|");
+  } catch {
+    return "";
+  }
+}
+// FG's formatted text as plain words: tags out (inside a word nothing, between words a space), entities read.
+const INLINE_TAG = /<\/?(?:b|i|u|strong|em|sup|sub|span)\b[^>]*>/gi;
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+function plainText(formatted) {
+  return String(formatted ?? "")
+    .replace(INLINE_TAG, "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name) => {
+      if (name[0] === "#") {
+        const code = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+        return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : " ";
+      }
+      return ENTITIES[name.toLowerCase()] ?? whole;
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+}
+// A record's words: every string field read as prose, not its links, pictures, tokens or paths.
+const NOT_PROSE = new Set(["fgPath", "fgCategory", "recordname", "class", "token", "picture", "image", "bitmap", "layers", "maplink", "imageref", "listlink", "link", "shortcut", "locked", "isidentified", "dice", "icon", "sound"]);
+function proseOf(data) {
+  const words = [];
+  const walk = (value, depth) => {
+    if (depth > 6 || !value || typeof value !== "object") return;
+    for (const [key, inner] of Object.entries(value)) {
+      // The record's own name is matched as its name.
+      if (NOT_PROSE.has(key) || (depth === 0 && key === "name")) continue;
+      if (typeof inner === "string") {
+        if (!inner.trim() || /\.(png|jpe?g|webp|gif|ogg|mp3|wav|m4a|webm|mp4)$/i.test(inner) || /^[\w.-]+@[^\s]*$/.test(inner)) continue;
+        words.push(plainText(inner));
+      } else if (typeof inner === "object") walk(inner, depth + 1);
+    }
+  };
+  walk(data, 0);
+  return words.filter(Boolean).join(" ");
+}
 const byOrder = (object) => Object.values(object && typeof object === "object" ? object : {}).sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
 
 // also: more folders of modules (the books Kraken ships, content/modules).
@@ -572,7 +624,7 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
     if (opened.has(found.id)) return opened.get(found.id);
     const module = readModule(found.file);
     const records = new Map(module.records.map((record) => [record.data.fgPath, record]));
-    const book = { info: found, module, records };
+    const book = { info: found, module, records, stamp: fileStamp(found.file) };
     opened.set(found.id, book);
     if (opened.size > 3) opened.delete(opened.keys().next().value);
     return book;
@@ -765,6 +817,42 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
     const record = findRecord(book, String(fgPath ?? ""));
     if (!record) return null;
     return { id: record.data.fgPath, type: record.type, name: record.name, source: book.info.title, data: record.data };
+  }
+
+  // Every page and record of a book as plain words, for the search inside every active book (electron/bookSearch.cjs):
+  // { kind: page | record | picture, page | path | file, type, name, text }. A book changed on disk is read again.
+  function textEntries(id) {
+    const found = info(id);
+    if (!found) throw new Error(`No book "${id}".`);
+    if (opened.get(found.id)?.stamp !== fileStamp(found.file)) opened.delete(found.id);
+    const book = read(found.id);
+    const entries = [];
+    const covered = new Set();
+    const pageText = (data) => [data.text, ...byOrder(data.blocks).flatMap((block) => [block.text, block.text2, block.caption])].filter((value) => typeof value === "string").map(plainText).join(" ");
+    byOrder(chaptersOf(indexOf(book)?.data)).forEach((chapter, c) =>
+      byOrder(chapter.subchapters).forEach((section, s) =>
+        byOrder(section.refpages).forEach((entry, p) => {
+          const own = /refmanualdata\.([^.@]+)/.exec(entry.listlink?.recordname ?? "")?.[1] ?? "";
+          const record = own ? book.records.get(`reference.refmanualdata.${own}@${book.info.name}`) : null;
+          const inline = entry.blocks || typeof entry.text === "string";
+          const pageId = own && (record || !inline) ? own : inline ? `~${c}.${s}.${p}` : "";
+          if (!pageId) return;
+          if (record) covered.add(record.data.fgPath);
+          entries.push({ kind: "page", page: pageId, type: "page", name: String(entry.name ?? record?.name ?? "").trim(), text: record ? pageText(record.data) : inline ? pageText(entry) : "" });
+        }),
+      ),
+    );
+    for (const record of book.records.values()) {
+      const fgPath = String(record.data?.fgPath ?? "");
+      if (covered.has(fgPath) || record.type === "refindex" || /reference\.refmanualindex/.test(fgPath)) continue;
+      const page = /^reference\.refmanualdata\.([^.@]+)@/.exec(fgPath)?.[1];
+      if (page) entries.push({ kind: "page", page, type: "page", name: String(record.name ?? "").trim(), text: pageText(record.data) });
+      else if (record.type === "image") {
+        const file = bitmapIn(record.data?.image);
+        if (file) entries.push({ kind: "picture", file, type: "image", name: String(record.name ?? "").trim(), text: "" });
+      } else entries.push({ kind: "record", path: fgPath, type: String(record.type ?? ""), name: String(record.name ?? "").trim(), text: proseOf(record.data) });
+    }
+    return { stamp: book.stamp, title: book.info.title || book.info.name, entries };
   }
 
   function publicInfo(id) {
@@ -968,6 +1056,12 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       }));
     },
     record: bookRecord,
+    textEntries,
+    // What a book's file is now (its size and time; a folder module's XML files too): its search index is kept until this changes.
+    stampOf: (id) => {
+      const found = info(id);
+      return found ? fileStamp(found.file) : "";
+    },
     // A story entry's formatted words as HTML, its links resolved in its book as a page's are (the Story window).
     html(id, formatted) {
       const book = read(id);
@@ -994,4 +1088,4 @@ function installedGames(infos, names) {
   return names.filter((name) => name === "Worldbuilding" || books.some((info) => fitsRuleset(info, name)));
 }
 
-module.exports = { chaptersOf, createBookShelf, toHtml, fitsRuleset, forPlayers, isAdventure, describe, installedGames };
+module.exports = { chaptersOf, createBookShelf, plainText, toHtml, fitsRuleset, forPlayers, isAdventure, describe, installedGames };
