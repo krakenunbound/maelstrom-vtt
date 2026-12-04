@@ -98,11 +98,11 @@ try {
   // All: every adventure's lists together.
   // Only the campaign's active adventures are listed: B2 alone here, so no All choice.
   assert(!(await page.$('[aria-label="Library module"] option[value="*"]')) && (await page.$$('[aria-label="Library module"] option')).length === 1, "only the active adventure");
-  // The map window came to the front when the map opened; the Library is clicked back over it.
+  // The map window stays behind every other window (83891376): the Library stays over it.
   assert(await page.evaluate(() => {
     const z = (kind) => Number(getComputedStyle(document.querySelector(`[data-window="${kind}"]`)).zIndex);
-    return z("map") > z("library");
-  }), "the map window opens in front");
+    return z("map") < z("library");
+  }), "the map window opens behind the Library");
   await tool("kraken_windows", { action: "open", kind: "library" });
   await page.click('[data-action="library-maps"]');
   await page.waitForSelector("text=The maps are on the table", { timeout: 60000 });
