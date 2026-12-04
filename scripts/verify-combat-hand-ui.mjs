@@ -79,6 +79,20 @@ const dragDrop = (where, source, target, at) =>
     [source, target, at],
   );
 
+// The newest damage roll in the GM's chat once its dice have settled (it drags only then, cd7ef397), marked for dragDrop.
+const DAMAGE_LINE = '.chat-line[data-drag-damage]';
+const damageRolls = () => page.$$eval('.chat-line[data-kind="roll"]', (all) => all.filter((line) => /\[DAMAGE\]/.test(line.textContent)).length);
+async function settledDamage(count) {
+  await page.waitForFunction((was) => {
+    const rolls = [...document.querySelectorAll('.chat-line[data-kind="roll"]')].filter((line) => /\[DAMAGE\]/.test(line.textContent));
+    return rolls.length > was && rolls.at(-1).getAttribute("draggable") === "true";
+  }, count, { timeout: 15000 });
+  await page.evaluate(() => {
+    for (const line of document.querySelectorAll(".chat-line[data-drag-damage]")) line.removeAttribute("data-drag-damage");
+    [...document.querySelectorAll('.chat-line[data-kind="roll"]')].filter((line) => /\[DAMAGE\]/.test(line.textContent)).at(-1).setAttribute("data-drag-damage", "");
+  });
+}
+
 let browser = null;
 try {
   await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } });
@@ -176,17 +190,19 @@ try {
   }
   assert(view.find((entry) => entry.id === mine.id).targets.includes(foe.id), "Ctrl+click targeted the goblin");
   await tool("kraken_dice_force", { values: [18] });
-  await seat.click(`.portrait-strip [data-portrait="${row.id}"]`);
+  // The portraits hang over the desktop (87e7c654), the map's window over their lower half: a click on the face's top.
+  await seat.click(`.portrait-strip [data-portrait="${row.id}"] .chip-face`, { position: { x: 20, y: 12 } });
   await seat.click('[data-sheet-tab="combat"]');
   await seat.click('.five-attacks li:first-child [data-action="attack"]');
   await page.waitForFunction(() => document.body.textContent.includes("[AC 15]"), null, { timeout: 10000 });
   // The GM clears the target so the damage is not applied on its own, then applies it by hand.
   await tool("kraken_combat", { action: "target", id: mine.id, targetId: foe.id, on: false });
   await tool("kraken_dice_force", { values: [4] });
+  const firstDamages = await damageRolls();
   await seat.click('.five-attacks li:first-child [data-action="damage"]');
-  await page.waitForSelector('.chat-line[draggable="true"]', { timeout: 10000 });
+  await settledDamage(firstDamages);
   const before = view.find((entry) => entry.id === foe.id).wounds ?? 0;
-  const onRow = await dragDrop(page, '.chat-line[draggable="true"]:last-of-type', `[data-ct="${foe.id}"]`);
+  const onRow = await dragDrop(page, DAMAGE_LINE, `[data-ct="${foe.id}"]`);
   assert(onRow === "ok", `the drag onto the row: ${onRow}`);
   let wounds = before;
   for (let wait = 0; wait < 40 && wounds === before; wait++) {
@@ -199,10 +215,11 @@ try {
   await tool("kraken_combat", { action: "update", id: foe.id, patch: { wounds: 0 } });
   wounds = 0;
   await tool("kraken_dice_force", { values: [3] });
+  const damages = await damageRolls();
   await seat.click('.five-attacks li:first-child [data-action="damage"]');
-  await page.waitForFunction((count) => document.querySelectorAll('.chat-line[draggable="true"]').length > count, 1, { timeout: 10000 });
+  await settledDamage(damages);
   const tokenBox = await page.locator(`[data-token="${goblinToken.id}"]`).boundingBox();
-  const onToken = await dragDrop(page, '.chat-line[draggable="true"]:last-of-type', null, { x: tokenBox.x + tokenBox.width / 2, y: tokenBox.y + tokenBox.height / 2 });
+  const onToken = await dragDrop(page, DAMAGE_LINE, null, { x: tokenBox.x + tokenBox.width / 2, y: tokenBox.y + tokenBox.height / 2 });
   assert(onToken === "ok", `the drag onto the token: ${onToken}`);
   let after = wounds;
   for (let wait = 0; wait < 40 && after === wounds; wait++) {
