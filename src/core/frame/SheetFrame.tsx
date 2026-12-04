@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { diceStore } from "../../dice/diceStore";
+import "./herald.css";
 import type { Session, TableRecord } from "../../session/useSession";
 import { Icon } from "../../ui/icons";
 import { hasLink, linkFrom, slotDrag } from "../../ui/QuickSlots";
@@ -78,6 +80,8 @@ export function SheetFrame({
 }) {
   const [picking, setPicking] = useState<"portrait" | "token" | null>(null);
   const [dropping, setDropping] = useState(false);
+  // The sheet style this person chose (Settings > Themes): the standard sheet, or Herald.
+  const sheetStyle = useSyncExternalStore(diceStore.subscribe, diceStore.settings).sheetStyle ?? "";
   const data = record.data as Record<string, unknown>;
   const portrait = typeof data.portrait === "string" ? data.portrait : "";
   const drop = onDropRecord
@@ -101,7 +105,7 @@ export function SheetFrame({
       }
     : {};
   return (
-    <article className={dropping ? `${className} dropping` : className} data-character={record.id} {...attrs} {...drop}>
+    <article className={dropping ? `${className} dropping` : className} data-character={record.id} {...(sheetStyle ? { "data-sheet-style": sheetStyle } : {})} {...attrs} {...drop}>
       <div className="cc-body">
         <header className="cc-head">
           {/* The token as a small round badge on the portrait's corner. */}

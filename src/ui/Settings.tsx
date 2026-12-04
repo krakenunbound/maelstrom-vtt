@@ -597,8 +597,41 @@ export function ThemesWindow({ session }: { session: Session }) {
             );
           })}
         </div>
+        <SheetStylePicker style={settings.sheetStyle ?? ""} />
       </div>
     </div>
+  );
+}
+
+// The look of character sheets, each person's own choice (the GM's too): the same sheet, the same fields.
+export const SHEET_STYLES = [
+  { id: "", label: "Ledger", blurb: "The standard sheet: ruled boxes, everything in reach" },
+  { id: "herald", label: "Herald", blurb: "Banner art, heraldic shields and bright bars" },
+] as const;
+
+function SheetStylePicker({ style }: { style: string }) {
+  return (
+    <>
+      <h3 className="theme-section-title">Character sheets</h3>
+      <p className="hint" style={{ margin: 0 }}>
+        Only your screen: every sheet you open takes this look.
+      </p>
+      <div className="theme-cards sheet-style-cards" role="radiogroup" aria-label="Character sheet style">
+        {SHEET_STYLES.map((item) => (
+          <button key={item.id || "ledger"} type="button" role="radio" aria-checked={style === item.id} className="theme-card sheet-style-card" data-sheet-style-pick={item.id || "ledger"} onClick={() => diceStore.update({ sheetStyle: item.id })}>
+            <span className="theme-card-preview" data-sheet-preview={item.id || "ledger"} aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="theme-card-info">
+              <strong>{item.label}</strong>
+              <small>{item.blurb}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 
