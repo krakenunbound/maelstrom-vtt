@@ -233,7 +233,9 @@ function foundryModulesView() {
       if (!content.length) continue;
       const title = String(manifest.title ?? entry.name).replace(/\s*\|\s*The MAD Cartographer$/i, "").trim();
       const words = { Adventure: "an adventure", Scene: "maps", JournalEntry: "journals", Actor: "creatures", Item: "items", RollTable: "tables" };
-      rows.push({ id: entry.name, title, packs: [...new Set(content.map((pack) => words[pack.type]))], system: (manifest.relationships?.systems ?? [])[0]?.id ?? (manifest.packs ?? []).find((pack) => pack.system)?.system ?? "", made: made.has(title.toLowerCase()), state: packJob.current === `foundry:${entry.name}` ? "making" : packJob.queue.includes(`foundry:${entry.name}`) ? "waiting" : "" });
+      // What its pack could not bring over (skipped packs, playlists, links out...), from the pack's own manifest.
+      const notes = require("./importers/foundryModule.cjs").reportLines(made.get(title.toLowerCase())?.foundryReport);
+      rows.push({ id: entry.name, title, packs: [...new Set(content.map((pack) => words[pack.type]))], system: (manifest.relationships?.systems ?? [])[0]?.id ?? (manifest.packs ?? []).find((pack) => pack.system)?.system ?? "", made: made.has(title.toLowerCase()), notes, state: packJob.current === `foundry:${entry.name}` ? "making" : packJob.queue.includes(`foundry:${entry.name}`) ? "waiting" : "" });
     } catch {
       /* not a module Maelstrom can read */
     }

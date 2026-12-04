@@ -82,7 +82,7 @@ export type KrakenPacksApi = {
   view: (input?: { ruleset?: string }) => Promise<KrakenPacksView>;
   make: (ids: string[]) => Promise<{ queued: string[]; waiting: number }>;
   // Foundry VTT's modules on this computer, and making packs of them (electron/importers/foundryModule.cjs).
-  foundry?: () => Promise<{ folder: string; modules: { id: string; title: string; packs: string[]; system: string; made: boolean; state: string }[] }>;
+  foundry?: () => Promise<{ folder: string; modules: { id: string; title: string; packs: string[]; system: string; made: boolean; state: string; notes?: string[] }[] }>;
   makeFoundry?: (ids: string[]) => Promise<{ queued: string[]; waiting: number }>;
   openFolder: () => Promise<string>;
   onEvent: (handler: (event: { id: string; ok: boolean }) => void) => () => void;

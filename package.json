@@ -167,6 +167,8 @@
     "fg-conversion": "python scripts/check-fg-conversion.py",
     "fg-converter": "node scripts/check-fg-converter.mjs",
     "repair-packs": "node scripts/repair-packs.mjs",
+    "foundry-conversion": "node scripts/check-foundry-conversion.mjs",
+    "repair-foundry-packs": "node scripts/repair-foundry-packs.mjs",
     "sound-pack-maker-ui": "node scripts/verify-sound-pack-maker-ui.mjs",
     "media-playing-ui": "node scripts/verify-media-playing-ui.mjs",
     "doors-ui": "node scripts/verify-doors-ui.mjs",
