@@ -133,52 +133,52 @@ Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 second
 | Folder | What goes in it | What plays it | Make |
 |---|---|---|---|
 | `sfx/Spells/Acid/Cast` | a wizard casting hissing acid magic, a rising magical charge | attack: Acid spell | 5 |
-| `sfx/Spells/Acid/Crit` | hissing acid magic exploding with overwhelming force on its target | the GM, or a quick slot | 5 |
-| `sfx/Spells/Acid/Fumble` | hissing acid magic backfiring and sputtering out with a sad fizzle | the GM, or a quick slot | 5 |
+| `sfx/Spells/Acid/Crit` | hissing acid magic exploding with overwhelming force on its target | attack (crit): Acid spell | 5 |
+| `sfx/Spells/Acid/Fumble` | hissing acid magic backfiring and sputtering out with a sad fizzle | attack (fumble): Acid spell | 5 |
 | `sfx/Spells/Acid/Hit` | hissing acid magic striking its target with a powerful impact | damage: Acid spell | 5 |
 | `sfx/Spells/Arcane/Cast` | a wizard casting shimmering arcane magic, a rising magical charge | cast: Arcane | 5 |
-| `sfx/Spells/Arcane/Crit` | shimmering arcane magic exploding with overwhelming force on its target | the GM, or a quick slot | 5 |
-| `sfx/Spells/Arcane/Fumble` | shimmering arcane magic backfiring and sputtering out with a sad fizzle | the GM, or a quick slot | 5 |
-| `sfx/Spells/Arcane/Hit` | shimmering arcane magic striking its target with a powerful impact | the GM, or a quick slot | 5 |
+| `sfx/Spells/Arcane/Crit` | shimmering arcane magic exploding with overwhelming force on its target | attack (crit): Arcane spell | 5 |
+| `sfx/Spells/Arcane/Fumble` | shimmering arcane magic backfiring and sputtering out with a sad fizzle | attack (fumble): Arcane spell | 5 |
+| `sfx/Spells/Arcane/Hit` | shimmering arcane magic striking its target with a powerful impact | damage: Arcane spell | 5 |
 | `sfx/Spells/Fire/Cast` | a wizard casting roaring fire magic, a rising magical charge | attack: Fire spell | 5 |
-| `sfx/Spells/Fire/Crit` | roaring fire magic exploding with overwhelming force on its target | the GM, or a quick slot | 5 |
-| `sfx/Spells/Fire/Fumble` | roaring fire magic backfiring and sputtering out with a sad fizzle | the GM, or a quick slot | 5 |
+| `sfx/Spells/Fire/Crit` | roaring fire magic exploding with overwhelming force on its target | attack (crit): Fire spell | 5 |
+| `sfx/Spells/Fire/Fumble` | roaring fire magic backfiring and sputtering out with a sad fizzle | attack (fumble): Fire spell | 5 |
 | `sfx/Spells/Fire/Hit` | roaring fire magic striking its target with a powerful impact | damage: Fire spell | 5 |
 | `sfx/Spells/Force/Cast` | a wizard casting glowing arcane force bolts, a rising magical charge | attack: Force spell | 5 |
-| `sfx/Spells/Force/Crit` | glowing arcane force bolts exploding with overwhelming force on its target | the GM, or a quick slot | 5 |
-| `sfx/Spells/Force/Fumble` | glowing arcane force bolts backfiring and sputtering out with a sad fizzle | the GM, or a quick slot | 5 |
+| `sfx/Spells/Force/Crit` | glowing arcane force bolts exploding with overwhelming force on its target | attack (crit): Force spell | 5 |
+| `sfx/Spells/Force/Fumble` | glowing arcane force bolts backfiring and sputtering out with a sad fizzle | attack (fumble): Force spell | 5 |
 | `sfx/Spells/Force/Hit` | glowing arcane force bolts striking its target with a powerful impact | damage: Force spell | 5 |
 | `sfx/Spells/Holy/Cast` | a wizard casting radiant holy magic with a heavenly choir, a rising magical charge | attack: Holy spell | 5 |
-| `sfx/Spells/Holy/Crit` | radiant holy magic with a heavenly choir exploding with overwhelming force on its target | the GM, or a quick slot | 5 |
-| `sfx/Spells/Holy/Fumble` | radiant holy magic with a heavenly choir backfiring and sputtering out with a sad fizzle | the GM, or a quick slot | 5 |
+| `sfx/Spells/Holy/Crit` | radiant holy magic with a heavenly choir exploding with overwhelming force on its target | attack (crit): Holy spell | 5 |
+| `sfx/Spells/Holy/Fumble` | radiant holy magic with a heavenly choir backfiring and sputtering out with a sad fizzle | attack (fumble): Holy spell | 5 |
 | `sfx/Spells/Holy/Hit` | radiant holy magic with a heavenly choir striking its target with a powerful impact | damage: Holy spell | 5 |
 | `sfx/Spells/Ice/Cast` | a wizard casting freezing ice magic, a rising magical charge | attack: Ice spell | 5 |
-| `sfx/Spells/Ice/Crit` | freezing ice magic exploding with overwhelming force on its target | the GM, or a quick slot | 5 |
-| `sfx/Spells/Ice/Fumble` | freezing ice magic backfiring and sputtering out with a sad fizzle | the GM, or a quick slot | 5 |
+| `sfx/Spells/Ice/Crit` | freezing ice magic exploding with overwhelming force on its target | attack (crit): Ice spell | 5 |
+| `sfx/Spells/Ice/Fumble` | freezing ice magic backfiring and sputtering out with a sad fizzle | attack (fumble): Ice spell | 5 |
 | `sfx/Spells/Ice/Hit` | freezing ice magic striking its target with a powerful impact | damage: Ice spell | 5 |
 | `sfx/Spells/Lightning/Cast` | a wizard casting crackling lightning magic, a rising magical charge | attack: Lightning spell | 5 |
-| `sfx/Spells/Lightning/Crit` | crackling lightning magic exploding with overwhelming force on its target | the GM, or a quick slot | 5 |
-| `sfx/Spells/Lightning/Fumble` | crackling lightning magic backfiring and sputtering out with a sad fizzle | the GM, or a quick slot | 5 |
+| `sfx/Spells/Lightning/Crit` | crackling lightning magic exploding with overwhelming force on its target | attack (crit): Lightning spell | 5 |
+| `sfx/Spells/Lightning/Fumble` | crackling lightning magic backfiring and sputtering out with a sad fizzle | attack (fumble): Lightning spell | 5 |
 | `sfx/Spells/Lightning/Hit` | crackling lightning magic striking its target with a powerful impact | damage: Lightning spell | 5 |
 | `sfx/Spells/Nature/Cast` | a wizard casting rustling earthy nature magic, a rising magical charge | attack: Nature spell | 5 |
-| `sfx/Spells/Nature/Crit` | rustling earthy nature magic exploding with overwhelming force on its target | the GM, or a quick slot | 5 |
-| `sfx/Spells/Nature/Fumble` | rustling earthy nature magic backfiring and sputtering out with a sad fizzle | the GM, or a quick slot | 5 |
+| `sfx/Spells/Nature/Crit` | rustling earthy nature magic exploding with overwhelming force on its target | attack (crit): Nature spell | 5 |
+| `sfx/Spells/Nature/Fumble` | rustling earthy nature magic backfiring and sputtering out with a sad fizzle | attack (fumble): Nature spell | 5 |
 | `sfx/Spells/Nature/Hit` | rustling earthy nature magic striking its target with a powerful impact | damage: Nature spell | 5 |
 | `sfx/Spells/Necrotic/Cast` | a wizard casting dark necrotic magic with ghostly whispers, a rising magical charge | attack: Necrotic spell | 5 |
-| `sfx/Spells/Necrotic/Crit` | dark necrotic magic with ghostly whispers exploding with overwhelming force on its target | the GM, or a quick slot | 5 |
-| `sfx/Spells/Necrotic/Fumble` | dark necrotic magic with ghostly whispers backfiring and sputtering out with a sad fizzle | the GM, or a quick slot | 5 |
+| `sfx/Spells/Necrotic/Crit` | dark necrotic magic with ghostly whispers exploding with overwhelming force on its target | attack (crit): Necrotic spell | 5 |
+| `sfx/Spells/Necrotic/Fumble` | dark necrotic magic with ghostly whispers backfiring and sputtering out with a sad fizzle | attack (fumble): Necrotic spell | 5 |
 | `sfx/Spells/Necrotic/Hit` | dark necrotic magic with ghostly whispers striking its target with a powerful impact | damage: Necrotic spell | 5 |
 | `sfx/Spells/Poison/Cast` | a wizard casting bubbling poison magic, a rising magical charge | attack: Poison spell | 5 |
-| `sfx/Spells/Poison/Crit` | bubbling poison magic exploding with overwhelming force on its target | the GM, or a quick slot | 5 |
-| `sfx/Spells/Poison/Fumble` | bubbling poison magic backfiring and sputtering out with a sad fizzle | the GM, or a quick slot | 5 |
+| `sfx/Spells/Poison/Crit` | bubbling poison magic exploding with overwhelming force on its target | attack (crit): Poison spell | 5 |
+| `sfx/Spells/Poison/Fumble` | bubbling poison magic backfiring and sputtering out with a sad fizzle | attack (fumble): Poison spell | 5 |
 | `sfx/Spells/Poison/Hit` | bubbling poison magic striking its target with a powerful impact | damage: Poison spell | 5 |
 | `sfx/Spells/Psychic/Cast` | a wizard casting eerie psychic magic, a rising magical charge | attack: Psychic spell | 5 |
-| `sfx/Spells/Psychic/Crit` | eerie psychic magic exploding with overwhelming force on its target | the GM, or a quick slot | 5 |
-| `sfx/Spells/Psychic/Fumble` | eerie psychic magic backfiring and sputtering out with a sad fizzle | the GM, or a quick slot | 5 |
+| `sfx/Spells/Psychic/Crit` | eerie psychic magic exploding with overwhelming force on its target | attack (crit): Psychic spell | 5 |
+| `sfx/Spells/Psychic/Fumble` | eerie psychic magic backfiring and sputtering out with a sad fizzle | attack (fumble): Psychic spell | 5 |
 | `sfx/Spells/Psychic/Hit` | eerie psychic magic striking its target with a powerful impact | damage: Psychic spell | 5 |
 | `sfx/Spells/Thunder/Cast` | a wizard casting a booming thunderclap spell, a rising magical charge | attack: Thunder spell | 5 |
-| `sfx/Spells/Thunder/Crit` | a booming thunderclap spell exploding with overwhelming force on its target | the GM, or a quick slot | 5 |
-| `sfx/Spells/Thunder/Fumble` | a booming thunderclap spell backfiring and sputtering out with a sad fizzle | the GM, or a quick slot | 5 |
+| `sfx/Spells/Thunder/Crit` | a booming thunderclap spell exploding with overwhelming force on its target | attack (crit): Thunder spell | 5 |
+| `sfx/Spells/Thunder/Fumble` | a booming thunderclap spell backfiring and sputtering out with a sad fizzle | attack (fumble): Thunder spell | 5 |
 | `sfx/Spells/Thunder/Hit` | a booming thunderclap spell striking its target with a powerful impact | damage: Thunder spell | 5 |
 
 ## Creatures

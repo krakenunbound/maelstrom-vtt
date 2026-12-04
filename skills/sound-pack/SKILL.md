@@ -159,7 +159,7 @@ the same list with the count each folder has now: `kraken_sound` action
 | `sfx/Weapons/<Weapon>/Attack`, `Hit`, `Crit`, `Fumble` (Sword, Greatsword, Axe, Bow, Blaster, Laser and more) | Chat triggers: the attack roll plays Attack, the damage roll Hit, a natural 20 Crit, a natural 1 Fumble. The weapon is found from words in the roll's name ("Longsword" is a Sword). |
 | `sfx/Weapons/Shield/Block`, `Bash` | The GM, or a quick slot |
 | `sfx/Impacts/Plate`, `Chain`, `Leather`, `Cloth`, `Flesh` | After a weapon's damage lands, by what the target wears (no armour: Cloth for a character, Flesh for a creature). Energy weapons and spells make no impact. |
-| `sfx/Spells/<Element>/Cast`, `Hit`, `Crit`, `Fumble` (Fire, Ice, Lightning, Thunder, Acid, Poison, Holy, Necrotic, Psychic, Nature, Force, Arcane) | Chat triggers: `Cast` on a spell's attack or cast, `Hit` on its damage (the spell's element is found from words in its name). `Crit` and `Fumble` have no trigger: the GM plays them. |
+| `sfx/Spells/<Element>/Cast`, `Hit`, `Crit`, `Fumble` (Fire, Ice, Lightning, Thunder, Acid, Poison, Holy, Necrotic, Psychic, Nature, Force, Arcane) | Chat triggers: `Cast` on a spell's attack or cast, `Hit` on its damage, `Crit` on its attack's natural 20 and `Fumble` on a natural 1 (the spell's element is found from words in its name; a weapon's crit comes first, so a "Light Crossbow" stays a crossbow). `Arcane` is a spell with no element word: on an attack or damage its name must say spell, cantrip, orb, chromatic, mystic, sorcery or arcana. |
 | `sfx/Monsters/<Name>/Attack`, `Hurt`, `Death` and `sfx/Animals/<Name>/...` | A creature's natural attack (bite, claws...) plays its Attack; a creature killed plays its Death. `Hurt` plays from a default trigger, for the creatures in the catalog only, on a damage roll whose name names the creature when no weapon or spell word in it matched first. |
 | `sfx/Body/Wounded`, `Badly Wounded`, `Dying`, `Death`, `Unconscious`, `Heal`, `Bandage`, `Potion`, `Resurrect`, `Stabilised` | Chat triggers on wound lines, healing and words in chat |
 | `sfx/Doors/<Plain, Wood, Metal, Rusty, Oiled, Grate>/Open`, `Close` | A door on the map opened or closed, by the door's kind (set in the map editor). A kind with no sounds uses `Plain`. |
@@ -171,8 +171,7 @@ the same list with the count each folder has now: `kraken_sound` action
 
 **The table's own sounds** ship with the app: `sfx/Effects/Critical Hit`,
 `Fumble`, `Roll Initiative`, `Saving Throw`, `Surprise`, `Level Up` and `Turn`.
-A pack may add more variations to them. `sfx/Effects/Surprise` ships empty,
-so a pack can fill it. `sfx/Effects/Turn` is special: MVTT
+A pack may add more variations to them. `sfx/Effects/Turn` is special: MVTT
 plays two exact files, `sfx/Effects/Turn/turn-chime.mp3` (and
 `turn-console.mp3` in science fiction games). To replace the turn sound, use
 those exact names, as `.mp3`.
