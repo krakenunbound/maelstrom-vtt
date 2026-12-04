@@ -2369,6 +2369,7 @@ textarea.cc-field.tall { min-height: 220px; }
 .forged-harm-row[data-harm-level="3"] { grid-template-columns: 1.2rem 2fr 5rem; }
 .forged-load { margin-top: 8px; }
 .forged-load h4 select { margin-left: 8px; }
+.forged-load meter { inline-size: 100%; block-size: 12px; }
 .forged-items { list-style: none; padding: 0; margin: 0; columns: 2; }
 .forged-items li { display: flex; justify-content: space-between; gap: 6px; break-inside: avoid; }
 .forged-abilities, .forged-friends { padding-left: 1rem; }

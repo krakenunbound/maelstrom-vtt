@@ -1,7 +1,7 @@
 import { useState } from "react";
 import * as bk from "../../shared/bookkeeping/bookkeeping.mjs";
 import { parseSpell } from "../../shared/actions/parse.mjs";
-import { rulesetOfRecord } from "../../shared/rulesets/registry.mjs";
+import { bookkeepingGameOf } from "../../shared/rulesets/registry.mjs";
 import type { BookkeepingSpec } from "../../shared/rulesets/types";
 import { useSheet, type Row } from "../core/sheet/context";
 import { ACTION_DRAG } from "../effects/drops";
@@ -32,7 +32,7 @@ export function Supplies() {
   const sheet = useSheet();
   const { record, session, editable, gm } = sheet;
   const data = sheet.data;
-  const decl = (rulesetOfRecord(data.ruleset)?.bookkeeping ?? null) as BookkeepingSpec | null;
+  const decl = (bookkeepingGameOf(data.ruleset, session.ruleset)?.bookkeeping ?? null) as BookkeepingSpec | null;
   const switches = bk.switchesOf(session.options);
   const [status, setStatus] = useState("");
   if (!decl) return null;

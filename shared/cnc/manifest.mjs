@@ -184,6 +184,8 @@ const sheet = {
             { part: "coins", path: "coins", className: "cc-panel cc-coins five-coins", upper: true, none: { text: "No coin.", unless: "." } },
           ],
         },
+        // Bookkeeping's Supplies: ammunition to recover, consumables, rations and water, light, the rests.
+        { part: "supplies" },
       ],
     },
     { id: "spells", parts: [{ part: "custom", component: "cnc.spells" }] },

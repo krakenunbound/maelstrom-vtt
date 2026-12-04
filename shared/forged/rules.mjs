@@ -469,6 +469,9 @@ export function derive(input) {
   data.loadlimits = loadLimits(data);
   data.loadused = loadUsed(data);
   data.loadword = loadWord(data);
+  // The most this score's load holds (none chosen yet: the heavy load's), and how far past it the checked items go.
+  data.loadmax = data.loadlimits[data.load] ?? data.loadlimits.heavy;
+  data.loadover = Math.max(0, data.loadused - data.loadmax);
   data.stash = clamp(Math.round(num(data.stash)), 0, 40);
   data.lifestyle = lifestyle(data.stash);
   const penalties = harmPenalties(data);

@@ -55,7 +55,8 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 function createBookkeeping(table) {
   const switches = () => lib.bk.switchesOf(table.options?.() ?? {});
   const manifestOf = (record) => lib.registry.rulesetOfRecord(record?.data?.ruleset);
-  const declOf = (record) => manifestOf(record)?.bookkeeping ?? null;
+  // A blank character in a Worldbuilding campaign follows Worldbuilding's bookkeeping (its sheet is C&C's).
+  const declOf = (record) => lib.registry.bookkeepingGameOf(record?.data?.ruleset, table.ruleset?.() ?? "")?.bookkeeping ?? null;
   const mapOf = () => table.tableMap ?? table.map;
   const character = (id) => {
     const record = table.records.get(String(id ?? ""));

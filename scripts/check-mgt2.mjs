@@ -40,7 +40,8 @@ assert(bad.problems.length === 3, `out of range, not a core career, above 4: ${b
 {
   const { EDIT_PATHS } = require("../electron/mgt2.cjs");
   const text = ["playername", "notes", "appearance", "gender", "species", "homeworld", "contacts", "allies", "enemies", "ship", "background"].map((key) => `^${key}$`);
-  const number = [/^characteristics\.(str|dex|end|int|edu|soc)\.score$/, /^skills\.[a-z0-9-]+\.level$/, /^hp\.wounds$/, /^age$/, /^ac\.misc$/, /^initiative\.misc$/, /^careers\.\d+\.(terms|rank)$/, /^coins\.id-\d+\.amount$/, /^inventorylist\.id-\d+\.(count|carried)$/].map((regex) => regex.source);
+  // A row's mass (weight, kg) is the sheet's to change too: bookkeeping counts the load by it.
+  const number = [/^characteristics\.(str|dex|end|int|edu|soc)\.score$/, /^skills\.[a-z0-9-]+\.level$/, /^hp\.wounds$/, /^age$/, /^ac\.misc$/, /^initiative\.misc$/, /^careers\.\d+\.(terms|rank)$/, /^coins\.id-\d+\.amount$/, /^inventorylist\.id-\d+\.(count|carried|weight)$/].map((regex) => regex.source);
   assert(EDIT_PATHS.text.map((regex) => regex.source).join(" ") === text.join(" "), `the text whitelist from the manifest is the old set: ${EDIT_PATHS.text.map((regex) => regex.source).join(" ")}`);
   assert(EDIT_PATHS.number.map((regex) => regex.source).join(" ") === number.join(" "), `the number whitelist from the manifest is the old one: ${EDIT_PATHS.number.map((regex) => regex.source).join(" ")}`);
   assert(EDIT_PATHS.remove.map((regex) => regex.source).join() === /^(inventorylist)\.id-\d+$/.source, `the rows the sheet may drop: ${EDIT_PATHS.remove.map((regex) => regex.source).join()}`);

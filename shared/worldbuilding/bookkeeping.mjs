@@ -1,12 +1,16 @@
 // @ts-check
 // Worldbuilding (the core alone): what bookkeeping tracks (shared/bookkeeping): ammunition fired
-// from a stack (half back after a fight), consumables used up, torches and oil, rations and
-// water by the day (going without is noted for the GM to rule on), a weight total.
+// by SiegeCore (half back after a fight), consumables used up, torches and oil, rations and
+// water by the day (going without is noted for the GM to rule on), a weight total, and a generic
+// rest: a short one (an hour; effects that end on a rest come off) and a long one (a night: every
+// hit point back, the day's ration eaten). The GM rules on anything more.
 // Kept beside the manifest (the registry attaches it as manifest.bookkeeping).
 
 /** @type {import("../rulesets/types").BookkeepingSpec} */
 export default {
-  ammo: { recover: 0.5, low: 5 },
+  // Its characters are on the C&C sheet and fight through SiegeCore, which fires their ammunition
+  // itself (combat.cjs fireAmmunition): bookkeeping keeps the tally and the half picked up after.
+  ammo: { recover: 0.5, low: 5, engine: "siege" },
   consumables: {},
   rations: {
     food: { match: "\\brations?\\b" },
@@ -15,5 +19,8 @@ export default {
   },
   light: { torch: {}, lantern: {}, lamp: {}, candle: {} },
   encumbrance: { mode: "weight", unit: "lb.", coins: 0, levels: [{ id: "load", label: "Carried" }] },
-  rest: false,
+  rest: {
+    short: { hours: 1 },
+    long: { hours: 8, hp: "full", rations: true },
+  },
 };

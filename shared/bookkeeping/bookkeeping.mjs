@@ -119,6 +119,8 @@ export function ammoKindOf(decl, weapon) {
   // C&C's ammotype ("arrow", "bolt"), on a ranged weapon.
   const typed = String(weapon.ammotype ?? "").trim().toLowerCase();
   if (typed) return kinds.find((kind) => kind.id === typed || kind.id === typed.replace(/s$/, "") || test(kind.ammo, typed)) ?? { id: typed, label: typed, launcher: "", ammo: `\\b${typed.replace(/[^a-z ]/g, "").replace(/s$/, "")}s?\\b` };
+  // A weapon whose range is Melee fires nothing (Apeira Astra's cutting laser, a hull-cutting tool).
+  if (/^\s*melee\s*$/i.test(String(weapon.range ?? ""))) return null;
   const byName = kinds.find((kind) => test(kind.launcher, name));
   // 5E: "Ammunition (Range 150/600; Arrow)".
   const property = /ammunition\s*\(([^)]*)\)/i.exec(String(weapon.properties ?? ""));
