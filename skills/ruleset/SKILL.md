@@ -441,7 +441,10 @@ Field by field, what matters most:
   the party sheet and the sheet's coins use; the wizard's shop prices in the
   game's coin. `party.xp` picks the advancement; `electron/party.cjs`
   `awardXP` splits an award into each member's `data.exp` unless the game
-  has its own branch there.
+  has its own branch there. A class's experience bonus is added for Basic
+  Fantasy (`data.xpbonus`) and for every pack game (route A: `xpBonusOf` on
+  the active books' class at award time, a penalty too; the sheet is worked
+  out again).
 
 ## 5. What the core formats, and what a ruleset may change
 
@@ -492,7 +495,9 @@ A ruleset must not:
   `CHECK`, `SKILL`, `DEATH SAVE`...) on which a natural 20 or 1 is cheered
   (`shared/rulesets/naturals.mjs` `naturalCheered`). Absent: every d20 thrown
   alone is cheered, initiative included. A route B game declares it; today
-  only D&D 5E does. Route A has no `game.json` field for it (section 9).
+  only D&D 5E does. Route A: `game.json`'s `naturalTests` (default `ATTACK`,
+  `SAVE`, `CHECK`, `GROUP SAVE`, `GROUP CHECK`; `INIT` and `TABLE` are
+  dropped), passed to the manifest by `shared/packgame/manifest.mjs`.
 - **Extra dice**: `dice.extraTray` (Fate's `dF`).
 
 ## 7. Tests and the definition of done
@@ -570,12 +575,9 @@ hand (on a test profile, never the GM's own campaign):
 
 ## 9. Known gaps (as of 1.0.1; check the code before relying on them)
 
-- Route A has no `naturalTests`: a pack game's manifest has none, so every
-  lone d20 (initiative too) is cheered.
-- No pack game has an end-to-end plan in `scripts/e2e/rulesets.mjs`.
-- `electron/party.cjs` `awardXP` applies a class's XP bonus only for Basic
-  Fantasy (`ruleset === "bfrpg"`); a pack game's sheet shows its `xpbonus`
-  but an award does not add it.
+- The one pack game with an end-to-end plan (`scripts/e2e/rulesets.mjs`,
+  D&D BECMI) needs the GM's own Set 1 pack; no pack game ships with
+  Maelstrom, so no plan of one is `shipped`.
 - `scripts/shot-sheets.mjs` has no theme option: theme checks are by hand.
 - `src/ui/themes.ts` `suggestedThemeForRuleset` names ids (`cc`, `becmi`,
   `coc`) that are not real manifest ids (`cnc`, `packbecmi`).

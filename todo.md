@@ -30,7 +30,7 @@ way are in [BUGLIST.md](BUGLIST.md), "Found writing the guides".
 - [ ] Map Studio: save every floor and its time of day through the agent tool (only the Save to Maelstrom button saves the floors; neither carries the time of day); `open` to take a picture or a Universal VTT file; the grid offset and non-square cells in Map Studio, `kraken_wall cells` and `kraken_region rect`.
 
 ### Rulesets
-- [ ] Pack games (game.json): a `naturalTests` field (today every lone d20 is cheered, initiative too), an e2e plan (BECMI), the class XP bonus on awards (only Basic Fantasy adds it).
+- [x] Pack games (game.json): a `naturalTests` field (today every lone d20 is cheered, initiative too), an e2e plan (BECMI), the class XP bonus on awards (only Basic Fantasy adds it). **Done:** `naturalTests` in game.json (default attacks, saves, checks, group saves and checks; INIT and TABLE dropped); awards add the class's bonus or penalty from the active books; a D&D BECMI plan in scripts/e2e/rulesets.mjs (needs the GM's Set 1 pack; not run yet). check-pack-game.
 - [ ] Per-game combat hooks (docs/core-ui-design.md 4.7) instead of branches by game name in combat.cjs and siege.cjs.
 - [ ] A theme option for `scripts/shot-sheets.mjs`, so light and dark checks are screenshots, not by hand.
 

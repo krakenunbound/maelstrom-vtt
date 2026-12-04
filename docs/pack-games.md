@@ -66,7 +66,8 @@ the five saves, descending AC, THAC0, d6 initiative by side).
   "tables": { "monsterAttack": "Monster Attack Table", "normalMan": "Normal Man" },
   "normalMan": { "thac0": 20, "saves": { "death": 14 } },
   "monsterThac0": [{ "upTo": 1, "thac0": 19 }],
-  "calendar": "gregorian"
+  "calendar": "gregorian",
+  "naturalTests": ["ATTACK", "SAVE", "CHECK", "GROUP SAVE", "GROUP CHECK"]
 }
 ```
 
@@ -96,6 +97,7 @@ the five saves, descending AC, THAC0, d6 initiative by side).
 | `saveAs` | The codes a monster's "Save As" uses, each the class it names (`F2`: Fighter 2). |
 | `tables` | The two tables the rules read by name from the books (section 3). |
 | `normalMan`, `monsterThac0` | The numbers when the books have no such tables. |
+| `naturalTests` | The chat tags of the rolls whose natural 20 or 1 is cheered (the die's flare, the fanfare or the trombone). Default: `ATTACK`, `SAVE`, `CHECK`, `GROUP SAVE`, `GROUP CHECK`; a sheet's check or save (no tag) and a free d20 are cheered too. `INIT` and `TABLE` are never kept: initiative and a table's roll are numbers only. `[]`: only a roll with no tag. |
 
 ## 3. What the rules read from the books
 
@@ -150,7 +152,14 @@ the five saves, descending AC, THAC0, d6 initiative by side).
   - attacks by THAC0 against descending AC (or by bonus), damage, saves (a monster as its "Save As" class and level);
   - morale, turning by the cleric's row, dead at 0;
   - initiative by side.
-- **Party:** its coins, group saves and checks.
+- **Party:** its coins, group saves and checks; experience awarded with
+  each character's class bonus (or penalty) added, worked out from the
+  active books' class at the time of the award (`[550 XP (+10%)] -> Ana`).
+- **Dice:** a natural 20 or 1 cheered on the game's tests only
+  (`naturalTests`), never on initiative.
+- **End-to-end plan:** `scripts/e2e/rulesets.mjs` has one for D&D BECMI
+  (`node scripts/e2e-ruleset.mjs "D&D BECMI"`); it needs the GM's own Set 1
+  pack.
 
 What the definition and the records do not cover (a spell's effect, a special
 attack, weapon mastery's specials) is the books' text, for the GM to rule.

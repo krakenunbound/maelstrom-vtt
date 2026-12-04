@@ -15,6 +15,7 @@ Collected here until the next major release.
 - **Fixes found writing the guides:** background decals and wallpapers for this campaign's game come first again (the shipped folders' names never matched); "Match this game" suggests a theme for Castles & Crusades, BECMI and Apeira Astra; the tower picker shows all six drawn looks; a tower's lit twin imports beside its picture; the Stone Lighthouse tower painted at full size; the Folders window takes dice packs (.kpack) and .jpg towers; a GM's own token named for a creature wins over Maelstrom's; agent tool descriptions corrected (sound triggers, the Doors folder, Map Studio's save, the art library).
 - **Getting started for players:** a card of their own (take your character, find your token, roll, say hello, make it yours) that ticks itself from what that player does, with a tour of what a player has; shown again from Settings > You. The GM's checklist stays the GM's. Both cards now sit above the windows, so a shared map no longer hides them.
 - **Fixed:** a player's token could vanish from their map for a moment after the GM rolled dice: a map update held back while dice land was applied over a newer one.
+- **Games defined by their books (game.json):** a natural 20 or 1 is cheered only on the game's tests (attacks, saves, checks, the party's group rolls; `naturalTests` to name others), no longer on initiative; experience awards add each character's class bonus or penalty (Strength 16: +10%); an end-to-end plan for D&D BECMI (with the GM's own Set 1 pack).
 
 ## 1.0.1: The last of the list
 
