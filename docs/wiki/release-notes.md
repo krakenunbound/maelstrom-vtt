@@ -2,7 +2,13 @@
 
 Maelstrom's releases, with their downloads, are on [GitHub Releases](https://github.com/krakenunbound/maelstrom-vtt/releases), and the full list of changes is in the [changelog](../../CHANGELOG.md). New builds reach the GM through the start screen's update (see [Installing and updates](installing-and-updates.md)). This page sums up the latest release and what came before it.
 
-## 1.0.0: The first full release (latest)
+## 1.0.1: The last of the list (latest)
+
+- **Dice land readable:** a resting die turns its number upright.
+- **Map Studio:** 22 new art pieces, 7 repainted to read from overhead, and a Texture brush whose edge really feathers.
+- **Fixes:** no account under the table's own names, a size limit on a player's character file, a longer move log, Basic Fantasy's Water elementals' own text.
+
+## 1.0.0: The first full release
 
 - **At the table:** right-click a token for its ring of icons (elevation, light, hide, combat, target, effects with a grid of conditions, its sheet; a damage box in a fight); act on several picked tokens at once; preload the next scene for the players; a turn timer; shops the players buy from; handouts of your own.
 - **Getting started:** a checklist that ticks itself as you set up the table, and a short tour.
