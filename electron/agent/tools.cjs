@@ -1071,13 +1071,17 @@ const TOOLS = [
   },
   {
     name: "kraken_character_export",
-    description: "A character as a file to take to another table: format kraken (JSON, the whole sheet; Kraken imports it back as it was) or fg (a Fantasy Grounds character XML, for FG's SC C&C sheet). Give path to write it there; otherwise the text comes back.",
+    description: "A character as a file to take to another table: format kraken (JSON, the whole sheet; Kraken imports it back as it was) or fg (a Fantasy Grounds character XML: a D&D 5E character as FG 5E's charsheet (classes, scores and saves, skills, hit points and death saves, AC, weapons, gear, coins, spells with their level and slots, resources as powers with uses, features, traits, feats, languages, proficiencies, the description), which kraken_character_import in a 5E campaign reads back as the same character; another game's for FG's SC C&C sheet). Give path to write it there; otherwise the text comes back.",
     inputSchema: object({ id: string("The character's record id"), format: { type: "string", enum: ["kraken", "fg"] }, path: string("Where to write the file") }, ["id"]),
     async run(args, ctx) {
       const table = needTable(ctx);
       const record = table.records.get(args.id);
       if (!record || record.type !== "character") throw new Error(`No character "${args.id}".`);
-      const file = await exportCharacter(record, args.format === "fg" ? "fg" : "kraken");
+      // A 5E character's spells go out with their level and words from the campaign's spells.
+      const d20 = args.format === "fg" && require("../dnd5e.cjs").is5e(record);
+      const file = d20
+        ? { text: (await import(require("url").pathToFileURL(require("path").join(__dirname, "..", "..", "shared", "dnd5e", "fgcharacter.mjs")).href)).toFg5eXml(record, { spells: table.records.list({ type: "spell" }) }), file: `${record.name}.xml` }
+        : await exportCharacter(record, args.format === "fg" ? "fg" : "kraken");
       if (args.path) {
         fs.writeFileSync(String(args.path), file.text, "utf8");
         return out({ path: String(args.path), bytes: file.text.length, format: args.format ?? "kraken" });
