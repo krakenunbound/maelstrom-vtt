@@ -17,6 +17,7 @@ import { BookkeepingSettings } from "../bookkeeping/BookkeepingSettings";
 import { KritsWindow } from "../combat/KritsWindow";
 import { DeathMarkersWindow } from "../combat/DeathMarkersWindow";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
+import { choicesOf, gameOptionsFor, optionValue, type GameOption } from "../../shared/rulesets/gameOptions.mjs";
 import { gameLanguages } from "../../shared/text/languages.mjs";
 import { GM } from "./gmTitle";
 import { TABLE_THEMES, suggestedThemeForRuleset, themeInfoOf } from "./themes";
@@ -202,10 +203,8 @@ export function SettingsWindow({ session }: { session: Session }) {
   const [tab, setTab] = useState<SettingsTab>("you");
   const manifestSettings = manifestOf(session.ruleset).settings ?? [];
   const hasBookkeeping = gm && Boolean(rulesetFor(session.ruleset ?? "").bookkeeping);
-  const hasHouseRules =
-    gm &&
-    (manifestSettings.some((item) => "key" in item) ||
-      manifestSettings.some((item) => "component" in item && Boolean(PANELS[item.component])));
+  const hasGameOptions = gameOptionsOf(session).length > 0;
+  const hasHouseRules = gm && manifestSettings.some((item) => "component" in item && Boolean(PANELS[item.component]));
   const hasPlayerManifestPanels = !gm && manifestSettings.some((item) => "component" in item && !item.gm && Boolean(PANELS[item.component]));
 
   const tabs: { id: SettingsTab; setting?: string; label: string; title?: string; gmOnly?: boolean; show?: boolean }[] = [
@@ -223,7 +222,7 @@ export function SettingsWindow({ session }: { session: Session }) {
     { id: "bookkeeping", label: "Bookkeeping", title: "Ammunition, consumables, rations, torches and encumbrance", show: hasBookkeeping },
     { id: "party", label: "Party", title: "Party sheet visibility, top portraits and campaign currency", gmOnly: true },
     { id: "chat", label: "Chat", title: "Creature voice, spoken languages and modifier presets", gmOnly: true },
-    { id: "rules", label: "House Rules", title: "Ruleset house rules and campaign creation options", show: hasHouseRules || hasPlayerManifestPanels },
+    { id: "rules", label: "Game Options", title: "This game's options and house rules, and its character creation options", show: hasGameOptions || hasHouseRules || hasPlayerManifestPanels },
     { id: "table", label: "Table & Tools", title: "Campaign folders, Map Studio art folders, export/import settings and logs", gmOnly: true },
   ];
   const visibleTabs = tabs.filter((item) => (item.show !== undefined ? item.show : !item.gmOnly || gm));
@@ -435,7 +434,7 @@ export function SettingsWindow({ session }: { session: Session }) {
 
         {activeTab === "rules" ? (
           <>
-            {gm ? <HouseRulesSetting session={session} /> : null}
+            <GameOptionsSetting session={session} />
             {manifestSettings.map((item) => {
               const ref = "component" in item && (!item.gm || gm) ? item.component : "";
               const Part = ref ? PANELS[ref] : null;
@@ -508,39 +507,86 @@ export function SettingsWindow({ session }: { session: Session }) {
   );
 }
 
-// The game's house rules (its manifest's settings with a key): each a switch or a choice, grouped; the GM's
-// choice is kept with the campaign (table options rules) and the host's rules read it.
-function HouseRulesSetting({ session }: { session: Session }) {
-  const rules = (manifestOf(session.ruleset).settings ?? []).filter((item): item is Extract<typeof item, { key: string }> => "key" in item);
-  if (!rules.length) return null;
-  const chosen = session.options.rules ?? {};
-  // Only the rule changed: the host merges it with the others.
+// The game's options (FG's Options window, game by game: the manifest's house rules, C&C's SiegeCore options;
+// shared/rulesets/gameOptions.mjs), grouped, each a switch, a choice or a number. The GM's choice is kept with the
+// campaign (table options rules) and the host's rules read it; players see the table's choices, read-only.
+function gameOptionsOf(session: Session): GameOption[] {
+  return gameOptionsFor(manifestOf(session.ruleset)).filter((item) => item.kind !== "checklist" && (session.role === "dm" || !item.gmOnly));
+}
+function GameOptionsSetting({ session }: { session: Session }) {
+  const gm = session.role === "dm";
+  const items = gameOptionsOf(session);
+  if (!items.length) return null;
+  const chosen: Record<string, unknown> = session.options.rules ?? {};
+  // An option kept in the Game Settings record (C&C's) shows the book's value until the GM makes a choice.
+  const stored = (Object.values(session.records).find((record) => record.type === "siegegame")?.data as { options?: Record<string, unknown> } | undefined)?.options ?? {};
+  const valueOf = (item: GameOption) => optionValue(item, chosen[item.key] ?? (item.store === "siegegame" ? stored[item.key] : undefined));
+  // Only the option changed: the host merges it with the others.
   const set = (key: string, value: string | boolean) => session.setTableOptions({ rules: { [key]: value } });
-  const groups = [...new Set(rules.map((item) => item.group ?? ""))];
+  const groups = [...new Set(items.map((item) => item.group ?? ""))];
   return (
-    <SettingsSection title="House rules" setting="house-rules">
-      {groups.map((group) => (
-        <div key={group || "rules"} className="house-rule-group">
-          {group ? <h4>{group}</h4> : null}
-          {rules
-            .filter((item) => (item.group ?? "") === group)
-            .map((item) => {
-              const value = chosen[item.key] ?? item.default;
-              if (item.kind === "toggle") return <Toggle key={item.key} label={item.label} hint={item.hint} checked={Boolean(value)} setting={`rule-${item.key}`} attrs={{ "data-house-rule": item.key }} onChange={(on) => set(item.key, on)} />;
-              return (
-                <SettingRow key={item.key} label={item.label} hint={item.hint}>
-                  <select data-house-rule={item.key} value={String(value)} onChange={(event) => set(item.key, event.target.value)}>
-                    {(item.options ?? []).map((option) => {
-                      const { value: id, label } = typeof option === "string" ? { value: option, label: option } : option;
-                      return <option key={id} value={id}>{label}</option>;
-                    })}
-                  </select>
-                </SettingRow>
-              );
-            })}
-        </div>
-      ))}
+    <SettingsSection title="Game options" setting="game-options" note={gm ? undefined : "The GM's choices for this game."}>
+      {groups.map((group) => {
+        const rows = items
+          .filter((item) => (item.group ?? "") === group)
+          .map((item) => {
+            const value = valueOf(item);
+            if (item.kind === "toggle") return <Toggle key={item.key} label={item.label} hint={item.hint} checked={Boolean(value)} disabled={!gm} setting={`rule-${item.key}`} attrs={{ "data-game-option": item.key }} onChange={(on) => set(item.key, on)} />;
+            if (item.kind === "number") return <NumberOption key={`${item.key}:${String(value)}`} item={item} value={Number(value)} disabled={!gm} onSet={(next) => set(item.key, String(next))} />;
+            return (
+              <SettingRow key={item.key} label={item.label} hint={item.hint}>
+                <select data-game-option={item.key} aria-label={item.label} value={String(value)} disabled={!gm} onChange={(event) => set(item.key, event.target.value)}>
+                  {choicesOf(item).map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </SettingRow>
+            );
+          });
+        return group ? (
+          <fieldset key={group} className="game-option-group">
+            <legend>{group}</legend>
+            {rows}
+          </fieldset>
+        ) : (
+          <div key="options">{rows}</div>
+        );
+      })}
     </SettingsSection>
+  );
+}
+
+// A number option: typed, then kept on Enter or leaving the box (held to its range by the host as well).
+function NumberOption({ item, value, disabled, onSet }: { item: GameOption; value: number; disabled: boolean; onSet: (value: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const commit = () => {
+    const n = Number(text);
+    if (text.trim() === "" || !Number.isFinite(n)) return setText(String(value));
+    const kept = Number(optionValue(item, n));
+    setText(String(kept));
+    if (kept !== value) onSet(kept);
+  };
+  return (
+    <SettingRow label={item.label} hint={item.hint}>
+      <input
+        type="number"
+        className="set-number"
+        data-game-option={item.key}
+        aria-label={item.label}
+        min={item.min}
+        max={item.max}
+        step={1}
+        value={text}
+        disabled={disabled}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) commit();
+        }}
+      />
+    </SettingRow>
   );
 }
 
