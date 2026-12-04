@@ -18,6 +18,7 @@ To undo only one phase, revert its commits (list them with `git log <tag before>
 | Tag | Before |
 |---|---|
 | v1.0-phase0-start | anything for 1.0 (the token ring, 2a33131e, is the last commit) |
+| v1.0-phase5-lists-done | every todo.md item and bugslist leftover settled (art, dice, the last fixes), before 1.0.1 |
 | v1.0-phase3-tests-done | the whole suite passing (17 end-to-end games, every Node check, every UI test), before the version and the release |
 | v1.0-phase2-features-done | every todo item built (Worldbuilding's sheet, shops, Foundry import, 5E drops, token shapes, Map Studio sounds, Getting started, loads and ammunition, Basic Fantasy spells...), before the final test round and the release |
 | v1.0-phase1-done | after the known bugs, the test fixes and the first features (moons, book search, accessibility, preload, handouts, turn timer, nested containers, darkness and item lights, encounter spots and Quick Map, campaign assets, game options, damage cards, 3.5E SR) |
@@ -66,7 +67,14 @@ written in todo.md was taken. Each can be changed later.
 - Published 2026-12-04: https://github.com/krakenunbound/maelstrom-vtt/releases/tag/v1.0.0 (Windows installer, AppImage, .deb, latest.yml, latest-linux.yml, the blockmap; not a prerelease). Installed copies are offered it on their start screen. maelstromvtt.com redeployed (1.0).
 - Built from a clean checkout of the v1.0.0 tag (Windows) and a clean archive in WSL (Linux): the other session's uncommitted work in this folder is not in it.
 
-## Left for the GM
+### Phase 5: the last of the lists, and 1.0.1 (2026-12-04)
 
-- The art reviews and new art (todo.md "Art and maps for the books", creature portraits, the seven Apeira Astra reload pictures that use stand-ins), and S-tier dice: these wait on the GM's eye and the GM's GPU.
-- Another session's uncommitted work (an investigator profile in electron/combat.cjs, packGame.cjs, siege.cjs, shared/packgame, the wizard core) is untouched and not in 1.0.
+- With the GM's go-ahead: the art made on the GM's GPU (22 new Map Studio pieces, 7 repainted, the Apeira Astra reload items), the map and portrait reviews chosen for the GM (docs/art-review-1.0.md), and the dice tuned (a landed die turns its number upright).
+- The bug-list leftovers that needed code: no account under the table's own names, a player's character file held to 4 MB, a 200-step move log; the rest settled with reasons in bugslist.md.
+- Found on the way and fixed: the Texture brush's solid band (the "dry grass pills"), Basic Fantasy's Water elementals' text.
+- todo.md has no open item. Published as 1.0.1: https://github.com/krakenunbound/maelstrom-vtt/releases/tag/v1.0.1 (built from clean checkouts of the tag).
+
+## What is left
+
+- Nothing on todo.md or the bug lists. The review doc lists 13 SRD pictures (the GM's earlier H3 picks) to look at again.
+- Another session's uncommitted work (an investigator profile in electron/combat.cjs, packGame.cjs, siege.cjs, shared/packgame, the wizard core) is untouched and not in 1.0 or 1.0.1.
