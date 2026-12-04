@@ -5,7 +5,8 @@
 // a hand torch kept (its batteries last); natural healing a day's rest, 1D + END's DM. The load
 // by mass in kg (Kraken's gear lists carry their own masses: shared/mgt2/rules.mjs MASSES):
 // STR + END + Athletics (strength) carried freely; past that Encumbered, DM-1 to physical tasks
-// (Strength, Dexterity, Endurance: electron/mgt2.cjs applies it); past twice that, too much.
+// (Strength, Dexterity, Endurance: electron/mgt2.cjs applies it to tasks; the tracker's ATK: -1
+// to attacks); past twice that, too much.
 // Kept beside the manifest (the registry attaches it as manifest.bookkeeping).
 
 const CARRY = { sum: ["characteristics.str.score", "characteristics.end.score", "skills.athletics-strength.level"] };
@@ -23,8 +24,8 @@ export default {
     max: { sum: CARRY.sum, times: 2 },
     levels: [
       { id: "fine", label: "Unencumbered", upTo: CARRY },
-      { id: "encumbered", label: "Encumbered", upTo: { sum: CARRY.sum, times: 2 }, tone: "warn", text: "Over STR + END + Athletics (strength) kg: DM-1 to physical tasks." },
-      { id: "over", label: "Overloaded", tone: "bad", text: "Over twice what is carried freely: too much to carry far; the Referee rules." },
+      { id: "encumbered", label: "Encumbered", upTo: { sum: CARRY.sum, times: 2 }, tone: "warn", effect: "ATK: -1", text: "Over STR + END + Athletics (strength) kg: DM-1 to physical tasks and attacks." },
+      { id: "over", label: "Overloaded", tone: "bad", effect: "ATK: -1", text: "Over twice what is carried freely: DM-1 as Encumbered, and too much to carry far; the Referee rules." },
     ],
     note: "Masses are Kraken's own; the Referee may change a row's mass.",
   },

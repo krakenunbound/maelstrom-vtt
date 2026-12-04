@@ -3,6 +3,7 @@
 // (data.encumbranceoff, as Basic Fantasy and Cairn read it), the load is still counted but costs nothing.
 import { refreshLoad } from "../shared/siege/engine.mjs";
 import CNC_BOOKKEEPING from "../shared/cnc/bookkeeping.mjs";
+import WORLDBUILDING_BOOKKEEPING from "../shared/worldbuilding/bookkeeping.mjs";
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -27,4 +28,6 @@ assert(on.ev === 25 && on.category === "heavily burdened" && on.dexpenalty === -
 const off = refreshLoad(hero(true), game);
 assert(off.ev === 25 && off.category === "" && off.dexpenalty === 0 && off.effectivemove === "", `switched off: counted, no penalty: ${JSON.stringify(off)}`);
 assert(CNC_BOOKKEEPING?.encumbrance?.offFlag === true, "C&C's bookkeeping takes the switch");
+// Worldbuilding's blank characters are on the C&C sheet and derive through SiegeCore: the switch reaches them too.
+assert(WORLDBUILDING_BOOKKEEPING?.encumbrance && WORLDBUILDING_BOOKKEEPING.encumbrance.offFlag === true, "Worldbuilding's bookkeeping takes the switch");
 console.log("ok cnc load switch: SiegeCore's load slows and penalizes; the GM's encumbrance switch off: counted, no penalty");
