@@ -59,7 +59,15 @@ export function Pop({ label, button, className, children }: { label: string; but
 
 // Who the bar is for: a tracker entry, a token, or a character (its entry, else its token).
 function effectsFor(session: Session, at: DropTarget): { list: TrackedEffect[]; to: DropTarget; mine: boolean } | null {
-  const entry = at.entryId ? session.combat.entries.find((item) => item.id === at.entryId) : at.recordId ? session.combat.entries.find((item) => item.recordId === at.recordId) : null;
+  // A token in the fight: its tracker entry (tied to that token, else the first for its record, as the map finds it).
+  const tokenRecord = at.tokenId ? session.map.tokens.find((item) => item.id === at.tokenId)?.recordId ?? null : null;
+  const entry = at.entryId
+    ? session.combat.entries.find((item) => item.id === at.entryId)
+    : at.recordId
+      ? session.combat.entries.find((item) => item.recordId === at.recordId)
+      : at.tokenId
+        ? session.combat.entries.find((item) => item.tokenId === at.tokenId) ?? (tokenRecord ? session.combat.entries.find((item) => item.recordId === tokenRecord) : undefined)
+        : null;
   if (entry) return { list: entry.effects ?? [], to: { entryId: entry.id }, mine: session.role === "dm" || Boolean(entry.mine) };
   const token = at.tokenId ? session.map.tokens.find((item) => item.id === at.tokenId) : at.recordId ? session.map.tokens.find((item) => item.recordId === at.recordId) : null;
   if (token) return { list: token.effects?.list ?? [], to: { tokenId: token.id }, mine: session.role === "dm" || token.mine };
@@ -158,6 +166,40 @@ export function BuffBar({ session, at, compact = false }: { session: Session; at
           </div>
         </Pop>
       ) : null}
+    </div>
+  );
+}
+
+// The token ring's condition grid (Foundry's status palette): every condition of the game as an icon, lit when the
+// creature has it; a click puts it on or takes it off.
+export function ConditionGrid({ session, at }: { session: Session; at: DropTarget }) {
+  const found = effectsFor(session, at);
+  if (!found || !found.mine) return null;
+  const { list, to } = found;
+  const gm = session.role === "dm";
+  const allowed = session.options.playerEffects ?? "conditions";
+  if (!gm && allowed === "lights") return null;
+  const conditions = presetsFor(rulesetFor(session.ruleset).actions).filter((item) => item.kind === "condition");
+  const nameOf = (label: string) => label.split(";")[0].trim().toLowerCase();
+  return (
+    <div className="condition-grid" role="group" aria-label="Conditions">
+      {conditions.map((item) => {
+        const on = list.find((effect) => nameOf(effect.label) === nameOf(item.label));
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className="condition-cell"
+            data-condition={item.id}
+            aria-pressed={Boolean(on)}
+            aria-label={`${item.label.split(";")[0]}${on ? " (on: click to take off)" : ""}`}
+            title={`${item.label.split(";")[0]}: ${item.text}`}
+            onClick={() => (on ? session.effects("remove", { to, effectId: on.id }) : session.effects("apply", { to, preset: item.id }))}
+          >
+            <EffectGlyph icon={item.icon} size={20} />
+          </button>
+        );
+      })}
     </div>
   );
 }

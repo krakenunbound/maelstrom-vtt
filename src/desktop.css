@@ -4449,3 +4449,9 @@ label.set-row { cursor: pointer; }
 .tour-stop:popover-open { opacity: 1; transition: opacity 0.18s ease; }
 @starting-style { .tour-stop:popover-open { opacity: 0; } }
 :root[data-reduce-motion] .tour-stop { transition: none; }
+
+/* The token ring's condition grid (BuffBar.tsx ConditionGrid): the game's conditions as icons, lit when on. */
+.condition-grid { display: grid; grid-template-columns: repeat(6, 30px); gap: 4px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.condition-cell { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); opacity: 0.7; }
+.condition-cell:hover, .condition-cell:focus-visible { opacity: 1; color: var(--text); border-color: var(--line); }
+.condition-cell[aria-pressed="true"] { opacity: 1; color: var(--brass); border-color: var(--brass); background: color-mix(in oklab, var(--brass) 18%, transparent); }

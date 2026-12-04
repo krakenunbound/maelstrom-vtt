@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../ui/icons";
-import { BuffBar } from "../effects/BuffBar";
+import { BuffBar, ConditionGrid } from "../effects/BuffBar";
 import { LIGHT_PRESETS } from "../../shared/map/geometry.mjs";
 import type { MapToken, Session } from "../session/useSession";
 import type { MapActions } from "./MapView";
@@ -140,6 +140,7 @@ export function TokenHud({ token, left, top, size, gm, entryId, group, entryOf, 
       ) : null}
       {palette === "effects" ? (
         <div className="token-hud-palette effects token-menu-effects" role="group" aria-label={`${token.name}'s effects`}>
+          <ConditionGrid session={actions as unknown as Session} at={{ tokenId: token.id }} />
           <BuffBar session={actions as unknown as Session} at={{ tokenId: token.id }} />
         </div>
       ) : null}
