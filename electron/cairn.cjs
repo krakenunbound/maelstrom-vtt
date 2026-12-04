@@ -316,4 +316,29 @@ async function actionCairn(table, record, action, args = {}, seat, from) {
   }
 }
 
-module.exports = { rulesCairn, libraryCairn, buildCairn, saveCairn, editCairn, actionCairn, scarCairn, isCairn, isCairnRuleset, statKey, tableRow, RULESET_NAME, EDIT_PATHS };
+// The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7).
+const hooks = {
+  isRecord: isCairn,
+  isCampaign: isCairnRuleset,
+  // A save, d20 at or under STR, DEX or WIL (a 1 succeeds, a 20 fails).
+  check: (table, record, ask, from) => saveCairn(table, record, { attribute: ask.attribute, label: ask.label }, from),
+  levelUp: "Cairn has no levels: a character grows from what happens to them (Scars, Growth, Downtime).",
+  edit: editCairn,
+  async drop(table, record, source, from) {
+    const who = from || record.name;
+    if (source.type !== "item") throw new Error("A Cairn sheet takes items; a background comes with the character wizard.");
+    const data = structuredClone(record.data);
+    const list = (data.inventorylist = data.inventorylist ?? {});
+    const { fgPath: _path, cost: _cost, ...copy } = source.data ?? {};
+    const rules = await rulesCairn();
+    let n = Object.keys(list).length + 1;
+    while (list[`id-${String(n).padStart(5, "0")}`]) n += 1;
+    list[`id-${String(n).padStart(5, "0")}`] = { ...copy, name: source.name, count: 1, carried: rules.isArmor(copy) ? 2 : 1 };
+    const updated = table.records.update(record.id, { data: rules.derive(data) }, table.seat, { replace: true });
+    const summary = `${record.name} gets ${source.name}.`;
+    table.say(summary, who, record.visibility === "gm");
+    return { record: updated, added: "item", summary };
+  },
+};
+
+module.exports = { rulesCairn, libraryCairn, buildCairn, saveCairn, editCairn, actionCairn, scarCairn, isCairn, isCairnRuleset, statKey, tableRow, RULESET_NAME, EDIT_PATHS, hooks };

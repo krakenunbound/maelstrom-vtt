@@ -1,16 +1,7 @@
 const path = require("path");
 const { pathToFileURL } = require("url");
-const dnd5e = require("./dnd5e.cjs");
-const dnd35 = require("./dnd35.cjs");
-const adnd2e = require("./adnd2e.cjs");
-const astra = require("./astra.cjs");
-const mgt2 = require("./mgt2.cjs");
-const cairn = require("./cairn.cjs");
-const ironsworn = require("./ironsworn.cjs");
-const forged = require("./forged.cjs");
-const bfrpg = require("./bfrpg.cjs");
-const packGame = require("./packGame.cjs");
-const fate = require("./fate.cjs");
+// Each game's checks, level up, sheet edits and drops are its own hooks (docs/core-ui-design.md 4.7).
+const rulesetHooks = require("./rulesetHooks.cjs");
 
 // Host side of the SIEGE engine (shared/siege, ES modules shared with the
 // app window): the game library from the campaign's imported records, and
@@ -35,29 +26,9 @@ const ATTRIBUTES = ["strength", "dexterity", "constitution", "intelligence", "wi
 // A SIEGE check for a character record, rolled by the host's dice and posted
 // as a roll card. table: the table server's agent handle.
 async function siegeCheck(table, record, { attribute, cl = 0, bonus = 0, addLevel, label, kind, skill, dc, advantage } = {}, from) {
-  // A 5E character: its ruleset's check, save or skill (dc, advantage).
-  // A 3.5E character: its check, save (fortitude, reflex, will) or skill against a DC.
-  // An AD&D 2E character: a save (d20 at or above its number), an ability check (d20 at or under the score) or a thief skill (d100).
-  // A Basic Fantasy character: a save (d20 at or above), the ability roll (d20 + bonus at or above the level's target), a thief ability (d100) or loyalty (2d6).
-  // A game defined by its books (packGame.cjs): its saves, ability checks, skills and loyalty, by its definition.
-  if (packGame.isPg(record)) return packGame.checkPg(table, record, { kind: kind ?? (/save/i.test(String(label ?? "")) ? "save" : "check"), attribute, skill, bonus, label: kind ? label : undefined, dc, advantage }, from);
-  if (bfrpg.isBf(record)) return bfrpg.checkBf(table, record, { kind: kind ?? (/save/i.test(String(label ?? "")) ? "save" : "check"), attribute, skill, bonus, label: kind ? label : undefined }, from);
-  if (adnd2e.is2e(record)) return adnd2e.check2e(table, record, { kind: kind ?? (/save/i.test(String(label ?? "")) ? "save" : "check"), attribute, skill, bonus, label: kind ? label : undefined }, from);
-  if (dnd35.is35(record)) return dnd35.check35(table, record, { kind: kind ?? (/save/i.test(String(label ?? "")) ? "save" : "check"), attribute, skill, dc: dc ?? cl, bonus, label: kind ? label : undefined }, from);
-  if (dnd5e.is5e(record)) return dnd5e.check5e(table, record, { kind: kind ?? (/save/i.test(String(label ?? "")) ? "save" : "check"), attribute, skill, dc: dc ?? cl, bonus, advantage, label: kind ? label : undefined }, from);
-  // Fate: 4dF + the skill (or approach: attribute or skill) to overcome, against cl (or dc) as the opposition.
-  if (fate.isFate(record)) {
-    const rolled = await fate.rollFate(table, record, { skill: skill ?? attribute, action: "overcome", opposition: dc ?? cl ?? 0, bonus }, from);
-    return { ...rolled, success: rolled.shifts >= 0 };
-  }
-  // Ironsworn and Starforged: a stat rolled on its own (an action roll: d6 + stat + bonus against two d10).
-  if (ironsworn.isIronsworn(record)) return ironsworn.statRoll(table, record, { attribute, bonus, label: kind ? label : undefined }, from);
-  // Cairn: a save, d20 at or under STR, DEX or WIL (a 1 succeeds, a 20 fails).
-  if (cairn.isCairn(record)) return cairn.saveCairn(table, record, { attribute, label: kind ? label : undefined }, from);
-  // Apeira Astra: a task (2d6 + skill + characteristic against 8); dc is the difficulty's shift, advantage boon/bane.
-  if (astra.isAstra(record)) return astra.taskAstra(table, record, { skill, attribute, difficulty: Number(bonus) || 0, boon: advantage, label: kind ? label : undefined }, from);
-  // Traveller: a task (2d6 + DM + skill against the difficulty's number: dc, Average 8); bonus a modifier, advantage boon/bane.
-  if (mgt2.isMgt2(record)) return mgt2.taskMgt2(table, record, { skill, attribute, difficulty: Number(dc ?? cl) || 8, modifier: Number(bonus) || 0, boon: advantage, label: kind ? label : undefined }, from);
+  // A game with its own checks, saves and skills (its hooks' check: electron/rulesetHooks.cjs); C&C's SIEGE check otherwise.
+  const own = rulesetHooks.forRecord(record);
+  if (own?.check) return own.check(table, record, { kind: kind ?? (/save/i.test(String(label ?? "")) ? "save" : "check"), attribute, skill, bonus, label: kind ? label : undefined, dc, cl, advantage }, from);
   if (!ATTRIBUTES.includes(attribute)) throw new Error("Pick an attribute.");
   const { engine } = await siege();
   const game = siegeLibrary(table.records).game;
@@ -85,17 +56,10 @@ async function siegeCheck(table, record, { attribute, cl = 0, bonus = 0, addLeve
 // level's hit points (or adds the flat gain), the sheet is rebuilt, and chat
 // says so.
 async function levelUp(table, record, packageKey, from, choices = {}) {
-  if (dnd5e.is5e(record)) return dnd5e.levelUp5e(table, record, from, packageKey, choices);
-  if (dnd35.is35(record)) return dnd35.levelUp35(table, record, from);
-  if (adnd2e.is2e(record)) return adnd2e.levelUp2e(table, record, from, packageKey);
-  if (ironsworn.isIronsworn(record)) throw new Error("Ironsworn has no levels: spend experience on assets (Advance).");
-  if (forged.isForged(record)) throw new Error("Forged in the Dark has no levels: a full xp track gives an advance (a special ability or an action dot) on the sheet.");
-  if (cairn.isCairn(record)) throw new Error("Cairn has no levels: a character grows from what happens to them (Scars, Growth, Downtime).");
-  if (packGame.isPg(record)) return packGame.levelUpPg(table, record, from);
-  if (bfrpg.isBf(record)) return bfrpg.levelUpBf(table, record, from);
-  if (fate.isFate(record)) throw new Error("Fate has no levels: a character grows at milestones (minor, significant, major: the sheet's Milestones).");
-  if (astra.isAstra(record)) throw new Error("Apeira Astra has no levels: spend experience on a skill or a characteristic (Improve).");
-  if (mgt2.isMgt2(record)) throw new Error("Traveller has no levels: change a skill or a characteristic on the sheet (training, a new term).");
+  // A game with its own level up (its hooks'), or none: its hook says how its characters grow.
+  const own = rulesetHooks.forRecord(record);
+  if (typeof own?.levelUp === "string") throw new Error(own.levelUp);
+  if (own?.levelUp) return own.levelUp(table, record, { from, packageKey, choices });
   const { engine } = await siege();
   const game = siegeLibrary(table.records).game;
   const found = engine.levelUpPackage(record.data, packageKey);
@@ -220,17 +184,8 @@ function withBagContents(record, changes) {
 
 async function editCharacter(table, record, changesIn, seat) {
   const changes = withBagContents(record, changesIn);
-  if (dnd5e.is5e(record)) return dnd5e.edit5e(table, record, changes, seat);
-  if (dnd35.is35(record)) return dnd35.edit35(table, record, changes, seat);
-  if (adnd2e.is2e(record)) return adnd2e.edit2e(table, record, changes, seat);
-  if (ironsworn.isIronsworn(record)) return ironsworn.editIronsworn(table, record, changes, seat);
-  if (forged.isForged(record)) return forged.editForged(table, record, changes, seat);
-  if (cairn.isCairn(record)) return cairn.editCairn(table, record, changes, seat);
-  if (packGame.isPg(record)) return packGame.editPg(table, record, changes, seat);
-  if (bfrpg.isBf(record)) return bfrpg.editBf(table, record, changes, seat);
-  if (fate.isFate(record)) return fate.editFate(table, record, changes, seat);
-  if (astra.isAstra(record)) return astra.editAstra(table, record, changes, seat);
-  if (mgt2.isMgt2(record)) return mgt2.editMgt2(table, record, changes, seat);
+  const own = rulesetHooks.forRecord(record);
+  if (own?.edit) return own.edit(table, record, changes, seat);
   if (seat.role !== "dm" && record.owner !== seat.name) throw new Error("You can only change your own character.");
   if (!Array.isArray(changes) || changes.length === 0) throw new Error("What changes?");
   const { engine } = await siege();
@@ -280,19 +235,11 @@ async function importCharacter(table, fileText, { owner = "", seat } = {}) {
   if (body.length > MAX_IMPORT) throw new Error("That file is too big for a character (8 MB at most).");
   const { interchange } = await siege();
   const { convertXml } = require("./importers/fgModule.cjs");
-  // A 5E campaign takes an FG 5E character whole, as FG's /importchar does (not mapped to another game).
+  // A game that reads a character file itself (its hooks' importCharacter: a 5E campaign takes an FG 5E character whole).
   const game = typeof table.ruleset === "function" ? table.ruleset() : "";
-  if (dnd5e.isD20Ruleset(game) && /<character[\s>]/.test(body)) {
-    const read = convertXml(body);
-    const character = read?.character ?? read?.root?.character;
-    const { isFg5eCharacter, fromFg5eCharacter } = await import(require("url").pathToFileURL(require("path").join(__dirname, "..", "shared", "dnd5e", "fgcharacter.mjs")).href);
-    if (isFg5eCharacter(character)) {
-      const rules = await dnd5e.rules5e();
-      const data = rules.derive(fromFg5eCharacter(character, { skillKey: rules.skillKey, spellSlug: rules.spellSlug, rulesetId: dnd5e.D20[game] }));
-      const record = table.records.create({ type: "character", name: data.name, owner, visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
-      return { record, format: "fg", report: `Imported from Fantasy Grounds as a ${game} character.` };
-    }
-  }
+  const reads = rulesetHooks.forCampaign(game)?.importCharacter;
+  const own = reads ? await reads(table, body, { owner, seat, convertXml }) : null;
+  if (own) return own;
   // Preserve native .kraken.json exports for any ruleset (never force a 5E/2E/3.5E/Traveller/etc. sheet into C&C).
   if (body.trim().startsWith("{")) {
     try {
@@ -337,165 +284,9 @@ async function exportCharacter(record, format = "kraken") {
 async function dropOnCharacter(table, record, source, from) {
   if (!source) throw new Error("Nothing to drop.");
   const who = from || record.name;
-  if (packGame.isPg(record)) {
-    // A game defined by its books: an item is carried (a weapon or armor ready), a spell goes into the spellbook (an
-    // arcane caster's) or the prepared list.
-    const game = packGame.gameOf(record);
-    const rules = await packGame.rulesPg();
-    const data = structuredClone(record.data);
-    let summary;
-    if (source.type === "spell") {
-      const key = data.spellcasting?.kind === "arcane" ? "spellbook" : "prepared";
-      data[key] = [...new Set([...(Array.isArray(data[key]) ? data[key] : []), source.name])];
-      summary = `${record.name} ${key === "spellbook" ? "writes" : "prepares"} ${source.name}.`;
-    } else if (source.type === "item") {
-      const list = (data.inventorylist = data.inventorylist ?? {});
-      let next = Object.keys(list).length + 1;
-      while (list[`id-${String(next).padStart(5, "0")}`]) next += 1;
-      const { fgPath: _path, ...copy } = source.data ?? {};
-      list[`id-${String(next).padStart(5, "0")}`] = { ...copy, name: source.name, count: 1, carried: rules.isWeapon(copy) || rules.isArmor(copy) || rules.isShield(copy) ? 2 : 1 };
-      summary = `${record.name} gets ${source.name}.`;
-    } else throw new Error(`A ${game?.name ?? "character"} sheet takes items and spells.`);
-    const updated = table.records.update(record.id, { data: rules.derive(data, packGame.libOf(table, game)) }, table.seat, { replace: true });
-    table.say(summary, who, record.visibility === "gm");
-    return { record: updated, added: source.type, summary };
-  }
-  if (fate.isFate(record)) {
-    // A Fate sheet takes a stunt (from the books' lists); anything else is written into its extras.
-    if (source.type === "fatestunt") {
-      const result = await fate.actionFate(table, record, "stunt-add", { name: source.name, text: String(source.data?.summary ?? source.data?.text ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), skill: String(source.data?.skill ?? "") }, table.seat, who);
-      return { record: result.record, added: "stunt", summary: `${record.name} learns ${source.name}.` };
-    }
-    const rules = await fate.rulesFate();
-    const data = structuredClone(record.data);
-    data.extras = `${String(data.extras ?? "").trim()}${String(data.extras ?? "").trim() ? "\n" : ""}${source.name}`.slice(0, 8000);
-    const updated = table.records.update(record.id, { data: rules.derive(data) }, table.seat, { replace: true });
-    const summary = `${record.name} gets ${source.name} (written into the extras).`;
-    table.say(summary, who, record.visibility === "gm");
-    return { record: updated, added: "extra", summary };
-  }
-  if (ironsworn.isIronsworn(record)) {
-    // An asset dropped on the sheet is bought with experience (Advance); anything else is something carried.
-    if (source.type === "ironasset") {
-      const result = await ironsworn.actionIronsworn(table, record, "advance", { asset: source.id }, { role: "dm", name: who }, who);
-      return { ...result, record: table.records.get(record.id), added: "asset", summary: `${record.name} gains ${source.name}.` };
-    }
-    if (source.type !== "item") throw new Error("An Ironsworn sheet takes assets (bought with experience) and things to carry.");
-    const updated = await ironsworn.editIronsworn(table, record, [{ path: "inventory.add", value: source.name }], { role: "dm", name: who });
-    table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
-    return { record: updated, added: "item", summary: `${record.name} gets ${source.name}.` };
-  }
-  if (forged.isForged(record)) return forged.dropOnForged(table, record, source, from);
-  if (cairn.isCairn(record)) {
-    if (source.type !== "item") throw new Error("A Cairn sheet takes items; a background comes with the character wizard.");
-    const data = structuredClone(record.data);
-    const list = (data.inventorylist = data.inventorylist ?? {});
-    const { fgPath: _path, cost: _cost, ...copy } = source.data ?? {};
-    const rules = await cairn.rulesCairn();
-    let n = Object.keys(list).length + 1;
-    while (list[`id-${String(n).padStart(5, "0")}`]) n += 1;
-    list[`id-${String(n).padStart(5, "0")}`] = { ...copy, name: source.name, count: 1, carried: rules.isArmor(copy) ? 2 : 1 };
-    const updated = table.records.update(record.id, { data: rules.derive(data) }, table.seat, { replace: true });
-    const summary = `${record.name} gets ${source.name}.`;
-    table.say(summary, who, record.visibility === "gm");
-    return { record: updated, added: "item", summary };
-  }
-  if (astra.isAstra(record) || mgt2.isMgt2(record)) {
-    if (source.type !== "item") throw new Error(astra.isAstra(record) ? "An Apeira Astra sheet takes gear; Origins and Paths come with the character wizard." : "A Traveller sheet takes gear.");
-    const data = structuredClone(record.data);
-    const list = (data.inventorylist = data.inventorylist ?? {});
-    const { fgPath: _path, ...copy } = source.data ?? {};
-    const rules = astra.isAstra(record) ? await astra.rulesAstra() : await mgt2.rulesMgt2();
-    const key = `id-${String(Object.keys(list).length + 1).padStart(5, "0")}`;
-    list[key] = { ...copy, name: source.name, count: 1, carried: rules.isArmour(copy) || rules.isWeapon(copy) ? 2 : 1 };
-    const updated = table.records.update(record.id, { data: rules.derive(data) }, table.seat, { replace: true });
-    const summary = `${record.name} gets ${source.name}.`;
-    table.say(summary, who, record.visibility === "gm");
-    return { record: updated, added: "item", summary };
-  }
-  if (bfrpg.isBf(record)) {
-    // A Basic Fantasy sheet takes items (a weapon, armor or shield ready) and spells (a Magic-User's into the spellbook, a Cleric's prepared).
-    const data = structuredClone(record.data);
-    const rules = await bfrpg.rulesBf();
-    let added;
-    if (source.type === "item") {
-      const list = (data.inventorylist = data.inventorylist ?? {});
-      const { engine } = await siege();
-      const { fgPath: _path, ...copy } = structuredClone(source.data ?? {});
-      list[engine.nextId(list)] = { ...copy, name: source.name, count: 1, carried: rules.isWeapon(copy) || rules.isArmor(copy) || rules.isShield(copy) ? 2 : 1 };
-      added = "item";
-    } else if (source.type === "spell") {
-      const key = rules.casterOf(data.class)?.kind === "arcane" ? "spellbook" : "prepared";
-      data[key] = [...new Set([...(Array.isArray(data[key]) ? data[key] : []), source.name])];
-      added = "spell";
-    } else throw new Error("A Basic Fantasy sheet takes items and spells; race and class come with the character wizard.");
-    const updated = table.records.update(record.id, { data: rules.derive(data) }, table.seat, { replace: true });
-    table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
-    return { record: updated, added };
-  }
-  if (adnd2e.is2e(record)) {
-    // A 2E sheet takes items (into the gear: a weapon, armor or shield worn) and spells (by name).
-    const data = structuredClone(record.data);
-    const rules = await adnd2e.rules2e();
-    let added;
-    if (source.type === "item") {
-      const list = (data.inventorylist = data.inventorylist ?? {});
-      const { engine } = await siege();
-      const { fgPath: _path, ...copy } = structuredClone(source.data ?? {});
-      list[engine.nextId(list)] = { ...copy, name: source.name, count: 1, carried: rules.isWeapon(copy) || rules.isArmor(copy) || rules.isShield(copy) ? 2 : 1 };
-      added = "item";
-    } else if (source.type === "spell") {
-      data.spells = [...new Set([...(Array.isArray(data.spells) ? data.spells : []), source.name])];
-      added = "spell";
-    } else throw new Error("A 2E sheet takes items and spells; race and class come with the Character Wizard and level up.");
-    const updated = table.records.update(record.id, { data: rules.derive(data) }, table.seat, { replace: true });
-    table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
-    return { record: updated, added };
-  }
-  if (dnd35.is35(record)) {
-    // A 3.5E sheet takes items (into the gear, a weapon or armor worn), feats and spells (by name).
-    const data = structuredClone(record.data);
-    let added;
-    if (source.type === "item") {
-      const list = (data.inventorylist = data.inventorylist ?? {});
-      const { engine } = await siege();
-      const rules = await dnd35.rules35();
-      list[engine.nextId(list)] = { ...structuredClone(source.data), name: source.name, count: 1, carried: rules.isWeapon(source.data) || rules.isArmor(source.data) || rules.isShield(source.data) ? 2 : 1 };
-      added = "item";
-    } else if (source.type === "feat" || source.type === "spell") {
-      const key = source.type === "feat" ? "feats" : "spells";
-      data[key] = [...new Set([...(Array.isArray(data[key]) ? data[key] : []), source.name])];
-      added = source.type;
-    } else throw new Error("A 3.5E sheet takes items, feats and spells; race and class come with the Character Wizard and level up.");
-    const updated = table.records.update(record.id, { data: (await dnd35.rules35()).derive(data) }, table.seat, { replace: true });
-    table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
-    return { record: updated, added };
-  }
-  if (dnd5e.is5e(record)) {
-    // A feat or a spell dropped on the sheet (FG's): onto its list by name.
-    if (source.type === "feat" || source.type === "spell") {
-      const data = structuredClone(record.data);
-      const key = source.type === "feat" ? "feats" : "spells";
-      data[key] = [...new Set([...(Array.isArray(data[key]) ? data[key] : []), source.name])];
-      const updated = table.records.update(record.id, { data: (await dnd5e.rules5e()).derive(data) }, table.seat, { replace: true });
-      table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
-      return { record: updated, added: source.type };
-    }
-    if (source.type !== "item") throw new Error("A 5E sheet takes items, feats and spells; class, race and background come with the Character Wizard and level up.");
-    const data = structuredClone(record.data);
-    const list = (data.inventorylist = data.inventorylist ?? {});
-    const { engine } = await siege();
-    const rules = await dnd5e.rules5e();
-    // An equipment pack dropped on the sheet is opened into what it holds (FG's), into its backpack.
-    const opened = rules.packContents({ ...source.data, name: source.name }, table.records.list({ type: "item" }));
-    for (const row of opened ?? [{ name: source.name, count: 1, data: source.data }]) {
-      const { fgPath, count, ...rest } = structuredClone(row.data ?? {});
-      list[engine.nextId(list)] = { ...rest, name: row.name, count: row.count, carried: 1, ...(row.location ? { location: row.location } : {}) };
-    }
-    const updated = table.records.update(record.id, { data: (await dnd5e.rules5e()).derive(data) }, table.seat, { replace: true });
-    table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
-    return { record: updated, added: "item" };
-  }
+  // A game's own sheet takes what it takes (its hooks' drop); a C&C sheet as below.
+  const own = rulesetHooks.forRecord(record);
+  if (own?.drop) return own.drop(table, record, source, from, { siege });
   const { engine, builder } = await siege();
   const game = siegeLibrary(table.records).game;
   const data = structuredClone(record.data);

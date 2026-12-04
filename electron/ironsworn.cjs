@@ -672,4 +672,26 @@ async function tableIronsworn(table, action, args = {}, seat, from) {
 }
 const TABLE_ACTIONS = new Set(["oracle", "site", "foe-mark", "foe-rank", "foe-clear", "inflict"]);
 
-module.exports = { rulesIron, isIronsworn, isIronswornRuleset, gameOfRuleset, buildIronsworn, editIronsworn, statRoll, actionIronsworn, tableIronsworn, TABLE_ACTIONS, rollOracle, siteRoll, RULESETS, EDIT_PATHS };
+// The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7). Ironsworn and Starforged alike.
+const hooks = {
+  isRecord: isIronsworn,
+  isCampaign: isIronswornRuleset,
+  // A stat rolled on its own (an action roll: d6 + stat + bonus against two d10).
+  check: (table, record, ask, from) => statRoll(table, record, { attribute: ask.attribute, bonus: ask.bonus, label: ask.label }, from),
+  levelUp: "Ironsworn has no levels: spend experience on assets (Advance).",
+  edit: editIronsworn,
+  async drop(table, record, source, from) {
+    const who = from || record.name;
+    // An asset dropped on the sheet is bought with experience (Advance); anything else is something carried.
+    if (source.type === "ironasset") {
+      const result = await actionIronsworn(table, record, "advance", { asset: source.id }, { role: "dm", name: who }, who);
+      return { ...result, record: table.records.get(record.id), added: "asset", summary: `${record.name} gains ${source.name}.` };
+    }
+    if (source.type !== "item") throw new Error("An Ironsworn sheet takes assets (bought with experience) and things to carry.");
+    const updated = await editIronsworn(table, record, [{ path: "inventory.add", value: source.name }], { role: "dm", name: who });
+    table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
+    return { record: updated, added: "item", summary: `${record.name} gets ${source.name}.` };
+  },
+};
+
+module.exports = { hooks, rulesIron, isIronsworn, isIronswornRuleset, gameOfRuleset, buildIronsworn, editIronsworn, statRoll, actionIronsworn, tableIronsworn, TABLE_ACTIONS, rollOracle, siteRoll, RULESETS, EDIT_PATHS };
