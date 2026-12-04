@@ -212,26 +212,21 @@ try {
   report.push(`a player's Fighter sees no spells ("${said.trim()}"); with a Wizard too she sees ${annSees}`);
   assert(mage.id, "the wizard was made");
 
-  // A window opened from Settings comes up in front of it; its button again closes it; behind another, in front.
-  const zOf = (kind) => page.$eval(`section.window[data-window="${kind}"]`, (w) => Number(w.style.zIndex)).catch(() => 0);
+  // Settings is in tabs since bc8e471e: its buttons no longer open windows of their own (Dice, Background Decal) in
+  // front of it; each shows its part inside Settings. So: a tab's button shows its panel there, and no other window opens.
   const press = async (setting) => {
-    await page.dispatchEvent('section.window[data-window="settings"]', "pointerdown");
-    await page.$eval(`[data-setting="${setting}"]`, (button) => button.click());
-    await settle(500);
+    await page.click(`section.window[data-window="settings"] [data-setting="${setting}"]`);
+    await settle(300);
   };
   if (!(await page.$('section.window[data-window="settings"]'))) await page.click('[title="Settings"], [aria-label="Settings"]');
   await page.waitForSelector('[data-setting="dice"]');
+  const windowsBefore = await page.$$eval("section.window", (all) => all.length);
   await press("dice");
-  assert((await zOf("dice")) > (await zOf("settings")), "Dice opens in front of Settings");
-  await press("dice");
-  assert(!(await zOf("dice")), "Dice's button again closes it");
-  await press("dice");
+  assert((await page.$('section.window[data-window="settings"] [data-settings-panel="dice"]')) && (await page.$('section.window[data-window="settings"] [data-setting="dice"][aria-selected="true"]')), "Dice shows its panel in Settings");
   await press("decal");
-  await press("dice");
-  assert((await zOf("dice")) > (await zOf("decals")) && (await zOf("dice")) > (await zOf("settings")), "Dice behind Background Decal comes in front");
-  await press("dice");
-  assert(!(await zOf("dice")) && (await zOf("decals")), "then its button closes it, Background Decal stays");
-  report.push("Settings' Dice: opens in front of Settings, its button again closes it; behind Background Decal it comes in front, then closes");
+  assert(await page.$('section.window[data-window="settings"] [data-settings-panel="decal"] .decal-picker[data-kind="decal"]'), "Background Decal shows its picker in Settings");
+  assert((await page.$$eval("section.window", (all) => all.length)) === windowsBefore && !(await page.$('section.window[data-window="dice"]')) && !(await page.$('section.window[data-window="decals"]')), "no window of their own opens");
+  report.push("Settings' tabs: Dice and Background Decal show their part inside Settings, no window of their own");
   assert(failures.length === 0, `page errors: ${failures.join(" | ")}`);
   console.log(`ok desk ui:\n  ${report.join("\n  ")}`);
 } finally {
