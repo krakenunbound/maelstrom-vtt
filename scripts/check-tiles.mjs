@@ -82,6 +82,10 @@ try {
   const map = server.agent.map;
   const playerSeat = { role: "player", name: "Tester" };
   const playerTiles = () => map.viewFor(playerSeat, "p").tiles;
+  // A player with no token sees a black map (since 3ccaebf8): Tester stands on it, giving sight all round.
+  map.place({ name: "Tester", x: 25, y: 25, owner: "Tester" }, server.agent.seat);
+  dm.ws.send(JSON.stringify({ type: "sight", on: false }));
+  await wait(200);
 
   // The library: the same picture twice is kept once (named by its content).
   const cart = tiles.add("cart.png", png(1));
@@ -116,7 +120,7 @@ try {
   await tool("kraken_tile", { action: "update", id: a.id, locked: false, alpha: 0.5 });
 
   // What a player is sent: the url under their own token; never hidden layers, GM-only groups or what the mask covers.
-  assert(playerTiles().length === 3 && playerTiles().every((tile) => tile.url.includes("token=p") && tile.locked === undefined), "the player gets all three, with their own address");
+  assert(playerTiles().length === 3 && playerTiles().every((tile) => tile.url.includes("token=p") && tile.locked === undefined), `the player gets all three, with their own address: ${JSON.stringify(playerTiles().map((tile) => [tile.url, tile.locked]))}`);
   await tool("kraken_tile", { action: "update", id: c.id, hidden: true });
   assert(!playerTiles().some((tile) => tile.id === c.id) && map.viewFor(server.agent.seat, "g").tiles.some((tile) => tile.id === c.id), "a hidden layer is the GM's alone");
   await tool("kraken_tile", { action: "update", id: b.id, group: "Roofs" });
@@ -211,6 +215,9 @@ try {
     assert(numbers.length === 33 && numbers.find((label) => label.text === "1").x === 1109 && numbers.find((label) => label.text === "1").y === 3284, `33 numbers where FG had them: ${numbers.length}`);
     const group = map.groups().find((item) => item.name === "Location numbers");
     assert(group && group.players && group.nextNumber === 34, `the folder is a group players see, numbering on from 34: ${JSON.stringify(group)}`);
+    map.place({ name: "Tester", x: 25, y: 25, owner: "Tester" }, server.agent.seat);
+    dm.ws.send(JSON.stringify({ type: "sight", on: false }));
+    await wait(200);
     assert(map.viewFor(playerSeat, "p").labels.filter((label) => label.group === "Location numbers").length === 33, "players see the numbers");
     assert(!map.viewFor(playerSeat, "p").tiles.length, "the hidden seasons are the GM's until shown");
     await tool("kraken_tile", { action: "update", id: seasons[1].id, hidden: false });
