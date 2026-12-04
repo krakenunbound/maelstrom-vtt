@@ -44,8 +44,10 @@ export function healthColor(health: { status?: string; percent?: number; color?:
   if (!health || !colorSafe()) return health?.color;
   const status = (health.status ?? "").toLowerCase();
   if (status === "dead" || status === "dying") return "#404040";
-  if (status === "unconscious") return SAFE.purple;
-  const percent = Math.min(1, Math.max(0, Number(health.percent) || 0));
+  if (status === "unconscious" || status === "down") return SAFE.purple;
+  // A share hurt, 0 to 1 (Ironsworn's tracker sends it as 0 to 100).
+  const raw = Number(health.percent) || 0;
+  const percent = Math.min(1, Math.max(0, raw > 1 ? raw / 100 : raw));
   if (status === "healthy" || percent <= 0) return SAFE.blue;
   if (percent >= 1) return "#C0C0C0";
   return percent >= 0.5 ? SAFE.vermillion : SAFE.orange;
