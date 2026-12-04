@@ -2,7 +2,18 @@
 
 Maelstrom's releases, with their downloads, are on [GitHub Releases](https://github.com/krakenunbound/maelstrom-vtt/releases), and the full list of changes is in the [changelog](../../CHANGELOG.md). New builds reach the GM through the start screen's update (see [Installing and updates](installing-and-updates.md)). This page sums up the latest release and what came before it.
 
-## 0.1.0-beta.8: Map Studio caught up, and a compact 5E sheet (latest)
+## 1.0.0: The first full release (latest)
+
+- **At the table:** right-click a token for its ring of icons (elevation, light, hide, combat, target, effects with a grid of conditions, its sheet; a damage box in a fight); act on several picked tokens at once; preload the next scene for the players; a turn timer; shops the players buy from; handouts of your own.
+- **Getting started:** a checklist that ticks itself as you set up the table, and a short tour.
+- **Accessibility:** text size, reduce motion and colour-blind-safe colours, each person's own.
+- **Books and content:** search inside every active book; Foundry Journal, Item and Actor exports and Fantasy Grounds 5E characters in and out; your own tokens and portraits folders; the campaign's own assets.
+- **Games:** Worldbuilding's own system-free sheet; Game Options in Settings; damage cards in every game; Basic Fantasy spells cast from the sheet; 5E races, backgrounds and classes dropped on a sheet; loads and ammunition for Traveller, Forged and Apeira Astra; AD&D 2E encumbrance by the book; 3.5E spell resistance.
+- **Maps:** Map Studio places sounds; magical darkness and carried lights; token shapes and random art; moon phases on the calendar; time passes on maps put away; encounter spots and Quick Map.
+
+The full list is in the [changelog](../../CHANGELOG.md).
+
+## 0.1.0-beta.8: Map Studio caught up, and a compact 5E sheet
 
 - **Map Studio caught up with the stand-alone Map Maker:** the Studio layout, the Water tool (ponds, rivers, swamp, lava, with tints and bubbles), smooth paths with tapers, stamp sets, rooms, openings, reshaping, tracing walls off a picture, and the Maelstrom Assets art pack. Its agent tool builds rooms, cuts openings and edits paths.
 - **A compact 5E Main tab,** with death saves always on the sheet, and dice icons on every button that only rolls.

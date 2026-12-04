@@ -8,6 +8,10 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+## 1.0.0: The first full release
+
+Everything on the to-do list for 1.0, the bug lists worked through, and every game played end to end. New since beta 8, among much else: a token ring with a condition grid, shops, handouts, search inside books, Getting started and a tour, accessibility settings, a turn timer, Worldbuilding's own sheet, Game Options in Settings, Map Studio sounds, moon phases, token shapes, Foundry and Fantasy Grounds imports, loads and ammunition in more games, and damage cards in every game. The road there, with its backups, is in [docs/release-1.0.md](docs/release-1.0.md).
+
 - **Shops:** the GM stocks a shop from the campaign's items (price change %, buy-back %, stock) and shares it; a player buys for their own character in the game's coins (change given back), and the GM sells items back. `kraken_shop`.
 - **Import from Foundry:** drop an exported Journal, Item or Actor (.json) on the Records window (or use its import button) for a story, an item, a 5E NPC or a single-class 5E character. `kraken_foundry_import`.
 - **5E: drop a Race, Background or Class on a sheet:** it asks the wizard's choices (subrace, skills, languages, tools, ability increases, feats, kit) and applies them; a class dropped on a character that has one is a level up. `kraken_character_apply`.
