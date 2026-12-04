@@ -1009,7 +1009,7 @@
 				<morale type="string">– 10 –</morale>
 				<treasure type="string">– None –</treasure>
 				<xp type="string">1,975</xp>
-				<text type="formattedtext"><p>A wood elemental appears to be a large, leafless tree. They deal 1d8 points of extra damage to creatures in contact with any woody materials, living or dead (including weapons or shields made mainly of wood). On the other hand, they suffer double damage from fire or lightning attacks of any kind, including the attacks of fire or lightning elementals.</p></text>
+				<text type="formattedtext"><p>Water elementals resemble roiling waves of water, which seem to fall upon any creature attacked, only to reform the next round. They take double damage when attacked with air or wind attacks (including air elementals). A water elemental cannot move more than 60' from a body of water. They do an extra 1d8 points of damage against creatures, vehicles, or structures which are in the water.</p></text>
 				<picture type="string">images/npc/device-elemental-water.webp@Basic Fantasy Game Master's Guide</picture>
 				<token type="string">tokens/device-elemental-water.webp@Basic Fantasy Game Master's Guide</token>
 			</deviceelementalwater>
@@ -2784,7 +2784,7 @@
 				<morale type="string">– 10 –</morale>
 				<treasure type="string">– None –</treasure>
 				<xp type="string">945</xp>
-				<text type="formattedtext"><p>A wood elemental appears to be a large, leafless tree. They deal 1d8 points of extra damage to creatures in contact with any woody materials, living or dead (including weapons or shields made mainly of wood). On the other hand, they suffer double damage from fire or lightning attacks of any kind, including the attacks of fire or lightning elementals.</p></text>
+				<text type="formattedtext"><p>Water elementals resemble roiling waves of water, which seem to fall upon any creature attacked, only to reform the next round. They take double damage when attacked with air or wind attacks (including air elementals). A water elemental cannot move more than 60' from a body of water. They do an extra 1d8 points of damage against creatures, vehicles, or structures which are in the water.</p></text>
 				<picture type="string">images/npc/staff-elemental-water.webp@Basic Fantasy Game Master's Guide</picture>
 				<token type="string">tokens/staff-elemental-water.webp@Basic Fantasy Game Master's Guide</token>
 			</staffelementalwater>
@@ -2801,7 +2801,7 @@
 				<morale type="string">– 10 –</morale>
 				<treasure type="string">– None –</treasure>
 				<xp type="string">3,385</xp>
-				<text type="formattedtext"><p>A wood elemental appears to be a large, leafless tree. They deal 1d8 points of extra damage to creatures in contact with any woody materials, living or dead (including weapons or shields made mainly of wood). On the other hand, they suffer double damage from fire or lightning attacks of any kind, including the attacks of fire or lightning elementals.</p></text>
+				<text type="formattedtext"><p>Water elementals resemble roiling waves of water, which seem to fall upon any creature attacked, only to reform the next round. They take double damage when attacked with air or wind attacks (including air elementals). A water elemental cannot move more than 60' from a body of water. They do an extra 1d8 points of damage against creatures, vehicles, or structures which are in the water.</p></text>
 				<picture type="string">images/npc/spell-elemental-water.webp@Basic Fantasy Game Master's Guide</picture>
 				<token type="string">tokens/spell-elemental-water.webp@Basic Fantasy Game Master's Guide</token>
 			</spellelementalwater>
