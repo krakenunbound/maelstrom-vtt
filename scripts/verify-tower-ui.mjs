@@ -73,6 +73,7 @@ try {
 
   // The GM ticks External dice tower in Settings.
   await page.click('.sidebar [data-launch="settings"]');
+  await page.click('[data-setting="tower-look"]');
   await page.click('[data-setting="tower-external"]');
   await page.waitForSelector(".tower-external");
   assert(!(await page.$(".dice-tray .tower")), "the tray's tower is gone");
@@ -187,24 +188,27 @@ try {
   // Kraken's lighthouse (the Kraken Ocean Theme's FG dice tower): a picture with its lit twin.
   const lighthouse = listed.pictures.find((item) => /Kraken Lighthouse\.png$/.test(item.id));
   assert(lighthouse && !listed.pictures.some((item) => / lit\./.test(item.id)), `the lighthouse is a look, its lit twin is not (${JSON.stringify(listed.pictures)})`);
+  // The picker (since b7f1ab65) shows the look in use and the painted towers; the drawn looks are chosen by kraken_tower style.
   await page.click(".tower-external", { button: "right" });
   await page.click('.tower-menu [data-action="tower-look"]');
-  await page.waitForSelector('.decal-picker[data-kind="tower"] [data-decal="obsidian"] svg[data-tower-style="obsidian"]');
-  assert((await page.$$('.decal-picker[data-kind="tower"] .decal-tile')).length === 6 + listed.pictures.length && listed.pictures.length >= 6, "the picker shows the six drawn looks and the tower pictures (the lighthouse and Kraken's five)");
+  await page.waitForSelector('.decal-picker[data-kind="tower"] [data-decal="stone"] svg[data-tower-style="stone"]');
+  assert((await page.$$('.decal-picker[data-kind="tower"] .decal-tile')).length === 1 + listed.pictures.length && listed.pictures.length >= 6, "the picker shows the look in use and the tower pictures (the lighthouse and Maelstrom's five)");
   if (process.env.SHOT) await page.locator('.decal-picker[data-kind="tower"]').screenshot({ path: process.env.SHOT.replace(".png", "-looks.png") });
-  // Clicked, a look is tried at once on this screen; the table keeps its own until OK. Cancel puts it back.
-  const tried = listed.drawn.find((look) => look !== "stone" && look !== "obsidian");
-  await page.click(`.decal-picker[data-kind="tower"] [data-decal="${tried}"]`);
-  await page.waitForSelector(`.tower-external svg[data-tower-style="${tried}"]`);
-  assert((await tool("kraken_table_options")).towerStyle === "stone", "only tried: the table's look is still stone");
-  await page.click('.decal-picker[data-kind="tower"] >> text=Cancel');
+  // Clicked, a look is the table's at once; Revert puts back the one there when the picker opened.
+  const tried = listed.pictures.find((item) => item.id !== lighthouse.id);
+  await page.click(`.decal-picker[data-kind="tower"] [data-decal="${tried.id.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"]`);
+  await page.waitForSelector('.tower-external [data-tower-style="picture"]');
+  assert((await tool("kraken_table_options")).towerStyle === tried.id, "clicked: the table's look is the picture");
+  await page.click('.decal-picker[data-kind="tower"] [data-action="decal-revert"]');
   await page.waitForSelector('.tower-external svg[data-tower-style="stone"]');
-  report.push(`a look clicked in the picker shows at once on the GM's screen (${tried}), the table's unchanged; Cancel puts stone back`);
-  await page.click(".tower-external", { button: "right" });
-  await page.click('.tower-menu [data-action="tower-look"]');
-  await page.dblclick('.decal-picker[data-kind="tower"] [data-decal="obsidian"]');
-  await page.waitForSelector('.tower-external svg[data-tower-style="obsidian"]');
-  assert((await tool("kraken_table_options")).towerStyle === "obsidian", "the table keeps the look");
+  assert((await tool("kraken_table_options")).towerStyle === "stone", "Revert: the table's look is stone again");
+  report.push(`a look clicked in the picker is the table's at once (${tried.name ?? tried.id}); Revert puts stone back`);
+  // Clicked again and Done: the window closes and the table keeps the picture.
+  await page.click(`.decal-picker[data-kind="tower"] [data-decal="${tried.id.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"]`);
+  await page.click('.window[data-window="towers"] [data-action="decal-done"]');
+  await page.waitForSelector('.decal-picker[data-kind="tower"]', { state: "detached" });
+  await page.waitForSelector('.tower-external [data-tower-style="picture"]');
+  assert((await tool("kraken_table_options")).towerStyle === tried.id, "Done: the table keeps the look");
   for (const look of listed.drawn) {
     await tool("kraken_tower", { action: "style", id: look });
     await page.waitForSelector(`.tower-external svg[data-tower-style="${look}"]`);
@@ -215,7 +219,7 @@ try {
   }
   const refused = await tool("kraken_tower", { action: "style", id: "nonsense" }).then(() => null, (error) => error.message);
   assert(/No dice tower look/.test(refused ?? ""), "an unknown look is refused");
-  report.push(`the looks: ${listed.drawn.join(", ")}, chosen in the picker (from the menu) or by kraken_tower style`);
+  report.push(`the looks: ${listed.drawn.join(", ")}, chosen by kraken_tower style (the picker offers the one in use and the pictures)`);
 
   // The lighthouse: off, its dark picture; on, or a die held over it, its lit picture.
   await tool("kraken_tower", { action: "style", id: lighthouse.id });
