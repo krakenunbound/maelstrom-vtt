@@ -4415,8 +4415,11 @@ label.set-row { cursor: pointer; }
 
 /* The GM's Getting started checklist (GettingStarted.tsx): a card bottom right, beside the sidebar, over the map
    and under the windows. Theme colours only, so the light themes read. */
-.getting-started { position: absolute; right: calc(172px + 12px); bottom: 72px; z-index: 32; width: min(330px, 34vw); max-height: calc(100% - 96px); overflow-y: auto; padding: 8px 10px 10px; border-radius: var(--radius-lg); border: 1px solid var(--panel-edge); background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+.getting-started { position: absolute; right: calc(172px + 12px); bottom: 72px; z-index: 12; width: min(330px, 34vw); max-height: calc(100% - 96px); overflow-y: auto; padding: 8px 10px 10px; border-radius: var(--radius-lg); border: 1px solid var(--panel-edge); background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
 .desktop:has(> .sidebar-state-1) .getting-started { right: calc(58px + 12px); }
+/* A player's own: top left under the party's portraits, where a shared map (it opens to the right) leaves room;
+   above the chat dock. */
+.getting-started[data-player-start] { right: auto; bottom: auto; left: 12px; top: 112px; max-height: calc(100% - 112px - 380px); min-height: 0; }
 .gs-head, .tour-head { display: flex; align-items: center; gap: 6px; }
 .gs-head h2, .tour-head h2 { flex: 1; margin: 0; font-family: var(--display); font-size: 0.95rem; color: var(--brass); }
 .gs-count { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
