@@ -159,10 +159,13 @@ function rootRecords(root) {
     }
     return out;
   }
+  // A list's own flag (<pregencharsheet><public />...): an empty element, not a record.
+  const flag = (node) => !elements(node).length && !(node.textContent || "").trim();
   for (const child of elements(root)) {
+    if (flag(child)) continue;
     if (child.tagName === "category") {
       const category = child.getAttribute("name") || "";
-      for (const record of elements(child)) out.push({ node: record, category });
+      for (const record of elements(child)) if (!flag(record)) out.push({ node: record, category });
     } else out.push({ node: child, category: "" });
   }
   return out;

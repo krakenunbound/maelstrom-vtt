@@ -259,7 +259,8 @@ try {
   await settle(600);
   assert((await tool("kraken_death_markers")).markers.length === 2, "a character leaves no marker");
   // The GM right-clicks one away; kraken_death_markers clears the rest.
-  await page.click('[aria-label="Close Death Markers"]');
+  // Death Markers is a section of Settings now (no window of its own).
+  await page.click('[aria-label="Close Death Markers"]', { timeout: 1500 }).catch(() => undefined);
   await page.click('[aria-label="Close Settings"]').catch(() => undefined);
   await page.click('[aria-label="Close Combat Tracker"]').catch(() => undefined);
   await settle(500);

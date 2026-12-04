@@ -86,6 +86,11 @@ for (let i = 0; i + 1 < args.length; i += 2) {
   let dropped = 0;
   for (const old of oldRecords) {
     if (usedOld.has(old)) continue;
+    // A list's own flag the converter once read as a record (<pregencharsheet><public />: a "public" record).
+    if (old.data?.value === true && Object.keys(old.data).every((key) => ["value", "fgPath", "fgCategory"].includes(key))) {
+      dropped += 1;
+      continue;
+    }
     const at = bare(old.data?.fgPath);
     const lump = [...freshPaths].some((fresh) => fresh.startsWith(`${at}.`));
     const fragment = [...freshPaths].some((fresh) => at.startsWith(`${fresh}.`));
