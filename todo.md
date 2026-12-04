@@ -36,14 +36,17 @@ way are in [BUGLIST.md](BUGLIST.md), "Found writing the guides".
       **Partly:** `electron/rulesetHooks.cjs` and a `hooks` export in each game's `electron/<id>.cjs` (4.7.1). `siege.cjs` has no game branches left (check, level up, edit, drop, FG 5E import are hooks). `combat.cjs` names no game: its predicates read `hooks.combat.tracker`, and dying/dead thresholds, the states' names, turn skipping and Forged's "no initiative" are hooks. Still in `combat.cjs` behind `tracker()` predicates (126 lines): each tracker's initiative, attacks, damage, weapons, saves, casting, applying damage, turn-start dying rolls, NPC stats and projection, so a game with a new kind of combat still edits it; moving those needs a context object and the e2e `all` run. `party.cjs`, `tools.cjs` and `tableServer.cjs` untouched.
 - [x] A theme option for `scripts/shot-sheets.mjs`, so light and dark checks are screenshots, not by hand. **Done:** `--themes light,dark` (or theme ids, maelstrom, all) on shoot, flow, wizard and tracker, each run's names ending in `-theme-<id>`; `--dry` opens nothing. check-shot-args (not run against real windows yet).
 
-### Not in 1.0 (decided, docs/release-1.0.md)
-- [ ] Phones and tablets for players (desktop browsers today; touch pan and pinch zoom work).
-- [ ] A vehicle sheet of its own.
-- [ ] An Assistant GM role (a player with GM powers needs its own permission design).
-- [ ] Translations (English only).
-- [ ] The rename's last step: the `Documents/Kraken VTT` folder, the app id, `kraken-vtt` data folder and `kraken_*` tool names to Maelstrom, with a migration.
-- [ ] Fantasy Grounds vault maps keep no walls through the bridge (paused).
-- [ ] Seven Apeira Astra reload items use existing pictures until their own are painted.
+### Later, by the GM's call (not 1.0 work)
+
+Decided in [docs/release-1.0.md](docs/release-1.0.md) as later work; each waits on the GM's go-ahead and is not counted as open for 1.0.
+
+- Phones and tablets for players (desktop browsers today; touch pan and pinch zoom work).
+- A vehicle sheet of its own.
+- An Assistant GM role (a player with GM powers needs its own permission design).
+- Translations (English only).
+- The rename's last step: the `Documents/Kraken VTT` folder, the app id, `kraken-vtt` data folder and `kraken_*` tool names to Maelstrom, with a migration.
+- Fantasy Grounds vault maps keep no walls through the bridge (paused).
+- Seven Apeira Astra reload items use existing pictures until their own are painted.
 - Not planned: an add-on API (features are built in, each with the GM's on/off switch), voice and video.
 
 ## First: verify and release
