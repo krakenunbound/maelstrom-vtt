@@ -452,6 +452,8 @@ select {
   border-radius: 6px;
   padding: 0.15rem 0.4rem;
   user-select: all;
+  /* Its own light text on its own dark ground: readable on the light themes too. */
+  color: #f2e3c4;
 }
 
 .roster-list {
