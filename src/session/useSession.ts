@@ -566,7 +566,7 @@ export function useSession() {
   // "book|page" -> when it was last changed (a page the GM edited: open copies read it again).
   const [bookPageStamps, setBookPageStamps] = useState<Record<string, number>>({});
   const [bookContentsStamps, setBookContentsStamps] = useState<Record<string, number>>({});
-  const [quickSlots, setQuickSlotsState] = useState<(QuickSlot | null)[]>(Array(12).fill(null));
+  const [quickSlots, setQuickSlotsState] = useState<(QuickSlot | null)[]>(Array(48).fill(null));
   const [modifiers, setModifiers] = useState<ModifierStack>({ slots: [], keys: [], total: 0 });
   const modifiersNow = useRef(modifiers);
   modifiersNow.current = modifiers;

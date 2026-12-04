@@ -739,7 +739,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // hand to open again with a click: a book (at a page), a picture or map,
   // a character sheet.
   // Twelve, one for each function key (F1-F12).
-  const SLOTS = 12;
+  // Four pages of twelve (the bar shows one page; F1-F12 use it).
+  const SLOTS = 48;
   const cleanSlot = (raw) => {
     if (!raw || typeof raw !== "object") return null;
     const label = text(raw.label, "").slice(0, 80);
