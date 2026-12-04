@@ -75,15 +75,16 @@ try {
   assert(!(await page.$('.sidebar [data-launch="map"]')), "the GM has no Map button");
   await tool("kraken_windows", { action: "open", kind: "map" });
   await page.waitForSelector('.window[data-window="map"] .viewport');
-  // A window opened after it sits over it; the map clicked comes to the front, as any window does.
+  // A window opened after it sits over it.
   await page.click('.sidebar [data-launch="combat"]');
   await page.waitForSelector('.window[data-window="combat"]');
   const order = () => page.evaluate(() => ["map", "combat"].map((kind) => Number(getComputedStyle(document.querySelector(`.window[data-window="${kind}"]`)).zIndex)));
   let zs = await order();
   assert(zs[0] < zs[1], `the combat tracker opens over the map: ${zs}`);
+  // The map window stays behind every other window (83891376), so a window put on it is never hidden by a click.
   await page.mouse.click(frame.x + 40, frame.y + frame.height - 60);
   zs = await order();
-  assert(zs[0] > zs[1], `the map clicked comes to the front: ${zs}`);
+  assert(zs[0] < zs[1], `the map clicked stays behind the tracker: ${zs}`);
   await tool("kraken_windows", { action: "close", kind: "combat" });
   await page.click(`[aria-label="Close ${await mapWindow.getAttribute("aria-label")}"]`);
   await tool("kraken_windows", { action: "open", kind: "map" });
@@ -133,7 +134,8 @@ try {
 
   // The pointer says what a press does, and the toolbar's tools work while the editor is open.
   const pointer = () => page.$eval('.window[data-window="map"] .viewport', (element) => [element.dataset.pointer, getComputedStyle(element).cursor]);
-  assert((await pointer()).join() === "pan,grab", `the hand pans: ${await pointer()}`);
+  // Panning, the map's pointer is an arrow (a hand only over a pin or a token, 6842c7b4).
+  assert((await pointer()).join() === "pan,default", `panning, the arrow: ${await pointer()}`);
   await page.click('[data-action="map-editor"]');
   await page.click('[data-edit-tool="line"]');
   assert((await pointer()).join() === "place,crosshair", `drawing walls, a crosshair: ${await pointer()}`);
@@ -233,11 +235,12 @@ try {
   const before = Object.fromEntries((await tool("kraken_map", {})).tokens.map((token) => [token.name, token]));
   await seat.mouse.move(a.x, a.y);
   await seat.mouse.down();
-  await seat.mouse.move(a.x, a.y + a.w * 2.2, { steps: 10 });
+  // Up, not down: the camp's rock ridge just below them is a wall ("A wall is in the way").
+  await seat.mouse.move(a.x, a.y - a.w * 2.2, { steps: 10 });
   await seat.mouse.up();
   await settle(800);
   const after = Object.fromEntries((await tool("kraken_map", {})).tokens.map((token) => [token.name, token]));
-  assert(after.Aldric.row === before.Aldric.row + 2 && after["Hound"].row === before["Hound"].row + 2, `both moved two squares down: ${before.Aldric.row}->${after.Aldric.row}, ${before["Hound"].row}->${after["Hound"].row}`);
+  assert(after.Aldric.row === before.Aldric.row - 2 && after["Hound"].row === before["Hound"].row - 2, `both moved two squares up: ${before.Aldric.row}->${after.Aldric.row}, ${before["Hound"].row}->${after["Hound"].row}`);
   const turned = await boxOf("Aldric");
   await seat.mouse.move(turned.x, turned.y);
   await seat.keyboard.down("Shift");
