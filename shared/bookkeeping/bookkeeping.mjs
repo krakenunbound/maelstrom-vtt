@@ -527,6 +527,9 @@ export function packingLoop(data, changes = []) {
   const after = { inventorylist: list };
   const parents = parentsOf(rowsOf(after).map(([key, row]) => ({ key, name: nameOf(row) })), after);
   for (const key of moved) {
+    // Its own name, with no other row of that name: inside itself.
+    const where = String(list[key].location ?? "").trim().toLowerCase();
+    if (where && where === nameOf(list[key]).toLowerCase() && !parents.has(key)) return nameOf(list[key]) || "That";
     const seen = new Set();
     for (let at = parents.get(key); at && !seen.has(at); at = parents.get(at)) {
       if (at === key) return nameOf(list[key]) || "That";

@@ -363,13 +363,21 @@ function createBookkeeping(table) {
   function burningOut(rounds) {
     if (!lib.bk || !switches().light || !(rounds > 0)) return [];
     const out = [];
+    const stock = () => {
+      try {
+        return table.effects.list({ role: "dm", name: "GM" });
+      } catch {
+        return [];
+      }
+    };
     const look = (effects, to, recordId) => {
       const record = recordId ? table.records.get(recordId) : null;
       if (!record || record.type !== "character" || !record.data?.inventorylist) return;
       for (const effect of effects ?? []) {
         if (!(effect.duration > 0) || effect.paused || effect.duration > rounds || !/(^|;)\s*LIGHT\s*:/i.test(effect.label)) continue;
         const preset = lib.bk.oilLightOf(declOf(record), effect.label);
-        if (preset) out.push({ to, recordId: record.id, preset, id: effect.id, gmOnly: Boolean(effect.gmOnly) });
+        // The game's own lantern only: a GM's light of their own making is not swapped for it.
+        if (preset && effect.label === stock().find((item) => item.id === preset)?.label) out.push({ to, recordId: record.id, preset, id: effect.id, gmOnly: Boolean(effect.gmOnly) });
       }
     };
     for (const entry of table.combat?.entries?.() ?? []) look(entry.effects, { entryId: entry.id }, entry.recordId);

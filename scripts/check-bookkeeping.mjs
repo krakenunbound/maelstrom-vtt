@@ -302,6 +302,8 @@ try {
     assert(/cannot go inside it/.test(String(refusedPack)) && !row(ka, "id-00001").location, `the backpack into its own sack: refused: ${refusedPack}`);
     const refusedEdit = await tool("kraken_character_edit", { id: ka.id, changes: [{ path: "inventorylist.id-00001.location", value: "Sack" }] }).catch((error) => error.message);
     assert(/cannot go inside itself or inside what it holds/.test(String(refusedEdit)) && !row(ka, "id-00001").location, `a sheet's change into its own sack: refused: ${refusedEdit}`);
+    const intoItself = await tool("kraken_character_edit", { id: ka.id, changes: [{ path: "inventorylist.id-00001.location", value: "Backpack" }] }).catch((error) => error.message);
+    assert(/Backpack cannot go inside itself/.test(String(intoItself)) && !row(ka, "id-00001").location, `the backpack into itself: refused: ${intoItself}`);
     // A player's sheet (the table's message) is refused the same way.
     player.ws.send(JSON.stringify({ type: "character-edit", id: ka.id, changes: [{ path: "inventorylist.id-00001.location", value: "Sack" }] }));
     const said = await latest(player, "error", (m) => /inside what it holds/.test(m.reason ?? ""), "the player's loop refused");
