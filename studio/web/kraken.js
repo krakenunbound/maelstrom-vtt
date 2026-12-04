@@ -133,6 +133,8 @@
         delete project.atlasView;
         delete project.krakenFloors;
         delete project.krakenHome;
+        // Only the opened map's project held the table's sounds: another floor's own map keeps its table-placed ones.
+        delete project.soundsSeen;
       }
       const out = window.KrakenLayers?.forExport?.(project) || project;
       await post('/api/kraken/save', { token: key === p.krakenHome ? token : floorTokens.get(key), project: out, image: await S().flat({ project }) });
