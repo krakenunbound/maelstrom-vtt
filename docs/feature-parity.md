@@ -19,6 +19,69 @@ Status of the work (2026-11-20, 0.1.0-beta.1):
 | Resource tracking (GM's ask) | Done (alpha.91): bookkeeping (ammunition, consumables, rations and water, light from the pack, encumbrance and bag space, each with a GM switch) and D5 rest | |
 | Dice, chat and combat | D1-D10 (alpha.91) | the smaller items still open |
 
+## Foundry side by side, played (2026-12-03)
+
+The same small 5E fight run in both: Foundry 14.369 with dnd5e 6.1.2 and no
+automation modules (the Kraken Audit 5E world), and Maelstrom on a fresh
+profile with the SRD 5.2.1 books. A fighter, a wizard and a cleric against two
+goblin warriors: an attack, its damage, Bless on two allies, the cleric hit
+while concentrating, and a Fireball on both goblins. Then the character sheet,
+the token's right-click menu and a new GM's first run.
+
+**The fight: Maelstrom does more on its own.**
+
+| Step | Foundry (dnd5e, no modules) | Maelstrom |
+|---|---|---|
+| Attack against AC | Hit or miss marked on the card, with the target's AC | Same: HIT 19 vs 15 on the card |
+| Damage | A tray on the card: the GM presses Apply, with -1, 0, 1/4, 1/2, x1, x2 per target | Put on the target by itself (Settings: autoApply), and the card keeps 1/2 and x2 buttons to correct it |
+| Bless | The card has an Effects tray: the GM presses Apply; +1d4 then joins attacks and saves | Lands on both targets when cast, 10 rounds, +1d4 on attacks and saves |
+| Concentration | The caster gets a Concentrating: Bless status; damage posts a DC 10 button to roll | Damage rolls the save by itself; a failure ends Bless on every ally. **Nothing on the caster shows it is concentrating** |
+| Fireball | The area is placed by hand, targets picked by hand, each rolls from a Save button, then Apply | Targets everyone in the 20 ft radius, rolls each save, applies full or half |
+| Spell areas that stay | v14 areas are regions with behaviours (an effect on whoever enters, difficult terrain, antimagic) | One-time targeting only |
+
+**What Foundry does better, ranked (what to build):**
+
+1. **Character sheet presentation.** Foundry's 5E sheet: a banner of art behind
+   the name, a level badge with an XP bar, ability scores as shield-shaped
+   badges, the portrait framed with AC on a crest, HP and hit dice as coloured
+   bars beneath it, a Favourites list with each item's icon and its to-hit,
+   skills with proficiency dots, armour, weapon and language proficiencies as
+   pill tags, and race, background and creature type as picture cards.
+   Maelstrom's sheet reads as a form: labelled text boxes, one colour, a few
+   small dice icons. Foundry also fits abilities, every skill, saves and the
+   favourite attacks in one view; ours scrolls, with skills on their own tab. Build into the core sheet so every game gets it, our own
+   art and icons (feedback: core UI, rulesets layer on).
+2. **The token's right-click menu.** Foundry: a ring of icon buttons round the
+   token (elevation, visibility, a palette of 44 status icons, target, add to
+   combat, movement kind, settings). Maelstrom: a text list beside the token
+   (light, size, name, hide). An icon ring with conditions one click away
+   would be faster at the table.
+3. **Guided first run.** Foundry has eight tours in the app (welcome, user
+   interface, sidebar, canvas controls...) and its first world opens with
+   Getting Started and Inviting Your Players cards in chat. Maelstrom's start
+   screen links the Quickstart and Tutorials pages of the wiki, but nothing
+   in the app walks a new GM through it.
+4. **Concentration shown on the caster.** Maelstrom tracks it correctly and
+   ends it everywhere, but the caster's token and tracker row show nothing.
+   Add a Concentrating effect (the concentration icon already exists in the
+   effect icons).
+5. **Rich chat cards.** Foundry's cards carry the item's icon, its
+   description folded, and pills for level, school, components, range and
+   area, with Save, Damage and Area buttons on the card. Maelstrom's are
+   labelled text lines with tags.
+6. **Spell areas that stay on the map** (Spirit Guardians, Cloud of Daggers,
+   Web) with what happens on entering.
+
+**Bugs found on the way:**
+
+- Fixed: an enemy targeted was drawn in the attacker's colour (green for the
+  party); now red (src/App.tsx).
+- Open: an SRD 5.2.1 creature's conditional damage is added to every hit. The
+  goblin warrior's scimitar reads "plus 2 (1d4) Slashing damage if the attack
+  roll had Advantage", and the tracker rolls 1d6+2 + 1d4 every time
+  (shared/dnd5e/rules.mjs npcAttacks keeps the "plus ... if" clause). Foundry
+  keeps that 1d4 as its own button in the text.
+
 ## FG maps from a module or pack (2026-11-21, played with Ghosts of Saltmarsh)
 
 | FG | Maelstrom | State |

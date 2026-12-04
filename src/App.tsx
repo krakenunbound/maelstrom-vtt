@@ -837,6 +837,9 @@ export function App() {
 // Who aims at each token, as their colours (each targeter's token ring: a player's
 // chosen colour, an NPC's side): the GM is sent every creature's targets, a player
 // their own creatures' (combat.cjs viewFor), so the GM sees all the aiming at once.
+// The colour of a target that is an enemy: its reticle and the lines aimed at it.
+const FOE_TARGET = "#ff5a4d";
+
 function targetersOf(session: ReturnType<typeof useSession>): Record<string, string[]> {
   const { entries } = session.combat;
   const tokenOf = (entry: (typeof entries)[number]) => session.map.tokens.find((token) => token.id === entry.tokenId) ?? session.map.tokens.find((token) => entry.recordId && token.recordId === entry.recordId);
@@ -848,7 +851,8 @@ function targetersOf(session: ReturnType<typeof useSession>): Record<string, str
       const target = entries.find((entry) => entry.id === id);
       const token = target ? tokenOf(target) : null;
       if (!token) continue;
-      out[token.id] = [...(out[token.id] ?? []), color];
+      // An enemy is marked red, whoever aims at it; an ally (a Bless) in the caster's colour.
+      out[token.id] = [...(out[token.id] ?? []), target?.faction === "foe" ? FOE_TARGET : color];
     }
   }
   return out;
@@ -870,7 +874,7 @@ function targetLinksOf(session: ReturnType<typeof useSession>): { from: string; 
     for (const id of source.targets) {
       const target = entries.find((entry) => entry.id === id);
       const token = target ? tokenOf(target) : null;
-      if (token && token.id !== from.id) out.push({ from: from.id, to: token.id, color: from.color || "#ff5a4d", ranges });
+      if (token && token.id !== from.id) out.push({ from: from.id, to: token.id, color: target?.faction === "foe" ? FOE_TARGET : from.color || FOE_TARGET, ranges });
     }
   }
   return out;
