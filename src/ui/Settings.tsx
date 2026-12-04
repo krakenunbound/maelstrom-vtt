@@ -369,6 +369,7 @@ export function SettingsWindow({ session }: { session: Session }) {
                   {pick("healthColors", "Health colours", "A smooth fade from green to red, or one colour for each wound category.", o.healthColors ?? "gradient", [["gradient", "Gradient"], ["tiered", "Tiered"]])}
                   {pick("turnEffects", "Effects on the turn notice", "The creature's effects with its turn in the chat: all of them, its conditions, or none. Players see an ally's, never the GM's own.", o.turnEffects ?? "conditions", [["all", "All"], ["conditions", "Conditions"], ["off", "None"]])}
                   <Toggle label="Skip hidden creatures" hint="A creature hidden from the players has no turn of its own." checked={Boolean(o.skipHidden)} onChange={(on) => session.setTableOptions({ skipHidden: on } as never)} setting="skip-hidden" />
+                  <TurnTimerSetting session={session} />
                 </>
               );
             })()}
@@ -1135,5 +1136,66 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
         ) : null}
       </div>
     </div>
+  );
+}
+
+// The turn timer (Settings > Combat): the seconds each turn has, counted down on the tracker and the active player's
+// screen; at zero a chime and "Time". The turn passes on at zero only with "End the turn at zero" ticked too.
+const TIMER_PRESETS = [30, 60, 90, 120];
+function TurnTimerSetting({ session }: { session: Session }) {
+  const seconds = session.options.turnTimer ?? 0;
+  // Other: picked here, or a time none of the presets is (set by an agent, kraken_table_options turnTimer).
+  const [picked, setCustom] = useState(false);
+  const custom = picked || (seconds > 0 && !TIMER_PRESETS.includes(seconds));
+  const [typed, setTyped] = useState(String(seconds || 45));
+  useEffect(() => {
+    if (seconds > 0) setTyped(String(seconds));
+  }, [seconds]);
+  const keep = (text: string) => {
+    const value = Math.round(Number(text));
+    if (Number.isFinite(value) && value >= 5) session.setTableOptions({ turnTimer: Math.min(3600, value) });
+    else setTyped(String(seconds || 45));
+  };
+  return (
+    <>
+      <SettingRow label="Turn timer" hint="Each turn counts down on the tracker and on the player's screen, the same for everyone. At zero a chime and Time.">
+        <span className="turn-timer-setting">
+          <select
+            value={custom ? "custom" : String(TIMER_PRESETS.includes(seconds) ? seconds : 0)}
+            aria-label="Turn timer"
+            data-setting="turn-timer"
+            onChange={(event) => {
+              const value = event.target.value;
+              setCustom(value === "custom");
+              if (value === "custom") keep(typed);
+              else session.setTableOptions({ turnTimer: Number(value) });
+            }}
+          >
+            <option value="0">Off</option>
+            {TIMER_PRESETS.map((value) => (
+              <option key={value} value={value}>
+                {value} seconds
+              </option>
+            ))}
+            <option value="custom">Other</option>
+          </select>
+          {custom ? (
+            <input
+              type="number"
+              min={5}
+              max={3600}
+              step={5}
+              value={typed}
+              aria-label="Turn timer seconds"
+              data-setting="turn-timer-seconds"
+              onChange={(event) => setTyped(event.target.value)}
+              onBlur={(event) => keep(event.target.value)}
+              onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && keep((event.target as HTMLInputElement).value)}
+            />
+          ) : null}
+        </span>
+      </SettingRow>
+      {seconds > 0 ? <Toggle label="End the turn at zero" hint="When the time runs out the next one in the order takes their turn, as Next turn does. Off, the timer only warns." checked={Boolean(session.options.turnTimerEnd)} onChange={(on) => session.setTableOptions({ turnTimerEnd: on })} setting="turn-timer-end" /> : null}
+    </>
   );
 }

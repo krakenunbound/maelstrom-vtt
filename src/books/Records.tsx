@@ -832,7 +832,7 @@ export function RecordWindow({ session, id, record: given, book }: { session: Se
                 key={index}
                 draggable
                 data-table-row={index}
-                title="Drag this result into chat"
+                title="Drag this result into chat, a note or a field of a sheet"
                 onDragStart={(event) => {
                   // A result dragged into the chat's entry goes into the line being typed.
                   const said = row.results.filter(Boolean).join(" · ");

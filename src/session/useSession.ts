@@ -303,7 +303,7 @@ export type SoundItem = { id: string; kind: string; group: string; name: string 
 export type SoundLibrary = { sounds: SoundItem[]; groups: { id: string; count: number }[]; folder: string; triggers?: SoundTrigger[] };
 // Bookkeeping, each part the GM may switch off (electron/bookkeeping.cjs); variant: 5E variant encumbrance.
 export type BookkeepingOptions = { ammo: boolean; consumables: boolean; rations: boolean; light: boolean; encumbrance: boolean; variant: boolean };
-export type TableOptions = { partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; allowPlayerManualDice?: boolean; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; rules?: Record<string, string | boolean> };
+export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; allowPlayerManualDice?: boolean; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; rules?: Record<string, string | boolean> };
 // The D&D 3.5E character wizard's options (the GM's, as FG's KrakenCharWizard35E).
 export type Wizard35Options = { methods: number[]; rollLock: boolean; lowReroll: boolean; vault: boolean };
 // The AD&D 2E character wizard's options (the GM's): ability rolls once only, the PHB methods allowed, gold above 1st level.
@@ -371,7 +371,11 @@ export type FateEntry = {
   aspects?: string[];
   taken: number;
 };
-export type CombatView = { round: number; active: string | null; entries: CombatEntry[] };
+export type CombatView = { round: number; active: string | null; entries: CombatEntry[]; timer?: TurnTimer };
+// The turn timer (the table option turnTimer): the seconds a turn has and the milliseconds left as the host sent it;
+// endsAt is this browser's own clock, set as the message arrives (no two clocks need agree).
+export type TurnTimer = { seconds: number; left: number; endAtZero?: boolean; endsAt?: number };
+const withClock = (view: CombatView): CombatView => (view.timer ? { ...view, timer: { ...view.timer, endsAt: Date.now() + view.timer.left } } : view);
 export type Visibility = "gm" | "owner" | "all" | string[];
 // The host's content requests (electron/content.cjs), each with its agent tool.
 export type ContentRequest = "record-copy" | "record-revert" | "story" | "table-roll" | "identify" | "encounter" | "parcel" | "quest" | "chat-log" | "npc-import" | "item-forge" | "race-import" | "item-import" | "module-export" | "party-bastion" | "module-set";
@@ -769,7 +773,7 @@ export function useSession() {
             setPlayers((msg.players as Seat[]) ?? []);
             setRoster(Array.isArray(msg.roster) ? (msg.roster as RosterEntry[]) : []);
             applyMap(msg.map as TableMap);
-            if (msg.combat) setCombat(msg.combat as CombatView);
+            if (msg.combat) setCombat(withClock(msg.combat as CombatView));
             if (msg.calendar) setCalendar(msg.calendar as CalendarView);
             if (msg.clocks) setClocks(msg.clocks as ClocksView);
             // A new table: no read-aloud left over from the last.
@@ -825,7 +829,7 @@ export function useSession() {
             rolling.whenSettled(() => setParty(nextParty));
           }
           if (msg.type === "combat" && msg.combat) {
-            const nextCombat = msg.combat as CombatView;
+            const nextCombat = withClock(msg.combat as CombatView);
             rolling.whenSettled(() => setCombat(nextCombat));
           }
           if (msg.type === "calendar" && msg.calendar) setCalendar(msg.calendar as CalendarView);

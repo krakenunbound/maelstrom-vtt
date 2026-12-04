@@ -55,6 +55,7 @@ import { CardsWindow } from "../cards/CardsWindow";
 import { cardsStore } from "../cards/cardsStore";
 import { entryId, Sidebar, type SidebarEntry, type SidebarGroup } from "./Sidebar";
 import { TurnCard } from "../combat/TurnCard";
+import { TurnTimer } from "../combat/TurnTimer";
 import { cssRect } from "./pageZoom";
 import { GM, gmTitle } from "./gmTitle";
 
@@ -739,6 +740,23 @@ export function Desktop({
     const timer = window.setTimeout(() => setBanner(null), 4200);
     return () => window.clearTimeout(timer);
   }, [banner]);
+  // The turn timer runs out (the table option turnTimer): a chime on the GM's screen and the active player's, once a turn.
+  const timeRang = useRef("");
+  const turnEndsAt = session.combat.timer?.endsAt;
+  useEffect(() => {
+    const key = `${session.combat.round}:${session.combat.active}`;
+    if (!turnEndsAt || !(gm || myTurn) || timeRang.current === key) return;
+    // Out already as this screen learns of it (joined late): no chime.
+    if (turnEndsAt <= Date.now()) {
+      timeRang.current = key;
+      return;
+    }
+    const chime = window.setTimeout(() => {
+      timeRang.current = key;
+      sound.yourTurn(session.ruleset);
+    }, Math.max(0, turnEndsAt - Date.now()));
+    return () => window.clearTimeout(chime);
+  }, [turnEndsAt, gm, myTurn, session.combat.round, session.combat.active]);
 
   const [combatBarMode, setCombatBarMode] = useState(false);
   useEffect(() => {
@@ -849,6 +867,8 @@ export function Desktop({
             <Icon name="search" size={14} /> <kbd>Ctrl+K</kbd>
           </button>
           {myTurn ? <span className="turn-flag">Your turn</span> : null}
+          {/* The turn timer beside the flag: the time this turn has left (the GM's table option). */}
+          {myTurn ? <TurnTimer timer={session.combat.timer} className="turn-timer-own" /> : null}
           {/* A player's End my turn, always to hand (the combat tracker need not be open); the GM moves a forgotten turn on. */}
           {!gm && myTurn && session.combat.round > 0 ? (
             <button type="button" className="play-button end-my-turn" data-action="end-my-turn" title="Done: the next one in the order takes their turn" onClick={() => session.ct("next")}>
