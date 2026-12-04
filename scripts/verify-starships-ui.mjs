@@ -160,8 +160,14 @@ try {
   const gullToken = tokens.find((token) => token.recordId === gull.id);
   assert(larkToken.squares === 2 && gullToken.squares === 3 && /Ships/.test(String(agentArt(tokens, lark.id))) && /Ships/.test(String(agentArt(tokens, gull.id))), `tokens: ${JSON.stringify({ larkToken, gullToken, placed })}`);
   // Firing by the map: the gap is 6 squares: Medium (no DM): 4 + 4 + 5 = 13, Effect +5.
+  // The GM sees both ships' tokens: the range is the map's by itself. The player, on the deck plan's line of sight
+  // (a player sees only what their tokens see, 3ccaebf8), cannot see the Corsair, so picks By the map; the host reads
+  // the range from the map.
+  await page.click(`[data-ship="${lark.id}"]`);
+  await page.waitForFunction(() => document.querySelector('[data-ships] [aria-label="Range"], [aria-label="Range"]')?.value === "map", null, { timeout: 10000 }).catch(() => undefined);
+  assert((await page.inputValue('[aria-label="Range"]')) === "map", "both ships on the map: the range is the map's");
   await seat.click(`[data-ship="${lark.id}"]`);
-  assert((await seat.inputValue('[aria-label="Range"]')) === "map", "both ships on the map: the range is the map's");
+  await seat.selectOption('[aria-label="Range"]', "map");
   await tool("kraken_dice_force", { values: [4, 4, 5, 5] });
   await seat.click(`[data-ship-weapon="${laserKey}"] [data-action="ship-fire"]`);
   await chat(page, "[Medium] [HIT 13 vs 8, Effect +5]");
