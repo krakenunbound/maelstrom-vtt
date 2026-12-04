@@ -60,11 +60,11 @@ Still not made:
 
 - `Reactor core` is still the only reactor or ring art and reads as live and
   glowing; the open cryo pod is still a different shape from the closed ones.
-- `Dry grass`: the tile is fine; its Texture-brush strokes show as pale
-  pills because the brush lays a soft round-ended stroke of a light,
-  flat-toned tile over darker ground. That is how the brush draws, not the
-  art: use it as a floor (as the Watchtower and Gull's End do) or with high
-  softness and low opacity.
+- `Dry grass`: not repainted. The tile itself looks right; the pale pills
+  are most likely the Texture brush (a soft, round-ended stroke of a light,
+  flat-toned tile over darker ground), read from the brush code, not yet
+  confirmed in a render. Until then use it as a floor (as the Watchtower and
+  Gull's End do) or brush it with high softness and low opacity.
 
 ## How to make them so they fit the packs
 

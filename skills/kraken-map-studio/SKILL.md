@@ -305,6 +305,11 @@ end caps the Wall tool uses by itself).
 **Added since (Kraken Map Art):** a sci-fi set, a canal city's wet cobbles,
 dock planks, quay and soot-brick walls, iron bridge and gondola, barrow
 stones, standing stones and a longhouse, coffins, a sarcophagus, an open pit.
+Then (2026-12-04): canal water, an ironwork fence, a cliff face, quicksand, a
+lift shaft, floodlight mast, sealed case, asteroid boulders, sparking cable,
+water wheel, millstone, hand cart, beacon basket, cold brazier, corpse, alarm
+bell, stone slab door, lighthouse lamp, tidepools, alien statue, wall sconce,
+fungal sac.
 **Still missing:** see `missing-assets.md`.
 
 ## Style recipes
