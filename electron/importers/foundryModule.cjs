@@ -404,6 +404,39 @@ const FEATURE_TYPES = new Set(["feat", "feature", "ability", "talent", "action",
 const CHARACTER_TYPES = new Set(["character", "pc", "player", "hero"]);
 
 // --- the module -----------------------------------------------------------------------------------------
+// A plain picture, one colour, width x height: a 1-bit palette PNG (a few kilobytes even for a big scene), so a
+// map whose art is all in tiles has a background the size of the scene to lay them on.
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (const byte of bytes) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function plainPng(width, height, colour = "#000000") {
+  const w = Math.max(1, Math.min(16384, Math.round(width) || 1));
+  const h = Math.max(1, Math.min(16384, Math.round(height) || 1));
+  const hex = /^#?([0-9a-f]{6})$/i.exec(String(colour ?? ""))?.[1] ?? "000000";
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(w, 0);
+  header.writeUInt32BE(h, 4);
+  header[8] = 1; // bit depth
+  header[9] = 3; // palette
+  const raw = Buffer.alloc((1 + Math.ceil(w / 8)) * h); // every row: filter 0, then palette index 0 throughout
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header), chunk("PLTE", Buffer.from(hex, "hex")), chunk("IDAT", require("node:zlib").deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
+}
+
 function readFoundryModule(source) {
   const { folder, done } = moduleFolder(source);
   try {
@@ -430,7 +463,9 @@ function readFoundryModule(source) {
     const dnd5e = !system || system === "dnd5e";
     const ruleset = SYSTEM_RULESET[system] ?? (system || "Any");
     // What did not come over, for the GM (makeFoundryPack's answer, the pack's manifest): never silent.
-    const report = { game: { system: system || "", ruleset, hasGame: MVTT_GAMES.has(ruleset) }, skipped: [], playlists: [], otherModules: {}, deadLinks: 0, picturesElsewhere: [], pages: [], filedAsItems: [], scenesWithoutPicture: [] };
+    const report = { game: { system: system || "", ruleset, hasGame: MVTT_GAMES.has(ruleset) }, skipped: [], playlists: [], otherModules: {}, deadLinks: 0, picturesElsewhere: [], pages: [], filedAsItems: [], scenesWithoutPicture: [], plainBackgrounds: [] };
+    // Files made for the pack (not in the module): plain backgrounds for scenes whose art is all in tiles.
+    const generated = {};
     if (!report.game.hasGame) report.game.note = `Maelstrom has no game for the Foundry system "${system}": the pack is filed under ${ruleset} and shows in no campaign until there is one. Its creatures, items and spells keep only their name, picture, description and type.`;
     else if (!dnd5e) report.game.note = `Foundry system "${system}": creatures, items and spells keep their name, picture, description and type (not the system's own numbers).`;
     // Every document of every pack, an Adventure's contents unpacked; packs Foundry v10 and older kept as NeDB
@@ -608,6 +643,15 @@ function readFoundryModule(source) {
         const tile = coveringTile(level._id);
         return tile ? { src: media(tile.texture.src), baseTile: tile._id } : null;
       });
+      // No picture on any floor, the art all in smaller tiles (the Whirlpool's four quarters): a plain background the
+      // scene's size and colour, made for the pack, the tiles laid on it as image layers.
+      const plain = (level) => {
+        if (!(s.tiles ?? []).some((t) => onLevel(t, level._id) && media(t.texture?.src ?? t.img))) return null;
+        const name = `maelstrom/backgrounds/${s._id}${level._id ? `-${level._id}` : ""}.png`;
+        generated[name] = plainPng(s.width, s.height, s.backgroundColor);
+        report.plainBackgrounds.push(level.name && level.name !== s.name ? `${s.name} · ${level.name}` : s.name);
+        return { src: name, baseTile: "" };
+      };
       // A level with none: the nearest level's below it, else above (a basement drawn under the ground floor).
       const nearest = (index) => {
         const here = height(all[index]);
@@ -619,7 +663,7 @@ function readFoundryModule(source) {
       };
       const floors = all
         .map((level, index) => {
-          const picture = ownPicture[index] ?? nearest(index);
+          const picture = ownPicture[index] ?? nearest(index) ?? plain(level);
           const background = level.background?.src ? level.background : s.background ?? {};
           return picture ? { _id: level._id, name: level.name ?? s.name, background: { ...background, src: picture.src }, baseTile: picture.baseTile } : null;
         })
@@ -693,6 +737,7 @@ function readFoundryModule(source) {
       done,
       counts: { scenes: docs.scenes.length, journals: docs.journal.length, actors: docs.actors.length, items: docs.items.length, tables: docs.tables.length, playlists: docs.playlists.length },
       report,
+      generated,
     };
   } catch (error) {
     done();
@@ -711,6 +756,7 @@ function makeFoundryPack(source, options = {}) {
       describe: () => ({ title: read.info.displayName, category: read.counts.journals ? "Adventures" : "Maps", hasBook: false }),
       fileName: read.info.displayName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").slice(0, 100),
       from: { kind: "foundry-module", name: read.info.foundry.id, version: read.info.foundry.version, system: read.info.foundry.system, report: read.report },
+      extra: read.generated,
     });
     return { ...made, counts: read.counts, report: read.report };
   } finally {
@@ -729,6 +775,7 @@ function reportLines(report) {
   if (others.length) lines.push(`Links into other modules kept as words: ${others.map(([id, n]) => `${id} (${n})`).join(", ")}.`);
   if (report.picturesElsewhere?.length) lines.push(`${report.picturesElsewhere.length} picture${report.picturesElsewhere.length === 1 ? "" : "s"} in the text from outside the module left out.`);
   if (report.pages?.length) lines.push(`${report.pages.length} page${report.pages.length === 1 ? "" : "s"} of another kind (${[...new Set(report.pages.map((p) => p.type))].join(", ")}) kept as their names.`);
+  if (report.plainBackgrounds?.length) lines.push(`Scenes whose art is all in smaller tiles, made maps on a plain background of their size (the tiles laid on it): ${report.plainBackgrounds.slice(0, 5).join(", ")}.`);
   if (report.scenesWithoutPicture?.length) lines.push(`Scenes with no picture of the module's own and no tile as big as the map, not made maps: ${report.scenesWithoutPicture.slice(0, 5).join(", ")}.`);
   if (report.filedAsItems?.length) lines.push(`Classes, races and backgrounds filed as items: ${report.filedAsItems.slice(0, 5).join(", ")}${report.filedAsItems.length > 5 ? "..." : ""}.`);
   return lines;

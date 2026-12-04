@@ -6,7 +6,7 @@
 // Foundry's Data/modules) on the command line, those are converted too, on this computer only.
 //   node scripts/check-foundry-import.mjs [module id...]
 import { createRequire } from "node:module";
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
@@ -119,6 +119,17 @@ const adventure = {
       regions: [{ _id: "st1", name: "", levels: ["low", "high"], shapes: [{ type: "rectangle", x: 200, y: 200, width: 100, height: 100 }], behaviors: [{ type: "changeLevel" }] }],
       lights: [], sounds: [], notes: [], tiles: [], tokens: [],
     },
+    // Its art all in smaller tiles (MAD's Whirlpool: four quarters), no picture as big as the map: a plain background
+    // of its size and colour is made for it, the tiles laid on it.
+    {
+      _id: "scn3", name: "03. The Pool", width: 1000, height: 800, padding: 0, backgroundColor: "#102030", grid: { size: 100, type: 1, distance: 5, units: "ft" },
+      walls: [{ _id: "w20", c: [0, 0, 500, 0], sight: 20, light: 20, move: 20, sound: 20 }],
+      lights: [], sounds: [], notes: [], tokens: [],
+      tiles: [
+        { _id: "q1", x: 0, y: 0, width: 500, height: 400, texture: { src: "modules/test-adventure/images/roof.png" } },
+        { _id: "q2", x: 500, y: 0, width: 500, height: 400, texture: { src: "modules/test-adventure/images/roof.png" } },
+      ],
+    },
   ],
   journal: [
     {
@@ -194,7 +205,7 @@ assert(db.size === 1 && JSON.parse(db.get("!adventures!adv1")).name === "Test Ad
 const read = readFoundryModule(mod);
 read.done();
 const types = Object.fromEntries(["image", "encounter", "npc", "pregencharsheet", "item", "spell", "feat", "specialability", "tables"].map((t) => [t, read.records.filter((r) => r.type === t).length]));
-assert(JSON.stringify(types) === JSON.stringify({ image: 6, encounter: 3, npc: 1, pregencharsheet: 1, item: 2, spell: 1, feat: 1, specialability: 1, tables: 1 }), `the records: ${JSON.stringify(types)}`);
+assert(JSON.stringify(types) === JSON.stringify({ image: 7, encounter: 3, npc: 1, pregencharsheet: 1, item: 2, spell: 1, feat: 1, specialability: 1, tables: 1 }), `the records: ${JSON.stringify(types)}`);
 assert(read.info.ruleset === "5E" && read.info.name === "Test Adventure", `a dnd5e module is a 5E book: ${JSON.stringify(read.info)}`);
 const intro = read.records.find((r) => r.name === "Introduction");
 assert(/<h>Below the Chapel<\/h>/.test(intro.data.text) && /<b>ghouls<\/b>/.test(intro.data.text) && /<link class="encounter" recordname="encounter\.jrn1-pg2@Test Adventure">the vault<\/link>/.test(intro.data.text), `story text and its link: ${intro.data.text}`);
@@ -282,9 +293,17 @@ assert(Object.values(sheet.inventorylist).some((row) => row.name === "Dagger" &&
 
 // Made a pack, and its map read as the table reads a book's.
 const made = makeFoundryPack(mod, { folder: path.join(root, "packs") });
-assert(made.ruleset === "D&D 5E" && existsSync(made.file) && made.records === 17 && made.report.skipped.length === 2, `the pack: ${JSON.stringify(made)}`);
+assert(made.ruleset === "D&D 5E" && existsSync(made.file) && made.records === 18 && made.report.skipped.length === 2, `the pack: ${JSON.stringify(made)}`);
 const bundle = fgModuleBundle(made.file);
-assert(bundle.scenes.length === 5 && bundle.scenes[0].walls === 2 && bundle.scenes[0].lights === 1, `the table's maps: ${JSON.stringify(bundle.scenes)}`);
+// The tile-only scene: a map on a plain 1000 x 800 background of its colour (a PNG made for the pack), its two tiles and wall kept.
+{
+  const { unzipSync } = await import("fflate");
+  const packed = unzipSync(new Uint8Array(readFileSync(made.file)));
+  const plain = packed["maelstrom/backgrounds/scn3.png"];
+  assert(plain && Buffer.from(plain).readUInt32BE(16) === 1000 && Buffer.from(plain).readUInt32BE(20) === 800 && Buffer.from(plain.slice(41, 44)).toString("hex") === "102030", `the plain background in the pack: ${plain ? Buffer.from(plain.slice(0, 48)).toString("hex") : "none"}`);
+  assert(made.report.plainBackgrounds.join() === "03. The Pool" && !made.report.scenesWithoutPicture.includes("03. The Pool"), `reported as made on a plain background: ${JSON.stringify(made.report)}`);
+}
+assert(bundle.scenes.length === 6 && bundle.scenes[0].walls === 2 && bundle.scenes[0].lights === 1, `the table's maps: ${JSON.stringify(bundle.scenes)}`);
 const extras = Object.values(bundle.extras)[0];
 assert(extras.pins.length === 2 && extras.pins[0].text === "1. The Vault" && extras.pins[0].link.id === "encounter.jrn1-pg2@Test Adventure", `the map pin: ${JSON.stringify(extras.pins)}`);
 // The stairs on the table: a teleport to the other floor's scene.
@@ -320,7 +339,7 @@ const format = run("kpack-check.mjs", made.file);
 const lists = run("check-pack-lists.mjs", made.file);
 assert(format.code === 0 && lists.code === 0 && /^ok Test Adventure/m.test(lists.out), `kpack-check and pack-lists pass the pack (picture links open their image records):\n${format.out}\n${lists.out}`);
 const passed = run("foundry-conversion.mjs", mod, made.file);
-assert(passed.code === 0 && /^ok journal pages: 3 records/m.test(passed.out) && /^ok actors: 2 records/m.test(passed.out) && /^ok items: 5 records/m.test(passed.out) && /^ok scenes: 2 records/m.test(passed.out) && /^ok tables: 1 records/m.test(passed.out), `the gate passes the importer's pack:\n${passed.out}`);
+assert(passed.code === 0 && /^ok journal pages: 3 records/m.test(passed.out) && /^ok actors: 2 records/m.test(passed.out) && /^ok items: 5 records/m.test(passed.out) && /^ok scenes: 3 records/m.test(passed.out) && /^ok tables: 1 records/m.test(passed.out), `the gate passes the importer's pack:\n${passed.out}`);
 assert(/^gap pack "macros"/m.test(passed.out) && /^gap playlists: 1/m.test(passed.out) && /^gap links into other modules.*: 1/m.test(passed.out) && /^gap pictures outside the module: 1/m.test(passed.out) && /^source pack "gone"/m.test(passed.out), `the gate names what has no place in a pack:\n${passed.out}`);
 // What an older importer (or a broken one) made: a character as an NPC, a spell as an item, rolls flattened, a
 // picture dropped, a wall and a page lost. Each is named, and the gate fails.
