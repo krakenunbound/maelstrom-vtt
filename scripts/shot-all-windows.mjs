@@ -283,6 +283,9 @@ async function audit(game) {
       const token = await page.$(`[data-token][data-record="${character.id}"], .token[data-record="${character.id}"]`);
       if (!token) return note(`${game}: no token element to right-click`);
       await token.click({ button: "right" });
+      await page.waitForSelector(".token-hud", { timeout: 3000 });
+      await shoot(await page.$(".map-window, .viewport"), "token-hud", `${slug}-token-hud`);
+      await page.click('.token-hud [data-action="hud-more"]');
       await page.waitForSelector(".token-menu", { timeout: 3000 });
       await shoot(await page.$(".token-menu"), "token-menu", `${slug}-menu-token`);
       await page.keyboard.press("Escape");

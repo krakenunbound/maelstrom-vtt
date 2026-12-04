@@ -29,6 +29,8 @@ import { RulerPath, SharedRulers, rulerPoints, speedBand, terrainCostAt, useRule
 import { TokenBadges } from "./TokenBadges";
 import { useExplored } from "./explored";
 import { TokenMenuExtras } from "./TokenMenuExtras";
+import { TokenHud } from "./TokenHud";
+import { agentCommands } from "../ui/agentCommands";
 import { DarknessAreas } from "./DarknessAreas";
 import { MoveApprovals, MoveRequestGhosts, RegionShapes, RevealedTraps, TokenPaths, TrapsSprung } from "./MovePlay";
 import { MapSoundMarkers, MapSoundsPanel } from "./MapSounds";
@@ -270,7 +272,8 @@ const DRAW_COLORS = ["#ffcc33", "#ff5a5a", "#5ad1ff", "#7dff7a", "#d38cff", "#ff
 type Drag = { pointerId: number; id: string; start: Point; grab: Point; at: Point; moved: boolean; snap: boolean; squares: number; group?: { id: string; x: number; y: number; squares: number }[]; waypoints?: Point[] };
 // A ruler: where it starts, its waypoints (a left click or Space while measuring), the pointer.
 type Measure = { pointerId: number; start: Point; at: Point; waypoints: Point[]; left?: boolean };
-type Menu = { id: string; left: number; top: number };
+// full: the whole menu (the ring's gear); else the ring round the token.
+type Menu = { id: string; left: number; top: number; full?: boolean };
 
 // FG's doors: a door is one shape (its sides arrive as wall lines named
 // fg-<door>-<n>, or share a group), drawn and clicked as one. A shape that
@@ -1552,6 +1555,28 @@ function MapViewInner({
     }
     return null;
   };
+  // The agent's right-click (kraken_token_hud): a token's ring opened (by id or name), its full menu, or closed.
+  const hudLive = useRef({ tokens, camera, gm });
+  hudLive.current = { tokens, camera, gm };
+  useEffect(
+    () =>
+      agentCommands.register("token-hud", (command) => {
+        if (command.kind !== "token-hud") return null;
+        if (command.close) {
+          setMenu(null);
+          return { open: null };
+        }
+        const { tokens: all, camera: view, gm: isGm } = hudLive.current;
+        const wanted = String(command.token ?? "").toLowerCase();
+        const token = all.find((item) => item.id === command.token) ?? all.find((item) => item.name.toLowerCase() === wanted);
+        if (!token) throw new Error(`No token "${command.token}" on the map shown.`);
+        if (!isGm && !token.mine) throw new Error(`${token.name} is not yours.`);
+        setSelected(token.id);
+        setMenu({ id: token.id, left: token.x * view.scale + view.x, top: token.y * view.scale + view.y, full: Boolean(command.full) });
+        return { open: token.id, name: token.name, full: Boolean(command.full) };
+      }),
+    [],
+  );
   // A token's combat tracker entry: the one tied to that very token, else (a
   // token placed before the fight) the first for its record.
   const entryFor = (hit: MapToken | null) => {
@@ -1704,7 +1729,7 @@ function MapViewInner({
         if (touches.current.size < 2) pinch.current = null;
       }}
       onPointerDown={(event) => {
-        if ((event.target as HTMLElement).closest(".map-controls, .map-corner, .map-nav, .legend, .token-tray, .token-menu, .scene-settings, .map-editor")) return;
+        if ((event.target as HTMLElement).closest(".map-controls, .map-corner, .map-nav, .legend, .token-tray, .token-menu, .token-hud, .scene-settings, .map-editor")) return;
         // A left click while measuring drops a waypoint there.
         if (measure && event.button === 0) {
           // From the ruler as it is now, not as this render saw it (two presses can come before a redraw).
@@ -2217,7 +2242,7 @@ function MapViewInner({
         }
       }}
       onDoubleClick={(event) => {
-        if ((event.target as HTMLElement).closest(".map-controls, .map-corner, .map-nav, .legend, .token-tray, .token, .token-menu, .scene-settings, .light-handle, .map-editor")) return;
+        if ((event.target as HTMLElement).closest(".map-controls, .map-corner, .map-nav, .legend, .token-tray, .token, .token-menu, .token-hud, .scene-settings, .light-handle, .map-editor")) return;
         if (gm && editorOpen && editTool && editTool !== "select" && editTool !== "light") {
           finishShape();
           return;
@@ -3058,6 +3083,26 @@ function MapViewInner({
         ? (() => {
             const token = tokens.find((item) => item.id === menu.id);
             if (!token) return null;
+            if (!menu.full) {
+              const cellDistance = scene.grid.distance > 0 ? scene.grid.distance : 5;
+              return (
+                <TokenHud
+                  token={token}
+                  left={token.x * camera.scale + camera.x}
+                  top={token.y * camera.scale + camera.y}
+                  size={token.squares * tokenUnit * camera.scale}
+                  gm={gm}
+                  entryId={entryFor(token)?.id ?? null}
+                  targeted={targeted.includes(token.id)}
+                  units={units}
+                  cellDist={cellDistance}
+                  actions={actions}
+                  onMore={() => setMenu({ ...menu, full: true })}
+                  onClose={() => setMenu(null)}
+                  onSheet={token.recordId ? () => openTokenRecord(token) : null}
+                />
+              );
+            }
             const vw = cssRect(viewport.current)?.width ?? 900;
             const vh = cssRect(viewport.current)?.height ?? 700;
             const mLeft = Math.max(8, Math.min(menu.left, vw - 250));

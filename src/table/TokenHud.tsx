@@ -1,0 +1,139 @@
+import { useState } from "react";
+import { Icon } from "../ui/icons";
+import { BuffBar } from "../effects/BuffBar";
+import { LIGHT_PRESETS } from "../../shared/map/geometry.mjs";
+import type { MapToken, Session } from "../session/useSession";
+import type { MapActions } from "./MapView";
+
+type Palette = "light" | "effects" | null;
+
+// The token's ring (right-click): icon buttons round the token itself, the common things one click away. Left:
+// elevation, its light, hide (GM), the full menu (gear). Right: combat (GM), target, effects, its sheet. Under it (GM, in
+// the fight): a box that takes "-7" as damage and "+7" as healing.
+export function TokenHud({ token, left, top, size, gm, entryId, targeted, units, cellDist, actions, onMore, onClose, onSheet }: {
+  token: MapToken;
+  left: number;
+  top: number;
+  size: number;
+  gm: boolean;
+  entryId: string | null;
+  targeted: boolean;
+  units: string;
+  cellDist: number;
+  actions: MapActions;
+  onMore: () => void;
+  onClose: () => void;
+  onSheet: (() => void) | null;
+}) {
+  const [palette, setPalette] = useState<Palette>(null);
+  const [hp, setHp] = useState("");
+  const toggle = (name: Palette) => setPalette((current) => (current === name ? null : name));
+  // As wide as the token; at least as tall as its columns (five controls), so the name and the damage box clear them.
+  const box = Math.max(size, 40);
+  const tall = Math.max(size, 210);
+  const lightKey = token.light ? Object.entries(LIGHT_PRESETS).find(([, preset]) => preset.name === token.light?.name)?.[0] ?? "custom" : "none";
+  const applyHp = () => {
+    const text = hp.trim();
+    const match = /^([+-])?\s*(\d+)$/.exec(text);
+    if (!match || !entryId) return;
+    const amount = Number(match[2]);
+    if (amount > 0) actions.ct(match[1] === "+" ? "heal" : "damage", { id: entryId, amount });
+    setHp("");
+  };
+  return (
+    <div
+      className="token-hud"
+      role="toolbar"
+      aria-label={`${token.name}: token controls`}
+      data-token-hud={token.id}
+      style={{ left: left - box / 2, top: top - tall / 2, width: box, height: tall }}
+      onPointerDown={(event) => event.stopPropagation()}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <span className="token-hud-name">{token.name}</span>
+      <div className="token-hud-col left">
+        {gm || token.mine ? (
+          <label className="token-hud-elevation" title={`Elevation (${units})`}>
+            <input type="number" step={5} value={token.elevation ?? 0} aria-label="Elevation" data-field="hud-elevation" onChange={(event) => actions.updateToken(token.id, { elevation: Number(event.target.value) || 0 })} />
+          </label>
+        ) : null}
+        <button type="button" className="control-icon" data-action="hud-light" aria-pressed={palette === "light"} aria-label="Light" title="Light" data-on={token.light ? "" : undefined} onClick={() => toggle("light")}>
+          <Icon name="flame" />
+        </button>
+        {gm ? (
+          <button type="button" className="control-icon" data-action="hud-hide" aria-pressed={token.hidden} aria-label={token.hidden ? "Show to players" : "Hide from players"} title={token.hidden ? "Show to players (H)" : "Hide from players (H)"} onClick={() => actions.updateToken(token.id, { hidden: !token.hidden })}>
+            <Icon name={token.hidden ? "eye-off" : "eye"} />
+          </button>
+        ) : null}
+        <button type="button" className="control-icon" data-action="hud-more" aria-label="All options" title="All options" onClick={onMore}>
+          <Icon name="settings" />
+        </button>
+      </div>
+      <div className="token-hud-col right">
+        {gm ? (
+          <button
+            type="button"
+            className="control-icon"
+            data-action="hud-combat"
+            aria-pressed={Boolean(entryId)}
+            aria-label={entryId ? "Take out of combat" : "Add to combat"}
+            title={entryId ? "Take out of combat" : "Add to combat"}
+            onClick={() =>
+              entryId
+                ? actions.ct("remove", { id: entryId })
+                : actions.ct("add", token.recordId ? { recordId: token.recordId } : { entry: { name: token.name, faction: token.faction === "none" ? "foe" : token.faction, hp: 1, ac: 10, tokenId: token.id } })
+            }
+          >
+            <Icon name="combat" />
+          </button>
+        ) : null}
+        <button type="button" className="control-icon" data-action="hud-target" aria-pressed={targeted} aria-label={targeted ? "Drop target" : "Target"} title={targeted ? "Drop target" : "Target (Ctrl+click)"} onClick={() => actions.ct("target", { tokenId: token.id })}>
+          <Icon name="target" />
+        </button>
+        {gm || token.mine ? (
+          <button type="button" className="control-icon" data-action="hud-effects" aria-pressed={palette === "effects"} aria-label="Effects" title="Effects" onClick={() => toggle("effects")}>
+            <Icon name="sparkle" />
+          </button>
+        ) : null}
+        {onSheet ? (
+          <button type="button" className="control-icon" data-action="hud-sheet" aria-label="Open its sheet" title="Open its sheet (double-click)" onClick={onSheet}>
+            <Icon name="character" />
+          </button>
+        ) : null}
+      </div>
+      {gm && entryId ? (
+        <input
+          className="token-hud-hp"
+          type="text"
+          inputMode="numeric"
+          value={hp}
+          placeholder={token.health?.status ?? "HP"}
+          aria-label="Damage (-7) or healing (+7)"
+          title="Type -7 for damage or +7 for healing, then Enter"
+          data-field="hud-hp"
+          onChange={(event) => setHp(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) applyHp();
+          }}
+        />
+      ) : null}
+      {palette === "light" ? (
+        <div className="token-hud-palette" role="menu" aria-label="Light">
+          {[["none", "None"] as const, ...Object.entries(LIGHT_PRESETS).map(([key, preset]) => [key, `${preset.name} (${preset.bright * cellDist}/${preset.dim * cellDist} ${units})`] as const)].map(([key, label]) => (
+            <button key={key} type="button" role="menuitemradio" aria-checked={lightKey === key} data-light={key} onClick={() => actions.updateToken(token.id, { light: key })}>
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {palette === "effects" ? (
+        <div className="token-hud-palette effects token-menu-effects" role="group" aria-label={`${token.name}'s effects`}>
+          <BuffBar session={actions as unknown as Session} at={{ tokenId: token.id }} />
+        </div>
+      ) : null}
+    </div>
+  );
+}

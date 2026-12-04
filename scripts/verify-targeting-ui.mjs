@@ -363,6 +363,8 @@ try {
   await shoot(seat, "6-player-torch-moved");
   // The player puts it out from the token's menu (its buff bar), and lights it again.
   await seat.click(`[data-token="${tokenOf(hagar).id}"]`, { button: "right" });
+  // The right-click is the token's ring; its effects button opens the buff bar beside it.
+  await seat.click('.token-hud [data-action="hud-effects"]');
   await seat.waitForSelector(".token-menu-effects .buff");
   const torchButton = seat.locator('.token-menu-effects .buff[aria-label^="Torch"]').first();
   await torchButton.click();
