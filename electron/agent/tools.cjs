@@ -1384,9 +1384,11 @@ const TOOLS = [
       // The Darkness effect (shared/actions/effects.mjs DARK:), put on or taken off as kraken_effects does.
       await agent.effects.ready;
       const to = { tokenId: id };
+      // true: this game's own Darkness (the first darkness in its Effects list), else 15 feet.
+      const own = darkness === true ? agent.effects.list(seat).find((item) => /(^|;)\s*DARK\s*:/i.test(item.label)) : null;
       for (const effect of agent.effects.on(to, seat)) if (/(^|;)\s*DARK\s*:/i.test(effect.label)) agent.effects.remove({ to, effectId: effect.id }, seat);
-      const feet = darkness === true ? 0 : Number(darkness) || 0;
-      const put = darkness === true ? agent.effects.apply({ to, preset: "darkness" }, seat) : feet > 0 ? agent.effects.apply({ to, effect: { label: `Darkness; DARK: ${Math.min(1000, feet)}`, icon: "blind" } }, seat) : null;
+      const feet = darkness === true ? 15 : Number(darkness) || 0;
+      const put = own ? agent.effects.apply({ to, preset: own.id }, seat) : feet > 0 ? agent.effects.apply({ to, effect: { label: `Darkness; DARK: ${Math.min(1000, feet)}`, icon: "blind" } }, seat) : null;
       return out({ ...(result ? { token: result } : {}), darkness: put?.effect ?? null });
     },
   },
@@ -2431,7 +2433,7 @@ const TOOLS = [
   {
     name: "kraken_effects",
     description:
-      "The Effects list (the sidebar's Effects window, FG's Effects window): list (the game's conditions, buffs, lights with their burn time, and the GM's own effects); on {to} (the effects on a creature); apply {to, preset (a list id: prone, asleep, poisoned, bless, torch, lantern, light-spell, flashlight, darkness, deeper-darkness..., or custom:<record id>) or effect {label: 'Name; ATK: 1; AC: -2; LIGHT: 20/40 #ff9e3d flicker', or 'Darkness; DARK: 15' (magical darkness in feet round the creature, moving with its token; only truesight, Devil's Sight and blindsight see into it), duration (rounds), icon, gmOnly}, duration, gmOnly}: as dropping it on a token, a tracker row, a sheet or a party row; remove {to, effectId}; update {to, effectId, patch {label, duration, gmOnly, paused}}; snuff / relight {to, effectId} (a light put out keeps its time); save {effect {id?, label, kind condition|buff|debuff|light, icon, text, duration, burn (minutes), gmOnly}} the GM's own; delete {id}. to: {tokenId} | {entryId} | {recordId}. A creature on the tracker keeps the effect on its entry (rounds count down by initiative); a token out of the fight keeps it on the token; game time passing (kraken_calendar advance) burns lights and spells down.",
+      "The Effects list (the sidebar's Effects window, FG's Effects window): list (the game's conditions, buffs, lights with their burn time, and the GM's own effects); on {to} (the effects on a creature); apply {to, preset (a list id: prone, asleep, poisoned, bless, torch, lantern, light-spell, flashlight, darkness (3.5E: darkness-20), deeper-darkness as the game lists them..., or custom:<record id>) or effect {label: 'Name; ATK: 1; AC: -2; LIGHT: 20/40 #ff9e3d flicker', or 'Darkness; DARK: 15' (magical darkness in feet round the creature, moving with its token; only truesight, Devil's Sight and blindsight see into it), duration (rounds), icon, gmOnly}, duration, gmOnly}: as dropping it on a token, a tracker row, a sheet or a party row; remove {to, effectId}; update {to, effectId, patch {label, duration, gmOnly, paused}}; snuff / relight {to, effectId} (a light put out keeps its time); save {effect {id?, label, kind condition|buff|debuff|light, icon, text, duration, burn (minutes), gmOnly}} the GM's own; delete {id}. to: {tokenId} | {entryId} | {recordId}. A creature on the tracker keeps the effect on its entry (rounds count down by initiative); a token out of the fight keeps it on the token; game time passing (kraken_calendar advance) burns lights and spells down.",
     inputSchema: object({
       action: { type: "string", enum: ["list", "on", "apply", "remove", "update", "snuff", "relight", "save", "delete"] },
       to: { type: "object", properties: { tokenId: { type: "string" }, entryId: { type: "string" }, recordId: { type: "string" } }, description: "Whom: a token, a tracker entry or a character record" },

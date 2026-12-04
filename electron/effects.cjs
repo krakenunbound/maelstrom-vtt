@@ -190,7 +190,7 @@ function createEffects(table) {
       if (!label) throw new Error("An effect needs words: a name, then its parts (Hex; DMG: 1d6 necrotic).");
       const data = {
         label,
-        kind: ["condition", "buff", "debuff", "light"].includes(input?.kind) ? input.kind : effectsLib.lightOf(label) ? "light" : effectsLib.toneOf(label) === "bad" ? "debuff" : "buff",
+        kind: ["condition", "buff", "debuff", "light"].includes(input?.kind) ? input.kind : effectsLib.lightOf(label) || effectsLib.darknessOf(label) > 0 ? "light" : effectsLib.toneOf(label) === "bad" ? "debuff" : "buff",
         icon: text(input?.icon).slice(0, 24),
         text: text(input?.text).slice(0, 400),
         duration: Math.max(0, Math.round(Number(input?.duration) || 0)),
