@@ -138,13 +138,13 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
       swap the good ones into the books. **Waiting on the GM (1.0):** the GM picks which go into the books. **Done (after 1.0, chosen for the GM):** 16 candidates: 14 kept in the books, Gull's End's strand and lighthouse put back (zones named by outline colours). docs/art-review-1.0.md.
 - [x] Review the H3 portraits for the other games (`release/h3-review/`, one
       folder per game) and swap in the ones the GM picks. **Waiting on the GM (1.0):** the GM picks. **Done (after 1.0, chosen for the GM):** 4 Basic Fantasy portraits swapped (the old showed the wrong creature), 352 kept; 13 SRD pictures listed for another look. docs/art-review-1.0.md.
-- [ ] Map art still missing: sparking cable, canal water, an iron fence, and
+- [x] Map art still missing: sparking cable, canal water, an iron fence, and
       the gaps in `skills/kraken-map-studio/missing-assets.md` (water wheel and
-      millstone, beacon, lighthouse lamp, quicksand, cliff face, lift shaft...). **Waiting on the GM (1.0):** new art is made with the GM (image generation runs on the GM's GPU only when asked).
-- [ ] Map art that reads wrong: blast door and iron bridge look side-on, the
+      millstone, beacon, lighthouse lamp, quicksand, cliff face, lift shaft...). **Done (after 1.0, with the GM's go-ahead):** 22 new pieces in Kraken Map Art (sparking cable, canal water, ironwork fence and the "also missing" list), skills/kraken-map-studio/missing-assets.md.
+- [x] Map art that reads wrong: blast door and iron bridge look side-on, the
       trapdoor is at an angle, the puddle looks like a gold plate, ash and soot
       looks like flagstones, chests are side views, dry grass strokes show as
-      pale pills. **Waiting on the GM (1.0):** as above: redrawn with the GM.
+      pale pills. **Done (after 1.0, with the GM's go-ahead):** blast door, iron bridge, trapdoor, puddle, ash and soot, chests repainted overhead; the dry grass "pills" were the Texture brush (summed stamp edges), fixed in the brush.
 
 ## Known bugs and rough edges
 
@@ -177,7 +177,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [x] A table's result dragged onto a sheet field (it drags into notes and chat as text today). **Done (1.0):** the core Field takes the drop.
 - [x] FG's encounter **Random** (an encounter rolled up) and **Quick Map** (a picture, the encounter, the party's and the enemies' spots on a 3x3 grid, made into a map). **Done (1.0):** Random was done; Quick Map added.
 - [x] Faction icons to drag onto creatures (FG's tracker menu); a click on the side cycles it now. **Done (1.0):** friend/neutral/foe icons in the tracker footer, dropped on a row or a token.
-- [ ] Portraits and tokens for the bundled adventures' creatures (Cinder Barrow, Empty Watchtower, Mill at Hob's Ford, Silent Hulk, Salvage Rights, Lamp in the Rock). **Waiting on the GM (1.0):** as above: made with the GM; meanwhile the GM can drop their own in Assets > This campaign or Documents/Kraken VTT/Tokens.
+- [x] Portraits and tokens for the bundled adventures' creatures (Cinder Barrow, Empty Watchtower, Mill at Hob's Ford, Silent Hulk, Salvage Rights, Lamp in the Rock). **Done (after 1.0, with the GM's go-ahead):** checked: the 23 creatures these adventures use all have a portrait and token in their bestiaries.
 - [x] Containers nested inside containers (Foundry's dnd5e has them); a vehicle sheet of its own (Foundry's vehicle actor); a per-player light mode (Foundry's colour scheme). **Done (1.0):** nested containers with weight roll-up and loop refusal; a vehicle sheet and a per-player light mode (each person's own theme, done) stay apart.
 - [x] **Last: S-tier dice.** FG's dice look better than Kraken's. Make Kraken's own to that standard (not copies of FG's paid dice): materials, numbers, the roll's weight and bounce. **Done (after 1.0, the GM's call: tuned without a side-by-side):** judged in full quality by screenshots (scripts/shot-dice.mjs): a landed die now turns its number upright up the screen, the biggest gap to FG's dice; the materials were already physically based. Was waiting: the dice already have physically based materials (glass with transmission, clearcoat, metal, engraved and inked numbers, src/dice/gilded.ts); what reaches "S-tier" is the GM's eye: a side-by-side session with FG's dice, then tuning.
 
