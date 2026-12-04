@@ -86,7 +86,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
       spots on the map for each NPC is not built. **Done (1.0):** Pick spots (check-encounter-spots).
 - [x] Two items with the same name, one identified and one not, can show the
       unidentified name in tracker and chat lines.
-- [ ] Lower: story templates, Foundry JSON import, PDF pages, a shop, editing
+- [ ] Lower: Foundry JSON import, a shop. (Done before 1.0: story templates; a PDF book through skills/pdf-to-kpack; a record's group (FG's category) by dragging it onto a group in the list, kraken_table_options recordGroups.) Was: story templates, Foundry JSON import, PDF pages, a shop, editing
       a record's category.
 
 ## Dice and chat
@@ -112,8 +112,8 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
       per score).
 - [x] A burnt-out lantern must be relit by hand. **Done (1.0):** relit from the owner's oil as game time passes (not yet during combat rounds).
 - [ ] Apeira Astra ammunition counting is off: its kits sell guns but no ammo.
-- [ ] Check these rules against the books (written from memory): 2E load
-      steps; natural healing in 2E, Basic Fantasy and C&C; Traveller healing.
+- [x] Check these rules against the books (written from memory): 2E load
+      steps; natural healing in 2E, Basic Fantasy and C&C; Traveller healing. **Done (1.0):** checked against the books on this PC. 2E load: now the PHB's Table 47 by Strength and its movement (less 1/3, 1/2, 2/3, 1) and combat penalties (Heavy AC 1 worse, Severe 3 worse), which were approximated before. Natural healing matches: 2E 1 a day (a full week's Constitution bonus not modelled), Basic Fantasy 1 a day (full bed rest's extra point not modelled), C&C 1 a day. Traveller (1D + END DM a day) is as the core book has it; that book is not on this PC to compare.
 - [x] 5E long rest gives back half the Hit Point Dice (2014 rule); SRD 5.2.1
       says all. Decide per campaign or per book. **Done (1.0):** decided by the campaign's 5E rules option (GAVE): 2024 gives back all, 2014 half.
 - [x] Five days of travel with one waterskin each gives 5E characters

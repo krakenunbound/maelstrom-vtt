@@ -87,11 +87,44 @@ const EXCEPTIONAL = [
   [99, 2, 5, 235, "15(3)", 35],
   [100, 3, 6, 335, "16(6)", 40],
 ];
+// The PHB's Table 47 (Character Encumbrance): the most each band carries, by Strength (unencumbered, light, moderate,
+// heavy, severe: the last is the most carried at all). Strength 19 and up go on from 18/00's steps.
+const ENCUMBRANCE = [
+  [2, [1, 2, 3, 4, 6]],
+  [3, [5, 6, 7, 9, 10]],
+  [5, [10, 13, 16, 19, 25]],
+  [7, [20, 29, 38, 46, 55]],
+  [9, [35, 50, 65, 80, 90]],
+  [11, [40, 58, 76, 96, 110]],
+  [13, [45, 69, 93, 117, 140]],
+  [15, [55, 85, 115, 145, 170]],
+  [16, [70, 100, 130, 160, 195]],
+  [17, [85, 121, 157, 193, 220]],
+  [18, [110, 149, 188, 227, 255]],
+];
+const ENCUMBRANCE_EXCEPTIONAL = [
+  [50, [135, 174, 213, 252, 280]],
+  [75, [160, 199, 238, 277, 305]],
+  [90, [185, 224, 263, 302, 330]],
+  [99, [235, 274, 313, 352, 380]],
+  [100, [335, 374, 413, 452, 480]],
+];
+export function encumbranceOf(score, percent = 0, weightallow = 0) {
+  const s = clampScore(score);
+  const p = Math.min(100, Math.max(0, Math.round(num(percent, 0))));
+  let row;
+  if (s === 18 && p > 0) row = ENCUMBRANCE_EXCEPTIONAL.find(([upTo]) => p <= upTo)?.[1];
+  else if (s <= 1) row = [0, 1, 1, 1, 1];
+  else if (s >= 19) row = [weightallow, weightallow + 39, weightallow + 78, weightallow + 117, weightallow + 145];
+  else row = ENCUMBRANCE.find(([upTo]) => s <= upTo)?.[1];
+  const [unencumbered, light, moderate, heavy, severe] = row ?? [weightallow, weightallow, weightallow, weightallow, weightallow];
+  return { unencumbered, light, moderate, heavy, severe };
+}
 export function strengthOf(score, percent = 0) {
   const s = clampScore(score);
   const p = Math.min(100, Math.max(0, Math.round(num(percent, 0))));
   const [hitadj, dmgadj, weightallow, opendoors, bendbars] = s === 18 && p > 0 ? byScore(EXCEPTIONAL, p === 0 ? 100 : p) : byScore(STRENGTH, s);
-  return { hitadj, dmgadj, weightallow, opendoors, bendbars };
+  return { hitadj, dmgadj, weightallow, opendoors, bendbars, encumbrance: encumbranceOf(s, p, weightallow) };
 }
 // Dexterity: reaction adjustment (surprise, and initiative: subtracted),
 // missile attack adjustment, defensive adjustment (to AC).

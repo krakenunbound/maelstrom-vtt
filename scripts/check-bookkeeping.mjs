@@ -65,8 +65,14 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
   assert(bk.encumbranceOf(d35, { abilities: { strength: { score: 25 } }, inventorylist: {} }).max === 800, "3.5E Str 25: a heavy load of 800 lb. (x4 for each 10 above 20)");
   assert(bk.encumbranceOf(d35, { abilities: { strength: { score: 10 } }, size: "Small", inventorylist: {} }).max === 75, "3.5E Small: three quarters");
   const d2e = rulesetFor("AD&D 2E").bookkeeping;
-  const two = bk.encumbranceOf(d2e, { abilities: { strength: { score: 12, weightallow: 45 } }, movement: 12, inventorylist: { a: { name: "Plate", weight: 50, carried: 2, type: "Armor" }, b: { name: "Sack of loot", weight: 40 } } });
-  assert(two.level.id === "moderate" && two.level.speed === 6 && two.level.effect === "ATK: -1", `2E 90 lb. on a 45 lb. allowance: moderate, movement 6, -1 to hit: ${JSON.stringify(two.level)}`);
+  // The PHB's Table 47, Strength 12: unencumbered to 45, light 69, moderate 93, heavy 117, severe 140 (rules.mjs).
+  const str12 = { score: 12, weightallow: 45, encumbrance: { unencumbered: 45, light: 69, moderate: 93, heavy: 117, severe: 140 } };
+  const two = bk.encumbranceOf(d2e, { abilities: { strength: str12 }, movement: 12, inventorylist: { a: { name: "Plate", weight: 50, carried: 2, type: "Armor" }, b: { name: "Sack of loot", weight: 40 } } });
+  assert(two.level.id === "moderate" && two.level.speed === 6 && two.level.effect === "ATK: -1", `2E 90 lb. with Strength 12: moderate, movement 6, -1 to hit: ${JSON.stringify(two.level)}`);
+  const heavy2e = bk.encumbranceOf(d2e, { abilities: { strength: str12 }, movement: 12, inventorylist: { a: { name: "Plate", weight: 50, carried: 2, type: "Armor" }, b: { name: "Sack of loot", weight: 60 } } });
+  assert(heavy2e.level.id === "heavy" && heavy2e.level.speed === 4 && heavy2e.level.effect === "ATK: -2; AC: -1", `2E 110 lb.: heavy, movement 4, -2 to hit, AC 1 worse: ${JSON.stringify(heavy2e.level)}`);
+  const { strengthOf: str2e } = await import("../shared/adnd2e/rules.mjs");
+  assert(JSON.stringify(str2e(12).encumbrance) === JSON.stringify(str12.encumbrance) && str2e(18, 100).encumbrance.severe === 480, "2E's Table 47 by Strength (12; 18/00)");
   const mg = rulesetFor("Traveller").bookkeeping;
   let t = { inventorylist: { g: { name: "Autopistol", type: "Weapon", damage: "3D-3", magazine: 2, subtype: "Ranged" }, m: { name: "Autopistol Magazine", count: 1 } } };
   const shots = [];
