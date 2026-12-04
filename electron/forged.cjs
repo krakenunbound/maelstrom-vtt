@@ -988,4 +988,13 @@ async function dropOnForged(table, record, source, from) {
   return { record: updated, added: "item", summary };
 }
 
-module.exports = { rulesForged, libraryForged, buildForged, buildCrew, editForged, actionForged, crewAction, awardForged, dropOnForged, crewOf, isForged, isForgedRuleset, RULESET_NAME, EDIT_PATHS };
+// The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7). No check hook: siegeCheck's core roll, as before.
+const hooks = {
+  isRecord: isForged,
+  isCampaign: isForgedRuleset,
+  levelUp: "Forged in the Dark has no levels: a full xp track gives an advance (a special ability or an action dot) on the sheet.",
+  edit: editForged,
+  drop: (table, record, source, from) => dropOnForged(table, record, source, from),
+};
+
+module.exports = { hooks, rulesForged, libraryForged, buildForged, buildCrew, editForged, actionForged, crewAction, awardForged, dropOnForged, crewOf, isForged, isForgedRuleset, RULESET_NAME, EDIT_PATHS };

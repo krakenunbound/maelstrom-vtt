@@ -110,4 +110,35 @@ async function editBf(table, record, changes, seat) {
   return table.records.update(record.id, { name, data: rules.derive(data) }, table.seat, { replace: true });
 }
 
-module.exports = { rulesBf, buildBf, checkBf, levelUpBf, editBf, isBf, isBfRuleset, RULESET_NAME, EDIT_PATHS };
+// The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7).
+const hooks = {
+  isRecord: isBf,
+  isCampaign: isBfRuleset,
+  // A save (d20 at or above), the ability roll (d20 + bonus at or above the level's target), a thief ability (d100) or loyalty (2d6).
+  check: (table, record, ask, from) => checkBf(table, record, { kind: ask.kind, attribute: ask.attribute, skill: ask.skill, bonus: ask.bonus, label: ask.label }, from),
+  levelUp: (table, record, { from }) => levelUpBf(table, record, from),
+  edit: editBf,
+  async drop(table, record, source, from, { siege }) {
+    const who = from || record.name;
+    // A Basic Fantasy sheet takes items (a weapon, armor or shield ready) and spells (a Magic-User's into the spellbook, a Cleric's prepared).
+    const data = structuredClone(record.data);
+    const rules = await rulesBf();
+    let added;
+    if (source.type === "item") {
+      const list = (data.inventorylist = data.inventorylist ?? {});
+      const { engine } = await siege();
+      const { fgPath: _path, ...copy } = structuredClone(source.data ?? {});
+      list[engine.nextId(list)] = { ...copy, name: source.name, count: 1, carried: rules.isWeapon(copy) || rules.isArmor(copy) || rules.isShield(copy) ? 2 : 1 };
+      added = "item";
+    } else if (source.type === "spell") {
+      const key = rules.casterOf(data.class)?.kind === "arcane" ? "spellbook" : "prepared";
+      data[key] = [...new Set([...(Array.isArray(data[key]) ? data[key] : []), source.name])];
+      added = "spell";
+    } else throw new Error("A Basic Fantasy sheet takes items and spells; race and class come with the character wizard.");
+    const updated = table.records.update(record.id, { data: rules.derive(data) }, table.seat, { replace: true });
+    table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
+    return { record: updated, added };
+  },
+};
+
+module.exports = { rulesBf, buildBf, checkBf, levelUpBf, editBf, isBf, isBfRuleset, RULESET_NAME, EDIT_PATHS, hooks };

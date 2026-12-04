@@ -193,4 +193,34 @@ async function edit2e(table, record, changes, seat) {
   return table.records.update(record.id, { name, data: withFeatures(table, withProficiencies(rules, table, rules.derive(data))) }, table.seat, { replace: true });
 }
 
-module.exports = { rules2e, build2e, check2e, levelUp2e, edit2e, is2e, is2eRuleset, RULESET_NAME, EDIT_PATHS };
+// The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7).
+const hooks = {
+  isRecord: is2e,
+  isCampaign: is2eRuleset,
+  // A save (d20 at or above its number), an ability check (d20 at or under the score) or a thief skill (d100).
+  check: (table, record, ask, from) => check2e(table, record, { kind: ask.kind, attribute: ask.attribute, skill: ask.skill, bonus: ask.bonus, label: ask.label }, from),
+  levelUp: (table, record, { from, packageKey }) => levelUp2e(table, record, from, packageKey),
+  edit: edit2e,
+  async drop(table, record, source, from, { siege }) {
+    const who = from || record.name;
+    // A 2E sheet takes items (into the gear: a weapon, armor or shield worn) and spells (by name).
+    const data = structuredClone(record.data);
+    const rules = await rules2e();
+    let added;
+    if (source.type === "item") {
+      const list = (data.inventorylist = data.inventorylist ?? {});
+      const { engine } = await siege();
+      const { fgPath: _path, ...copy } = structuredClone(source.data ?? {});
+      list[engine.nextId(list)] = { ...copy, name: source.name, count: 1, carried: rules.isWeapon(copy) || rules.isArmor(copy) || rules.isShield(copy) ? 2 : 1 };
+      added = "item";
+    } else if (source.type === "spell") {
+      data.spells = [...new Set([...(Array.isArray(data.spells) ? data.spells : []), source.name])];
+      added = "spell";
+    } else throw new Error("A 2E sheet takes items and spells; race and class come with the Character Wizard and level up.");
+    const updated = table.records.update(record.id, { data: rules.derive(data) }, table.seat, { replace: true });
+    table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
+    return { record: updated, added };
+  },
+};
+
+module.exports = { rules2e, build2e, check2e, levelUp2e, edit2e, is2e, is2eRuleset, RULESET_NAME, EDIT_PATHS, hooks };

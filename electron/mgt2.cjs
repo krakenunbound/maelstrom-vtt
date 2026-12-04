@@ -346,4 +346,28 @@ async function lifeAction(table, owner, { action = "view", name, fn, args, build
   throw new Error("Which action? start, view, call, details, build or cancel.");
 }
 
-module.exports = { rulesMgt2, buildMgt2, taskMgt2, editMgt2, isMgt2, isMgt2Ruleset, lifeAction, RULESET_NAME, EDIT_PATHS };
+// The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7).
+const hooks = {
+  isRecord: isMgt2,
+  isCampaign: isMgt2Ruleset,
+  // A task (2d6 + DM + skill against the difficulty's number: dc, Average 8); bonus a modifier, advantage boon/bane.
+  check: (table, record, ask, from) => taskMgt2(table, record, { skill: ask.skill, attribute: ask.attribute, difficulty: Number(ask.dc ?? ask.cl) || 8, modifier: Number(ask.bonus) || 0, boon: ask.advantage, label: ask.label }, from),
+  levelUp: "Traveller has no levels: change a skill or a characteristic on the sheet (training, a new term).",
+  edit: editMgt2,
+  async drop(table, record, source, from) {
+    const who = from || record.name;
+    if (source.type !== "item") throw new Error("A Traveller sheet takes gear.");
+    const data = structuredClone(record.data);
+    const list = (data.inventorylist = data.inventorylist ?? {});
+    const { fgPath: _path, ...copy } = source.data ?? {};
+    const rules = await rulesMgt2();
+    const key = `id-${String(Object.keys(list).length + 1).padStart(5, "0")}`;
+    list[key] = { ...copy, name: source.name, count: 1, carried: rules.isArmour(copy) || rules.isWeapon(copy) ? 2 : 1 };
+    const updated = table.records.update(record.id, { data: rules.derive(data) }, table.seat, { replace: true });
+    const summary = `${record.name} gets ${source.name}.`;
+    table.say(summary, who, record.visibility === "gm");
+    return { record: updated, added: "item", summary };
+  },
+};
+
+module.exports = { rulesMgt2, buildMgt2, taskMgt2, editMgt2, isMgt2, isMgt2Ruleset, lifeAction, RULESET_NAME, EDIT_PATHS, hooks };

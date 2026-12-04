@@ -481,4 +481,32 @@ async function tableFate(table, action, args = {}, seat, from) {
   }
 }
 
-module.exports = { rulesFate, fateTable, sceneAspects, addAspect, findAspect, useFreeInvoke, buildFate, editFate, rollFate, invokeFate, actionFate, tableFate, fourDF, spendPoints, payInvokes, isFate, isFateRuleset, gameFor, RULESETS, TABLE_ID, RESULT, EDIT_PATHS };
+// The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7). Fate Core and Fate Accelerated alike.
+const hooks = {
+  isRecord: isFate,
+  isCampaign: isFateRuleset,
+  // 4dF + the skill (or approach: attribute or skill) to overcome, against cl (or dc) as the opposition.
+  async check(table, record, ask, from) {
+    const rolled = await rollFate(table, record, { skill: ask.skill ?? ask.attribute, action: "overcome", opposition: ask.dc ?? ask.cl ?? 0, bonus: ask.bonus }, from);
+    return { ...rolled, success: rolled.shifts >= 0 };
+  },
+  levelUp: "Fate has no levels: a character grows at milestones (minor, significant, major: the sheet's Milestones).",
+  edit: editFate,
+  async drop(table, record, source, from) {
+    const who = from || record.name;
+    // A Fate sheet takes a stunt (from the books' lists); anything else is written into its extras.
+    if (source.type === "fatestunt") {
+      const result = await actionFate(table, record, "stunt-add", { name: source.name, text: String(source.data?.summary ?? source.data?.text ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), skill: String(source.data?.skill ?? "") }, table.seat, who);
+      return { record: result.record, added: "stunt", summary: `${record.name} learns ${source.name}.` };
+    }
+    const rules = await rulesFate();
+    const data = structuredClone(record.data);
+    data.extras = `${String(data.extras ?? "").trim()}${String(data.extras ?? "").trim() ? "\n" : ""}${source.name}`.slice(0, 8000);
+    const updated = table.records.update(record.id, { data: rules.derive(data) }, table.seat, { replace: true });
+    const summary = `${record.name} gets ${source.name} (written into the extras).`;
+    table.say(summary, who, record.visibility === "gm");
+    return { record: updated, added: "extra", summary };
+  },
+};
+
+module.exports = { hooks, rulesFate, fateTable, sceneAspects, addAspect, findAspect, useFreeInvoke, buildFate, editFate, rollFate, invokeFate, actionFate, tableFate, fourDF, spendPoints, payInvokes, isFate, isFateRuleset, gameFor, RULESETS, TABLE_ID, RESULT, EDIT_PATHS };
