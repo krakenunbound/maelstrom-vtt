@@ -23,7 +23,7 @@ import { SceneSettings, type SceneSettingsPatch } from "./SceneSettings";
 import { coveredSquares, outline, place as placeArea, toPixels } from "../../shared/actions/areas.mjs";
 import { TokenBadges as EffectBadges, TokenFx, tokenFxClasses, type FxKey } from "./TokenFx";
 import { BuffBar } from "../effects/BuffBar";
-import { carriesCreatureDrop, dropOnCreature } from "../effects/drops";
+import { carriesCreatureDrop, dropOnCreature, SET_FACTION_DRAG } from "../effects/drops";
 import type { Session } from "../session/useSession";
 import { RulerPath, SharedRulers, rulerPoints, speedBand, terrainCostAt, useRulerBroadcast, useRulerKeys } from "./Ruler";
 import { TokenBadges } from "./TokenBadges";
@@ -2262,7 +2262,7 @@ function MapViewInner({
           event.stopPropagation();
           return;
         }
-        if (["application/x-kraken-record", "application/x-kraken-ct", "application/x-kraken-faction", "application/x-kraken-damage", "application/x-kraken-card"].some((type) => [...event.dataTransfer.types].includes(type)) || carriesCreatureDrop([...event.dataTransfer.types])) {
+        if (["application/x-kraken-record", "application/x-kraken-ct", "application/x-kraken-faction", "application/x-kraken-damage", "application/x-kraken-card", SET_FACTION_DRAG].some((type) => [...event.dataTransfer.types].includes(type)) || carriesCreatureDrop([...event.dataTransfer.types])) {
           event.preventDefault();
           event.stopPropagation();
         }
@@ -2347,6 +2347,16 @@ function MapViewInner({
               window.dispatchEvent(new CustomEvent("kraken-card-used", { detail: used.id ?? "" }));
             }
           }
+          return;
+        }
+        // A side's icon from the combat tracker dropped on a token (the GM's): that token's side, as its menu's.
+        const side = event.dataTransfer.getData(SET_FACTION_DRAG);
+        if (side && gm) {
+          event.preventDefault();
+          event.stopPropagation();
+          const hit = tokenAt(worldAt(cssX(event.clientX), cssY(event.clientY)));
+          if (!hit) setHint("Drop it on a creature's token.");
+          else if (["friend", "neutral", "foe"].includes(side) && hit.faction !== side) actions.updateToken(hit.id, { faction: side as "friend" | "neutral" | "foe" });
           return;
         }
         // A side from the combat tracker (FG's faction chip): all of it in formation where it fell.

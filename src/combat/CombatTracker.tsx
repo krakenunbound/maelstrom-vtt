@@ -12,7 +12,8 @@ import { TOKEN_DRAG } from "../ui/QuickSlots";
 import { FateLine } from "./FateLine";
 import { CreatureDetails } from "./CreatureDetails";
 import { BuffBar } from "../effects/BuffBar";
-import { carriesCreatureDrop, dropOnCreature } from "../effects/drops";
+import { TurnTimer } from "./TurnTimer";
+import { carriesCreatureDrop, dropOnCreature, SET_FACTION_DRAG } from "../effects/drops";
 import { TrackerButtons, wordsOf, textOfWords } from "../core/tracker/actions";
 import { ProgressBoxes } from "../core/parts/ProgressBoxes";
 import { RANK_NAMES, RANKS } from "../../shared/ironsworn/rules.mjs";
@@ -132,9 +133,17 @@ function Row({ entry, session, active }: { entry: CombatEntry; session: Session;
       // A damage or healing roll from chat dropped here applies to this creature (FG's drop on the tracker).
       onDragOver={(event) => {
         if (carriesCreatureDrop([...event.dataTransfer.types])) event.preventDefault();
-        if (gm && [...event.dataTransfer.types].some((type) => type === "application/x-kraken-damage" || type === "application/x-kraken-turn" || type === "application/x-kraken-init")) event.preventDefault();
+        if (gm && [...event.dataTransfer.types].some((type) => type === "application/x-kraken-damage" || type === "application/x-kraken-turn" || type === "application/x-kraken-init" || type === SET_FACTION_DRAG)) event.preventDefault();
       }}
       onDrop={(event) => {
+        // A side's icon from the tracker's foot: this creature's side (as its side chip's click, all at once).
+        const side = gm ? event.dataTransfer.getData(SET_FACTION_DRAG) : "";
+        if (side === "friend" || side === "neutral" || side === "foe") {
+          event.preventDefault();
+          event.stopPropagation();
+          if (side !== entry.faction) session.ct("update", { id: entry.id, patch: { faction: side } });
+          return;
+        }
         // An effect from the Effects list, a chat roll (by its type: damage, healing, an attack), a sheet's action.
         if (carriesCreatureDrop([...event.dataTransfer.types])) {
           event.preventDefault();
@@ -718,6 +727,8 @@ function InitiativeTracker({ session }: { session: Session }) {
             </button>
           ) : null}
         </span>
+        {/* The turn timer (Settings > Combat): the active creature's time left, the same on every seat. */}
+        <TurnTimer timer={combat.timer} />
         {ownEntry && tracker?.ownActions?.length ? (
           // The ruleset's buttons for the viewer's own creature (a player's character; the GM's, whose turn it is).
           <span className="ct-own" aria-label={`${ownEntry.name}'s actions`}>
@@ -821,6 +832,25 @@ function InitiativeTracker({ session }: { session: Session }) {
                   event.dataTransfer.effectAllowed = "copy";
                 }}>
                   {side === "friend" ? "Friends" : side === "neutral" ? "Neutral" : "Foes"}
+                </span>
+              ))}
+            </span>
+            {/* A side's icon: drag it onto a creature's row or its token, and that creature is on that side. */}
+            <span className="ct-side-icons" role="group" aria-label="Drag a side onto a creature">
+              {(["friend", "neutral", "foe"] as const).map((side) => (
+                <span
+                  key={side}
+                  className={`ct-side-icon ${side}`}
+                  draggable
+                  data-set-faction={side}
+                  title={`Drag onto a creature's row or token: it becomes ${side === "foe" ? "a foe" : side === "friend" ? "a friend" : "neutral"}`}
+                  aria-label={`Make ${side}`}
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData(SET_FACTION_DRAG, side);
+                    event.dataTransfer.effectAllowed = "copy";
+                  }}
+                >
+                  <Icon name={`side-${side}`} size={16} />
                 </span>
               ))}
             </span>
