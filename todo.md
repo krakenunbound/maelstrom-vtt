@@ -23,7 +23,7 @@ way are in [BUGLIST.md](BUGLIST.md), "Found writing the guides".
 - [ ] Sound packs: a credits file inside a pack (both builders take audio only); `build-sound-packs.mjs` `--author` and refusing the official pack names; the in-app maker to take new creature and weapon folders; packs to carry chat-trigger rules; the Chat triggers tab to add a rule.
 - [ ] Missing sounds: `sfx/Effects/Surprise` ships empty; spell Crit, spell Fumble and Arcane Hit have no default triggers.
 - [ ] A GM's own Map Studio art pack as a first-class pack: folder-to-kind mapping, `_end` wall caps and path detection for any pack, a pack without `<gridsize>` sidecars listed, Map Studio reading the Art Packs folder.
-- [ ] Token shapes as a setting (today round, or rounded rectangles when not square).
+- [x] Token shapes as a setting (today round, or rounded rectangles when not square). **Done:** table option `tokenShape` (circle, square, hex, none) in Settings > Tokens & Map > Token frame and `kraken_table_options`; sent to every player; drawn by MapView with src/table/tokenShape.ts and styles.css (the hexagon's ring and glows follow its edge; none keeps the disc of a token with no picture). check-token-display. Not yet looked at in the app (no Electron run allowed then).
 
 ### Maps
 - [ ] Sound links on maps: a pin linked to a sound shows its icon but does nothing; dropping a sound, a book page or a book picture on the table's map is ignored.

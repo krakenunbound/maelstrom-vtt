@@ -1931,6 +1931,7 @@ const TOOLS = [
       facingIndicator: { type: "boolean", description: "FG's TFAC: the facing arrow on tokens (default on)" },
       tokenFill: { type: "string", enum: ["80", "100"], description: "FG's TASG: a token's picture fills 80% of its squares (default) or all of them" },
       initIndicator: { type: "string", enum: ["glow", "ring", "off"], description: "FG's INITIND: the mark on the token whose turn it is" },
+      tokenShape: { type: "string", enum: ["circle", "square", "hex", "none"], description: "Settings > Tokens & Map > Token frame, for every seat: circle (default; a rounded rectangle when the token is not square), square, hex (a hexagon), or none (the picture as it is, no ring; a token without a picture keeps its disc)" },
       bookkeeping: {
         type: "object",
         description: "Settings > Bookkeeping, each on unless switched off (a relaxed table's 'fun mode' hand-waves it): ammo (an attack spends its arrows, bolts, bullets, rounds; none left refuses it), consumables (potions, scrolls, charges used up), rations (food and water eaten each day and on a long rest, the game's penalty for going without), light (a torch or a lantern's oil out of the pack when lit), encumbrance (the load's level and its penalties on the creature; off, Basic Fantasy's movement and Cairn's full inventory count nothing), variant (5E's variant encumbrance, off by default). A partial object changes only what it names.",

@@ -55,6 +55,13 @@ Rules of thumb:
   loses its sides or top and bottom.
 - A token that is not square (a cart 2 x 1) is a rounded rectangle, the
   picture covering it.
+- The GM's **Token frame** (Settings > Tokens & Map; `kraken_table_options`
+  `tokenShape`) changes that frame for every token and every seat: `circle`
+  (the above, the default), `square`, `hex` (a hexagon, stretched on a token
+  that is not square; the ring and the picture cut to it) or `none` (the
+  picture whole, `object-fit: contain`, no ring; a token with no picture
+  keeps its disc). Paint for the circle: a round token reads in every frame,
+  and with `none` its transparent corners show the map.
 - Where the picture is transparent, the map shows through (the disc behind a
   picture is transparent). A creature cut out on a transparent ground reads
   as a figure standing on the map.

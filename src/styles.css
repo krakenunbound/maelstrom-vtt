@@ -535,6 +535,41 @@ select {
 .token-rect { container-type: size; }
 .token-rect .token-disc { border-radius: 14cqmin; }
 
+/* The table's token frame (tokenShape; src/table/tokenShape.ts). The circle above is the default. */
+.token.token-shape-square .token-disc { border-radius: 0; }
+/* A hexagon (stretched on a token that is not square): the ring and the picture are each cut to it, the disc itself
+   is not, so its shadow and the selected, picked and active glows (drop-shadows) follow the hexagon's edge. */
+.token.token-shape-hex .token-disc,
+.token.token-shape-none .token-disc {
+  position: relative;
+  overflow: visible;
+  border-radius: 0;
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+.token.token-shape-hex .token-disc { --hex: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+.token.token-shape-hex .token-disc::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--ring-width, 2px));
+  background: var(--ring-color, #888);
+  clip-path: var(--hex);
+}
+.token.token-shape-hex .token-disc > * { position: relative; }
+.token.token-shape-hex .token-disc > img,
+.token.token-shape-hex .token-disc > video { clip-path: var(--hex); }
+/* None: the picture as it is, whole, with no ring (a token without a picture keeps its disc: no class). */
+.token.token-shape-none .token-disc { border-width: 0 !important; }
+.token.token-shape-none .token-disc > img,
+.token.token-shape-none .token-disc > video { object-fit: contain; }
+.token:is(.token-shape-hex, .token-shape-none).token-selected .token-disc,
+.token:is(.token-shape-hex, .token-shape-none).token-picked .token-disc { box-shadow: none; filter: drop-shadow(0 0 2px #ffd36b) drop-shadow(0 0 6px rgba(255, 211, 107, 0.85)); }
+.token:is(.token-shape-hex, .token-shape-none).token-active:not(.token-active-ring) .token-disc { box-shadow: none; filter: drop-shadow(0 0 3px var(--brass, #d2a15a)) drop-shadow(0 0 10px rgba(210, 161, 90, 0.85)); }
+.token:is(.token-shape-hex, .token-shape-none).token-dead .token-disc { filter: grayscale(0.85); }
+.token:is(.token-shape-hex, .token-shape-none).token-sensed .token-disc { filter: grayscale(1) brightness(0.35); }
+
 /* A token's picture at its own scale (an animated top-down token): centred on the token, over its ring, unclipped. */
 .token-art-free {
   position: absolute;

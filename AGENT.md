@@ -112,6 +112,7 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | Ping the map; Pull players to my view (the map's players button, Shift+ping) | `kraken_ping` (pull, squares) |
 | The ruler (right-drag, waypoints; seen by every seat on the map, in the measurer's colour), by the diagonal rule (campaign: `kraken_table_options` diagonal; a scene's own: `kraken_scene_settings` diagonal) | `kraken_ruler` (squares, show) |
 | Settings > Tokens and measuring: what players see of health (bar, dot, on hover, off) and names; a token's unidentified name, its senses line, its elevation (Alt+wheel) | `kraken_table_options` healthNpc, healthPc, names, diagonal; `kraken_token_update` unidentified, senses, elevation |
+| Settings > Tokens & Map > Token frame: every token drawn as a circle (default), square, hexagon, or none (the picture as it is), on every seat | `kraken_table_options` tokenShape (circle, square, hex, none) |
 | Fog of war (explored areas kept by the host per player and scene); Scene > Reset explored | `kraken_line_of_sight` (explored counts; resetExplored) |
 | Magical darkness (a light's menu) | `kraken_light` darkness |
 | Undo a move (Ctrl+Z, the token menu), this turn's path; the GM's Moves waiting strip (Accept, Cancel, all) while movement is locked | `kraken_token_move` undo, path, requests, approve |
