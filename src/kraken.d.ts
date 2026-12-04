@@ -139,6 +139,7 @@ export type KrakenApi = {
   setSceneImage: (bytes: ArrayBuffer, mime: string) => Promise<void>;
   preloadSceneImage: (bytes: ArrayBuffer, mime: string) => Promise<number>;
   ownPictureAdd: (name: string, bytes: ArrayBuffer) => Promise<{ file: string; id: string | null; name: string }>;
+  campaignAssetAdd: (kind: "tokens" | "portraits", name: string, bytes: ArrayBuffer) => Promise<{ kind: string; file: string; id: string }>;
   setTokenArt: (list: { id: string; bytes: ArrayBuffer; mime: string }[], keep?: boolean) => Promise<void>;
   campaignView: (id: string) => Promise<{ view: KrakenView | null; hasBundle: boolean }>;
   campaignBundle: (id: string) => Promise<Uint8Array | null>;
