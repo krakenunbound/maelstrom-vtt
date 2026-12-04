@@ -1087,7 +1087,7 @@ const TOOLS = [
   {
     name: "kraken_character_drop",
     description:
-      "Drop a record on a character sheet, as dragging it from a list (Classes, Races, Spells, Items, Parcels) onto the sheet in FG (a treasure parcel: its items into the gear and its coins into the purse; a 5E sheet takes items, feats and spells): a race or class package goes into the packages at 1st level (its primes set; a class gives 1st level's hit points; a race replaces the old race), a spell or power into the powers (bound to the one class that casts it), an item into the gear (equipped when it is worn or a weapon). Chat says what was added. A second class is refused (that is dual class or reclass at a level up: kraken_class_change). A 5E sheet takes items only. record: the record's id, or its name (with type to tell same-named records apart).",
+      "Drop a record on a character sheet, as dragging it from a list (Classes, Races, Spells, Items, Parcels) onto the sheet in FG (a treasure parcel: its items into the gear and its coins into the purse; a 5E sheet takes items, feats and spells here, and a race, background or class through kraken_character_apply): a race or class package goes into the packages at 1st level (its primes set; a class gives 1st level's hit points; a race replaces the old race), a spell or power into the powers (bound to the one class that casts it), an item into the gear (equipped when it is worn or a weapon). Chat says what was added. A second class is refused (that is dual class or reclass at a level up: kraken_class_change). record: the record's id, or its name (with type to tell same-named records apart).",
     inputSchema: object({ id: string("The character's record id"), record: string("The record to drop: its id or name"), type: { type: "string", enum: ["siegepackage", "siegepower", "item", "feat", "spell", "treasureparcel"] } }, ["id", "record"]),
     async run(args, ctx) {
       const table = needTable(ctx);
@@ -1098,6 +1098,7 @@ const TOOLS = [
         table.records.get(args.record) ??
         table.records.list(args.type ? { type: args.type } : {}).find((item) => item.type !== "character" && item.name.toLowerCase() === wanted);
       if (!source) throw new Error(`No record "${args.record}".`);
+      if (dnd5e.is5e(character) && ["race", "race_subrace", "background", "class"].includes(source.type)) throw new Error(`On a 5E sheet a ${source.type === "race_subrace" ? "race" : source.type} is applied with its choices: kraken_character_apply.`);
       // A treasure parcel (FG's drop on a sheet): its items into the gear, its coins into the purse.
       if (source.type === "treasureparcel") {
         await require("../content.cjs").parcelAction(table, { action: "character", id: source.id, character: character.id }, "Agent");
@@ -1110,6 +1111,35 @@ const TOOLS = [
       }
       const { record: updated, added, summary } = await dropOnCharacter(table, character, source, "Agent");
       return out({ added, summary, race: updated.data.race, level: updated.data.level, hp: updated.data.hp, packages: Object.values(updated.data.packages ?? {}).map((pkg) => ({ name: pkg.name, type: pkg.packagetype, level: pkg.level })), powers: Object.values(updated.data.powers ?? {}).map((power) => power.name), gear: Object.values(updated.data.inventorylist ?? {}).map((item) => `${item.name} x${item.count}${Number(item.carried) === 2 ? " (equipped)" : ""}`) });
+    },
+  },
+  {
+    name: "kraken_character_apply",
+    description:
+      "D&D 5E (and Descending Darkness): a Race, Background or Class record dropped on a character sheet, applied with the choices the 5E wizard asks, as dragging it from a book's list onto the sheet does (its dialog). plan true: what it asks, nothing changed: decisions [{ id, type, label, options }] (pick one of options for each; a choice can open more, so ask again with the choices so far), kits, legacyKit, wealthRoll, notes. Then apply with choices { [decision id]: value } (\"ancestry\": a race's subrace; \"kit\": a kit's letter, or equipment / wealth for a Legacy class; \"kitpick:<key>\": a Legacy kit's picks). Race: its ability increases (a Legacy race's fixed +2/+1; none while the background is a 2024 one, which gives them), size, speed, languages, traits, darkvision, skills and tools; a race already there is replaced as the Race but what it gave stays. Background: skills, tools, languages, its feat or an Origin feat, feature, kit and coin; a 2024 one's +2/+1 or three +1s. Class: the first class at level 1 (saves, armor and weapons, skills chosen, features, hit points, kit or a Legacy class's rolled starting wealth); a character with a class is refused: a level in another class is kraken_level_up with className. Chat says what was added.",
+    inputSchema: object(
+      {
+        id: string("The character's record id"),
+        record: string("The race, subrace, background or class: its id or name"),
+        type: { type: "string", enum: ["race", "race_subrace", "background", "class"] },
+        choices: { type: "object", description: "{ decision id: value } from plan" },
+        plan: { type: "boolean", description: "Only say what it asks" },
+      },
+      ["id", "record"],
+    ),
+    async run(args, ctx) {
+      const table = needTable(ctx);
+      const character = table.records.get(args.id);
+      if (!character || character.type !== "character") throw new Error(`No character "${args.id}".`);
+      if (!dnd5e.is5e(character)) throw new Error("kraken_character_apply is for a D&D 5E character; kraken_character_drop for the others.");
+      const wanted = String(args.record).toLowerCase();
+      const types = args.type ? [args.type] : ["race", "race_subrace", "background", "class"];
+      const source = table.records.get(args.record) ?? table.records.list({}).find((item) => types.includes(item.type) && item.name.toLowerCase() === wanted);
+      if (!source) throw new Error(`No race, background or class "${args.record}".`);
+      const result = await dnd5e.apply5e(table, character, source, { choices: args.choices ?? {}, plan: args.plan === true }, table.seat, "Agent");
+      if (result.plan) return out(result.plan);
+      const data = result.record.data;
+      return out({ summary: result.summary, species: data.species, background: data.background, level: data.level, hp: data.hp, abilities: Object.fromEntries(Object.entries(data.abilities).map(([stat, row]) => [stat, row.score])), skills: Object.entries(data.skills).filter(([, row]) => row.prof).map(([key]) => key), languages: data.languages, feats: data.feats });
     },
   },
   {

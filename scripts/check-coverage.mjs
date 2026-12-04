@@ -73,6 +73,7 @@ const MESSAGES = {
   "character-import": "kraken_character_import",
   "class-change": "kraken_class_change",
   "character-drop": "kraken_character_drop",
+  "character-apply": "kraken_character_apply",
   prefs: "kraken_dice_settings",
   library: "kraken_library",
   "token-place": "kraken_token_place",

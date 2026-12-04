@@ -493,3 +493,42 @@ export function gearCost(gear, items) {
 // Extra items (equipment_sub_additems.lua): every item but treasure, wondrous items and magic.
 export const addableItem = (item) => !/^(treasure|wondrous item|woundrous item)$/i.test(String(item?.data?.type ?? "").trim()) && !/magic/i.test(String(item?.data?.properties ?? ""));
 export const itemKind = (item) => (/^weapon$/i.test(String(item?.data?.type ?? "")) ? "weapon" : /^armor$/i.test(String(item?.data?.type ?? "")) ? "armor" : "gear");
+
+// Every decision now open: the follow-on ones after their parent (an Ability Score Improvement's choice, a
+// background's or a Legacy race's +2/+1 or three +1s); page "class" never opens a race's or background's options.
+// The wizard and a race, class or background dropped on a sheet (shared/dnd5e/apply.mjs) both ask through this.
+/** @param {any[]} list @param {Record<string, string>} [choices] @param {{ page?: string, backgroundAbilities?: string[] }} [options] */
+export function expandDecisions(list, choices = {}, { page = "", backgroundAbilities = [] } = {}) {
+  return list.flatMap((item) => {
+    if (item.type === "asiorfeat") return [item, ...asiOrFeatDecisions(item.id, choices[item.id], choices[`${item.id}:asioption`])];
+    if (item.type === "asioption" && page !== "class") {
+      const prefix = item.id.split(":")[0];
+      return [item, ...backgroundAsiDecisions(choices[item.id] ?? "", prefix === "background" ? backgroundAbilities : [], prefix)];
+    }
+    return [item];
+  });
+}
+
+// A decision's options as the wizard offers them (refreshOverallDecision): what another choice of its kind took is
+// gone; a feat from its category, not one already had; a subclass of the class; a race's cantrip from a class's
+// list; expertise in a skill the character has; a skill or language not already given.
+//   ctx: { decisions, choices, feats, subclasses, classRecord, spells, knownSpells, fixedSkills, haveSkills,
+//          knownLanguages, takenFeats }
+export function decisionOptions(item, ctx = {}) {
+  const { decisions = [], choices = {}, feats = [], subclasses = [], classRecord = null, spells = [], knownSpells = [], fixedSkills = [], haveSkills = [], knownLanguages = [], takenFeats = [] } = ctx;
+  if (item.type === "feat") {
+    const taken = new Set([...takenFeats, ...decisions.filter((other) => other.type === "feat" && other.id !== item.id).map((other) => choices[other.id])].filter(Boolean));
+    return feats.filter((feat) => feat.name !== "Ability Score Improvement" && (!item.category || String(feat.data?.category ?? "").toLowerCase() === item.category.toLowerCase()) && !taken.has(feat.name)).map((feat) => feat.name);
+  }
+  if (item.type === "subclass") return subclassesOf(classRecord, subclasses).map((record) => record.name);
+  if (item.type === "cantrip") {
+    const taken = [...knownSpells, ...decisions.filter((other) => other.type === "cantrip" && other.id !== item.id).map((other) => choices[other.id])];
+    return classSpells(spells, item.list ?? "", 0).filter((spell) => !taken.includes(spell.name)).map((spell) => spell.name);
+  }
+  const group = (id) => id.split(":").slice(0, -1).join(":");
+  const others = decisions.filter((other) => other.type === item.type && other.id !== item.id && (item.type !== "asi" || group(other.id) === group(item.id))).map((other) => choices[other.id]);
+  if (item.type === "expertise") return haveSkills.filter((key) => !others.map(skillKey).includes(key)).map((key) => SKILLS[key]?.[0] ?? key);
+  if (item.type === "skill") return item.options.filter((key) => !fixedSkills.includes(key) && !others.map(skillKey).includes(key)).map((key) => SKILLS[key]?.[0] ?? key);
+  const known = item.type === "language" ? knownLanguages : [];
+  return item.options.filter((option) => !others.includes(option) && !known.includes(option));
+}
