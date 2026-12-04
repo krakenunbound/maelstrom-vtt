@@ -20,7 +20,7 @@ The agent's choices for the two review items in todo.md ("Art and maps for the b
 
 ## For the GM: SRD H3 portraits worth a second look
 
-SRD 5.2.1 went all-H3 by the GM's pick; these H3 pictures show the wrong creature or a frame, and the old painting (b1725822) may be the better one. Nothing was changed.
+SRD 5.2.1 went all-H3 by the GM's pick; these H3 pictures show the wrong creature or a frame, and the old painting (b1725822) may be the better one. After 1.0.1 (phase 6) all 13 went back to the old painting, which shows the right creature with no frame in every case.
 
 - `hawk`: H3 shows a cat-like beast
 - `raven`: H3 shows a furry cat-like beast
