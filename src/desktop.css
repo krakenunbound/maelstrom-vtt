@@ -4389,3 +4389,6 @@ label.set-row { cursor: pointer; }
 .quick-map-grid label:has(input:checked) { background: var(--brass); border-color: var(--brass); }
 .quick-map-grid label.taken { opacity: 0.4; cursor: not-allowed; }
 .quick-map-grid label:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 1px; }
+
+/* The session timer beside Hosting (Desktop.tsx SessionClock). */
+.session-clock { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.85rem; }

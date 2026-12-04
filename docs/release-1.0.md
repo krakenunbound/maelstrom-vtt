@@ -10,10 +10,10 @@ Each phase starts with a git tag pushed to GitHub. To undo a phase and
 everything after it, reset to the tag:
 
 ```powershell
-git reset --hard v1.0-phase1-start
+git reset --hard v1.0-phase0-start
 ```
 
-To undo only one phase, revert its commits (`git log v1.0-phaseN-start..v1.0-phaseN+1-start`).
+To undo only one phase, revert its commits (list them with `git log <tag before>..<tag after>`).
 
 | Tag | Before |
 |---|---|
@@ -30,6 +30,7 @@ written in todo.md was taken. Each can be changed later.
 - **5E long rest Hit Dice:** the campaign's 5E rules option decides (2024: all back; 2014: half), as built.
 - **Ctrl+wheel over a token sizes it:** kept.
 - **A waterskin's Exhaustion on long travel:** kept, it is the rule.
+- **Not in 1.0:** an add-on API (Maelstrom bakes features in, each with the GM's on/off switch, rather than taking add-ons), voice and video (the table uses Discord or the like), translations (English only for now), an Assistant GM role (a player with GM powers needs its own permission design).
 - **The 2E One-Shot Pregens' kit and damage text:** the GM's own FG module's data, left as written; only the converter's stray record was a bug.
 
 ## Phases
