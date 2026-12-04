@@ -203,7 +203,7 @@ function gameIn(file) {
 
 // What a module is, from its definition.xml (and whether it has a book); a
 // Kraken pack, from its own description.
-const DESCRIBED = 8;
+const DESCRIBED = 9;
 function describe(file) {
   if (packs.isPack(file)) {
     const manifest = packs.readManifest(file);
@@ -232,6 +232,8 @@ function describe(file) {
       ...gameIn(file),
       // Made from a PDF (its battles' spots are about where a room is, not exact): placed onto the map's floor.
       ...(manifest.from?.kind === "pdf" ? { fromPdf: true } : {}),
+      // Made from a Foundry module: what its importer could not bring over (foundryModule.cjs report).
+      ...(manifest.from?.kind === "foundry-module" && manifest.from.report ? { foundryReport: manifest.from.report } : {}),
       // Whether the players may read it, when the pack says (exported from a campaign).
       ...(typeof manifest.forPlayers === "boolean" ? { players: manifest.forPlayers } : {}),
       pack: true,
