@@ -129,6 +129,18 @@ async function partyView(table, seat = null) {
   };
 }
 
+// A character of a game defined by its books (electron/packGame.cjs): its experience bonus as its class gives it now
+// (the active books' class; a later book may fill it in), and the sheet worked out again once the experience is in.
+const packGameOf = (member) => require("./packGame.cjs").gameOf(member);
+async function packAward(table, member) {
+  const pack = require("./packGame.cjs");
+  const game = pack.gameOf(member);
+  const rules = await pack.rulesPg();
+  const lib = pack.libOf(table, game);
+  const cls = rules.classOf(lib, member.data?.className ?? member.data?.class);
+  return { bonus: cls ? rules.xpBonusOf(cls, member.data) : Number(member.data?.xpbonus) || 0, derive: (data) => rules.derive(data, lib) };
+}
+
 // Awards XP split across the party (PartyXPManager.awardXP), with FG's chat lines.
 async function awardXP(table, xp, from, memberId = "") {
   const { xpShares } = await partyRules();
@@ -158,11 +170,15 @@ async function awardXP(table, xp, from, memberId = "") {
   }
   for (const { member, amount: shareIn } of xpShares(amount, members)) {
     if (shareIn <= 0) continue;
-    // Basic Fantasy: a Human learns unusually quickly (+10% to all experience earned).
-    const bonus = member.data?.ruleset === "bfrpg" ? Number(member.data.xpbonus) || 0 : 0;
-    const share = bonus ? Math.round(shareIn * (1 + bonus / 100)) : shareIn;
-    table.records.update(member.id, { data: { exp: (Number(member.data.exp) || 0) + share } }, table.seat);
-    table.say(`[${share} XP${bonus ? ` (+${bonus}%)` : ""}] -> ${member.name}`, from);
+    // Basic Fantasy: a Human learns unusually quickly (+10% to all experience earned). A game defined by its books:
+    // its class's prime requisite bonus (or penalty), worked out now from the active books' class.
+    const pack = packGameOf(member) ? await packAward(table, member) : null;
+    const bonus = member.data?.ruleset === "bfrpg" ? Number(member.data.xpbonus) || 0 : pack ? pack.bonus : 0;
+    const share = bonus ? Math.max(0, Math.round(shareIn * (1 + bonus / 100))) : shareIn;
+    const exp = (Number(member.data.exp) || 0) + share;
+    if (pack) table.records.update(member.id, { data: pack.derive({ ...member.data, exp }) }, table.seat, { replace: true });
+    else table.records.update(member.id, { data: { exp } }, table.seat);
+    table.say(`[${share} XP${bonus ? ` (${bonus > 0 ? "+" : ""}${bonus}%)` : ""}] -> ${member.name}`, from);
   }
   table.say(`Awarded XP to the Party. (${amount})`, from);
   return amount;

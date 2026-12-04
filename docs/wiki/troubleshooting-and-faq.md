@@ -36,7 +36,7 @@ A book that is not active is off limits: its pages, pictures, maps and records o
 
 ## My Fantasy Grounds modules don't show
 
-- Maelstrom reads them from your Fantasy Grounds data folder's `modules` folder. To read another folder, set `KRAKEN_BOOKS`.
+- Maelstrom reads them from your Fantasy Grounds data folder's `modules` folder. **Settings > Table & Tools > Other programs' data folders** shows which folder that is and where it came from; choose another there if Fantasy Grounds keeps its data elsewhere.
 - A campaign's game decides which modules fit it. A 5E module shows in a D&D 5E campaign, not in a Cairn one.
 - To use your books on a computer without Fantasy Grounds, make them into Maelstrom packs (see [Records, books and packs](records-books-and-packs.md#maelstrom-packs)).
 

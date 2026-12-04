@@ -499,7 +499,9 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
   // The folders' own times: a book copied in or taken out changes them, so
   // the shelf reads again (a pack dropped into the packs folder shows at once). The packs folders' game folders
   // too (Packs/D&D 5E): a pack written into one (a module exported from a campaign) changes only its time.
-  const folders = () => [folder, ...also, ...(packsFolder ? [packsFolder] : [])];
+  // The modules folder may be asked for each time (the GM's Fantasy Grounds data folder, changed in Settings).
+  const modulesFolder = () => (typeof folder === "function" ? folder() : folder);
+  const folders = () => [modulesFolder(), ...also, ...(packsFolder ? [packsFolder] : [])];
   const timeOf = (dir) => {
     try {
       return Math.round(fs.statSync(dir).mtimeMs);
@@ -595,7 +597,7 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
     // pack, unless the module is newer (the GM changed it since).
     every = Object.values(next);
     const books = new Map();
-    const fgFolder = path.resolve(folder) + path.sep;
+    const fgFolder = path.resolve(modulesFolder()) + path.sep;
     for (const info of every) {
       if (!modulesShown && !info.pack && path.resolve(info.file).startsWith(fgFolder)) continue;
       const other = books.get(info.name);
@@ -863,7 +865,9 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
   }
 
   return {
-    folder,
+    get folder() {
+      return modulesFolder();
+    },
     // Every module, as FG's Modules window: by category, with its cover.
     list: () => [...load().values()].map(({ file, playerBook, mtime, ...rest }) => ({ ...rest, adventure: isAdventure(rest), forPlayers: !isAdventure(rest) && forPlayers(rest) })).sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title)),
     info: publicInfo,

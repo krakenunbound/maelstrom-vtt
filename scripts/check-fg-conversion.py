@@ -43,8 +43,25 @@ def batch(steps):
     return [s["data"] for s in r["data"]["steps"]]
 
 
+def fg_data_folder():
+    """Fantasy Grounds' data folder, as Maelstrom finds it (electron/importers/fgModule.cjs fgDataFolder): KRAKEN_FG_DATA,
+    else FG's own Data folder setting (the DataDir value alone of HKCU\\Software\\SmiteWorks\\Fantasy Grounds), else
+    FG's default. (The GM's choice in Maelstrom's Settings is the app's: set KRAKEN_FG_DATA to the same folder.)"""
+    if os.environ.get("KRAKEN_FG_DATA"):
+        return Path(os.environ["KRAKEN_FG_DATA"])
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\SmiteWorks\Fantasy Grounds") as key:
+            own = Path(os.path.expandvars(str(winreg.QueryValueEx(key, "DataDir")[0])).rstrip("\\/"))
+        if own.is_dir():
+            return own
+    except (ImportError, OSError):
+        pass
+    return Path(os.environ["APPDATA"]) / "SmiteWorks" / "Fantasy Grounds"
+
+
 if not FROM_FILE:
-    sys.path.insert(0, str(Path(os.environ["APPDATA"]) / "SmiteWorks" / "Fantasy Grounds" / "extensions" / "KrakenAgentBridge" / "server"))
+    sys.path.insert(0, str(fg_data_folder() / "extensions" / "KrakenAgentBridge" / "server"))
 
 # ---- A: the book as FG has it, raw --------------------------------------------
 INDEX = {"library", "list", "lists"}  # FG's sidebar index of the book (and reference.*lists), not records

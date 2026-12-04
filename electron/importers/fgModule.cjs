@@ -21,8 +21,50 @@ const packs = require("../packs.cjs");
 // Roots that are not records: the library index, and FG's list views.
 const SKIP_ROOTS = new Set(["library", "list"]);
 
-// Fantasy Grounds' default data folder on each system (the user may have moved it).
+// Fantasy Grounds' data folder (its modules, campaigns, extensions, vault), the first of:
+//   1. KRAKEN_FG_DATA (tests and scripts);
+//   2. the GM's choice in Settings > Table & Tools (setFgDataFolder, kept in the studio folder's settings.json);
+//   3. FG's own choice (its Data folder setting; on Windows the DataDir value of HKCU\Software\SmiteWorks\Fantasy
+//      Grounds, read alone: that key holds the FG account too), when the folder is there;
+//   4. FG's default on this system.
+let chosenFgData = "";
+function setFgDataFolder(folder) {
+  chosenFgData = String(folder ?? "").trim();
+}
+// The DataDir line of `reg query ... /v DataDir` (REG_SZ, or REG_EXPAND_SZ with %VARIABLES%), without a trailing slash.
+function parseFgDataDir(output, env = process.env) {
+  const found = /^\s*DataDir\s+REG_(EXPAND_)?SZ\s+(.+?)\s*$/m.exec(String(output ?? ""));
+  if (!found) return "";
+  const value = found[1] ? found[2].replace(/%([^%]+)%/g, (whole, name) => env[name] ?? whole) : found[2];
+  return value.replace(/[\\/]+$/, "");
+}
+let fgOwn;
+function fgOwnDataFolder() {
+  if (fgOwn !== undefined) return fgOwn;
+  fgOwn = "";
+  if (process.platform === "win32") {
+    try {
+      const output = require("child_process").execFileSync("reg", ["query", "HKCU\\Software\\SmiteWorks\\Fantasy Grounds", "/v", "DataDir"], { encoding: "utf8", windowsHide: true, timeout: 5000, stdio: ["ignore", "pipe", "ignore"] });
+      fgOwn = parseFgDataDir(output);
+    } catch {
+      fgOwn = "";
+    }
+  }
+  return fgOwn;
+}
+// Where the folder came from: env, setting, fg (FG's own setting) or default.
+function fgDataFolderInfo() {
+  if (process.env.KRAKEN_FG_DATA) return { folder: process.env.KRAKEN_FG_DATA, from: "env" };
+  if (chosenFgData) return { folder: chosenFgData, from: "setting" };
+  const own = fgOwnDataFolder();
+  if (own && fs.existsSync(own)) return { folder: own, from: "fg" };
+  return { folder: fgDefaultDataFolder(), from: "default" };
+}
 function fgDataFolder() {
+  return fgDataFolderInfo().folder;
+}
+// Fantasy Grounds' default data folder on each system (the user may have moved it: see fgDataFolder).
+function fgDefaultDataFolder() {
   const home = os.homedir();
   if (process.platform === "win32") return path.join(process.env.APPDATA || path.join(home, "AppData", "Roaming"), "SmiteWorks", "Fantasy Grounds");
   const candidates = process.platform === "darwin"
@@ -702,4 +744,4 @@ function modulePicture(reference, ownModule) {
 
 // converterVersion: this reader's own version (its code's hash); a campaign whose book records were read by another
 // reads them again (a newer reader makes 2014 subraces records of their own).
-module.exports = { readModule, prepareModule, importModule, listModules, fgDataFolder, convertXml, modulePicture, resolveModule, converterVersion: CONVERTER };
+module.exports = { readModule, prepareModule, importModule, listModules, fgDataFolder, fgDataFolderInfo, setFgDataFolder, parseFgDataDir, fgDefaultDataFolder, convertXml, modulePicture, resolveModule, converterVersion: CONVERTER };

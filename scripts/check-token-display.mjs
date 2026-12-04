@@ -5,8 +5,13 @@
 //  - TFAC, TASG, INITIND: the facing arrow, the token's fill, the turn mark (table options every seat reads)
 //  - CMAT, TOKEN_COMBAT, CHATMAP: each person's own (kept under their name); DECALPOS, CLSH: the table's
 //  - TPTY: every player sees through all the players' tokens and may move them; the GM's creatures stay the GM's
+//  - Token frame (tokenShape): circle, square, hex or none, for every seat (a player hears the change, a late one
+//    joins with it); the class each token gets (src/table/tokenShape.ts)
 import "./loopback.mjs";
 import { createRequire } from "node:module";
+import { WebSocket } from "ws";
+import { readFileSync } from "node:fs";
+import { HEX_POINTS, tokenShapeClass, tokenShapeOf } from "../src/table/tokenShape.ts";
 
 const require = createRequire(import.meta.url);
 const { createTableServer } = require("../electron/tableServer.cjs");
@@ -17,7 +22,24 @@ function assert(condition, message) {
 }
 const done = [];
 const server = createTableServer({ ruleset: "D&D 5E" });
-await server.listen({ port: 0, password: "" });
+const { port } = await server.listen({ port: 0, password: "" });
+const sockets = [];
+// A player's browser: joins, and keeps what the table sends.
+const sit = (name) =>
+  new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}`);
+    const inbox = [];
+    ws.on("message", (raw) => inbox.push(JSON.parse(raw.toString())));
+    ws.on("error", reject);
+    ws.on("open", () => ws.send(JSON.stringify({ type: "join", password: "", name })));
+    const poll = setInterval(() => {
+      const ok = inbox.find((msg) => msg.type === "ok");
+      const refused = inbox.find((msg) => msg.type === "refused" || msg.type === "denied");
+      if (ok) (clearInterval(poll), sockets.push(ws), resolve({ ws, inbox, ok }));
+      else if (refused) (clearInterval(poll), reject(new Error(JSON.stringify(refused))));
+    }, 10);
+  });
+const settle = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms));
 const ctx = { table: () => server };
 const tool = async (name, args = {}) => {
   const result = await callTool(name, args, ctx);
@@ -70,6 +92,27 @@ try {
   assert(after.error || (after.tokenFill === "80" && after.initIndicator === "glow"), `nonsense falls back: ${JSON.stringify(after)}`);
   done.push("facing arrows, token fill and the turn mark");
 
+  // Token frame: the GM's choice reaches every player, live and on joining; nonsense is a circle.
+  const early = await sit("Ann");
+  const first = early.inbox.find((msg) => msg.options)?.options?.tokenShape;
+  assert(first === "circle", `a circle by default, sent on joining: ${first}`);
+  const shaped = await tool("kraken_table_options", { tokenShape: "hex" });
+  assert((shaped.options ?? shaped).tokenShape === "hex", `stored: ${JSON.stringify((shaped.options ?? shaped).tokenShape)}`);
+  await settle(300);
+  const heard = early.inbox.filter((msg) => msg.type === "options").at(-1)?.options?.tokenShape;
+  assert(heard === "hex", `the player hears the change: ${heard}`);
+  const late = await sit("Bea");
+  const joined = late.inbox.find((msg) => msg.options)?.options?.tokenShape;
+  assert(joined === "hex", `a player joining later has it: ${joined}`);
+  const oddShape = await tool("kraken_table_options", { tokenShape: "star" }).catch((error) => ({ error: String(error) }));
+  assert(oddShape.error || (oddShape.options ?? oddShape).tokenShape === "circle", `nonsense is a circle: ${JSON.stringify(oddShape).slice(0, 200)}`);
+  // The class each token gets: none keeps the disc of a token without a picture.
+  assert(tokenShapeClass("circle", true) === "" && tokenShapeClass("square", false) === "token-shape-square" && tokenShapeClass("hex", true) === "token-shape-hex" && tokenShapeClass("none", true) === "token-shape-none" && tokenShapeClass("none", false) === "" && tokenShapeOf("star") === "circle", "the token's frame class");
+  // The hexagon cut in styles.css is the ring's own points (tokenShape.ts HEX_POINTS).
+  const cut = /\.token-hex-art \{[^}]*clip-path: polygon\(([^)]*)\)/.exec(readFileSync(new URL("../src/styles.css", import.meta.url), "utf8"))?.[1] ?? "";
+  assert(cut.split(",").map((pair) => pair.trim().replace(/%/g, "").split(/\s+/).map(Number).join(",")).join(" ") === HEX_POINTS, `the picture cut to the ring's hexagon: ${cut}`);
+  done.push("the token frame (circle, square, hex, none) reaches every player, live and on joining");
+
   // CMAT, TOKEN_COMBAT, CHATMAP: each person's own, kept by the GM's app under their name.
   const prefs = (await tool("kraken_dice_settings", { who: "Ann", turnFocus: "select", tokenFloats: false, speechBubbles: false })).prefs;
   assert(prefs.turnFocus === "select" && prefs.tokenFloats === false && prefs.speechBubbles === false, `Ann's own: ${JSON.stringify(prefs)}`);
@@ -108,6 +151,7 @@ try {
   await tool("kraken_table_options", { partyVision: false });
   done.push("party vision and movement");
 } finally {
+  for (const ws of sockets) ws.close();
   await server.stop?.();
 }
 console.log(`ok token display: ${done.join("; ")}`);

@@ -224,7 +224,7 @@ export function SettingsWindow({ session }: { session: Session }) {
     { id: "party", label: "Party", title: "Party sheet visibility, top portraits and campaign currency", gmOnly: true },
     { id: "chat", label: "Chat", title: "Creature voice, spoken languages and modifier presets", gmOnly: true },
     { id: "rules", label: "Game Options", title: "This game's options and house rules, and its character creation options", show: hasGameOptions || hasHouseRules || hasPlayerManifestPanels },
-    { id: "table", label: "Table & Tools", title: "Campaign folders, Map Studio art folders, export/import settings and logs", gmOnly: true },
+    { id: "table", label: "Table & Tools", title: "Campaign folders, Map Studio art folders, Fantasy Grounds and Foundry data folders, export/import settings and logs", gmOnly: true },
   ];
   const visibleTabs = tabs.filter((item) => (item.show !== undefined ? item.show : !item.gmOnly || gm));
   const activeTab: SettingsTab = visibleTabs.some((item) => item.id === tab) ? tab : "you";
@@ -525,6 +525,7 @@ export function SettingsWindow({ session }: { session: Session }) {
               </div>
             </SettingsSection>
             <StudioFoldersSetting />
+            <DataFoldersSetting />
           </>
         ) : null}
       </div>
@@ -890,6 +891,66 @@ function StudioFoldersSetting() {
           </div>
         </div>
       ))}
+    </SettingsSection>
+  );
+}
+
+// Where Fantasy Grounds and Foundry VTT keep their data on this computer (their modules, made into packs; FG's decals
+// and art): found by themselves (FG's own Data folder setting, else its default), or a folder the GM chooses.
+function DataFoldersSetting() {
+  const kraken = window.kraken;
+  const [settings, setSettings] = useState<StudioSettings | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    void kraken?.studioSettings?.().then(setSettings).catch((reason: Error) => setError(reason.message));
+  }, []);
+  if (!kraken?.studioSettings) return null;
+  const save = (patch: { fgDataFolder?: string; foundryDataFolder?: string }) =>
+    void kraken.studioSettings?.(patch).then(setSettings).catch((reason: Error) => setError(reason.message));
+  const FROM: Record<string, string> = { env: "set by KRAKEN_FG_DATA", setting: "your choice", fg: "Fantasy Grounds' own setting", default: "the usual place" };
+  const rows: ["fgDataFolder" | "foundryDataFolder", "fgData" | "foundryData", "fg" | "foundry", string, string][] = [
+    ["fgDataFolder", "fgData", "fg", "Fantasy Grounds data", "The folder holding Fantasy Grounds' modules, campaigns and extensions: books are made into packs from its modules"],
+    ["foundryDataFolder", "foundryData", "foundry", "Foundry VTT data", "Foundry's Data folder, holding its modules, systems and worlds"],
+  ];
+  return (
+    <SettingsSection title="Other programs' data folders" setting="data-folders">
+      {error ? <p className="error">{error}</p> : null}
+      {rows.map(([key, inUse, kind, label, hint]) => {
+        const now = settings?.[inUse];
+        const chosen = settings?.[key] ?? "";
+        return (
+          <div key={key} className="studio-folder-list" data-data-folder={kind}>
+            <span className="set-text">
+              <span className="set-label">{label}</span>
+              <span className="set-hint">{hint}.</span>
+            </span>
+            <div className="studio-folder-items">
+              {now ? (
+                <span className={settings?.found[now.folder] === false ? "studio-folder missing" : "studio-folder"} data-folder={now.folder} data-from={now.from} title={settings?.found[now.folder] === false ? "This folder is not there" : `${now.folder} (${FROM[now.from] ?? now.from})`}>
+                  {now.folder} <span className="set-hint">({FROM[now.from] ?? now.from})</span>
+                  {chosen ? (
+                    <button type="button" aria-label={`Find ${label} by itself`} data-action={`data-folder-auto-${kind}`} onClick={() => save({ [key]: "" })}>
+                      ×
+                    </button>
+                  ) : null}
+                </span>
+              ) : null}
+              <button
+                type="button"
+                data-action={`data-folder-pick-${kind}`}
+                title={hint}
+                onClick={() => {
+                  void kraken.studioPickFolder?.(kind).then((folder) => {
+                    if (folder) save({ [key]: folder });
+                  });
+                }}
+              >
+                Choose a folder…
+              </button>
+            </div>
+          </div>
+        );
+      })}
     </SettingsSection>
   );
 }

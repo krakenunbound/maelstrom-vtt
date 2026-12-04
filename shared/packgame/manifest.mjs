@@ -33,6 +33,8 @@ export function manifestOf(game) {
     packGame: game,
     manualDie: "1d20",
     manualKinds: ["check", "save", "attack"],
+    // A natural 20 or 1 cheered on the game's tests only (game.json naturalTests; never initiative or a table).
+    naturalTests: game.naturalTests,
     classes: { field: "className", level: "level" },
     dice: { modifiers: { presets: ["plus2", "minus2", "max", "half"] } },
     records: { class: { label: "Classes" }, npc: { label: "Monsters" } },

@@ -20,7 +20,7 @@ const campaignAssets = require("./campaignAssets.cjs");
 const { createDecalLibrary } = require("./decals.cjs");
 const { createSoundLibrary } = require("./sounds.cjs");
 const { createBookShelf } = require("./books.cjs");
-const { fgDataFolder } = require("./importers/fgModule.cjs");
+const { fgDataFolder, fgDataFolderInfo, setFgDataFolder } = require("./importers/fgModule.cjs");
 const packs = require("./packs.cjs");
 const campaigns = require("./campaigns.cjs");
 const { openPort } = require("./portMapping.cjs");
@@ -123,7 +123,7 @@ process.env.KRAKEN_PACKS ||= process.env.KRAKEN_BOOKS ? path.join(USER_DATA, "pa
 function books() {
   // The GM's books are their packs (and those Maelstrom ships); FG's modules folder is read only to make packs from
   // (Modules > Packs), never put on the shelf by itself. A test's own shelf (KRAKEN_BOOKS) lists its modules.
-  if (!bookShelf) bookShelf = createBookShelf({ folder: process.env.KRAKEN_BOOKS || path.join(fgDataFolder(), "modules"), cache: path.join(USER_DATA, "books-index.json"), also: [packs.BUNDLED, path.join(APP_DIR, "games", "modules")], packsFolder: packs.packFolder(), modulesShown: Boolean(process.env.KRAKEN_BOOKS) });
+  if (!bookShelf) bookShelf = createBookShelf({ folder: process.env.KRAKEN_BOOKS || (() => path.join(fgDataFolder(), "modules")), cache: path.join(USER_DATA, "books-index.json"), also: [packs.BUNDLED, path.join(APP_DIR, "games", "modules")], packsFolder: packs.packFolder(), modulesShown: Boolean(process.env.KRAKEN_BOOKS) });
   return bookShelf;
 }
 
@@ -399,7 +399,7 @@ function wallpapers() {
   return wallpaperLibrary;
 }
 function decals() {
-  if (!decalLibrary) decalLibrary = createDecalLibrary({ folder: kraken.folderOf("decals"), builtin: path.join(APP_DIR, "dist", "decals"), fgData: fgDataFolder() });
+  if (!decalLibrary) decalLibrary = createDecalLibrary({ folder: kraken.folderOf("decals"), builtin: path.join(APP_DIR, "dist", "decals"), fgData: () => fgDataFolder() });
   return decalLibrary;
 }
 const libraryOf = (kind) => (kind === "wallpaper" ? wallpapers() : kind === "gmicon" ? gmIcons() : kind === "tile" ? tiles() : kind === "tower" ? towers() : decals());
@@ -573,14 +573,24 @@ let studioServer = null;
 // assumed): Dungeondraft pack folders, and folders of art packs (.mod) beyond
 // FG's modules folder. Kept in settings.json in the studio folder.
 const STUDIO_SETTINGS = () => path.join(USER_DATA, "studio", "settings.json");
-const folderList = (value) => (Array.isArray(value) ? [...new Set(value.filter((folder) => typeof folder === "string" && folder.trim()).map((folder) => folder.trim().slice(0, 400)))].slice(0, 30) : []);
-function studioSettings() {
+// The same file keeps the GM's Fantasy Grounds and Foundry data folders (Settings > Table & Tools; "" = found by
+// itself): electron/studioSettings.cjs.
+const studioSettingsLib = require("./studioSettings.cjs");
+function studioSettingsFile() {
   try {
-    const settings = JSON.parse(fs.readFileSync(STUDIO_SETTINGS(), "utf8"));
-    return { dungeondraftFolders: folderList(settings.dungeondraftFolders), packFolders: folderList(settings.packFolders) };
+    return JSON.parse(fs.readFileSync(STUDIO_SETTINGS(), "utf8"));
   } catch {
-    return { dungeondraftFolders: [], packFolders: [] };
+    return {};
   }
+}
+const studioSettings = () => studioSettingsLib.readSettings(studioSettingsFile());
+// What Settings shows: the choices, the folders in use (and where they came from), and which are there.
+function studioSettingsView() {
+  const now = studioSettings();
+  const fg = fgDataFolderInfo();
+  const foundry = foundryDataFolder();
+  const all = [...now.dungeondraftFolders, ...now.packFolders, fg.folder, foundry];
+  return { ...now, fgData: { folder: fg.folder, from: fg.from }, foundryData: { folder: foundry, from: now.foundryDataFolder ? "setting" : "default" }, found: Object.fromEntries(all.map((folder) => [folder, fs.existsSync(folder)])) };
 }
 function writeAtomic(file, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -590,20 +600,26 @@ function writeAtomic(file, content) {
 }
 
 // Changed by the GM: kept, and Map Studio's library read again with them.
+// The Fantasy Grounds data folder: the books' modules folder, the decals' FG folders and Map Studio's FG art follow it.
 async function setStudioSettings(input) {
   const now = studioSettings();
-  const next = {
-    dungeondraftFolders: input?.dungeondraftFolders !== undefined ? folderList(input.dungeondraftFolders) : now.dungeondraftFolders,
-    packFolders: input?.packFolders !== undefined ? folderList(input.packFolders) : now.packFolders,
-  };
+  // Whatever else the file keeps stays (foundryDataFolder was once dropped here).
+  const next = studioSettingsLib.mergeSettings(studioSettingsFile(), input);
   writeAtomic(STUDIO_SETTINGS(), JSON.stringify(next, null, 1));
+  const fgChanged = next.fgDataFolder !== now.fgDataFolder;
+  if (fgChanged) {
+    setFgDataFolder(next.fgDataFolder);
+    contentRefresh();
+  }
   if (studioServer) {
     const studio = studioAssets();
     const { config } = studio;
-    await studio.configure({ ...config, ddFolders: next.dungeondraftFolders, packFolders: next.packFolders });
+    await studio.configure({ ...config, ddFolders: next.dungeondraftFolders, packFolders: next.packFolders, fgDataFolder: fgDataFolder() });
   }
-  return { ...next, found: Object.fromEntries([...next.dungeondraftFolders, ...next.packFolders].map((folder) => [folder, fs.existsSync(folder)])) };
+  return studioSettingsView();
 }
+// The GM's Fantasy Grounds data folder, as they left it.
+setFgDataFolder(studioSettings().fgDataFolder);
 async function studioUrl() {
   if (!studioServer) {
     const { createStudioServer } = require("./studio/server.cjs");
@@ -1230,7 +1246,7 @@ const calls = {
   },
   "studio-url": () => studioUrl(),
   "studio-open-image": (input) => studioOpenImage(input ?? {}),
-  "studio-settings": (input) => (input ? setStudioSettings(input) : { ...studioSettings(), found: Object.fromEntries([...studioSettings().dungeondraftFolders, ...studioSettings().packFolders].map((folder) => [folder, fs.existsSync(folder)])) }),
+  "studio-settings": (input) => (input ? setStudioSettings(input) : studioSettingsView()),
   async "start-host"(options) {
     const wanted = Number(options?.port);
     const password = String(options?.password ?? "");
@@ -1488,7 +1504,7 @@ const agentContext = {
   assistant: () => assistant,
   packs: { view: (input) => packsView(input ?? {}), make: (ids) => makePacks(ids), job: () => packJob, foundry: () => foundryModulesView(), makeFoundry: (ids) => makeFoundryPacks(ids) },
   // The GM's Folders window: Maelstrom's folders, and everything in them read again with the table running.
-  folders: { list: () => contentFolders(), refresh: () => contentRefresh() },
+  folders: { list: () => contentFolders(), refresh: () => contentRefresh(), data: (input) => (input ? setStudioSettings(input) : studioSettingsView()) },
   // Maelstrom's art packs (kraken_art_packs): the start screen's list and downloads.
   artPacks: { state: () => artPackState(), download: (ids) => downloadArtPacks(ids) },
   // Maelstrom's sound packs (kraken_sound_packs): the start screen's list and downloads.

@@ -21,7 +21,7 @@ const EFFECTS = [
 ] as const;
 
 export function TokenOptionsSection({ session }: { session: Session }) {
-  const options = session.options as { healthNpc?: string; healthPc?: string; healthGm?: string; names?: string; diagonal?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: string; initIndicator?: string };
+  const options = session.options as { healthNpc?: string; healthPc?: string; healthGm?: string; names?: string; diagonal?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: string; initIndicator?: string; tokenShape?: string };
   const set = (patch: Record<string, string | boolean>) => session.setTableOptions(patch as never);
   const effects = (key: "effectsGm" | "effectsNpc" | "effectsPc", label: string, hint: string) => (
     <SettingRow label={label} hint={hint}>
@@ -70,6 +70,14 @@ export function TokenOptionsSection({ session }: { session: Session }) {
         <select value={options.tokenFill ?? "80"} onChange={(event) => set({ tokenFill: event.target.value })} aria-label="Token size" data-setting="token-fill">
           <option value="80">80%</option>
           <option value="100">Whole squares</option>
+        </select>
+      </SettingRow>
+      <SettingRow label="Token frame" hint="The shape every token is drawn in, for everyone: a circle (a rounded rectangle when the token is not square), a square, a hexagon, or none (the picture as it is; a token without a picture keeps its disc).">
+        <select value={options.tokenShape ?? "circle"} onChange={(event) => set({ tokenShape: event.target.value })} aria-label="Token frame" data-setting="token-shape">
+          <option value="circle">Circle</option>
+          <option value="square">Square</option>
+          <option value="hex">Hexagon</option>
+          <option value="none">None (the picture as it is)</option>
         </select>
       </SettingRow>
       <SettingRow label="Whose turn it is, on the map" hint="The token whose turn it is wears a glow, a turning ring, or nothing.">
