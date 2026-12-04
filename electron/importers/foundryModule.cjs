@@ -121,6 +121,15 @@ function enrich(html, ctx) {
         const reach = Number(sys.range?.reach) || 5;
         return ranged ? `Ranged Attack Roll: ${signed(bonus)}, range ${sys.range?.value ?? 30}${sys.range?.long ? `/${sys.range.long}` : ""} ft` : `Melee Attack Roll: ${signed(bonus)}, reach ${reach} ft`;
       }
+      // A save ("[[/save activity=x]]", "[[/save dex 15]]"): its DC and ability, as a book prints it.
+      if (/^\/save\b/.test(words)) {
+        const given = /^\/save\s+(str|dex|con|int|wis|cha)\w*(?:\s+(?:dc\s*)?(\d+))?/i.exec(words);
+        // A save whose activity the item does not hold: no numbers made up.
+        if (!given && !act?.save) return "";
+        const ability = given?.[1]?.toLowerCase() ?? list(act?.save?.ability)[0] ?? "";
+        const name = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" }[ability] ?? "";
+        return `DC ${given?.[2] ?? saveDc(act)}${name ? ` ${name}` : ""}`;
+      }
       if (/^\/damage\b/.test(words)) {
         const all = act?.type === "save" ? list(act.damage?.parts) : parts();
         const text = damageText(all, ctx, mod);

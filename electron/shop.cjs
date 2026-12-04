@@ -139,7 +139,7 @@ async function shopAction(table, args, { seat = table.seat, from = "GM", readBoo
   if (action === "create") {
     const markup = percent(args.markup, 0, -100, 1000);
     const sellPercent = percent(args.sellPercent, 50, 0, 200);
-    return table.records.create({ type: "shop", name: text(args.name) || "Shop", visibility: "gm", data: { markup, sellPercent, itemlist: {}, ...(args.text ? { text: String(args.text).slice(0, 20000) } : {}) } }, table.seat);
+    return table.records.create({ type: "shop", name: text(args.name) || "Shop", visibility: "gm", data: { markup, sellPercent, itemlist: {} } }, table.seat);
   }
   const shop = shopOf(table, args.id, seat);
   if (action === "open") return shopView(table, shop, args.character ? characterOf(table, args.character, seat) : null);

@@ -1219,17 +1219,19 @@ export function ShopView({ session, record, editable }: { session: Session; reco
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [selling, setSelling] = useState("");
   const pickId = useId();
+  // session.content is stable (the session object itself is new each render).
+  const content = session.content;
+  const buyerData = buyer ? session.records[buyer]?.data : null;
   useEffect(() => {
     let current = true;
-    session
-      .content<ShopOpen>("shop", { action: "open", id: record.id, ...(buyer ? { character: buyer } : {}) })
+    content<ShopOpen>("shop", { action: "open", id: record.id, ...(buyer ? { character: buyer } : {}) })
       .then((open) => current && setView(open))
       .catch((error: unknown) => current && setStatus(error instanceof Error ? error.message : "Could not open the shop."));
     return () => {
       current = false;
     };
     // The shop's data and the buyer's purse change: opened again.
-  }, [session, record.id, record.data, buyer, buyer ? session.records[buyer]?.data : null]);
+  }, [content, record.id, record.data, buyer, buyerData]);
   const act = (body: Record<string, unknown>, done = "") =>
     session
       .content<ShopOpen>("shop", { id: record.id, ...body })

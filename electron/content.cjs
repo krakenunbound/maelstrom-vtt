@@ -736,6 +736,7 @@ async function foundryImport(table, args) {
   if (raw.length > MAX_FOUNDRY_JSON) throw new Error("That export is too big (8 MB at most).");
   const { fromFoundry } = require("./importers/foundryDocument.cjs");
   const found = fromFoundry(raw);
+  if (found.kind === "npc" && !require("./dnd5e.cjs").isD20Ruleset(table.ruleset?.())) throw new Error("A Foundry npc is imported into a D&D 5E campaign only (its stat block is 5E's).");
   if (found.kind !== "character") {
     const record = table.records.create({ type: found.record.type, name: found.record.name, visibility: "gm", data: found.record.data }, table.seat);
     return { ...record, kind: found.kind, problems: found.problems };
@@ -763,9 +764,17 @@ async function foundryImport(table, args) {
     const { count: _count, ...item } = row.item;
     list[`id-${String(n).padStart(5, "0")}`] = { ...item, name: row.name, count: row.count, carried: 1 };
   }
+  // Foundry's skill proficiencies instead of the class's first choices.
+  for (const [name, prof] of Object.entries(spec.skillProfs ?? {})) {
+    const key = rules.skillKey(name);
+    if (data.skills?.[key] || prof) data.skills = { ...(data.skills ?? {}), [key]: { ...(data.skills?.[key] ?? {}), prof } };
+  }
   data.coins = Object.fromEntries(Object.entries(spec.coins).map(([coin, amount], index) => [`id-${String(index + 1).padStart(5, "0")}`, { name: coin, amount }]));
-  const record = table.records.create({ type: "character", name: built.name, owner: "", visibility: "gm", data: require("./characterArt.cjs").withArt(rules.derive(data), spec, table.art) }, table.seat);
-  return { ...record, kind: "character", problems: built.problems };
+  const sheet = rules.derive(data);
+  const problems = [...built.problems];
+  if (spec.hpMax && Number(sheet.hp?.total) !== spec.hpMax) problems.push(`Hit points are the books' ${sheet.hp?.total} (Foundry had ${spec.hpMax}).`);
+  const record = table.records.create({ type: "character", name: built.name, owner: "", visibility: "gm", data: require("./characterArt.cjs").withArt(sheet, spec, table.art) }, table.seat);
+  return { ...record, kind: "character", problems };
 }
 
 // FG's Item Forge: base items and templates (item templates, or items and spells used as them), each a campaign

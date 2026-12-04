@@ -18,6 +18,8 @@ const mod = (score) => Math.floor((num(score, 10) - 10) / 2);
 const title = (t) => String(t ?? "").replace(/\b\w/g, (c) => c.toUpperCase());
 const clip = (t, max = 120) => String(t ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 
+const ABILITY = { str: "strength", dex: "dexterity", con: "constitution", int: "intelligence", wis: "wisdom", cha: "charisma" };
+const SKILL = { acr: "Acrobatics", ani: "Animal Handling", arc: "Arcana", ath: "Athletics", dec: "Deception", his: "History", ins: "Insight", itm: "Intimidation", inv: "Investigation", med: "Medicine", nat: "Nature", prc: "Perception", prf: "Performance", per: "Persuasion", rel: "Religion", slt: "Sleight of Hand", ste: "Stealth", sur: "Survival" };
 const ITEM_TYPES = new Set(["weapon", "equipment", "consumable", "tool", "loot", "container", "backpack"]);
 const ACTOR_TYPES = new Set(["npc", "character", "vehicle", "group", "encounter"]);
 
@@ -177,14 +179,16 @@ function npcToNpc(doc) {
   const data = actorToNpc(actor, () => "", () => true);
   delete data.picture;
   delete data.token;
+  // A proficient save: its proficiency bonus over the ability's (the 5E NPC's savemodifier, which its saves roll with).
+  const profBonus = Math.max(2, Math.floor((Math.max(1, num(actor.system.details?.cr, 1)) - 1) / 4) + 2);
+  for (const [key, stat] of Object.entries(ABILITY)) if (data.abilities?.[stat]) data.abilities[stat].savemodifier = num(actor.system.abilities?.[key]?.proficient, 0) > 0 ? profBonus : 0;
   data.name = clip(data.name) || "Imported creature";
   if (data.text) data.text = formatted(data.text);
   // Each attack in the SRD's words, ahead of the item's own text where that text does not say it already.
-  const prof = Math.max(2, Math.floor((Math.max(1, num(actor.system.details?.cr, 1)) - 1) / 4) + 2);
   for (const item of actor.items) {
-    const words = attackWords(item, actor, prof);
+    const words = attackWords(item, actor, profBonus);
     if (!words) continue;
-    const row = Object.values(data.actions ?? {}).find((entry) => entry.name === item.name) ?? Object.values(data.bonusactions ?? {}).find((entry) => entry.name === item.name) ?? Object.values(data.reactions ?? {}).find((entry) => entry.name === item.name);
+    const row = ["actions", "bonusactions", "reactions", "legendaryactions", "lairactions", "traits"].map((group) => Object.values(data[group] ?? {}).find((entry) => entry.name === item.name)).find(Boolean);
     // An item with no words of its own: the attack alone (not the importer's stand-in line after it).
     const own = plainOf(String(item.system?.description?.value ?? "")).trim();
     if (row && !ATTACK_WORDS.test(row.desc ?? "")) row.desc = own ? [words, row.desc].filter(Boolean).join(" ") : words;
@@ -193,15 +197,33 @@ function npcToNpc(doc) {
       data.actions[`id-${String(Object.keys(data.actions).length + 1).padStart(5, "0")}`] = { name: item.name, desc: words };
     }
   }
-  // dnd5e keeps a creature's AC as its armour's sum when it is not flat: worked out by the GM after.
-  if (!num(actor.system.attributes?.ac?.flat) && !num(actor.system.attributes?.ac?.value)) problems.push("Armor Class: 10 + Dexterity (dnd5e works it out from the creature's armour; check it).");
+  // Links left in the entries' words (Foundry's @UUID enricher): their labels.
+  for (const group of ["traits", "actions", "bonusactions", "reactions", "legendaryactions", "lairactions"])
+    for (const row of Object.values(data[group] ?? {})) row.desc = String(row.desc ?? "").replace(/@UUID\[[^\]]+\]\{([^}]*)\}/g, "$1").replace(/@UUID\[([^\]]+)\]/g, (_, uuid) => String(uuid).split(".").pop() ?? "");
+  // An AC dnd5e works out on screen (not flat): the armour worn and a shield, else 10 + Dexterity.
+  const ac = actor.system.attributes?.ac ?? {};
+  if (!num(ac.flat) && !num(ac.value)) {
+    const dex = mod(actor.system.abilities?.dex?.value);
+    const kindOfArmor = (item) => String(item.system.type?.value ?? item.system.armor?.type ?? "");
+    const worn = actor.items.filter((item) => item.type === "equipment" && item.system.equipped !== false);
+    const armor = worn.find((item) => ["light", "medium", "heavy"].includes(kindOfArmor(item)));
+    const shield = worn.filter((item) => kindOfArmor(item) === "shield").reduce((sum, item) => sum + num(item.system.armor?.value, 2) + num(item.system.armor?.magicalBonus, 0), 0);
+    if (armor) {
+      const kind = kindOfArmor(armor);
+      const cap = kind === "heavy" ? 0 : kind === "medium" ? num(armor.system.armor?.dex, 0) || 2 : num(armor.system.armor?.dex, 0) || 99;
+      data.ac = num(armor.system.armor?.value, 10) + num(armor.system.armor?.magicalBonus, 0) + Math.min(dex, cap) + shield;
+      data.actext = `(${[armor.name, shield ? "shield" : ""].filter(Boolean).join(", ").toLowerCase()})`;
+    } else {
+      data.ac = 10 + dex + shield;
+      if (!shield) problems.push("Armor Class: 10 + Dexterity (the export names no armour; check it).");
+    }
+  }
   return { type: "npc", name: data.name, data, problems };
 }
 
 // --- Actor (character) -> a 5E character spec -----------------------------------------------------------------
 // Simple only: one class (no multiclass), its subclass, species and background by name; scores as Foundry has them;
 // the gear by name with its count (the books' own items, else the item as exported); coins; spells by name.
-const ABILITY = { str: "strength", dex: "dexterity", con: "constitution", int: "intelligence", wis: "wisdom", cha: "charisma" };
 function characterSpec(doc) {
   const actor = modern(doc);
   const s = actor.system;
@@ -222,6 +244,9 @@ function characterSpec(doc) {
     gear,
     coins,
     spells: actor.items.filter((item) => item.type === "spell").map((item) => clip(item.name)),
+    // Foundry's skills (1 proficient, 2 expertise, 0.5 half) and hit points, laid on the built sheet.
+    skillProfs: Object.fromEntries(Object.entries(s.skills ?? {}).filter(([key]) => SKILL[key]).map(([key, row]) => [SKILL[key], Math.round(num(row?.value, 0))])),
+    hpMax: Math.round(num(s.attributes?.hp?.max, 0)),
     alignment: clip(s.details?.alignment ?? "", 40),
     notes: plainOf(formatted(s.details?.biography?.value ?? "")).slice(0, 8000),
   };
@@ -239,6 +264,9 @@ function fromFoundry(input) {
     }
   }
   const kind = kindOf(doc);
+  // An Actor or Item of another Foundry system (pf2e, swade...) is not read as dnd5e's.
+  const system = String(doc?._stats?.systemId ?? "");
+  if (kind && kind !== "journal" && system && system !== "dnd5e") throw new Error(`That is a ${system} export: only the dnd5e system's actors and items are imported (journals from any system).`);
   if (kind === "journal") {
     const { problems, ...record } = journalToStory(doc);
     return { kind: "story", record, problems };

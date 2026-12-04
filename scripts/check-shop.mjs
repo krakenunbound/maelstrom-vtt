@@ -180,6 +180,8 @@ try {
   assert(view.items.find((item) => item.name === "Potion of Healing").priceText === "48 gp" && view.items.find((item) => item.name === "Potion of Healing").stock === null, `the GM's price: ${JSON.stringify(view.items)}`);
   view = await tool("kraken_shop", { action: "set", id: shop.id, markup: 0, name: "Smithy and Sundries" });
   assert(view.name === "Smithy and Sundries" && view.items.find((item) => item.name === "Potion of Healing").priceText === "40 gp", "markup back to 0");
+  // The unidentified ring never reaches Ann's screen by its real name (the shop's records as she was sent them).
+  assert(!JSON.stringify(ann.inbox).includes("Ring of Protection") && JSON.stringify(ann.inbox).includes("Plain silver ring"), "an unidentified item in a shared shop stays unidentified");
   console.log("SHOP_OK");
 } finally {
   for (const ws of sockets) ws.close();
