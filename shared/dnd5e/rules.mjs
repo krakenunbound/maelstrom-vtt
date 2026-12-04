@@ -365,7 +365,7 @@ export function classSkillChoices(classRecord) {
 }
 // true for all martial weapons; "light" or "finesse light" when the class has
 // only those (SRD 5.2.1 Monk and Rogue); false for none.
-const martialClass = (classRecord) => {
+export const martialClass = (classRecord) => {
   const text = String(classRecord?.data?.proficiencies?.weapons?.text ?? "");
   if (!/martial/i.test(text)) return false;
   const only = /martial weapons? (?:that|with) (?:have |has )?(?:the )?([a-z ,]+?) propert/i.exec(text);
@@ -593,6 +593,39 @@ export function abilityAdjustments(speciesRecord) {
 // Extra hit points each level from the species (SRD 5E's dwarven toughness).
 export const toughnessOf = (speciesRecord) => (/hit point maximum increases by 1/i.test(Object.values(speciesRecord?.data?.traits ?? {}).map((trait) => trait?.text ?? "").join(" ")) ? 1 : num(speciesRecord?.data?.hpperlevel, 0));
 
+// Items into an inventory as the wizard's commit puts them (FG's addCommitInventory): an equipment pack opened into
+// what it holds, each into the pack's backpack; the same name counted up; a kit's copy given the library item's
+// picture; armor and shields worn, weapons in hand; a new row takes the next free id. Used by buildFromSpec and by a
+// race, class or background applied to a sheet (shared/dnd5e/apply.mjs).
+export function inventoryAdder(inventorylist, items = []) {
+  const nextId = () => {
+    let n = 1;
+    while (inventorylist[`id-${String(n).padStart(5, "0")}`]) n += 1;
+    return `id-${String(n).padStart(5, "0")}`;
+  };
+  const add = (name, count, data, location = "") => {
+    const opened = packContents({ ...data, name }, items);
+    if (opened) {
+      for (let times = 0; times < Math.max(1, Math.round(num(count, 1))); times += 1) for (const row of opened) add(row.name, row.count, row.data, row.location ?? "");
+      return;
+    }
+    const existing = Object.values(inventorylist).find((item) => String(item.name).toLowerCase() === String(name).toLowerCase());
+    if (existing) {
+      existing.count = num(existing.count, 1) + Math.max(1, Math.round(num(count, 1)));
+      return;
+    }
+    const copy = { ...data };
+    delete copy.fgPath;
+    delete copy.count;
+    if (!copy.picture) {
+      const known = items.find((entry) => String(entry.name).toLowerCase() === String(name).toLowerCase());
+      if (typeof known?.data?.picture === "string") copy.picture = known.data.picture;
+    }
+    inventorylist[nextId()] = { ...copy, name: copy.name ?? String(name), count: Math.max(1, Math.round(num(count, 1))), carried: isArmor(copy) || isWeapon(copy) ? 2 : 1, ...(location ? { location } : {}) };
+  };
+  return add;
+}
+
 export function buildFromSpec(spec, lib, rulesetId = RULESET) {
   const profile = profileFor(rulesetId);
   const problems = [];
@@ -633,29 +666,7 @@ export function buildFromSpec(spec, lib, rulesetId = RULESET) {
   // or a Legacy class's when no wealth was rolled; the background's), then the
   // items added. Armor and shields worn, weapons in hand.
   const inventorylist = {};
-  let n = 1;
-  const add = (name, count, data, location = "") => {
-    // An equipment pack is opened into what it holds (FG's), each into the pack's backpack.
-    const opened = packContents({ ...data, name }, lib.items ?? []);
-    if (opened) {
-      for (let times = 0; times < Math.max(1, Math.round(num(count, 1))); times += 1) for (const row of opened) add(row.name, row.count, row.data, row.location ?? "");
-      return;
-    }
-    const existing = Object.values(inventorylist).find((item) => String(item.name).toLowerCase() === String(name).toLowerCase());
-    if (existing) {
-      existing.count += Math.max(1, Math.round(num(count, 1)));
-      return;
-    }
-    const copy = { ...data };
-    delete copy.fgPath;
-    delete copy.count;
-    // A kit's copy of an item has no picture: the library's item of that name brings its own.
-    if (!copy.picture) {
-      const known = (lib.items ?? []).find((entry) => String(entry.name).toLowerCase() === String(name).toLowerCase());
-      if (typeof known?.data?.picture === "string") copy.picture = known.data.picture;
-    }
-    inventorylist[`id-${String(n++).padStart(5, "0")}`] = { ...copy, name: copy.name ?? String(name), count: Math.max(1, Math.round(num(count, 1))), carried: isArmor(copy) || isWeapon(copy) ? 2 : 1, ...(location ? { location } : {}) };
-  };
+  const add = inventoryAdder(inventorylist, lib.items ?? []);
   const rolled = Math.max(0, Math.round(num(spec.wealth, 0)));
   const processKits = klass.kits.length > 0 || rolled === 0;
   const pickKit = (options, letter, what) => {
@@ -732,7 +743,8 @@ export function buildFromSpec(spec, lib, rulesetId = RULESET) {
     languages,
     feats,
     traits: (kin?.traits ?? []).map((trait) => String(trait.name)),
-    features: klass.features.map((feature) => `${feature.name} (${feature.subclass || cls.name} ${feature.level})`),
+    // The class's features, then a Legacy background's own (an Acolyte's Shelter of the Faithful).
+    features: [...klass.features.map((feature) => `${feature.name} (${feature.subclass || cls.name} ${feature.level})`), ...(bg?.features ?? []).map((name) => `${name} (${bg.name})`)],
     ...(subclass ? { subclass: subclass.name } : {}),
     packages: { "id-00001": { name: cls.name, packagetype: "Class", level, hitdie: die, ...(subclass ? { subclass: subclass.name } : {}) } },
     hitdice: { die, total: level, used: 0 },

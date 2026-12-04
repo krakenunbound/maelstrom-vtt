@@ -1082,6 +1082,35 @@ const TOOLS = [
     },
   },
   {
+    name: "kraken_character_apply",
+    description:
+      "D&D 5E (and Descending Darkness): a Race, Background or Class record dropped on a character sheet, applied with the choices the 5E wizard asks, as dragging it from a book's list onto the sheet does (its dialog). plan true: what it asks, nothing changed: decisions [{ id, type, label, options }] (pick one of options for each; a choice can open more, so ask again with the choices so far), kits, legacyKit, wealthRoll, notes. Then apply with choices { [decision id]: value } (\"ancestry\": a race's subrace; \"kit\": a kit's letter, or equipment / wealth for a Legacy class; \"kitpick:<key>\": a Legacy kit's picks). Race: its ability increases (a Legacy race's fixed +2/+1; none while the background is a 2024 one, which gives them), size, speed, languages, traits, darkvision, skills and tools; a race already there is replaced as the Race but what it gave stays. Background: skills, tools, languages, its feat or an Origin feat, feature, kit and coin; a 2024 one's +2/+1 or three +1s. Class: the first class at level 1 (saves, armor and weapons, skills chosen, features, hit points, kit or a Legacy class's rolled starting wealth); a character with a class is refused: a level in another class is kraken_level_up with className. Chat says what was added.",
+    inputSchema: object(
+      {
+        id: string("The character's record id"),
+        record: string("The race, subrace, background or class: its id or name"),
+        type: { type: "string", enum: ["race", "race_subrace", "background", "class"] },
+        choices: { type: "object", description: "{ decision id: value } from plan" },
+        plan: { type: "boolean", description: "Only say what it asks" },
+      },
+      ["id", "record"],
+    ),
+    async run(args, ctx) {
+      const table = needTable(ctx);
+      const character = table.records.get(args.id);
+      if (!character || character.type !== "character") throw new Error(`No character "${args.id}".`);
+      if (!dnd5e.is5e(character)) throw new Error("kraken_character_apply is for a D&D 5E character; kraken_character_drop for the others.");
+      const wanted = String(args.record).toLowerCase();
+      const types = args.type ? [args.type] : ["race", "race_subrace", "background", "class"];
+      const source = table.records.get(args.record) ?? table.records.list({}).find((item) => types.includes(item.type) && item.name.toLowerCase() === wanted);
+      if (!source) throw new Error(`No race, background or class "${args.record}".`);
+      const result = await dnd5e.apply5e(table, character, source, { choices: args.choices ?? {}, plan: args.plan === true }, table.seat, "Agent");
+      if (result.plan) return out(result.plan);
+      const data = result.record.data;
+      return out({ summary: result.summary, species: data.species, background: data.background, level: data.level, hp: data.hp, abilities: Object.fromEntries(Object.entries(data.abilities).map(([stat, row]) => [stat, row.score])), skills: Object.entries(data.skills).filter(([, row]) => row.prof).map(([key]) => key), languages: data.languages, feats: data.feats });
+    },
+  },
+  {
     name: "kraken_character_import",
     description:
       "Bring a character in from another table: a Kraken export (.kraken.json), a Fantasy Grounds character XML (FG's /exportchar: in a 5E campaign an FG 5E character comes over whole as a 5E character, as FG's /importchar takes it (class and level, scores, saves, skills, hit points and wounds, AC, weapons as attacks, gear, coins, features and traits linked to the campaign's books, spellcasting); an SC C&C character whole into C&C), a Foundry VTT actor's Export Data JSON or a Roll20 character JSON. Anything else becomes a C&C character with this campaign's books (race, class, level, scores, hit points and spells through the builder; gear and coin as they were); what did not match is listed in its notes. Give path (a file on this computer) or text (its contents). owner: the player it is for (empty for the GM).",
