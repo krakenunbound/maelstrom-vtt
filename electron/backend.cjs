@@ -16,6 +16,7 @@ const https = require("https");
 const path = require("path");
 const { createTableServer, eachAddress } = require("./tableServer.cjs");
 const { createArtLibrary, defaultRoots } = require("./artLibrary.cjs");
+const campaignAssets = require("./campaignAssets.cjs");
 const { createDecalLibrary } = require("./decals.cjs");
 const { createSoundLibrary } = require("./sounds.cjs");
 const { createBookShelf } = require("./books.cjs");
@@ -662,6 +663,40 @@ function campaignMapsFolder() {
   fs.mkdirSync(folder, { recursive: true });
   return folder;
 }
+// The campaign's own tokens and portraits (campaignAssets.cjs): Documents/Kraken VTT/Campaigns/<campaign>/Assets,
+// beside its Maps; with no campaign, Documents/Kraken VTT/Assets.
+let hostArt = null;
+function campaignAssetsFolder(campaignId = hosted?.id) {
+  const found = campaignId ? campaigns.read(campaignFile()).find((item) => item.id === campaignId) : null;
+  const named = campaignNamedFolder(found?.name);
+  return named ? path.join(named, "Assets") : path.join(kraken.root(), "Assets");
+}
+// A token or portrait of the GM's kept by the hosted campaign (dropped on its kind in Assets, or kraken_campaign_assets).
+function campaignAssetAdd(kind, name, bytes) {
+  if (!table || !hosted) throw new Error("Host the campaign first: its assets are kept in its own folder.");
+  const made = campaignAssets.add(campaignAssetsFolder(), kind, name, bytes);
+  // Read again now (the library looks at most every 30 seconds): the pickers list it at once.
+  const id = hostArt?.idOf(made.path) ?? made.id;
+  return { kind: made.kind, file: made.file, id };
+}
+// The campaign's assets by kind: tokens and portraits (art ids), and images (its own pictures, book "@own").
+function campaignAssetList(kind) {
+  if (!table || !hosted) throw new Error("Host the campaign first.");
+  const kinds = kind ? [String(kind).toLowerCase()] : ["tokens", "portraits", "images"];
+  const result = {};
+  for (const which of kinds) {
+    if (which === "images" || which === "image") {
+      result.images = table.agent.records
+        .list({ type: "image" })
+        .filter((record) => record.data?.own && typeof record.data?.file === "string")
+        .map((record) => ({ id: record.id, name: record.name, file: record.data.file, show: { book: "@own", file: record.data.file } }));
+    } else {
+      const which2 = which.endsWith("s") ? which : `${which}s`;
+      result[which2] = campaignAssets.list(campaignAssetsFolder(), which2).map(({ file, id, name, video }) => ({ id, name, file, video }));
+    }
+  }
+  return { folder: campaignAssetsFolder(), ...result };
+}
 // Map Studio asks for a file (a map picture, or a project): Maelstrom's own dialog,
 // opened in that folder (a web page's file picker starts wherever it last was).
 async function studioPick(kind) {
@@ -1215,7 +1250,9 @@ const calls = {
     // The players' own portraits and tokens (each from their computer), kept with the campaign, by player.
     const playerArt = campaignId ? path.join(campaigns.folder(campaignFile(), campaignId), "player-art") : path.join(USER_DATA, "player-art");
     const playerRoots = ["portrait", "token"].map((kind) => ({ dir: path.join(playerArt, `${kind}s`), kind, group: "Players", prefix: `players/${kind}s/` }));
-    const next = createTableServer({ saved, archive, ruleset, onChange: markDirty, playerArt: { folder: (kind) => path.join(playerArt, `${kind}s`) }, art: createArtLibrary({ base: dataFolder, roots: [...playerRoots, ...defaultRoots(dataFolder), ...krakenArtRoots()], characters: { dir: characterArtDir(), ruleset, packs: require("./kfolders.cjs").folderOf("artpacks") } }), decals: decals(), wallpapers: wallpapers(), gmIcons: gmIcons(), towers: towers(), dicePacks: dicePacks(), tiles: tiles(), sounds: sounds(), books: books(), accounts: accounts(), prefs: prefs(), studioPicture: (sceneId) => studioPicture(sceneId), ownMaps: { folder: () => campaignMapsFolder() } });
+    // The campaign's own tokens and portraits (Assets > This campaign): the GM's pickers list them, players get them in use.
+    hostArt = createArtLibrary({ base: dataFolder, roots: [...playerRoots, ...campaignAssets.artRoots(campaignAssetsFolder(campaignId)), ...defaultRoots(dataFolder), ...krakenArtRoots()], characters: { dir: characterArtDir(), ruleset, packs: require("./kfolders.cjs").folderOf("artpacks") } });
+    const next = createTableServer({ saved, archive, ruleset, onChange: markDirty, playerArt: { folder: (kind) => path.join(playerArt, `${kind}s`) }, art: hostArt, decals: decals(), wallpapers: wallpapers(), gmIcons: gmIcons(), towers: towers(), dicePacks: dicePacks(), tiles: tiles(), sounds: sounds(), books: books(), accounts: accounts(), prefs: prefs(), studioPicture: (sceneId) => studioPicture(sceneId), ownMaps: { folder: () => campaignMapsFolder() } });
     try {
       const info = await next.listen({ port: wanted, password });
       table = next;
@@ -1358,6 +1395,8 @@ const calls = {
     const made = ownPictureAdd({ name: String(name), bytes: buffer });
     return { file: made.file, id: made.record?.id ?? null, name: made.record?.name ?? made.file };
   },
+  // A token or portrait of the GM's dropped on its kind in Assets > This campaign: kept by the campaign.
+  "campaign-asset-add": (kind, name, bytes) => campaignAssetAdd(String(kind ?? ""), String(name ?? ""), bytesOf(bytes)),
   "assistant-status": () => assistantStatus(),
   "assistant-ask": (text) => assistant.ask(String(text ?? "")),
   "assistant-stop": () => assistant.stop(),
@@ -1413,6 +1452,18 @@ const agentContext = {
   ownPictureAdd: (name, bytes) => {
     const made = ownPictureAdd({ name, bytes });
     return { file: made.file, id: made.record?.id ?? null, name: made.record?.name ?? made.file, show: { book: "@own", file: made.file } };
+  },
+  // The campaign's own assets (kraken_campaign_assets): tokens and portraits as art ids, images as its own pictures.
+  campaignAssets: {
+    list: (kind) => campaignAssetList(kind),
+    add: (kind, name, bytes) => {
+      const which = String(kind ?? "").toLowerCase();
+      if (which === "images" || which === "image") {
+        const made = ownPictureAdd({ name, bytes });
+        return { kind: "images", file: made.file, id: made.record?.id ?? null, show: { book: "@own", file: made.file } };
+      }
+      return campaignAssetAdd(which, name, bytes);
+    },
   },
   // The window itself (a screenshot, its text, a script in it): done by the window's process.
   windowOp: (op, payload) => ask("window", { op, ...payload }),

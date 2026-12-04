@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type DragEvent } from "react";
 import type { BookContents, BookInfo, Session } from "../session/useSession";
 import { imageWindow } from "../table/imageWindow";
 import { Icon } from "../ui/icons";
@@ -8,7 +8,10 @@ import { Icon } from "../ui/icons";
 // folder. A picture's preview: share it with the players, make it the table's background decal, or make it a
 // map (it joins Campaign > Images and opens in the image window to edit, the same master wherever it is opened).
 // Sounds and video play here, for the GM.
-type Media = { file: string; kind: string };
+// This campaign: the campaign's own tokens, portraits and images (FG's campaign assets folder): a file dropped on a
+// kind's folder (or its add button) is kept by the campaign; tokens and portraits are then in the art pickers
+// (This campaign), images in Campaign > Images, to open and share.
+type Media = { file: string; kind: string; name?: string };
 type Picked = { book: BookInfo; file: string; kind: string };
 const nameOf = (file: string) => file.split("/").pop()?.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ") ?? file;
 const KINDS: { id: string; icon: string; hint: string }[] = [
@@ -25,6 +28,14 @@ const KINDS: { id: string; icon: string; hint: string }[] = [
 const order = (kind: string) => (KINDS.findIndex((item) => item.id === kind) + 1 || 99);
 const isAudio = (kind: string) => kind === "Music" || kind === "Sounds";
 const isVideo = (file: string) => /\.(webm|mp4)$/i.test(file);
+const CAMPAIGN = "@campaign";
+const CAMPAIGN_KINDS: { id: string; accept: string; test: RegExp }[] = [
+  { id: "Tokens", accept: ".png,.jpg,.jpeg,.webp,.webm", test: /\.(png|jpe?g|webp|webm)$/i },
+  { id: "Portraits", accept: ".png,.jpg,.jpeg,.webp,.webm", test: /\.(png|jpe?g|webp|webm)$/i },
+  { id: "Images", accept: ".png,.jpg,.jpeg,.webp", test: /\.(png|jpe?g|webp)$/i },
+];
+const campaignBook = { id: CAMPAIGN, name: "This campaign", title: "This campaign" } as BookInfo;
+const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
 
 export function AssetsWindow({ session }: { session: Session }) {
   const [books, setBooks] = useState<BookInfo[] | null>(null);
@@ -43,28 +54,114 @@ export function AssetsWindow({ session }: { session: Session }) {
       .then((result) => {
         const active = result.books.filter((book) => book.active);
         setBooks(active);
-        setBookId((current) => (active.some((book) => book.id === current) ? current : active[0]?.id ?? ""));
+        setBookId((current) => (current === CAMPAIGN || active.some((book) => book.id === current) ? current : active[0]?.id ?? CAMPAIGN));
       })
       .catch(() => setBooks([]));
     setContents({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shelfKey]);
+  // The campaign's own tokens and portraits (the art library's @campaign/ ids), read again after an add.
+  const [campaignArt, setCampaignArt] = useState<Media[] | null>(null);
+  const [artAt, setArtAt] = useState(0);
+  const [dropOn, setDropOn] = useState("");
+  const campaign = bookId === CAMPAIGN;
   useEffect(() => {
-    if (!bookId || contents[bookId]) return;
+    if (!campaign) return;
+    Promise.all((["token", "portrait"] as const).map((art) => session.artList(art).catch(() => [])))
+      .then(([tokens, portraits]) =>
+        setCampaignArt([
+          ...tokens.filter((item) => item.id.startsWith(`${CAMPAIGN}/`)).map((item) => ({ file: item.id, kind: "Tokens", name: item.name })),
+          ...portraits.filter((item) => item.id.startsWith(`${CAMPAIGN}/`)).map((item) => ({ file: item.id, kind: "Portraits", name: item.name })),
+        ]),
+      )
+      .catch(() => setCampaignArt([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campaign, artAt, session.contentAt]);
+  // Its images: the campaign's own pictures (Campaign > Images, book "@own").
+  const campaignImages = useMemo(
+    () =>
+      Object.values(session.records)
+        .filter((record) => record.type === "image" && (record.data as { own?: boolean; file?: unknown })?.own && typeof (record.data as { file?: unknown }).file === "string")
+        .map((record) => ({ file: (record.data as { file: string }).file, kind: "Images", name: record.name })),
+    [session.records],
+  );
+  useEffect(() => {
+    if (!bookId || bookId === CAMPAIGN || contents[bookId]) return;
     session
       .bookFetch<BookContents>("contents", { book: bookId })
       .then((result) => setContents((current) => ({ ...current, [bookId]: result.media ?? (result.assets ?? result.pictures.map((item) => item.file)).map((file) => ({ file, kind: "Images" })) })))
       .catch(() => setContents((current) => ({ ...current, [bookId]: [] })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookId, contents]);
-  const book = books?.find((item) => item.id === bookId) ?? null;
-  const media = useMemo(() => contents[bookId] ?? [], [contents, bookId]);
-  // The kinds this book has, in order, with their counts (only those present).
+  const book = campaign ? campaignBook : books?.find((item) => item.id === bookId) ?? null;
+  const media = useMemo(() => (campaign ? [...(campaignArt ?? []), ...campaignImages] : contents[bookId] ?? []), [campaign, campaignArt, campaignImages, contents, bookId]);
+  // The kinds this book has, in order, with their counts (only those present); the campaign's three always.
   const kinds = useMemo(() => {
-    const counts = new Map<string, number>();
+    const counts = new Map<string, number>(campaign ? CAMPAIGN_KINDS.map((item) => [item.id, 0]) : []);
     for (const item of media) counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
     return [...counts].sort((a, b) => order(a[0]) - order(b[0]) || a[0].localeCompare(b[0]));
-  }, [media]);
+  }, [media, campaign]);
+  // Where a file shows from: a book's picture or media, the campaign's art (by id) or own picture.
+  const srcOf = (item: { file: string; kind: string }, asMedia = false) =>
+    campaign ? (item.kind === "Images" ? session.bookUrl("picture", "@own", item.file) : session.artUrl(item.file)) : session.bookUrl(asMedia ? "media" : "picture", bookId, item.file);
+  const label = (item: Media) => item.name ?? nameOf(item.file);
+  // Files dropped on (or chosen for) one of the campaign's kinds: kept by the campaign, then listed.
+  const addFiles = (kindId: string, files: File[]) =>
+    act("Adding", async () => {
+      const spec = CAMPAIGN_KINDS.find((item) => item.id === kindId);
+      const kraken = window.kraken;
+      if (!spec) return;
+      if (!kraken?.campaignAssetAdd || !kraken.ownPictureAdd) throw new Error("The campaign's assets are added in the Maelstrom VTT app.");
+      const wanted = files.filter((file) => spec.test.test(file.name));
+      if (!wanted.length) throw new Error(kindId === "Images" ? "A PNG, JPEG or WebP picture, please." : "A PNG, JPEG or WebP picture, or a WebM video, please.");
+      for (const file of wanted) {
+        if (kindId === "Images") await kraken.ownPictureAdd(file.name, await file.arrayBuffer());
+        else await kraken.campaignAssetAdd(kindId === "Tokens" ? "tokens" : "portraits", file.name, await file.arrayBuffer());
+      }
+      setArtAt(Date.now());
+    });
+  const dropProps = (kindId: string) => ({
+    onDragOver: (event: DragEvent) => {
+      if (!campaign || !hasFiles(event)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+      setDropOn(kindId);
+    },
+    onDragLeave: () => setDropOn((current) => (current === kindId ? "" : current)),
+    onDrop: (event: DragEvent) => {
+      if (!campaign || !hasFiles(event)) return;
+      event.preventDefault();
+      setDropOn("");
+      void addFiles(kindId, [...event.dataTransfer.files]);
+    },
+  });
+  // A button that opens the file chooser (the input beside it, hidden): reachable by the keyboard.
+  const addButton = (kindId: string) => (
+    <>
+      <button
+        type="button"
+        className="asset-add"
+        title={`Add ${kindId.toLowerCase()} from this computer (or drop files on the folder): kept with the campaign`}
+        aria-label={`Add ${kindId.toLowerCase()}`}
+        data-action="campaign-asset-add"
+        data-asset-kind={kindId}
+        onClick={(event) => (event.currentTarget.nextElementSibling as HTMLInputElement | null)?.click()}
+      >
+        <Icon name="plus" size={16} />
+      </button>
+      <input
+        type="file"
+        multiple
+        hidden
+        accept={CAMPAIGN_KINDS.find((item) => item.id === kindId)?.accept}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => {
+          const files = [...(event.target.files ?? [])];
+          event.target.value = "";
+          void addFiles(kindId, files);
+        }}
+      />
+    </>
+  );
   // One kind and a single-kind book open straight on their files.
   const shownKind = kind || (kinds.length === 1 ? kinds[0][0] : "");
   const view = useMemo(() => {
@@ -129,11 +226,11 @@ export function AssetsWindow({ session }: { session: Session }) {
             <Icon name={item.kind === "Music" ? "music" : "sound"} size={36} />
           </span>
         ) : isVideo(item.file) ? (
-          <video src={session.bookUrl("media", bookId, item.file)} muted preload="metadata" />
+          <video src={srcOf(item, true)} muted preload="metadata" />
         ) : (
-          <img src={session.bookUrl("picture", bookId, item.file)} alt="" loading="lazy" />
+          <img src={srcOf(item)} alt="" loading="lazy" />
         )}
-        <span>{nameOf(item.file)}</span>
+        <span>{label(item)}</span>
       </button>
     );
   };
@@ -142,6 +239,7 @@ export function AssetsWindow({ session }: { session: Session }) {
     <div className="assets-window" data-assets>
       <div className="assets-head">
         <select aria-label="Book" value={bookId} onChange={(event) => pick({ book: event.target.value })}>
+          <option value={CAMPAIGN}>This campaign</option>
           {(books ?? []).map((item) => (
             <option key={item.id} value={item.id}>
               {item.title || item.name}
@@ -153,7 +251,7 @@ export function AssetsWindow({ session }: { session: Session }) {
         </button>
         <input type="search" placeholder="Search" aria-label="Search assets" value={search} onChange={(event) => setSearch(event.target.value)} />
       </div>
-      {books && books.length === 0 ? <p className="hint">No book is active: make your books and art packs active in Modules.</p> : null}
+      {books && books.length === 0 && !campaign ? <p className="hint">No book is active: make your books and art packs active in Modules.</p> : null}
       {!search ? (
         <nav className="assets-crumbs" aria-label={byFolder ? "Folder" : "Kind"}>
           <button type="button" data-folder="" onClick={() => pick({})}>
@@ -173,16 +271,20 @@ export function AssetsWindow({ session }: { session: Session }) {
             {kinds.map(([name, count]) => {
               const known = KINDS.find((item) => item.id === name);
               return (
-                <button key={name} type="button" role="listitem" className="books-kind-tile" data-asset-kind={name} title={known?.hint ?? name} onClick={() => pick({ kind: name })}>
-                  <Icon name={known?.icon ?? "folder"} size={40} />
-                  <b>{name}</b>
-                  <small>{count}</small>
-                </button>
+                <div key={name} role="listitem" className={campaign && dropOn === name ? "assets-kind drop" : "assets-kind"} {...dropProps(name)}>
+                  <button type="button" className="books-kind-tile" data-asset-kind={name} title={campaign ? `${known?.hint ?? name}: drop files here to keep them with the campaign` : known?.hint ?? name} onClick={() => pick({ kind: name })}>
+                    <Icon name={known?.icon ?? "folder"} size={40} />
+                    <b>{name}</b>
+                    <small>{count}</small>
+                  </button>
+                  {campaign ? addButton(name) : null}
+                </div>
               );
             })}
           </div>
         ) : (
-          <div className="assets-grid">
+          <div className={campaign && dropOn === shownKind ? "assets-grid drop" : "assets-grid"} {...(campaign && shownKind ? dropProps(shownKind) : {})}>
+            {campaign && shownKind && !search ? addButton(shownKind) : null}
             {view.folders.map((name) => (
               <button key={name} type="button" className="asset-folder" data-asset-folder={name} onClick={() => setFolder(folder ? `${folder}/${name}` : name)}>
                 <Icon name="open" size={22} />
@@ -190,7 +292,7 @@ export function AssetsWindow({ session }: { session: Session }) {
               </button>
             ))}
             {view.items.map(tile)}
-            {books?.length && contents[bookId] && !view.folders.length && !view.items.length ? <p className="hint">Nothing here.</p> : null}
+            {(campaign ? campaignArt : books?.length && contents[bookId]) && !view.folders.length && !view.items.length ? <p className="hint">{campaign ? "Nothing here yet: drop files here, or add them with the plus." : "Nothing here."}</p> : null}
           </div>
         )}
         {picked ? (
@@ -200,28 +302,39 @@ export function AssetsWindow({ session }: { session: Session }) {
               <dd>{picked.book.title || picked.book.name}</dd>
               <dt>Kind</dt>
               <dd>{picked.kind}</dd>
-              <dt>Path</dt>
-              <dd>{picked.file.replace(/\/[^/]+$/, "")}</dd>
+              <dt>{picked.book.id === CAMPAIGN ? "Name" : "Path"}</dt>
+              <dd>{picked.book.id === CAMPAIGN ? label({ file: picked.file, kind: picked.kind, name: media.find((item) => item.file === picked.file)?.name }) : picked.file.replace(/\/[^/]+$/, "")}</dd>
             </dl>
             {isAudio(picked.kind) ? (
-              <audio key={picked.file} src={session.bookUrl("media", picked.book.id, picked.file)} controls autoPlay data-asset-audio />
+              <audio key={picked.file} src={srcOf(picked, true)} controls autoPlay data-asset-audio />
             ) : isVideo(picked.file) ? (
-              <video key={picked.file} src={session.bookUrl("media", picked.book.id, picked.file)} controls loop muted autoPlay />
+              <video key={picked.file} src={srcOf(picked, true)} controls loop muted autoPlay />
             ) : (
-              <img src={session.bookUrl("picture", picked.book.id, picked.file)} alt={nameOf(picked.file)} />
+              <img src={srcOf(picked)} alt={nameOf(picked.file)} />
             )}
             <div className="asset-actions">
-              {pictureOf && picked.kind !== "Tokens" && picked.kind !== "Portraits" ? (
+              {campaign && picked.kind === "Images" ? (
+                <button type="button" data-action="asset-open" title="Open it in the image window (walls, doors, lights, paint), the same image wherever it is opened" onClick={() => void act("Opening", async () => imageWindow.open?.({ book: "", file: picked.file, name: label(picked), own: true }))}>
+                  Open
+                </button>
+              ) : null}
+              {campaign && picked.kind === "Images" ? (
+                <button type="button" data-action="asset-share" title="Show the players this picture (a tab on their screens)" onClick={() => void act("Sharing", async () => session.showImage("@own", picked.file, label(picked)))}>
+                  Share
+                </button>
+              ) : null}
+              {campaign && picked.kind !== "Images" ? <p className="hint">Give it to a character or creature from its {picked.kind === "Tokens" ? "token" : "portrait"} picker (This campaign); players get it once it is in use.</p> : null}
+              {!campaign && pictureOf && picked.kind !== "Tokens" && picked.kind !== "Portraits" ? (
                 <button type="button" data-action="asset-map" title="Make it a map: it joins Campaign > Images and opens to edit (walls, doors, lights, paint), the same image wherever it is opened" onClick={() => void makeMap(picked)}>
                   Make it a map
                 </button>
               ) : null}
-              {pictureOf ? (
+              {!campaign && pictureOf ? (
                 <button type="button" data-action="asset-share" title="Show the players this picture (a tab on their screens)" onClick={() => void act("Sharing", async () => session.showImage(picked.book.id, picked.file, nameOf(picked.file)))}>
                   Share
                 </button>
               ) : null}
-              {pictureOf && picked.kind !== "Tokens" ? (
+              {!campaign && pictureOf && picked.kind !== "Tokens" ? (
                 <button type="button" data-action="asset-decal" title="The table's background decal (behind everything when no map is up)" onClick={() => void asDecal(picked)}>
                   Set as background
                 </button>
