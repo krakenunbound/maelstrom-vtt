@@ -86,6 +86,7 @@ export function readGame(raw) {
     version: GAME_VERSION,
     id,
     name,
+    profile: raw.profile === "investigator" ? "investigator" : "old-school",
     blurb: text(raw.blurb) || `${name}, played from its own books.`,
     abilities,
     abilityDice: text(raw.abilityDice) || "3d6",

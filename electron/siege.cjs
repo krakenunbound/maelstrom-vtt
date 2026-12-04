@@ -40,7 +40,7 @@ async function siegeCheck(table, record, { attribute, cl = 0, bonus = 0, addLeve
   // An AD&D 2E character: a save (d20 at or above its number), an ability check (d20 at or under the score) or a thief skill (d100).
   // A Basic Fantasy character: a save (d20 at or above), the ability roll (d20 + bonus at or above the level's target), a thief ability (d100) or loyalty (2d6).
   // A game defined by its books (packGame.cjs): its saves, ability checks, skills and loyalty, by its definition.
-  if (packGame.isPg(record)) return packGame.checkPg(table, record, { kind: kind ?? (/save/i.test(String(label ?? "")) ? "save" : "check"), attribute, skill, bonus, label: kind ? label : undefined }, from);
+  if (packGame.isPg(record)) return packGame.checkPg(table, record, { kind: kind ?? (/save/i.test(String(label ?? "")) ? "save" : "check"), attribute, skill, bonus, label: kind ? label : undefined, dc, advantage }, from);
   if (bfrpg.isBf(record)) return bfrpg.checkBf(table, record, { kind: kind ?? (/save/i.test(String(label ?? "")) ? "save" : "check"), attribute, skill, bonus, label: kind ? label : undefined }, from);
   if (adnd2e.is2e(record)) return adnd2e.check2e(table, record, { kind: kind ?? (/save/i.test(String(label ?? "")) ? "save" : "check"), attribute, skill, bonus, label: kind ? label : undefined }, from);
   if (dnd35.is35(record)) return dnd35.check35(table, record, { kind: kind ?? (/save/i.test(String(label ?? "")) ? "save" : "check"), attribute, skill, dc: dc ?? cl, bonus, label: kind ? label : undefined }, from);

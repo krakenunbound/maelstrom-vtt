@@ -107,11 +107,11 @@ export function WizardRenderer({ spec: wizardSpec, session, onDone, functions }:
   };
   const ready = !busy && parts.every(done);
   const finish = async () => {
-    const built = functions.builds[wizardSpec.finish.build]?.(spec, wizard);
-    if (!built) return;
     setBusy(true);
     setProblem("");
     try {
+      const built = functions.builds[wizardSpec.finish.build]?.(spec, wizard);
+      if (!built) return;
       onDone(await session.buildCharacter(built));
     } catch (error) {
       failed(error);

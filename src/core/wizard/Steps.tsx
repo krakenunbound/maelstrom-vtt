@@ -243,7 +243,10 @@ function RollStats({ part }: { part: Extract<WizardPart, { kind: "roll-stats" }>
         onClick={() =>
           void many(async (roller) => {
             const out: Record<string, number> = {};
-            for (const stat of part.stats) out[stat.key] = await roller(part.formula, words(part.label, { label: stat.label }));
+            for (const stat of part.stats) {
+              const formula = stat.formula ?? part.formula;
+              out[stat.key] = await roller(formula, words(part.label, { label: stat.label, formula }));
+            }
             set({ [part.into]: out });
           })
         }

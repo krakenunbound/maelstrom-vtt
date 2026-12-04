@@ -27,7 +27,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
-from fgbridge import FG_DATA, batch, client_shot, tool
+from fgbridge import FG_DATA, batch, client_shot, fg_click, tool
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
@@ -170,13 +170,53 @@ def fit_check(path, out, box):
     return sum(i * n for i, n in enumerate(diff.histogram())) / (fw * fh)
 
 
+def _grid_shown(path):
+    """Whether FG shows the map's grid (the grid's eye): Image.hasGrid on the picture field."""
+    field = path.replace("@", ".image@", 1) if ".image@" not in path else path
+    r = tool("fgu_call", {"package": "Image", "fn": "hasGrid", "args": [field]})
+    return bool(r.get("ok") and r["data"].get("result", [False])[0])
+
+
+def _press_grid_eye(path, wx, wy, ww, want):
+    """FG's grid eye pressed until the grid is shown (want True) or hidden. FG has no script call for it, so its
+    button in the map's editing panel (the map unlocked) is clicked: the panel's Grid tab, then the eye, at their
+    places from the window's top right corner. Checked with Image.hasGrid after each press."""
+    for _ in range(3):
+        if _grid_shown(path) == want:
+            return True
+        fg_click(wx + ww - 60, wy + 104)   # the Grid tab
+        fg_click(wx + ww - 273, wy + 192)  # its eye
+        time.sleep(0.4)
+    return _grid_shown(path) == want
+
+
 def capture_one(path):
     tool("fgu_window_open", {"class": "imagewindow", "path": path})
+    # FG's own pins and grid are drawn over the picture: both hidden in FG while it is captured, then put back as
+    # they were. Pins: setShortcutState. Grid: its eye (_press_grid_eye), the map unlocked meanwhile.
+    grid, pins, locked, hidden = None, None, None, False
+    toolbar = {"class": "imagewindow", "path": path, "sub": ["toolbar"], "control": "locked"}
     try:
         iw, ih = wcall(path, "getImageSize")
         wcall(path, "setPosition", [0, 0], control="")
         wcall(path, "setSize", [min(iw, MAX_W) + CHROME_W, min(ih, MAX_H) + CHROME_H], control="")
         wcall(path, "bringToFront", control="")
+        time.sleep(0.3)
+        try:
+            pins = wcall(path, "getShortcutState")[0]
+            wcall(path, "setShortcutState", [False])
+        except Exception:
+            pins = None
+        if wcall(path, "hasGrid")[0]:
+            grid = wcall(path, "getGridSize")
+            locked = tool("fgu_window_call", {**toolbar, "fn": "getValue"})["data"]["result"][0]
+            tool("fgu_window_call", {**toolbar, "fn": "setValue", "args": [0]})
+            time.sleep(0.4)
+            wx, wy = wcall(path, "getPosition", control="")
+            ww, _ = wcall(path, "getSize", control="")
+            hidden = _press_grid_eye(path, wx, wy, ww, False)
+            if not hidden:
+                raise RuntimeError("FG's grid would not hide")
         time.sleep(0.3)
         wx, wy = wcall(path, "getPosition", control="")
         px, py = wcall(path, "getPosition")
@@ -199,16 +239,20 @@ def capture_one(path):
                 x0, y0 = left + round(cw / 2 + tx - u), top + round(ch / 2 + ty - v)
                 out.paste(stable_shot((x0, y0, x0 + tw, y0 + th)), (tx, ty))
         difference = fit_check(path, out, (left, top, cw, ch))
-        grid = None
-        try:
-            if wcall(path, "hasGrid")[0]:
-                grid = wcall(path, "getGridSize")
-        except Exception:
-            pass
         return out, [iw, ih], grid, difference
     finally:
-        tool("fgu_window_close", {"class": "imagewindow", "path": path})
-
+        # The grid, the lock and the pins back as they were.
+        try:
+            if hidden:
+                wx, wy = wcall(path, "getPosition", control="")
+                ww, _ = wcall(path, "getSize", control="")
+                _press_grid_eye(path, wx, wy, ww, True)
+            if locked is not None:
+                tool("fgu_window_call", {**toolbar, "fn": "setValue", "args": [locked]})
+            if pins is not None:
+                wcall(path, "setShortcutState", [bool(pins)])
+        finally:
+            tool("fgu_window_close", {"class": "imagewindow", "path": path})
 
 def capture(book):
     folder = folder_of(book)

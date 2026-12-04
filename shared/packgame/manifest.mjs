@@ -4,6 +4,7 @@
 // saving throws, how its Armor Class runs). Nothing in it is one game's.
 import bfrpgActions from "../bfrpg/actions.mjs";
 import bfrpgBooks from "../bfrpg/bookkeeping.mjs";
+import { investigatorManifest } from "./investigator-manifest.mjs";
 
 /** @typedef {import("./definition.mjs").PackGame} PackGame */
 /** @typedef {import("../rulesets/types").RulesetManifest} RulesetManifest */
@@ -302,5 +303,5 @@ export function manifestOf(game) {
     actions: bfrpgActions,
     bookkeeping: bfrpgBooks,
   };
-  return manifest;
+  return game.profile === "investigator" ? investigatorManifest(game, manifest) : manifest;
 }

@@ -84,6 +84,16 @@ export const WIZARD_FUNCTIONS: WizardFunctions = {
   },
   builds: {
     "cairn.build": cairnBuild,
+    "packgame.investigator": (spec: Record<string, unknown>) => {
+      const name = String(spec.name ?? "");
+      if (spec.pregen) return { pregen: String(spec.pregen), name };
+      if (!name.trim() || !spec.age || !spec.era || !spec.occupation || !spec.abilities) return null;
+      const deductions = String(spec.deductions ?? "").trim();
+      const pairs = deductions ? deductions.split(",").map((item) => /^\s*([a-z]{3})\s*=\s*(\d+)\s*$/i.exec(item)) : [];
+      if (pairs.some((pair) => !pair)) throw new Error("Enter age deductions as STR=5, CON=0.");
+      return { name, age: Number(spec.age), era: spec.era, occupation: spec.occupation, abilities: spec.abilities,
+        ageReductions: Object.fromEntries(pairs.flatMap((pair) => pair ? [[pair[1].toLowerCase(), Number(pair[2])]] : [])), formula: Number(spec.formula || 1) - 1 };
+    },
     // A game defined by its books (shared/packgame): the scores, the class chosen, the money and the cart, who they are.
     "packgame.build": (spec: Record<string, unknown>) =>
       // A book's sample character, as the book made it (its name may be changed).

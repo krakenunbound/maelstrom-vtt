@@ -6,6 +6,7 @@ import ctypes
 import json
 import os
 import sys
+import time
 from ctypes import wintypes
 from pathlib import Path
 
@@ -67,3 +68,19 @@ def client_shot():
     user32.GetClientRect(h, ctypes.byref(cr))
     ox, oy = p.x - r.left, p.y - r.top
     return img.crop((ox, oy, ox + cr.right, oy + cr.bottom))
+
+
+def fg_click(x, y):
+    """A left click at (x, y) in FG's own window coordinates (the ones FG's windows report), for the few things FG's
+    scripts can't do (the grid's eye in an image's editing panel)."""
+    h = fgu_mcp.find_fg_window("host")
+    if not h:
+        raise RuntimeError("Fantasy Grounds window not found")
+    p = wintypes.POINT(int(x), int(y))
+    user32.ClientToScreen(h, ctypes.byref(p))
+    user32.SetCursorPos(p.x, p.y)
+    time.sleep(0.15)
+    user32.mouse_event(0x0002, 0, 0, 0, 0)
+    time.sleep(0.08)
+    user32.mouse_event(0x0004, 0, 0, 0, 0)
+    time.sleep(0.4)
