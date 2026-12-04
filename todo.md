@@ -60,7 +60,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 ## Maps and tokens
 
 - [x] Token vision panel (sight on/off, angle, mode). **Done (1.0):** the token menu has Gives sight, Sight angle and a Senses line (darkvision, blindsight, tremorsense, truesight, Devil's Sight), which is its vision mode.
-- [ ] Preload the next scene for players.
+- [x] Preload the next scene for players. **Done (1.0):** the scene bar's button; kraken_scenes preload; check-preload.
 - [x] Universal VTT (.dd2vtt / .uvtt) import (0.1.0-beta.1).
 - [x] Act on several selected tokens at once (delete, hide, faction, size). **Done (1.0):** Delete, H, the ring's hide and combat, the menu's size, faction and remove reach every picked token.
 - [ ] Random token image from a folder; width/height/scale tokens; hex
@@ -78,7 +78,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 ## Records and content
 
 - [x] Locations: story records with a map pin. **Done (1.0):** location records with a map pin kind (MapPin.tsx).
-- [ ] The GM's own handout pictures (drop a file on Images, then share).
+- [x] The GM's own handout pictures (drop a file on Images, then share). **Done (1.0):** drop on Images or its add button; share button per picture; kraken_books picture-add.
 - [ ] Full-text search across every active book.
 - [ ] An Options tab built from each manifest's option list (SiegeCore's
       hidden options, 5E, 2E).
@@ -121,8 +121,8 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 ## Session and platform
 
-- [ ] Settings for this screen: UI scale and text size sliders, global reduced
-      motion, a colour-blind-safe palette, rebindable shortcuts.
+- [x] Settings for this screen: UI scale and text size sliders, global reduced
+      motion, a colour-blind-safe palette, rebindable shortcuts. **Done (1.0):** UI scale, text size, reduce motion and colour-blind-safe colours, each person's own; rebindable shortcuts left out (the keys follow FG and Foundry).
 - [x] Playlists and in-sync music for late joiners. **Done (1.0):** folder playlists with order and repeat; late joiners start at the same point.
 - [ ] Mobile and tablet players (touch pan, pinch zoom, narrow layout).
 - [x] Import a campaign .zip (export exists). **Done (1.0):** campaigns.cjs importZip, from the Campaigns window.
