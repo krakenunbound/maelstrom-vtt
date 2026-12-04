@@ -185,7 +185,7 @@ try {
   assert(Object.values(packed.data.inventorylist).filter((item) => item.name === "Rope").some((item) => item.location === "Backpack"), "the rope is in the backpack");
   await seat.click('.sheet-5e li[data-container="Backpack"] >> nth=0 >> [data-action="container-drop"]');
   await seat.waitForSelector('.sheet-5e li[data-container="Backpack"] >> nth=0 >> [data-action="container-pickup"]');
-  assert((await seat.locator('.sheet-5e li[data-container="Backpack"]').first().locator("select").inputValue()) === "0", "the dropped backpack reads Not carried");
+  assert((await seat.locator('.sheet-5e li[data-container="Backpack"]').first().locator('select[aria-label$=" carried"]').inputValue()) === "0", "the dropped backpack reads Not carried");
   await seat.screenshot({ path: path.join(tmpdir(), "kraken-dnd5e-backpack.png") });
   await seat.click('.sheet-5e li[data-container="Backpack"] >> nth=0 >> [data-action="container-pickup"]');
   await seat.click('[data-sheet-tab="main"]');
@@ -211,9 +211,11 @@ try {
   await tool("kraken_dice_force", { values: [17] });
   await seat.click('[data-sheet-tab="combat"]');
   await seat.waitForSelector('[data-action="attack"]');
-  // FG's hands: only a versatile weapon (the spear) has the one-or-two-hands menu; the spear and the javelins have thrown lines.
+  // FG's hands: every weapon has the hands menu since 5a9627b0 (one hand, two for a versatile weapon's die, or the off
+  // hand for two-weapon fighting); the spear and the javelins have thrown lines.
   const handed = await seat.$$eval(".five-attacks li", (rows) => rows.filter((row) => row.querySelector('select[aria-label$="hands"]')).map((row) => row.querySelector("b")?.textContent?.trim()));
-  assert(handed.length === 1 && /Spear/.test(handed[0]), `the hands menu on the spear alone: ${JSON.stringify(handed)}`);
+  const attackRows = await seat.locator(".five-attacks li").count();
+  assert(handed.length === attackRows && handed.some((name) => /^Spear$/.test(name)), `the hands menu on every weapon, the spear's too: ${JSON.stringify(handed)}`);
   assert((await seat.locator(".five-attacks li b", { hasText: "(thrown)" }).count()) >= 2, "thrown lines for the spear and the javelins");
   await seat.screenshot({ path: path.join(tmpdir(), "kraken-dnd5e-attacks.png") });
   const weapon = (await seat.textContent(".five-attacks li b")).trim();
