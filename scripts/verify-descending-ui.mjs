@@ -91,7 +91,8 @@ try {
   const open = await seat.$$eval(`${wizard} button[data-class]:not([disabled])`, (buttons) => buttons.map((button) => button.getAttribute("data-class")).join());
   assert(open === "Cleric,Fighter,Thief", `a dwarf may be a cleric, fighter or thief: ${open}`);
   await seat.click(`${wizard} [data-class="Fighter"]`);
-  await seat.selectOption(`${wizard} select[data-decision="class:proficiencies:skill:0"]`, { label: "Athletics" });
+  // Not Athletics: the Grave Digger background chosen below gives it, and the wizard then takes it out of the class's choice.
+  await seat.selectOption(`${wizard} select[data-decision="class:proficiencies:skill:0"]`, { label: "Survival" });
   await seat.selectOption(`${wizard} select[data-decision="class:proficiencies:skill:1"]`, { label: "Perception" });
   // Abilities: the game's own array, the kin's adjustments in the Kin column.
   await seat.click(`${wizard} [data-wizard-tab="abilities"]`);

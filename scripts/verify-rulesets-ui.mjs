@@ -33,7 +33,10 @@ try {
     const columns = await page.evaluate(() => getComputedStyle(document.querySelector(".ruleset-tiles")).gridTemplateColumns.split(" ").length);
     columnsAt[width] = columns;
   }
-  assert(columnsAt[1100] <= 2 && columnsAt[1920] >= 5 && columnsAt[2560] > columnsAt[1920], `more columns on a wider window: ${JSON.stringify(columnsAt)}`);
+  // The start screen's panels have a fixed largest width since its redesign (e8d9d0c8): wider than 1920 px, no more columns.
+  assert(columnsAt[1100] <= 3 && columnsAt[1450] >= columnsAt[1100] && columnsAt[1920] >= 5 && columnsAt[2560] >= columnsAt[1920], `more columns on a wider window, up to the panel's width: ${JSON.stringify(columnsAt)}`);
+  // The GM's own pictures come from the host after the screen opens: a moment for them.
+  await page.waitForSelector('.ruleset-tile[data-ruleset="Worldbuilding"] img.ruleset-emblem.own', { timeout: 10000 }).catch(() => undefined);
   const tiles = await page.$$eval(".ruleset-tile", (all) => all.map((tile) => ({ name: tile.dataset.ruleset, emblem: Boolean(tile.querySelector(".ruleset-emblem")), own: Boolean(tile.querySelector("img.ruleset-emblem.own")) })));
   assert(tiles.length >= 8 && tiles.every((tile) => tile.emblem), "every ruleset has its emblem");
   assert(tiles.find((tile) => tile.name === "Worldbuilding")?.own && tiles.filter((tile) => tile.own).length === 1, "the GM's own picture for Worldbuilding, Kraken's for the rest");

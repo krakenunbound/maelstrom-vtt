@@ -100,7 +100,7 @@ for (const [index, plan] of PLANS.entries()) {
     for (const name of plan.books) {
       const title = shelf.find((item) => item.title === name || item.name === name)?.title ?? name;
       const loaded = await waitFor(() => page.evaluate((wanted) => {
-        const row = [...document.querySelectorAll(".books-open")].find((item) => item.querySelector("b")?.textContent === wanted);
+        const row = [...document.querySelectorAll(".books-open")].find((item) => item.querySelector(".books-tile-name")?.textContent === wanted);
         const img = row?.querySelector("img");
         return Boolean(img && img.complete && img.naturalWidth > 0);
       }, title), 10000);
