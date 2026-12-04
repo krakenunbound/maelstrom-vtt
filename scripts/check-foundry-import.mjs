@@ -97,6 +97,8 @@ const adventure = {
       notes: [{ _id: "n1", x: 450, y: 350, entryId: "jrn1", pageId: "pg2", text: "", iconSize: 40 }],
       tiles: [
         { _id: "t1", x: 700, y: 500, width: 200, height: 200, elevation: 20, texture: { src: "modules/test-adventure/images/roof.png" }, flags: { "tile-scroll": { enableRotate: true, scrollSpeed: 60 } } },
+        // A tile as older scenes keep it: its picture in img.
+        { _id: "t3", x: 500, y: 100, width: 50, height: 50, img: "modules/test-adventure/images/roof.png" },
         // Monk's Active Tiles: clicked, it opens the introduction.
         { _id: "t2", x: 100, y: 100, width: 100, height: 100, texture: { src: "modules/test-adventure/images/roof.png" }, flags: { "monks-active-tiles": { trigger: ["click"], actions: [{ action: "openjournal", data: { entity: { id: "JournalEntry.jrn1", name: "The Crypt" }, page: "pg1" } }] } } },
       ],
@@ -108,8 +110,12 @@ const adventure = {
       levels: [
         { _id: "low", name: "Ground", elevation: { bottom: 0, top: 9 }, background: { src: "modules/test-adventure/images/Crypt%20Map.webp" } },
         { _id: "high", name: "Upstairs", elevation: { bottom: 10, top: 19 }, background: { src: "modules/test-adventure/images/ghoul.webp" } },
+        // A floor with no picture of its own (drawn as tiles over the one below): the picture below it, its walls kept.
+        { _id: "roof", name: "Roof", elevation: { bottom: 20, top: 29 } },
+        // One below every picture (a cellar): the picture above it.
+        { _id: "cellar", name: "Cellar", elevation: { bottom: -10, top: -1 } },
       ],
-      walls: [{ _id: "w9", c: [0, 0, 100, 0], levels: ["high"], sight: 20, light: 20, move: 20, sound: 20 }],
+      walls: [{ _id: "w9", c: [0, 0, 100, 0], levels: ["high"], sight: 20, light: 20, move: 20, sound: 20 }, { _id: "w10", c: [0, 100, 100, 100], levels: ["roof"], sight: 20, light: 20, move: 20, sound: 20 }, { _id: "w11", c: [0, 200, 100, 200], levels: ["cellar"], sight: 20, light: 20, move: 20, sound: 20 }],
       regions: [{ _id: "st1", name: "", levels: ["low", "high"], shapes: [{ type: "rectangle", x: 200, y: 200, width: 100, height: 100 }], behaviors: [{ type: "changeLevel" }] }],
       lights: [], sounds: [], notes: [], tiles: [], tokens: [],
     },
@@ -127,7 +133,7 @@ const adventure = {
               '<p><img src="modules/test-adventure/images/ghoul.webp" alt="A ghoul"> <img src="worlds/home/hidden.webp"> Roll [[/r 1d20+2]]{Luck}, [[1d4]] and @Roll[2d6]{Fall}; then [[/check dex 15]]. An @UUID[Compendium.other-mod.monsters.Actor.zz9]{Owlbear} prowls; the @Actor[act1]{ghoul} waits.</p>',
           },
         },
-        { _id: "pg2", name: "1. The Vault", type: "text", sort: 2, text: { content: "<blockquote><p>A cold draft.</p></blockquote><ul><li>Bones</li></ul>" } },
+        { _id: "pg2", name: "1. The Vault", type: "text", sort: 2, text: { content: "<blockquote><p>A cold draft.</p></blockquote><ul><li>Bones</li></ul><p>Dodge [[/save ability=dex dc=15]], spot [[/skill skill=perception dc=12]]{the trap}, take [[/r (1d6+2)*2]]{Double} and [[/damage activity=x1]]{the blast}. [[/check ins dc=14 passive]] notices; go @UUID[.pg1]{back up}.</p>" } },
         { _id: "pg3", name: "Handout", type: "pdf", sort: 3, src: "modules/test-adventure/handout.pdf" },
       ],
     },
@@ -173,9 +179,10 @@ const adventure = {
     { _id: "itm1", name: "Silver Key", type: "loot", img: "", system: { price: { value: 5, denomination: "gp" }, weight: { value: 0.1 }, description: { value: "<p>Opens the vault.</p>" } } },
     // A spell and a feature: records of their own kind.
     { _id: "spl1", name: "Grave Bolt", type: "spell", img: "", system: { level: 1, school: "nec", activation: { type: "action", value: 1 }, range: { value: 120, units: "ft" }, duration: { units: "inst" }, properties: ["vocal", "somatic"], description: { value: "<p>A bolt deals [[/r 3d4+3]] necrotic damage.</p>" } } },
-    { _id: "ft1", name: "Crypt Warden", type: "feat", img: "", system: { type: { value: "feat" }, requirements: "Wisdom 13", description: { value: "<p>You sense the restless dead.</p>" } } },
+    { _id: "ft1", name: "Crypt Warden", type: "feat", img: "", system: { type: { value: "feat", subtype: "general" }, requirements: "Wisdom 13", description: { value: "<p>You sense the restless dead.</p>" } } },
+    { _id: "cf1", name: "Turn the Dead", type: "feat", img: "", system: { type: { value: "class" }, description: { value: "<p>The dead flee.</p>" } } },
   ],
-  tables: [{ _id: "tab1", name: "Crypt Sounds", formula: "1d4", results: [{ range: [1, 2], description: "Dripping." }, { range: [3, 4], description: "A moan." }] }],
+  tables: [{ _id: "tab1", name: "Crypt Sounds", formula: "1d4", results: [{ range: [1, 2], name: "Drip", description: "Dripping." }, { range: [3, 4], description: "A moan." }] }],
 };
 writeFileSync(path.join(mod, "packs", "content", "000003.log"), logOf([["!adventures!adv1", adventure]]));
 writeFileSync(path.join(mod, "packs", "content", "CURRENT"), "MANIFEST-000001\n");
@@ -186,8 +193,8 @@ assert(db.size === 1 && JSON.parse(db.get("!adventures!adv1")).name === "Test Ad
 
 const read = readFoundryModule(mod);
 read.done();
-const types = Object.fromEntries(["image", "encounter", "npc", "pregencharsheet", "item", "spell", "feat", "tables"].map((t) => [t, read.records.filter((r) => r.type === t).length]));
-assert(JSON.stringify(types) === JSON.stringify({ image: 3, encounter: 3, npc: 1, pregencharsheet: 1, item: 2, spell: 1, feat: 1, tables: 1 }), `the records: ${JSON.stringify(types)}`);
+const types = Object.fromEntries(["image", "encounter", "npc", "pregencharsheet", "item", "spell", "feat", "specialability", "tables"].map((t) => [t, read.records.filter((r) => r.type === t).length]));
+assert(JSON.stringify(types) === JSON.stringify({ image: 6, encounter: 3, npc: 1, pregencharsheet: 1, item: 2, spell: 1, feat: 1, specialability: 1, tables: 1 }), `the records: ${JSON.stringify(types)}`);
 assert(read.info.ruleset === "5E" && read.info.name === "Test Adventure", `a dnd5e module is a 5E book: ${JSON.stringify(read.info)}`);
 const intro = read.records.find((r) => r.name === "Introduction");
 assert(/<h>Below the Chapel<\/h>/.test(intro.data.text) && /<b>ghouls<\/b>/.test(intro.data.text) && /<link class="encounter" recordname="encounter\.jrn1-pg2@Test Adventure">the vault<\/link>/.test(intro.data.text), `story text and its link: ${intro.data.text}`);
@@ -208,11 +215,13 @@ assert(scene.notes[1]?.krakenLink === "encounter.jrn1-pg1@Test Adventure" && sce
 const ground = read.records.find((r) => r.name === "02. The Tower · Ground").data.foundryScene;
 const upstairs = read.records.find((r) => r.name === "02. The Tower · Upstairs").data.foundryScene;
 assert(ground.walls.length === 0 && upstairs.walls.length === 1, "each floor's map has its own walls");
+const roof = read.records.find((r) => r.name === "02. The Tower · Roof")?.data.foundryScene;
+assert(roof?.background.src === "images/ghoul.webp" && roof.walls.length === 1 && roof.walls[0]._id === "w10", `a floor with no picture of its own: the one below, its walls kept: ${JSON.stringify(roof)?.slice(0, 300)}`);
 assert(ground.regions[0]?.flags?.kraken?.toPath === "image.scn2-high" && upstairs.regions[0]?.flags?.kraken?.toPath === "image.scn2" && ground.regions[0].flags.kraken.x === 250, `the stairs lead to the other floor: ${JSON.stringify([ground.regions, upstairs.regions])}`);
 
 // Pictures in a page's text: the module's own a picture link to the pack's file; one from elsewhere reported.
 const introText = intro.data.text;
-assert(introText.includes('<link class="imagewindow" recordname="images/ghoul.webp">A ghoul</link>') && !/hidden\.webp|<img/.test(introText), `a picture in the text: ${introText}`);
+assert(introText.includes('<link class="imagewindow" recordname="image.pic-ghoul-87faac78@Test Adventure">A ghoul</link>') && read.records.find((r) => r.name === "A ghoul")?.data.image.layers.layer[0].bitmap === "images/ghoul.webp" && !/hidden\.webp|<img/.test(introText), `a picture in the text: ${introText}`);
 assert(read.report.picturesElsewhere.includes("worlds/home/hidden.webp"), `a picture outside the module is reported: ${JSON.stringify(read.report)}`);
 // Inline rolls as Maelstrom's roll chips, a check as its action link (what the story renderer draws).
 const { splitInlineRolls } = await import("../shared/text/inlineRolls.mjs");
@@ -221,6 +230,27 @@ const rolls = splitInlineRolls(introText).filter((piece) => "formula" in piece).
 assert(["1d20+2 Luck", "1d4", "2d6 Fall"].every((roll) => rolls.includes(roll)), `inline rolls are roll chips: ${JSON.stringify(rolls)} in ${introText}`);
 const checks = splitActionLinks(introText, [{ kind: "check", options: [{ value: "dexterity", label: "Dexterity" }] }]).filter((piece) => "action" in piece);
 assert(checks.some((piece) => piece.action.type === "test" && piece.action.dc === 15), `a check is an action link: ${introText}`);
+// dnd5e's key=value enrichers as the renderer reads them; a formula it does not draw, and an activity's damage with
+// nothing to roll, their labels.
+const vault = read.records.find((r) => r.name === "1. The Vault").data.text;
+assert(vault.includes("[[/check ins 14]] (passive) notices") && vault.includes(`<link class="encounter" recordname="encounter.jrn1-pg1@Test Adventure">back up</link>`) && read.records.find((r) => r.name === "02. The Tower · Cellar")?.data.foundryScene.background.src === "images/Crypt Map.webp", `a passive check, a link relative to its journal, a cellar under the picture: ${vault}`);
+assert(vault.includes("Dodge [[/save dex 15]]") && vault.includes("spot [[/skill perception 12]]{the trap}") && vault.includes("take Double and the blast."), `enrichers and odd rolls: ${vault}`);
+// No Foundry markup left as words anywhere: every [[...]] in every record's text is a chip or a button.
+const rolls5e = [
+  { kind: "check", options: [{ value: "dexterity", label: "Dexterity" }] },
+  { kind: "save", options: [{ value: "dexterity", label: "Dexterity" }] },
+  { kind: "skill", options: [{ value: "perception", label: "Perception" }, { value: "insight", label: "Insight" }] },
+];
+for (const record of read.records) {
+  for (const value of JSON.stringify(record.data).match(/"(?:[^"\\]|\\.)*\[\[(?:[^"\\]|\\.)*"/g) ?? []) {
+    const text = JSON.parse(value);
+    const left = splitActionLinks(text, rolls5e).flatMap((piece) => ("text" in piece ? splitInlineRolls(piece.text).filter((p) => "text" in p).map((p) => p.text) : []));
+    assert(!left.some((words) => words.includes("[[")), `${record.name}: Foundry markup left as words: ${JSON.stringify(left)}`);
+  }
+}
+assert(read.records.find((r) => r.name === "Turn the Dead")?.type === "specialability" && read.records.find((r) => r.name === "Crypt Warden")?.data.category === "General", "a class feature is a special ability (never a feat the wizard offers); a feat keeps its category");
+assert(read.records.find((r) => r.name === "Crypt Sounds").data.tablerows["id-00001"].results["id-00001"].result === "Drip: Dripping.", "a result's name and description both kept");
+assert(read.records.find((r) => r.name === "01. The Crypt").data.foundryScene.tiles.some((tile) => tile._id === "t3" && tile.texture.src === "images/roof.png"), "an older tile's picture (img) kept");
 // Links: out of the module, its words and where it led; the older @Actor[id] form, a link to the record.
 assert(introText.includes("Owlbear <i>(in the Foundry module other-mod)</i>") && read.report.otherModules["other-mod"] === 1, `a link into another module: ${introText}`);
 assert(introText.includes('<link class="npc" recordname="npc.act1@Test Adventure">ghoul</link>'), `an @Actor[id] link: ${introText}`);
@@ -252,9 +282,9 @@ assert(Object.values(sheet.inventorylist).some((row) => row.name === "Dagger" &&
 
 // Made a pack, and its map read as the table reads a book's.
 const made = makeFoundryPack(mod, { folder: path.join(root, "packs") });
-assert(made.ruleset === "D&D 5E" && existsSync(made.file) && made.records === 13 && made.report.skipped.length === 2, `the pack: ${JSON.stringify(made)}`);
+assert(made.ruleset === "D&D 5E" && existsSync(made.file) && made.records === 17 && made.report.skipped.length === 2, `the pack: ${JSON.stringify(made)}`);
 const bundle = fgModuleBundle(made.file);
-assert(bundle.scenes.length === 3 && bundle.scenes[0].walls === 2 && bundle.scenes[0].lights === 1, `the table's maps: ${JSON.stringify(bundle.scenes)}`);
+assert(bundle.scenes.length === 5 && bundle.scenes[0].walls === 2 && bundle.scenes[0].lights === 1, `the table's maps: ${JSON.stringify(bundle.scenes)}`);
 const extras = Object.values(bundle.extras)[0];
 assert(extras.pins.length === 2 && extras.pins[0].text === "1. The Vault" && extras.pins[0].link.id === "encounter.jrn1-pg2@Test Adventure", `the map pin: ${JSON.stringify(extras.pins)}`);
 // The stairs on the table: a teleport to the other floor's scene.
@@ -285,8 +315,12 @@ function rewritePack(from, to, change, extra = {}) {
   writer.end();
   return to;
 }
+// The pack's format and its lists (every record opens, tables roll, links open: the new kinds too).
+const format = run("kpack-check.mjs", made.file);
+const lists = run("check-pack-lists.mjs", made.file);
+assert(format.code === 0 && lists.code === 0 && /^ok Test Adventure/m.test(lists.out), `kpack-check and pack-lists pass the pack (picture links open their image records):\n${format.out}\n${lists.out}`);
 const passed = run("foundry-conversion.mjs", mod, made.file);
-assert(passed.code === 0 && /^ok journal pages: 3 records/m.test(passed.out) && /^ok actors: 2 records/m.test(passed.out) && /^ok items: 4 records/m.test(passed.out) && /^ok scenes: 2 records/m.test(passed.out) && /^ok tables: 1 records/m.test(passed.out), `the gate passes the importer's pack:\n${passed.out}`);
+assert(passed.code === 0 && /^ok journal pages: 3 records/m.test(passed.out) && /^ok actors: 2 records/m.test(passed.out) && /^ok items: 5 records/m.test(passed.out) && /^ok scenes: 2 records/m.test(passed.out) && /^ok tables: 1 records/m.test(passed.out), `the gate passes the importer's pack:\n${passed.out}`);
 assert(/^gap pack "macros"/m.test(passed.out) && /^gap playlists: 1/m.test(passed.out) && /^gap links into other modules.*: 1/m.test(passed.out) && /^gap pictures outside the module: 1/m.test(passed.out) && /^source pack "gone"/m.test(passed.out), `the gate names what has no place in a pack:\n${passed.out}`);
 // What an older importer (or a broken one) made: a character as an NPC, a spell as an item, rolls flattened, a
 // picture dropped, a wall and a page lost. Each is named, and the gate fails.
