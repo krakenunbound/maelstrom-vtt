@@ -97,7 +97,9 @@ try {
   await page.waitForSelector("text=Hosting", { timeout: 60000 });
   await settle(2500);
   await page.click('[data-launch="settings"]');
-  await page.click('[data-setting="dice"]');
+  // Settings' Dice is a tab inside it since bc8e471e; the Dice window of its own opens from the search (Ctrl+K) or the agent.
+  await agent.tool("kraken_windows", { action: "open", kind: "dice" });
+  await page.waitForSelector('.window[data-window="dice"]');
   await settle(1000);
   const maps = path.join(home, "Campaigns", "Layout", "Maps");
   mkdirSync(maps, { recursive: true });
@@ -128,7 +130,8 @@ try {
   const run2 = await openWindows(page);
   report["run2 hosted: windows"] = run2;
   await page.screenshot({ path: path.join(OUT, "kraken-layout-restart.png") });
-  assert(run2.some((item) => item.startsWith("settings @340,70")), `Settings opens again where it was (${run2.join("; ")})`);
+  const settingsWas = report["run1 arranged: windows"].find((item) => item.startsWith("settings @"));
+  assert(settingsWas && run2.includes(settingsWas), `Settings opens again where it was (${settingsWas} -> ${run2.join("; ")})`);
   assert(run2.includes("dice @0,0 0x0"), `the Dice window comes back minimized, not open in front (${run2.join("; ")})`);
   assert(!run2.some((item) => item.startsWith("map ")), `the map whose window was closed stays closed (${run2.join("; ")})`);
 
