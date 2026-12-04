@@ -549,21 +549,31 @@ select {
   box-shadow: none;
   filter: drop-shadow(0 0 1px #000) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
 }
-.token.token-shape-hex .token-disc { --hex: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
-.token.token-shape-hex .token-disc::before {
-  content: "";
-  position: absolute;
-  inset: calc(-1 * var(--ring-width, 2px));
-  background: var(--ring-color, #888);
-  clip-path: var(--hex);
-}
-.token.token-shape-hex .token-disc > * { position: relative; }
-.token.token-shape-hex .token-disc > img,
-.token.token-shape-hex .token-disc > video { clip-path: var(--hex); }
-/* None: the picture as it is, whole, with no ring (a token without a picture keeps its disc: no class). */
+.token.token-shape-hex .token-disc,
 .token.token-shape-none .token-disc { border-width: 0 !important; }
+/* The picture (or the side's colour) in a frame cut to the hexagon that does not turn with the token's facing (the
+   picture inside it turns); the ring is an SVG over it (MapView, tokenShape.ts HEX_POINTS: the same points). */
+.token-hex-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+}
+.token-hex-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+/* None: the picture as it is, whole, with no ring (a token without a picture keeps its disc: no class); a picture
+   that will not load shows its letters on a disc. */
 .token.token-shape-none .token-disc > img,
 .token.token-shape-none .token-disc > video { object-fit: contain; }
+.token.token-shape-none .token-disc > span:not([hidden]) { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #6b6f78; }
 .token:is(.token-shape-hex, .token-shape-none).token-selected .token-disc,
 .token:is(.token-shape-hex, .token-shape-none).token-picked .token-disc { box-shadow: none; filter: drop-shadow(0 0 2px #ffd36b) drop-shadow(0 0 6px rgba(255, 211, 107, 0.85)); }
 .token:is(.token-shape-hex, .token-shape-none).token-active:not(.token-active-ring) .token-disc { box-shadow: none; filter: drop-shadow(0 0 3px var(--brass, #d2a15a)) drop-shadow(0 0 10px rgba(210, 161, 90, 0.85)); }
