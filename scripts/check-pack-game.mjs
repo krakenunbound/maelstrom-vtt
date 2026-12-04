@@ -240,6 +240,25 @@ try {
   const god = buildFromSpec({ name: "God", class: "Immortal", abilities: { strength: 60, charisma: 100 }, hpRoll: 1 }, { game: immortal, classes: [{ name: "Immortal", data: { levels: { 1: { xp: 0, hitdice: "0d8+75" } } } }], items: [], tables: [] });
   assert(immortal.abilityMax === 100 && god.data.abilities.strength.score === 60 && god.data.abilities.charisma.score === 100 && god.data.abilities.strength.bonus === 10, `typed scores to 100: ${JSON.stringify(god.data.abilities)}`);
   assert(manifestOf(immortal).wizard.steps.find((step) => step.id === "abilities").parts[0].typed?.max === 100, "the wizard types an Immortal's scores");
+
+  const { buildInvestigator, characteristicFormula, investigatorDamage, percentileResult, percentileWithDice } = await import("../shared/packgame/investigator.mjs");
+  const investigatorStats = { str: 55, con: 55, siz: 65, dex: 70, app: 45, int: 75, pow: 65, edu: 60 };
+  const investigator = readGame({ id: "testinvestigator", name: "Test Investigator", profile: "investigator",
+    abilities: Object.keys(investigatorStats).map((key) => ({ key, label: key.toUpperCase() })) });
+  const investigatorSheet = manifestOf(readGame(investigator));
+  assert(investigatorSheet.wizard.finish.build === "packgame.investigator", "the investigator profile survives normalization and selects its wizard");
+  assert(characteristicFormula("siz") === "2d6+6*5" && characteristicFormula("pow") === "3d6*5", "investigator characteristics have separate formulas");
+  const investigatorDice = [66, 7, 45];
+  const { data: investigatorData } = buildInvestigator({ name: "Test Agent", age: 31, era: "1920s", occupation: "Test Occupation", abilities: investigatorStats,
+    skills: { creditrating: 41 } }, { game: investigator, classes: [{ name: "Test Occupation", data: { formulas: [{ edu: 4 }] } }],
+    skills: [{ name: "Dodge", data: { base: "half:dex" } }, { name: "Credit Rating", data: { base: 0 } }] }, () => investigatorDice.shift());
+  assert(investigatorData.hp.total === 12 && investigatorData.magic.total === 13 && investigatorData.sanity === 65 && investigatorData.dodge === 35, "investigator derived attributes and Dodge");
+  assert(investigatorData.occupationPoints === 268 && investigatorData.luck === 45 && investigatorData.cash === 82 && investigatorData.assets === 2050, "education improvement, Luck and Credit Rating finances");
+  assert(percentileResult(49, 96) === "fumble" && percentileResult(50, 96) === "failure" && percentileResult(50, 25) === "hard", "percentile results and fumble boundaries");
+  assert(percentileWithDice(0, [0, 2], 1) === 20 && percentileWithDice(0, [0, 2], -1) === 100, "the extra tens die shares the units die and 00 counts as 100");
+  assert(investigatorDamage("1d10+1d6+3", "0", true, true) === "10+6+3+1d10+1d6+3", "impaling weapon damage keeps each printed die");
+  assert(investigatorDamage("1d6+half DB", "1d4", false, false, () => 3) === "1d6+1", "half damage bonus rounds down");
+  done.push("investigator profile: wizard selection, derived stats, occupation points, percentile dice and weapon damage");
   done.push("a thief's Hear Noise on a d6, two prime requisites' XP bonus, a dagger in melee and thrown, a book's sample character taken as printed, initiative a side by default");
 
   // --- The fight -------------------------------------------------------------------------------------------------------

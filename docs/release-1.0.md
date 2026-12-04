@@ -17,6 +17,7 @@ To undo only one phase, revert its commits (list them with `git log <tag before>
 
 | Tag | Before |
 |---|---|
+| v1.0-phase6-start | the investigator profile (another session's work, finished and committed) and the 13 SRD pictures |
 | v1.0-phase0-start | anything for 1.0 (the token ring, 2a33131e, is the last commit) |
 | v1.0-phase5-lists-done | every todo.md item and bugslist leftover settled (art, dice, the last fixes), before 1.0.1 |
 | v1.0-phase3-tests-done | the whole suite passing (17 end-to-end games, every Node check, every UI test), before the version and the release |
@@ -77,4 +78,4 @@ written in todo.md was taken. Each can be changed later.
 ## What is left
 
 - Nothing on todo.md or the bug lists. The review doc lists 13 SRD pictures (the GM's earlier H3 picks) to look at again.
-- Another session's uncommitted work (an investigator profile in electron/combat.cjs, packGame.cjs, siege.cjs, shared/packgame, the wizard core) is untouched and not in 1.0 or 1.0.1.
+- The investigator profile, left uncommitted by another session, was checked (tsc, coverage, the build, check-pack-game, the combat, siege and wizard checks) and committed after 1.0.1 (phase 6).

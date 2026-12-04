@@ -8,6 +8,7 @@ const { pathToFileURL } = require("url");
 
 let loaded = null;
 const rulesPg = () => (loaded ??= import(pathToFileURL(path.join(__dirname, "..", "shared", "packgame", "rules.mjs")).href));
+const investigator = () => require("../shared/packgame/investigator.mjs");
 const registry = () => require("../shared/rulesets/registry.mjs");
 
 // The game of a campaign (by its name) or of a record (by its data.ruleset), when it is a pack's.
@@ -24,6 +25,7 @@ function libOf(table, game) {
   return {
     game,
     classes: table.records.list({ type: game.classType }),
+    ...(game.profile === "investigator" ? { skills: table.records.list({ type: "skill" }) } : {}),
     items: table.records.list({ type: "item" }),
     tables: (() => {
       try {
@@ -38,6 +40,21 @@ function libOf(table, game) {
 async function buildPg(table, game, spec, owner, seat) {
   const rules = await rulesPg();
   const lib = libOf(table, game);
+  if (game.profile === "investigator") {
+    let built;
+    if (spec?.pregen) {
+      const wanted = String(spec.pregen).toLowerCase();
+      const sample = table.records.list({ type: "pregencharsheet" }).find(({ id, name }) => id.toLowerCase() === wanted || name.toLowerCase() === wanted);
+      if (!sample) throw new Error(`No sample investigator ${spec.pregen} in the active books.`);
+      const name = String(spec.name ?? "").trim() || sample.name;
+      built = { name, data: rules.derive({ ...sample.data, name }, lib) };
+    } else {
+      const roll = (formula, label) => table.roll(formula, `${spec.name || "New investigator"}: ${label}`, owner || "GM").total;
+      built = investigator().buildInvestigator(spec, lib, roll);
+    }
+    const record = table.records.create({ type: "character", name: built.name, owner: owner ?? "", visibility: owner ? "owner" : "gm", data: built.data }, seat ?? table.seat);
+    return { record, problems: [] };
+  }
   if (!lib.classes.length) throw new Error(`No classes in this campaign: make the ${game.name} rules book active (Modules).`);
   // The first hit die, rolled by the host when the wizard did not.
   // A book's sample character, as the book made it (the wizard's first step, kraken_build_character { pregen }).
@@ -62,12 +79,32 @@ async function buildPg(table, game, spec, owner, seat) {
 }
 
 // A test in front of the table: a save (at or above, the game's naturals), an ability check, a skill, loyalty.
-async function checkPg(table, record, { kind = "check", attribute, skill, bonus = 0, label } = {}, from) {
+function rollInvestigator(table, { score, label, dc, bonus = 0, advantage, from, secret = false, target }) {
+  const { percentileResult, percentileWithDice, thresholds } = investigator();
+  const difficulty = Number(dc) === 2 ? "hard" : Number(dc) === 3 ? "extreme" : "regular";
+  const dice = Math.max(-2, Math.min(2, Math.round(Number(bonus) || 0) + (advantage === "advantage" || advantage === "boon" ? 1 : advantage === "disadvantage" || advantage === "bane" ? -1 : 0)));
+  const roll = table.act(dice ? `${2 + Math.abs(dice)}d10` : "1d100", "check", "", { under: true });
+  if (dice) {
+    const [units, ...tens] = roll.terms[0].rolls.map((value) => value % 10);
+    roll.total = percentileWithDice(units, tens, dice);
+  }
+  const result = percentileResult(score, roll.total);
+  const threshold = thresholds(score)[difficulty];
+  const success = result === "critical" || (result !== "fumble" && roll.total <= threshold);
+  table.postRoll(roll, `${label} [${difficulty.toUpperCase()} ${threshold}%] [${result.toUpperCase()} ${roll.total}]${target ? ` -> [at ${target}]` : ""}`, from, secret, { result: result.toUpperCase(), against: threshold, ...(target ? { target } : {}) });
+  return { total: roll.total, target: threshold, success, result };
+}
+
+async function checkPg(table, record, { kind = "check", attribute, skill, bonus = 0, label, dc, advantage } = {}, from) {
   const game = gameOf(record);
   if (!game) throw new Error("Not a game defined by its books.");
   const rules = await rulesPg();
   const data = rules.derive(record.data, libOf(table, game));
   const which = kind === "skill" ? skill : String(attribute ?? "").toLowerCase();
+  if (game.profile === "investigator") {
+    const test = investigator().investigatorTest(data, kind, which);
+    return rollInvestigator(table, { ...test, label: label ? `${label} ${test.label}` : test.label, dc, bonus, advantage, from: from || record.name });
+  }
   const test = rules.testOf(data, kind, which, game);
   const mod = Math.round(Number(bonus) || 0);
   const formula = `${test.die}${mod ? (test.high ? rules.signed(mod) : mod > 0 ? `-${mod}` : `+${-mod}`) : ""}`;
@@ -126,11 +163,16 @@ async function editPg(table, record, changes, seat) {
     else if (paths.number.some((pattern) => pattern.test(key))) {
       const n = Number(value);
       if (!Number.isFinite(n) || Math.abs(n) > 1e7) throw new Error(`${key} needs a number.`);
-      setPath(data, key, /(^spellcasting|^hp\.wounds|amount$|count$)/.test(key) ? Math.max(0, Math.round(n)) : Math.round(n));
+      if (game.profile === "investigator" && key.startsWith("skills.") && !Object.hasOwn(data.skills ?? {}, key.split(".")[1])) {
+        throw new Error("Choose a skill already on the investigator sheet.");
+      }
+      const dollars = game.profile === "investigator" && (key === "cash" || key === "assets");
+      if (dollars) data[`${key}Override`] = Math.round(n * 100) / 100;
+      else setPath(data, key, /(^spellcasting|^hp\.wounds|amount$|count$)/.test(key) ? Math.max(0, Math.round(n)) : Math.round(n));
     } else if (paths.remove.some((pattern) => pattern.test(key)) && value === null) delete data[key.split(".")[0]]?.[key.split(".")[1]];
     else throw new Error(`The sheet cannot change ${key}.`);
   }
   return table.records.update(record.id, { name, data: rules.derive(data, libOf(table, game)) }, table.seat, { replace: true });
 }
 
-module.exports = { rulesPg, libOf, gameNamed, gameOf, isPg, isPgRuleset, buildPg, checkPg, levelUpPg, editPg };
+module.exports = { rulesPg, libOf, gameNamed, gameOf, isPg, isPgRuleset, buildPg, checkPg, levelUpPg, editPg, rollInvestigator };

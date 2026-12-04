@@ -8,6 +8,8 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- Books' games can use the investigator profile (`profile: "investigator"` in game.json): percentile characteristics with their own dice, age deductions, derived hit points, magic points, Sanity, Luck and Dodge, occupation points, Credit Rating money, hard and extreme successes and fumbles, a bonus or penalty tens die, and impaling weapon damage. Its wizard rolls each characteristic by its own formula.
+
 ## 1.0.1: The last of the list
 
 The rest of the to-do list after 1.0.0: the art, the dice, the last bug-list leftovers.

@@ -298,6 +298,23 @@ rebuilt module never collides with the store book in FG.
     listed in `failed`, not saved. A good capture scores 0 to 8, a shifted
     one well over 100;
   - each is saved as WebP, quality 85, method 6.
+  - **FG's map pins and grid are drawn over the picture**, so both are
+    turned off in FG while it is captured, and put back as they were after.
+    Pins: `setShortcutState(false)` on the `image` control. Grid: FG has no
+    script call for the grid's eye (show/hide), and `setGridSize(0)` greys
+    the whole picture out, so the script unlocks the map (the toolbar's
+    `locked` control), clicks the editing panel's Grid tab and its eye (at
+    fixed places from the window's top right corner, in FG's own window
+    coordinates, `fg_click`), and checks with `Image.hasGrid` that the grid
+    is off, then on again after. The grid's size is recorded in
+    `images.json`, so Maelstrom draws its own;
+  - adventures' map walls (line of sight), lights and pins can't be read:
+    FG's `image` field has no value in Lua and neither the image control nor
+    the `Image` package reads occluders, lights or shortcuts. Such maps come
+    over as pictures with their grid; walls are drawn in Maelstrom;
+  - FG's `Image` package (layers, grid, tokens, distances; its first argument
+    is the picture field's path, `image.id-00001.image@<book>`) is reachable
+    once the bridge lists it in `registerDefaultPackages` (`Image = Image`).
 
   `images.json` in the staging folder ties each picture record's path to its
   file, name, size and grid, so the pictures are never lost. Page blocks link

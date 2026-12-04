@@ -471,6 +471,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
   // A game defined by its books (packGame.cjs): its definition, or null.
   const pgGame = () => require("./packGame.cjs").gameNamed(table().ruleset?.());
   const pg = () => Boolean(pgGame());
+  const investigator = () => pgGame()?.profile === "investigator";
   // The old-school tracker (Basic Fantasy's attacks, damage, saves, morale) for either game: Basic Fantasy's rules, or
   // the generic ones read with the campaign's books (a pack game's classes, monsters and tables).
   const oldReady = () => Promise.all([rbfReady, rpgReady]);
@@ -825,6 +826,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     // Basic Fantasy: at 0 hit points, dead (characters too: the book's rule; its optional ones are the GM's).
     if (dbf()) return { dead: 0, dying: 0 };
     // A game defined by its books: dead at its definition's number (0 for the old games).
+    if (investigator()) return { dead: -1, dying: 0 };
     if (pg()) return { dead: pgGame().hitPoints.deadAt, dying: pgGame().hitPoints.deadAt };
     if (!five()) return cachedThresholds;
     if (record(entry)?.type !== "character") return { dead: 0, dying: 0 };
@@ -2081,6 +2083,64 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const swingOf = (item) => ({ name: item.name, bonus: item.bonus, damage: item.damage, type: "melee", npc: true, ...(item.thac0 !== undefined ? { thac0: item.thac0 } : {}) });
     return { actor: entry.name, name: attack.name, type: "melee", swing: swingOf(attack), swings: attacks.filter((item) => item.damage).map(swingOf), damage: attack.damage, entry };
   }
+
+  function weaponInvestigator(who, key, seat) {
+    const entry = who.recordId ? state.entries.find((row) => row.recordId === who.recordId) ?? null : find(who.entryId);
+    const linked = who.recordId ? table().records.get(who.recordId) : record(entry);
+    if (!linked) throw new Error("There is no investigator or NPC record for this attack.");
+    if (who.recordId && seat.role !== "dm" && linked.owner !== seat.name) throw new Error("That is not your investigator.");
+    if (!who.recordId) mustGM(seat);
+    const data = linked.type === "character" ? ob().derive(linked.data) : linked.data;
+    const attacks = data.attacks ?? {};
+    const swing = attacks[key] ?? Object.values(attacks)[Number(key)] ?? Object.values(attacks).find((attack) => String(attack.name).toLowerCase() === String(key).toLowerCase());
+    if (!swing) throw new Error("No such investigator attack.");
+    const damageBonus = data.damageBonus ?? "0";
+    return { actor: linked.name, name: swing.name, record: linked, entry, swing, damage: swing.damage, damageBonus };
+  }
+
+  function attackInvestigator(plan, from, { difficulty, bonusDice } = {}) {
+    mustAct(plan.entry);
+    const targets = targetsOf(plan.entry);
+    const { rollInvestigator } = require("./packGame.cjs");
+    if (plan.entry) plan.entry.hitOn = targets.length ? {} : null;
+    const results = (targets.length ? targets : [null]).map((target) => {
+      const outcome = rollInvestigator(table(), { score: num(plan.swing.chance, 0), label: `[ATTACK] ${plan.name}`, dc: difficulty, bonus: bonusDice, from, secret: Boolean(target?.hidden), target: target?.name });
+      const malfunction = plan.swing.malfunction && outcome.total >= Number(plan.swing.malfunction);
+      if (malfunction) table().say(`[MALFUNCTION] ${plan.name}`, from, Boolean(target?.hidden));
+      const hit = outcome.success && !malfunction;
+      if (target) plan.entry.hitOn[target.id] = hit ? { weapon: plan.name, result: outcome.result, difficulty } : "miss";
+      return { ...outcome, hit: target ? hit : null, malfunction: Boolean(malfunction), ...(target ? { opponent: target.name } : {}) };
+    });
+    changed();
+    return results;
+  }
+
+  async function damageInvestigator(plan, from, opts) {
+    mustAct(plan.entry);
+    const { investigatorDamage } = require("../shared/packgame/investigator.mjs");
+    const targets = targetsOf(plan.entry);
+    const marks = plan.entry?.hitOn;
+    const rolls = [];
+    for (const target of targets.length ? targets : [null]) {
+      const mark = target ? marks?.[target.id] : null;
+      if ((target && marks && !mark) || mark === "miss" || (mark && mark.weapon !== plan.name)) continue;
+      const extreme = mark?.result === "critical" || (mark?.result === "extreme" && !(plan.swing.impales && Number(mark.difficulty) === 3));
+      const formula = investigatorDamage(plan.damage, plan.damageBonus, extreme, plan.swing.impales,
+        (dice) => table().roll(dice, `[DAMAGE BONUS] ${plan.name} (halve the result)`, from, Boolean(target?.hidden)).total);
+      if (!formula) throw new Error(`Resolve the printed damage for ${plan.name}: ${plan.damage}.`);
+      const roll = table().roll(formula, `[DAMAGE] ${plan.name}${target ? ` -> [at ${target.name}]` : ""}`, from, Boolean(target?.hidden));
+      const armor = target ? num(record(target)?.data?.armor, 0) : 0;
+      const amount = Math.max(0, Math.floor(roll.total) - armor);
+      if (target && amount) await applyWounds(target, amount, `[DAMAGE] ${plan.name}`, opts);
+      rolls.push({ target: target?.name ?? null, amount });
+    }
+    if (plan.entry) {
+      plan.entry.hitOn = null;
+      if (table().options?.().clearTargets === "action") plan.entry.targets = [];
+    }
+    changed();
+    return { total: rolls.reduce((sum, roll) => sum + roll.amount, 0), rolls };
+  }
   // One roll per target (a full round: each of a monster's attacks at the
   // first target): d20 + bonus + ATK effects at or above the target's AC +
   // its AC effects; a natural 20 hits, a natural 1 misses.
@@ -2438,6 +2498,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
   function mustAct(entry) {
     if (entry && (dbf() || pg())) {
       if (health(entry).status === "Dead") throw new Error(`${entry.name} is dead and cannot act.`);
+      if (investigator() && ["Dying", "Unconscious"].includes(health(entry).status)) throw new Error(`${entry.name} is unconscious and cannot act.`);
       const why = ["paralyzed", "petrified", "stunned", "unconscious", "helpless", "held", "asleep", "turned", "surprised"].find((name) => hasCondition(entry, name));
       if (why) throw new Error(`${entry.name} is ${why} and cannot act.`);
       return;
@@ -2877,20 +2938,14 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const modifier = saveBonus5e(entry, stat) + effectBonus(entry, "SAVE");
     const linked = record(entry);
     const shaken = linked?.type === "character" ? r5.dreadAdvantage(linked.data, "save", stat, chosen) : { advantage: chosen, dread: false };
-    const tagged = (want) =>
-      (entry?.effects ?? []).some(
-        (effect) =>
-          !effect.inactive &&
-          !effect.skip &&
-          effectParts(effect.label).some((part) => {
-            const up = part.toUpperCase();
-            if (up === want) return true;
-            if (up.startsWith(`${want}:`)) {
-              const filt = up.slice(want.length + 1).trim().toLowerCase();
-              return !filt || filt === stat || (filt.length >= 3 && stat.startsWith(filt));
-            }
-            return false;
-          }),
+    const tagged = (tag) =>
+      (entry?.effects ?? []).some((effect) =>
+        livePartsOf(effect).some((part) => {
+          const m = new RegExp("^\\s*" + tag + "\\s*(?::\\s*(.*))?$", "i").exec(part);
+          if (!m) return false;
+          const only = String(m[1] ?? "").trim().toLowerCase();
+          return !only || only.includes(stat) || only.includes(stat.slice(0, 3));
+        }),
       );
     let adv = shaken.advantage === "advantage" || tagged("ADVSAV");
     let dis = shaken.advantage === "disadvantage" || tagged("DISSAV") || (stat === "dexterity" && hasCondition(entry, "restrained"));
@@ -3050,15 +3105,16 @@ function createCombat({ saved, table, onChange = () => undefined }) {
           const disadvantage = edge.disadvantage;
           // The caster's attack effects count, as on a weapon attack (Bless's d4, Bane's -d4).
           const atk = attackBonus + (casterEntry ? effectBonus(casterEntry, "ATK", target) : 0);
-          const dieFormula = advantage ? "2d20kh1" : disadvantage ? "2d20kl1" : "1d20";
-          const rolled = table().act(`${dieFormula}${atk >= 0 ? "+" : ""}${atk}${casterEntry ? effectDice(casterEntry, "ATK", target) : ""}`, "attack");
+          const d20 = advantage ? "2d20kh1" : disadvantage ? "2d20kl1" : "1d20";
+          const rolled = table().act(`${d20}${atk >= 0 ? "+" : ""}${atk}${casterEntry ? effectDice(casterEntry, "ATK", target) : ""}`, "attack");
           const die = natural(rolled);
           const ac = vitals(target).ac + effectBonus(target, "AC");
           landed = die === 20 || (die !== 1 && rolled.total >= ac);
           crit = die === 20;
           const converted = landed && !crit && atkType === "melee" && (downStatus(target) || hasCondition(target, "unconscious") || hasCondition(target, "paralyzed"));
           if (converted) crit = true;
-          table().postRoll(rolled, `[ATTACK] (${String(attackRow.atktype ?? "ranged")[0].toUpperCase()}) ${spell.name}${advantage ? " [ADVANTAGE]" : disadvantage ? " [DISADVANTAGE]" : ""} [AC ${ac}] [${crit ? "CRITICAL HIT" : landed ? "HIT" : "MISS"} ${rolled.total} vs ${ac}]${converted ? " [CONVERTED TO CRIT]" : ""} -> [at ${target.name}]`, say, Boolean(target.hidden), { result: crit ? "CRITICAL" : landed ? "HIT" : "MISS", by: caster.name, against: ac, target: target.name });
+          const edgeTags = [advantage ? "[ADVANTAGE]" : disadvantage ? "[DISADVANTAGE]" : "", ...edge.notes].filter(Boolean).join(" ");
+          table().postRoll(rolled, `[ATTACK] (${atkType[0].toUpperCase()}) ${spell.name}${edgeTags ? ` ${edgeTags}` : ""} [AC ${ac}] [${crit ? "CRITICAL HIT" : landed ? "HIT" : "MISS"} ${rolled.total} vs ${ac}]${converted ? " [CONVERTED TO CRIT]" : ""} -> [at ${target.name}]`, say, Boolean(target.hidden), { result: crit ? "CRITICAL" : landed ? "HIT" : "MISS", by: caster.name, against: ac, target: target.name });
         }
         if (saveRow) {
           const saved = await save5e(target, String(saveRow.savetype ?? "dexterity").toLowerCase(), dc, null, spell.name);
@@ -3703,8 +3759,11 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         for (const entry of pick) {
           const linked = record(entry);
           const bonus = (linked?.type === "character" ? num(ob().derive(linked.data).initiative.total, 0) : entry.init) + effectBonus(entry, "INIT");
-          const roll = table().roll(`${pg() ? pgGame().initiative.die : "1d6"}${effectDice(entry, "INIT")}${bonus ? signedNum(bonus) : ""}`, `[INIT] ${entry.name}`, seat.role === "dm" ? "Combat" : seat.name, entry.hidden);
-          entry.initresult = roll.total;
+          if (investigator()) entry.initresult = linked?.type === "character" ? bonus : num(linked?.data?.abilities?.dex?.score, bonus);
+          else {
+            const roll = table().roll(`${pg() ? pgGame().initiative.die : "1d6"}${effectDice(entry, "INIT")}${bonus ? signedNum(bonus) : ""}`, `[INIT] ${entry.name}`, seat.role === "dm" ? "Combat" : seat.name, entry.hidden);
+            entry.initresult = roll.total;
+          }
         }
         changed();
         return;
@@ -3742,7 +3801,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         return;
       }
       if (five() || d35()) {
-        // FG 5E and 3.5E: d20 + the initiative bonus (a character's DEX and its misc; a creature's from its block).
+        // FG 5E and 3.5E: d20 + the initiative bonus + INIT effects.
         for (const entry of pick) {
           const linked = record(entry);
           const bonus = (linked?.type === "character" ? num(linked.data?.initiative?.total, 0) : entry.init) + effectBonus(entry, "INIT");
@@ -4324,6 +4383,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const { engine, game, options: opts } = await options();
       const plan = this.weapon(who, weaponKey, engine, game, opts, seat);
       const source = plan.entry;
+      if (investigator()) return attackInvestigator(plan, from, attackOptions);
       // Bookkeeping: a launcher's ammunition spent (a shot a swing), the attack refused with none left.
       const shot = await table().bookkeeping?.fire(plan, weaponKey, attackOptions);
       if (shot && !shot.ok) return [{ refused: shot.reason }];
@@ -4379,6 +4439,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const plan = this.weapon(who, weaponKey, engine, game, opts, seat);
       if (fateOn()) throw new Error("In Fate an attack's shifts are its harm: Attack rolls both sides.");
       if (!plan.damage) throw new Error(`${plan.name} has no damage.`);
+      if (investigator()) return damageInvestigator(plan, from, opts);
       if (cairnOn()) throw new Error("In Cairn attacks always hit: Attack rolls the damage and takes off the Armor.");
       if (twoSix()) return spending(plan.entry, damageAstra(plan, from, opts));
       if (five()) return damage5e(plan, from, opts);
@@ -4433,6 +4494,10 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       if (five()) return weapon5e(who, weaponKey, seat);
       if (d35()) return weapon35(who, weaponKey, seat);
       if (d2e()) return weapon2e(who, weaponKey, seat);
+      if (investigator()) {
+        if (!rpg) throw new Error("Investigator rules are still loading.");
+        return weaponInvestigator(who, weaponKey, seat);
+      }
       if (dbf() || pg()) return weaponBf(who, weaponKey, seat);
       if (who.recordId) {
         const record = table().records.get(who.recordId);
@@ -4817,19 +4882,13 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         dice += effectDice(entry, "CHECK");
       }
       const tagged = (want) =>
-        (entry.effects ?? []).some(
-          (effect) =>
-            !effect.inactive &&
-            !effect.skip &&
-            effectParts(effect.label).some((part) => {
-              const up = part.toUpperCase();
-              if (up === want) return true;
-              if (up.startsWith(`${want}:`)) {
-                const filt = up.slice(want.length + 1).trim().toLowerCase();
-                return !filt || filt === stat || (filt.length >= 3 && stat.startsWith(filt));
-              }
-              return false;
-            }),
+        (entry.effects ?? []).some((effect) =>
+          livePartsOf(effect).some((part) => {
+            const m = new RegExp("^\\s*" + want + "\\s*(?::\\s*(.*))?$", "i").exec(part);
+            if (!m) return false;
+            const only = String(m[1] ?? "").trim().toLowerCase();
+            return !only || !stat || only.includes(stat) || (stat.length >= 3 && only.includes(stat.slice(0, 3)));
+          }),
         );
       let advantage = false;
       let disadvantage = false;

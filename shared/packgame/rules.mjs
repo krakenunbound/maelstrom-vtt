@@ -6,6 +6,7 @@
 // lib, given by the host (and the wizard): { game: PackGame, classes: class records, tables: the books' tables,
 // items: item records }. Every function takes it; none keeps anything between calls.
 import { monsterAttacks } from "../bfrpg/rules.mjs";
+import { deriveInvestigator } from "./investigator.mjs";
 
 /** @typedef {import("./definition.mjs").PackGame} PackGame */
 /** @typedef {{ game: PackGame, classes?: any[], tables?: any[], items?: any[] }} Lib */
@@ -181,6 +182,7 @@ export function priceOf(game, cost) {
 /** @param {any} input @param {Lib} lib */
 export function derive(input, lib) {
   const game = lib.game;
+  if (game.profile === "investigator") return deriveInvestigator(input, game);
   const data = { ...input, ruleset: game.id };
   const cls = classOf(lib, data.className ?? data.class);
   data.className = cls?.name ?? String(data.className ?? data.class ?? "");
@@ -422,6 +424,11 @@ export function savesAs(lib, text, hdLevel) {
 // An NPC record's numbers for the tracker.
 /** @param {any} data @param {Lib} lib */
 export function npcStats(data = {}, lib) {
+  if (lib.game.profile === "investigator") {
+    const attacks = Object.values(data.attacks ?? {}).map((attack) => ({ ...attack, bonus: num(attack.chance), thac0: 0 }));
+    return { ac: num(data.armor), hp: num(data.hp), init: num(data.abilities?.dex?.score), attacks,
+      hd: hitDiceOf(""), dice: "", saves: {}, savesas: "", thac0: 0, ab: 0, morale: 0, xp: 0 };
+  }
   const hd = hitDiceOf(data.hd ?? data.hitdice);
   const ac = num(/-?\d+/.exec(String(data.ac ?? ""))?.[0], lib.game.armorClass.unarmored);
   const avg = /^(\d+)d(\d+)([+-]\d+)?$/.exec(hd.dice);
