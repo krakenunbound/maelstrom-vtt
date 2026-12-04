@@ -86,7 +86,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
       spots on the map for each NPC is not built. **Done (1.0):** Pick spots (check-encounter-spots).
 - [x] Two items with the same name, one identified and one not, can show the
       unidentified name in tracker and chat lines.
-- [ ] Lower: Foundry JSON import, a shop. (Done before 1.0: story templates; a PDF book through skills/pdf-to-kpack; a record's group (FG's category) by dragging it onto a group in the list, kraken_table_options recordGroups.) Was: story templates, Foundry JSON import, PDF pages, a shop, editing
+- [x] Lower: Foundry JSON import, a shop. **Done (1.0):** Shops (check-shop) and Foundry JSON import (check-foundry-document). (Done before 1.0: story templates; a PDF book through skills/pdf-to-kpack; a record's group (FG's category) by dragging it onto a group in the list, kraken_table_options recordGroups.) Was: story templates, Foundry JSON import, PDF pages, a shop, editing
       a record's category.
 
 ## Dice and chat

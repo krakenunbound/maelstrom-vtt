@@ -8,6 +8,8 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Shops:** the GM stocks a shop from the campaign's items (price change %, buy-back %, stock) and shares it; a player buys for their own character in the game's coins (change given back), and the GM sells items back. `kraken_shop`.
+- **Import from Foundry:** drop an exported Journal, Item or Actor (.json) on the Records window (or use its import button) for a story, an item, a 5E NPC or a single-class 5E character. `kraken_foundry_import`.
 - **5E: drop a Race, Background or Class on a sheet:** it asks the wizard's choices (subrace, skills, languages, tools, ability increases, feats, kit) and applies them; a class dropped on a character that has one is a level up. `kraken_character_apply`.
 - **Worldbuilding's own sheet:** no game rules: a concept, fields you make up (a number rolls d20 + it, or its own formula such as 2d6+{value}), resources (HP is what the tracker wounds), inventory, coins, abilities and notes. New character makes it (no wizard); older Worldbuilding characters move onto it when the campaign opens, nothing lost (the old data kept). `kraken_character_edit` fields and resources.
 - **Loads and ammunition in more games:** Traveller counts mass in kg against STR + END + Athletics (Encumbered: DM-1 to physical tasks, -1 to attacks); Forged in the Dark shows a load meter and warns over the chosen load; Apeira Astra's guns use magazines, with seven reload items in the Crew Handbook and spares in the starting kits; C&C and Worldbuilding sheets show Supplies, and Worldbuilding has its own rests.
