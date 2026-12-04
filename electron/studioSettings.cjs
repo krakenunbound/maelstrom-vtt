@@ -22,4 +22,8 @@ function mergeSettings(raw, input) {
   };
 }
 
-module.exports = { folderList, oneFolder, readSettings, mergeSettings };
+// The names the Foundry checks use: the settings read, and a change applied (every other key the file holds kept).
+const readStudioSettings = readSettings;
+const nextStudioSettings = (raw, input) => mergeSettings(raw, input);
+
+module.exports = { folderList, oneFolder, readSettings, mergeSettings, readStudioSettings, nextStudioSettings };
