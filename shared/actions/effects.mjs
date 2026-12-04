@@ -129,6 +129,15 @@ export function lightOf(label) {
   return null;
 }
 
+// A label's magical darkness: "DARK: 15" (feet), centred on its bearer and moving with it (the
+// Darkness spell cast on a creature or an object it carries). Only truesight, Devil's Sight and
+// blindsight see into it, as the map's own darkness areas. 0 for none.
+/** @param {string} label */
+export function darknessOf(label) {
+  for (const { tag, value } of componentsOf(label)) if (tag === "DARK" && Number(value) > 0) return Math.min(1000, Number(value));
+  return 0;
+}
+
 // Ends when its creature takes damage (Sleep): the effect's own mark, or the
 // words FG's 2024 data writes ("NOTE: Ends on damage").
 /** @param {{ label: string, ends?: string }} effect */
@@ -154,13 +163,14 @@ export function visualOf(effects, extra = {}) {
       const condition = BY_ID.get(id);
       if (condition?.fx) fx.add(condition.fx);
     }
+    const dark = darknessOf(effect.label) > 0;
     if (light && !effect.paused) fx.add("light");
-    if (!conditions.length && !light && tone === "good") fx.add("glow-good");
-    if (!conditions.length && !light && tone === "bad") fx.add("glow-bad");
+    if (!conditions.length && !light && !dark && tone === "good") fx.add("glow-good");
+    if (!conditions.length && !light && !dark && tone === "bad") fx.add("glow-bad");
     const first = conditions.length ? BY_ID.get(conditions[0]) : null;
-    const icon = effect.icon || (light ? "light" : first?.icon ?? (tone === "good" ? "buff" : tone === "bad" ? "debuff" : "generic"));
+    const icon = effect.icon || (light ? "light" : dark ? "blind" : first?.icon ?? (tone === "good" ? "buff" : tone === "bad" ? "debuff" : "generic"));
     const time = effect.duration && effect.duration > 0 ? ` (${effect.duration} round${effect.duration === 1 ? "" : "s"} left)` : "";
-    const what = first?.text ?? componentsOf(effect.label).filter((part) => part.tag !== "LIGHT").map((part) => `${part.tag} ${part.value}${part.rest ? ` ${part.rest}` : ""}`).join(", ");
+    const what = first?.text ?? componentsOf(effect.label).filter((part) => part.tag !== "LIGHT" && part.tag !== "DARK").map((part) => `${part.tag} ${part.value}${part.rest ? ` ${part.rest}` : ""}`).join(", ");
     badges.push({ icon, tone, title: `${nameOf(effect.label)}${effect.paused ? " (put out)" : ""}${time}${what ? `: ${what}` : ""}${effect.source ? ` · from ${effect.source}` : ""}`, ...(effect.duration && effect.duration > 0 && effect.duration < 100 ? { rounds: effect.duration } : {}) });
   }
   if (extra.concentrating) {
@@ -191,6 +201,10 @@ export const LIGHTS = [
   { id: "headlamp", kind: "light", label: "Headlamp; LIGHT: 20/40 #f6f8ff steady", icon: "light", text: "A headlamp: bright 20 feet, dim 20 more, hands free.", burn: 600 },
   { id: "glowstick", kind: "light", label: "Glowstick; LIGHT: 5/15 #7dff8a pulse", icon: "light", text: "A chemical glowstick: dim green light; lasts 12 hours.", burn: 720 },
   { id: "flare", kind: "light", label: "Flare; LIGHT: 40/80 #ff5a3d flicker", icon: "light", text: "A flare: bright red light for 10 minutes.", burn: 10 },
+  // Magical darkness carried by its bearer (darknessOf): listed with the lights, dropped on a creature as they are.
+  { id: "darkness", kind: "light", label: "Darkness; DARK: 15", icon: "blind", text: "The Darkness spell on a creature or what it holds: magical darkness 15 feet round it, moving with it; only truesight, Devil's Sight and blindsight see into it. 10 minutes.", burn: 10 },
+  { id: "darkness-20", kind: "light", label: "Darkness; DARK: 20", icon: "blind", text: "The Darkness spell (D&D 3.5E) on an object: shadowy darkness 20 feet round it, moving with its bearer; only truesight, Devil's Sight and blindsight see into it. 10 minutes a level.", burn: 10 },
+  { id: "deeper-darkness", kind: "light", label: "Deeper Darkness; DARK: 60", icon: "blind", text: "Deeper Darkness: magical darkness 60 feet round its bearer, moving with it; only truesight, Devil's Sight and blindsight see into it.", burn: 1440 },
 ];
 
 /** @type {Preset[]} */
@@ -217,7 +231,7 @@ export const CONDITION_PRESETS = CONDITIONS.filter((item) => !["dying", "stable"
 export function presetsFor(decl) {
   /** @param {Preset[]} list @param {string[] | undefined} ids @param {Preset[]} fallback @returns {Preset[]} */
   const pick = (list, ids, fallback) => (ids ? /** @type {Preset[]} */ (ids.map((id) => list.find((item) => item.id === id)).filter(Boolean)) : fallback);
-  const lights = pick(LIGHTS, decl?.lights, LIGHTS.filter((item) => ["torch", "lantern", "candle", "lamp", "light-spell", "daylight", "faerie-fire", "glowing-weapon"].includes(item.id))).map((item) => (decl?.burn && item.id in decl.burn ? { ...item, burn: decl.burn[item.id] } : item));
+  const lights = pick(LIGHTS, decl?.lights, LIGHTS.filter((item) => ["torch", "lantern", "candle", "lamp", "light-spell", "daylight", "faerie-fire", "glowing-weapon", "darkness"].includes(item.id))).map((item) => (decl?.burn && item.id in decl.burn ? { ...item, burn: decl.burn[item.id] } : item));
   return [...pick(CONDITION_PRESETS, decl?.conditions, CONDITION_PRESETS), ...pick(BUFFS, decl?.buffs, []), ...lights, ...(decl?.extra ?? [])];
 }
 

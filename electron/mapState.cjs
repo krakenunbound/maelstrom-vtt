@@ -17,9 +17,14 @@ const geometryReady = import(pathToFileURL(path.join(__dirname, "..", "shared", 
 // what effects show on a token and the light they shed.
 let areas = null;
 let effectsLib = null;
+// The lights a character's equipped things shed (shared/bookkeeping), by its game's declaration.
+let bookkeepingLib = null;
+let registryLib = null;
 const actionsReady = Promise.all([
   import(pathToFileURL(path.join(__dirname, "..", "shared", "actions", "areas.mjs")).href).then((module) => (areas = module)),
   import(pathToFileURL(path.join(__dirname, "..", "shared", "actions", "effects.mjs")).href).then((module) => (effectsLib = module)),
+  import(pathToFileURL(path.join(__dirname, "..", "shared", "bookkeeping", "bookkeeping.mjs")).href).then((module) => (bookkeepingLib = module)),
+  import(pathToFileURL(path.join(__dirname, "..", "shared", "rulesets", "registry.mjs")).href).then((module) => (registryLib = module)),
 ]);
 // An effect, as the tracker keeps it (combat.cjs): a token not in the fight carries its own (a torch lit while exploring).
 const { cleanEffect } = require("./combat.cjs");
@@ -892,15 +897,43 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // A hidden token's light is marked hidden: it reaches the GM only.
     for (const token of tokensHere()) if (token.light) add(`token:${token.id}`, token.x, token.y, token.light.bright, token.light.dim, token.light.color, token.hidden);
     // Lights its effects shed (a torch, the Light spell): centred on the token, moving with it.
+    const animated = (light) => ({ animation: light.animation === "flicker" ? "torch" : light.animation === "pulse" ? "pulse" : "none", speed: 0.5 });
     if (effectsLib) {
       for (const token of tokensHere()) {
-        for (const effect of effectsOn(token)) {
+        const effects = effectsOn(token);
+        for (const effect of effects) {
           if (effect.paused) continue;
           const light = effectsLib.lightOf(effect.label);
-          if (light && light.dim > 0) add(`fx:${token.id}:${effect.id}`, token.x, token.y, light.bright, light.dim, light.color, token.hidden, { animation: light.animation === "flicker" ? "torch" : light.animation === "pulse" ? "pulse" : "none", speed: 0.5 });
+          if (light && light.dim > 0) add(`fx:${token.id}:${effect.id}`, token.x, token.y, light.bright, light.dim, light.color, token.hidden, animated(light));
         }
+        // And the lights its equipped things shed (a torch in hand): one the same as an effect on it
+        // (the Torch lit from the Effects window, lit or put out) is that effect's, never twice.
+        const items = itemLightsOf(token);
+        if (!items.length) continue;
+        const named = new Set(effects.map((effect) => effectsLib.nameOf(effect.label).toLowerCase()));
+        for (const item of items) if (!named.has(item.name)) add(`item:${token.id}:${item.key}`, token.x, token.y, item.bright, item.dim, item.color, token.hidden, animated(item));
       }
     }
+    return out;
+  }
+
+  // The lights a token's character sheds from what it has equipped (shared/bookkeeping carriedLights),
+  // each named as its preset (to match an effect); kept per sheet until the sheet changes.
+  const itemLightCache = new WeakMap();
+  function itemLightsOf(token) {
+    const record = token.recordId ? records.get(token.recordId) : null;
+    const data = record?.data;
+    if (!data?.inventorylist || !bookkeepingLib || !registryLib || !effectsLib) return [];
+    if (itemLightCache.has(data)) return itemLightCache.get(data);
+    const game = registryLib.rulesetOfRecord(data.ruleset);
+    const presets = effectsLib.presetsFor(game?.actions ?? null);
+    const out = [];
+    for (const found of bookkeepingLib.carriedLights(game?.bookkeeping ?? null, data)) {
+      const label = found.label ?? (presets.find((item) => item.id === found.preset) ?? effectsLib.LIGHTS.find((item) => item.id === found.preset))?.label;
+      const light = label ? effectsLib.lightOf(label) : null;
+      if (light && light.dim > 0) out.push({ key: found.key, name: effectsLib.nameOf(label).toLowerCase(), ...light });
+    }
+    itemLightCache.set(data, out);
     return out;
   }
 
@@ -918,6 +951,24 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         visionCache.set(key, polygon);
       }
       out.push({ id: light.id, x: light.x, y: light.y, radiusPx: reachPx, polygon, hidden: light.hidden });
+    }
+    // Darkness its effects carry (the Darkness spell on a creature or what it holds): centred on the
+    // token and moving with it; a hidden token's reaches the GM only, as its light does.
+    if (effectsLib) {
+      for (const token of tokensHere()) {
+        for (const effect of effectsOn(token)) {
+          const feet = effect.paused ? 0 : effectsLib.darknessOf(effect.label);
+          if (!(feet > 0)) continue;
+          const reachPx = feet * per;
+          const key = `D|${scene.id}|${Math.round(token.x)}|${Math.round(token.y)}|${Math.round(reachPx)}`;
+          let polygon = visionCache.get(key);
+          if (!polygon) {
+            polygon = geometry.sceneSight(scene, { x: token.x, y: token.y }, doorsHere(), 0, "light", reachPx * 1.05 + 1, null);
+            visionCache.set(key, polygon);
+          }
+          out.push({ id: `fx:${token.id}:${effect.id}`, x: token.x, y: token.y, radiusPx: reachPx, polygon, hidden: token.hidden });
+        }
+      }
     }
     return out;
   }
@@ -1128,7 +1179,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   function visualFor(token, seat) {
     if (!effectsLib) return null;
     const own = seat.role === "dm" || token.owner === seat.name;
-    const list = effectsOn(token).filter((effect) => seat.role === "dm" || !effect.gmOnly).filter((effect) => own || effectsLib.conditionsOf(effect.label).length > 0 || effectsLib.lightOf(effect.label));
+    const list = effectsOn(token).filter((effect) => seat.role === "dm" || !effect.gmOnly).filter((effect) => own || effectsLib.conditionsOf(effect.label).length > 0 || effectsLib.lightOf(effect.label) || effectsLib.darknessOf(effect.label) > 0);
     const tracked = combatFor(token.id);
     const out = effectsLib.visualOf(list.map((effect) => (own ? effect : { label: effect.label, paused: effect.paused, icon: effect.icon })), { concentrating: own ? tracked?.concentrating : undefined });
     // Its owner and the GM get the effects themselves (the buff bar: remove, put out, relight).

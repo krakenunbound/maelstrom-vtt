@@ -24,6 +24,7 @@ export default {
     "flashlight",
     "headlamp",
     "glowstick",
-    "flare"
+    "flare",
+    "darkness"
   ]
 };

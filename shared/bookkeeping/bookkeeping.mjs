@@ -416,6 +416,30 @@ export function oilLightOf(decl, label) {
   }
   return "";
 }
+
+// The lights a character's equipped things shed while equipped (carried 2: in hand, worn): a row the
+// game's light items name (a lantern only with oil in the pack), or a row's own light (row.light: a
+// light preset id, or a label "Light; LIGHT: 20/40 #f2f5ff", the Light spell cast on it).
+// [{ key, preset } | { key, label }]; unequipped, dropped or used up, it sheds nothing.
+export function carriedLights(decl, data) {
+  const out = [];
+  for (const [key, row] of rowsOf(data)) {
+    if (carriedOf(row) !== 2 || quantity(row) <= 0) continue;
+    const own = typeof row.light === "string" ? row.light.trim() : "";
+    if (own) {
+      out.push(own.includes(":") ? { key, label: own } : { key, preset: own });
+      continue;
+    }
+    for (const preset of Object.keys(decl?.light ?? {})) {
+      if (decl.light[preset] === false) continue;
+      const spec = { ...(LIGHT_ITEMS[preset] ?? {}), ...(decl.light[preset] ?? {}) };
+      if (!spec.item || !test(spec.item, nameOf(row))) continue;
+      if (!spec.fuel || stacks(data, spec.fuel).length) out.push({ key, preset });
+      break;
+    }
+  }
+  return out;
+}
 // The light lit: one torch (or one flask of oil) out of the pack.
 export function spendLight(data, found) {
   if (found.keep) return { data, name: nameOf(found.item[1]), left: quantity(found.item[1]), kept: true };

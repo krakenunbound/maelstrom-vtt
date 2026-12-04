@@ -28,13 +28,15 @@ export default {
     "light-spell",
     "daylight",
     "faerie-fire",
-    "glowing-weapon"
+    "glowing-weapon",
+    "darkness"
   ],
   burn: {
     torch: 60,
     lantern: 240,
     candle: 60,
     lamp: 240,
-    "light-spell": 60
+    "light-spell": 60,
+    darkness: 60
   }
 };
