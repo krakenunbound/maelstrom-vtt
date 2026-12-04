@@ -26,6 +26,8 @@ done.push("each person's KALT, EFFSHORT, WSAV, toasts and combat list size");
 // The sheet style each person picks (Settings > Themes > Character sheets) is kept under their name; nonsense is not.
 assert(cleanPrefs({ sheetStyle: "herald" }, {}).sheetStyle === "herald" && cleanPrefs({ sheetStyle: "" }, {}).sheetStyle === "" && !("sheetStyle" in cleanPrefs({ sheetStyle: "neon" }, {})), "sheet style kept");
 done.push("each person's sheet style");
+assert(cleanPrefs({ themeOverride: "parchment" }, {}).themeOverride === "parchment" && cleanPrefs({ themeOverride: "" }, {}).themeOverride === "" && !("themeOverride" in cleanPrefs({ themeOverride: "<b>" }, {})), "own theme kept");
+done.push("each person's own theme");
 
 // 2. Fog of war.
 const scene = { id: "room", name: "Room", width: 600, height: 300, padding: 0, backgroundColor: "#000", grid: { size: 50, type: 1, color: "#000", alpha: 0.2, distance: 5, units: "ft" }, lights: [], tokens: [], walls: [] };

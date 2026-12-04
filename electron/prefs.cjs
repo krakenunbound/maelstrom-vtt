@@ -54,6 +54,8 @@ function cleanPrefs(input, before, lookOf) {
   if (typeof input.readAloud === "boolean") out.readAloud = input.readAloud;
   // The look of character sheets on their screen: "" the standard sheet (Ledger), or "herald".
   if (["", "herald"].includes(input.sheetStyle)) out.sheetStyle = input.sheetStyle;
+  // Their own table theme (Settings > Themes): "" follows the table, "default" the Maelstrom theme, else a theme's id.
+  if (typeof input.themeOverride === "string" && /^[a-z-]{0,32}$/.test(input.themeOverride)) out.themeOverride = input.themeOverride;
   if (input.volume !== undefined) out.volume = clamp(input.volume, 0, 1, 0.7);
   if (input.tray !== undefined) out.tray = clamp(input.tray, 0.6, 1.6, 1);
   if (input.roll !== undefined) out.roll = clamp(input.roll, 0.5, 2.5, 1);
