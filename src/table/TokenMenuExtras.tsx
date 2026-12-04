@@ -1,8 +1,34 @@
 import { useState } from "react";
 import { parseSenses } from "../../shared/map/geometry.mjs";
-import type { MapToken } from "../session/useSession";
+import type { MapToken, Session } from "../session/useSession";
+import { ArtPicker } from "../characters/ArtPicker";
+import { Icon } from "../ui/icons";
 
-type Patch = { name?: string; unidentified?: string; senses?: string; elevation?: number; noSight?: boolean; sightAngle?: number; artScale?: number | null; forRecord?: boolean };
+type Patch = { name?: string; unidentified?: string; senses?: string; elevation?: number; noSight?: boolean; sightAngle?: number; artScale?: number | null; forRecord?: boolean; width?: number; height?: number; art?: string; randomArt?: string };
+
+// A size in squares, sent on Enter or when it loses focus (0.25 to 50).
+function SquaresField({ label, value, onCommit }: { label: string; value: number; onCommit: (value: number) => void }) {
+  return (
+    <input
+      key={value}
+      type="number"
+      min={0.25}
+      max={50}
+      step={0.25}
+      defaultValue={value}
+      aria-label={label}
+      title={label}
+      style={{ width: "4rem" }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
+      }}
+      onBlur={(event) => {
+        const next = Number(event.currentTarget.value);
+        if (Number.isFinite(next) && next >= 0.25 && next <= 50 && next !== value) onCommit(next);
+      }}
+    />
+  );
+}
 
 // A text field that sends its value on Enter or when it loses focus (never
 // mid-word in a Chinese, Japanese or Korean input method).
@@ -33,7 +59,10 @@ function CommitField({ label, value, placeholder, onCommit, width = "11rem" }: {
 
 // The token menu's own rows for the map's newer options: the name players see
 // until it is known (FG's unidentified name), the token's senses, its elevation.
-export function TokenMenuExtras({ token, gm, recordSenses, units, update, undo }: { token: MapToken; gm: boolean; recordSenses: string; units: string; update: (patch: Patch) => void; undo?: () => void }) {
+export function TokenMenuExtras({ session, token, gm, recordSenses, units, update, undo }: { session: Session; token: MapToken; gm: boolean; recordSenses: string; units: string; update: (patch: Patch) => void; undo?: () => void }) {
+  const [picking, setPicking] = useState(false);
+  const wide = token.w ?? token.squares;
+  const high = token.h ?? token.squares;
   const line = token.senses || recordSenses;
   const senses = parseSenses(line);
   const known = Object.entries(senses).filter(([, feet]) => feet > 0);
@@ -80,6 +109,46 @@ export function TokenMenuExtras({ token, gm, recordSenses, units, update, undo }
             </button>
           ) : null}
         </label>
+      ) : null}
+      {gm ? (
+        // Width and height in squares (Foundry's): a cart 2 x 1, a long serpent 4 x 1; the same both ways is square.
+        <div className="token-menu-row" title="Width and height in squares, for a token that is not square (a cart 2 x 1)" data-field="token-rect">
+          W
+          <SquaresField label="Width in squares" value={wide} onCommit={(width) => update({ width, height: high })} />
+          H
+          <SquaresField label="Height in squares" value={high} onCommit={(height) => update({ width: wide, height })} />
+        </div>
+      ) : null}
+      {gm && token.randomArt !== undefined ? (
+        // A creature's token picture from the art library, or a folder each of its tokens picks one from at random
+        // (Foundry's randomized wildcard images: ten goblins, not all alike).
+        <div className="token-menu-row">
+          <button type="button" data-action="token-art" aria-label="Token picture" title="Its picture from the art library, or a folder its tokens pick theirs from at random" onClick={() => setPicking(true)}>
+            <Icon name="folder" size={15} />
+          </button>
+          {token.randomArt ? (
+            <button type="button" data-action="token-art-random" aria-pressed="true" aria-label="Random picture on" title={`Random from ${token.randomArt}: each token placed picks one of its pictures (click to stop)`} onClick={() => update({ randomArt: "", forRecord: true })}>
+              <Icon name="d20" size={15} />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {picking ? (
+        <ArtPicker
+          session={session}
+          kind="token"
+          current={token.artId}
+          randomFolder={token.randomArt}
+          onPick={(id) => {
+            update({ art: id ?? "" });
+            setPicking(false);
+          }}
+          onPickFolder={(folder) => {
+            update({ randomArt: folder, forRecord: true });
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
       ) : null}
       {gm || token.mine ? (
         <label className="token-menu-row">

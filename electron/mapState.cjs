@@ -81,6 +81,10 @@ function cleanToken(raw) {
     x,
     y,
     squares: Math.min(50, Math.max(0.25, num(raw.squares, 1))),
+    // Not square (a cart 2 x 1, a long serpent 4 x 1): its width and height in squares (squares is the larger).
+    ...rectOf(raw.w, raw.h),
+    // Its own picture from the art library (one picked at random from its record's folder when placed); "": none.
+    ...(raw.artId ? { artId: text(raw.artId, "").slice(0, 400) } : {}),
     owner: text(raw.owner, "").slice(0, 24),
     faction: FACTIONS.includes(raw.faction) ? raw.faction : "none",
     hidden: Boolean(raw.hidden),
@@ -106,6 +110,30 @@ function cleanToken(raw) {
     // Effects on a creature that is not on the combat tracker (they move onto its entry when it joins).
     ...(Array.isArray(raw.effects) && raw.effects.length ? { effects: raw.effects.map(cleanEffect).filter(Boolean).slice(0, 30) } : {}),
   };
+}
+
+// A token's width and height in squares when it is not square ({} when it is, or none is given).
+function rectOf(w, h) {
+  const width = Math.min(50, Math.max(0.25, num(w, NaN)));
+  const height = Math.min(50, Math.max(0.25, num(h, NaN)));
+  return Number.isFinite(width) && Number.isFinite(height) && width !== height ? { w: width, h: height } : {};
+}
+// Its size as geometry takes it: its squares, or { w, h } for a token that is not square.
+function sizeOf(token) {
+  return token.w && token.h ? { w: token.w, h: token.h, squares: token.squares } : token.squares;
+}
+// Which picture of the art library a token placed from a record gets: one of those its pattern names, at random
+// (Foundry's randomized wildcard images: ten goblins, not all alike). pattern: a folder ("tokens/Goblins") or a
+// wildcard ("tokens/Goblins/goblin-*.webp", * and ? as in a file name); ids: the art library's. random: 0 to 1.
+function randomArtPick(pattern, ids, random = Math.random) {
+  const wanted = String(pattern ?? "").trim().replace(/\\/g, "/");
+  if (!wanted) return null;
+  const wild = /[*?]/.test(wanted);
+  const folder = wanted.replace(/\/+$/, "").toLowerCase() + "/";
+  const rule = wild ? new RegExp(`^${wanted.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*").replace(/\?/g, "[^/]")}$`, "i") : null;
+  const fits = (ids ?? []).filter((id) => (rule ? rule.test(id) : String(id).toLowerCase().startsWith(folder)));
+  if (!fits.length) return null;
+  return fits[Math.min(fits.length - 1, Math.floor(random() * fits.length))];
 }
 
 // A sight cone's width in degrees, 10 to 360 (360: all round).
@@ -636,7 +664,7 @@ const MAX_WALLS_STUDIO = 20000;
 
 // Weather Map Studio can hold (krakenBridge.cjs TO_STUDIO_FX); any other kind stays as the table had it.
 const STUDIO_WEATHER = new Set(["rain", "snow", "blizzard", "fog", "clouds", "water"]);
-function createMapState({ saved, records, onChange = () => undefined, hasArt = () => false, isVideoArt = () => false, hasPicture = () => false, artFor = () => null, creatureArtFor = () => null, hasTile = () => true, combatFor = () => null, activeRecord = () => null, sharedWith = null, colorOf = playerColor, tableOptions = () => ({}), onRegion = () => undefined, onDoor = () => undefined, onTracker = () => false, onFaction = () => undefined, onHidden = () => undefined }) {
+function createMapState({ saved, records, onChange = () => undefined, hasArt = () => false, isVideoArt = () => false, hasPicture = () => false, artFor = () => null, creatureArtFor = () => null, artIds = () => [], random = Math.random, hasTile = () => true, combatFor = () => null, activeRecord = () => null, sharedWith = null, colorOf = playerColor, tableOptions = () => ({}), onRegion = () => undefined, onDoor = () => undefined, onTracker = () => false, onFaction = () => undefined, onHidden = () => undefined }) {
   // One master per map: a second state (the GM's private image window) works on
   // the very same walls, lights, tokens, paint and effects as the table's.
   const state = sharedWith ? sharedWith.rawState() : savedMap(saved);
@@ -1049,7 +1077,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const offset = geometry.sceneOrigin(scene);
       to = { ...to, x: Math.min(offset.x + scene.width, Math.max(offset.x, Number(to.x) || 0)), y: Math.min(offset.y + scene.height, Math.max(offset.y, Number(to.y) || 0)) };
     }
-    const result = geometry.settleMove(scene, wallsHere(), doorsHere(), from, to, token.squares, { snap, collide });
+    const result = geometry.settleMove(scene, wallsHere(), doorsHere(), from, to, sizeOf(token), { snap, collide });
     let at = { x: result.x, y: result.y };
     let sprang = null;
     // A play test's token (an "@" seat) springs traps too, but never locks the table.
@@ -1074,11 +1102,11 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
             }
           } else if (named || (dest && typeof dest === "object")) {
             const point = named ? regionCentre(named) : dest;
-            at = geometry.snapCenter(scene, point.x, point.y, token.squares);
+            at = geometry.snapCenter(scene, point.x, point.y, sizeOf(token));
           }
         } else {
           // A trap or pit: the token stops on the first square of it.
-          const stop = geometry.snapCenter(scene, hit.at.x, hit.at.y, token.squares);
+          const stop = geometry.snapCenter(scene, hit.at.x, hit.at.y, sizeOf(token));
           at = geometry.pointInPolygon(stop.x, stop.y, hit.region.points) ? stop : { x: Math.round(hit.at.x), y: Math.round(hit.at.y) };
           if (!tester) token.held = { region: hit.region.id, name: hit.region.name, at: Date.now() };
         }
@@ -1096,10 +1124,10 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   }
   // A player's move while the GM has locked movement: asked for, until the GM says.
   function requestMove(token, to, seat) {
-    const point = geometry.snapCenter(scene, to.x, to.y, token.squares);
+    const point = geometry.snapCenter(scene, to.x, to.y, sizeOf(token));
     const from = { x: token.x, y: token.y };
     // The walk round the walls, as the player's drag showed it: the GM sees it and Accept walks it.
-    const route = Number(token.squares) <= 1 && geometry.gridKind(scene) === "square" && geometry.firstBlock(wallsHere(), doorsHere(), from, point) !== null ? geometry.routeSquares(scene, wallsHere(), doorsHere(), from, point, { diagonal: diagonalNow(), costAt: terrainCost() }) : null;
+    const route = Number(token.squares) <= 1 && !token.w && geometry.gridKind(scene) === "square" && geometry.firstBlock(wallsHere(), doorsHere(), from, point) !== null ? geometry.routeSquares(scene, wallsHere(), doorsHere(), from, point, { diagonal: diagonalNow(), costAt: terrainCost() }) : null;
     state.moveRequests.set(logKey(token), { id: token.id, name: token.name, by: seat.name, from, to: point, ...(route && route.length > 2 ? { via: route.slice(1, -1) } : {}), at: Date.now() });
   }
   function requestsHere() {
@@ -1112,19 +1140,21 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     return scene && scene.grid.distance > 0 ? scene.grid.distance : 5;
   }
 
-  // The centre of a square (col, row) for a token that many squares wide.
+  // The centre of a square (col, row) for a token that many squares wide (or { w, h }, or the token itself).
   function squareCenter(col, row, squares) {
     const size = geometry.gridSize(scene);
     const sizeY = geometry.gridSizeY(scene);
     const origin = geometry.gridOrigin(scene);
-    return { x: origin.x + (col + squares / 2) * size, y: origin.y + (row + squares / 2) * sizeY };
+    const { w, h } = geometry.footprint(squares);
+    return { x: origin.x + (col + w / 2) * size, y: origin.y + (row + h / 2) * sizeY };
   }
 
   function squareOf(token) {
     const size = geometry.gridSize(scene);
     const sizeY = geometry.gridSizeY(scene);
     const origin = geometry.gridOrigin(scene);
-    return { col: Math.round((token.x - origin.x) / size - token.squares / 2), row: Math.round((token.y - origin.y) / sizeY - token.squares / 2) };
+    const { w, h } = geometry.footprint(token);
+    return { col: Math.round((token.x - origin.x) / size - w / 2), row: Math.round((token.y - origin.y) / sizeY - h / 2) };
   }
 
   // A free square near x, y for a new token: the drop point, else the nearest
@@ -1133,7 +1163,13 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     const size = geometry.gridSize(scene);
     const sizeY = geometry.gridSizeY(scene);
     const start = geometry.snapCenter(scene, x, y, squares);
-    const taken = (point) => tokensHere().some((token) => Math.abs(token.x - point.x) < size / 2 && Math.abs(token.y - point.y) < sizeY / 2);
+    // A token covers its own rectangle (a cart 2 x 1 two squares); one square under its centre at least.
+    const mine = geometry.footprint(squares);
+    const taken = (point) =>
+      tokensHere().some((token) => {
+        const { w, h } = geometry.footprint(token);
+        return Math.abs(token.x - point.x) < (Math.max(1, w) + Math.max(1, mine.w)) * size / 2 - size / 2 && Math.abs(token.y - point.y) < (Math.max(1, h) + Math.max(1, mine.h)) * sizeY / 2 - sizeY / 2;
+      });
     if (!taken(start)) return start;
     for (let ring = 1; ring < 12; ring += 1) {
       for (let dy = -ring; dy <= ring; dy += 1) {
@@ -1240,6 +1276,10 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       x: token.x,
       y: token.y,
       squares: token.squares,
+      ...(token.w && token.h ? { w: token.w, h: token.h } : {}),
+      // The GM's: its own picture's id, and the folder (or wildcard) its record's tokens pick theirs from at random.
+      ...(seat.role === "dm" && token.artId ? { artId: token.artId } : {}),
+      ...(seat.role === "dm" && token.recordId && records.get(token.recordId) && records.get(token.recordId).type !== "character" ? { randomArt: text(records.get(token.recordId).data?.tokenRandom, "") } : {}),
       // Its picture's scale: its own, else its record's (a creature's tokens all drawn alike).
       ...(() => {
         const scale = num(token.artScale ?? (token.recordId ? records.get(token.recordId)?.data?.tokenScale : null), 1);
@@ -1275,7 +1315,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // A character's token picture, else its portrait (FG's token from the sheet).
     const data = token.recordId ? records.get(token.recordId)?.data : null;
     // A character with none of its own: its race and class's (Kraken's pair).
-    const own = [data?.token, data?.portrait].find((id) => typeof id === "string" && hasPicture(id));
+    // Its own picture first (one picked at random from its record's folder).
+    const own = [token.artId, data?.token, data?.portrait].find((id) => typeof id === "string" && id && hasPicture(id));
     const picture = own ?? (data && records.get(token.recordId)?.type === "character" ? artFor(data) : null);
     if (picture) {
       out.art = `/art/file?token=${assetToken}&id=${encodeURIComponent(picture)}`;
@@ -1301,10 +1342,11 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // A sight cone on its facing (degrees clockwise from up; the cone's start measured clockwise from east).
     const angle = token.sightAngle && token.sightAngle < 360 ? token.sightAngle : 360;
     const cone = angle < 360 ? { angle, from: (((token.facing ?? 0) - 90 - angle / 2) * Math.PI) / 180 } : null;
-    const key = `${scene.id}|${token.x}|${token.y}|${token.squares}|${angle}|${cone ? (token.facing ?? 0) : ""}`;
+    const key = `${scene.id}|${token.x}|${token.y}|${token.squares}|${token.w ?? ""}x${token.h ?? ""}|${angle}|${cone ? (token.facing ?? 0) : ""}`;
     let polygon = visionCache.get(key);
     if (!polygon) {
-      polygon = geometry.sceneSight(scene, { x: token.x, y: token.y }, doors, (token.squares * geometry.gridSize(scene)) / 2, "sight", 0, cone);
+      const { w, h } = geometry.footprint(token);
+      polygon = geometry.sceneSight(scene, { x: token.x, y: token.y }, doors, (Math.min(w, h) * geometry.gridSize(scene)) / 2, "sight", 0, cone);
       visionCache.set(key, polygon);
     }
     return polygon;
@@ -1651,7 +1693,9 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
               name: token.name,
               x: token.x + token.width / 2,
               y: token.y + token.height / 2,
-              squares: token.width / size,
+              squares: Math.max(token.width, token.height) / size,
+              w: token.width / size,
+              h: token.height / size,
               faction: token.disposition === 1 ? "friend" : token.disposition === -1 ? "foe" : "neutral",
               hidden: token.hidden,
             }),
@@ -1727,12 +1771,15 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       // The party's token marks where the party is on a big map: a twelfth of the map's shorter side, so it shows.
       const partySize = () => Math.max(1, Math.round(Math.min(scene.width, scene.height) / 12 / Math.max(1, geometry.gridSize(scene))));
       const sized = record?.type === "starship" ? require("./starships.cjs").shipSquares(record.data?.tons) : record?.type === "party" ? partySize() : record ? geometry.tokenSquares(record.data?.space, units()) : 1;
-      const squares = Math.min(50, Math.max(0.25, num(input.squares, sized)));
+      // Width and height in squares (a cart 2 x 1): not square, its squares is the larger.
+      const rect = rectOf(input.width ?? input.w, input.height ?? input.h);
+      const squares = rect.w ? Math.max(rect.w, rect.h) : Math.min(50, Math.max(0.25, num(input.squares, sized)));
+      const size = rect.w ? { ...rect, squares } : squares;
       let point;
-      if (Number.isFinite(input.col) && Number.isFinite(input.row)) point = squareCenter(input.col, input.row, squares);
+      if (Number.isFinite(input.col) && Number.isFinite(input.row)) point = squareCenter(input.col, input.row, size);
       else if (Number.isFinite(input.x) && Number.isFinite(input.y)) point = { x: input.x, y: input.y };
       else point = sceneCenter();
-      point = freeSpot(point.x, point.y, squares);
+      point = freeSpot(point.x, point.y, size);
       if (player) {
         const offset = geometry.sceneOrigin(scene);
         if (!(point.x >= offset.x && point.y >= offset.y && point.x <= offset.x + scene.width && point.y <= offset.y + scene.height)) throw new Error("Place your token on the map.");
@@ -1745,12 +1792,17 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
           }
         }
       }
+      // Its picture (the GM's): one named, else one at random from a folder or wildcard given, else from its record's.
+      const pattern = seat.role === "dm" ? (input.randomArt ?? (record && record.type !== "character" ? record.data?.tokenRandom : null)) : null;
+      const artId = seat.role === "dm" && typeof input.art === "string" && hasPicture(input.art) ? input.art : pattern ? randomArtPick(pattern, artIds(), random) : null;
       const token = cleanToken({
         recordId: record?.id ?? null,
         name: input.name || record?.name || "Token",
         x: point.x,
         y: point.y,
         squares,
+        ...rect,
+        ...(artId ? { artId } : {}),
         owner: pc ? record.owner : seat.role === "dm" ? text(input.owner, "") : seat.name,
         faction: input.faction ?? (pc ? "friend" : "foe"),
         hidden: seat.role === "dm" && Boolean(input.hidden),
@@ -1779,7 +1831,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       // A square grid, snapped, a wall or a closed door across the straight line: the token walks round it square by
       // square (the shortest walk, as the drag showed it), its path kept as one move. None reaches it: a player is
       // stopped at the wall as before; the GM goes straight (FG's GM moves through walls). Alt: straight, as dropped.
-      if (snap && !routed && Number(token.squares) <= 1 && geometry.gridKind(scene) === "square") {
+      if (snap && !routed && Number(token.squares) <= 1 && !token.w && geometry.gridKind(scene) === "square") {
         const from = { x: token.x, y: token.y };
         const target = geometry.snapCenter(scene, Number(to.x), Number(to.y), 1);
         if (geometry.firstBlock(wallsHere(), doorsHere(), from, target) !== null) {
@@ -1798,8 +1850,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const token = findToken(id);
       if (!canMove(token, seat)) throw new Error("That is not your token.");
       const from = { x: token.x, y: token.y };
-      const target = Number(token.squares) <= 1 ? geometry.snapCenter(scene, num(to?.x, from.x), num(to?.y, from.y), 1) : { x: num(to?.x, from.x), y: num(to?.y, from.y) };
-      if (geometry.gridKind(scene) !== "square" || Number(token.squares) > 1 || geometry.firstBlock(wallsHere(), doorsHere(), from, target) === null) return { points: [from, target], routed: false };
+      const target = Number(token.squares) <= 1 && !token.w ? geometry.snapCenter(scene, num(to?.x, from.x), num(to?.y, from.y), 1) : { x: num(to?.x, from.x), y: num(to?.y, from.y) };
+      if (geometry.gridKind(scene) !== "square" || Number(token.squares) > 1 || token.w || geometry.firstBlock(wallsHere(), doorsHere(), from, target) === null) return { points: [from, target], routed: false };
       const route = geometry.routeSquares(scene, wallsHere(), doorsHere(), from, target, { diagonal: diagonalNow(), costAt: terrainCost() });
       return route ? { points: route, routed: true } : { points: [from, target], routed: false, blocked: true };
     },
@@ -2033,7 +2085,42 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (patch.name !== undefined) token.name = text(patch.name, token.name).slice(0, 48);
       const wasHidden = Boolean(token.hidden);
       if (patch.hidden !== undefined) token.hidden = Boolean(patch.hidden);
-      if (patch.squares !== undefined) token.squares = Math.min(50, Math.max(0.25, num(patch.squares, token.squares)));
+      if (patch.squares !== undefined) {
+        // A size in squares makes it square again.
+        token.squares = Math.min(50, Math.max(0.25, num(patch.squares, token.squares)));
+        delete token.w;
+        delete token.h;
+      }
+      if (patch.width !== undefined || patch.height !== undefined) {
+        // Width and height in squares (a cart 2 x 1); the same both ways: square.
+        const { w, h } = geometry.footprint(token);
+        const width = Math.min(50, Math.max(0.25, num(patch.width, w)));
+        const height = Math.min(50, Math.max(0.25, num(patch.height, h)));
+        // On a square grid its top-left square stays where it was.
+        const corner = geometry.gridKind(scene) === "square" ? squareOf(token) : null;
+        token.squares = Math.max(width, height);
+        if (width === height) {
+          delete token.w;
+          delete token.h;
+        } else Object.assign(token, { w: width, h: height });
+        if (corner) Object.assign(token, squareCenter(corner.col, corner.row, { w: width, h: height }));
+      }
+      // Its picture (the GM's): one from the art library ("" or null: its record's again).
+      if (patch.art !== undefined) {
+        if (patch.art && !hasPicture(String(patch.art))) throw new Error("No such picture in the art library.");
+        if (patch.art) token.artId = String(patch.art).slice(0, 400);
+        else delete token.artId;
+      }
+      // A folder or wildcard its picture is picked from at random: this token's picked again from it; forRecord: its
+      // record's tokens placed from now on pick theirs from it too ("": off, back to the record's own picture).
+      if (patch.randomArt !== undefined) {
+        const pattern = text(patch.randomArt, "").trim().slice(0, 400);
+        if (patch.forRecord && token.recordId && records.get(token.recordId)) records.update(token.recordId, { data: { tokenRandom: pattern || null } }, seat);
+        const pick = pattern ? randomArtPick(pattern, artIds(), random) : null;
+        if (pattern && !pick) throw new Error(`No pictures in the art library match ${pattern}.`);
+        if (pick) token.artId = pick;
+        else delete token.artId;
+      }
       const wasFaction = token.faction;
       if (patch.faction !== undefined && FACTIONS.includes(patch.faction)) token.faction = patch.faction;
       if (patch.owner !== undefined) token.owner = text(patch.owner, "").slice(0, 24);
@@ -2827,4 +2914,4 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   };
 }
 
-module.exports = { createMapState, playerColor, geometryReady, FACTION_COLOR };
+module.exports = { createMapState, playerColor, geometryReady, FACTION_COLOR, randomArtPick };

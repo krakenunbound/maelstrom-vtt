@@ -1311,6 +1311,10 @@ const TOOLS = [
       col: number("Square across, from 0"),
       row: number("Square down, from 0"),
       squares: number("Size in squares (default from the record's space, else 1)"),
+      width: number("Width in squares, with height, for a token that is not square (a cart 2 x 1, a long serpent 4 x 1); col/row is still its top-left square"),
+      height: number("Height in squares, with width"),
+      art: string("Its picture: an art library id (kraken_art lists them)"),
+      randomArt: string("A folder of the art library (tokens/Goblins) or a wildcard (tokens/Goblins/goblin-*.webp): its picture is one of them at random. Without art or randomArt, an NPC's token picks from its record's folder when it has one (kraken_token_update randomArt + forRecord)"),
       faction: { type: "string", enum: ["friend", "neutral", "foe", "none"] },
       hidden: { type: "boolean", description: "Hidden from players" },
     }),
@@ -1332,7 +1336,7 @@ const TOOLS = [
       if (args.route) {
         const token = map.tokens().find((item) => item.id === String(args.id ?? ""));
         if (!token) throw new Error(`No token ${args.id}.`);
-        const target = map.squareCenter(Number(args.col), Number(args.row), token.squares);
+        const target = map.squareCenter(Number(args.col), Number(args.row), token);
         const walk = map.routeOf(token.id, target, seat);
         return out({ ...walk, ...map.measure(walk.points.flatMap((point) => [point.x, point.y])) });
       }
@@ -1365,11 +1369,11 @@ const TOOLS = [
       if (args.id === undefined || args.col === undefined || args.row === undefined) throw new Error("Give id, col and row (or ids with dcol and drow).");
       const token = map.tokens().find((item) => item.id === args.id);
       if (!token) throw new Error(`No token ${args.id}.`);
-      const to = map.squareCenter(args.col, args.row, token.squares);
+      const to = map.squareCenter(args.col, args.row, token);
       const token2 = map.tokens().find((item) => item.id === args.id);
       const mover = args.asPlayer && token2?.owner ? { role: "player", name: token2.owner } : seat;
       // Waypoints (a drag's, Space): through each square in turn, leg by leg.
-      const via = Array.isArray(args.via) ? args.via.slice(0, 30).map((square) => map.squareCenter(Number(square?.col), Number(square?.row), token.squares)) : [];
+      const via = Array.isArray(args.via) ? args.via.slice(0, 30).map((square) => map.squareCenter(Number(square?.col), Number(square?.row), token)) : [];
       const moved = via.length ? map.moveVia(args.id, [...via, to], mover, { collide: args.asPlayer ? map.sightOn() : false }) : map.move(args.id, to, mover, { collide: args.asPlayer ? map.sightOn() : false });
       return out({ id: moved.token.id, ...map.squareOf(moved.token), blocked: moved.blocked, ...(moved.requested ? { requested: true } : {}), ...(moved.sprang ? { sprang: moved.sprang.name } : {}) });
     },
@@ -1386,14 +1390,18 @@ const TOOLS = [
   {
     name: "kraken_token_update",
     description:
-      "Change a token: name, hidden from players, size in squares, faction, owner (player name), facing (degrees clockwise from up, as FG's token orientation; null: not turned), a carried light (a preset: candle, lamp, torch, lantern, light, a game light profile name such as Torch, none; or {bright, dim, color} in feet), and its sight in the dark in feet (vision; null goes back to the character's senses); unidentified, the name players see instead of its real one; elevation in feet (a badge on the token, and height counts when measuring to it; a player may change their own token's); senses, its own senses line over its character's (darkvision, blindsight, tremorsense, truesight, Devil's Sight); darkness, magical darkness it carries (the Darkness spell on it or what it holds: true for the game's Darkness, a number for that many feet, 0 or null to end it; it is the Darkness effect, as kraken_effects apply preset darkness, and moves with the token). A light its character has equipped (a torch in hand, a lantern with oil, an item whose light is a preset id or a LIGHT: label) shines from the token by itself.",
+      "Change a token: name, hidden from players, size in squares (or width and height: a cart 2 x 1), its picture (art, or randomArt: one at random from a folder), faction, owner (player name), facing (degrees clockwise from up, as FG's token orientation; null: not turned), a carried light (a preset: candle, lamp, torch, lantern, light, a game light profile name such as Torch, none; or {bright, dim, color} in feet), and its sight in the dark in feet (vision; null goes back to the character's senses); unidentified, the name players see instead of its real one; elevation in feet (a badge on the token, and height counts when measuring to it; a player may change their own token's); senses, its own senses line over its character's (darkvision, blindsight, tremorsense, truesight, Devil's Sight); darkness, magical darkness it carries (the Darkness spell on it or what it holds: true for the game's Darkness, a number for that many feet, 0 or null to end it; it is the Darkness effect, as kraken_effects apply preset darkness, and moves with the token). A light its character has equipped (a torch in hand, a lantern with oil, an item whose light is a preset id or a LIGHT: label) shines from the token by itself.",
     inputSchema: object({
       id: string("Token id"),
       light: { description: "Preset name, or {bright, dim, color} in feet, or none" },
       vision: { type: ["number", "null"], description: "Sight in the dark, feet" },
       name: string("Name"),
       hidden: { type: "boolean" },
-      squares: number("Size in squares"),
+      squares: number("Size in squares (square again)"),
+      width: number("Width in squares (with height: a token that is not square, as a cart 2 x 1; equal to height: square). Its top-left square stays"),
+      height: number("Height in squares"),
+      art: string("Its own picture: an art library id (\"\": its record's again)"),
+      randomArt: string("A folder of the art library (tokens/Goblins) or a wildcard (tokens/Goblins/goblin-*.webp): its picture is picked again at random from them; with forRecord, every token of its NPC placed from now on picks its own from them too (\"\" turns that off)"),
       faction: { type: "string", enum: ["friend", "neutral", "foe", "none"] },
       owner: string("Player who may move it"),
       facing: { type: ["number", "null"], description: "Degrees clockwise from up" },
@@ -1403,7 +1411,7 @@ const TOOLS = [
       noSight: { type: "boolean", description: "true: it gives its owner no sight on a line-of-sight scene (a mount, a statue the player moves); false: it sees again" },
       sightAngle: number("Its sight as a cone this many degrees wide (10-360) centred on its facing; 360: all round"),
       artScale: { type: ["number", "null"], description: "Its picture's scale (0.2-4; 1 or null: fills its disc): larger draws it over the ring, unclipped (animated top-down tokens: about 2 to 2.5)" },
-      forRecord: { type: "boolean", description: "With artScale: every token of its record at that scale too (the record's tokenScale)" },
+      forRecord: { type: "boolean", description: "With artScale: every token of its record at that scale too (the record's tokenScale); with randomArt: its record's tokens placed later pick their picture from that folder (the record's tokenRandom)" },
       darkness: { type: ["boolean", "number", "null"], description: "Magical darkness it carries: true (the game's Darkness effect), feet, or 0/null to end it" },
     }, ["id"]),
     async run(args, ctx) {

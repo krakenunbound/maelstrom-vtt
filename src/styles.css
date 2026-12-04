@@ -529,6 +529,9 @@ select {
   pointer-events: none;
 }
 
+/* A token that is not square (a cart 2 x 1): a rounded rectangle, its picture covering it. */
+.token-rect .token-disc { border-radius: 14%; }
+
 /* A token's picture at its own scale (an animated top-down token): centred on the token, over its ring, unclipped. */
 .token-art-free {
   position: absolute;
