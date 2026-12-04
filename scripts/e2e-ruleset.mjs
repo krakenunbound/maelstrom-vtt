@@ -365,6 +365,7 @@ async function runRuleset(ruleset, plan) {
         }
         void index;
       }
+      await ctx.shot(page.locator('[data-window="party"]').first(), "17b-party-parcel");
       // Each choice goes to the host and back before the hand-out reads it.
       await page.waitForTimeout(800);
       await page.click('button:has-text("Distribute")');
