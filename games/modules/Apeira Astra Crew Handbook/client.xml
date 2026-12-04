@@ -957,6 +957,7 @@
 				<subtype type="string">Equipment</subtype>
 				<cost type="string">15 cr</cost>
 				<description type="formattedtext"><p>A full magazine for a snub pistol or a service pistol. Loaded when the gun runs dry.</p></description>
+				<picture type="string">images/item/pistolmagazine.webp@Apeira Astra Crew Handbook</picture>
 			</pistolmagazine>
 			<carbinemagazine>
 				<name type="string">Carbine Magazine</name>
@@ -964,6 +965,7 @@
 				<subtype type="string">Equipment</subtype>
 				<cost type="string">25 cr</cost>
 				<description type="formattedtext"><p>A full twenty-round magazine for a carbine.</p></description>
+				<picture type="string">images/item/carbinemagazine.webp@Apeira Astra Crew Handbook</picture>
 			</carbinemagazine>
 			<riflemagazine>
 				<name type="string">Rifle Magazine</name>
@@ -971,6 +973,7 @@
 				<subtype type="string">Equipment</subtype>
 				<cost type="string">25 cr</cost>
 				<description type="formattedtext"><p>A full ten-round magazine for a frontier rifle.</p></description>
+				<picture type="string">images/item/riflemagazine.webp@Apeira Astra Crew Handbook</picture>
 			</riflemagazine>
 			<scattergunshells>
 				<name type="string">Scattergun Shells</name>
@@ -978,6 +981,7 @@
 				<subtype type="string">Equipment</subtype>
 				<cost type="string">15 cr</cost>
 				<description type="formattedtext"><p>A loader of six shells for a scattergun.</p></description>
+				<picture type="string">images/item/scattergunshell.webp@Apeira Astra Crew Handbook</picture>
 			</scattergunshells>
 			<powerpack>
 				<name type="string">Power Pack</name>
@@ -985,6 +989,7 @@
 				<subtype type="string">Equipment</subtype>
 				<cost type="string">100 cr</cost>
 				<description type="formattedtext"><p>A palm-sized charge for a laser pistol: twenty shots. Recharges from ship power in an hour.</p></description>
+				<picture type="string">images/item/powerpack.webp@Apeira Astra Crew Handbook</picture>
 			</powerpack>
 			<heavypowerpack>
 				<name type="string">Heavy Power Pack</name>
@@ -992,6 +997,7 @@
 				<subtype type="string">Equipment</subtype>
 				<cost type="string">300 cr</cost>
 				<description type="formattedtext"><p>A charge for a laser rifle: forty shots. Recharges from ship power in four hours.</p></description>
+				<picture type="string">images/item/heavypowerpack.webp@Apeira Astra Crew Handbook</picture>
 			</heavypowerpack>
 			<cannonbelt>
 				<name type="string">Cannon Belt</name>
@@ -999,6 +1005,7 @@
 				<subtype type="string">Equipment</subtype>
 				<cost type="string">400 cr</cost>
 				<description type="formattedtext"><p>A hundred linked rounds for a rotary cannon. Heavy.</p></description>
+				<picture type="string">images/item/cannonbelt.webp@Apeira Astra Crew Handbook</picture>
 			</cannonbelt>
 			<boardingcharge>
 				<name type="string">Boarding Charge</name>
