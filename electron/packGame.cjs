@@ -175,4 +175,46 @@ async function editPg(table, record, changes, seat) {
   return table.records.update(record.id, { name, data: rules.derive(data, libOf(table, game)) }, table.seat, { replace: true });
 }
 
-module.exports = { rulesPg, libOf, gameNamed, gameOf, isPg, isPgRuleset, buildPg, checkPg, levelUpPg, editPg, rollInvestigator };
+// The hooks of every game defined by its books (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7): its definition decides.
+const hooks = {
+  isRecord: isPg,
+  isCampaign: isPgRuleset,
+  combat: {
+    tracker: "pack",
+    // Dead at its definition's number (0 for the old games; an investigator at -1).
+    thresholds(linked, vitals, name) {
+      const game = gameNamed(name);
+      if (game.profile === "investigator") return { dead: -1, dying: 0 };
+      return { dead: game.hitPoints.deadAt, dying: game.hitPoints.deadAt };
+    },
+  },
+  // Its saves, ability checks, skills and loyalty, by its definition.
+  check: (table, record, ask, from) => checkPg(table, record, { kind: ask.kind, attribute: ask.attribute, skill: ask.skill, bonus: ask.bonus, label: ask.label, dc: ask.dc, advantage: ask.advantage }, from),
+  levelUp: (table, record, { from }) => levelUpPg(table, record, from),
+  edit: editPg,
+  async drop(table, record, source, from) {
+    const who = from || record.name;
+    // An item is carried (a weapon or armor ready), a spell goes into the spellbook (an arcane caster's) or the prepared list.
+    const game = gameOf(record);
+    const rules = await rulesPg();
+    const data = structuredClone(record.data);
+    let summary;
+    if (source.type === "spell") {
+      const key = data.spellcasting?.kind === "arcane" ? "spellbook" : "prepared";
+      data[key] = [...new Set([...(Array.isArray(data[key]) ? data[key] : []), source.name])];
+      summary = `${record.name} ${key === "spellbook" ? "writes" : "prepares"} ${source.name}.`;
+    } else if (source.type === "item") {
+      const list = (data.inventorylist = data.inventorylist ?? {});
+      let next = Object.keys(list).length + 1;
+      while (list[`id-${String(next).padStart(5, "0")}`]) next += 1;
+      const { fgPath: _path, ...copy } = source.data ?? {};
+      list[`id-${String(next).padStart(5, "0")}`] = { ...copy, name: source.name, count: 1, carried: rules.isWeapon(copy) || rules.isArmor(copy) || rules.isShield(copy) ? 2 : 1 };
+      summary = `${record.name} gets ${source.name}.`;
+    } else throw new Error(`A ${game?.name ?? "character"} sheet takes items and spells.`);
+    const updated = table.records.update(record.id, { data: rules.derive(data, libOf(table, game)) }, table.seat, { replace: true });
+    table.say(summary, who, record.visibility === "gm");
+    return { record: updated, added: source.type, summary };
+  },
+};
+
+module.exports = { hooks, rulesPg, libOf, gameNamed, gameOf, isPg, isPgRuleset, buildPg, checkPg, levelUpPg, editPg, rollInvestigator };

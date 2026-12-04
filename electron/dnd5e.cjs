@@ -200,4 +200,70 @@ async function edit5e(table, record, changes, seat) {
   return table.records.update(record.id, { name, data: rules.derive(data) }, table.seat, { replace: true });
 }
 
-module.exports = { rules5e, library5e, build5e, check5e, levelUp5e, apply5e, edit5e, is5e, isD20Ruleset, D20, RULESET_NAME, TYPES_5E, EDIT_PATHS };
+// The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7). D&D 5E and Descending Darkness alike.
+const hooks = {
+  isRecord: is5e,
+  isCampaign: isD20Ruleset,
+  // combat.cjs: the tracker it plays with; Descending Darkness bleeds out at 0 Health instead of death saves.
+  combat: {
+    tracker: "5e",
+    bleeds: (name) => String(name ?? "") === "Descending Darkness",
+    // A creature dies at 0; a character is Dying at 0, dead three failed death saves on or when the damage past 0 reaches its maximum.
+    thresholds: (linked, vitals) => (linked?.type !== "character" ? { dead: 0, dying: 0 } : { dead: -vitals().hp, dying: 0 }),
+    // Descending Darkness: the dying bleed until steadied (Unconscious). 5E: three failed death saves kill; three successes leave the character stable (Unconscious).
+    status(status, entry, { name, deathSaves }) {
+      if (hooks.combat.bleeds(name) && status.status === "Dying") return entry.stabilized ? { ...status, status: "Unconscious", color: "#6C2DC7" } : status;
+      if (status.status === "Dying") {
+        const saves = deathSaves();
+        if (saves.failure >= 3) return { ...status, status: "Dead" };
+        if (saves.success >= 3 || entry.stabilized) return { ...status, status: "Unconscious", color: "#6C2DC7" };
+      }
+      return status;
+    },
+  },
+  // Its check, save or skill (dc, advantage).
+  check: (table, record, ask, from) => check5e(table, record, { kind: ask.kind, attribute: ask.attribute, skill: ask.skill, dc: ask.dc ?? ask.cl, bonus: ask.bonus, advantage: ask.advantage, label: ask.label }, from),
+  levelUp: (table, record, { from, packageKey, choices }) => levelUp5e(table, record, from, packageKey, choices),
+  edit: edit5e,
+  async drop(table, record, source, from, { siege }) {
+    const who = from || record.name;
+    // A feat or a spell dropped on the sheet (FG's): onto its list by name.
+    if (source.type === "feat" || source.type === "spell") {
+      const data = structuredClone(record.data);
+      const key = source.type === "feat" ? "feats" : "spells";
+      data[key] = [...new Set([...(Array.isArray(data[key]) ? data[key] : []), source.name])];
+      const updated = table.records.update(record.id, { data: (await rules5e()).derive(data) }, table.seat, { replace: true });
+      table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
+      return { record: updated, added: source.type };
+    }
+    if (source.type !== "item") throw new Error("A 5E sheet takes items, feats and spells; class, race and background come with the Character Wizard and level up.");
+    const data = structuredClone(record.data);
+    const list = (data.inventorylist = data.inventorylist ?? {});
+    const { engine } = await siege();
+    const rules = await rules5e();
+    // An equipment pack dropped on the sheet is opened into what it holds (FG's), into its backpack.
+    const opened = rules.packContents({ ...source.data, name: source.name }, table.records.list({ type: "item" }));
+    for (const row of opened ?? [{ name: source.name, count: 1, data: source.data }]) {
+      const { fgPath, count, ...rest } = structuredClone(row.data ?? {});
+      list[engine.nextId(list)] = { ...rest, name: row.name, count: row.count, carried: 1, ...(row.location ? { location: row.location } : {}) };
+    }
+    const updated = table.records.update(record.id, { data: (await rules5e()).derive(data) }, table.seat, { replace: true });
+    table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
+    return { record: updated, added: "item" };
+  },
+  // A 5E campaign takes an FG 5E character whole, as FG's /importchar does (not mapped to another game).
+  async importCharacter(table, body, { owner, seat, convertXml }) {
+    if (!/<character[\s>]/.test(body)) return null;
+    const game = table.ruleset();
+    const read = convertXml(body);
+    const character = read?.character ?? read?.root?.character;
+    const { isFg5eCharacter, fromFg5eCharacter } = await import(pathToFileURL(path.join(__dirname, "..", "shared", "dnd5e", "fgcharacter.mjs")).href);
+    if (!isFg5eCharacter(character)) return null;
+    const rules = await rules5e();
+    const data = rules.derive(fromFg5eCharacter(character, { skillKey: rules.skillKey, spellSlug: rules.spellSlug, rulesetId: D20[game] }));
+    const record = table.records.create({ type: "character", name: data.name, owner, visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+    return { record, format: "fg", report: `Imported from Fantasy Grounds as a ${game} character.` };
+  },
+};
+
+module.exports = { rules5e, library5e, build5e, check5e, levelUp5e, apply5e, edit5e, is5e, isD20Ruleset, D20, RULESET_NAME, TYPES_5E, EDIT_PATHS, hooks };

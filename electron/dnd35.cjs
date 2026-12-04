@@ -116,4 +116,45 @@ async function edit35(table, record, changes, seat) {
   return table.records.update(record.id, { name, data: rules.derive(data) }, table.seat, { replace: true });
 }
 
-module.exports = { rules35, library35, build35, check35, levelUp35, edit35, is35, is35Ruleset, RULESET_NAME, EDIT_PATHS };
+// The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7).
+const hooks = {
+  isRecord: is35,
+  isCampaign: is35Ruleset,
+  combat: {
+    tracker: "3.5e",
+    // Dying at -1 to -9, dead at -10, everyone alike.
+    thresholds: () => ({ dead: -10, dying: -1 }),
+    // At exactly 0 Disabled (one move or standard action a round); dying but steadied, Stable.
+    status(status, entry) {
+      if (status.status === "Unconscious") return { ...status, status: "Disabled", color: "#C08000" };
+      if (status.status === "Dying" && entry.stabilized) return { ...status, status: "Stable", color: "#6C2DC7" };
+      return status;
+    },
+  },
+  // Its check, save (fortitude, reflex, will) or skill against a DC.
+  check: (table, record, ask, from) => check35(table, record, { kind: ask.kind, attribute: ask.attribute, skill: ask.skill, dc: ask.dc ?? ask.cl, bonus: ask.bonus, label: ask.label }, from),
+  levelUp: (table, record, { from }) => levelUp35(table, record, from),
+  edit: edit35,
+  async drop(table, record, source, from, { siege }) {
+    const who = from || record.name;
+    // A 3.5E sheet takes items (into the gear, a weapon or armor worn), feats and spells (by name).
+    const data = structuredClone(record.data);
+    let added;
+    if (source.type === "item") {
+      const list = (data.inventorylist = data.inventorylist ?? {});
+      const { engine } = await siege();
+      const rules = await rules35();
+      list[engine.nextId(list)] = { ...structuredClone(source.data), name: source.name, count: 1, carried: rules.isWeapon(source.data) || rules.isArmor(source.data) || rules.isShield(source.data) ? 2 : 1 };
+      added = "item";
+    } else if (source.type === "feat" || source.type === "spell") {
+      const key = source.type === "feat" ? "feats" : "spells";
+      data[key] = [...new Set([...(Array.isArray(data[key]) ? data[key] : []), source.name])];
+      added = source.type;
+    } else throw new Error("A 3.5E sheet takes items, feats and spells; race and class come with the Character Wizard and level up.");
+    const updated = table.records.update(record.id, { data: (await rules35()).derive(data) }, table.seat, { replace: true });
+    table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
+    return { record: updated, added };
+  },
+};
+
+module.exports = { rules35, library35, build35, check35, levelUp35, edit35, is35, is35Ruleset, RULESET_NAME, EDIT_PATHS, hooks };

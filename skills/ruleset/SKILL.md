@@ -259,31 +259,44 @@ core wizard), **Basic Fantasy** (old-school d20 on core parts), **AD&D 2E**
 | `shared/<id>/rules.mjs` | The engine: `derive` (every number from scores, class and gear), building from the wizard's spec, `testOf` (each roll's die and target), level up |
 | `shared/<id>/actions.mjs` | `ActionsSpec`: how spells are read, save DCs, damage types, round length, conditions, lights |
 | `shared/<id>/bookkeeping.mjs` | `BookkeepingSpec`: ammunition, consumables, rations, light, exhaustion, encumbrance, rests |
-| `electron/<id>.cjs` | The host: build, check, level up, edit; exports `EDIT_PATHS = editPaths(MANIFEST.edit)` (`shared/rulesets/edit.mjs`) |
+| `electron/<id>.cjs` | The host: build, check, level up, edit; exports `EDIT_PATHS = editPaths(MANIFEST.edit)` (`shared/rulesets/edit.mjs`) and `hooks` (section 4.2, item 2) |
 | `src/rulesets/<id>.tsx` | Only what core parts cannot draw, registered in `src/rulesets/parts.tsx` |
 | `games/<game>/` | The game's shipped books, built into packs (`npm run build-games`, `npm run build-packs`; see `games/README.md`). Open-licensed games only |
 | `scripts/check-<id>.mjs` | The Node check (section 7) |
 
 ### 4.2 Where a new game must be registered
 
-There is no plugin loader. The host branches by name and by `data.ruleset`.
+There is no plugin loader. Part of the host asks the game's `hooks` (item 2); the
+rest still branches by name and by `data.ruleset`.
 Grep a model game end to end (`grep -rn "isBf\|dbf()\|\"Basic Fantasy\"" electron shared src scripts`)
 and add the new game at each place:
 
 1. `shared/rulesets/registry.mjs`: import the manifest, its actions and
    bookkeeping; add it to `MANIFESTS`, `ACTIONS`, `BOOKS`; add its name(s) to
    `CAMPAIGN_RULESETS` (the campaign screen's order).
-2. `electron/siege.cjs`: `siegeCheck` (checks, saves, skills), `levelUp`,
-   `editCharacter`, `dropOnCharacter` each dispatch on `isX(record)`.
+2. `electron/<id>.cjs` exports `hooks`, and `electron/rulesetHooks.cjs` lists
+   the module in `MODULES` (`docs/core-ui-design.md` 4.7.1 has the shape;
+   copy `electron/cairn.cjs`'s). `isRecord` and `isCampaign` find the game;
+   `check`, `levelUp` (a function, or a string when the game has no levels),
+   `edit`, `drop` and `importCharacter` are what `electron/siege.cjs` asks
+   (it has no game branches); `combat` is what `combat.cjs` asks (item 5). A
+   hook left out gets the core's (C&C's) behaviour.
 3. `electron/tableServer.cjs`: the `build-character` message handler
    dispatches on `isXRuleset(ruleset)`.
 4. `electron/agent/tools.cjs`: `kraken_build_character` and the level-up
    tool dispatch the same way.
-5. `electron/combat.cjs`: `createCombat` has one predicate per game
-   (`dbf()`, `d2e()`, `cairnOn()`, `pg()`...) and branches for initiative,
-   attacks, damage, saves, health, dying and death. Load the engine at the
-   top as the others are (`rbfReady`). The "hooks" object in
-   `docs/core-ui-design.md` 4.7 was designed, not built: do not look for it.
+5. `electron/combat.cjs`: the game's `hooks.combat` gives `tracker` (which
+   of the tracker's built-in rule sets it plays with: `"5e"`, `"3.5e"`,
+   `"2e"`, `"basic"`, `"pack"`, `"astra"`, `"traveller"`, `"cairn"`,
+   `"fate"`, `"ironsworn"`, `"forged"`; none is C&C's), and its own
+   `thresholds` (dying and dead), `status` (the states' names), `skips` (who
+   loses a turn), `bleeds` and `noInitiative`. A game that plays like an
+   existing tracker adds only these hooks. A game with a new kind of combat
+   still adds code to `createCombat`: its initiative, attacks, damage,
+   weapons, saves, casting, applying damage, turn-start dying rolls, NPC
+   stats on add and the tracker's projection, each behind a `tracker()`
+   predicate like `dbf()` or `cairnOn()` (4.7.1 says why these did not move),
+   and its engine loaded at the top as the others are (`rbfReady`).
 6. `electron/party.cjs`: `awardXP` (games without experience throw a clear
    message; bonuses such as a prime requisite's are applied here) and the
    member summary.
@@ -313,7 +326,7 @@ and add the new game at each place:
    game's manifest and change only what the game changes.
 4. **Write the host module** `electron/<id>.cjs` (copy
    `electron/bfrpg.cjs`'s shape: `rulesX`, `buildX`, `checkX`, `levelUpX`,
-   `editX`, `isX`, `isXRuleset`, `RULESET_NAME`, `EDIT_PATHS`). Every die is
+   `editX`, `isX`, `isXRuleset`, `RULESET_NAME`, `EDIT_PATHS`, `hooks`). Every die is
    the host's (`table.act`, `table.roll`), posted with `table.postRoll`
    carrying `result` and `against`.
 5. **Register it** everywhere in 4.2.
@@ -583,8 +596,11 @@ GM's own campaign):
   Maelstrom, so no plan of one is `shipped`.
 - `src/ui/themes.ts` `suggestedThemeForRuleset` names ids (`cc`, `becmi`,
   `coc`) that are not real manifest ids (`cnc`, `packbecmi`).
-- `combat.cjs` and `siege.cjs` branch per game by name; the per-game hooks
-  in `docs/core-ui-design.md` 4.7 are not built.
+- `combat.cjs` keeps each tracker's own code (initiative, attacks, damage,
+  saves, casting, dying rolls, the projection) behind `tracker()` predicates;
+  only `siege.cjs`, the dying and dead thresholds, the states' names, turn
+  skipping and "no initiative" are hooks (`docs/core-ui-design.md` 4.7.1).
+  `party.cjs`, `tools.cjs` and `tableServer.cjs` still branch by name.
 
 When you find a rule the core lacks for content you are adapting, build it in
 the core (or the engine) rather than only reporting it.
