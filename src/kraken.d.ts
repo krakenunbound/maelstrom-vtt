@@ -177,6 +177,7 @@ export type KrakenAgentCommand =
   | { kind: "leave" }
   | { kind: "open-adventure"; name: string; bytes: Uint8Array }
   | { kind: "scenes"; adventure?: string; scene?: string; preload?: string }
+  | { kind: "quick-map"; id: string; party: string; enemies: string; image?: { book: string; file?: string; own?: boolean }; bytes?: Uint8Array; name?: string }
   | { kind: "deck-plan"; ship: { id: string; name: string; data: Record<string, unknown> } }
   | { kind: "windows"; action: "list" | "open" | "close" | "popout" | "dock" | "minimize" | "restore"; window?: string; record?: string }
   | { kind: "sidebar"; action: "list" | "state" | "fold" | "press"; state?: number; group?: string; folded?: boolean; entry?: string }

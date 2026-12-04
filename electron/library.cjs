@@ -169,8 +169,16 @@ async function addBattle(table, fgPath, { place = true } = {}) {
       /* the spots as the book gives them */
     }
   }
+  // A token of the creature already standing on its spot (put there when the GM picked the spots, or by a quick
+  // map) and on no one's tracker line is the one it takes, not a second beside it.
+  const claimed = new Set((table.combat.entries?.() ?? []).map((item) => item.tokenId).filter(Boolean));
+  const half = (Number(table.map.squareSize?.()) || 50) / 2;
   for (const { entry, record, x, y, unknown, faction } of pending) {
-    const token = table.map.place({ recordId: record.id, name: entry.name, x, y, hidden: true, ...(unknown ? { unidentified: unknown } : {}), faction, allowSecond: true }, table.seat);
+    const standing = (table.map.tokens?.() ?? []).find((token) => token.recordId === record.id && !claimed.has(token.id) && Math.abs(token.x - x) < half && Math.abs(token.y - y) < half);
+    if (standing) claimed.add(standing.id);
+    const token = standing
+      ? table.map.update(standing.id, { name: entry.name, hidden: true, faction, ...(unknown ? { unidentified: unknown } : {}) }, table.seat)
+      : table.map.place({ recordId: record.id, name: entry.name, x, y, hidden: true, ...(unknown ? { unidentified: unknown } : {}), faction, allowSecond: true }, table.seat);
     // Hidden on the map is hidden in the tracker too (and from the turn card): the eye reveals both together.
     table.combat.update(entry.id, { tokenId: token.id, hidden: true }, table.seat);
   }
