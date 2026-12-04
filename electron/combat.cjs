@@ -1722,14 +1722,16 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const formula = `${plan.damage.replace(/\s+/g, "")}${bonus ? `${bonus > 0 ? "+" : ""}${bonus}` : ""}`;
     const hitOn = plan.entry?.effectOn ?? null;
     const targets = targetsOf(plan.entry).filter((target) => !hitOn || target.id in hitOn);
-    const roll = table().roll(formula, `[DAMAGE] ${plan.name}`, from, false, { by: plan.actor });
+    const card = newCard("damage", "", plan.name);
+    const roll = table().roll(formula, `[DAMAGE] ${plan.name}`, from, false, { by: plan.actor, card: card.id });
+    card.total = Math.max(0, roll.total);
     const out = [];
     for (const target of targets) {
       const effect = Math.max(0, num(hitOn?.[target.id], 0));
       // Armour's protection, less the weapon's AP (Traveller).
       const armour = Math.max(0, vitals(target).ac - num(plan.ap, 0));
       const amount = Math.max(0, roll.total + effect - armour);
-      if (amount > 0) await applyWounds(target, amount, `[DAMAGE] ${plan.name}${effect ? ` (+${effect} Effect)` : ""}${armour ? ` (-${armour} armour)` : ""}`, opts);
+      if (amount > 0) await landOn(card, target, amount, `[DAMAGE] ${plan.name}${effect ? ` (+${effect} Effect)` : ""}${armour ? ` (-${armour} armour)` : ""}`, opts);
       else table().say(`[DAMAGE] ${plan.name} -> ${target.name}: stopped by armour`, "Combat", Boolean(target.hidden));
       out.push({ target: target.name, damage: amount });
     }
@@ -1862,10 +1864,14 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const extra = effectDice(plan.entry, "DMG", target);
       const core = extra && base.endsWith(extra) ? base.slice(0, -extra.length) : base;
       const formula = crit ? `${Array(crit).fill(core).join("+")}${core === base ? "" : extra}` : base;
-      const roll = table().roll(formula, `[DAMAGE]${kind} ${plan.name}${crit ? ` [CRITICAL x${crit}]` : ""}${plan.dmgtype ? ` [TYPE: ${plan.dmgtype}]` : ""}${target ? ` -> [at ${target.name}]` : ""}`, from, Boolean(target?.hidden), { by: plan.actor });
+      // A damage card for the roll (FG's: x2, half, none), as 5E's.
+      const card = newCard("damage", plan.dmgtype, plan.name);
+      const roll = table().roll(formula, `[DAMAGE]${kind} ${plan.name}${crit ? ` [CRITICAL x${crit}]` : ""}${plan.dmgtype ? ` [TYPE: ${plan.dmgtype}]` : ""}${target ? ` -> [at ${target.name}]` : ""}`, from, Boolean(target?.hidden), { by: plan.actor, card: card.id });
       const amount = Math.max(1, roll.total);
       total += amount;
-      if (target) await applyWounds(target, amount, `[DAMAGE] ${plan.name}${crit ? " [CRITICAL]" : ""}`, opts);
+      card.total = amount;
+      if (target) await landOn(card, target, amount, `[DAMAGE] ${plan.name}${crit ? " [CRITICAL]" : ""}`, opts);
+      else publish(card);
       rolls.push({ target: target?.name ?? null, amount, crit: Boolean(crit) });
     };
     if (all.length === 0) await rollOne(null, 0);
@@ -2010,10 +2016,13 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         if (marked) [formula, tag] = [marked.formula, ` ${marked.tag}`];
         plan.entry.effects = plan.entry.effects.filter((effect) => effect !== mark);
       }
-      const roll = table().roll(formula, `[DAMAGE]${kind} ${swing.name}${target ? ` [${big ? "LARGE" : "S/M"}] -> [at ${target.name}]` : ""}${tag}`, from, Boolean(target?.hidden), { by: plan.actor });
+      const card = newCard("damage", swing.dmgtype ?? plan.dmgtype ?? "", swing.name);
+      const roll = table().roll(formula, `[DAMAGE]${kind} ${swing.name}${target ? ` [${big ? "LARGE" : "S/M"}] -> [at ${target.name}]` : ""}${tag}`, from, Boolean(target?.hidden), { by: plan.actor, card: card.id });
       const amount = Math.max(1, roll.total);
       total += amount;
-      if (target) await applyWounds(target, amount, `[DAMAGE] ${swing.name}`, opts);
+      card.total = amount;
+      if (target) await landOn(card, target, amount, `[DAMAGE] ${swing.name}`, opts);
+      else publish(card);
       rolls.push({ target: target?.name ?? null, amount, large: big });
     };
     if (all.length === 0) await rollOne(null, plan.swing);
@@ -2131,10 +2140,13 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const rollOne = async (target, swing) => {
       const bonus = effectBonus(plan.entry, "DMG", target);
       const formula = `${String(swing.damage).replace(/\s+/g, "")}${bonus ? signedNum(bonus) : ""}${effectDice(plan.entry, "DMG", target)}`;
-      const roll = table().roll(formula, `[DAMAGE]${kind} ${swing.name}${target ? ` -> [at ${target.name}]` : ""}`, from, Boolean(target?.hidden), { by: plan.actor });
+      const card = newCard("damage", swing.dmgtype ?? "", swing.name);
+      const roll = table().roll(formula, `[DAMAGE]${kind} ${swing.name}${target ? ` -> [at ${target.name}]` : ""}`, from, Boolean(target?.hidden), { by: plan.actor, card: card.id });
       const amount = Math.max(1, roll.total);
       total += amount;
-      if (target) await applyWounds(target, amount, `[DAMAGE] ${swing.name}`, opts);
+      card.total = amount;
+      if (target) await landOn(card, target, amount, `[DAMAGE] ${swing.name}`, opts);
+      else publish(card);
       rolls.push({ target: target?.name ?? null, amount });
     };
     if (all.length === 0) await rollOne(null, plan.swing);
@@ -4389,10 +4401,13 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         plan.entry.effects = plan.entry.effects.filter((effect) => effect !== mark);
         changed();
       }
-      const roll = table().roll(formula, `[DAMAGE]${kind} ${plan.name}${plan.dmgtype ? ` [TYPE: ${plan.dmgtype}]` : ""}${tag}`, from, false, { by: plan.actor });
+      const card = newCard("damage", plan.dmgtype, plan.name);
+      const roll = table().roll(formula, `[DAMAGE]${kind} ${plan.name}${plan.dmgtype ? ` [TYPE: ${plan.dmgtype}]` : ""}${tag}`, from, false, { by: plan.actor, card: card.id });
       // CoreRPG: damage is at least 1 when dice were rolled.
       const amount = Math.max(1, roll.total);
-      for (const target of targets) await applyWounds(target, amount, `[DAMAGE] ${plan.name}`, opts);
+      card.total = amount;
+      for (const target of targets) await landOn(card, target, amount, `[DAMAGE] ${plan.name}`, opts);
+      if (!targets.length) publish(card);
       spendApplied(plan.entry, true);
       // The table's option: targets clear once the attack's damage is rolled.
       if (plan.entry && table().options?.().clearTargets === "action") {
