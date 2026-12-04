@@ -43,6 +43,15 @@ const plain = { width: 500, height: 300, padding: 0, grid: { size: 50, distance:
   // Control: a one-square token walks the same line past it (its centre's path is clear).
   const oneMove = geometry.settleMove(plain, stub, {}, { x: 75, y: 175 }, { x: 225, y: 175 }, 1);
   assert(!oneMove.blocked && oneMove.x === 225, `a square token passes ${JSON.stringify(oneMove)}`);
+  // Its rectangle counts where it lands: dropped past the stub (its centre's line clear), it goes.
+  const past = geometry.settleMove(plain, stub, {}, from, { x: 300, y: 175 }, { w: 2, h: 1 });
+  assert(!past.blocked && past.x === 300, `the cart lands past the stub ${JSON.stringify(past)}`);
+  // A doorway two squares wide (long jambs on the grid line x = 250, open from y 100 to 150... and a 2 x 1 cart in it).
+  const jambs = [
+    { id: "j1", x1: 250, y1: -2000, x2: 250, y2: 100, sight: 20, move: 20, door: 0 },
+    { id: "j2", x1: 250, y1: 150, x2: 250, y2: 2000, sight: 20, move: 20, door: 0 },
+  ];
+  assert(!geometry.footprintBlocked(plain, jambs, {}, { x: 250, y: 125 }, { w: 2, h: 1 }), "a cart in a doorway of its height is not cut by the jambs");
   // A corridor one square high (walls on the grid lines y = 100 and y = 150): the cart fits and rolls along it.
   const corridor = [
     { id: "top", x1: 0, y1: 100, x2: 500, y2: 100, sight: 20, move: 20, door: 0 },
@@ -95,8 +104,8 @@ mkdirSync(path.join(fgData, "tokens", "Goblins"), { recursive: true });
 for (const name of ["Goblin A", "Goblin B", "Goblin C"]) writeFileSync(path.join(fgData, "tokens", "Goblins", `${name}.png`), Buffer.from(name));
 // The campaign's own pictures (@campaign/): a player is sent one only when it is in use.
 const campaign = path.join(fgData, "campaign-art");
-mkdirSync(path.join(campaign, "Wolves"), { recursive: true });
-for (const name of ["Wolf A", "Wolf B", "Wolf C"]) writeFileSync(path.join(campaign, "Wolves", `${name}.png`), Buffer.from(name));
+mkdirSync(path.join(campaign, "Pack"), { recursive: true });
+for (const name of ["Hunter 1", "Hunter 2", "Hunter 3"]) writeFileSync(path.join(campaign, "Pack", `${name}.png`), Buffer.from(name));
 const roots = [...defaultRoots(fgData), { dir: campaign, kind: "token", group: "This campaign", prefix: "@campaign/tokens/" }];
 
 function connect(port, join) {
@@ -146,9 +155,12 @@ try {
   const ann = await connect(info.port, { name: "Ann", password: "" });
   sockets.push(dm.ws, ann.ws);
   dm.ws.send(JSON.stringify({ type: "scene", scene }));
+  // The scene is open once the GM is sent its map.
   const start = Date.now();
-  while (!server.agent.map.viewFor?.({ role: "dm", name: "DM" }, "t") && Date.now() - start < 3000) await new Promise((resolve) => setTimeout(resolve, 20));
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  while (!dm.inbox.some((m) => m.type === "map" && m.sceneId === "yard")) {
+    if (Date.now() - start > 3000) throw new Error("waiting for the yard's map");
+    await new Promise((resolve) => setTimeout(resolve, 15));
+  }
 
   // A goblin whose tokens pick their picture from the Goblins folder: placed ten times, not all alike.
   const goblin = server.agent.records.create({ type: "npc", name: "Goblin", visibility: "gm", data: { tokenRandom: "tokens/Goblins" } }, server.agent.seat);
@@ -166,21 +178,21 @@ try {
   const shown = gmView.tokens.find((t) => t.id === named.id);
   assert(shown.artId === named.artId && shown.randomArt === "tokens/Goblins" && shown.art.includes(encodeURIComponent(named.artId)), `the GM's token view ${JSON.stringify(shown)}`);
 
-  // The token menu's folder button (kraken_token_update randomArt + forRecord): a wolf picks from the campaign's Wolves.
-  const wolf = server.agent.records.create({ type: "npc", name: "Wolf", visibility: "gm", data: {} }, server.agent.seat);
+  // The token menu's folder button (kraken_token_update randomArt + forRecord): a wolf picks from the campaign's Pack folder.
+  const wolf = server.agent.records.create({ type: "npc", name: "Grey Stalker", visibility: "gm", data: {} }, server.agent.seat);
   const firstWolf = await tool("kraken_token_place", { recordId: wolf.id, col: 0, row: 4, hidden: false });
   assert(!firstWolf.artId, "no folder yet: no picture of its own");
-  const turned = await tool("kraken_token_update", { id: firstWolf.id, randomArt: "@campaign/tokens/Wolves", forRecord: true });
-  assert(/^@campaign\/tokens\/Wolves\/Wolf [ABC]\.png$/.test(turned.artId), `its picture picked from the folder ${turned.artId}`);
-  assert(server.agent.records.get(wolf.id).data.tokenRandom === "@campaign/tokens/Wolves", "the record keeps the folder for tokens placed later");
+  const turned = await tool("kraken_token_update", { id: firstWolf.id, randomArt: "@campaign/tokens/Pack", forRecord: true });
+  assert(/^@campaign\/tokens\/Pack\/Hunter [123]\.png$/.test(turned.artId), `its picture picked from the folder ${turned.artId}`);
+  assert(server.agent.records.get(wolf.id).data.tokenRandom === "@campaign/tokens/Pack", "the record keeps the folder for tokens placed later");
   const secondWolf = await tool("kraken_token_place", { recordId: wolf.id, col: 1, row: 4 });
-  assert(/^@campaign\/tokens\/Wolves\//.test(secondWolf.artId), "a wolf placed later picks from it too");
+  assert(/^@campaign\/tokens\/Pack\//.test(secondWolf.artId), "a wolf placed later picks from it too");
   // A player is sent a campaign picture a token on the map shows, and not one none does.
   const asset = ann.ok.you.assetToken;
   const fetchArt = (id) => fetch(`http://127.0.0.1:${info.port}/art/file?token=${asset}&id=${encodeURIComponent(id)}`).then((res) => res.status);
   assert((await fetchArt(turned.artId)) === 200, "Ann may load the wolf's picture on the map");
   const used = server.agent.map.tokens().map((t) => t.artId);
-  const unused = ["Wolf A", "Wolf B", "Wolf C"].map((name) => `@campaign/tokens/Wolves/${name}.png`).find((id) => !used.includes(id));
+  const unused = ["Hunter 1", "Hunter 2", "Hunter 3"].map((name) => `@campaign/tokens/Pack/${name}.png`).find((id) => !used.includes(id));
   if (unused) assert((await fetchArt(unused)) === 403, "a campaign picture no token shows stays the GM's");
   assert((await tool("kraken_token_update", { id: firstWolf.id, art: "" })).artId === undefined, "art \"\": back to its record's picture");
   const off = await tool("kraken_token_update", { id: secondWolf.id, randomArt: "", forRecord: true });
@@ -212,6 +224,9 @@ try {
   assert(squareAgain.w === undefined && squareAgain.squares === 2, "the same both ways: square again");
   const wide = await tool("kraken_token_update", { id: cart.id, width: 4, height: 1 });
   assert(wide.w === 4 && wide.squares === 4, "a long serpent 4 x 1");
+  // Only a width given: the height is its size in squares.
+  const bench = await tool("kraken_token_place", { name: "Bench", width: 3, col: 0, row: 0 });
+  assert(bench.w === 3 && bench.h === 1 && bench.squares === 3, `a width alone ${JSON.stringify(bench)}`);
   const sized = await tool("kraken_token_update", { id: cart.id, squares: 1 });
   assert(sized.w === undefined && sized.h === undefined && sized.squares === 1, "a size in squares makes it square");
   console.log("ok W x H tokens");

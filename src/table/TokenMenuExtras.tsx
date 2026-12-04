@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { parseSenses } from "../../shared/map/geometry.mjs";
 import type { MapToken, Session } from "../session/useSession";
 import { ArtPicker } from "../characters/ArtPicker";
@@ -61,6 +62,7 @@ function CommitField({ label, value, placeholder, onCommit, width = "11rem" }: {
 // until it is known (FG's unidentified name), the token's senses, its elevation.
 export function TokenMenuExtras({ session, token, gm, recordSenses, units, update, undo }: { session: Session; token: MapToken; gm: boolean; recordSenses: string; units: string; update: (patch: Patch) => void; undo?: () => void }) {
   const [picking, setPicking] = useState(false);
+  const [pickerHome, setPickerHome] = useState<HTMLElement | null>(null);
   const wide = token.w ?? token.squares;
   const high = token.h ?? token.squares;
   const line = token.senses || recordSenses;
@@ -123,7 +125,17 @@ export function TokenMenuExtras({ session, token, gm, recordSenses, units, updat
         // A creature's token picture from the art library, or a folder each of its tokens picks one from at random
         // (Foundry's randomized wildcard images: ten goblins, not all alike).
         <div className="token-menu-row">
-          <button type="button" data-action="token-art" aria-label="Token picture" title="Its picture from the art library, or a folder its tokens pick theirs from at random" onClick={() => setPicking(true)}>
+          <button
+            type="button"
+            data-action="token-art"
+            aria-label="Token picture"
+            title="Its picture from the art library, or a folder its tokens pick theirs from at random"
+            onClick={(event) => {
+              // The map may be in a window of its own (another monitor): the picker opens there.
+              setPickerHome(event.currentTarget.ownerDocument.body);
+              setPicking(true);
+            }}
+          >
             <Icon name="folder" size={15} />
           </button>
           {token.randomArt ? (
@@ -133,7 +145,8 @@ export function TokenMenuExtras({ session, token, gm, recordSenses, units, updat
           ) : null}
         </div>
       ) : null}
-      {picking ? (
+      {/* The picker hangs off the window's body, not the map (whose wheel zooms and whose keys move tokens). */}
+      {picking && pickerHome ? createPortal(
         <ArtPicker
           session={session}
           kind="token"
@@ -148,7 +161,8 @@ export function TokenMenuExtras({ session, token, gm, recordSenses, units, updat
             setPicking(false);
           }}
           onClose={() => setPicking(false)}
-        />
+        />,
+        pickerHome,
       ) : null}
       {gm || token.mine ? (
         <label className="token-menu-row">

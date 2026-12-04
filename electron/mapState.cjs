@@ -1772,8 +1772,13 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const partySize = () => Math.max(1, Math.round(Math.min(scene.width, scene.height) / 12 / Math.max(1, geometry.gridSize(scene))));
       const sized = record?.type === "starship" ? require("./starships.cjs").shipSquares(record.data?.tons) : record?.type === "party" ? partySize() : record ? geometry.tokenSquares(record.data?.space, units()) : 1;
       // Width and height in squares (a cart 2 x 1): not square, its squares is the larger.
-      const rect = rectOf(input.width ?? input.w, input.height ?? input.h);
-      const squares = rect.w ? Math.max(rect.w, rect.h) : Math.min(50, Math.max(0.25, num(input.squares, sized)));
+      // One of them given: the other is its size in squares.
+      const wantW = input.width ?? input.w;
+      const wantH = input.height ?? input.h;
+      const base = Math.min(50, Math.max(0.25, num(input.squares, sized)));
+      const given = wantW !== undefined || wantH !== undefined;
+      const rect = given ? rectOf(wantW ?? base, wantH ?? base) : {};
+      const squares = rect.w ? Math.max(rect.w, rect.h) : given ? Math.min(50, Math.max(0.25, num(wantW ?? wantH, base))) : base;
       const size = rect.w ? { ...rect, squares } : squares;
       let point;
       if (Number.isFinite(input.col) && Number.isFinite(input.row)) point = squareCenter(input.col, input.row, size);
