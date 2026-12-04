@@ -123,6 +123,8 @@ async function addBattle(table, fgPath, { place = true } = {}) {
   const added = [];
   // The tokens, placed once every creature is known (a PDF's battle is moved onto the map's floor first).
   const pending = [];
+  // Kept spots no creature came for (a count rolled lower than the spots picked).
+  const unused = [];
   // A creature linked with no book (FG's "npc.lizardfolk", or "@*") is the encounter's own book's.
   const ownBook = moduleOf(battle.data?.fgPath ?? (typeof fgPath === "string" ? fgPath : ""));
   for (const row of rows(battle.data.npclist)) {
@@ -149,6 +151,8 @@ async function addBattle(table, fgPath, { place = true } = {}) {
       pending.push({ entry, record, x, y, unknown, faction: row.faction === "friend" ? "friend" : row.faction === "neutral" ? "neutral" : "foe", fromBook: !own.length });
     });
     added.push(...list.map((entry) => entry.name));
+    // Spots its roll did not fill (1d4+1 picked for five, three came): the tokens put on them go.
+    if (place && own.length > list.length) unused.push({ recordId: record.id, spots: own.slice(list.length) });
   }
   // A battle of a book converted from a PDF says only about where its room is: its creatures go on the nearest free
   // floor squares of that room (read from the map's picture), not on rock or walls. A VTT's exact spots stay.
@@ -181,6 +185,11 @@ async function addBattle(table, fgPath, { place = true } = {}) {
       : table.map.place({ recordId: record.id, name: entry.name, x, y, hidden: true, ...(unknown ? { unidentified: unknown } : {}), faction, allowSecond: true }, table.seat);
     // Hidden on the map is hidden in the tracker too (and from the turn card): the eye reveals both together.
     table.combat.update(entry.id, { tokenId: token.id, hidden: true }, table.seat);
+  }
+  for (const { recordId, spots } of unused) {
+    for (const token of [...(table.map.tokens?.() ?? [])]) {
+      if (token.recordId === recordId && !claimed.has(token.id) && spots.some((spot) => Math.abs(token.x - Number(spot.x)) < half && Math.abs(token.y - Number(spot.y)) < half)) table.map.remove(token.id, table.seat);
+    }
   }
   table.say(`[ENCOUNTER] ${battle.name}: ${added.join(", ")}${frame || !battle.source ? "" :" (no map open: tokens not placed)"}.`, "Combat", true);
   return { encounter: battle.name, added };

@@ -43,6 +43,10 @@ try {
   assert(a.map.tokens().every((token) => token.hidden), "the creatures' tokens are hidden");
   const kept = a.records.get(battle.id).data.npclist[gRow].maplink;
   assert(kept.length === 2 && kept.every((spot) => spot.scene === scene.id), `goblin spots kept for the map: ${JSON.stringify(kept)}`);
+  // Picked again: the same squares, no second token on a square beside them.
+  await tool("kraken_encounter", { action: "spots", id: battle.id, squares: { [gRow]: [{ col: 3, row: 4 }, { col: 5, row: 4 }] } });
+  assert(JSON.stringify(at(goblin.id)) === JSON.stringify(["3,4", "5,4"]) && a.map.tokens().length === 3, `picked again, the same squares and tokens: ${at(goblin.id)}, ${a.map.tokens().length} tokens`);
+  assert(a.records.get(battle.id).data.npclist[gRow].maplink.length === 2, "picked again, its spots replaced");
   // One more by a click (add: after the ones it has).
   await tool("kraken_encounter", { action: "spots", id: battle.id, spots: { [gRow]: [{ x: 377, y: 520 }] }, add: true, place: false });
   assert(a.records.get(battle.id).data.npclist[gRow].maplink.length === 3, "a spot added after the others");
@@ -93,11 +97,31 @@ try {
   assert(quick.partyZone === "bottom-left" && quick.enemiesZone === "top-right", JSON.stringify(quick));
   assert(a.records.get(battle.id).data.npclist[gRow].maplink.filter((spot) => spot.scene === "pic-field").length === 2, "the quick map's spots kept");
   assert(a.records.get(battle.id).data.npclist[gRow].maplink.filter((spot) => spot.scene === scene.id).length === 2, "the bridge's spots still kept");
+  // A second quick map on the same map: no doubles, everyone still in their zone.
+  await tool("kraken_encounter", { action: "quick-map", id: battle.id, scene: "pic-field", party: "bottom-left", enemies: "top-right" });
+  const again = a.map.tokens();
+  assert(again.length === tokens.length, `a second quick map, no doubles: ${tokens.length} -> ${again.length}`);
+  assert(again.filter((token) => heroes.includes(token.recordId)).every((token) => inZone(token, 0, 2)) && again.filter((token) => [goblin.id, wolf.id].includes(token.recordId)).every((token) => inZone(token, 2, 0)), "a second quick map, all in their zones");
   // Same zone for both: refused.
   let refused = false;
   await tool("kraken_encounter", { action: "quick-map", id: battle.id, party: "center", enemies: "center" }).catch(() => (refused = true));
   assert(refused, "the party and the enemies in one zone is refused");
   done.push("quick map zones");
+
+  // A dice count picked for its most (1d4+1: five spots), rolled lower: the spare tokens go.
+  for (const entry of [...a.combat.entries()]) await tool("kraken_combat", { action: "remove", id: entry.id }).catch(() => undefined);
+  for (const token of [...a.map.tokens()]) a.map.remove(token.id, a.seat);
+  const pack = await tool("kraken_encounter", { action: "create", name: "Goblin pack" });
+  await tool("kraken_encounter", { action: "add-npc", id: pack.id, npc: goblin.id, count: "1d4+1" });
+  const pRow = Object.keys(a.records.get(pack.id).data.npclist)[0];
+  await tool("kraken_encounter", { action: "spots", id: pack.id, squares: { [pRow]: [0, 1, 2, 3, 4].map((col) => ({ col, row: 1 })) } });
+  assert(a.map.tokens().length === 5, "five spots, five tokens");
+  a.dice.clearForced?.();
+  a.dice.force([1]);
+  await tool("kraken_encounter", { action: "run", id: pack.id });
+  const left = a.map.tokens().filter((token) => token.recordId === goblin.id);
+  assert(left.length === 2 && left.every((token) => a.combat.entries().some((entry) => entry.tokenId === token.id)), `two came, two tokens, both on the tracker: ${left.length}`);
+  done.push("a dice count's spare spots");
   console.log(`ok encounter spots: ${done.join("; ")}`);
 } finally {
   await server.close?.();

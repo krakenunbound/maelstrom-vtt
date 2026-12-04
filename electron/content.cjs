@@ -570,6 +570,16 @@ function placeRowToken(table, row, x, y, extra = {}) {
   const faction = ["friend", "neutral"].includes(row.faction) ? row.faction : "foe";
   return table.map.place({ recordId: record.id, name: row.name || record.name, x, y, hidden: true, faction, allowSecond: true, ...(unknown ? { unidentified: unknown } : {}), ...extra }, table.seat);
 }
+// A creature's tokens standing on spots of the open map and on no tracker line, taken off.
+function clearStanding(table, recordId, spots) {
+  if (!spots.length) return;
+  const claimed = new Set((table.combat.entries?.() ?? []).map((entry) => entry.tokenId).filter(Boolean));
+  const half = (Number(table.map.squareSize?.()) || 50) / 2;
+  for (const token of [...table.map.tokens()]) {
+    if (token.recordId !== recordId || claimed.has(token.id)) continue;
+    if (spots.some((spot) => Math.abs(token.x - Number(spot.x)) < half && Math.abs(token.y - Number(spot.y)) < half)) table.map.remove(token.id, table.seat);
+  }
+}
 function pickSpots(table, battle, args) {
   const scene = openScene(table);
   const list = battle.data.npclist ?? {};
@@ -585,6 +595,8 @@ function pickSpots(table, battle, args) {
     if (!row || typeof row !== "object") throw new Error(`No row ${key}.`);
     if (!Array.isArray(wanted)) throw new Error(`Row ${key}: a list of squares ({ col, row }) or spots ({ x, y }).`);
     const kept = rows(row.maplink).map(([, spot]) => spot).filter((spot) => args.add || spot.scene !== scene.id);
+    // Its spots here picked again: the hidden tokens on the old ones (on no one's tracker line) go with them.
+    if (!args.add && args.place !== false) clearStanding(table, rowRecord(table, row).id, rows(row.maplink).map(([, spot]) => spot).filter((spot) => spot.scene === scene.id));
     const added = [];
     for (const spot of wanted.slice(0, 100)) {
       const square = Number.isFinite(Number(spot?.col)) && Number.isFinite(Number(spot?.row));

@@ -3,6 +3,7 @@
 // and a banner names the creature to place next. Escape or right-click stops.
 import { useEffect, useRef } from "react";
 import { encounterPlacing, usePlacing } from "./encounterPlacing";
+import { cssX, cssY } from "../ui/pageZoom";
 
 export function EncounterPlacer({ worldAt, gm }: { worldAt: (clientX: number, clientY: number) => { x: number; y: number } | null; gm: boolean }) {
   const placing = usePlacing();
@@ -38,7 +39,7 @@ export function EncounterPlacer({ worldAt, gm }: { worldAt: (clientX: number, cl
           }
           if (event.button !== 0) return;
           event.preventDefault();
-          const point = worldAt(event.clientX, event.clientY);
+          const point = worldAt(cssX(event.clientX), cssY(event.clientY));
           if (point) void encounterPlacing.click(Math.round(point.x), Math.round(point.y));
         }}
         onContextMenu={(event) => {

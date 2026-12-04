@@ -15,6 +15,7 @@ export type Placing = {
 };
 
 let current: Placing | null = null;
+let pending = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((listener) => listener());
 
@@ -29,7 +30,9 @@ export const encounterPlacing = {
   },
   async click(x: number, y: number) {
     const now = current;
-    if (!now) return;
+    // One click at a time: a double-click does not place the same creature twice.
+    if (!now || pending) return;
+    pending = true;
     const step = now.steps[now.at];
     const first = now.steps.findIndex((item) => item.row === step.row) === now.at;
     try {
@@ -39,6 +42,8 @@ export const encounterPlacing = {
     } catch (error) {
       if (current !== now) return;
       current = { ...now, error: error instanceof Error ? error.message : "Could not place it there." };
+    } finally {
+      pending = false;
     }
     emit();
   },
