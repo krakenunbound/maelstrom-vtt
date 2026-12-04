@@ -25,7 +25,12 @@ function connect(port, join) {
   });
 }
 const settle = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
-const server = createTableServer();
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+const ownFolder = mkdtempSync(path.join(tmpdir(), "kraken-own-"));
+writeFileSync(path.join(ownFolder, "Letter.png"), Buffer.from("a handout"));
+const server = createTableServer({ ownMaps: { folder: () => ownFolder } });
 const info = await server.listen({ port: 0, password: "" });
 const dm = await connect(info.port, { name: "DM", hostToken: info.hostToken });
 const ann = await connect(info.port, { name: "Ann" });
@@ -54,6 +59,15 @@ try {
   const wrong = await fetch(`${base}${pre.url.replace(/v=[0-9a-f]+/, "v=0000000000000000")}`);
   assert(wrong.status === 404 || Buffer.from(await wrong.arrayBuffer()).equals(next), "a made-up hash gets nothing else");
   console.log("ok preload: the next map's picture sent ahead, at the address it has once shown");
+  // A handout of the GM's (Images > This campaign): a player gets it only once it is shared with them.
+  const tokenOf = (seat) => new URL(`http://x${[...seat.inbox].reverse().find((msg) => msg.type === "preload")?.url ?? pre.url}`).searchParams.get("token");
+  const own = `${base}/table/own-picture?token=${tokenOf(ann)}&file=Letter.png`;
+  assert((await fetch(own)).status === 403, "not before it is shared");
+  server.agent?.showImage ? server.agent.showImage("@own", "Letter.png", "Letter") : dm.send({ type: "image-share", book: "@own", file: "Letter.png", name: "Letter" });
+  await settle();
+  const handout = await fetch(own);
+  assert(handout.ok && Buffer.from(await handout.arrayBuffer()).toString() === "a handout", `shared: she has it (${handout.status})`);
+  console.log("ok a handout of the GM's reaches a player once it is shared");
 } finally {
   dm.ws.close();
   ann.ws.close();

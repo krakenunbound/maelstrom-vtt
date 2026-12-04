@@ -772,7 +772,8 @@ const TOOLS = [
       "The GM's books, as FG's Library: the Fantasy Grounds modules on this computer that fit the campaign's ruleset (rulebooks, adventures), read inside Kraken. action list (every module that fits: id, title, category, hasBook, adventure, active, shared, forPlayers); activate / deactivate (book: active for this campaign, as FG's Activation; a player's book starts shared, the GM's books (monsters, the GM's guide, adventures) do not); contents (book: its chapters, sections and pages, and its pictures and maps); page (book, page: a page as its blocks, each with its words as formatted text and HTML; edited: true when the GM changed it); page-set (book, page, blocks, title: change a page as the GM does with its lock open (FG's reference page): kept with the campaign, the book's file untouched, every seat reading the book sees it); page-revert (book, page: the book's own page again); contents-set (book, chapters: the book's contents as the GM changes them with the contents' lock open: chapters [{ name, sections: [{ name, pages: [{ id, name }] }] }] in order; pages added, renamed, moved, taken out; a page with no id is a new, empty page (its id comes back); kept with the campaign); contents-revert (book: the book's own contents again; pages added are gone); share / unshare (book: the players may read it, or not; never an adventure, whose pictures and maps the GM shows one at a time with show); show (book, file, name, to: show the players (or only those named in to) a picture or map from it; it opens as a tab on their screens); hide (id, or \"all\"); shared (what the players have now); sound (book, page, soundAction bind: a sound for one of the page's sound links, key = the link's data-sound-key; unbind (key); add: a sound in the story after a paragraph, block = its index (-1 at the top); remove (id); sound = a sound or folder id, as kraken_sound list); sounds (every sound kept in the books).",
     inputSchema: object(
       {
-        action: { type: "string", enum: ["list", "activate", "deactivate", "contents", "page", "share", "unshare", "show", "hide", "shared", "sound", "sounds", "page-set", "page-revert", "contents-set", "contents-revert"] },
+        action: { type: "string", enum: ["list", "activate", "deactivate", "contents", "page", "share", "unshare", "show", "hide", "shared", "sound", "sounds", "page-set", "page-revert", "contents-set", "contents-revert", "picture-add"] },
+        path: string("picture-add: a PNG, JPEG or WebP picture on this computer, kept with the campaign (then show it: book \"@own\", file as answered)"),
         chapters: { type: "array", items: { type: "object" }, description: "contents-set: [{ name, sections: [{ name, pages: [{ id?, name }] }] }], as contents gives them; a page without an id is added, empty" },
         blocks: { type: "array", items: { type: "object" }, description: "page-set: the page's blocks in order: { kind: text, text (FG formatted text), frame? } | { kind: twocol, text, text2 } | { kind: header, text } | { kind: picture, file (a picture of this book), caption, scale 10-200 (percent of the picture's own size), align } | { kind: textpic, side left|right, file, caption, scale, text } | { kind: links, links: [quick-slot links: a book page, a picture, a record, a sound...] }" },
         title: string("page-set: the page's title (else as it was)"),
@@ -812,6 +813,14 @@ const TOOLS = [
         return out(table.editBookContents({ book: args.book, action: action === "contents-set" ? "set" : "revert", chapters: args.chapters }));
       }
       if (action === "share" || action === "unshare") return out(await table.shareBook(args.book, action === "share"));
+      // A picture of the GM's kept by the campaign (Images > This campaign, as a file dropped there): path on this
+      // computer. Then show it with book "@own" and the file it answers.
+      if (action === "picture-add") {
+        if (!ctx.ownPictureAdd) throw new Error("Adding a picture needs the GM's Kraken.");
+        const file = String(args.path ?? "");
+        if (!/\.(png|jpe?g|webp)$/i.test(file)) throw new Error("path: a PNG, JPEG or WebP picture on this computer.");
+        return out(ctx.ownPictureAdd(require("path").basename(file), fs.readFileSync(file)));
+      }
       if (action === "show") return out(table.showImage(args.book, args.file, args.name, args.to));
       if (action === "sound") return out(table.setBookSound({ ...args, action: args.soundAction, id: args.id }));
       if (action === "sounds") return out(table.bookSounds());

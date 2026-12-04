@@ -2072,7 +2072,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // to: the players it is shown to (FG's share with one); none, everyone. Shown
   // again to more players, it is theirs too; shown to everyone, it is everyone's.
   function showImage(book, file, name, to) {
-    if (!books?.picture(book, file)) throw new Error("There is no such picture in that book.");
+    // "@own": one of the campaign's own pictures (a handout the GM added to Images, or a map of the GM's).
+    if (book === "@own" ? !ownMapFile(file) : !books?.picture(book, file)) throw new Error(book === "@own" ? "There is no such picture of the campaign's." : "There is no such picture in that book.");
     const names = Array.isArray(to) ? [...new Set(to.map((item) => text(item, "").slice(0, 24)).filter(Boolean))].slice(0, 32) : null;
     const existing = shelf.images.find((item) => item.book === book && item.file === file);
     const shown = existing ?? { id: crypto.randomBytes(6).toString("hex"), book, file: String(file), name: text(name, "Picture").slice(0, 120), at: Date.now() };
@@ -2185,8 +2186,14 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     // One of the campaign's own maps: its picture (the painted one when Map Studio painted it), or as a map bundle.
     if (req.method === "GET" && (url.pathname === "/table/own-map" || url.pathname === "/table/own-picture")) {
       const file = ownMapFile(url.searchParams.get("file"));
-      if (!gmOf(url) || !file) {
-        res.writeHead(gmOf(url) ? 404 : 403, { "Cache-Control": "no-store" });
+      // A player sees one of the campaign's own pictures once the GM has shared it with them (a handout).
+      const asker = (() => {
+        const token = url.searchParams.get("token") || "";
+        return token ? [...clients.values()].find((item) => item.assetToken === token) ?? null : null;
+      })();
+      const sharedOwn = Boolean(asker && file && url.pathname === "/table/own-picture" && shelf.images.some((item) => item.book === "@own" && item.file === url.searchParams.get("file") && seesImage(asker, item)));
+      if ((!gmOf(url) && !sharedOwn) || !file) {
+        res.writeHead(gmOf(url) || sharedOwn ? 404 : 403, { "Cache-Control": "no-store" });
         res.end();
         return;
       }

@@ -63,6 +63,7 @@ const WITHHELD = new Set(["kraken_ui_eval", "kraken_accounts", "kraken_code"]);
 // book, a file a picture's in a book: those are the table's own and allowed).
 const DISK_ARGS = {
   kraken_campaigns: ["path"],
+  kraken_books: ["path"],
   kraken_character_import: ["path"],
   kraken_character_export: ["path"],
   kraken_dice_packs: ["path"],
