@@ -358,6 +358,47 @@ try {
   const quiver = Object.values(agent.records.get(thief.id).data.inventorylist).find((row) => /Quiver/.test(row.name));
   assert(Array.isArray(results.results) && quiver.count === 1 && quiver.ammoperunit === 20 && quiver.ammoused === 1, `the bow shoots one of the quiver's 20: ${JSON.stringify({ results, quiver })}`);
   done.push("the tracker plays it: hit points from hit dice, THAC0 - descending AC (a character's from the books, a monster's from the Monster Attack Table), naturals, damage, saves as a class, morale, turning by the cleric's row, dead at 0");
+
+  // --- Naturals: cheered on the game's tests (attacks, saves, checks, the party's group rolls), never initiative ----
+  const { naturalCheered } = await import("../shared/rulesets/naturals.mjs");
+  const tests = rulesetNamed(GAME)?.naturalTests;
+  assert(Array.isArray(tests) && ["ATTACK", "SAVE", "CHECK", "GROUP SAVE", "GROUP CHECK"].every((tag) => tests.includes(tag)) && !tests.includes("INIT"), `a pack game names its tests by default: ${JSON.stringify(tests)}`);
+  await tool("kraken_combat", { action: "init", which: "all" });
+  const initLabel = last(/\[INIT\]/)?.roll.label ?? "";
+  const party = require("../electron/party.cjs");
+  agent.records.update(party.partyRecord(agent).id, { data: { members: [ana.id, thief.id] } }, agent.seat);
+  await tool("kraken_party_group_check", { kind: "save", attribute: "death" });
+  const groupLabel = last(/\[GROUP SAVE\]/)?.roll.label ?? "";
+  await tool("kraken_check", { recordId: ana.id, kind: "check", attribute: "strength" }).catch(async () => require("../electron/packGame.cjs").checkPg(agent, agent.records.get(ana.id), { kind: "check", attribute: "strength" }));
+  const checkLabel = last(/check/i)?.roll.label ?? "";
+  const cheered = { attack: last(/\[ATTACK\]/).roll.label, save: last(/\[SAVE\]/).roll.label, group: groupLabel, check: checkLabel };
+  for (const [kind, label] of Object.entries(cheered)) assert(label && naturalCheered(label, tests), `${kind} cheered: ${JSON.stringify(label)}`);
+  assert(initLabel && !naturalCheered(initLabel, tests), `initiative not cheered: ${JSON.stringify(initLabel)}`);
+  const { readGame: readDefinition } = await import("../shared/packgame/definition.mjs");
+  const own = readDefinition({ name: "Test Naturals", naturalTests: ["attack", "Init", "table", "Save"] }).naturalTests;
+  assert(own.join() === "ATTACK,SAVE" && readDefinition({ name: "Test None", naturalTests: [] }).naturalTests.length === 0, `game.json's own naturalTests (initiative and tables never): ${JSON.stringify(own)}`);
+  done.push(`naturals cheered on the game's tests (${Object.values(cheered).map((label) => JSON.stringify(label.slice(0, 40))).join(", ")}), not on ${JSON.stringify(initLabel.slice(0, 40))}; game.json's naturalTests`);
+
+  // --- Experience: the class's bonus on an award, worked out from the books' class (a stale sheet value is not used) --
+  agent.records.update(ana.id, { data: { xpbonus: 0 } }, agent.seat);
+  const anaExp = Number(agent.records.get(ana.id).data.exp) || 0;
+  const nellExp = Number(agent.records.get(thief.id).data.exp) || 0;
+  await tool("kraken_party_award", { xp: 1000 });
+  const anaAfter = agent.records.get(ana.id).data;
+  assert(anaAfter.exp === anaExp + 550 && Number(agent.records.get(thief.id).data.exp) === nellExp + 500, `Ana's 500 + 10% (Strength 16), Nell's 500: ${anaAfter.exp - anaExp}, ${Number(agent.records.get(thief.id).data.exp) - nellExp}`);
+  assert(anaAfter.xpbonus === 10 && agent.chatLog(20).some((line) => /\[550 XP \(\+10%\)\] -> Ana/.test(line.text ?? "")), `the sheet worked out again and the chat says the bonus: ${anaAfter.xpbonus}`);
+  done.push("an award adds the class's experience bonus (500 + 10% = 550; a class without one, 500)");
+
+  // --- The end-to-end plan for D&D BECMI (scripts/e2e/rulesets.mjs; run by e2e-ruleset with the GM's Set 1 pack) -------
+  const { RULESETS } = await import("./e2e/rulesets.mjs");
+  const becmi = readDefinition(JSON.parse(fs.readFileSync(new URL("../docs/games/becmi.game.json", import.meta.url), "utf8")));
+  const plan = RULESETS[becmi.name];
+  assert(plan && Array.isArray(plan.books) && plan.books.length && ["map", "wizard", "bought", "enemy", "parcel"].every((key) => typeof plan[key] === "function") && plan.xp > 0, `an e2e plan named as the game (${becmi.name}): ${Object.keys(plan ?? {})}`);
+  const becmiWizard = (await import("../shared/packgame/manifest.mjs")).manifestOf(becmi).wizard;
+  const wizardText = plan.wizard.toString();
+  const parts = becmiWizard.steps.flatMap((step) => step.parts);
+  assert(wizardText.includes(`[data-wizard="${becmiWizard.hook}"]`) && parts.some((part) => part.kind === "choose-record" && part.fromType === "pregencharsheet" && wizardText.includes(`aria-label="${part.aria}"`)) && parts.some((part) => part.free && wizardText.includes(`aria-label="${part.free.aria}"`)), `the plan's wizard finds the game's own wizard (${becmiWizard.hook})`);
+  done.push(`an e2e plan for ${becmi.name} (its wizard's hook ${becmiWizard.hook}, a sample character, ${plan.books.join(", ")})`);
 } finally {
   await server?.stop?.();
   fs.rmSync(folder, { recursive: true, force: true });

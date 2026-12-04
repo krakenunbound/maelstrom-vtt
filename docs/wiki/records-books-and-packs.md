@@ -24,7 +24,7 @@ The categories fold away, and the arrow at the bottom collapses the sidebar to i
 ## Books and modules
 
 - **Maelstrom's own games' books** are always on the shelf for their campaigns, and the SRD 5.2.1 books for a D&D 5E campaign.
-- **Your Fantasy Grounds modules:** Maelstrom reads them in place from your Fantasy Grounds data folder's `modules` folder. Nothing is copied. (Set the `KRAKEN_BOOKS` environment variable to read another folder.) A campaign's game decides which modules fit it.
+- **Your Fantasy Grounds modules:** Maelstrom reads them in place from your Fantasy Grounds data folder's `modules` folder. Nothing is copied. Maelstrom finds that folder by itself (Fantasy Grounds' own Data folder setting, else its usual place); if yours is elsewhere, choose it in **Settings > Table & Tools > Other programs' data folders**. A campaign's game decides which modules fit it.
 - **Make a book active** in **Modules** to bring its records (NPCs, items, encounters, maps, story) into the campaign. A book that is not active is off limits: its pages, pictures, maps and records open only once it is.
 - **Books** lists only the active books, to read. A player sees only the ones you open to them; a players' book can be shared with the players.
 - Every list (Items, NPCs, Spells and the rest) shows every active book's records under the book's name.

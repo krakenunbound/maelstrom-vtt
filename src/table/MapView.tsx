@@ -42,6 +42,7 @@ import { GM } from "../ui/gmTitle";
 import { PinDefs, PinMedallion, PIN_LOOKS, pinKind } from "./MapPin";
 import { sideColor } from "../ui/accessibility";
 import { EncounterPlacer } from "./EncounterPlacer";
+import { HEX_POINTS, tokenShapeClass, type TokenShape } from "./tokenShape";
 // three.js only loads when a scene has weather.
 const Weather = lazy(() => import("./Weather").then((module) => ({ default: module.Weather })));
 
@@ -373,7 +374,7 @@ function MapViewInner({
   templateAsk = null,
   onTemplateDone = () => undefined,
   fxMode = "full",
-  tokenLook = { facing: true, fill: 0.8, initIndicator: "glow" },
+  tokenLook = { facing: true, fill: 0.8, initIndicator: "glow", shape: "circle" },
   me = "",
   startEditing = false,
   gmSeat = gm,
@@ -414,7 +415,7 @@ function MapViewInner({
   fxMode?: "full" | "icons" | "off";
   // The GM's token look for every seat (FG's TFAC, TASG, INITIND): the facing arrow, how much of its squares a
   // token's picture fills, the mark on the token whose turn it is.
-  tokenLook?: { facing: boolean; fill: number; initIndicator: "glow" | "ring" | "off" };
+  tokenLook?: { facing: boolean; fill: number; initIndicator: "glow" | "ring" | "off"; shape?: TokenShape };
   // This seat's name (a player rubs out only their own lines).
   me?: string;
 }) {
@@ -2893,7 +2894,7 @@ function MapViewInner({
           return (
             <div
               key={token.id}
-              className={["token", ...tokenFxClasses((token.effects?.fx ?? []) as FxKey[], fxMode), token.sensed ? "token-sensed" : "", token.held ? "token-held" : "", canDrag ? "token-draggable" : "", token.mine ? "token-mine" : "", token.active && tokenLook.initIndicator !== "off" ? (tokenLook.initIndicator === "ring" ? "token-active token-active-ring" : "token-active") : "", targeted.includes(token.id) ? "token-targeted" : "", selected === token.id ? "token-selected" : "", picked.includes(token.id) ? "token-picked" : "", token.hidden ? "token-hidden" : "", token.dead ? "token-dead" : "", isDragged ? "token-lifted" : "", token.w ? "token-rect" : ""]
+              className={["token", ...tokenFxClasses((token.effects?.fx ?? []) as FxKey[], fxMode), token.sensed ? "token-sensed" : "", token.held ? "token-held" : "", canDrag ? "token-draggable" : "", token.mine ? "token-mine" : "", token.active && tokenLook.initIndicator !== "off" ? (tokenLook.initIndicator === "ring" ? "token-active token-active-ring" : "token-active") : "", targeted.includes(token.id) ? "token-targeted" : "", selected === token.id ? "token-selected" : "", picked.includes(token.id) ? "token-picked" : "", token.hidden ? "token-hidden" : "", token.dead ? "token-dead" : "", isDragged ? "token-lifted" : "", token.w ? "token-rect" : "", tokenShapeClass(tokenLook.shape ?? "circle", Boolean(token.art))]
                 .filter(Boolean)
                 .join(" ")}
               data-token={token.id}
@@ -2953,7 +2954,8 @@ function MapViewInner({
                   fontSize: span * tokenLook.fill * 0.38,
                 }}
               >
-                {token.art && token.artScale ? null : token.art && token.video ? (
+                {(() => {
+                  const content = token.art && token.artScale ? null : token.art && token.video ? (
                   <video src={token.art} autoPlay loop muted playsInline style={token.facing != null ? { transform: `rotate(${token.facing}deg)` } : undefined} />
                 ) : token.art ? (
                   <>
@@ -2973,7 +2975,22 @@ function MapViewInner({
                   </>
                 ) : (
                   <span>{initials(token.name)}</span>
-                )}
+                );
+                  // The hexagon: the picture cut to it by a frame that does not turn with the token's facing, and its ring
+                  // drawn over it (a picture's transparent ground shows the map, as in the circle).
+                  if (tokenShapeClass(tokenLook.shape ?? "circle", Boolean(token.art)) !== "token-shape-hex") return content;
+                  const ring = sideColor(token.color, Boolean(token.owner));
+                  return (
+                    <>
+                      <div className="token-hex-art" style={{ background: token.art ? "transparent" : ring }}>
+                        {content}
+                      </div>
+                      <svg className="token-hex-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                        <polygon points={HEX_POINTS} fill="none" stroke={ring} strokeWidth={Math.max(2, span * 0.05)} vectorEffect="non-scaling-stroke" />
+                      </svg>
+                    </>
+                  );
+                })()}
               </div>
               {token.art && token.artScale ? (
                 // A picture at its own scale (an animated top-down token): over the ring, centred, unclipped, its

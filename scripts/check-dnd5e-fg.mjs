@@ -9,9 +9,12 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import * as rules from "../shared/dnd5e/rules.mjs";
 
-const bridge = path.join(process.env.APPDATA ?? "", "SmiteWorks", "Fantasy Grounds", "extensions", "KrakenAgentBridge", "tools", "fgu.py");
+// Fantasy Grounds' data folder as Maelstrom finds it (KRAKEN_FG_DATA, FG's own setting, its default).
+const { fgDataFolder } = createRequire(import.meta.url)("../electron/importers/fgModule.cjs");
+const bridge = path.join(fgDataFolder(), "extensions", "KrakenAgentBridge", "tools", "fgu.py");
 const fg = (tool, args) => JSON.parse(execFileSync("python", [bridge, tool, JSON.stringify(args)], { encoding: "utf8", timeout: 60000 }));
 if (!existsSync(bridge)) {
   console.log("skip dnd5e-fg: no Kraken Agent Bridge");
