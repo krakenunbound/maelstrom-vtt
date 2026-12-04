@@ -20,6 +20,8 @@ export const CALENDARS = [
     leap: (year) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0,
     // The real week: 1 January of year 0 (proleptic) was a Saturday, so 1 January 2026 is a Thursday.
     weekOffset: 6,
+    // The Moon: a mean synodic month of 29.530589 days, new on 6 January 2000 at 18:14 UTC.
+    moons: [{ name: "The Moon", cycle: 29.530589, newMoon: [2000, 0, 6, 0.76] }],
     // Holidays on days (FG's: month 0-based, day 1-based, days long).
     holidays: [
       { name: "New Year's Day", month: 0, day: 1 },
@@ -37,6 +39,12 @@ export const CALENDARS = [
     week: GREYHAWK_WEEK,
     // Each month and festival begins on Starday (28- and 7-day blocks).
     weekRestarts: true,
+    // Luna's 28 days and Celene's 91 both fit the 364-day year: Luna full on 11 Fireseek,
+    // Celene on the fourth day of each festival (Needfest, Growfest, Richfest, Brewfest).
+    moons: [
+      { name: "Luna", cycle: 28, fullMoon: [576, 1, 11] },
+      { name: "Celene", cycle: 91, fullMoon: [576, 0, 4] },
+    ],
     months: [
       month("Needfest", 7, { festival: true }),
       month("Fireseek", 28),
@@ -64,6 +72,8 @@ export const CALENDARS = [
     // Tendays: the days are named by their place in the tenday.
     week: ["First-day", "Second-day", "Third-day", "Fourth-day", "Fifth-day", "Sixth-day", "Seventh-day", "Eighth-day", "Ninth-day", "Tenth-day"],
     weekRestarts: true,
+    // Selûne: 30 days 10.5 hours (48 cycles in the four years to Shieldmeet), full on 1 Hammer 1372 DR.
+    moons: [{ name: "Selûne", cycle: 30.4375, fullMoon: [1372, 0, 1] }],
     months: [
       month("Hammer", 30),
       month("Midwinter", 1, { festival: true }),
@@ -94,6 +104,8 @@ export const CALENDARS = [
     // Twelve months of four weeks, each beginning on Lunadain; no leap days.
     week: ["Lunadain", "Gromdain", "Tserdain", "Moldain", "Nytdain", "Loshdain", "Soladain"],
     weekRestarts: true,
+    // Matera: 28 days, full on the 15th of every month (Patera is unseen from the ground).
+    moons: [{ name: "Matera", cycle: 28, fullMoon: [1000, 0, 15] }],
     months: ["Nuwmont", "Vatermont", "Thaumont", "Flaurmont", "Yarthmont", "Klarmont", "Felmont", "Fyrmont", "Ambyrmont", "Sviftmont", "Eirmont", "Kaldmont"].map((name) => month(name, 28)),
   },
   {
@@ -101,6 +113,8 @@ export const CALENDARS = [
     name: "Golarion (Absalom Reckoning)",
     era: "AR",
     year: 4710,
+    // Somal: 29.5 days, new on 1 Abadius 4700 AR.
+    moons: [{ name: "Somal", cycle: 29.5, newMoon: [4700, 0, 1] }],
     week: ["Moonday", "Toilday", "Wealday", "Oathday", "Fireday", "Starday", "Sunday"],
     months: [month("Abadius", 31), month("Calistril", 28, { leap: 1 }), month("Pharast", 31), month("Gozran", 30), month("Desnus", 31), month("Sarenith", 30), month("Erastus", 31), month("Arodus", 31), month("Rova", 30), month("Lamashan", 31), month("Neth", 30), month("Kuthona", 31)],
     leap: (year) => year % 8 === 0,
@@ -259,4 +273,31 @@ export function holidayCovers(at, holiday) {
 export function holidaysOn(calendar, year, dayOfYearIndex, list = calendar.holidays ?? []) {
   const at = monthDay(calendar, year, dayOfYearIndex);
   return list.filter((holiday) => holidayCovers(at, holiday)).map((holiday) => String(holiday.name));
+}
+
+// A day counted from the first day of year 0 (less than nothing before it), so
+// the days run on across the years.
+export const dayNumber = (calendar, year, day) => daysBefore(calendar, year) + day;
+
+// The moons over a day (a calendar's moons: name, cycle in days, and a new or
+// full moon on a [year, month 0-based, day 1-based, part of the day] it is
+// counted from). Each: its name, phase (one of MOON_PHASES), dayOfCycle (1 the
+// new moon), cycle, and fraction (0 new, 0.5 full) for drawing it, at midday.
+export const MOON_PHASES = ["new", "waxing crescent", "first quarter", "waxing gibbous", "full", "waning gibbous", "last quarter", "waning crescent"];
+const moonEpochs = new WeakMap();
+function moonEpoch(calendar, moon) {
+  if (!moonEpochs.has(moon)) {
+    const [year, monthIndex, day, part = 0.5] = moon.newMoon ?? moon.fullMoon;
+    const at = dayNumber(calendar, year, dayOfYear(calendar, year, monthIndex, day)) + part;
+    moonEpochs.set(moon, moon.newMoon ? at : at - moon.cycle / 2);
+  }
+  return moonEpochs.get(moon);
+}
+export function moonsOn(calendar, year, day) {
+  const now = dayNumber(calendar, year, day) + 0.5;
+  return (calendar.moons ?? []).map((moon) => {
+    const age = (((now - moonEpoch(calendar, moon)) % moon.cycle) + moon.cycle) % moon.cycle;
+    const fraction = age / moon.cycle;
+    return { name: moon.name, phase: MOON_PHASES[Math.floor(fraction * 8 + 0.5) % 8], dayOfCycle: Math.floor(age + 1e-9) + 1, cycle: moon.cycle, fraction };
+  });
 }
