@@ -82,6 +82,8 @@ try {
   await seat.waitForSelector("[data-scene]", { timeout: 20000 });
   // The player closes it; the GM shares it: it opens again.
   const close = async () => {
+    // The map stays behind other windows (83891376): Character Selection, shown on joining, is closed first.
+    if (await seat.$('[data-window="charselect"]')) await seat.click('[data-window="charselect"] button[aria-label^="Close"]');
     await seat.click('[data-window="map"] button[aria-label^="Close"]');
     await seat.waitForSelector("[data-scene]", { state: "detached", timeout: 5000 });
   };
