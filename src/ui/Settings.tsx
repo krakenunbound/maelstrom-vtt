@@ -20,6 +20,7 @@ import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { choicesOf, gameOptionsFor, optionValue, type GameOption } from "../../shared/rulesets/gameOptions.mjs";
 import { gameLanguages } from "../../shared/text/languages.mjs";
 import { GM } from "./gmTitle";
+import { agentCommands } from "./agentCommands";
 import { TABLE_THEMES, suggestedThemeForRuleset, themeInfoOf } from "./themes";
 
 // Settings, as FG's settings cog: a button for each thing to set. Everyone
@@ -445,6 +446,17 @@ export function SettingsWindow({ session }: { session: Session }) {
 
         {activeTab === "table" && gm ? (
           <>
+            {/* The Getting started card (GettingStarted.tsx) and the tour, again. */}
+            <SettingsSection title="Getting started" setting="getting-started">
+              <div className="settings-tools-row">
+                <button type="button" className="settings-button" data-setting="getting-started-show" title="The Getting started card again, beside the sidebar: each step to set up a table, ticked as it is done" onClick={() => void agentCommands.run({ kind: "getting-started", action: "open" }).catch(() => undefined)}>
+                  Show the checklist again
+                </button>
+                <button type="button" className="settings-button" data-setting="getting-started-tour" title="A short tour of the table: the sidebar, the map, chat and dice, combat, the party and Settings" onClick={() => void agentCommands.run({ kind: "getting-started", action: "tour" }).catch(() => undefined)}>
+                  Take the tour
+                </button>
+              </div>
+            </SettingsSection>
             <SettingsSection title="Campaign tools & files" setting="tools">
               <div className="settings-tools-row">
                 {window.kraken?.openKrakenFolder ? (

@@ -36,6 +36,10 @@ const accessJunk = cleanPrefs({ textSize: "big", reduceMotion: "maybe", colorSaf
 assert(!("textSize" in accessJunk) && !("reduceMotion" in accessJunk) && !("colorSafe" in accessJunk), `accessibility nonsense dropped: ${JSON.stringify(accessJunk)}`);
 assert(cleanPrefs({ reduceMotion: "system" }, access).reduceMotion === "system" && cleanPrefs({ colorSafe: false }, access).colorSafe === false && cleanPrefs({ volume: 0.5 }, access).textSize === 1.25, "accessibility changed back, and kept through other changes");
 done.push("each person's text size, reduce motion and colour-safe palette");
+// The GM's Getting started checklist, per campaign (scripts/check-first-run.mjs has the rest).
+const run = cleanPrefs({ firstRun: { c1: { done: ["campaign", "<x>"], hidden: true } } }, {});
+assert(run.firstRun?.c1?.done.join() === "campaign" && run.firstRun.c1.hidden === true && cleanPrefs({ volume: 0.4 }, run).firstRun.c1, `first run kept: ${JSON.stringify(run.firstRun)}`);
+done.push("the GM's Getting started checklist");
 
 // 2. Fog of war.
 const scene = { id: "room", name: "Room", width: 600, height: 300, padding: 0, backgroundColor: "#000", grid: { size: 50, type: 1, color: "#000", alpha: 0.2, distance: 5, units: "ft" }, lights: [], tokens: [], walls: [] };
