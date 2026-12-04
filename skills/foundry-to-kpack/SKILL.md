@@ -193,10 +193,10 @@ the file on its list. Agent tool: `kraken_foundry_import`
 Run all that apply. Paste their output in the hand-over.
 
 1. **The format:** `npm run kpack:check -- "<the pack>.kpack"`. No errors.
-2. **It plays:** `npm run pack-lists -- "<the pack>.kpack"`. It works on any
+2. **It plays:** `npm run pack-lists -- --module-gaps "<the pack>.kpack"`. It works on any
    pack: every record its lists show opens with its fields, every table rolls,
    every link opens. `FAIL` lines are real problems. `source` lines are gaps
-   the module has itself. `linksNeed` names other books it links to.
+   the module has itself (said, not failed, only with `--module-gaps`). `linksNeed` names other books it links to.
 3. **The importer's own test:** `npm run foundry-import -- <module id>`. It
    first converts a small built-in module (scene, walls, door, light, sound,
    pin, tile, two-floor stairs, journal, a 2024 creature, item, table) and

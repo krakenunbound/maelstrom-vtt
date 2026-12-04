@@ -101,8 +101,9 @@ Fantasy Grounds modules and their history, [kraken-pack-format.md](kraken-pack-f
   store books through `scripts/fg-bridge-export/`, maps and walls, activating
   the book, the play test, and fixing losses. A conversion is done only when
   `npm run fg-conversion` (every field against the source) and
-  `npm run pack-lists` (it plays: lists open, parcels hold, tables roll, links
-  open) both pass. A loss is fixed in the converter
+  `npm run pack-lists -- --module-gaps` (it plays: lists open, parcels hold,
+  tables roll, links open; gaps the module has itself listed under `source`)
+  both pass. A loss is fixed in the converter
   (`electron/importers/fgModule.cjs`), never in the pack; packs already made
   are mended with `npm run repair-packs`.
 - **From a Foundry VTT module** (an adventure or map pack in Foundry's

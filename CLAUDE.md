@@ -20,8 +20,8 @@ play means stop and ask the user.
 
 [skills/fg-to-kpack/SKILL.md](skills/fg-to-kpack/SKILL.md) is the one guide. A conversion
 is done only when `npm run fg-conversion` (every field against the source) and
-`npm run pack-lists` (it plays: lists open, parcels hold, tables roll, links open)
-both pass. A loss is fixed in the converter (`electron/importers/fgModule.cjs`),
+`npm run pack-lists -- --module-gaps` (it plays: lists open, parcels hold, tables roll,
+links open; the module's own gaps listed under `source`) both pass. A loss is fixed in the converter (`electron/importers/fgModule.cjs`),
 never in the pack; packs already made are mended with `npm run repair-packs`.
 
 ## Converting Foundry VTT content into a pack
