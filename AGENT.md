@@ -74,6 +74,7 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | Scene settings: darkness, weather, grid | `kraken_scene_settings` |
 | Place, move (one, or several together), change (facing too), remove tokens | `kraken_token_place`, `kraken_token_move` (`ids`, `dcol`, `drow`), `kraken_token_update`, `kraken_token_remove` |
 | A token's ring (right-click): icon buttons round it (elevation, light, hide, combat, target, effects, sheet; a -7/+7 damage box in a fight), the gear for the whole menu | `kraken_token_hud` (token; full; close) |
+| The ring's Whisper (to the token's player, else the GM) and a player's Act on it (their character targets the token; its sheet opens at its combat tab) | `kraken_chat_send` (text, to), `kraken_combat` target, `kraken_windows` open sheet |
 | Calendar moons: today's phase of each world's moons | `kraken_calendar` view (`moons`: name, phase, dayOfCycle, cycle) |
 | Shops: New, items dropped in, prices %, buy-back %, stock; Buy (a player for their own character); Sell back (GM) | `kraken_shop` (create, add, set, item, remove, open, buy, sell) |
 | Import from Foundry (.json dropped on Records, or its button) | `kraken_foundry_import` (path or text) |

@@ -56,6 +56,10 @@ You see the map the GM shares, through your token's eyes. Walls block your view,
 - **Measure:** right-drag. Everyone sees your ruler in your colour.
 - **Draw:** with the pen, draw lines, arrows, squares, circles and cones, each measured in feet as you draw.
 - **Locked movement:** if the GM has locked movement, your drag waits for the GM to accept it.
+- **The token ring:** right-click a token. On your own: its light, elevation, effects, target and your sheet. On anyone else's:
+  - **Target** it.
+  - **Whisper** to whoever speaks for it: another player's token whispers that player, a creature of the GM's the GM.
+  - **Act on it:** your character targets it and your sheet opens at its combat tab (in games whose sheet has one), where your attacks and spells roll against your targets.
 
 More in [Tokens, vision and lighting](tokens-vision-and-lighting.md).
 
@@ -86,7 +90,9 @@ If you like spell cards on the table, turn on **Ability cards** in **Settings**.
 Type to talk. `/` lists the commands, and `/help` shows all of them. Some you will use often:
 
 - `/r 1d20+3` rolls dice.
-- `/w Name message` whispers to someone (`/w GM` to the GM, or `/gm message`).
+- `/w Name message` whispers to someone (`/w GM` to the GM, or `/gm message`). The GM sees every whisper.
+- `/r message` answers whoever last whispered to you.
+- Other ways to whisper: drag words onto the dice tower (they go to the GM), right-click a player's portrait at the top and choose **Whisper**, or right-click their token and press the whisper button.
 - `/ooc message` speaks out of character.
 - `/me draws her sword` says what you do.
 - `/afk` marks you away; type it again to come back.
