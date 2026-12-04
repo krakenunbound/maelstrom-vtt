@@ -7,9 +7,9 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 ## First: verify and release
 
-- [ ] Run the full GUI suite (all UI tests and the 16-game end-to-end run) on main
+- [x] Run the full GUI suite (all UI tests and the 16-game end-to-end run) on main
       as merged. Core UI stage 5 and bookkeeping each passed on their own branch,
-      but not together after the merge; only the window-less checks ran on main.
+      but not together after the merge; only the window-less checks ran on main. **Done (1.0):** 2026-12-03/04: all 17 end-to-end game runs pass; npm run checks: every Node check passes and all 40 UI tests that had gone stale (mostly since the 1 December Settings redesign) were brought up to date and pass, two real bugs found and fixed on the way.
 - [x] Rerun `verify-bookkeeping-ui` on the merged build (it was stopped).
 - [x] Release: 0.1.0-beta.1 is out (2026-11-20; rebuilt at the same version with that day's work).
 - [x] Add `check-tiles` to the suite with `tsx` (it reads TypeScript).
@@ -159,10 +159,10 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [x] Fate's Scene Aspects strip overlaps window title bars.
 - [x] Fate's minus die face can read as "|".
 - [x] Character Selection: the Export menu covers the card's name in edit mode.
-- [ ] UI tests failing for setup reasons: `verify-cards-ui` and
+- [x] UI tests failing for setup reasons: `verify-cards-ui` and
       `verify-map-share-ui` (one window covers another's button),
       `verify-starships-ui` (the deck plan covers a button), `verify-doors-ui`
-      (needs modules in the test Library).
+      (needs modules in the test Library). **Done (1.0):** they pass now (the window and module problems fixed in the tests).
 - [x] Tests open windows on the left monitor and take focus; a mode that runs
       them without stealing the GM's mouse and keyboard would let them run
       while the GM uses the computer. **Done (1.0):** KRAKEN_WINDOW_QUIET=1 (docs/development.md).
