@@ -1,7 +1,7 @@
 # Games defined by their books (game.json)
 
 Maelstrom plays a game it has no code for when the game's rules book teaches
-it, the way Fantasy Grounds' CoreRPG takes a ruleset. A rules pack carries a
+it. A rules pack carries a
 `game.json` beside its `records.json`: it says how the game plays. Maelstrom
 reads it when it reads the packs, offers the game on the campaign screen, and
 a campaign of it sets itself up from it: the character sheet, the character
@@ -74,6 +74,7 @@ the five saves, descending AC, THAC0, d6 initiative by side).
 |---|---|
 | `id` | Letters and digits; a character of the game keeps `pack<id>` as its game. Never change it once characters exist. |
 | `name` | The game's name: the campaign screen's, and every one of its packs' `ruleset`. |
+| `profile` | `old-school` (default: everything in this document) or `investigator`: a percentile game with its own sheet, wizard and tracker (section 5). |
 | `abilities` | The scores, in the sheet's order. |
 | `abilityDice`, `abilitySwap` | How the wizard rolls them (in order), and whether two may be swapped. |
 | `abilityEntry` | `rolled` (default) or `typed`: the wizard asks for each score (an Immortal's, carried over from the mortal), 0 to `abilityMax`. |
@@ -152,8 +153,37 @@ the five saves, descending AC, THAC0, d6 initiative by side).
 - **Party:** its coins, group saves and checks.
 
 What the definition and the records do not cover (a spell's effect, a special
-attack, weapon mastery's specials) is the books' text, for the GM to rule, as
-in CoreRPG.
+attack, weapon mastery's specials) is the books' text, for the GM to rule.
+
+## 5. The investigator profile
+
+`"profile": "investigator"` plays a percentile investigation game instead
+(`shared/packgame/investigator.mjs`, `investigator-manifest.mjs`). Its rules
+are in the code; the books give the numbers:
+
+- The abilities are the eight characteristics, keyed `str`, `con`, `siz`,
+  `dex`, `app`, `int`, `pow`, `edu` (the keys are fixed; the labels are the
+  book's). The wizard rolls `siz`, `int` and `edu` as `2d6+6*5`, the rest as
+  `3d6*5`.
+- A test is `1d100` at or under the score: regular, hard (half), extreme
+  (a fifth); 1 a critical, 100 (96 and over under a score of 50) a fumble;
+  up to two bonus or penalty dice (the strip's box), the target chosen in
+  the strip's Difficulty.
+- Derived: hit points, magic points, move, build, damage bonus, Dodge,
+  Sanity, Luck; cash, assets and spending level from Credit Rating and the
+  era (`1920s` or `modern`), in `USD`.
+- Records: occupations (the `classType` records, listed as Occupations) with
+  `formulas` (skill point options, `[{ "edu": 4 }]`), `occupationSkills`,
+  `creditRange`; `skill` records with `base` (a number, `"half:dex"` or
+  `"edu"`), `key`, `era`; sample investigators (`pregencharsheet`). A ready
+  weapon (its `skill`, `damage`, `range`, `impales`) is an attack. An NPC:
+  `armor`, `hp`, `abilities.dex.score`, `attacks` with `chance`.
+- The wizard: a sample, or name, age and era, the characteristics rolled,
+  the age deductions typed (`STR=5, CON=0`), an occupation and its formula.
+  Skill points are then set on the sheet's Skills tab.
+- The tracker: initiative by DEX, percentile attacks and damage (with the
+  damage bonus; an extreme hit's impaling), no morale or turning.
 
 Checked by `node scripts/check-pack-game.mjs` (a made-up game, defined only
-by a pack).
+by a pack, and the investigator profile's rules). How to make a game this
+way, step by step: [skills/ruleset/SKILL.md](../skills/ruleset/SKILL.md).

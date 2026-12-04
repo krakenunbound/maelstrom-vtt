@@ -139,9 +139,9 @@ Record types (as counted in real packs) include:
   column), a picture (`image` or `picture`, with `caption`, `align`,
   `scale`), and a `frame` name. Books draw these frames: `text1` to
   `text5`, `blue`, `green`, `brown`, `pink`, `yellow`, `grey`,
-  `sidebar`, `book`, `page`, `picture` (`noframe` or none: no frame). The
-  boxed ones (`blue`, `green`, `brown`, `grey`, `text2` to `text5`) get
-  the GM's read-aloud button;
+  `sidebar`, `book`, `page`, `picture` (`noframe` or none: no frame). These
+  frames are decoration: read-aloud text is a `<frame>` inside the text,
+  which gets the GM's read-aloud button;
 - `encounter`, a story entry (Fantasy Grounds' story records, in the Story
   list, by category), and `story`/`storytemplate` from books that use story
   templates;

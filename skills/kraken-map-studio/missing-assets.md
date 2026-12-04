@@ -1,7 +1,8 @@
 # Art Map Studio's shipped packs lack
 
-Kraken ships ten games. The shipped map art (Kraken Map Art, Battle Map Forge)
-covers fantasy dungeons, caves, wilderness, shores and taverns well. These are
+Kraken ships ten games. The shipped map art (Kraken Map Art, Battle Map Forge,
+Maelstrom Assets) covers fantasy dungeons, caves, wilderness, shores and
+taverns well. These are
 the gaps, by the game that needs them, with a prompt for each so they can be
 made later (not yet: the GPU is busy).
 
@@ -61,10 +62,11 @@ Still not made:
 - `Reactor core` is still the only reactor or ring art and reads as live and
   glowing; the open cryo pod is still a different shape from the closed ones.
 - `Dry grass`: not repainted. The tile itself looks right; the pale pills
-  are most likely the Texture brush (a soft, round-ended stroke of a light,
-  flat-toned tile over darker ground), read from the brush code, not yet
-  confirmed in a render. Until then use it as a floor (as the Watchtower and
-  Gull's End do) or brush it with high softness and low opacity.
+  came from the Texture brush, whose round stamps summed their soft edges
+  into a solid band. The brush is now one stroke along the path, blurred by
+  its softness (commit baf853a5); a pale tile over dark ground still shows
+  as a light band, so brush it with softness 60 to 80 and render to check,
+  or use it as a floor (as the Watchtower and Gull's End do).
 
 ## How to make them so they fit the packs
 

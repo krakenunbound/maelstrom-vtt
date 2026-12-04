@@ -5,6 +5,45 @@ session, maps, dice/chat/combat, bookkeeping and rest, core UI stages 1-5).
 The full FG/Foundry comparison is in [docs/feature-parity.md](docs/feature-parity.md);
 the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
+## Open after 1.0.1 (2026-12-04)
+
+Everything below the next heading was done for 1.0. These came from writing the agent
+guides in `skills/` (each guide says how it works around the gap today) and from the
+1.0 decisions in [docs/release-1.0.md](docs/release-1.0.md). The bugs found the same
+way are in [BUGLIST.md](BUGLIST.md), "Found writing the guides".
+
+### Content and conversion
+- [ ] Existing PDF packs box their read-aloud text in decorative frames (`blue`, `grey`...), so it has no Read aloud button; rewrite those pages' read-aloud as `<frame>` (skills/pdf-to-kpack section 6). Let `build_book_records.py` accept the `boxed` and `sea` frames.
+- [ ] A gate for Foundry conversions, field by field against the source, like `fg-conversion` (today: counts, `pack-lists` and a play test). A `repair-packs` for Foundry packs.
+- [ ] Foundry importer: systems other than dnd5e, character actors as characters (not NPCs), spells and features as their own records, pictures inside journal text, inline rolls, links into other modules, playlists; read NeDB `.db` packs (Foundry v10 and older) and say when a pack is skipped.
+- [ ] A setting for the Fantasy Grounds data folder (today always `%APPDATA%\SmiteWorks\Fantasy Grounds` on Windows) and for Foundry's data folder (`foundryDataFolder` has no UI and is dropped when Map Studio's folders are saved).
+- [ ] Gates that catch: a map naming a picture not in the pack; a link that misspells the pack's own name; dead links in packs not made from a PDF (`pack-lists` reports `source` but exits 0); a record without `data.fgPath` (`kpack:check` passes it).
+- [ ] Quest and location records in a book's lists (today they open only from a link); export them from a campaign; export keeps `boxed`/`sea` read-aloud and NPC/item pictures.
+- [ ] `build_monster_records.py` reads one stat-block layout (BECMI); other games' stat blocks.
+- [ ] Sound packs: a credits file inside a pack (both builders take audio only); `build-sound-packs.mjs` `--author` and refusing the official pack names; the in-app maker to take new creature and weapon folders; packs to carry chat-trigger rules; the Chat triggers tab to add a rule.
+- [ ] Missing sounds: `sfx/Effects/Surprise` ships empty; spell Crit, spell Fumble and Arcane Hit have no default triggers.
+- [ ] A GM's own Map Studio art pack as a first-class pack: folder-to-kind mapping, `_end` wall caps and path detection for any pack, a pack without `<gridsize>` sidecars listed, Map Studio reading the Art Packs folder.
+- [ ] Token shapes as a setting (today round, or rounded rectangles when not square).
+
+### Maps
+- [ ] Sound links on maps: a pin linked to a sound shows its icon but does nothing; dropping a sound, a book page or a book picture on the table's map is ignored.
+- [ ] Map Studio: save every floor and its time of day through the agent tool (only the Save to Maelstrom button saves the floors; neither carries the time of day); `open` to take a picture or a Universal VTT file; the grid offset and non-square cells in Map Studio, `kraken_wall cells` and `kraken_region rect`.
+
+### Rulesets
+- [ ] Pack games (game.json): a `naturalTests` field (today every lone d20 is cheered, initiative too), an e2e plan (BECMI), the class XP bonus on awards (only Basic Fantasy adds it).
+- [ ] Per-game combat hooks (docs/core-ui-design.md 4.7) instead of branches by game name in combat.cjs and siege.cjs.
+- [ ] A theme option for `scripts/shot-sheets.mjs`, so light and dark checks are screenshots, not by hand.
+
+### Not in 1.0 (decided, docs/release-1.0.md)
+- [ ] Phones and tablets for players (desktop browsers today; touch pan and pinch zoom work).
+- [ ] A vehicle sheet of its own.
+- [ ] An Assistant GM role (a player with GM powers needs its own permission design).
+- [ ] Translations (English only).
+- [ ] The rename's last step: the `Documents/Kraken VTT` folder, the app id, `kraken-vtt` data folder and `kraken_*` tool names to Maelstrom, with a migration.
+- [ ] Fantasy Grounds vault maps keep no walls through the bridge (paused).
+- [ ] Seven Apeira Astra reload items use existing pictures until their own are painted.
+- Not planned: an add-on API (features are built in, each with the GM's on/off switch), voice and video.
+
 ## First: verify and release
 
 - [x] Run the full GUI suite (all UI tests and the 16-game end-to-end run) on main

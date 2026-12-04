@@ -4,6 +4,12 @@ Kraken's own agent tools (the MCP server in the app) are described in
 [AGENT.md](AGENT.md); the plan and the log of the work are in
 [PLAN.md](PLAN.md).
 
+## Guides for making content
+
+Every kind of content (dice, dice towers, sounds, tokens and portraits, decals,
+wallpapers, GM icons, maps, PDF, Fantasy Grounds and Foundry conversions, original
+adventures, rulesets) has one guide in [skills/](skills/README.md). Follow it.
+
 ## Converting a PDF into a pack
 
 [skills/pdf-to-kpack/SKILL.md](skills/pdf-to-kpack/SKILL.md) is the one guide. A conversion is
@@ -12,11 +18,19 @@ play means stop and ask the user.
 
 ## Converting a Fantasy Grounds book into a pack
 
-[docs/adapting-content.md](docs/adapting-content.md), section 3, is the one guide. A conversion
+[skills/fg-to-kpack/SKILL.md](skills/fg-to-kpack/SKILL.md) is the one guide. A conversion
 is done only when `npm run fg-conversion` (every field against the source) and
 `npm run pack-lists` (it plays: lists open, parcels hold, tables roll, links open)
 both pass. A loss is fixed in the converter (`electron/importers/fgModule.cjs`),
 never in the pack; packs already made are mended with `npm run repair-packs`.
+
+## Converting Foundry VTT content into a pack
+
+[skills/foundry-to-kpack/SKILL.md](skills/foundry-to-kpack/SKILL.md) is the one guide. There is
+no field-by-field gate for Foundry yet: a conversion is done only when its checks
+(`npm run kpack:check`, `npm run pack-lists`, `npm run foundry-import`, the count
+comparison) and its play test pass. A loss is fixed in the importer
+(`electron/importers/foundryModule.cjs`), never in the pack.
 
 ## Making a dice pack
 

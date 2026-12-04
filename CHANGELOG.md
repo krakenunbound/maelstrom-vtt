@@ -10,6 +10,8 @@ Collected here until the next major release.
 
 - Books' games can use the investigator profile (`profile: "investigator"` in game.json): percentile characteristics with their own dice, age deductions, derived hit points, magic points, Sanity, Luck and Dodge, occupation points, Credit Rating money, hard and extreme successes and fumbles, a bonus or penalty tens die, and impaling weapon damage. Its wizard rolls each characteristic by its own formula.
 - 13 SRD creature pictures that showed the wrong creature or a frame (hawk, raven, will-o'-wisp, swarm of bats, flying sword, xorn, piranha, darkmantle, crawling claws, goat, giant seahorse, red dragon wyrmling, ice devil) are back to their earlier paintings.
+- **Guides for making content** ([skills/README.md](skills/README.md)), one per kind, written so an AI agent can follow them step by step and checked against the code: dice packs, dice towers, sound packs, tokens/portraits/map art and art packs, background decals, wallpapers, GM icons, Map Studio (making imported maps and PDF pictures playable, links and sounds on maps), PDF conversion (read-aloud, links, tables, parcels, maps and a play test), Fantasy Grounds and Foundry VTT conversion, original adventures and rulesets. The folder READMEs in Documents/Kraken VTT point to them.
+- The in-app DM Assistant's guide rewritten for every game Maelstrom plays (it read as a Castles & Crusades and 5E helper), with every tool it may use; the assistant can no longer open a picture on the GM's disk through an encounter's Quick Map (`picturePath`), like every other path.
 
 ## 1.0.1: The last of the list
 
