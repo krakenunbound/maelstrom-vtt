@@ -1578,8 +1578,18 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       changed({ keepVision: true });
       return token.effects ?? [];
     },
-    // Game time passes for the effects on tokens out of the fight (the calendar): see tableServer.
-    tokensWithEffects: () => tokensHere().filter((token) => token.effects?.length),
+    // Game time passes for the effects on tokens out of the fight (the calendar): see tableServer. Every scene's tokens,
+    // not only the open one's: a torch lit on a map the GM has put away burns down all the same.
+    tokensWithEffects: () => Object.values(state.tokens ?? {}).flatMap((list) => (Array.isArray(list) ? list : [])).filter((token) => token.effects?.length),
+    // A token's effects set where it stands, on whichever scene (the calendar's time passing).
+    setEffectsOn(token, list) {
+      const clean = (Array.isArray(list) ? list : []).map(cleanEffect).filter(Boolean).slice(0, 30);
+      if (clean.length) token.effects = clean;
+      else delete token.effects;
+      if (tokensHere().includes(token)) changed({ keepVision: true });
+      else onChange?.();
+      return token.effects ?? [];
+    },
     squareCenter,
     squareOf,
     squareSize: () => (scene ? geometry.gridSize(scene) : 0),
