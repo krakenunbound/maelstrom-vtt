@@ -164,6 +164,14 @@ try {
     }
   }
   check(unread.length === 0, `creatures' attacks read: ${read}/${attackActions}; not: ${unread.slice(0, 10).join(", ")}`);
+  // Damage on a condition is not added to every hit; damage after a "—or … if …—" alternative is kept.
+  const extraOf = (name, attack) => {
+    const npc = list("npc").find((record) => record.name === name);
+    const key = Object.entries(npc?.data.actions ?? {}).find(([, action]) => action.name === attack)?.[0];
+    return JSON.stringify(rules.npcAttacks(npc?.data)[key]?.extra ?? []);
+  };
+  check(extraOf("Goblin Warrior", "Scimitar") === "[]", `the goblin's Advantage-only 1d4 is not added to every hit: ${extraOf("Goblin Warrior", "Scimitar")}`);
+  check(extraOf("Mimic", "Bite") === '[{"dice":"1d8","type":"acid"}]', `the mimic's bite keeps its acid: ${extraOf("Mimic", "Bite")}`);
 
   // A goblin, a dragon and an ogre attack a character (the Fighter, AC from chain mail).
   await tool("kraken_combat", { action: "add", recordId: built.Fighter });

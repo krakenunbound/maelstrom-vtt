@@ -305,15 +305,18 @@ export function npcAttacks(data) {
     const damage = hit ? hit[1].replace(/\s+/g, "") : flat ? flat[1] : "";
     // FG reads every damage of the hit ("plus 7 (2d6) fire damage", "+ 7 (2d6) cold damage"): the rest, each with its
     // own type; a two-handed alternative ("or 8 (1d10 + 3) bludgeoning damage plus 3 (1d6) fire damage if used with two
-    // hands") is left out, so its damage is not counted twice.
+    // hands") is left out, so its damage is not counted twice. The alternative ends at a dash ("—or 12 (2d8 + 3)
+    // Piercing damage if the target is Grappled—plus 4 (1d8) Acid damage": the acid stays).
     const first = hit ?? flat;
     const after = first
       ? desc
           .slice((first.index ?? 0) + first[0].length)
           .split(/(?<=[.])\s/)[0]
-          .replace(/,?\s*or\s+\d+\s*\([^)]*\)\s*[A-Za-z]+\s+damage(?:\s+(?:plus|\+)\s+\d+\s*\([^)]*\)\s*[A-Za-z]+\s+damage)?(?:\s+if\s[^,.]*)?/gi, "")
+          .replace(/[,—]?\s*or\s+\d+\s*\([^)]*\)\s*[A-Za-z]+\s+damage(?:\s+(?:plus|\+)\s+\d+\s*\([^)]*\)\s*[A-Za-z]+\s+damage)?(?:\s+if\s[^,.—]*)?/gi, "")
       : "";
-    const extra = [...after.matchAll(/(?:\bplus|\+|\band)\s+\d+\s*\(([^)]+)\)\s*([A-Za-z]+)(?:,\s*magic)?(?:\s+or\s+[A-Za-z]+)?\s+damage/gi)].map((match) => ({ dice: match[1].replace(/\s+/g, ""), type: match[2].toLowerCase() }));
+    // Damage only on a condition ("plus 2 (1d4) Slashing damage if the attack roll had Advantage") is not added to
+    // every hit; the GM adds it when it applies.
+    const extra = [...after.matchAll(/(?:\bplus|\+|\band)\s+\d+\s*\(([^)]+)\)\s*([A-Za-z]+)(?:,\s*magic)?(?:\s+or\s+[A-Za-z]+)?\s+damage(?!\s+if\b)/gi)].map((match) => ({ dice: match[1].replace(/\s+/g, ""), type: match[2].toLowerCase() }));
     out[key] = {
       name: String(action.name ?? "Attack"),
       bonus: Number(roll[2]),
