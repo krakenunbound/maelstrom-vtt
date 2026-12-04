@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { CalendarNote, Session } from "../session/useSession";
 import { Icon } from "../ui/icons";
-import { calendarOf, dateWords, monthsOf, weekday, holidaysOn, holidayCovers, monthDay } from "../../shared/calendars.mjs";
+import { calendarOf, dateWords, monthsOf, weekday, holidaysOn, holidayCovers, monthDay, moonsOn } from "../../shared/calendars.mjs";
 import { GM } from "../ui/gmTitle";
 
 // FG's Calendar (with the GM's Kraken Calendar Notes): the year's months laid
@@ -10,6 +10,25 @@ import { GM } from "../ui/gmTitle";
 // writer's colour, the table's or kept to them and the GM) and the GM's (shown
 // to the players or kept to the GM), and a note added there. The GM sets the
 // date and the time, moves them on, and says them in chat; anyone may.
+type Moon = { name: string; phase: string; dayOfCycle: number; cycle: number; fraction: number };
+const moonWords = (moon: Moon) => `${moon.name}: ${moon.phase} (day ${moon.dayOfCycle} of ${Math.round(moon.cycle * 100) / 100})`;
+// A moon as it shows (fraction: 0 new, 0.5 full): the dark disc, the lit part
+// (waxing on the right, waning on the left) bounded by its terminator.
+function MoonGlyph({ moon, size }: { moon: Moon; size: number }) {
+  const f = moon.fraction;
+  const rx = 5 * Math.abs(Math.cos(2 * Math.PI * f));
+  const waxing = f <= 0.5;
+  const crescent = f < 0.25 || f > 0.75;
+  const lit = `M6 1A5 5 0 0 ${waxing ? 1 : 0} 6 11A${rx.toFixed(3)} 5 0 0 ${waxing === crescent ? 0 : 1} 6 1Z`;
+  return (
+    <svg className="cal-moon" width={size} height={size} viewBox="0 0 12 12" aria-hidden="true" data-moon={moon.name} data-phase={moon.phase}>
+      <circle cx="6" cy="6" r="5" className="cal-moon-dark" />
+      <path d={lit} className="cal-moon-lit" />
+      <circle cx="6" cy="6" r="5" className="cal-moon-rim" />
+    </svg>
+  );
+}
+
 export function CalendarWindow({ session }: { session: Session }) {
   const view = session.calendar;
   const gm = session.role === "dm";
@@ -42,6 +61,7 @@ export function CalendarWindow({ session }: { session: Session }) {
   // The holidays covering the chosen day (FG's), the GM's own with a remove.
   const dayHolidays = holidays.filter((item) => holidayCovers(pickedAt, item));
   const short = (name: string) => (name.length > 3 && /-day$/.test(name) ? name.replace(/-day$/, "").slice(0, 3) : name.startsWith("Span") ? name.replace("Span ", "") : name.slice(0, 2));
+  const todayMoons: Moon[] = moonsOn(calendar, view.year, view.day);
   let start = 0;
 
   const add = () => {
@@ -82,6 +102,16 @@ export function CalendarWindow({ session }: { session: Session }) {
           <span className="cal-label">Date</span>
           <strong data-cal-today>{view.today}</strong>
         </div>
+        {todayMoons.length ? (
+          <div className="cal-moons-today" data-cal-moons="">
+            {todayMoons.map((moon) => (
+              <span key={moon.name} className="cal-moon-today" role="img" aria-label={moonWords(moon)} title={moonWords(moon)}>
+                <MoonGlyph moon={moon} size={20} />
+                <small>{moon.phase}</small>
+              </span>
+            ))}
+          </div>
+        ) : null}
         {gm ? (
           <div className="cal-gm">
             <button type="button" className="ghost icon-button" data-action="cal-day-back" title="A day back" aria-label="A day back" onClick={() => op({ action: "advance", days: -1 })}>
@@ -164,6 +194,7 @@ export function CalendarWindow({ session }: { session: Session }) {
                       const today = year === view.year && at === view.day;
                       const chosen = day.year === year && day.day === at;
                       const named = holidaysAt(year, at);
+                      const moons: Moon[] = moonsOn(calendar, year, at);
                       return (
                         <button
                           key={at}
@@ -171,11 +202,18 @@ export function CalendarWindow({ session }: { session: Session }) {
                           className={["cal-day", today ? "today" : "", chosen ? "chosen" : "", notes.length ? "noted" : "", named.length ? "holiday" : ""].filter(Boolean).join(" ")}
                           data-cal-day={at}
                           data-cal-holiday={named.join(" / ") || undefined}
-                          title={`${dateWords(calendar, year, at)}${named.length ? ` (${named.join(" / ")})` : ""}${notes.length ? `: ${notes.length} note${notes.length === 1 ? "" : "s"}` : ""}`}
+                          title={`${dateWords(calendar, year, at)}${named.length ? ` (${named.join(" / ")})` : ""}${notes.length ? `: ${notes.length} note${notes.length === 1 ? "" : "s"}` : ""}${moons.length ? `\n${moons.map(moonWords).join("\n")}` : ""}`}
                           style={notes.length ? { textDecorationColor: notes.find((note) => note.color)?.color ?? "var(--brass)" } : undefined}
                           onClick={() => setPicked({ year, day: at })}
                         >
                           {index + 1}
+                          {moons.length ? (
+                            <span className="cal-day-moons">
+                              {moons.map((moon) => (
+                                <MoonGlyph key={moon.name} moon={moon} size={7} />
+                              ))}
+                            </span>
+                          ) : null}
                         </button>
                       );
                     })}
