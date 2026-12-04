@@ -236,8 +236,8 @@ async function runRuleset(ruleset, plan) {
     await step("11 a portrait", async () => {
       await seat.click('[data-sheet-tab="main"]').catch(() => undefined);
       await seat.click('[data-action="pick-portrait"]');
-      await seat.waitForSelector('[role="dialog"][aria-label="Choose a portrait"] [data-art]', { timeout: 15000 });
-      const cells = seat.locator('[role="dialog"][aria-label="Choose a portrait"] [data-art]');
+      await seat.waitForSelector('dialog[aria-label="Choose a portrait"] [data-art]', { timeout: 15000 });
+      const cells = seat.locator('dialog[aria-label="Choose a portrait"] [data-art]');
       const pick = cells.nth(Math.min(3, (await cells.count()) - 1));
       const id = await pick.getAttribute("data-art");
       await pick.click();
@@ -245,6 +245,9 @@ async function runRuleset(ruleset, plan) {
       const record = await tool("kraken_record_get", { id: ctx.character.id });
       check(record.data.portrait === id, "the portrait chosen is the sheet's", `${record.data.portrait} vs ${id}`);
     });
+    // The picker is a modal dialog: never left open over the steps that follow.
+    await seat.keyboard.press("Escape").catch(() => undefined);
+    await seat.evaluate(() => document.querySelectorAll("dialog[open]").forEach((item) => item.close())).catch(() => undefined);
 
     // 12. Custom dice, rolled.
     await step("12 custom dice, rolled", async () => {
@@ -354,9 +357,12 @@ async function runRuleset(ruleset, plan) {
       await page.click('[role="tab"]:has-text("Inventory")');
       for (const [index, name] of (ctx.parcelItems ?? []).entries()) {
         const box = page.locator(`[aria-label="Who gets ${name}"]`);
-        if (await box.count()) await box.fill(ctx.character.name);
+        // A list of the party now (Unassigned, then each member).
+        if (await box.count()) await box.selectOption({ label: ctx.character.name }).catch(() => box.fill(ctx.character.name));
         void index;
       }
+      // Each choice goes to the host and back before the hand-out reads it.
+      await page.waitForTimeout(800);
       await page.click('button:has-text("Distribute")');
       await page.waitForTimeout(800);
       // Experience, where the game has it (Traveller has none: FG's MGT2 neither).
@@ -441,7 +447,8 @@ async function fillSheet(ctx) {
     await seat.waitForTimeout(250);
     // (data-transient: a roll's own words, not kept on the sheet: a Devil's Bargain.)
     const fields = await seat.$$eval('[data-character] input[aria-label]:not([type="checkbox"]):not([type="number"]):not([type="radio"]):not([disabled]):not([data-transient]), [data-character] textarea[aria-label]:not([disabled])', (list) =>
-      list.map((element) => ({ label: element.getAttribute("aria-label"), value: element.value, tag: element.tagName })),
+      // Only what is on screen: a folded box's fields (5E's speed details) wait for a click that opens them.
+      list.filter((element) => element.checkVisibility()).map((element) => ({ label: element.getAttribute("aria-label"), value: element.value, tag: element.tagName })),
     );
     for (const field of fields) {
       if (/^Name$|search|filter|Add a language/i.test(field.label)) continue;

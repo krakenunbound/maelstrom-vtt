@@ -125,6 +125,8 @@ try {
   done.push("Show GM rolls: the GM's creatures' attacks");
 
   // MANUALROLL: Ann typed 3 and 4 on her 2d6.
+  // (Players type their own faces only when the GM allows it: allowPlayerManualDice.)
+  await tool("kraken_table_options", { allowPlayerManualDice: true });
   mark = { ann: ann.lines.length };
   ann.send({ type: "roll", formula: "2d6+1", label: "My dice", manual: [3, 4, 6] });
   await settle();
