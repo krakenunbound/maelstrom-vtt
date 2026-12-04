@@ -805,7 +805,10 @@ export function useSession() {
           }
           if (msg.type === "players") setPlayers((msg.players as Seat[]) ?? []);
           if (msg.type === "roster" && Array.isArray(msg.roster)) setRoster(msg.roster as RosterEntry[]);
-          if (msg.type === "accounts") setAccounts({ list: Array.isArray(msg.accounts) ? (msg.accounts as PlayerAccount[]) : [], note: typeof msg.done === "string" ? msg.done : "", error: typeof msg.error === "string" ? msg.error : "" });
+          // A plain list (the Players window asks again when someone leaves, as a new password takes that player off the
+          // table) keeps the last "Done" note, so the GM still sees it; an error or another action replaces it.
+          if (msg.type === "accounts")
+            setAccounts((was) => ({ list: Array.isArray(msg.accounts) ? (msg.accounts as PlayerAccount[]) : [], note: typeof msg.done === "string" ? msg.done : typeof msg.error === "string" ? "" : was.note, error: typeof msg.error === "string" ? msg.error : "" }));
           if (msg.type === "map") {
             const nextMap = msg as unknown as TableMap;
             const posSig = `${nextMap.sceneId ?? ""}|${(nextMap.tokens ?? []).map((t) => `${t.id}:${Math.round(t.x)},${Math.round(t.y)}`).join(";")}`;
