@@ -28,6 +28,7 @@ import { DecalPicker, SettingsWindow, TableDecal, ThemesWindow } from "./Setting
 import { isLightTheme, themeInfoOf } from "./themes";
 import { DiceWindow } from "../dice/DiceWindow";
 import { LevelUpDialog } from "../characters/LevelUpDialog";
+import { ApplyDialog } from "../characters/ApplyDialog";
 import { SoundWindow } from "../sound/SoundWindow";
 import { MediaPlayerFloating } from "../sound/MediaPlayer";
 import { QuickSlots, slotDrag } from "./QuickSlots";
@@ -1002,6 +1003,7 @@ export function Desktop({
       <PlayerMenu session={session} menu={playerMenu.state} onClose={playerMenu.close} />
       <ReconnectBanner session={session} />
       <LevelUpDialog />
+      <ApplyDialog />
       <AskHost />
       <QuickSearch session={session} />
       {dice.show ? (
