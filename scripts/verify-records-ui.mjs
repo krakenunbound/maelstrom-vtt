@@ -95,9 +95,7 @@ try {
   await seat.waitForSelector(".sidebar");
   await seat.click('.sidebar [data-launch="records:item"]');
   await seat.waitForSelector('[data-records-only="item"] .records-row');
-  await seat.click('.sidebar [data-launch="records:npc"]');
-  await seat.waitForSelector('[data-records-only="npc"]');
-  assert((await seat.$$('[data-records-only="npc"] .records-row')).length === 0, "the player's NPCs list is empty before the GM shares one");
+  assert(!(await seat.$('.sidebar [data-launch="records:npc"]')), "no NPCs list for the player before the GM shares one");
   assert(!(await seat.$('[data-action="record-share"]')), "a player has no sharing icons");
 
   // The GM shares the goblin (FG's Share): the player's NPCs list holds it, and only it.
@@ -105,6 +103,9 @@ try {
   await page.click(`[data-share-menu="${goblin.id}"] [data-share="all"]`);
   await page.waitForFunction((selector) => document.querySelector(selector)?.getAttribute("aria-pressed") === "true", `${row} [data-action="record-share"]`);
   assert((await tool("kraken_record_get", { id: goblin.id })).visibility === "all", "the goblin's record is shared");
+  // Shared, the player's NPCs list comes to the sidebar.
+  await seat.waitForSelector('.sidebar [data-launch="records:npc"]', { timeout: 10000 });
+  await seat.click('.sidebar [data-launch="records:npc"]');
   await seat.waitForSelector('[data-records-only="npc"] .records-row', { timeout: 10000 });
   const names = await seat.$$eval('[data-records-only="npc"] .records-row .records-name', (list) => list.map((item) => item.textContent));
   assert(names.length === 1 && names[0] === "Goblin Warrior", `the player's NPCs: ${JSON.stringify(names)}`);

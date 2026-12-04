@@ -63,6 +63,8 @@ try {
   const campaign = await tool("kraken_campaign_create", { name: "Doors UI", ruleset: "Castles & Crusades" });
   await tool("kraken_host", { campaignId: campaign.id, port: 47417, password: "" });
   await page.waitForSelector("text=Hosting");
+  // The Library lists only the campaign's active adventures: B1 made active first.
+  await tool("kraken_books", { action: "activate", book: B1 });
   await page.click('.sidebar [data-launch="library"]');
   await page.waitForSelector(".library-window");
   await page.selectOption('[aria-label="Library module"]', B1);

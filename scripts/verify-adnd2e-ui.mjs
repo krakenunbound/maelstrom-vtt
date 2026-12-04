@@ -355,7 +355,8 @@ try {
   await tool("kraken_dice_force", { values: [15, 3, 20] });
   await page.click('[data-full-attack="all"]');
   await chat(page, "Bite #3");
-  assert(await page.evaluate(() => document.body.textContent.includes("AUTOMATIC HIT")), "the bite's natural 20 hits");
+  // Its verdict shows once the dice have settled (cd7ef397: no spoilers while they roll).
+  assert(await chat(page, "AUTOMATIC HIT").then(() => true, () => false), "the bite's natural 20 hits");
   // The book's pregen, taken as a second character (New character in Character Selection).
   await seat.click('.sidebar [data-launch="characters"]');
   await seat.click('[data-action="new-character"]');
