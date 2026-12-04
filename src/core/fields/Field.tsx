@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TABLE_RESULT_DRAG } from "../../ui/QuickSlots";
 
 // A field to type in: kept while typing, sent when it is left (or Enter).
 // The core's one text/number field (FG's stringfield/numberfield): every
@@ -27,6 +28,25 @@ export function Field({ value, onSave, number = false, editable, label, wide = f
     }
     onSave(text);
   };
+  // A random table's result dropped here (dragged from its row in the table's window): the field takes it through
+  // its own save, as typed. A text box gets it, a notes box adds it on a line of its own, a number box only a number.
+  const takesResult = (event: React.DragEvent) => editable && [...event.dataTransfer.types].includes(TABLE_RESULT_DRAG);
+  const dropResult = (event: React.DragEvent) => {
+    if (!takesResult(event)) return;
+    event.preventDefault();
+    const said = event.dataTransfer.getData(TABLE_RESULT_DRAG).trim();
+    if (!said) return;
+    let next = area && shown.trim() ? `${shown}\n${said}` : said;
+    if (number) {
+      const plain = said.replace(/,(?=\d{3}\b)/g, "");
+      if (!/^-?\d+(\.\d+)?$/.test(plain)) return;
+      next = plain;
+    }
+    setTyping(false);
+    setEdited(false);
+    setText(next);
+    if (next !== shown) onSave(next);
+  };
   const common = {
     className: `cc-field${number ? " number" : ""}${wide ? " wide" : ""} ${className}`,
     value: text,
@@ -39,6 +59,12 @@ export function Field({ value, onSave, number = false, editable, label, wide = f
       setText(event.target.value);
     },
     onBlur: commit,
+    onDragOver: (event: React.DragEvent) => {
+      if (!takesResult(event)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    },
+    onDrop: dropResult,
   };
   // An empty text box says what it is for (the sheet's notes, a bond, a spellbook).
   return area ? <textarea {...common} placeholder={editable ? label : undefined} /> : <input {...common} inputMode={number ? "numeric" : undefined} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && (event.target as HTMLInputElement).blur()} />;

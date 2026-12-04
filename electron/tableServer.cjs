@@ -420,6 +420,10 @@ function savedOptions(value) {
     ctHealthNpc: ["detailed", "status", "off"].includes(options.ctHealthNpc) ? options.ctHealthNpc : "status",
     turnOrder: ["on", "friend", "off"].includes(options.turnOrder) ? options.turnOrder : "on",
     ...(options.skipHidden ? { skipHidden: true } : {}),
+    // The turn timer (off unless the GM sets it): the seconds each turn has, counted down on the tracker and the
+    // active player's screen; at zero a chime and "Time", and the turn passes on only if turnTimerEnd is ticked too.
+    ...(Number(options.turnTimer) >= 5 ? { turnTimer: Math.min(3600, Math.round(Number(options.turnTimer))) } : {}),
+    ...(options.turnTimerEnd ? { turnTimerEnd: true } : {}),
     woundCategories: options.woundCategories === "detailed" ? "detailed" : "simple",
     healthColors: options.healthColors === "tiered" ? "tiered" : "gradient",
     turnEffects: ["all", "conditions", "off"].includes(options.turnEffects) ? options.turnEffects : "conditions",
@@ -1070,6 +1074,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if ("bookkeeping" in next && bookkeepingApi) void bookkeepingApi.switched(wasBooks, options.bookkeeping).catch(() => undefined);
     // What the tracker shows players of the creatures' health follows the same option.
     if (["healthNpc", "healthPc", "skipDead"].some((key) => key in next)) sendCombat();
+    // The turn timer set or changed, or the game paused or going on again: the turn now running starts its count
+    // again, on every seat.
+    if (["turnTimer", "turnTimerEnd"].some((key) => key in next) || (options.turnTimer && options.paused !== wasPaused)) {
+      turnClock = { key: "", startedAt: 0 };
+      sendCombat();
+    }
     return options;
   }
   // The seat whose request is being handled now (and when).
@@ -1471,14 +1481,49 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const token = map.tokens().find((item) => item.id === entry.tokenId) ?? (entry.recordId ? map.tokens().find((item) => item.recordId === entry.recordId) : null);
     if (token) map.clearPath(token.id);
   }
+  // The turn timer (the table option turnTimer): when the turn now running began, by round and creature, so every
+  // seat counts down the same time. With turnTimerEnd the host passes the turn on at zero, as the GM's Next does.
+  let turnClock = { key: "", startedAt: 0 };
+  let turnAlarm = null;
+  function turnTimerTick() {
+    const active = combat.active?.() ?? null;
+    const key = active && combat.round() > 0 ? `${combat.round()}:${active}` : "";
+    if (key === turnClock.key) return;
+    turnClock = { key, startedAt: key ? Date.now() : 0 };
+    if (turnAlarm) clearTimeout(turnAlarm);
+    turnAlarm = null;
+    if (!key || !options.turnTimer || !options.turnTimerEnd) return;
+    turnAlarm = setTimeout(() => {
+      turnAlarm = null;
+      // Still the same turn, the option still on, the game not paused: the turn passes on.
+      if (turnClock.key !== key || !options.turnTimer || !options.turnTimerEnd || options.paused) return;
+      Promise.resolve(combat.next(GM_SEAT)).catch((error) => console.error("turn timer", error));
+    }, options.turnTimer * 1000);
+    turnAlarm.unref?.();
+  }
+  // The timer as a seat is sent it: the seconds a turn has and the milliseconds left as it is sent (each seat counts
+  // from when it arrives, so no two clocks need agree); none when off, or when the seat cannot see whose turn it is.
+  function turnTimerState(view) {
+    turnTimerTick();
+    if (!options.turnTimer || !turnClock.key || (view && !view.active)) return null;
+    const left = Math.max(0, options.turnTimer * 1000 - (Date.now() - turnClock.startedAt));
+    return { seconds: options.turnTimer, left, ...(options.turnTimerEnd ? { endAtZero: true } : {}) };
+  }
+  // A seat's combat view, with the turn timer on it.
+  function combatFor(client) {
+    const view = forPlayer(client, combat.viewFor(seatOf(client)));
+    const timer = turnTimerState(view);
+    return timer ? { ...view, timer } : view;
+  }
   function sendCombat() {
     turnStarted();
+    turnTimerTick();
     if (combatPending) return;
     combatPending = true;
     setImmediate(() => {
       combatPending = false;
       floatScan();
-      for (const [ws, client] of clients) send(ws, { type: "combat", combat: forPlayer(client, combat.viewFor(seatOf(client))) });
+      for (const [ws, client] of clients) send(ws, { type: "combat", combat: combatFor(client) });
     });
   }
 
@@ -3169,7 +3214,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           you: { id: client.id, name: client.name, role: client.role, assetToken: client.assetToken, ...(client.accountToken ? { accountToken: client.accountToken } : {}), account: Boolean(accounts?.has(client.name)) },
           players: playerList(),
           map: hiddenFor(client) ? emptyView() : map.viewFor(seatOf(client), client.assetToken),
-          combat: forPlayer(client, combat.viewFor(seatOf(client))),
+          combat: combatFor(client),
           calendar: calendar.view(seatOf(client)),
           clocks: clocks.view(seatOf(client)),
           chat: forPlayer(client, chatFor(client)),
@@ -4857,6 +4902,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     records,
     dice,
     options: () => ({ ...options }),
+    // The turn timer as the GM is sent it (kraken_combat view): seconds a turn has, milliseconds left, endAtZero.
+    turnTimer: () => turnTimerState(null),
     // A house rule of the campaign's game (its manifest's settings): the GM's choice, if it is one the game
     // offers, else the game's default.
     houseRule: (key) => houseRule(key),
@@ -5575,6 +5622,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     },
     stop() {
       clearInterval(heartbeat);
+      if (turnAlarm) clearTimeout(turnAlarm);
       // The sitting's chat into the Session Log's archive.
       try {
         archiveSession();

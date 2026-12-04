@@ -3481,6 +3481,27 @@ label.set-row { cursor: pointer; }
 .ct-faction-chip.friend { color: #6fcf7a; }
 .ct-faction-chip.neutral { color: #e8c46a; }
 .ct-faction-chip.foe { color: #ff6f5e; }
+/* A side's icon, dragged onto a creature's row or token to set its side; the colours lean to the theme's text, so they read on light themes too. */
+.ct-side-icons { display: inline-flex; gap: 2px; }
+.ct-side-icon { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 4px; cursor: grab; user-select: none; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); }
+.ct-side-icon:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+.ct-side-icon.friend { color: color-mix(in srgb, #4fae45 75%, var(--text)); }
+.ct-side-icon.neutral { color: color-mix(in srgb, #c49a2e 75%, var(--text)); }
+.ct-side-icon.foe { color: color-mix(in srgb, #d4433f 75%, var(--text)); }
+/* The turn timer: a ring of the time left (a <progress> drawn as a conic ring), the seconds inside; "Time" at zero. */
+.turn-timer { display: inline-flex; align-items: center; gap: 6px; color: var(--text); --timer-fill: var(--brass); }
+.turn-timer.low, .turn-timer.up { --timer-fill: var(--danger); }
+.turn-timer-dial { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; }
+.turn-timer-dial b { position: absolute; font-size: 10px; font-variant-numeric: tabular-nums; line-height: 1; }
+.turn-timer-ring { appearance: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: conic-gradient(var(--timer-fill) calc(var(--value, 0) * 1%), color-mix(in srgb, var(--text) 18%, transparent) 0); mask-image: radial-gradient(transparent calc(50% - 4px), black calc(50% - 3.5px)); }
+.turn-timer-ring::-webkit-progress-bar, .turn-timer-ring::-webkit-progress-value { display: none; background: none; }
+.turn-timer-ring::-moz-progress-bar { display: none; background: none; }
+.turn-timer strong { color: var(--danger); font-weight: 700; letter-spacing: 0.04em; }
+.turn-timer.up .turn-timer-dial { animation: turn-pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .turn-timer.up .turn-timer-dial { animation: none; } }
+@media (forced-colors: active) { .turn-timer-ring { forced-color-adjust: none; background: conic-gradient(CanvasText calc(var(--value, 0) * 1%), Canvas 0); } }
+.turn-timer-setting { display: inline-flex; gap: 6px; align-items: center; }
+.turn-timer-setting input { width: 6em; }
 /* FG's list groups: chips to drop records on, a new group. */
 .records-groups { flex-wrap: wrap; gap: 6px; margin-block: 4px; }
 .records-group-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 10px; border: 1px solid var(--brass, #b08a52); border-radius: 12px; cursor: pointer; font-size: 0.85em; }
