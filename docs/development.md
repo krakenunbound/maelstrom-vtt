@@ -31,6 +31,9 @@ distribution's own file system (not `/mnt/c`), then `npm ci` and
   them all).
 - `KRAKEN_WINDOW_AT=x,y` places a test run's window (for example on another
   monitor).
+- `KRAKEN_WINDOW_QUIET=1` opens a test run's window without taking focus (the
+  GM keeps the mouse and keyboard) and keeps its page running at full speed in
+  the background, so dice and timers behave as they do in front.
 
 Tests that need licensed content (Fantasy Grounds modules) skip themselves
 when it is not on the computer.

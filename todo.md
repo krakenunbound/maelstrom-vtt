@@ -163,9 +163,9 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
       `verify-map-share-ui` (one window covers another's button),
       `verify-starships-ui` (the deck plan covers a button), `verify-doors-ui`
       (needs modules in the test Library).
-- [ ] Tests open windows on the left monitor and take focus; a mode that runs
+- [x] Tests open windows on the left monitor and take focus; a mode that runs
       them without stealing the GM's mouse and keyboard would let them run
-      while the GM uses the computer.
+      while the GM uses the computer. **Done (1.0):** KRAKEN_WINDOW_QUIET=1 (docs/development.md).
 
 ## From the GM's FG walkthrough (FG Example1, 2026-11-15), not done yet
 
