@@ -3164,6 +3164,23 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     let targets = pickTargets(casterEntry, picked, parsed, { cap, name: spell.name, say, area: Boolean(castOpts.fromTemplate) });
     // No targets: a heal or a buff with no one picked lands on the caster.
     if (!targets.length && casterEntry && (parsed.heal || (parsed.effect && parsed.beneficial)) ) targets = [casterEntry];
+    // 3.5E spell resistance (the spell's "Spell Resistance: Yes"; harmless ones aside): the caster's caster level
+    // check, d20 + caster level, against each target's SR; under it, the spell does nothing to that target.
+    if (d35() && /^\s*yes/i.test(String(spell.data?.sr ?? spell.data?.spellresistance ?? "")) && !/harmless/i.test(String(spell.data?.sr ?? ""))) {
+      const kept = [];
+      for (const target of targets) {
+        const sr = target === casterEntry ? 0 : spellResistance(target);
+        if (sr <= 0) {
+          kept.push(target);
+          continue;
+        }
+        const rolled = table().roll(`1d20+${casterLevel}`, `[SPELL RESISTANCE] ${spell.name} vs SR ${sr} -> [${target.name}]`, say, Boolean(target.hidden), { by: caster.name });
+        const affects = rolled.total >= sr;
+        table().say(`${spell.name} ${affects ? "overcomes" : "is resisted by"} ${target.name}'s spell resistance (${rolled.total} vs SR ${sr}).`, "Combat", Boolean(target.hidden));
+        if (affects) kept.push(target);
+      }
+      targets = kept;
+    }
     // Dice per caster level, to the spell's maximum: "1d6 per level (maximum 10d6)".
     const diceFor = (part) => {
       if (!part) return "";

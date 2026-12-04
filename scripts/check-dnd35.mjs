@@ -431,8 +431,25 @@ assert(multi.hp.total === 12 + 6 && multi.level === 2 && multi.bab === 1 && mult
 const drow = agent.records.get((await tool("kraken_build_character", { spec: { name: "Viconia", race: "Drow", class: "Cleric", level: 1, scores: scores({ intelligence: 13 }), fill: false } })).id).data;
 assert(drow.la === 2 && drow.exp === 3000 && drow.expnext === 6000 && drow.abilities.intelligence.score === 13 + 2, `a drow cleric 1: effective level 3 (3,000 XP), its ability adjustments from Kraken's table: ${drow.exp} ${drow.abilities.intelligence.score}`);
 
+// Spell resistance on a spell cast from its text (Spell Resistance: Yes): the caster level check, d20 + caster level,
+// against each target's SR; the golem's SR 99 stops it, the goblin has none.
+{
+  make("spell", "Searing Bolt", { name: "Searing Bolt", level: "Sor/Wiz 1", school: "Evocation [Fire]", sr: "Yes", save: "None", description: "A searing bolt deals 1d6 points of fire damage to one creature." });
+  const golem = make("npc", "Iron Golem", { hp: 120, ac: 30, spellresistance: 99 });
+  const goblin = make("npc", "Spell Goblin", { hp: 50, ac: 15 });
+  await tool("kraken_combat", { action: "add", recordId: mialee.id });
+  await tool("kraken_combat", { action: "add", recordId: golem.id });
+  await tool("kraken_combat", { action: "add", recordId: goblin.id });
+  const rows = (await tool("kraken_combat", { action: "view" })).entries;
+  const caster = rows.find((row) => row.recordId === mialee.id);
+  for (const target of [golem, goblin]) await tool("kraken_combat", { action: "target", id: caster.id, targetId: rows.find((row) => row.recordId === target.id).id });
+  await tool("kraken_combat", { action: "cast", recordId: mialee.id, power: "Searing Bolt" });
+  const resisted = said(/Searing Bolt is resisted by Iron Golem's spell resistance/);
+  const lines = agent.chatLog(60).map((line) => line.roll?.label ?? line.text ?? "");
+  assert(resisted && lines.some((line) => /\[SPELL RESISTANCE\] Searing Bolt vs SR 99/.test(line)) && !lines.some((line) => /SPELL RESISTANCE.*Spell Goblin/.test(line)), `SR 99 resists the bolt, the goblin has none to roll: ${lines.slice(-8).join(" | ")}`);
+}
 // The shelf: 3.5E books for a 3.5E campaign, not C&C's.
 assert(fitsRuleset({ ruleset: "3.5E" }, "D&D 3.5E") && !fitsRuleset({ ruleset: "3.5E" }, "Castles & Crusades") && fitsRuleset({ kraken: "D&D 3.5E" }, "D&D 3.5E") && !fitsRuleset({ ruleset: "SiegeCore" }, "D&D 3.5E"), "3.5E books on a 3.5E shelf, and packs by their Kraken ruleset");
 await server.close?.();
-console.log("ok dnd35: base attack, saves, iteratives, spells per day, AC; a creature's block; a dwarf fighter and a wizard built from the books; initiative, a confirmed critical x2, an unconfirmed threat, a natural 1, a full attack, saves, disabled / dying / stable / dead; a skill check, a level up, the sheet's edits; the character wizard (methods, the low reroll, a drow's level adjustment, a multiclass plan, skill points and multiclass costs, languages, alignment by class, feats with prerequisites, targets and a fighter's bonus feat, starting gold, wealth by level and the class storefront, a wizard's spellbook, school and familiar, a cleric's deity and domains) and the characters the host builds from its spec; the shelf");
+console.log("ok dnd35: base attack, saves, iteratives, spells per day, AC; a creature's block; a dwarf fighter and a wizard built from the books; initiative, a confirmed critical x2, an unconfirmed threat, a natural 1, a full attack, saves, disabled / dying / stable / dead; a skill check, a level up, the sheet's edits; the character wizard (methods, the low reroll, a drow's level adjustment, a multiclass plan, skill points and multiclass costs, languages, alignment by class, feats with prerequisites, targets and a fighter's bonus feat, starting gold, wealth by level and the class storefront, a wizard's spellbook, school and familiar, a cleric's deity and domains) and the characters the host builds from its spec; spell resistance on a spell cast from its text; the shelf");
 process.exit(0);
