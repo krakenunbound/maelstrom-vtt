@@ -65,6 +65,7 @@ contextBridge.exposeInMainWorld("kraken", {
   manageCampaign: (input) => ipcRenderer.invoke("campaign-manage", input),
   openLogs: () => ipcRenderer.invoke("open-logs"),
   setSceneImage: (bytes, mime) => ipcRenderer.invoke("set-scene-image", bytes, mime),
+  preloadSceneImage: (bytes, mime) => ipcRenderer.invoke("preload-scene-image", bytes, mime),
   setTokenArt: (list, keep) => ipcRenderer.invoke("set-token-art", list, keep),
   pickDecal: (kind) => ipcRenderer.invoke("decal-pick", kind),
   addDecal: (name, bytes, kind) => ipcRenderer.invoke("decal-add", name, bytes, kind),

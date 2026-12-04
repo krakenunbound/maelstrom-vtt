@@ -279,6 +279,7 @@ for (const name of [
   "sound-add",
   "sound-keep",
   "set-scene-image",
+  "preload-scene-image",
   "assistant-status",
   "assistant-ask",
   "assistant-stop",

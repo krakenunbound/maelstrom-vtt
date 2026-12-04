@@ -137,6 +137,7 @@ export type KrakenApi = {
   openLogs?: () => Promise<unknown>;
   stopHost: () => Promise<void>;
   setSceneImage: (bytes: ArrayBuffer, mime: string) => Promise<void>;
+  preloadSceneImage: (bytes: ArrayBuffer, mime: string) => Promise<number>;
   setTokenArt: (list: { id: string; bytes: ArrayBuffer; mime: string }[], keep?: boolean) => Promise<void>;
   campaignView: (id: string) => Promise<{ view: KrakenView | null; hasBundle: boolean }>;
   campaignBundle: (id: string) => Promise<Uint8Array | null>;
@@ -174,7 +175,7 @@ export type KrakenAgentCommand =
   | { kind: "host"; campaignId: string; port: number; password: string; internet?: boolean; upnp?: boolean; listed?: boolean }
   | { kind: "leave" }
   | { kind: "open-adventure"; name: string; bytes: Uint8Array }
-  | { kind: "scenes"; adventure?: string; scene?: string }
+  | { kind: "scenes"; adventure?: string; scene?: string; preload?: string }
   | { kind: "deck-plan"; ship: { id: string; name: string; data: Record<string, unknown> } }
   | { kind: "windows"; action: "list" | "open" | "close" | "popout" | "dock" | "minimize" | "restore"; window?: string; record?: string }
   | { kind: "sidebar"; action: "list" | "state" | "fold" | "press"; state?: number; group?: string; folded?: boolean; entry?: string }

@@ -627,6 +627,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   let hostToken = "";
   let image = null;
   let imageVersion = 0;
+  // A map's picture sent ahead (the GM's Preload for players): kept under its content's hash, so the address the
+  // players fetch now is the one the map gives when it is shown, already in their browser's cache.
+  let preloaded = null;
+  const hashOf = (bytes) => crypto.createHash("sha1").update(bytes).digest("hex").slice(0, 16);
   let scene = null;
   // The table map the GM stopped sharing (FG's Share off): the players are sent no map while it is.
   // The maps held back from the players (Share off), each by its scene id (an older save kept one).
@@ -2256,13 +2260,17 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       const token = url.searchParams.get("token") || "";
       const asker = token.length > 0 ? [...clients.values()].find((client) => client.assetToken === token) : null;
       // A player is never sent the picture of a map the GM has not shared with them (Share off, or shared with others).
-      const allowed = Boolean(asker) && (asker.role === "dm" || !hiddenFor(asker));
-      if (!allowed || !image) {
+      // A picture the GM preloaded is asked for by its hash (v); else the table's own.
+      const wantedHash = url.searchParams.get("v") || "";
+      const pre = preloaded && wantedHash === preloaded.hash && (!image || image.hash !== wantedHash) ? preloaded : null;
+      const allowed = Boolean(asker) && (asker.role === "dm" || Boolean(pre) || !hiddenFor(asker));
+      const served = pre ?? image;
+      if (!allowed || !served) {
         res.writeHead(404, { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" });
         res.end();
         return;
       }
-      const etag = image.etag || (image.etag = `"${image.bytes.length}-${crypto.createHash("sha1").update(image.bytes.subarray(0, 65536)).digest("hex").slice(0, 12)}"`);
+      const etag = served.etag || (served.etag = `"${served.bytes.length}-${crypto.createHash("sha1").update(served.bytes.subarray(0, 65536)).digest("hex").slice(0, 12)}"`);
       if (req.headers["if-none-match"] === etag && !req.headers.range) {
         res.writeHead(304, { ETag: etag, "Cache-Control": "private, max-age=3600", "Access-Control-Allow-Origin": "*" });
         res.end();
@@ -2271,7 +2279,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       // An animated map is a video: the browser asks for it in ranges to play and loop it.
       const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
       if (range && (range[1] || range[2])) {
-        const size = image.bytes.length;
+        const size = served.bytes.length;
         const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
         const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
         if (start >= size || start > end) {
@@ -2279,19 +2287,19 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           res.end();
           return;
         }
-        res.writeHead(206, { "Content-Type": image.mime, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": end - start + 1, "Accept-Ranges": "bytes", ETag: etag, "Cache-Control": "private, max-age=3600", "Access-Control-Allow-Origin": "*" });
-        res.end(image.bytes.subarray(start, end + 1));
+        res.writeHead(206, { "Content-Type": served.mime, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": end - start + 1, "Accept-Ranges": "bytes", ETag: etag, "Cache-Control": "private, max-age=3600", "Access-Control-Allow-Origin": "*" });
+        res.end(served.bytes.subarray(start, end + 1));
         return;
       }
       res.writeHead(200, {
-        "Content-Type": image.mime,
-        "Content-Length": image.bytes.length,
+        "Content-Type": served.mime,
+        "Content-Length": served.bytes.length,
         "Accept-Ranges": "bytes",
         ETag: etag,
         "Cache-Control": "private, max-age=3600",
         "Access-Control-Allow-Origin": "*",
       });
-      res.end(image.bytes);
+      res.end(served.bytes);
       return;
     }
     // The art library: a list for the pickers, and the files themselves.
@@ -2844,7 +2852,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const { walls, tokens, lights, regions: _regions, ...shown } = scene;
     return {
       ...shown,
-      image: image ? `/table/image?token=${client.assetToken}&v=${imageVersion}` : null,
+      image: image ? `/table/image?token=${client.assetToken}&v=${image.hash ?? imageVersion}` : null,
       video: Boolean(image && image.mime.startsWith("video/")),
     };
   }
@@ -5450,8 +5458,24 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         // A picture, or an animated map (a .webm or .mp4 video).
         const type = typeof mime === "string" && (mime.startsWith("image/") || mime === "video/webm" || mime === "video/mp4") ? mime : "application/octet-stream";
         image = { bytes: Buffer.from(bytes), mime: type };
+        image.hash = hashOf(image.bytes);
       }
       imageVersion += 1;
+    },
+    // Preload for players (Foundry's Preload Scene): the next map's picture fetched by every player's browser now,
+    // at the address it will have when the GM shows it. Returns how many players were asked.
+    preloadImage(bytes, mime) {
+      if (!bytes || bytes.length === 0) return 0;
+      const type = typeof mime === "string" && (mime.startsWith("image/") || mime === "video/webm" || mime === "video/mp4") ? mime : "application/octet-stream";
+      preloaded = { bytes: Buffer.from(bytes), mime: type };
+      preloaded.hash = hashOf(preloaded.bytes);
+      let asked = 0;
+      for (const [ws, client] of clients) {
+        if (client.role === "dm" || !client.assetToken) continue;
+        send(ws, { type: "preload", url: `/table/image?token=${client.assetToken}&v=${preloaded.hash}`, video: type.startsWith("video/") });
+        asked += 1;
+      }
+      return asked;
     },
     // Token pictures from the GM's adventure, by Foundry token id, so players see them too.
     // Kept (keep): an image opened in the GM's image window adds its own, the table's stay.
