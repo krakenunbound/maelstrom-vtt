@@ -877,6 +877,8 @@ export function Desktop({
           ) : null}
           {gm ? <PauseButton session={session} /> : <HandButton session={session} />}
           <span className="where">{gm ? `Hosting · ${session.players.length - 1} player${session.players.length === 2 ? "" : "s"}` : `At ${session.remoteLabel}`}</span>
+          {/* The session timer: how long the table has been open on this screen (hours:minutes). */}
+          <SessionClock />
           {!gm && savedSignIn(session.remoteLabel) ? (
             <button type="button" className="ghost" data-action="sign-out" onClick={() => session.signOut()} title="Sign this browser out of your account at this table, and leave">
               Sign out
@@ -1299,5 +1301,29 @@ function TableToast({ session, mapOpen }: { session: Session; mapOpen: boolean }
     <div className={`table-toast${error ? " is-error" : ""}`} role={error ? "alert" : "status"} data-table-toast={error ? "error" : "notice"} onClick={error ? clearError : undefined}>
       {error ?? notice}
     </div>
+  );
+}
+
+// How long this sitting has run: since the table opened on this screen, kept across a reload of the page.
+function SessionClock() {
+  const [now, setNow] = useState(() => Date.now());
+  const [start] = useState(() => {
+    const kept = Number(sessionStorage.getItem("kraken-session-start"));
+    if (Number.isFinite(kept) && kept > 0 && Date.now() - kept < 24 * 3600 * 1000) return kept;
+    const at = Date.now();
+    sessionStorage.setItem("kraken-session-start", String(at));
+    return at;
+  });
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => () => sessionStorage.removeItem("kraken-session-start"), []);
+  const minutes = Math.max(0, Math.floor((now - start) / 60000));
+  const shown = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+  return (
+    <span className="session-clock" data-session-minutes={minutes} title={`This session has run ${Math.floor(minutes / 60)} h ${minutes % 60} min (since the table opened)`}>
+      <Icon name="hourglass" size={13} /> {shown}
+    </span>
   );
 }
