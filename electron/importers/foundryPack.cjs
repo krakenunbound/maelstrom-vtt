@@ -62,7 +62,7 @@ function readPack(source, type = "") {
 
 // A module's packs as module.json lists them, each read (LevelDB folder or NeDB file), or why it was not:
 // [{ name, label, type, path, docs: [{ collection, doc }] } | { ..., skipped: "why" }]. The gate
-// (scripts/check-foundry-conversion.mjs) and the importer read a module the same way.
+// (scripts/foundry-conversion.mjs) and the importer read a module the same way.
 const READ_TYPES = new Set(["Adventure", "Scene", "JournalEntry", "Actor", "Item", "RollTable", "Playlist"]);
 function modulePacks(folder, manifest) {
   const path = require("node:path");

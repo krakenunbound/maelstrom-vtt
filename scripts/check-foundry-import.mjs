@@ -285,7 +285,7 @@ function rewritePack(from, to, change, extra = {}) {
   writer.end();
   return to;
 }
-const passed = run("check-foundry-conversion.mjs", mod, made.file);
+const passed = run("foundry-conversion.mjs", mod, made.file);
 assert(passed.code === 0 && /^ok journal pages: 3 records/m.test(passed.out) && /^ok actors: 2 records/m.test(passed.out) && /^ok items: 4 records/m.test(passed.out) && /^ok scenes: 2 records/m.test(passed.out) && /^ok tables: 1 records/m.test(passed.out), `the gate passes the importer's pack:\n${passed.out}`);
 assert(/^gap pack "macros"/m.test(passed.out) && /^gap playlists: 1/m.test(passed.out) && /^gap links into other modules.*: 1/m.test(passed.out) && /^gap pictures outside the module: 1/m.test(passed.out) && /^source pack "gone"/m.test(passed.out), `the gate names what has no place in a pack:\n${passed.out}`);
 // What an older importer (or a broken one) made: a character as an NPC, a spell as an item, rolls flattened, a
@@ -301,7 +301,7 @@ const older = (records) =>
       return r;
     });
 const oldPack = rewritePack(made.file, path.join(root, "older.kpack"), older);
-const failed = run("check-foundry-conversion.mjs", mod, oldPack);
+const failed = run("foundry-conversion.mjs", mod, oldPack);
 assert(failed.code === 1 && /^FAIL journal pages/m.test(failed.out) && /MISSING records: 1/.test(failed.out) && /lost {3}picture in the text/.test(failed.out) && /lost {3}inline roll/.test(failed.out), `the gate fails a page lost, a picture and rolls dropped:\n${failed.out}`);
 assert(/^FAIL actors/m.test(failed.out) && /change record type.*pregencharsheet.*npc/.test(failed.out) && /^FAIL items/m.test(failed.out) && /change record type.*spell.*item/.test(failed.out) && /^FAIL scenes/m.test(failed.out) && /lost {3}wall: 1/.test(failed.out), `the gate fails a character as an NPC, a spell as an item, a wall lost:\n${failed.out}`);
 console.log("ok foundry conversion gate: the importer's pack passes (playlists, macro packs, other modules' links and outside pictures named as gaps); an older pack fails on each loss");
@@ -322,7 +322,7 @@ const keyAfter = after.find((r) => r.name === "Silver Key");
 assert(keyAfter.data.cost === "7 gp" && keyAfter.data.picture === "images/gm-key.webp" && keyAfter.data.shopnote === "The GM's own" && afterFiles.includes("images/gm-key.webp") && after.some((r) => r.name === "The GM's Map"), `the GM's price, picture, field, file and map are kept: ${JSON.stringify(keyAfter)}`);
 assert(after.find((r) => r.name === "Mira Vell")?.type === "pregencharsheet" && !after.some((r) => r.type === "npc" && r.name === "Mira Vell") && after.find((r) => r.name === "Grave Bolt")?.type === "spell", "the importer's fixes arrive: the character is a character, the spell a spell");
 assert(after.find((r) => r.name === "Introduction").data.text.includes("[[/r 1d20+2 #Luck]]") && after.some((r) => r.name === "1. The Vault"), "the rolls are back, the lost page too");
-const afterGate = run("check-foundry-conversion.mjs", mod, gmPack);
+const afterGate = run("foundry-conversion.mjs", mod, gmPack);
 assert(afterGate.code === 0, `the repaired pack passes the gate:\n${afterGate.out}`);
 console.log("ok foundry repair: --dry changes nothing; the repair brings the importer's fixes and keeps the GM's price, picture, fields, files and records (backup kept); the gate passes it");
 
@@ -341,7 +341,7 @@ assert(pfRead.info.ruleset === "PF2E" && pfRead.report.game.hasGame === false &&
 assert(imp.type === "npc" && imp.data.picture === "art/imp.webp" && /small fiend/.test(imp.data.text) && imp.data.type === "Npc" && imp.data.ac === undefined && imp.data.abilities === undefined, `a pf2e creature keeps the common fields, no dnd5e ones: ${JSON.stringify(imp.data)}`);
 assert(pfRead.records.find((r) => r.name === "Valeros")?.type === "pregencharsheet" && pfRead.records.find((r) => r.name === "Daze")?.type === "spell" && pfRead.records.find((r) => r.name === "Power Attack")?.type === "feat", "a pf2e character, spell and action as their kinds");
 const pfMade = makeFoundryPack(pf, { folder: path.join(root, "packs") });
-const pfGate = run("check-foundry-conversion.mjs", pf, pfMade.file);
+const pfGate = run("foundry-conversion.mjs", pf, pfMade.file);
 assert(pfGate.code === 0, `the gate passes a pf2e pack:\n${pfGate.out}`);
 console.log("ok foundry other systems: a pf2e module's creature, character, spell and action keep name, picture, description and type; the report says Maelstrom has no pf2e game");
 

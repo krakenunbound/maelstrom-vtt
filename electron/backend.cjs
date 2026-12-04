@@ -200,19 +200,10 @@ function makePacks(ids) {
   return { queued, waiting: packJob.queue.length + (packJob.current ? 1 : 0) };
 }
 // Foundry VTT's own data folder (its modules: what the GM bought for Foundry), as Foundry keeps it on this
-// computer, or the folder the GM named in Settings (foundryDataFolder).
+// computer: the folder the GM named in Settings (foundryDataFolder), else Foundry's own data path setting, else its
+// default place (foundryData.cjs).
 function foundryDataFolder() {
-  let given = "";
-  try {
-    given = String(JSON.parse(fs.readFileSync(STUDIO_SETTINGS(), "utf8")).foundryDataFolder ?? "").trim();
-  } catch {
-    given = "";
-  }
-  if (given) return given;
-  const home = require("os").homedir();
-  if (process.platform === "win32") return path.join(process.env.LOCALAPPDATA || path.join(home, "AppData", "Local"), "FoundryVTT", "Data");
-  if (process.platform === "darwin") return path.join(home, "Library", "Application Support", "FoundryVTT", "Data");
-  return path.join(home, ".local", "share", "FoundryVTT", "Data");
+  return require("./foundryData.cjs").foundryDataFolder({ given: studioSettings().foundryDataFolder }).folder;
 }
 // The GM's Foundry modules that hold content (scenes, journals, actors, items, tables or an adventure), and
 // whether each is a pack here already.
@@ -575,14 +566,16 @@ let studioServer = null;
 // assumed): Dungeondraft pack folders, and folders of art packs (.mod) beyond
 // FG's modules folder. Kept in settings.json in the studio folder.
 const STUDIO_SETTINGS = () => path.join(USER_DATA, "studio", "settings.json");
-const folderList = (value) => (Array.isArray(value) ? [...new Set(value.filter((folder) => typeof folder === "string" && folder.trim()).map((folder) => folder.trim().slice(0, 400)))].slice(0, 30) : []);
-function studioSettings() {
+const { readStudioSettings, nextStudioSettings } = require("./studioSettings.cjs");
+const studioSettingsRaw = () => {
   try {
-    const settings = JSON.parse(fs.readFileSync(STUDIO_SETTINGS(), "utf8"));
-    return { dungeondraftFolders: folderList(settings.dungeondraftFolders), packFolders: folderList(settings.packFolders) };
+    return JSON.parse(fs.readFileSync(STUDIO_SETTINGS(), "utf8"));
   } catch {
-    return { dungeondraftFolders: [], packFolders: [] };
+    return {};
   }
+};
+function studioSettings() {
+  return readStudioSettings(studioSettingsRaw());
 }
 function writeAtomic(file, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -591,20 +584,25 @@ function writeAtomic(file, content) {
   fs.renameSync(tmp, file);
 }
 
-// Changed by the GM: kept, and Map Studio's library read again with them.
+// The settings as the GM's Settings and kraken_studio show them: which folders exist, and Foundry's data folder
+// in use (the GM's, Foundry's own setting, or Foundry's default).
+function studioSettingsView(settings = studioSettings()) {
+  const foundry = require("./foundryData.cjs").foundryDataFolder({ given: settings.foundryDataFolder });
+  return { ...settings, found: Object.fromEntries([...settings.dungeondraftFolders, ...settings.packFolders, foundry.folder].map((folder) => [folder, fs.existsSync(folder)])), foundry };
+}
+
+// Changed by the GM: kept (with any other key the file has: nothing is dropped), and Map Studio's library read
+// again with them.
 async function setStudioSettings(input) {
-  const now = studioSettings();
-  const next = {
-    dungeondraftFolders: input?.dungeondraftFolders !== undefined ? folderList(input.dungeondraftFolders) : now.dungeondraftFolders,
-    packFolders: input?.packFolders !== undefined ? folderList(input.packFolders) : now.packFolders,
-  };
-  writeAtomic(STUDIO_SETTINGS(), JSON.stringify(next, null, 1));
-  if (studioServer) {
+  const raw = studioSettingsRaw();
+  const next = nextStudioSettings(raw, input);
+  writeAtomic(STUDIO_SETTINGS(), JSON.stringify({ ...raw, ...next }, null, 1));
+  if (studioServer && (input?.dungeondraftFolders !== undefined || input?.packFolders !== undefined)) {
     const studio = studioAssets();
     const { config } = studio;
     await studio.configure({ ...config, ddFolders: next.dungeondraftFolders, packFolders: next.packFolders });
   }
-  return { ...next, found: Object.fromEntries([...next.dungeondraftFolders, ...next.packFolders].map((folder) => [folder, fs.existsSync(folder)])) };
+  return studioSettingsView(next);
 }
 async function studioUrl() {
   if (!studioServer) {
@@ -1228,7 +1226,7 @@ const calls = {
   },
   "studio-url": () => studioUrl(),
   "studio-open-image": (input) => studioOpenImage(input ?? {}),
-  "studio-settings": (input) => (input ? setStudioSettings(input) : { ...studioSettings(), found: Object.fromEntries([...studioSettings().dungeondraftFolders, ...studioSettings().packFolders].map((folder) => [folder, fs.existsSync(folder)])) }),
+  "studio-settings": (input) => (input ? setStudioSettings(input) : studioSettingsView()),
   async "start-host"(options) {
     const wanted = Number(options?.port);
     const password = String(options?.password ?? "");
