@@ -297,6 +297,22 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
   for (const [head, subs] of groups) groups.set(head, new Map([...subs].sort((a, b) => (a[0] === "" ? -1 : b[0] === "" ? 1 : groupBy === "book" ? categoryOrder(a[0], b[0]) : a[0].localeCompare(b[0])))));
   const books = [...groups.keys()].sort((a, b) => (groupBy === "type" ? categoryOrder(a, b) : a === "Campaign" ? -1 : b === "Campaign" ? 1 : a.localeCompare(b)));
   const recordMenu = useRecordMenu(session);
+  // A Foundry export made the campaign's record (a story, an item, an NPC, a 5E character), then opened.
+  const importFoundry = (file: File) => {
+    if (file.size > 8 * 1024 * 1024) {
+      setStatus(`${file.name}: too big (8 MB at most).`);
+      return;
+    }
+    void file.text().then((text) =>
+      session
+        .content<TableRecord & { kind?: string; problems?: string[] }>("foundry-import", { text })
+        .then((made) => {
+          setStatus(`${file.name}: ${made.name} made (${made.kind ?? made.type}).${made.problems?.length ? ` ${made.problems.join(" ")}` : ""}`);
+          if (made.id) onOpen(made);
+        })
+        .catch((error: unknown) => setStatus(`${file.name}: ${error instanceof Error ? error.message : String(error)}`)),
+    );
+  };
 
   return (
     <div className={only ? "records-window single" : "records-window"} data-window="records" data-records-only={only}>
@@ -429,6 +445,7 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
             </form>
           </div>
         ) : null}
+        {gm ? <FoundryImportButton onFile={importFoundry} /> : null}
         {gm && list === "npc" && rulesetFor(session.ruleset ?? "").id === "dnd5e" ? <NpcImport session={session} onMade={(record) => onOpen(record)} /> : null}
         {gm && list === "item" && rulesetFor(session.ruleset ?? "").itemImport ? <ItemImport session={session} onMade={(record) => onOpen(record)} /> : null}
         {gm && list === "race" && rulesetFor(session.ruleset ?? "").raceImport ? <RaceImport session={session} onMade={(record) => onOpen(record)} /> : null}
@@ -468,9 +485,16 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
           // FG's list drops: a book's record copied into the campaign; a text file of stat blocks, races or items
           // imported as this list's.
           onDragOver={(event) => {
-            if (gm && list && ([...event.dataTransfer.types].includes(SLOT_DRAG) || [...event.dataTransfer.types].includes("Files"))) event.preventDefault();
+            if (gm && ((list && [...event.dataTransfer.types].includes(SLOT_DRAG)) || [...event.dataTransfer.types].includes("Files"))) event.preventDefault();
           }}
           onDrop={(event) => {
+            // A Foundry export (.json) dropped anywhere on the lists: made the campaign's record.
+            const json = gm ? [...(event.dataTransfer.files ?? [])].find(isJsonFile) : undefined;
+            if (json) {
+              event.preventDefault();
+              importFoundry(json);
+              return;
+            }
             if (!gm || !list) return;
             const link = linkFrom(event);
             const record = link?.kind === "record" && link.record ? session.records[link.record] : null;
@@ -892,6 +916,31 @@ export function RecordWindow({ session, id, record: given, book }: { session: Se
       </>
       )}
     </article>
+  );
+}
+
+// A Foundry VTT export ("Export Data": an Actor, Item or JournalEntry as .json), picked from the computer; the
+// same as dropping the file on the lists.
+const isJsonFile = (file: File) => file.type === "application/json" || /\.json$/i.test(file.name);
+function FoundryImportButton({ onFile }: { onFile: (file: File) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" className="ghost" data-action="foundry-import" aria-label="Import from Foundry" title="Import from Foundry: an Actor, Item or Journal Entry exported with Foundry's Export Data (.json); or drop the file on the list" onClick={() => input.current?.click()}>
+        <Icon name="import" size={15} />
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) onFile(file);
+        }}
+      />
+    </>
   );
 }
 
