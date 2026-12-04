@@ -693,12 +693,26 @@ const newBlock = (kind: BlockKind): Block =>
 // book pages and separators, each in a frame and colour of the GM's choosing. Locked, it reads as a book.
 export function StoryView({ session, record, editable }: { session: Session; record: TableRecord; editable: boolean }) {
   const openLink = useOpenLink(session);
-  const blocks = blocksOf(record);
+  const fromRecord = blocksOf(record);
+  // What this window last sent, until the record comes back with it: the next edit builds on it, so two quick edits
+  // (a colour, then a separator) never send the first one's page back without it.
+  const sent = useRef<{ blocks: Block[]; at: number } | null>(null);
+  if (sent.current && (JSON.stringify(fromRecord) === JSON.stringify(sent.current.blocks) || Date.now() - sent.current.at > 10000)) sent.current = null;
+  const blocks = sent.current?.blocks ?? fromRecord;
+  // The newest at the moment of a click (a handler from the render before the last send reads it, not its own copy).
+  const latest = () => sent.current?.blocks ?? blocksOf(recordRef.current);
+  const recordRef = useRef(record);
+  recordRef.current = record;
+  const [, redraw] = useState(0);
   const [styling, setStyling] = useState<number | null>(null);
-  const setBlocks = (next: Block[]) => void session.content("story", { action: "set", id: record.id, blocks: next });
-  const change = (index: number, patch: Partial<Block>) => setBlocks(blocks.map((item, at) => (at === index ? { ...item, ...patch } : item)));
+  const setBlocks = (next: Block[]) => {
+    sent.current = { blocks: next, at: Date.now() };
+    redraw((n) => n + 1);
+    void session.content("story", { action: "set", id: record.id, blocks: next });
+  };
+  const change = (index: number, patch: Partial<Block>) => setBlocks(latest().map((item, at) => (at === index ? { ...item, ...patch } : item)));
   const move = (index: number, by: number) => {
-    const next = [...blocks];
+    const next = [...latest()];
     const [block] = next.splice(index, 1);
     next.splice(Math.max(0, Math.min(next.length, index + by)), 0, block);
     setBlocks(next);
@@ -792,7 +806,7 @@ export function StoryView({ session, record, editable }: { session: Session; rec
               <button type="button" className="ghost" aria-label={`Move page ${index + 1} down`} title="Down" disabled={index === blocks.length - 1} onClick={() => move(index, 1)}>
                 ↓
               </button>
-              <button type="button" className="ghost" aria-label={`Remove page ${index + 1}`} title="Remove this page" onClick={() => setBlocks(blocks.filter((_, at) => at !== index))}>
+              <button type="button" className="ghost" aria-label={`Remove page ${index + 1}`} title="Remove this page" onClick={() => setBlocks(latest().filter((_, at) => at !== index))}>
                 <Icon name="trash" size={13} />
               </button>
             </div>
@@ -843,12 +857,12 @@ export function StoryView({ session, record, editable }: { session: Session; rec
           label="story"
           accepts={() => true}
           onLink={(link) =>
-            setBlocks([...blocks, link.kind === "picture" ? { kind: "image", link } : link.kind === "book" ? { kind: "page", link } : { kind: "text", text: `<p><link class="kraken" recordname="kraken:${encodeURIComponent(JSON.stringify(link))}">${link.label.replace(/[<>&]/g, "")}</link></p>` }])
+            setBlocks([...latest(), link.kind === "picture" ? { kind: "image", link } : link.kind === "book" ? { kind: "page", link } : { kind: "text", text: `<p><link class="kraken" recordname="kraken:${encodeURIComponent(JSON.stringify(link))}">${link.label.replace(/[<>&]/g, "")}</link></p>` }])
           }
         >
           <div className="story-add" role="group" aria-label="Add a page">
             {ADD_KINDS.map((item) => (
-              <button key={item.kind} type="button" className="story-add-kind" data-action={item.kind === "text" ? "story-add-text" : `story-add-${item.kind}`} title={item.title} aria-label={item.title} onClick={() => setBlocks([...blocks, newBlock(item.kind)])}>
+              <button key={item.kind} type="button" className="story-add-kind" data-action={item.kind === "text" ? "story-add-text" : `story-add-${item.kind}`} title={item.title} aria-label={item.title} onClick={() => setBlocks([...latest(), newBlock(item.kind)])}>
                 <BlockGlyph kind={item.kind} />
               </button>
             ))}
