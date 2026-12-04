@@ -448,7 +448,7 @@ function savedOptions(value) {
     // The game's house rules (its manifest's settings: 5E's auto death saves, fixed NPC damage...): key -> the
     // GM's choice; read through houseRule(), which holds them to the manifest's own choices.
     ...(options.rules && typeof options.rules === "object" && !Array.isArray(options.rules)
-      ? { rules: Object.fromEntries(Object.entries(options.rules).filter(([key, value]) => /^[A-Za-z0-9]{1,24}$/.test(key) && ["string", "boolean"].includes(typeof value)).slice(0, 60).map(([key, value]) => [key, typeof value === "boolean" ? value : String(value).slice(0, 24)])) }
+      ? { rules: Object.fromEntries(Object.entries(options.rules).filter(([key, value]) => /^[A-Za-z0-9_]{1,32}$/.test(key) && ["string", "boolean", "number"].includes(typeof value)).slice(0, 100).map(([key, value]) => [key, typeof value === "boolean" ? value : String(value).slice(0, 24)])) }
       : {}),
     // The GM's own chat languages (FG's Languages list), beside the game's and those its characters know.
     // The GM's theme for the whole table (Settings > Look): Kraken's brass by default.
@@ -1062,7 +1062,20 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   function setOptions(patch) {
     const next = patch && typeof patch === "object" ? patch : {};
     // House rules change one at a time: only the keys sent (two quick clicks never undo each other).
-    if (next.rules && typeof next.rules === "object" && !Array.isArray(next.rules)) next.rules = { ...(options.rules ?? {}), ...next.rules };
+    // A game option of this game is held to its kind (a number in its range, a select one of its choices); a value
+    // it does not take is dropped (the option keeps what it had).
+    if (next.rules && typeof next.rules === "object" && !Array.isArray(next.rules)) {
+      const known = new Map(gameOptionsNow().map((item) => [item.key, item]));
+      const cleaned = {};
+      for (const [key, value] of Object.entries(next.rules)) {
+        try {
+          cleaned[key] = known.has(key) ? gameOptionsLib().cleanChoice(known.get(key), value) : value;
+        } catch {
+          /* not one of its choices */
+        }
+      }
+      next.rules = { ...(options.rules ?? {}), ...cleaned };
+    }
     if (next.decal !== undefined && !(next.decal === "" || next.decal === "kraken" || (decals && decals.has(String(next.decal))))) throw new Error(`No decal "${next.decal}".`);
     if (next.wallpaper !== undefined && !(next.wallpaper === "" || (wallpapers && wallpapers.has(String(next.wallpaper))))) throw new Error(`No wallpaper "${next.wallpaper}".`);
     if (next.gmIcon !== undefined && !(next.gmIcon === "" || (gmIcons && gmIcons.has(String(next.gmIcon))))) throw new Error(`No GM icon "${next.gmIcon}".`);
@@ -1071,7 +1084,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const wasPaused = options.paused;
     const wasBooks = options.bookkeeping;
     options = savedOptions({ ...options, ...next, ...(next.bookkeeping && typeof next.bookkeeping === "object" ? { bookkeeping: { ...options.bookkeeping, ...next.bookkeeping } } : {}), ...(next.wizard35 && typeof next.wizard35 === "object" ? { wizard35: { ...options.wizard35, ...next.wizard35 } } : {}), ...(next.wizard2e && typeof next.wizard2e === "object" ? { wizard2e: { ...options.wizard2e, ...next.wizard2e } } : {}) });
-    broadcast({ type: "options", options });
+    broadcast({ type: "options", options: optionsOut() });
     if (options.paused !== wasPaused) addChat({ id: "table", from: "Table", text: options.paused ? "The GM has paused the game." : "The game goes on.", at: Date.now(), kind: "story" });
     onChange("table");
     // What tokens show (names, health) and how distance counts are in each seat's map.
@@ -1084,6 +1097,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (["healthNpc", "healthPc", "skipDead"].some((key) => key in next)) sendCombat();
     // The turn timer set or changed, or the game paused or going on again: the turn now running starts its count
     // again, on every seat.
+    // A game option kept in the Game Settings record (C&C's SIEGE options): written there, where its rules read it.
+    if ("rules" in next) applyGameStores();
     if (["turnTimer", "turnTimerEnd"].some((key) => key in next) || (options.turnTimer && options.paused !== wasPaused)) {
       turnClock = { key: "", startedAt: 0 };
       sendCombat();
@@ -1122,13 +1137,73 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       return null;
     }
   };
+  // The game's options (its manifest's house rules, C&C's SiegeCore options: shared/rulesets/gameOptions.mjs).
+  const gameOptionsLib = () => require("../shared/rulesets/gameOptions.mjs");
+  // The options as seats are sent them: with the values of those kept in the Game Settings record (a book's, which
+  // a player may not be sent), so every seat's Game options shows what the rules use.
+  function optionsOut() {
+    const kept = gameOptionsNow().filter((item) => item.store === "siegegame");
+    return kept.length ? { ...options, gameValues: Object.fromEntries(kept.map((item) => [item.key, houseRule(item.key)])) } : options;
+  }
+  function gameOptionsNow() {
+    try {
+      return gameOptionsLib().gameOptionsFor(rulesetManifest());
+    } catch {
+      return [];
+    }
+  }
+  // An option as the rules use it: the GM's choice, else (kept in the Game Settings record) the book's, else its default.
   function houseRule(key) {
-    const item = (rulesetManifest()?.settings ?? []).find((entry) => "key" in entry && entry.key === key);
+    const item = gameOptionsNow().find((entry) => entry.key === key);
     if (!item) return undefined;
-    const chosen = options.rules?.[key];
-    if (item.kind === "toggle") return typeof chosen === "boolean" ? chosen : Boolean(item.default);
-    const values = (item.options ?? []).map((option) => (typeof option === "string" ? option : option.value));
-    return values.includes(chosen) ? chosen : item.default;
+    let chosen = options.rules?.[key];
+    if (chosen === undefined && item.store === "siegegame") chosen = records.list({ type: "siegegame" })[0]?.data?.options?.[key];
+    return gameOptionsLib().optionValue(item, chosen);
+  }
+  // The GM's choices of the options kept in the Game Settings record (C&C's), written into every such record (a
+  // book's, read again by a newer reader, gets them back); with none, a record of the campaign's own holds them
+  // (taken away again once a book brings its Game Settings).
+  function applyGameStores() {
+    const kept = gameOptionsNow().filter((item) => item.store === "siegegame");
+    if (!kept.length) return;
+    const chosen = {};
+    for (const item of kept) {
+      if (options.rules?.[item.key] === undefined) continue;
+      try {
+        chosen[item.key] = String(gameOptionsLib().cleanChoice(item, options.rules[item.key]));
+      } catch {
+        /* a value it does not take: the book's (or the default) stays */
+      }
+    }
+    const games = records.list({ type: "siegegame" });
+    const own = games.filter((record) => record.data?.gameOptionsOnly);
+    const books = games.filter((record) => !record.data?.gameOptionsOnly);
+    if (books.length) for (const record of own) records.remove(record.id, GM_SEAT);
+    if (!Object.keys(chosen).length) return;
+    const targets = books.length ? books : own;
+    let changed = false;
+    for (const record of targets) {
+      if (!Object.entries(chosen).some(([key, value]) => String(record.data?.options?.[key] ?? "") !== value)) continue;
+      records.update(record.id, { data: { options: chosen } }, GM_SEAT);
+      changed = true;
+    }
+    if (!targets.length) {
+      records.create({ type: "siegegame", name: "Game options", visibility: "all", data: { gameOptionsOnly: true, options: chosen } }, GM_SEAT);
+      changed = true;
+    }
+    if (changed) void rederiveSiege().catch(() => undefined);
+  }
+  // Options a C&C sheet is worked out by (its armor class, attack attributes, level from several classes): every
+  // C&C character worked out again by the SIEGE rules with the options now in force.
+  async function rederiveSiege() {
+    const { engine } = await siege();
+    const { ofGame } = require("../shared/rulesets/registry.mjs");
+    const game = siegeLibrary(records).game;
+    for (const record of records.list({ type: "character" })) {
+      if (!ofGame(record, "cnc")) continue;
+      const fresh = engine.derive(structuredClone(record.data), game);
+      if (JSON.stringify(fresh) !== JSON.stringify(record.data)) records.update(record.id, { data: fresh }, GM_SEAT, { replace: true });
+    }
   }
   const { keysFor: modifierKeysFor, stackFor: modifierStackFor } = require("../shared/rulesets/modifiers.mjs");
   const modifiers = createModifiers({
@@ -2057,6 +2132,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       shelf.active.add(info.id);
       if (info.forPlayers) shelf.shared.add(info.id);
       loadRecords(info);
+      applyGameStores();
       keepBookSounds(info);
       // A world's book brings its calendar: Mystara the Thyatian, a Greyhawk book the Common Year.
       const world = settingCalendar(info);
@@ -2065,6 +2141,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       shelf.active.delete(info.id);
       shelf.shared.delete(info.id);
       for (const record of records.list({ source: info.name })) records.remove(record.id, GM_SEAT);
+      applyGameStores();
     }
     shelfChanged();
     return shelfView();
@@ -2100,6 +2177,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       // Deactivated while it waited (or was prepared): its records are not brought back.
       if (shelf.active.has(id)) {
         loadRecords(info);
+        applyGameStores();
         // Its sounds kept in the library too (a book made active before the library kept them).
         keepBookSounds(info);
       }
@@ -3249,7 +3327,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           calendar: calendar.view(seatOf(client)),
           clocks: clocks.view(seatOf(client)),
           chat: forPlayer(client, chatFor(client)),
-          options,
+          options: optionsOut(),
           soundscape: scapeOut(),
           books: shelfView(client),
           quickSlots: slotsFor(client),
@@ -4938,7 +5016,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     // A house rule of the campaign's game (its manifest's settings): the GM's choice, if it is one the game
     // offers, else the game's default.
     houseRule: (key) => houseRule(key),
-    houseRuleKeys: () => (rulesetManifest()?.settings ?? []).filter((entry) => "key" in entry).map((entry) => entry.key),
+    houseRuleKeys: () => gameOptionsNow().map((entry) => entry.key),
+    // The game's options as Settings > Game options shows them: each with its group, kind, choices and value now.
+    gameOptions: () => gameOptionsNow().map((item) => ({ key: item.key, group: item.group ?? "", label: item.label, kind: item.kind, value: houseRule(item.key), default: item.default, ...(item.options ? { choices: item.options.map((option) => (typeof option === "string" ? option : option.value)) } : {}), ...(item.min !== undefined ? { min: item.min, max: item.max } : {}), ...(item.hint ? { hint: item.hint } : {}) })),
     // The active books' random tables (the 2E krits find their Krits & Fumbles book's), read once per set of active books.
     // shared: only the books shared with the players (a player rolls a table of the handbook they can read).
     bookTables: ({ shared = false } = {}) => {
