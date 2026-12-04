@@ -16,6 +16,7 @@ Collected here until the next major release.
 - **Getting started for players:** a card of their own (take your character, find your token, roll, say hello, make it yours) that ticks itself from what that player does, with a tour of what a player has; shown again from Settings > You. The GM's checklist stays the GM's. Both cards now sit above the windows, so a shared map no longer hides them.
 - **Fixed:** a player's token could vanish from their map for a moment after the GM rolled dice: a map update held back while dice land was applied over a newer one.
 - **The token ring for players, on any token:** right-click someone else's token to target it, **whisper** to whoever speaks for it (its player, or the GM for a creature of the GM's), or **Act on it** (your character targets it and your sheet opens at its combat tab, where your attacks and spells roll). The GM's ring on a player's token whispers that player. The engine's, in every game.
+- **Fixed:** two quick edits to a story page (a colour, then a separator) could lose the first: each edit now builds on the page as this window last sent it.
 
 ## 1.0.1: The last of the list
 
