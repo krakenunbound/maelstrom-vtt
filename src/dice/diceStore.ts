@@ -163,7 +163,7 @@ export const PRESETS: ({ name: string } & DiceLook)[] = [
 export const altHeld = (event: { altKey: boolean }) => event.altKey && settings.useAlt !== false;
 // A dice set's drag (FG's dice skin): its whole look.
 export const DICE_LOOK_DRAG = "text/kraken-dice-look";
-export type DiceSettings = { show: boolean; sound: boolean; volume: number; tray: number; roll: number; look: DiceLook; npc: DiceLook | null; damage: DiceLook | null; color: string | null; turnSound: boolean; turnBanner: boolean; turnCard?: boolean; readAloud?: boolean; whisperSound?: boolean; manualDice?: boolean; turnFocus?: "on" | "select" | "off"; tokenFloats?: boolean; speechBubbles?: boolean; speechSeconds?: number; useAlt?: boolean; effectsShort?: boolean; reopenWindows?: boolean; toastCombat?: number; toastInterface?: number; combatList?: number; themeOverride?: string; sheetStyle?: string; tokenEffectsLocal?: "" | "full" | "icons" | "off"; diceInChatLocal?: boolean | null; towerExternalLocal?: boolean | null; textSize?: number; reduceMotion?: "system" | "on" | "off"; colorSafe?: boolean };
+export type DiceSettings = { show: boolean; sound: boolean; volume: number; tray: number; roll: number; look: DiceLook; npc: DiceLook | null; damage: DiceLook | null; color: string | null; turnSound: boolean; turnBanner: boolean; turnCard?: boolean; readAloud?: boolean; whisperSound?: boolean; manualDice?: boolean; turnFocus?: "on" | "select" | "off"; tokenFloats?: boolean; speechBubbles?: boolean; speechSeconds?: number; useAlt?: boolean; effectsShort?: boolean; reopenWindows?: boolean; toastCombat?: number; toastInterface?: number; combatList?: number; themeOverride?: string; sheetStyle?: string; tokenEffectsLocal?: "" | "full" | "icons" | "off"; diceInChatLocal?: boolean | null; towerExternalLocal?: boolean | null; textSize?: number; reduceMotion?: "system" | "on" | "off"; colorSafe?: boolean; firstRun?: Record<string, { done?: string[]; hidden?: boolean }> };
 export type DiceSet = "look" | "npc" | "damage";
 type SettingsPatch = Partial<Omit<DiceSettings, "look" | "npc" | "damage">> & { look?: Partial<DiceLook>; npc?: Partial<DiceLook> | null; damage?: Partial<DiceLook> | null };
 const { name: _first, ...firstLook } = PRESETS.find((preset) => preset.name === "Classic Ruby") ?? PRESETS[0];
@@ -209,7 +209,7 @@ const keep = () => {
 };
 // The GM's app, which keeps these for this person (set when the seat is taken).
 let sink: ((patch: Record<string, unknown>) => void) | null = null;
-const SERVER_KEYS = ["show", "sound", "volume", "tray", "roll", "look", "npc", "damage", "color", "turnSound", "turnBanner", "turnCard", "readAloud", "whisperSound", "manualDice", "turnFocus", "tokenFloats", "speechBubbles", "speechSeconds", "useAlt", "effectsShort", "reopenWindows", "toastCombat", "toastInterface", "combatList", "themeOverride", "sheetStyle", "tokenEffectsLocal", "diceInChatLocal", "towerExternalLocal", "textSize", "reduceMotion", "colorSafe"] as const;
+const SERVER_KEYS = ["show", "sound", "volume", "tray", "roll", "look", "npc", "damage", "color", "turnSound", "turnBanner", "turnCard", "readAloud", "whisperSound", "manualDice", "turnFocus", "tokenFloats", "speechBubbles", "speechSeconds", "useAlt", "effectsShort", "reopenWindows", "toastCombat", "toastInterface", "combatList", "themeOverride", "sheetStyle", "tokenEffectsLocal", "diceInChatLocal", "towerExternalLocal", "textSize", "reduceMotion", "colorSafe", "firstRun"] as const;
 const forServer = (from: Partial<DiceSettings>) => Object.fromEntries(SERVER_KEYS.filter((key) => from[key] !== undefined).map((key) => [key, from[key]]));
 function adopt(saved: Record<string, unknown>) {
   const look = saved.look && typeof saved.look === "object" ? fullLook(saved.look as Partial<DiceLook>) : DEFAULTS.look;
@@ -264,6 +264,8 @@ function adopt(saved: Record<string, unknown>) {
     ...(typeof saved.textSize === "number" && saved.textSize >= 0.85 && saved.textSize <= 1.5 ? { textSize: saved.textSize } : {}),
     ...(saved.reduceMotion === "system" || saved.reduceMotion === "on" || saved.reduceMotion === "off" ? { reduceMotion: saved.reduceMotion } : {}),
     ...(typeof saved.colorSafe === "boolean" ? { colorSafe: saved.colorSafe } : {}),
+    // The GM's Getting started checklist, per campaign: the steps done, and the card closed or shown again.
+    ...(saved.firstRun && typeof saved.firstRun === "object" ? { firstRun: saved.firstRun as DiceSettings["firstRun"] } : {}),
   };
   keep();
   changed();

@@ -154,6 +154,7 @@
     "combat-hand-ui": "node scripts/verify-combat-hand-ui.mjs",
     "doors": "node scripts/check-doors.mjs",
     "door-sounds": "node scripts/check-door-sounds.mjs",
+    "first-run": "node scripts/check-first-run.mjs",
     "gm-calls": "node scripts/check-gm-calls.mjs",
     "energy-weapons": "node scripts/check-energy-weapons.mjs",
     "sound-pack-maker": "node scripts/check-sound-pack-maker.mjs",
