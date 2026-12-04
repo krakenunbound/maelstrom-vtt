@@ -368,8 +368,10 @@ const settledQueue: (() => void)[] = [];
 const pendingListeners = new Set<() => void>();
 let layers = 0;
 let version = 0;
-const flushSettled = () => {
-  if (pending.size > 0 || settledQueue.length === 0) return;
+// force: run what waits even with dice still in the air (it waited long enough: a window in the background throttles
+// the dice, and a busy table keeps throwing; the table's state must not fall behind).
+const flushSettled = (force = false) => {
+  if ((pending.size > 0 && !force) || settledQueue.length === 0) return;
   const run = settledQueue.splice(0, settledQueue.length);
   for (const fn of run) {
     try {
@@ -395,9 +397,13 @@ export const rolling = {
   // Any dice still in the air (a damage roll landing while its wound line has already come).
   busy: () => pending.size > 0,
   // Run now if no 3D dice are rolling; otherwise run in FIFO order the moment the active throw settles.
+  // At most 4 seconds: then it runs, dice landed or not.
   whenSettled(fn: () => void) {
     if (pending.size === 0) fn();
-    else settledQueue.push(fn);
+    else {
+      settledQueue.push(fn);
+      window.setTimeout(() => flushSettled(true), 4000);
+    }
   },
   // A roll arrived live: its dice are thrown, and its card waits for them.
   arrived(line: ChatLine) {
