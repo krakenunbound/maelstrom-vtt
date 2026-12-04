@@ -204,6 +204,8 @@ async function edit5e(table, record, changes, seat) {
 const hooks = {
   isRecord: is5e,
   isCampaign: isD20Ruleset,
+  // combat.cjs: the tracker it plays with; Descending Darkness bleeds out at 0 Health instead of death saves.
+  combat: { tracker: "5e", bleeds: (name) => String(name ?? "") === "Descending Darkness" },
   // Its check, save or skill (dc, advantage).
   check: (table, record, ask, from) => check5e(table, record, { kind: ask.kind, attribute: ask.attribute, skill: ask.skill, dc: ask.dc ?? ask.cl, bonus: ask.bonus, advantage: ask.advantage, label: ask.label }, from),
   levelUp: (table, record, { from, packageKey, choices }) => levelUp5e(table, record, from, packageKey, choices),

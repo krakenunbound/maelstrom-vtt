@@ -153,6 +153,7 @@ async function markAstra(table, record, { action = "", trick = "" } = {}, seat, 
 const hooks = {
   isRecord: isAstra,
   isCampaign: (name) => String(name ?? "") === RULESET_NAME,
+  combat: { tracker: "astra" },
   // A task (2d6 + skill + characteristic against 8); bonus is the difficulty's shift, advantage boon/bane.
   check: (table, record, ask, from) => taskAstra(table, record, { skill: ask.skill, attribute: ask.attribute, difficulty: Number(ask.bonus) || 0, boon: ask.advantage, label: ask.label }, from),
   levelUp: "Apeira Astra has no levels: spend experience on a skill or a characteristic (Improve).",

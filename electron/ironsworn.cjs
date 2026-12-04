@@ -676,6 +676,7 @@ const TABLE_ACTIONS = new Set(["oracle", "site", "foe-mark", "foe-rank", "foe-cl
 const hooks = {
   isRecord: isIronsworn,
   isCampaign: isIronswornRuleset,
+  combat: { tracker: "ironsworn" },
   // A stat rolled on its own (an action roll: d6 + stat + bonus against two d10).
   check: (table, record, ask, from) => statRoll(table, record, { attribute: ask.attribute, bonus: ask.bonus, label: ask.label }, from),
   levelUp: "Ironsworn has no levels: spend experience on assets (Advance).",
