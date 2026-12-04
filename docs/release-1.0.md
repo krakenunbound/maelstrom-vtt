@@ -31,6 +31,7 @@ written in todo.md was taken. Each can be changed later.
 - **Ctrl+wheel over a token sizes it:** kept.
 - **A waterskin's Exhaustion on long travel:** kept, it is the rule.
 - **Not in 1.0:** an add-on API (Maelstrom bakes features in, each with the GM's on/off switch, rather than taking add-ons), voice and video (the table uses Discord or the like), translations (English only for now), an Assistant GM role (a player with GM powers needs its own permission design).
+- **Art waits on the GM:** reviewing the Map Studio candidate maps and the H3 portraits are the GM's picks; new map art, creature portraits for the bundled adventures and more party tokens are made with the GM (image generation runs on the GM's GPU only when asked). The GM's own art goes in Documents/Kraken VTT/Tokens and Portraits, or Assets > This campaign.
 - **The 2E One-Shot Pregens' kit and damage text:** the GM's own FG module's data, left as written; only the converter's stray record was a bug.
 
 ## Phases

@@ -135,16 +135,16 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 ## Art and maps for the books
 
 - [ ] Review the 15 Map Studio candidate maps (`games/*/maps/*-studio.*`) and
-      swap the good ones into the books.
+      swap the good ones into the books. **Waiting on the GM (1.0):** the GM picks which go into the books.
 - [ ] Review the H3 portraits for the other games (`release/h3-review/`, one
-      folder per game) and swap in the ones the GM picks.
+      folder per game) and swap in the ones the GM picks. **Waiting on the GM (1.0):** the GM picks.
 - [ ] Map art still missing: sparking cable, canal water, an iron fence, and
       the gaps in `skills/kraken-map-studio/missing-assets.md` (water wheel and
-      millstone, beacon, lighthouse lamp, quicksand, cliff face, lift shaft...).
+      millstone, beacon, lighthouse lamp, quicksand, cliff face, lift shaft...). **Waiting on the GM (1.0):** new art is made with the GM (image generation runs on the GM's GPU only when asked).
 - [ ] Map art that reads wrong: blast door and iron bridge look side-on, the
       trapdoor is at an angle, the puddle looks like a gold plate, ash and soot
       looks like flagstones, chests are side views, dry grass strokes show as
-      pale pills.
+      pale pills. **Waiting on the GM (1.0):** as above: redrawn with the GM.
 
 ## Known bugs and rough edges
 
@@ -177,7 +177,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [x] A table's result dragged onto a sheet field (it drags into notes and chat as text today). **Done (1.0):** the core Field takes the drop.
 - [x] FG's encounter **Random** (an encounter rolled up) and **Quick Map** (a picture, the encounter, the party's and the enemies' spots on a 3x3 grid, made into a map). **Done (1.0):** Random was done; Quick Map added.
 - [x] Faction icons to drag onto creatures (FG's tracker menu); a click on the side cycles it now. **Done (1.0):** friend/neutral/foe icons in the tracker footer, dropped on a row or a token.
-- [ ] Portraits and tokens for the bundled adventures' creatures (Cinder Barrow, Empty Watchtower, Mill at Hob's Ford, Silent Hulk, Salvage Rights, Lamp in the Rock).
+- [ ] Portraits and tokens for the bundled adventures' creatures (Cinder Barrow, Empty Watchtower, Mill at Hob's Ford, Silent Hulk, Salvage Rights, Lamp in the Rock). **Waiting on the GM (1.0):** as above: made with the GM; meanwhile the GM can drop their own in Assets > This campaign or Documents/Kraken VTT/Tokens.
 - [x] Containers nested inside containers (Foundry's dnd5e has them); a vehicle sheet of its own (Foundry's vehicle actor); a per-player light mode (Foundry's colour scheme). **Done (1.0):** nested containers with weight roll-up and loop refusal; a vehicle sheet and a per-player light mode (each person's own theme, done) stay apart.
 - [ ] **Last: S-tier dice.** FG's dice look better than Kraken's. Make Kraken's own to that standard (not copies of FG's paid dice): materials, numbers, the roll's weight and bounce.
 
