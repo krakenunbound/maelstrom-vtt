@@ -10,6 +10,9 @@ import { FormattedText } from "./Records";
 import { READ_FRAMES, ReadAloudButton } from "./readAloud";
 import { useContextMenu, type MenuItem } from "./Books";
 import { GM } from "../ui/gmTitle";
+import { encounterPlacing, spotsWanted } from "../table/encounterPlacing";
+import { mapWindow } from "../table/imageWindow";
+import { QuickMapPanel } from "./QuickMapPanel";
 
 // Editing the campaign's records, as FG's record windows do once their lock
 // is open: the GM's (or the owner's) pencil in the window's header, then the
@@ -893,6 +896,18 @@ export function EncounterView({ session, record, editable }: { session: Session;
         }
       })
       .catch((error) => setStatus(error instanceof Error ? error.message : "Could not do that."));
+  // FG's placement: a click on the map for each creature in turn (src/table/EncounterPlacer.tsx draws it).
+  const [quickOpen, setQuickOpen] = useState(false);
+  const pickSpots = () => {
+    const steps = rows.flatMap(([key, row]) => Array.from({ length: spotsWanted(row.count) }, () => ({ row: key, name: String(row.name ?? "Creature") })));
+    encounterPlacing.start({
+      encounter: record.name,
+      steps,
+      place: (step, x, y, first) => session.content("encounter", { action: "spots", id: record.id, spots: { [step.row]: [{ x, y }] }, add: !first }),
+    });
+    setStatus("Click a square on the map for each creature in turn.");
+    mapWindow.front?.();
+  };
   const linked = rows.map(([, row]) => String(row.link?.recordname ?? "")).join("|");
   useEffect(() => void act("xp"), [linked, rows.map(([, row]) => row.count).join("|")]);
   // A row's token: its book's picture ("tokens/displacerbeast.png@DD MM Monster Manual"), else its creature's.
@@ -1003,9 +1018,19 @@ export function EncounterView({ session, record, editable }: { session: Session;
         <button type="button" data-action="encounter-run" title="Its creatures onto the combat tracker (counts rolled), hidden at their spots on this map" onClick={() => void act("run")}>
           <Icon name="combat" size={14} /> Add to tracker
         </button>
-        <button type="button" data-action="encounter-place" title="Keep where its creatures' tokens stand on this map now: the next Add to tracker puts them there" onClick={() => void act("place")}>
+        <button type="button" data-action="encounter-place" title="Keep where its creatures' tokens stand on this map now: the next Add to tracker puts them there (none on the map: its hidden tokens go on the spots it keeps here)" onClick={() => void act("place")}>
           <Icon name="map" size={14} /> Place on this map
         </button>
+        {!fromBook && editable ? (
+          <>
+            <button type="button" className="ghost" data-action="encounter-pick-spots" aria-label="Pick spots" title="Pick spots on this map: click a square for each creature in turn (its hidden token goes there); the encounter keeps them for this map. Escape or right-click stops" disabled={rows.length === 0} onClick={pickSpots}>
+              <Icon name="target" size={14} />
+            </button>
+            <button type="button" className="ghost" data-action="encounter-quick-map" aria-label="Quick map" aria-pressed={quickOpen} title="Quick map: a picture made a map and opened on the table, the party and the enemies placed in the zones you pick" onClick={() => setQuickOpen(!quickOpen)}>
+              <Icon name="image" size={14} />
+            </button>
+          </>
+        ) : null}
         <button type="button" data-action="encounter-end" title="Its XP onto the party sheet, to award there" onClick={() => void act("end")}>
           <Icon name="flag" size={14} /> End encounter
         </button>
@@ -1013,6 +1038,16 @@ export function EncounterView({ session, record, editable }: { session: Session;
           <Icon name="sparkle" size={14} /> Generate
         </button>
       </div>
+      {quickOpen && !fromBook && editable ? (
+        <QuickMapPanel
+          session={session}
+          encounter={record.id}
+          onDone={(done) => {
+            setQuickOpen(false);
+            setStatus(done);
+          }}
+        />
+      ) : null}
       {status ? <p className="hint" role="status">{status}</p> : null}
     </div>
   );

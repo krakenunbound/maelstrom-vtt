@@ -3,7 +3,7 @@ import { rangesOf } from "../shared/map/ranges.mjs";
 import { dicePacks } from "./dice/dicePacks";
 import { bookOf } from "../shared/table/restore.mjs";
 import { Icon } from "./ui/icons";
-import { imageWindow, mapWindow, studioOpener, type ImageRef } from "./table/imageWindow";
+import { imageWindow, mapWindow, quickMap, studioOpener, type ImageRef, type QuickMapAsk } from "./table/imageWindow";
 import { gridLabel, preferredCandidateIndex, preferredSceneIndex } from "./foundry/geometry";
 import { withGrid } from "../shared/map/geometry.mjs";
 import { bundleMusic, imageMime, inspectZip, PICTURE, pictureBundle, UVTT, uvttBundle, type ImportCandidate, type LoadedAdventure } from "./foundry/importBundle";
@@ -237,6 +237,10 @@ export function App() {
         if (!current.connected || current.role !== "dm") throw new Error("Not hosting.");
         return live.current.openBytes(new Uint8Array(command.bytes), command.name);
       }
+      if (command.kind === "quick-map") {
+        if (!current.connected || current.role !== "dm") throw new Error("Not hosting.");
+        return live.current.makeQuickMap({ id: String(command.id ?? ""), party: command.party, enemies: command.enemies, ...(command.image ? { image: command.image } : {}), ...(command.bytes ? { bytes: new Uint8Array(command.bytes), name: command.name } : {}) });
+      }
       if (command.kind === "scenes" && command.preload) return live.current.preloadNamed(command.adventure, command.preload);
       if (command.kind === "scenes") return live.current.scenes(command.adventure, command.scene);
       // FG's image window: open an image (the GM's alone), put it in play, a play test, close it.
@@ -444,7 +448,7 @@ export function App() {
         const ofBook = found.some((candidate) => bookOf({ adventure: candidate.name, sceneId: "" }, books).fromBook) || table.scenes.some((scene) => /^fg-/.test(scene.id));
         await window.kraken?.saveBundle(campaignId, ofBook ? null : bytes);
       }
-      return { adventures: found.map((candidate) => candidate.name), opened: found[index].name, ...(music.length ? { music: music.map((track) => `${track.list}/${track.file}`), sounds: music.map((track) => `${track.kind}/${track.list}/${track.file}`) } : {}) };
+      return { adventures: found.map((candidate) => candidate.name), opened: found[index].name, scene: table.scenes[preferredSceneIndex(table.scenes)]?.id ?? "", ...(music.length ? { music: music.map((track) => `${track.list}/${track.file}`), sounds: music.map((track) => `${track.kind}/${track.list}/${track.file}`) } : {}) };
     } finally {
       setBusy(false);
     }
@@ -551,6 +555,26 @@ export function App() {
     mapWindow.front?.();
     return { opened: chosen.name, id: chosen.id, onTable: false };
   }
+  // FG's Quick Map: the picture (an image as the Images list opens it, or a file's bytes) made a map and put on the
+  // table, then the host puts the party and the encounter's creatures in their zones once the table shows it.
+  async function makeQuickMap(ask: QuickMapAsk) {
+    if (!dm) throw new Error(GM("Only the GM makes a quick map."));
+    let sceneId = "";
+    if (ask.image) {
+      const opened = await openImage(ask.image);
+      sceneId = opened.id;
+      if (!opened.onTable) {
+        // The image window's image put in play (it is set a moment after it opens).
+        for (let wait = 0; wait < 50 && live.current.prepNow?.scene.id !== opened.id; wait++) await new Promise((resolve) => setTimeout(resolve, 100));
+        await live.current.playImage();
+      }
+    } else if (ask.bytes) {
+      const opened = await openBytes(ask.bytes, ask.name || "Quick map.png");
+      sceneId = opened.scene;
+    }
+    const placed = await sessionRef.current.content<Record<string, unknown>>("encounter", { action: "quick-map", id: ask.id, party: ask.party, enemies: ask.enemies, ...(sceneId ? { scene: sceneId } : {}) });
+    return { ...placed, sceneId };
+  }
   // Map Studio on this image: its picture (as this window has it) and its master.
   async function openInStudio(shown: MapScene) {
     const kraken = window.kraken;
@@ -599,8 +623,8 @@ export function App() {
     if (!target) throw new Error(`No scene "${sceneName}" in ${pack?.name ?? "the open adventure"}.`);
     return { preloaded: target.name, players: await preloadScene(target) };
   }
-  const live = useRef({ openBytes, scenes, preloadNamed, openImage, closeImage, playImage, openInStudio, prepNow: prep });
-  live.current = { openBytes, scenes, preloadNamed, openImage, closeImage, playImage, openInStudio, prepNow: prep };
+  const live = useRef({ openBytes, scenes, preloadNamed, openImage, closeImage, playImage, openInStudio, makeQuickMap, prepNow: prep });
+  live.current = { openBytes, scenes, preloadNamed, openImage, closeImage, playImage, openInStudio, makeQuickMap, prepNow: prep };
   // A map's quick slot (its window's pin): that scene back on the table; its book's maps opened again first
   // when another adventure is open.
   useEffect(() => {
@@ -643,8 +667,10 @@ export function App() {
   // The GM's screen opens every picture in the image window; a player's keeps its viewer.
   useEffect(() => {
     imageWindow.open = dm ? (image) => live.current.openImage(image) : null;
+    quickMap.make = dm ? (ask) => live.current.makeQuickMap(ask) : null;
     return () => {
       imageWindow.open = null;
+      quickMap.make = null;
     };
   }, [dm]);
   // The table left: the image window goes with it.
