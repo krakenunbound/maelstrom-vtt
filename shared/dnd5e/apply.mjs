@@ -29,6 +29,15 @@ function raceParts(source, lib, choices) {
   const ancestry = ancestries.length === 1 ? ancestries[0] : find(ancestries, choices.ancestry);
   return { species: source, ancestry, ancestries: ancestries.length > 1 ? ancestries : [] };
 }
+// The fixed increases of the character's Legacy race (and subrace) that a 2024 background takes the place of: none
+// when the background now there is a 2024 one already (they were never added), or the background applied is Legacy.
+function legacyRaceIncreases(data, lib, bg) {
+  if (!bg?.is2024 || is2024(find(lib.backgrounds, data.background))) return {};
+  const species = find(lib.species, data.species || data.race);
+  if (!species || is2024(species)) return {};
+  const ancestry = data.ancestry ? find(ancestriesOf(species, lib.ancestries ?? []), data.ancestry) : null;
+  return Object.fromEntries(Object.entries(speciesInfo(species, ancestry).increases).filter(([, n]) => n));
+}
 const legacyKitPicks = (choices) => Object.fromEntries(Object.entries(choices).filter(([key]) => key.startsWith("kitpick:")).map(([key, value]) => [key.slice(8), value]));
 
 /**
@@ -56,6 +65,7 @@ export function applyPlan(data, source, lib, choices = {}) {
     const all = [...plan.decisions, ...asked];
     plan.decisions = all.map((item) => (item.type === "ancestry" ? item : { ...item, options: decisionOptions(item, { ...ctx, decisions: all, choices, fixedSkills: [...kin.skills.base, ...have], knownLanguages: [...kin.languages.base, ...ctx.knownLanguages] }) }));
     if (plan.replaces) plan.notes.push(`${plan.replaces} is replaced as the Race; what it gave stays on the sheet.`);
+    else if (was) plan.notes.push(`The character is already ${was}: applying it again adds what it gives once more.`);
     return plan;
   }
   if (kind === "background") {
@@ -68,6 +78,10 @@ export function applyPlan(data, source, lib, choices = {}) {
     if (plan.kits.length) plan.decisions.push({ id: "kit", type: "kit", label: "Starting Equipment", options: plan.kits.map((kit) => kit.letter) });
     else if (!bg.is2024) plan.legacyKit = backgroundKit2014(source.data?.equipment, lib.items ?? []);
     if (plan.replaces) plan.notes.push(`${plan.replaces} is replaced as the Background; what it gave stays on the sheet.`);
+    else if (was) plan.notes.push(`The character already has the ${was} background: applying it again adds what it gives once more.`);
+    // A 2024 background gives the ability increases: a Legacy race's own fixed ones come off (the wizard counts only one).
+    const off = legacyRaceIncreases(data, lib, bg);
+    if (Object.keys(off).length) plan.notes.push(`The ${data.species || data.race} race's own increases (${Object.entries(off).map(([stat, n]) => `${stat.slice(0, 3).toUpperCase()} +${n}`).join(", ")}) come off: this background gives the increases instead.`);
     return plan;
   }
   // A class: the first one at level 1; another is a level more (the sheet's level up: its Classes' Take a level).
@@ -94,9 +108,12 @@ export function applyPlan(data, source, lib, choices = {}) {
   return plan;
 }
 
-/** What is still to choose (a decision without an allowed answer; a Legacy kit's open picks), as words. */
+/**
+ * What is still to choose (a decision without an allowed answer; a Legacy kit's open picks), as words. A decision
+ * with nothing to offer (an Origin feat with no feats in the active books) does not hold the rest up.
+ */
 export function openChoices(plan, choices = {}) {
-  const open = plan.decisions.filter((item) => !item.options.includes(choices[item.id])).map((item) => item.label);
+  const open = plan.decisions.filter((item) => item.options.length > 0 && !item.options.includes(choices[item.id])).map((item) => item.label);
   const usesKit = plan.legacyKit && (plan.kind === "background" || !plan.decisions.some((item) => item.id === "kit") || choices.kit === "equipment");
   if (usesKit) open.push(...legacyKitItems(plan.legacyKit, legacyKitPicks(choices), []).open);
   return open;
@@ -194,6 +211,7 @@ export function applyChoices(input, source, lib, choices = {}, { wealth = 0 } = 
     summary.push(`Race ${plan.name}`, ...(raised.length ? [raised.join(", ")] : []), `${data.size}, speed ${data.speed}`, ...(kin.darkvision ? [`darkvision ${kin.darkvision} ft`] : []), ...(kin.traits.length ? [`traits: ${kin.traits.map((trait) => trait.name).join(", ")}`] : []));
   } else if (plan.kind === "background") {
     const bg = backgroundInfo(source, lib.items ?? []);
+    raise(data, Object.fromEntries(Object.entries(legacyRaceIncreases(data, lib, bg)).map(([stat, n]) => [stat, -n])));
     data.background = source.name;
     if (bg.is2024) raise(data, { ...asiFrom(plan.decisions, choices, "background:"), ...backgroundFixedIncreases(choices["background:asioption"] ?? "", bg.abilities) });
     const skills = [...bg.skills.base, ...decisionSkills("skill")];

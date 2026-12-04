@@ -1060,7 +1060,7 @@ const TOOLS = [
   {
     name: "kraken_character_drop",
     description:
-      "Drop a record on a character sheet, as dragging it from a list (Classes, Races, Spells, Items, Parcels) onto the sheet in FG (a treasure parcel: its items into the gear and its coins into the purse; a 5E sheet takes items, feats and spells): a race or class package goes into the packages at 1st level (its primes set; a class gives 1st level's hit points; a race replaces the old race), a spell or power into the powers (bound to the one class that casts it), an item into the gear (equipped when it is worn or a weapon). Chat says what was added. A second class is refused (that is dual class or reclass at a level up: kraken_class_change). A 5E sheet takes items only. record: the record's id, or its name (with type to tell same-named records apart).",
+      "Drop a record on a character sheet, as dragging it from a list (Classes, Races, Spells, Items, Parcels) onto the sheet in FG (a treasure parcel: its items into the gear and its coins into the purse; a 5E sheet takes items, feats and spells here, and a race, background or class through kraken_character_apply): a race or class package goes into the packages at 1st level (its primes set; a class gives 1st level's hit points; a race replaces the old race), a spell or power into the powers (bound to the one class that casts it), an item into the gear (equipped when it is worn or a weapon). Chat says what was added. A second class is refused (that is dual class or reclass at a level up: kraken_class_change). record: the record's id, or its name (with type to tell same-named records apart).",
     inputSchema: object({ id: string("The character's record id"), record: string("The record to drop: its id or name"), type: { type: "string", enum: ["siegepackage", "siegepower", "item", "feat", "spell", "treasureparcel"] } }, ["id", "record"]),
     async run(args, ctx) {
       const table = needTable(ctx);
@@ -1071,6 +1071,7 @@ const TOOLS = [
         table.records.get(args.record) ??
         table.records.list(args.type ? { type: args.type } : {}).find((item) => item.type !== "character" && item.name.toLowerCase() === wanted);
       if (!source) throw new Error(`No record "${args.record}".`);
+      if (dnd5e.is5e(character) && ["race", "race_subrace", "background", "class"].includes(source.type)) throw new Error(`On a 5E sheet a ${source.type === "race_subrace" ? "race" : source.type} is applied with its choices: kraken_character_apply.`);
       // A treasure parcel (FG's drop on a sheet): its items into the gear, its coins into the purse.
       if (source.type === "treasureparcel") {
         await require("../content.cjs").parcelAction(table, { action: "character", id: source.id, character: character.id }, "Agent");
