@@ -74,6 +74,9 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | Place, move (one, or several together), change (facing too), remove tokens | `kraken_token_place`, `kraken_token_move` (`ids`, `dcol`, `drow`), `kraken_token_update`, `kraken_token_remove` |
 | A token's ring (right-click): icon buttons round it (elevation, light, hide, combat, target, effects, sheet; a -7/+7 damage box in a fight), the gear for the whole menu | `kraken_token_hud` (token; full; close) |
 | Calendar moons: today's phase of each world's moons | `kraken_calendar` view (`moons`: name, phase, dayOfCycle, cycle) |
+| Accessibility, each person's: text size, reduce motion, colour-blind-safe colours | `kraken_dice_settings` textSize (0.85-1.5), reduceMotion (system, on, off), colorSafe (with `who` for a player) |
+| Preload a scene's picture for the players before showing it | `kraken_scenes` preload (scene name or id) |
+| A picture of the GM's kept by the campaign as a handout, then shared | `kraken_books` picture-add (path), then show (book `@own`, file) |
 | Open, close, lock doors; a door's kind (wood, metal, rusty, oiled, grate: its sound and chat words) | `kraken_door` |
 | Line of sight, token movement lock, what a player sees | `kraken_line_of_sight` |
 | Place, change, remove lights | `kraken_light` |

@@ -8,6 +8,9 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Accessibility, each person's own** (Settings > You at the table > Accessibility): text size 85-150%, reduce motion (follow the device, on, off), and colour-blind-safe colours for sides, health and targets. `kraken_dice_settings` takes `textSize`, `reduceMotion` and `colorSafe`.
+- **Preload for players:** the scene bar's button sends the next scene's picture to every player's browser before it is shown, so it opens at once. `kraken_scenes` preload.
+- **Handouts of the GM's own:** drop a picture on Images (or use its add button) and it is kept with the campaign under This campaign, each with a share button. `kraken_books` picture-add, then show with book `@own`.
 - **Calendar moons:** each world's moons (Earth's Moon, Greyhawk's Luna and Celene, Selûne, Matera, Somal) are drawn for today and on every day, with the name, phase and day of the cycle in the tooltip. `kraken_calendar` view gives today's moons.
 - **Several tokens at once:** with tokens picked (Shift+click, the box, Ctrl+A), Delete, H, the ring's hide and combat buttons, and the menu's size, faction and remove act on all of them. The ring shows how many more are picked.
 - **The GM hears placed sounds:** from the selected token, or from the middle of the map view when none is selected. Before, the GM heard them only through the vision preview.
