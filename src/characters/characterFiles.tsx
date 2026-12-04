@@ -61,15 +61,16 @@ function save(name: string, text: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// A character to a file: Maelstrom's own (.json) or XML (the export button, the card's right-click).
-export function exportCharacter(record: TableRecord, kind: "kraken" | "xml") {
+// A character to a file: Maelstrom's own (.json) or XML (the export button, the card's right-click). records: the
+// table's, so a 5E character's spells go to FG with their level and words.
+export function exportCharacter(record: TableRecord, kind: "kraken" | "xml", records: Record<string, TableRecord> = {}) {
   if (kind === "kraken") save(`${record.name}.kraken.json`, toKrakenFile(record), "application/json");
-  else save(`${record.name}.xml`, toFgXml(record), "application/xml");
+  else save(`${record.name}.xml`, toFgXml(record, { spells: Object.values(records).filter((item) => item.type === "spell") }), "application/xml");
 }
 
 // Export a character as Kraken's file or FG's XML (FG's button_exportchar). The menu closes on a
 // click elsewhere or Escape.
-export function ExportButton({ record }: { record: TableRecord }) {
+export function ExportButton({ record, records }: { record: TableRecord; records?: Record<string, TableRecord> }) {
   const [menu, setMenu] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   const list = useRef<HTMLSpanElement>(null);
@@ -109,7 +110,7 @@ export function ExportButton({ record }: { record: TableRecord }) {
             data-export="kraken"
             onClick={() => {
               setMenu(false);
-              exportCharacter(record, "kraken");
+              exportCharacter(record, "kraken", records);
             }}
           >
             Maelstrom file (.json)
@@ -120,7 +121,7 @@ export function ExportButton({ record }: { record: TableRecord }) {
             data-export="fg"
             onClick={() => {
               setMenu(false);
-              exportCharacter(record, "xml");
+              exportCharacter(record, "xml", records);
             }}
           >
             XML character (.xml)

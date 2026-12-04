@@ -148,7 +148,7 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
               ) : null}
               {editing && mine && record ? (
                 <span className="charselect-tools">
-                  <ExportButton record={record} />
+                  <ExportButton record={record} records={session.records} />
                   {gm ? (
                     <button type="button" className="character-file-button" data-action="delete-character" aria-label={`Delete ${entry.name}`} title={`Delete ${entry.name}`} onClick={() => remove(entry)}>
                       <Icon name="trash" size={15} />

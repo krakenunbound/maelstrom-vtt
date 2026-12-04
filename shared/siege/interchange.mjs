@@ -19,6 +19,8 @@
 
 import { STATS, addItem, derive, nextId, plainName } from "./engine.mjs";
 import { buildFromSpec } from "./builder.mjs";
+import { isD20 } from "../dnd5e/rules.mjs";
+import { toFg5eXml } from "../dnd5e/fgcharacter.mjs";
 
 export const KRAKEN_FORMAT = "kraken-character";
 
@@ -378,6 +380,9 @@ function xmlNode(name, value, indent) {
   }
   return "";
 }
-export function toFgXml(record) {
+// A D&D 5E (or Descending Darkness) character goes out as FG 5E's character XML (shared/dnd5e/fgcharacter.mjs);
+// options.spells: the campaign's spells, for each spell's level and words.
+export function toFgXml(record, options = {}) {
+  if (record?.data?.ruleset && isD20(String(record.data.ruleset))) return toFg5eXml(record, options);
   return `<?xml version="1.0" encoding="utf-8"?>\n<root version="4.7" release="1.0|CoreRPG:7">\n${xmlNode("character", { ...record.data, name: record.name }, 1)}</root>\n`;
 }
