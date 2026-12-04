@@ -743,19 +743,19 @@ function ownPictureAdd({ name, bytes }) {
 }
 async function studioAdopt({ name, bytes }) {
   if (!table || !hosted) return null;
-  const { file, sceneOf } = ownPictureAdd({ name, bytes });
+  const { file, record, sceneOf } = ownPictureAdd({ name, bytes });
   // Map Studio works on the map's master by its scene (as the table's /table/own-map names it):
   // nothing else opens (the image window shows it when the GM opens it from Images).
   const meta = await require("sharp")(bytes, { limitInputPixels: 200_000_000 }).metadata();
   const id = sceneOf(file);
   const grid = table.agent.map.gridOf(id);
-  const scene = { id, name: known?.name ?? title, width: meta.width, height: meta.height, padding: 0, grid };
+  const scene = { id, name: record.name, width: meta.width, height: meta.height, padding: 0, grid };
   const { url } = await studioUrl();
   const studio = studioAssets();
   await studio.whenReady();
   const asset = await studio.imageImport(bytes, scene.name);
   const token = bridge().openSession({ sceneId: id, scene, name: scene.name, pictureId: asset.id, size: { width: asset.width, height: asset.height }, campaignId: hosted.id });
-  return { url: `${url}/?kraken=${token}`, token, file, sceneId: id, record: known?.id ?? null };
+  return { url: `${url}/?kraken=${token}`, token, file, sceneId: id, record: record.id };
 }
 // A floor (or an encounter state) of a map with floors, opened from the map Map Studio works on: its own
 // map in the campaign (Campaign > Images), made from its picture the first time, found by its file after.
