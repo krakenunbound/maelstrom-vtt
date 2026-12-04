@@ -69,7 +69,7 @@ the token's right-click menu and a new GM's first run.
    interface, sidebar, canvas controls...) and its first world opens with
    Getting Started and Inviting Your Players cards in chat. Maelstrom's start
    screen links the Quickstart and Tutorials pages of the wiki, but nothing
-   in the app walks a new GM through it.
+   in the app walks a new GM through it. Done (1.0): a Getting started checklist that ticks itself and a six-stop tour (src/ui/GettingStarted.tsx).
 4. **Concentration shown on the caster.** Maelstrom tracks it correctly and
    ends it everywhere, but the caster's token and tracker row show nothing.
    Add a Concentrating effect (the concentration icon already exists in the

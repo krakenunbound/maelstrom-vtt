@@ -128,7 +128,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [x] Import a campaign .zip (export exists). **Done (1.0):** campaigns.cjs importZip, from the Campaigns window.
 - [x] Map Studio pictures in the rolling backups. **Done (1.0):** campaigns.cjs backup adds the pictures folder.
 - [x] Pause doesn't hold the character wizards or character improvement.
-- [ ] Lower: first-run GM checklist and tour. (Session timer done (1.0); an Assistant GM role, i18n, an add-on API and voice/video are not in 1.0, see docs/release-1.0.md; light themes and accessibility done.) Was: first-run GM checklist and tour, an Assistant GM role, a session
+- [x] Lower: first-run GM checklist and tour. **Done (1.0):** Getting started checklist and tour (check-first-run). (Session timer done (1.0); an Assistant GM role, i18n, an add-on API and voice/video are not in 1.0, see docs/release-1.0.md; light themes and accessibility done.) Was: first-run GM checklist and tour, an Assistant GM role, a session
       timer, light/high-contrast themes, i18n, an add-on API on the manifests,
       voice/video.
 
