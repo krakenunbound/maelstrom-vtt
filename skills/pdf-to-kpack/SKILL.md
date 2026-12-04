@@ -840,7 +840,10 @@ Refresh), and hand over, and nothing less:
   engines): type them `Gear`.
 - **Empty fields that mean "none"** (`xpbonus: {}`) where the book gives a
   value: leave a field out when the book is silent, fill it when it is not.
-- **A rules book's monsters left as pages**: each is an `npc` record.
+- **A rules book's monsters left as pages**: each is an `npc` record
+  (`build_monster_records.py --layout becmi|5e|generic`, section 14, for the
+  layouts it reads; check its records against the game's with
+  `sample_record.mjs`).
 - **Monsters with no `ac`**; **ranges where the rules want dice** (`4-18` is
   `2d8+2`); **one damage for several attacks** (write one per attack in order,
   a word for an effect: `1d10/petrification`).
@@ -894,7 +897,7 @@ Refresh), and hand over, and nothing less:
 | `recover_page_image.py` | `"<pdf>" <page> <xref> <out.jpg>`: a page's scan straight from its image, when the page renders blank |
 | `restore_scan_tiles.py` | `<extracted.jpg> <out.png> --from-row <y> --shift <px> [--black n] [--gray-offset n] [--preserve-top n]`: realign a JPEG scan whose 16-pixel tiles shifted |
 | `build_book_records.py` | `"<work folder>"`: `book-index.json` + `pages/*.html` + `extra-records.json` + `monster-records.json` into `records.json`, checking markup, frames and pictures |
-| `build_monster_records.py` | `<groups.json> "<work folder>"`: for D&D BECMI-style stat tables only (Armor Class, Hit Dice, Move, Attacks, Damage, No. Appearing, Save As, Morale, Treasure Type, Alignment, XP value): fills each `<!-- monster stats: <key> -->` marker in a template page with the checked table and writes the same cells as `npc` records to `monster-records.json`. Other games' creatures go in `extra-records.json` |
+| `build_monster_records.py` | `<source> "<work folder>" [--layout becmi\|5e\|generic]`, writes `npc` records to `monster-records.json`. `becmi` (default): `<source>` is groups.json for D&D BECMI-style stat tables (Armor Class, Hit Dice, Move, Attacks, Damage, No. Appearing, Save As, Morale, Treasure Type, Alignment, XP value); fills each `<!-- monster stats: <key> -->` marker in a template page with the checked table. `5e`: `<source>` is a text file of checked D&D 5E / SRD stat blocks (the 2014 or 2024 layout), read exactly as the app's Import NPC reads them. `generic`: a text file of short blocks, the name then labelled values (`AC 13 (shield), HP 7 (2d8), Attacks 1 spear, Damage 1d6, Move 30'`, also `HD`, `Morale`, `Save As`, `Alignment`, `XP`, `Special`), unlabelled lines the creature's text. Text blocks are split by a `---` line; a block missing what its layout needs (5E: AC, HP, abilities, CR; generic: AC, HP, attacks) stops the build. Other shapes go in `extra-records.json` |
 | `check_roll_tables.py` | `"<work folder>"`: `tables/*.json` against the tables in `pages/` (section 5.6) |
 | `audit_book_text.py` | `"<pdf>" "<work folder>" [--first n] [--last n]`: words in the PDF missing from the pages' HTML, to look at |
 | `check_book_reader.mjs` | `<repo> "<pack>"`: open every contents entry, link and picture as Books does |
