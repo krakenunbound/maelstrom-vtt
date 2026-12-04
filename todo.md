@@ -32,7 +32,7 @@ way are in [BUGLIST.md](BUGLIST.md), "Found writing the guides".
 ### Rulesets
 - [x] Pack games (game.json): a `naturalTests` field (today every lone d20 is cheered, initiative too), an e2e plan (BECMI), the class XP bonus on awards (only Basic Fantasy adds it). **Done:** `naturalTests` in game.json (default attacks, saves, checks, group saves and checks; INIT and TABLE dropped); awards add the class's bonus or penalty from the active books; a D&D BECMI plan in scripts/e2e/rulesets.mjs (needs the GM's Set 1 pack; not run yet). check-pack-game.
 - [ ] Per-game combat hooks (docs/core-ui-design.md 4.7) instead of branches by game name in combat.cjs and siege.cjs.
-- [ ] A theme option for `scripts/shot-sheets.mjs`, so light and dark checks are screenshots, not by hand.
+- [x] A theme option for `scripts/shot-sheets.mjs`, so light and dark checks are screenshots, not by hand. **Done:** `--themes light,dark` (or theme ids, maelstrom, all) on shoot, flow, wizard and tracker, each run's names ending in `-theme-<id>`; `--dry` opens nothing. check-shot-args (not run against real windows yet).
 
 ### Not in 1.0 (decided, docs/release-1.0.md)
 - [ ] Phones and tablets for players (desktop browsers today; touch pan and pinch zoom work).
