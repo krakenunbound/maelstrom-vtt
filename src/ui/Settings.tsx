@@ -224,7 +224,7 @@ export function SettingsWindow({ session }: { session: Session }) {
     { id: "party", label: "Party", title: "Party sheet visibility, top portraits and campaign currency", gmOnly: true },
     { id: "chat", label: "Chat", title: "Creature voice, spoken languages and modifier presets", gmOnly: true },
     { id: "rules", label: "Game Options", title: "This game's options and house rules, and its character creation options", show: hasGameOptions || hasHouseRules || hasPlayerManifestPanels },
-    { id: "table", label: "Table & Tools", title: "Campaign folders, Map Studio art folders, export/import settings and logs", gmOnly: true },
+    { id: "table", label: "Table & Tools", title: "Campaign folders, Map Studio art folders, the Foundry VTT data folder, export/import settings and logs", gmOnly: true },
   ];
   const visibleTabs = tabs.filter((item) => (item.show !== undefined ? item.show : !item.gmOnly || gm));
   const activeTab: SettingsTab = visibleTabs.some((item) => item.id === tab) ? tab : "you";
@@ -850,7 +850,7 @@ function StudioFoldersSetting() {
     void kraken?.studioSettings?.().then(setSettings).catch((reason: Error) => setError(reason.message));
   }, []);
   if (!kraken?.studioSettings) return null;
-  const save = (patch: { dungeondraftFolders?: string[]; packFolders?: string[] }) =>
+  const save = (patch: { dungeondraftFolders?: string[]; packFolders?: string[]; foundryDataFolder?: string }) =>
     void kraken.studioSettings?.(patch).then(setSettings).catch((reason: Error) => setError(reason.message));
   const lists: [keyof Pick<StudioSettings, "dungeondraftFolders" | "packFolders">, "dd" | "pack", string, string][] = [
     ["dungeondraftFolders", "dd", "Dungeondraft packs", "Folders holding .dungeondraft_pack files"],
@@ -890,6 +890,41 @@ function StudioFoldersSetting() {
           </div>
         </div>
       ))}
+      {/* Foundry VTT's Data folder, where Modules > Packs > From Foundry VTT finds the GM's Foundry modules: the
+          GM's choice, else Foundry's own data path setting, else its default place (kraken_studio foundryDataFolder). */}
+      <div className="studio-folder-list" data-studio-folders="foundryDataFolder">
+        <span className="set-text">
+          <span className="set-label">Foundry VTT data folder</span>
+          <span className="set-hint">
+            Where your Foundry modules are found to make packs of.{" "}
+            {settings?.foundry ? (settings.foundry.from === "settings" ? "Your choice." : settings.foundry.from === "foundry" ? "From Foundry's own data path setting." : "Foundry's usual place.") : ""}
+          </span>
+        </span>
+        <div className="studio-folder-items">
+          {settings?.foundry ? (
+            <span className={settings.found[settings.foundry.folder] === false ? "studio-folder missing" : "studio-folder"} data-folder={settings.foundry.folder} data-foundry-from={settings.foundry.from} title={settings.found[settings.foundry.folder] === false ? "This folder is not there" : settings.foundry.folder}>
+              {settings.foundry.folder}
+              {settings.foundry.from === "settings" ? (
+                <button type="button" data-action="studio-foundry-reset" aria-label="Find Foundry's data folder again" title="Find Foundry's data folder again (Foundry's own setting, else its usual place)" onClick={() => save({ foundryDataFolder: "" })}>
+                  ×
+                </button>
+              ) : null}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            data-action="studio-foundry-folder"
+            title="Choose Foundry VTT's Data folder (the one holding modules)"
+            onClick={() => {
+              void kraken.studioPickFolder?.("foundry").then((folder) => {
+                if (folder) save({ foundryDataFolder: folder });
+              });
+            }}
+          >
+            Choose…
+          </button>
+        </div>
+      </div>
     </SettingsSection>
   );
 }

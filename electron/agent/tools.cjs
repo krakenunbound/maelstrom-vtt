@@ -2779,11 +2779,12 @@ const TOOLS = [
   {
     name: "kraken_studio",
     description:
-      "Map Studio's asset packs (the GM's Settings > Map Studio art): which folders it reads. action settings: read them; with dungeondraftFolders and/or packFolders (lists of folder paths on the GM's computer), set them and read the art again. dungeondraftFolders: folders of Dungeondraft packs (.dungeondraft_pack); packFolders: folders of art packs (.mod) beyond Fantasy Grounds' modules folder (which is read anyway). Nothing is assumed: a GM with none has none. found says which folders exist.",
-    inputSchema: object({ action: { type: "string", enum: ["settings"] }, dungeondraftFolders: { type: "array", items: { type: "string" } }, packFolders: { type: "array", items: { type: "string" } } }, ["action"]),
+      "Map Studio's asset packs (the GM's Settings > Map Studio art): which folders it reads. action settings: read them; with dungeondraftFolders and/or packFolders (lists of folder paths on the GM's computer), set them and read the art again. dungeondraftFolders: folders of Dungeondraft packs (.dungeondraft_pack); packFolders: folders of art packs (.mod) beyond Fantasy Grounds' modules folder (which is read anyway). Nothing is assumed: a GM with none has none. found says which folders exist. foundryDataFolder (Settings > Table & Tools > Foundry VTT data folder): Foundry VTT's Data folder (or its user data folder holding Data), where Maelstrom finds the GM's Foundry modules to make packs of; \"\" goes back to finding it (Foundry's own data path setting in its Config/options.json, else Foundry's default place). foundry says the folder in use and from (settings, foundry or default).",
+    inputSchema: object({ action: { type: "string", enum: ["settings"] }, dungeondraftFolders: { type: "array", items: { type: "string" } }, packFolders: { type: "array", items: { type: "string" } }, foundryDataFolder: string("Foundry VTT's data folder; empty to find it again") }, ["action"]),
     async run(args, ctx) {
       if (!ctx.studio) throw new Error("Map Studio runs in the Kraken app.");
-      const change = args.dungeondraftFolders !== undefined || args.packFolders !== undefined ? { ...(args.dungeondraftFolders !== undefined ? { dungeondraftFolders: args.dungeondraftFolders } : {}), ...(args.packFolders !== undefined ? { packFolders: args.packFolders } : {}) } : null;
+      const keys = ["dungeondraftFolders", "packFolders", "foundryDataFolder"].filter((key) => args[key] !== undefined);
+      const change = keys.length ? Object.fromEntries(keys.map((key) => [key, args[key]])) : null;
       return out(await ctx.studio.settings(change));
     },
   },

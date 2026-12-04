@@ -76,7 +76,7 @@ const DISK_ARGS = {
   kraken_decal: ["path"],
   kraken_tower: ["path"],
   kraken_encounter: ["picturePath"],
-  kraken_studio: ["dungeondraftFolders", "packFolders"],
+  kraken_studio: ["dungeondraftFolders", "packFolders", "foundryDataFolder"],
 };
 // Any value counts, not only a string: the tools read a list or an object as text too (["C:\\a.json"]).
 const given = (value) => value != null && (typeof value === "object" || String(value).trim() !== "");
