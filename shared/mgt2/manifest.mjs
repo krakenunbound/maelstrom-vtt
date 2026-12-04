@@ -136,9 +136,13 @@ const sheet = {
           path: "inventorylist",
           hook: "item",
           select: { path: "carried", label: "{name} carried", kind: "select", number: true, default: 1, zeroIsEmpty: true, title: "Ready (worn or in hand), carried or stowed", options: [{ value: "2", label: "Ready" }, { value: "1", label: "Carried" }, { value: "0", label: "Stowed" }] },
-          fields: [{ path: "count", label: "{name} count", kind: "number", default: 1, zeroIsEmpty: true }],
+          // Mass in kg (bookkeeping's load: STR + END + Athletics (strength) carried freely).
+          fields: [
+            { path: "count", label: "{name} count", kind: "number", default: 1, zeroIsEmpty: true },
+            { path: "weight", label: "{name} mass", kind: "number", default: 0, title: "Mass of one, in kg" },
+          ],
           name: { path: "name" },
-          head: { select: "Status", fields: ["#"], name: "Item" },
+          head: { select: "Status", fields: ["#", "kg"], name: "Item" },
           small: [{ if: { defined: "tl" }, then: "TL{tl} · ", else: "" }, { if: { positive: "protection" }, then: "protection +{protection}", else: "" }, { if: { has: "damage" }, then: "{damage}[ · {traits}]", else: "" }],
           remove: { aria: "Drop {name}", title: "Drop it" },
         },
@@ -185,7 +189,7 @@ export default {
   // dropped and the floor at 0 damage stay the host's own.
   edit: {
     text: ["playername", "notes", "appearance", "gender", "species", "homeworld", "contacts", "allies", "enemies", "ship", "background"],
-    number: ["characteristics.(str|dex|end|int|edu|soc).score", "skills.&.level", "hp.wounds", "age", "ac.misc", "initiative.misc", "careers.#+.(terms|rank)", "coins.*.amount", "inventorylist.*.(count|carried)"],
+    number: ["characteristics.(str|dex|end|int|edu|soc).score", "skills.&.level", "hp.wounds", "age", "ac.misc", "initiative.misc", "careers.#+.(terms|rank)", "coins.*.amount", "inventorylist.*.(count|carried|weight)"],
     remove: ["inventorylist"],
   },
 };

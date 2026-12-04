@@ -83,29 +83,38 @@
 							<damage type="string">2d6</damage>
 							<skill type="string">Firearms</skill>
 							<range type="string">10 m</range>
-							<description type="formattedtext"><p>Low-velocity rounds that will not hole a hull. The spacer's sidearm.</p></description>
+							<magazine type="number">6</magazine>
+							<description type="formattedtext"><p>Low-velocity rounds that will not hole a hull. The spacer's sidearm. Six shots; reload with a pistol magazine.</p></description>
 							<count type="number">1</count>
 						</id-00002>
 						<id-00003>
+							<name type="string">Pistol Magazine</name>
+							<type type="string">Gear</type>
+							<subtype type="string">Equipment</subtype>
+							<cost type="string">15 cr</cost>
+							<description type="formattedtext"><p>A full magazine for a snub pistol or a service pistol. Loaded when the gun runs dry.</p></description>
+							<count type="number">2</count>
+						</id-00003>
+						<id-00004>
 							<name type="string">Comm Bead</name>
 							<type type="string">Gear</type>
 							<subtype type="string">Equipment</subtype>
 							<cost type="string">150 cr</cost>
 							<description type="formattedtext"><p>An earpiece radio with a 10 km range, or ship-to-crew anywhere within a ship.</p></description>
 							<count type="number">1</count>
-						</id-00003>
-						<id-00004>
+						</id-00004>
+						<id-00005>
 							<name type="string">Data Slate</name>
 							<type type="string">Gear</type>
 							<subtype type="string">Equipment</subtype>
 							<cost type="string">200 cr</cost>
 							<description type="formattedtext"><p>A tablet for maps, records and hacking tools: needed for Electronics tasks on a system.</p></description>
 							<count type="number">1</count>
-						</id-00004>
+						</id-00005>
 					</items>
 				</id-00001>
 			</startingequipmentlist>
-			<startingequipment type="string">Flight Jacket, Snub Pistol, Comm Bead, Data Slate</startingequipment>
+			<startingequipment type="string">Flight Jacket, Snub Pistol, Pistol Magazine (2), Comm Bead, Data Slate</startingequipment>
 			<text type="formattedtext"><p>You served aboard a warship or a patrol cutter: watch rotations, drills, and the long silence of a skein transit.</p><p><b>Signature skill:</b> Pilot 1. <b>Choose from:</b> Pilot, Astrogation, Gunnery, Electronics, Leadership, Tactics, Zero-G. <b>Starting credits:</b> 1500.</p><p><i>Former ranks:</i> rating, ensign, lieutenant.</p><p><b>Tricks</b> (one each time you gain a Mark; see Marks):</p><list><li><b>Berth Hands.</b> A Boon on Pilot when you are docking, undocking, or holding a ship still against another hull.</li><li><b>Watch Captain.</b> Once per fight, one ally who can hear you takes their turn immediately after yours.</li><li><b>Skein Stomach.</b> A skein transit does not wear on you: a Boon on Grit checks made during a jump, and on tasks to keep a ship running through one.</li></list></text>
 			<tricks>
 				<id-00001>
@@ -154,10 +163,19 @@
 							<damage type="string">3d6</damage>
 							<skill type="string">Firearms</skill>
 							<range type="string">100 m</range>
-							<description type="formattedtext"><p>A short rifle that fits through a hatch.</p></description>
+							<magazine type="number">20</magazine>
+							<description type="formattedtext"><p>A short rifle that fits through a hatch. Twenty shots; reload with a carbine magazine.</p></description>
 							<count type="number">1</count>
 						</id-00002>
 						<id-00003>
+							<name type="string">Carbine Magazine</name>
+							<type type="string">Gear</type>
+							<subtype type="string">Equipment</subtype>
+							<cost type="string">25 cr</cost>
+							<description type="formattedtext"><p>A full twenty-round magazine for a carbine.</p></description>
+							<count type="number">2</count>
+						</id-00003>
+						<id-00004>
 							<name type="string">Knife</name>
 							<type type="string">Weapon</type>
 							<subtype type="string">Melee</subtype>
@@ -167,19 +185,19 @@
 							<range type="string">Melee</range>
 							<description type="formattedtext"><p>A utility blade. Everyone carries one; few admit they have used it.</p></description>
 							<count type="number">1</count>
-						</id-00003>
-						<id-00004>
+						</id-00004>
+						<id-00005>
 							<name type="string">Medkit</name>
 							<type type="string">Gear</type>
 							<subtype type="string">Equipment</subtype>
 							<cost type="string">300 cr</cost>
 							<description type="formattedtext"><p>Dressings, stims and a diagnostic cuff: +2 to Medicine tasks. A Medicine task (Standard) with it restores 1d6 Stamina plus the Effect, once per wound.</p></description>
 							<count type="number">1</count>
-						</id-00004>
+						</id-00005>
 					</items>
 				</id-00001>
 			</startingequipmentlist>
-			<startingequipment type="string">Flak Vest, Carbine, Knife, Medkit</startingequipment>
+			<startingequipment type="string">Flak Vest, Carbine, Carbine Magazine (2), Knife, Medkit</startingequipment>
 			<text type="formattedtext"><p>You were the one sent through the airlock first. Boarding actions, station security, and things you do not talk about.</p><p><b>Signature skill:</b> Firearms 1. <b>Choose from:</b> Firearms, Melee, Athletics, Heavy Weapons, Tactics, Recon, Zero-G, Leadership. <b>Starting credits:</b> 1000.</p><p><i>Former ranks:</i> trooper, corporal, sergeant.</p><p><b>Tricks</b> (one each time you gain a Mark; see Marks):</p><list><li><b>First Through.</b> A Boon on the first attack you make in a fight after you come through a hatch, a breach, or an airlock.</li><li><b>Button Up.</b> While you wear armour, allies within two metres get +1 Armour until the start of your next turn. Say so when you take your turn. It does not stack with itself.</li><li><b>Count the Room.</b> A Boon on the first Recon or Tactics task you make when you enter a compartment you have not been in.</li></list></text>
 			<tricks>
 				<id-00001>
@@ -228,29 +246,38 @@
 							<damage type="string">3d6</damage>
 							<skill type="string">Firearms</skill>
 							<range type="string">20 m</range>
-							<description type="formattedtext"><p>A reliable slug-thrower. Do not fire it at the windows.</p></description>
+							<magazine type="number">12</magazine>
+							<description type="formattedtext"><p>A reliable slug-thrower. Do not fire it at the windows. Twelve shots; reload with a pistol magazine.</p></description>
 							<count type="number">1</count>
 						</id-00002>
 						<id-00003>
+							<name type="string">Pistol Magazine</name>
+							<type type="string">Gear</type>
+							<subtype type="string">Equipment</subtype>
+							<cost type="string">15 cr</cost>
+							<description type="formattedtext"><p>A full magazine for a snub pistol or a service pistol. Loaded when the gun runs dry.</p></description>
+							<count type="number">2</count>
+						</id-00003>
+						<id-00004>
 							<name type="string">Hand Scanner</name>
 							<type type="string">Gear</type>
 							<subtype type="string">Equipment</subtype>
 							<cost type="string">900 cr</cost>
 							<description type="formattedtext"><p>Reads radiation, atmosphere, life signs and power within 50 m: +2 to Recon in the dark or behind bulkheads.</p></description>
 							<count type="number">1</count>
-						</id-00003>
-						<id-00004>
+						</id-00004>
+						<id-00005>
 							<name type="string">Breather Mask</name>
 							<type type="string">Gear</type>
 							<subtype type="string">Equipment</subtype>
 							<cost type="string">100 cr</cost>
 							<description type="formattedtext"><p>Filters a thin or tainted atmosphere for 12 hours.</p></description>
 							<count type="number">1</count>
-						</id-00004>
+						</id-00005>
 					</items>
 				</id-00001>
 			</startingequipmentlist>
-			<startingequipment type="string">Flight Jacket, Service Pistol, Hand Scanner, Breather Mask</startingequipment>
+			<startingequipment type="string">Flight Jacket, Service Pistol, Pistol Magazine (2), Hand Scanner, Breather Mask</startingequipment>
 			<text type="formattedtext"><p>You charted the empty places: survey runs, first landings, months alone with the ship's voice.</p><p><b>Signature skill:</b> Recon 1. <b>Choose from:</b> Recon, Pilot, Survival, Astrogation, Stealth, Drive, Science, Mechanics. <b>Starting credits:</b> 1200.</p><p><i>Former ranks:</i> surveyor, pathfinder.</p><p><b>Tricks</b> (one each time you gain a Mark; see Marks):</p><list><li><b>Cold Read.</b> A Boon on Recon to notice a leak, a nest, a trap, or something still alive.</li><li><b>Long Way Round.</b> Once per job, if you have an hour and you have seen the trouble coming, you get the crew past one patrol, rock field, or closed dock without a roll.</li><li><b>First Boot.</b> A Boon on Survival or Science the first time you step onto a world, station, or wreck none of the crew has visited.</li></list></text>
 			<tricks>
 				<id-00001>
@@ -299,29 +326,38 @@
 							<damage type="string">2d6</damage>
 							<skill type="string">Firearms</skill>
 							<range type="string">10 m</range>
-							<description type="formattedtext"><p>Low-velocity rounds that will not hole a hull. The spacer's sidearm.</p></description>
+							<magazine type="number">6</magazine>
+							<description type="formattedtext"><p>Low-velocity rounds that will not hole a hull. The spacer's sidearm. Six shots; reload with a pistol magazine.</p></description>
 							<count type="number">1</count>
 						</id-00002>
 						<id-00003>
+							<name type="string">Pistol Magazine</name>
+							<type type="string">Gear</type>
+							<subtype type="string">Equipment</subtype>
+							<cost type="string">15 cr</cost>
+							<description type="formattedtext"><p>A full magazine for a snub pistol or a service pistol. Loaded when the gun runs dry.</p></description>
+							<count type="number">1</count>
+						</id-00003>
+						<id-00004>
 							<name type="string">Comm Bead</name>
 							<type type="string">Gear</type>
 							<subtype type="string">Equipment</subtype>
 							<cost type="string">150 cr</cost>
 							<description type="formattedtext"><p>An earpiece radio with a 10 km range, or ship-to-crew anywhere within a ship.</p></description>
 							<count type="number">1</count>
-						</id-00003>
-						<id-00004>
+						</id-00004>
+						<id-00005>
 							<name type="string">Data Slate</name>
 							<type type="string">Gear</type>
 							<subtype type="string">Equipment</subtype>
 							<cost type="string">200 cr</cost>
 							<description type="formattedtext"><p>A tablet for maps, records and hacking tools: needed for Electronics tasks on a system.</p></description>
 							<count type="number">1</count>
-						</id-00004>
+						</id-00005>
 					</items>
 				</id-00001>
 			</startingequipmentlist>
-			<startingequipment type="string">Mesh Undersuit, Snub Pistol, Comm Bead, Data Slate</startingequipment>
+			<startingequipment type="string">Mesh Undersuit, Snub Pistol, Pistol Magazine, Comm Bead, Data Slate</startingequipment>
 			<text type="formattedtext"><p>You bought low and sold far away: cargo manifests, port fees and handshakes in bad bars.</p><p><b>Signature skill:</b> Trade 1. <b>Choose from:</b> Trade, Persuade, Deceive, Streetwise, Pilot, Electronics, Leadership. <b>Starting credits:</b> 3000.</p><p><i>Former ranks:</i> purser, factor, master.</p><p><b>Tricks</b> (one each time you gain a Mark; see Marks):</p><list><li><b>Fair Price.</b> When you sell cargo or salvage, make a Trade task. Add 10% to the price for each point of Effect, to at most double. A failure is the offered price, not a worse one.</li><li><b>Open Account.</b> On a station you have visited before, a Persuade task (Standard) gets a night's berth, a meal, or one useful name, on credit.</li><li><b>Clean Manifest.</b> Once per inspection, one item you are carrying is not on the list, unless they search your person. Say which item when the list is asked for.</li></list></text>
 			<tricks>
 				<id-00001>
@@ -441,29 +477,38 @@
 							<damage type="string">2d6</damage>
 							<skill type="string">Firearms</skill>
 							<range type="string">10 m</range>
-							<description type="formattedtext"><p>Low-velocity rounds that will not hole a hull. The spacer's sidearm.</p></description>
+							<magazine type="number">6</magazine>
+							<description type="formattedtext"><p>Low-velocity rounds that will not hole a hull. The spacer's sidearm. Six shots; reload with a pistol magazine.</p></description>
 							<count type="number">1</count>
 						</id-00002>
 						<id-00003>
+							<name type="string">Pistol Magazine</name>
+							<type type="string">Gear</type>
+							<subtype type="string">Equipment</subtype>
+							<cost type="string">15 cr</cost>
+							<description type="formattedtext"><p>A full magazine for a snub pistol or a service pistol. Loaded when the gun runs dry.</p></description>
+							<count type="number">1</count>
+						</id-00003>
+						<id-00004>
 							<name type="string">Medkit</name>
 							<type type="string">Gear</type>
 							<subtype type="string">Equipment</subtype>
 							<cost type="string">300 cr</cost>
 							<description type="formattedtext"><p>Dressings, stims and a diagnostic cuff: +2 to Medicine tasks. A Medicine task (Standard) with it restores 1d6 Stamina plus the Effect, once per wound.</p></description>
 							<count type="number">1</count>
-						</id-00003>
-						<id-00004>
+						</id-00004>
+						<id-00005>
 							<name type="string">Stim Patch</name>
 							<type type="string">Gear</type>
 							<subtype type="string">Equipment</subtype>
 							<cost type="string">60 cr</cost>
 							<description type="formattedtext"><p>Shrugs off pain: ignore being Down for 3 turns, then take 1d6 damage. One use.</p></description>
 							<count type="number">3</count>
-						</id-00004>
+						</id-00005>
 					</items>
 				</id-00001>
 			</startingequipmentlist>
-			<startingequipment type="string">Flight Jacket, Snub Pistol, Medkit, Stim Patch (3)</startingequipment>
+			<startingequipment type="string">Flight Jacket, Snub Pistol, Pistol Magazine, Medkit, Stim Patch (3)</startingequipment>
 			<text type="formattedtext"><p>Ship's doctor, field medic or clinic worker: you have kept people alive with less than you needed.</p><p><b>Signature skill:</b> Medicine 1. <b>Choose from:</b> Medicine, Science, Electronics, Persuade, Survival, Recon. <b>Starting credits:</b> 1500.</p><p><i>Former ranks:</i> orderly, doctor.</p><p><b>Tricks</b> (one each time you gain a Mark; see Marks):</p><list><li><b>Stay With Me.</b> A Medicine task to bring someone back from Down is Easy. They wake with 1d6 Stamina plus your Effect, still hurt.</li><li><b>Two at Once.</b> With a medkit, your Medicine action in a fight can treat two willing people instead of one. Roll once and use it for both.</li><li><b>Right Dose.</b> A stim patch you administer does not deal its crash damage.</li></list></text>
 			<tricks>
 				<id-00001>
@@ -512,10 +557,19 @@
 							<damage type="string">3d6</damage>
 							<skill type="string">Firearms</skill>
 							<range type="string">20 m</range>
-							<description type="formattedtext"><p>A reliable slug-thrower. Do not fire it at the windows.</p></description>
+							<magazine type="number">12</magazine>
+							<description type="formattedtext"><p>A reliable slug-thrower. Do not fire it at the windows. Twelve shots; reload with a pistol magazine.</p></description>
 							<count type="number">1</count>
 						</id-00002>
 						<id-00003>
+							<name type="string">Pistol Magazine</name>
+							<type type="string">Gear</type>
+							<subtype type="string">Equipment</subtype>
+							<cost type="string">15 cr</cost>
+							<description type="formattedtext"><p>A full magazine for a snub pistol or a service pistol. Loaded when the gun runs dry.</p></description>
+							<count type="number">1</count>
+						</id-00003>
+						<id-00004>
 							<name type="string">Knife</name>
 							<type type="string">Weapon</type>
 							<subtype type="string">Melee</subtype>
@@ -525,19 +579,19 @@
 							<range type="string">Melee</range>
 							<description type="formattedtext"><p>A utility blade. Everyone carries one; few admit they have used it.</p></description>
 							<count type="number">1</count>
-						</id-00003>
-						<id-00004>
+						</id-00004>
+						<id-00005>
 							<name type="string">Grapple Line</name>
 							<type type="string">Gear</type>
 							<subtype type="string">Equipment</subtype>
 							<cost type="string">80 cr</cost>
 							<description type="formattedtext"><p>50 m of line and a magnetic grapple, rated for zero-g work.</p></description>
 							<count type="number">1</count>
-						</id-00004>
+						</id-00005>
 					</items>
 				</id-00001>
 			</startingequipmentlist>
-			<startingequipment type="string">Flight Jacket, Service Pistol, Knife, Grapple Line</startingequipment>
+			<startingequipment type="string">Flight Jacket, Service Pistol, Pistol Magazine, Knife, Grapple Line</startingequipment>
 			<text type="formattedtext"><p>You moved on whenever it got complicated: odd jobs, borrowed names and quick exits.</p><p><b>Signature skill:</b> Streetwise 1. <b>Choose from:</b> Streetwise, Stealth, Deceive, Melee, Firearms, Drive, Athletics, Persuade. <b>Starting credits:</b> 600.</p><p><i>Former ranks:</i> none worth mentioning.</p><p><b>Tricks</b> (one each time you gain a Mark; see Marks):</p><list><li><b>Already Gone.</b> A Boon on Stealth to leave a room, a berth, or a station while attention is elsewhere.</li><li><b>Borrowed.</b> Once per session you have one common tool, a magazine of quiet rounds, or a snub pistol you did not pay for. It wants to go back. If it does not, someone comes asking next session.</li><li><b>Smile and Step.</b> When you succeed at Deceive in a crowd, you are out of that scene before anyone thinks to check your story.</li></list></text>
 			<tricks>
 				<id-00001>
@@ -605,7 +659,8 @@
 				<damage type="string">2d6</damage>
 				<skill type="string">Firearms</skill>
 				<range type="string">10 m</range>
-				<description type="formattedtext"><p>Low-velocity rounds that will not hole a hull. The spacer's sidearm.</p></description>
+				<magazine type="number">6</magazine>
+				<description type="formattedtext"><p>Low-velocity rounds that will not hole a hull. The spacer's sidearm. Six shots; reload with a pistol magazine.</p></description>
 				<picture type="string">images/item/snubpistol.webp@Apeira Astra Crew Handbook</picture>
 			</snubpistol>
 			<servicepistol>
@@ -616,7 +671,8 @@
 				<damage type="string">3d6</damage>
 				<skill type="string">Firearms</skill>
 				<range type="string">20 m</range>
-				<description type="formattedtext"><p>A reliable slug-thrower. Do not fire it at the windows.</p></description>
+				<magazine type="number">12</magazine>
+				<description type="formattedtext"><p>A reliable slug-thrower. Do not fire it at the windows. Twelve shots; reload with a pistol magazine.</p></description>
 				<picture type="string">images/item/servicepistol.webp@Apeira Astra Crew Handbook</picture>
 			</servicepistol>
 			<laserpistol>
@@ -627,7 +683,8 @@
 				<damage type="string">3d6</damage>
 				<skill type="string">Firearms</skill>
 				<range type="string">30 m</range>
-				<description type="formattedtext"><p>A focused beam from a palm-sized power pack (20 shots).</p></description>
+				<magazine type="number">20</magazine>
+				<description type="formattedtext"><p>A focused beam from a palm-sized power pack (20 shots); a spare power pack swaps in.</p></description>
 				<picture type="string">images/item/laserpistol.webp@Apeira Astra Crew Handbook</picture>
 			</laserpistol>
 			<scattergun>
@@ -638,7 +695,8 @@
 				<damage type="string">4d6</damage>
 				<skill type="string">Firearms</skill>
 				<range type="string">10 m</range>
-				<description type="formattedtext"><p>A short shotgun for close corridors. Past 10 m, halve the damage.</p></description>
+				<magazine type="number">6</magazine>
+				<description type="formattedtext"><p>A short shotgun for close corridors. Past 10 m, halve the damage. Six shells; reload with scattergun shells.</p></description>
 				<picture type="string">images/item/scattergun.webp@Apeira Astra Crew Handbook</picture>
 			</scattergun>
 			<carbine>
@@ -649,7 +707,8 @@
 				<damage type="string">3d6</damage>
 				<skill type="string">Firearms</skill>
 				<range type="string">100 m</range>
-				<description type="formattedtext"><p>A short rifle that fits through a hatch.</p></description>
+				<magazine type="number">20</magazine>
+				<description type="formattedtext"><p>A short rifle that fits through a hatch. Twenty shots; reload with a carbine magazine.</p></description>
 				<picture type="string">images/item/carbine.webp@Apeira Astra Crew Handbook</picture>
 			</carbine>
 			<rifle>
@@ -660,7 +719,8 @@
 				<damage type="string">4d6</damage>
 				<skill type="string">Firearms</skill>
 				<range type="string">300 m</range>
-				<description type="formattedtext"><p>A frontier rifle: long range, heavy recoil, too much gun for a ship.</p></description>
+				<magazine type="number">10</magazine>
+				<description type="formattedtext"><p>A frontier rifle: long range, heavy recoil, too much gun for a ship. Ten shots; reload with a rifle magazine.</p></description>
 				<picture type="string">images/item/rifle.webp@Apeira Astra Crew Handbook</picture>
 			</rifle>
 			<laserrifle>
@@ -671,7 +731,8 @@
 				<damage type="string">4d6</damage>
 				<skill type="string">Firearms</skill>
 				<range type="string">500 m</range>
-				<description type="formattedtext"><p>Silent, recoilless, and expensive to power.</p></description>
+				<magazine type="number">40</magazine>
+				<description type="formattedtext"><p>Silent, recoilless, and expensive to power. Forty shots from a heavy power pack.</p></description>
 				<picture type="string">images/item/laserrifle.webp@Apeira Astra Crew Handbook</picture>
 			</laserrifle>
 			<rotarycannon>
@@ -682,7 +743,8 @@
 				<damage type="string">5d6</damage>
 				<skill type="string">Heavy Weapons</skill>
 				<range type="string">400 m</range>
-				<description type="formattedtext"><p>A spinning-barrel heavy gun. Needs a Brawn of 9, or a mount.</p></description>
+				<magazine type="number">100</magazine>
+				<description type="formattedtext"><p>A spinning-barrel heavy gun. Needs a Brawn of 9, or a mount. A hundred rounds on a cannon belt.</p></description>
 				<picture type="string">images/item/rotarycannon.webp@Apeira Astra Crew Handbook</picture>
 			</rotarycannon>
 			<cuttinglaser>
@@ -889,6 +951,55 @@
 				<description type="formattedtext"><p>Ten low-velocity rounds for a snub pistol or a service pistol. They will not hole a hull. Damage dice of that gun are one step smaller (a 3d6 gun does 2d6) while they are loaded.</p></description>
 				<picture type="string">images/item/quietround.webp@Apeira Astra Crew Handbook</picture>
 			</quietrounds>
+			<pistolmagazine>
+				<name type="string">Pistol Magazine</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Equipment</subtype>
+				<cost type="string">15 cr</cost>
+				<description type="formattedtext"><p>A full magazine for a snub pistol or a service pistol. Loaded when the gun runs dry.</p></description>
+			</pistolmagazine>
+			<carbinemagazine>
+				<name type="string">Carbine Magazine</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Equipment</subtype>
+				<cost type="string">25 cr</cost>
+				<description type="formattedtext"><p>A full twenty-round magazine for a carbine.</p></description>
+			</carbinemagazine>
+			<riflemagazine>
+				<name type="string">Rifle Magazine</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Equipment</subtype>
+				<cost type="string">25 cr</cost>
+				<description type="formattedtext"><p>A full ten-round magazine for a frontier rifle.</p></description>
+			</riflemagazine>
+			<scattergunshells>
+				<name type="string">Scattergun Shells</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Equipment</subtype>
+				<cost type="string">15 cr</cost>
+				<description type="formattedtext"><p>A loader of six shells for a scattergun.</p></description>
+			</scattergunshells>
+			<powerpack>
+				<name type="string">Power Pack</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Equipment</subtype>
+				<cost type="string">100 cr</cost>
+				<description type="formattedtext"><p>A palm-sized charge for a laser pistol: twenty shots. Recharges from ship power in an hour.</p></description>
+			</powerpack>
+			<heavypowerpack>
+				<name type="string">Heavy Power Pack</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Equipment</subtype>
+				<cost type="string">300 cr</cost>
+				<description type="formattedtext"><p>A charge for a laser rifle: forty shots. Recharges from ship power in four hours.</p></description>
+			</heavypowerpack>
+			<cannonbelt>
+				<name type="string">Cannon Belt</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Equipment</subtype>
+				<cost type="string">400 cr</cost>
+				<description type="formattedtext"><p>A hundred linked rounds for a rotary cannon. Heavy.</p></description>
+			</cannonbelt>
 			<boardingcharge>
 				<name type="string">Boarding Charge</name>
 				<type type="string">Gear</type>
@@ -1507,7 +1618,7 @@
 			</p0015>
 			<p0016>
 				<name type="string">What Credits Buy</name>
-				<text type="formattedtext"><p>Credits buy what a port will sell. A yard, a clinic, or a lockup may refuse the expensive pieces. In Kraken, the crew wizard's shop sells all of this at the price below.</p><p><b>Knife</b> (20 cr; damage 1d6, Melee, Melee). A utility blade. Everyone carries one; few admit they have used it.</p><p><b>Shock Baton</b> (150 cr; damage 2d6, Melee, Melee). A security officer's stun stick. A target hit makes a Grit check (Standard) or loses its next turn.</p><p><b>Cutlass</b> (200 cr; damage 2d6, Melee, Melee). The boarding blade of the old navies: no ricochets inside a hull.</p><p><b>Snub Pistol</b> (150 cr; damage 2d6, 10 m, Firearms). Low-velocity rounds that will not hole a hull. The spacer's sidearm.</p><p><b>Service Pistol</b> (250 cr; damage 3d6, 20 m, Firearms). A reliable slug-thrower. Do not fire it at the windows.</p><p><b>Laser Pistol</b> (1200 cr; damage 3d6, 30 m, Firearms). A focused beam from a palm-sized power pack (20 shots).</p><p><b>Scattergun</b> (300 cr; damage 4d6, 10 m, Firearms). A short shotgun for close corridors. Past 10 m, halve the damage.</p><p><b>Carbine</b> (400 cr; damage 3d6, 100 m, Firearms). A short rifle that fits through a hatch.</p><p><b>Rifle</b> (500 cr; damage 4d6, 300 m, Firearms). A frontier rifle: long range, heavy recoil, too much gun for a ship.</p><p><b>Laser Rifle</b> (3500 cr; damage 4d6, 500 m, Firearms). Silent, recoilless, and expensive to power.</p><p><b>Rotary Cannon</b> (6000 cr; damage 5d6, 400 m, Heavy Weapons). A spinning-barrel heavy gun. Needs a Brawn of 9, or a mount.</p><p><b>Cutting Laser</b> (600 cr; damage 2d6, Melee, Melee). A hull-cutting tool. As a weapon it is clumsy; through a bulkhead it is a door.</p><p><b>Flight Jacket</b> (100 cr; armour 1). Padded and lined: a little protection, a lot of pockets.</p><p><b>Mesh Undersuit</b> (500 cr; armour 3). Woven ballistic fibre, worn under clothing.</p><p><b>Flak Vest</b> (400 cr; armour 5). Heavy plates front and back. Obvious.</p><p><b>Vac Suit</b> (1500 cr; armour 4). A sealed suit with 6 hours of air. In vacuum without one: 1d6 damage a turn.</p><p><b>Combat Armour</b> (15000 cr; armour 10). Military plate with a sealed helmet and 6 hours of air. Not sold to just anyone.</p><p><b>Medkit</b> (300 cr). Dressings, stims and a diagnostic cuff: +2 to Medicine tasks. A Medicine task (Standard) with it restores 1d6 Stamina plus the Effect, once per wound.</p><p><b>Toolkit</b> (400 cr). Spanners, drivers, a multimeter and a cutting torch: needed for most Mechanics and Engineering tasks.</p><p><b>Hand Scanner</b> (900 cr). Reads radiation, atmosphere, life signs and power within 50 m: +2 to Recon in the dark or behind bulkheads.</p><p><b>Comm Bead</b> (150 cr). An earpiece radio with a 10 km range, or ship-to-crew anywhere within a ship.</p><p><b>Data Slate</b> (200 cr). A tablet for maps, records and hacking tools: needed for Electronics tasks on a system.</p><p><b>Breather Mask</b> (100 cr). Filters a thin or tainted atmosphere for 12 hours.</p><p><b>Mag Boots</b> (250 cr). Keep your feet on the deck in zero gravity: no Zero-G task to stand, fight or walk.</p><p><b>Flashlight</b> (20 cr). A bright beam 30 m long. Dark ships are very dark.</p><p><b>Emergency Beacon</b> (300 cr). Broadcasts a distress call on every band for 30 days.</p><p><b>Ration Packs (5)</b> (25 cr). Five days of food that tastes of the packet.</p><p><b>Grapple Line</b> (80 cr). 50 m of line and a magnetic grapple, rated for zero-g work.</p><p><b>Stim Patch</b> (60 cr). Shrugs off pain: ignore being Down for 3 turns, then take 1d6 damage. One use.</p><p><b>Hull Tape</b> (40 cr). A palm-sized reel of sealing tape. It holds a suit puncture or a hairline hull crack for one hour, or until someone leans on it.</p><p><b>Patch Foam</b> (150 cr). One use. Sprayed into a vac-suit leak, it sets in one turn and the suit holds. It will not seal a hatch.</p><p><b>Shoulder Lamp</b> (50 cr). A lamp on a strap, both hands free. Thirty metres of hard light, and everyone can see who is wearing it.</p><p><b>Line Gun</b> (350 cr). Fires a magnetic grapple and 30 m of line. A Zero-G or Athletics task (Standard) to hit a hull, a hatch, or a person.</p><p><b>Shock Net</b> (450 cr). A folded net. Thrown with Athletics (Standard) out to 10 m: the target makes a Brawn check (Hard) or loses its next turn. Folding it to throw again takes one action.</p><p><b>Quiet Rounds</b> (100 cr). Ten low-velocity rounds for a snub pistol or a service pistol. They will not hole a hull. Damage dice of that gun are one step smaller (a 3d6 gun does 2d6) while they are loaded.</p><p><b>Boarding Charge</b> (1200 cr). A shaped charge for a hatch, not a person. It opens an ordinary interior hatch in one action and is loud in every compartment next door. Anyone in the square beyond the hatch when it goes takes 4d6, armour applies. One use.</p><p><b>Claim Beacon</b> (500 cr). A fist-sized Accord beacon. Set it on a hull and it shouts your filing on the salvage band. Spoofing or silencing one is an Electronics task (Hard).</p><p><b>Registry Stylus</b> (300 cr). Files a claim or a rescue to the nearest Accord desk, if any band can hear you. The desk still has to stamp it.</p><p><b>Survey Buoy</b> (700 cr). Drop it in a belt, a wreck, or a dark corridor. For one day, while the buoy lives, Recon tasks in that place and a ship's sensor sweeps of it (Electronics) have a Boon.</p><p><b>Skein Chart</b> (600 cr). A local chart, bought not stolen. One Boon on a single Astrogation task in the sector named on the slip. Then it is ordinary paper.</p><p><b>Trade Seal</b> (80 cr). A tamper-evident seal for a crate. Breaking it is obvious. Forging one is an Electronics or Deceive task (Hard), and the yard keeps a list.</p><p><b>Cold Pack</b> (40 cr). One use. Takes the edge off a burn, a radiation flush, or the crash after a stim. The next damage of that kind in the scene is 2 less, to a minimum of 0.</p><p><b>Doc Box</b> (2200 cr). A crate-sized automedic. Once a day, a person with no Medicine may attempt one Medicine task with no untrained penalty. A medic using it has a Boon. Refill: 200 credits, at any clinic.</p><p><b>Mag Clamp</b> (200 cr). A plate and a strap. It holds a crate, a door-wheel, or a willing person to a hull in zero-g. An unwilling person gets a Brawn check (Hard) to twist free.</p></text>
+				<text type="formattedtext"><p>Credits buy what a port will sell. A yard, a clinic, or a lockup may refuse the expensive pieces. In Kraken, the crew wizard's shop sells all of this at the price below.</p><p><b>Knife</b> (20 cr; damage 1d6, Melee, Melee). A utility blade. Everyone carries one; few admit they have used it.</p><p><b>Shock Baton</b> (150 cr; damage 2d6, Melee, Melee). A security officer's stun stick. A target hit makes a Grit check (Standard) or loses its next turn.</p><p><b>Cutlass</b> (200 cr; damage 2d6, Melee, Melee). The boarding blade of the old navies: no ricochets inside a hull.</p><p><b>Snub Pistol</b> (150 cr; damage 2d6, 10 m, Firearms). Low-velocity rounds that will not hole a hull. The spacer's sidearm. Six shots; reload with a pistol magazine.</p><p><b>Service Pistol</b> (250 cr; damage 3d6, 20 m, Firearms). A reliable slug-thrower. Do not fire it at the windows. Twelve shots; reload with a pistol magazine.</p><p><b>Laser Pistol</b> (1200 cr; damage 3d6, 30 m, Firearms). A focused beam from a palm-sized power pack (20 shots); a spare power pack swaps in.</p><p><b>Scattergun</b> (300 cr; damage 4d6, 10 m, Firearms). A short shotgun for close corridors. Past 10 m, halve the damage. Six shells; reload with scattergun shells.</p><p><b>Carbine</b> (400 cr; damage 3d6, 100 m, Firearms). A short rifle that fits through a hatch. Twenty shots; reload with a carbine magazine.</p><p><b>Rifle</b> (500 cr; damage 4d6, 300 m, Firearms). A frontier rifle: long range, heavy recoil, too much gun for a ship. Ten shots; reload with a rifle magazine.</p><p><b>Laser Rifle</b> (3500 cr; damage 4d6, 500 m, Firearms). Silent, recoilless, and expensive to power. Forty shots from a heavy power pack.</p><p><b>Rotary Cannon</b> (6000 cr; damage 5d6, 400 m, Heavy Weapons). A spinning-barrel heavy gun. Needs a Brawn of 9, or a mount. A hundred rounds on a cannon belt.</p><p><b>Cutting Laser</b> (600 cr; damage 2d6, Melee, Melee). A hull-cutting tool. As a weapon it is clumsy; through a bulkhead it is a door.</p><p><b>Flight Jacket</b> (100 cr; armour 1). Padded and lined: a little protection, a lot of pockets.</p><p><b>Mesh Undersuit</b> (500 cr; armour 3). Woven ballistic fibre, worn under clothing.</p><p><b>Flak Vest</b> (400 cr; armour 5). Heavy plates front and back. Obvious.</p><p><b>Vac Suit</b> (1500 cr; armour 4). A sealed suit with 6 hours of air. In vacuum without one: 1d6 damage a turn.</p><p><b>Combat Armour</b> (15000 cr; armour 10). Military plate with a sealed helmet and 6 hours of air. Not sold to just anyone.</p><p><b>Medkit</b> (300 cr). Dressings, stims and a diagnostic cuff: +2 to Medicine tasks. A Medicine task (Standard) with it restores 1d6 Stamina plus the Effect, once per wound.</p><p><b>Toolkit</b> (400 cr). Spanners, drivers, a multimeter and a cutting torch: needed for most Mechanics and Engineering tasks.</p><p><b>Hand Scanner</b> (900 cr). Reads radiation, atmosphere, life signs and power within 50 m: +2 to Recon in the dark or behind bulkheads.</p><p><b>Comm Bead</b> (150 cr). An earpiece radio with a 10 km range, or ship-to-crew anywhere within a ship.</p><p><b>Data Slate</b> (200 cr). A tablet for maps, records and hacking tools: needed for Electronics tasks on a system.</p><p><b>Breather Mask</b> (100 cr). Filters a thin or tainted atmosphere for 12 hours.</p><p><b>Mag Boots</b> (250 cr). Keep your feet on the deck in zero gravity: no Zero-G task to stand, fight or walk.</p><p><b>Flashlight</b> (20 cr). A bright beam 30 m long. Dark ships are very dark.</p><p><b>Emergency Beacon</b> (300 cr). Broadcasts a distress call on every band for 30 days.</p><p><b>Ration Packs (5)</b> (25 cr). Five days of food that tastes of the packet.</p><p><b>Grapple Line</b> (80 cr). 50 m of line and a magnetic grapple, rated for zero-g work.</p><p><b>Stim Patch</b> (60 cr). Shrugs off pain: ignore being Down for 3 turns, then take 1d6 damage. One use.</p><p><b>Hull Tape</b> (40 cr). A palm-sized reel of sealing tape. It holds a suit puncture or a hairline hull crack for one hour, or until someone leans on it.</p><p><b>Patch Foam</b> (150 cr). One use. Sprayed into a vac-suit leak, it sets in one turn and the suit holds. It will not seal a hatch.</p><p><b>Shoulder Lamp</b> (50 cr). A lamp on a strap, both hands free. Thirty metres of hard light, and everyone can see who is wearing it.</p><p><b>Line Gun</b> (350 cr). Fires a magnetic grapple and 30 m of line. A Zero-G or Athletics task (Standard) to hit a hull, a hatch, or a person.</p><p><b>Shock Net</b> (450 cr). A folded net. Thrown with Athletics (Standard) out to 10 m: the target makes a Brawn check (Hard) or loses its next turn. Folding it to throw again takes one action.</p><p><b>Quiet Rounds</b> (100 cr). Ten low-velocity rounds for a snub pistol or a service pistol. They will not hole a hull. Damage dice of that gun are one step smaller (a 3d6 gun does 2d6) while they are loaded.</p><p><b>Pistol Magazine</b> (15 cr). A full magazine for a snub pistol or a service pistol. Loaded when the gun runs dry.</p><p><b>Carbine Magazine</b> (25 cr). A full twenty-round magazine for a carbine.</p><p><b>Rifle Magazine</b> (25 cr). A full ten-round magazine for a frontier rifle.</p><p><b>Scattergun Shells</b> (15 cr). A loader of six shells for a scattergun.</p><p><b>Power Pack</b> (100 cr). A palm-sized charge for a laser pistol: twenty shots. Recharges from ship power in an hour.</p><p><b>Heavy Power Pack</b> (300 cr). A charge for a laser rifle: forty shots. Recharges from ship power in four hours.</p><p><b>Cannon Belt</b> (400 cr). A hundred linked rounds for a rotary cannon. Heavy.</p><p><b>Boarding Charge</b> (1200 cr). A shaped charge for a hatch, not a person. It opens an ordinary interior hatch in one action and is loud in every compartment next door. Anyone in the square beyond the hatch when it goes takes 4d6, armour applies. One use.</p><p><b>Claim Beacon</b> (500 cr). A fist-sized Accord beacon. Set it on a hull and it shouts your filing on the salvage band. Spoofing or silencing one is an Electronics task (Hard).</p><p><b>Registry Stylus</b> (300 cr). Files a claim or a rescue to the nearest Accord desk, if any band can hear you. The desk still has to stamp it.</p><p><b>Survey Buoy</b> (700 cr). Drop it in a belt, a wreck, or a dark corridor. For one day, while the buoy lives, Recon tasks in that place and a ship's sensor sweeps of it (Electronics) have a Boon.</p><p><b>Skein Chart</b> (600 cr). A local chart, bought not stolen. One Boon on a single Astrogation task in the sector named on the slip. Then it is ordinary paper.</p><p><b>Trade Seal</b> (80 cr). A tamper-evident seal for a crate. Breaking it is obvious. Forging one is an Electronics or Deceive task (Hard), and the yard keeps a list.</p><p><b>Cold Pack</b> (40 cr). One use. Takes the edge off a burn, a radiation flush, or the crash after a stim. The next damage of that kind in the scene is 2 less, to a minimum of 0.</p><p><b>Doc Box</b> (2200 cr). A crate-sized automedic. Once a day, a person with no Medicine may attempt one Medicine task with no untrained penalty. A medic using it has a Boon. Refill: 200 credits, at any clinic.</p><p><b>Mag Clamp</b> (200 cr). A plate and a strap. It holds a crate, a door-wheel, or a willing person to a hull in zero-g. An unwilling person gets a Brawn check (Hard) to twist free.</p></text>
 			</p0016>
 			<p0017>
 				<name type="string">Combat</name>
