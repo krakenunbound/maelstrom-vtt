@@ -110,6 +110,14 @@ Fantasy Grounds modules and their history, [kraken-pack-format.md](kraken-pack-f
   `Data/modules`): follow
   **[skills/foundry-to-kpack/SKILL.md](../skills/foundry-to-kpack/SKILL.md)**
   (**Modules > Packs > From Foundry VTT**, or `kraken_packs` `foundry-make`).
+  A conversion is done only when `npm run foundry-conversion` (every document
+  against the module's packs, field by field) and `npm run pack-lists` both
+  pass. A loss is fixed in the importer
+  (`electron/importers/foundryModule.cjs`), never in the pack; packs already
+  made are mended with `npm run repair-foundry-packs`, which keeps the art,
+  prices and records added since. Maelstrom finds Foundry's `Data` folder by
+  the GM's setting (**Settings > Table & Tools > Foundry VTT data folder**),
+  else Foundry's own data path setting, else its usual place.
 - **From a PDF or your own notes**: `npm run kpack:make` builds a pack from a
   folder of records and pictures. A PDF is converted by
   [skills/pdf-to-kpack/SKILL.md](../skills/pdf-to-kpack/SKILL.md), the one guide for it, and is done only

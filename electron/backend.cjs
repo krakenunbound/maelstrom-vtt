@@ -200,19 +200,10 @@ function makePacks(ids) {
   return { queued, waiting: packJob.queue.length + (packJob.current ? 1 : 0) };
 }
 // Foundry VTT's own data folder (its modules: what the GM bought for Foundry), as Foundry keeps it on this
-// computer, or the folder the GM named in Settings (foundryDataFolder).
+// computer: the folder the GM named in Settings (foundryDataFolder), else Foundry's own data path setting, else its
+// default place (foundryData.cjs).
 function foundryDataFolder() {
-  let given = "";
-  try {
-    given = String(JSON.parse(fs.readFileSync(STUDIO_SETTINGS(), "utf8")).foundryDataFolder ?? "").trim();
-  } catch {
-    given = "";
-  }
-  if (given) return given;
-  const home = require("os").homedir();
-  if (process.platform === "win32") return path.join(process.env.LOCALAPPDATA || path.join(home, "AppData", "Local"), "FoundryVTT", "Data");
-  if (process.platform === "darwin") return path.join(home, "Library", "Application Support", "FoundryVTT", "Data");
-  return path.join(home, ".local", "share", "FoundryVTT", "Data");
+  return require("./foundryData.cjs").foundryDataFolder({ given: studioSettings().foundryDataFolder }).folder;
 }
 // The GM's Foundry modules that hold content (scenes, journals, actors, items, tables or an adventure), and
 // whether each is a pack here already.
@@ -233,7 +224,9 @@ function foundryModulesView() {
       if (!content.length) continue;
       const title = String(manifest.title ?? entry.name).replace(/\s*\|\s*The MAD Cartographer$/i, "").trim();
       const words = { Adventure: "an adventure", Scene: "maps", JournalEntry: "journals", Actor: "creatures", Item: "items", RollTable: "tables" };
-      rows.push({ id: entry.name, title, packs: [...new Set(content.map((pack) => words[pack.type]))], system: (manifest.relationships?.systems ?? [])[0]?.id ?? (manifest.packs ?? []).find((pack) => pack.system)?.system ?? "", made: made.has(title.toLowerCase()), state: packJob.current === `foundry:${entry.name}` ? "making" : packJob.queue.includes(`foundry:${entry.name}`) ? "waiting" : "" });
+      // What its pack could not bring over (skipped packs, playlists, links out...), from the pack's own manifest.
+      const notes = require("./importers/foundryModule.cjs").reportLines(made.get(title.toLowerCase())?.foundryReport);
+      rows.push({ id: entry.name, title, packs: [...new Set(content.map((pack) => words[pack.type]))], system: (manifest.relationships?.systems ?? [])[0]?.id ?? (manifest.packs ?? []).find((pack) => pack.system)?.system ?? "", made: made.has(title.toLowerCase()), notes, state: packJob.current === `foundry:${entry.name}` ? "making" : packJob.queue.includes(`foundry:${entry.name}`) ? "waiting" : "" });
     } catch {
       /* not a module Maelstrom can read */
     }
@@ -582,15 +575,19 @@ function studioSettingsFile() {
   } catch {
     return {};
   }
+};
+function studioSettings() {
+  return readStudioSettings(studioSettingsRaw());
 }
 const studioSettings = () => studioSettingsLib.readSettings(studioSettingsFile());
 // What Settings shows: the choices, the folders in use (and where they came from), and which are there.
 function studioSettingsView() {
   const now = studioSettings();
   const fg = fgDataFolderInfo();
-  const foundry = foundryDataFolder();
-  const all = [...now.dungeondraftFolders, ...now.packFolders, fg.folder, foundry];
-  return { ...now, fgData: { folder: fg.folder, from: fg.from }, foundryData: { folder: foundry, from: now.foundryDataFolder ? "setting" : "default" }, found: Object.fromEntries(all.map((folder) => [folder, fs.existsSync(folder)])) };
+  // Foundry's: the GM's choice, else Foundry's own data path setting (Config/options.json), else its usual place.
+  const foundry = require("./foundryData.cjs").foundryDataFolder({ given: now.foundryDataFolder });
+  const all = [...now.dungeondraftFolders, ...now.packFolders, fg.folder, foundry.folder];
+  return { ...now, fgData: { folder: fg.folder, from: fg.from }, foundryData: { folder: foundry.folder, from: foundry.from === "settings" ? "setting" : foundry.from }, found: Object.fromEntries(all.map((folder) => [folder, fs.existsSync(folder)])) };
 }
 function writeAtomic(file, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true });

@@ -907,7 +907,7 @@ function DataFoldersSetting() {
   if (!kraken?.studioSettings) return null;
   const save = (patch: { fgDataFolder?: string; foundryDataFolder?: string }) =>
     void kraken.studioSettings?.(patch).then(setSettings).catch((reason: Error) => setError(reason.message));
-  const FROM: Record<string, string> = { env: "set by KRAKEN_FG_DATA", setting: "your choice", fg: "Fantasy Grounds' own setting", default: "the usual place" };
+  const FROM: Record<string, string> = { env: "set by KRAKEN_FG_DATA", setting: "your choice", fg: "Fantasy Grounds' own setting", foundry: "Foundry's own setting", default: "the usual place" };
   const rows: ["fgDataFolder" | "foundryDataFolder", "fgData" | "foundryData", "fg" | "foundry", string, string][] = [
     ["fgDataFolder", "fgData", "fg", "Fantasy Grounds data", "The folder holding Fantasy Grounds' modules, campaigns and extensions: books are made into packs from its modules"],
     ["foundryDataFolder", "foundryData", "foundry", "Foundry VTT data", "Foundry's Data folder, holding its modules, systems and worlds"],

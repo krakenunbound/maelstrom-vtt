@@ -82,7 +82,7 @@ export type KrakenPacksApi = {
   view: (input?: { ruleset?: string }) => Promise<KrakenPacksView>;
   make: (ids: string[]) => Promise<{ queued: string[]; waiting: number }>;
   // Foundry VTT's modules on this computer, and making packs of them (electron/importers/foundryModule.cjs).
-  foundry?: () => Promise<{ folder: string; modules: { id: string; title: string; packs: string[]; system: string; made: boolean; state: string }[] }>;
+  foundry?: () => Promise<{ folder: string; modules: { id: string; title: string; packs: string[]; system: string; made: boolean; state: string; notes?: string[] }[] }>;
   makeFoundry?: (ids: string[]) => Promise<{ queued: string[]; waiting: number }>;
   openFolder: () => Promise<string>;
   onEvent: (handler: (event: { id: string; ok: boolean }) => void) => () => void;
@@ -170,7 +170,7 @@ export type KrakenApi = {
 // Map Studio's asset pack folders, and whether each is there.
 // fgDataFolder, foundryDataFolder: the GM's choices ("" = found by itself); fgData, foundryData: the folders in use and
 // where they came from (env: KRAKEN_FG_DATA, setting, fg: Fantasy Grounds' own setting, default).
-export type DataFolderInUse = { folder: string; from: "env" | "setting" | "fg" | "default" };
+export type DataFolderInUse = { folder: string; from: "env" | "setting" | "fg" | "foundry" | "default" };
 export type StudioSettings = { dungeondraftFolders: string[]; packFolders: string[]; fgDataFolder?: string; foundryDataFolder?: string; fgData?: DataFolderInUse; foundryData?: DataFolderInUse; found: Record<string, boolean> };
 
 // Kraken's updater: looked for once at launch; off from the source; what it found.

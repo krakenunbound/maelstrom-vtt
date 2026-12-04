@@ -141,6 +141,12 @@ function FoundryModules({ onMade, making }: { onMade: () => void; making: string
                 <small>
                   {module.system === "dnd5e" ? "D&D 5E" : module.system || "Any game"} · {module.packs.join(", ")} · {module.state === "making" ? "Making…" : module.state === "waiting" ? "Waiting" : module.made ? "Pack made" : "No pack yet"}
                 </small>
+                {/* What its pack could not bring over: said, never silent. */}
+                {module.made && module.notes?.length ? (
+                  <small className="hint" data-foundry-notes>
+                    {module.notes.join(" ")}
+                  </small>
+                ) : null}
               </span>
               <button type="button" className="ghost" data-foundry-make={module.id} disabled={Boolean(module.state)} onClick={() => void make([module.id])}>
                 {module.made ? "Make again" : "Make pack"}
