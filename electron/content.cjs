@@ -673,7 +673,7 @@ function quickMapPlace(table, battle, args) {
     const existing = table.map.tokens().find((token) => token.recordId === hero.id);
     if (existing) {
       const spot = at("party");
-      const centre = spot.col !== undefined ? table.map.squareCenter(spot.col, spot.row, existing.squares) : spot;
+      const centre = spot.col !== undefined ? table.map.squareCenter(spot.col, spot.row, existing) : spot;
       table.map.move(existing.id, centre, table.seat, { snap: false });
       party.push({ id: existing.id, name: existing.name });
       continue;
