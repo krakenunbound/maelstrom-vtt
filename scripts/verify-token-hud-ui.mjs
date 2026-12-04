@@ -13,7 +13,8 @@ import { mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import readline from "node:readline";
-import { _electron as electron } from "playwright-core";
+import { _electron as electron, chromium } from "playwright-core";
+import { CHROME } from "./lib/chrome.mjs";
 
 const problems = [];
 const check = (condition, message) => {
@@ -175,6 +176,55 @@ try {
   await settle(600);
   check(!(await tokenEffects()).some((effect) => /^Prone/.test(effect.label)), "and takes it off");
   await tool("kraken_table_options", { theme: "" });
+
+  // 9. A player's ring (the engine's, any game): on the GM's goblin, Whisper goes to the GM and Act on it targets it
+  //    with their character and opens its sheet at its combat tab; on their own token neither shows. The GM's ring on
+  //    the player's token whispers that player.
+  await tool("kraken_token_hud", { close: true });
+  await tool("kraken_characters", { action: "give", id: id(hero), owner: "Ann" });
+  // In the fight, so the hero's targets are kept (the goblin joined it in step 3).
+  await tool("kraken_combat", { action: "add", recordId: id(hero) }).catch(() => undefined);
+  const browser = await chromium.launch({ args: ["--mute-audio"], executablePath: CHROME, headless: true });
+  try {
+    const seat = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
+    seat.on("pageerror", (error) => problems.push(`player page: ${error.message}`));
+    await seat.goto("http://127.0.0.1:47463/");
+    await seat.fill('input[name="name"]', "Ann");
+    await seat.fill('input[name="account-password"]', "test-pass");
+    await seat.click('button[type="submit"]');
+    await seat.waitForSelector(".sidebar");
+    await seat.waitForSelector(sel);
+    // Windows the player has open (Character Selection) stand over the map: tucked away.
+    for (let n = 0; n < 6 && (await seat.locator('[data-window]:not([data-window="map"]) [data-action="window-minimize"]:visible').count()); n++) await seat.locator('[data-window]:not([data-window="map"]) [data-action="window-minimize"]:visible').first().click();
+    await seat.click(sel, { button: "right" });
+    await seat.waitForSelector(`[data-token-hud="${gob.id}"]`);
+    check((await seat.locator('.token-hud [data-action="hud-whisper"]').getAttribute("data-whisper-to")) === "GM", "a player's ring on the GM's goblin: Whisper to the GM");
+    await seat.click('.token-hud [data-action="hud-whisper"]');
+    await settle(300);
+    check((await seat.inputValue('.chat-entry input[aria-label="Message"]')) === "/w GM ", "Whisper starts a whisper to the GM in the chat line");
+    await seat.click(sel, { button: "right" });
+    await seat.waitForSelector('.token-hud [data-action="hud-act"]');
+    await seat.click('.token-hud [data-action="hud-act"]');
+    await seat.waitForSelector('[data-window="sheet"] [data-sheet-tab="combat"][aria-selected="true"]', { timeout: 15000 }).catch(() => undefined);
+    check((await seat.locator('[data-window="sheet"] [data-sheet-tab="combat"][aria-selected="true"]').count()) === 1, "Act on it opens the character's sheet at its combat tab");
+    await seat.keyboard.press("Escape");
+    for (let n = 0; n < 6 && (await seat.locator('[data-window]:not([data-window="map"]) [data-action="window-minimize"]:visible').count()); n++) await seat.locator('[data-window]:not([data-window="map"]) [data-action="window-minimize"]:visible').first().click();
+    await seat.click(sel, { button: "right" });
+    await seat.waitForSelector(`[data-token-hud="${gob.id}"]`);
+    check((await seat.locator('.token-hud [data-action="hud-target"]').getAttribute("aria-pressed")) === "true", "Act on it targeted the goblin");
+    await seat.keyboard.press("Escape");
+    const own = await tokenOf("Hagar");
+    await seat.click(`[data-token="${own.id}"]`, { button: "right" });
+    await seat.waitForSelector(`[data-token-hud="${own.id}"]`);
+    check((await seat.locator('.token-hud [data-action="hud-whisper"], .token-hud [data-action="hud-act"]').count()) === 0, "on their own token: no Whisper, no Act on it");
+    await seat.keyboard.press("Escape");
+    await page.click(`[data-token="${own.id}"]`, { button: "right" });
+    await page.waitForSelector(`[data-token-hud="${own.id}"]`);
+    check((await page.locator('.token-hud [data-action="hud-whisper"]').getAttribute("data-whisper-to")) === "Ann" && (await page.locator('.token-hud [data-action="hud-act"]').count()) === 0, "the GM's ring on Ann's token: Whisper to Ann, no Act on it");
+    await page.keyboard.press("Escape");
+  } finally {
+    await browser.close();
+  }
 
   // 7. Several tokens at once: Ctrl+A picks both, the ring says +1, its eye hides both, H shows both, Delete
   //    removes both.

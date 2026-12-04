@@ -30,6 +30,9 @@ import { TokenBadges } from "./TokenBadges";
 import { useExplored } from "./explored";
 import { TokenMenuExtras } from "./TokenMenuExtras";
 import { TokenHud } from "./TokenHud";
+import { startWhisper } from "../ui/ChatDock";
+import { showSheetTab } from "../core/sheet/sheetTab";
+import { ACT_TAB, actorFor, whisperTargetOf } from "./tokenRing";
 import { agentCommands } from "../ui/agentCommands";
 import { sound } from "../sound/soundEngine";
 import { DarknessAreas } from "./DarknessAreas";
@@ -421,6 +424,20 @@ function MapViewInner({
   const bookWindows = useBookWindows();
   const windows = useWindows();
   // FG's double-click on a token: its sheet (a character, the GM's or its player's) or its record (the GM's).
+  // The ring's Whisper and Act on it (tokenRing.ts): a player's character targets the token and its sheet opens at its
+  // combat tab when the game's sheet has one.
+  const whisperTarget = (token: MapToken) => whisperTargetOf(token, gm);
+  const actOn = (token: MapToken): (() => void) | null => {
+    const actor = actorFor(token, gm, me, tokens, records);
+    if (!actor) return null;
+    return () => {
+      // As Ctrl+click: the target is the acting character's (its tracker entry, when it is in the fight).
+      const actorToken = tokens.find((item) => item.mine && item.recordId === actor.id);
+      if (!targeted.includes(token.id)) actions.ct("target", { tokenId: token.id, sourceId: actorToken ? entryFor(actorToken)?.id : undefined });
+      showSheetTab(actor.id, ACT_TAB);
+      windows.open("sheet", actor.name, actor.id);
+    };
+  };
   const openTokenRecord = (token: MapToken) => {
     const record = token.recordId ? records.find((item) => item.id === token.recordId) : null;
     if (!record) return;
@@ -2871,10 +2888,10 @@ function MapViewInner({
               onContextMenu={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                if (!gm && !token.mine) return;
+                // A player's ring on a token not theirs: target, Whisper and Act on it only (TokenHud).
                 const rect = cssRect(viewport.current);
                 if (rect) setMenu({ id: token.id, left: cssX(event.clientX) - rect.left, top: cssY(event.clientY) - rect.top });
-                setSelected(token.id);
+                if (gm || token.mine) setSelected(token.id);
               }}
             >
               <div
@@ -3149,7 +3166,10 @@ function MapViewInner({
                   actions={actions}
                   onMore={() => setMenu({ ...menu, full: true })}
                   onClose={() => setMenu(null)}
-                  onSheet={token.recordId ? () => openTokenRecord(token) : null}
+                  onSheet={token.recordId && (gm || token.mine) ? () => openTokenRecord(token) : null}
+                  whisperTo={whisperTarget(token)}
+                  onWhisper={startWhisper}
+                  onAct={actOn(token)}
                 />
               );
             }

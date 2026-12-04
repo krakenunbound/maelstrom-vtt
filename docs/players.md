@@ -80,7 +80,10 @@ spells and weapons as cards, grouped by level.
 
 You see the map the GM shares, through your token's eyes: walls block your
 view, and darkness hides what your light does not reach. Drag your own token
-to move it.
+to move it. Right-click a token for its ring: on someone else's you can
+target it, whisper to whoever speaks for it (its player, else the GM), or
+**Act on it** (your character targets it and your sheet opens at its combat
+tab).
 
 ## Chat
 

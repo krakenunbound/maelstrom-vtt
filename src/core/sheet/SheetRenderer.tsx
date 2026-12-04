@@ -1,4 +1,5 @@
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { SHEET_TAB_EVENT, takeSheetTab } from "./sheetTab";
 import { CardsTab } from "../../cards/CardsWindow";
 import { cardsStore } from "../../cards/cardsStore";
 import type { ActionCall, Part, SheetSpec } from "../../../shared/rulesets/types";
@@ -69,7 +70,22 @@ export function SheetRenderer({ spec: given, record, session, ruleset, custom, f
   const spec = useMemo(() => withSupplies(withWords(given, words)), [given, words]);
   // The game's formatters, for a text that names one ({ format }).
   setFormatters(formats);
-  const [tab, setTab] = useState(spec.tabs[0]?.id ?? "main");
+  // Its first tab, or one asked for as it opens (the token ring's Act on it: showSheetTab), if it has that tab.
+  const [tab, setTab] = useState(() => {
+    const asked = takeSheetTab(record.id);
+    return asked && spec.tabs.some((item) => item.id === asked) ? asked : (spec.tabs[0]?.id ?? "main");
+  });
+  // Asked while open: it turns to that tab when it has one.
+  useEffect(() => {
+    const turn = (event: Event) => {
+      const { recordId, tab: asked } = (event as CustomEvent<{ recordId: string; tab: string }>).detail ?? {};
+      if (recordId !== record.id || !spec.tabs.some((item) => item.id === asked)) return;
+      takeSheetTab(record.id);
+      setTab(asked);
+    };
+    window.addEventListener(SHEET_TAB_EVENT, turn);
+    return () => window.removeEventListener(SHEET_TAB_EVENT, turn);
+  }, [record.id, spec.tabs]);
   const [modifiers, setModifiers] = useState<Record<string, unknown>>(() => startingModifiers([...(spec.top ?? []), ...spec.tabs.flatMap((item) => item.parts)]));
   const data = record.data as Row;
   const editable = canEdit(record, session);
