@@ -32,6 +32,7 @@ way are in [BUGLIST.md](BUGLIST.md), "Found writing the guides".
 ### Rulesets
 - [ ] Pack games (game.json): a `naturalTests` field (today every lone d20 is cheered, initiative too), an e2e plan (BECMI), the class XP bonus on awards (only Basic Fantasy adds it).
 - [ ] Per-game combat hooks (docs/core-ui-design.md 4.7) instead of branches by game name in combat.cjs and siege.cjs.
+      **Partly:** `electron/rulesetHooks.cjs` and a `hooks` export in each game's `electron/<id>.cjs` (4.7.1). `siege.cjs` has no game branches left (check, level up, edit, drop, FG 5E import are hooks). `combat.cjs` names no game: its predicates read `hooks.combat.tracker`, and dying/dead thresholds, the states' names, turn skipping and Forged's "no initiative" are hooks. Still in `combat.cjs` behind `tracker()` predicates (126 lines): each tracker's initiative, attacks, damage, weapons, saves, casting, applying damage, turn-start dying rolls, NPC stats and projection, so a game with a new kind of combat still edits it; moving those needs a context object and the e2e `all` run. `party.cjs`, `tools.cjs` and `tableServer.cjs` untouched.
 - [ ] A theme option for `scripts/shot-sheets.mjs`, so light and dark checks are screenshots, not by hand.
 
 ### Not in 1.0 (decided, docs/release-1.0.md)
