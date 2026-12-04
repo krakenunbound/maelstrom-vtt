@@ -18,7 +18,8 @@ export default {
     penalty: { food: { after: 1, kind: "note", text: "goes hungry: the GM rules on it" }, water: { after: 0, kind: "note", text: "goes thirsty: the GM rules on it" } },
   },
   light: { torch: {}, lantern: {}, lamp: {}, candle: {} },
-  encumbrance: { mode: "weight", unit: "lb.", coins: 0, levels: [{ id: "load", label: "Carried" }] },
+  // offFlag: its characters derive through SiegeCore (the C&C sheet), whose load reads the GM's switch.
+  encumbrance: { mode: "weight", unit: "lb.", coins: 0, levels: [{ id: "load", label: "Carried" }], offFlag: true },
   rest: {
     short: { hours: 1 },
     long: { hours: 8, hp: "full", rations: true },
