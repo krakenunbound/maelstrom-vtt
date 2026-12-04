@@ -14,22 +14,25 @@ window.KrakenStudioAgent = (() => {
   const SHIPPED = new Set(['Kraken Map Art', 'Maelstrom Assets', 'Battle Map Forge']);
   const uid = k => k + '-' + crypto.randomUUID().slice(0, 13);
   const r2 = v => Math.round(v * 100) / 100;
-  const g = () => S().project.grid;
-  const px = v => Number(v) * g();
-  const sq = v => r2(v / g());
+  // Squares along the map's grid (agent-grid.js): positions from where its lines start (its offset), x by a
+  // cell's width and y by its height; a length with no direction (a radius, a brush) by the cell's width.
+  const G = () => window.KrakenAgentGrid, cell = () => G().cell(S().project);
+  const px = v => Number(v) * cell().w, pxY = v => Number(v) * cell().h;
+  const sq = v => r2(v / cell().w), sqY = v => r2(v / cell().h);
+  const at = (x, y) => G().toSquares(S().project, x, y).map(r2);
   const LIGHT_PROPS = /torch|brazier|lantern|candle|candelabra|campfire|fireplace|hearth|lava|lamp|fire|reactor|console|sparking|floodlight|beacon|sconce/i;
   let queue = Promise.resolve();
 
   // --- arguments -------------------------------------------------------------------
   const num = (v, what) => { const n = Number(v); if (!Number.isFinite(n)) throw Error(what + ' must be a number.'); return n; };
   function pt(v, what = 'A point') {
-    if (Array.isArray(v) && v.length === 2) return {x: px(num(v[0], what)), y: px(num(v[1], what))};
-    if (v && typeof v === 'object' && 'x' in v) return {x: px(num(v.x, what)), y: px(num(v.y, what))};
+    if (Array.isArray(v) && v.length === 2) return G().toPx(S().project, num(v[0], what), num(v[1], what));
+    if (v && typeof v === 'object' && 'x' in v) return G().toPx(S().project, num(v.x, what), num(v.y, what));
     throw Error(what + ' is [x, y] in squares.');
   }
   const pts = (list, what = 'points') => { if (!Array.isArray(list)) throw Error(what + ' is a list of [x, y] in squares.'); return list.map(v => pt(v, what)); };
   function rectPts(r) {
-    const x = px(num(r.x, 'rect.x')), y = px(num(r.y, 'rect.y')), w = px(num(r.width, 'rect.width')), h = px(num(r.height, 'rect.height'));
+    const {x, y, width: w, height: h} = G().box(S().project, {x: num(r.x, 'rect.x'), y: num(r.y, 'rect.y'), width: num(r.width, 'rect.width'), height: num(r.height, 'rect.height')});
     return [{x, y}, {x: x + w, y}, {x: x + w, y: y + h}, {x, y: y + h}];
   }
   const kindOf = a => window.KrakenLibrarySort.kindOf(a), sourceOf = a => window.KrakenLibrarySort.sourceOf(a);
@@ -68,17 +71,19 @@ window.KrakenStudioAgent = (() => {
   // --- reading back ----------------------------------------------------------------
   function objectView(o) {
     const c = {x: o.x + o.width / 2, y: o.y + o.height / 2};
-    return {id: o.id, name: o.name, layer: o.layer, at: [sq(c.x), sq(c.y)], size: [sq(o.width), sq(o.height)], ...(o.rotation ? {rotation: r2(o.rotation)} : {}),
+    return {id: o.id, name: o.name, layer: o.layer, at: at(c.x, c.y), size: [sq(o.width), sqY(o.height)], ...(o.rotation ? {rotation: r2(o.rotation)} : {}),
       ...(o.wallPath ? {wall: true} : {}), ...(o.floor ? {floor: true} : {}), ...(o.visible === false ? {hidden: true} : {})};
   }
   function wallView(w) {
-    const out = []; for (let i = 0; i < w.points.length; i += 2) out.push([sq(w.points[i]), sq(w.points[i + 1])]);
+    const out = []; for (let i = 0; i < w.points.length; i += 2) out.push(at(w.points[i], w.points[i + 1]));
     return {id: w.id, type: w.type, points: out, ...(w.flags.length ? {flags: w.flags} : {}), ...(w.groupId ? {art: true} : {})};
   }
-  const soundView = s => ({id: s.id, name: s.name, sound: s.sound, at: [sq(s.x), sq(s.y)], radius: s.radius, volume: s.volume, ...(s.on === false ? {on: false} : {})});
+  const soundView = s => ({id: s.id, name: s.name, sound: s.sound, at: at(s.x, s.y), radius: s.radius, volume: s.volume, ...(s.on === false ? {on: false} : {})});
   function summary(detail) {
-    const p = S().project;
-    const view = {name: p.name, squares: [sq(p.width), sq(p.height)], grid: p.grid, pixels: [p.width, p.height], background: p.background,
+    const p = S().project, c = cell();
+    // squares: the map's size in cells; grid a cell's width, gridY its height, gridOffset where its lines start (pixels).
+    const view = {name: p.name, squares: [sq(p.width), sqY(p.height)], grid: p.grid, ...(Number(p.gridY) > 0 ? {gridY: p.gridY} : {}), ...(c.x || c.y ? {gridOffset: {x: c.x, y: c.y}} : {}),
+      pixels: [p.width, p.height], background: p.background,
       ambient: p.ambient?.preset ?? null, tab: window.KrakenShell?.active,
       counts: {objects: p.objects.length, walls: p.walls.filter(w => !['door', 'secret', 'window'].includes(w.type)).length,
         doors: p.walls.filter(w => w.type === 'door' || w.type === 'secret').length, windows: p.walls.filter(w => w.type === 'window').length,
@@ -87,9 +92,9 @@ window.KrakenStudioAgent = (() => {
     if (detail !== false) {
       view.objects = p.objects.map(objectView);
       view.walls = p.walls.map(wallView);
-      view.lights = p.lights.map(l => ({id: l.id, at: [sq(l.x), sq(l.y)], preset: l.preset, color: l.color, bright: l.bright, dim: l.dim, ...(l.animation ? {animation: l.animation} : {}), ...(l.on === false ? {on: false} : {})}));
+      view.lights = p.lights.map(l => ({id: l.id, at: at(l.x, l.y), preset: l.preset, color: l.color, bright: l.bright, dim: l.dim, ...(l.animation ? {animation: l.animation} : {}), ...(l.on === false ? {on: false} : {})}));
       view.effects = p.effects.map(e => ({id: e.id, type: e.type, name: e.name, settings: e.settings, masked: !!e.mask}));
-      view.regions = (p.regions || []).map(r => ({id: r.id, kind: r.kind, name: r.name, points: r.points.reduce((a, v, i) => (i % 2 ? a[a.length - 1].push(sq(v)) : a.push([sq(v)]), a), [])}));
+      view.regions = (p.regions || []).map(r => ({id: r.id, kind: r.kind, name: r.name, points: r.points.reduce((a, v, i) => (i % 2 ? a.push(at(r.points[i - 1], v)) : 0, a), [])}));
       view.sounds = (p.sounds || []).map(soundView);
     }
     return view;
@@ -109,13 +114,13 @@ window.KrakenStudioAgent = (() => {
     const onWallLine = q => segs.some(([a, b]) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l)); return Math.hypot(q.x - a.x - t * dx, q.y - a.y - t * dy) < 2; });
     for (const d of p.walls.filter(w => ['door', 'secret', 'window'].includes(w.type))) {
       const a = {x: d.points[0], y: d.points[1]}, b = {x: d.points.at(-2), y: d.points.at(-1)};
-      if (![a, b].every(q => ends.some(v => near(v, q, 2)) || onWallLine(q))) notes.push(`${d.type} ${d.id} at (${sq(a.x)}, ${sq(a.y)}) does not meet a wall at both ends: it should close a gap in a wall line.`);
+      if (![a, b].every(q => ends.some(v => near(v, q, 2)) || onWallLine(q))) notes.push(`${d.type} ${d.id} at (${at(a.x, a.y).join(', ')}) does not meet a wall at both ends: it should close a gap in a wall line.`);
     }
     const props = p.objects.filter(o => !o.floor && !o.wallPath && o.layer !== 'map');
     for (const l of p.lights) {
       if (l.inverse) continue;
       const source = p.objects.find(o => LIGHT_PROPS.test(o.name || '') && near({x: o.x + o.width / 2, y: o.y + o.height / 2}, l, Math.max(G * 0.75, Math.max(o.width, o.height) / 2)));
-      if (!source) notes.push(`light ${l.id} at (${sq(l.x)}, ${sq(l.y)}) has no light-source art (torch, brazier, candle, campfire...) under it.`);
+      if (!source) notes.push(`light ${l.id} at (${at(l.x, l.y).join(', ')}) has no light-source art (torch, brazier, candle, campfire...) under it.`);
     }
     for (const f of p.objects.filter(o => o.floor && o.room)) {
       const inside = props.filter(o => { const c = {x: o.x + o.width / 2, y: o.y + o.height / 2}; return c.x > f.x && c.x < f.x + f.width && c.y > f.y && c.y < f.y + f.height; });
@@ -123,7 +128,7 @@ window.KrakenStudioAgent = (() => {
     }
     for (const o of p.objects) if (o.x + o.width < 0 || o.y + o.height < 0 || o.x > p.width || o.y > p.height) notes.push(`${o.name} (${o.id}) is off the map.`);
     for (const o of p.objects.filter(o => o.wallPath)) if (!WALLART_PATH(o) && !p.walls.some(w => w.groupId === o.groupId)) notes.push(`wall art ${o.id} has no line-of-sight wall: players will see through it.`);
-    const offGrid = p.walls.filter(w => w.points.some((v, i) => { const off = Number(p.gridOffset?.[i % 2 ? 'y' : 'x']) || 0, h = G / 2; return Math.abs(((v - off) / h) - Math.round((v - off) / h)) > 0.02; }));
+    const offGrid = p.walls.filter(w => w.points.some((v, i) => { const c = cell(), off = i % 2 ? c.y : c.x, h = (i % 2 ? c.h : c.w) / 2; return Math.abs(((v - off) / h) - Math.round((v - off) / h)) > 0.02; }));
     if (offGrid.length) notes.push(`${offGrid.length} walls have points off the half-square lines (fine for caves; for built rooms keep walls on the grid so the art lines up).`);
     if (!p.lights.length) notes.push('no lights: a dungeon with no light sources plays pitch dark.');
     for (const s of p.sounds || []) if (s.x < 0 || s.y < 0 || s.x > p.width || s.y > p.height) notes.push(`sound ${s.name} (${s.id}) is off the map.`);
@@ -154,11 +159,15 @@ window.KrakenStudioAgent = (() => {
       const packs = {}; for (const a of all) packs[a.sourcePack || sourceOf(a)] = (packs[a.sourcePack || sourceOf(a)] || 0) + 1;
       const found = pool.filter(a => (!kind || kindOf(a).toLowerCase() === String(kind).toLowerCase()) && (a.name + ' ' + (a.category || '') + ' ' + (a.tags || []).join(' ')).toLowerCase().includes(q))
         .sort(window.KrakenLibrarySort.byName);
+      // Packs with no <gridsize> sidecars: their scale is assumed (256 px a square), and said so.
+      const assumed = [...new Set(pool.filter(a => a.gridAssumed).map(a => a.sourcePack))];
       return {total: found.length, kinds, packs, shipped: [...SHIPPED],
+        ...(assumed.length ? {notes: assumed.map(name => `${name} has no <gridsize> sidecars: its pictures are taken at ${pool.find(a => a.sourcePack === name).gridSize} px a square.`)} : {}),
         art: found.slice(0, Math.max(1, Math.min(500, Number(limit) || 60))).map(a => {
           const n = natural(a);
-          return {id: a.id, name: a.name, kind: kindOf(a), pack: a.sourcePack || sourceOf(a), shipped: SHIPPED.has(a.sourcePack), squares: [sq(n.w), sq(n.h)],
-            ...(window.KrakenWallArt.isWallArt(a) ? {wallArt: true} : {}), ...(window.KrakenWallArt.isPath(a) ? {path: true} : {}), ...(/Floors|Ground|Backgrounds/i.test(a.category || '') ? {tiles: true} : {})};
+          return {id: a.id, name: a.name, kind: kindOf(a), pack: a.sourcePack || sourceOf(a), shipped: SHIPPED.has(a.sourcePack), squares: [sq(n.w), sqY(n.h)],
+            ...(window.KrakenWallArt.isWallArt(a) ? {wallArt: true} : {}), ...(window.KrakenWallArt.isPath(a) ? {path: true} : {}), ...(/Floors|Ground|Backgrounds/i.test(a.category || '') ? {tiles: true} : {}),
+            ...(a.gridAssumed ? {gridAssumed: true} : {})};
         })};
     },
     // The GM's Dungeondraft packs (the "Dungeondraft packs..." list): their names, and one opened into the library.
@@ -204,7 +213,7 @@ window.KrakenStudioAgent = (() => {
     // A floor or ground filling a box or outline, tiled from the map's corner so floors join without seams.
     async floor({art: ref, rect, polygon, polygons, feather = 0, name, layer = 'map', room = false}) {
       const a = art(ref), p = S().project;
-      const outlines = polygons ? polygons.map(q => pts(q, 'polygons')) : polygon ? [pts(polygon, 'polygon')] : rect ? [rectPts(rect)] : [rectPts({x: 0, y: 0, width: sq(p.width), height: sq(p.height)})];
+      const outlines = polygons ? polygons.map(q => pts(q, 'polygons')) : polygon ? [pts(polygon, 'polygon')] : rect ? [rectPts(rect)] : [[{x: 0, y: 0}, {x: p.width, y: 0}, {x: p.width, y: p.height}, {x: 0, y: p.height}]];
       if (outlines.some(o => o.length < 3)) throw Error('An outline needs at least three corners.');
       const f = px(Math.max(0, Number(feather) || 0)), xs = outlines.flat().map(v => v.x), ys = outlines.flat().map(v => v.y);
       const left = Math.max(0, Math.floor(Math.min(...xs) - f)), top = Math.max(0, Math.floor(Math.min(...ys) - f));
@@ -269,14 +278,14 @@ window.KrakenStudioAgent = (() => {
       S().snapshot();
       for (const it of items) {
         const a = art(it.art), n = natural(a), c = pt(it.at ?? [it.x, it.y], 'at'), scale = Number(it.scale) || 1;
-        let w = it.width ? px(it.width) : n.w * scale, h = it.height ? px(it.height) : (it.width ? n.h * px(it.width) / n.w : n.h * scale);
+        let w = it.width ? px(it.width) : n.w * scale, h = it.height ? pxY(it.height) : (it.width ? n.h * px(it.width) / n.w : n.h * scale);
         const o = {id: uid('obj'), assetId: a.id, name: String(it.name || a.name), x: c.x - w / 2, y: c.y - h / 2, width: w, height: h, rotation: Number(it.rotation) || 0, visible: true,
           ...(it.flipX ? {flipX: true} : {}), ...(it.flipY ? {flipY: true} : {}), ...(it.roof ? {roof: true} : {}),
           ...(it.shadow ? {shadow: true} : {}), ...(it.tint && /^#[0-9a-f]{6}$/i.test(it.tint) ? {tint: it.tint} : {}),
           layer: ensureLayer(it.layer || 'objects'), ...(it.opacity !== undefined ? {opacity: Math.max(0, Math.min(1, Number(it.opacity)))} : {})};
         S().project.objects.push(o);
         made.push(brief(o));
-        if (it.light) made.at(-1).light = addLight({at: [c.x / g(), c.y / g()], ...(typeof it.light === 'object' ? it.light : {preset: it.light})}).id;
+        if (it.light) made.at(-1).light = addLight(typeof it.light === 'object' ? it.light : {preset: it.light}, c).id;
       }
       done();
       return items.length === 1 && !Array.isArray(args.items) ? made[0] : {placed: made.length, items: made};
@@ -386,7 +395,7 @@ window.KrakenStudioAgent = (() => {
     },
     light(args) {
       const items = Array.isArray(args.items) ? args.items : [args];
-      const made = items.map(addLight);
+      const made = items.map(f => addLight(f));
       return items.length === 1 && !Array.isArray(args.items) ? made[0] : {placed: made.length, lights: made.map(l => l.id)};
     },
     // Time of day: the Lights panel's outdoor light (night, dawn, sunlight, dusk, moonlight, custom; none to clear).
@@ -458,7 +467,7 @@ window.KrakenStudioAgent = (() => {
         const o = next.objects[index];
         const c = f.at ? pt(f.at) : {x: o.x + o.width / 2, y: o.y + o.height / 2};
         let nw = o.width, nh = o.height;
-        if (f.size) { nw = px(num(f.size[0], 'size[0]')); nh = px(num(f.size[1], 'size[1]')); }
+        if (f.size) { nw = px(num(f.size[0], 'size[0]')); nh = pxY(num(f.size[1], 'size[1]')); }
         if (f.scale !== undefined) { const sc = num(f.scale, 'scale'); if (sc <= 0) throw Error('scale must be positive.'); nw *= sc; nh *= sc; }
         if (nw < 1 || nh < 1) throw Error('size must be positive.');
         const nx = c.x - nw / 2, ny = c.y - nh / 2;
@@ -585,7 +594,15 @@ window.KrakenStudioAgent = (() => {
           break;
         }
         case 'switch': m.switchView(p, id || current.id, state || null); break;
-        case 'link': atlas.stairs.push({id:uid('stair'), name:String(name || 'Stairs').slice(0,80), a, b}); break;
+        case 'link': {
+          // A landing in squares on this map's grid ({level, at: [x, y]}), kept in map pixels.
+          const end = (e, which) => {
+            if (!e?.level || !Array.isArray(e.at)) throw Error(`${which} is {level, at: [x, y]}.`);
+            return {level: String(e.level), ...pt(e.at, which)};
+          };
+          atlas.stairs.push({id:uid('stair'), name:String(name || 'Stairs').slice(0,80), a: end(a, 'a'), b: end(b, 'b')});
+          break;
+        }
         default: throw Error('Choose list, add_floor, add_state, switch or link.');
       }
       if (operation !== 'list') { m.validate(atlas); S().replace(p); }
@@ -606,7 +623,7 @@ window.KrakenStudioAgent = (() => {
       if (!r.ok) throw Error(data.error || 'Could not open that map.');
       data.assets.forEach(a => S().addAsset(a));
       S().openDocument(data.project);
-      return {name: data.project.name, size: [sq(data.project.width), sq(data.project.height)], walls: data.project.walls.length, art: data.project.objects.length};
+      return {name: data.project.name, size: [r2(data.project.width / G().cell(data.project).w), r2(data.project.height / G().cell(data.project).h)], walls: data.project.walls.length, art: data.project.objects.length};
     },
     rehearse({id, route}) {
       const plan = route || S().project.rehearsals?.find(r => r.id === id);
@@ -655,7 +672,7 @@ window.KrakenStudioAgent = (() => {
         Object.assign(P._state, {light, vision, showWalls: false});
         if (darkness !== undefined) P._state.darkness = Math.max(0, Math.min(1, Number(darkness)));
         return {image: await s.capture({grid: !!grid, walls: false, lighting: false}), width: s.project.width, height: s.project.height,
-          token: [sq(P._state.token.x), sq(P._state.token.y)], party: P._state.party.map(c => ({name: c.name, at: [sq(c.x), sq(c.y)], looking: c === P._state.who}))};
+          token: at(P._state.token.x, P._state.token.y), party: P._state.party.map(c => ({name: c.name, at: at(c.x, c.y), looking: c === P._state.who}))};
       } finally {
         Object.assign(P._state, savedPlay);
         if (before !== 'play') s.switchMode(before);
@@ -669,8 +686,34 @@ window.KrakenStudioAgent = (() => {
       await S().loaded();
       return {project: window.KrakenLayers.forExport(S().validate(S().project)), image: await S().flat()};
     },
-    open({project}) {
+    // Save to Maelstrom, as the editor's button saves (kraken-save.js): every floor and encounter state its own
+    // map, joined by their stairs, into the map Maelstrom named by token. fresh: a copy saved as new maps
+    // (into a new scene), the open project's links to its floors' maps left as they are.
+    async kraken_save({token, homeScene = null, fresh = false}) {
+      if (!token) throw Error('Save to Maelstrom needs the map to save into.');
+      await S().loaded();
+      S().validate(S().project);
+      const live = S().project, p = fresh ? structuredClone(live) : live;
+      if (fresh) { delete p.krakenHome; delete p.krakenFloors; }
+      return window.KrakenSave.save({project: p, M: window.KrakenAtlasModel, token, homeScene, homeKey: window.KrakenSave.viewKey(p),
+        flat: options => S().flat(options), forExport: q => window.KrakenLayers?.forExport?.(q) || q});
+    },
+    // A picture as a new map, as the editor's Open > Map picture makes it (open-picture.js): locked on its own
+    // layer, the grid grid px a square, else the size guessed from the picture (else 50, and gridKnown false).
+    open_picture({asset, file = '', name, grid}) {
+      if (!asset?.id || !(asset.width > 0) || !(asset.height > 0)) throw Error('Map Studio could not read that picture.');
+      if (asset.width > 16384 || asset.height > 16384) throw Error(`That picture is ${asset.width} × ${asset.height} pixels; Map Studio edits maps up to 16384 pixels per side.`);
+      const O = window.KrakenOpenPicture, guessed = grid ? 0 : O.guessGrid(asset.width, asset.height, String(file));
+      S().addAsset(asset);
+      window.KrakenShell?.newBlank();
+      S().openDocument(O.pictureProject(S().blank(), {asset, name: name || O.nameOf(file), grid: grid || guessed || 50, snap: !!(grid || guessed)}));
+      S().switchMode('view');
+      return {...summary(false), gridKnown: !!(grid || guessed)};
+    },
+    async open({project, refresh = false}) {
       if (!project || typeof project !== 'object') throw Error('Give the project.');
+      // Art the server registered for it (a portable project's, a Universal VTT map's picture): in the library first.
+      if (refresh) await S().refreshAssets();
       S().openDocument(project);
       S().switchMode('view');
       return summary(false);
@@ -732,13 +775,21 @@ window.KrakenStudioAgent = (() => {
       return summary(false).layers;
     },
   };
+  // render with region (a box in squares): that box in the picture's pixels too (crop), on the map's own grid.
+  const renderMap = ACTIONS.render;
+  ACTIONS.render = async args => {
+    const made = await renderMap(args);
+    const r = args.region;
+    return r ? {...made, crop: G().box(S().project, {x: num(r.x, 'region.x'), y: num(r.y, 'region.y'), width: num(r.width, 'region.width'), height: num(r.height, 'region.height')})} : made;
+  };
   const lightFields = f => {
     const out = {};
     for (const k of ['color', 'bright', 'dim', 'strength', 'falloff', 'dimFalloff', 'animation', 'speed', 'inverse', 'on']) if (f[k] !== undefined) out[k] = f[k];
     return out;
   };
-  function addLight(f) {
-    const L = window.KrakenLighting, c = pt(f.at ?? [f.x, f.y], 'at');
+  // A light at f.at in squares, or at a point in map pixels (on the art just placed).
+  function addLight(f, onArt) {
+    const L = window.KrakenLighting, c = onArt ?? pt(f.at ?? [f.x, f.y], 'at');
     if (f.preset && !L.LIGHTS[f.preset]) throw Error('preset is one of ' + Object.keys(L.LIGHTS).join(', ') + '.');
     const l = L.add(c.x, c.y, f.preset || 'torch');
     const p = S().project, i = p.lights.findIndex(v => v.id === l.id);

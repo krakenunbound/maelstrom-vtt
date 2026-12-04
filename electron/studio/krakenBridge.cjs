@@ -266,7 +266,9 @@ function masterFrom(project, scene) {
   // sounds: null when the project has no list; an empty one counts only where the table had Map Studio's sounds
   // (soundsKept) or the project held the table's (soundsSeen): mapState.cjs fromStudio.
   const sounds = Array.isArray(project.sounds) ? krakenSounds(project.sounds, origin) : null;
-  return { walls: krakenWalls(project.walls, origin), lights: krakenLights(project.lights, origin), fx: krakenFx(project.effects, origin), regions: krakenRegions(project.regions, origin), sounds };
+  // Map Studio's time of day (its Lights panel's outdoor light) as the scene's darkness; null with none set.
+  const darkness = project.ambient ? require("./assets.cjs").darkness(project) : null;
+  return { walls: krakenWalls(project.walls, origin), lights: krakenLights(project.lights, origin), fx: krakenFx(project.effects, origin), regions: krakenRegions(project.regions, origin), sounds, darkness };
 }
 
 // --- regions ------------------------------------------------------------------

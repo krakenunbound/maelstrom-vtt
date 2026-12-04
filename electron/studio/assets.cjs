@@ -28,7 +28,7 @@ const MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
 const MAX_SIDE = 16384;
 const MAX_AREA = 120000000;
 
-const config = { dataDir: null, packsDir: null, examplesDir: null, fgDataFolder: null, ddFolders: null, packFolders: null };
+const config = { dataDir: null, packsDir: null, examplesDir: null, fgDataFolder: null, ddFolders: null, packFolders: null, artPacksDir: null };
 const ASSETS = new Map();
 let ready = null;
 let ddScanner = null;
@@ -583,7 +583,7 @@ function cleanSound(s) {
 // The fields of an asset the editor sees (never where it is on disk).
 function publicAsset(a) {
   const out = {};
-  for (const k of ["id", "name", "category", "width", "height", "gridSize", "defaultGrid", "sourcePack", "tags", "assetType", "internal"]) if (hasOwn(a, k)) out[k] = a[k];
+  for (const k of ["id", "name", "category", "width", "height", "gridSize", "gridAssumed", "defaultGrid", "sourcePack", "tags", "assetType", "internal"]) if (hasOwn(a, k)) out[k] = a[k];
   return out;
 }
 
@@ -652,22 +652,31 @@ function packPictures(archive) {
   return pictures;
 }
 
-// A module in the GM's FG modules folder is a map-art pack when it is a plain
-// zip with no records (no db.xml or client.xml: an image pack like the Shockbolt
-// kit, not an adventure) and at least one picture with FG's <gridsize> sidecar.
-function isArtPack(archive) {
+// A module is a map-art pack when it is a plain zip with no records (no db.xml or
+// client.xml: an image pack like the Shockbolt kit, not an adventure) and has
+// pictures under images/. In FG's own modules folder (strict) at least one of them
+// must also have FG's <gridsize> sidecar, so FG's other image modules stay out; in
+// the folders the GM listed for Map Studio, and in the art packs, it need not.
+function isArtPack(archive, strict = true) {
   const entries = zipEntries(archive);
   for (const name of entries.keys()) if (/^(db|client)\.xml$/i.test(name)) return false;
-  return packPictures(archive).some((p) => p.metadata_entry);
+  const pictures = packPictures(archive);
+  return strict ? pictures.some((p) => p.metadata_entry) : pictures.length > 0;
 }
+// The scale assumed for a pack with no <gridsize> sidecars at all: Maelstrom's own packs' (256 px a square).
+const ASSUMED_GRID = 256;
 
 // The picture list of each pack is kept in dataDir/cache so later starts do
-// not decode every picture again; a pack is read again when its size or date changes.
+// not decode every picture again; a pack is read again when its size or date changes,
+// and every pack when the way packs are read changes (PACK_INDEX_VERSION).
+const PACK_INDEX_VERSION = 2;
 function readPackIndex() {
   try {
-    return JSON.parse(fs.readFileSync(path.join(dirs.cache, "pack-index.json"), "utf8"));
+    const index = JSON.parse(fs.readFileSync(path.join(dirs.cache, "pack-index.json"), "utf8"));
+    if (index.$version !== PACK_INDEX_VERSION) return { $version: PACK_INDEX_VERSION };
+    return index;
   } catch {
-    return {};
+    return { $version: PACK_INDEX_VERSION };
   }
 }
 
@@ -676,15 +685,19 @@ function writePackIndex(index) {
   fs.writeFileSync(path.join(dirs.cache, "pack-index.json"), JSON.stringify(index));
 }
 
+// mustBeArt: false for Maelstrom's own packs, "fg" for FG's modules folder (a sidecar needed), "folder" for
+// the GM's own pack folders and art packs (any picture pack).
 async function indexPack(archive, index, { mustBeArt }) {
   const stat = fs.statSync(archive);
   const known = index[archive];
   if (known && known.size === stat.size && known.mtimeMs === stat.mtimeMs) return known.pictures;
   let pictures = null;
   try {
-    if (!mustBeArt || isArtPack(archive)) {
+    if (!mustBeArt || isArtPack(archive, mustBeArt === "fg")) {
       pictures = packPictures(archive);
       await eachLimited(pictures, 6, async (p) => Object.assign(p, await assetMetadata(archive, p.entry, p.metadata_entry)));
+      // No sidecar in the whole pack: every picture at the assumed scale, and marked so (the library says so).
+      if (pictures.length && !pictures.some((p) => p.metadata_entry)) for (const p of pictures) Object.assign(p, { gridSize: ASSUMED_GRID, gridAssumed: true });
     }
   } catch {
     pictures = null; // not a zip (an encrypted FG module) or damaged: never listed
@@ -706,6 +719,16 @@ function listMods(folder) {
   }
 }
 
+// The art packs (.kpack, kind art-pack) in Maelstrom's Art Packs folder whose kraken-pack.json says they carry
+// map art ("mapArt": true): their pictures under images/, laid out as a .mod's (skills/art-pack/SKILL.md).
+function mapArtPacks(folder) {
+  if (!folder) return [];
+  return require("../artPacks.cjs")
+    .packsIn(folder)
+    .filter((pack) => pack.manifest?.mapArt === true)
+    .map((pack) => pack.file);
+}
+
 // server.py's catalog(): packs first (Kraken's own, then the GM's FG map-art
 // packs), then the library's pictures, FG map art and Dungeondraft art.
 async function catalog() {
@@ -713,9 +736,11 @@ async function catalog() {
   delete index.changed;
   const sources = [
     ...listMods(config.packsDir || "").map((file) => [file, false]),
-    ...(config.fgDataFolder ? listMods(path.join(config.fgDataFolder, "modules")).map((file) => [file, true]) : []),
-    // Folders of art packs the GM pointed Map Studio at (Kraken's Settings), read like FG's map-art packs.
-    ...(Array.isArray(config.packFolders) ? config.packFolders : []).flatMap((folder) => listMods(folder).map((file) => [file, true])),
+    ...(config.fgDataFolder ? listMods(path.join(config.fgDataFolder, "modules")).map((file) => [file, "fg"]) : []),
+    // Folders of art packs the GM pointed Map Studio at (Kraken's Settings): any picture pack, sidecars or not.
+    ...(Array.isArray(config.packFolders) ? config.packFolders : []).flatMap((folder) => listMods(folder).map((file) => [file, "folder"])),
+    // Maelstrom's art packs (Documents/Kraken VTT/Art Packs) that carry map art ("mapArt": true).
+    ...mapArtPacks(config.artPacksDir).map((file) => [file, "folder"]),
   ];
   const seen = new Set();
   for (const [archive, mustBeArt] of sources) {
@@ -1347,9 +1372,9 @@ function assetListing() {
 // Points the catalogue at Kraken's folders and starts reading it (and the
 // Dungeondraft scan). Returns the promise of the catalogue being read.
 // Called again when the GM changes the asset pack folders: everything is read again.
-function configure({ dataDir, packsDir = null, examplesDir = null, fgDataFolder = null, ddFolders = null, packFolders = null }) {
+function configure({ dataDir, packsDir = null, examplesDir = null, fgDataFolder = null, ddFolders = null, packFolders = null, artPacksDir = null }) {
   if (!dataDir) throw new Error("Map Studio needs a data folder.");
-  Object.assign(config, { dataDir: path.resolve(dataDir), packsDir, examplesDir, fgDataFolder, ddFolders, packFolders });
+  Object.assign(config, { dataDir: path.resolve(dataDir), packsDir, examplesDir, fgDataFolder, ddFolders, packFolders, artPacksDir });
   ASSETS.clear();
   thumbCache.clear();
   demoCache = null;

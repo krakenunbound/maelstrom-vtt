@@ -313,6 +313,14 @@ try {
   assert(linked.stairs.length === 1 && linked.stairs[0].a.x === 480, `floors: the stairs join them (squares to pixels) ${JSON.stringify(linked.stairs)}`);
   const toGround = await studio("floors", { operation: "switch", id: "ground" });
   assert(toGround.active === "ground" && toGround.levels.length === 2, "floors: back on the ground floor");
+  // kraken with floors: the editor's own Save to Maelstrom, every floor its own map; night as the scene's darkness.
+  const floorsSaved = await studio("kraken", {});
+  assert(floorsSaved.floors === 2, `kraken: both floors saved ${JSON.stringify(floorsSaved)}`);
+  // open: a picture, made a map as Open > Map picture makes it.
+  const picturePath = path.join(out, "Open test 70px.png");
+  writeFileSync(picturePath, await sharp({ create: { width: 1400, height: 700, channels: 3, background: "#556677" } }).png().toBuffer());
+  const fromPicture = await studio("open", { file: picturePath });
+  assert(fromPicture.grid === 70 && fromPicture.gridKnown && fromPicture.squares[0] === 20, `open: a picture as a map ${JSON.stringify(fromPicture)}`);
   // fgmaps / fgopen: this test computer has no FG data folder; the answer says so rather than failing quietly.
   const fgList = await studio("fgmaps", {}).catch((error) => ({ error: error.message }));
   assert(fgList && (Array.isArray(fgList.modules) || fgList.error), `fgmaps answers: ${JSON.stringify(fgList).slice(0, 160)}`);

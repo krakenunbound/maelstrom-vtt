@@ -71,15 +71,18 @@ The GM can watch and take over with the mouse at any point.
    map picture's top-left corner. The centre of the square in column 3, row
    4 is `[3.5, 4.5]`. A square is 5 feet. Light and sound radii are in
    **feet**.
-3. A point in squares is that many grid widths in pixels from the picture's
-   corner. Map Studio does **not** add the grid's offset, and it uses the
-   grid's width for y as well. On a picture whose grid is offset, whole
-   numbers are not grid lines: a grid corner is at
-   `[col + offsetX / size, row + offsetY / size]`. If the cells are not
-   square (`sizeY`), use the table's tools instead: their `col`/`row`
-   follow the offset and `sizeY`, but `kraken_wall` `cells` and
-   `kraken_region` `rect` space rows by the cell's width, so give those
-   pixel `points`.
+3. Squares are counted along the map's own grid, as the editor draws it:
+   from where its lines start (its offset), x by a cell's width and y by a
+   cell's height (`sizeY` when width and height are unlinked). Whole numbers
+   are grid corners on any grid, offset or not, so `[3.5, 4.5]` is always the
+   centre of the square in column 3, row 4. `map` gives `gridY` and
+   `gridOffset` (pixels) when they are set; on an offset grid the picture's
+   own corner is at `[-offsetX / size, -offsetY / sizeY]`. A length with no
+   direction (a light's or brush's radius, a feather) counts cell widths.
+   The table's tools agree: `col`/`row`, `kraken_wall` `cells`,
+   `kraken_region` `rect` and `kraken_mask` `cells` follow the offset and
+   `sizeY` too (cells and rect are refused on a hex grid: give pixel
+   `points` there).
 4. Find art by name with `library`. Every answer gives `squares` (its size
    on the grid), `kind`, `pack`, `shipped`, `wallArt` and `tiles` (floors and
    ground). `art` arguments take an id or a name; the shipped packs win a
@@ -108,6 +111,17 @@ pack takes minutes), and `library` with its `pack` then finds its art.
 {"action": "ddpacks", "search": "FA_Assets"}
 {"action": "ddpack", "name": "FA_Assets_B"}
 ```
+
+The GM's own map-art packs are in the library from the start, sorted like
+the shipped ones: `.mod` packs in the folders listed in Settings > Map
+Studio art (`kraken_studio` `settings` `packFolders`), and art packs in
+`Documents/Kraken VTT/Art Packs` whose `kraken-pack.json` has
+`"mapArt": true` (`skills/art-pack/SKILL.md` section 5). Their folders
+named after kinds (Furniture, Effects & lights...) are their kinds, a
+`Walls` folder holds wall strips (with `_end` caps) and `Paths` paths. A
+pack with no `<gridsize>` sidecars is taken at 256 px a square: `library`
+marks its art `gridAssumed` and says so in `notes`; size such art with
+`width`/`height` if it looks wrong.
 
 ## Making a map in Map Studio
 
@@ -268,9 +282,11 @@ squares of margin round the outside.
   Leave places the players should fear unlit.
 - `ambient`: night for anything underground; dawn, sunlight, dusk, moonlight
   outdoors (custom, none). It sets the map's darkness in Map Studio (night 1,
-  moonlight 0.7, dusk 0.4, dawn 0.3, sunlight 0). **Save to Kraken does not
-  carry it to the table**: set the table's darkness afterwards with
-  `kraken_scene_settings` `darkness` (see the gaps at the end).
+  moonlight 0.7, dusk 0.4, dawn 0.3, sunlight 0). Save to Maelstrom (`kraken`
+  and the editor's button) makes it the scene's darkness on the table when
+  the time of day has changed since the last save (so the editor's saves as
+  it goes keep a darkness the GM set at the table since); `ambient` `none`
+  gives the scene its own darkness back.
 
 ### 8. Weather, smoke, traps and regions
 
@@ -301,9 +317,10 @@ id such as `ambience/Cave/drips.ogg`, or its name), `radius` in feet
 `floors` with `operation`: `list`, `add_floor` (name, elevation in feet),
 `add_state` (an encounter state of this floor, such as "after the fight"),
 `switch` (`id`, `state`), `link` (`a` and `b`, each `{level, at: [x, y]}`,
-`name`: a staircase). The editor's own Save to Maelstrom button makes each
-floor and state its own map, joined by teleports at the stairs. The agent's
-`kraken` action saves only the floor in view (see the gaps at the end).
+`name`: a staircase; landings in squares on the map's grid). Save to
+Maelstrom (the agent's `kraken` and the editor's button, one save) makes
+each floor and state its own map in Campaign > Images, joined by teleports
+at the stairs; `kraken` answers `floors`, how many maps it saved.
 
 ### 11. Look at it (every time)
 
@@ -347,9 +364,11 @@ floor and state its own map, joined by teleports at the stairs. The agent's
 
 - Into the campaign: `kraken` (the editor's Save to Maelstrom). `into: "open"` (the default)
   writes into the map open in Maelstrom's image window, else the table's
-  map. `into: "new"` makes a new scene on the table from this map. The
-  picture, walls, doors, windows, lights, weather, regions, sounds and grid
-  all go in. **`into: "open"` replaces the open map's walls, lights and
+  map. `into: "new"` makes a new scene on the table from the floor in view
+  (a map with floors: its other floors become new maps of their own). The
+  picture, walls, doors, windows, lights, weather, regions, sounds, grid and
+  time of day (as the scene's darkness) all go in; a map with floors saves
+  every floor and encounter state (section 10). **`into: "open"` replaces the open map's walls, lights and
   regions with this project's**: use it only on the map that was opened into
   Map Studio from Maelstrom (`kraken_image` `studio`), or with `into: "new"`.
 - For a book (`games/<game>/maps`): `export` with `folder` and `name` writes
@@ -399,8 +418,8 @@ portals are plain doors), and a picture from a PDF has nothing at all.
 
 **A. On the table (any map, any source).** With the map open on the table,
 or in the image window (`kraken_image` `open`, then the map tools work on it
-while it is open), use the table's tools. Their `col`/`row`/`cells` follow
-the grid, offset included.
+while it is open), use the table's tools. Their `col`/`row`/`cells`/`rect`
+follow the grid, offset and cell height included.
 
 **B. In Map Studio (to paint art onto it as well).** Open the picture in the
 image window (`kraken_image` `make` for a book's picture, or `open` with
@@ -408,12 +427,16 @@ image window (`kraken_image` `make` for a book's picture, or `open` with
 maps), then `kraken_image` `studio`. Map Studio opens it with the picture
 locked on the "Map picture" layer and the walls, lights, regions, sounds and
 grid the table has. Work with `kraken_map_studio`, then `kraken` (into
-`open`) writes it all back into that image. Mind the coordinate rule in
-"Before you start": Map Studio ignores the grid offset.
+`open`) writes it all back into that image. Squares follow the grid, offset
+and cell height included ("Before you start").
 
-`kraken_map_studio` cannot open a picture file or a Universal VTT file
-itself (`open` takes `.json` and `.kraken.zip` only). Bring those in with
-`kraken_open_adventure` and use way A.
+`kraken_map_studio` `open` with `file` also takes a picture (`.png`, `.jpg`,
+`.webp`: a new map in Map Studio with it locked on the "Map picture" layer,
+as the Open menu's Map picture; `grid` px per square, else guessed from the
+picture, `gridKnown: false` meaning 50 px until you set it with `grid`) and
+a Universal VTT file (`.dd2vtt`, `.df2vtt`, `.uvtt`: its picture, grid,
+walls, doors and lights). Such a map is Map Studio's own, not yet one of the
+campaign's: `kraken` with `into: "new"` makes it a scene on the table.
 
 ### Checklist: making a picture playable
 
@@ -430,7 +453,7 @@ itself (`open` takes `.json` and `.kraken.zip` only). Bring those in with
    the size is a fraction off: measure a box of 5 or 10 squares and divide.
 2. **Walls.** Trace every wall the picture shows, on its centre line.
    Table: `kraken_wall` `add` with `cells` (`[[col, row], ...]`, grid
-   corners; square cells only) for walls on the grid, or `points` (`[x1, y1, x2, y2, ...]`
+   corners, offset and cell height followed; not on a hex grid) for walls on the grid, or `points` (`[x1, y1, x2, y2, ...]`
    scene pixels) for walls off it; `closed: true` joins the last point to
    the first. Map Studio: `wall` without `art` (`type: "wall"`); the editor's
    Walls tool also has "Trace walls from a picture" for the GM to sample a
@@ -784,13 +807,8 @@ worked example. Do not paint a ship from dungeon flagstones.
 
 ## Gaps (what the code does not do yet)
 
-- Saving into Maelstrom (`kraken`, or the Save to Maelstrom button) does
-  not carry Map Studio's `ambient` (time of day, darkness) to the table: set
-  `kraken_scene_settings` `darkness` yourself.
-- `kraken` saves one map: the floor in view. Only the editor's own Save to
-  Maelstrom button makes each floor and encounter state its own map.
-- `kraken_map_studio` cannot open a picture or a Universal VTT file (`open`
-  takes `.json` and `.kraken.zip`); the editor's Open menu can.
-- Map Studio coordinates ignore the grid offset and `sizeY`.
+- Save to Maelstrom carries only the time of day's darkness to the table,
+  not its colour, shadows or angle (the table's scene settings have no
+  such fields).
 - A pin linked to a sound does not play it, and a sound, book page or
   picture dropped on the table's map does nothing.

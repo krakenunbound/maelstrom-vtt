@@ -962,7 +962,9 @@
         const title = opening
           ? v.name + ' · Drag onto wall to cut opening; click to stamp; Ctrl+click to add to stamp set'
           : v.name + ' · Click to stamp · Ctrl+click to multi-select for random stamping · Drag onto map';
-        return `<button class="asset ${selected ? "selected" : ""}" aria-pressed="${selected}" draggable="true" title="${esc(title)}" data-id="${esc(v.id)}"><img draggable="false" alt="" src="/api/asset/${encodeURIComponent(v.id)}?thumb=1"><span>${esc(v.name)}</span></button>`;
+        // A pack with no <gridsize> sidecars: its scale was assumed, and the tooltip says so.
+        const scale = v.gridAssumed ? ` · Scale assumed: ${v.gridSize} px a square (its pack has no gridsize sidecars)` : '';
+        return `<button class="asset ${selected ? "selected" : ""}" aria-pressed="${selected}" draggable="true" title="${esc(title + scale)}" data-id="${esc(v.id)}"><img draggable="false" alt="" src="/api/asset/${encodeURIComponent(v.id)}?thumb=1"><span>${esc(v.name)}</span></button>`;
       })
       .join("");
     $("#assetGrid")

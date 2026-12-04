@@ -14,16 +14,8 @@ window.KrakenWallArt = (() => {
 
   const on = () => S.mode === 'paint' && $('#paintTool')?.value === 'wall';
   const assetOf = id => S.assets.find(a => a.id === id);
-  const OWN_PACKS = new Set(['Kraken Map Art', 'Maelstrom Assets']);
-  const isOwn = a => OWN_PACKS.has(a?.sourcePack);
-  const isPath = a => (isOwn(a) && /\/Paths$/.test(a.category || '')) || (a?.sourcePack === 'Dungeondraft' && (a.tags || []).some(t => String(t).toLowerCase() === 'paths'));
-  function isWallArt(a) {
-    if (!a) return false;
-    const tags = (a.tags || []).map(t => String(t).toLowerCase());
-    if (a.sourcePack === 'Dungeondraft') return (tags.includes('walls') && !/_end$/i.test(a.name)) || tags.includes('paths');
-    if (isOwn(a)) return (/\/Walls$/.test(a.category || '') && !/_end$/i.test(a.name)) || isPath(a);
-    return /wall/i.test(a.name) && /brush/i.test(a.name);
-  }
+  // Wall strips, paths and their end caps, the same in every pack (library-sort.js).
+  const {isPath, isWallArt, capOf} = window.KrakenLibrarySort;
   const gridSize = a => Number(a?.gridSize) || (a?.sourcePack === 'Dungeondraft' ? 256 : 100);
   const pairs = flat => {
     const out = [];
@@ -81,7 +73,7 @@ window.KrakenWallArt = (() => {
       tile = document.createElement('canvas'); tile.width = h; tile.height = w;
       const t = tile.getContext('2d'); t.translate(0, w); t.rotate(-Math.PI / 2); t.drawImage(img, 0, 0);
     }
-    const a = assetOf(id), capAsset = (a?.sourcePack === 'Dungeondraft' || isOwn(a)) && !upright ? S.assets.find(v => v.sourcePack === a.sourcePack && v.category === a.category && v.name === a.name + '_end') : null;
+    const a = assetOf(id), capAsset = !upright ? capOf(a, S.assets) : null;
     const info = {tile, upright, capId: capAsset?.id || null};
     if (info.capId) S.image(info.capId);
     textures.set(id, info);
