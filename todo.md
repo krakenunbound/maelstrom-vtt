@@ -16,12 +16,12 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 ## Core UI (one interface every game slides into)
 
-- [ ] **Worldbuilding** onto the generic sheet. Needs the GM's answers first: a
+- [x] **Worldbuilding** onto the generic sheet. Needs the GM's answers first: a
       Worldbuilding character is quietly a C&C record today. Decide what a new
       one is (proposal: system-free sheet with GM-defined fields), which host
       takes its edits (proposal: a generic one), and whether existing characters
       move (proposal: name, portrait, notes and inventory move; C&C stats become
-      custom fields).
+      custom fields). **Done (1.0), with the proposal taken:** a system-free sheet (check-worldbuilding); older characters move, their C&C data kept under legacyCnc.
 - [x] **Castles & Crusades** onto the core (last). Needs a fresh "before" from
       main, since its weapons became draggable. **Done:** moved onto the core parts in 1369137d (docs/core-ui-design.md 8.2).
 - [x] Wizard pages onto core step parts (assign points, pick list, page rail),

@@ -774,9 +774,10 @@ export const RULESETS = {
       const { seat } = ctx;
       // A blank sheet (FG's Create) is made in Character Selection: the wizard the run opened goes, the list comes back.
       await seat.locator('.window:has([data-wizard]) button[aria-label^="Close"]').first().click().catch(() => undefined);
-      if (!(await seat.$('[data-action="blank-character"]'))) await seat.click('.sidebar [data-launch="characters"]');
-      await seat.waitForSelector('[data-action="blank-character"]', { timeout: 10000 });
-      await seat.click('[data-action="blank-character"]');
+      // Worldbuilding's New character is its own blank sheet (no wizard, no separate Blank button).
+      if (!(await seat.$('[data-action="new-character"]'))) await seat.click('.sidebar [data-launch="characters"]');
+      await seat.waitForSelector('[data-action="new-character"]', { timeout: 10000 });
+      await seat.click('[data-action="new-character"]');
       await seat.waitForSelector("[data-character]", { timeout: 20000 });
       // No wizard in a game of the GM's own (FG's CoreRPG has none): the player writes the gear in.
       await seat.click('[data-sheet-tab="inventory"]');

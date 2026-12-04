@@ -25,6 +25,7 @@ To undo only one phase, revert its commits (list them with `git log <tag before>
 Some items in todo.md waited on the GM's answer. To keep going, the proposal
 written in todo.md was taken. Each can be changed later.
 
+- **Worldbuilding's sheet:** todo.md's proposal taken: a system-free sheet with fields the table makes up; its New character makes it (no wizard); older characters move onto it when the campaign opens, their C&C-shaped data kept under `legacyCnc`.
 - **Mobile and tablet players:** left out of 1.0, as PLAN.md says (desktop browsers; touch pan and pinch zoom work).
 - **The stand-alone Map Studio:** a separate project, not in this repository.
 - **5E long rest Hit Dice:** the campaign's 5E rules option decides (2024: all back; 2014: half), as built.
