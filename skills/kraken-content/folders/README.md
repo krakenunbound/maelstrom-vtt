@@ -13,6 +13,8 @@ one.
 | `GM Icons` | Your picture beside what you say in chat | Settings > GM Icon |
 | `Background Decals` | The emblem in the middle of the table | Settings > Background Decal |
 | `Wallpapers` | The tiles behind the desktop | Settings > Desktop Wallpaper |
+| `Tokens` | Your own tokens (and `Tokens/Party` for the party's token) | The token pickers: My tokens |
+| `Portraits` | Your own portraits | The portrait picker: My portraits |
 | `Art Packs` | Maelstrom's character and creature art | Portrait and token pickers |
 | `Sound Packs` | Sound effects, ambience and music (`.kpack`) | They play in chat; Sound window |
 
