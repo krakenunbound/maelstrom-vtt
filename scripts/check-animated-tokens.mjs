@@ -48,7 +48,8 @@ try {
   await settle();
   const agent = server.agent;
   const seat = agent.seat;
-  const view = () => agent.viewFor("GM");
+  // The GM's own view of the map (a player with no token sees black since 3ccaebf8).
+  const view = () => agent.map.viewFor(agent.seat, "");
   const tokenOf = (id) => view().tokens.find((token) => token.id === id);
 
   // A creature whose token is an animated picture from the art library; a bat whose token is a gif.
@@ -114,4 +115,5 @@ try {
   fs.rmSync(folder, { recursive: true, force: true });
 }
 console.log(`ok animated tokens: ${done.join("; ")}`);
-process.exit(0);
+// A moment for the sockets to close (Node 25 on Windows aborts on an exit while one is closing).
+setTimeout(() => process.exit(0), 200);

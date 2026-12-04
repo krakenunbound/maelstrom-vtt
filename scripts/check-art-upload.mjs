@@ -74,3 +74,5 @@ try {
   await server.close?.();
   fs.rmSync(folder, { recursive: true, force: true });
 }
+// Nothing keeps the run open once it is done (a socket the server held).
+setTimeout(() => process.exit(0), 200);
