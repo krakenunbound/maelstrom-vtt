@@ -64,6 +64,7 @@ const WITHHELD = new Set(["kraken_ui_eval", "kraken_accounts", "kraken_code"]);
 const DISK_ARGS = {
   kraken_campaigns: ["path"],
   kraken_books: ["path"],
+  kraken_campaign_assets: ["path"],
   kraken_character_import: ["path"],
   kraken_character_export: ["path"],
   kraken_dice_packs: ["path"],
