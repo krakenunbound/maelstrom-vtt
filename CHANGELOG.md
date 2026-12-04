@@ -8,6 +8,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Loads and ammunition in more games:** Traveller counts mass in kg against STR + END + Athletics (Encumbered: DM-1 to physical tasks, -1 to attacks); Forged in the Dark shows a load meter and warns over the chosen load; Apeira Astra's guns use magazines, with seven reload items in the Crew Handbook and spares in the starting kits; C&C and Worldbuilding sheets show Supplies, and Worldbuilding has its own rests.
 - **Token shapes and art:** a creature's tokens can pick their picture at random from a folder (ten goblins, not all alike); tokens can be width x height (a cart 2x1), with W and H in the token menu; size 2 and 3 tokens snap to the hex pattern on hex maps. `kraken_token_place` / `kraken_token_update` width, height, art, randomArt.
 - **Getting started:** a checklist for a new GM that ticks itself as the table is set up (a campaign, a book, a map, players, a character, a fight, dice), each step with a button to the right window, and a six-stop tour; Settings > Table & Tools shows them again. `kraken_getting_started`.
 - **Fixed:** a person's own choices for token effects, dice in chat and the tower's look were wiped by the GM's app.

@@ -101,17 +101,17 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 ## Bookkeeping and rest
 
-- [ ] Supplies panel and sheet rest buttons for C&C and Worldbuilding (they
+- [x] Supplies panel and sheet rest buttons for C&C and Worldbuilding (they
       come once those sheets are on the core); check that Fate and Forged show
-      what applies to them now that they are.
+      what applies to them now that they are. **Done (1.0):** Supplies on the C&C and Worldbuilding sheets; Fate and Forged show nothing extra.
 - [x] Penalties shown but not yet applied to rolls: speed, 3.5E's check
       penalty, the 5E variant encumbrance's disadvantage. **Done (1.0):** 5E variant encumbrance applies its effect (speed, disadvantage on Str/Dex/Con checks, saves, attacks) and 3.5E armor check penalty reaches skills (check-dnd35).
 - [x] C&C's encumbrance is SiegeCore's own setting; the bookkeeping switch
       doesn't turn it off. **Done (1.0):** the switch reaches SiegeCore's load (check-cnc-load-switch).
-- [ ] Loads not counted: Traveller (its gear has no weights), Forged (chosen
-      per score).
+- [x] Loads not counted: Traveller (its gear has no weights), Forged (chosen
+      per score). **Done (1.0):** Traveller by kg, Forged's load meter (check-bookkeeping).
 - [x] A burnt-out lantern must be relit by hand. **Done (1.0):** relit from the owner's oil as game time passes (not yet during combat rounds).
-- [ ] Apeira Astra ammunition counting is off: its kits sell guns but no ammo.
+- [x] Apeira Astra ammunition counting is off: its kits sell guns but no ammo. **Done (1.0):** magazines and reload items, spares in the kits.
 - [x] Check these rules against the books (written from memory): 2E load
       steps; natural healing in 2E, Basic Fantasy and C&C; Traveller healing. **Done (1.0):** checked against the books on this PC. 2E load: now the PHB's Table 47 by Strength and its movement (less 1/3, 1/2, 2/3, 1) and combat penalties (Heavy AC 1 worse, Severe 3 worse), which were approximated before. Natural healing matches: 2E 1 a day (a full week's Constitution bonus not modelled), Basic Fantasy 1 a day (full bed rest's extra point not modelled), C&C 1 a day. Traveller (1D + END DM a day) is as the core book has it; that book is not on this PC to compare.
 - [x] 5E long rest gives back half the Hit Point Dice (2014 rule); SRD 5.2.1
