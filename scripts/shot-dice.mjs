@@ -15,6 +15,10 @@ const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir
 const page = await app.firstWindow();
 await page.setViewportSize({ width: 1600, height: 1000 }).catch(() => undefined);
 await page.waitForSelector("text=My Campaigns");
+// Full quality (shadows, reflections) unless QUALITY says otherwise: the look as on a capable desktop.
+await page.evaluate((mode) => localStorage.setItem("kraken-dice-quality", mode), process.env.QUALITY ?? "full");
+await page.reload();
+await page.waitForSelector("text=My Campaigns");
 const child = spawn(process.execPath, ["electron/agent/mcp-stdio.cjs"], { env, stdio: ["pipe", "pipe", "inherit"] });
 const answers = new Map();
 readline.createInterface({ input: child.stdout }).on("line", (line) => {
@@ -49,10 +53,13 @@ try {
   await tool("kraken_windows", { action: "close", kind: "dice" });
   for (const preset of (process.env.SETS ?? "Aether Core,Reliquary,Bard,Rose Window,Magma Vein,Imperial").split(",")) {
     await tool("kraken_dice_settings", { preset });
+    const landedBefore = await page.evaluate(() => document.querySelector(".dice-layer")?.dataset.landedAt ?? "");
     await tool("kraken_roll", { formula: "1d20+1d6+1d8+1d12", label: preset });
     await page.waitForTimeout(700);
     await page.screenshot({ path: file(`roll-${preset.replace(/\W+/g, "")}`) });
-    await page.waitForTimeout(2600);
+    // Landed (the dice layer marks it), then a moment for the dice to set themselves straight.
+    await page.waitForFunction((before) => (document.querySelector(".dice-layer")?.dataset.landedAt ?? "") !== before, landedBefore, { timeout: 15000 }).catch(() => undefined);
+    await page.waitForTimeout(Number(process.env.LAND_MS ?? 600));
     await page.screenshot({ path: file(`land-${preset.replace(/\W+/g, "")}`) });
   }
   console.log("saved", file("<name>"));

@@ -4,7 +4,7 @@ import * as THREE from "three";
 import type { ChatLine } from "../session/useSession";
 import { diceStore, FATE_FACES, FATE_SIDES, fullLook, rolling, SHAPED, tower, type DiceLook, type DiceThrow, type TowerDrop } from "./diceStore";
 import { createEffects } from "./effects";
-import { bottomFace, buildDie, model, pulseDice, tensLook, topFace, type ShapeKind } from "./models";
+import { bottomFace, buildDie, labelUp, model, pulseDice, tensLook, topFace, type ShapeKind } from "./models";
 import { sparkColors, studioScene } from "./gilded";
 import { TRAILS } from "./effects";
 import { dicePerf } from "./perf";
@@ -31,7 +31,12 @@ type Throwing = {
   played: number;
   start: number;
   landed: number;
+  // Once landed, each die's turn about the table's upright so its number reads up the screen (radians).
+  turn?: number[];
 };
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
+// How long a landed die takes to turn its number upright (ms).
+const UPRIGHT_MS = 320;
 type Flight = { groups: THREE.Group[]; from: THREE.Vector3[]; to: THREE.Vector3; spin: THREE.Vector3[]; start: number; look: DiceLook; last: THREE.Vector3[] };
 
 const FRAME_MS = 1000 / 60;
@@ -143,6 +148,7 @@ function createEngine(host: HTMLDivElement, light: boolean) {
   let slowFrames = 0;
   let pendingDowngrade = false;
   const quaternion = new THREE.Quaternion();
+  const yaw = new THREE.Quaternion();
   const ahead2 = new THREE.Quaternion();
   // A die's effect, given off as it moves (how far since the last frame).
   const motion = new THREE.Vector3();
@@ -195,6 +201,13 @@ function createEngine(host: HTMLDivElement, light: boolean) {
         );
         quaternion.set(item.frames[offset + 3], item.frames[offset + 4], item.frames[offset + 5], item.frames[offset + 6]);
         group.quaternion.copy(quaternion.slerp(ahead2.set(item.frames[ahead + 3], item.frames[ahead + 4], item.frames[ahead + 5], item.frames[ahead + 6]), part));
+        // Landed: the die turns about the upright so its number reads up the screen (as a player sets a die straight).
+        const turn = item.turn?.[die] ?? 0;
+        if (item.landed && turn) {
+          const t = reducedMotion() ? 1 : Math.min(1, (now - item.landed) / UPRIGHT_MS);
+          const eased = 1 - (1 - t) * (1 - t);
+          group.quaternion.premultiply(yaw.setFromAxisAngle(WORLD_UP, turn * eased));
+        }
         if (!item.landed) trail(item.look, group, item.last[die]);
         pulseDice(group, now / 1000);
       });
@@ -204,6 +217,21 @@ function createEngine(host: HTMLDivElement, light: boolean) {
       }
       if (at >= item.count - 1 && !item.landed) {
         item.landed = now;
+        // The turn each die needs: its top face's number up the screen (the d4 reads at its corners: left as it lies).
+        const screenUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+        item.turn = item.groups.map((group, die) => {
+          const kind = item.dice[die].kind;
+          if (kind === "d4") return 0;
+          const up = labelUp(kind, topFace(kind, group.quaternion)).applyQuaternion(group.quaternion);
+          if (Math.hypot(up.x, up.z) < 0.2 || Math.hypot(screenUp.x, screenUp.z) < 0.2) return 0;
+          // The angle about the upright from the number's way to the screen's up (both laid flat on the table).
+          const from = Math.atan2(up.x, up.z);
+          const to = Math.atan2(screenUp.x, screenUp.z);
+          let delta = to - from;
+          while (delta > Math.PI) delta -= Math.PI * 2;
+          while (delta < -Math.PI) delta += Math.PI * 2;
+          return delta;
+        });
         host.dataset.landedAt = String(now);
         if (item.line) rolling.landed(item.line);
         // What the dice on the table show, read off them as they lie (checks read it).
