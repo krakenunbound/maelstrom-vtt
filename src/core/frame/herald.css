@@ -76,6 +76,13 @@
   letter-spacing: 0.12em;
   font-size: 0.78rem;
 }
+/* A button in a heading (Apeira Astra's Award a Mark) keeps a button's look. */
+.cc-sheet[data-sheet-style="herald"] .cc-panel :is(h3, h4) button { color: var(--herald-ink); letter-spacing: normal; text-transform: none; }
+
+/* Light themes: the section colours as text are deepened, so they read on paper. */
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .cc-sheet[data-sheet-style="herald"] :is(.cc-panel :is(h3, h4), .five-ability > b) {
+  color: color-mix(in oklab, var(--hue) 62%, black);
+}
 
 /* Level, XP, proficiency: chips; the level a round badge. */
 .cc-sheet[data-sheet-style="herald"] .five-strip { border-top-color: var(--herald-gold); --hue: var(--herald-gold); }
@@ -91,21 +98,22 @@
   block-size: 26px;
   border-radius: 50%;
   background: radial-gradient(circle at 40% 30%, color-mix(in oklab, var(--herald-gold) 85%, white), var(--herald-gold) 60%, color-mix(in oklab, var(--herald-gold) 60%, black));
-  color: #1b1408;
+  color: var(--panel, #1b1408);
   font-weight: 800;
 }
 
-/* Ability scores as shields: the name on top, the modifier large (it rolls), the score in a ring below. */
-.cc-sheet[data-sheet-style="herald"] .cc-panel:has(> .five-ability[data-ability]) {
+/* Ability scores as shields, in every game (5E's abilities, C&C's attributes, Traveller's and Apeira Astra's
+   characteristics, Cairn's attributes, Ironsworn's stats): the name on top, the modifier large (it rolls), the score in a ring below. */
+.cc-sheet[data-sheet-style="herald"] .cc-panel:has(> .five-ability:is([data-ability], [data-attr], [data-characteristic], [data-attribute], [data-stat-row])) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px 10px;
   align-content: start;
   padding: 12px;
 }
-.cc-sheet[data-sheet-style="herald"] .cc-panel:has(> .five-ability[data-ability]) > :not(.five-ability) { grid-column: 1 / -1; }
+.cc-sheet[data-sheet-style="herald"] .cc-panel:has(> .five-ability:is([data-ability], [data-attr], [data-characteristic], [data-attribute], [data-stat-row])) > :not(.five-ability) { grid-column: 1 / -1; }
 .cc-sheet[data-sheet-style="herald"] .cc-panel > .five-ability-head { display: none; }
-.cc-sheet[data-sheet-style="herald"] .five-ability[data-ability] {
+.cc-sheet[data-sheet-style="herald"] .five-ability:is([data-ability], [data-attr], [data-characteristic], [data-attribute], [data-stat-row]) {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -119,14 +127,14 @@
     linear-gradient(180deg, color-mix(in oklab, var(--hue) 20%, var(--panel, #171a20)), var(--panel, #171a20));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 10px rgba(0, 0, 0, 0.35);
 }
-.cc-sheet[data-sheet-style="herald"] .five-ability[data-ability] > b {
+.cc-sheet[data-sheet-style="herald"] .five-ability:is([data-ability], [data-attr], [data-characteristic], [data-attribute], [data-stat-row]) > b {
   order: 1;
   font-size: 0.68rem;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   color: var(--hue);
 }
-.cc-sheet[data-sheet-style="herald"] .five-ability[data-ability] > .cc-roll {
+.cc-sheet[data-sheet-style="herald"] .five-ability:is([data-ability], [data-attr], [data-characteristic], [data-attribute], [data-stat-row]) > .cc-roll {
   order: 2;
   min-inline-size: 58px;
   font-size: 1.55rem;
@@ -138,8 +146,8 @@
   color: var(--herald-ink);
   text-shadow: 0 2px 8px color-mix(in oklab, var(--hue) 70%, transparent);
 }
-.cc-sheet[data-sheet-style="herald"] .five-ability[data-ability] > .cc-roll:hover { background: color-mix(in oklab, var(--hue) 22%, transparent); border-radius: 8px; }
-.cc-sheet[data-sheet-style="herald"] .five-ability[data-ability] > :is(input, .cc-field, .cc-num) {
+.cc-sheet[data-sheet-style="herald"] .five-ability:is([data-ability], [data-attr], [data-characteristic], [data-attribute], [data-stat-row]) > .cc-roll:hover { background: color-mix(in oklab, var(--hue) 22%, transparent); border-radius: 8px; }
+.cc-sheet[data-sheet-style="herald"] .five-ability:is([data-ability], [data-attr], [data-characteristic], [data-attribute], [data-stat-row]) > :is(input:not([type="checkbox"]), .cc-field:not([type="checkbox"]), .cc-num) {
   order: 3;
   inline-size: 38px;
   block-size: 30px;
@@ -149,15 +157,15 @@
   text-align: center;
   font-weight: 700;
 }
-.cc-sheet[data-sheet-style="herald"] .five-ability[data-ability] > :not(b, .cc-roll, input, .cc-field, .cc-num) { order: 4; }
+.cc-sheet[data-sheet-style="herald"] .five-ability:is([data-ability], [data-attr], [data-characteristic], [data-attribute], [data-stat-row]) > :not(b, .cc-roll, input:not([type="checkbox"]), .cc-field:not([type="checkbox"]), .cc-num) { order: 4; }
 
 /* Rows (saves, skills): a soft stripe, the roll as a coloured pill. */
-.cc-sheet[data-sheet-style="herald"] .five-ability:not([data-ability]) {
+.cc-sheet[data-sheet-style="herald"] .five-ability:not([data-ability], [data-attr], [data-characteristic], [data-attribute], [data-stat-row]) {
   border-radius: 8px;
   padding-inline: 6px;
 }
-.cc-sheet[data-sheet-style="herald"] .five-ability:not([data-ability]):nth-of-type(even) { background: color-mix(in oklab, var(--hue) 8%, transparent); }
-.cc-sheet[data-sheet-style="herald"] .cc-panel .cc-roll:not(.five-ability[data-ability] > .cc-roll) {
+.cc-sheet[data-sheet-style="herald"] .five-ability:not([data-ability], [data-attr], [data-characteristic], [data-attribute], [data-stat-row]):nth-of-type(even) { background: color-mix(in oklab, var(--hue) 8%, transparent); }
+.cc-sheet[data-sheet-style="herald"] .cc-panel .cc-roll:not(.five-ability:is([data-ability], [data-attr], [data-characteristic], [data-attribute], [data-stat-row]) > .cc-roll) {
   border: 1px solid color-mix(in oklab, var(--hue) 60%, transparent);
   border-radius: 999px;
   background: color-mix(in oklab, var(--hue) 20%, var(--panel, #171a20));
@@ -209,7 +217,7 @@
 
 /* The tab rail: the open tab a bar of gold. */
 .cc-sheet[data-sheet-style="herald"] .cc-tabs button[aria-selected="true"] {
-  color: #1b1408;
+  color: var(--panel, #1b1408);
   background: linear-gradient(180deg, color-mix(in oklab, var(--herald-gold) 85%, white), var(--herald-gold));
   border-radius: 0 10px 10px 0;
   font-weight: 700;

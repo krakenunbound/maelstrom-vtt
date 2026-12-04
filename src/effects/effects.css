@@ -42,7 +42,7 @@
 .damage-card.waiting { outline: 1px dashed #d2a15a; }
 .damage-card li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .damage-card-name { font-weight: 700; }
-.damage-card-save { padding: 0 5px; border-radius: 4px; background: #2a2f38; font-size: 0.72rem; }
+.damage-card-save { padding: 0 5px; border-radius: 4px; background: #2a2f38; color: #f1ece2; font-size: 0.72rem; }
 .damage-card-save.half { background: #2f4a5f; }
 .damage-card-save.failed { background: #5a2a26; }
 .damage-card-note { color: #9fc6ff; font-size: 0.72rem; }
