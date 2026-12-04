@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { DiceLook } from "./diceStore";
 import { createEffects } from "./effects";
+import { reducedMotion } from "../ui/accessibility";
 import { buildDie, model, type ShapeKind } from "./models";
 
 // The dice settings' preview: a die (a d20 unless another is picked) in the chosen look, tumbling on a small
@@ -74,7 +75,7 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
         die.rotation.set(t * 1.9, t * 1.3, t * 0.7);
         effects.emit(lookRef.current.effect, die.position.x, die.position.y, die.position.z, die.position.distanceTo(last) * 1.6);
         last.copy(die.position);
-        if (lookRef.current.crit !== false && now - flaredAt > 6000) {
+        if (lookRef.current.crit !== false && now - flaredAt > 6000 && !reducedMotion()) {
           flaredAt = now;
           effects.flare("high", die.position.x, die.position.y - 0.2, die.position.z);
         }

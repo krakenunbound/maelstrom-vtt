@@ -10,6 +10,7 @@ import { TRAILS } from "./effects";
 import { dicePerf } from "./perf";
 import { playHit } from "./sound";
 import { playNatural } from "./critSound";
+import { reducedMotion } from "../ui/accessibility";
 import { defaultThrow, diceOf, labelsFor, MAX_DICE, simulate, type Die, type Hit, type OnTable } from "./throw";
 
 // 3D dice thrown across the whole table, as FG's. The host has already
@@ -148,7 +149,8 @@ function createEngine(host: HTMLDivElement, light: boolean) {
   const trail = (look: DiceLook, group: THREE.Group, last: THREE.Vector3) => {
     const speed = group.position.distanceTo(last);
     motion.subVectors(group.position, last);
-    if (speed < 2 && (!light || trailTick % 3 === 0)) effects.emit(look.effect, group.position.x, group.position.y, group.position.z, speed, sparkColors(look), motion);
+    // Less motion (Settings > You at the table): the dice roll, without what trails them.
+    if (speed < 2 && (!light || trailTick % 3 === 0) && !reducedMotion()) effects.emit(look.effect, group.position.x, group.position.y, group.position.z, speed, sparkColors(look), motion);
     last.copy(group.position);
   };
 
@@ -213,7 +215,7 @@ function createEngine(host: HTMLDivElement, light: boolean) {
           })
           .join(" ");
         // The Gilded Die's trails settle as a ring of sparks, and its highest face bursts.
-        if (TRAILS.has(item.look.effect))
+        if (TRAILS.has(item.look.effect) && !reducedMotion())
           item.groups.forEach((group, die) => {
             const kind = item.dice[die].kind;
             const colors = sparkColors(item.look);
@@ -231,7 +233,7 @@ function createEngine(host: HTMLDivElement, light: boolean) {
             if (item.dice[die].kind !== "d20") return;
             const shown = item.labels[die][topFace("d20", group.quaternion)];
             if (shown === "20" || shown === "1") {
-              effects.flare(shown === "20" ? "high" : "low", group.position.x, group.position.y, group.position.z);
+              if (!reducedMotion()) effects.flare(shown === "20" ? "high" : "low", group.position.x, group.position.y, group.position.z);
               // And heard: a fanfare for a 20, the sad trombone for a 1 (the dice sound's setting and volume).
               playNatural(shown === "20" ? "high" : "low", volume);
             }

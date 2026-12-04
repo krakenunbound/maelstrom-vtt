@@ -18,6 +18,7 @@ import { Desktop } from "./ui/Desktop";
 import { WindowProvider } from "./ui/Windows";
 import { hasLink } from "./ui/QuickSlots";
 import { GM, setGmTitle } from "./ui/gmTitle";
+import { TEXT_SIZE_MAX, TEXT_SIZE_MIN, foeTargetColor, reducedMotion, sideColor } from "./ui/accessibility";
 import { rulesetNamed } from "../shared/rulesets/registry.mjs";
 import { zipSync } from "fflate";
 
@@ -78,6 +79,9 @@ function diceSettings(patch: DiceSettingsPatch) {
     ...(["on", "select", "off"].includes(patch.turnFocus ?? "") ? { turnFocus: patch.turnFocus } : {}),
     ...(typeof patch.tokenFloats === "boolean" ? { tokenFloats: patch.tokenFloats } : {}),
     ...(typeof patch.speechBubbles === "boolean" ? { speechBubbles: patch.speechBubbles } : {}),
+    ...(typeof patch.textSize === "number" ? { textSize: Math.round(Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, patch.textSize)) * 100) / 100 } : {}),
+    ...(["system", "on", "off"].includes(patch.reduceMotion ?? "") ? { reduceMotion: patch.reduceMotion } : {}),
+    ...(typeof patch.colorSafe === "boolean" ? { colorSafe: patch.colorSafe } : {}),
     ...(key === "look" ? { look } : patch.same ? { [key]: null } : changes ? { [key]: look } : {}),
   });
   const now = diceStore.settings();
@@ -170,8 +174,8 @@ export function App() {
   );
   const recordList = useMemo(() => Object.values(session.records), [session.records]);
   const targeted = useMemo(() => targetedTokens(session), [session.combat, session.map.tokens, session.role]);
-  const targeters = useMemo(() => targetersOf(session), [session.combat, session.map.tokens]);
-  const targetLinks = useMemo(() => targetLinksOf(session), [session.combat, session.map.tokens]);
+  const targeters = useMemo(() => targetersOf(session), [session.combat, session.map.tokens, diceSettingsNow.colorSafe]);
+  const targetLinks = useMemo(() => targetLinksOf(session), [session.combat, session.map.tokens, diceSettingsNow.colorSafe]);
   const myName = session.players.find((seat) => seat.id === session.selfId)?.name ?? "";
   const urls = useRef<string[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -829,7 +833,7 @@ export function App() {
           session={session}
           scene={
             scene ? (
-              <MapView scene={scene} gm={dm && !testing && !previewing} map={session.map} records={recordList} pings={session.pings} floats={diceSettingsNow.tokenFloats === false ? [] : session.floats} bubbles={diceSettingsNow.speechBubbles === false ? [] : session.bubbles} notice={session.notice} actions={mapActions} targeted={targeted} targeters={targeters} targetLinks={targetLinks} templateAsk={session.templateAsk} onTemplateDone={session.clearTemplateAsk} fxMode={diceSettingsNow.tokenEffectsLocal || session.options.tokenEffects || "full"} tokenLook={{ facing: session.options.facingIndicator !== false, fill: session.options.tokenFill === "100" ? 1 : 0.8, initIndicator: session.options.initIndicator ?? "glow" }} me={testing ? "@test" : myName} startEditing={dm && Boolean(prep) && !testing} gmSeat={dm} readAloud={session.readAloudNow} onReadAloudDone={session.dismissReadAloud} viewPull={session.viewPull} />
+              <MapView scene={scene} gm={dm && !testing && !previewing} map={session.map} records={recordList} pings={session.pings} floats={diceSettingsNow.tokenFloats === false ? [] : session.floats} bubbles={diceSettingsNow.speechBubbles === false ? [] : session.bubbles} notice={session.notice} actions={mapActions} targeted={targeted} targeters={targeters} targetLinks={targetLinks} templateAsk={session.templateAsk} onTemplateDone={session.clearTemplateAsk} fxMode={reducedMotion() ? (diceSettingsNow.tokenEffectsLocal === "off" || (!diceSettingsNow.tokenEffectsLocal && session.options.tokenEffects === "off") ? "off" : "icons") : diceSettingsNow.tokenEffectsLocal || session.options.tokenEffects || "full"} tokenLook={{ facing: session.options.facingIndicator !== false, fill: session.options.tokenFill === "100" ? 1 : 0.8, initIndicator: session.options.initIndicator ?? "glow" }} me={testing ? "@test" : myName} startEditing={dm && Boolean(prep) && !testing} gmSeat={dm} readAloud={session.readAloudNow} onReadAloudDone={session.dismissReadAloud} viewPull={session.viewPull} />
             ) : null
           }
           sceneId={scene?.id ?? ""}
@@ -884,13 +888,14 @@ function targetersOf(session: ReturnType<typeof useSession>): Record<string, str
   const out: Record<string, string[]> = {};
   for (const source of entries) {
     if (!source.targets?.length) continue;
-    const color = tokenOf(source)?.color || "#ff5a4d";
+    const sourceToken = tokenOf(source);
+    const color = sideColor(sourceToken?.color, Boolean(sourceToken?.owner)) || foeTargetColor(FOE_TARGET);
     for (const id of source.targets) {
       const target = entries.find((entry) => entry.id === id);
       const token = target ? tokenOf(target) : null;
       if (!token) continue;
       // An enemy is marked red, whoever aims at it; an ally (a Bless) in the caster's colour.
-      out[token.id] = [...(out[token.id] ?? []), target?.faction === "foe" ? FOE_TARGET : color];
+      out[token.id] = [...(out[token.id] ?? []), target?.faction === "foe" ? foeTargetColor(FOE_TARGET) : color];
     }
   }
   return out;
@@ -912,7 +917,7 @@ function targetLinksOf(session: ReturnType<typeof useSession>): { from: string; 
     for (const id of source.targets) {
       const target = entries.find((entry) => entry.id === id);
       const token = target ? tokenOf(target) : null;
-      if (token && token.id !== from.id) out.push({ from: from.id, to: token.id, color: target?.faction === "foe" ? FOE_TARGET : from.color || FOE_TARGET, ranges });
+      if (token && token.id !== from.id) out.push({ from: from.id, to: token.id, color: target?.faction === "foe" ? foeTargetColor(FOE_TARGET) : sideColor(from.color, Boolean(from.owner)) || foeTargetColor(FOE_TARGET), ranges });
     }
   }
   return out;
