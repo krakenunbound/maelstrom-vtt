@@ -93,7 +93,8 @@ try {
   const library = await plain.evaluate(async () => (await (await fetch("/api/assets")).json()).assets);
   const packs = new Set(library.map((asset) => asset.sourcePack || asset.pack || ""));
   assert(library.length > 100, `Map Studio's library has Kraken's packs (${library.length} assets: ${[...packs].join(", ")})`);
-  assert(!(await plain.$("#exportBtn")) && !(await plain.$("#exportFoundryBtn")) && !(await plain.$("#fgOpenBtn")), "no Fantasy Grounds or Foundry export in Kraken's Map Studio");
+  // Opening a map from Fantasy Grounds is import only (c8df1db9); exporting and FG save-back stay in the stand-alone.
+  assert(!(await plain.$("#exportBtn")) && !(await plain.$("#exportFoundryBtn")) && (await plain.$$eval("#fgSaveBtn", (all) => all.every((button) => button.hidden))), "no Fantasy Grounds or Foundry export in Kraken's Map Studio");
   report.push(`Map Studio opens from the sidebar with ${library.length} assets of its packs; no FG or Foundry export`);
 
   // Open a map picture: Maelstrom's own dialog, starting in the campaign's maps folder
@@ -153,7 +154,7 @@ try {
   await settle(300);
   const zoomedOut = await bound.evaluate(() => window.KrakenStudio.getDocument().view.z);
   assert(zoomedOut < 0.1, `the wheel zooms far out (${zoomedOut})`);
-  await bound.click("#railFit");
+  await bound.click("#viewFit"); // the rail's Fit became the view bar's (0dea003a)
   const fitted = await bound.evaluate(() => window.KrakenStudio.getDocument().view.z);
   assert(fitted > zoomedOut * 5, `Fit map to window brings it back (${zoomedOut} -> ${fitted})`);
   // A wall half drawn: the middle button pans the map, the wall still in hand, then it goes on.
@@ -183,8 +184,9 @@ try {
   const drawn = await bound.evaluate(() => window.KrakenStudio.project.walls.at(-1)?.points?.length ?? 0);
   assert(drawn === 6, `the wall goes on after the pan: three points, one wall (${drawn / 2} points)`);
   report.push("Map Studio zooms out past the old 20% stop (Fit map to window brings it back); mid-wall, the arrow keys and the middle button pan the map and the wall goes on");
-  // Grid & map size: a drag over one square sets the grid at once (no button to press first).
+  // Grid & map size: Draw the grid (its panel says to click it first since 0dea003a), then a drag over one square sets it.
   await bound.click('[data-mode="grid"]');
+  await bound.click(".grid-set");
   await bound.waitForSelector(".grid-set.on");
   const gridBefore = await bound.evaluate(() => window.KrakenStudio.project.grid);
   const zoomNow = await bound.evaluate(() => window.KrakenStudio.getDocument().view.z);
@@ -198,7 +200,7 @@ try {
   assert(await bound.$(".grid-set.on"), "still drawing, to redo it");
   await bound.evaluate((size) => { const S = window.KrakenStudio; S.snapshot(); S.project.grid = size; S.project.gridOffset = { x: 0, y: 0 }; S.save(); S.draw(); }, gridBefore);
   await bound.evaluate(() => window.KrakenStudio.switchMode("los"));
-  report.push(`Grid & map size: a drag over a square sets the grid straight away (${gridBefore} -> ${gridAfter} px)`);
+  report.push(`Grid & map size: Draw the grid, then a drag over a square sets it (${gridBefore} -> ${gridAfter} px)`);
   // Opened from Campaign > Images: once (in a window of its own, where the map window was left), the wall there.
   await page.click('.sidebar [data-launch="imagelist"]');
   await page.click(`[data-image-record="${own.id}"]`);
@@ -228,6 +230,7 @@ try {
   const relisted = await plain.evaluate(async () => (await (await fetch("/api/assets")).json()).assets);
   assert(relisted.some((asset) => asset.name === "Crate" && /Test Art Pack/.test(asset.archive ?? asset.sourcePack ?? asset.source ?? JSON.stringify(asset))), "the pack in the GM's folder is in Map Studio's library");
   await page.click('.sidebar [data-launch="settings"]');
+  await page.click('[data-setting="table"]'); // Map Studio art is in Settings' Table & Tools tab (bc8e471e)
   await page.waitForSelector(`[data-setting="studio-folders"] [data-folder="${packFolder.replaceAll("\\", "\\\\")}"]`);
   assert(await page.$('[data-setting="studio-folders"] .studio-folder.missing'), "a folder that is not there is marked");
   await page.click('.sidebar [data-launch="settings"]');

@@ -102,8 +102,8 @@ try {
   const size = await studio.evaluate(() => ({ w: window.KrakenStudio.project.width, h: window.KrakenStudio.project.height }));
 
   // Grid & map size, then Draw the grid pressed first: drawing is on, not off.
+  // Since 0dea003a the tool opens with drawing off and its panel says to press Draw the grid: pressed, it is on.
   await studio.click('[data-mode="grid"]');
-  await studio.waitForSelector(".grid-set.on");
   await studio.click(".grid-set");
   assert(await studio.$(".grid-set.on"), "pressing Draw the grid leaves drawing on");
   for (const control of ["#gridSize", "#gridSizeY", ".grid-link", "#gridColor", "#gridAlpha", "#gridStyle", "#gridDistance", "#gridUnits", ".grid-eye", ".grid-cross"]) assert(await studio.$(control), `Grid & map size has ${control}`);
