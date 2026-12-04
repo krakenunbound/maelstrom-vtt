@@ -189,6 +189,14 @@ squares of margin round the outside.
   here with a note saying what happens, and give a trap what it does: `trap`
   {damage "2d6", damageType, save {attribute, dc}, half, effect {label,
   duration}, auto roll|apply}, so the table can roll it (or apply it) itself.
+- Sounds (the rail's Sounds tool): `sound` puts an ambience loop from the
+  table's sound library where it is heard: `{"at": [4.5, 6.5], "sound":
+  "ambience/Cave/drips.ogg", "radius": 20, "volume": 0.6, "name": "Drips"}`
+  (radius in feet; `kraken_sound` list kind ambience names the loops). Players
+  hear it near their tokens, louder nearer, muffled through walls: drips in a
+  cave, a fire's crackle by the hearth, surf on a shore. Save to Kraken puts
+  them in the scene's placed sounds; `map` lists them, `update`/`remove` take
+  their ids.
 
 ### 9. Look at it (every time)
 

@@ -6,7 +6,7 @@
   else root.KrakenAtlasModel = api;
 })(globalThis, () => {
   'use strict';
-  const lists = ['objects','walls','lights','effects','regions','layers','rehearsals'];
+  const lists = ['objects','walls','lights','effects','regions','sounds','layers','rehearsals'];
   const settings = ['ambient','darkness','background','groups','activeLayer','peek','layout',
     'fgSource','fgKept','fgImage','fgOrigin','fgGrid','fgConverted','fgHolders','fgUnreadableArt'];
   const clone = structuredClone;

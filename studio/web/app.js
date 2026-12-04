@@ -275,6 +275,7 @@
     if (!look) window.KrakenRooms?.draw(x, z);
     if (!look) window.KrakenOpenings?.draw(x, z);
     if (!window.KrakenPlay?.hidesEditing() && look?.regions !== false) window.KrakenRegions?.draw(x, z);
+    if (!window.KrakenPlay?.hidesEditing() && look?.regions !== false) window.KrakenSounds?.draw(x, z);
     window.KrakenPlay?.render(x, z);
     if (!look) {
       window.KrakenLighting?.draw(x, z);
@@ -645,6 +646,7 @@
     if(window.KrakenRooms?.pointerDown(e))return;
     if(window.KrakenGrid?.pointerDown(e))return;
     if(window.KrakenRegions?.pointerDown(e))return;
+    if(window.KrakenSounds?.pointerDown(e))return;
     if(window.KrakenWeather?.pointerDown(e))return;
     if(window.KrakenPlay?.pointerDown(e))return;
     if (mode === "view" && window.KrakenBeta02?.hitSelectedArtwork?.(e) && window.KrakenBeta02.pointerDown(e)) return;
@@ -700,6 +702,7 @@
     if(window.KrakenRooms?.pointerMove(e))return;
     if(window.KrakenGrid?.pointerMove(e))return;
     if(window.KrakenRegions?.pointerMove(e))return;
+    if(window.KrakenSounds?.pointerMove(e))return;
     if(window.KrakenWeather?.pointerMove(e))return;
     if(window.KrakenPlay?.pointerMove(e))return;
     if(window.KrakenLighting?.pointerMove(e))return;
@@ -726,6 +729,7 @@
     if(window.KrakenRooms?.pointerUp(e))return;
     if(window.KrakenGrid?.pointerUp(e))return;
     if(window.KrakenRegions?.pointerUp(e))return;
+    if(window.KrakenSounds?.pointerUp(e))return;
     if(window.KrakenWeather?.pointerUp(e))return;
     if(window.KrakenPlay?.pointerUp(e))return;
     if(window.KrakenLighting?.pointerUp(e))return;
@@ -805,6 +809,7 @@
     window.KrakenShell?.syncTitle?.();
     if (mode === "fx") window.KrakenWeather?.render?.();
     if (mode === "regions") window.KrakenRegions?.render?.();
+    if (mode === "sounds") window.KrakenSounds?.render?.();
     store();
     draw();
   }
@@ -830,6 +835,7 @@
     if(window.KrakenRooms?.keyDown(e))return;
     if(window.KrakenGrid?.keyDown(e))return;
     if(window.KrakenRegions?.keyDown(e))return;
+    if(window.KrakenSounds?.keyDown(e))return;
     if(window.KrakenWeather?.keyDown(e))return;
     if(window.KrakenPlay?.keyDown(e))return;
     if(window.KrakenLighting?.keyDown(e))return;
@@ -1181,6 +1187,9 @@
     v.regions ??= [];
     if (!Array.isArray(v.regions) || v.regions.length > 2000) throw Error("Invalid or too many traps and regions.");
     v.regions = v.regions.map((r) => window.KrakenRegions.normalize(r));
+    v.sounds ??= [];
+    if (!Array.isArray(v.sounds) || v.sounds.length > 60) throw Error("Invalid or too many sounds (60 at most).");
+    v.sounds = v.sounds.map((o) => window.KrakenSounds.normalize(o));
     if (v.gridOffset) v.gridOffset = { x: Number(v.gridOffset.x) || 0, y: Number(v.gridOffset.y) || 0 };
     for (const o of v.lights) {
       check(o, "x");
@@ -1224,6 +1233,7 @@
     window.KrakenLOS?.modeChanged(next);
     window.KrakenGrid?.modeChanged(next);
     window.KrakenRegions?.modeChanged(next);
+    window.KrakenSounds?.modeChanged(next);
     window.KrakenWeather?.modeChanged(next);
     window.KrakenPlay?.modeChanged(next);
     document
@@ -1246,11 +1256,12 @@
       lighting: "LIGHTING",
       grid: "GRID & MAP SIZE",
       regions: "TRAPS & REGIONS",
+      sounds: "SOUNDS",
       play: "PLAY TEST",
       vision: "PLAYER VISION",
     }[mode];
     window.KrakenRooms?.modeChanged(mode);
-    if (["grid", "play", "rooms", "atlas", "regions"].includes(mode)) {
+    if (["grid", "play", "rooms", "atlas", "regions", "sounds"].includes(mode)) {
       sel = null;
       window.KrakenBeta02?.clearSelection?.();
     }
