@@ -2764,7 +2764,7 @@ const TOOLS = [
       same: { type: "boolean", description: "With set npc or damage: back to as my dice (with character: back to its player's dice)" },
       color: string("Your colour on the map (pings and ink), #rrggbb; empty for the table's colour for your name"),
       character: string("A character (record id or name): set that character's own dice (the character tier, kept on it; every roll made as it uses them) instead of the GM's. Takes preset and the look parts, set mine or damage, same"),
-      who: string("With color, turnSound or turnBanner: a player's name, to set that player's (their user settings) instead of the GM's"),
+      who: string("With color, turnSound, turnBanner, textSize, reduceMotion, colorSafe and the other person's own settings: a player's name, to set that player's (their user settings) instead of the GM's"),
       turnSound: { type: "boolean", description: "When this person's turn comes round on the combat tracker: a soft chime (a console tone in the sci-fi games; Settings > You at the table)" },
       whisperSound: { type: "boolean", description: "A chime when someone whispers to this person (FG's Speech: Play sound on whisper; Settings > You at the table; default on)" },
       turnFocus: { type: "string", enum: ["on", "select", "off"], description: "FG's CMAT: at this person's turn the map centres on their token (on, default), centres and selects it, or does nothing" },
@@ -2773,6 +2773,9 @@ const TOOLS = [
       manualDice: { type: "boolean", description: "FG's Dice: Manual entry: this person's rolls from the dice tray or the chat ask for the faces their own dice show (Settings > You at the table: Type in my own dice)" },
       turnBanner: { type: "boolean", description: "When this person's turn comes round: a banner across their screen" },
       readAloud: { type: "boolean", description: "The GM's read-aloud text also popped up over the map on this screen (always in chat)" },
+      textSize: number("Accessibility: this person's text size, 0.85 to 1.5 of their browser's (1 = as it is; separate from the UI scale)"),
+      reduceMotion: { type: "string", enum: ["system", "on", "off"], description: "Accessibility: less motion on this person's screen (looping animations, token effects, dice trails and flares stop): system follows their device (default), on always, off never" },
+      colorSafe: { type: "boolean", description: "Accessibility: the colour-blind-safe palette on this person's screen (sides blue/yellow/orange, health blue to orange to vermillion, enemy targets vermillion)" },
     }),
     async run(args, ctx) {
       if (args.character) {
@@ -2795,7 +2798,7 @@ const TOOLS = [
       }
       if (args.who !== undefined && args.who !== "" && args.who !== "GM") {
         const table = needTable(ctx);
-        const patch = { ...(args.color !== undefined ? { color: args.color ? args.color : null } : {}), ...(typeof args.turnSound === "boolean" ? { turnSound: args.turnSound } : {}), ...(typeof args.whisperSound === "boolean" ? { whisperSound: args.whisperSound } : {}), ...(typeof args.manualDice === "boolean" ? { manualDice: args.manualDice } : {}), ...(["on", "select", "off"].includes(args.turnFocus) ? { turnFocus: args.turnFocus } : {}), ...(typeof args.tokenFloats === "boolean" ? { tokenFloats: args.tokenFloats } : {}), ...(typeof args.speechBubbles === "boolean" ? { speechBubbles: args.speechBubbles } : {}), ...(typeof args.turnBanner === "boolean" ? { turnBanner: args.turnBanner } : {}) };
+        const patch = { ...(args.color !== undefined ? { color: args.color ? args.color : null } : {}), ...(typeof args.turnSound === "boolean" ? { turnSound: args.turnSound } : {}), ...(typeof args.whisperSound === "boolean" ? { whisperSound: args.whisperSound } : {}), ...(typeof args.manualDice === "boolean" ? { manualDice: args.manualDice } : {}), ...(["on", "select", "off"].includes(args.turnFocus) ? { turnFocus: args.turnFocus } : {}), ...(typeof args.tokenFloats === "boolean" ? { tokenFloats: args.tokenFloats } : {}), ...(typeof args.speechBubbles === "boolean" ? { speechBubbles: args.speechBubbles } : {}), ...(typeof args.turnBanner === "boolean" ? { turnBanner: args.turnBanner } : {}), ...(typeof args.textSize === "number" ? { textSize: args.textSize } : {}), ...(["system", "on", "off"].includes(args.reduceMotion) ? { reduceMotion: args.reduceMotion } : {}), ...(typeof args.colorSafe === "boolean" ? { colorSafe: args.colorSafe } : {}) };
         return out({ who: args.who, prefs: table.prefs(args.who, patch) });
       }
       return out(await ctx.ui({ kind: "dice-settings", patch: args }));

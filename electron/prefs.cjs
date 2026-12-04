@@ -56,6 +56,10 @@ function cleanPrefs(input, before, lookOf) {
   if (["", "herald"].includes(input.sheetStyle)) out.sheetStyle = input.sheetStyle;
   // Their own table theme (Settings > Themes): "" follows the table, "default" the Maelstrom theme, else a theme's id.
   if (typeof input.themeOverride === "string" && /^[a-z-]{0,32}$/.test(input.themeOverride)) out.themeOverride = input.themeOverride;
+  // Accessibility: their text size (0.85 to 1.5), less motion (follow their device, on, off), the colour-blind-safe palette.
+  if (input.textSize !== undefined && Number.isFinite(Number(input.textSize))) out.textSize = Math.round(clamp(input.textSize, 0.85, 1.5, 1) * 100) / 100;
+  if (["system", "on", "off"].includes(input.reduceMotion)) out.reduceMotion = input.reduceMotion;
+  if (typeof input.colorSafe === "boolean") out.colorSafe = input.colorSafe;
   if (input.volume !== undefined) out.volume = clamp(input.volume, 0, 1, 0.7);
   if (input.tray !== undefined) out.tray = clamp(input.tray, 0.6, 1.6, 1);
   if (input.roll !== undefined) out.roll = clamp(input.roll, 0.5, 2.5, 1);

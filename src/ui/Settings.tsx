@@ -9,6 +9,7 @@ import { cardsStore } from "../cards/cardsStore";
 import type { DecalItem, PictureKind, Session, WallpaperFit } from "../session/useSession";
 import { Emblem } from "./Emblem";
 import { getUiScale, setUiScale } from "./chatCommands";
+import { TEXT_SIZE_MAX, TEXT_SIZE_MIN } from "./accessibility";
 import { SettingRow, SettingsSection, Toggle } from "./SettingsParts";
 import { manifestOf, PANELS } from "../rulesets";
 import { TokenOptionsSection } from "../table/TokenOptions";
@@ -35,6 +36,32 @@ function UiScaleRow() {
       <input type="number" className="set-number" min={50} max={200} step={5} value={scale} aria-label="UI scale (percent)" data-setting="ui-scale" onChange={(event) => setScale(Number(event.target.value))} onBlur={() => apply(scale)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) apply(scale); }} />
       <span className="set-unit">%</span>
     </SettingRow>
+  );
+}
+
+// Accessibility, each person's own (kept with their name by the GM's app): text size apart from the UI scale, less
+// motion, and a palette told apart without red and green (src/ui/accessibility.ts applies them).
+function AccessibilitySettings() {
+  const settings = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
+  const [size, setSize] = useState(() => Math.round((settings.textSize ?? 1) * 100));
+  useEffect(() => setSize(Math.round((settings.textSize ?? 1) * 100)), [settings.textSize]);
+  const apply = (value: number) => diceStore.update({ textSize: Math.min(TEXT_SIZE_MAX * 100, Math.max(TEXT_SIZE_MIN * 100, Math.round(value))) / 100 });
+  return (
+    <SettingsSection title="Accessibility" setting="accessibility">
+      <SettingRow label="Text size" hint="Makes the words bigger or smaller without changing the rest of the screen (the UI scale above changes everything)." className="settings-ui-scale">
+        <input type="range" min={TEXT_SIZE_MIN * 100} max={TEXT_SIZE_MAX * 100} step={5} value={size} aria-label="Text size (slider)" data-setting="text-size-slider" onChange={(event) => setSize(Number(event.target.value))} onPointerUp={() => apply(size)} onKeyUp={() => apply(size)} />
+        <input type="number" className="set-number" min={TEXT_SIZE_MIN * 100} max={TEXT_SIZE_MAX * 100} step={5} value={size} aria-label="Text size (percent)" data-setting="text-size" onChange={(event) => setSize(Number(event.target.value))} onBlur={() => apply(size)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) apply(size); }} />
+        <span className="set-unit">%</span>
+      </SettingRow>
+      <SettingRow label="Reduce motion" hint="Stops looping animations and shows token effects as still icons; the 3D dice still roll, without trails or flares. Follow this device uses your system's own setting; Don't reduce stops the extra calming here (parts your system calms stay calm).">
+        <select value={settings.reduceMotion ?? "system"} onChange={(event) => diceStore.update({ reduceMotion: event.target.value as "system" | "on" | "off" })} aria-label="Reduce motion" data-setting="reduce-motion">
+          <option value="system">Follow this device</option>
+          <option value="on">Reduce</option>
+          <option value="off">Don't reduce</option>
+        </select>
+      </SettingRow>
+      <Toggle label="Colour-blind-safe colours" hint="Friends blue, neutrals yellow, foes orange; health from blue to orange to vermillion; enemy targets vermillion. Player colours stay as chosen." checked={settings.colorSafe === true} onChange={(on) => diceStore.update({ colorSafe: on })} setting="color-safe" />
+    </SettingsSection>
   );
 }
 
@@ -225,6 +252,7 @@ export function SettingsWindow({ session }: { session: Session }) {
         {activeTab === "you" ? (
           <>
             <YouAtTheTable session={session} />
+            <AccessibilitySettings />
             <CardsSetting />
           </>
         ) : null}
