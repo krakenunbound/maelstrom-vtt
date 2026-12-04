@@ -31,6 +31,10 @@ const FOLDERS = {
   // Sound packs (sound effects, ambience, music; electron/sounds.cjs reads them in place): the app ships only the
   // table's own sounds.
   soundpacks: "Sound Packs",
+  // The GM's own tokens and portraits for every campaign (the art pickers' My tokens and My portraits); Tokens/Party
+  // for the party's token.
+  tokens: "Tokens",
+  portraits: "Portraits",
 };
 
 function root() {

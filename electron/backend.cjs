@@ -360,6 +360,9 @@ function krakenArtRoots() {
     { dir: path.join(APP_DIR, "games", "tokens"), kind: "token", group: "Maelstrom", prefix: "kraken-games/tokens/" },
     { dir: path.join(creatureArtDir(), "portraits"), kind: "portrait", group: "Creatures", prefix: "creatures/portraits/" },
     { dir: path.join(creatureArtDir(), "tokens"), kind: "token", group: "Creatures", prefix: "creatures/tokens/" },
+    // The GM's own, in Documents/Kraken VTT (Tokens, Tokens/Party, Portraits): every campaign's pickers.
+    { dir: kraken.folderOf("tokens"), kind: "token", group: "My tokens", prefix: "mine/tokens/" },
+    { dir: kraken.folderOf("portraits"), kind: "portrait", group: "My portraits", prefix: "mine/portraits/" },
   ];
 }
 // Image layers' pictures (map tiles): the GM's assets folder, shared by every
