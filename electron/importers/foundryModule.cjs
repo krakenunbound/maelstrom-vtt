@@ -15,7 +15,7 @@ const os = require("node:os");
 const { unzipSync } = require("fflate");
 const { modulePacks } = require("./foundryPack.cjs");
 
-const SYSTEM_RULESET = { dnd5e: "5E", D35E: "3.5E", ars: "2E", pf2e: "PF2E", pf1: "PF1", ose: "OSE", "castles-and-crusades": "SiegeCore", swade: "SWADE", "cyberpunk-red-core": "CPRED", mgt2e: "MGT2", twodsix: "MGT2", cairn: "Cairn", "foundry-ironsworn": "Ironsworn", "fate-core-official": "Fate Core", ModularFate: "Fate Core", "blades-in-the-dark": "Forged in the Dark", basicfantasyrpg: "Basic Fantasy" };
+const SYSTEM_RULESET = { dnd5e: "5E", D35E: "3.5E", ars: "2E", pf2e: "PF2E", pf1: "PF1", ose: "OSE", "castles-and-crusades": "SiegeCore", siegecore: "SiegeCore", swade: "SWADE", "cyberpunk-red-core": "CPRED", mgt2e: "MGT2", twodsix: "MGT2", cairn: "Cairn", "foundry-ironsworn": "Ironsworn", "fate-core-official": "Fate Core", ModularFate: "Fate Core", "blades-in-the-dark": "Forged in the Dark", basicfantasyrpg: "Basic Fantasy" };
 
 const slug = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "x";
 const stripTags = (html) => String(html ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\n{3,}/g, "\n\n").trim();
@@ -41,13 +41,36 @@ function moduleFolder(source) {
 // Foundry's inline rolls as Maelstrom's (shared/text/inlineRolls.mjs draws "[[/r 1d20+3 #Label]]" as a roll chip):
 // [[/r 1d20]], [[/gmr 2d6 # flavour]]{Label}, [[1d4+1]], @Roll[1d6]{Label}. A formula with Foundry's data in it
 // (@abilities.str.mod) has no numbers here: its label, or its words.
-const ROLL_FORMULA = /^[\d\s+\-dkhlx!rocsfmina%<>=()*/]+$/i;
+// The same characters inlineRolls.mjs's FORMULA takes: a formula it would not draw stays words.
+const ROLL_FORMULA = /^[\d\s+\-dkhlx!rocsfmina%<>=]+$/i;
 function inlineRoll(formula, label = "") {
   const [dice, flavour = ""] = String(formula ?? "").split("#");
   const words = String(label || flavour).trim();
   const clean = dice.trim();
   if (!clean || !ROLL_FORMULA.test(clean) || !/d/i.test(clean)) return words || clean;
   return `[[/r ${clean}${words ? ` #${words}` : ""}]]`;
+}
+// dnd5e's enrichers as actionLinks.mjs reads them: "[[/save dex 15]]", "[[/damage 2d6 fire]]". Their key=value
+// form ([[/save ability=dex dc=15]], [[/check skill=perception dc=12]], [[/damage formula=2d6 type=fire]]) is
+// written that way; one with nothing to roll (an activity's: [[/damage activity=x]]) is its label or words.
+function actionLink(command, args, label = "") {
+  const kind = command.toLowerCase() === "healing" ? "heal" : command.toLowerCase();
+  const named = Object.fromEntries([...String(args).matchAll(/(\w+)=(\S+)/g)].map((m) => [m[1].toLowerCase(), m[2]]));
+  const loose = String(args).replace(/\w+=\S+/g, " ").trim().split(/\s+/).filter(Boolean);
+  const tail = label ? `{${label}}` : "";
+  if (kind === "award") return `[[/award ${String(args).trim()}]]${tail}`;
+  if (kind === "damage" || kind === "heal") {
+    const formula = named.formula ?? loose.find((word) => /d\d/i.test(word) && ROLL_FORMULA.test(word));
+    if (!formula || !ROLL_FORMULA.test(formula)) return label || "";
+    const type = named.type ?? loose.find((word) => /^[a-z]+$/i.test(word) && !/^(average|extended)$/i.test(word)) ?? "";
+    return `[[/${kind} ${formula}${type ? ` ${type}` : ""}]]${tail}`;
+  }
+  const word = (named.skill ?? named.ability ?? loose.find((w) => /^[a-z]+$/i.test(w) && !/^passive$/i.test(w)) ?? "").split(/[|,]/)[0];
+  const dc = named.dc ?? loose.find((w) => /^\d+$/.test(w)) ?? "";
+  if (!word) return label || (dc ? `DC ${dc}` : "");
+  // A passive check ([[/check ins dc=14 passive]]) says so beside its button.
+  const passive = loose.some((w) => /^passive$/i.test(w)) ? " (passive)" : "";
+  return `[[/${kind} ${word}${/^\d+$/.test(dc) ? ` ${dc}` : ""}]]${tail}${passive}`;
 }
 
 // Foundry's Rich Text as the small markup Maelstrom's records keep (p, h, b, i, u, list, table, frame, link).
@@ -64,7 +87,9 @@ function richText(html, link, picture = () => "") {
   // (shared/text/actionLinks.mjs).
   text = text.replace(/\[\[([^\]]+)\]\](?:\{([^}]*)\})?/g, (whole, inner, label) => {
     // (and the rolls just made: "[[/r 1d20 #Luck]]")
-    if (/^\s*\/(check|save|skill|damage|heal|healing|award|r)\b/i.test(inner)) return whole;
+    if (/^\s*\/r\b/i.test(inner)) return whole;
+    const action = /^\s*\/(check|save|skill|damage|heal|healing|award)\b\s*(.*)$/i.exec(inner);
+    if (action) return actionLink(action[1], action[2], label);
     if (/^\s*\//.test(inner) || /^\s*lookup\b/i.test(inner)) return label || inner.replace(/^\s*\/\w+\s*/, "").replace(/^\s*lookup\s+/i, "");
     return inlineRoll(inner, label);
   });
@@ -311,6 +336,9 @@ function featData(item, media, link, picture) {
   const kind = s.type?.value ?? "";
   const data = { name: item.name, prerequisite: String(s.requirements ?? s.prerequisites?.items?.join?.(", ") ?? "").trim(), text: richText(s.description?.value, link, picture), __category: FEATURE_KIND[kind] ?? "Features" };
   if (!data.prerequisite) delete data.prerequisite;
+  // A feat's category, as the 5E wizard offers feats by it (General, Origin, Fighting Style, Epic Boon).
+  const category = { general: "General", origin: "Origin", fightingStyle: "Fighting Style", epicBoon: "Epic Boon" }[s.type?.subtype];
+  if (category) data.category = category;
   const pic = media(item.img);
   if (pic) data.picture = pic;
   return data;
@@ -357,7 +385,8 @@ function characterSheet(actor, media, link) {
 }
 
 // Any other system: the fields every Foundry document has (name, picture, description, its own type), not dnd5e's.
-const descriptionOf = (doc) => doc.system?.description?.value ?? doc.system?.description ?? doc.system?.details?.biography?.value ?? doc.system?.details?.publicNotes ?? doc.system?.biography ?? doc.system?.notes ?? "";
+// Every text a document of another system keeps (its description, biography, notes), each once.
+const descriptionOf = (doc) => [...new Set([doc.system?.description?.value, doc.system?.description, doc.system?.details?.biography?.value, doc.system?.details?.publicNotes, doc.system?.biography, doc.system?.notes].filter((t) => typeof t === "string" && t.trim()))].join("");
 function genericData(doc, media, link, picture, textKey = "text") {
   const html = descriptionOf(doc);
   const data = { name: doc.name, type: TITLE(doc.type ?? ""), [textKey]: richText(typeof html === "string" ? html : "", link, picture) };
@@ -401,7 +430,7 @@ function readFoundryModule(source) {
     const dnd5e = !system || system === "dnd5e";
     const ruleset = SYSTEM_RULESET[system] ?? (system || "Any");
     // What did not come over, for the GM (makeFoundryPack's answer, the pack's manifest): never silent.
-    const report = { game: { system: system || "", ruleset, hasGame: MVTT_GAMES.has(ruleset) }, skipped: [], playlists: [], otherModules: {}, deadLinks: 0, picturesElsewhere: [], pages: [], filedAsItems: [] };
+    const report = { game: { system: system || "", ruleset, hasGame: MVTT_GAMES.has(ruleset) }, skipped: [], playlists: [], otherModules: {}, deadLinks: 0, picturesElsewhere: [], pages: [], filedAsItems: [], scenesWithoutPicture: [] };
     if (!report.game.hasGame) report.game.note = `Maelstrom has no game for the Foundry system "${system}": the pack is filed under ${ruleset} and shows in no campaign until there is one. Its creatures, items and spells keep only their name, picture, description and type.`;
     else if (!dnd5e) report.game.note = `Foundry system "${system}": creatures, items and spells keep their name, picture, description and type (not the system's own numbers).`;
     // Every document of every pack, an Adventure's contents unpacked; packs Foundry v10 and older kept as NeDB
@@ -410,6 +439,9 @@ function readFoundryModule(source) {
       const out = doc.system || !doc.data || typeof doc.data !== "object" ? { ...doc } : { ...doc, system: doc.data };
       if (Array.isArray(out.items)) out.items = out.items.map(modern);
       if (out.pages === undefined && typeof out.content === "string") out.pages = [{ _id: "text", name: out.name, type: "text", sort: 0, text: { content: out.content } }];
+      // Older scenes keep a tile's and a token's picture in img, not texture.src.
+      const textured = (part) => (part && !part.texture?.src && typeof part.img === "string" ? { ...part, texture: { ...(part.texture ?? {}), src: part.img } } : part);
+      for (const key of ["tiles", "tokens"]) if (Array.isArray(out[key])) out[key] = out[key].map(textured);
       return out;
     };
     const docs = { scenes: [], journal: [], actors: [], items: [], tables: [], playlists: [] };
@@ -428,7 +460,9 @@ function readFoundryModule(source) {
     }
     // Each actor's and item's kind of record (a character, a creature; a spell, a feature, gear).
     const actorType = (a) => (CHARACTER_TYPES.has(a.type) ? "pregencharsheet" : "npc");
-    const itemType = (i) => (SPELL_TYPES.has(i.type) ? "spell" : FEATURE_TYPES.has(i.type) ? "feat" : "item");
+    // dnd5e: a feat (type feat, or none) is a feat record the 5E wizard offers; a class, race, background or creature
+    // feature is a special ability (Character options, never offered as a feat).
+    const itemType = (i) => (SPELL_TYPES.has(i.type) ? "spell" : FEATURE_TYPES.has(i.type) ? (dnd5e && i.type === "feat" && !["", "feat"].includes(i.system?.type?.value ?? "") ? "specialability" : "feat") : "item");
     // Record paths, so links and pins find their records (as FG modules' records are found: path@book).
     const pathOf = new Map();
     for (const a of docs.actors) pathOf.set(`Actor.${a._id}`, `${actorType(a)}.${a._id}`);
@@ -480,8 +514,13 @@ function readFoundryModule(source) {
         return "";
       }
       const words = String(alt || "").trim() || path.basename(rel).replace(/\.[^.]+$/, "");
-      return `<link class="imagewindow" recordname="${rel}">${words}</link>`;
+      // A picture link opens an image record (books.cjs): one per picture, in the Images list as a handout.
+      // (its path's words, and a short hash: two long paths alike in their first words are two pictures)
+      const hash = require("node:crypto").createHash("sha1").update(rel).digest("hex").slice(0, 8);
+      if (!pictureRecords.has(rel)) pictureRecords.set(rel, { path: `image.pic-${slug(path.basename(rel).replace(/\.[^.]+$/, "")).slice(0, 40)}-${hash}`, name: words });
+      return `<link class="imagewindow" recordname="${pictureRecords.get(rel).path}@${label}">${words}</link>`;
     };
+    const pictureRecords = new Map();
     const recordId = (p) => `${slug(label)}:${p}`;
     const records = [];
     const add = (type, p, recordName, data) => records.push({ id: recordId(p), type, name: recordName, visibility: "gm", source: label, data: { ...data, fgPath: `${p}@${label}` } });
@@ -489,12 +528,15 @@ function readFoundryModule(source) {
     // Journals: a story entry per page, in the journal's order, filed under the journal.
     for (const j of docs.journal) {
       const pages = [...(j.pages ?? [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+      // A link relative to its journal (@UUID[.pageId]{...}): another page of the same journal.
+      const linkHere = (uuid, label2) => link(String(uuid).startsWith(".") ? `JournalEntry.${j._id}.JournalEntryPage.${String(uuid).replace(/^\.(JournalEntryPage\.)?/, "")}` : uuid, label2);
       pages.forEach((page, index) => {
         let text = "";
+        const link = linkHere;
         if (page.type === "text") text = richText(page.text?.content, link, picture);
         else if (page.type === "image") {
-          const src = media(page.src);
-          text = `${src ? `<p><link class="imagewindow" recordname="${src}">${page.name}</link></p>` : ""}${page.image?.caption ? `<p>${page.image.caption}</p>` : ""}`;
+          const shown = picture(page.src, page.name);
+          text = `${shown ? `<p>${shown}</p>` : ""}${page.image?.caption ? `<p>${page.image.caption}</p>` : ""}`;
         } else if (page.type === "video") text = `<p>${page.name} (a video in the original: ${media(page.src) || page.src || ""})</p>`;
         else if (page.type === "map") text = richText(page.text?.content ?? "", link, picture);
         else {
@@ -520,10 +562,12 @@ function readFoundryModule(source) {
     // Items: spells and features as records of their own, the rest as items.
     for (const i of docs.items) {
       const type = itemType(i);
-      const data = type === "spell" ? (dnd5e ? spellData(i, media, link, picture) : genericData(i, media, link, picture, "description")) : type === "feat" ? (dnd5e ? featData(i, media, link, picture) : genericData(i, media, link, picture)) : dnd5e ? itemData(i, media, link, picture) : genericData(i, media, link, picture, "description");
+      const data = type === "spell" ? (dnd5e ? spellData(i, media, link, picture) : genericData(i, media, link, picture, "description")) : type === "feat" || type === "specialability" ? (dnd5e ? featData(i, media, link, picture) : genericData(i, media, link, picture)) : dnd5e ? itemData(i, media, link, picture) : genericData(i, media, link, picture, "description");
       if (dnd5e && ["class", "subclass", "background", "race"].includes(i.type)) report.filedAsItems.push(`${i.name} (${i.type})`);
       add(type, `${type}.${i._id}`, i.name, data);
     }
+    // The pictures the text shows: an image record each, so its picture link opens it.
+    for (const [rel, picked] of pictureRecords) add("image", picked.path, picked.name, { name: picked.name, fgCategory: "Pictures", image: { layers: { layer: [{ name: picked.name, id: "0", parentid: "-1", type: "image", bitmap: rel }] } } });
     // Playlists: Maelstrom keeps no record of a playlist; their tracks in the module's folder travel in the pack and
     // join the GM's sound library when it is made active (docs/kpack-format.md). Listed for the GM.
     for (const playlist of docs.playlists) {
@@ -534,7 +578,8 @@ function readFoundryModule(source) {
     for (const t of docs.tables) {
       const rows = {};
       [...(t.results ?? [])].sort((a, b) => (a.range?.[0] ?? 0) - (b.range?.[0] ?? 0)).forEach((r, index) => {
-        const words = stripTags(r.description ?? r.text ?? r.name ?? "");
+        // v13 keeps a result's name and its description, older ones its text: every one there is kept.
+        const words = [...new Set([r.name, r.description, r.text].map((t) => stripTags(t ?? "")).filter(Boolean))].join(": ");
         rows[`id-${String(index + 1).padStart(5, "0")}`] = { fromrange: r.range?.[0] ?? index + 1, torange: r.range?.[1] ?? index + 1, results: { "id-00001": { result: words, resultlink: { class: "", recordname: "" } } } };
       });
       const dice = /^\s*(\d*d\d+)\s*$/i.exec(String(t.formula ?? ""))?.[1] ?? String(t.formula ?? "");
@@ -542,7 +587,6 @@ function readFoundryModule(source) {
     }
     // Maps: each Foundry floor with its own picture a map of its own; the scene kept whole for the table.
     for (const s of docs.scenes) {
-      const levels = (s.levels ?? []).filter((l) => l.background?.src);
       // A scene with no picture of its own keeps its art in a tile as big as the map (one that changes, as the
       // Dragon Pit's colours, or moves, as the Whirlpool's video): that tile, the one shown, is the map's picture.
       const onLevel = (thing, id) => !id || !Array.isArray(thing?.levels) || !thing.levels.length || thing.levels.includes(id);
@@ -550,24 +594,40 @@ function readFoundryModule(source) {
         (s.tiles ?? [])
           .filter((tile) => onLevel(tile, id) && Number(tile.width) >= 0.95 * s.width && Number(tile.height) >= 0.95 * s.height && media(tile.texture?.src))
           .sort((a, b) => Number(Boolean(a.hidden)) - Number(Boolean(b.hidden)) || (a.elevation ?? 0) - (b.elevation ?? 0) || (a.sort ?? 0) - (b.sort ?? 0))[0] ?? null;
-      const baseTiles = new Set();
-      const floorsFromTiles = () => {
-        const ids = (s.levels ?? []).length ? s.levels.map((l) => l) : [{ _id: "", name: s.name }];
-        return ids
-          .map((level) => {
-            const tile = coveringTile(level._id);
-            if (!tile) return null;
-            baseTiles.add(tile._id);
-            return { _id: level._id, name: level.name ?? s.name, background: { src: tile.texture.src } };
-          })
-          .filter(Boolean);
-      };
-      const own = media(s.background?.src ?? s.img);
-      const floors = levels.length ? levels : own ? [{ _id: "", name: s.name, background: s.background ?? { src: s.img } }] : floorsFromTiles();
-      floors.forEach((level, index) => {
+      // Every Foundry 14 level is a floor (its walls, lights and tiles with it). Its picture: its own; one with none
+      // of its own (an upper floor drawn as tiles over the one below) the nearest picture below it, else the
+      // scene's; else a tile as big as the map.
+      const sceneOwn = media(s.background?.src ?? s.img);
+      const all = (s.levels ?? []).length ? s.levels : [{ _id: "", name: s.name }];
+      const height = (level) => Number(level.elevation?.bottom ?? 0);
+      // Each level's own picture: its background, else (no scene picture) a tile as big as the map on it.
+      const ownPicture = all.map((level) => {
         const src = media(level.background?.src);
-        if (!src) return;
-        const onFloor = (thing) => !baseTiles.has(thing?._id) && onLevel(thing, level._id);
+        if (src) return { src, baseTile: "" };
+        if (sceneOwn) return { src: sceneOwn, baseTile: "" };
+        const tile = coveringTile(level._id);
+        return tile ? { src: media(tile.texture.src), baseTile: tile._id } : null;
+      });
+      // A level with none: the nearest level's below it, else above (a basement drawn under the ground floor).
+      const nearest = (index) => {
+        const here = height(all[index]);
+        const others = all.map((level, at) => ({ at, h: height(level) })).filter(({ at }) => at !== index && ownPicture[at]);
+        const below = others.filter(({ h }) => h <= here).sort((a, b) => b.h - a.h)[0];
+        const above = others.filter(({ h }) => h > here).sort((a, b) => a.h - b.h)[0];
+        const found = below ?? above;
+        return found ? { src: ownPicture[found.at].src, baseTile: "" } : null;
+      };
+      const floors = all
+        .map((level, index) => {
+          const picture = ownPicture[index] ?? nearest(index);
+          const background = level.background?.src ? level.background : s.background ?? {};
+          return picture ? { _id: level._id, name: level.name ?? s.name, background: { ...background, src: picture.src }, baseTile: picture.baseTile } : null;
+        })
+        .filter(Boolean);
+      if (!floors.length) report.scenesWithoutPicture.push(s.name);
+      floors.forEach((level, index) => {
+        const src = level.background.src;
+        const onFloor = (thing) => thing?._id !== level.baseTile && onLevel(thing, level._id);
         const foundryScene = {
           _id: s._id + (index ? `-${level._id}` : ""),
           name: floors.length > 1 ? `${s.name} · ${level.name}` : s.name,
@@ -669,6 +729,7 @@ function reportLines(report) {
   if (others.length) lines.push(`Links into other modules kept as words: ${others.map(([id, n]) => `${id} (${n})`).join(", ")}.`);
   if (report.picturesElsewhere?.length) lines.push(`${report.picturesElsewhere.length} picture${report.picturesElsewhere.length === 1 ? "" : "s"} in the text from outside the module left out.`);
   if (report.pages?.length) lines.push(`${report.pages.length} page${report.pages.length === 1 ? "" : "s"} of another kind (${[...new Set(report.pages.map((p) => p.type))].join(", ")}) kept as their names.`);
+  if (report.scenesWithoutPicture?.length) lines.push(`Scenes with no picture of the module's own and no tile as big as the map, not made maps: ${report.scenesWithoutPicture.slice(0, 5).join(", ")}.`);
   if (report.filedAsItems?.length) lines.push(`Classes, races and backgrounds filed as items: ${report.filedAsItems.slice(0, 5).join(", ")}${report.filedAsItems.length > 5 ? "..." : ""}.`);
   return lines;
 }

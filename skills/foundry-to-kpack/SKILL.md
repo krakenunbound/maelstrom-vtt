@@ -122,10 +122,15 @@ Its category is Adventures when it has journals, else Maps.
 
 The game comes from the module's system (`relationships.systems[0].id`, or a
 pack's `system`): `dnd5e` is D&D 5E; a module with no system is `Any`.
-Systems filed under an MVTT game: `D35E` (3.5E), `ars` (AD&D 2E),
-`castles-and-crusades`, `mgt2e` and `twodsix` (Traveller), `cairn`,
-`foundry-ironsworn`, `fate-core-official` and `ModularFate` (Fate Core),
-`blades-in-the-dark` (Forged in the Dark), `basicfantasyrpg`. Others are named
+Systems filed under an MVTT game (`SYSTEM_RULESET` in `foundryModule.cjs`):
+`castles-and-crusades` and `siegecore` (Castles & Crusades; both checked
+against installed systems), and, by their published ids (not yet checked
+against an installed system: confirm with `systems/<id>/system.json` and fix
+the table if one differs) `D35E` (3.5E), `ars` (AD&D 2E), `mgt2e` and
+`twodsix` (Traveller), `cairn`, `foundry-ironsworn`, `fate-core-official` and
+`ModularFate` (Fate Core), `blades-in-the-dark` (Forged in the Dark),
+`basicfantasyrpg`. Their documents keep the common fields only (name,
+picture, description, type), not the game's own numbers. Others are named
 `PF2E`, `PF1`, `OSE`, `SWADE`, `CPRED`, or the system id itself: **MVTT has no
 game for them** (pf2e included); the report says so, and such a pack shows in
 no campaign: stop and tell the GM.
@@ -149,13 +154,13 @@ From `foundryModule.cjs`, as the code is now:
 
 | Foundry | In the pack | Notes |
 |---|---|---|
-| Scene | a map record (`image`) with the Foundry scene kept whole: picture, grid, walls (senses, doors, open/closed/locked/secret), lights, ambient sounds, notes as pins linked to their journal pages, tiles, drawings, tokens linked to their creatures, regions | Each Foundry v14 level with its own picture is a map of its own; stairs between levels become teleports. A scene with no picture of its own uses a tile covering the map. Monk's Active Tiles that open a journal page become pins. |
-| JournalEntry | one story record per page, in order, filed under the journal's name | Text pages: headings, bold, italics, lists, tables, boxed text (`blockquote`, `aside`, read-aloud sections) as frames. A picture in the text (`<img>`) of the module's own: a picture link to the pack's file (records keep pictures as links). Image pages: a link to the picture and its caption. |
+| Scene | a map record (`image`) with the Foundry scene kept whole: picture, grid, walls (senses, doors, open/closed/locked/secret), lights, ambient sounds, notes as pins linked to their journal pages, tiles, drawings, tokens linked to their creatures, regions | Each Foundry v14 level is a map of its own (its walls, lights and tiles with it); a level with no picture of its own (an upper floor drawn as tiles) uses the scene's picture, else the nearest level's below it (else above); stairs between levels become teleports. A scene with no picture of its own uses a tile covering the map; one whose art is only in smaller tiles (four quarters) is not made a map and is reported (`scenesWithoutPicture`; the gate's `MISSING`). Monk's Active Tiles that open a journal page become pins. |
+| JournalEntry | one story record per page, in order, filed under the journal's name | Text pages: headings, bold, italics, lists, tables, boxed text (`blockquote`, `aside`, read-aloud sections) as frames. A picture in the text (`<img>`) of the module's own: a picture link (`imagewindow`) to an image record made for it (`image.pic-...`, filed under Pictures in the Images list), as records keep pictures. Image pages the same, with their caption. A link relative to its journal (`@UUID[.pageId]`) opens that page. |
 | Inline rolls | roll chips: `[[/r 1d20+2]]{Luck}`, `[[/gmr ...]]`, `[[1d4]]`, `@Roll[2d6]{Fall}` become `[[/r 1d20+2 #Luck]]` | dnd5e's `[[/check]]`, `[[/save]]`, `[[/skill]]`, `[[/damage]]`, `[[/heal]]`, `[[/award]]` stay as written: MVTT draws them as buttons. A formula with Foundry data (`@abilities.str.mod`) keeps its label or words. |
 | Actor (dnd5e `npc`) | an NPC with the 5E stat block's fields | Attacks and saves worded as a book prints them (`[[/attack]]`, `[[/damage]]`, `[[/save]]` worked out). A portrait or token shared by three or more creatures is treated as a placeholder and left out. |
-| Actor (`character`) | a pregenerated character (`pregencharsheet`, in the Characters list) | dnd5e: FG 5E sheet fields (abilities and save proficiencies, classes, levels and subclass, hit points, skills, languages, feats, features, gear, coins, spells and which are prepared); the 5E wizard takes it whole. Other systems: name, picture, notes. |
+| Actor (`character`) | a pregenerated character (`pregencharsheet`, in the Characters list) | dnd5e: FG 5E sheet fields (abilities and save proficiencies, classes, levels and subclass, hit points, skills, languages, feats, features, gear, coins, spells and which are prepared); the 5E wizard takes it whole. Other systems: name, picture, notes. A character's token on a map is not linked to a record (only creatures' tokens are). |
 | Item `spell` | a spell record | dnd5e: level, school, casting time, range, components, duration, ritual, description. |
-| Item `feat` | a feat record (feats, class and creature features), filed by kind | dnd5e: prerequisite and text. dnd5e `class`, `subclass`, `background`, `race` items stay items (listed in the report). |
+| Item `feat` | dnd5e: a feat (type feat) is a `feat` record (prerequisite, text, its category General, Origin, Fighting Style or Epic Boon, which the 5E wizard offers by); a class, race, background or creature feature a `specialability` (Character options; never offered as a feat). Other systems: `feat` | dnd5e `class`, `subclass`, `background`, `race` items stay items (listed in the report). |
 | Item (the rest) | an item: type, cost, weight, rarity, description, picture | dnd5e fields. |
 | RollTable | a table: its dice, ranges and each result's text | |
 | Links `@UUID[...]{Label}`, `@Actor[id]{...}`, `@Compendium[mod.pack.id]{...}` | a link to the record, when it is in this module | Into another module or a system's compendium: the label and, in italics, where it led. |

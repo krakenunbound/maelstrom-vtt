@@ -100,7 +100,8 @@ function foundryWords(html) {
     .replace(/\[\[[^\]]*\]\]\{([^}]*)\}/g, " $1 ")
     .replace(/\[\[\s*\/(?:r|roll|gmr|br|sr|pr|publicroll|gmroll|blindroll|selfroll)\s+([^\]]*)\]\]/g, " $1 ")
     .replace(/\[\[\s*(?:lookup|\/item)\b[^\]]*\]\]/gi, " ")
-    .replace(/\[\[([^\]]*)\]\]/g, " $1 ");
+    // (an enricher's keys, "ability=dex dc=15", are not words a reader sees)
+    .replace(/\[\[([^\]]*)\]\]/g, (_, inner) => ` ${inner.replace(/\b\w+=/g, " ")} `);
   return wordsOf(text);
 }
 const wordsOf = (text) => decode(String(text ?? "").replace(/<[^>]+>/g, " ")).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -167,11 +168,13 @@ for (const j of docs.journal) {
     const text = String(record.data.text ?? "");
     const html = page.text?.content ?? "";
     if (page.type === "text" || html) textCheck(kind, at, "text", html, text);
-    if (page.type === "image" && mediaOf(page.src) && !text.includes(`recordname="${mediaOf(page.src)}"`)) note(lost, kind, "image page picture", at);
+    // A picture link opens an image record of the pack: the pictures the text opens.
+    const shown = new Set([...text.matchAll(/<link class="imagewindow" recordname="([^"@]+)@[^"]*"/g)].map((m) => [byPath.get(m[1])?.data?.image?.layers?.layer].flat()[0]?.bitmap).filter(Boolean));
+    if (page.type === "image" && mediaOf(page.src) && !shown.has(mediaOf(page.src))) note(lost, kind, "image page picture", at);
     for (const img of html.matchAll(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)) {
       const rel = mediaOf(img[1]);
       if (!rel) elsewhere.add(img[1]);
-      else if (!text.includes(`recordname="${rel}"`) || !files.has(rel)) note(lost, kind, "picture in the text", at);
+      else if (!shown.has(rel) || !files.has(rel)) note(lost, kind, "picture in the text", at);
     }
     for (const link of html.matchAll(/@UUID\[([^\]]+)\]/g)) {
       const uuid = link[1];
@@ -183,9 +186,10 @@ for (const j of docs.journal) {
       }
       if (ids.has(id) && !new RegExp(`recordname="[^"]*${id}[^"]*@${book.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(text)) note(lost, kind, "link", [at, uuid].join(" "));
     }
-    for (const roll of html.matchAll(/\[\[\s*(?:\/(?:r|roll|gmr|br|sr|pr|publicroll)\s+)?([\d\s+\-dkhlx!()*/]+?)\s*(?:#[^\]]*)?\]\]|@Roll\[([^\]]+)\]/gi)) {
+    for (const roll of html.matchAll(/\[\[\s*(?:\/(?:r|roll|gmr|br|sr|pr|publicroll)\s+)?([\d\s+\-dkhlx!rocsfmina%<>=]+?)\s*(?:#[^\]]*)?\]\]|@Roll\[([^\]]+)\]/gi)) {
       const formula = (roll[1] ?? roll[2] ?? "").replace(/\s+/g, "");
-      if (!/d/i.test(formula) || /^\s*\/(check|save|skill|damage|heal|award)/.test(roll[0])) continue;
+      // (a formula Maelstrom's rolls do not draw, "(1d6+2)*2" or one with Foundry's data, stays words: no chip owed)
+      if (!/d/i.test(formula) || !/^[\d+\-dkhlx!rocsfmina%<>=]+$/i.test(formula) || /^\s*\/(check|save|skill|damage|heal|award)/.test(roll[0])) continue;
       if (!text.replace(/\s+/g, "").includes(`[[/r${formula}`)) note(lost, kind, "inline roll", [at, formula].join(" "));
     }
   }
@@ -215,8 +219,9 @@ for (const a of docs.actors) {
   if (type === "npc" && !placeholder(a.img)) pictureCheck(kind, at, "picture", a.img, d.picture);
   if (type === "pregencharsheet") pictureCheck(kind, at, "picture", a.img, d.picture);
   if (!dnd5e) {
-    const html = s.description?.value ?? s.description ?? s.details?.biography?.value ?? s.details?.publicNotes ?? s.biography ?? s.notes ?? "";
-    if (typeof html === "string") textCheck(kind, at, "description", html, d.text ?? d.notes ?? "");
+    // Every text field the document has, each on its own.
+    const fields = { "description": s.description?.value ?? s.description, "biography": s.details?.biography?.value, "public notes": s.details?.publicNotes, "biography text": s.biography, "notes": s.notes };
+    for (const [field, html] of Object.entries(fields)) if (typeof html === "string" && html.trim()) textCheck(kind, at, field, html, d.text ?? d.notes ?? "");
     continue;
   }
   for (const [key, name] of Object.entries({ str: "strength", dex: "dexterity", con: "constitution", int: "intelligence", wis: "wisdom", cha: "charisma" })) same(kind, at, `abilities.${name}`, s.abilities?.[key]?.value, d.abilities?.[name]?.score);
@@ -253,7 +258,8 @@ const FEATURE_TYPES = new Set(["feat", "feature", "ability", "talent", "action",
 for (const i of docs.items) {
   const kind = "items";
   total.set(kind, (total.get(kind) ?? 0) + 1);
-  const type = SPELL_TYPES.has(i.type) ? "spell" : FEATURE_TYPES.has(i.type) ? "feat" : "item";
+  // (dnd5e: a class, race, background or creature feature is a special ability, a feat a feat)
+  const type = SPELL_TYPES.has(i.type) ? "spell" : FEATURE_TYPES.has(i.type) ? (dnd5e && i.type === "feat" && !["", "feat"].includes(i.system?.type?.value ?? "") ? "specialability" : "feat") : "item";
   const at = `${type}.${i._id}`;
   const record = byPath.get(at);
   if (!record) {
@@ -295,7 +301,8 @@ for (const t of docs.tables) {
   same(kind, at, "dice", String(t.formula ?? "").trim(), record.data.dice);
   const rows = Object.values(record.data.tablerows ?? {});
   for (const result of t.results ?? []) {
-    const words = result.description ?? result.text ?? result.name ?? "";
+    // (each text the result has: its name, description, text)
+    const words = [...new Set([result.name, result.description, result.text].filter((t) => typeof t === "string" && t.trim()).map((t) => wordsOf(t).join(" ")))].join(" ");
     const row = rows.find((r) => r.fromrange === result.range?.[0] && r.torange === result.range?.[1]);
     if (!row) note(lost, kind, "result (its range)", [at, JSON.stringify(result.range)].join(" "));
     else if (lostWords(wordsOf(words), wordsOf(row.results?.["id-00001"]?.result)).length) note(changed, kind, "result text", [at, wordsOf(words).join(" "), wordsOf(row.results?.["id-00001"]?.result).join(" ")]);
@@ -340,7 +347,7 @@ for (const s of docs.scenes) {
   // A tile as big as the map is the floor's picture when the scene has none of its own: not a tile there.
   const tiles = all("tiles");
   const pictures = new Set(scenes.map((scene) => scene.background?.src));
-  for (const tile of s.tiles ?? []) if (mediaOf(tile.texture?.src) && !tiles.has(tile._id) && !pictures.has(mediaOf(tile.texture?.src))) note(lost, kind, "tile", `${at} ${tile._id}`);
+  for (const tile of s.tiles ?? []) if (mediaOf(tile.texture?.src ?? tile.img) && !tiles.has(tile._id) && !pictures.has(mediaOf(tile.texture?.src ?? tile.img))) note(lost, kind, "tile", `${at} ${tile._id}`);
 }
 
 if (docs.playlists.length) gaps.push(`playlists: ${docs.playlists.length} (${docs.playlists.map((p) => p.name).slice(0, 5).join(", ")}): Maelstrom keeps no playlist record; their tracks in the module travel in the pack and join the sound library when it is made active`);
