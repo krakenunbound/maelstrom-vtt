@@ -102,7 +102,7 @@ Checks:
 - **097, 098, 100, 101, 106, 123, 141, 151, 152** By design, as written above; kept for 1.0.
 - **109** Maps saved before the fix are corrected on their next save, as written; kept.
 - **135** `window-state.json` is written to a temporary file and renamed (atomic) since c1ed2ba0. Nothing of 135 is left open.
-- **139** The door on a closed wall's corner: see the Map Studio note below.
+- **139** The door on a closed wall's corner is kept as written above (a rare layout; changing how corners are cut risks the doors that work).
 - **140** `shipAttack` has no one-shot effects to use; kept.
 - **143** A volley short of arrows now says so in chat (only N arrows for M shots), `check-bookkeeping`. A last-fed day far ahead (another calendar) is reset when it is more than a year ahead; a smaller jump back is left, so setting the date back never feeds everyone twice.
 - **148** C&C and the pack-game parts stay with the session working on those files (their changes are not committed yet).
