@@ -116,8 +116,12 @@ try {
   assert(shown === hosted.invite, `the Players window's link is the tool's: ${shown}`);
   await page.click('[data-action="invite-qr"] summary');
   const qr = await page.waitForSelector(".invite-qr");
+  // The code drawn on screen (its SVG, read from the page and drawn with a white margin): an element screenshot of it
+  // here came out shifted, cutting the code off.
   const qrFile = path.join(profile, "qr.png");
-  await qr.screenshot({ path: qrFile });
+  const qrSvg = await qr.$eval("svg", (svg) => svg.outerHTML);
+  const sharp = (await import("sharp")).default;
+  await sharp(Buffer.from(qrSvg.replace("<svg", '<svg width="400" height="400"'))).flatten({ background: "#fff" }).extend({ top: 40, bottom: 40, left: 40, right: 40, background: "#fff" }).png().toFile(qrFile);
   if (SHOTS) {
     const file = path.join(SHOTS, "gm-invite.png");
     await page.screenshot({ path: file });
