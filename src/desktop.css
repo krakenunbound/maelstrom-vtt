@@ -1682,6 +1682,16 @@ textarea.cc-field.tall { min-height: 220px; }
 .cc-notes-who { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; }
 .cc-languages ul { list-style: none; margin: 0 0 6px; padding: 0; max-height: 140px; overflow: auto; }
 .cc-languages li { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 0.86rem; }
+/* Worldbuilding's fields and resources (src/rulesets/worldbuilding.tsx): a label, a value, its buttons. */
+.wb-rows { list-style: none; margin: 0 0 6px; padding: 0; }
+.wb-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.wb-rows .wb-label { flex: 1 1 8rem; min-inline-size: 6rem; font-weight: 600; }
+.wb-rows .cc-field.number.wb-value { inline-size: 3.6rem; }
+.wb-rows .wb-value.wide { flex: 2 1 10rem; }
+.wb-rows .wb-more { flex-basis: 100%; gap: 6px; padding-inline-start: 8px; }
+.wb-rows .wb-formula { inline-size: 9rem; font-family: var(--mono, monospace); }
+.wb-add .cc-field.wide { min-inline-size: 8rem; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .wb-rows .cc-field { background: var(--field); color: var(--text); }
 /* The sheet's tabs: a slim rail along the sheet's right edge, inside the window. */
 .cc-tabs { display: flex; flex-direction: column; gap: 1px; padding-top: 10px; border-left: 1px solid var(--line); background: rgba(0, 0, 0, 0.18); }
 .cc-tabs button { writing-mode: vertical-rl; padding: 12px 0; border: 0; border-left: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); font-family: Cinzel, Georgia, serif; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: color 0.12s, background 0.12s, border-color 0.12s; }
