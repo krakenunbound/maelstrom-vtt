@@ -10,13 +10,26 @@ const { createSoundLibrary, SOUND_KINDS } = require("./sounds.cjs");
 // Explorer count, as do those dropped on the window). Making the pack leaves the folder as it is (a sound moved
 // there may be the GM's only copy); Start again empties it.
 
-// Where the GM may make folders of their own (a chat trigger listens only at its own folder).
+// Where the GM may make folders of their own (a chat trigger listens only at its own folder). A new creature's
+// folder (sfx/Monsters/<Name>/Attack, Hurt, Death; sfx/Animals the same) is found from a creature's name, and a new
+// weapon's (sfx/Weapons/<Name>/Attack, Hit, Crit, Fumble) plays from a trigger (the pack's own triggers.json, or the
+// GM's Chat triggers): each only at its last folder, so the library and the triggers read it as theirs.
 const OWN = [
   { prefix: "music", depth: 2 },
   { prefix: "ambience", depth: 2 },
   { prefix: "oneshots", depth: 2 },
   { prefix: "sfx/Effects", depth: 3 },
+  { prefix: "sfx/Monsters", depth: 4, exact: true, last: ["Attack", "Hurt", "Death"] },
+  { prefix: "sfx/Animals", depth: 4, exact: true, last: ["Attack", "Hurt", "Death"] },
+  { prefix: "sfx/Weapons", depth: 4, exact: true, last: ["Attack", "Hit", "Crit", "Fumble"] },
 ];
+// The pack's own files at its top: its credits and its chat-trigger rules.
+const CREDITS_FILE = "CREDITS.txt";
+const CREDITS = ["CREDITS.txt", "CREDITS.md", "credits.txt", "credits.md"];
+const TRIGGERS_FILE = "triggers.json";
+const MAX_CREDITS = 20000;
+// Maelstrom's own packs' names, case, spaces, dashes and the Maelstrom-Sounds- prefix aside (shared/sound/packs.mjs).
+const plain = (text) => String(text ?? "").replace(/\.kpack$/i, "").replace(/^maelstrom[-\s_]*sounds[-\s_]*/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 // The sections the folders are shown in, in order.
 const SECTIONS = [
   { id: "music", title: "Music", test: (folder) => folder.startsWith("music/") },
@@ -50,10 +63,28 @@ function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }
     const folder = parts.join("/");
     if (!SOUND_KINDS.includes(parts[0])) throw new Error(`A sound goes in a folder under ${SOUND_KINDS.join(", ")}.`);
     if (catalog().some((item) => item.folder === folder)) return folder;
-    const own = OWN.find((item) => folder.startsWith(`${item.prefix}/`) && parts.length >= item.depth);
-    if (!own) throw new Error(`${folder} is not a folder Maelstrom listens for; a folder of your own goes under music, ambience, oneshots or sfx/Effects.`);
+    const own = OWN.find((item) => folder.startsWith(`${item.prefix}/`) && (item.exact ? parts.length === item.depth && item.last.includes(parts.at(-1)) : parts.length >= item.depth));
+    if (!own) throw new Error(`${folder} is not a folder Maelstrom listens for; a folder of your own goes under music, ambience, oneshots or sfx/Effects, a new creature's at sfx/Monsters/<Name>/Attack (Hurt, Death), a new weapon's at sfx/Weapons/<Name>/Attack (Hit, Crit, Fumble).`);
     return folder;
   }
+  // The draft's credits (plain text) and chat-trigger rules, kept beside its sounds.
+  const creditsFile = () => CREDITS.map((name) => path.join(draft, name)).find((file) => fs.existsSync(file)) ?? "";
+  const credits = () => {
+    try {
+      return creditsFile() ? fs.readFileSync(creditsFile(), "utf8").replace(/\r\n?/g, "\n").slice(0, MAX_CREDITS).trim() : "";
+    } catch {
+      return "";
+    }
+  };
+  const triggers = () => {
+    try {
+      const list = JSON.parse(fs.readFileSync(path.join(draft, TRIGGERS_FILE), "utf8"));
+      return (require("./soundTriggers.cjs").cleanTriggers(Array.isArray(list) ? list : list?.triggers) ?? []).filter((item) => item.on !== "door");
+    } catch {
+      return [];
+    }
+  };
+  const isOfficial = (name, file) => official.some((one) => plain(one) === plain(name) || plain(one) === plain(file)) || ["placeholder"].includes(plain(name));
   const fileName = (name) => `${clean(name).replace(/\.kpack$/i, "") || "My Sounds"}.kpack`;
 
   function state() {
@@ -75,6 +106,8 @@ function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }
       blurb,
       file,
       exists: Boolean(file) && fs.existsSync(path.join(packs, file)),
+      credits: credits(),
+      triggers: triggers(),
       sounds: files.length,
       mb: Math.round((bytes / 1048576) * 10) / 10,
       folders: [...folders].map(([folder, list]) => ({ folder, section: sectionOf(folder), files: list })),
@@ -131,6 +164,20 @@ function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }
     for (const key of ["name", "author", "blurb"]) if (input[key] !== undefined) next[key] = String(input[key]).slice(0, key === "blurb" ? 400 : 80).trim();
     fs.mkdirSync(draft, { recursive: true });
     fs.writeFileSync(metaFile, JSON.stringify(next, null, 1));
+    // credits: the pack's CREDITS.txt (one line per sound that is not your own); "" takes it out.
+    if (input.credits !== undefined) {
+      const words = String(input.credits).replace(/\r\n?/g, "\n").slice(0, MAX_CREDITS).trim();
+      for (const name of CREDITS) fs.rmSync(path.join(draft, name), { force: true });
+      if (words) fs.writeFileSync(path.join(draft, CREDITS_FILE), `${words}\n`);
+    }
+    // triggers: the pack's chat-trigger rules ({ name, on, match, result, sound }); [] takes them out.
+    if (input.triggers !== undefined) {
+      const cleaned = require("./soundTriggers.cjs").cleanTriggers(input.triggers);
+      if (!cleaned) throw new Error("A pack's triggers are a list of { name, on, match, result, sound }.");
+      const kept = cleaned.filter((item) => item.on !== "door");
+      if (kept.length) fs.writeFileSync(path.join(draft, TRIGGERS_FILE), JSON.stringify(kept, null, 1));
+      else fs.rmSync(path.join(draft, TRIGGERS_FILE), { force: true });
+    }
     return state();
   }
 
@@ -159,7 +206,7 @@ function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }
     const info = meta();
     if (!info.name) throw new Error("Name the pack first.");
     const file = fileName(info.name);
-    if (official.includes(file)) throw new Error(`${file} is one of Maelstrom's own packs: choose another name.`);
+    if (isOfficial(info.name, file)) throw new Error(`${file} is one of Maelstrom's own packs: choose another name.`);
     const target = path.join(packs, file);
     if (fs.existsSync(target) && !replace) {
       const error = new Error(`There is already a ${file}. Replace it?`);
@@ -190,6 +237,10 @@ function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }
     const zip = zipWriter(target);
     try {
       zip.add("kraken-pack.json", Buffer.from(JSON.stringify(manifest, null, 2)));
+      const words = credits();
+      if (words) zip.add(CREDITS_FILE, Buffer.from(`${words}\n`));
+      const rules = triggers();
+      if (rules.length) zip.add(TRIGGERS_FILE, Buffer.from(JSON.stringify(rules, null, 1)));
       for (const item of items) {
         zip.add(item.id, library.file(item.id).path);
         // A big pack never holds up the table: one sound, then the others' turn.

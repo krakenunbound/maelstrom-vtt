@@ -10,7 +10,7 @@ const { createRecordStore, canSee, viewFor, hideNames, RESERVED_NAMES } = requir
 const PLAYER_VIEW = { role: "player", name: "" };
 const { withArt } = require("./characterArt.cjs");
 const { soundFor, cleanTriggers, impactFor } = require("./soundTriggers.cjs");
-const { defaultTriggers, mendTriggers, energyTriggers, TRIGGERS_VERSION } = require("./soundCatalog.cjs");
+const { defaultTriggers, mendTriggers, energyTriggers, spellTriggers, TRIGGERS_VERSION } = require("./soundCatalog.cjs");
 const { createDice } = require("./dice.cjs");
 const { createModifiers, kindOf: modifierKind, run: modifierScope } = require("./modifiers.cjs");
 const { siege, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, editCharacter: sheetEdit, importCharacter } = require("./siege.cjs");
@@ -997,6 +997,15 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   if (!saved.soundTriggersMended) soundTriggers = mendTriggers(soundTriggers);
   // A campaign saved before the blaster and laser triggers gets them once, in their places among its own.
   if (!saved.soundTriggersEnergy) soundTriggers = energyTriggers(soundTriggers);
+  // A campaign saved before the spells' crit and fumble triggers and Arcane's hit gets them once, in their places.
+  if (!saved.soundTriggersSpells) soundTriggers = spellTriggers(soundTriggers);
+  // The sound packs' own triggers (each pack's triggers.json, read where the pack lies: a pack taken out takes its
+  // rules with it): only the GM's on/off for each is kept with the campaign, by the rule's id ("pack:<pack>:<id>").
+  const packSwitches = new Map(
+    Object.entries(saved.soundPackTriggers && typeof saved.soundPackTriggers === "object" ? saved.soundPackTriggers : {})
+      .filter(([id, on]) => id.startsWith("pack:") && typeof on === "boolean")
+      .slice(0, 2000),
+  );
   const cleanScape = (value) => {
     const scape = value && typeof value === "object" ? value : {};
     const level = (item) => Math.min(1, Math.max(0, Number(item?.volume ?? 1)));
@@ -1979,7 +1988,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     }
     // A trigger's sound goes with the line: every seat that sees it hears it (as its result shows).
     if (sounds && !entry.sound) {
-      const found = soundFor(entry, soundTriggers, sounds);
+      const found = soundFor(entry, triggersNow(), sounds);
       const hidden = entry.secret || entry.self;
       const combatLine = /^\[(ATTACK|DAMAGE|HEAL|INIT)\]/.test(String(entry.roll?.label ?? ""));
       const allowed = !hidden || options.soundHidden === "all" || (options.soundHidden === "combat" && combatLine);
@@ -2734,10 +2743,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       }
       if (url.pathname === "/sound/list") {
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-        res.end(JSON.stringify({ sounds: sounds.list(), groups: sounds.groups(), folder: sounds.folder, triggers: soundTriggers }));
+        res.end(JSON.stringify({ sounds: sounds.list(), groups: sounds.groups(), folder: sounds.folder, triggers: soundTriggers, packTriggers: packTriggers(), packs: sounds.packs?.() ?? [] }));
         return;
       }
-      const found = sounds.file(url.searchParams.get("id") || "");
+      // A sound's id, or a folder (a sound pin or quick slot heard on a player's own screen): one of its sounds.
+      const asked = url.searchParams.get("id") || "";
+      const found = sounds.file(asked) ?? ((picked) => (picked?.id ? sounds.file(picked.id) : null))(asked ? sounds.pick?.(asked) : null);
       if (!found) {
         res.writeHead(404, { "Cache-Control": "no-store" });
         res.end();
@@ -4193,6 +4204,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           else if (msg.type === "ambience") ambience(msg.action, msg.id, msg.volume);
           else if (msg.type === "scene-sound") sceneSound(String(msg.action ?? "view"));
           else if (msg.type === "music") music(msg.action, msg.id, msg);
+          // A sound pack's own trigger switched on or off (the Chat triggers tab), else the GM's whole list.
+          else if (msg.pack && typeof msg.pack === "object") setPackTrigger(msg.pack.id, msg.pack.enabled);
           else setTriggers(msg.triggers);
         } catch (error) {
           send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not play that." });
@@ -5352,6 +5365,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     hideImage,
     triggers: () => soundTriggers,
     setTriggers,
+    packTriggers: () => packTriggers(),
+    setPackTrigger,
     // The GM's portraits and tokens (artLibrary.cjs), as the pickers show them.
     art: (kind) => (art ? art.list(kind) : []),
     // The map shared: open on every player's screen (the GM's Share with players).
@@ -5483,9 +5498,31 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const cleaned = list === "default" ? defaultTriggers() : cleanTriggers(list);
     if (!cleaned) throw new Error("Triggers are a list.");
     soundTriggers = cleaned;
-    for (const [ws, client] of clients) if (client.role === "dm") send(ws, { type: "sound-triggers", triggers: soundTriggers });
+    tellTriggers();
     onChange("table");
     return soundTriggers;
+  }
+  function tellTriggers() {
+    const packs = packTriggers();
+    for (const [ws, client] of clients) if (client.role === "dm") send(ws, { type: "sound-triggers", triggers: soundTriggers, packTriggers: packs });
+  }
+  // The packs' triggers, each on or off as the GM switched it (else as its pack has it).
+  function packTriggers() {
+    const list = sounds?.packTriggers?.() ?? [];
+    return list.map((item) => (packSwitches.has(item.id) ? { ...item, enabled: packSwitches.get(item.id) } : item));
+  }
+  // What plays a chat line: the packs' triggers first (a pack's rule names its own sounds; the defaults end in rules
+  // that fit any attack or damage, which would always win), then the GM's.
+  function triggersNow() {
+    return [...packTriggers(), ...soundTriggers];
+  }
+  function setPackTrigger(id, enabled) {
+    const wanted = String(id ?? "");
+    if (!packTriggers().some((item) => item.id === wanted)) throw new Error(`No sound pack has a trigger "${wanted}".`);
+    packSwitches.set(wanted, enabled !== false);
+    tellTriggers();
+    onChange("table");
+    return packTriggers();
   }
 
   // FG's /kick; ban: they may not sit here again (by name, and by the address they came from), until unbanned.
@@ -5807,6 +5844,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         soundTriggersMended: true,
         // The blaster and laser triggers were added once (soundCatalog energyTriggers).
         soundTriggersEnergy: true,
+        // The spells' crit and fumble triggers and Arcane's hit were added once (soundCatalog spellTriggers).
+        soundTriggersSpells: true,
+        // The GM's on/off for the sound packs' own triggers.
+        soundPackTriggers: Object.fromEntries(packSwitches),
         chatCleared: Object.fromEntries(chatCleared),
         quickSlots: Object.fromEntries(quickSlots),
         modifiers: modifiers.toJSON(),

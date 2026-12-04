@@ -10,7 +10,9 @@ import { GM } from "../ui/gmTitle";
 // ambience, voices or effects; then a name and Create pack, and one .kpack lands in Documents/Kraken VTT/Sound Packs,
 // laid out as Maelstrom's own packs are, so its sounds play from the chat triggers, doors and the Sound window at once.
 
-const OWN_PREFIX: Record<string, string> = { music: "music", ambience: "ambience", effects: "sfx/Effects", voices: "oneshots" };
+const OWN_PREFIX: Record<string, string> = { music: "music", ambience: "ambience", effects: "sfx/Effects", voices: "oneshots", triggers: "sfx" };
+// Under the chat triggers: a new creature's folder (found from a creature's name) or a new weapon's (played by a trigger).
+const NEW_TRIGGER_FOLDER = /^sfx\/(Monsters|Animals)\/[^/]+\/(Attack|Hurt|Death)$|^sfx\/Weapons\/[^/]+\/(Attack|Hit|Crit|Fumble)$/;
 const leaf = (folder: string) => folder.split("/").pop() || folder;
 const parent = (folder: string) => folder.split("/").slice(0, -1).join(" / ");
 
@@ -104,12 +106,17 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
   };
 
   const remove = async (id: string) => setDraft((await api?.soundPackMaker?.("remove", { ids: [id] })) ?? draft);
-  const keep = async (patch: { name?: string; author?: string; blurb?: string }) => setDraft((await api?.soundPackMaker?.("set", patch)) ?? draft);
+  const keep = async (patch: { name?: string; author?: string; blurb?: string; credits?: string }) => setDraft((await api?.soundPackMaker?.("set", patch)) ?? draft);
 
   const addOwn = (section: string) => {
-    const name = (own[section] ?? "").trim().replace(/[\\/]+/g, " ");
+    // A chat trigger's folder keeps its parts (Monsters/Banshee/Attack); any other is one folder.
+    const name = section === "triggers" ? (own[section] ?? "").trim().split(/[\\/]+/).map((part) => part.trim()).filter(Boolean).join("/") : (own[section] ?? "").trim().replace(/[\\/]+/g, " ");
     if (!name) return;
     const folder = `${OWN_PREFIX[section]}/${name}`;
+    if (section === "triggers" && !NEW_TRIGGER_FOLDER.test(folder)) {
+      setNote(`A new creature's folder is Monsters/<Name>/Attack (or Hurt, Death; Animals the same), a new weapon's Weapons/<Name>/Attack (or Hit, Crit, Fumble).`);
+      return;
+    }
     setPending((current) => (current.includes(folder) ? current : [...current, folder]));
     setOwn({ ...own, [section]: "" });
     setNote(`${name} is ready: drop sounds on it.`);
@@ -168,6 +175,23 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
           What is in it
           <input key={`blurb-${draft.blurb}`} data-field="pack-blurb" defaultValue={draft.blurb} placeholder="Doors, wind and the barrow's music" maxLength={400} onBlur={(event) => event.target.value.trim() !== draft.blurb && void keep({ blurb: event.target.value })} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && event.currentTarget.blur()} />
         </label>
+        <label className="pack-maker-credits">
+          Credits (CREDITS.txt in the pack: one line per sound that is not your own, with its author, licence and source)
+          <textarea
+            key={`credits-${draft.credits}`}
+            data-field="pack-credits"
+            defaultValue={draft.credits}
+            placeholder="sfx/Doors/Rusty/Open/gate.mp3 | Rusty gate | Author | CC0 | https://…"
+            maxLength={20000}
+            rows={3}
+            onBlur={(event) => event.target.value.trim() !== draft.credits && void keep({ credits: event.target.value })}
+          />
+        </label>
+        {draft.triggers.length ? (
+          <span className="hint" data-pack-triggers={draft.triggers.length}>
+            {draft.triggers.length} chat trigger{draft.triggers.length === 1 ? "" : "s"} of its own (triggers.json)
+          </span>
+        ) : null}
         <div className="pack-maker-make">
           <span className="hint" data-pack-summary>
             {draft.sounds} sound{draft.sounds === 1 ? "" : "s"}, {draft.mb} MB{draft.file ? ` → ${draft.file}` : ""}
@@ -211,7 +235,7 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
               {OWN_PREFIX[section.id] ? (
                 <div className="sound-add pack-maker-own">
                   <input
-                    placeholder={`A folder of your own under ${OWN_PREFIX[section.id]}/`}
+                    placeholder={section.id === "triggers" ? "A new creature or weapon: Monsters/Banshee/Attack, Weapons/Raygun/Hit" : `A folder of your own under ${OWN_PREFIX[section.id]}/`}
                     aria-label={`New ${section.title.toLowerCase()} folder`}
                     data-field={`own-${section.id}`}
                     value={own[section.id] ?? ""}

@@ -47,6 +47,7 @@ sound with a new file name in the same folder joins that folder's random
 choice instead.
 
 Maelstrom reads only `.kpack` files at the top of this folder, again within
-ten seconds of a change, or at once after **Folders > Refresh**. Keep a pack's
-credits file next to it. Copy this folder to another computer and the sounds
+ten seconds of a change, or at once after **Folders > Refresh**. A pack's
+credits (CREDITS.txt) and its own chat triggers (triggers.json) are inside it,
+at its top; the Sound window's Packs tab shows them. Copy this folder to another computer and the sounds
 come along.

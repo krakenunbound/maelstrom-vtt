@@ -537,19 +537,32 @@ quest, table, sound, note, location, character).
   - `{kind: "record", id}`: any campaign record: a story entry, a parcel, a
     table, an encounter, an NPC, an item, a quest, a map;
   - `{kind: "note", id}`: one of the GM's notes;
+  - `{kind: "book", id: "<book>|<page>"}`: a book's page (`id: "<book>"` for
+    the book itself);
+  - `{kind: "picture", id: "<book>|<file>"}`: a book's picture or map;
+  - `{kind: "sound", id}`: a sound or a sound folder (`kraken_sound` `list`);
   - `{kind: "fg", id}`: a book's record path (`reference.refmanualdata.x@Book`,
     `battle.x@Book`, `image.x@Book`...), as book maps bring them.
   `group` puts it in a layer group (made if new). `icon` may also be `trap`,
   `door` or `chest` for a plain marker. `number` places numbered keys.
 - **Or drag one.** The GM drags any record or note (from the Records list, a
-  quick slot, a sheet's link) onto the map: a pin linked to it lands where it
-  falls.
+  quick slot, a sheet's link), a book page (its anchor, or the contents), a
+  book picture, or a sound (the Sound window, a quick slot, a book's sound)
+  onto the map: a pin linked to it lands where it falls. Two exceptions: an
+  **ambience** sound dropped becomes a placed sound there (next section), and
+  a book picture dropped while the map editor's **Images** tab is open becomes
+  an image layer there (as a picture file dropped there does).
 - **What a click does.** A record pin opens the record's window: a story
   entry to read, a parcel (hand it out with `kraken_parcel` `party` or
   `character`), a table (roll it with `kraken_table` `roll`), an encounter
   (`kraken_encounter` `run`), an NPC's sheet. A note pin opens the note. A
   book page pin opens the book at that page; a book encounter pin asks the
-  GM to put it on the combat tracker; a book map pin opens its picture.
+  GM to put it on the combat tracker; a book map pin and a book picture pin
+  open the picture (the GM's image window). A sound pin plays its sound: the
+  GM's click for the table (a second click stops it), a player's click on
+  that player's own screen only (so a player hears it only when the GM made
+  the pin public). A book's own FG sound pin plays Maelstrom's sound of its
+  name, if one fits.
 - **Players.** Pins (a label with a link or the pin icon) are the GM's
   alone. A player gets a pin only when it is `public: true`
   (`kraken_label` `update`), not hidden, in a layer group players see, and
@@ -558,9 +571,8 @@ quest, table, sound, note, location, character).
   numbered keys with no link **are** sent to players unless `hidden` or in a
   group players do not see: put GM-only keys in such a group. The map's Pins
   button shows or hides all pins.
-- **Sound links.** A sound placed on a map is a placed sound (next section),
-  not a pin. A pin linked to a sound shows the sound glyph but does not play
-  it on a click, and a sound dropped on the map is ignored.
+- **Sound links.** A sound pin is a button to play a sound; a placed sound
+  (next section) loops by itself, heard near it.
 - Map Studio has no pins: add them on the table after Save to Kraken (they
   stay when Map Studio saves into the map again).
 
@@ -810,5 +822,3 @@ worked example. Do not paint a ship from dungeon flagstones.
 - Save to Maelstrom carries only the time of day's darkness to the table,
   not its colour, shadows or angle (the table's scene settings have no
   such fields).
-- A pin linked to a sound does not play it, and a sound, book page or
-  picture dropped on the table's map does nothing.

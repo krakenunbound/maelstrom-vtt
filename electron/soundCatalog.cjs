@@ -93,6 +93,10 @@ const SPELLS = [
   ["Force", "force|missile|magic missile|arcane|eldritch", "glowing arcane force bolts"],
   ["Arcane", ".", "shimmering arcane magic"],
 ];
+// Arcane's own key (".") is for a cast only, where any spell will do; on an attack or its damage that would catch every
+// weapon, so there it is a spell named as one with no element word ("Chromatic Orb", "a spell").
+const ARCANE_WORDS = "\\b(spells?|cantrips?|chromatic|orbs?|mystic(al)?|sorcer(y|ous)|arcana)\\b";
+const spellWords = ([name, keys]) => (name === "Arcane" ? ARCANE_WORDS : keys);
 const SPELL_SOUND = {
   Cast: (what) => `a wizard casting ${what}, a rising magical charge, fantasy spell sound effect`,
   Hit: (what) => `${what} striking its target with a powerful impact, fantasy spell sound effect`,
@@ -311,6 +315,9 @@ function defaultTriggers() {
   const creature = (folder) => (MONSTERS.some(([name]) => name === folder) ? "Monsters" : "Animals");
   for (const [folder, keys] of WEAPONS) add(folder, "attack", keys, "crit", `sfx/Weapons/${folder}/Crit`);
   for (const [folder, keys] of WEAPONS) add(folder, "attack", keys, "fumble", `sfx/Weapons/${folder}/Fumble`);
+  // A spell's natural 20 or 1 (after the weapons', so a "Light Crossbow" stays a crossbow): its element's Crit or Fumble.
+  for (const spell of SPELLS) add(`${spell[0]} spell`, "attack", spellWords(spell), "crit", `sfx/Spells/${spell[0]}/Crit`);
+  for (const spell of SPELLS) add(`${spell[0]} spell`, "attack", spellWords(spell), "fumble", `sfx/Spells/${spell[0]}/Fumble`);
   // Any other natural 20 or 1 (a spell's attack, a weapon with no folder): the table's own crit and fumble.
   add("Any critical hit", "attack", "", "crit", "sfx/Effects/Critical Hit");
   add("Any fumble", "attack", "", "fumble", "sfx/Effects/Fumble");
@@ -321,6 +328,7 @@ function defaultTriggers() {
   add("Any ranged attack", "attack", "\\(R\\)", "any", "sfx/Weapons/Bow/Attack");
   add("Any attack", "attack", "", "any", "sfx/Weapons/Sword/Attack");
   for (const [folder, keys] of SPELLS.filter(([name]) => name !== "Arcane")) add(`${folder} spell`, "damage", keys, "any", `sfx/Spells/${folder}/Hit`);
+  add("Arcane spell", "damage", ARCANE_WORDS, "any", "sfx/Spells/Arcane/Hit");
   for (const [folder, keys] of WEAPONS) add(folder, "damage", keys, "any", `sfx/Weapons/${folder}/Hit`);
   for (const [folder, keys] of [...MONSTERS, ...ANIMALS]) add(`${folder} hurt`, "damage", keys, "any", `sfx/${creature(folder)}/${folder}/Hurt`);
   add("Any ranged damage", "damage", "\\(R\\)", "any", "sfx/Weapons/Bow/Hit");
@@ -387,11 +395,23 @@ function energyTriggers(triggers) {
 }
 
 function addTriggersFor(triggers, folders) {
+  return addDefaults(triggers, (item) => folders.some((folder) => item.sound === `sfx/Weapons/${folder}/${item.sound.split("/").pop()}`));
+}
+
+// The spells' Crit and Fumble triggers and Arcane's Hit, for a campaign saved before them (once: tableServer
+// soundTriggersSpells), each in its default place; the GM's own triggers are left as they are.
+function spellTriggers(triggers) {
+  return addDefaults(triggers, (item) => /^sfx\/Spells\/[^/]+\/(Crit|Fumble)$/.test(item.sound) || item.sound === "sfx/Spells/Arcane/Hit");
+}
+
+// The default triggers wanted(item) picks that a campaign's list lacks (by id), each put just before the next default
+// trigger the list has (else at the end).
+function addDefaults(triggers, wanted) {
   const out = [...triggers];
   const defaults = defaultTriggers();
   const has = new Set(out.map((item) => item.id));
   defaults.forEach((item, at) => {
-    if (has.has(item.id) || !folders.some((folder) => item.sound === `sfx/Weapons/${folder}/${item.sound.split("/").pop()}`)) return;
+    if (has.has(item.id) || !wanted(item)) return;
     const next = defaults.slice(at + 1).find((later) => has.has(later.id));
     const where = next ? out.findIndex((other) => other.id === next.id) : -1;
     out.splice(where >= 0 ? where : out.length, 0, item);
@@ -423,4 +443,4 @@ function soundFolders() {
   return [...out.values()].sort((a, b) => Number(b.core) - Number(a.core) || a.folder.localeCompare(b.folder));
 }
 
-module.exports = { catalog, defaultTriggers, mendTriggers, addTriggersFor, energyTriggers, soundFolders, TRIGGERS_VERSION, ENERGY, WEAPONS, SPELLS, ANIMALS, MONSTERS, VOICES, IMPACTS, CORE };
+module.exports = { catalog, defaultTriggers, mendTriggers, addTriggersFor, energyTriggers, spellTriggers, soundFolders, TRIGGERS_VERSION, ENERGY, WEAPONS, SPELLS, ANIMALS, MONSTERS, VOICES, IMPACTS, CORE };

@@ -117,7 +117,7 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | Traps, pits, difficult terrain and teleports at the table (from Map Studio or a bundle's Foundry regions) | `kraken_region` |
 | Scene > Sounds on this map (a sound looping at a point, heard near players' tokens, muffled by walls) | `kraken_map_sound` |
 | Read the map: grid, tokens, doors; share it with the players (opens on every screen, as FG's Share) | `kraken_map` (`share: true`) |
-| The map editor: walls, doors, windows (drawn where the hand puts them, grid snap off unless on; dragged to move, a corner dragged; a door box is one door); mask; text, numbers and pins; paint; FX layers; layer groups; undo | `kraken_wall`, `kraken_mask`, `kraken_label`, `kraken_draw`, `kraken_fx`, `kraken_map_group`, `kraken_map_undo` |
+| The map editor: walls, doors, windows (drawn where the hand puts them, grid snap off unless on; dragged to move, a corner dragged; a door box is one door); mask; text, numbers and pins (a pin to a record, note, book page, book picture or sound; the same dropped on the map; a sound pin plays when clicked); paint; FX layers; layer groups; undo | `kraken_wall`, `kraken_mask`, `kraken_label`, `kraken_draw`, `kraken_fx`, `kraken_map_group`, `kraken_map_undo` |
 | FX masks: paint an effect's areas on the map (rectangle, shape, brush; several, added together; a soft edge), remove one from the list | `kraken_fx` paint / erase-area |
 | The map editor's Images tab: image layers (pictures placed on the map, below or above the tokens, ordered, hidden, locked, grouped; Browse or drop a picture into the tile library) | `kraken_tile` |
 | **Characters and records** | |
@@ -165,8 +165,8 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | `/gmroll`, `/blindroll` | `kraken_roll` with `secret` |
 | `/kick` (and the Players window's Kick, Ban), `/vote`, `/readycheck` or `/rc` (and the party sheet's Ready check), `/save` | `kraken_kick` (ban), `kraken_vote`, `kraken_ready_check`, `kraken_save` |
 | **Sound** | |
-| The Sound window: one-shots and effects for the table, ambience loops, music, the chat's sound triggers, a scene's own sound | `kraken_sound` (list, play, stop, ambience, music, scene, triggers, scape) |
-| The Sound window's Make a pack: sounds into the folders Maelstrom listens for (or the GM's own under music, ambience, voices, effects), a name, one .kpack in the Sound Packs folder | `kraken_sound_pack_maker` (state, categories, add, dir, remove, set, clear, make) |
+| The Sound window: one-shots and effects for the table, ambience loops, music, the chat's sound triggers (Add a trigger; a sound pack's own triggers switched on or off), a scene's own sound; the Packs tab (each pack's author, blurb, counts and credits) | `kraken_sound` (list, play, stop, ambience, music, scene, triggers with add or pack, scape, packs) |
+| The Sound window's Make a pack: sounds into the folders Maelstrom listens for (or the GM's own under music, ambience, voices, effects; a new creature's or weapon's), a name, credits, the pack's own triggers, one .kpack in the Sound Packs folder | `kraken_sound_pack_maker` (state, categories, add, dir, remove, set, clear, make) |
 | GM-only roll (the GM's dice tower) | `kraken_roll` with `secret` |
 | Dice tower: players see their own result | `kraken_table_options` |
 | How long dice stay on the table before they fade (the GM's Settings) | `kraken_table_options` diceHold |

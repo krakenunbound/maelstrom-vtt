@@ -107,7 +107,7 @@ export type KrakenApi = {
   soundPacksDownload?: (ids: string[]) => Promise<ArtPackState>;
   // The GM's sound pack maker (Sound window, Make a pack): the draft, its folders, and making the .kpack.
   soundPackMaker?: {
-    (action: "state" | "set" | "clear" | "remove", input?: { name?: string; author?: string; blurb?: string; ids?: string[] }): Promise<SoundPackDraft>;
+    (action: "state" | "set" | "clear" | "remove", input?: { name?: string; author?: string; blurb?: string; credits?: string; ids?: string[] }): Promise<SoundPackDraft>;
     (action: "categories"): Promise<SoundPackCategories>;
     (action: "add", input: { folder: string; files: { name: string; bytes: Uint8Array }[] }): Promise<SoundPackAdded>;
     (action: "bytes", input: { id: string }): Promise<{ mime: string; bytes: Uint8Array }>;
@@ -236,6 +236,8 @@ export type SoundPackDraft = {
   blurb: string;
   file: string;
   exists: boolean;
+  credits: string;
+  triggers: { id: string; name: string; on: string; match: string; result: string; sound: string }[];
   sounds: number;
   mb: number;
   folders: { folder: string; section: string; files: { id: string; name: string }[] }[];

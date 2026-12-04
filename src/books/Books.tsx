@@ -176,7 +176,7 @@ export function usePictureActions(session: Session) {
 // them; a sound dropped between paragraphs sits there, a play button.
 const SOUND_DRAG = "text/kraken-sound";
 const STOP_WORDS = new Set(["ambience", "music", "sound", "sounds", "sfx", "the", "and", "of", "effect", "mood", "loop", "element"]);
-function matchSound(name: string, kind: string, groups: { id: string }[]) {
+export function matchSound(name: string, kind: string, groups: { id: string }[]) {
   const words = name.toLowerCase().split(/[^a-z]+/).filter((word) => word.length > 2 && !STOP_WORDS.has(word));
   let best = "";
   let score = 0;

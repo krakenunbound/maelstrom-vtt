@@ -18,7 +18,7 @@ const profile = mkdtempSync(path.join(tmpdir(), "kraken-sound-ui-"));
 // Its own home (not the GM's Documents), with the first test sounds as a sound pack: the app ships only the
 // table's own sounds.
 const home = path.join(profile, "home");
-execFileSync(process.execPath, ["scripts/build-sound-packs.mjs", "sound-packs/Placeholder", path.join(home, "Sound Packs"), "--name", "Placeholder"], { stdio: "ignore" });
+execFileSync(process.execPath, ["scripts/build-sound-packs.mjs", "sound-packs/Placeholder", path.join(home, "Sound Packs"), "--name", "Placeholder", "--official"], { stdio: "ignore" });
 const env = { ...process.env, KRAKEN_HOME: home, KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0" };
 const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
 const page = await app.firstWindow();
@@ -81,8 +81,8 @@ try {
     if (note) silent.push(`${id} (${note})`);
   }
   assert(fetched.length >= tries.length / 2, `the previews fetched sounds (${fetched.length})`);
-  // The folders added for the new sound packs (impacts, club, chain, throwing knife, surprise, traps) wait for their sounds.
-  const waiting = silent.filter((item) => /no sounds in sfx\/(Impacts\/|Weapons\/(Club|Chain|Throwing Knife)\/|Effects\/(Surprise|Traps\/Sprung))/.test(item));
+  // The folders added for the new sound packs (impacts, club, chain, throwing knife, traps) wait for their sounds.
+  const waiting = silent.filter((item) => /no sounds in sfx\/(Impacts\/|Weapons\/(Club|Chain|Throwing Knife)\/|Effects\/Traps\/Sprung)/.test(item));
   assert(silent.length === waiting.length, `every trigger's ▶ plays a sound; silent: ${silent.filter((item) => !waiting.includes(item)).slice(0, 8).join(", ")}`);
   assert(fetched.every((one) => one.status === 200 || one.status === 206), `every sound file answered: ${JSON.stringify(fetched.filter((one) => one.status >= 300).slice(0, 3))}`);
   const heard = await page.evaluate(() => window.__krakenSound.playingHere());

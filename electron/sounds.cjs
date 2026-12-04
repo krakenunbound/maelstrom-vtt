@@ -23,6 +23,46 @@ const MAX_BYTES = 200 * 1024 * 1024;
 const MAX_FILES = 20000;
 
 const mimeOf = (name) => AUDIO[path.extname(name).toLowerCase()] ?? null;
+// A pack's own files at its top: its credits (CREDITS.txt or CREDITS.md) and its chat-trigger rules (triggers.json).
+const CREDITS = ["CREDITS.txt", "CREDITS.md", "credits.txt", "credits.md"];
+const MAX_CREDITS = 20000;
+const MAX_PACK_TRIGGERS = 200;
+function packText(pack, name, limit) {
+  const info = pack.entries.get(name);
+  if (!info || info.size > limit * 4) return "";
+  try {
+    return String(require("./artPacks.cjs").read(pack.file, name) ?? "").slice(0, limit);
+  } catch {
+    return "";
+  }
+}
+function creditsOf(pack) {
+  // (A pack zipped by hand may spell it Credits.txt.)
+  const name = CREDITS.find((one) => pack.entries.has(one)) ?? [...pack.entries.keys()].find((one) => /^credits\.(txt|md)$/i.test(one));
+  return name ? packText(pack, name, MAX_CREDITS).replace(/\r\n?/g, "\n").trim() : "";
+}
+const packTriggerCache = new Map();
+function triggersOf(pack) {
+  const info = pack.entries.get("triggers.json");
+  if (!info) return [];
+  const key = `${pack.file}|${info.size}|${info.header ?? ""}|${pack.manifest?.made ?? ""}`;
+  if (packTriggerCache.has(key)) return packTriggerCache.get(key);
+  let list = [];
+  try {
+    list = JSON.parse(packText(pack, "triggers.json", 400000));
+  } catch {
+    list = [];
+  }
+  const own = String(pack.manifest?.id || path.basename(pack.file, path.extname(pack.file))).slice(0, 60);
+  const name = String(pack.manifest?.name || own).slice(0, 80);
+  // A pack plays chat lines only: a door's sound is the map's (its kind's folders), never a pack's rule.
+  const cleaned = (require("./soundTriggers.cjs").cleanTriggers(Array.isArray(list) ? list : list?.triggers) ?? [])
+    .filter((item) => item.on !== "door")
+    .slice(0, MAX_PACK_TRIGGERS)
+    .map((item) => ({ ...item, id: `pack:${own}:${item.id}`, pack: name }));
+  packTriggerCache.set(key, cleaned);
+  return cleaned;
+}
 const prettyName = (file) => path.basename(file, path.extname(file)).replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
 
 function createSoundLibrary({ folder, builtin = "", packs = "" }) {
@@ -103,8 +143,16 @@ function createSoundLibrary({ folder, builtin = "", packs = "" }) {
       if (!item) return null;
       return item.pack ? { pack: item.pack, entry: item.entry, mime: item.mime } : { path: item.file, mime: item.mime };
     },
-    // The sound packs read (their file and manifest), for the GM's list.
-    packs: () => (packs ? require("./artPacks.cjs").packsIn(packs, "sound-pack").map((pack) => ({ file: pack.file, ...pack.manifest, sounds: [...pack.entries.keys()].filter((name) => mimeOf(name)).length })) : []),
+    // The sound packs read (their file and manifest), for the GM's list: with the pack's own credits file (CREDITS.txt
+    // or CREDITS.md at its top, as plain text) and how many chat-trigger rules it carries (triggers.json at its top).
+    packs: () =>
+      packs
+        ? require("./artPacks.cjs")
+            .packsIn(packs, "sound-pack")
+            .map((pack) => ({ file: pack.file, ...pack.manifest, sounds: [...pack.entries.keys()].filter((name) => mimeOf(name)).length, credits: creditsOf(pack), triggers: triggersOf(pack).length }))
+        : [],
+    // The chat-trigger rules the packs carry, each named for its pack ({ ...trigger, id: "pack:<pack>:<id>", pack }).
+    packTriggers: () => (packs ? require("./artPacks.cjs").packsIn(packs, "sound-pack").flatMap(triggersOf) : []),
     // A sound file from anywhere, copied into a kind and group.
     add(kind, group, name, bytes) {
       if (!KINDS.includes(kind)) throw new Error(`A sound is one of: ${KINDS.join(", ")}.`);
