@@ -1,6 +1,6 @@
 // The spells a character knows (its `spells` list, one name a line), each with
 // Cast: the host reads the book's spell from its words and casts it at the
-// character's targets (3.5E and 2E: slots, saves, damage by caster level,
+// character's targets (3.5E, 2E and Basic Fantasy: slots, saves, damage by caster level,
 // effects; an area spell with no targets asks the map for its template). A
 // spell's button also drags onto a creature, to cast at it alone.
 import { useSheet } from "../sheet/context";
@@ -15,6 +15,7 @@ export function SpellCasts() {
   const { record, session, editable, data } = useSheet();
   const known = (Array.isArray(data.spells) ? data.spells : String(data.spells ?? "").split("\n")).map((name) => String(name).trim()).filter(Boolean);
   if (!known.length) return null;
+  const fromPrepared = Array.isArray(data.prepared);
   const book = Object.values(session.records).filter((item) => item.type === "spell" || item.type === "spelldesc");
   const rowsByName = new Map(
     Object.entries((data.spellrows && typeof data.spellrows === "object" ? data.spellrows : {}) as Record<string, { name?: string; memorized?: number; cast?: number }>).map(([key, row]) => [String(row?.name ?? "").toLowerCase(), { key, row }]),
@@ -29,7 +30,10 @@ export function SpellCasts() {
         return (
           <li key={name} data-spell={name}>
             <b>{name}</b> {level ? <small className="hint">{/^\d+$/.test(level) ? `level ${level}` : level}</small> : null}
-            {memo ? (
+            {memo && fromPrepared ? (
+              // A game that prepares spells as a list (Basic Fantasy): the copies are the list's lines, not a number to type.
+              <small className="hint spell-memo" data-spell-cast={name}>{`Prepared ${Number(memo.row.memorized ?? 0)}, ${Number(memo.row.cast ?? 0)} cast today`}</small>
+            ) : memo ? (
               <span className="spell-memo">
                 <label title="Copies memorized for the day: each cast uses one (back after a long rest)">
                   Memorized{" "}
