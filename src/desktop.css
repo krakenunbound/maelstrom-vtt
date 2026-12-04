@@ -2959,6 +2959,11 @@ label.set-row { cursor: pointer; }
 .set-control { display: inline-flex; align-items: center; gap: 8px; justify-self: end; }
 .set-control select { max-width: 16rem; }
 .set-number { width: 4.2em; text-align: right; }
+/* Settings > Game options: each of the game's groups (Combat, Hit points...) framed under its name. */
+.game-option-group { min-inline-size: 0; margin: 6px 0 0; padding: 0 10px 4px; border: 1px solid var(--line); border-radius: 6px; }
+.game-option-group > legend { padding: 0 4px; color: var(--muted); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.game-option-group > legend + .set-row { border-top: 0; }
+[data-setting="game-options"] :disabled { cursor: default; opacity: 0.7; }
 .set-unit { color: var(--muted); }
 .set-row.set-row-wide { grid-template-columns: 1fr; }
 .set-row-wide .set-control { justify-self: stretch; }

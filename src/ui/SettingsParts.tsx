@@ -19,7 +19,7 @@ export function SettingsSection({ title, children, setting, note }: { title: str
 
 // On or off: a switch at the right of its label. The hint, under the label,
 // is the switch's description for a screen reader too.
-export function Toggle({ label, hint, checked, onChange, setting, attrs, className = "" }: { label: ReactNode; hint?: ReactNode; checked: boolean; onChange: (on: boolean) => void; setting?: string; attrs?: Record<string, string>; className?: string }) {
+export function Toggle({ label, hint, checked, onChange, setting, attrs, className = "", disabled }: { label: ReactNode; hint?: ReactNode; checked: boolean; onChange: (on: boolean) => void; setting?: string; attrs?: Record<string, string>; className?: string; disabled?: boolean }) {
   const id = useId();
   return (
     <label className={`set-row ${className}`.trim()}>
@@ -32,7 +32,7 @@ export function Toggle({ label, hint, checked, onChange, setting, attrs, classNa
         ) : null}
       </span>
       {/* The switch attribute where a browser has it; role="switch" and our own styling everywhere else. */}
-      <input type="checkbox" className="set-switch" role="switch" {...({ switch: "" } as object)} {...attrs} data-setting={setting} checked={checked} aria-describedby={hint ? `${id}-hint` : undefined} onChange={(event) => onChange(event.target.checked)} />
+      <input type="checkbox" className="set-switch" role="switch" {...({ switch: "" } as object)} {...attrs} data-setting={setting} checked={checked} disabled={disabled} aria-describedby={hint ? `${id}-hint` : undefined} onChange={(event) => onChange(event.target.checked)} />
     </label>
   );
 }
