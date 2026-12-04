@@ -80,11 +80,14 @@ try {
     if (win) Object.assign(win.style, { height: "900px", width: "640px", top: "40px" });
   });
   await settle(300);
-  for (const title of ["You at the table", "Ability cards", "Dice and the dice tower", "Combat", "AD&D 2E character wizard"]) {
-    assert((await gmWindow.locator(".set-section > legend", { hasText: title }).count()) === 1, `the GM's Settings has the section ${title}`);
+  // Settings is in tabs (bc8e471e): each section sits in its own tab.
+  const rows = [];
+  for (const [tab, title] of [["you", "You at the table"], ["you", "Ability cards"], ["dice", "Table dice rules"], ["tower-look", "Dice tower options"], ["combat", "Combat"], ["rules", "AD&D 2E character wizard"]]) {
+    await page.click(`[data-setting="${tab}"]`);
+    assert((await gmWindow.locator(".set-section > legend", { hasText: title }).count()) === 1, `the GM's Settings has the section ${title} in its tab ${tab}`);
+    // No label runs into its explanation: each switch row has a short label and a hint apart.
+    rows.push(...(await gmWindow.locator("label.set-row").evaluateAll((items) => items.map((row) => ({ label: row.querySelector(".set-label")?.textContent ?? "", hint: row.querySelector(".set-hint")?.textContent ?? "", switch: row.querySelector('input[role="switch"]') !== null })))));
   }
-  // No label runs into its explanation: each switch row has a short label and a hint apart.
-  const rows = await gmWindow.locator("label.set-row").evaluateAll((items) => items.map((row) => ({ label: row.querySelector(".set-label")?.textContent ?? "", hint: row.querySelector(".set-hint")?.textContent ?? "", switch: row.querySelector('input[role="switch"]') !== null })));
   assert(rows.length >= 6 && rows.every((row) => row.switch && row.label.length > 0 && row.label.length <= 40), `switch rows with short labels: ${JSON.stringify(rows)}`);
   // The 2E methods sit in columns of whole lines, not squeezed: each box at least 12rem wide.
   const widths = await gmWindow.locator('[data-setting="wizard2e"] .set-check').evaluateAll((items) => items.map((item) => item.getBoundingClientRect().width));
@@ -99,27 +102,27 @@ try {
   await settle(600);
   const options = await tool("kraken_table_options");
   assert(options.wizard2e?.rollLock === true && !options.wizard2e.methods.includes(3), `the lock and Method III reached the table: ${JSON.stringify(options.wizard2e)}`);
-  // The dice tower's look is chosen from its own button beside the GM Icon, the tower on the table or not.
-  assert((await page.locator('[data-setting="tower-look"]').count()) === 1, "the Dice Tower button is there before the tower is on the table");
+  // The dice tower's look is chosen in its own tab, the tower on the table or not.
+  assert((await page.locator('[data-setting="tower-look"]').count()) === 1, "the Dice Tower tab is there before the tower is on the table");
   await page.click('[data-setting="tower-look"]');
   await page.waitForSelector('.decal-picker[data-kind="tower"]');
-  await page.click('.decal-picker[data-kind="tower"] >> text=Cancel');
   await page.click('[data-setting="tower-external"]');
   await settle(500);
-  assert((await tool("kraken_table_options")).towerExternal === true && (await page.locator('[data-setting="tower-look"]').count()) === 1, "the tower switch puts it on the table; one Dice Tower button still");
-  report.push("the GM's Settings: five sections, switch rows with short labels and their hints, the 2E methods as a readable checklist; the lock, a method and the tower switch reach the table's options");
+  assert((await tool("kraken_table_options")).towerExternal === true && (await page.locator('[data-setting="tower-look"]').count()) === 1, "the tower switch puts it on the table; one Dice Tower tab still");
+  report.push("the GM's Settings: its sections in their tabs, switch rows with short labels and their hints, the 2E methods as a readable checklist; the lock, a method and the tower switch reach the table's options");
 
-  // The wallpaper's position, as Windows': chosen in its picker, tried at once on this screen, the table's on OK.
+  // The wallpaper's position, as Windows': chosen in its tab, the table's at once (since b7f1ab65); Revert puts it back.
   await page.click('[data-setting="wallpaper"]');
   await page.waitForSelector('.decal-picker[data-kind="wallpaper"] .decal-tile');
   await page.click('.decal-picker[data-kind="wallpaper"] .decal-tile >> nth=0');
   await page.selectOption('[data-setting="wallpaper-fit"]', "fit");
   await page.waitForFunction(() => getComputedStyle(document.querySelector(".desktop-surface")).backgroundSize.includes("contain"));
-  assert(((await tool("kraken_table_options")).wallpaperFit ?? "tile") === "tile", "only tried: the table still tiles");
-  await page.click('.decal-picker[data-kind="wallpaper"] [data-action="decal-ok"]');
   await settle(600);
-  assert((await tool("kraken_table_options")).wallpaperFit === "fit", "OK: the table's wallpaper fits the screen");
-  report.push("the wallpaper's Position (Fill, Fit, Stretch, Tile, Centre): tried on the GM's screen at once, the table's on OK");
+  assert((await tool("kraken_table_options")).wallpaperFit === "fit", "the table's wallpaper fits the screen at once");
+  await page.click('.decal-picker[data-kind="wallpaper"] [data-action="decal-revert"]');
+  await settle(600);
+  assert(((await tool("kraken_table_options")).wallpaperFit ?? "tile") === "tile", "Revert: the table tiles again");
+  report.push("the wallpaper's Position (Fill, Fit, Stretch, Tile, Centre): the table's at once, Revert puts it back");
 
   // The DM assistant: any provider the GM has a key for (not Claude alone); its key and model are that provider's.
   await page.click('.sidebar [data-launch="assistant"]');
@@ -148,14 +151,15 @@ try {
   await seat.click('[data-launch="settings"]');
   const seatWindow = seat.locator('.window[data-window="settings"]');
   await seatWindow.waitFor();
-  assert((await seatWindow.locator('[data-setting="wizard2e"]').count()) === 0 && (await seatWindow.locator('[data-setting="tower-external"]').count()) === 0, "a player sees only their own settings");
+  assert((await seatWindow.locator('[data-setting="wizard2e"]').count()) === 0 && (await seatWindow.locator('[data-setting="tower-external"]').count()) === 0 && (await seatWindow.locator('[data-setting="tower-look"], [data-setting="combat"], [data-setting="table"]').count()) === 0, "a player sees only their own settings (no GM tabs)");
   await seatWindow.screenshot({ path: path.join(SHOTS, "kraken-settings-player.png") });
   await seat.click('[data-setting="turn-sound"]');
   await settle(300);
   assert((await seat.locator('[data-setting="turn-sound"]').isChecked()) === false, "the player's chime switch turns off");
   report.push("a player's Settings: their own sections only; the chime switch turns off");
 
-  // The GM's theme (Settings > Look): every screen's colours change at once, and back.
+  // The GM's theme (Settings > Themes): every screen's colours change at once, and back.
+  await page.click('[data-setting="themes"]');
   await page.click('[data-theme-pick="abyss"]');
   const themed = async (where, want) => {
     for (let i = 0; i < 40; i += 1) {
