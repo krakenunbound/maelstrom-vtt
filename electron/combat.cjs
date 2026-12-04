@@ -815,28 +815,12 @@ function createCombat({ saved, table, onChange = () => undefined }) {
   }
 
   let cachedThresholds = { dead: -10, dying: -7 };
-  // 5E: a creature dies at 0; a character is Dying at 0, dead three failed death saves on or when the damage past 0 reaches its maximum.
+  // Where a creature is dying and dead: the game's own (its hooks' thresholds), else the table's options (SIEGE's).
   function thresholdsFor(entry) {
     if (record(entry)?.type === "starship") return { dead: 0, dying: 0 };
-    if (astraOn()) {
-      const linked = record(entry);
-      if (linked?.type !== "character") return { dead: 0, dying: 0 };
-      return { dead: -Math.max(1, num(linked.data?.characteristics?.grit?.score, 7)), dying: 0 };
-    }
-    if (mgtOn()) return { dead: 0, dying: 0 };
-    // 3.5E: dying at -1 to -9, dead at -10, everyone alike.
-    if (d35()) return { dead: -10, dying: -1 };
-    // 2E: a creature dies at 0; a character at 0 to -9 is dying, dead at -10.
-    if (d2e()) return record(entry)?.type === "character" ? { dead: -10, dying: 0 } : { dead: 0, dying: 0 };
-    // Basic Fantasy: at 0 hit points, dead (characters too: the book's rule; its optional ones are the GM's).
-    if (dbf()) return { dead: 0, dying: 0 };
-    // A game defined by its books: dead at its definition's number (0 for the old games).
-    if (investigator()) return { dead: -1, dying: 0 };
-    if (pg()) return { dead: pgGame().hitPoints.deadAt, dying: pgGame().hitPoints.deadAt };
-    if (!five()) return cachedThresholds;
-    if (record(entry)?.type !== "character") return { dead: 0, dying: 0 };
-    const { hp } = vitals(entry);
-    return { dead: -hp, dying: 0 };
+    const own = plays().thresholds;
+    if (own) return own(record(entry), () => vitals(entry), table().ruleset?.());
+    return cachedThresholds;
   }
   // Cairn: a creature's STR now (a character's from its sheet), and its state.
   function cairnStr(entry) {
@@ -869,24 +853,10 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     if (!geometry) return { status: "Healthy", percent: 0, color: "#00C000" };
     const shown = table().options?.() ?? {};
     const status = geometry.healthStatus(hp, wounds, thresholdsFor(entry), { categories: shown.woundCategories, colors: shown.healthColors });
-    // 5E: three failed death saves kill; three successes leave the character stable (Unconscious).
     if (record(entry)?.type === "starship") return status.status === "Dead" ? { ...status, status: "Destroyed" } : status;
-    if (astraOn() && status.status === "Dying") return { ...status, status: "Down", color: "#6C2DC7" };
-    // Traveller: Endurance and one more at 0, Unconscious (all three: Dead, at 0 as above).
-    if (mgtOn() && status.status !== "Dead" && status.status !== "Healthy") {
-      const scores = physicalOf(entry);
-      if (scores && rm.bodyState(scores, wounds) === "Unconscious") return { ...status, status: "Unconscious", color: "#6C2DC7" };
-    }
-    // 3.5E: at exactly 0 Disabled (one move or standard action a round); dying but steadied, Stable.
-    if (d35() && status.status === "Unconscious") return { ...status, status: "Disabled", color: "#C08000" };
-    if (d2e() && status.status === "Dying" && entry.stabilized) return { ...status, status: "Unconscious", color: "#6C2DC7" };
-    if (d35() && status.status === "Dying" && entry.stabilized) return { ...status, status: "Stable", color: "#6C2DC7" };
-    if (bleeds() && status.status === "Dying") return entry.stabilized ? { ...status, status: "Unconscious", color: "#6C2DC7" } : status;
-    if (five() && status.status === "Dying") {
-      const saves = deathSaves(entry);
-      if (saves.failure >= 3) return { ...status, status: "Dead" };
-      if (saves.success >= 3 || entry.stabilized) return { ...status, status: "Unconscious", color: "#6C2DC7" };
-    }
+    // The game's own names for the states (its hooks' status: 5E's death saves, 3.5E's Disabled, Apeira Astra's Down...).
+    const own = plays().status;
+    if (own) return own(status, entry, { name: table().ruleset?.(), wounds, deathSaves: () => deathSaves(entry), physical: () => physicalOf(entry), bodyState: (scores, hurt) => rm.bodyState(scores, hurt) });
     return status;
   }
   function deathSaves(entry) {
@@ -1017,12 +987,9 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const mode = String(table().options?.().skipDead ?? opts?.SIEGE_SKIP_UNCONSCIOUS ?? "enemies").toLowerCase();
     // Fate: the taken out and the conceded are out of the conflict.
     if (fateOn()) return fc.skips(entry);
-    // Apeira Astra: Down is out of the fight, whoever they are.
-    if (astraOn() && health(entry).status === "Down") return true;
-    // Cairn: the dead, those with Critical Damage, the routed and the fleeing do not act; a PC who failed the first round's DEX save loses that turn.
-    if (ironOn()) return health(entry).status === "Defeated";
-    if (cairnOn()) return ["Dead", "Dying", "Stable", "Routed", "Fleeing"].includes(health(entry).status) || (entry.lostTurn > 0 && state.round <= entry.lostTurn);
-    if (mgtOn() && ["Unconscious", "Dead"].includes(health(entry).status)) return true;
+    // The game's own rule (its hooks' skips: Apeira Astra's Down, Cairn's Critical Damage...): true or false, or null for the table's rule below.
+    const own = plays().skips?.(entry, { status: () => health(entry).status, round: state.round });
+    if (own === true || own === false) return own;
     if (mode !== "enemies" && mode !== "all") return false;
     const status = health(entry).status;
     // The dead: a creature's corpse has no turn (no ongoing damage on it); a

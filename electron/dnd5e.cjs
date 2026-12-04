@@ -205,7 +205,22 @@ const hooks = {
   isRecord: is5e,
   isCampaign: isD20Ruleset,
   // combat.cjs: the tracker it plays with; Descending Darkness bleeds out at 0 Health instead of death saves.
-  combat: { tracker: "5e", bleeds: (name) => String(name ?? "") === "Descending Darkness" },
+  combat: {
+    tracker: "5e",
+    bleeds: (name) => String(name ?? "") === "Descending Darkness",
+    // A creature dies at 0; a character is Dying at 0, dead three failed death saves on or when the damage past 0 reaches its maximum.
+    thresholds: (linked, vitals) => (linked?.type !== "character" ? { dead: 0, dying: 0 } : { dead: -vitals().hp, dying: 0 }),
+    // Descending Darkness: the dying bleed until steadied (Unconscious). 5E: three failed death saves kill; three successes leave the character stable (Unconscious).
+    status(status, entry, { name, deathSaves }) {
+      if (hooks.combat.bleeds(name) && status.status === "Dying") return entry.stabilized ? { ...status, status: "Unconscious", color: "#6C2DC7" } : status;
+      if (status.status === "Dying") {
+        const saves = deathSaves();
+        if (saves.failure >= 3) return { ...status, status: "Dead" };
+        if (saves.success >= 3 || entry.stabilized) return { ...status, status: "Unconscious", color: "#6C2DC7" };
+      }
+      return status;
+    },
+  },
   // Its check, save or skill (dc, advantage).
   check: (table, record, ask, from) => check5e(table, record, { kind: ask.kind, attribute: ask.attribute, skill: ask.skill, dc: ask.dc ?? ask.cl, bonus: ask.bonus, advantage: ask.advantage, label: ask.label }, from),
   levelUp: (table, record, { from, packageKey, choices }) => levelUp5e(table, record, from, packageKey, choices),

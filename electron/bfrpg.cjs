@@ -114,7 +114,11 @@ async function editBf(table, record, changes, seat) {
 const hooks = {
   isRecord: isBf,
   isCampaign: isBfRuleset,
-  combat: { tracker: "basic" },
+  combat: {
+    tracker: "basic",
+    // At 0 hit points, dead (characters too: the book's rule; its optional ones are the GM's).
+    thresholds: () => ({ dead: 0, dying: 0 }),
+  },
   // A save (d20 at or above), the ability roll (d20 + bonus at or above the level's target), a thief ability (d100) or loyalty (2d6).
   check: (table, record, ask, from) => checkBf(table, record, { kind: ask.kind, attribute: ask.attribute, skill: ask.skill, bonus: ask.bonus, label: ask.label }, from),
   levelUp: (table, record, { from }) => levelUpBf(table, record, from),
