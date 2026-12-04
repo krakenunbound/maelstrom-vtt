@@ -616,6 +616,8 @@ async function studioUrl() {
       // The GM's Dungeondraft asset folders: settings.json in the studio folder ({ "dungeondraftFolders": [...] }).
       ddFolders: studioSettings().dungeondraftFolders,
       packFolders: studioSettings().packFolders,
+      // Maelstrom's art packs (Documents/Kraken VTT/Art Packs): those that carry map art join the library.
+      artPacksDir: kraken.folderOf("artpacks"),
     };
     options.kraken = { open: studioOpen, save: studioSave, pick: studioPick, adopt: studioAdopt, floor: studioFloor, sounds: () => sounds().list("ambience") };
     studioServer = createStudioServer({ ...options, port: 47821 }).catch(() => createStudioServer({ ...options, port: 0 }));
@@ -1082,6 +1084,8 @@ function contentRefresh() {
     }
   }
   table?.agent?.contentChanged?.();
+  // Map Studio's library too, when it is open (an art pack with map art dropped in Art Packs).
+  if (studioServer) studioAssets().configure({ ...studioAssets().config }).catch(() => {});
   return contentFolders();
 }
 
@@ -1503,10 +1507,12 @@ const agentContext = {
       return answer.value;
     },
     assets: () => studioAssets(),
-    async saveOpen(project, image) {
+    // Save to Kraken from the agent (kraken_map_studio kraken): a session on the image open now (the image window's,
+    // else the table's map), saved into by the editor's own Save to Maelstrom (kraken-save.js) through studioSave.
+    saveSession(size) {
       const view = openMaster();
-      const token = bridge().openSession({ sceneId: view.scene.id, name: view.scene.name, pictureId: null, size: { width: project.width, height: project.height }, campaignId: hosted.id });
-      return { scene: { id: view.scene.id, name: view.scene.name }, ...(await studioSave(token, studioAssets().validateProject(project), image)) };
+      const token = bridge().openSession({ sceneId: view.scene.id, name: view.scene.name, pictureId: null, size: { width: size.width, height: size.height }, campaignId: hosted.id });
+      return { token, scene: { id: view.scene.id, name: view.scene.name } };
     },
     folder: () => path.join(USER_DATA, "studio", "agent"),
   },

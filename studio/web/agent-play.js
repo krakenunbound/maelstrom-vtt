@@ -7,11 +7,12 @@ window.MaelstromPlayActions = (() => {
     if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(Number.isFinite)) {
       throw Error(label + ' must be [x, y] in grid squares.');
     }
-    const p = project(), x = pair[0] * p.grid, y = pair[1] * p.grid;
+    // Squares along the map's grid, its offset and cell height too (agent-grid.js).
+    const p = project(), {x, y} = window.KrakenAgentGrid.toPx(p, pair[0], pair[1]);
     if (x < 0 || x > p.width || y < 0 || y > p.height) throw Error(label + ' is outside the map.');
     return {x,y};
   }
-  const square = pt => [pt.x/project().grid, pt.y/project().grid];
+  const square = pt => window.KrakenAgentGrid.toSquares(project(), pt.x, pt.y);
   function session() {
     if (studio().mode !== 'play') studio().switchMode('play');
     player().syncSession();

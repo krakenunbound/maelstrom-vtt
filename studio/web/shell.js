@@ -176,21 +176,8 @@ window.KrakenShell = (() => {
 
   // --- a picture from this computer as a new map ------------------------------
 
-  function guessGrid(w, h, name) {
-    const px = name.match(/(\d{2,3})\s*(px|ppi|dpi)/i);
-    if (px) return Number(px[1]);
-    const cells = name.match(/(\d{1,3})\s*[x×]\s*(\d{1,3})/i);
-    if (cells) {
-      const a = w / Number(cells[1]), b = h / Number(cells[2]);
-      if (Math.abs(a - b) < 2) return Math.round(a);
-      const c = w / Number(cells[2]), d = h / Number(cells[1]);
-      if (Math.abs(c - d) < 2) return Math.round(c);
-    }
-    for (const g of [70, 100, 140, 50, 200, 256, 128, 64, 72, 96, 150, 120, 90, 80, 75, 60]) {
-      if (w % g === 0 && h % g === 0 && w / g >= 8 && w / g <= 150 && h / g >= 6) return g;
-    }
-    return 0;  // no evidence: the picture's squares are unknown
-  }
+  // The same map as the agent's open with a picture (open-picture.js).
+  const {guessGrid, nameOf, pictureProject} = window.KrakenOpenPicture;
 
   async function openPicture(file) {
     if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type) && !/\.(png|jpe?g|webp)$/i.test(file.name)) {
@@ -210,9 +197,9 @@ window.KrakenShell = (() => {
       return;
     }
     S.addAsset(asset);
-    const d = $('#pictureDialog'), stem = file.name.replace(/\.[^.]+$/, '');
+    const d = $('#pictureDialog');
     $('#picturePreview').src = '/api/asset/' + encodeURIComponent(asset.id);
-    $('#pictureName').value = stem.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Map';
+    $('#pictureName').value = nameOf(file.name);
     const guessed = guessGrid(asset.width, asset.height, file.name);
     $('#pictureGrid').value = guessed || 50;
     $('#pictureGrid').dataset.guessed = guessed ? '1' : '';
@@ -225,12 +212,7 @@ window.KrakenShell = (() => {
     $('#pictureCancel').onclick = () => d.close();
     $('#pictureForm').onsubmit = e => {
       e.preventDefault();
-      const grid = Math.min(1000, Math.max(5, Math.round(Number($('#pictureGrid').value) || 50)));
-      const p = S.blank();
-      Object.assign(p, {name: $('#pictureName').value.trim() || 'Map', width: asset.width, height: asset.height, grid,
-        layers: [{id: 'map', name: 'Map picture', visible: true, locked: true}, {id: 'objects', name: 'Objects', visible: true, locked: false}],
-        activeLayer: 'objects', wallGridSnap: !!$('#pictureGrid').dataset.guessed,
-        objects: [{id: 'map-picture', assetId: asset.id, name: asset.name || 'Map picture', x: 0, y: 0, width: asset.width, height: asset.height, rotation: 0, visible: true, layer: 'map'}]});
+      const p = pictureProject(S.blank(), {asset, name: $('#pictureName').value, grid: $('#pictureGrid').value, snap: !!$('#pictureGrid').dataset.guessed});
       d.close();
       openDocument(p);
       S.toast(p.wallGridSnap ? 'Map ready. The picture is locked on the "Map picture" layer; unlock it under Layers if you need to move it.'

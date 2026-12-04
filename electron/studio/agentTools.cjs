@@ -6,8 +6,9 @@
 // export for a book: the picture and its walls), Save to Kraken into the hosted
 // campaign's open image, projects read from files.
 //
-// Units are squares (x right, y down from the map's top-left corner); light
-// radii are feet. skills/kraken-map-studio/SKILL.md is the guide.
+// Units are squares along the map's grid (x right, y down from where its lines
+// start, its offset; x by a cell's width, y by its height); light radii are
+// feet. skills/kraken-map-studio/SKILL.md is the guide.
 
 const fs = require("fs");
 const path = require("path");
@@ -19,9 +20,9 @@ const points = (description) => ({ type: "array", items: point, description });
 const rect = { type: "object", properties: { x: { type: "number" }, y: { type: "number" }, width: { type: "number" }, height: { type: "number" } }, required: ["x", "y", "width", "height"], additionalProperties: false, description: "A box in squares: x, y its top-left corner" };
 
 const DESCRIPTION = [
-  "Map Studio (Kraken's map maker) for agents: build a battle map with the editor's own tools and its art packs, in the GM's Map Studio window (it opens if closed; the work is in its active tab). Read skills/kraken-map-studio/SKILL.md first. Units: squares (x right, y down from the map's top-left corner; the centre of the square in column 3, row 4 is [3.5, 4.5]); light radii in feet. Needs a hosted campaign.",
+  "Map Studio (Kraken's map maker) for agents: build a battle map with the editor's own tools and its art packs, in the GM's Map Studio window (it opens if closed; the work is in its active tab). Read skills/kraken-map-studio/SKILL.md first. Units: squares along the map's grid (x right, y down from where its lines start, so whole numbers are grid corners on an offset grid too; x counts a cell's width, y its height when cells are not square; the centre of the square in column 3, row 4 is [3.5, 4.5]; map gives gridY and gridOffset when set); light radii in feet. Needs a hosted campaign.",
   "Actions:",
-  "library (search, kind (Floors, Ground, Walls, Doors & windows, Furniture, Lights, Plants, Terrain...), pack, shippedOnly: art with id, name, kind, pack, shipped (Kraken Map Art and Battle Map Forge are the only art for maps that ship publicly), squares (its size on the grid), wallArt, tiles);",
+  "library (search, kind (Floors, Ground, Walls, Doors & windows, Furniture, Lights, Plants, Terrain...), pack, shippedOnly: art with id, name, kind, pack, shipped (Kraken Map Art and Battle Map Forge are the only art for maps that ship publicly), squares (its size on the grid), wallArt, tiles, gridAssumed (its pack has no <gridsize> sidecars: 256 px a square assumed; notes say which packs); every pack's folders named after kinds sort it, its Walls folder holds wall strips (with _end caps) and Paths folder paths; the GM's .mod packs (Settings > Map Studio art) and art packs with map art in Documents/Kraken VTT/Art Packs are in it);",
   "ddpacks (search: the GM's Dungeondraft packs, from the folders in Settings > Map Studio art (kraken_studio settings), with key, name and how many pictures each has); ddpack (key or name: open one into the library, as picking it in the editor's Dungeondraft packs list does; its art is then found with library pack). Dungeondraft packs are the GM's own licensed art: never in a map that ships with Kraken;",
   "new (name, width, height in squares, grid px per square (default 100), background #rrggbb: a blank map in a new tab);",
   "generate (setting, seed, rooms 4-12, composition compact|sprawling, loops, deadEnds, roomFloor, corridorFloor, stairArt (art: always give them, else it falls back on starter-kit names that may be licensed art), doorsOpen, stairs, grid: the dungeon generator, a new map with floors, walls and doors);",
@@ -35,14 +36,14 @@ const DESCRIPTION = [
   "reshape (from: a point on a built room's edge, to: where it goes; the edge moves across, its floor and walls with it);",
   "mount (id: fixture art, at: a point on a wall, anchor: the point of the art that touches it: hung on that wall, moving with it);",
   "path (id of path or wall art (map lists it), points: its new points, closed; widthScale, smoothness 0-1, transitionIn none|grow|fade|grow-fade, transitionOut none|shrink|fade|shrink-fade, flipSide, shadow, los: Edit Points; wall takes the same options for a new one, with sorting over|under);",
-  "floors (operation list | add_floor (name, elevation in feet) | add_state (name: an encounter state of this floor, e.g. after the fight) | switch (id: a floor, state) | link (a, b: {level: a floor id, at: [x, y]}, name: a staircase between two floors); the editor's Save to Maelstrom button makes each floor and state its own map in the campaign, the stairs teleports between them; the kraken action saves only the floor in view);",
+  "floors (operation list | add_floor (name, elevation in feet) | add_state (name: an encounter state of this floor, e.g. after the fight) | switch (id: a floor, state) | link (a, b: {level: a floor id, at: [x, y]}, name: a staircase between two floors); Save to Maelstrom (the editor's button, and the kraken action) makes each floor and state its own map in the campaign, the stairs teleports between them);",
   "fgmaps (no kind: the GM's Fantasy Grounds campaigns and modules; kind campaign|module and key: its maps, all true with handouts and other pictures); fgopen (kind, key, file, path, n from fgmaps: that map opened in a new tab with its walls, doors, lights and art; Maelstrom never writes into FG);",
   "rehearse (id of a saved route, or route: walk a route and report movement, light and sight); sightline (from, to in squares, doors {id: open}: what an observer sees);",
   "place (art, at [x, y] centre, rotation degrees, scale (1 = its own size on the grid) or width/height in squares, opacity, layer (default objects), name, light (a light preset or light fields: a light on it); or items: [many of these]);",
   "wall (points, closed; art: wall art (the Wall tool: repeated along the path, joined at corners, end caps, baked into one picture, with its line-of-sight wall unless los false); without art: a line-of-sight wall of type wall, terrain, door, secret, window, invisible, illusion, pit, shadow);",
   "door (from, to: the ends of a gap in a wall line; kind door|secret|window; open, locked; art (default Door, wooden / Window; none for secret; false for none): the door's wall, any wall along the gap cut away, door art stamped across it);",
   "light (at, preset candle|lamp|torch|lantern|bullseye|spell|darkness|campfire|glow|custom, color, bright, dim (feet), strength, falloff, dimFalloff, animation flicker|pulse, speed, inverse, on; or items);",
-  "ambient (preset night|dawn|sunlight|dusk|moonlight|custom|none, color, alpha, shadows, angle, length: time of day);",
+  "ambient (preset night|dawn|sunlight|dusk|moonlight|custom|none, color, alpha, shadows, angle, length: time of day; Save to Maelstrom makes it the scene's darkness when it has changed, none gives the scene its own darkness back);",
   "weather (type rain|snow|blizzard|myst|clouds|water|ocean, settings (FG's: e.g. RainIntensity 0-1), areas: [{rect} | {polygon} | {hide: true, ...}] where it shows; none = the whole map);",
   "region (kind trap|pit|difficult|teleport, rect or points, name, note, cost; a teleport's to: another region's name; a trap's or pit's trap: {damage (dice), damageType, save {attribute, dc}, half, effect {label, duration in rounds}, auto roll|apply: what the table does by itself when it springs});",
   "sound (at, sound: an ambience loop from the table's sound library (its id, e.g. ambience/Cave/drips.ogg, or its name; kraken_sound list kind ambience lists them), radius in feet (default 30), volume 0-1 (default 0.8), name, on: a sound looping at that point, heard by players whose tokens are within its radius, muffled through walls; Save to Kraken puts it in the scene's placed sounds);",
@@ -50,9 +51,9 @@ const DESCRIPTION = [
   "remove (ids); undo; redo;",
   "map (detail: the map read back: size, layers, art, walls, doors, lights, effects, regions, sounds, in squares); check (the skill's quality rules: doors on wall lines, lights on light-source art, rooms with props...);",
   "render (view picture (what Kraken shows) | editor (walls, grid, lighting preview) | play (the play test: token [x, y], party [{name, at}] (characters on the map, as dragged in from the Party Sheet or the tracker; the last one's eyes), light, vision, darkness 0-1); region (a box in squares to look at closely); scale; file (a .png path; default in Kraken's data); inline: also return the picture). Render at full size and LOOK at it;",
-  "save (Map Studio's Save project); projects (saved projects); open (saved: a project id, file: a .json or portable .kraken.zip, or demo: the example map); tabs (the open maps; select: an index to switch to, close: an index to close, discard: drop its unsaved changes); grid (Grid & map size: width, height in squares, size px per square (a cell's width), sizeY a cell's height with width and height unlinked (linked true: square again), offsetX, offsetY, distance feet per square, units, color (#rrggbb), alpha 0-1 and show (the grid's look; alpha 0 or show false hide the lines, it still snaps and measures), style solid/dashed/dotted, background, name); layer (id or name of a layer, or walls, lights, effects, regions: hidden, locked, rename, move up|down, active: where new art goes);",
+  "save (Map Studio's Save project); projects (saved projects); open (saved: a project id; file: a .json or portable .kraken.zip, a Universal VTT map (.dd2vtt, .df2vtt, .uvtt: its picture, grid, walls, doors, lights) or a picture (.png, .jpg, .webp: a new map with it locked on the Map picture layer, as the Open menu's Map picture; grid px per square, else guessed from the picture (gridKnown false: 50 px, set it with grid), name); or demo: the example map); tabs (the open maps; select: an index to switch to, close: an index to close, discard: drop its unsaved changes); grid (Grid & map size: width, height in squares, size px per square (a cell's width), sizeY a cell's height with width and height unlinked (linked true: square again), offsetX, offsetY, distance feet per square, units, color (#rrggbb), alpha 0-1 and show (the grid's look; alpha 0 or show false hide the lines, it still snaps and measures), style solid/dashed/dotted, background, name); layer (id or name of a layer, or walls, lights, effects, regions: hidden, locked, rename, move up|down, active: where new art goes);",
   "export (folder, name: the picture as name.webp, its walls, doors, lights and sounds as name.walls.json (the shape a Kraken book's map takes), the project as name.kraken.zip with its art);",
-  "kraken (Save to Maelstrom, the floor in view only: into open (default: the image open in Kraken's image window or on the table) or new (a new scene on the table from this map): its picture, walls, doors, windows, lights, weather, regions and sounds).",
+  "kraken (Save to Maelstrom, as the editor's button saves: into open (default: the image open in Kraken's image window or on the table) or new (a new scene on the table from the floor in view; its other floors new maps of their own): its picture, walls, doors, windows, lights, weather, regions, sounds, grid and time of day (the scene's darkness); a map with floors: every floor and encounter state its own map in Campaign > Images, joined by teleports at the stairs; answers floors (how many maps)).",
 ].join(" ");
 
 const inputSchema = {
@@ -71,7 +72,7 @@ const inputSchema = {
     name: { type: "string" },
     width: { type: "number", description: "Squares" },
     height: { type: "number", description: "Squares" },
-    grid: { description: "new, generate: pixels per square; render: draw the grid", type: ["number", "boolean"] },
+    grid: { description: "new, generate, open (a picture): pixels per square; render: draw the grid", type: ["number", "boolean"] },
     background: { type: "string" },
     setting: { type: "string" },
     seed: { type: ["string", "number"] },
@@ -141,7 +142,7 @@ const inputSchema = {
     vision: { type: "string" },
     darkness: { type: "number" },
     region: rect,
-    file: { type: "string", description: "render: the .png to write; open: a .json or .kraken.zip project" },
+    file: { type: "string", description: "render: the .png to write; open: a .json or .kraken.zip project, a Universal VTT map (.dd2vtt, .df2vtt, .uvtt) or a picture (.png, .jpg, .webp)" },
     inline: { type: "boolean" },
     saved: { type: "string", description: "open: a saved project's id (projects)" },
     folder: { type: "string" },
@@ -226,12 +227,13 @@ const slug = (text) => String(text || "map").toLowerCase().replace(/[^a-z0-9]+/g
 const out = (value) => ({ content: [{ type: "text", text: JSON.stringify(value, null, 2) }] });
 const sharp = () => require("sharp");
 
-// A picture cropped to a box of squares and scaled, as PNG.
-async function framed(buffer, { region, scale, grid, width, height }) {
+// A picture cropped to a box (crop: the region's box of squares in the picture's pixels, as the page works it
+// out on the map's grid) and scaled, as PNG.
+async function framed(buffer, { crop, scale, width, height }) {
   let image = sharp()(buffer, { limitInputPixels: 300_000_000 });
-  if (region) {
-    const left = Math.max(0, Math.round(region.x * grid)), top = Math.max(0, Math.round(region.y * grid));
-    const w = Math.min(width - left, Math.round(region.width * grid)), h = Math.min(height - top, Math.round(region.height * grid));
+  if (crop) {
+    const left = Math.max(0, Math.round(crop.x)), top = Math.max(0, Math.round(crop.y));
+    const w = Math.min(width - left, Math.round(crop.x + crop.width) - left), h = Math.min(height - top, Math.round(crop.y + crop.height) - top);
     if (w < 1 || h < 1) throw new Error("That region is outside the map.");
     image = image.extract({ left, top, width: w, height: h });
   }
@@ -263,6 +265,29 @@ function bookWalls(project) {
   return { width: project.width, height: project.height, grid: project.grid, walls, lights, sounds };
 }
 
+// A file the editor's Open menu takes: a project (.json, a portable .kraken.zip), a Universal VTT map
+// (.dd2vtt, .df2vtt, .uvtt: its picture, grid, walls, doors and lights, as server.cjs /api/import reads it)
+// or a map picture (PNG, JPEG, WebP: added to the library, the map made from it in the page).
+async function openFile(file, studio) {
+  const bytes = fs.readFileSync(file);
+  const name = path.basename(file);
+  if (/\.(png|jpe?g|webp)$/i.test(name)) {
+    await studio.whenReady();
+    return { picture: await studio.imageImport(bytes, name) };
+  }
+  if (/\.(zip|dd2vtt|df2vtt|uvtt)$/i.test(name)) {
+    await studio.whenReady();
+    // A Universal VTT file is JSON; one that is a zip (starts PK) is a portable project, as /api/import takes it.
+    if (/\.(dd2vtt|df2vtt|uvtt)$/i.test(name) && bytes[0] !== 0x50) return { project: await require("./uvtt.cjs").importUvtt(bytes, name, studio), refresh: true };
+    return { project: await studio.importPortable(bytes), refresh: true };
+  }
+  if (/\.json$/i.test(name)) {
+    const project = JSON.parse(bytes.toString("utf8"));
+    return { project: project.project ?? project, refresh: false };
+  }
+  throw new Error("open takes a project (.json, .kraken.zip), a picture (.png, .jpg, .webp) or a Universal VTT map (.dd2vtt, .df2vtt, .uvtt).");
+}
+
 async function run(args, ctx) {
   if (!ctx.studio?.page) throw new Error("Map Studio's tools run in the Kraken app.");
   if (!ctx.hosting?.()) throw new Error("Host a campaign first (kraken_host): Map Studio opens in the GM's window.");
@@ -274,7 +299,7 @@ async function run(args, ctx) {
   if (action === "render") {
     const made = await page("render", rest);
     const map = await page("map", { detail: false });
-    const png = await framed(dataUrl(made.image), { region: rest.region, scale: rest.scale, grid: map.grid, width: made.width, height: made.height });
+    const png = await framed(dataUrl(made.image), { crop: made.crop, scale: rest.scale, width: made.width, height: made.height });
     const file = rest.file ? path.resolve(String(rest.file)) : path.join(ctx.studio.folder(), `${slug(map.name)}-${rest.view ?? "picture"}-${Date.now()}.png`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, png);
@@ -306,8 +331,9 @@ async function run(args, ctx) {
   }
   if (action === "kraken") {
     const table = ctx.table();
-    const { project, image } = await page("picture", {});
-    if (rest.into === "new") {
+    const fresh = rest.into === "new";
+    if (fresh) {
+      const { project, image } = await page("picture", {});
       const file = path.join(ctx.studio.folder(), `${slug(rest.name || project.name)}.png`);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, dataUrl(image));
@@ -318,20 +344,18 @@ async function run(args, ctx) {
       if (!table.agent.scene() || table.agent.scene().id === was) throw new Error("The new scene did not open on the table.");
       table.agent.map.updateSettings({ grid: { size: project.grid } }, table.agent.seat);
     }
-    return out(await ctx.studio.saveOpen(project, image));
+    // The editor's own Save to Maelstrom (studio/web/kraken-save.js): every floor and encounter state, the time of day.
+    const map = await page("map", { detail: false });
+    const { token, scene } = ctx.studio.saveSession({ width: map.pixels[0], height: map.pixels[1] });
+    return out({ scene, ...(await ctx.studio.page("kraken_save", { token, homeScene: scene.id, fresh }, 600000)) });
   }
   if (action === "open") {
     if (rest.demo) return out(await page("openDemo", {}));
     if (rest.saved) return out(await page("openSaved", { id: rest.saved }));
-    if (!rest.file) throw new Error("Give saved (a project id from projects) or file (.json or .kraken.zip).");
-    const file = path.resolve(String(rest.file));
-    let project;
-    if (/\.zip$/i.test(file)) {
-      const studio = ctx.studio.assets();
-      await studio.whenReady();
-      project = await studio.importPortable(fs.readFileSync(file));
-    } else project = JSON.parse(fs.readFileSync(file, "utf8"));
-    return out(await page("open", { project: project.project ?? project }));
+    if (!rest.file) throw new Error("Give saved (a project id from projects) or file (.json, .kraken.zip, a picture or a Universal VTT map).");
+    const opened = await openFile(path.resolve(String(rest.file)), ctx.studio.assets());
+    if (opened.picture) return out(await page("open_picture", { asset: opened.picture, file: path.basename(String(rest.file)), name: rest.name, grid: typeof rest.grid === "number" ? rest.grid : undefined }));
+    return out(await page("open", { project: opened.project, refresh: opened.refresh }));
   }
   // A big pack (Forgotten Adventures' have 4,000 to 11,000 pictures) takes minutes: each picture's size is read.
   if (action === "ddpack") return out(await ctx.studio.page(action, rest, 1200000));
@@ -348,19 +372,10 @@ async function run(args, ctx) {
   }
   if (action === "reshape") return out(await page("reshape_wall", { from: rest.from, to: rest.to }));
   if (action === "mount") return out(await page("mount_fixture", { id: rest.id, at: rest.at, anchor: rest.anchor }));
-  // Floors: the stand-alone's atlas (landings given in squares here, map pixels in the editor).
+  // Floors: the stand-alone's atlas (landings given in squares, kept in map pixels by the page).
   if (action === "floors") {
     const { operation = "list", id, state, name, elevation, a, b } = rest;
-    let ends = {};
-    if (operation === "link") {
-      const map = await page("map", { detail: false });
-      const end = (e, which) => {
-        if (!e?.level || !Array.isArray(e.at)) throw new Error(`${which} is {level, at: [x, y]}.`);
-        return { level: String(e.level), x: Number(e.at[0]) * map.grid, y: Number(e.at[1]) * map.grid };
-      };
-      ends = { a: end(a, "a"), b: end(b, "b") };
-    }
-    return out(await page("atlas", { operation, id, state, name, elevation, ...ends }));
+    return out(await page("atlas", { operation, id, state, name, elevation, a, b }));
   }
   // The Water tool's own add or erase (action is the tool's).
   if (action === "water") {
@@ -374,4 +389,5 @@ module.exports = {
   tool: { name: "kraken_map_studio", description: DESCRIPTION, inputSchema, run },
   ACTIONS,
   bookWalls,
+  openFile,
 };
