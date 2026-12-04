@@ -16,9 +16,9 @@ set. Any picture you put here is added to it.
 - One centred emblem: a crest, a seal, a game's mark. A strong silhouette
   with its own edge, so it reads on dark and light wallpapers. No small text.
 - Name it as you want it listed; a leading number only sets the order.
-- **A game's set:** a subfolder named exactly as the campaign list names
-  the game (`D&D 5E`, `Castles & Crusades`...) is listed first in a
-  campaign of that game. One subfolder level is read.
+- **A game's set:** a subfolder named for the game (`D&D 5E`,
+  `Castles & Crusades`...; case and spaces do not matter) is listed first in
+  a campaign of that game. One subfolder level is read.
 
 The full guide, for you or an AI agent: `skills/background-decals/SKILL.md`
 in Maelstrom VTT's source,

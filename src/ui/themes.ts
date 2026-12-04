@@ -53,17 +53,20 @@ export function isLightTheme(theme: string): boolean {
 export function suggestedThemeForRuleset(rulesetId: string): string {
   switch (rulesetId) {
     case "mgt2":
+    case "astra":
     case "starforged":
     case "swd6":
     case "swn":
       return "iron";
     case "coc":
+    case "packcoc":
     case "forged":
     case "cairn":
       return "gothic";
     case "adnd2e":
     case "becmi":
-    case "cc":
+    case "packbecmi":
+    case "cnc":
       return "parchment";
     case "bfrpg":
     case "dnd35":

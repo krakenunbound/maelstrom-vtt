@@ -25,4 +25,11 @@ const all = [...library.list("token"), ...library.list("portrait")];
 assert(all.some((item) => item.id === "mine/tokens/Party/Red Banner.png" && item.group === "My tokens · Party"), `the banner in My tokens · Party: ${JSON.stringify(all)}`);
 assert(all.some((item) => item.id === "mine/portraits/Mira Holt.png" && item.group === "My portraits"), "the portrait in My portraits");
 assert(!all.some((item) => /README/i.test(item.id)), "the guides are not pictures");
-console.log("ok my art folders: Tokens (and Party) and Portraits made with guides; their pictures in the pickers");
+// A token of the GM's named for a creature wins over Maelstrom's creature art of the same name, for every seed.
+const shipped = mkdtempSync(path.join(tmpdir(), "kraken-creatures-"));
+writeFileSync(path.join(shipped, "Goblin_Token.png"), png);
+writeFileSync(path.join(tokens, "Goblin.png"), png);
+const both = createArtLibrary({ base: home, roots: [{ dir: tokens, kind: "token", group: "My tokens", prefix: "mine/tokens/" }, { dir: shipped, kind: "token", group: "Creatures", prefix: "creatures/tokens/" }] });
+const picks = Array.from({ length: 12 }, (_, seed) => both.creature("Goblin", `seed${seed}`, "token"));
+assert(picks.every((id) => id === "mine/tokens/Goblin.png"), `the GM's Goblin token wins every time: ${JSON.stringify(picks)}`);
+console.log("ok my art folders: Tokens (and Party) and Portraits made with guides; their pictures in the pickers; the GM's own creature token wins over Maelstrom's");

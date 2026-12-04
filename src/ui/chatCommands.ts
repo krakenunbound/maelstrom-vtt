@@ -338,7 +338,7 @@ export const COMMANDS: Command[] = [
   {
     names: ["play", "sfx"],
     args: "[folder or sound]",
-    help: "Play a sound for the table: /play oneshots/Doors/Wooden Door",
+    help: "Play a sound for the table: /play sfx/Effects/Doors/Wooden Door",
     group: "GM",
     gm: true,
     run: (rest, context) => (rest.trim() ? context.session.soundCommand({ type: "sound-play", id: rest.trim() }) : context.openWindow("sound", "Sound")),

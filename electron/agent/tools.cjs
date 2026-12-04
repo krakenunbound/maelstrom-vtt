@@ -1180,7 +1180,7 @@ const TOOLS = [
   {
     name: "kraken_sound",
     description:
-      "Sound for the table, as Syrinscape in FG, from the GM's sounds (assets/sounds: oneshots, sfx, ambience, music; a folder plays one of its sounds at random). Every seat hears it, each at its own volumes. Music and ambience loop automatically; sfx, voices (oneshots) and chat triggers play once and never loop. action list (kind, search: what there is, by folder); play (id or folder, e.g. \"oneshots/Doors/Wooden Door\" or \"sfx/Weapons/Sword/Hit\"); stop (stops one-shots and effects); ambience (add, remove, volume, pause, resume, toggle or clear loops; id, volume 0..1); music (play an id or a folder, pause, resume, toggle, next, stop, volume); triggers (the chat's sound triggers: read them, or set triggers to a list, or \"default\"); scape (what is playing now); scene (the open scene's own sound, as Syrinscape's moods per map: do keep makes what plays now the scene's, started whenever the scene is opened; clear; play; without do, reads it). packs: the sound packs read (Documents/Kraken VTT/Sound Packs: .kpack files of sfx, ambience, music, oneshots; the app itself ships only the table's own sounds: crits, fumbles, initiative, saves, surprise, turns, levels). folders (search: part of a folder): every folder Maelstrom listens for, what goes in it, what plays it, how many to make, and how many it has now (has 0: silent until a pack fills it). A weapon's blow that lands also plays sfx/Impacts/<Plate|Chain|Leather|Cloth|Flesh> by what the target wears; a sprung trap plays sfx/Effects/Traps/<Pit|Spikes|Darts|Boulder|Sprung> to every seat. A creature's natural attack (an orc's bite, a wolf's claws) plays its own attack sound from sfx/Monsters or sfx/Animals, and a creature killed its death cry.",
+      "Sound for the table, from the GM's sounds (assets/sounds: oneshots, sfx, ambience, music; a folder plays one of its sounds at random). Every seat hears it, each at its own volumes. Music and ambience loop automatically; sfx, voices (oneshots) and chat triggers play once and never loop. action list (kind, search: what there is, by folder); play (id or folder, e.g. \"sfx/Effects/Doors/Wooden Door\" or \"sfx/Weapons/Sword/Hit\"); stop (stops one-shots and effects); ambience (add, remove, volume, pause, resume, toggle or clear loops; id, volume 0..1); music (play an id or a folder, pause, resume, toggle, next, stop, volume); triggers (the chat's sound triggers: read them, or set triggers to a list, or \"default\"); scape (what is playing now); scene (the open scene's own sound, as Syrinscape's moods per map: do keep makes what plays now the scene's, started whenever the scene is opened; clear; play; without do, reads it). packs: the sound packs read (Documents/Kraken VTT/Sound Packs: .kpack files of sfx, ambience, music, oneshots; the app itself ships only the table's own sounds: crits, fumbles, initiative, saves, surprise, turns, levels). folders (search: part of a folder): every folder Maelstrom listens for, what goes in it, what plays it, how many to make, and how many it has now (has 0: silent until a pack fills it). A weapon's blow that lands also plays sfx/Impacts/<Plate|Chain|Leather|Cloth|Flesh> by what the target wears; a sprung trap plays sfx/Effects/Traps/<Pit|Spikes|Darts|Boulder|Sprung> to every seat. A creature's natural attack (an orc's bite, a wolf's claws) plays its own attack sound from sfx/Monsters or sfx/Animals, and a creature killed its death cry.",
     inputSchema: object({
       action: { type: "string", enum: ["list", "play", "stop", "ambience", "music", "triggers", "scape", "scene", "packs", "folders"] },
       kind: { type: "string", enum: ["oneshots", "sfx", "ambience", "music"] },
@@ -1191,7 +1191,7 @@ const TOOLS = [
       loop: { type: "boolean", description: "Music: loop the track (default true)" },
       order: { type: "string", enum: ["shuffle", "order"], description: "Music from a folder: shuffle (default) or in order by name" },
       repeat: { type: "boolean", description: "Music from a folder: start again after the last track (default true); false stops there" },
-      triggers: { description: "A list of { name, on: attack|spellattack|save|cast|heal|damage|roll|text, match, result: any|hit|miss|crit|fumble|success|failure, sound, enabled }, or \"default\"" },
+      triggers: { description: "A list of { name, on: attack|damage|save|cast|heal|init|roll|text|door, match, result: any|crit|fumble|success|failure, sound, enabled }, or \"default\"" },
     }),
     run(args, ctx) {
       const agent = needTable(ctx);
@@ -2023,7 +2023,7 @@ const TOOLS = [
   {
     name: "kraken_tower",
     description:
-      "The dice tower. Its look, for every seat (the GM's choice, saved with the campaign): action list (Kraken's drawn looks: stone, oak, obsidian, frost, brass, bone; and the GM's own tower pictures, from the towers assets folder), style (id: one of those), import (path: a picture on this computer, copied into the towers folder and put up). The external tower on the GM's own screen (Settings: External dice tower), as its right-click menu: view (its place x,y in screen pixels, locked, on); lock (fixed where it stands, or at x,y when given: it cannot be dragged); unlock; place (x, y: move it there); on and off (the tower itself, as a click on it).",
+      "The dice tower. Its look, for every seat (the GM's choice, saved with the campaign): action list (Kraken's drawn looks: stone, oak, obsidian, frost, brass, bone; and the GM's own tower pictures, from the towers assets folder), style (id: one of those), import (path: a picture on this computer, copied into the towers folder and put up; a lit twin, named \"<name> lit.png\", goes in beside its picture under that name and leaves the look as it is: import the picture first). The external tower on the GM's own screen (Settings > Dice Tower: Dice tower on the table), as its right-click menu: view (its place x,y in screen pixels, locked, on); lock (fixed where it stands, or at x,y when given: it cannot be dragged); unlock; place (x, y: move it there); on and off (the tower itself, as a click on it).",
     inputSchema: object({
       action: { type: "string", enum: ["view", "list", "style", "import", "lock", "unlock", "place", "on", "off"] },
       id: string("style: a look's id from list"),
@@ -2043,8 +2043,17 @@ const TOOLS = [
       if (action === "import") {
         const library = agent.towers();
         if (!library) throw new Error("This table has no towers folder.");
-        const item = library.addFile(String(args.path ?? ""));
-        return out({ imported: item, style: agent.setOptions({ towerStyle: item.id }).towerStyle });
+        const file = String(args.path ?? "");
+        // A lit twin ("<name> lit.png") goes beside its picture under its own name and is not a look of its own.
+        const path = require("path");
+        if (/ lit$/i.test(path.basename(file, path.extname(file)))) {
+          const twin = library.addFile(file, { replace: true });
+          return out({ imported: twin, twin: true, style: agent.options().towerStyle });
+        }
+        const item = library.addFile(file);
+        const saved = item.id.replace(/^lib\//, "");
+        const note = saved === path.basename(file) ? undefined : `That name was taken: saved as ${saved}; name its lit twin "${path.basename(saved, path.extname(saved))} lit${path.extname(saved)}".`;
+        return out({ imported: item, style: agent.setOptions({ towerStyle: item.id }).towerStyle, ...(note ? { note } : {}) });
       }
       return out(await ctx.ui({ kind: "tower", action, x: args.x, y: args.y }));
     },
@@ -2850,7 +2859,7 @@ const TOOLS = [
   {
     name: "kraken_art",
     description:
-      "The GM's art library (portraits and tokens found in the FG data folder), as the art pickers show it. Filter by kind and part of the name or group. A character's picture is its record's data.portrait (an id from here; kraken_record_update), a token's its data.token.",
+      "The GM's art library (portraits and tokens: Maelstrom's art packs, the GM's Tokens and Portraits folders, the campaign's own and the books' pictures), as the art pickers show it. Filter by kind and part of the name or group. A character's picture is its record's data.portrait (an id from here; kraken_record_update), a token's its data.token.",
     inputSchema: object({ kind: { type: "string", enum: ["portrait", "token"] }, search: string("Part of the name or group"), limit: number("At most this many, default 50") }),
     run(args, ctx) {
       const wanted = String(args.search ?? "").toLowerCase();

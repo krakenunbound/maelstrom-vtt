@@ -188,11 +188,11 @@ try {
   // Kraken's lighthouse (the Kraken Ocean Theme's FG dice tower): a picture with its lit twin.
   const lighthouse = listed.pictures.find((item) => /Kraken Lighthouse\.png$/.test(item.id));
   assert(lighthouse && !listed.pictures.some((item) => / lit\./.test(item.id)), `the lighthouse is a look, its lit twin is not (${JSON.stringify(listed.pictures)})`);
-  // The picker (since b7f1ab65) shows the look in use and the painted towers; the drawn looks are chosen by kraken_tower style.
+  // The picker shows the six drawn looks and the painted towers (BUGLIST 28: it once showed only the drawn look in use).
   await page.click(".tower-external", { button: "right" });
   await page.click('.tower-menu [data-action="tower-look"]');
   await page.waitForSelector('.decal-picker[data-kind="tower"] [data-decal="stone"] svg[data-tower-style="stone"]');
-  assert((await page.$$('.decal-picker[data-kind="tower"] .decal-tile')).length === 1 + listed.pictures.length && listed.pictures.length >= 6, "the picker shows the look in use and the tower pictures (the lighthouse and Maelstrom's five)");
+  assert((await page.$$('.decal-picker[data-kind="tower"] .decal-tile')).length === 6 + listed.pictures.length && listed.pictures.length >= 6 && (await page.$('.decal-picker[data-kind="tower"] [data-decal="bone"] svg[data-tower-style="bone"]')), "the picker shows the six drawn looks and the tower pictures (the lighthouses and Maelstrom's five)");
   if (process.env.SHOT) await page.locator('.decal-picker[data-kind="tower"]').screenshot({ path: process.env.SHOT.replace(".png", "-looks.png") });
   // Clicked, a look is the table's at once; Revert puts back the one there when the picker opened.
   const tried = listed.pictures.find((item) => item.id !== lighthouse.id);

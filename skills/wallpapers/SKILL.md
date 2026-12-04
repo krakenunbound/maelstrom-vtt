@@ -63,9 +63,9 @@ how it meets the screen:
   `~/Documents/Kraken VTT/Wallpapers`). The folder still says Kraken; that
   is right.
 - A subfolder (one level) makes a set with its own chip in the picker.
-  Named **exactly as the campaign list names the game** (`D&D 5E`,
-  `Castles & Crusades`, `Traveller`...), its set is listed first in a
-  campaign of that game.
+  Named for a game (`D&D 5E`, `Castles & Crusades`, `Traveller`...; case,
+  spaces and signs do not matter, and `Traveller 2e` still matches
+  `Traveller`), its set is listed first in a campaign of that game.
 - **The file name is the label:** `_` and `-` become spaces, a leading
   number only orders (`02 Hex Grid - Moss.webp` is "Hex Grid Moss").
 - MVTT reads the folder again every 15 seconds, or at once on **Folders >

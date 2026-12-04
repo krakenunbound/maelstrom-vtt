@@ -22,8 +22,8 @@ added to them.
 - **Dark and quiet:** average brightness under about 30%, low contrast, no
   bright spots, nothing that repeats like a stamp, no text. Windows and
   chat sit on top of it in dark and light themes.
-- Name it as you want it listed. A subfolder named exactly as the campaign
-  list names a game is that game's set, listed first in its campaigns.
+- Name it as you want it listed. A subfolder named for a game (case and
+  spaces do not matter) is that game's set, listed first in its campaigns.
 
 The full guide, for you or an AI agent, with the scripts that make a
 picture seamless: `skills/wallpapers/SKILL.md` in Maelstrom VTT's source,

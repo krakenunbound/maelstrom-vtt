@@ -54,11 +54,11 @@ MVTT's code (`electron/decals.cjs`, `src/ui/Settings.tsx`,
   gets its own chip in the picker, and `kraken_decal` `search` finds it by
   the game's name. Only one subfolder level is read
   (`Background Decals/<game>/<file>`; deeper folders are ignored).
-- Name the subfolder **exactly as the campaign list names the game**
-  (`D&D 5E`, `D&D 3.5E`, `AD&D 2E`, `Castles & Crusades`, `Traveller`,
-  `Cairn`, `Fate Core`...). In a campaign of that game, its set is listed
-  first. MVTT's own sets use other names (`D&D 5e`, `D&D 3.5e`); those only
-  group.
+- Name the subfolder for the game (`D&D 5E`, `D&D 3.5E`, `AD&D 2E`,
+  `Castles & Crusades`, `Traveller`, `Cairn`, `Fate Core`...). Case, spaces and
+  signs do not matter, and a longer name still matches (`D&D 5e` and
+  `Traveller 2e` go with `D&D 5E` and `Traveller` campaigns). In a campaign of
+  that game, its set is listed first.
 - **The file name is the label:** `_` and `-` become spaces and a leading
   number only sets the order (`01 Storm Crest.webp` is listed as
   "Storm Crest", first).

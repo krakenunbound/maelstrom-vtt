@@ -230,10 +230,11 @@ These need MVTT running with a table hosted, and its MCP tools.
 **`import` sets the style to what it imports.** `kraken_tower`
 `{ "action": "import", "path": "<full path to the PNG>" }` copies the file
 into the folder (keeping its name; the same picture twice is kept once; a
-different picture with a taken name gets ` (2)`) and puts it up. For a tower
-with a lit twin, import the lit twin first and the tower last, or copy both
-files in and use `style`. A copy renamed with ` (2)` no longer pairs with its
-twin: check the names `import` returns.
+different picture with a taken name gets ` (2)`) and puts it up. A picture
+named `<name> lit.png` is a lit twin: `import` puts it beside its picture under
+that same name (replacing an older twin) and leaves the look as it is. Import
+the tower first, then its twin. If the tower was renamed with ` (2)`, the
+answer's `note` says what to name the twin; check the names `import` returns.
 
 ## 9. Sharing
 

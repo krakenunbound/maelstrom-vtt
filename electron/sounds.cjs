@@ -108,7 +108,7 @@ function createSoundLibrary({ folder, builtin = "", packs = "" }) {
     // A sound file from anywhere, copied into a kind and group.
     add(kind, group, name, bytes) {
       if (!KINDS.includes(kind)) throw new Error(`A sound is one of: ${KINDS.join(", ")}.`);
-      if (!mimeOf(String(name))) throw new Error("A sound is an .mp3, .ogg, .wav, .m4a, .webm or .flac file.");
+      if (!mimeOf(String(name))) throw new Error("A sound is an .mp3, .ogg, .oga, .opus, .wav, .m4a, .webm or .flac file.");
       const data = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
       if (data.length === 0 || data.length > MAX_BYTES) throw new Error("That sound is empty or larger than 200 MB.");
       const parts = String(group ?? "").split(/[\\/]+/).map((part) => part.replace(/[^\w .()&'-]+/g, "_").trim()).filter((part) => part && part !== "." && part !== "..");

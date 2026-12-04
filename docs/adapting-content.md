@@ -60,8 +60,7 @@ Read `skills/kraken-content/folders/<Folder>/README.md` first. In short:
 - **GM icons** (`GM Icons/`): a square transparent PNG, 256 to 512 px, bold at
   34 px (`skills/gm-icons/SKILL.md`). `kraken_decal` `kind: "gmicon"`.
 - **Background decals** (`Background Decals/`): a transparent PNG or WebP about
-  1024 px, one centred emblem; a subfolder named exactly as the campaign list names
-  the game groups it with that game (`skills/background-decals/SKILL.md`). `kraken_decal` `kind: "decal"`.
+  1024 px, one centred emblem; a subfolder named for a game groups it with that game (`skills/background-decals/SKILL.md`). `kraken_decal` `kind: "decal"`.
 - **Wallpapers** (`Wallpapers/`): game-table art (a hex grid, a battle mat, a
   map, a star chart), seamless, dark and quiet, about 2048 px.
   `kraken_decal` `kind: "wallpaper"`.

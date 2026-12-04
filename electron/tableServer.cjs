@@ -2120,7 +2120,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (!sounds?.keep || !books?.contents || !books?.media) return [];
     let listed = [];
     try {
-      listed = (books.contents(info.id).media ?? []).filter((item) => /\.(mp3|ogg|oga|wav|m4a|flac|opus)$/i.test(item.file));
+      listed = (books.contents(info.id).media ?? []).filter((item) => /\.(mp3|ogg|oga|wav|m4a|flac|opus|webm)$/i.test(item.file));
     } catch {
       return [];
     }
