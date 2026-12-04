@@ -25,6 +25,7 @@ Collected here until the next major release.
 - **Token frame** (Settings > Tokens & Map): tokens drawn as circles (as before), squares, hexagons, or with no frame at all (the picture as it is), for everyone at the table.
 - `scripts/shot-sheets.mjs --themes light,dark`: the sheet, wizard, tracker and flow shots in light and dark table themes, so theme checks are screenshots.
 - **Foundry scenes drawn only in tiles** (no background picture, the art in smaller tiles, such as a whirlpool in four quarters) become maps: a plain background of the scene's size and colour, the tiles laid on it.
+- **The token ring for players, on any token:** right-click someone else's token to target it, **whisper** to whoever speaks for it (its player, or the GM for a creature of the GM's), or **Act on it** (your character targets it and your sheet opens at its combat tab, where your attacks and spells roll). The GM's ring on a player's token whispers that player. The engine's, in every game.
 
 ## 1.0.1: The last of the list
 
