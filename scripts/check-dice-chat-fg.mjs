@@ -113,6 +113,8 @@ try {
   done.push("the party sheet's roll for one member");
 
   // 4. Manual dice: a sheet's roll.
+  // (A player types their own faces only when the GM allows it: allowPlayerManualDice.)
+  await tool("kraken_table_options", { allowPlayerManualDice: true });
   ann.send({ type: "siege-check", id: hero.id, attribute: "strength", kind: "check", label: "Strength check", manual: [17] });
   await settle(400);
   const check = lastRoll(ann, /Strength/);
