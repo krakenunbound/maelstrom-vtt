@@ -24,6 +24,8 @@ import { CHROME } from "./lib/chrome.mjs";
 import { SPELLS } from "../games/srd-5e/spells.mjs";
 
 const problems = [];
+// Up to ten seconds for something to show (map news waits while dice roll).
+const soon = async (test) => { for (let i = 0; i < 40 && !(await test()); i++) await new Promise((resolve) => setTimeout(resolve, 250)); };
 const check = (condition, message) => {
   if (!condition) problems.push(message);
   console.log(`${condition ? "ok  " : "FAIL"} ${message}`);
@@ -196,7 +198,9 @@ try {
   const fire = await tool("kraken_combat", { action: "cast", recordId: id(hagar), power: "Fireball", template: fireAt });
   check(fire.template?.size === 20 && fire.targets.length >= 3, `Fireball's sphere takes the goblins: ${fire.targets}`);
   await settle(1200);
-  check((await page.locator(".area-template").count()) === 1 && (await seat.locator(".area-template").count()) === 1, "GM and player both see the template");
+  // The GM's map and chat catch up once the spell's dice have settled (cd7ef397 holds them while dice roll).
+  await soon(async () => (await page.locator(".area-template").count()) === 1 && (await seat.locator(".area-template").count()) === 1 && (await page.locator('.damage-card [data-mult="0.5"]').count()) >= 3);
+  check((await page.locator(".area-template").count()) === 1 && (await seat.locator(".area-template").count()) === 1, `GM and player both see the template (${await page.locator(".area-template").count()}, ${await seat.locator(".area-template").count()})`);
   check((await page.locator(".damage-card li").count()) >= 3, "the GM's chat shows the damage card's creatures");
   check((await page.locator('.damage-card [data-mult="0.5"]').count()) >= 3, "with x0, x1/2, x1, x2 and heal buttons");
   await shoot(page, "3-gm-fireball-template-card");
@@ -220,6 +224,7 @@ try {
   await tool("kraken_dice_force", { values: [1, 1, 1, 1] });
   const sleep = await tool("kraken_combat", { action: "cast", recordId: id(hagar), power: "Sleep", template: { x: tokenOf(goblin, 0).x + 30, y: tokenOf(goblin, 0).y + 30 } });
   await settle(1200);
+  await soon(async () => (await page.locator(".token-fx .fx-zzz, .token [class*='zzz']").count()) >= 1);
   check((await page.locator(".token-fx .fx-zzz, .token [class*='zzz']").count()) >= 1, `Zzz over the sleepers (${sleep.targets})`);
   await shoot(page, "4-gm-sleep-zzz");
   await shoot(seat, "4-player-sleep-zzz");
@@ -261,6 +266,7 @@ try {
   await page.mouse.up();
   await settle(1500);
   check((await usedBefore()) === slotsAt + 1 && !(await page.locator("[data-template-ask]").count()), "a click places it and Fireball is cast (a 3rd-level slot spent)");
+  await soon(async () => (await page.locator(".area-template").count()) === 1);
   check((await page.locator(".area-template").count()) === 1, "its template lies on the map");
   await tool("kraken_template", { action: "clear" });
   await tool("kraken_windows", { action: "open", kind: "sheet", record: id(hagar) });
@@ -273,6 +279,9 @@ try {
   check(!(await page.locator("[data-template-ask]").count()) && (await usedBefore()) === slotsAt + 1, "Escape puts it away: nothing cast");
   // The sheet's buff bar shows Hagar's Bless; an effect dropped on his portrait lands on him.
   check((await page.locator(".cc-identity .buff-bar .buff").count()) >= 2, "the sheet's buff bar shows his effects");
+  // Effects opens beside the sheet, not over its portrait.
+  const portraitBox = await page.locator(".cc-portrait").first().boundingBox();
+  await page.evaluate((box) => window.localStorage.setItem("kraken-window:effects", JSON.stringify({ x: box.x > 700 ? 40 : Math.round(box.x + 600), y: 80, w: 460, h: 640 })), portraitBox);
   await tool("kraken_windows", { action: "open", kind: "effects" });
   await page.waitForSelector('[data-effect-preset="prone"]');
   await page.locator('[data-effect-preset="prone"]').dragTo(page.locator(".cc-portrait").first());
