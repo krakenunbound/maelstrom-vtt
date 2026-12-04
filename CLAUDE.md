@@ -26,11 +26,11 @@ never in the pack; packs already made are mended with `npm run repair-packs`.
 
 ## Converting Foundry VTT content into a pack
 
-[skills/foundry-to-kpack/SKILL.md](skills/foundry-to-kpack/SKILL.md) is the one guide. There is
-no field-by-field gate for Foundry yet: a conversion is done only when its checks
-(`npm run kpack:check`, `npm run pack-lists`, `npm run foundry-import`, the count
-comparison) and its play test pass. A loss is fixed in the importer
-(`electron/importers/foundryModule.cjs`), never in the pack.
+[skills/foundry-to-kpack/SKILL.md](skills/foundry-to-kpack/SKILL.md) is the one guide. A conversion
+is done only when `npm run foundry-conversion` (every document against the module's
+packs, field by field) and `npm run pack-lists` both pass, and its play test passes.
+A loss is fixed in the importer (`electron/importers/foundryModule.cjs`), never in
+the pack; packs already made are mended with `npm run repair-foundry-packs`.
 
 ## Making a dice pack
 
