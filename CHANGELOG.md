@@ -8,6 +8,8 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Fantasy Grounds 5E characters out and back:** a 5E character exports as FG 5E's own character XML, and importing that file gives back the same character; the import keeps more of FG's fields (a skill's ability, personality, slots, hit dice by class, resources, attunement).
+- **Session timer:** beside Hosting (and a player's At), how long the table has been open.
 - **Settings > Game Options:** each game's own options from its rules (5E's house rules, C&C's SiegeCore options), grouped, the GM's to change, read-only for players. `kraken_table_options` rules and gameOptions.
 - **Assets > This campaign:** the campaign's own tokens, portraits and images. Drop files on a kind or use its add button; tokens and portraits show in the art pickers, and a player gets one only once it is in use. `kraken_campaign_assets`.
 - **Backups keep the campaign's own folders:** its Maps (handouts, the GM's maps) and Assets go into every backup, and a restore puts them back.
