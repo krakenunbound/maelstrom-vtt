@@ -346,9 +346,9 @@ assert(pfGate.code === 0, `the gate passes a pf2e pack:\n${pfGate.out}`);
 console.log("ok foundry other systems: a pf2e module's creature, character, spell and action keep name, picture, description and type; the report says Maelstrom has no pf2e game");
 
 // The GM's own Foundry modules, by id (this computer only; licensed content is never in the repository).
-const data = process.env.FOUNDRY_DATA || path.join(process.env.LOCALAPPDATA || "", "FoundryVTT", "Data");
+const { foundryModulePath } = require("../electron/foundryData.cjs");
 for (const id of process.argv.slice(2)) {
-  const local = readFoundryModule(path.join(data, "modules", id));
+  const local = readFoundryModule(foundryModulePath(id));
   local.done();
   const maps = local.records.filter((r) => r.type === "image").length;
   console.log(`ok ${id}: ${local.records.length} records (${maps} maps) from ${JSON.stringify(local.counts)}`);
