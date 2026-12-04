@@ -35,7 +35,7 @@ const source = mkdtempSync(path.join(tmpdir(), "mvtt-spx-src-"));
 const packs = mkdtempSync(path.join(tmpdir(), "mvtt-spx-packs-"));
 put(source, "sfx/Weapons/Raygun/Hit/zap-1.mp3", "zap");
 put(source, "sfx/Effects/Howl/howl-1.mp3", "howl");
-put(source, "CREDITS.txt", "sfx/Weapons/Raygun/Hit/zap-1.mp3 | Zap | Test Author | CC0 | https://example.invalid/zap\n");
+put(source, "Credits.TXT", "sfx/Weapons/Raygun/Hit/zap-1.mp3 | Zap | Test Author | CC0 | https://example.invalid/zap\n");
 put(source, "triggers.json", JSON.stringify([
   { id: "raygun-hit", name: "Raygun", on: "damage", match: "raygun", result: "any", sound: "sfx/Weapons/Raygun/Hit" },
   { id: "howl", name: "A howl", on: "text", match: "wolfhowl", result: "any", sound: "sfx/Effects/Howl" },

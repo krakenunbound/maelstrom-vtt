@@ -77,5 +77,18 @@ assert(mended.length === triggers.length, `every new trigger added: ${mended.len
 assert(mended.map((item) => item.id).join() === ids.join(), "each in its default place");
 assert(mended.find((item) => item.id === "attack-sword-crit").enabled === false, "the GM's own edit is kept");
 assert(spellTriggers(mended).length === mended.length, "added once");
+// The table does it when a campaign saved before them opens (once: its saved flag says it was done).
+{
+  const { createTableServer } = require("../electron/tableServer.cjs");
+  const { TRIGGERS_VERSION } = require("../electron/soundCatalog.cjs");
+  const saved = { soundTriggers: old, soundTriggersVersion: TRIGGERS_VERSION, soundTriggersDoors: true, soundTriggersMended: true, soundTriggersEnergy: true };
+  const opened = createTableServer({ sounds: library, saved });
+  assert(opened.agent.triggers().map((item) => item.id).join() === ids.join(), "a campaign saved before them gains them when it opens");
+  assert(opened.persisted().soundTriggersSpells === true, "and keeps that it did");
+  const deleted = old.filter((item) => item.id !== "attack-sword-crit");
+  const again = createTableServer({ sounds: library, saved: { ...saved, soundTriggers: deleted, soundTriggersSpells: true } });
+  assert(again.agent.triggers().length === deleted.length, "once only: a campaign saved after them is left as it is");
+}
 console.log("ok campaigns: the new triggers added once, in place");
 console.log("SOUND_DEFAULTS_OK");
+process.exit(0);

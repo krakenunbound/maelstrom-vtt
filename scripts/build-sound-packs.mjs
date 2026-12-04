@@ -80,11 +80,12 @@ for (const [entry] of found) groups.set(entry.split("/").slice(0, -1).join("/"),
 const zip = zipWriter(file);
 const manifest = { format: "kraken-pack", kind: "sound-pack", id, name, title: name, blurb: flag("blurb") ?? "", author: flag("author") ?? "", made: new Date().toISOString(), sounds: found.length, groups: Object.fromEntries(groups) };
 zip.add("kraken-pack.json", Buffer.from(JSON.stringify(manifest, null, 2)));
-for (const [entry, full] of extras) zip.add(entry, full);
+// The credits go in under their one name (CREDITS.txt or CREDITS.md), whatever case the source had.
+for (const [entry, full] of extras) zip.add(CREDITS.test(entry) ? `CREDITS.${entry.split(".").pop().toLowerCase()}` : entry, full);
 let bytes = 0;
 for (const [entry, full] of found) {
   zip.add(entry, full);
   bytes += statSync(full).size;
 }
 const done = zip.end();
-console.log(JSON.stringify({ pack: file, sounds: found.length, folders: groups.size, credits: extras.find(([entry]) => CREDITS.test(entry))?.[0] ?? "", triggers, mb: Math.round((done.bytes / 1048576) * 10) / 10, skipped: skipped.slice(0, 20), skippedCount: skipped.length }));
+console.log(JSON.stringify({ pack: file, sounds: found.length, folders: groups.size, credits: extras.some(([entry]) => CREDITS.test(entry)) ? `CREDITS.${extras.find(([entry]) => CREDITS.test(entry))[0].split(".").pop().toLowerCase()}` : "", triggers, mb: Math.round((done.bytes / 1048576) * 10) / 10, skipped: skipped.slice(0, 20), skippedCount: skipped.length }));

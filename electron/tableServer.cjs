@@ -2745,7 +2745,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       }
       // A sound's id, or a folder (a sound pin or quick slot heard on a player's own screen): one of its sounds.
       const asked = url.searchParams.get("id") || "";
-      const found = sounds.file(asked) ?? (asked && sounds.pick?.(asked)?.id ? sounds.file(sounds.pick(asked).id) : null);
+      const found = sounds.file(asked) ?? ((picked) => (picked?.id ? sounds.file(picked.id) : null))(asked ? sounds.pick?.(asked) : null);
       if (!found) {
         res.writeHead(404, { "Cache-Control": "no-store" });
         res.end();
