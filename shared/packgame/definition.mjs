@@ -34,6 +34,13 @@ const DEFAULT_MODS = [
   [16, 17, 2],
   [18, 18, 3],
 ];
+// The chat tags of the game's tests (shared/rulesets/naturals.mjs): a natural 20 or 1 is cheered on an attack, a save
+// or a check (the party's group rolls too), never on initiative or a table's roll.
+const DEFAULT_NATURAL_TESTS = ["ATTACK", "SAVE", "CHECK", "GROUP SAVE", "GROUP CHECK"];
+const NEVER_CHEERED = new Set(["INIT", "INITIATIVE", "TABLE"]);
+/** @param {unknown} value @returns {string[]} */
+const naturalTestsOf = (value) =>
+  Array.isArray(value) ? [...new Set(value.map((tag) => String(tag ?? "").trim().toUpperCase()).filter((tag) => /^[A-Z][A-Z ]*[A-Z]$/.test(tag) && !NEVER_CHEERED.has(tag)))] : DEFAULT_NATURAL_TESTS.slice();
 const DEFAULT_SAVES = [
   ["death", "Death Ray or Poison"],
   ["wands", "Magic Wands"],
@@ -137,6 +144,8 @@ export function readGame(raw) {
     monsterThac0: list(raw.monsterThac0).map((/** @type {any} */ row) => ({ upTo: num(row.upTo ?? row[0], 0), thac0: num(row.thac0 ?? row[1], 19) })),
     normalMan: raw.normalMan && typeof raw.normalMan === "object" ? { thac0: num(raw.normalMan.thac0, 20), saves: raw.normalMan.saves ?? {} } : null,
     calendar: text(raw.calendar) || "gregorian",
+    // The tags of the rolls whose natural 20 or 1 is cheered: attacks, saves, checks by default ([]: only a free d20).
+    naturalTests: naturalTestsOf(raw.naturalTests),
   };
 }
 /** @typedef {ReturnType<typeof readGame>} PackGame */
