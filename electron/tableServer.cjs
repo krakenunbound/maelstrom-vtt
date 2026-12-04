@@ -3963,7 +3963,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           return;
         }
         require("./astra.cjs")
-          .markAstra(agentHandle, record, { action: String(msg.action ?? ""), trick: String(msg.trick ?? "") }, seatOf(client), client.role === "dm" ? "GM" : client.name)
+          .markAstra(agentHandle, record, { action: String(msg.action ?? ""), trick: String(msg.trick ?? "") }, seatOf(client), client.role === "dm" ? record.name : client.name)
           .catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not change the Marks." }));
         return;
       }
@@ -4058,6 +4058,24 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           .lifeAction(agentHandle, owner, { action: text(msg.action, "view"), name: text(msg.name, ""), fn: text(msg.fn, ""), args: Array.isArray(msg.args) ? msg.args.slice(0, 4) : [], build: msg.build && typeof msg.build === "object" ? msg.build : undefined }, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, player: true, builtFor: client.name })
           .then((result) => answer({ ok: true, id: result.id ?? "", life: result.life ?? null, problems: result.problems ?? [] }))
           .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not do that." }));
+        return;
+      }
+
+      // A Race, Background or Class dropped on a 5E sheet, with the choices its dialog made (or plan: what it asks).
+      // The owner or the GM, with a record this seat sees; answered as an op so the dialog shows a refusal.
+      if (msg.type === "character-apply") {
+        const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
+        const record = records.get(String(msg.id ?? ""), seatOf(client));
+        const source = records.get(String(msg.recordId ?? ""), seatOf(client));
+        const dnd5e = require("./dnd5e.cjs");
+        if (!record || record.type !== "character" || !dnd5e.is5e(record) || (client.role !== "dm" && record.owner !== client.name)) {
+          answer({ ok: false, error: "You cannot change that character." });
+          return;
+        }
+        dnd5e
+          .apply5e(agentHandle, record, source, { choices: msg.choices, plan: msg.plan === true }, seatOf(client), client.role === "dm" ? record.name : client.name)
+          .then((result) => answer({ ok: true, id: record.id, result: result.plan ?? { summary: result.summary } }))
+          .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not apply that." }));
         return;
       }
 

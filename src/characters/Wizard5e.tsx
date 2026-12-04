@@ -8,8 +8,8 @@ import {
   addableItem,
   ancestriesOf,
   subclassesOf,
-  asiOrFeatDecisions,
-  backgroundAsiDecisions,
+  decisionOptions,
+  expandDecisions,
   backgroundFixedIncreases,
   backgroundInfo,
   classInfo,
@@ -257,15 +257,7 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
   const allowedClasses = speciesRecord?.data.classes ? String(speciesRecord.data.classes).split(/,\s*/).map((item) => item.trim().toLowerCase()) : null;
 
   // Every decision now open, the follow-on ones (an option's +2 and +1, an Ability Score Improvement's choice) after their parent.
-  const expand = (list: Decision[], page: Tab): Decision[] =>
-    list.flatMap((item) => {
-      if (item.type === "asiorfeat") return [item, ...(asiOrFeatDecisions(item.id, choices[item.id], choices[`${item.id}:asioption`]) as Decision[])];
-      if (item.type === "asioption" && page !== "class") {
-        const prefix = item.id.split(":")[0];
-        return [item, ...(backgroundAsiDecisions(choices[item.id] ?? "", prefix === "background" ? bg?.abilities ?? [] : [], prefix) as Decision[])];
-      }
-      return [item];
-    });
+  const expand = (list: Decision[], page: Tab): Decision[] => expandDecisions(list, choices, { page, backgroundAbilities: bg?.abilities ?? [] }) as Decision[];
   const decisions: Record<"species" | "class" | "background", Decision[]> = {
     species: kin ? expand(kin.decisions, "species") : [],
     class: klass ? expand(klass.decisions, "class") : [],
@@ -316,27 +308,22 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
   // Skills, for the expertise choices and the summary: every proficiency the character will have.
   const skillsHave = [...new Set([...(bg?.skills.base ?? []), ...(kin?.skills.base ?? []), ...chosen("skill").map(skillKey)])];
   // A choice's options: what another choice of its kind took is gone (refreshOverallDecision); a feat by category.
-  const optionsFor = (item: Decision): string[] => {
-    if (item.type === "feat") {
-      const taken = new Set([bg?.feat, ...allDecisions.filter((other) => other.type === "feat" && other.id !== item.id).map((other) => choices[other.id])].filter(Boolean));
-      return feats.filter((feat) => feat.name !== "Ability Score Improvement" && (!item.category || String(feat.data.category ?? "").toLowerCase() === item.category.toLowerCase()) && !taken.has(feat.name)).map((feat) => feat.name);
-    }
-    if (item.type === "subclass") return (subclassesOf(classRecord, subclasses) as TableRecord[]).map((record) => record.name);
-    // A race's cantrip from a class's list (a High Elf's wizard cantrip): that list's cantrips the character does not know.
-    if (item.type === "cantrip") {
-      const taken = [...spells, ...allDecisions.filter((other) => other.type === "cantrip" && other.id !== item.id).map((other) => choices[other.id])];
-      return (classSpells(spellsAll, item.list ?? "", 0) as TableRecord[]).filter((spell) => !taken.includes(spell.name)).map((spell) => spell.name);
-    }
-    const others = allDecisions.filter((other) => other.type === item.type && other.id !== item.id && (item.type !== "asi" || other.id.split(":").slice(0, -1).join(":") === item.id.split(":").slice(0, -1).join(":"))).map((other) => choices[other.id]);
-    if (item.type === "expertise") return skillsHave.filter((key) => !others.map(skillKey).includes(key)).map((key) => SKILLS[key as keyof typeof SKILLS][0]);
-    if (item.type === "skill") {
-      const fixed = [...(bg?.skills.base ?? []), ...(kin?.skills.base ?? [])];
-      return item.options.filter((key) => !fixed.includes(key) && !others.map(skillKey).includes(key)).map((key) => SKILLS[key as keyof typeof SKILLS]?.[0] ?? key);
-    }
-    // A language the race or background already gives (a Dwarf's Dwarvish) is not offered again.
-    const known = item.type === "language" ? [...(kin?.languages.base ?? []), ...(bg?.languages.base ?? [])] : [];
-    return item.options.filter((option) => !others.includes(option) && !known.includes(option));
-  };
+  // (shared/dnd5e/wizard.mjs decisionOptions: a race's cantrip from a class's list, a language the race or background
+  // already gives not offered again.)
+  const optionsFor = (item: Decision): string[] =>
+    decisionOptions(item, {
+      decisions: allDecisions,
+      choices,
+      feats,
+      subclasses,
+      classRecord,
+      spells: spellsAll,
+      knownSpells: spells,
+      fixedSkills: [...(bg?.skills.base ?? []), ...(kin?.skills.base ?? [])],
+      haveSkills: skillsHave,
+      knownLanguages: [...(kin?.languages.base ?? []), ...(bg?.languages.base ?? [])],
+      takenFeats: bg?.feat ? [bg.feat] : [],
+    }) as string[];
   const choose = (item: Decision, value: string) => {
     const next = { ...choices, [item.id]: value };
     // A parent's change closes its follow-on choices (handleASIOrFeatDecision, the ASI options).

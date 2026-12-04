@@ -127,6 +127,32 @@ async function levelUp5e(table, record, from, packageKey, choices = {}) {
   return { record: updated, gain, level: data.level, note: "" };
 }
 
+// A Race, Background or Class record applied to a 5E sheet (dropped on it from a book's list, FG's sheet drop) with
+// the wizard's choices (shared/dnd5e/apply.mjs): plan true answers what it asks without changing anything. A class on
+// a character that has one is a level up (levelUp5e), refused here. A Legacy class's starting wealth is rolled now,
+// in front of the table, so a cancelled dialog leaves no trace.
+let applyLoaded = null;
+const applyRules = () => (applyLoaded ??= import(pathToFileURL(path.join(__dirname, "..", "shared", "dnd5e", "apply.mjs")).href));
+async function apply5e(table, record, source, { choices = {}, plan = false } = {}, seat, from) {
+  if (seat && seat.role !== "dm" && record.owner !== seat.name) throw new Error("You can only change your own character.");
+  if (!source) throw new Error("No such record.");
+  const { applyPlan, applyChoices, needsWealth } = await applyRules();
+  const clean = Object.fromEntries(Object.entries(choices && typeof choices === "object" ? choices : {}).map(([key, value]) => [String(key).slice(0, 120), String(value ?? "").slice(0, 200)]).filter(([, value]) => value));
+  const lib = library5e(table.records);
+  if (plan) return { plan: applyPlan(record.data, source, lib, clean) };
+  const asked = applyPlan(record.data, source, lib, clean);
+  let wealth = 0;
+  if (!asked.refused && !asked.multiclass && needsWealth(asked, clean)) {
+    const { wealthRoll } = await import(pathToFileURL(path.join(__dirname, "..", "shared", "dnd5e", "wizard.mjs")).href);
+    const dice = wealthRoll(asked.wealthRoll);
+    wealth = table.roll(dice.dice, `[STARTING WEALTH GENERATION] ${record.name}: ${asked.wealthRoll}`, from || record.name).total * dice.times;
+  }
+  const { data, summary } = applyChoices(record.data, source, lib, clean, { wealth });
+  const updated = table.records.update(record.id, { data }, table.seat, { replace: true });
+  table.say(`${record.name}: ${summary.join("; ")}.`, from || record.name, record.visibility === "gm");
+  return { record: updated, summary };
+}
+
 // What the 5E sheet may change (the manifest's edit globs: shared/rulesets/edit.mjs),
 // then every number worked out again.
 const { default: MANIFEST } = require("../shared/dnd5e/manifest.mjs");
@@ -174,4 +200,4 @@ async function edit5e(table, record, changes, seat) {
   return table.records.update(record.id, { name, data: rules.derive(data) }, table.seat, { replace: true });
 }
 
-module.exports = { rules5e, library5e, build5e, check5e, levelUp5e, edit5e, is5e, isD20Ruleset, D20, RULESET_NAME, TYPES_5E, EDIT_PATHS };
+module.exports = { rules5e, library5e, build5e, check5e, levelUp5e, apply5e, edit5e, is5e, isD20Ruleset, D20, RULESET_NAME, TYPES_5E, EDIT_PATHS };

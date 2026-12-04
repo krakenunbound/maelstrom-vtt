@@ -3564,6 +3564,15 @@ label.set-row { cursor: pointer; }
 .ask-dialog input { width: 100%; margin-bottom: 12px; }
 .ask-dialog .ask-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 .level-up-dialog .level-up-spells { flex-direction: column; flex-wrap: nowrap; }
+/* A Race, Background or Class dropped on a 5E sheet: its choices (src/characters/ApplyDialog.tsx). */
+.apply-dialog { max-width: min(40rem, 94vw); max-height: 90vh; overflow: auto; }
+.apply-dialog:modal { overscroll-behavior: contain; }
+.apply-dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+.apply-dialog h1 { margin: 0 0 8px; font-size: 1.15rem; }
+.apply-dialog .level-up-row { justify-content: space-between; }
+.apply-dialog .level-up-row select { max-width: 24rem; }
+.apply-dialog .apply-kit { flex-direction: column; flex-wrap: nowrap; }
+.apply-dialog .apply-problem { color: var(--danger, var(--text)); font-weight: 600; }
 .level-up-dialog .level-up-spell-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 2px 12px; max-height: 14rem; overflow: auto; }
 
 /* FG's toasts (Desktop: Combat actions, Interface actions): notes in the corner, each person's seconds. */
