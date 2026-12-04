@@ -134,6 +134,10 @@ try {
     await seat.setViewportSize({ width: 1600, height: 1000 });
   }
 
+  // The card sits over the map and under every other window (never over a window's buttons): the windows the player
+  // opened (Character Selection) are minimized to reach it, as a player would; the shared map stays.
+  for (let n = 0; n < 10 && (await seat.locator('[data-window] [data-action="window-minimize"]:visible').count()); n++) await seat.locator('[data-window] [data-action="window-minimize"]:visible').first().click();
+
   // 4. The player's own roll and line.
   const entry = seat.locator('.chat-entry input[aria-label="Message"]');
   await entry.fill("/roll 1d20");
@@ -164,9 +168,12 @@ try {
   await seat.locator("aside.getting-started[data-player-start]").waitFor();
   assert((await seat.locator('aside.getting-started[data-player-start] [data-step][data-done]').count()) === 5, "shown again: all five ticks kept");
   assert((await seat.locator('aside.getting-started[data-player-start] .gs-all-done').count()) === 1, "shown again when all done: it says so");
+  // Settings stands over the card (the card is under every window): tucked away to reach the card's X, then back.
+  await seat.locator('[data-window="settings"] [data-action="window-minimize"]').click();
   await seat.locator('aside.getting-started[data-player-start] [data-action="getting-started-close"]').click();
   await seat.waitForTimeout(500);
   assert((await seat.locator("aside.getting-started").count()) === 0, "closed with its X");
+  await seat.locator('[data-launch="settings"]').click();
   await show.click();
   await seat.locator("aside.getting-started[data-player-start]").waitFor();
   await seat.locator('[data-setting="player-getting-started-tour"]').click();
