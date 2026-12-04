@@ -95,4 +95,28 @@ const noScreen = await callTool("kraken_getting_started", { action: "state" }, {
 assert(/GM's screen/.test(noScreen), "without the GM's screen: an error");
 done.push("kraken_getting_started: state, open, dismiss, tick, tour, tour-close");
 
+// A player's own Getting started: player steps only, apart from the GM's.
+const { PLAYER_KEY, PLAYER_STEPS, PLAYER_STEP_IDS, PLAYER_TOUR, keepPlayer, playerChecklist, playerFactsOf } = await import("../src/ui/firstRun.ts");
+assert(!PLAYER_STEP_IDS.some((id) => ["campaign", "book", "map", "invite", "fight"].includes(id)), `no GM step for a player: ${PLAYER_STEP_IDS}`);
+assert(!PLAYER_STEPS.some((step) => ["campaign", "books:activation", "library", "players", "combat", "folders", "assets"].includes(step.window ?? "")), "no GM window behind a player's step");
+assert(!PLAYER_TOUR.some((stop) => stop.targets.some((target) => /combat|effects|players|studio|assistant|folders|campaign/.test(target))), "the player's tour points at no GM tool");
+assert(PLAYER_STEPS.every((step) => step.tour === undefined || (step.tour >= 0 && step.tour < PLAYER_TOUR.length)), "the steps' tour stops exist");
+const mira = { me: "Ann", records: [{ id: "c1", type: "character", owner: "Ann" }, { id: "c2", type: "character", owner: "Bob" }, { id: "n1", type: "npc", owner: "" }], tokens: [{ mine: false }], chat: [{ from: "Bob", roll: { total: 9 } }, { from: "Bob", text: "hello" }, { from: "Ann", text: "/help", local: true }] };
+let pf = playerFactsOf(mira);
+assert(pf.character && !pf.token && !pf.roll && !pf.chat && !pf.look, `another player's rolls and words are not mine; a local line is not said: ${JSON.stringify(pf)}`);
+pf = playerFactsOf({ ...mira, tokens: [{ mine: true }], chat: [{ from: "Mira Holt", recordId: "c1", roll: { total: 12 } }, { from: "Ann", text: "hi all" }], themeOverride: "gothic" });
+assert(PLAYER_STEP_IDS.every((id) => pf[id]), `all done (a roll by my character, a line from me, my token, my theme): ${JSON.stringify(pf)}`);
+assert(!playerFactsOf({ ...mira, me: "", records: [{ id: "c9", type: "character", owner: "" }] }).character, "an unowned character is not mine");
+let ps = playerChecklist({ character: true }, undefined);
+assert(ps.visible && ps.added.join() === "character" && ps.steps.length === PLAYER_STEPS.length, "a player's first step");
+let pk = keepPlayer(undefined, { done: ps.added });
+pk = keepPlayer(pk, { tick: "look", done: ["book"] });
+assert(JSON.stringify(pk.done) === JSON.stringify(["character", "look"]), `kept, a GM step refused: ${JSON.stringify(pk)}`);
+assert(playerChecklist({}, keepPlayer(pk, { hidden: true })).visible === false && playerChecklist({}, keepPlayer(pk, { hidden: false })).visible === true, "closed, and shown again");
+const keptPlayer = cleanPrefs({ firstRun: { [PLAYER_KEY]: pk } }, {}).firstRun?.[PLAYER_KEY];
+assert(JSON.stringify(keptPlayer?.done) === JSON.stringify(["character", "look"]), `the player's steps kept by the GM's app: ${JSON.stringify(keptPlayer)}`);
+const desktop = readFileSync(new URL("../src/ui/Desktop.tsx", import.meta.url), "utf8");
+assert(/gm \? <GettingStarted [^>]*\/> : <PlayerGettingStarted /.test(desktop), "the GM gets the GM's card, a player the player's");
+done.push("a player's own: player steps only (character, token, roll, chat, look), only their own lines, kept under @player, its own tour");
+
 console.log(`ok first run: ${done.join("; ")}`);

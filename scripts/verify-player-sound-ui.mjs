@@ -157,11 +157,13 @@ try {
     throw new Error(`the player did not hear ${what}: ${JSON.stringify(await read())}`);
   };
   const quiet = async (what) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    // A cleared loop fades out and is stopped 2 s later (soundEngine setScape): listen after that, not in its tail.
+    await new Promise((resolve) => setTimeout(resolve, 2500));
     await reset();
     await new Promise((resolve) => setTimeout(resolve, 800));
     const now = await read();
-    assert(now.peak < 0.002, `${what}: still playing on the player's screen (peak ${now.peak})`);
+    const here = now.peak < 0.002 ? null : await seat.evaluate(() => window.__krakenSound?.playingHere?.() ?? null);
+    assert(now.peak < 0.002, `${what}: still playing on the player's screen (peak ${now.peak}; playing ${JSON.stringify(here)}; last start ${JSON.stringify(now.last)})`);
   };
 
   const results = [];

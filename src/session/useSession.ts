@@ -705,6 +705,9 @@ export function useSession() {
         // Why the host sent this seat away (kicked, signed in elsewhere): kept past the close.
         let sentAway = "";
         let lastMapPosSig = "";
+        // Every map message counted: one held back while dice land is applied only if no newer one came meanwhile
+        // (a held, older map once landed on a newer one: a player's token vanished until the next update).
+        let mapSeq = 0;
         const timer = window.setTimeout(() => {
           if (settled) return;
           settled = true;
@@ -815,8 +818,10 @@ export function useSession() {
             const sounds = Array.isArray(msg.sounds) ? (msg.sounds as { id: string; sound: string; gain: number; muffled?: boolean }[]) : [];
             // The GM's map view works out what the GM hears (from the selected token or the view's middle).
             const heardHere = !Array.isArray(msg.mapSounds);
+            const seq = ++mapSeq;
             if (rolling.busy() && posSig === lastMapPosSig) {
               rolling.whenSettled(() => {
+                if (seq !== mapSeq) return;
                 applyMap(nextMap);
                 if (heardHere) sound.setPlaced(sounds);
               });

@@ -17,6 +17,14 @@ supported.
 If you lose your connection, open the address again: you come back to the same
 seat.
 
+## Getting started
+
+A **Getting started** card at the bottom right lists five things to try: take
+your character, find your token, roll some dice, say hello, and make the screen
+yours. Each ticks itself when you do it; ▶ is a short tour. Close it with its X;
+**Settings > You** shows it again. The GM has their own card, with the GM's
+steps; yours has only what a player does.
+
 ## Your character
 
 - **Characters** shows your characters and those the GM has released: click

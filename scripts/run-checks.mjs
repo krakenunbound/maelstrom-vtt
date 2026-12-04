@@ -4,6 +4,8 @@ import { spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
 
 const LIMIT = 300000;
+// Checks that take longer by design: verify-d20-sheet-ui presses every control of a sheet (504 for 5E, about 9 minutes).
+const LONGER = { "verify-d20-sheet-ui.mjs": 900000 };
 const files = readdirSync("scripts")
   .filter((name) => /^(check|verify)-.*\.mjs$/.test(name) || name === "playtest-b2.mjs")
   .sort((a, b) => (a.startsWith("check") === b.startsWith("check") ? a.localeCompare(b) : a.startsWith("check") ? -1 : 1));
@@ -20,7 +22,7 @@ for (const name of files) {
     const timer = setTimeout(() => {
       child.kill("SIGKILL");
       resolve({ code: "TIMEOUT", out });
-    }, LIMIT);
+    }, LONGER[name] ?? LIMIT);
     child.on("close", (code) => {
       clearTimeout(timer);
       resolve({ code, out });

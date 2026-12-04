@@ -83,6 +83,72 @@ export function keep(kept: FirstRunKept | undefined, change: { done?: string[]; 
   return next;
 }
 
+// A player's own Getting started: apart from the GM's, with only what a player
+// does (the GM's steps are the GM's: books, maps, invites, fights). Kept in the
+// player's own settings under PLAYER_KEY, the same way, on the GM's app that
+// keeps that person's settings.
+export type PlayerStep = "character" | "token" | "roll" | "chat" | "look";
+export type PlayerStepInfo = { id: PlayerStep; label: string; hint: string; button: string; window?: string; tour?: number; byHand?: boolean };
+export const PLAYER_KEY = "@player";
+export const PLAYER_STEPS: PlayerStepInfo[] = [
+  { id: "character", label: "Take your character", hint: "Characters: take the one the GM made for you, or build yours with the wizard.", button: "Open Characters", window: "charselect" },
+  { id: "token", label: "Find your token", hint: "When the GM shares a map, your character stands on it: drag the token to move.", button: "Show me", tour: 1 },
+  { id: "roll", label: "Roll some dice", hint: "Click a number on your sheet, click a die in the tray under the chat, or type /roll 1d20.", button: "Show me", tour: 2 },
+  { id: "chat", label: "Say hello", hint: "Type in the chat and press Enter. /w and a name whispers to one person.", button: "Show me", tour: 2 },
+  { id: "look", label: "Make it yours", hint: "Settings: your own theme, dice, sounds and text size. Only your screen changes.", button: "Open Settings", window: "settings", byHand: true },
+];
+export const PLAYER_STEP_IDS: PlayerStep[] = PLAYER_STEPS.map((step) => step.id);
+
+// The player's screen as the facts each step reads. me: the seat's name (its characters' owner).
+export function playerFactsOf(table: {
+  me: string;
+  records: { id?: string; type?: string; owner?: string }[];
+  tokens: { mine?: boolean }[];
+  chat: { from?: string; text?: string; roll?: unknown; local?: boolean; recordId?: string; iconRecord?: string }[];
+  themeOverride?: string;
+}): Record<PlayerStep, boolean> {
+  const mine = new Set(table.records.filter((record) => record.type === "character" && table.me && record.owner === table.me).map((record) => record.id ?? ""));
+  const said = (line: (typeof table.chat)[number]) => !line.local && ((!!table.me && line.from === table.me) || mine.has(line.recordId ?? "\u0000") || mine.has(line.iconRecord ?? "\u0000"));
+  return {
+    character: mine.size > 0,
+    token: table.tokens.some((token) => token.mine === true),
+    roll: table.chat.some((line) => Boolean(line.roll) && said(line)),
+    chat: table.chat.some((line) => !line.roll && Boolean(line.text?.trim()) && said(line)),
+    look: Boolean(table.themeOverride),
+  };
+}
+
+export type PlayerChecklistState = Omit<ChecklistState, "steps" | "done" | "added"> & { steps: (PlayerStepInfo & { done: boolean })[]; done: PlayerStep[]; added: PlayerStep[] };
+
+export function playerChecklist(facts: Partial<Record<PlayerStep, boolean>>, kept: FirstRunKept | undefined): PlayerChecklistState {
+  const before = new Set((kept?.done ?? []).filter((id): id is PlayerStep => (PLAYER_STEP_IDS as string[]).includes(id)));
+  const added = PLAYER_STEP_IDS.filter((id) => facts[id] === true && !before.has(id));
+  const doneSet = new Set([...before, ...added]);
+  const done = PLAYER_STEP_IDS.filter((id) => doneSet.has(id));
+  const allDone = done.length === PLAYER_STEP_IDS.length;
+  const visible = kept?.hidden === true ? false : kept?.hidden === false ? true : !allDone;
+  return { steps: PLAYER_STEPS.map((step) => ({ ...step, done: doneSet.has(step.id) })), done, added, allDone, visible };
+}
+
+export function keepPlayer(kept: FirstRunKept | undefined, change: { done?: string[]; tick?: PlayerStep; hidden?: boolean }): FirstRunKept {
+  const done = new Set([...(kept?.done ?? []), ...(change.done ?? []), ...(change.tick ? [change.tick] : [])]);
+  const next: FirstRunKept = { done: PLAYER_STEP_IDS.filter((id) => done.has(id)) };
+  const hidden = change.hidden ?? kept?.hidden;
+  if (hidden !== undefined) next.hidden = hidden;
+  return next;
+}
+
+// The player's tour: only what a player has (their sidebar, a shared map, chat and dice, their characters, the
+// party, their own Settings).
+export const PLAYER_TOUR: TourStop[] = [
+  { id: "sidebar", title: "The sidebar", text: "Your windows start here: Characters, Books, Audio, Player Notes, the party and Settings. The arrow at the bottom folds it to icons.", targets: [".sidebar"] },
+  { id: "map", title: "The map", text: "When the GM shares a map, it opens in its own window. Drag your token to move it; the toolbar measures and pings.", targets: ['[data-window="map"] .scene-bar', '[data-window="map"]'], missing: "No map is shared yet: when the GM shares one, its window appears here." },
+  { id: "chat", title: "Chat and dice", text: "Everyone talks and rolls here. Click or drag a die from the tray under the chat, or type /roll 1d20; rolls from your sheet land here too.", targets: [".dice-tray", ".chat-dock"] },
+  { id: "characters", title: "Your characters", text: "Character Selection: take or build a character. Its card opens the sheet; click a number on the sheet to roll it.", targets: ['[data-launch="characters"]'] },
+  { id: "party", title: "Party sheet", text: "The whole party at a glance, and the GM's calls for a group check.", targets: ['[data-launch="party"]'] },
+  { id: "settings", title: "Your settings", text: "Your own theme, dice, sounds, text size and turn alerts, and this checklist and tour again (You).", targets: ['[data-launch="settings"]'] },
+];
+
 // The guided tour's stops: what each points at (the first selector found), and what it says.
 export type TourStop = { id: string; title: string; text: string; targets: string[]; missing?: string };
 export const TOUR: TourStop[] = [

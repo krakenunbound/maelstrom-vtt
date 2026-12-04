@@ -59,7 +59,7 @@ import { TurnCard } from "../combat/TurnCard";
 import { TurnTimer } from "../combat/TurnTimer";
 import { cssRect } from "./pageZoom";
 import { GM, gmTitle } from "./gmTitle";
-import { GettingStarted } from "./GettingStarted";
+import { GettingStarted, PlayerGettingStarted } from "./GettingStarted";
 
 // The 3D dice (three.js and cannon) load when the table first shows them.
 const DiceLayer = lazy(() => import("../dice/DiceLayer"));
@@ -918,8 +918,8 @@ export function Desktop({
         <Sidebar tools={tools} groups={groups} isOpen={entryOpen} onLaunch={launch} />
 
         <ChatDock session={session} />
-        {/* The GM's Getting started checklist and the guided tour. */}
-        {gm ? <GettingStarted session={session} mapOpen={Boolean(scene)} /> : null}
+        {/* Getting started and its tour: the GM's (setting up the table) or a player's own (player steps only). */}
+        {gm ? <GettingStarted session={session} mapOpen={Boolean(scene)} /> : <PlayerGettingStarted session={session} />}
         <ClocksStrip session={session} />
         {gm ? <UndoToast session={session} /> : null}
         <TableToast session={session} mapOpen={Boolean(scene)} />
