@@ -4144,7 +4144,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
 
       // The campaign's content (electron/content.cjs): copies, story, random tables, identifying
       // items, encounters, parcels, quests. The GM's, but for a table roll; answered as an op.
-      if (["record-copy", "record-revert", "story", "table-roll", "identify", "encounter", "parcel", "quest", "npc-import", "item-forge", "race-import", "item-import", "module-export"].includes(msg.type)) {
+      if (["record-copy", "record-revert", "story", "table-roll", "identify", "encounter", "parcel", "quest", "npc-import", "item-forge", "race-import", "item-import", "module-export", "foundry-import"].includes(msg.type)) {
         const seat = seatOf(client);
         const reply = (ok, result, error) => send(ws, { type: "op-result", req: msg.req ?? null, ok, id: result?.id ?? "", ...(ok ? { result } : { error }) });
         require("./content.cjs")
@@ -4820,6 +4820,19 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         } catch (error) {
           send(ws, { type: "op-result", req: msg.req ?? null, ok: false, id: "", error: error instanceof Error ? error.message : "Could not do that." });
         }
+        return;
+      }
+
+      // A shop (electron/shop.cjs): the GM makes and stocks it; a player opens one shared with them and buys for
+      // their own character; the GM sells a character's item to it. Answered as an op.
+      if (msg.type === "shop") {
+        const seat = seatOf(client);
+        const reply = (ok, result, error) => send(ws, { type: "op-result", req: msg.req ?? null, ok, id: result?.id ?? "", ...(ok ? { result } : { error }) });
+        const { type: _type, req: _req, ...args } = msg;
+        require("./shop.cjs")
+          .shopAction(agentHandle, args, { seat, from: client.role === "dm" ? "GM" : client.name, readBook: agentHandle.readBookRecord })
+          .then((result) => reply(true, result))
+          .catch((error) => reply(false, null, error instanceof Error ? error.message : "Could not do that."));
         return;
       }
 

@@ -244,6 +244,12 @@ async function giveItem(table, member, item, each, engine, game) {
   return true;
 }
 
+// One item into one character's gear as the game keeps gear (an item bought at a shop).
+async function giveOne(table, member, item, each) {
+  const { engine } = await siege();
+  return giveItem(table, member, item, Math.max(1, Math.round(Number(each) || 1)), engine, siegeLibrary(table.records).game);
+}
+
 // Coins into one character's purse (Ironsworn's Supply onto its meter).
 async function giveCoin(table, member, coin, each, engine) {
   // Ironsworn has no money: a parcel's Supply is the shared supply meter (at most 5).
@@ -707,4 +713,4 @@ function addToParcel(table, { coins = {}, items = [], from = "" } = {}) {
   return { coins: nextCoins, items: items.length };
 }
 
-module.exports = { partyAttack, sellParcel, identifyParcel, addToParcel, giveTo, stashPut, stashTake, PARTY_ID, partyRecord, partyView, awardXP, awardEntries, distribute, groupCheck, partyRoll, rollForMember, partyRollLabel, changeOrder, fillFormation, rotate, RANGE };
+module.exports = { giveOne, partyAttack, sellParcel, identifyParcel, addToParcel, giveTo, stashPut, stashTake, PARTY_ID, partyRecord, partyView, awardXP, awardEntries, distribute, groupCheck, partyRoll, rollForMember, partyRollLabel, changeOrder, fillFormation, rotate, RANGE };
