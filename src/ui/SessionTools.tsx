@@ -418,7 +418,7 @@ export function PlayerMenu({ session, menu, onClose }: { session: Session; menu:
             <button type="button" role="menuitem" data-menu="export-kraken" title="Save this character as a Maelstrom file (.json), to bring into another table" onClick={done(() => exportCharacter(session.records[menu.character!.id], "kraken"))}>
               <Icon name="export" size={15} /> Export (Maelstrom file)
             </button>
-            <button type="button" role="menuitem" data-menu="export-xml" title="Save this character as an XML file" onClick={done(() => exportCharacter(session.records[menu.character!.id], "xml"))}>
+            <button type="button" role="menuitem" data-menu="export-xml" title="Save this character as an XML file" onClick={done(() => exportCharacter(session.records[menu.character!.id], "xml", session.records))}>
               <Icon name="export" size={15} /> Export (XML)
             </button>
             {menu.name ? <hr /> : null}
