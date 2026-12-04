@@ -771,6 +771,37 @@ A feature can also hang off a setting, like FG's `sOption = "HRBASTION"`: `{ fea
 - **The edit whitelist comes from the manifest.** Each `edit<Ruleset>` keeps its own semantics (recompute with `derive()`), but its allowed paths come from `manifest.edit` (globs compiled to the same regexes). A test in each step compares the compiled set with the old one.
 - **Messages and tools stay as they are** (`cairn` -> `kraken_cairn`, and so on). The manifest records them (`host.message`, `host.tool`) so tooling can check them. It does not generate them.
 
+#### 4.7.1 What is built (2026-12-04): `electron/rulesetHooks.cjs`
+
+The hooks exist for `siege.cjs` and for part of `combat.cjs`. It was a refactor with no behaviour change, so it follows the code as it was rather than the sketch above where they differ:
+
+- **The registry is `electron/rulesetHooks.cjs`**, not the manifest. `forRecord(record)` finds a character's game by its `data.ruleset`; `forCampaign(name)` finds a campaign's game by its name. Both use each game's own predicates (`is5e`, `isD20Ruleset`, `isFateRuleset`...), so variants (Descending Darkness, Fate Accelerated, Starforged) and pack games (registered at run time) resolve exactly as before. The lookup is synchronous and made on every call (the campaign can change game; `combat.cjs`'s `registry` loads late). The built-in games come first, then `packGame.cjs` (every game defined by its books). No game: `null`, the core's (C&C's, SIEGE's) answer. One case differs from before: a pack game whose `game.json` name is a built-in game's ("D&D 5E") now gets the built-in game's dying and dead thresholds, where `thresholdsFor` used to test the pack game first. Such a pack also replaces the built-in manifest in the registry, so it was never a working setup.
+- **Each `electron/<id>.cjs` exports `hooks`** (`dnd5e`, `dnd35`, `adnd2e`, `bfrpg`, `astra`, `mgt2`, `cairn`, `fate`, `ironsworn`, `forged`, `packGame`):
+  ```js
+  const hooks = {
+    isRecord: isCairn, isCampaign: isCairnRuleset,
+    check(table, record, ask, from),          // ask: { kind, attribute, skill, bonus, label, dc, cl, advantage }
+    levelUp: (table, record, { from, packageKey, choices }) => ...  // or a string: "Cairn has no levels: ..."
+    edit: editCairn,
+    drop(table, record, source, from, { siege }),
+    importCharacter(table, body, { owner, seat, convertXml }),     // 5E only: FG 5E characters whole
+    combat: {
+      tracker: "cairn",                       // which of combat.cjs's trackers the game plays with
+      thresholds(linked, vitals, name),       // dying and dead (none: the table's SIEGE options)
+      status(status, entry, ctx),             // the game's names for the states (Disabled, Down, death saves)
+      skips(entry, { status, round }),        // true / false, or null for the table's rule
+      bleeds(name), noInitiative,             // Descending Darkness; Forged in the Dark
+    },
+  };
+  ```
+  A hook is called when it is there (`if (own?.check) return own.check(...)`), never `hook() ?? core()`; only `skips` answers null for "the table's rule".
+- **`siege.cjs` has no game branches left.** `siegeCheck`, `levelUp`, `editCharacter`, `dropOnCharacter` and `importCharacter` each ask `forRecord` / `forCampaign` and fall to the C&C code when the game has no hook (Forged has no `check`, as before; Worldbuilding and C&C have no hooks).
+- **`combat.cjs` compares no game name.** `five()`, `d35()`, `cairnOn()` and the rest compare `hooks.combat.tracker`, and `thresholdsFor`, `health`'s state names, `skips` and Forged's "no initiative" are the games' hooks.
+
+**Not moved, and why.** The per-game tracker code is still in `combat.cjs`: initiative, attacks, damage, weapons, saves, casting, applying damage, the start-of-turn dying rolls, NPC stats on add, the tracker's projection (`viewFor`), morale, turning undead and krits (126 lines still call `five()`, `d2e()`, `twoSix()`..., down from 145; no line compares a game name). Those functions (`attack5e`, `save2e`, `applyCairn`, `healthIron`...) are closures over the tracker's state and dozens of its helpers (`find`, `record`, `vitals`, `spending`, `putEffect`, the engines loaded at the top), several chains interleave a pack game or an investigator between the games, and only the UI and end-to-end runs (not run for this change) play them. Moving them needs a context object for those helpers (as `fateCombat.cjs`'s `createFateCombat(ctx)` already has) and the e2e `all` run, one tracker at a time. So a new game that plays like an existing tracker (`tracker: "basic"`, `"5e"`...) adds only hooks; a game with a new kind of combat still adds its code to `combat.cjs` and a `tracker()` check at each step. `party.cjs` (`awardXP`), `electron/agent/tools.cjs` and `tableServer.cjs`'s `build-character` chains are also untouched.
+
+A few compound conditions in `combat.cjs` would become `hooks.combat` flags rather than moved code: the dropped-attack refusal (`d2e() || twoSix() || cairnOn() || fateOn() || ironOn()`), `unheal` in applying damage (not in Fate, Cairn, Ironsworn), `fromZero` when casting (not in Basic Fantasy or a pack game), an NPC's default initiative bonus on add, and which games use `thresholdsFor` rather than the table's `thresholds(opts)` when setting hit points (5E, 3.5E, 2E, Basic Fantasy, pack games; not Apeira Astra or Traveller, though both have a `thresholds` hook).
+
 ### 4.8 Agent tools, coverage and tests keep working
 
 - **Hooks are emitted by the parts and are verbatim.** Every core part writes the same attributes the hand-written sheets do today:
