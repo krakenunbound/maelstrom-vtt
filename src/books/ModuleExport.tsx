@@ -20,6 +20,8 @@ const KIND_LABELS: Record<string, string> = {
   battle: "Encounters",
   treasureparcel: "Parcels",
   table: "Tables",
+  quest: "Quests",
+  location: "Locations",
   class: "Classes",
   class_specialization: "Subclasses",
   race: "Races",

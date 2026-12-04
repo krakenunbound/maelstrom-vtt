@@ -198,6 +198,10 @@ Examples of each common type, as Maelstrom's own packs hold them:
   Frames: `text1`-`text5`, `blue`, `green`, `brown`, `pink`, `yellow`, `grey`,
   `sidebar`, `book`, `page`, `picture`, `noframe`. These frames are
   decoration; read-aloud text is a `<frame>` inside the text (see Text below).
+  Two block frames are read-aloud themselves: `boxed` and `sea` (the whole
+  block gets the GM's Read aloud button). A PDF pack made with the earlier
+  guide, which put read-aloud in a `blue` (or `grey`) frame, is mended with
+  `npm run repair-read-aloud -- "<pack.kpack>" [--dry]`.
 - **refindex** (the book's contents, one per book). A page is either its own `refpage` record, named by the
   entry's `listlink`, or (Fantasy Grounds' newer layout) kept inside the entry itself: the entry then has the
   page's `blocks` (and `text`), and Maelstrom reads it from there. Prefer `refpage` records in a new pack:
@@ -247,7 +251,11 @@ It counts the records and pictures, fills in `contents`, `hasBook` and
 and checks it. Then **Folders > Refresh** in Maelstrom shows it.
 
 `npm run kpack:check -- "path/to/Book.kpack"` checks any pack: errors stop it
-being read; warnings are worth fixing.
+being read (among them a map or picture whose file is not in the zip, and a
+record that links open by a path its `data.fgPath` does not give); warnings
+are worth fixing. `npm run pack-lists -- "path/to/Book.kpack"` then checks
+that it plays: every list opens, every link opens (a link misspelling the
+pack's own name fails), every story entry has text.
 
 ### Converting a PDF
 

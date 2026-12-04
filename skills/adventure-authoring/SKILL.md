@@ -27,7 +27,7 @@ pack · 4 Links · 5 Text markup · 6 Chapters and order · 7 Maps and encounter
 | How | A folder with `kraken-pack.json`, `records.json`, pictures; `npm run kpack:make` | `kraken_*` tools (or the GM's windows) make campaign records; Modules > Export (`kraken_module_export`) writes the pack |
 | Needs the app running | No (Node only) | Yes, a hosted campaign |
 | Good for | Text-heavy adventures, many records, repeatable builds, version control | Maps drawn in Map Studio with walls and lights, encounters placed on maps by hand |
-| Read-aloud | `<frame>` in text | Story blocks with frame `boxed` or `sea`, or `<frame>` in text (only `<frame>` survives export, section 12) |
+| Read-aloud | `<frame>` in text | Story blocks with frame `boxed` or `sea` (export writes them as `<frame>`), or `<frame>` in text |
 
 Both can be mixed: draw the maps in a campaign (route B), export them, and
 write the rest as files (route A) that link to them. Ask the user which game
@@ -44,14 +44,16 @@ the adventure is for before starting; it decides every record's fields.
 | Treasure | `treasureparcels` | Parcels | `coinlist`, `itemlist`; must hold something |
 | Picture or map | `image` | Images | Grid, walls (`occluders`), doors |
 | Prepared fight | `battle` | Encounters | `npclist`, optional `maplink` placements |
-| Quest | `quest` | (none from a pack) | `xp`, `text`, `status`. A pack's quests are not listed anywhere: they open only from a link in text (section 12) |
+| Quest | `quest` | Quests (Records window, under the book) | `xp`, `text`, `status`. Loaded into the campaign when the book is active; drop one on the party sheet's XP tab to award it |
+| Location | `location` | Locations (Records window, under the book) | `type`, `text`, `gmnotes`; the places inside it are links in its text |
 | Book pages (a long read: a gazetteer, rules of the adventure) | `refpage` + one `refindex` | Books | Optional; built as the PDF skill builds pages |
 
 Every record has `id`, `type`, `name`, `visibility`, `source`, `data`, and
 **`data.name` and `data.fgPath`**. Maelstrom finds a pack's records by
 `data.fgPath` (`electron/books.cjs` `read()`): a record without it is not found
 by its links, and `pack-lists` fails (tested: parcels "hold nothing", tables
-"no rows"). `kpack:check` does not catch a missing `fgPath`.
+"no rows"). `kpack:check` warns about every record without one, and fails a
+record that links open by a path its `fgPath` does not give.
 
 - `id`: `<slug of the pack name>:<path>` (lower-case letters, digits, hyphens
   in the slug).
@@ -268,15 +270,15 @@ folder); it does not apply to an original adventure. An original adventure is
 checked by:
 
 1. `npm run kpack:check -- "<pack.kpack>"`: must print `OK`. Errors stop the
-   pack being read; fix warnings too (a `source` that is not the pack's name,
-   an unknown type, a missing picture).
+   pack being read (a map whose picture is not in the zip; a record that
+   links open by a path its `data.fgPath` does not give); fix warnings too (a
+   `source` that is not the pack's name, an unknown type, a missing picture,
+   records without `data.fgPath`).
 2. `npm run pack-lists -- "<pack.kpack>"`: every listed record opens, every
    parcel holds something, every table rolls, every link opens.
-   - It must print `ok`.
-   - **It must print no `source` entry.** For a pack not made from a PDF,
-     `pack-lists` reports dead links and empty stories under `source` ("gaps
-     the module has itself") and still prints `ok` and exits 0. For your own
-     adventure every one of those is your bug: fix it.
+   - It must print `ok`. A dead link, an empty story entry or a link that
+     misspells the pack's own name fails it (never use `--module-gaps`: it is
+     only for packs converted from a Fantasy Grounds or Foundry module).
    - `linksNeed` lists links into other books; they open once those books
      are installed and active. Check each named book is one the GM has (a
      shipped book, or one the user named).
@@ -314,17 +316,21 @@ The tools a hosted campaign offers (the GM's windows do the same):
 
 Then export: **Modules > Export** tab, or `kraken_module_export` with `name`
 (required, also the file name), `title`, `author`, `types` (whole kinds:
-`story`, `npc`, `item`, `battle`, `treasureparcel`, `table`, `image`...) or
-`ids`, `anyGame`, `forPlayers`. It writes the pack under the game's folder in
-the packs folder (`electron/exportPack.cjs`):
+`story`, `npc`, `item`, `battle`, `treasureparcel`, `table`, `quest`,
+`location`, `image`...) or `ids`, `anyGame`, `forPlayers`. It writes the pack
+under the game's folder in the packs folder (`electron/exportPack.cjs`):
 
 - campaign `story` becomes `encounter`, its blocks written into `text` (the
-  text is what the pack's Story entry shows),
+  text is what the pack's Story entry shows; a `boxed` or `sea` block as
+  `<frame>`, so it keeps its Read aloud button),
   `treasureparcel` becomes `treasureparcels`, `table` becomes `tables`,
-  `character` becomes `pregencharsheet`;
+  `character` becomes `pregencharsheet`; `quest` and `location` stay as they
+  are and show in the Quests and Locations lists of a campaign that makes the
+  book active;
 - links between exported records point into the pack;
 - a campaign map goes with its picture, walls, doors, lights and grid;
-- other pictures (an NPC's portrait) keep pointing where they were;
+- an NPC's or item's own portrait, token and picture go into the pack with it;
+  other pictures (a story's) keep pointing where they were;
 - a pack it did not make is never written over.
 
 After export, run section 8's checks on the file it wrote.
@@ -341,21 +347,8 @@ After export, run section 8's checks on the file it wrote.
 
 ## 12. Known gaps (as of 1.0.1; check the code before relying on them)
 
-- `kraken_module_export` cannot export `quest` or `location` records
-  (`shared/packs/exportable.mjs` `EXPORTABLE`); write quests in a pack by
-  hand (route A).
-- Export writes a story's blocks into `text` without their `frame`
-  (`electron/exportPack.cjs` `storyText`), so a `boxed` or `sea` read-aloud
-  block loses its button in the pack. Use `<frame>` inside the text when a
-  story will be exported.
-- A pack's `quest` records show in no list (an active book brings only rules
-  records into the campaign, `tableServer.cjs` `RULES_TYPES`; the Library
-  lists story, images, maps, NPCs, encounters, parcels and tables). They open
-  only from a link. To award a quest's experience, make it in the campaign
-  (`kraken_quest`) or award XP on the party sheet.
-- Export does not carry an NPC's or item's own picture into the pack; only
-  map pictures travel. Add portraits and tokens to the pack's folder by hand.
-- `kpack:check` does not report a record without `data.fgPath`;
-  `pack-lists` does (as empty parcels and tables).
-- `pack-lists` reports a non-PDF pack's dead links as `source` gaps and still
-  exits 0 (section 8).
+- Export writes a story's `sea` read-aloud block as `<frame>`, the same as
+  `boxed`: it keeps its Read aloud button but not its sea look.
+- Export carries an NPC's or item's own portrait, token and picture into the
+  pack (a book's or the art library's), but not the pictures inside a story's
+  text or blocks; those keep naming where they are.

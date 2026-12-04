@@ -7,7 +7,8 @@ import xml.etree.ElementTree as ET
 
 
 MARKER = re.compile(r"^<!--\s*(image:\s*[^\r\n]+?|frame:\s*[^\r\n]+?|end frame)\s*-->\s*$", re.MULTILINE)
-FRAMES = {"blue", "green", "brown", "pink", "yellow", "grey", "sidebar", "book", "page", "picture", "noframe", *(f"text{i}" for i in range(1, 6))}
+# Page frames (decoration), and the two read-aloud block frames (boxed, sea: the block gets the Read aloud button).
+FRAMES = {"blue", "green", "brown", "pink", "yellow", "grey", "sidebar", "book", "page", "picture", "noframe", "boxed", "sea", *(f"text{i}" for i in range(1, 6))}
 
 
 def entries(objects):

@@ -20,4 +20,4 @@ one `.kpack` file, made and checked by the skill's `dice_pack.py`.
 
 Use [skills/fg-to-kpack/SKILL.md](skills/fg-to-kpack/SKILL.md) or
 [skills/foundry-to-kpack/SKILL.md](skills/foundry-to-kpack/SKILL.md). A Fantasy Grounds conversion is done only
-when `npm run fg-conversion` and `npm run pack-lists` both pass; a loss is fixed in the converter, never in the pack.
+when `npm run fg-conversion` and `npm run pack-lists -- --module-gaps` both pass; a loss is fixed in the converter, never in the pack.

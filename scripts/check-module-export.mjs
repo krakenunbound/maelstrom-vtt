@@ -17,6 +17,12 @@ const modulesDir = path.join(dir, "modules");
 fs.mkdirSync(packsDir, { recursive: true });
 fs.mkdirSync(modulesDir, { recursive: true });
 process.env.KRAKEN_PACKS = packsDir;
+// A book with a goblin's portrait and token (the campaign's NPC names them, as one taken from a book does).
+const { zipSync: zipArt, strToU8: u8 } = await import("fflate");
+const PORTRAIT = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 1]);
+const TOKEN = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 2, 2]);
+fs.mkdirSync(path.join(packsDir, "D&D 5E"), { recursive: true });
+fs.writeFileSync(path.join(packsDir, "D&D 5E", "Den Art.kpack"), zipArt({ "kraken-pack.json": u8(JSON.stringify({ format: "kraken-pack", version: 3, name: "Den Art", title: "Den Art", ruleset: "D&D 5E", kind: "art", records: 0 })), "records.json": u8("[]"), "images/den-goblin.png": PORTRAIT, "tokens/den-goblin.png": TOKEN }));
 const { createTableServer } = require("../electron/tableServer.cjs");
 const { createBookShelf } = require("../electron/books.cjs");
 const { callTool } = require("../electron/agent/tools.cjs");
@@ -39,29 +45,40 @@ const tool = async (server, name, args) => {
 let second;
 try {
   const a = first.agent;
-  const goblin = a.records.create({ type: "npc", name: "Den Goblin", data: { ac: 15, hp: 7, xp: 50, abilities: { dexterity: { score: 14, bonus: 2 } } } }, a.seat);
-  const blade = a.records.create({ type: "item", name: "Den Blade", data: { type: "Weapon", damage: "1d6 Slashing", cost: "10 GP" } }, a.seat);
+  const goblin = a.records.create({ type: "npc", name: "Den Goblin", data: { ac: 15, hp: 7, xp: 50, abilities: { dexterity: { score: 14, bonus: 2 } }, picture: "images/den-goblin.png@Den Art", token: "tokens/den-goblin.png@Den Art" } }, a.seat);
+  const blade = a.records.create({ type: "item", name: "Den Blade", data: { type: "Weapon", damage: "1d6 Slashing", cost: "10 GP", picture: "images/den-goblin.png@Den Art" } }, a.seat);
   const hero = a.records.create({ type: "character", name: "Pregen Pat", data: { level: 1 } }, a.seat);
   const link = `<link class="npc" recordname="kraken:${encodeURIComponent(JSON.stringify({ kind: "record", record: goblin.id, label: "Den Goblin" }))}">Den Goblin</link>`;
-  const story = a.records.create({ type: "story", name: "The Den", data: { blocks: [{ kind: "header", text: "Into the den" }, { kind: "text", text: `<p>A ${link} waits.</p>` }] } }, a.seat);
+  const story = a.records.create({ type: "story", name: "The Den", data: { blocks: [{ kind: "header", text: "Into the den" }, { kind: "text", text: `<p>A ${link} waits.</p>` }, { kind: "text", frame: "boxed", text: "<p>Smoke stings your eyes.</p>" }, { kind: "text", frame: "sea", text: "<p>Water drips.</p>" }] } }, a.seat);
+  const quest = a.records.create({ type: "quest", name: "Clear the Den", data: { xp: 200, status: "open", text: `<p>Drive out the ${link}.</p>` } }, a.seat);
+  const place = a.records.create({ type: "location", name: "The Den Mouth", data: { type: "Cave", text: "<p>A low cave.</p>", gmnotes: "" } }, a.seat);
   const battle = a.records.create({ type: "battle", name: "Den Fight", data: { npclist: { "id-00001": { name: "Den Goblin", count: "2", faction: "foe", link: { class: "npc", recordname: goblin.id } } } } }, a.seat);
   const tableRecord = a.records.create({ type: "table", name: "Den Foes", data: { dice: "d1", tablerows: { "id-00001": { fromrange: 1, torange: 1, results: { "id-00001": { result: "A goblin", resultlink: { class: "npc", recordname: goblin.id } } } } } } }, a.seat);
   const parcel = a.records.create({ type: "treasureparcel", name: "Den Hoard", data: { itemlist: { "id-00001": { name: "Den Blade", count: 1 } }, coinlist: { "id-00001": { amount: 30, description: "GP" } } } }, a.seat);
   a.records.create({ type: "note", name: "Not exportable", data: {} }, a.seat);
 
   // 1. Exported.
-  const made = await tool(first, "kraken_module_export", { name: "Goblin Den", author: "The GM", types: ["npc", "item", "character", "story", "battle", "table", "treasureparcel", "note"] });
+  const made = await tool(first, "kraken_module_export", { name: "Goblin Den", author: "The GM", types: ["npc", "item", "character", "story", "battle", "table", "treasureparcel", "quest", "location", "note"] });
   const file = path.join(packsDir, "D&D 5E", "Goblin Den.kpack");
-  assert(made.file === file && fs.existsSync(file) && made.records === 7, `the pack: ${JSON.stringify(made)}`);
+  assert(made.file === file && fs.existsSync(file) && made.records === 9, `the pack: ${JSON.stringify(made)}`);
   const pack = packs.readPack(file);
   const types = pack.records.map((record) => record.type).sort().join();
-  assert(types === "battle,encounter,item,npc,pregencharsheet,tables,treasureparcels", `kept as a book keeps them: ${types}`);
+  assert(types === "battle,encounter,item,location,npc,pregencharsheet,quest,tables,treasureparcels", `kept as a book keeps them: ${types}`);
   const of = (type) => pack.records.find((record) => record.type === type);
   const npcPath = of("npc").data.fgPath;
   assert(npcPath === "npc.id-00001@Goblin Den" && of("battle").data.npclist["id-00001"].link.recordname === npcPath && of("tables").data.tablerows["id-00001"].results["id-00001"].resultlink.recordname === npcPath, `links into the pack: ${JSON.stringify(of("battle").data)}`);
   assert(/<h>Into the den<\/h>/.test(of("encounter").data.text) && of("encounter").data.text.includes(encodeURIComponent(`"record":"Goblin Den|${npcPath}"`)), `the story as text, its link the book's: ${of("encounter").data.text}`);
   assert(packs.readManifest(file).author === "The GM" && pack.records.every((record) => record.source === "Goblin Den" && record.visibility === "gm"), "its author; the GM's");
-  done.push("exported as a book keeps its records, links into it");
+  // The story's read-aloud blocks stay read aloud; the quest (its link into the pack) and the location go in.
+  assert(of("encounter").data.text.includes("<frame><p>Smoke stings your eyes.</p></frame>") && of("encounter").data.text.includes("<frame><p>Water drips.</p></frame>"), `boxed and sea read-aloud kept as <frame>: ${of("encounter").data.text}`);
+  assert(of("quest").data.xp === 200 && of("quest").data.fgPath === "quest.id-00001@Goblin Den" && of("quest").data.text.includes(encodeURIComponent(`"record":"Goblin Den|${npcPath}"`)) && of("location").data.type === "Cave", `the quest and the location: ${JSON.stringify([of("quest").data, of("location").data])}`);
+  // The goblin's own portrait and token travel in the pack, named there.
+  const { unzipSync: unzipPack } = await import("fflate");
+  const packFiles = unzipPack(fs.readFileSync(file));
+  assert(of("npc").data.picture === "images/den-goblin.png" && of("npc").data.token === "tokens/den-goblin.png" && of("item").data.picture === "images/den-goblin.png",`the NPC names its pictures in the pack: ${JSON.stringify([of("npc").data.picture, of("npc").data.token])}`);
+  assert(Buffer.from(packFiles["images/den-goblin.png"] ?? []).equals(Buffer.from(PORTRAIT)) && Buffer.from(packFiles["tokens/den-goblin.png"] ?? []).equals(Buffer.from(TOKEN)) && packs.readManifest(file).pictures.includes("tokens/den-goblin.png"), "its portrait and token are in the pack");
+  void [quest, place];
+  done.push("exported as a book keeps its records, links into it; quests and locations too, read-aloud blocks as <frame>, an NPC's portrait and token in the pack");
 
   // 2. Another campaign of the game.
   second = createTableServer({ books: shelf(), ruleset: "D&D 5E" });
@@ -71,7 +88,10 @@ try {
   assert(listed && listed.adventure && !listed.forPlayers, `on the shelf, an adventure: ${JSON.stringify(listed)}`);
   await tool(second, "kraken_books", { action: "activate", book: listed.id });
   const loaded = b.records.list({ source: "Goblin Den" }).map((record) => record.type).sort().join();
-  assert(loaded === "item,npc,pregencharsheet", `made active, its rules records load: ${loaded}`);
+  assert(loaded === "item,location,npc,pregencharsheet,quest", `made active, its rules records load, its quests and locations to their lists: ${loaded}`);
+  const bookGoblin = b.records.list({ source: "Goblin Den" }).find((record) => record.type === "npc");
+  const { modulePicture } = require("../electron/importers/fgModule.cjs");
+  assert(Buffer.from(modulePicture(bookGoblin.data.token, bookGoblin.source)?.bytes ?? []).equals(Buffer.from(TOKEN)), "the goblin's token opens from the pack in the other campaign");
   const fights = library.list("Goblin Den", "battle");
   assert(fights.length === 1 && fights[0].npcs === "2 Den Goblin", `its encounter: ${JSON.stringify(fights)}`);
   const fight = await library.addBattle(b, fights[0].path, { place: false });
