@@ -147,7 +147,8 @@ try {
   // The GM's chat picture (the Kraken GM Icon extension's): the Kraken to begin with, beside the GM's lines only.
   assert(ann.options().gmIcon === "kraken/01 The Kraken.png", `the Kraken GM icon to begin with: ${ann.options().gmIcon}`);
   const icons = (await tool({ kind: "gmicon", action: "list" })).gmIcons;
-  assert(icons.length === 10 && icons.some((item) => item.name === "Crystal Ball"), `the ten icons: ${icons.map((item) => item.name).join(", ")}`);
+  // Thirteen since b7f1ab65 (Beholder Tyrant, Hourglass of Fate and Lich Crown joined the ten).
+  assert(icons.length === 13 && icons.some((item) => item.name === "Crystal Ball") && icons.some((item) => item.name === "Lich Crown"), `the thirteen icons: ${icons.map((item) => item.name).join(", ")}`);
   gm.send({ type: "chat", text: "Welcome to the Keep." });
   ann.send({ type: "chat", text: "Hello!" });
   await settle();
