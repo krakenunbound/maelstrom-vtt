@@ -1335,6 +1335,15 @@ const TOOLS = [
     },
   },
   {
+    name: "kraken_token_hud",
+    description: "A token's ring in the GM's Kraken, as a right-click on it: icon buttons round the token (left: elevation, light, hide, the gear for every option; right: combat, target, effects, its sheet; under it, in a fight, a box that takes -7 as damage and +7 as healing). token: its id or name on the map shown; full: the whole menu (the ring's gear); close: put it away. Each button's change is also kraken_token_update / kraken_combat.",
+    inputSchema: object({ token: string("The token's id or name"), full: { type: "boolean", description: "The whole token menu, as the ring's gear" }, close: { type: "boolean", description: "Put the ring or menu away" } }),
+    async run(args, ctx) {
+      if (!args.close && !args.token) throw new Error("Which token? (token: its id or name)");
+      return out(await ctx.ui({ kind: "token-hud", ...(args.token ? { token: String(args.token) } : {}), ...(args.full ? { full: true } : {}), ...(args.close ? { close: true } : {}) }));
+    },
+  },
+  {
     name: "kraken_token_update",
     description:
       "Change a token: name, hidden from players, size in squares, faction, owner (player name), facing (degrees clockwise from up, as FG's token orientation; null: not turned), a carried light (a preset: candle, lamp, torch, lantern, light, a game light profile name such as Torch, none; or {bright, dim, color} in feet), and its sight in the dark in feet (vision; null goes back to the character's senses); unidentified, the name players see instead of its real one; elevation in feet (a badge on the token, and height counts when measuring to it; a player may change their own token's); senses, its own senses line over its character's (darkvision, blindsight, tremorsense, truesight, Devil's Sight).",

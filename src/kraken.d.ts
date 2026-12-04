@@ -182,6 +182,7 @@ export type KrakenAgentCommand =
   | { kind: "quickslots"; action: "press"; index: number }
   | { kind: "quickslots"; action: "page"; page: number }
   | { kind: "quickslots"; action: "bar"; dock?: "bottom" | "top" | "left" | "right"; locked?: boolean; upright?: boolean }
+  | { kind: "token-hud"; token?: string; full?: boolean; close?: boolean }
   | { kind: "tower"; action: "view" | "lock" | "unlock" | "place" | "on" | "off"; x?: number; y?: number }
   | { kind: "image"; action: "open" | "make" | "play" | "test" | "preview" | "close" | "studio"; book?: string; name?: string; file?: string; own?: boolean; on?: boolean };
 

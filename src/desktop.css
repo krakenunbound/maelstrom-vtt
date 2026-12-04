@@ -3045,6 +3045,26 @@ label.set-row { cursor: pointer; }
 .token-menu > button:hover, .token-menu > button:focus-visible { background: rgba(210, 161, 90, 0.18); }
 .token-menu > button.danger { margin-top: 2px; border-top: 1px solid var(--line); border-radius: 0 0 5px 5px; color: #f0a497; }
 .token-menu-row { gap: 6px; padding: 2px 6px; color: var(--muted); }
+/* The token's ring (right-click): icon buttons in a column each side of the token, its name over it, a damage box
+   under it. Always the dark palette: it sits on the map, whatever the theme. Only its buttons take the pointer, so
+   the token under it can still be dragged. */
+.token-hud { position: absolute; z-index: 9; pointer-events: none; --hud-bg: rgba(14, 16, 20, 0.86); --hud-edge: #5a4a32; --hud-text: #e8d9b5; --hud-on: #d2a15a; --text: #e8d9b5; --muted: #b9ad94; --panel: #16191e; --panel-2: #1f232a; --field: #101318; --brass: #d2a15a; --line: rgba(255, 255, 255, 0.12); --btn-bg: #23272e; color-scheme: dark; }
+.token-hud > * { pointer-events: auto; }
+.token-hud-col { position: absolute; top: 50%; display: flex; flex-direction: column; gap: 6px; transform: translateY(-50%); }
+.token-hud-col.left { right: calc(100% + 10px); align-items: flex-end; }
+.token-hud-col.right { left: calc(100% + 10px); align-items: flex-start; }
+.token-hud .control-icon { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--hud-edge); border-radius: 8px; background: var(--hud-bg); color: var(--hud-text); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+.token-hud .control-icon:hover, .token-hud .control-icon:focus-visible { border-color: var(--hud-on); color: #fff; }
+.token-hud .control-icon[aria-pressed="true"], .token-hud .control-icon[data-on] { border-color: var(--hud-on); color: var(--hud-on); box-shadow: 0 0 8px rgba(210, 161, 90, 0.55); }
+.token-hud-elevation input { width: 52px; height: 30px; padding: 0 4px; border: 1px solid var(--hud-edge); border-radius: 8px; background: var(--hud-bg); color: var(--hud-text); text-align: center; }
+.token-hud-name { position: absolute; bottom: calc(100% + 6px); left: 50%; max-width: 16rem; overflow: hidden; padding: 2px 8px; border-radius: 6px; background: var(--hud-bg); color: var(--hud-on); font-family: var(--display); font-size: 0.85rem; white-space: nowrap; text-overflow: ellipsis; transform: translateX(-50%); }
+.token-hud-hp { position: absolute; top: calc(100% + 6px); left: 50%; width: 5.5rem; height: 30px; padding: 0 6px; border: 1px solid var(--hud-edge); border-radius: 8px; background: var(--hud-bg); color: var(--hud-text); text-align: center; transform: translateX(-50%); }
+.token-hud-hp::placeholder { color: rgba(232, 217, 181, 0.7); }
+.token-hud-palette { position: absolute; top: 50%; left: calc(100% + 56px); display: grid; gap: 2px; min-width: 12rem; max-height: 18rem; overflow: auto; padding: 6px; border: 1px solid var(--hud-edge); border-radius: 8px; background: rgba(14, 16, 20, 0.95); color: var(--hud-text); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6); transform: translateY(-50%); }
+.token-hud-palette > button { padding: 5px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--hud-text); text-align: left; }
+.token-hud-palette > button:hover { background: rgba(210, 161, 90, 0.18); }
+.token-hud-palette > button[aria-checked="true"] { color: var(--hud-on); font-weight: 600; }
+.token-hud-palette.effects { min-width: 0; }
 .token-menu-row > select { flex: 1; min-width: 0; color: var(--text); }
 .token-menu-row > input[type="number"] { width: 4.5em; color: var(--text); }
 .door-menu { max-width: 24rem; }
@@ -3337,6 +3357,7 @@ label.set-row { cursor: pointer; }
   .window-tools .map-controls.map-toolbar { flex-wrap: wrap; row-gap: 4px; }
   .window-close { min-width: 44px; min-height: 44px; }
   .token-menu :is(button, [role="menuitem"]) { min-height: 44px; }
+  .token-hud .control-icon { width: 44px; height: 44px; }
   .sidebar-entry { min-height: 44px; }
   .quick-slot { min-height: 44px; }
 }

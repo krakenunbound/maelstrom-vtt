@@ -59,8 +59,12 @@ the token's right-click menu and a new GM's first run.
 2. **The token's right-click menu.** Foundry: a ring of icon buttons round the
    token (elevation, visibility, a palette of 44 status icons, target, add to
    combat, movement kind, settings). Maelstrom: a text list beside the token
-   (light, size, name, hide). An icon ring with conditions one click away
-   would be faster at the table.
+   (light, size, name, hide). Done (started): right-click is now a ring
+   (src/table/TokenHud.tsx): elevation, light palette, hide, the gear (the whole
+   old menu); combat, target, effects (its buff bar), sheet; in a fight a box
+   under it takes -7 as damage and +7 as healing. `kraken_token_hud`;
+   verify-token-hud-ui. Still to do: a grid of condition icons one click away
+   (the effects button shows the buff bar and its +).
 3. **Guided first run.** Foundry has eight tours in the app (welcome, user
    interface, sidebar, canvas controls...) and its first world opens with
    Getting Started and Inviting Your Players cards in chat. Maelstrom's start
