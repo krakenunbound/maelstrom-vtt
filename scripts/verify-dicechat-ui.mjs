@@ -371,7 +371,8 @@ try {
   await page.click('[data-action="remove-foes-no"]');
   await page.click(`.ct-row:has-text("Goblin 3") button[title="More"]`);
   await page.waitForSelector('[data-creature-details] .ct-creature-chip');
-  assert((await page.textContent("[data-creature-details] .ct-creature-chip")).includes("reach 5 ft"), "space and reach");
+  // Space and reach are boxes the GM may change (e6d2880a): the goblin's 5 ft and 5 ft.
+  assert((await page.textContent("[data-creature-details] .ct-creature-chip")).includes("reach") && (await page.inputValue('[data-creature-details] [data-field="ct-reach"]')) === "5" && (await page.inputValue('[data-creature-details] [data-field="ct-space"]')) === "5", "space and reach");
   await page.click('[data-creature-details] [data-trait="Nimble Escape"] summary');
   assert(await page.isVisible('[data-creature-details] [data-trait="Nimble Escape"] p'), "a trait's text opens in place");
   await page.screenshot({ path: path.join(shots, "6-gm-tracker-creature.png") });
