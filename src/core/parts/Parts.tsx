@@ -7,7 +7,7 @@ import { at, fill, holds, nodesOf, num, rows, signed, textOf, useSheet, type For
 import { FieldView, LabelledField } from "./FieldView";
 import { ACTION_DRAG } from "../../effects/drops";
 import { Supplies } from "../../bookkeeping/Supplies";
-import { CONTAINERS } from "../../../shared/bookkeeping/bookkeeping.mjs";
+import { CONTAINERS, packedOrder, packingLoop } from "../../../shared/bookkeeping/bookkeeping.mjs";
 import { rulesetFor } from "../../../shared/rulesets/registry.mjs";
 import { useState } from "react";
 import { useWindows } from "../../ui/Windows";
@@ -677,9 +677,15 @@ const containerOf = (item: Row) => Number(item.capacity) > 0 || CONTAINERS.some(
 function List({ spec, formats }: { spec: Extract<Part, { part: "list" }>; formats: Record<string, Format> }) {
   const sheet = useSheet();
   const { editable, modifiers } = sheet;
-  const items = rows(at(sheet.data, spec.path));
   // Only where the game's host takes an item's location (its manifest's edit whitelist).
   const packs = spec.path === "inventorylist" && (rulesetFor(sheet.session.ruleset ?? "").edit?.string ?? []).includes("inventorylist.*.location");
+  // Packed items under their container, a container in another under that one (depth: how deep).
+  const tree = packs ? (packedOrder(rulesetFor(sheet.session.ruleset ?? "").bookkeeping ?? null, sheet.data) as [string, Row, number][]) : [];
+  const depthOf = new Map(tree.map(([key, , depth], index) => [key, { depth, index }]));
+  const listed = rows(at(sheet.data, spec.path));
+  const items = packs ? [...listed].sort((a, b) => (depthOf.get(a[0])?.index ?? 0) - (depthOf.get(b[0])?.index ?? 0)) : listed;
+  // Would packing this row in that container put it inside itself or inside what it holds?
+  const loops = (key: string, bag: string) => bag.trim().toLowerCase() === String((listed.find(([other]) => other === key)?.[1] ?? {}).name ?? "").trim().toLowerCase() || Boolean(packingLoop(sheet.data, [{ path: `inventorylist.${key}.location`, value: bag }]));
   const [over, setOver] = useState("");
   const modifier = spec.modifier ? <ModifierView spec={spec.modifier} /> : null;
   // The containers on this list (backpacks, sacks...), for an item's Put in.
@@ -777,7 +783,7 @@ function List({ spec, formats }: { spec: Extract<Part, { part: "list" }>; format
                       onDrop: (event: React.DragEvent) => {
                         setOver("");
                         const [record, moved] = event.dataTransfer.getData(INVENTORY_DRAG).split("|");
-                        if (record !== sheet.record.id || !moved || moved === key) return;
+                        if (record !== sheet.record.id || !moved || moved === key || loops(moved, name)) return;
                         event.preventDefault();
                         event.stopPropagation();
                         sheet.change(`${spec.path}.${moved}.location`, name);
@@ -787,7 +793,7 @@ function List({ spec, formats }: { spec: Extract<Part, { part: "list" }>; format
               }
             : {};
           return (
-            <li key={key} {...(spec.hook ? { [`data-${spec.hook}`]: key } : {})} {...bag} className={[container ? "is-container" : "", over === key ? "drop-over" : "", inside ? "in-container" : ""].filter(Boolean).join(" ") || undefined} {...(container ? { "data-container": name } : {})}>
+            <li key={key} {...(spec.hook ? { [`data-${spec.hook}`]: key } : {})} {...bag} {...(inside ? { style: { "--depth": Math.max(1, depthOf.get(key)?.depth ?? 1) } as React.CSSProperties, "data-depth": Math.max(1, depthOf.get(key)?.depth ?? 1) } : {})} className={[container ? "is-container" : "", over === key ? "drop-over" : "", inside ? "in-container" : ""].filter(Boolean).join(" ") || undefined} {...(container ? { "data-container": name } : {})}>
               {spec.select ? <FieldView spec={spec.select} scope={scope} base={`${spec.path}.${key}`} /> : null}
               {(spec.fields ?? [])
                 .filter((field) => holds(field.when, own, sheet))
@@ -823,11 +829,11 @@ function List({ spec, formats }: { spec: Extract<Part, { part: "list" }>; format
                   ) : null}
                 </span>
               ) : null}
-              {packs && editable && !inside && !container && bagNames.length ? (
+              {packs && editable && !inside && bagNames.some((bag) => !loops(key, bag)) ? (
                 // Put in a container (as dragging it onto one): it goes where the container goes.
                 <select className="cc-field put-in" aria-label={`Put ${name} in a container`} title="Put it in a container: dropped and picked up with it" value="" data-action="put-in" onChange={(event) => event.target.value && sheet.change(`${spec.path}.${key}.location`, event.target.value)}>
                   <option value="">Put in…</option>
-                  {bagNames.map((bag) => (
+                  {bagNames.filter((bag) => !loops(key, bag)).map((bag) => (
                     <option key={bag} value={bag}>
                       {bag}
                     </option>
