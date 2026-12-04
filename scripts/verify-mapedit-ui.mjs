@@ -252,6 +252,9 @@ try {
   await page.screenshot({ path: path.join(tmpdir(), "kraken-mapedit-gm.png") });
 
   // A test player in Chrome: the hex grid and the door's handle, never the walls.
+  // A token of theirs near the middle: a map with line of sight shows a player only what their tokens see (3ccaebf8).
+  const scout = await tool("kraken_token_place", { name: "Scout" });
+  await tool("kraken_token_update", { id: scout.id ?? scout.token?.id, owner: "A test player" });
   browser = await chromium.launch({ args: ["--mute-audio"], executablePath: CHROME, headless: true });
   const seat = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   seat.on("pageerror", (error) => failures.push(`player: ${error.message}`));
