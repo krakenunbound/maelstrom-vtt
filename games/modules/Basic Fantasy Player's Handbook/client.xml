@@ -89,6 +89,7 @@
 				<magicuser type="number">5</magicuser>
 				<range type="string">100'+10'/level</range>
 				<duration type="string">6 rounds/level</duration>
+				<save type="string">Death Ray or Poison (negates)</save>
 				<description type="formattedtext"><p>This spell creates a 20'x20'x20' cloud of poison gas which moves at a rate of 10' per round under the control of the caster (so long as he or she concentrates on it). The gas kills outright any creatures of 3 or fewer hit dice or levels it comes in contact with; creatures having 4 or more hit dice or levels must save vs. Poison or die. The cloud persists for the entire duration even if the caster ceases to concentrate upon it.</p></description>
 			</cloudkill>
 			<conjureelemental>
@@ -106,6 +107,7 @@
 				<range type="string">180'</range>
 				<duration type="string">permanent</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell allows the caster to inflict a terrible curse on a living creature, reducing both Intelligence and Charisma to just 1 point each. A saving throw vs. Spells is allowed to resist this effect, but if the target creature is a spellcaster a penalty of -4 is applied to the saving throw.</p><p>Once feebleminded, the victim of this spell can no longer cast spells, speak or understand any language, or indeed communicate at all as their mind can no longer understand even such simple things as pointing or beckoning. The victim still knows their friends and allies and will follow them and try to help or protect them.</p><p>This effect can be removed with a <b>heal</b> spell, or with the reversed form of this spell <b>restoremind</b>.</p></description>
 			</feeblemind>
 			<holdmonster>
@@ -114,6 +116,7 @@
 				<magicuser type="number">5</magicuser>
 				<range type="string">180'</range>
 				<duration type="string">2d8 turns</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell functions like <b>hold person</b>, except that it affects any living creature that fails its save vs. Spells.</p></description>
 			</holdmonster>
 			<magicjar>
@@ -122,6 +125,7 @@
 				<magicuser type="number">5</magicuser>
 				<range type="string">60'</range>
 				<duration type="string">special</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell allows the caster to attempt to possess the body of another living creature. The caster begins by placing their spirit into a gem, jewel, or large crystal of some sort within the spell range, called the magic jar. The caster needs to know where the magic jar is located, but does not have to be able to see it. While the caster's spirit is outside their body, that body appears to all intents and purposes to be dead, but does not undergo decay as a normal dead body would.</p><p>Each round after entering the magic jar the caster's spirit can attempt to take control of the body of a living creature within the spell range; the target is allowed a save vs. Spells to resist. If the saving throw fails, the spirit of the target (now called the host) is trapped in the magic jar and the caster's spirit takes possession of the host's body. Possession of a creature by means of this spell is blocked by <b>protection from evil</b> or a similar ward.</p><p>If the attempt to possess a victim fails, the caster's spirit remains in the magic jar, and that target creature is immune to further attempts for the duration of the spell. The caster may make an attempt to possess another target on the following round, if desired.</p><p>If on the other hand the possession attempt is successful, the caster may remain in control of the host's body for as long as desired. The caster's spirit may return to the magic jar at any time when it is within spell range, restoring the host's spirit to its own body. The caster may not return to the same host's body again for the remainder of the duration of this spell, but may attempt to possess it again on a subsequent casting.</p><p>Whenever the caster's spirit is in the magic jar, it may choose to return to its own body if it is within spell range. If the body is not in range, the caster's spirit may become trapped if no vulnerable creatures are in range.</p><p>Whenever the caster's spirit returns to their own body, the spell ends. There is a 50% chance that the magic jar will shatter when the spell ends (if the spell did not end because it was broken), becoming worthless and unusable.</p><p>When the caster's spirit possesses a host, the caster has access to the physical abilities of the host's body, including Strength, Dexterity, and Constitution, while still retaining their own Intelligence, Wisdom, and Charisma. The caster has access only to their own knowledge, class and level, attack bonus, saving throws, spell casting ability, and any other purely mental capabilities.</p><p>The caster does not gain access to supernatural or otherwise extraordinary powers of the host, and may not be able to perform physical actions that the caster has never done before (such as flying, if a winged body has been possessed). The caster does have access to the host's sensory capabilities, such as Darkvision, the enhanced sense of smell of a dog, and so on</p><p>If the caster's spirit is in the magic jar, and the jar is broken (whether by <b>dispel magic</b> or physical damage), the caster's spirit will return to its own body if it is in spell range; if not, the caster's spirit departs (i.e. the caster dies). In either case, the spell ends.</p><p>If the caster's spirit is driven from the host body by dispel evil, and the magic jar is in range of the host body, the caster's spirit returns to the jar and the host's spirit returns to its body. The caster will not be able to possess the same host again for the remaining duration of the spell. If the magic jar is not in range of the host body, the caster's spirit departs, the host's spirit is freed from the jar and also departs, and the host's body dies.</p><p>If the host's spirit is in the magic jar, and the jar is broken while in spell range of the host body, the caster's spirit departs, the host's spirit returns to its body, and the spell ends. If the jar is broken while out of range of the host's body, the host's spirit departs, the caster's spirit is stranded in the host body. Note here that the spell has not ended. <b>Dispel evil</b> can still be used to drive the caster's spirit from the body, which departs as noted, ending the spell. A stranded caster may use another casting of this spell (with another magic jar, of course) to return to their own body, which of course kills the host's body.</p></description>
 			</magicjar>
 			<passwall>
@@ -138,6 +142,7 @@
 				<magicuser type="number">5</magicuser>
 				<range type="string">self</range>
 				<duration type="string">3 turns</duration>
+				<save type="string">Death Ray or Poison (negates)</save>
 				<description type="formattedtext"><p>This spell permits the caster to move objects or creatures by concentration alone; the caster can move such things weighing up to 50 pounds per caster level at a rate of up to 20 feet per round. Creatures targeted by this spell are allowed a saving throw vs. Death Ray to resist, whether it is the creature itself being affected or an object in its possession.</p><p>In order to use this power the caster must maintain concentration, moving no more than normal movement (no running), making no attacks and casting no further spells. If concentration is lost (whether intentionally or not), the power may be used again on the next round but the target of the effect is allowed a new saving throw.</p></description>
 			</telekinesis>
 			<teleport>
@@ -146,6 +151,7 @@
 				<magicuser type="number">5</magicuser>
 				<range type="string">self</range>
 				<duration type="string">instantaneous</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>The caster of this spell is instantly transported to another location up to 100 miles away per level of ability. The spell transports the caster only within their current plane of existence. Other creatures (passengers) and inanimate objects (cargo) may be transported along with the caster, up to a maximum of 300 pounds plus 100 pounds per level above 10th. The caster must be in contact with all objects and/or creatures to be transported (although creatures to be transported may be in contact with one another, with at least one of those creatures in contact with the caster). Unwilling creatures are allowed a saving throw vs. Spells to resist the spell, and the caster may need to make an attack roll to make contact with such a creature. Likewise, a successful save vs. Spells will prevent items in a creature's possession from being teleported.</p><p>The spell is directed by the mind of the caster, who must visualize the destination area; failure to visualize it properly can cause the spell to fail in a variety of ways, and destinations heavily saturated with magical energy (as defined by the Game Master) will cause the spell to fail automatically.</p><p>To determine the results of this spell, roll d% and consult the table below. Below the table is an explanation of the terms used.</p><table><tr decoration="underline"><td><b>Knows Well</b></td><td><b>Knows Somewhat</b></td><td><b>Saw Once</b></td><td><b>Spell Result</b></td></tr><tr><td>01</td><td>01--02</td><td>01-03</td><td>Disaster</td></tr><tr><td>02</td><td>03--07</td><td>04--13</td><td>Wrong Place</td></tr><tr><td>03</td><td>08--13</td><td>14--25</td><td>Fell Short</td></tr><tr><td>04--100</td><td>14--00</td><td>26--100</td><td>Success!</td></tr></table><p><b>Knows Well</b> applies when the caster has visited the destination frequently and/or spent a substantial amount of time there; generally, the caster should have spent at least 7 days (not necessarily in a row) at the destination within the last year to qualify for this category. Any place where the caster lived for more than a month in the last ten years, or more than a year in their life, also qualifies.</p><p><b>Knows Somewhat</b> applies when the caster has spent substantial time in the destination area, but not enough to qualify for Knows Well. Alternately, the caster may have made an in-depth study of the area, looking at accurate drawings, maps, and floorplans or spending hours listening to descriptions from one or more people who Know Well the destination.</p><p><b>Saw Once</b> applies when the caster has visited a place for as much as a day, but no more, or when the caster has attempted the study required for the second definition of Knows Somewhat but has failed to acquire enough information (in the GM's opinion).</p><p>∗∗If the caster attempts to travel to a location that does not exist∗∗, or perhaps once existed but has been destroyed or otherwise changed so much that the caster would not recognize it, roll 2d20 instead d% for the result of the casting. In this case, if Success! is rolled the spell simply fails and no one is transported anywhere.</p><p><b>Success!</b> means exactly what it says. The caster, passengers, and cargo arrive safely exactly where the caster intended</p><p><b>Fell Short</b> indicates that the caster, passengers, and cargo arrive safely 1d8x10% of the way to the intended destination. Note that arriving &quot;safely&quot; does not mean that the destination is safe, but only the trip</p><p><b>Wrong Place</b> means that the caster, passengers, and cargo arrive at some place that resembles the intended destination. This means that the caster appears in the closest similar place within range, as decided by the GM. If no such area exists within the spell’s range, the spell simply fails instead.</p><p><b>Disaster</b> indicates that the caster, passengers, and cargo have encountered dimensional turbulence and have crashed, becoming separated (if passengers and/or cargo accompanied the caster) and being injured in the process. Each creature including the caster suffers 1d12 points of damage, and then rolls again on the same column using 2d20 instead of d%. If another Disaster is rolled for any creature, apply another 1d12 points of damage and roll once more. Cargo objects are not normally damaged but the result must be rolled for each such item to determine where it has appeared; in this case, if Disaster is rolled the cargo item disappears forever.</p></description>
 			</teleport>
 			<wallofstone>
@@ -154,6 +160,7 @@
 				<magicuser type="number">5</magicuser>
 				<range type="string">15' per level</range>
 				<duration type="string">permanent</duration>
+				<save type="string">Death Ray or Poison (negates)</save>
 				<description type="formattedtext"><p>Using this spell the caster creates a stone wall. The wall is composed of up to one 10'x10' square section, one foot thick, per caster level. The caster can form this wall into almost any shape, with some restrictions. The caster can increase the thickness of the wall with a proportionate reduction in the area; for example, doubling the thickness halves the area. The wall cannot be created such that it occupies the space of any object or creature. It must be adequately supported by existing stone, which it will bond with automatically, but need not be supported over its entire area. For example, a wall of stone may be formed into a bridge over a stream or chasm, so long as both ends of the bridge rest solidly upon (and bond with) existing stone.</p><p>Bridges longer than 20 feet must be arched, buttressed, or both in order to stand; this extra construction reduces the wall's usable volume by half, as does creating a wall with battlements, crenelations, and similar basic structural elements. No complex structural elements may be created by this spell.</p><p>Though made by magic, the wall is made of stone and can be broken or damaged just as if it were ordinary stone.</p><p>The wall can be formed into a container to trap creatures, and if this is attempted the targets of the spell are allowed to save vs. Death Ray to avoid being trapped. If the save is successful the targets are able to make up to one full move to a space outside the container.</p></description>
 			</wallofstone>
 		</category>
@@ -172,6 +179,7 @@
 				<cleric type="number">6</cleric>
 				<range type="string">90'</range>
 				<duration type="string">1 round/level</duration>
+				<save type="string">Death Ray or Poison (negates)</save>
 				<description type="formattedtext"><p>This spell creates a barrier of flying, spinning, flashing blades. The caster may choose a barrier up to 20' high which extends up to 20' long per level of caster, or a ring-shaped barrier up to 20' high with a radius of up to 5' per each two full caster levels (so 30' at level 12 or 13, 35' at level 14 or 15, and so on).</p><p>Should any creature pass through the wall, it suffers 1d6 points of damage per caster level, with a maximum damage of 15d6. A successful save vs. Death Ray reduces damage by half.</p><p>The caster may choose to conjure the wall in an area where creatures are already located; if this is done, all such creatures are harmed as if they passed through the wall, but a successful save vs. Death Ray in this case indicates that the creature has avoided all damage by jumping to one side or the other of the wall as chosen by the creature.</p><p>Any ranged attacks passing through a blade barrier suffer a penalty of -4 on the attack roll.</p></description>
 			</bladebarrier>
 			<findthepath>
@@ -221,6 +229,7 @@
 				<cleric type="number">6</cleric>
 				<range type="string">self (special)</range>
 				<duration type="string">instantaneous</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>With the utterance of a single word this spell transports the caster to a place of refuge which they designate when preparing the spell. The place must be Known Well (as explained for <b>teleport</b>) to the caster to be so designated. This spell cannot transport the caster beyond their current plane of existence.</p><p>The caster can bring along objects or creatures, not to exceed 300 pounds plus 100 pounds per level above 10th. The caster must be in contact with all objects and/or creatures to be transported (although creatures to be transported may be in contact with one another, with at least one of those creatures in contact with the caster).</p><p>Unwilling creatures cannot be transported by this spell, nor can items in their possession. If the caster or one of their passengers is holding an object that is also being held by an unwilling creature, the latter can retain possession of the object with a successful save vs. Spells.</p></description>
 			</wordofrecall>
 		</category>
@@ -239,6 +248,7 @@
 				<magicuser type="number">6</magicuser>
 				<range type="string">240'</range>
 				<duration type="string">instantaneous</duration>
+				<save type="string">Death Ray or Poison (negates)</save>
 				<description type="formattedtext"><p>This spell will kill 3d12 hit dice or levels of creatures in a 30' radius sphere centered wherever the caster wishes (within the range limit). Excess levels of effectiveness are lost. Each creature affected is allowed to save vs. Death Ray; those that fail the save die immediately. Creatures of 8 or more hit dice or levels are immune to the spell, as are undead monsters, golems, and any other &quot;creature&quot; that is not truly alive.</p></description>
 			</deathspell>
 			<disintegrate>
@@ -247,6 +257,7 @@
 				<magicuser type="number">6</magicuser>
 				<range type="string">60'</range>
 				<duration type="string">instantaneous</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell causes a green laser-like beam of light to spring from the caster's pointing finger. Any single creature or object (up to a 10x10x10 foot cube of material) will be completely disintegrated. The target is allowed a save vs. Spells to resist. This spell can target just one creature per casting, so if the target makes its save the spell is wasted.</p><p>Equipment worn or carried by a disintegrated creature is not affected, and will naturally fall to the floor as if dropped.</p></description>
 			</disintegrate>
 			<fleshtostone>
@@ -256,6 +267,7 @@
 				<range type="string">30'/level</range>
 				<duration type="string">permanent</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Paralysis or Petrify (negates)</save>
 				<description type="formattedtext"><p>This spell causes a living creature, along with all gear it wears or carries, to be petrified. This is the same effect caused by the gaze of a medusa or the touch of a cockatrice. A saving throw vs. Petrification is allowed to resist the spell.</p><p>The petrified victim becomes dormant; its mind cannot be contacted in any way, and it is neither properly alive nor dead. Damage inflicted on its statue-like form will apply to its fleshy form if it is ever restored; simply breaking off an arm or leg is probably enough to result in death due to blood loss. The GM should determine the effects of any such injury.</p><p>The reverse spell, <b>stone to flesh</b>, acts as a counterspell for <b>flesh to stone</b>, restoring the creature just as it was when it was petrified. It does nothing if applied to stone that is not the result of <b>flesh to stone</b> or similar petrification effects (such as a medusa's gaze).</p></description>
 			</fleshtostone>
 			<geas>
@@ -265,6 +277,7 @@
 				<range type="string">5' per level</range>
 				<duration type="string">special</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>By means of this spell the caster compels a living creature to perform some specific action or services, or alternately to avoid performing some action. The target creature must be able to hear and understand the caster, or it cannot be affected. This spell will automatically fail if used to compel a creature to engage in some obviously self-destructive action.</p><p>A saving throw vs. Spells will allow an unwilling target to resist a geas when it is first cast. However, the target may choose to accept the geas, typically as part of a bargain with the caster for some service. Once subjected to this spell the subject must obey the instructions given by the caster indefinitely, though if the geas is to perform some action the spell effectively ends when that action has been completed.</p><p>For every 24 hours that the subject chooses not to obey the geas (or is prevented from obeying it), it suffers a penalty of -2 to each of its ability scores, up to a maximum penalty of -8. No ability score can be reduced to less than 3 by this effect. If the subject resumes obeying the geas, all such penalties are removed after 24 hours.</p><p>If the task assigned to the subject of this spell is open- ended or otherwise unable to be completed, the subject is still compelled to try to perform the task, but the spell will end in no more than one day per caster level. Very clever creatures may be able to subvert the instructions given; the GM must decide on the results of any such attempts</p><p>This spell can be ended by <b>remove curse</b> cast by a character of higher level than the caster of the geas, but is never affected by <b>dispel magic</b>.</p></description>
 			</geas>
 			<invisiblestalker>
@@ -281,6 +294,7 @@
 				<magicuser type="number">6</magicuser>
 				<range type="string">20'/level</range>
 				<duration type="string">1 turn/level</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>Using this spell the caster lowers the level of the water in a river, a lake, or even the sea by up to 2 feet per caster level for the given duration, but to no less than 1 inch deep. The spell affects an area with radius of at most 10 feet per level centered on the caster's chosen location (within the range given).</p><p>There will be a steep slope up to the surface of any area of un-lowered water that falls outside the spell's radius. Ships which were already in the area of effect as well as any that dare to enter it will be unable to climb the slope and thus unable to leave the area (if not outright beached by the spell in the first place).</p><p>This spell has the effect of <b>slow</b> (the reverse of <b>haste</b>) when cast upon water elementals and other creatures formed from water; a save vs. Spells is allowed, with success negating the effect. It cannot be cast upon any other kind of creatures.</p></description>
 			</lowerwater>
 			<projectedimage>
@@ -305,6 +319,7 @@
 				<magicuser type="number">6</magicuser>
 				<range type="string">90'</range>
 				<duration type="string">permanent</duration>
+				<save type="string">Death Ray or Poison (negates)</save>
 				<description type="formattedtext"><p>Using this spell the caster creates an iron wall. The wall stands upright, and consists of up to one 10'x10' square section, one inch thick, per caster level. The caster can increase the thickness of the wall with a proportionate reduction in the area; for example, doubling the thickness halves the area. The caster may choose to make the wall smaller than the maximum size if desired. The wall may not be made less than one inch thick, and must always be created in contact with the ground or floor beneath it. It is always a flat plate with no bends, but the edges do not have to be straight; indeed, the caster can cause the wall edge to mold itself around any obstructing object very closely. The wall cannot otherwise be created such that it occupies the space of any object or creature.</p><p>If the caster wishes, the wall edges will bond to any inanimate materials they touch (stone walls, soil, furnishings, and so on). If this is not done, the wall may be unsupported (as determined by the GM based on the situation) and will thus likely fall. If left unattended, there is an equal chance it will fall in either direction in 1d6 rounds, but it can be pushed in a specific direction by any character having a minimum of Strength score of 13, or any monster with 4 or more hit dice. Several creatures can work together to do so if desired. (If the optional Ability Roll rule is being used, a Strength roll at -3 is sufficient to topple the wall.)</p><p>When the wall falls, any creatures it falls upon are likely to be injured or killed. If it is possible for a character or creature to escape the area (i.e. it has sufficient movement rate and is not otherwise prevented from doing so), it is allowed to roll a save vs. Death Ray (with Dexterity bonus added). If this save is successful, the creature or character moves by the most direct route to the nearest safe space; if the save fails or it is for some reason impossible to flee, 10d6 points of damage are inflicted on that victim. Creatures larger than ogre-sized are immune to being crushed and will simply be knocked down if the save fails.</p><p>The wall is permanent, as indicated, but being made of iron is susceptible to rust and corrosion</p></description>
 			</wallofiron>
 		</category>
@@ -324,6 +339,7 @@
 				<cleric type="number">2</cleric>
 				<range type="string">60'</range>
 				<duration type="string">level+1d4 rounds</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>1d4 =</p><p>This spell allows the caster to charm one or more animals, in much the same fashion as <b>charm person</b>, at a rate of 1 hit die per caster level. The caster may decide which individual animals out of a mixed group are to be affected first; excess hit dice of effect are ignored. No saving throw is allowed, either for normal or giant-sized animals, but creatures of more fantastic nature (as determined by the GM) are allowed a save vs. Spells to resist. When the duration expires, the animals will resume normal activity immediately.</p><p>This spell does not grant the caster any special means of communication with the affected animals; if combined with <b>speak with animals</b>, this spell becomes significantly more useful.</p></description>
 			</charmanimal>
 			<findtraps>
@@ -348,6 +364,7 @@
 				<cleric type="number">2</cleric>
 				<range type="string">360'</range>
 				<duration type="string">2 rounds/level</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell creates a spherical area with a 15 foot radius where no sound will pass. No one within the affected area can make nor hear any sound. Neither does sound issue from the affected area; those outside cannot hear those inside. This effect blocks verbal communication, of course, as well as spell casting.</p><p>This effect can be cast in a fixed area, upon an item (making it portable), or upon a creature. An unwilling target receives a save vs. Spells to negate the spell. If an item in another creature’s possession is targeted, that creature also receives a save vs. Spells to negate.</p><p>This spell can be used to protect against any kind of attack or magic where the victims must be able to hear the attacker, for such attacks cannot pass into or out of the affected area</p></description>
 			</silence15radius>
 			<speakwithanimals>
@@ -382,6 +399,7 @@
 				<magicuser type="number">4</magicuser>
 				<range type="string">360'</range>
 				<duration type="string">2 rounds+1/level</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell causes up to 3d6 living creatures within a 30' radius circle around the target point to become confused∗,∗making them unable to independently determine what they will do. A saving throw vs. Spells is allowed to resist the effect. Roll on the following table on each subject's Initiative number each round to see what the subject does.</p><table><tr decoration="underline"><td><b>d10</b></td><td><b>Behavior</b></td></tr><tr><td>1</td><td>Act Normally</td></tr><tr><td>2</td><td>Move toward the caster, and attack if possible</td></tr><tr><td>3--5</td><td>Take no action except possibly to babble</td></tr><tr><td>6--7</td><td>Move swiftly away from the caster</td></tr><tr><td>8--10</td><td>Attack the nearest creature, regardless of whether it is a friend or foe</td></tr></table><p>If the target cannot perform the action indicated, the GM should move down the table (going back to the top if the table runs out) until an action is found that the target can perform. If a confused creature is attacked, it returns the attack on its next initiative number (later in this round or in the next round if it has already acted) regardless of what is rolled on the table.</p></description>
 			</confusion>
 			<dimensiondoor>
@@ -390,6 +408,7 @@
 				<magicuser type="number">4</magicuser>
 				<range type="string">10'</range>
 				<duration type="string">instantaneous</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>The caster of this spell instantly transfers himself or herself, or any single target creature within range, to any spot within 200' plus 20' per caster level. The caster or target creature always arrives at exactly the spot desired, whether the caster visualizes the area or states direction and distance. An unwilling target may save vs. Spells to avoid being transported. Anything worn or carried by the caster or target creature will be transported also, including another character or creature if the transportee can lift it. If the target area is within a solid object, the spell fails automatically.</p></description>
 			</dimensiondoor>
 			<growthofplants>
@@ -399,6 +418,7 @@
 				<range type="string">120'</range>
 				<duration type="string">permanent</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell causes normal vegetation of any sort within range to become thick and overgrown. The area of effect is determined by the caster, but cannot exceed 1,000 square feet (a 10'x100' area or equivalent) per 5 caster levels. The plants become densely entangled, and characters or creatures wishing to move through must hack or force their way through it. All movement within the affected area is reduced to no more than 5’ per round for less than giant sized creatures; giant sized creatures are reduced to half normal movement rate.</p><p>This spell cannot take effect in an area that does not already have some plants present. Any sort of animated plant creature affected by this spell is allowed a saving throw vs. Spells to resist, but if this save fails it is affected as with <b>growth of animals</b> above.</p><p>The reverse form, <b>shrink plants</b>, may be used to render overgrown areas passable. The area of effect is identical to the normal version. Animated plant creatures are normally unaffected by this spell, but if such creatures have already been enlarged by <b>growth of plants</b> this spell will reverse the effect. In the latter case, a saving throw vs. Spells is allowed to resist.</p><p>Both forms of this spell are permanent until countered, either by the reverse of the spell or by <b>dispel magic</b>.</p></description>
 			</growthofplants>
 			<hallucinatoryterrain>
@@ -407,6 +427,7 @@
 				<magicuser type="number">4</magicuser>
 				<range type="string">400'+40'/level</range>
 				<duration type="string">12 turns/level</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell makes one 10 yard cube per level of outdoor terrain appear like a different type (i.e. field into forest, grassland into desert, or the like). This spell requires a full turn to cast.</p><p>The affected terrain looks, sounds, and smells like another sort of natural terrain. Structures, equipment, and creatures within the area are not hidden or changed in appearance. A save vs. Spells is allowed to see through the illusion, but only if the creatures or characters affected actively attempt to do so.</p></description>
 			</hallucinatoryterrain>
 			<icestorm>
@@ -415,6 +436,7 @@
 				<magicuser type="number">4</magicuser>
 				<range type="string">300'+30'/level</range>
 				<duration type="string">1 round</duration>
+				<save type="string">Spells (half)</save>
 				<description type="formattedtext"><p>This spell causes a powerful storm of sleet and hail to fall in a 20' radius around the target spot for a full round. This effect causes 5d6 points of damage to every creature within the area, with a save vs. Spells allowed to reduce damage by half. The ice storm fills a vertical volume of 40', so creatures higher than that distance above the target spot are unaffected. Any creature naturally resistant to cold takes half damage (or one-quarter damage if it makes its save).</p><p>Visibility within the storm is very poor, such that most creatures will attack with a penalty of -2 on the attack roll. Walking movement is reduced to half speed, and running is not possible within the storm; anyone who tries will fall down and be forced to remain on the ground until the spell ends. Flying is likewise impossible, and any flying creature within the area will be driven to the ground. A penalty of -20% is applied to any Listen rolls made by those in the storm's area.</p><p>When the spell ends, the hail and ice deposited by the storm disappears as if it had never existed.</p></description>
 			</icestorm>
 			<massmorph>
@@ -449,6 +471,7 @@
 				<range type="string">30'</range>
 				<duration type="string">instantaneous</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell removes any and all ordinary curses afflicting a creature. It does not generally remove the curse from a magic item such as a sword or suit of armor, but a character afflicted by a cursed item of this type will be freed of it long enough to discard the item (a turn, at least).</p><p>Some special curses are more difficult to remove, and may require a caster of a certain minimum level. A very few curses created by godlike beings cannot be removed by this spell at all.</p><p>The reverse of this spell, bestow curse, allows the caster to place a curse on the subject. A save vs. Spells is allowed to resist. The caster must choose one of the following three effects:</p><p>∗ -4 decrease to an ability score (minimum 1).</p><p>∗ -4 penalty on attack rolls and saves.</p><p>∗ Each round of combat, the target has a 50% chance to act normally; otherwise, it takes no action.</p><p>The caster may also invent his or her own curse, but it should be no more powerful than those described above. The curse thus bestowed cannot be dispelled, but it can be removed with a <b>remove curse</b> spell.</p></description>
 			</removecurse>
 			<walloffire>
@@ -458,6 +481,7 @@
 				<magicuser type="number">4</magicuser>
 				<range type="string">180'</range>
 				<duration type="string">1 round/level (or special)</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell creates a vertical sheet of flames in an area indicated by the caster, which is either a wall of flame up to 20' in length per caster level, or a ring with a radius up to 5' per caster level. The caster may choose to make the wall smaller if desired. The wall may be up to 20' tall (as desired by the caster and/or constrained by the ceiling). The entire wall must lie within the range given above. One or both sides of the wall may be hot, as determined by the caster at the time of casting. Once created, the wall cannot be moved or changed.</p><p>Any creature within 20 feet of a hot side of the wall will suffer 1d4 points of damage each round, or 2d4 points if within 10 feet. Damage is applied on the round the spell is cast and each round thereafter. Actually passing through the wall causes 2d6 points of damage, plus 1 per caster level, even if the side the character or creature entered from was not a hot side.</p><p>Undead creatures are particularly susceptible to this spell, and suffer twice the damage described above.</p><p>If the caster evokes the wall so that it appears where creatures are, each creature takes damage as if passing through the wall; a save vs. Spells is allowed, with success indicating that damage is rolled as if the creature is within 10' of the wall.</p><p>The caster may choose to maintain the spell indefinitely (within reasonable limits of endurance) by concentration, or may cast it with the standard duration of 1 round per level, at their option</p></description>
 			</walloffire>
 			<wizardeye>
@@ -476,6 +500,7 @@
 				<magicuser type="number">1</magicuser>
 				<range type="string">30'</range>
 				<duration type="string">special</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell causes a humanoid (including all character races as well as creatures such as orcs, goblins, gnolls, and so on) of 4 hit dice or less to perceive the caster as a close friend, love interest, or at the very least as its trusted ally. Normal characters (PC or NPC) may be affected regardless of level of ability.</p><p>A save vs. Spells will negate the effect. If hostilities have already commenced or the target otherwise feels threatened by the caster, it receives a bonus of +5 on its saving throw.</p><p>The caster does not directly control the target; rather, orders must be given verbally, in writing, or by means of gestures. Obviously, verbal orders will only work if the target and caster share a spoken language, and the same limitation applies to written orders. Also note that the exact perception of the caster by the affected individual is not under the control of the caster; the GM should decide how the subject of this spell perceives its relationship to the caster.</p><p>The target receives a new saving throw each day if it has an Intelligence of 13 or greater, every week if its Intelligence is 9-12, or every month if its Intelligence is 8 or less; the GM must rule on the equivalent intelligence of humanoid monsters.</p></description>
 			</charmperson>
 			<detectmagic>
@@ -511,6 +536,7 @@
 				<range type="string">120'</range>
 				<duration type="string">6 turns + 1/level</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Death Ray or Poison (negates)</save>
 				<description type="formattedtext"><p>This spell creates a light equal to torchlight which illuminates a 30' radius area (and provides dim light for an additional 20') around the target location or object. The effect is immobile if cast into an area, but it can be cast on a movable object. Light taken into an area of magical darkness does not function.</p><p>Reversed, <b>light</b> becomes <b>darkness</b>, creating an area of darkness just as described above. This darkness blocks out Darkvision and negates mundane light sources.</p><p>A light spell may be cast to counter and dispel the darkness spell of an equal or lower level caster (and vice versa). Doing so causes both spells to instantly cease, restoring the existing ambient light level.</p><p>Either version of this spell may be used to blind an opponent by means of casting it on the target's ocular organs. The target is allowed a saving throw vs. Death Ray to avoid the effect, and if the save is made, the spell does not take effect at all. A <b>light</b> or <b>darkness</b> spell cast to blind does not have the given area of effect (that is, no light or darkness is shed around the victim).</p></description>
 			</light>
 			<magicmissile>
@@ -569,6 +595,7 @@
 				<magicuser type="number">1</magicuser>
 				<range type="string">90'</range>
 				<duration type="string">5 rounds/level</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell puts several creatures of 3 or fewer hit dice, or a single 4 hit die creature, into a magical slumber. Creatures of 5 or more hit dice are not affected. The caster chooses a point of origin for the spell (within the given range, of course), and those creatures within 30' of the chosen point may be affected. Each creature in the area of effect is allowed a save vs. Spells to resist.</p><p>Victims of this spell can always be hit if attacked. Injuring such a creature will cause it to awaken, and it may begin fighting back or defending itself on the very next round. Slapping or shaking such a creature will awaken it in 1d4 rounds, but normal noises will not.</p><p>Sleep does not affect unconscious creatures, constructs, or undead creatures.</p><p>When the duration elapses, the sleeping creatures normally wake up immediately; however, if they are made very comfortable and the surroundings are quiet, the affected creatures may continue sleeping normally at the GM's option.</p></description>
 			</sleep>
 			<ventriloquism>
@@ -612,6 +639,7 @@
 				<magicuser type="number">3</magicuser>
 				<range type="string">100'+10'/level</range>
 				<duration type="string">instantaneous</duration>
+				<save type="string">Spells (half)</save>
 				<description type="formattedtext"><p>Casting this spell causes a tiny glowing ember about the size of a pea to fly forth from the caster's pointing finger, by which the direction of flight is indicated. The ember flies as fast as an arrow and explodes into flames filling a 20' radius sphere when it reaches a distance chosen by the caster (up to its maximum range), or sooner if it impacts any solid or liquid surface. Those within the area of the flames suffer 1d6 points of damage per caster level, with a saving throw vs. Spells allowed for half damage.</p><p>No roll is normally required when casting this spell, but if the caster wishes to project the ember through a slit or other small opening they must roll a missile attack (without range adjustments) to hit it; failure indicates the fireball hits an adjacent surface and detonates there.</p><p>Combustible objects or substances within the area of effect will generally catch fire and possibly be destroyed (as determined by the GM). Metals with low melting points such as gold, silver, lead, copper, or bronze may be softened briefly and thus deformed, but the flames do not persist long enough to actually melt the metal items unless they are very small (such as a thin gold neck chain for example).</p><p>While the fireball exerts little if any force or pressure when exploding, it may still destroy weak or flammable barriers; if such a thing happens (in the determination of the GM, of course), the fireball completes its expansion in the space beyond the destroyed barrier.</p></description>
 			</fireball>
 			<fly>
@@ -629,6 +657,7 @@
 				<range type="string">30'+10'/level</range>
 				<duration type="string">1 round/level</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell accelerates the actions of 1 creature per caster level. The affected creatures move and act twice as fast as normal, having double their normal movement rates and making twice the normal attacks per round, for the duration of the spell. Spellcasting is not accelerated, nor is the use of magic items such as wands, which may still be used just once per round. Multiple haste or speed effects don’t combine; only apply the most powerful or longest lasting effect.</p><p>In combat, the subject of this spell performs a full round of actions (movement followed by attacking) on their normal Initiative; after all combatants have acted, the subject may perform another round of actions as before. If two or more combatants are under the effect of this spell, use the same Initiative numbers to determine the order of their actions in each of their &quot;extra&quot; rounds.</p><p>Reversed, haste becomes <b>slow</b>; affected creatures move at half speed, attacking half as often (generally, every other round) and making half a normal move each round. Naturally, target creatures may save vs. Spells to avoid the effect. Haste and slow counter and dispel each other.</p></description>
 			</haste>
 			<holdperson>
@@ -638,6 +667,7 @@
 				<magicuser type="number">3</magicuser>
 				<range type="string">180'</range>
 				<duration type="string">2d8 turns</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell will render any living (not undead) humanoid creature (as defined in <b>charm person</b>) paralyzed. Creatures larger than ogres will not be affected by this spell. Targets of the spell are conscious and able to breathe, but cannot move, act, or speak in any way. A successful save vs. Spells is allowed to resist the effect. The spell may be cast at a single person, who makes their save at -2, or at a group, in which case 1d4 of the creatures in the group may be affected.</p><p>A paralyzed swimmer can’t swim and may drown. A character who has somehow gained wings and is then paralyzed while airborne will not be able to move its wings to fly and will thus fall.</p></description>
 			</holdperson>
 			<invisibility10radius>
@@ -654,6 +684,7 @@
 				<magicuser type="number">3</magicuser>
 				<range type="string">100' + 10'/level</range>
 				<duration type="string">instantaneous</duration>
+				<save type="string">Spells (half)</save>
 				<description type="formattedtext"><p>Casting this spell causes a bright thin spark about the thickness of a string to fly forth from the caster's pointing finger, which indicates the direction. The spark stretches as fast as an arrow's flight until it reaches the caster's chosen distance (but not more than the range given above) or strikes a solid or liquid surface, at which point it explodes into a full-fledged bolt of lightning extending another 60 feet further. The lightning bolt passes through an area 5 feet wide, arcing and jumping, so that while it is not actually 5 feet wide, for game purposes it is treated as if it were.</p><p>Those within the area of the lightning bolt suffer 1d6 points of damage per caster level, with a saving throw vs. Spells allowed for half damage.</p><p>If a lightning bolt is targeted at a body of water it explodes at the point of impact, as described above, but within the water volume struck it expands like a fireball to a maximum radius of 20 feet instead of performing as it does in the air. If a lightning bolt is cast underwater it explodes in the same way, but at the tip of the caster's outstretched finger.</p><p>The lightning bolt sets fire to combustibles and damages objects in its path. It can damage metals with a low melting point; metals such as gold, silver, lead, copper, or bronze may be softened briefly and thus deformed, but the lightning does not persist long enough to actually melt the metal items unless they are very small (such as a thin gold neck chain for example).</p><p>If the damage caused to an interposing barrier shatters or breaks through it, the bolt may continue beyond the barrier if the spell’s range permits; otherwise, it may reflect from the barrier back toward the caster, or in a random direction at the GM's option. Creatures already affected by the lightning bolt do not take additional damage if struck by the reflection of the same bolt.</p></description>
 			</lightningbolt>
 			<protectionfromevil10radius>
@@ -706,6 +737,7 @@
 				<cleric type="number">5</cleric>
 				<range type="string">touch</range>
 				<duration type="string">1 round/level</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This powerful spell aids the caster in dealing with creatures from the nether planes, hereafter called &quot;evil creatures.&quot;</p><p>First, the caster's Armor Class is improved by 4 points when attacked by evil creatures; this effect lasts until the spell ends, whether by expiration of the duration or through the employment of one of the following effects.</p><p>With a successful attack roll the caster can drive an evil creature back to the nether planes; the caster must of course be engaged with the creature (i.e. in melee range). The creature may make a save vs. Spells to resist. Any successful attack roll by the caster for this purpose ends the spells effects, whether or not the creature saves.</p><p>Alternately, by touching the affected creature, item, or area, the caster can immediately dispel any one spell or similar magical effect cast by the evil creature. There is no roll for this effect, except if the target is an unwilling creature in which case an attack roll is needed to actually touch it. The only spells which cannot be ended this way are those which are immune to <b>dispel magic</b>. Successfully performing the touch ends the spell, regardless of whether or not any evil magic is actually ended.</p></description>
 			</dispelevil>
 			<insectplague>
@@ -723,6 +755,7 @@
 				<range type="string">5'/level</range>
 				<duration type="string">special</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>By means of this spell the caster compels a living creature to perform some specific action or services, or alternately to avoid performing some action. The target creature must be able to hear and understand the caster, or it cannot be affected. This spell will automatically fail if used to compel a creature to engage in some obviously self-destructive action.</p><p>A saving throw vs. Spells will allow an unwilling target to resist a quest when it is first cast. However, the target may choose to accept the quest, typically as part of a bargain with the caster to perform some service. Once subjected to this spell, the subject must obey the instructions given by the caster indefinitely, though if the quest is to perform some action the spell effectively ends when that action has been completed.</p><p>For every 24 hours that an affected creature chooses not to obey the quest (or is prevented from obeying it), it suffers 3d6 points of damage. This damage is limited, in that it will not kill the target; if the damage is enough to do so, roll 1d4 for the number of hit points the affected creature retains (similar to the spell <b>harm</b>, the reverse of <b>heal</b>).</p><p>If the task assigned to the subject of this spell is open- ended or otherwise unable to be completed, the subject is still compelled to try to perform the task, but the spell will end in no more than one day per caster level.</p><p>Very clever creatures may be able to subvert the instructions given; the GM must decide on the results of any such attempts.</p><p>A quest (and all effects thereof) can be ended by a <b>remove curse</b> spell from a caster two or more levels higher than the caster of the quest, or by a wish, or by the reverse of this spell. <b>Dispel magic</b> does not affect a quest spell.</p></description>
 			</quest>
 			<raisedead>
@@ -732,6 +765,7 @@
 				<range type="string">touch</range>
 				<duration type="string">instantaneous</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell restores life to a deceased humanoid (as defined in <b>charm person</b>). The caster can only raise a being that has not been dead for more days than the caster has levels. The spirit of the target of this spell must be willing to return. If the target's spirit is trapped or contained in any way, the spell will fail. It will also fail if the target died of old age, as the body simply has no life left in it. Similarly, undead creatures are not affected by this spell as they can no longer be returned to life in any normal sense.</p><p>The body of the target must be adequately intact to support life, but all wounds no matter how major are healed. Body parts missing when the target is raised are still missing afterward. Normal poison and normal disease are cured in the process of raising the subject, but magical diseases and curses are not undone.</p><p>Creatures brought back from the dead always suffer some loss or penalty from the ordeal. Characters lose one level of ability permanently (i.e. it does not accrue a negative level, but rather loses an actual level, being reduced to the minimum number of experience points required for the previous level). First level characters are reduced to Normal Man status; if the character was already a Normal Man they lose a point of Constitution. These losses are permanent, though of course the character may gain levels in the normal fashion. (Characters reduced to Normal Man status must gain 1,000 XP to return to 1st level).</p><p>Monstrous humanoids (orcs, goblins, and the like) lose one hit die, or are reduced to ½ hit dice if the monster has just one to start with. Such humanoids who already have ½ hit dice are reduced to a single hit point. These losses are generally permanent, though the GM may allow such creatures in service to a player character to recover by gaining 1,000 XP per hit die the creature would be returning to (so a lizard man who has been reduced to 1 hit die must earn 2,000 XP to return to its original 2 hit dice); treat such a creature as being a retainer for this purpose.</p><p>Upon being raised, the target has 1 hit point per level or hit die (using its current reduced figure, of course), with a minimum of 1 hit point. A character who died with spells prepared has none prepared upon being raised.</p><p>The reverse of this spell, <b>slay living</b>, will kill instantly the creature touched (which may be of any sort, not just a humanoid) unless a save vs. Spells is made. If the saving throw is successful, 2d6 points of damage is dealt to the victim instead. An attack roll is required to apply this spell in combat.</p></description>
 			</raisedead>
 			<trueseeing>
@@ -752,6 +786,7 @@
 				<range type="string">360'</range>
 				<duration type="string">1 year/level</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Death Ray or Poison (negates)</save>
 				<description type="formattedtext"><p>This spell creates a spherical region of light, as bright as full daylight up to a 30' radius, with light of lesser intensity to a radius of 60'. Continual light can be cast on an object, into the air, or at a creature, just as with the <b>light</b> spell, up to a maximum range of 360' from the caster. The spell remains in effect for one year per level of the caster.</p><p>As with <b>light</b>, this spell can be used to blind a creature if cast on its visual organs. Creatures targeted by this spell are allowed a save vs. Death Ray; if the save is made, the spell is cast into the air just behind the target creature. A penalty of -4 is applied to the blinded creature's attack rolls if the saving throw fails.</p><p>The reversed spell, <b>continual darkness</b>, causes complete absence of light in the area of effect, overpowering normal light sources. Continual darkness may be used to blind in the same way as continual light.</p></description>
 			</continuallight>
 			<detectevil>
@@ -794,6 +829,7 @@
 				<magicuser type="number">2</magicuser>
 				<range type="string">touch</range>
 				<duration type="string">1 turn/level</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>When this spell is cast, the caster or any one creature or object they touch begins to levitate. Levitation allows the caster to cause the subject to rise or fall at a rate of as much as 20 feet per round.</p><p>If a target creature is unwilling, the caster must roll a successful attack roll in order to touch the target, and even if this roll succeeds the target is allowed a save vs. Spells to resist the magic. Likewise, if the target is an object being held by an unwilling creature, a similar attack roll and saving throw will be required. Unattended objects are automatically affected when touched.</p><p>The caster controls the levitating subject mentally. If the caster ceases to control the subject, it remains at its current altitude until the spell ends, at which point it falls.</p><p>Levitation does not provide any means of horizontal movement, but neither is the levitated subject fixed in place. It can be moved by pushing or by towing with a rope, for example. A creature being levitated can pull itself along a cliff face or across a ceiling, or pull itself with a rope fixed to a solid object. Movement of this sort is usually at half normal walking speed. The subject cannot, however, change its own altitude.</p><p>If a levitating creature attempts to attack with most weapons it will find that it is unstable. The first such attack is made at a penalty of -1 on the attack roll, and this penalty worsens by an additional -1 each round to a maximum penalty of -5. Should the creature refrain from making an attack for a full round, it is reduced to the -1 penalty level on the next round. This does not usually affect spellcasting while levitated, however.</p></description>
 			</levitate>
 			<locateobject>
@@ -827,6 +863,7 @@
 				<magicuser type="number">2</magicuser>
 				<range type="string">180'</range>
 				<duration type="string">concentration</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell creates the visual illusion of an object, creature (or small group of creatures), or other effect, as visualized by the caster up to a maximum size of 20'x20'x20'. The illusion does not create sound, smell, texture, or temperature. The caster can animate the image within the limits of the area of effect. The image persists so long as the caster concentrates upon it.</p><p>If used to create the illusion of one or more creatures, they will have an Armor Class of 11 and will disappear if hit in combat. Damage done by monsters, spells, etc. simulated by this spell is not real; those &quot;killed&quot; or otherwise apparently disabled will wake up uninjured (at least from this spell) after 2d8 rounds. The illusory damage done will be equivalent to the normal damage for any attack form simulated.</p><p>Attempting to animate more creatures than the caster's level grants viewing creatures with at least average Intelligence an immediate save vs. Spells to recognize the creatures as illusions; those making the save will be unaffected by any actions taken by the illusions from that point on. A similar save may be granted by the GM any time he or she feels the illusion is likely to be seen through, especially if the player describes an illusion which seems improbable or otherwise poorly conceived.</p></description>
 			</phantasmalforce>
 			<web>
@@ -835,6 +872,7 @@
 				<magicuser type="number">2</magicuser>
 				<range type="string">10' per level</range>
 				<duration type="string">2 turns/level</duration>
+				<save type="string">Death Ray or Poison (negates)</save>
 				<description type="formattedtext"><p>This spell creates a volume of sticky strands resembling a spider's web but much larger and thicker. The spell fills a volume of up to 8,000 cubic feet (equivalent to eight 10'x10'x10' cubes). The webs must be attached to adjacent solid objects such as walls, pillars, and the like; any unsupported section of webbing collapses to the ground and disappears. Within this limitation, the caster may choose any arrangement of webs they wish, up to the limit of range and the given 8,000 cubic foot volume. The caster may choose to create a smaller volume if they wish.</p><p>Creatures within the web at the time the spell is cast, as well as anyone entering the area afterward, will become entangled. Each should roll a save vs. Death Ray, and any creatures who succeed at this save may move through the webbing but are reduced to one-half normal movement rate. Such creatures may not cast spells or perform normal attacks; whether other actions are possible is left to the GM to decide. Once an entangled creature leaves the area of effect of the web, it will be able to act normally again.</p><p>Those who fail the save are fully entangled and trapped. They cannot move, cast spells, or perform normal attacks or any other physical action. Speech remains possible, however. Creatures with Strength of 13 or higher (or 4 or more hit dice) may be able to break loose, however; each round, such creatures are allowed another save vs. Death Ray with results as given above. Creatures failing the initial save and having Strength of 12 or less (or fewer than 4 hit dice) are trapped until the duration expires or the webs are otherwise removed.</p><p>Attacks against an entangled creature by one outside the webbing will not normally entrap the attacker, so long as they do not need to venture into the web to reach the entangled target.</p><p>The web can be ignited; any application of fire to the webbing will cause a 10 foot cube to burn away in one round, with all 10 foot cubes adjacent to the destroyed one burning in the next round, and so on. If any part of the web becomes unsupported it will collapse and disappear as noted above.</p><p>Creatures trapped within the burning web suffer 2d4 points of damage when the cube they are trapped in burns, but they are thereafter completely free of the web.</p></description>
 			</web>
 			<wizardlock>
@@ -871,6 +909,7 @@
 				<range type="string">touch</range>
 				<duration type="string">instantaneous</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Death Ray or Poison (negates)</save>
 				<description type="formattedtext"><p>This spell detoxifies any sort of venom in the creature or object touched. A poisoned creature suffers no additional effects from the poison; if cast upon a creature slain by poison in the last 10 rounds, the creature is revived with 1 hit point. If cast upon a poisonous object (weapon, trap, etc.) the poison is rendered permanently ineffective.</p><p>Reversed, this spell becomes <b>poison</b>. The caster must make a successful attack roll; if the attack is a success, the target must save vs. Poison or die. The caster's touch remains poisonous for 1 round per level of ability, or until discharged (i.e. only one creature can be affected by the reversed spell).</p></description>
 			</neutralizepoison>
 			<speakwithplants>
@@ -907,6 +946,7 @@
 				<range type="string">touch</range>
 				<duration type="string">instantaneous</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>Cure disease cures all diseases and kills all parasites afflicting the target creature. A magical or otherwise special disease (as defined by the GM) may be unaffected by this spell, or may require a caster of a certain minimum level to cure it. Also note, just because a disease or parasite is removed does not mean that the victim cannot be infected anew should that affliction be encountered again.</p><p>The reverse form of this spell, <b>cause disease</b>, causes a living creature touched by the caster to suffer from a debilitating and potentially deadly disease for the next 1d10 days. A successful melee attack roll is required to touch the victim, and no Saving Throw is allowed. The target suffers a -2 penalty to attack rolls, Armor Class and Saving Throws. While the victim is sick they cannot benefit from natural healing of damage or Constitution point losses, nor prepare spells or move at running speed. At the end of each day in which an infected character performed any form of exertion (for example by fighting, traveling, working, or doing magical research), the character must roll a saving throw vs. Spells or suffer 1d6 points of damage. Once the spell duration has elapsed the affected character, if still alive, is free of the illness and can start healing damage and recovering lost Constitution points, and can again prepare spells.</p></description>
 			</curedisease>
 			<growthofanimals>
@@ -915,6 +955,7 @@
 				<cleric type="number">3</cleric>
 				<range type="string">60'+10'/level</range>
 				<duration type="string">1 turn/level</duration>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell causes an animal to grow to twice its normal size and eight times its normal weight. The affected creature will do double normal damage with all physical attacks, and its existing natural Armor Class increases by 2. The animal's carrying capacity is also doubled. Unfriendly animals may save vs. Spells to resist this spell; normally, domesticated animals will not attempt to resist it, though they may become confused or panicky afterward (at the GM's discretion).</p><p>All equipment worn or carried by an animal is similarly enlarged by the spell, though this change has no effect on the magical properties of any such equipment. Any enlarged item that leaves the enlarged creature's possession instantly returns to its normal size.</p><p>The spell gives no means of command or influence over the enlarged animals.</p></description>
 			</growthofanimals>
 			<speakwithdead>
@@ -959,6 +1000,7 @@
 				<range type="string">touch (120')</range>
 				<duration type="string">instantaneous (2 turns)</duration>
 				<reversible type="string">Yes</reversible>
+				<save type="string">Spells (negates)</save>
 				<description type="formattedtext"><p>This spell will calm the creature touched. If the target creature is currently subject to any sort of magical fear, it is allowed a new save vs. Spells to resist that fear, at a bonus of +1 per level of the caster.</p><p>The reverse of this spell, <b>cause fear</b>, causes one target creature within 120' to become frightened; if the target fails to save vs. Spells, it flees for 2 turns. Creatures with 6 or more hit dice are immune to this effect.</p></description>
 			</removefear>
 			<resistcold>
