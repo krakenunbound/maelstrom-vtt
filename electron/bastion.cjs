@@ -16,7 +16,7 @@ function declared(table) {
   const { rulesetFor } = require("../shared/rulesets/registry.mjs");
   const spec = rulesetFor(table.ruleset?.() ?? "").bastion;
   if (!spec) throw new Error("This game has no bastions.");
-  if (spec.rule && !table.houseRule?.(spec.rule)) throw new Error("Bastions are off: turn them on in Settings > House rules.");
+  if (spec.rule && !table.houseRule?.(spec.rule)) throw new Error("Bastions are off: turn them on in Settings > Game Options.");
   return spec;
 }
 

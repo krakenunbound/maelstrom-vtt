@@ -519,8 +519,10 @@ function GameOptionsSetting({ session }: { session: Session }) {
   if (!items.length) return null;
   const chosen: Record<string, unknown> = session.options.rules ?? {};
   // An option kept in the Game Settings record (C&C's) shows the book's value until the GM makes a choice.
+  // The host sends their values as the rules use them (gameValues); the record itself when the GM has it.
+  const sent = (session.options as { gameValues?: Record<string, unknown> }).gameValues ?? {};
   const stored = (Object.values(session.records).find((record) => record.type === "siegegame")?.data as { options?: Record<string, unknown> } | undefined)?.options ?? {};
-  const valueOf = (item: GameOption) => optionValue(item, chosen[item.key] ?? (item.store === "siegegame" ? stored[item.key] : undefined));
+  const valueOf = (item: GameOption) => optionValue(item, chosen[item.key] ?? (item.store === "siegegame" ? (stored[item.key] ?? sent[item.key]) : undefined));
   // Only the option changed: the host merges it with the others.
   const set = (key: string, value: string | boolean) => session.setTableOptions({ rules: { [key]: value } });
   const groups = [...new Set(items.map((item) => item.group ?? ""))];
