@@ -105,6 +105,8 @@ function createAccountStore(file) {
     create(name, password, { signIn = true } = {}) {
       const wanted = clean(name, 24);
       if (!wanted) throw new Error("Give the player's name.");
+      // The table's own names (GM, DM, Combat...) are never a new player's account (accounts made before keep theirs).
+      if (require("./records.cjs").RESERVED_NAMES.has(wanted.toLowerCase())) throw new Error(`${wanted} is a name the table keeps for itself: choose another.`);
       if (accounts.has(key(wanted))) throw new Error(`${wanted} already has an account.`);
       if (accounts.size >= MAX_ACCOUNTS) throw new Error("There are too many accounts.");
       checkPassword(password);

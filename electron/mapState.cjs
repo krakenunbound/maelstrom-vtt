@@ -1125,7 +1125,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     token.y = at.y;
     if (at.x !== from.x || at.y !== from.y) {
       // A drag through waypoints logs each leg under one drag, undone together.
-      const log = [...logOf(token), { from, to: { ...at }, by: seat.name, ...(dragNow ? { drag: dragNow } : {}) }].slice(-40);
+      const log = [...logOf(token), { from, to: { ...at }, by: seat.name, ...(dragNow ? { drag: dragNow } : {}) }].slice(-200); // 200 steps: a long walk round walls undoes in one go (each step is a few numbers).
       state.moveLog.set(logKey(token), log);
     }
     if (sprang) onRegion({ region: sprang, token, seat, sceneId: scene.id });
