@@ -51,6 +51,11 @@ the token's right-click menu and a new GM's first run.
    small dice icons. Foundry also fits abilities, every skill, saves and the
    favourite attacks in one view; ours scrolls, with skills on their own tab. Build into the core sheet so every game gets it, our own
    art and icons (feedback: core UI, rulesets layer on).
+   **Started 2026-12-03:** sheet styles, each person's own choice (Settings > Themes > Character
+   sheets): Ledger (the standard sheet) and Herald (banner header, crested portrait, ability
+   shields, a colour per section, round proficiency marks, bright HP bar), CSS over the same
+   sheet in src/core/frame/herald.css. Still to do: favourites with item icons, everything in
+   one view, banner art.
 2. **The token's right-click menu.** Foundry: a ring of icon buttons round the
    token (elevation, visibility, a palette of 44 status icons, target, add to
    combat, movement kind, settings). Maelstrom: a text list beside the token

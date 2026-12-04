@@ -52,6 +52,8 @@ function cleanPrefs(input, before, lookOf) {
   if (typeof input.turnBanner === "boolean") out.turnBanner = input.turnBanner;
   if (typeof input.turnCard === "boolean") out.turnCard = input.turnCard;
   if (typeof input.readAloud === "boolean") out.readAloud = input.readAloud;
+  // The look of character sheets on their screen: "" the standard sheet (Ledger), or "herald".
+  if (["", "herald"].includes(input.sheetStyle)) out.sheetStyle = input.sheetStyle;
   if (input.volume !== undefined) out.volume = clamp(input.volume, 0, 1, 0.7);
   if (input.tray !== undefined) out.tray = clamp(input.tray, 0.6, 1.6, 1);
   if (input.roll !== undefined) out.roll = clamp(input.roll, 0.5, 2.5, 1);

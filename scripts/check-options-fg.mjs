@@ -23,6 +23,9 @@ assert(kept.useAlt === false && kept.effectsShort === false && kept.reopenWindow
 const dropped = cleanPrefs({ useAlt: "no", toastCombat: 7, combatList: 9 }, {});
 assert(!("useAlt" in dropped) && !("toastCombat" in dropped) && !("combatList" in dropped), `nonsense dropped: ${JSON.stringify(dropped)}`);
 done.push("each person's KALT, EFFSHORT, WSAV, toasts and combat list size");
+// The sheet style each person picks (Settings > Themes > Character sheets) is kept under their name; nonsense is not.
+assert(cleanPrefs({ sheetStyle: "herald" }, {}).sheetStyle === "herald" && cleanPrefs({ sheetStyle: "" }, {}).sheetStyle === "" && !("sheetStyle" in cleanPrefs({ sheetStyle: "neon" }, {})), "sheet style kept");
+done.push("each person's sheet style");
 
 // 2. Fog of war.
 const scene = { id: "room", name: "Room", width: 600, height: 300, padding: 0, backgroundColor: "#000", grid: { size: 50, type: 1, color: "#000", alpha: 0.2, distance: 5, units: "ft" }, lights: [], tokens: [], walls: [] };

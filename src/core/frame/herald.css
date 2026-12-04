@@ -1,0 +1,229 @@
+/* ==========================================================================
+   Herald: a character sheet style each person may choose for their own screen
+   (Settings > Themes > Character sheets). The same sheet and fields as the
+   standard one (Ledger), drawn bolder: a banner header, a crested portrait,
+   ability scores as heraldic shields, a colour for each section, pill tags,
+   bright bars and round proficiency marks. It takes the table theme's colours
+   (--brass, --panel, --text), so it fits every theme, light or dark.
+   ========================================================================== */
+
+.cc-sheet[data-sheet-style="herald"] {
+  --herald-gold: var(--brass, #d2a15a);
+  --herald-ink: var(--text, #ece4d4);
+  --herald-card: color-mix(in oklab, var(--panel, #171a20) 88%, var(--hue, #d2a15a));
+  --hue: var(--herald-gold);
+}
+
+/* Each section its own colour, the way a herald's banners differ. */
+.cc-sheet[data-sheet-style="herald"] .cc-page .cc-panel:nth-of-type(5n + 1),
+.cc-sheet[data-sheet-style="herald"] .cc-page > * > .cc-panel:nth-of-type(5n + 1) { --hue: #5b9be0; }
+.cc-sheet[data-sheet-style="herald"] .cc-page .cc-panel:nth-of-type(5n + 2),
+.cc-sheet[data-sheet-style="herald"] .cc-page > * > .cc-panel:nth-of-type(5n + 2) { --hue: #a07ae0; }
+.cc-sheet[data-sheet-style="herald"] .cc-page .cc-panel:nth-of-type(5n + 3),
+.cc-sheet[data-sheet-style="herald"] .cc-page > * > .cc-panel:nth-of-type(5n + 3) { --hue: #e0645a; }
+.cc-sheet[data-sheet-style="herald"] .cc-page .cc-panel:nth-of-type(5n + 4),
+.cc-sheet[data-sheet-style="herald"] .cc-page > * > .cc-panel:nth-of-type(5n + 4) { --hue: #3fb59a; }
+.cc-sheet[data-sheet-style="herald"] .cc-page .cc-panel:nth-of-type(5n + 5),
+.cc-sheet[data-sheet-style="herald"] .cc-page > * > .cc-panel:nth-of-type(5n + 5) { --hue: #e0a040; }
+
+/* The banner: the header washed in the theme's gold, the name large over it. */
+.cc-sheet[data-sheet-style="herald"] .cc-head {
+  position: relative;
+  border: 1px solid color-mix(in oklab, var(--herald-gold) 55%, transparent);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse 60% 120% at 12% 50%, color-mix(in oklab, var(--herald-gold) 30%, transparent), transparent 70%),
+    radial-gradient(ellipse 50% 90% at 95% 0%, color-mix(in oklab, #a07ae0 26%, transparent), transparent 70%),
+    linear-gradient(120deg, color-mix(in oklab, var(--panel, #171a20) 70%, var(--herald-gold)), var(--panel, #171a20) 65%);
+  box-shadow: inset 0 -3px 0 color-mix(in oklab, var(--herald-gold) 70%, transparent), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.cc-sheet[data-sheet-style="herald"] .cc-portrait {
+  border-radius: 50%;
+  border: 3px solid var(--herald-gold);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--herald-gold) 25%, transparent), 0 0 22px color-mix(in oklab, var(--herald-gold) 45%, transparent);
+  overflow: hidden;
+}
+.cc-sheet[data-sheet-style="herald"] .cc-portrait img { border-radius: 50%; }
+.cc-sheet[data-sheet-style="herald"] .cc-token { border: 2px solid var(--herald-gold); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+.cc-sheet[data-sheet-style="herald"] .cc-name {
+  font-size: 1.7rem;
+  letter-spacing: 0.04em;
+  color: var(--herald-ink);
+  text-shadow: 0 2px 10px color-mix(in oklab, var(--herald-gold) 55%, transparent);
+  border-bottom-color: transparent;
+}
+/* Race, class, background: pill tags. */
+.cc-sheet[data-sheet-style="herald"] .cc-boxes .cc-box {
+  border: 1px solid color-mix(in oklab, var(--herald-gold) 50%, transparent);
+  border-radius: 999px;
+  padding: 3px 14px 2px;
+  background: color-mix(in oklab, var(--herald-gold) 14%, transparent);
+}
+.cc-sheet[data-sheet-style="herald"] .cc-boxes .cc-box > small { color: var(--herald-gold); letter-spacing: 0.1em; }
+.cc-sheet[data-sheet-style="herald"] .cc-boxes .cc-box :is(.cc-value, .cc-field) { border-bottom-color: transparent; font-weight: 600; }
+
+/* Cards: rounded, a bar of the section's colour on top, the heading in it. */
+.cc-sheet[data-sheet-style="herald"] .cc-panel {
+  border: 1px solid color-mix(in oklab, var(--hue) 40%, transparent);
+  border-top: 3px solid var(--hue);
+  border-radius: 12px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--hue) 13%, var(--panel, #171a20)), var(--herald-card) 55%);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+.cc-sheet[data-sheet-style="herald"] .cc-panel :is(h3, h4) {
+  color: var(--hue);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.78rem;
+}
+
+/* Level, XP, proficiency: chips; the level a round badge. */
+.cc-sheet[data-sheet-style="herald"] .five-strip { border-top-color: var(--herald-gold); --hue: var(--herald-gold); }
+.cc-sheet[data-sheet-style="herald"] .five-strip .cc-inline {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--herald-gold) 12%, transparent);
+}
+.cc-sheet[data-sheet-style="herald"] [data-stat="level"] {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, color-mix(in oklab, var(--herald-gold) 85%, white), var(--herald-gold) 60%, color-mix(in oklab, var(--herald-gold) 60%, black));
+  color: #1b1408;
+  font-weight: 800;
+}
+
+/* Ability scores as shields: the name on top, the modifier large (it rolls), the score in a ring below. */
+.cc-sheet[data-sheet-style="herald"] .cc-panel:has(> .five-ability[data-ability]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 10px;
+  align-content: start;
+  padding: 12px;
+}
+.cc-sheet[data-sheet-style="herald"] .cc-panel:has(> .five-ability[data-ability]) > :not(.five-ability) { grid-column: 1 / -1; }
+.cc-sheet[data-sheet-style="herald"] .cc-panel > .five-ability-head { display: none; }
+.cc-sheet[data-sheet-style="herald"] .five-ability[data-ability] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-block-size: 112px;
+  padding: 8px 6px 12px;
+  border: 2px solid color-mix(in oklab, var(--hue) 75%, transparent);
+  border-radius: 10px 10px 46% 46% / 10px 10px 34% 34%;
+  background:
+    radial-gradient(ellipse at 50% 18%, color-mix(in oklab, var(--hue) 34%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in oklab, var(--hue) 20%, var(--panel, #171a20)), var(--panel, #171a20));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+.cc-sheet[data-sheet-style="herald"] .five-ability[data-ability] > b {
+  order: 1;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--hue);
+}
+.cc-sheet[data-sheet-style="herald"] .five-ability[data-ability] > .cc-roll {
+  order: 2;
+  min-inline-size: 58px;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.1;
+  padding: 2px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--herald-ink);
+  text-shadow: 0 2px 8px color-mix(in oklab, var(--hue) 70%, transparent);
+}
+.cc-sheet[data-sheet-style="herald"] .five-ability[data-ability] > .cc-roll:hover { background: color-mix(in oklab, var(--hue) 22%, transparent); border-radius: 8px; }
+.cc-sheet[data-sheet-style="herald"] .five-ability[data-ability] > :is(input, .cc-field, .cc-num) {
+  order: 3;
+  inline-size: 38px;
+  block-size: 30px;
+  border: 2px solid var(--hue);
+  border-radius: 50%;
+  background: var(--field, #0d1015);
+  text-align: center;
+  font-weight: 700;
+}
+.cc-sheet[data-sheet-style="herald"] .five-ability[data-ability] > :not(b, .cc-roll, input, .cc-field, .cc-num) { order: 4; }
+
+/* Rows (saves, skills): a soft stripe, the roll as a coloured pill. */
+.cc-sheet[data-sheet-style="herald"] .five-ability:not([data-ability]) {
+  border-radius: 8px;
+  padding-inline: 6px;
+}
+.cc-sheet[data-sheet-style="herald"] .five-ability:not([data-ability]):nth-of-type(even) { background: color-mix(in oklab, var(--hue) 8%, transparent); }
+.cc-sheet[data-sheet-style="herald"] .cc-panel .cc-roll:not(.five-ability[data-ability] > .cc-roll) {
+  border: 1px solid color-mix(in oklab, var(--hue) 60%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--hue) 20%, var(--panel, #171a20));
+  color: var(--herald-ink);
+  font-weight: 700;
+}
+
+/* Proficiency: round marks filled in the section's colour. */
+.cc-sheet[data-sheet-style="herald"] .cc-panel input[type="checkbox"] {
+  appearance: none;
+  inline-size: 15px;
+  block-size: 15px;
+  margin: 0;
+  border: 2px solid color-mix(in oklab, var(--hue) 80%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.cc-sheet[data-sheet-style="herald"] .cc-panel input[type="checkbox"]:checked {
+  background: radial-gradient(circle, var(--hue) 45%, transparent 50%);
+  box-shadow: 0 0 6px color-mix(in oklab, var(--hue) 70%, transparent);
+}
+.cc-sheet[data-sheet-style="herald"] .cc-panel input[type="checkbox"]:focus-visible { outline: 2px solid var(--hue); outline-offset: 2px; }
+
+/* Armour class: a metal crest. */
+.cc-sheet[data-sheet-style="herald"] .cc-shield {
+  inline-size: 56px;
+  block-size: 64px;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #f4ecdc; /* the crest is dark in every theme */
+  border: 3px solid var(--herald-gold);
+  border-radius: 8px 8px 50% 50% / 8px 8px 40% 40%;
+  background: radial-gradient(circle at 50% 28%, color-mix(in oklab, var(--hue) 55%, #2d3a48), #12171e 75%);
+  box-shadow: 0 0 14px color-mix(in oklab, var(--herald-gold) 40%, transparent), inset 0 2px 0 rgba(255, 255, 255, 0.15);
+}
+
+/* Hit points: a thick bright bar. */
+.cc-sheet[data-sheet-style="herald"] .cc-hp-bar {
+  block-size: 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.cc-sheet[data-sheet-style="herald"] .five-big > .cc-hp-bar { block-size: 12px; }
+.cc-sheet[data-sheet-style="herald"] .cc-hp-bar i { border-radius: 999px; background: linear-gradient(90deg, #2e9e4f, #6fdc6a); box-shadow: 0 0 8px rgba(111, 220, 106, 0.5); }
+.cc-sheet[data-sheet-style="herald"] .cc-hp-bar.low i { background: linear-gradient(90deg, #a3241c, #ee5a43); box-shadow: 0 0 8px rgba(238, 90, 67, 0.55); }
+.cc-sheet[data-sheet-style="herald"] [data-stat="hp"] { font-size: 1.35rem; font-weight: 800; }
+
+/* The tab rail: the open tab a bar of gold. */
+.cc-sheet[data-sheet-style="herald"] .cc-tabs button[aria-selected="true"] {
+  color: #1b1408;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--herald-gold) 85%, white), var(--herald-gold));
+  border-radius: 0 10px 10px 0;
+  font-weight: 700;
+}
+
+/* The two styles' pictures in Settings > Themes. */
+.sheet-style-card .theme-card-preview { background: var(--panel, #171a20); border-color: var(--line, #3a3226); }
+[data-sheet-preview="ledger"] i { position: absolute; left: 5px; right: 5px; height: 2px; background: var(--muted, #8a8a8a); opacity: 0.7; }
+[data-sheet-preview="ledger"] i:nth-child(1) { top: 8px; }
+[data-sheet-preview="ledger"] i:nth-child(2) { top: 15px; }
+[data-sheet-preview="ledger"] i:nth-child(3) { top: 22px; }
+[data-sheet-preview="herald"] { background: linear-gradient(135deg, color-mix(in oklab, var(--brass, #d2a15a) 45%, var(--panel, #171a20)), var(--panel, #171a20) 60%) !important; }
+[data-sheet-preview="herald"] i { position: absolute; bottom: 4px; width: 10px; height: 14px; border-radius: 2px 2px 50% 50% / 2px 2px 40% 40%; }
+[data-sheet-preview="herald"] i:nth-child(1) { left: 4px; background: #5b9be0; }
+[data-sheet-preview="herald"] i:nth-child(2) { left: 16px; background: #a07ae0; }
+[data-sheet-preview="herald"] i:nth-child(3) { left: 28px; background: #e0645a; }
+.theme-section-title { margin: 10px 0 0; font-size: 0.95rem; }
