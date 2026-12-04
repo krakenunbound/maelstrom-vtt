@@ -65,6 +65,23 @@ function cleanPrefs(input, before, lookOf) {
   if (input.roll !== undefined) out.roll = clamp(input.roll, 0.5, 2.5, 1);
   // Their layout and interface settings (each screen's "kraken-" settings: windows, sidebar, chat size, UI scale,
   // map toolbar...), so they follow the person to the app or any browser. null takes one away.
+  // The GM's Getting started checklist, per campaign id: the steps done (short ids) and the card closed (true) or
+  // shown again (false). null takes a campaign's away; at most 100 campaigns, the newest kept.
+  if (input.firstRun && typeof input.firstRun === "object") {
+    const runs = { ...(out.firstRun ?? {}) };
+    for (const [rawId, value] of Object.entries(input.firstRun)) {
+      const id = String(rawId).replace(/[\u0000-\u001f]/g, "").trim().slice(0, 80);
+      if (!id) continue;
+      if (value === null) delete runs[id];
+      else if (value && typeof value === "object") {
+        const done = [...new Set((Array.isArray(value.done) ? value.done : []).filter((step) => typeof step === "string" && /^[a-z]{1,20}$/.test(step)))].slice(0, 20);
+        runs[id] = { done, ...(typeof value.hidden === "boolean" ? { hidden: value.hidden } : {}) };
+      }
+    }
+    const ids = Object.keys(runs);
+    for (const id of ids.slice(0, Math.max(0, ids.length - 100))) delete runs[id];
+    out.firstRun = runs;
+  }
   // The GM's module sets (FG's module export and import): a name -> the game it is for, the books active in it and
   // those shared with the players. null takes a set away.
   if (input.moduleSets && typeof input.moduleSets === "object") {

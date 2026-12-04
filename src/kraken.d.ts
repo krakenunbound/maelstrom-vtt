@@ -188,6 +188,7 @@ export type KrakenAgentCommand =
   | { kind: "quickslots"; action: "bar"; dock?: "bottom" | "top" | "left" | "right"; locked?: boolean; upright?: boolean }
   | { kind: "token-hud"; token?: string; full?: boolean; close?: boolean }
   | { kind: "tower"; action: "view" | "lock" | "unlock" | "place" | "on" | "off"; x?: number; y?: number }
+  | { kind: "getting-started"; action: "state" | "open" | "dismiss" | "tick" | "tour" | "tour-close"; step?: string; stop?: number }
   | { kind: "image"; action: "open" | "make" | "play" | "test" | "preview" | "close" | "studio"; book?: string; name?: string; file?: string; own?: boolean; on?: boolean };
 
 export type DiceSettingsPatch = { show?: boolean; sound?: boolean; volume?: number; preset?: string; body?: string; accent?: string; ink?: string; design?: string; material?: string; font?: string; effect?: string; crit?: boolean; pips?: boolean; set?: "mine" | "npc" | "damage"; same?: boolean; color?: string; turnSound?: boolean; turnBanner?: boolean; readAloud?: boolean; whisperSound?: boolean; manualDice?: boolean; turnFocus?: "on" | "select" | "off"; tokenFloats?: boolean; speechBubbles?: boolean; textSize?: number; reduceMotion?: "system" | "on" | "off"; colorSafe?: boolean; character?: string; resolve?: boolean; base?: Partial<import("./dice/diceStore").DiceLook> | null };
