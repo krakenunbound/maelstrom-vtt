@@ -8,6 +8,8 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Magical darkness on a creature:** Darkness and Deeper Darkness are effects in the Effects window; dropped on a creature, the darkness moves with its token and hides what is inside from normal sight (Devil's Sight, truesight and blindsight see in).
+- **Lights carried by items:** an equipped torch or candle, or a lantern or lamp with oil in the pack, lights its bearer's token by itself; unequipped or dropped, the light goes out.
 - **Turn timer** (Settings > Combat, off by default): each turn counts down on every screen, with a chime and Time at zero, and can end the turn by itself. `kraken_table_options` turnTimer, turnTimerEnd.
 - **Side icons:** drag the friend, neutral or foe icon from the tracker onto a row or a token to set its side.
 - **Table results onto sheets:** drag a table's result onto a sheet's field to fill it in.
