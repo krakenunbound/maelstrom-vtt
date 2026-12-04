@@ -134,10 +134,10 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 ## Art and maps for the books
 
-- [ ] Review the 15 Map Studio candidate maps (`games/*/maps/*-studio.*`) and
-      swap the good ones into the books. **Waiting on the GM (1.0):** the GM picks which go into the books.
-- [ ] Review the H3 portraits for the other games (`release/h3-review/`, one
-      folder per game) and swap in the ones the GM picks. **Waiting on the GM (1.0):** the GM picks.
+- [x] Review the 15 Map Studio candidate maps (`games/*/maps/*-studio.*`) and
+      swap the good ones into the books. **Waiting on the GM (1.0):** the GM picks which go into the books. **Done (after 1.0, chosen for the GM):** 16 candidates: 14 kept in the books, Gull's End's strand and lighthouse put back (zones named by outline colours). docs/art-review-1.0.md.
+- [x] Review the H3 portraits for the other games (`release/h3-review/`, one
+      folder per game) and swap in the ones the GM picks. **Waiting on the GM (1.0):** the GM picks. **Done (after 1.0, chosen for the GM):** 4 Basic Fantasy portraits swapped (the old showed the wrong creature), 352 kept; 13 SRD pictures listed for another look. docs/art-review-1.0.md.
 - [ ] Map art still missing: sparking cable, canal water, an iron fence, and
       the gaps in `skills/kraken-map-studio/missing-assets.md` (water wheel and
       millstone, beacon, lighthouse lamp, quicksand, cliff face, lift shaft...). **Waiting on the GM (1.0):** new art is made with the GM (image generation runs on the GM's GPU only when asked).
