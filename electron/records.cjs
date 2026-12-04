@@ -126,7 +126,7 @@ function stripUnidentified(value, depth = 0) {
   }
   return out;
 }
-const MAY_HOLD_ITEMS = new Set(["item", "character", "party", "treasureparcel", "npc"]);
+const MAY_HOLD_ITEMS = new Set(["item", "character", "party", "treasureparcel", "npc", "shop"]);
 // What one seat is shown of a record: the GM all of it; a player, an
 // unidentified item as its unidentified self. Never used to act on a record.
 // What a sheet works out from an unidentified item (5E's attacks, the armour worn) carries the item's
