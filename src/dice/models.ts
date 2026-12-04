@@ -863,6 +863,18 @@ export function topFace(kind: ShapeKind, quaternion: THREE.Quaternion) {
   return best;
 }
 
+// The way a face's number reads (its label's up), in the die's own space: as buildDie lays it.
+export function labelUp(kind: ShapeKind, index: number) {
+  const face = model(kind).faces[index];
+  if (!face) return new THREE.Vector3(0, 1, 0);
+  if (kind === "d10" || kind === "d100" || kind === "d100tens") {
+    const vertices = face.edges.flatMap((edge) => [edge.a, edge.b]);
+    const tip = vertices.reduce((sharpest, vertex) => (Math.abs(vertex.y) > Math.abs(sharpest.y) ? vertex : sharpest));
+    return tip.clone().sub(face.center).addScaledVector(face.normal, -tip.clone().sub(face.center).dot(face.normal)).normalize();
+  }
+  return face.up.clone();
+}
+
 // The face it rests on (the one pointing down).
 export function bottomFace(kind: ShapeKind, quaternion: THREE.Quaternion) {
   const { faces } = model(kind);
