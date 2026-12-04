@@ -263,9 +263,9 @@ const fxKey = (layer) => `${layer.type}|${layer.mask?.use ? layer.mask.polygons?
 // Saved from the editor: the master's walls, lights, weather and regions, and the project.
 function masterFrom(project, scene) {
   const origin = originOf(scene);
-  // sounds: null when the project has none to say (a project from before Map Studio placed sounds): the table keeps its own;
-  // an empty list from a project that never held the table's sounds is none to say too (soundsSeen).
-  const sounds = Array.isArray(project.sounds) && (project.sounds.length || project.soundsSeen) ? krakenSounds(project.sounds, origin) : null;
+  // sounds: null when the project has no list; an empty one counts only where the table had Map Studio's sounds
+  // (soundsKept) or the project held the table's (soundsSeen): mapState.cjs fromStudio.
+  const sounds = Array.isArray(project.sounds) ? krakenSounds(project.sounds, origin) : null;
   return { walls: krakenWalls(project.walls, origin), lights: krakenLights(project.lights, origin), fx: krakenFx(project.effects, origin), regions: krakenRegions(project.regions, origin), sounds };
 }
 

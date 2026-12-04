@@ -133,7 +133,7 @@ window.KrakenStudioAgent = (() => {
     const art = {shipped: [...sources].filter(id => SHIPPED.has(S().assets.find(a => a.id === id)?.sourcePack)).length, outside: outside.map(a => `${a.name} (${a.sourcePack || 'own'})`)};
     if (outside.length) notes.push(`${outside.length} pieces of art are not from the shipped packs (${art.outside.slice(0, 6).join(', ')}): fine for the GM's own maps, never in a map that ships with Kraken.`);
     if (!p.objects.some(o => !o.floor && !o.wallPath)) notes.push('no props at all: the map is bare floor.');
-    return {ok: notes.length === 0, notes, art};
+    return {ok: notes.length === 0, notes, art, sounds: (p.sounds || []).length};
   }
   const WALLART_PATH = o => window.KrakenWallArt.isPath(S().assets.find(a => a.id === o.wallPath?.assetId));
 

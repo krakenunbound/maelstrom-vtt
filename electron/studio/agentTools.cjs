@@ -279,7 +279,7 @@ async function run(args, ctx) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, png);
     const meta = await sharp()(png).metadata();
-    const answer = { file, width: meta.width, height: meta.height, view: rest.view ?? "picture", ...(made.token ? { token: made.token } : {}), ...(made.party?.length ? { party: made.party } : {}) };
+    const answer = { file, width: meta.width, height: meta.height, view: rest.view ?? "picture", sounds: map.counts?.sounds ?? 0, ...(made.token ? { token: made.token } : {}), ...(made.party?.length ? { party: made.party } : {}) };
     if (!rest.inline) return out(answer);
     const small = meta.width > 1600 ? await sharp()(png).resize({ width: 1600 }).png().toBuffer() : png;
     return { content: [{ type: "text", text: JSON.stringify(answer) }, { type: "image", data: small.toString("base64"), mimeType: "image/png" }] };

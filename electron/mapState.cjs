@@ -2377,12 +2377,13 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         .map(cleanFx)
         .filter(Boolean)
         .slice(0, 20);
-      // Map Studio's sounds are the scene's placed sounds; none to say (null: a project that never held the
-      // table's sounds) keeps the sounds placed at the table.
-      if (Array.isArray(sounds)) state.sounds[target.id] = sounds.map(cleanMapSound).filter(Boolean).slice(0, MAX_MAP_SOUNDS);
       const before = state.studio[target.id] ?? {};
+      // Map Studio's sounds are the scene's placed sounds. None from a project that never held the table's sounds
+      // (soundsSeen) on a map that has had none of Map Studio's (soundsKept) is none to say: the table's stay.
+      const soundsNow = Array.isArray(sounds) && (sounds.length > 0 || before.soundsKept || project?.soundsSeen === true);
+      if (soundsNow) state.sounds[target.id] = sounds.map(cleanMapSound).filter(Boolean).slice(0, MAX_MAP_SOUNDS);
       // regionsKept: the table has Map Studio's regions now (none left there is none, not an older project's); soundsKept the same for sounds.
-      state.studio[target.id] = { project, picture: picture === false ? null : picture ?? before.picture ?? null, saved: Date.now(), ...(Array.isArray(regions) || before.regionsKept ? { regionsKept: true } : {}), ...(Array.isArray(sounds) || before.soundsKept ? { soundsKept: true } : {}) };
+      state.studio[target.id] = { project, picture: picture === false ? null : picture ?? before.picture ?? null, saved: Date.now(), ...(Array.isArray(regions) || before.regionsKept ? { regionsKept: true } : {}), ...(soundsNow || before.soundsKept ? { soundsKept: true } : {}) };
       // Map Studio's grid (Grid & map size: size, height, offset, measure and look), where it differs from the map's.
       const size = Number(grid?.size);
       if (grid && Number.isFinite(size) && size >= 10 && size <= 1000) {

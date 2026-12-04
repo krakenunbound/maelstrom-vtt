@@ -78,6 +78,14 @@ try {
   const kept = open();
   assert(kept.sounds.length === 1 && kept.sounds[0].id === bell.id && kept.soundsSeen === true, `the kept project opens with the table's sound: ${JSON.stringify(kept.sounds)}`);
 
+  // ...while a project with no stamp that placed a sound itself and then deleted it takes it away (an agent's new map).
+  const made = { ...old, name: "Made" };
+  map.setScene(JSON.parse(JSON.stringify({ ...scene, id: "made", name: "Made" })));
+  save(assets.validateProject({ ...made, sounds: [{ id: "s-fire", sound: "ambience/Fire/crackle.ogg", x: 70, y: 70 }] }));
+  assert(map.mapSounds().length === 1, "the made map's sound at the table");
+  save(assets.validateProject({ ...made, sounds: [] }));
+  assert(map.mapSounds().length === 0, `deleted in Map Studio, gone from the table: ${JSON.stringify(map.mapSounds())}`);
+
   // 6. Map Studio's checks: sounds cleaned (radius, volume clamped), a sound with no sound refused, at most 60.
   const cleaned = assets.validateProject({ ...old, sounds: [{ id: "a", sound: "ambience/x.ogg", x: 10.4, y: 20.6, radius: 2, volume: 3 }] }).sounds[0];
   assert(cleaned.radius === 5 && cleaned.volume === 1 && cleaned.x === 10 && cleaned.y === 21 && cleaned.name === "x.ogg", `a sound cleaned: ${JSON.stringify(cleaned)}`);

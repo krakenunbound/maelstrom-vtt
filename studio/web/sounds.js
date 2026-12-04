@@ -81,6 +81,7 @@ window.KrakenSounds = (() => {
           : `<select id="soundPick" aria-label="Sound to place">${options(pick)}</select>`}
         <button id="addSound" class="${tool === 'place' ? '' : 'gold'}">${tool === 'place' ? 'Cancel' : '+ Add sound'}</button>
       </div>
+      ${none ? '<p class="los-help">The table\'s sound library has no ambience loops: add some (a sound pack, or the Sound window\'s Make a pack), or type a sound\'s id.</p>' : ''}
       ${tool === 'place' ? '<p class="los-help">Click the map to place the sound. Esc cancels.</p>' : ''}
       <div class="light-list">${list().map(item => {
         const id = esc(item.id), name = esc(item.name), on = item.id === S().selected;
