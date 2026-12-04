@@ -2743,7 +2743,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         res.end(JSON.stringify({ sounds: sounds.list(), groups: sounds.groups(), folder: sounds.folder, triggers: soundTriggers, packTriggers: packTriggers(), packs: sounds.packs?.() ?? [] }));
         return;
       }
-      const found = sounds.file(url.searchParams.get("id") || "");
+      // A sound's id, or a folder (a sound pin or quick slot heard on a player's own screen): one of its sounds.
+      const asked = url.searchParams.get("id") || "";
+      const found = sounds.file(asked) ?? (asked && sounds.pick?.(asked)?.id ? sounds.file(sounds.pick(asked).id) : null);
       if (!found) {
         res.writeHead(404, { "Cache-Control": "no-store" });
         res.end();

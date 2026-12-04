@@ -160,4 +160,6 @@ try {
   await server.close?.();
 }
 console.log("SOUND_PACK_EXTRAS_OK");
+// Sockets finish closing before the exit (Windows aborts on a handle still closing).
+await new Promise((resolve) => setTimeout(resolve, 200));
 process.exit(0);
