@@ -2593,6 +2593,15 @@ textarea.cc-field.tall { min-height: 220px; }
 .library-map:hover, .library-map.on { border-color: rgba(214, 170, 92, 0.8); }
 .library-map img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; background: #0b0f15; }
 .library-map > span { display: flex; flex-direction: column; gap: 1px; padding: 0 2px 2px; line-height: 1.25; }
+/* This campaign's own pictures: a share button on each, a drop zone for handouts. */
+.library-map-own { position: relative; display: grid; }
+.library-map-own > .icon-only { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 6px; background: rgba(12, 16, 22, 0.8); color: #e8d9b5; }
+.library-map-own > .icon-only[aria-pressed="true"] { color: #d2a15a; outline: 1px solid #d2a15a; }
+.images-drop { border-radius: 8px; transition: background-color 0.15s; }
+.images-drop.on { outline: 2px dashed var(--brass); background: color-mix(in oklab, var(--brass) 12%, transparent); }
+.images-drop > h4 { display: flex; align-items: center; gap: 8px; }
+.images-add { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; cursor: pointer; color: var(--muted); }
+.images-add:hover { color: var(--brass); }
 .library-map > span > small { font-size: 0.76rem; }
 .library-preview { margin: 6px 0; display: flex; flex-direction: column; gap: 6px; }
 .library-preview img { width: 100%; max-height: 52vh; object-fit: contain; background: #0b0f15; border-radius: 6px; }

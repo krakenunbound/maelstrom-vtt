@@ -2,6 +2,7 @@ import { categoryOf, categoryOrder } from "../../shared/records/categorize.mjs";
 import { useEffect, useState } from "react";
 import type { BookInfo, Session } from "../session/useSession";
 import { imageWindow } from "../table/imageWindow";
+import { Icon } from "../ui/icons";
 
 // FG's Images & Maps (the sidebar's Campaign > Images): every picture of
 // every active book, maps and handouts, each under its book. A click opens it
@@ -12,6 +13,18 @@ export function ImagesList({ session }: { session: Session }) {
   const [search, setSearch] = useState("");
   const [mapsOnly, setMapsOnly] = useState(false);
   const [status, setStatus] = useState("");
+  const [dropping, setDropping] = useState(false);
+  // Pictures of the GM's (handouts): kept by the campaign, listed under This campaign, ready to share.
+  const addPictures = async (files: File[]) => {
+    const pictures = files.filter((file) => /\.(png|jpe?g|webp)$/i.test(file.name));
+    if (!pictures.length) return setStatus("A PNG, JPEG or WebP picture, please.");
+    try {
+      for (const file of pictures) await window.kraken?.ownPictureAdd(file.name, await file.arrayBuffer());
+      setStatus(pictures.length === 1 ? `${pictures[0].name} is kept with the campaign: share it with its button.` : `${pictures.length} pictures kept with the campaign.`);
+    } catch (caught) {
+      setStatus(caught instanceof Error ? caught.message : "That picture could not be added.");
+    }
+  };
   const shelfKey = `${session.bookShelf.active.join("|")}@${session.contentAt}`;
   useEffect(() => {
     session
@@ -109,19 +122,65 @@ export function ImagesList({ session }: { session: Session }) {
         </div>
         {status ? <p className="hint">{status}</p> : null}
         <div className="records-list">
-          {campaignImages.length ? (
-            <section data-images-book="campaign">
-              <h4>This campaign</h4>
+          {/* This campaign's own pictures: maps of the GM's and handouts dropped here (or added from the computer),
+              each shared with the players with its share button. */}
+          <section
+            data-images-book="campaign"
+            className={dropping ? "images-drop on" : "images-drop"}
+            onDragOver={(event) => {
+              if (!window.kraken || ![...event.dataTransfer.items].some((item) => item.kind === "file")) return;
+              event.preventDefault();
+              setDropping(true);
+            }}
+            onDragLeave={() => setDropping(false)}
+            onDrop={(event) => {
+              if (!window.kraken || !event.dataTransfer.files.length) return;
+              event.preventDefault();
+              event.stopPropagation();
+              setDropping(false);
+              void addPictures([...event.dataTransfer.files]);
+            }}
+          >
+            <h4>
+              This campaign
+              {window.kraken ? (
+                <label className="ghost icon-only images-add" title="Add a picture from this computer (a handout to share): PNG, JPEG or WebP. Or drop one here">
+                  <Icon name="import" size={15} />
+                  <input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden data-action="images-add" onChange={(event) => void addPictures([...(event.target.files ?? [])])} />
+                </label>
+              ) : null}
+            </h4>
+            {campaignImages.length ? (
               <div className="library-maps">
-                {campaignImages.map((record) => (
-                  <button key={record.id} type="button" className="library-map" data-image={record.name} data-image-record={record.id} title={`Open ${record.name}`} onClick={() => void openRecord(record)}>
-                    <img src={record.data.own ? session.ownPictureUrl(record.data.file) : session.bookUrl("picture", record.data.book, record.data.file)} alt="" loading="lazy" />
-                    <span>{record.name}</span>
-                  </button>
-                ))}
+                {campaignImages.map((record) => {
+                  const shown = record.data.own ? session.bookShelf.images.find((item) => item.book === "@own" && item.file === record.data.file) : undefined;
+                  return (
+                    <div key={record.id} className="library-map-own">
+                      <button type="button" className="library-map" data-image={record.name} data-image-record={record.id} title={`Open ${record.name}`} onClick={() => void openRecord(record)}>
+                        <img src={record.data.own ? session.ownPictureUrl(record.data.file) : session.bookUrl("picture", record.data.book, record.data.file)} alt="" loading="lazy" />
+                        <span>{record.name}</span>
+                      </button>
+                      {record.data.own ? (
+                        <button
+                          type="button"
+                          className="ghost icon-only"
+                          data-action="images-share-own"
+                          aria-pressed={Boolean(shown)}
+                          aria-label={shown ? `Stop sharing ${record.name}` : `Share ${record.name} with the players`}
+                          title={shown ? "Shared: the players have it as a tab. Click to stop sharing" : "Share with the players (a tab on their screens)"}
+                          onClick={() => (shown ? session.hideImage(shown.id) : session.showImage("@own", record.data.file, record.name))}
+                        >
+                          <Icon name={shown ? "eye-off" : "share"} size={15} />
+                        </button>
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
-            </section>
-          ) : null}
+            ) : (
+              <p className="hint">Drop a picture here to keep it with the campaign and share it as a handout.</p>
+            )}
+          </section>
           {books && books.length === 0 ? <p className="hint empty-state"><b>No book is active</b>Make one active in Modules.</p> : null}
           {sections.map((section) => (
             <section key={section.key} data-images-book={section.book ?? section.key} data-images-type={section.type ?? undefined}>

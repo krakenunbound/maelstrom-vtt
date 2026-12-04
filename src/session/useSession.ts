@@ -1561,7 +1561,10 @@ export function useSession() {
   const ownPictureUrl = useCallback((file: string) => (assetRef.current ? `${originRef.current}/table/own-picture?token=${assetRef.current}&file=${encodeURIComponent(file)}` : ""), []);
   const bookUrl = useCallback(
     (route: "cover" | "picture" | "media", book: string, file = "") =>
-      assetRef.current ? `${originRef.current}/book/${route}?${new URLSearchParams({ token: assetRef.current, book, ...(file ? { file } : {}) })}` : "",
+      // "@own": one of the campaign's own pictures (a handout the GM added to Images).
+      route === "picture" && book === "@own" && assetRef.current
+        ? `${originRef.current}/table/own-picture?token=${assetRef.current}&file=${encodeURIComponent(file)}`
+        : assetRef.current ? `${originRef.current}/book/${route}?${new URLSearchParams({ token: assetRef.current, book, ...(file ? { file } : {}) })}` : "",
     [],
   );
   const decalList = useCallback(async (kind: PictureKind = "decal"): Promise<DecalItem[]> => {

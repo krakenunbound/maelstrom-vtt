@@ -675,8 +675,10 @@ async function studioPick(kind) {
 // as FG's: its file in the campaign's Maps folder, a record in Campaign > Images,
 // opened in the image window, and Map Studio working on that one master (Save to
 // Kraken, and its saves as it goes), so it is the same map wherever it is opened.
-async function studioAdopt({ name, bytes }) {
-  if (!table || !hosted) return null;
+// A picture of the GM's kept by the campaign: its file in the campaign's Maps folder and a record in Images (the
+// same picture keeps its file). A handout dropped on Images, or a map Map Studio opened.
+function ownPictureAdd({ name, bytes }) {
+  if (!table || !hosted) throw new Error("Not hosting.");
   const folder = campaignMapsFolder();
   const base = path.basename(String(name || "Map.png")).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_");
   const ext = (path.extname(base) || ".png").toLowerCase();
@@ -692,7 +694,12 @@ async function studioAdopt({ name, bytes }) {
   const records = table.agent.records;
   const known = records.list({ type: "image" }).find((record) => record.data?.own && record.data?.file === file);
   const title = stem.replace(/[_-]+/g, " ").trim() || "Map";
-  if (!known) records.create({ type: "image", name: title, visibility: "gm", data: { own: true, file } }, table.agent.seat);
+  const record = known ?? records.create({ type: "image", name: title, visibility: "gm", data: { own: true, file } }, table.agent.seat);
+  return { file, record, sceneOf };
+}
+async function studioAdopt({ name, bytes }) {
+  if (!table || !hosted) return null;
+  const { file, sceneOf } = ownPictureAdd({ name, bytes });
   // Map Studio works on the map's master by its scene (as the table's /table/own-map names it):
   // nothing else opens (the image window shows it when the GM opens it from Images).
   const meta = await require("sharp")(bytes, { limitInputPixels: 200_000_000 }).metadata();
@@ -1343,6 +1350,14 @@ const calls = {
     if (buffer.length > 80 * 1024 * 1024) throw new Error("Map image is too large.");
     return table.preloadImage(buffer, typeof mime === "string" ? mime : "");
   },
+  // A picture of the GM's added to Images (a handout to share): its file kept by the campaign, and its record.
+  "own-picture-add": (name, bytes) => {
+    const buffer = bytesOf(bytes);
+    if (!buffer.length || buffer.length > 80 * 1024 * 1024) throw new Error("That picture is empty or too large.");
+    if (!/\.(png|jpe?g|webp)$/i.test(String(name ?? ""))) throw new Error("A PNG, JPEG or WebP picture, please.");
+    const made = ownPictureAdd({ name: String(name), bytes: buffer });
+    return { file: made.file, id: made.record?.id ?? null, name: made.record?.name ?? made.file };
+  },
   "assistant-status": () => assistantStatus(),
   "assistant-ask": (text) => assistant.ask(String(text ?? "")),
   "assistant-stop": () => assistant.stop(),
@@ -1394,6 +1409,11 @@ const agentContext = {
   },
   openLogs: () => ask("shell", { action: "open", path: (fs.mkdirSync(backendLog.folder, { recursive: true }), backendLog.folder) }),
   ui: (command, timeout) => ask("ui", command, timeout ?? 60000),
+  // A picture of the GM's kept by the campaign (kraken_books picture-add), as one dropped on Images.
+  ownPictureAdd: (name, bytes) => {
+    const made = ownPictureAdd({ name, bytes });
+    return { file: made.file, id: made.record?.id ?? null, name: made.record?.name ?? made.file, show: { book: "@own", file: made.file } };
+  },
   // The window itself (a screenshot, its text, a script in it): done by the window's process.
   windowOp: (op, payload) => ask("window", { op, ...payload }),
   // Kraken's updater (in the main process): its state, a download, an install.
