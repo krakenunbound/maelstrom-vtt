@@ -13,7 +13,14 @@ const { soundFor, cleanTriggers, impactFor } = require("./soundTriggers.cjs");
 const { defaultTriggers, mendTriggers, energyTriggers, TRIGGERS_VERSION } = require("./soundCatalog.cjs");
 const { createDice } = require("./dice.cjs");
 const { createModifiers, kindOf: modifierKind, run: modifierScope } = require("./modifiers.cjs");
-const { siege, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, editCharacter, importCharacter } = require("./siege.cjs");
+const { siege, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, editCharacter: sheetEdit, importCharacter } = require("./siege.cjs");
+const { packingLoop } = require("../shared/bookkeeping/bookkeeping.mjs");
+// A sheet's change, refused when it packs a container inside itself or inside what it holds.
+function editCharacter(table, record, changes, seat) {
+  const loop = packingLoop(record?.data, changes);
+  if (loop) return Promise.reject(new Error(`The ${loop} cannot go inside itself or inside what it holds.`));
+  return sheetEdit(table, record, changes, seat);
+}
 const { createMapState, playerColor } = require("./mapState.cjs");
 const { createPrefsStore } = require("./prefs.cjs");
 const party = require("./party.cjs");
@@ -1252,13 +1259,17 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   });
   function passGameTime(minutes) {
     // A day that ends is eaten and drunk for (bookkeeping: rations and water).
-    if (bookkeepingApi) void bookkeepingApi.timePassed(minutes).catch(() => undefined);
+    const fed = bookkeepingApi ? bookkeepingApi.timePassed(minutes).catch(() => undefined) : Promise.resolve();
+    // A lantern that burns out in this time is filled from its bearer's oil and lit again (bookkeeping: light).
+    const burning = bookkeeping().burningOut(Math.floor((Math.max(0, Number(minutes) || 0) * 60) / combat.roundSeconds()));
     const rounds = combat.passTime(minutes);
     if (rounds <= 0) return;
     for (const token of map.tokensWithEffects()) {
       const kept = combat.tickList(map.tokenEffects(token.id), rounds, token);
       map.setTokenEffects(token.id, kept);
     }
+    // After the day's meals are kept (both change the bearer's pack).
+    if (burning.length) void fed.then(() => bookkeeping().relight(burning)).catch(() => undefined);
   }
   // Progress clocks and the Score panel (clocks.cjs): every seat sees the clocks shown to it.
   const clocks = require("./clocks.cjs").createClocks({

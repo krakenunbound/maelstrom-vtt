@@ -43,7 +43,9 @@ export function Supplies() {
       .catch((error: unknown) => setStatus(error instanceof Error ? error.message : String(error)));
   const rows = bk.rowsOf(data) as [string, Item & Row][];
   const load = decl.encumbrance ? bk.encumbranceOf(decl, data, switches) : null;
-  const containers = load?.containers ?? [];
+  // A container in another listed under it (the inventory's tree).
+  const order = new Map((bk.packedOrder(decl, data) as [string, Row, number][]).map(([key], index) => [key, index]));
+  const containers = [...(load?.containers ?? [])].sort((a: { key: string }, b: { key: string }) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0));
   const launchers = decl.ammo && switches.ammo ? rows.flatMap(([key, row]) => {
     const kind = bk.ammoKindOf(decl, row);
     if (!kind || !(String(row.damage ?? "").trim() || /weapon/i.test(String(row.type ?? "")))) return [];
@@ -69,8 +71,8 @@ export function Supplies() {
       {load ? <LoadMeter load={load} /> : null}
       {containers.length ? (
         <ul className="supplies-boxes" aria-label="Containers">
-          {containers.map((box: { key: string; name: string; capacity: number; used: number; weightless: boolean; over: boolean; items: string[] }) => (
-            <li key={box.key} data-container={box.key}>
+          {containers.map((box: { key: string; name: string; capacity: number; used: number; weightless: boolean; over: boolean; items: string[]; depth?: number }) => (
+            <li key={box.key} data-container={box.key} {...(box.depth ? { "data-depth": box.depth, style: { "--depth": box.depth } as React.CSSProperties } : {})}>
               <span>
                 {box.name}
                 {box.weightless ? <small className="hint"> (its contents weigh nothing)</small> : null}
@@ -82,7 +84,7 @@ export function Supplies() {
               </small>
             </li>
           ))}
-          {editable ? <PackInto rows={rows} containers={containers} act={act} /> : null}
+          {editable ? <PackInto rows={rows} containers={containers} act={act} data={data} /> : null}
         </ul>
       ) : null}
       {launchers.length || back.length ? (
@@ -227,16 +229,16 @@ function LoadMeter({ load }: { load: NonNullable<ReturnType<typeof bk.encumbranc
 }
 
 // An item put into a container (FG's location), or taken out.
-function PackInto({ rows, containers, act }: { rows: [string, Item & Row][]; containers: { key: string; name: string }[]; act: (action: string, args: Record<string, unknown>) => void }) {
+// A container goes in another too, never in itself or in what it holds.
+function PackInto({ rows, containers, act, data }: { rows: [string, Item & Row][]; containers: { key: string; name: string }[]; act: (action: string, args: Record<string, unknown>) => void; data: Record<string, unknown> }) {
   const [item, setItem] = useState("");
   const [into, setInto] = useState("");
-  const boxes = new Set(containers.map((box) => box.key));
-  const choices = rows.filter(([key]) => !boxes.has(key));
+  const fits = (box: { key: string; name: string }) => !item || (box.key !== item && !bk.packingLoop(data, [{ path: `inventorylist.${item}.location`, value: box.name }]));
   return (
     <li className="supplies-pack">
       <select aria-label="Item to put away" value={item} onChange={(event) => setItem(event.target.value)}>
         <option value="">Put away…</option>
-        {choices.map(([key, row]) => (
+        {rows.map(([key, row]) => (
           <option key={key} value={key}>
             {String(row.name ?? "")}
             {row.location ? ` (in ${row.location})` : ""}
@@ -245,7 +247,7 @@ function PackInto({ rows, containers, act }: { rows: [string, Item & Row][]; con
       </select>
       <select aria-label="Into" value={into} onChange={(event) => setInto(event.target.value)}>
         <option value="">(carried loose)</option>
-        {containers.map((box) => (
+        {containers.filter(fits).map((box) => (
           <option key={box.key} value={box.key}>
             {box.name}
           </option>
