@@ -447,10 +447,12 @@ export function refreshLoad(character, game) {
   }
   const ratio = er > 0 ? ev / er : 0;
   const bands = Object.values(profile.bands ?? {}).filter((band) => band && typeof band === "object").sort((a, b) => n(a.min) - n(b.min));
-  let band = bands.find((row) => ratio >= n(row.min) && ratio <= n(row.max)) ?? null;
+  // The GM's bookkeeping switch off (data.encumbranceoff): the load is counted and shown, but costs nothing.
+  const off = Number(character.encumbranceoff) > 0;
+  let band = off ? null : bands.find((row) => ratio >= n(row.min) && ratio <= n(row.max)) ?? null;
   let category = band ? String(band.name ?? "") : "";
   const maximum = er * n(profile.maxmultiplier);
-  const over = maximum > 0 && ev > maximum;
+  const over = !off && maximum > 0 && ev > maximum;
   if (over) {
     category = String(profile.overcapacityname ?? "overcapacity");
     band = null;

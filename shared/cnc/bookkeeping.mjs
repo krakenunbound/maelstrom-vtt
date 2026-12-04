@@ -32,6 +32,8 @@ export default {
       { id: "over", label: "Burdened", tone: "warn" },
     ],
     note: "SiegeCore's encumbrance values (EV) against the rating (ER), its bands and moves.",
+    // The GM's switch reaches SiegeCore's load (data.encumbranceoff): counted, no penalty.
+    offFlag: true,
   },
   rest: {
     // A night's rest: 1 HP, and the day's spells back (each level's slots, and each class's pool).
