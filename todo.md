@@ -65,7 +65,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [x] Act on several selected tokens at once (delete, hide, faction, size). **Done (1.0):** Delete, H, the ring's hide and combat, the menu's size, faction and remove reach every picked token.
 - [ ] Random token image from a folder; width/height/scale tokens; hex
       snapping for large tokens.
-- [ ] Place sounds from Map Studio (only from Scene settings today).
+- [x] Place sounds from Map Studio (only from Scene settings today). **Done (1.0):** Map Studio's Sounds tool (check-studio-sounds).
 - [x] Test teleporting a token to another scene (built, untested). **Done (1.0):** check-map-play: to another scene and back.
 - [x] The GM hears placed sounds only through the vision preview. **Done (1.0):** the GM hears them from the selected token or the middle of the view.
 - [x] The stand-alone Map Studio may refuse a project with the new teleport

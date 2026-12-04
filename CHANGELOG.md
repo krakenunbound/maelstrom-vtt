@@ -8,6 +8,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Map Studio sounds:** a Sounds tool places ambience loops (radius, volume, on/off) that go to the scene's placed sounds on Save to Maelstrom and come back when the map is opened again; exported in walls.json. `kraken_map_studio` sound.
 - **Basic Fantasy spells cast from the sheet:** the Spells tab's prepared list has a Cast button per copy; Magic Missile, Sleep (a save vs. Spells for each target) and Cure Light Wounds do what the book says, and each spell record shows its save. Also fixed for every game: a reversible spell no longer rolls its reverse too (Cure Light Wounds healing only), and a made-up save is no longer read from a spell's words.
 - **Your own tokens and portraits:** Documents/Kraken VTT now has Tokens (with Party for the party's token) and Portraits; their pictures show in the pickers as My tokens and My portraits in every campaign.
 - **AD&D 2E encumbrance by the book:** the Player's Handbook's Table 47 by Strength (18/xx included), movement less a third, a half, two thirds, then 1, and Heavy and Severe loads worsening Armor Class (1 and 3) as well as the attack penalties. It was an approximation before.
