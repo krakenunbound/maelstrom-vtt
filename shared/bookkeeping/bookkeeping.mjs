@@ -199,7 +199,8 @@ export function spendAmmo(decl, data, weaponKey, weaponName = "", shots = 1) {
   if (!next) return { ok: false, tracked: true, kind, weapon: nameOf(weapon), reason: `${nameOf(weapon)}: no ${kind.label} left to fire.` };
   const left = choices.reduce((sum, [stackKey, other]) => sum + quantity(list[stackKey] ?? other), 0);
   const low = num(decl.ammo.low, 5);
-  return { ok: true, tracked: true, kind, key, weapon: nameOf(weapon), name: nameOf(next), fired, left, low: left <= low, data: { ...data, inventorylist: list, bookkeeping: { ...(data.bookkeeping ?? {}), spent } } };
+  // A volley short of shots (a full attack of 3 with 1 arrow left): what was fired, and how many were missing.
+  return { ok: true, tracked: true, kind, key, weapon: nameOf(weapon), name: nameOf(next), fired, ...(fired < want ? { short: want - fired } : {}), left, low: left <= low, data: { ...data, inventorylist: list, bookkeeping: { ...(data.bookkeeping ?? {}), spent } } };
 }
 // The shots' own word for a line in chat: "Arrows, bundle of 10" says "arrows", "Sling stones, pouch of 10"
 // "sling stones", "Quiver with 20 Arrows" "arrows"; one is "arrow".
