@@ -164,6 +164,8 @@ let damage = await tool("kraken_combat", { action: "damage-roll", recordId: tord
 assert(damage.damage.total === 15 && damage.damage.rolls[0].crit, `damage rolled twice, bonus and all: (5+2)+(6+2) = 15: ${JSON.stringify(damage.results)}`);
 view = (await tool("kraken_combat", { action: "view" })).entries;
 assert(view.find((entry) => entry.id === ogreEntry.id).wounds === 15, "the ogre takes 15");
+// Its damage line is a card (FG's x2, half and none buttons), as 5E's.
+assert(last(/\[DAMAGE\]/)?.roll?.card, `the damage line carries its card: ${JSON.stringify(last(/\[DAMAGE\]/)?.roll)}`);
 // A threat not confirmed (2 + 4 = 6): a hit, damage once.
 force(20, 2);
 results = (await tool("kraken_combat", { action: "attack", recordId: tordek.id, weapon: sword.item })).results;
