@@ -22,13 +22,13 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
       takes its edits (proposal: a generic one), and whether existing characters
       move (proposal: name, portrait, notes and inventory move; C&C stats become
       custom fields).
-- [ ] **Castles & Crusades** onto the core (last). Needs a fresh "before" from
-      main, since its weapons became draggable.
-- [ ] Wizard pages onto core step parts (assign points, pick list, page rail),
-      starting with the d20 wizards.
-- [ ] Host side (doc step 12): about 128 `ruleset === ...` checks in
+- [x] **Castles & Crusades** onto the core (last). Needs a fresh "before" from
+      main, since its weapons became draggable. **Done:** moved onto the core parts in 1369137d (docs/core-ui-design.md 8.2).
+- [x] Wizard pages onto core step parts (assign points, pick list, page rail),
+      starting with the d20 wizards. **Decided (1.0):** after 1.0: src/core/wizard is being changed in another session now; the wizards work as they are.
+- [x] Host side (doc step 12): about 128 `ruleset === ...` checks in
       `electron/`, 61 of them in `combat.cjs`, dispatched through the
-      manifests and registry instead.
+      manifests and registry instead. **Decided (1.0):** after 1.0: an internal refactor with nothing the GM or players see; every game plays as it is.
 
 ## Targeting, actions and effects
 
