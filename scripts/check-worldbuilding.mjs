@@ -57,7 +57,8 @@ const OLD = {
 };
 const OTHER = { id: "character-5e", type: "character", name: "Visitor", owner: "", visibility: "gm", data: { ruleset: "dnd5e", hp: { total: 9, wounds: 0 } } };
 
-const server = createTableServer({ ruleset: "Worldbuilding", saved: { records: [OLD, OTHER] } });
+const changes = [];
+const server = createTableServer({ ruleset: "Worldbuilding", saved: { records: [OLD, OTHER] }, onChange: (kind) => changes.push(kind) });
 const sockets = [];
 try {
   const info = await server.listen({ port: 0, password: "" });
@@ -78,8 +79,16 @@ try {
   assert(Object.values(moved.resources)[0].label === "HP" && Object.values(moved.resources)[0].value === 11 && moved.hp.total === 15 && moved.hp.wounds === 4, `HP is a resource: ${JSON.stringify(moved.resources)}`);
   assert(moved.legacyCnc.attributes.strength.score === 14 && moved.legacyCnc.level === 2, "the old data is kept under legacyCnc");
   assert(get("character-5e").data.ruleset === "dnd5e" && !get("character-5e").data.fields, "a character of another game is left alone");
-  const again = migrate({ ...moved, ruleset: undefined });
-  assert(again.legacyCnc && again.ruleset === "worldbuilding", "migrate is pure");
+  assert(changes.includes("records"), "the move marks the campaign's records to be saved");
+  // Opened again from what was saved: moved once, not again.
+  const reopened = createTableServer({ ruleset: "Worldbuilding", saved: { records: agent.records.list() } });
+  assert(JSON.stringify(reopened.agent.records.get("character-old").data) === JSON.stringify(moved) && !moved.legacyCnc.legacyCnc, "a moved character is not moved again");
+  await reopened.close?.();
+  // The same record in a C&C campaign stays C&C's.
+  const cnc = createTableServer({ ruleset: "Castles & Crusades", saved: { records: [OLD] } });
+  assert(!cnc.agent.records.get("character-old").data.ruleset && !cnc.agent.records.get("character-old").data.fields, "a C&C campaign's characters are left alone");
+  await cnc.close?.();
+  assert(migrate({ ...OLD.data, backstory: "Born at sea.", languagelist: { "id-00001": { name: "Common" } } }).notes.endsWith("Born at sea.") && label(migrate({ ...OLD.data, languagelist: { "id-00001": { name: "Common" } } }), "Languages")?.value === "Common", "backstory and languages carry over");
 
   // Create: the agent's build (as Create stamps it).
   const built = await tool("kraken_build_character", { spec: { name: "Ysolde", concept: "Smuggler captain", fields: [{ label: "Nerve", value: 3, formula: "2d6+{value}" }, { label: "Home", kind: "text", value: "Port Varn" }], resources: [{ label: "HP", value: 10, max: 12 }], items: ["Lantern"] } });
@@ -141,6 +150,47 @@ try {
   agent.dice.force([10]);
   const group = await tool("kraken_party_group_check", { kind: "check", attribute: "Strength", dc: 20 });
   assert(agent.chatLog(8).some((line) => /\[CHECK\] Strength 14 \[DC 20\]/.test(line.roll?.label ?? "") && line.roll.total === 24), `Old Bram's Strength field rolled: ${JSON.stringify(group)}`);
+
+  // The migrated character on the tracker: its damage holds through an edit of something else.
+  const bramEntry = (await tool("kraken_combat", { action: "add", recordId: OLD.id })).entries.find((item) => item.recordId === OLD.id);
+  await tool("kraken_combat", { action: "damage", id: bramEntry.id, amount: 3 });
+  out = await tool("kraken_character_edit", { id: OLD.id, changes: [{ path: "concept", value: "Ferryman" }] });
+  assert(out.hp.wounds === 7 && Object.values(out.resources).find((row) => row.label === "HP").value === 8, `Old Bram's damage holds: ${JSON.stringify(out.resources)}`);
+
+  // The GM's Create, as createBlank sends it: no HP resource, and the tracker and party sheet still take it.
+  const gm = await (async () => {
+    const ws = new WebSocket(`ws://127.0.0.1:${info.port}`);
+    const inbox = [];
+    ws.on("message", (raw) => inbox.push(JSON.parse(raw.toString())));
+    await new Promise((resolve) => ws.on("open", resolve));
+    sockets.push(ws);
+    ws.send(JSON.stringify({ type: "join", name: "GM", hostToken: info.hostToken }));
+    return { inbox, send: (msg) => ws.send(JSON.stringify(msg)) };
+  })();
+  const until = async (test, what) => {
+    const start = Date.now();
+    while (Date.now() - start < 3000) {
+      const found = test();
+      if (found) return found;
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    }
+    throw new Error(`waiting for ${what}`);
+  };
+  await until(() => gm.inbox.some((m) => m.type === "ok"), "the GM's seat");
+  gm.send({ type: "op", op: "create", req: "g1", input: { type: "character", name: "New character", visibility: "gm", data: blank() } });
+  const blankId = (await until(() => gm.inbox.find((m) => m.type === "op-result" && m.req === "g1"), "the GM's create")).id;
+  assert(get(blankId).data.ruleset === "worldbuilding" && !get(blankId).data.hp, "the GM's blank: Worldbuilding, no HP yet");
+  const blankEntry = (await tool("kraken_combat", { action: "add", recordId: blankId })).entries.find((item) => item.recordId === blankId);
+  await tool("kraken_combat", { action: "init", which: "all" });
+  await tool("kraken_combat", { action: "damage", id: blankEntry.id, amount: 2 });
+  const party = await tool("kraken_party_edit", { members: [OLD.id, ys.id, blankId] });
+  assert(party.members.length === 3 && party.members.some((member) => member.id === blankId), "a blank with no HP is on the tracker and the party sheet");
+
+  // Level up and class change are refused (no levels, no classes); an import is moved onto the sheet.
+  assert(await refused(() => tool("kraken_level_up", { id: ys.id })), "no level up");
+  assert(await refused(() => tool("kraken_class_change", { id: ys.id, mode: "reclass", className: "Fighter" })), "no class change");
+  const imported = await tool("kraken_character_import", { text: JSON.stringify({ format: "kraken-character", name: "Imported Ivo", data: { name: "Imported Ivo", attributes: { wisdom: { score: 16, prime: 1 } }, hp: { total: 6, wounds: 0 } } }) });
+  assert(get(imported.id).data.ruleset === "worldbuilding" && label(get(imported.id).data, "Wisdom")?.value === 16, `an import moved onto the sheet: ${JSON.stringify(imported)}`);
 
   // A player makes and edits their own (as the sheet sends it), rolls it, and cannot touch another's.
   const join = (name) =>

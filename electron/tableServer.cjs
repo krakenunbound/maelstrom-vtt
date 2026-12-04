@@ -3845,7 +3845,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
         const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
         importCharacter(agentHandle, msg.text, { owner, seat: client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name } })
-          .then(({ record, format, report }) => {
+          .then(({ record: imported, format, report }) => {
+            const record = worldbuilding.adoptImported(agentHandle, imported);
             addChat({ id: client.id, from: client.name, text: `Imported ${record.name}${client.role === "dm" ? "" : `, level ${Number(record.data?.level) || 0}`} (${format === "fg" ? "an XML file" : format === "foundry" ? "Foundry VTT" : format === "roll20" ? "Roll20" : format === "kraken" ? "Kraken" : "a file"}).`, at: Date.now() });
             answer({ ok: true, id: record.id, report });
           })
@@ -3865,6 +3866,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         const record = records.get(msg.id, seatOf(client));
         if (!record || (client.role !== "dm" && record.owner !== client.name)) {
           send(ws, { type: "error", reason: "You cannot level up that character." });
+          return;
+        }
+        if (worldbuilding.isWb(record)) {
+          send(ws, { type: "error", reason: "A Worldbuilding character has no levels: change its fields instead." });
           return;
         }
         const choices = msg.choices && typeof msg.choices === "object" ? { hp: msg.choices.hp === "average" ? "average" : "roll", subclass: text(msg.choices.subclass, "").slice(0, 120), asi: msg.choices.asi && typeof msg.choices.asi === "object" ? msg.choices.asi : {}, feat: text(msg.choices.feat, "").slice(0, 120), expertise: Array.isArray(msg.choices.expertise) ? msg.choices.expertise.slice(0, 4).map((key) => text(key, "").slice(0, 40)) : [], spells: Array.isArray(msg.choices.spells) ? msg.choices.spells.slice(0, 12).map((name) => text(name, "").slice(0, 120)) : [] } : {};
@@ -4016,6 +4021,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         const record = records.get(String(msg.id ?? ""), seatOf(client));
         if (!record || (client.role !== "dm" && record.owner !== client.name)) {
           send(ws, { type: "error", reason: "You cannot change that character's class." });
+          return;
+        }
+        if (worldbuilding.isWb(record)) {
+          send(ws, { type: "error", reason: "A Worldbuilding character has no classes: change its fields instead." });
           return;
         }
         changeClass(agentHandle, record, String(msg.mode), String(msg.className ?? ""), client.role === "dm" ? record.name : client.name).catch((error) =>

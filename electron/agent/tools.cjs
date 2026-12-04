@@ -398,6 +398,7 @@ const TOOLS = [
       const agent = needTable(ctx);
       const record = agent.records.get(args.id);
       if (!record) throw new Error(`No record ${args.id}.`);
+      if (worldbuilding.isWb(record)) throw new Error(`${record.name} is a Worldbuilding character: no levels (change its fields with kraken_character_edit).`);
       const { record: updated, gain, level } = await levelUp(agent, record, args.package, undefined, { hp: args.hp, subclass: args.subclass, asi: args.asi, feat: args.feat, expertise: args.expertise, spells: args.spells });
       return out({ id: updated.id, level, gain, hp: updated.data.hp.total, ...(dnd5e.is5e(updated) ? { prof: updated.data.prof } : dnd35.is35(updated) ? { bab: updated.data.bab } : adnd2e.is2e(updated) ? { thaco: updated.data.thaco } : require("../bfrpg.cjs").isBf(updated) ? { ab: updated.data.ab } : { bth: updated.data.bth }), expnext: updated.data.expnext });
     },
@@ -1063,6 +1064,7 @@ const TOOLS = [
       const table = needTable(ctx);
       const record = table.records.get(args.id);
       if (!record || record.type !== "character") throw new Error(`No character "${args.id}".`);
+      if (worldbuilding.isWb(record)) throw new Error(`${record.name} is a Worldbuilding character: no classes (change its fields with kraken_character_edit).`);
       const { record: updated, summary } = await changeClass(table, record, args.mode, args.className, "Agent");
       return out({ summary, level: updated.data.level, exp: updated.data.exp, expnext: updated.data.expnext, expnextsource: updated.data.expnextsource, hp: updated.data.hp, packages: Object.values(updated.data.packages ?? {}).map((pkg) => ({ name: pkg.name, level: pkg.level })) });
     },
@@ -1103,7 +1105,10 @@ const TOOLS = [
     async run(args, ctx) {
       const table = needTable(ctx);
       const body = args.text ?? (args.path ? fs.readFileSync(String(args.path), "utf8") : "");
-      const { record, format, report } = await importCharacter(table, body, { owner: String(args.owner ?? "").slice(0, 24) });
+      const { record: imported, format, report } = await importCharacter(table, body, { owner: String(args.owner ?? "").slice(0, 24) });
+      // Worldbuilding: moved onto its own sheet (attributes become fields; the import kept under legacyCnc).
+      const record = worldbuilding.adoptImported(table, imported);
+      if (worldbuilding.isWb(record)) return out({ id: record.id, name: record.name, format, report, concept: record.data.concept, fields: record.data.fields, resources: record.data.resources });
       return out({ id: record.id, name: record.name, format, report, level: record.data.level, race: record.data.race, hp: record.data.hp, ac: record.data.ac?.total });
     },
   },

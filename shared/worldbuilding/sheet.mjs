@@ -88,7 +88,10 @@ export const migrate = (old) => {
   if (old.ac?.total !== undefined && n(old.ac.total) !== 10) add({ label: "AC", kind: "number", value: n(old.ac.total) });
   const words = [old.race ?? old.species, ...rowsOf(old.packages).filter(([, pkg]) => String(pkg.packagetype ?? "").toLowerCase() === "class").map(([, pkg]) => `${pkg.name ?? ""}${pkg.level ? ` ${pkg.level}` : ""}`)].map((word) => String(word ?? "").trim()).filter(Boolean);
   data.concept = words.join(" ");
-  for (const key of ["alignment", "deity", "gender", "age", "height", "weight"]) if (String(old[key] ?? "").trim()) add({ label: key[0].toUpperCase() + key.slice(1), kind: "text", value: String(old[key]).slice(0, 200) });
+  for (const key of ["playername", "alignment", "deity", "gender", "age", "height", "weight", "personality", "ideals", "bonds", "flaws"]) if (String(old[key] ?? "").trim()) add({ label: key === "playername" ? "Player" : key[0].toUpperCase() + key.slice(1), kind: "text", value: String(old[key]).slice(0, 200) });
+  const languages = rowsOf(old.languagelist).map(([, row]) => String(row.name ?? "").trim()).filter(Boolean);
+  if (languages.length) add({ label: "Languages", kind: "text", value: languages.join(", ").slice(0, 200) });
+  if (String(old.backstory ?? "").trim()) data.notes = [String(data.notes ?? "").trim(), String(old.backstory).trim()].filter(Boolean).join("\n\n").slice(0, 8000);
   data.fields = fields;
   if (old.hp && n(old.hp.total) > 0) {
     data.resources = { "id-00001": { label: "HP", value: n(old.hp.total) - n(old.hp.wounds), max: n(old.hp.total) } };

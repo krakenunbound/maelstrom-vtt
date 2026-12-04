@@ -83,4 +83,11 @@ function migrateCampaign(records, ruleset) {
   return moved;
 }
 
-module.exports = { EDIT_PATHS, isWb, isWbRuleset, editWb, rollWb, dropWb, buildWb, migrateCampaign, blank: sheet.blank };
+// A character imported into a Worldbuilding campaign as C&C's (siege.cjs importCharacter: no data.ruleset) moves
+// onto the Worldbuilding sheet at once, as the older ones do when the campaign opens.
+function adoptImported(table, record) {
+  if (!isWbRuleset(table.ruleset?.()) || record?.type !== "character" || !sheet.needsMove(record.data)) return record;
+  return table.records.update(record.id, { data: sheet.migrate(record.data ?? {}) }, table.seat, { replace: true });
+}
+
+module.exports = { EDIT_PATHS, isWb, isWbRuleset, editWb, rollWb, dropWb, buildWb, migrateCampaign, adoptImported, blank: sheet.blank };
