@@ -191,7 +191,8 @@ try {
   // Released, Maelis is no one's: the player may still read her (released characters are for looking over), not change her.
   assert((await tool("kraken_record_get", { id: idOf(maelis) })).owner === "", "Maelis is no one's");
   // The player opens it again from a portrait no one holds.
-  await seat.click(`[data-portrait="${idOf(maelis)}"]`);
+  // The portraits hang over the desktop (87e7c654), an open sheet over their lower half: a click on the face's top.
+  await seat.click(`[data-portrait="${idOf(maelis)}"] .chip-face`, { position: { x: 20, y: 12 } });
   await seat.waitForSelector(`[data-charselect="${idOf(maelis)}"]:not([disabled])`, { timeout: 10000 });
   assert((await seat.textContent(`[data-charselect="${idOf(maelis)}"]`)).includes("Released"), "Maelis is offered again (released)");
   assert((await seat.textContent(`[data-charselect="${idOf(zhree)}"]`)).includes("Yours"), "Zhree is the player's");
@@ -232,8 +233,9 @@ try {
   await page.mouse.move(2, 2);
   await page.screenshot({ path: path.join(shots, "gm-list-edit-export.png") });
   await page.keyboard.press("Escape");
-  page.once("dialog", (dialog) => void dialog.accept());
+  // The GM confirms in Maelstrom's own question (src/ui/Ask.tsx), not a browser popup.
   await page.click(`[aria-label="Delete Bimz"]`);
+  await page.click('dialog.ask-dialog[open] [data-ask-answer="ok"]');
   for (let i = 0; i < 40 && (await tool("kraken_records_list", { type: "character" })).records.some((item) => item.name === "Bimz"); i++) await new Promise((resolve) => setTimeout(resolve, 150));
   assert(!(await tool("kraken_records_list", { type: "character" })).records.some((item) => item.name === "Bimz"), "Bimz deleted");
   await page.waitForFunction((id) => !document.querySelector(`[data-charselect="${id}"]`), idOf(bimz), { timeout: 10000 });
