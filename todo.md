@@ -79,7 +79,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 - [x] Locations: story records with a map pin. **Done (1.0):** location records with a map pin kind (MapPin.tsx).
 - [x] The GM's own handout pictures (drop a file on Images, then share). **Done (1.0):** drop on Images or its add button; share button per picture; kraken_books picture-add.
-- [ ] Full-text search across every active book.
+- [x] Full-text search across every active book. **Done (1.0):** Books window magnifier; kraken_books find; check-book-search.
 - [ ] An Options tab built from each manifest's option list (SiegeCore's
       hidden options, 5E, 2E).
 - [ ] Encounter "Place on this map" saves where tokens stand now; clicking

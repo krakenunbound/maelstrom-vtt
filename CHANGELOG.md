@@ -8,6 +8,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Search inside books:** the magnifier beside the Books window's search finds words in every page, story entry and record of the active books, with a snippet for each (players: the books shared with them). `kraken_books` find.
 - **Accessibility, each person's own** (Settings > You at the table > Accessibility): text size 85-150%, reduce motion (follow the device, on, off), and colour-blind-safe colours for sides, health and targets. `kraken_dice_settings` takes `textSize`, `reduceMotion` and `colorSafe`.
 - **Preload for players:** the scene bar's button sends the next scene's picture to every player's browser before it is shown, so it opens at once. `kraken_scenes` preload.
 - **Handouts of the GM's own:** drop a picture on Images (or use its add button) and it is kept with the campaign under This campaign, each with a share button. `kraken_books` picture-add, then show with book `@own`.
