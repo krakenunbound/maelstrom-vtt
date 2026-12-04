@@ -16,6 +16,7 @@ Collected here until the next major release.
 - **Getting started for players:** a card of their own (take your character, find your token, roll, say hello, make it yours) that ticks itself from what that player does, with a tour of what a player has; shown again from Settings > You. The GM's checklist stays the GM's. Both cards now sit above the windows, so a shared map no longer hides them.
 - **Fixed:** a player's token could vanish from their map for a moment after the GM rolled dice: a map update held back while dice land was applied over a newer one.
 - **Games defined by their books (game.json):** a natural 20 or 1 is cheered only on the game's tests (attacks, saves, checks, the party's group rolls; `naturalTests` to name others), no longer on initiative; experience awards add each character's class bonus or penalty (Strength 16: +10%); an end-to-end plan for D&D BECMI (with the GM's own Set 1 pack).
+- **Fantasy Grounds and Foundry data folders in Settings** (Table & Tools > Other programs' data folders): Maelstrom now reads Fantasy Grounds' own Data folder setting, and the GM may choose either folder; the modules list and FG's decals follow at once. Saving Map Studio's art folders no longer forgets Foundry's folder. The scripts honour `KRAKEN_FG_DATA` and FG's setting the same way.
 - `scripts/shot-sheets.mjs --themes light,dark`: the sheet, wizard, tracker and flow shots in light and dark table themes, so theme checks are screenshots.
 
 ## 1.0.1: The last of the list

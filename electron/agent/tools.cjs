@@ -2971,10 +2971,14 @@ const TOOLS = [
   {
     name: "kraken_folders",
     description:
-      "Maelstrom's folders for what a GM adds (the GM's Folders window, the folder button along the top): books and modules as .kpack (Packs/<game>, docs/kpack-format.md), sounds and music, this campaign's maps, dice, dice towers, GM icons, background decals and wallpapers. action list: each folder's path and how many files it holds; refresh: read them all again (new books show in Modules, new art and sounds in their pickers) while the table stays up, with no player disconnected. Put files in a folder first (a pack in its game's folder), then refresh.",
-    inputSchema: object({ action: { type: "string", enum: ["list", "refresh"] } }),
-    run(args, ctx) {
+      "Maelstrom's folders for what a GM adds (the GM's Folders window, the folder button along the top): books and modules as .kpack (Packs/<game>, docs/kpack-format.md), sounds and music, this campaign's maps, dice, dice towers, GM icons, background decals and wallpapers. action list: each folder's path and how many files it holds; refresh: read them all again (new books show in Modules, new art and sounds in their pickers) while the table stays up, with no player disconnected. Put files in a folder first (a pack in its game's folder), then refresh. action data (Settings > Table & Tools > Other programs' data folders): the Fantasy Grounds and Foundry VTT data folders Maelstrom reads (FG's modules to make packs from, its decals and art; Foundry's modules), each with where it came from (env: KRAKEN_FG_DATA; setting: the GM's choice; fg: Fantasy Grounds' own Data folder setting; default); with fgDataFolder and/or foundryDataFolder (a folder path on the GM's computer, \"\" to find it by itself), set them and read the books again.",
+    inputSchema: object({ action: { type: "string", enum: ["list", "refresh", "data"] }, fgDataFolder: string("data: Fantasy Grounds' data folder (the one holding modules, campaigns, extensions); \"\" finds it by itself"), foundryDataFolder: string("data: Foundry VTT's Data folder (the one holding modules, systems, worlds); \"\" finds it by itself") }),
+    async run(args, ctx) {
       if (!ctx.folders) throw new Error("The folders are the GM's Maelstrom app's.");
+      if (args.action === "data") {
+        const change = args.fgDataFolder !== undefined || args.foundryDataFolder !== undefined ? { ...(args.fgDataFolder !== undefined ? { fgDataFolder: String(args.fgDataFolder) } : {}), ...(args.foundryDataFolder !== undefined ? { foundryDataFolder: String(args.foundryDataFolder) } : {}) } : null;
+        return out(await ctx.folders.data(change));
+      }
       return out(args.action === "refresh" ? ctx.folders.refresh() : ctx.folders.list());
     },
   },

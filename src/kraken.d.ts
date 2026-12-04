@@ -121,8 +121,8 @@ export type KrakenApi = {
     install: () => Promise<UpdaterState>;
     onEvent: (handler: (state: UpdaterState) => void) => () => void;
   };
-  studioSettings?: (input?: { dungeondraftFolders?: string[]; packFolders?: string[] }) => Promise<StudioSettings>;
-  studioPickFolder?: (kind: "dd" | "pack") => Promise<string | null>;
+  studioSettings?: (input?: { dungeondraftFolders?: string[]; packFolders?: string[]; fgDataFolder?: string; foundryDataFolder?: string }) => Promise<StudioSettings>;
+  studioPickFolder?: (kind: "dd" | "pack" | "fg" | "foundry") => Promise<string | null>;
   studioOpenImage?: (input: { sceneId: string; name: string; picture: Uint8Array }) => Promise<{ url: string }>;
   onStudioSaved?: (handler: (event: { sceneId: string; picture: boolean }) => void) => () => void;
   copy: (text: string) => Promise<boolean | void>;
@@ -168,7 +168,10 @@ export type KrakenApi = {
 };
 
 // Map Studio's asset pack folders, and whether each is there.
-export type StudioSettings = { dungeondraftFolders: string[]; packFolders: string[]; found: Record<string, boolean> };
+// fgDataFolder, foundryDataFolder: the GM's choices ("" = found by itself); fgData, foundryData: the folders in use and
+// where they came from (env: KRAKEN_FG_DATA, setting, fg: Fantasy Grounds' own setting, default).
+export type DataFolderInUse = { folder: string; from: "env" | "setting" | "fg" | "default" };
+export type StudioSettings = { dungeondraftFolders: string[]; packFolders: string[]; fgDataFolder?: string; foundryDataFolder?: string; fgData?: DataFolderInUse; foundryData?: DataFolderInUse; found: Record<string, boolean> };
 
 // Kraken's updater: looked for once at launch; off from the source; what it found.
 export type UpdaterState = { status: "idle" | "off" | "checking" | "current" | "available" | "downloading" | "ready" | "installing" | "error"; current: string; version?: string; notes?: string; percent?: number; error?: string | null; reason?: string };

@@ -63,6 +63,7 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | List campaigns, make one | `kraken_campaigns`, `kraken_campaign_create` |
 | The start screen's campaign menu: Rename, Duplicate, Export .zip, Backups and restore (a backup at each Play and hourly while hosting, ten kept), Open folder, Delete (to the recycle bin) | `kraken_campaigns` action rename, duplicate, export, backups, backup, restore, folder, delete |
 | Settings > Open logs (the backend's and the window's rotating logs) | `kraken_logs` (open) |
+| Settings > Table & Tools > Other programs' data folders: Fantasy Grounds' data folder (KRAKEN_FG_DATA, else the GM's choice, else FG's own Data folder setting, else its default) and Foundry VTT's, each chosen or found by itself | `kraken_folders` action data (fgDataFolder, foundryDataFolder; `""` finds it by itself) |
 | Play (host) a campaign, leave; Internet with the router's port opened by itself (UPnP / NAT-PMP, closed on leave); the invite link (password in its #fragment), Copy, QR | `kraken_host` (internet, upnp; returns invite), `kraken_leave` |
 | See who is connected, what's going on | `kraken_status`, `kraken_players` |
 | The Players window's controls and the portraits' right-click: Ring bell, View as, Mark away, a raised hand lowered, the Ban list and Unban; a player's /afk, idle and raised hand (shown on their row and portrait); a dropped seat kept while it reconnects (lost) | `kraken_players` action ring, view-as, afk, lower, bans, unban |

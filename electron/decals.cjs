@@ -146,10 +146,12 @@ function createDecalLibrary({ folder, builtin = "", fgData = "", own = ["kraken"
     for (const game of foldersIn(folder)) {
       for (const name of filesIn(path.join(folder, game))) items.set(`lib/${game}/${name}`, { id: `lib/${game}/${name}`, name: prettyName(name), group: "Maelstrom assets", ruleset: game, file: path.join(folder, game, name), mime: mimeOf(name) });
     }
-    if (fgData) {
-      const fgDecals = path.join(fgData, "decals");
+    // (fgData may be asked for each time: the GM's Fantasy Grounds data folder, changed in Settings.)
+    const fgRoot = typeof fgData === "function" ? fgData() : fgData;
+    if (fgRoot) {
+      const fgDecals = path.join(fgRoot, "decals");
       for (const name of filesIn(fgDecals)) items.set(`fg/${name}`, { id: `fg/${name}`, name: prettyName(name), group: "Fantasy Grounds", file: path.join(fgDecals, name), mime: mimeOf(name) });
-      const vault = path.join(fgData, "vault");
+      const vault = path.join(fgRoot, "vault");
       let packs = [];
       try {
         packs = fs.readdirSync(vault).filter((name) => /\.(dat|zip|mod)$/i.test(name));
