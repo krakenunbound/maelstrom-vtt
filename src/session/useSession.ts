@@ -800,15 +800,17 @@ export function useSession() {
             const nextMap = msg as unknown as TableMap;
             const posSig = `${nextMap.sceneId ?? ""}|${(nextMap.tokens ?? []).map((t) => `${t.id}:${Math.round(t.x)},${Math.round(t.y)}`).join(";")}`;
             const sounds = Array.isArray(msg.sounds) ? (msg.sounds as { id: string; sound: string; gain: number; muffled?: boolean }[]) : [];
+            // The GM's map view works out what the GM hears (from the selected token or the view's middle).
+            const heardHere = !Array.isArray(msg.mapSounds);
             if (rolling.busy() && posSig === lastMapPosSig) {
               rolling.whenSettled(() => {
                 applyMap(nextMap);
-                sound.setPlaced(sounds);
+                if (heardHere) sound.setPlaced(sounds);
               });
             } else {
               lastMapPosSig = posSig;
               applyMap(nextMap);
-              sound.setPlaced(sounds);
+              if (heardHere) sound.setPlaced(sounds);
             }
           }
           if (msg.type === "library" && Array.isArray(msg.items)) setLibrary((current) => ({ ...current, [`${msg.module}|${msg.kind}`]: msg.items as LibraryItem[] }));
