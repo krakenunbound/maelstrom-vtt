@@ -37,7 +37,8 @@ function packText(pack, name, limit) {
   }
 }
 function creditsOf(pack) {
-  const name = CREDITS.find((one) => pack.entries.has(one));
+  // (A pack zipped by hand may spell it Credits.txt.)
+  const name = CREDITS.find((one) => pack.entries.has(one)) ?? [...pack.entries.keys()].find((one) => /^credits\.(txt|md)$/i.test(one));
   return name ? packText(pack, name, MAX_CREDITS).replace(/\r\n?/g, "\n").trim() : "";
 }
 const packTriggerCache = new Map();

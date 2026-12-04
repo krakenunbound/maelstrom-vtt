@@ -68,7 +68,12 @@ await tool({ action: "update", id: pinId, public: true });
 const shown = seen().find((label) => label.text === "Bell");
 assert(shown?.link?.kind === "sound" && shown.link.id === "sfx/Effects/Bell", `made public, the player sees it with its sound: ${JSON.stringify(shown)}`);
 assert(map.labels().find((label) => label.text === "The Caves")?.link?.id === "B2|id-0007", "a book page pin keeps its link");
-console.log("ok pins: a sound pin is the GM's until made public, then the player's with its sound");
+// An ambience folder dropped (the Sound window drags folders): placed as the drop's map-sound message places it.
+const drop = dropOnMap({ kind: "sound", sound: "ambience/Cave", soundKind: "ambience", label: "Cave" });
+map.addMapSound({ sound: drop.sound, x: 120, y: 80, name: drop.name }, gm);
+const placed = map.viewFor(gm, "").mapSounds?.find((item) => item.sound === "ambience/Cave");
+assert(placed && placed.name === "Cave" && placed.x === 120, `an ambience folder is placed on the map: ${JSON.stringify(map.viewFor(gm, "").mapSounds)}`);
+console.log("ok pins: a sound pin is the GM's until made public, then the player's with its sound; an ambience folder placed");
 
 // 4. A folder's sound to a player's own screen.
 const work = mkdtempSync(path.join(tmpdir(), "mvtt-map-links-"));
