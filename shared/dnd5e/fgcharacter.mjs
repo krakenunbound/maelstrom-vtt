@@ -84,9 +84,10 @@ export function fromFg5eCharacter(ch, rules) {
     ruleset: rules.rulesetId,
     name: String(ch.name ?? "").trim() || "Imported character",
     level,
-    species: String(ch.race ?? ch.racename ?? ""),
-    race: String(ch.race ?? ch.racename ?? ""),
-    ...(own("subrace") ? { ancestry: own("subrace") } : {}),
+    // FG: race "Halfling (Lightfoot)", racename "Halfling", subracename "Lightfoot".
+    species: String(ch.racename || ch.race || ""),
+    race: String(ch.racename || ch.race || ""),
+    ...(own("subracename") ? { ancestry: own("subracename") } : {}),
     background: own("background"),
     alignment: own("alignment"),
     deity: own("deity"),
@@ -195,7 +196,7 @@ export function toFg5eCharacter(record, { spells: library = [] } = {}) {
     classRows.map(([, pkg]) => ({
       name: S(pkg.name),
       level: N(single ? data.level : pkg.level),
-      hddie: D(`d${num(pkg.hitdie, num(data.hitdice?.die, 8))}`),
+      hddie: D(`1d${num(pkg.hitdie, num(data.hitdice?.die, 8))}`),
       hdused: N(single ? data.hitdice?.used : pkg.hdused),
       ...(pkg.subclass || (single && data.subclass) ? { specialization: S(pkg.subclass || data.subclass) } : {}),
     })),
@@ -257,11 +258,15 @@ export function toFg5eCharacter(record, { spells: library = [] } = {}) {
   for (const [prefix, slots] of [[lonePact ? "pactmagicslots" : "spellslots", data.slots], ["pactmagicslots", lonePact ? null : data.pactslots]])
     for (const [key, slot] of Object.entries(slots ?? {})) powermeta[`${prefix}${key.slice(1)}`] = { max: N(slot.max), used: N(slot.used) };
   const proficiencies = ["armor", "weapons", "tools"].flatMap((kind) => textOf(data.proficiencylist?.[kind]).map((name) => ({ name: S(`${kind === "armor" ? "Armor" : kind === "weapons" ? "Weapons" : "Tools"}: ${name}`) })));
+  const species = String(data.species || data.race || "");
+  const ancestry = String(data.ancestry ?? "");
+  const raceLine = !ancestry ? species : ancestry.toLowerCase().includes(species.toLowerCase()) ? ancestry : `${species} (${ancestry})`;
   const words = (key) => (typeof data[key] === "string" && data[key] ? { [key]: S(data[key]) } : {});
   return {
     name: S(record.name ?? data.name),
-    race: S(data.species || data.race || ""),
-    ...(data.ancestry ? { subrace: S(data.ancestry) } : {}),
+    race: S(raceLine),
+    racename: S(species),
+    ...(data.ancestry ? { subracename: S(data.ancestry) } : {}),
     ...Object.assign({}, ...["background", "alignment", "deity", "gender", "age", "height", "weight", "size", "senses", "appearance", "personalitytraits", "ideals", "bonds", "flaws", "notes", "playername", "concentration"].map(words)),
     level: N(data.level),
     exp: N(data.exp),
@@ -313,12 +318,13 @@ function writeNode(tag, node, depth) {
   if (node.$t === "windowreference") return `${pad}<${tag} type="windowreference">\n${pad}\t<class>${escapeXml(node.cls)}</class>\n${pad}\t<recordname>${escapeXml(node.recordname)}</recordname>\n${pad}</${tag}>\n`;
   if (node.$t === "formattedtext") return `${pad}<${tag} type="formattedtext">${node.v}</${tag}>\n`;
   if (node.$t === "number") return `${pad}<${tag} type="number">${Number.isFinite(node.v) ? node.v : 0}</${tag}>\n`;
-  if (node.$t) return `${pad}<${tag} type="${node.$t}">${escapeXml(node.v)}</${tag}>\n`;
+  // FG writes a line break in a plain text field as the two characters \n.
+  if (node.$t) return `${pad}<${tag} type="${node.$t}">${escapeXml(node.v).replace(/\r?\n/g, "\\n")}</${tag}>\n`;
   const safe = /^[A-Za-z_][\w.-]*$/.test(tag) ? tag : `id-${tag.replace(/\W/g, "")}`;
   return `${pad}<${safe}>\n${Object.entries(node).map(([key, value]) => writeNode(key, value, depth + 1)).join("")}${pad}</${safe}>\n`;
 }
 
 /** A Maelstrom 5E character as the XML file FG 5E's character import reads. */
 export function toFg5eXml(record, options = {}) {
-  return `<?xml version="1.0" encoding="utf-8"?>\n<root version="4.7" release="1.0|5E|CoreRPG:7">\n${writeNode("character", toFg5eCharacter(record, options), 1)}</root>\n`;
+  return `<?xml version="1.0" encoding="utf-8"?>\n<root version="5.1" release="11|CoreRPG:8">\n${writeNode("character", toFg5eCharacter(record, options), 1)}</root>\n`;
 }
