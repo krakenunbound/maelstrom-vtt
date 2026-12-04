@@ -35,6 +35,18 @@ async function buildMgt2(table, spec, owner, seat) {
   return { record, problems: built.problems };
 }
 
+// Is a Traveller Encumbered (shared/mgt2/bookkeeping.mjs: past STR + END + Athletics (strength) kg)?
+// Overloaded counts too. Never with the GM's encumbrance switch off.
+let books = null;
+async function encumbered(table, record) {
+  books ??= Promise.all([import(pathToFileURL(path.join(__dirname, "..", "shared", "bookkeeping", "bookkeeping.mjs")).href), import(pathToFileURL(path.join(__dirname, "..", "shared", "mgt2", "bookkeeping.mjs")).href)]);
+  const [bk, decl] = await books;
+  const switches = bk.switchesOf(table.options?.() ?? {});
+  if (!switches.encumbrance) return false;
+  const level = bk.encumbranceOf(decl.default, record.data, switches)?.level;
+  return Boolean(level?.heavier);
+}
+
 // A task: 2d6 + the characteristic's DM + the skill's level (untrained -3,
 // less Jack-of-all-Trades) + a modifier, against the difficulty's number
 // (Average 8); a Boon keeps the best two of 3d6, a Bane the worst. The margin
@@ -42,9 +54,12 @@ async function buildMgt2(table, spec, owner, seat) {
 async function taskMgt2(table, record, { skill = "", attribute = "", difficulty = 8, modifier = 0, boon = "", label } = {}, from) {
   const rules = await rulesMgt2();
   const data = rules.derive(record.data);
-  const { modifier: dm, label: tag } = rules.taskModifier(data, skill, String(attribute ?? "").toLowerCase().slice(0, 3));
+  const { modifier: dm, label: given, stat } = rules.taskModifier(data, skill, String(attribute ?? "").toLowerCase().slice(0, 3));
+  // Encumbered (bookkeeping's load by mass, unless the GM switched it off): DM-1 to a physical task.
+  const load = rules.PHYSICAL.includes(stat) ? await encumbered(table, { data }) : false;
+  const tag = load ? `${given} [ENCUMBERED -1]` : given;
   const target = Math.min(20, Math.max(2, Math.round(Number(difficulty) || 8)));
-  const total = dm + (Math.round(Number(modifier)) || 0);
+  const total = dm + (load ? -1 : 0) + (Math.round(Number(modifier)) || 0);
   const dice = boon === "boon" ? "3d6kh2" : boon === "bane" ? "3d6kl2" : "2d6";
   const rolled = table.act(`${dice}${total ? rules.signed(total) : ""}`, "check");
   const effect = rolled.total - target;
@@ -85,7 +100,9 @@ async function editMgt2(table, record, changes, seat) {
     else if (key === "careers") data.careers = (Array.isArray(value) ? value : []).slice(0, 12).map((item) => ({ name: String(item?.name ?? "").slice(0, 60), terms: Math.max(0, Math.round(Number(item?.terms) || 0)), rank: Math.max(0, Math.round(Number(item?.rank) || 0)), ...(item?.assignment ? { assignment: String(item.assignment).slice(0, 60) } : {}), ...(item?.title ? { title: String(item.title).slice(0, 60) } : {}) }));
     else if (/^skills\.[a-z0-9-]+$/.test(key) && value === null) delete data.skills?.[key.split(".")[1]];
     else if (NUMBERS.some((pattern) => pattern.test(key))) {
-      const n = Math.round(Number(value));
+      // A row's mass in kg keeps its fraction (0.25 kg), never below 0; every other number is whole.
+      const mass = /\.weight$/.test(key);
+      const n = mass ? Math.max(0, Math.round(Number(value) * 100) / 100) : Math.round(Number(value));
       if (!Number.isFinite(n) || Math.abs(n) > 1e7) throw new Error(`${key} needs a number.`);
       if (key.startsWith("skills.") && !rules.SKILLS[key.split(".")[1].split("-")[0]]) throw new Error(`No skill ${key.split(".")[1]}.`);
       setPath(data, key, key === "hp.wounds" ? Math.max(0, n) : n);
