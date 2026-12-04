@@ -23,7 +23,6 @@ const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir
 const page = await app.firstWindow();
 await page.setViewportSize({ width: 1600, height: 1000 }).catch(() => undefined);
 await page.waitForSelector("text=My Campaigns");
-page.on("dialog", (dialog) => void dialog.accept());
 const child = spawn(process.execPath, ["electron/agent/mcp-stdio.cjs"], { env, stdio: ["pipe", "pipe", "inherit"] });
 const answers = new Map();
 readline.createInterface({ input: child.stdout }).on("line", (line) => {
@@ -123,6 +122,7 @@ try {
   kept = await tool("kraken_books", { action: "page", book: handbook.id, page: first.id });
   assert(kept.blocks[0].kind === "twocol" && kept.blocks[1].kind === "header", `the header moved down: ${kept.blocks.map((block) => block.kind).join(", ")}`);
   await page.click(`${sheet} .book-block.kind-links [data-action="block-delete"]`);
+  await page.click('dialog.ask-dialog[open] [data-ask-answer="ok"]'); // confirmed in Maelstrom's own question (Ask.tsx)
   await settle(600);
   kept = await tool("kraken_books", { action: "page", book: handbook.id, page: first.id });
   assert(!kept.blocks.some((block) => block.kind === "links"), "the links block deleted");
@@ -154,6 +154,7 @@ try {
 
   // 5. Back to the book's own page.
   await page.click(`${sheet} [data-action="page-revert"]`);
+  await page.click('dialog.ask-dialog[open] [data-ask-answer="ok"]'); // confirmed in Maelstrom's own question (Ask.tsx)
   await page.waitForFunction((selector) => !document.querySelector(`${selector}`)?.dataset.edited, sheet, { timeout: 10000 });
   kept = await tool("kraken_books", { action: "page", book: handbook.id, page: first.id });
   assert(!kept.edited && kept.blocks.length === before.length, `back to the book's own page: ${kept.blocks.length} blocks, edited ${kept.edited}`);
