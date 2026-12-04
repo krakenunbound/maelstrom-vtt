@@ -217,7 +217,9 @@ try {
   await page.waitForSelector('[data-action="vision-preview"][aria-pressed="true"]');
   assert(!(await page.$('.map-corner [data-action="map-editor"]')), "previewing: the GM sees as a player (no editor)");
   // The GM still moves any token while seeing as a player (to watch what it sees as it goes).
+  // A player's token: seeing as the players do, a map with line of sight shows nothing but what their tokens see (3ccaebf8).
   const scout = await tool("kraken_token_place", { name: "Preview Scout", col: 2, row: 2 });
+  await tool("kraken_token_update", { id: scout.id ?? scout.token?.id, owner: "A test player" });
   await page.waitForSelector(`[data-token="${scout.id ?? scout.token?.id}"]`, { timeout: 10000 }).catch(() => undefined);
   const scoutClass = await page.getAttribute(`[data-token="${scout.id ?? scout.token?.id}"]`, "class").catch(() => "");
   assert(String(scoutClass).includes("token-draggable"), `previewing: the GM can still drag a token (${scoutClass})`);
