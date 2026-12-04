@@ -523,6 +523,20 @@ export function derive(input) {
   } else delete data.spellcasting;
   data.spellbook = Array.isArray(data.spellbook) ? data.spellbook.map(String) : [];
   data.prepared = Array.isArray(data.prepared) ? data.prepared.map(String) : [];
+  // What the sheet's Cast buttons, the cards and the tracker cast from: each prepared spell once (spells), and its
+  // copies prepared today and how many are cast since the last rest (spellrows, as 2E's memorized copies; the
+  // tracker refuses a spell not prepared, or with every copy cast).
+  const prepared = data.prepared.map((name) => name.trim()).filter(Boolean);
+  data.spells = [...new Map(prepared.map((name) => [name.toLowerCase(), name])).values()];
+  const wasRows = Object.values(input?.spellrows && typeof input.spellrows === "object" ? input.spellrows : {});
+  data.spellrows = Object.fromEntries(
+    data.spells.map((name, index) => {
+      const memorized = prepared.filter((item) => item.toLowerCase() === name.toLowerCase()).length;
+      const was = wasRows.find((row) => String(row?.name ?? "").toLowerCase() === name.toLowerCase());
+      const cast = Math.max(0, Math.min(memorized, Math.round(num(was?.cast, 0))));
+      return [String(index), { name, memorized, ...(cast ? { cast } : {}) }];
+    }),
+  );
   // The optional rule's ability roll: d20 + the bonus at or above this.
   data.abilityTarget = abilityTarget(level);
   data.darkvision = num(race.vision, 0);
