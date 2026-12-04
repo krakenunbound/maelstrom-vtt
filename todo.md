@@ -128,7 +128,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [x] Import a campaign .zip (export exists). **Done (1.0):** campaigns.cjs importZip, from the Campaigns window.
 - [x] Map Studio pictures in the rolling backups. **Done (1.0):** campaigns.cjs backup adds the pictures folder.
 - [x] Pause doesn't hold the character wizards or character improvement.
-- [ ] Lower: first-run GM checklist and tour, an Assistant GM role, a session
+- [ ] Lower: first-run GM checklist and tour. (Session timer done (1.0); an Assistant GM role, i18n, an add-on API and voice/video are not in 1.0, see docs/release-1.0.md; light themes and accessibility done.) Was: first-run GM checklist and tour, an Assistant GM role, a session
       timer, light/high-contrast themes, i18n, an add-on API on the manifests,
       voice/video.
 
@@ -169,7 +169,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 ## From the GM's FG walkthrough (FG Example1, 2026-11-15), not done yet
 
-- [ ] FG character import and export in FG's own XML for 5E (now: FG sheets come in mapped to C&C; export writes C&C only).
+- [x] FG character import and export in FG's own XML for 5E (now: FG sheets come in mapped to C&C; export writes C&C only). **Done (1.0):** 5E export as FG XML, round trip (check-fg5e-character-export).
 - [ ] Dropping a background, class or species on a 5E sheet with FG's choice prompts (pick 4 skills, +2 / +1, subrace). The wizard does it today.
 - [x] A campaign assets folder in the Assets window (tokens, portraits, images filters; drop a file onto its folder icon). A picture dropped on Kraken's window already opens as a map to share. **Done (1.0):** Assets > This campaign (check-campaign-assets).
 - [x] A Lights list to drag onto tokens (FG's token lights); the presets are in the token's light menu now. **Done (1.0):** the Effects window lists the lights (candle to light spell, and Darkness), each dragged onto a creature; the token's ring has the presets too.

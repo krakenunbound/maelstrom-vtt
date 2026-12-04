@@ -74,6 +74,7 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | Place, move (one, or several together), change (facing too), remove tokens | `kraken_token_place`, `kraken_token_move` (`ids`, `dcol`, `drow`), `kraken_token_update`, `kraken_token_remove` |
 | A token's ring (right-click): icon buttons round it (elevation, light, hide, combat, target, effects, sheet; a -7/+7 damage box in a fight), the gear for the whole menu | `kraken_token_hud` (token; full; close) |
 | Calendar moons: today's phase of each world's moons | `kraken_calendar` view (`moons`: name, phase, dayOfCycle, cycle) |
+| A 5E character as Fantasy Grounds 5E's own character XML, and back | `kraken_character_export` format fg; `kraken_character_import` |
 | Settings > Game Options: a game's own options (5E house rules, C&C's SiegeCore options) | `kraken_table_options` rules {KEY: value}; gameOptions true lists them |
 | Assets > This campaign: the campaign's own tokens, portraits and images | `kraken_campaign_assets` list (kind), add (kind, path) |
 | Magical darkness on a creature (moves with its token) | `kraken_effects` apply preset darkness / deeper-darkness; `kraken_token_update` darkness (true, feet, null) |
