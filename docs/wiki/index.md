@@ -4,7 +4,7 @@ Maelstrom VTT is a free virtual tabletop. The game master (GM) runs Maelstrom on
 
 ![The GM's table: the crypt of The Empty Watchtower in torchlight](../screenshots/gm-crypt.jpg)
 
-> **Maelstrom is in beta.** The version is in the app's title bar. Expect a few rough edges, and please report what you find (see [Troubleshooting and FAQ](troubleshooting-and-faq.md)).
+> **Maelstrom 1.0.** The first full release; the version is in the app's title bar. Please report what you find (see [Troubleshooting and FAQ](troubleshooting-and-faq.md)).
 
 ## What Maelstrom does
 
