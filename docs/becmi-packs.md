@@ -339,7 +339,8 @@ as written.
 ## 3. Pages and story
 
 As kpack-format.md says: one `refpage` per section, in reading order; boxed
-read-aloud text in a `blue` frame; the book's tables inside the pages as
+read-aloud text in `<frame>` (packs made when this said a `blue` frame are
+mended with `npm run repair-read-aloud`); the book's tables inside the pages as
 `<table>` and, when they are rolled on, also as `tables` records. An
 adventure's keyed areas are `encounter` records, with a `battle` for each
 fight and a `treasureparcels` for each hoard (coins: `PP`, `GP`, `EP`, `SP`,

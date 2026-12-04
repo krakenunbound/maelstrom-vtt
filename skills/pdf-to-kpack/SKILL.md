@@ -451,9 +451,19 @@ before and after the boxed part, each marker alone on its own line:
 
 Frames `build_book_records.py` accepts: `blue`, `green`, `brown`, `pink`,
 `yellow`, `grey`, `sidebar`, `book`, `page`, `picture`, `noframe`, `text1`-
-`text5`. Frames do not nest, an image marker cannot sit inside one, and a
-read-aloud box is never a page frame: a `<!-- frame: blue -->` block gets no
-Read aloud button.
+`text5`, and the two read-aloud block frames `boxed` and `sea`. Frames do not
+nest, and an image marker cannot sit inside one. Only `boxed` and `sea` are
+read aloud (the whole block gets the button): a `<!-- frame: blue -->` block
+gets no Read aloud button. Prefer `<frame>` for a printed read-aloud box; use
+`<!-- frame: boxed -->` only when the whole block is one box read aloud.
+
+**Packs made with the earlier guide** (it put read-aloud boxes in a `blue`, or
+`grey`, page frame) are mended with
+`npm run repair-read-aloud -- "<pack.kpack or folder>" --dry`, then without
+`--dry`. It touches only packs made from a PDF: every `blue` block, and the
+`grey` blocks of an adventure that has no `blue` one, become `<frame>` text;
+sidebars, other frames, a rules book's grey notes and text already holding a
+`<frame>` are kept. The old pack is kept in `.repair-backup`.
 
 ### 6.3 Links
 
@@ -814,7 +824,8 @@ Refresh), and hand over, and nothing less:
   conversion. Gate 6 fails it.
 - **A game Maelstrom lacks filed as "reference"** without asking (section 2).
 - **Read-aloud boxes put in a page frame** (`<!-- frame: blue -->`): they get
-  no Read aloud button. Use `<frame>` (section 6.2).
+  no Read aloud button. Use `<frame>` (section 6.2); a pack already made that
+  way is mended with `npm run repair-read-aloud`.
 - **Numbers read from the wrong row or column** of a printed table (a class's
   to-hit one level band off): check each band's first and last level against
   the book's summary table, not only the class's own page.

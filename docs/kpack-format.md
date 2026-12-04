@@ -198,6 +198,10 @@ Examples of each common type, as Maelstrom's own packs hold them:
   Frames: `text1`-`text5`, `blue`, `green`, `brown`, `pink`, `yellow`, `grey`,
   `sidebar`, `book`, `page`, `picture`, `noframe`. These frames are
   decoration; read-aloud text is a `<frame>` inside the text (see Text below).
+  Two block frames are read-aloud themselves: `boxed` and `sea` (the whole
+  block gets the GM's Read aloud button). A PDF pack made with the earlier
+  guide, which put read-aloud in a `blue` (or `grey`) frame, is mended with
+  `npm run repair-read-aloud -- "<pack.kpack>" [--dry]`.
 - **refindex** (the book's contents, one per book). A page is either its own `refpage` record, named by the
   entry's `listlink`, or (Fantasy Grounds' newer layout) kept inside the entry itself: the entry then has the
   page's `blocks` (and `text`), and Maelstrom reads it from there. Prefer `refpage` records in a new pack:
