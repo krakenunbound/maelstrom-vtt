@@ -34,13 +34,13 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 - [x] Magical darkness as an effect on a token (map darkness areas exist). **Done (1.0):** Darkness and Deeper Darkness effects (check-carried-light-dark).
 - [x] Lights carried by items (for now the light goes on the bearer). **Done (1.0):** an equipped light item lights its bearer's token.
-- [ ] 3.5E spell resistance for spells cast from their text.
+- [x] 3.5E spell resistance for spells cast from their text. **Done (1.0):** the caster level check on spells cast from text (check-dnd35).
 - [ ] Basic Fantasy spells are book pages, not records, so its casting has
       nothing to cast yet.
-- [ ] Damage cards for every game's damage lines (only 5E damage and heals,
-      and spells cast from text, get one now).
-- [ ] Effects on tokens in scenes that aren't open catch up on game time only
-      when the scene is shown.
+- [x] Damage cards for every game's damage lines (only 5E damage and heals,
+      and spells cast from text, get one now). **Done (1.0):** 3.5E, 2E, Basic Fantasy, C&C, Traveller, CoreRPG-style damage roll with a card.
+- [x] Effects on tokens in scenes that aren't open catch up on game time only
+      when the scene is shown. **Done (1.0):** game time reaches every scene's tokens (check-offscene-effects).
 - [x] Sleep's drifting Zzz overlaps the template's "Sleep (caster)" label.
 
 ## From 2026-11-20
@@ -80,8 +80,8 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [x] Locations: story records with a map pin. **Done (1.0):** location records with a map pin kind (MapPin.tsx).
 - [x] The GM's own handout pictures (drop a file on Images, then share). **Done (1.0):** drop on Images or its add button; share button per picture; kraken_books picture-add.
 - [x] Full-text search across every active book. **Done (1.0):** Books window magnifier; kraken_books find; check-book-search.
-- [ ] An Options tab built from each manifest's option list (SiegeCore's
-      hidden options, 5E, 2E).
+- [x] An Options tab built from each manifest's option list (SiegeCore's
+      hidden options, 5E, 2E). **Done (1.0):** Settings > Game Options for 5E and C&C (check-game-options); 3.5E and 2E options stay where they are in Settings.
 - [x] Encounter "Place on this map" saves where tokens stand now; clicking
       spots on the map for each NPC is not built. **Done (1.0):** Pick spots (check-encounter-spots).
 - [x] Two items with the same name, one identified and one not, can show the
@@ -104,10 +104,10 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [ ] Supplies panel and sheet rest buttons for C&C and Worldbuilding (they
       come once those sheets are on the core); check that Fate and Forged show
       what applies to them now that they are.
-- [ ] Penalties shown but not yet applied to rolls: speed, 3.5E's check
-      penalty, the 5E variant encumbrance's disadvantage.
-- [ ] C&C's encumbrance is SiegeCore's own setting; the bookkeeping switch
-      doesn't turn it off.
+- [x] Penalties shown but not yet applied to rolls: speed, 3.5E's check
+      penalty, the 5E variant encumbrance's disadvantage. **Done (1.0):** 5E variant encumbrance applies its effect (speed, disadvantage on Str/Dex/Con checks, saves, attacks) and 3.5E armor check penalty reaches skills (check-dnd35).
+- [x] C&C's encumbrance is SiegeCore's own setting; the bookkeeping switch
+      doesn't turn it off. **Done (1.0):** the switch reaches SiegeCore's load (check-cnc-load-switch).
 - [ ] Loads not counted: Traveller (its gear has no weights), Forged (chosen
       per score).
 - [x] A burnt-out lantern must be relit by hand. **Done (1.0):** relit from the owner's oil as game time passes (not yet during combat rounds).
@@ -171,7 +171,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 - [ ] FG character import and export in FG's own XML for 5E (now: FG sheets come in mapped to C&C; export writes C&C only).
 - [ ] Dropping a background, class or species on a 5E sheet with FG's choice prompts (pick 4 skills, +2 / +1, subrace). The wizard does it today.
-- [ ] A campaign assets folder in the Assets window (tokens, portraits, images filters; drop a file onto its folder icon). A picture dropped on Kraken's window already opens as a map to share.
+- [x] A campaign assets folder in the Assets window (tokens, portraits, images filters; drop a file onto its folder icon). A picture dropped on Kraken's window already opens as a map to share. **Done (1.0):** Assets > This campaign (check-campaign-assets).
 - [ ] A Lights list to drag onto tokens (FG's token lights); the presets are in the token's light menu now.
 - [x] Moon phases on the calendar (each world's moons and their cycles, from its books). **Done (1.0):** each world's moons drawn by day (check-moons).
 - [x] A table's result dragged onto a sheet field (it drags into notes and chat as text today). **Done (1.0):** the core Field takes the drop.

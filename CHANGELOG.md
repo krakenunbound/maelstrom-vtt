@@ -8,6 +8,15 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Settings > Game Options:** each game's own options from its rules (5E's house rules, C&C's SiegeCore options), grouped, the GM's to change, read-only for players. `kraken_table_options` rules and gameOptions.
+- **Assets > This campaign:** the campaign's own tokens, portraits and images. Drop files on a kind or use its add button; tokens and portraits show in the art pickers, and a player gets one only once it is in use. `kraken_campaign_assets`.
+- **Backups keep the campaign's own folders:** its Maps (handouts, the GM's maps) and Assets go into every backup, and a restore puts them back.
+- **Damage cards in every game:** 3.5E, AD&D 2E, Basic Fantasy, C&C, Traveller and the CoreRPG-style games now roll damage with a card (x2, half, none), as 5E did.
+- **3.5E spell resistance** on spells cast from their text: the caster level check, d20 + caster level, against each target's SR.
+- **Game time on maps put away:** effects on tokens of scenes not on the table age as game time passes (a torch burns out there too).
+- **C&C:** the GM's encumbrance switch now reaches SiegeCore's load (off: counted, no slowing or penalty).
+- **Fixed:** the GM's party sheet was sent the players' copy of the parcel, so an item's Who gets choice was lost and assigned items were never handed out from the sheet.
+- **Fixed:** the party sheet and tracker could stop updating while 3D dice were still counted as rolling (a window in the background); they now wait four seconds at most.
 - **Encounters: Pick spots and Quick Map.** Pick spots: click a square for each creature in turn; the encounter keeps the spots for that map, and Add to tracker uses the tokens standing there. Quick Map: a picture made a map, with the party and the enemies placed in zones you pick on a 3x3 grid.
 - **Magical darkness on a creature:** Darkness and Deeper Darkness are effects in the Effects window; dropped on a creature, the darkness moves with its token and hides what is inside from normal sight (Devil's Sight, truesight and blindsight see in).
 - **Lights carried by items:** an equipped torch or candle, or a lantern or lamp with oil in the pack, lights its bearer's token by itself; unequipped or dropped, the light goes out.
