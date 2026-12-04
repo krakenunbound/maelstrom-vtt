@@ -182,7 +182,9 @@ try {
   await gmSheet.locator('[data-part="supplies"]').waitFor();
   await shoot(page, "4-gm-supplies");
   await tool("kraken_windows", { action: "open", kind: "settings" });
-  const section = page.locator('section[data-setting="bookkeeping"], [data-setting="bookkeeping"]').first();
+  // Settings is in tabs (bc8e471e): Bookkeeping is its own tab.
+  await page.locator('.settings-tabs [data-setting="bookkeeping"]').click({ timeout: 10000 });
+  const section = page.locator('input[data-setting="bookkeeping-encumbrance"]');
   await section.waitFor({ timeout: 10000 });
   await section.scrollIntoViewIfNeeded();
   await shoot(page, "5-gm-settings-bookkeeping");
