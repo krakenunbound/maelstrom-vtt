@@ -15,7 +15,8 @@ import { createRequire } from "node:module";
 import { _electron as electron } from "playwright-core";
 const { readPack } = createRequire(import.meta.url)("../electron/packs.cjs");
 
-const out = process.argv[2];
+// With no folder named (the suite runs every verify script bare), the temp folder.
+const out = process.argv[2] || path.join(tmpdir(), "kraken-new-dm-ui");
 mkdirSync(out, { recursive: true });
 const LIB = path.join(process.env.USERPROFILE, "Documents", "Kraken VTT", "Packs");
 const GAMES = [
