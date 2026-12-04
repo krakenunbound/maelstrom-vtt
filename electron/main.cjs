@@ -468,6 +468,9 @@ function createWindow() {
   // neither reads nor writes the GM's window state.
   const at = /^(-?\d+),(-?\d+)$/.exec(process.env.KRAKEN_WINDOW_AT ?? "");
   const state = at || headless ? null : savedWindowState();
+  // A test run that must not take the GM's mouse and keyboard (KRAKEN_WINDOW_QUIET=1): shown without focus, and its
+  // page not slowed in the background, so dice and timers run as they would in front.
+  const quiet = process.env.KRAKEN_WINDOW_QUIET === "1";
   const win = new BrowserWindow({
     width: state?.bounds.width ?? 1440,
     height: state?.bounds.height ?? 900,
@@ -484,6 +487,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      ...(quiet ? { backgroundThrottling: false } : {}),
     },
   });
 
@@ -491,7 +495,8 @@ function createWindow() {
     if (headless) return;
     // Maximized or full screen again, as it was left.
     if (state?.maximized) win.maximize();
-    win.show();
+    if (quiet) win.showInactive();
+    else win.show();
     if (state?.fullScreen) win.setFullScreen(true);
   });
   if (!at && !headless) keepWindowState(win);
