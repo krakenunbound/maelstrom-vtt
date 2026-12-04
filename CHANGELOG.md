@@ -8,6 +8,12 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Turn timer** (Settings > Combat, off by default): each turn counts down on every screen, with a chime and Time at zero, and can end the turn by itself. `kraken_table_options` turnTimer, turnTimerEnd.
+- **Side icons:** drag the friend, neutral or foe icon from the tracker onto a row or a token to set its side.
+- **Table results onto sheets:** drag a table's result onto a sheet's field to fill it in.
+- **Containers inside containers:** weight adds up through the chain (a bag of holding's contents never count), loops are refused, and the inventory shows the nesting.
+- **Lanterns relit from oil:** a lantern or lamp that burns out as game time passes is refilled from its owner's oil and lit again.
+- **Fixed:** a save with any effect on the creature threw an error since 1 December (a helper the save's advantage tags read was missing).
 - **Search inside books:** the magnifier beside the Books window's search finds words in every page, story entry and record of the active books, with a snippet for each (players: the books shared with them). `kraken_books` find.
 - **Accessibility, each person's own** (Settings > You at the table > Accessibility): text size 85-150%, reduce motion (follow the device, on, off), and colour-blind-safe colours for sides, health and targets. `kraken_dice_settings` takes `textSize`, `reduceMotion` and `colorSafe`.
 - **Preload for players:** the scene bar's button sends the next scene's picture to every player's browser before it is shown, so it opens at once. `kraken_scenes` preload.

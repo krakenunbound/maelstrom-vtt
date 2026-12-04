@@ -97,7 +97,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [x] Confirm a note keeps its `[[1d6]]` text after editing (the UI test can
       skip that step silently).
 - [x] Chat languages (alpha.92).
-- [ ] Lower: a turn timer. (Quick-slot pages done: four pages of twelve.)
+- [x] Lower: a turn timer. (Quick-slot pages done: four pages of twelve.) **Done (1.0):** Settings > Combat > Turn timer (check-turn-timer).
 
 ## Bookkeeping and rest
 
@@ -110,7 +110,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
       doesn't turn it off.
 - [ ] Loads not counted: Traveller (its gear has no weights), Forged (chosen
       per score).
-- [ ] A burnt-out lantern must be relit by hand.
+- [x] A burnt-out lantern must be relit by hand. **Done (1.0):** relit from the owner's oil as game time passes (not yet during combat rounds).
 - [ ] Apeira Astra ammunition counting is off: its kits sell guns but no ammo.
 - [ ] Check these rules against the books (written from memory): 2E load
       steps; natural healing in 2E, Basic Fantasy and C&C; Traveller healing.
@@ -174,11 +174,11 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [ ] A campaign assets folder in the Assets window (tokens, portraits, images filters; drop a file onto its folder icon). A picture dropped on Kraken's window already opens as a map to share.
 - [ ] A Lights list to drag onto tokens (FG's token lights); the presets are in the token's light menu now.
 - [x] Moon phases on the calendar (each world's moons and their cycles, from its books). **Done (1.0):** each world's moons drawn by day (check-moons).
-- [ ] A table's result dragged onto a sheet field (it drags into notes and chat as text today).
+- [x] A table's result dragged onto a sheet field (it drags into notes and chat as text today). **Done (1.0):** the core Field takes the drop.
 - [ ] FG's encounter **Random** (an encounter rolled up) and **Quick Map** (a picture, the encounter, the party's and the enemies' spots on a 3x3 grid, made into a map).
-- [ ] Faction icons to drag onto creatures (FG's tracker menu); a click on the side cycles it now.
+- [x] Faction icons to drag onto creatures (FG's tracker menu); a click on the side cycles it now. **Done (1.0):** friend/neutral/foe icons in the tracker footer, dropped on a row or a token.
 - [ ] Portraits and tokens for the bundled adventures' creatures (Cinder Barrow, Empty Watchtower, Mill at Hob's Ford, Silent Hulk, Salvage Rights, Lamp in the Rock).
-- [ ] Containers nested inside containers (Foundry's dnd5e has them); a vehicle sheet of its own (Foundry's vehicle actor); a per-player light mode (Foundry's colour scheme).
+- [x] Containers nested inside containers (Foundry's dnd5e has them); a vehicle sheet of its own (Foundry's vehicle actor); a per-player light mode (Foundry's colour scheme). **Done (1.0):** nested containers with weight roll-up and loop refusal; a vehicle sheet and a per-player light mode (each person's own theme, done) stay apart.
 - [ ] **Last: S-tier dice.** FG's dice look better than Kraken's. Make Kraken's own to that standard (not copies of FG's paid dice): materials, numbers, the roll's weight and bounce.
 
 ## Housekeeping
