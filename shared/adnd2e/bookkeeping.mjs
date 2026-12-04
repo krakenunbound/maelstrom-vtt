@@ -6,8 +6,6 @@
 // call in 2E: Kraken says so in chat.
 // Kept beside the manifest (the registry attaches it as manifest.bookkeeping).
 
-const ALLOW = "abilities.strength.weightallow";
-
 /** @type {import("../rulesets/types").BookkeepingSpec} */
 export default {
   ammo: { recover: 0.5, low: 5 },
