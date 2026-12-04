@@ -5,8 +5,8 @@ window.MaelstromRoomActions = (() => {
   function point(value, name) {
     if (!Array.isArray(value) || value.length !== 2 || !value.every(Number.isFinite))
       throw Error(name + ' must be [x, y] in grid squares.');
-    const grid = studio().project.grid;
-    return {x:value[0] * grid, y:value[1] * grid};
+    // Squares along the map's grid, its offset and cell height too (agent-grid.js).
+    return window.KrakenAgentGrid.toPx(studio().project, value[0], value[1]);
   }
   function asset(id, field) {
     const found = studio().assets.find(a => a.id === id);

@@ -33,15 +33,17 @@ Windows and `~/.config/kraken-vtt` on Linux.
 | Portraits for any campaign | `Documents/Kraken VTT/Portraits/` (subfolders allowed) | Every campaign's portrait pickers, under **My portraits** | Picked by hand; found by a creature's name; a Race subfolder is a fallback for new characters |
 | Tokens or portraits for one campaign | The Assets window, **This campaign** (files land in `Documents/Kraken VTT/Campaigns/<campaign>/Assets/tokens` or `/portraits`) | That campaign only; it travels with the campaign's export | Picked by hand |
 | A shareable set of character pairs and creature art | One `.kpack` in `Documents/Kraken VTT/Art Packs/` | Every campaign; character pairs only in the games they serve | New characters get a pair by Race, class and gender at random; creatures get theirs by name |
-| Floors, walls, doors, props and light sources for maps | One `.mod` in a folder listed in **Settings > Map Studio art > Art packs** | Map Studio's art library | Painted onto maps in Map Studio |
+| Floors, walls, doors, props and light sources for maps | One `.mod` in a folder listed in **Settings > Map Studio art > Art packs**, or inside an art pack (`.kpack` with `"mapArt": true`) in `Documents/Kraken VTT/Art Packs/` | Map Studio's art library | Painted onto maps in Map Studio |
 
 Rules of thumb:
 
 - One picture for one GM: the Tokens or Portraits folder.
 - A set to share, or art that should be chosen **automatically** for new
   characters by Race and class: an art pack.
-- Art for building maps: a Map Studio pack. The Art Packs folder is **not**
-  read by Map Studio, and Map Studio packs are not tokens.
+- Art for building maps: a Map Studio pack (a `.mod`), or map art inside an
+  art pack (section 5, "Map art in an art pack"). Map Studio reads an art
+  pack only when its `kraken-pack.json` has `"mapArt": true`, and only its
+  `images/` folder; map art is never tokens.
 
 ## 2. Tokens
 
@@ -293,6 +295,9 @@ Map Studio, MVTT's map maker, paints maps from art packs. Its library reads:
   Grounds is installed);
 - `.mod` files in every folder listed in **Settings > Map Studio art > Art
   packs** (`kraken_studio` `action: "settings"`, `packFolders`);
+- art packs (`.kpack`) in `Documents/Kraken VTT/Art Packs/` whose
+  `kraken-pack.json` has `"mapArt": true` (see "Map art in an art pack"
+  below);
 - Dungeondraft packs (`.dungeondraft_pack`) in the folders listed there under
   **Dungeondraft packs**;
 - single pictures added with the library's **＋ (Add artwork)** button
@@ -300,7 +305,10 @@ Map Studio, MVTT's map maker, paints maps from art packs. Its library reads:
 
 To add the GM's own map art, make a `.mod` and put it in a folder of its own
 (for example `Documents/Kraken VTT/Map Art`, made by hand; MVTT does not make
-this folder), then add that folder in **Settings > Map Studio art**.
+this folder), then add that folder in **Settings > Map Studio art**. Or put
+the same `images/` folder in an art pack (below), to share map art and
+character art as one file. Map Studio reads its packs when it opens, when
+its folders are changed in Settings, and on **Folders > Refresh**.
 
 ### The .mod format
 
@@ -311,13 +319,15 @@ Mire Map Art.mod
 ├── definition.xml
 ├── thumbnail.png                       (optional)
 └── images/
-    ├── Floors/Peat bog.webp            + Peat bog.xml
-    ├── Floors/Plank walk.webp           + Plank walk.xml
-    ├── Walls/Reed fence wall brush.webp + Reed fence wall brush.xml
-    ├── Doors/Door, reed.webp           + Door, reed.xml
-    ├── Items/Eel trap.webp             + Eel trap.xml
-    ├── Effects/Peat brazier.webp       + Peat brazier.xml
-    └── Terrain Objects/Cattails.webp   + Cattails.xml
+    ├── Floors/Peat bog.webp                + Peat bog.xml
+    ├── Floors/Plank walk.webp              + Plank walk.xml
+    ├── Walls/Reed fence.webp               + Reed fence.xml
+    ├── Walls/Reed fence_end.webp           + Reed fence_end.xml
+    ├── Paths/Boardwalk.webp                + Boardwalk.xml
+    ├── Doors & windows/Door, reed.webp     + Door, reed.xml
+    ├── Furniture/Eel trap.webp             + Eel trap.xml
+    ├── Effects & lights/Peat brazier.webp  + Peat brazier.xml
+    └── Plants & trees/Cattails.webp        + Cattails.xml
 ```
 
 - **No `db.xml` or `client.xml`**: a module with records is an adventure, not
@@ -333,8 +343,12 @@ Mire Map Art.mod
   </root>
   ```
 
-  A pack with no sidecar at all is not listed. A picture without one counts
-  100 pixels per square.
+  A picture without one counts 100 pixels per square. A pack with no
+  sidecar at all is taken at **256 pixels per square** (MVTT's own scale)
+  and says so: the library's tooltip and the agent's `library` mark its art
+  `gridAssumed`. Give sidecars when the pack is drawn at another scale.
+  (In the Fantasy Grounds `modules` folder a pack still needs at least one
+  sidecar, so FG's other picture modules stay out of the library.)
 - `definition.xml`, as the shipped packs have it:
 
   ```xml
@@ -350,6 +364,20 @@ Mire Map Art.mod
   Packs with the same file name are read once (the shipped ones first), so
   never name a pack after a shipped one.
 
+### Map art in an art pack
+
+An art pack (section 4) can carry map art too. Add `"mapArt": true` to its
+`kraken-pack.json` and an `images/` folder laid out exactly as a `.mod`'s
+(kinds as folders, optional `.xml` sidecars, the same scale rules). Map
+Studio then lists those pictures under the pack's file name (`Mire Folk` for
+`Mire Folk.kpack`); the rest of the pack (characters, creatures) is not map
+art. Without `"mapArt": true` Map Studio does not read the pack.
+
+```json
+{ "format": "kraken-pack", "version": 3, "kind": "art-pack", "id": "mire-folk",
+  "name": "Mire Folk Art", "mapArt": true, "made": "2026-12-04T00:00:00.000Z" }
+```
+
 ### Scale
 
 Draw every picture of a pack at one scale. MVTT's packs use **256 pixels per
@@ -359,11 +387,13 @@ by its `gridsize`: a 1024 x 1024 floor at 256 covers 4 x 4 squares; a
 
 ### Kinds
 
-The library sorts art into kinds by folder and name. For a GM's own pack the
-rules are (`studio/web/library-sort.js`, first match wins):
+The library sorts art into kinds by folder and name, the same for every
+pack, MVTT's own and the GM's (`studio/web/library-sort.js`, first match
+wins):
 
 | Folder under `images/` or file name | Kind |
 |---|---|
+| a folder named after a kind (any case): `Walls`, `Doors & windows`, `Floors`, `Ground & water`, `Dungeon tiles`, `Roofs`, `Paths`, `Furniture`, `Objects`, `Items`, `Plants & trees`, `Terrain & scatter`, `Shore & sea`, `Effects & lights`, `Markers` | that kind |
 | `Markers` | Markers |
 | `Effects` | Effects & lights |
 | `Items` | Items |
@@ -376,13 +406,12 @@ rules are (`studio/web/library-sort.js`, first match wins):
 | a folder starting with `Forge ` | Objects |
 | anything else | Other |
 
-Folder matches are exact (`images/Floors/Stone/` is not `Floors`; keep one
-folder level under `images/`), and the name tests match any part of a name
-(`Barstool` holds "bars" and comes out as Doors & windows: rename it
-`Stool, bar`). The folder names MVTT's own packs use (`Furniture`, `Plants & trees`,
-`Effects & lights`...) only count for MVTT's own packs; in a GM's pack they
-come out as **Other**. Art of kind Other is still found by searching its
-name. Floors also get the `tiles` mark when their folder path holds
+A kind's folder counts as the first folder under `images/` too
+(`images/Furniture/Chairs/` is Furniture); the other folder rules are exact
+(`images/Tiles/Roofs`). The name tests match any part of a name
+(`Barstool` holds "bars" and comes out as Doors & windows when its folder is
+not a kind: rename it `Stool, bar`). Art of kind Other is still found by
+searching its name. Floors also get the `tiles` mark when their folder path holds
 `Floors`, `Ground` or `Backgrounds`.
 
 ### Each kind of map art
@@ -396,10 +425,13 @@ name. Floors also get the `tiles` mark when their folder path holds
   right**, transparent above and below the wall. MVTT's are 1024 x 64 at
   256 per square: 4 squares long, a quarter square thick. The Wall tool
   repeats it along a line, joins it at corners and gives it a line-of-sight
-  wall. In a GM's pack, a strip is wall art **only if its name holds both
-  "wall" and "brush"** (`Reed fence wall brush`); other walls can still be
-  placed as single pictures. End caps (`_end`) are used only with MVTT's own
-  packs and Dungeondraft packs.
+  wall. Every picture in a pack's `Walls` folder is a wall strip (outside
+  a Walls folder, a picture whose name holds both "wall" and "brush" is one
+  too). An **end cap** is a picture of the same name with `_end` in the
+  same folder (`Reed fence_end`): the Wall tool puts it at the strip's open
+  ends by itself, and it is not listed as a strip of its own.
+- **Paths** (roads, streams, boardwalks). A strip like a wall's, in a
+  `Paths` folder: the Wall tool draws it without a line-of-sight wall.
 - **Doors and windows.** Seen from above, closed, transparent around it, one
   square wide: 256 x 64 at 256 per square. Put "door" or "window" (or gate,
   portcullis, bars, hatch) in the name, and keep it out of the `Items`,
@@ -459,8 +491,11 @@ from the tools' own descriptions. A campaign must be hosted for most of them
 7. Map art: `kraken_studio` `{ "action": "settings", "packFolders": [...] }`
    (this replaces the list: include the folders already there), then
    `kraken_map_studio` `{ "action": "library", "pack": "Mire Map Art" }`.
-   Every picture should list a sensible `kind` and `squares`. Place a few on
-   a new map, `render` it, and look.
+   Every picture should list a sensible `kind` and `squares`, wall strips
+   `wallArt`, paths `path` (and `gridAssumed` when the pack has no
+   sidecars). Map art in an art pack: `kraken_folders` refresh, then the
+   same `library` with the art pack's file name as `pack`. Place a few on a
+   new map, draw a wall with a strip, `render` it, and look.
 8. `kraken_ui_screenshot` shows what the GM sees. Judge tokens on a map at
    normal zoom and zoomed in.
 
@@ -515,10 +550,12 @@ Documents/Kraken VTT/
 - [ ] Art pack: `kraken-pack.json` with `"kind": "art-pack"`; a file name
       unlike MVTT's four; pair pictures WebP; `rulesets` with the art
       library's names; `_Token` and `_Portrait` suffixes for creatures.
-- [ ] Map pack: `.mod`, no `db.xml`/`client.xml`, a `gridsize` sidecar for
-      every picture, one scale (256 per square), seamless floors, wall
-      strips named "... wall brush", door names with "door"; folder added in
-      Settings > Map Studio art.
+- [ ] Map pack: `.mod` (or an art pack with `"mapArt": true`), no
+      `db.xml`/`client.xml`, kinds as folders under `images/`, a `gridsize`
+      sidecar for every picture (or none: 256 per square assumed), one scale,
+      seamless floors, wall strips in `Walls` with `_end` caps, paths in
+      `Paths`, door names with "door"; folder added in Settings > Map Studio
+      art (an art pack: in Art Packs).
 - [ ] Nothing you have no right to share is in a pack meant for sharing.
 - [ ] Checked in the app: `kraken_folders` refresh, `kraken_art`, a token
       placed, a screenshot looked at.

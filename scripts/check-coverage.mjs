@@ -174,7 +174,7 @@ const STUDIO = {
   saveBtn: "export", portableBtn: "export", closeMapBtn: "tabs", viewCloseBtn: "tabs", undoBtn: "undo", redoBtn: "redo",
   refreshAssets: "library", allAssets: "library", favoriteAssets: "library", recentAssets: "library", subscriptionBtn: "library",
   addAsset: "place", railDelete: "remove", eraseTool: "remove", drawTool: "wall", layoutDice: "generate", layoutGo: "generate",
-  closeSave: "save", closeDiscard: "tabs", saveKrakenBtn: "kraken",
+  closeSave: "save", closeDiscard: "tabs", saveKrakenBtn: "kraken", pictureCreate: "open", "start:picture": "open",
   waterRailBtn: "water", pathEditPoints: "path", pathSortOver: "wall", pathSortUnder: "wall", fgOpenBtn: "fgopen", atlasBadge: "floors", ddPackBtn: "ddpacks", fillTerrainBtn: "floor", wsPlayBtn: "render",
   // rail modes
   "mode:view": "map", "mode:layers": "layer", "mode:paint": "place", "mode:fx": "weather", "mode:los": "wall", "mode:regions": "region", "mode:sounds": "sound",
@@ -192,7 +192,7 @@ const VIEW_ONLY = new Set(["libraryBtn", "railFit", "panTool", "closeProjects", 
 const STANDALONE_ONLY = new Set(["fgSaveBtn", "exportOpen", "exportCropReset", "exportCancelBtn", "exportGoBtn", "start:sample"]);
 // Editor controls kraken_map_studio does not do yet (printed on every run, so they are not forgotten).
 const NOT_YET = new Map([
-  ["artBtn", "add your own art to the library"], ["pictureCreate", "a new map from a picture on this computer"], ["start:picture", "a new map from a picture"],
+  ["artBtn", "add your own art to the library"],
   ["duplicateBtn", "duplicate the selection"], ["groupBtn", "group"], ["ungroupBtn", "ungroup"], ["lockBtn", "lock art"], ["alignBtn", "align tops"],
   ["prefabSaveBtn", "save an assembly"], ["prefabPlaceBtn", "place an assembly"],
 ]);
