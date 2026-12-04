@@ -558,15 +558,18 @@ machine is free, and warn the user first):
 ## 8. Light and dark themes in every game
 
 Every new look, and every new game, must read well in light and dark themes,
-and must not break any other game. No script shoots themes yet, so check by
-hand (on a test profile, never the GM's own campaign):
+and must not break any other game. Shoot them (on test profiles, never the
+GM's own campaign):
 
-1. Set the table theme with `kraken_table_options` `theme`: a dark one
-   (`""` Maelstrom, `dungeon`) and a light one (`parchment`,
-   `modern-light`).
-2. In each theme, as the GM at full screen and as a player in Chrome at
-   2560x1440: open the sheet (every tab), the wizard (every step), the
-   tracker in a fight, the party sheet, a roll card in chat.
+1. `node scripts/shot-sheets.mjs make <root> "<game>"` once, then
+   `shoot`, `wizard`, `tracker` and `flow` `<root> <out> "<game>" --themes
+   light,dark`: the GM at full screen and the player in Chrome at
+   2560x1440, in `parchment` and `modern-light` (light) and `""` Maelstrom
+   and `dungeon` (dark); each shot's name ends in `-theme-<id>`. `--dry`
+   prints what would be shot and opens nothing. Any theme id, `maelstrom`
+   or `all` works too (`scripts/lib/shot-args.mjs`).
+2. By hand (`kraken_table_options` `theme`), what the script does not
+   shoot: the party sheet and a roll card in chat, in the same themes.
 3. Look for: text that does not contrast with its background, inputs that
    vanish, a missing or empty tab, icons that disappear, overflow.
 4. When a change touches shared CSS or a core part, repeat for every game on
@@ -578,7 +581,6 @@ hand (on a test profile, never the GM's own campaign):
 - The one pack game with an end-to-end plan (`scripts/e2e/rulesets.mjs`,
   D&D BECMI) needs the GM's own Set 1 pack; no pack game ships with
   Maelstrom, so no plan of one is `shipped`.
-- `scripts/shot-sheets.mjs` has no theme option: theme checks are by hand.
 - `src/ui/themes.ts` `suggestedThemeForRuleset` names ids (`cc`, `becmi`,
   `coc`) that are not real manifest ids (`cnc`, `packbecmi`).
 - `combat.cjs` and `siege.cjs` branch per game by name; the per-game hooks

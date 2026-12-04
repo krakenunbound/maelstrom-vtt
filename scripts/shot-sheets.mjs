@@ -26,6 +26,11 @@
 // again with the build after it: the same characters in both. games is a
 // comma-separated list of scripts/e2e/rulesets.mjs names (default all).
 // Windows open on the left monitor (KRAKEN_WINDOW_AT) and are closed at the end.
+//
+//   --themes light,dark   shoot, flow, wizard and tracker once in each table theme (theme ids, maelstrom, or light =
+//                         parchment + modern-light, dark = maelstrom + dungeon, all); each shot's name ends in
+//                         -theme-<id>. Without it the names are as before.
+//   --dry                 print the games, the themes and the shots' name endings, and open nothing.
 import "./loopback.mjs";
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync, readFileSync } from "node:fs";
@@ -35,8 +40,25 @@ import readline from "node:readline";
 import { _electron as electron, chromium } from "playwright-core";
 import { CHROME } from "./lib/chrome.mjs";
 import { RULESETS } from "./e2e/rulesets.mjs";
+import { parseShotArgs, themeName } from "./lib/shot-args.mjs";
 
-const [mode, ...rest] = process.argv.slice(2);
+const { mode, rest, themes, dry } = (() => {
+  try {
+    return parseShotArgs(process.argv.slice(2));
+  } catch (error) {
+    console.log(error.message);
+    process.exit(2);
+  }
+})();
+// The theme of the run under way (null: the table's own, the names as before).
+let THEME = null;
+const themed = (slug) => (THEME === null ? slug : `${slug}-theme-${themeName(THEME)}`);
+// After hosting: the table's theme for everyone (the GM's screen and the player's), changed live.
+async function applyTheme(tool) {
+  if (THEME === null) return;
+  await tool("kraken_table_options", { theme: THEME });
+  await settle(1500);
+}
 const AT = (process.env.KRAKEN_WINDOW_AT ?? "-2500,40").split(",").map(Number);
 const settle = (ms = 500) => new Promise((resolve) => setTimeout(resolve, ms));
 const slugOf = (text) => text.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -93,12 +115,17 @@ if (mode === "diff") {
 }
 
 if (!["make", "shoot", "flow", "wizard", "tracker"].includes(mode)) {
-  console.log("node scripts/shot-sheets.mjs make <root> [games] | shoot|flow|wizard|tracker <root> <out> [games] | diff <before> <after> [<before again>]");
+  console.log("node scripts/shot-sheets.mjs make <root> [games] | shoot|flow|wizard|tracker <root> <out> [games] [--themes light,dark] [--dry] | diff <before> <after> [<before again>]");
   process.exit(2);
 }
 const root = rest[0];
 const out = mode === "make" ? null : rest[1];
 const games = gamesFrom(mode === "make" ? rest[1] : rest[2]);
+const runs = mode === "make" || !themes ? [null] : themes;
+if (dry) {
+  console.log(JSON.stringify({ mode, root, out, games, themes: runs.map((theme) => (theme === null ? null : themeName(theme))), names: runs.map((theme) => (theme === null ? "" : `-theme-${themeName(theme)}`)), ...(mode === "make" && themes ? { note: "make ignores --themes" } : {}) }));
+  process.exit(0);
+}
 mkdirSync(root, { recursive: true });
 if (out) mkdirSync(out, { recursive: true });
 const notes = [];
@@ -224,7 +251,7 @@ async function shoot(game) {
   const made = path.join(root, slugOf(game), "made.json");
   if (!existsSync(made)) return note(`${game}: not made`);
   const { character } = JSON.parse(readFileSync(made, "utf8"));
-  const slug = slugOf(game.replace(/\s*\(SRD\)/, "-srd"));
+  const slug = themed(slugOf(game.replace(/\s*\(SRD\)/, "-srd")));
   // A copy, so every shoot starts from the same saved table.
   const profile = mkdtempSync(path.join(tmpdir(), "kraken-sheets-"));
   cpSync(path.join(root, slugOf(game)), profile, { recursive: true });
@@ -238,6 +265,7 @@ async function shoot(game) {
     await tool("kraken_host", { campaignId: campaign.id, port, password: PASSWORD });
     await page.waitForSelector("text=Hosting", { timeout: 30000 });
     await settle(2500);
+    await applyTheme(tool);
     const tabsOf = (where) => where.$$eval(".cc-sheet [data-sheet-tab]", (items) => items.map((item) => item.getAttribute("data-sheet-tab")));
     const everyTab = async (where, who, frame) => {
       await where.waitForSelector(".cc-sheet", { timeout: 20000 });
@@ -274,7 +302,7 @@ async function shoot(game) {
 async function flow(game) {
   const plan = RULESETS[game];
   if (!existsSync(path.join(root, slugOf(game), "made.json"))) return note(`${game}: not made`);
-  const slug = slugOf(game.replace(/\s*\(SRD\)/, "-srd"));
+  const slug = themed(slugOf(game.replace(/\s*\(SRD\)/, "-srd")));
   const profile = mkdtempSync(path.join(tmpdir(), "kraken-sheets-"));
   cpSync(path.join(root, slugOf(game)), profile, { recursive: true });
   const port = 47800 + Math.floor(Math.random() * 150);
@@ -301,6 +329,7 @@ async function flow(game) {
     await tool("kraken_host", { campaignId: (Array.isArray(campaigns) ? campaigns : campaigns.campaigns ?? [])[0].id, port, password: PASSWORD });
     await page.waitForSelector("text=Hosting", { timeout: 30000 });
     await settle(2500);
+    await applyTheme(tool);
     await walk(page, "gm", ".charselect-card");
     browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ["--mute-audio"] });
     const seat = await join(browser, port);
@@ -335,7 +364,7 @@ const signatureOf = (where, root) =>
 async function wizardShots(game) {
   const plan = RULESETS[game];
   if (!existsSync(path.join(root, slugOf(game), "made.json"))) return note(`${game}: not made`);
-  const slug = slugOf(game.replace(/\s*\(SRD\)/, "-srd"));
+  const slug = themed(slugOf(game.replace(/\s*\(SRD\)/, "-srd")));
   for (const who of ["gm", "player"]) {
     const profile = mkdtempSync(path.join(tmpdir(), "kraken-sheets-"));
     cpSync(path.join(root, slugOf(game)), profile, { recursive: true });
@@ -348,6 +377,7 @@ async function wizardShots(game) {
       await tool("kraken_host", { campaignId: (Array.isArray(campaigns) ? campaigns : campaigns.campaigns ?? [])[0].id, port, password: PASSWORD });
       await page.waitForSelector("text=Hosting", { timeout: 30000 });
       await settle(2500);
+      await applyTheme(tool);
       let where = page;
       if (who === "player") {
         browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ["--mute-audio"] });
@@ -423,7 +453,7 @@ async function trackerShots(game) {
   const made = path.join(root, slugOf(game), "made.json");
   if (!existsSync(made)) return note(`${game}: not made`);
   const { character } = JSON.parse(readFileSync(made, "utf8"));
-  const slug = slugOf(game.replace(/\s*\(SRD\)/, "-srd"));
+  const slug = themed(slugOf(game.replace(/\s*\(SRD\)/, "-srd")));
   const profile = mkdtempSync(path.join(tmpdir(), "kraken-sheets-"));
   cpSync(path.join(root, slugOf(game)), profile, { recursive: true });
   const port = 47800 + Math.floor(Math.random() * 150);
@@ -448,6 +478,7 @@ async function trackerShots(game) {
     await tool("kraken_host", { campaignId: (Array.isArray(campaigns) ? campaigns : campaigns.campaigns ?? [])[0].id, port, password: PASSWORD });
     await page.waitForSelector("text=Hosting", { timeout: 30000 });
     await settle(2500);
+    await applyTheme(tool);
     const listed = await tool("kraken_books", { action: "list" });
     const shelf = Array.isArray(listed) ? listed : listed.books ?? [];
     const ctx = { ruleset: game, plan, page, tool, port, shelf, problem: (what, detail) => note(`${game}: ${what} ${detail ?? ""}`), check: (ok) => Boolean(ok) };
@@ -533,10 +564,14 @@ for (const game of games) {
     note(`${game}: no plan in scripts/e2e/rulesets.mjs`);
     continue;
   }
-  try {
-    await (mode === "make" ? make(game) : mode === "flow" ? flow(game) : mode === "wizard" ? wizardShots(game) : mode === "tracker" ? trackerShots(game) : shoot(game));
-  } catch (error) {
-    note(`${game}: stopped: ${error.message.split("\n")[0]}`);
+  // Each theme its own run from the made profile (a wizard's or the tracker's clicks change the table).
+  for (const theme of runs) {
+    THEME = theme;
+    try {
+      await (mode === "make" ? make(game) : mode === "flow" ? flow(game) : mode === "wizard" ? wizardShots(game) : mode === "tracker" ? trackerShots(game) : shoot(game));
+    } catch (error) {
+      note(`${game}${theme === null ? "" : ` (${themeName(theme)})`}: stopped: ${error.message.split("\n")[0]}`);
+    }
   }
 }
 if (out) console.log(`\n${readdirSync(out).filter((file) => file.endsWith(".png")).length} shots in ${out}`);
