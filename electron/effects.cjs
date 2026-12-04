@@ -86,7 +86,8 @@ function createEffects(table) {
     const parts = String(label ?? "").split(";").map((part) => part.trim()).filter(Boolean);
     const named = /^[a-z]+\s*:/i.test(parts[0] ?? "") || /^(grant)?(adv|dis)[a-z]+$/i.test(parts[0] ?? "") || effectsLib.conditionsOf(parts[0] ?? "").length > 0;
     const rest = named ? parts : parts.slice(1);
-    if (effectsLib.lightOf(label) && rest.length > 0 && rest.every((part) => /^light\s*:/i.test(part))) return "light";
+    // Magical darkness (DARK:) is listed and handled with the lights.
+    if ((effectsLib.lightOf(label) || effectsLib.darknessOf(label) > 0) && rest.length > 0 && rest.every((part) => /^(light|dark)\s*:/i.test(part))) return "light";
     if (effectsLib.conditionsOf(label).length && rest.every((part) => effectsLib.conditionsOf(part).length > 0)) return "condition";
     return effectsLib.toneOf(label) === "bad" ? "debuff" : "buff";
   }
