@@ -1240,7 +1240,7 @@ Run on the stage-4 build (`a2a79f4`) and this one:
 
 All pass. **Ruleset checks** (the 3.1 grep): src 0; electron 128 after the merge (main brought three more).
 
-**Worldbuilding was not moved.** Decision 7 sends it to the generic core sheet, but today a Worldbuilding character is a C&C record. Create (`createBlank`) stamps no `data.ruleset`, so `sheetFor` gives it `CCSheet` and the C&C host takes its edits; the Worldbuilding manifest's `sheet` Ref is never consulted. The inherit sheet (4.4: attribute categories the user makes, inventory, abilities, notes) is a new sheet with new data, so three things need the user's answer first: what Create stamps in a Worldbuilding campaign, which host takes its edits, and what happens to the characters already made (left on `CCSheet`, or moved).
+**Worldbuilding moved (1.0).** Create stamps `data.ruleset: "worldbuilding"`; `electron/worldbuilding.cjs` takes its edits as typed (`shared/worldbuilding/sheet.mjs`): a concept, custom fields (a number rolls d20 + it, or its own formula), resources (HP is what the tracker wounds), inventory, coins, abilities and notes. Older characters move once when the campaign opens, their data kept under `legacyCnc`; New character makes this sheet (no wizard).
 
 **Not started in this stage:**
 - Castles & Crusades: main has since changed `CCSheet`'s weapons (they drag onto a creature), so it needs a fresh before from merged main.
