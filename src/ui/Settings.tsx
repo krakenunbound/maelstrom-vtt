@@ -1116,8 +1116,13 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
 const TIMER_PRESETS = [30, 60, 90, 120];
 function TurnTimerSetting({ session }: { session: Session }) {
   const seconds = session.options.turnTimer ?? 0;
-  const [custom, setCustom] = useState(seconds > 0 && !TIMER_PRESETS.includes(seconds));
+  // Other: picked here, or a time none of the presets is (set by an agent, kraken_table_options turnTimer).
+  const [picked, setCustom] = useState(false);
+  const custom = picked || (seconds > 0 && !TIMER_PRESETS.includes(seconds));
   const [typed, setTyped] = useState(String(seconds || 45));
+  useEffect(() => {
+    if (seconds > 0) setTyped(String(seconds));
+  }, [seconds]);
   const keep = (text: string) => {
     const value = Math.round(Number(text));
     if (Number.isFinite(value) && value >= 5) session.setTableOptions({ turnTimer: Math.min(3600, value) });

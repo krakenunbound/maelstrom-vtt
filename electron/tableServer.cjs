@@ -1476,6 +1476,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // The timer as a seat is sent it: the seconds a turn has and the milliseconds left as it is sent (each seat counts
   // from when it arrives, so no two clocks need agree); none when off, or when the seat cannot see whose turn it is.
   function turnTimerState(view) {
+    turnTimerTick();
     if (!options.turnTimer || !turnClock.key || (view && !view.active)) return null;
     const left = Math.max(0, options.turnTimer * 1000 - (Date.now() - turnClock.startedAt));
     return { seconds: options.turnTimer, left, ...(options.turnTimerEnd ? { endAtZero: true } : {}) };
