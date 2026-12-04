@@ -1229,6 +1229,16 @@ span.ct-init { display: inline-block; }
 .books-open b { display: block; font-size: 0.88rem; }
 .books-open small { color: var(--muted); font-size: 0.74rem; }
 .books-search { width: 100%; }
+/* Search inside books: the toggle beside the search box, and its hits (a few words round each match marked). */
+.books-search-row { display: flex; align-items: center; gap: 6px; }
+.books-search-row .books-search { flex: 1; min-width: 0; }
+.books-inside { flex: none; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; color: var(--muted); }
+.books-inside.on { color: var(--brass); border-color: var(--brass); background: var(--brass-soft); }
+.books-find { flex: 1; min-height: 0; overflow: auto; }
+.books-find .books-find-hits { max-height: none; }
+.book-page-link .books-find-where { color: var(--muted); }
+.book-page-link .books-find-snippet { color: var(--text); opacity: 0.85; overflow-wrap: anywhere; }
+.books-find-snippet mark { color: inherit; background: color-mix(in srgb, var(--brass) 35%, transparent); border-radius: 2px; padding: 0 1px; text-decoration: underline; text-decoration-color: var(--brass); }
 .share-button { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
 .share-button.on { color: #10263a; background: #5cb8ff; border-color: #5cb8ff; }
 .book-window { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px; height: 100%; min-height: 0; }

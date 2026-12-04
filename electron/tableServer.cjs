@@ -877,6 +877,30 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     }
     return { results };
   };
+  // The words of every book the seat may read (the GM: the campaign's active books; a player: those shared with
+  // them), pages and records, accents and case aside, ranked, at most 50 (electron/bookSearch.cjs). A page the GM
+  // changed is searched as the seat reads it.
+  const bookSearch = books?.textEntries ? require("./bookSearch.cjs").createBookSearch(books) : null;
+  const findInBooks = async (client, query, limit = 50) => {
+    if (!bookSearch) return { query: String(query ?? ""), total: 0, results: [] };
+    const ids = [...shelf.active].filter((id) => canRead(client, id));
+    for (const id of ids) {
+      const file = books.file?.(id);
+      if (file) await prepareModule(file);
+    }
+    const { plainText } = require("./books.cjs");
+    const edited = (book) => {
+      const found = new Map();
+      for (const [key, page] of bookEdits) {
+        if (!key.startsWith(`${book}|`)) continue;
+        const words = page.blocks.flatMap((block) => [block.text, block.text2, block.caption]).filter((value) => typeof value === "string").map(plainText).join(" ");
+        found.set(key.slice(book.length + 1), { name: page.name, text: words });
+      }
+      return found;
+    };
+    // Only the seat's books, checked again after the wait (one made inactive or unshared meanwhile is left out).
+    return bookSearch.search(ids.filter((id) => shelf.active.has(id) && canRead(client, id)), query, { limit, edited });
+  };
   const contentsFor = (book) => {
     const own = books.contents(book);
     const chapters = bookContents.get(book);
@@ -2467,6 +2491,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       };
       try {
         if (url.pathname === "/book/list") return json({ books: shelfFor(client), ruleset, ...shelfView(client) });
+        // The words of every book this seat may read (Books' Search inside books).
+        if (url.pathname === "/book/find") {
+          findInBooks(client, url.searchParams.get("q") || "").then(json, () => nothing());
+          return;
+        }
         // A book's cover, for Modules (the GM chooses what to make active); its content needs it active.
         if (url.pathname === "/book/cover") return canRead(client, book) || (client.role === "dm" && fits(books?.info(book))) ? void Promise.resolve(books.coverSmall ? books.coverSmall(book) : books.cover(book)).then(picture, () => nothing()) : nothing();
         if (url.pathname === "/book/picture") return canSeePicture(client, book, url.searchParams.get("file") || "") ? picture(books.picture(book, url.searchParams.get("file") || "")) : nothing();
@@ -5047,6 +5076,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (file) await prepareModule(file);
       return contentsFor(book);
     },
+    // The words of every active book (Books' Search inside books); player: as that player would find them.
+    findInBooks: (query, { player = "", limit = 50 } = {}) => findInBooks(player ? { role: "player", name: String(player) } : { role: "dm" }, query, limit),
     bookPage: async (book, page) => {
       if (!books) throw new Error("There are no books here.");
       const file = books.file?.(book);
