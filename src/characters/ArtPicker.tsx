@@ -39,6 +39,8 @@ export function ArtPicker({
   race = "",
   onPick,
   onClose,
+  onPickFolder,
+  randomFolder = "",
 }: {
   session: Session;
   kind: "portrait" | "token";
@@ -47,6 +49,10 @@ export function ArtPicker({
   race?: string;
   onPick: (id: string | null) => void;
   onClose: () => void;
+  // A creature's tokens: the folder shown chosen instead of one picture, each token placed picks one of its pictures at
+  // random (Foundry's randomized wildcard images). randomFolder: the one chosen now.
+  onPickFolder?: (folder: string) => void;
+  randomFolder?: string;
 }) {
   const [items, setItems] = useState<ArtItem[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -115,6 +121,19 @@ export function ArtPicker({
   const needle = search.trim().toLowerCase();
   const matches = (items ?? []).filter((item) => (needle ? item.name.toLowerCase().includes(needle) : !group || item.group === group));
   const title = kind === "portrait" ? "Choose a portrait" : "Choose a token";
+  // The folder the shown pictures are in: the longest one their ids share (tokens/Goblins); "" for none.
+  const folder = useMemo(() => {
+    if (!onPickFolder || needle || !group) return "";
+    const ids = (items ?? []).filter((item) => item.group === group).map((item) => item.id.split("/").slice(0, -1));
+    if (!ids.length) return "";
+    let shared = ids[0];
+    for (const parts of ids) {
+      let index = 0;
+      while (index < shared.length && index < parts.length && shared[index] === parts[index]) index += 1;
+      shared = shared.slice(0, index);
+    }
+    return shared.join("/");
+  }, [onPickFolder, needle, group, items]);
 
   return (
     <dialog
@@ -162,6 +181,11 @@ export function ArtPicker({
               </option>
             ))}
           </select>
+          {onPickFolder && folder ? (
+            <button type="button" data-action="art-random-folder" aria-label="Random from this folder" aria-pressed={randomFolder === folder} title={`Random from this folder: each token placed picks one of its pictures (${folder})`} onClick={() => onPickFolder(folder)}>
+              <Icon name="d20" size={15} />
+            </button>
+          ) : null}
           <label className="art-own" title={`A ${kind} of your own from this computer (PNG, WebP, JPEG, GIF or a WebM video): kept with the campaign, and everyone at the table sees it`}>
             <Icon name="import" size={15} /> From my computer…
             <input type="file" accept="image/png,image/webp,image/jpeg,image/gif,video/webm,.webm" data-action="art-own" hidden onChange={(event) => void addOwn(event.target.files?.[0])} />
