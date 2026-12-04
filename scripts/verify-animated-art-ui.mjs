@@ -90,7 +90,8 @@ try {
   const onTopBar = await playing(".portrait-strip .chip-face video");
   assert(onTopBar.loop && onTopBar.moved && !onTopBar.paused, `the top bar portrait plays live: ${JSON.stringify(onTopBar)}`);
   // The sheet's portrait plays, filling its frame.
-  await page.click('.portrait-strip [data-portrait]');
+  // The portraits hang over the desktop (87e7c654), so the map's window may cover their lower half: a click on the face's top.
+  await page.click('.portrait-strip [data-portrait] .chip-face', { position: { x: 20, y: 12 } });
   await page.waitForSelector(".cc-portrait video, .portrait-frame video", { timeout: 10000 });
   const onSheet = await playing(".cc-portrait video, .portrait-frame video");
   const fits = await page.$eval(".cc-portrait video, .portrait-frame video", (video) => {
