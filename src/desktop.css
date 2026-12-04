@@ -4392,3 +4392,40 @@ label.set-row { cursor: pointer; }
 
 /* The session timer beside Hosting (Desktop.tsx SessionClock). */
 .session-clock { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+
+/* The GM's Getting started checklist (GettingStarted.tsx): a card bottom right, beside the sidebar, over the map
+   and under the windows. Theme colours only, so the light themes read. */
+.getting-started { position: absolute; right: calc(172px + 12px); bottom: 72px; z-index: 12; width: min(330px, 34vw); max-height: calc(100% - 96px); overflow-y: auto; padding: 8px 10px 10px; border-radius: var(--radius-lg); border: 1px solid var(--panel-edge); background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+.desktop:has(> .sidebar-state-1) .getting-started { right: calc(58px + 12px); }
+.gs-head, .tour-head { display: flex; align-items: center; gap: 6px; }
+.gs-head h2, .tour-head h2 { flex: 1; margin: 0; font-family: var(--display); font-size: 0.95rem; color: var(--brass); }
+.gs-count { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.gs-icon { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; padding: 0; border-radius: var(--radius); border: 1px solid var(--line); background: var(--btn-bg); color: var(--text); cursor: pointer; }
+.gs-icon:hover, .gs-icon:focus-visible { border-color: var(--brass); color: var(--brass); }
+.gs-steps { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.gs-step { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: var(--radius); background: var(--raise); }
+.gs-tick { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; border-radius: 50%; border: 1px solid var(--brass-dim); color: var(--brass); }
+.gs-step.done .gs-tick { background: var(--brass-soft); border-color: var(--brass); }
+.gs-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.gs-label { font-size: 0.86rem; font-weight: 600; }
+.gs-step.done .gs-label { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--brass-dim); }
+.gs-hint { font-size: 0.74rem; color: var(--muted); overflow-wrap: anywhere; }
+.gs-step.done .gs-hint { display: none; }
+.gs-all-done { margin: 8px 0 0; color: var(--brass); font-size: 0.85rem; text-align: center; }
+
+/* The tour (GettingStarted.tsx Tour): a manual popover tethered to the stop's target by CSS anchor positioning;
+   where it cannot be (no anchor support, nothing on screen to point at) it stays centred, the popover's own place. */
+[data-tour-target] { anchor-name: --maelstrom-tour; outline: 2px solid var(--brass); outline-offset: 2px; }
+.tour-stop { width: min(340px, calc(100vw - 32px)); padding: 10px 12px; border-radius: var(--radius-lg); border: 1px solid var(--brass); background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+.tour-stop p { margin: 8px 0 0; font-size: 0.88rem; line-height: 1.4; }
+.tour-stop .tour-missing { color: var(--muted); font-style: italic; }
+.tour-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.tour-foot button { padding: 4px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--btn-bg); color: var(--text); cursor: pointer; }
+.tour-foot button:disabled { opacity: 0.45; cursor: default; }
+.tour-foot button.primary { background: var(--brass); border-color: var(--brass); color: var(--panel); font-weight: 700; }
+@supports (position-area: block-end) {
+  .tour-stop.anchored { position-anchor: --maelstrom-tour; inset: auto; margin: 10px; position-area: block-end; position-try-fallbacks: flip-block, inline-start, inline-end, inline-start span-block-end, inline-start span-block-start, block-end span-inline-start, block-start span-inline-start; }
+}
+.tour-stop:popover-open { opacity: 1; transition: opacity 0.18s ease; }
+@starting-style { .tour-stop:popover-open { opacity: 0; } }
+:root[data-reduce-motion] .tour-stop { transition: none; }

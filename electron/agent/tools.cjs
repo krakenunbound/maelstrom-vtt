@@ -936,6 +936,21 @@ const TOOLS = [
     },
   },
   {
+    name: "kraken_getting_started",
+    description:
+      "The GM's Getting started checklist (a card on the table, bottom right, beside the sidebar) and the guided tour. state: the campaign's steps (campaign, book, map, invite, character, fight, dice), each done or not (ticked by the table's real state and kept once done), and whether the card shows. open: show the card again (as Settings > Table & Tools > Show the checklist again). dismiss: close it (as its X). tick: tick a step by hand (invite: the players were told the address). tour: start the tour at stop (1-6: sidebar, map window, chat and dice, combat tracker, party sheet, Settings), as the card's or Settings' Take the tour; tour-close ends it.",
+    inputSchema: object({
+      action: { type: "string", enum: ["state", "open", "dismiss", "tick", "tour", "tour-close"] },
+      step: string("tick: the step's id (invite)"),
+      stop: number("tour: the stop to start at (1-6; 1 when left out)"),
+    }, ["action"]),
+    async run(args, ctx) {
+      if (!ctx.ui) throw new Error("The checklist is on the GM's screen (the Maelstrom app).");
+      const stop = Number.isInteger(args.stop) ? args.stop - 1 : undefined;
+      return out(await ctx.ui({ kind: "getting-started", action: args.action, ...(args.step ? { step: args.step } : {}), ...(stop !== undefined ? { stop } : {}) }));
+    },
+  },
+  {
     name: "kraken_traveller_lifepath",
     description:
       "Traveller's character wizard: the GM's own FG extension KrakenCharWizardMGT2 run in Kraken (its term engine and career tables, read from the GM's FG extensions folder), for an owner (a player's name; empty for the GM), every roll the table's dice. action start (name); view (the pages: tab, stats, species, background, task {title, text, options [{label, disabled, roll}]}, log, benefits (items to choose), injuries, connections, packages, warnings, done); call fn with args: rollCharacteristics, swapScores (a, b), selectSpecies (path), toggleBackground (skill, true/false), showTab ('careers' starts the terms), chooseOption (n: the task's option, 1-based), retryRoll, chooseBenefitItem (benefit index, item path), rollMedical (injury index), settleMedical (index, restore true/false), setConnection (slot, key, value), applyConnection (slot, skill), setPackage (name), togglePackageSkill (n, on), applyPackage, startOver; details (build {name, gender, homeworld, appearance, why}); build (when done: build {name..., buy [[item, count]] bought with the final cash from the wizard's items}); cancel.",
