@@ -1459,6 +1459,9 @@ const agentContext = {
     add: (kind, name, bytes) => {
       const which = String(kind ?? "").toLowerCase();
       if (which === "images" || which === "image") {
+        // As a picture dropped on Images: a PNG, JPEG or WebP, 80 MB at most.
+        if (!/\.(png|jpe?g|webp)$/i.test(String(name ?? ""))) throw new Error("An image is a PNG, JPEG or WebP picture.");
+        if (!bytes?.length || bytes.length > 80 * 1024 * 1024) throw new Error("That picture is empty or too large.");
         const made = ownPictureAdd({ name, bytes });
         return { kind: "images", file: made.file, id: made.record?.id ?? null, show: { book: "@own", file: made.file } };
       }
