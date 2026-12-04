@@ -252,8 +252,11 @@ function saveOf(data, body, actionRows) {
   const ability = body.match(new RegExp(String.raw`\b(${ABILITIES})\s+(?:saving throw|save)\b`, "i"));
   if (ability) return make(ability[1].toLowerCase(), words, ability[0]);
   // Basic Fantasy: "save vs. Spells", "save vs. Death Ray".
-  const bf = body.match(/\bsav(?:e|ing throw)\s+vs\.?\s+([a-z]+(?:\s+(?:ray|weapon|wand|breath))?)/i);
-  if (bf) return make(BF_SAVES.find(([re]) => re.test(bf[1]))?.[1] ?? bf[1].toLowerCase(), words, bf[0]);
+  // Only the five saves count: "a save vs. the fireball spell" (Resist Fire) names none.
+  for (const bf of body.matchAll(/\bsav(?:e|ing throw)\s+vs\.?\s+([a-z]+(?:\s+(?:ray|weapon|wand|breath))?)/gi)) {
+    const kind = BF_SAVES.find(([re]) => re.test(bf[1]))?.[1];
+    if (kind) return make(kind, words, bf[0]);
+  }
   return null;
 }
 
@@ -266,7 +269,7 @@ const DAMAGE = new RegExp(String.raw`\b(\d*d\d+|\d+)(?:\s*\+\s*(\d+))?\s+((?:hp|
 // 5E: "regains a number of Hit Points equal to 2d8 plus your spellcasting ability modifier".
 const HEAL_EQUAL = /\bregains?\s+(?:a\s+number\s+of\s+)?hit\s+points\s+equal\s+to\s+(\d*d\d+|\d+)(?:\s*\+\s*(\d+))?(\s+plus\s+your\s+spellcasting\s+ability\s+modifier)?/i;
 // 3.5E "cures 1d8 points of damage +1 point per caster level (maximum +5)", 2E "restoring 1d8 hit points".
-const HEAL_PLAIN = /\b(?:regains?|restor(?:es|ing|e)|heals?|cures?|recovers?)\s+(\d*d\d+|\d+)(?:\s*\+\s*(\d+))?\s+(?:hit\s+points|hp|points?\s+of\s+damage)(?:\s*\+\s*(\d+)\s+points?\s+per\s+(?:caster\s+)?level(?:\s*\(max(?:imum)?\s+\+?(\d+)\))?)?(\s+plus\s+your\s+spellcasting\s+ability\s+modifier)?/i;
+const HEAL_PLAIN = /\b(?:regains?|restor(?:es|ing|e)|heals?|cures?|recovers?)\s+(\d*d\d+|\d+)(?:\s*\+\s*(\d+))?\s+(?:hit\s+points|hp|points?\s+of\s+damage)(?:(?:\s*\+\s*|,?\s+plus\s+)(\d+)\s+points?\s+per\s+(?:caster\s+)?level(?:\s*\(max(?:imum)?\s+\+?(\d+)\))?)?(\s+plus\s+your\s+spellcasting\s+ability\s+modifier)?/i;
 
 /** @param {string} body @param {any[]} actionRows @returns {{ heal: Heal | null, span: [number, number] | null }} */
 function healOf(body, actionRows) {
@@ -483,8 +486,8 @@ export function parseSpell(data, opts = {}) {
   const save = saveOf(data, body, actionRows);
   const { heal, span } = healOf(body, actionRows);
   // A reversible spell (2E's Cure Light Wounds: its reverse, Cause Light Wounds, hurts) cast as itself heals only:
-  // FG keeps the reverse's damage row beside the heal, for the caster to pick.
-  const reversedAway = Number(data.reversible) > 0 && heal && !opts.reverse;
+  // FG keeps the reverse's damage row beside the heal, for the caster to pick (Basic Fantasy marks it "Yes").
+  const reversedAway = (Number(data.reversible) > 0 || /^yes$/i.test(String(data.reversible ?? "").trim())) && heal && !opts.reverse;
   const damage = reversedAway ? [] : damageOf(body, actionRows, span);
 
   // Effect: an FG effect row's label and duration, else the name, conditions and numeric components.

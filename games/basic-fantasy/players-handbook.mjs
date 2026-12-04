@@ -6,7 +6,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { illustrated, md } from "../lib/fg.mjs";
 import { chapter, credits, data, RULESET } from "./common.mjs";
-import { BASE_CLASSES, CLASSES, RACES } from "../../shared/bfrpg/rules.mjs";
+import { BASE_CLASSES, CLASSES, RACES, SAVE_NAMES } from "../../shared/bfrpg/rules.mjs";
+import { parseSpell } from "../../shared/actions/parse.mjs";
 
 export const MODULE = "Basic Fantasy Player's Handbook";
 const chapters = data("chapters");
@@ -30,7 +31,13 @@ export const ITEMS = data("equipment").map((item) => ({
   __category: item.type === "Weapon" || item.type === "Ammunition" ? "Weapons" : item.type === "Armor" ? "Armor and Shields" : item.type === "Animal" ? "Beasts of Burden" : "Equipment",
 }));
 
-const levelWord = (n) => ["", "1st", "2nd", "3rd", "4th", "5th", "6th"][n] ?? `${n}th`;
+// The save its words allow ("save vs. Spells", "half damage"), read by the shared spell parser the tracker casts
+// with; worded "Spells (half)" so the parser, which reads a save field first, still finds the kind in the text.
+const saveField = (spell) => {
+  const save = parseSpell({ name: spell.name, description: spell.text }, { game: "bf" }).save;
+  return save ? { save: `${SAVE_NAMES[save.kind]} (${save.effect})` } : {};
+};
+const levelWord =(n) => ["", "1st", "2nd", "3rd", "4th", "5th", "6th"][n] ?? `${n}th`;
 export const SPELLS = data("spells").map((spell) => {
   const lists = [spell.levels.cleric ? `Cleric ${spell.levels.cleric}` : "", spell.levels.magicuser ? `Magic-User ${spell.levels.magicuser}` : ""].filter(Boolean);
   return {
@@ -41,6 +48,7 @@ export const SPELLS = data("spells").map((spell) => {
     range: spell.range,
     duration: spell.duration,
     ...(spell.reversible ? { reversible: "Yes" } : {}),
+    ...saveField(spell),
     description: md(spell.text || "(No description.)"),
     __category: spell.levels.magicuser ? `Magic-User ${levelWord(spell.levels.magicuser)} level` : `Cleric ${levelWord(spell.levels.cleric)} level`,
   };

@@ -60,6 +60,7 @@
     "adnd2e": "node scripts/check-adnd2e.mjs",
     "adnd2e-ui": "node scripts/verify-adnd2e-ui.mjs",
     "bfrpg": "node scripts/check-bfrpg.mjs",
+    "bfrpg-spells": "node scripts/check-bfrpg-spells.mjs",
     "pack-game": "node scripts/check-pack-game.mjs",
     "character-art": "node scripts/check-character-art.mjs",
     "bfrpg-ui": "node scripts/verify-bfrpg-ui.mjs",
