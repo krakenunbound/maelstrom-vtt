@@ -8,6 +8,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **AD&D 2E encumbrance by the book:** the Player's Handbook's Table 47 by Strength (18/xx included), movement less a third, a half, two thirds, then 1, and Heavy and Severe loads worsening Armor Class (1 and 3) as well as the attack penalties. It was an approximation before.
 - **Fantasy Grounds 5E characters out and back:** a 5E character exports as FG 5E's own character XML, and importing that file gives back the same character; the import keeps more of FG's fields (a skill's ability, personality, slots, hit dice by class, resources, attunement).
 - **Session timer:** beside Hosting (and a player's At), how long the table has been open.
 - **Settings > Game Options:** each game's own options from its rules (5E's house rules, C&C's SiegeCore options), grouped, the GM's to change, read-only for players. `kraken_table_options` rules and gameOptions.
