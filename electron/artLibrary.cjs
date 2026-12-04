@@ -181,9 +181,14 @@ function createArtLibrary({ base, roots, characters = null }) {
         const kindToken = shared.creatureProfile(who).kind?.token;
         const all = [...index.values()];
         // A picture made for it by name (its portrait and token in the art folders) comes before anything else.
-        const ownToken = shared.creatureToken(all.filter((item) => !item.pair), name, seed, "token");
-        const ownPortrait = shared.creatureToken(all.filter((item) => !item.pair), name, seed, "portrait");
         const exactly = (id) => id && shared.tokenCreature(String(index.get(id)?.name ?? "")).replace(/[^a-z()]+/g, "").replace(/(portrait|token)$/, "") === name.toLowerCase().replace(/[^a-z()]+/g, "");
+        // The GM's own (their Tokens and Portraits folders, a campaign's) before Maelstrom's creature art of the same name.
+        const named = (part) => {
+          const gms = shared.creatureToken(all.filter((item) => !item.pair && !String(item.id).startsWith("creatures/")), name, seed, part);
+          return exactly(gms) ? gms : shared.creatureToken(all.filter((item) => !item.pair), name, seed, part);
+        };
+        const ownToken = named("token");
+        const ownPortrait = named("portrait");
         // The shipped creature art (games/creatures) by its name's words, before a face its record's words suggest
         // (a Giant Bat whose text speaks of vampire bats is a bat).
         const bookToken = shared.creatureToken(all.filter((item) => String(item.id).startsWith("creatures/")), name, seed, "token");

@@ -208,7 +208,8 @@ function createDecalLibrary({ folder, builtin = "", fgData = "", own = ["kraken"
     },
     // A picture from anywhere on this computer, copied into Kraken's assets
     // (the same picture twice is kept once). Returns its entry.
-    add(name, bytes) {
+    // replace: the file takes its own name even when one is there (a tower's lit twin must keep its picture's name).
+    add(name, bytes, { replace = false } = {}) {
       const mime = mimeOf(String(name));
       if (!mime) throw new Error("It has to be a .png, .webp, .jpg or .gif picture.");
       const data = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
@@ -233,15 +234,15 @@ function createDecalLibrary({ folder, builtin = "", fgData = "", own = ["kraken"
       });
       const base = path.basename(String(name)).replace(/[^\w .()&'-]+/g, "_").slice(-120) || `decal${path.extname(String(name))}`;
       let target = existing ?? base;
-      for (let n = 2; !existing && fs.existsSync(path.join(folder, target)); n++) target = `${path.basename(base, path.extname(base))} (${n})${path.extname(base)}`;
+      for (let n = 2; !existing && !replace && fs.existsSync(path.join(folder, target)); n++) target = `${path.basename(base, path.extname(base))} (${n})${path.extname(base)}`;
       if (!existing) fs.writeFileSync(path.join(folder, target), data);
       index = null;
       return { id: `lib/${target}`, name: prettyName(target), group: "Maelstrom assets" };
     },
-    addFile(file) {
+    addFile(file, options = {}) {
       const stat = fs.statSync(file);
       if (!stat.isFile() || stat.size > MAX_BYTES) throw new Error("That is not a picture under 30 MB.");
-      return this.add(path.basename(file), fs.readFileSync(file));
+      return this.add(path.basename(file), fs.readFileSync(file), options);
     },
   };
 }

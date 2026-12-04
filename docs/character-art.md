@@ -129,10 +129,9 @@ named after it, `%APPDATA%\kraken-vtt\assets\portraits\Creatures\<Name>_Portrait
 and `tokens\Creatures\<Name>_Token.webp` (the full name, parentheses too:
 `Sprackle (Lesser)`). Maelstrom uses them before anything else. The GM's
 `Documents/Kraken VTT/Tokens` and `Portraits` folders work too (a file named
-for the creature, `<Name>.webp`, `<Name>_Token.webp` or `<Name> 01.webp`), but
-when another picture also carries the creature's exact name (one of the
-Monsters pack's), Maelstrom picks one of them; only the `assets` folder above
-always wins. `skills/art-pack/SKILL.md` is the guide for making such art.
+for the creature, `<Name>.webp`, `<Name>_Token.webp` or `<Name> 01.webp`), and
+a picture there with the creature's exact name wins over the Monsters pack's
+picture of the same name. `skills/art-pack/SKILL.md` is the guide for making such art.
 `games/tools/creature_art.mjs <list.json>` makes them with the local ComfyUI
 (a portrait, then a round token with a ring). They stay on this computer:
 a book's creatures are its publisher's.

@@ -269,8 +269,9 @@ Creature art:
   first, then packs by file name), so use names MVTT's packs do not have.
   To replace one of MVTT's own creatures for certain, put the pictures in
   MVTT's data folder, `assets/tokens/Creatures/<Name>_Token.webp` and
-  `assets/portraits/Creatures/<Name>_Portrait.webp`; a file of the same name
-  in `Tokens/` is only one of the choices beside MVTT's.
+  `assets/portraits/Creatures/<Name>_Portrait.webp`, or name a file in
+  `Tokens/` or `Portraits/` for the creature: the GM's own picture of that
+  exact name wins over MVTT's creature art.
 
 ### Building the zip
 

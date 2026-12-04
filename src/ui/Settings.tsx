@@ -3,7 +3,7 @@ import type { StudioSettings } from "../kraken";
 import { pickerPreview, usePreviewed, type PreviewKey } from "./pickerPreview";
 import { diceStore } from "../dice/diceStore";
 import { DiceWindow, PALETTE } from "../dice/DiceWindow";
-import { TowerArt, towerLook } from "./TowerArt";
+import { TOWER_LOOKS, TowerArt, towerLook } from "./TowerArt";
 import { useEffect, useMemo, useState, useSyncExternalStore, type DragEvent, useRef } from "react";
 import { cardsStore } from "../cards/cardsStore";
 import type { DecalItem, PictureKind, Session, WallpaperFit } from "../session/useSession";
@@ -926,6 +926,15 @@ const KRAKEN: DecalItem = { id: "kraken", name: "Kraken", group: "Maelstrom" };
 const cleanError = (error: unknown) => (error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "Could not add that picture.");
 
 // The game this campaign is played with (Kraken's own pictures come in a set for each).
+// A picture's game folder or name and the campaign's game, spelled loosely: "D&D 5e" and "Traveller 2e"
+// go with campaigns of "D&D 5E" and "Traveller" (case, spaces and signs aside, one the start of the other).
+function sameGame(folder: string | undefined, game: string): boolean {
+  const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const a = plain(folder ?? "");
+  const b = plain(game);
+  return !!a && !!b && (a.startsWith(b) || b.startsWith(a));
+}
+
 function useCampaignRuleset(session: Session) {
   const [ruleset, setRuleset] = useState("");
   const campaignId = session.hostInfo?.campaignId ?? "";
@@ -999,24 +1008,22 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
   const all = useMemo(
     () => [
       ...(tower
-        ? current && towerLook(current)
-          ? [{ id: current, name: towerLook(current)!.name, group: "Maelstrom" }]
-          : []
+        ? TOWER_LOOKS.map((look): DecalItem => ({ id: look.id, name: look.name, group: "Maelstrom" }))
         : wallpaper || gmIcon
           ? []
           : [KRAKEN]),
       ...(items ?? []),
     ],
-    [items, wallpaper, gmIcon, tower, current],
+    [items, wallpaper, gmIcon, tower],
   );
   // A chip for each set: this campaign's game first, then Kraken's, then the rest.
   const sets = useMemo(() => {
     const names = [...new Set(all.map((item) => item.ruleset ?? item.group))];
-    return names.sort((a, b) => Number(b === ruleset) - Number(a === ruleset) || Number(b === "Maelstrom") - Number(a === "Maelstrom"));
+    return names.sort((a, b) => Number(sameGame(b, ruleset)) - Number(sameGame(a, ruleset)) || Number(b === "Maelstrom") - Number(a === "Maelstrom"));
   }, [all, ruleset]);
   const shown = useMemo(() => {
     const wanted = search.trim().toLowerCase();
-    const mine = (item: DecalItem) => Number(!!ruleset && item.ruleset === ruleset);
+    const mine = (item: DecalItem) => Number(sameGame(item.ruleset, ruleset));
     return all
       .filter((item) => !group || (item.ruleset ?? item.group) === group)
       .filter((item) => !wanted || `${item.group} ${item.name} ${item.ruleset ?? ""}`.toLowerCase().includes(wanted))

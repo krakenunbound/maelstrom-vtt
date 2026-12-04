@@ -839,10 +839,10 @@ function rulesetLogos() {
 // background decals, wallpapers, sounds, and the hosted campaign's own maps.
 const CONTENT_KINDS = [
   { kind: "packs", label: "Books & modules (.kpack)", accept: /\.kpack$/i },
-  { kind: "sounds", label: "Sounds & music", accept: /\.(ogg|mp3|wav|m4a|flac|webm)$/i },
+  { kind: "sounds", label: "Sounds & music", accept: /\.(ogg|oga|opus|mp3|wav|m4a|flac|webm)$/i },
   { kind: "maps", label: "This campaign's maps", accept: /\.(png|jpe?g|webp|dd2vtt|df2vtt|uvtt)$/i },
-  { kind: "dice", label: "Dice", accept: /\.(zip|json|png|webp)$/i },
-  { kind: "towers", label: "Dice towers", accept: /\.(png|webp|gif|webm|zip)$/i },
+  { kind: "dice", label: "Dice", accept: /\.(kpack|zip)$/i },
+  { kind: "towers", label: "Dice towers", accept: /\.(png|webp|jpe?g|gif)$/i },
   { kind: "gmicons", label: "GM icons", accept: /\.(png|webp|jpe?g|gif|svg)$/i },
   { kind: "decals", label: "Background decals", accept: /\.(png|webp|jpe?g|svg)$/i },
   { kind: "wallpapers", label: "Wallpapers", accept: /\.(png|webp|jpe?g|gif|webm|mp4)$/i },
@@ -860,7 +860,7 @@ function countIn(folder, kind = "") {
     return fs
       .readdirSync(folder, { recursive: true })
       .map(String)
-      .filter((name) => !name.split(/[\/]/).some((part) => part.startsWith(".")) && (kind === "packs" ? /\.kpack$/i.test(name) : !/\.(md|txt|json|tmp|part)$/i.test(name) && /\.[a-z0-9]+$/i.test(name))).length;
+      .filter((name) => !name.split(/[\/]/).some((part) => part.startsWith(".")) && (kind === "packs" ? /\.kpack$/i.test(name) : kind === "dice" ? /\.(kpack|zip)$/i.test(name) && !/[\/]/.test(name) : !/\.(md|txt|json|tmp|part)$/i.test(name) && /\.[a-z0-9]+$/i.test(name))).length;
   } catch {
     return 0;
   }

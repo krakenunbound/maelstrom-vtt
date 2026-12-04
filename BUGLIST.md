@@ -61,19 +61,19 @@ Run 2026-11-25 after the fixes: `verify-cards-ui` (the GM's long rest), `verify-
 
 ## Found writing the guides (2026-12-04)
 
-Found by the agents writing `skills/` against the code; not yet fixed. The guides say how to work around each today.
+Found by the agents writing `skills/` against the code; all fixed the same day.
 
 | # | Severity | Bug | Found by | State |
 |---|---|---|---|---|
-| 24 | medium | Decal and wallpaper pickers put "this campaign's game first" only when the subfolder name equals the campaign's game exactly; the shipped folders say `D&D 5e`, `AD&D 2e`, `Traveller 2e` while campaigns say `D&D 5E`, `AD&D 2E`, `Traveller`, so only Castles & Crusades matches | art guide | Open |
-| 25 | low | `suggestedThemeForRuleset` (src/ui/themes.ts) lists `cc`, `becmi`, `coc`; the manifest ids are `cnc` and `packbecmi` | ruleset guide | Open |
-| 26 | low | Folders window, Dice: a dropped `.kpack` is refused (accepts zip, json, png, webp) and the count skips `.json`; Dice towers: accepts `.webm` and `.zip` (unreadable as towers) and refuses `.jpg` (readable) | dice guide | Open |
-| 27 | low | `kraken_tower import` makes the imported picture the look even when it is a lit twin, and a taken name becomes `<name> (2)`, which breaks the twin's pairing; its description says "External dice tower" (the setting is "Dice tower on the table") | dice guide | Open |
-| 28 | low | The Settings tower-look picker seems to show a drawn look only when it is the current one (not checked in the app) | dice guide | To check |
-| 29 | low | `07 Stone Lighthouse.png` and its lit twin are 100x100 (the other towers 512x512 or 512x640) | dice guide | Open |
-| 30 | low | `kraken_sound`: its `triggers` description lists `spellattack`, `hit`, `miss` (not accepted) and leaves out `init`, `door` (accepted); it and the `/play` help use `oneshots/Doors/Wooden Door` (the folder is `sfx/Effects/Doors/Wooden Door`) | sound guide | Open |
-| 31 | low | Sound extension lists disagree: the code reads eight; `sounds.cjs add()`'s error, the Folders window's filter (no .opus/.oga) and `keepBookSounds` (no .webm) list fewer | sound guide | Open |
-| 32 | low | `kraken_map_studio` `kraken` action says it gives each floor its own map; only the editor's Save to Maelstrom button does | map guide | Open |
-| 33 | low | `kraken_art`'s description says art is "found in the FG data folder"; it lists every root and art pack | art guide | Open |
-| 34 | low | A file in Tokens named after a Maelstrom creature ties with the Monsters pack's picture (picked by seed) instead of winning | art guide | Open |
+| 24 | medium | Decal and wallpaper pickers put "this campaign's game first" only when the subfolder name equals the campaign's game exactly; the shipped folders say `D&D 5e`, `AD&D 2e`, `Traveller 2e` while campaigns say `D&D 5E`, `AD&D 2E`, `Traveller`, so only Castles & Crusades matches | art guide | Fixed (2026-12-04): the picker matches a game loosely (case, spaces and signs aside, one name the start of the other: `sameGame` in Settings.tsx), so `D&D 5e` goes with `D&D 5E` and `Traveller 2e` with `Traveller` |
+| 25 | low | `suggestedThemeForRuleset` (src/ui/themes.ts) lists `cc`, `becmi`, `coc`; the manifest ids are `cnc` and `packbecmi` | ruleset guide | Fixed (2026-12-04): `cnc`, `packbecmi`, `packcoc` and `astra` suggested |
+| 26 | low | Folders window, Dice: a dropped `.kpack` is refused (accepts zip, json, png, webp) and the count skips `.json`; Dice towers: accepts `.webm` and `.zip` (unreadable as towers) and refuses `.jpg` (readable) | dice guide | Fixed (2026-12-04): Dice takes `.kpack` and `.zip` and counts the packs; Dice towers takes png, webp, jpg and gif; sounds all eight types |
+| 27 | low | `kraken_tower import` makes the imported picture the look even when it is a lit twin, and a taken name becomes `<name> (2)`, which breaks the twin's pairing; its description says "External dice tower" (the setting is "Dice tower on the table") | dice guide | Fixed (2026-12-04): a picture named `<name> lit` goes in beside its picture under that name and leaves the look as it is; a renamed picture's answer says what to name its twin; the description says "Dice tower on the table" |
+| 28 | low | The Settings tower-look picker seems to show a drawn look only when it is the current one (not checked in the app) | dice guide | Fixed (2026-12-04): the picker lists all six drawn looks with the pictures (`verify-tower-ui`) |
+| 29 | low | `07 Stone Lighthouse.png` and its lit twin are 100x100 (the other towers 512x512 or 512x640) | dice guide | Fixed (2026-12-04): both upscaled (4x-UltraSharp) to 512x640 like the others |
+| 30 | low | `kraken_sound`: its `triggers` description lists `spellattack`, `hit`, `miss` (not accepted) and leaves out `init`, `door` (accepted); it and the `/play` help use `oneshots/Doors/Wooden Door` (the folder is `sfx/Effects/Doors/Wooden Door`) | sound guide | Fixed (2026-12-04): the description lists the accepted triggers and results; examples use `sfx/Effects/Doors/Wooden Door` |
+| 31 | low | Sound extension lists disagree: the code reads eight; `sounds.cjs add()`'s error, the Folders window's filter (no .opus/.oga) and `keepBookSounds` (no .webm) list fewer | sound guide | Fixed (2026-12-04): all eight in the error, the Folders window and `keepBookSounds` |
+| 32 | low | `kraken_map_studio` `kraken` action says it gives each floor its own map; only the editor's Save to Maelstrom button does | map guide | Fixed (2026-12-04): the descriptions say the `kraken` action saves the floor in view; the editor's button saves every floor |
+| 33 | low | `kraken_art`'s description says art is "found in the FG data folder"; it lists every root and art pack | art guide | Fixed (2026-12-04): it names the roots it lists |
+| 34 | low | A file in Tokens named after a Maelstrom creature ties with the Monsters pack's picture (picked by seed) instead of winning | art guide | Fixed (2026-12-04): the GM's own picture of that name wins every seed (`check-my-art-folders`) |
 
