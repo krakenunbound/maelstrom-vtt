@@ -88,14 +88,18 @@ try {
   report.push(`a light by a wall stops at it in the editor's lighting preview (lit ${lit.near} beside, ${lit.behind} behind)`);
 
   // The Party Sheet and the tracker beside Map Studio, then their rows dragged onto its map.
+  // Beside Map Studio's map, over its inspector: the map left uncovered to drop on.
+  await page.evaluate(() => { window.localStorage.setItem("kraken-window:party", JSON.stringify({ x: 1090, y: 500, w: 560, h: 420 })); });
   await tool("kraken_windows", { action: "open", kind: "party" });
   await tool("kraken_windows", { action: "open", kind: "combat" });
   await settle(600);
-  const viewport = await frame.locator("#viewport").boundingBox();
+  // The map itself (the view is wider than the map since 0dea003a's layout): drops land on it.
+  const viewport = await frame.locator("#mapCanvas").boundingBox();
   // A spot on Map Studio's map that no window covers.
-  const free = async () => {
+  const free = async (away = null) => {
     for (let fy = 0.2; fy < 0.95; fy += 0.1) for (let fx = 0.05; fx < 0.95; fx += 0.05) {
       const x = viewport.x + viewport.width * fx, y = viewport.y + viewport.height * fy;
+      if (away && Math.hypot(x - away.x, y - away.y) < 200) continue;
       if (await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest?.(".studio-frame") !== null, [x, y])) return { x, y };
     }
     throw new Error("no part of Map Studio's map is uncovered");
@@ -146,11 +150,13 @@ try {
   const second = await free();
   await tool("kraken_windows", { action: "close", kind: "party" });
   await settle(300);
-  const fromTracker = await drag(".combat-tracker .ct-row", { x: second.x + 220, y: second.y + 160 });
+  const fromTracker = await drag(".combat-tracker .ct-row", await free(second));
   assert(JSON.parse(fromTracker["application/x-kraken-token"] ?? "{}").name === "Goblin", `a tracker row carries its token (${JSON.stringify(fromTracker)})`);
   state = await play();
   assert(state.party.includes("Goblin") && state.who === "Goblin" && state.party.length === 2, `a creature dragged from the tracker is a token too, and the test sees with it (${JSON.stringify(state)})`);
-  // A click on Aldra's token looks through her eyes again.
+  // A click on Aldra's token looks through her eyes again (the whole map in view first: the test follows the one it sees with).
+  await frame.click("#viewFit");
+  await settle(300);
   const aldraAt = await frame.evaluate(() => { const c = window.KrakenPlay._state.party.find((item) => item.name === "Aldra"); const r = document.querySelector("#mapCanvas").getBoundingClientRect(), z = window.KrakenStudio.getDocument().view.z; return { x: r.left + c.x * z, y: r.top + c.y * z }; });
   const frameBox = await page.locator(".studio-frame").boundingBox();
   await page.mouse.click(frameBox.x + aldraAt.x, frameBox.y + aldraAt.y);
@@ -159,6 +165,7 @@ try {
   assert(state.who === "Aldra", `a click on another character's token looks through their eyes (${JSON.stringify(state)})`);
   // A torch from the Effects list dropped on Aldra's token: she carries it (her own light, 20/40 ft), lighting the test.
   await tool("kraken_windows", { action: "close", kind: "combat" });
+  await page.evaluate(() => window.localStorage.setItem("kraken-window:effects", JSON.stringify({ x: 1090, y: 60, w: 520, h: 600 })));
   await page.click('.sidebar [data-launch="effects"]');
   await page.waitForSelector('[data-effect-preset="torch"]');
   const torchAt = await frame.evaluate(() => { const c = window.KrakenPlay._state.party.find((item) => item.name === "Aldra"); const r = document.querySelector("#mapCanvas").getBoundingClientRect(), z = window.KrakenStudio.getDocument().view.z; return { x: r.left + c.x * z, y: r.top + c.y * z }; });
