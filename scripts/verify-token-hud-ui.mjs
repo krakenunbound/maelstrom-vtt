@@ -5,7 +5,7 @@
 // 2. Hide (eye): the token is hidden; again: shown. Light (flame): the palette; Torch lights it.
 // 3. Combat (crossed swords): it joins the tracker; the box under it takes -5 as damage and +3 as healing.
 // 4. Elevation 10; the gear opens the whole menu; Escape closes it. 5. The agent's kraken_token_hud opens the ring
-//    by name and closes it. 6. Shots on Maelstrom (dark) and Dry Parchment (light). 7. Several picked tokens at once.
+//    by name and closes it. 6. Shots on Maelstrom (dark) and Dry Parchment (light). 7. Several picked tokens at once. 8. The condition grid.
 //   node scripts/verify-token-hud-ui.mjs        (npm run build first)
 import "./loopback.mjs";
 import { spawn } from "node:child_process";
@@ -166,6 +166,14 @@ try {
   const look = await page.$eval(".token-hud .control-icon", (item) => [getComputedStyle(item).color, getComputedStyle(item).backgroundColor]);
   check(look[0] !== look[1] && !/^rgb\(([0-6]?\d), \1, \1\)$/.test(look[0]), `parchment: the icons stay light on dark (${look.join(" on ")})`);
   await shoot(page, "4-ring-parchment-effects");
+  // The condition grid: Prone on with a click, off with another.
+  const tokenEffects = async () => (await tool("kraken_effects", { action: "on", to: { tokenId: gob.id } })).effects ?? [];
+  await page.click('.token-hud .condition-grid [data-condition="prone"]');
+  await settle(600);
+  check((await tokenEffects()).some((effect) => /^Prone/.test(effect.label)) && (await page.locator('.condition-grid [data-condition="prone"][aria-pressed="true"]').count()) === 1, "the grid puts Prone on, lit");
+  await page.click('.token-hud .condition-grid [data-condition="prone"]');
+  await settle(600);
+  check(!(await tokenEffects()).some((effect) => /^Prone/.test(effect.label)), "and takes it off");
   await tool("kraken_table_options", { theme: "" });
 
   // 7. Several tokens at once: Ctrl+A picks both, the ring says +1, its eye hides both, H shows both, Delete
