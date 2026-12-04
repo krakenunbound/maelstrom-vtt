@@ -249,7 +249,7 @@ try {
   await tab(sheet, "inventory");
   const first = sheet.locator("[data-item]").first();
   const itemName = await first.locator("span").first().textContent();
-  await press("carried", () => first.locator("select").selectOption("1"), async () => Object.values((await dataOf(ada)).inventorylist).map((item) => [item.name, item.carried]));
+  await press("carried", () => first.locator('select[aria-label$=" carried"]').selectOption("1"), async () => Object.values((await dataOf(ada)).inventorylist).map((item) => [item.name, item.carried]));
   await press("count", () => type(first.locator('input[aria-label$=" count"]'), 2), async () => Object.values((await dataOf(ada)).inventorylist).map((item) => [item.name, item.count]));
   await press("count 0", () => type(first.locator('input[aria-label$=" count"]'), 0), async () => first.locator('input[aria-label$=" count"]').inputValue());
   await press("a coin", () => type(sheet.locator('.five-coins input').first(), 7), async () => Object.values((await dataOf(ada)).coins).map((coin) => [coin.name, coin.amount]));
