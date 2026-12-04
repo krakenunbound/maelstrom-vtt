@@ -63,8 +63,7 @@ the token's right-click menu and a new GM's first run.
    (src/table/TokenHud.tsx): elevation, light palette, hide, the gear (the whole
    old menu); combat, target, effects (its buff bar), sheet; in a fight a box
    under it takes -7 as damage and +7 as healing. `kraken_token_hud`;
-   verify-token-hud-ui. Still to do: a grid of condition icons one click away
-   (the effects button shows the buff bar and its +).
+   verify-token-hud-ui. Done (1.0): the effects palette's grid of condition icons, one click on or off.
 3. **Guided first run.** Foundry has eight tours in the app (welcome, user
    interface, sidebar, canvas controls...) and its first world opens with
    Getting Started and Inviting Your Players cards in chat. Maelstrom's start
