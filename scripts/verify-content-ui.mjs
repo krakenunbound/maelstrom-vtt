@@ -282,6 +282,8 @@ try {
   assert((await seat.textContent(`.record-window[data-record="${story.id}"] .story-view`)).includes("Fog lies on the water"), "the player reads the story");
   if (picture) await seat.waitForFunction((id) => { const image = document.querySelector(`.record-window[data-record="${id}"] .story-block img`); return image && image.complete && image.naturalWidth > 0; }, story.id, { timeout: 15000 });
   // The player sees the frame, its colour and the separator, and none of the editing tools.
+  // The page's colour reaches the player with the record; a moment to arrive.
+  await seat.waitForFunction((id) => { const framed = document.querySelector(`.record-window[data-record="${id}"] .story-view .story-block.framed.boxed`); return framed && getComputedStyle(framed).backgroundColor === "rgb(20, 32, 42)"; }, story.id, { timeout: 5000 }).catch(() => undefined);
   const shown = await seat.evaluate((id) => { const view = document.querySelector(`.record-window[data-record="${id}"] .story-view`); const framed = view.querySelector(".story-block.framed.boxed"); return { framed: Boolean(framed), colour: framed ? getComputedStyle(framed).backgroundColor : "", stars: Boolean(view.querySelector(".story-separator.stars")), tools: view.querySelectorAll(".story-block-tools, .story-add").length }; }, story.id);
   assert(shown.framed && shown.colour === "rgb(20, 32, 42)" && shown.stars && shown.tools === 0, `the player's story: framed, coloured, a separator, no tools (${JSON.stringify(shown)})`);
   await seat.screenshot({ path: path.join(shots, "4-story-player.png") });
@@ -347,12 +349,15 @@ try {
 
   // 6. An item, unidentified from its window: the player sees the plain name.
   await closeAll();
-  const ring = await tool("kraken_record_create", { type: "item", name: "Ring of the Drowned", visibility: "all", data: { nonid_name: "Tarnished ring", description: "Breathe water for an hour." } });
+  // Hidden until it is unidentified, then shared: shared first, the player would rightly have been told its real name
+  // ("New item: Ring of the Drowned", a toast that stays a few seconds).
+  const ring = await tool("kraken_record_create", { type: "item", name: "Ring of the Drowned", visibility: "gm", data: { nonid_name: "Tarnished ring", description: "Breathe water for an hour." } });
   await page.click('.sidebar [data-launch="records:item"]');
   await page.fill('[aria-label="Search the list"]', "Ring of the Drowned");
   await page.click(`[data-record-row="${ring.id}"] .records-name`);
   await page.click(`.record-window[data-record="${ring.id}"] [data-action="record-identified"]`);
   await until(async () => (await get(ring.id)).data.isidentified === 0, "unidentified");
+  await tool("kraken_record_update", { id: ring.id, visibility: "all" });
   await seat.click('.sidebar [data-launch="records:item"]');
   await seat.fill('[aria-label="Search the list"]', "ring");
   await seat.waitForSelector(`[data-record-row="${ring.id}"]:has-text("Tarnished ring")`, { timeout: 10000 });
@@ -368,8 +373,8 @@ try {
   const ambush = (await records("battle")).find((item) => item.name === "Reeds at dusk");
   await dropLink(page, '[data-record-drop="encounter"]', { kind: "record", record: hag.id, label: "Bog Hag" });
   await page.waitForSelector(`[data-encounter="${ambush.id}"] [data-encounter-row]`);
-  await page.locator(`[data-encounter="${ambush.id}"] [aria-label="Bog Hag count"]`).fill("2");
-  await page.locator(`[data-encounter="${ambush.id}"] [aria-label="Bog Hag count"]`).press("Enter");
+  await page.locator(`[data-encounter="${ambush.id}"] [aria-label="How many Bog Hag"]`).fill("2");
+  await page.locator(`[data-encounter="${ambush.id}"] [aria-label="How many Bog Hag"]`).press("Enter");
   await until(async () => Object.values((await get(ambush.id)).data.npclist)[0]?.count === "2", "the count");
   await page.click(`[data-encounter="${ambush.id}"] [data-action="encounter-run"]`);
   await until(async () => (await tool("kraken_combat", { action: "view" })).entries.filter((entry) => entry.name.startsWith("Bog Hag")).length === 2, "two hags on the tracker");
