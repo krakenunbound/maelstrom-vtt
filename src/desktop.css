@@ -4326,3 +4326,20 @@ label.set-row { cursor: pointer; }
   .portrait-chip, .top-pass-turn, .sidebar, .dice-set, .tray-die .tray-die-3d, .token .token-disc img, .token .token-disc video, .tower-external, .combat-cards .combat-list-entry button, .health-bar > b { transition: none; }
 }
 @keyframes a11y-float-still { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* FG's encounter placement on the map (src/table/EncounterPlacer.tsx): a layer that takes the clicks, a banner naming the next creature. */
+.encounter-placer { position: absolute; inset: 0; z-index: 8; cursor: crosshair; }
+.encounter-placer-banner { position: absolute; top: 12px; left: 50%; z-index: 9; transform: translateX(-50%); margin: 0; padding: 0.45rem 0.8rem; max-width: min(90%, 640px); background: var(--panel); color: var(--text); border: 1px solid var(--brass); border-radius: 8px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); pointer-events: none; }
+.encounter-placer-banner strong { color: var(--brass); }
+.encounter-placer-error { color: var(--danger); }
+/* FG's Quick Map (src/books/QuickMapPanel.tsx): the picture, two 3x3 zone pickers, open on the table. */
+.quick-map-panel { display: grid; gap: 8px; justify-items: start; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--panel-edge); border-radius: 6px; background: var(--brass-soft); }
+.quick-map-picture { display: inline-flex; align-items: center; gap: 6px; }
+.quick-map-zone-row { display: flex; gap: 18px; flex-wrap: wrap; }
+.quick-map-zones { margin: 0; padding: 0; border: 0; }
+.quick-map-zones legend { padding: 0 0 4px; font-size: 0.85rem; color: var(--muted); }
+.quick-map-grid { display: grid; grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(3, 20px); gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--field, transparent); }
+.quick-map-grid label { display: grid; place-items: center; border-radius: 3px; border: 1px solid var(--line); cursor: pointer; accent-color: var(--brass); }
+.quick-map-grid label:has(input:checked) { background: var(--brass); border-color: var(--brass); }
+.quick-map-grid label.taken { opacity: 0.4; cursor: not-allowed; }
+.quick-map-grid label:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 1px; }

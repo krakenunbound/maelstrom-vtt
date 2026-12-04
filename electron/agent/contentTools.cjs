@@ -96,10 +96,10 @@ const TOOLS = [
   {
     name: "kraken_encounter",
     description:
-      "The campaign's encounters (FG's battle records), as the encounter window: action create (name); generate (FG's Generate: id, or path for a book's random encounter: a new encounter with every count rolled now ($PC: the party's members), a creature that comes to 0 left out; name to give it another); add-npc (id, npc: an NPC record, count: a number or dice rolled when it is added (a random encounter: 1d4+1), faction friend|neutral|foe; as an NPC dropped on it); set-npc (id, row, count, faction, unidentified: FG's identified magnifier, what the players call the creature until they know it, empty for identified; its tokens carry that name); remove-npc (id, row); xp (the total from its creatures, the game's own field); place (Place on this map: the open map's tokens of its creatures, where they stand now, kept as its spots on that map; spots { row: [{ x, y }] } to give them); run (Add to tracker: its NPCs onto the combat tracker, counts rolled, tokens hidden at its spots when this map has them; place false: tracker only); end (End encounter: its XP onto the party sheet's Encounters to award; xp to give another total).",
+      "The campaign's encounters (FG's battle records), as the encounter window: action create (name); generate (FG's Generate: id, or path for a book's random encounter: a new encounter with every count rolled now ($PC: the party's members), a creature that comes to 0 left out; name to give it another); add-npc (id, npc: an NPC record, count: a number or dice rolled when it is added (a random encounter: 1d4+1), faction friend|neutral|foe; as an NPC dropped on it); set-npc (id, row, count, faction, unidentified: FG's identified magnifier, what the players call the creature until they know it, empty for identified; its tokens carry that name); remove-npc (id, row); xp (the total from its creatures, the game's own field); place (Place on this map: the open map's tokens of its creatures, where they stand now, kept as its spots on that map; spots { row: [{ x, y }] } to give them; a creature with no token there keeps the spots it has and its hidden tokens go on them); spots (Pick spots, FG's placement: squares { row: [{ col, row }] } (or spots { row: [{ x, y }] }) on the open map, a hidden token of that row's creature put on each (snapped, the next free square) and the spots kept with the encounter for that map (add true: after the ones it has there, else instead); place false keeps them without tokens; the next Add to tracker takes those tokens, not new ones); quick-map (FG's Quick Map: a picture made a map and opened on the table, the party in one of its nine zones (a 3x3 grid over the picture) and the encounter's creatures in another (its friends with the party), the creatures hidden and their spots kept for that map: party and enemies (top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right; default bottom-left and top-right); the picture: book + file (a book's picture or map, as kraken_books contents or the Images list gives it), own + file (a campaign's own map), or picturePath (a picture file on the GM's computer); none: the map open now); run (Add to tracker: its NPCs onto the combat tracker, counts rolled, tokens hidden at its spots when this map has them; place false: tracker only); end (End encounter: its XP onto the party sheet's Encounters to award; xp to give another total).",
     inputSchema: object(
       {
-        action: { type: "string", enum: ["create", "generate", "add-npc", "set-npc", "remove-npc", "xp", "place", "run", "end"] },
+        action: { type: "string", enum: ["create", "generate", "add-npc", "set-npc", "remove-npc", "xp", "place", "spots", "quick-map", "run", "end"] },
         id: string("The encounter"),
         path: string("generate, xp, run, end: a book's encounter or random encounter by its FG path (battle.x@Book, battlerandom.x@Book), instead of id; read as the book has it (xp also gives each creature's record to open: its id, or book|path)"),
         name: string("create: its name"),
@@ -108,13 +108,36 @@ const TOOLS = [
         faction: { type: "string", enum: ["friend", "neutral", "foe"] },
         row: string("The NPC's row key"),
         unidentified: string("set-npc: what the players call it until they know it (\"\": identified)"),
-        spots: { type: "object", description: "place: { row: [{ x, y }] } (map pixels)" },
+        spots: { type: "object", description: "place, spots: { row: [{ x, y }] } (map pixels)" },
+        squares: { type: "object", description: "spots: { row: [{ col, row }] } (squares across and down from 0, as kraken_token_place takes them)" },
+        add: { type: "boolean", description: "spots: after the spots it has on this map (default: instead of them)" },
+        party: string("quick-map: the party's zone (top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right)"),
+        enemies: string("quick-map: the creatures' zone"),
+        book: string("quick-map: the picture's book (with file)"),
+        file: string("quick-map: the picture's file in that book, or the campaign's own map's file (with own)"),
+        own: { type: "boolean", description: "quick-map: file is one of the campaign's own maps" },
+        picturePath: string("quick-map: a picture file on the GM's computer (png, jpg, webp)"),
         place: { type: "boolean" },
         xp: number("end: the XP to give, instead of its total"),
       },
       ["action"],
     ),
-    run: async (args, ctx) => out(await content.encounterAction(needTable(ctx), args, "Agent")),
+    async run(args, ctx) {
+      const table = needTable(ctx);
+      // Quick map with a picture: the GM's screen makes it a map and opens it on the table, then places the tokens.
+      if (args.action === "quick-map" && (args.file || args.picturePath)) {
+        if (!ctx.ui) throw new Error("A quick map is opened on the GM's screen (the Kraken app).");
+        const picture = {};
+        if (args.picturePath) {
+          const fs = require("fs");
+          const file = String(args.picturePath);
+          if (!/\.(png|jpe?g|webp)$/i.test(file) || !fs.existsSync(file)) throw new Error("No picture (png, jpg, webp) at that path.");
+          Object.assign(picture, { name: require("path").basename(file), bytes: new Uint8Array(fs.readFileSync(file)) });
+        } else Object.assign(picture, { image: { book: String(args.book ?? ""), file: String(args.file), own: Boolean(args.own) } });
+        return out(await ctx.ui({ kind: "quick-map", id: args.id, party: args.party, enemies: args.enemies, ...picture }, 120000));
+      }
+      return out(await content.encounterAction(table, args, "Agent"));
+    },
   },
   {
     name: "kraken_parcel",
