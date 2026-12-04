@@ -918,7 +918,8 @@ export function Desktop({
         <Sidebar tools={tools} groups={groups} isOpen={entryOpen} onLaunch={launch} />
 
         <ChatDock session={session} />
-        {/* Getting started and its tour: the GM's (setting up the table) or a player's own (player steps only). */}
+        {/* Getting started and its tour: the GM's (setting up the table) or a player's own (player steps only), under
+            every window. */}
         {gm ? <GettingStarted session={session} mapOpen={Boolean(scene)} /> : <PlayerGettingStarted session={session} />}
         <ClocksStrip session={session} />
         {gm ? <UndoToast session={session} /> : null}
