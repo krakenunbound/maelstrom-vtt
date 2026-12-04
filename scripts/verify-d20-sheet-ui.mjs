@@ -331,7 +331,8 @@ Object.assign(GAMES, {
   },
 });
 
-const [gameId, outArg] = process.argv.slice(2);
+// With no game named (the suite runs every verify script bare), D&D 5E into the temp folder.
+const [gameId = "dnd5e", outArg] = process.argv.slice(2);
 const game = GAMES[gameId];
 if (!game) {
   console.log(`node scripts/verify-d20-sheet-ui.mjs <${Object.keys(GAMES).join("|")}> <out>`);
