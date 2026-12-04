@@ -260,7 +260,9 @@ export type ReadAloud = { text: string; title: string; at: number };
 export type RollMode = "public" | "gm" | "blind" | "self";
 export type ChatSend = { kind?: ChatKind; mood?: string; to?: string[]; as?: string; link?: QuickSlot; share?: boolean; lang?: string };
 // The table's own options, set by the GM (electron/tableServer.cjs savedOptions).
-export type SoundTrigger = { id: string; name: string; on: string; match: string; result: string; sound: string; enabled: boolean };
+export type SoundTrigger = { id: string; name: string; on: string; match: string; result: string; sound: string; enabled: boolean; pack?: string };
+// A sound pack read (Documents/Kraken VTT/Sound Packs): its manifest, its sounds, its credits and how many triggers it carries.
+export type SoundPackInfo = { file: string; id?: string; name?: string; title?: string; author?: string; blurb?: string; sounds: number; credits?: string; triggers?: number };
 // Books (FG's Library): what the GM has shared, and the pictures shown to the players.
 export type ShownImage = { id: string; book: string; file: string; name: string; at: number; to?: string[] };
 export type BookShelf = { active: string[]; shared: string[]; images: ShownImage[] };
@@ -306,7 +308,7 @@ export type QuickSlot =
   | { kind: "scene"; adventure: string; scene: string; label: string };
 export type KrakenLink = QuickSlot;
 export type SoundItem = { id: string; kind: string; group: string; name: string };
-export type SoundLibrary = { sounds: SoundItem[]; groups: { id: string; count: number }[]; folder: string; triggers?: SoundTrigger[] };
+export type SoundLibrary = { sounds: SoundItem[]; groups: { id: string; count: number }[]; folder: string; triggers?: SoundTrigger[]; packTriggers?: SoundTrigger[]; packs?: SoundPackInfo[] };
 // Bookkeeping, each part the GM may switch off (electron/bookkeeping.cjs); variant: 5E variant encumbrance.
 export type BookkeepingOptions = { ammo: boolean; consumables: boolean; rations: boolean; light: boolean; encumbrance: boolean; variant: boolean };
 export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; allowPlayerManualDice?: boolean; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; rules?: Record<string, string | boolean> };
@@ -584,6 +586,8 @@ export function useSession() {
   // The last picture the GM showed the players (a player's screen opens it).
   const [imageShown, setImageShown] = useState<{ id: string; at: number } | null>(null);
   const [soundTriggers, setSoundTriggers] = useState<SoundTrigger[]>([]);
+  // The sound packs' own triggers (tried before the GM's), each on or off as the GM switched it.
+  const [soundPackTriggers, setSoundPackTriggers] = useState<SoundTrigger[]>([]);
   const [options, setOptions] = useState<TableOptions>({ towerReveal: false, decal: "kraken", wallpaper: "", gmIcon: "", soundHidden: "combat", soundRepeat: 1 });
   optionsNow.current = options;
   const [pings, setPings] = useState<Ping[]>([]);
@@ -671,6 +675,7 @@ export function useSession() {
     setLibrary({});
     setImageShown(null);
     setSoundTriggers([]);
+    setSoundPackTriggers([]);
     setTemplateAsk(null);
     setFloats([]);
     setBubbles([]);
@@ -922,6 +927,7 @@ export function useSession() {
             void sound.setScape(msg.soundscape as Soundscape);
           }
           if (msg.type === "sound-triggers" && Array.isArray(msg.triggers)) setSoundTriggers(msg.triggers as SoundTrigger[]);
+          if (msg.type === "sound-triggers" && Array.isArray(msg.packTriggers)) setSoundPackTriggers(msg.packTriggers as SoundTrigger[]);
           if (msg.type === "kicked") {
             sentAway = GM(String(msg.reason ?? "The GM has asked you to leave the table."));
             setError(sentAway);
@@ -1530,6 +1536,7 @@ export function useSession() {
     if (!response.ok) throw new Error("No sounds.");
     const library = (await response.json()) as SoundLibrary;
     if (library.triggers) setSoundTriggers(library.triggers);
+    if (library.packTriggers) setSoundPackTriggers(library.packTriggers);
     return library;
   }, []);
   const soundCommand = useCallback((body: Record<string, unknown>) => {
@@ -1901,6 +1908,7 @@ export function useSession() {
     sceneSound,
     ruleset,
     soundTriggers,
+    soundPackTriggers,
     bookShelf,
     imageShown,
     bookSounds,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import type { Session, SoundItem, SoundLibrary, SoundTrigger } from "../session/useSession";
 import { Icon } from "../ui/icons";
 import { SettingsSection, Toggle } from "../ui/SettingsParts";
@@ -11,13 +11,14 @@ import { PackMaker } from "./PackMaker";
 // effects, ambience loops and music, all from the GM's own sounds and played
 // to every seat; the chat's sound triggers; and each seat's own volumes.
 
-type Tab = SoundKind | "triggers" | "pack" | "volume";
+type Tab = SoundKind | "triggers" | "packs" | "pack" | "volume";
 const TABS: { id: Tab; name: string; gm: boolean }[] = [
   { id: "oneshots", name: "Voices", gm: true },
   { id: "sfx", name: "Sound effects", gm: true },
   { id: "ambience", name: "Ambience", gm: true },
   { id: "music", name: "Music", gm: true },
   { id: "triggers", name: "Chat triggers", gm: true },
+  { id: "packs", name: "Packs", gm: true },
   { id: "pack", name: "Make a pack", gm: true },
   { id: "volume", name: "Volume", gm: false },
 ];
@@ -407,7 +408,34 @@ function Triggers({ session, library }: { session: Session; library: SoundLibrar
           Maelstrom's triggers
         </button>
       </div>
+      <AddTrigger
+        onAdd={(rule) => {
+          // First in the list: the defaults end in rules that fit any attack or damage, which would win over it.
+          save([{ ...rule, id: `own-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, enabled: true }, ...list]);
+          setNote(`${rule.name} added, first in the list.`);
+        }}
+      />
       {note ? <p className="hint sound-note">{note}</p> : null}
+      {session.soundPackTriggers.length ? (
+        <details className="sound-pack-triggers" data-pack-triggers open>
+          <summary>From sound packs ({session.soundPackTriggers.length}), tried first</summary>
+          <div className="sound-trigger-list">
+            {session.soundPackTriggers.map((item) => (
+              <label key={item.id} className={item.enabled ? "sound-trigger" : "sound-trigger off"} data-pack-trigger={item.id}>
+                <input type="checkbox" checked={item.enabled} onChange={(event) => session.soundCommand({ type: "sound-triggers", pack: { id: item.id, enabled: event.target.checked } })} />
+                <span className="sound-trigger-name">
+                  <b>{item.name || item.sound}</b>
+                  <small>
+                    {item.pack} · {item.on} · {item.result}
+                    {item.match ? ` · "${item.match.length > 40 ? `${item.match.slice(0, 40)}…` : item.match}"` : ""} · {item.sound}
+                  </small>
+                </span>
+                {count(item.sound) ? null : <small className="none">no sounds yet</small>}
+              </label>
+            ))}
+          </div>
+        </details>
+      ) : null}
       <div className="sound-trigger-list">
         {shown.map((item) => {
           const sounds = count(item.sound);
@@ -469,6 +497,87 @@ function Triggers({ session, library }: { session: Session; library: SoundLibrar
   );
 }
 
+// The Chat triggers tab's Add: a rule of the GM's own (what the line is, the words it looks for, the result, the
+// folder it plays). The same as kraken_sound triggers add.
+const TRIGGER_ON = ["attack", "damage", "cast", "save", "heal", "init", "roll", "text"];
+const TRIGGER_RESULTS = ["any", "crit", "fumble", "success", "failure"];
+function AddTrigger({ onAdd }: { onAdd: (rule: Omit<SoundTrigger, "id" | "enabled">) => void }) {
+  const id = useId();
+  const [rule, setRule] = useState({ name: "", on: "attack", match: "", result: "any", sound: "" });
+  const field = (key: keyof typeof rule) => ({ id: `${id}-${key}`, name: key, value: rule[key], onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setRule({ ...rule, [key]: event.target.value }) });
+  return (
+    <details className="sound-trigger-add" data-trigger-add>
+      <summary>Add a trigger</summary>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const sound = rule.sound.trim().replace(/\/+$/, "");
+          onAdd({ ...rule, name: rule.name.trim() || sound.split("/").pop() || "My trigger", match: rule.match.trim(), sound });
+          setRule({ ...rule, name: "", match: "", sound: "" });
+        }}
+      >
+        <label htmlFor={`${id}-name`}>Name</label>
+        <input {...field("name")} placeholder="Raygun" maxLength={80} />
+        <label htmlFor={`${id}-on`}>When</label>
+        <select {...field("on")}>
+          {TRIGGER_ON.map((on) => (
+            <option key={on} value={on}>
+              {on}
+            </option>
+          ))}
+        </select>
+        <label htmlFor={`${id}-match`}>Words (a regular expression; empty: any)</label>
+        <input {...field("match")} placeholder="raygun|ray gun" maxLength={300} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+        <label htmlFor={`${id}-result`}>Result</label>
+        <select {...field("result")}>
+          {TRIGGER_RESULTS.map((result) => (
+            <option key={result} value={result}>
+              {result}
+            </option>
+          ))}
+        </select>
+        <label htmlFor={`${id}-sound`}>Sound folder</label>
+        <input {...field("sound")} placeholder="sfx/Weapons/Raygun/Hit" required pattern="(sfx|oneshots)/.+" maxLength={300} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+        <button type="submit" data-action="trigger-add">
+          <Icon name="plus" size={14} /> Add trigger
+        </button>
+      </form>
+    </details>
+  );
+}
+
+// The sound packs read: who made each, what is in it, how many triggers it carries, and its credits (its own
+// CREDITS.txt, shown as plain text). The same as kraken_sound packs.
+function Packs({ library }: { library: SoundLibrary }) {
+  const packs = library.packs ?? [];
+  if (!packs.length) return <p className="hint">No sound packs yet: drop .kpack sound packs into Documents/Kraken VTT/Sound Packs.</p>;
+  return (
+    <div className="sound-packs" data-sound-packs>
+      {packs.map((pack) => (
+        <section key={pack.file} className="sound-pack" data-sound-pack={pack.name ?? pack.file}>
+          <h4>
+            {pack.title || pack.name || pack.file.split(/[\\/]/).pop()}
+            <small>
+              {pack.sounds} sound{pack.sounds === 1 ? "" : "s"}
+              {pack.triggers ? `, ${pack.triggers} trigger${pack.triggers === 1 ? "" : "s"}` : ""}
+            </small>
+          </h4>
+          {pack.author ? <p className="hint">Made by {pack.author}</p> : null}
+          {pack.blurb ? <p>{pack.blurb}</p> : null}
+          {pack.credits ? (
+            <details data-pack-credits>
+              <summary>Credits</summary>
+              <pre className="sound-pack-credits">{pack.credits}</pre>
+            </details>
+          ) : (
+            <p className="hint">No credits file in this pack.</p>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function SoundWindow({ session }: { session: Session }) {
   const gm = session.role === "dm";
   const [tab, setTab] = useState<Tab>(gm ? "oneshots" : "volume");
@@ -487,7 +596,7 @@ export function SoundWindow({ session }: { session: Session }) {
           </button>
         ))}
       </div>
-      {gm && empty && tab !== "volume" && tab !== "pack" ? (
+      {gm && empty && tab !== "volume" && tab !== "pack" && tab !== "packs" ? (
         <div className="sound-empty">
           <b>No sounds yet</b>
           <p>
@@ -495,7 +604,7 @@ export function SoundWindow({ session }: { session: Session }) {
           </p>
         </div>
       ) : null}
-      {tab === "volume" ? <VolumePanel /> : !library ? <p className="hint">Gathering sounds…</p> : tab === "triggers" ? <Triggers session={session} library={library} /> : tab === "pack" ? <PackMaker onMade={reload} /> : <Browser session={session} kind={tab} library={library} reload={reload} />}
+      {tab === "volume" ? <VolumePanel /> : !library ? <p className="hint">Gathering sounds…</p> : tab === "triggers" ? <Triggers session={session} library={library} /> : tab === "packs" ? <Packs library={library} /> : tab === "pack" ? <PackMaker onMade={reload} /> : <Browser session={session} kind={tab} library={library} reload={reload} />}
     </div>
   );
 }

@@ -57,17 +57,19 @@ cannot name.
 
 **Keep a credits file.** Write `CREDITS.txt` (or `CREDITS.md`) with one line per
 sound that is not your own: the sound's path in the pack, the title, the
-author, the licence and the source URL. Neither the in-app maker nor
-`build-sound-packs.mjs` puts a credits file inside the pack (they take audio
-only). So:
+author, the licence and the source URL. It goes **inside the pack, at its
+top** (next to `kraken-pack.json`):
 
-- put the credits file **next to** the `.kpack` when you share it (MVTT ignores
-  anything in the Sound Packs folder that is not a `.kpack`);
-- put the author in the manifest's `author` and a short credit line in its
-  `blurb` (400 characters at most in the in-app maker).
+- `build-sound-packs.mjs` takes `CREDITS.txt` (or `CREDITS.md`) from the top of
+  the source folder;
+- the in-app maker takes it from its **Credits** box (or `kraken_sound_pack_maker`
+  `set` `credits`), or a `CREDITS.txt` dropped into the top of its draft folder;
+- by hand (section 7C), put it at the top of the zip.
 
-If you build the zip by hand (section 7C), you may also put `CREDITS.txt`
-inside it. MVTT skips entries that are not audio.
+MVTT shows it as plain text in the Sound window's **Packs** tab (and
+`kraken_sound` action `packs` gives it as `credits`; at most 20,000
+characters are read). Also put the author in the manifest's `author`
+(`--author`, or **Made by**).
 
 ## 3. Formats and encoding
 
@@ -187,11 +189,37 @@ under the four kinds, and the GM can play them by hand. What else happens:
   `sfx/Monsters/Banshee`), so its natural attacks and its death play with no
   setup. Its `Hurt` plays only if a trigger points at it;
 - a **new weapon or spell** folder plays from the chat only if a trigger
-  points at it. In the Sound window's **Chat triggers** tab the GM can switch
-  triggers on and off and change a trigger's sound folder (and reset them to
-  the defaults); a new rule is added with `kraken_sound` action `triggers`,
-  which sets the whole list (read it first, add yours, send it back). A pack
-  cannot carry triggers.
+  points at it: the pack's own (below), or one the GM adds in the Sound
+  window's **Chat triggers** tab (**Add a trigger**; `kraken_sound` action
+  `triggers` with `add: { name, on, match, result, sound }`). There the GM
+  also switches triggers on and off, changes a trigger's sound folder and
+  resets them to the defaults.
+
+**A pack's own triggers.** Put `triggers.json` at the pack's top: a list of
+rules as the Chat triggers tab has them,
+
+```json
+[
+  { "id": "raygun-hit", "name": "Raygun", "on": "damage", "match": "raygun|ray gun", "result": "any", "sound": "sfx/Weapons/Raygun/Hit" },
+  { "id": "raygun-crit", "name": "Raygun", "on": "attack", "match": "raygun|ray gun", "result": "crit", "sound": "sfx/Weapons/Raygun/Crit" }
+]
+```
+
+- `on`: attack, damage, cast, save, heal, init, roll or text (a pack has no
+  `door` rule; those are dropped); `result`: any, crit, fumble, success,
+  failure; `match`: a regular expression, case aside ("" fits any line of that
+  kind); `sound`: a folder (or one sound's id).
+- `build-sound-packs.mjs` takes `triggers.json` from the top of the source
+  folder and stops if it is not a list; the in-app maker takes it from
+  `kraken_sound_pack_maker` `set` `triggers` (or a `triggers.json` in the top
+  of its draft folder). At most 200 rules a pack.
+- MVTT reads them where the pack lies: a pack taken out takes its rules with
+  it. They are tried **before** the GM's own (the defaults end in rules that
+  fit any attack or damage), so keep `match` narrow.
+- The GM sees them in **Chat triggers > From sound packs** and switches each
+  on or off (`kraken_sound` action `triggers` with `pack: { id, enabled }`; the
+  ids are `pack:<pack id>:<rule id>`, listed as `packTriggers`). The switch is
+  kept with the campaign.
 
 ## 5. Names and the manifest
 
@@ -227,8 +255,9 @@ The only metadata is the pack's manifest, `kraken-pack.json`:
 (`groups` is shortened here.) MVTT needs only `"kind": "sound-pack"`; a `.kpack` whose manifest says another
 kind, or has no manifest, is not read as a sound pack. The other fields are
 shown in the packs list (`kraken_sound` action `packs`) and are written for you
-by both builders. `build-sound-packs.mjs` has no `--author` flag; add the author
-by hand if you want it, or use the in-app maker.
+by both builders (`build-sound-packs.mjs` `--author`, the in-app maker's **Made by**).
+A pack may also hold `CREDITS.txt` (or `CREDITS.md`, section 2) and
+`triggers.json` (section 4) at its top.
 
 ## 6. Which sound wins
 
@@ -257,9 +286,12 @@ the app's file names; to add to them, use new names.
 2. Drop sound files on a folder, or press its **+** to open that folder on disk
    (`Documents/Kraken VTT/Sound Packs/Make a pack/<folder>`) and drop them in
    there. A folder of your own may be made under `music/`, `ambience/`,
-   `oneshots/` or `sfx/Effects/` only. (New creature or weapon folders need
-   section 7B or 7C.)
-3. Fill in **Pack name**, **Made by** and **What is in it** (the blurb).
+   `oneshots/` or `sfx/Effects/`; under **Chat triggers**, a new creature's
+   (`Monsters/<Name>/Attack`, `Hurt` or `Death`; `Animals` the same) or a new
+   weapon's (`Weapons/<Name>/Attack`, `Hit`, `Crit` or `Fumble`). Any other
+   folder is refused.
+3. Fill in **Pack name**, **Made by**, **What is in it** (the blurb) and
+   **Credits** (section 2).
 4. Press **Create pack**. It writes `<Name>.kpack` into `Documents/Kraken VTT/Sound Packs`
    and the sounds play at once. It refuses MVTT's own pack names and asks
    before replacing a pack of the same name.
@@ -285,12 +317,15 @@ checkout of the MVTT repository:
     node scripts/build-sound-packs.mjs "<source folder>" "<out folder>" --name "Haunted Keep" --id haunted-keep --blurb "..."
 
 - It writes `<out folder>/Maelstrom-Sounds-<Name>.kpack` (spaces become `-`).
-- It takes every audio file under the four kinds, at any depth, and prints
-  what it skipped (credits files, stray files) as JSON.
-- It does not refuse MVTT's own names. **Never** use `--name` `Music`,
-  `Ambience`, `SFX` or `Chat Triggers`: that makes a file with the name of one
-  of MVTT's own downloadable packs: the start screen then shows that pack as
-  installed and never downloads it, and copying one over the other loses it.
+- It takes every audio file under the four kinds, at any depth, plus
+  `CREDITS.txt` (or `CREDITS.md`) and `triggers.json` from the source's top,
+  and prints what it skipped (stray files) as JSON. `--author` fills the
+  manifest's author.
+- It refuses MVTT's own names (`Music`, `Ambience`, `SFX`, `Sound Effects`,
+  `Chat Triggers`, `Placeholder`, case and dashes aside): such a file would
+  take the name of one of MVTT's own downloadable packs, so the start screen
+  shows that pack as installed and never downloads it, and copying one over
+  the other loses it. `--official` is only for building MVTT's own packs.
 - The zip is stored (not compressed), so long music streams from the pack.
 
 ### C. By hand, with any zip tool
@@ -311,7 +346,7 @@ checkout of the MVTT repository:
    window, which copies it there.
 2. MVTT reads the folder again within ten seconds, or at once after
    **Folders > Refresh**. Reopen the Sound window to see the new sounds.
-3. To share the pack, send the `.kpack` (and its credits file). The other GM
+3. To share the pack, send the `.kpack` (its credits are inside it). The other GM
    does steps 1 and 2.
 
 To take a pack out, delete or move its `.kpack`.
@@ -321,7 +356,9 @@ To take a pack out, delete or move its `.kpack`.
 - **Sound window** (the GM's): tabs Voices, Sound effects, Ambience and Music
   show each kind as a folder tree. Each sound can be heard on the GM's screen
   only, or played for the table. Every seat hears it at its own volumes
-  (each player has an Everything, per-kind and Mute setting).
+  (each player has an Everything, per-kind and Mute setting). The **Packs** tab
+  lists every pack read: its name, who made it, what is in it, its sound and
+  trigger counts and its credits.
 - **Chat triggers** tab: the rules that play `sfx/...` folders from chat lines
   (attacks, damage, spells, saves, healing, initiative, words). The first rule
   that fits and whose folder has sounds plays. An empty folder is silent and
@@ -398,7 +435,7 @@ The work folder (the source for `build-sound-packs.mjs`):
 
 ```
 haunted-keep/
-  CREDITS.txt                                   (skipped by the build; shared next to the .kpack)
+  CREDITS.txt                                   (goes in at the pack's top; shown in the Packs tab)
   sfx/Doors/Rusty/Open/rusty-open-1.mp3         a map's rusty doors, opened (two variations)
   sfx/Doors/Rusty/Open/rusty-open-2.mp3
   sfx/Doors/Rusty/Close/rusty-close-1.mp3
@@ -420,9 +457,9 @@ ambience/Haunted Keep/wind-in-the-halls.ogg | generated with <tool>, <date> | te
 
 Build, check, install:
 
-    node scripts/build-sound-packs.mjs "<work>/haunted-keep" "<work>/out" --name "Haunted Keep" --id haunted-keep --blurb "Rusty doors, a banshee, whispers, a loop, a theme and a steward. Credits: CREDITS.txt"
+    node scripts/build-sound-packs.mjs "<work>/haunted-keep" "<work>/out" --name "Haunted Keep" --id haunted-keep --author "<you>" --blurb "Rusty doors, a banshee, whispers, a loop, a theme and a steward."
     node list-pack.cjs "<repo folder>" "<work>/out"
-    copy "<work>/out/Maelstrom-Sounds-Haunted-Keep.kpack" and CREDITS.txt into Documents/Kraken VTT/Sound Packs
+    copy "<work>/out/Maelstrom-Sounds-Haunted-Keep.kpack" into Documents/Kraken VTT/Sound Packs
 
 What then happens in MVTT: a door set to **Rusty** in the map editor creaks
 with one of the two openings; a creature called "Banshee 2" wails when it
@@ -433,7 +470,8 @@ Music, and **Ghostly Steward** in Voices.
 ## 13. Checklist
 
 - [ ] Every sound is your own, CC0, CC-BY (credited), or generated with terms
-      that allow sharing; `CREDITS.txt` lists every sound that is not your own.
+      that allow sharing; `CREDITS.txt`, inside the pack at its top, lists
+      every sound that is not your own.
 - [ ] Every file is `.mp3`, `.ogg`, `.oga`, `.opus`, `.wav`, `.m4a`, `.webm` or
       `.flac`, and its extension is true.
 - [ ] Every path starts with `sfx/`, `ambience/`, `music/` or `oneshots/` and

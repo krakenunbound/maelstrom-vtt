@@ -1117,6 +1117,18 @@ span.ct-init { display: inline-block; }
 .pack-maker-head { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 8px; align-items: end; }
 .pack-maker-head label { display: flex; flex-direction: column; gap: 3px; font-weight: 600; font-size: 0.85em; }
 .pack-maker-blurb { grid-column: 1 / -1; }
+.pack-maker-credits, .pack-maker-head > [data-pack-triggers] { grid-column: 1 / -1; }
+.pack-maker-credits textarea { width: auto; field-sizing: content; min-block-size: 3lh; max-block-size: 12lh; font: inherit; }
+/* The Chat triggers tab's Add, the packs' own triggers, and the Packs tab. */
+.sound-trigger-add form { display: grid; grid-template-columns: max-content 1fr; gap: 4px 8px; align-items: center; padding: 6px 0; }
+.sound-trigger-add form button[type="submit"] { grid-column: 2; justify-self: start; }
+.sound-pack-triggers { flex: none; max-block-size: 35%; overflow: auto; }
+.sound-pack-triggers .sound-trigger-list { overflow: visible; }
+.sound-packs { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.sound-pack { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.sound-pack h4 { margin: 0; display: flex; justify-content: space-between; gap: 8px; }
+.sound-pack p { margin: 4px 0; }
+.sound-pack-credits { white-space: pre-wrap; overflow-wrap: anywhere; max-block-size: 16lh; overflow: auto; margin: 4px 0; font-size: 0.85em; }
 .pack-maker-make { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
 .pack-maker-make .hint { margin-right: auto; }
 .pack-maker-only { display: flex; align-items: center; gap: 4px; white-space: nowrap; accent-color: var(--brass); }

@@ -18,7 +18,7 @@ const profile = mkdtempSync(path.join(tmpdir(), "kraken-sound-ui-"));
 // Its own home (not the GM's Documents), with the first test sounds as a sound pack: the app ships only the
 // table's own sounds.
 const home = path.join(profile, "home");
-execFileSync(process.execPath, ["scripts/build-sound-packs.mjs", "sound-packs/Placeholder", path.join(home, "Sound Packs"), "--name", "Placeholder"], { stdio: "ignore" });
+execFileSync(process.execPath, ["scripts/build-sound-packs.mjs", "sound-packs/Placeholder", path.join(home, "Sound Packs"), "--name", "Placeholder", "--official"], { stdio: "ignore" });
 const env = { ...process.env, KRAKEN_HOME: home, KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0" };
 const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
 const page = await app.firstWindow();

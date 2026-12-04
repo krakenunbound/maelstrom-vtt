@@ -17,7 +17,7 @@ function assert(condition, message) {
 const shot = process.argv[2];
 const profile = mkdtempSync(path.join(tmpdir(), "maelstrom-media-playing-ui-"));
 const home = path.join(profile, "home");
-execFileSync(process.execPath, ["scripts/build-sound-packs.mjs", "sound-packs/Placeholder", path.join(home, "Sound Packs"), "--name", "Placeholder"], { stdio: "ignore" });
+execFileSync(process.execPath, ["scripts/build-sound-packs.mjs", "sound-packs/Placeholder", path.join(home, "Sound Packs"), "--name", "Placeholder", "--official"], { stdio: "ignore" });
 const env = { ...process.env, KRAKEN_HOME: home, KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0", KRAKEN_WINDOW_AT: process.env.KRAKEN_WINDOW_AT ?? "-2500,40" };
 const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
 const page = await app.firstWindow();

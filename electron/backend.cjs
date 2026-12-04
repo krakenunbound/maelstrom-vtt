@@ -1018,7 +1018,7 @@ function soundPackMaker() {
     soundPackMakerOne = require("./soundPackMaker.cjs").createSoundPackMaker({
       draft,
       packs,
-      official: SOUND_PACKS.map((pack) => pack.file),
+      official: SOUND_PACKS.flatMap((pack) => [pack.file, pack.title]),
       onMade: () => sounds().forget(),
     });
   }
