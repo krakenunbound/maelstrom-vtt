@@ -358,7 +358,7 @@ async function runRuleset(ruleset, plan) {
       for (const [index, name] of (ctx.parcelItems ?? []).entries()) {
         const box = page.locator(`[aria-label="Who gets ${name}"]`);
         // A list of the party now (Unassigned, then each member).
-        ctx.assignSeen = [...(ctx.assignSeen ?? []), `${name}: ${await box.count()} box(es)`];
+        ctx.assignSeen = [...(ctx.assignSeen ?? []), `${name}: ${await box.count()} box(es)`, `selects ${JSON.stringify(await page.$$eval("select[aria-label]", (list) => list.map((item) => item.getAttribute("aria-label")).filter((label) => /gets|Who/i.test(label))))}`, `party windows ${await page.locator('[data-window="party"]').count()}`, `parcel ${JSON.stringify(await page.$$eval(".party-parcel li", (list) => list.map((item) => item.textContent?.slice(0, 60))))}`];
         if (await box.count()) {
           await box.selectOption({ label: ctx.character.name }).catch(() => box.fill(ctx.character.name));
           ctx.assignSeen.push(`value ${await box.inputValue().catch((error) => error.message)}`);
