@@ -53,8 +53,8 @@ async function strand(step) {
     await step("tidepool dim", "update", { id: pool.id, opacity: 0.8 });
   }
   // The cliff face (it hides the beach from the path above), open where the path starts.
-  await step("cliff face", "wall", { art: "Cave wall", points: [[24, 0], [24, 3], [24, 8], [23.5, 14.5]] });
-  await step("cliff face south", "wall", { art: "Cave wall", points: [[24, 18], [24, 20]] });
+  await step("cliff face", "wall", { art: "Cliff face", points: [[24, 0], [24, 3], [24, 8], [23.5, 14.5]] });
+  await step("cliff face south", "wall", { art: "Cliff face", points: [[24, 18], [24, 20]] });
   await step("shore", "wall", { art: "Shoreline", points: [[0, 5.0], [6, 5.3], [12, 4.8], [18, 5.1], [23.8, 4.7]] });
   const fire = { preset: "campfire", color: "#ff8a3d", bright: 20, dim: 45, animation: "flicker", speed: 50, strength: 80 };
   await step("props", "place", {
@@ -175,7 +175,7 @@ async function lighthouse(step) {
       { art: "Rubble, small", at: [19.0, 11.6], width: 0.9, rotation: 30 },
       { art: "Lantern", at: [13.6, 6.6], width: 0.3, light: { preset: "lantern", color: "#ffc070", bright: 5, dim: 20, animation: "flicker", speed: 25, strength: 40 } },
       // The lamp room: the great lamp and lens, cold.
-      { art: "Gas lamp", at: [17.0, 2.5], width: 1.7, name: "Gas lamp: the great lamp and lens (cold)", light: { preset: "custom", color: "#fff2c0", bright: 60, dim: 120, on: false } },
+      { art: "Lighthouse lamp", at: [17.0, 2.5], width: 1.7, name: "The great lamp and lens (cold)", light: { preset: "custom", color: "#fff2c0", bright: 60, dim: 120, on: false } },
       { art: "Narrow stairs", at: [14.9, 3.3], width: 1.2, rotation: 270, name: "Stair down to the tower floor" },
       { art: "Oil drum", at: [19.4, 3.3], width: 0.6, name: "Lamp oil" },
       // The yard: wind-bent grass and trees; the cliff's edge.

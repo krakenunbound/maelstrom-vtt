@@ -35,7 +35,6 @@ const ZONES = {
 };
 const screen = (color, bright = 5, dim = 10, speed = 15, strength = 30) => ({ preset: "custom", color, bright, dim, animation: "pulse", speed, strength });
 const warning = { preset: "custom", color: "#ff3b30", bright: 0, dim: 15, animation: "pulse", speed: 60, strength: 90 };
-const rails = (x, y) => [{ art: "Pipes, straight", at: [x, y], width: 0.32 }];
 
 const DECK1 = {
   name: "kestrel-deck1-studio",
@@ -114,8 +113,8 @@ const DECK1 = {
     { art: "Locker row", at: [20.0, 15.68], width: 1.3, rotation: 180, name: "Drug locker (forced)" },
     { art: "Blood stain", at: [20.3, 15.1], width: 0.45, rotation: 60, opacity: 0.8 },
     { art: "Console", at: [21.5, 12.5], width: 0.55, light: screen("#7fd8ff", 0, 5) },
-    // The dead lift: its rails down the shaft.
-    ...rails(23.25, 13.5), ...rails(25.75, 13.5),
+    // The dead lift: its shaft and ladder.
+    { art: "Lift shaft", at: [24.5, 13.5], width: 2.4, name: "Lift shaft (dead)" },
     // Corridor: cable runs, the emergency panel, the drone's cutting marks by the lift.
     { art: "Pipes, straight", at: [22.0, 7.22], width: 0.42, rotation: 90 },
     { art: "Pipes, straight", at: [22.4, 10.78], width: 0.42, rotation: 90 },
@@ -177,7 +176,7 @@ const DECK2 = {
     { art: "Mess table", at: [11.6, 12.6], width: 0.85, rotation: 90 },
     { art: "Wreckage scatter", at: [12.4, 13.5], width: 0.5, rotation: 110 },
     // The dead lift.
-    ...rails(16.25, 3.5), ...rails(18.75, 3.5),
+    { art: "Lift shaft", at: [17.5, 3.5], width: 2.4, name: "Lift shaft (dead)" },
     // Corridor: debris, cable runs, Pell's blood leading to engineering.
     { art: "Wreckage scatter", at: [14.8, 7.0], width: 1.1, rotation: 15 },
     { art: "Pipes, straight", at: [14.6, 9.78], width: 0.42, rotation: 90 },

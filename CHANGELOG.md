@@ -8,6 +8,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Map Studio art:** 22 more pieces in Kraken Map Art (canal water, an ironwork fence, sparking cable, lift shaft, floodlight mast, sealed case, asteroid boulders, water wheel, millstone, hand cart, beacon, cold brazier, corpse, alarm bell, stone slab door, lighthouse lamp, tidepools, quicksand, alien statue, wall sconce, fungal sac, cliff face), and the blast door, iron bridge, trapdoor, puddle, ash and soot and both chests repainted to read from straight overhead. Apeira Astra's seven reload items have their own pictures.
 - **Dice land readable:** a die that comes to rest turns its number upright up the screen, as a player sets a die straight (at once with less motion; the d4, read at its corners, is left as it lies).
 - **Fixed:** no account is made under the table's own names (GM, DM, Combat...); a player's character file is held to 4 MB; a token's move log keeps 200 steps, so a long walk undoes in one go.
 

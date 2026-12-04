@@ -21,31 +21,50 @@ Painted at 2048 by H3 with "seen from straight overhead in a flat bird's-eye
 plan view" in the prompt (without it H3 paints product shots from the side),
 props cut out with rembg (u2net), tiles made seamless by a half-offset blend.
 
-Still missing (tried twice, rejected: no sparks, not tileable, or a fence H3
-draws from the side): sparking cable, canal water, ironwork fence.
+## Made (2026-12-04, MiniMax H3 Image)
 
-Also missing, found building the Map Studio candidates for the shipped books'
-maps (`scripts/studio-map-*.mjs`), each stood in for as noted:
+29 more, the same way (H3 at 2048, "seen from straight overhead in a flat
+bird's-eye plan view", props cut out with rembg u2net, tiles flattened of
+their lighting and made seamless by a half-offset blend; a wall or fence
+drawn on white is cut by its distance from the white):
 
-- **Sci-fi:** lift shaft or ladder well (grating and pipes as rails), work
-  lamp or floodlight mast (a lit console), small sealed metal case (a small
-  cargo container), bare asteroid boulders (the mossy fantasy boulders).
-- **Fantasy:** water wheel and millstone (a ritual platform for the
-  millstone, logs for the wheel), hand cart, beacon basket (a cold campfire),
-  a cold (unlit) brazier, a fresh corpse (a blood stain), an alarm bell,
-  a heavy stone slab door (an iron door), a lighthouse lamp and lens (the gas
-  lamp), rock tidepools (shallow water blobs), quicksand (mud), alien
-  statues on pedestals and wall sconces (statue pedestals, spirit lanterns),
-  a fungal sac or nodule (fungal caps, web cocoons), a cliff face from above
-  (cave wall over limestone).
-- **Stand-ins that mislead:** `Reactor core` is the only reactor or ring
-  art, and it always reads as live and glowing (a crated spare in a hold, a
-  dead skein ring); the open cryo pod is a different shape from the closed
-  ones.
-- **Art that does not read right:** `Blast door` and `Iron bridge` look
-  side-on, `Trapdoor` is painted at an angle, `Puddle` reads as a gold plate,
-  `Ash and soot` reads as flagstones, `Chest` and `Chest, iron` are side
-  views; Texture-brush strokes of `Dry grass` show as pale pills.
+- **The old gaps:** `Sparking cable` (Effects & lights), `Canal water`
+  (Ground & water), `Ironwork fence` (Walls, a strip and its end; cut from
+  one finial to another so it repeats without a blend). `Iron fence`, the
+  plain fantasy one, was already in Walls.
+- **Sci-fi:** `Lift shaft` (a square shaft with its ladder, hazard rim),
+  `Floodlight mast` (a tripod lamp seen from above), `Case, sealed metal`,
+  `Boulders, asteroid` (bare cratered rock).
+- **Fantasy:** `Water wheel` (1 by 3), `Millstone`, `Hand cart`,
+  `Beacon basket` (unlit: logs and pitch; light it with a light),
+  `Brazier, cold`, `Corpse`, `Alarm bell`, `Door, stone slab`,
+  `Lighthouse lamp` (the lens, unlit), `Tidepools` (Shore & sea),
+  `Quicksand`, `Statue, alien` (on its pedestal), `Wall sconce` (the
+  bracket and flame, set against a wall), `Fungal sac`, `Cliff face`
+  (Walls, a strip and its end).
+- **Repainted to read from straight overhead** (same names, so maps that use
+  them pick up the new art): `Blast door`, `Iron bridge`, `Trapdoor` (square
+  to the grid), `Puddle` (clear water, no rim), `Ash and soot` (loose ash,
+  no flagstones), `Chest` and `Chest, iron` (the lid from above).
+- The Map Studio candidate scripts (`scripts/studio-map-*.mjs`) use them
+  where they stood in for them: quicksand, the millstones, the fungal
+  nodule (Cairn, Hob's Ford), the cliff face and the lighthouse lamp
+  (Gull's End), the floodlight mast, the sealed case and the asteroid
+  boulders (Harrow), the lift shafts (Kestrel), the stone door, the cold
+  brazier, the corpse and the beacon (Watchtower), the canal (Counting
+  House). Their rendered candidates were not made again.
+- Light-source names (studio/web/agent.js) take floodlight, beacon and
+  sconce too.
+
+Still not made:
+
+- `Reactor core` is still the only reactor or ring art and reads as live and
+  glowing; the open cryo pod is still a different shape from the closed ones.
+- `Dry grass`: the tile is fine; its Texture-brush strokes show as pale
+  pills because the brush lays a soft round-ended stroke of a light,
+  flat-toned tile over darker ground. That is how the brush draws, not the
+  art: use it as a floor (as the Watchtower and Gull's End do) or with high
+  softness and low opacity.
 
 ## How to make them so they fit the packs
 
