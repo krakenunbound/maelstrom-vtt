@@ -280,14 +280,18 @@
       if(!Array.isArray(stroke.path) || !stroke.path.length) throw Error('Texture brush needs at least one point.');
       const targetProject = S.project;
       const softness=stroke.softness??Number($('#brushSoftness').value);
-      const radius=stroke.size/2,b=bounds(stroke.path.map(p=>({x:p.x-radius,y:p.y-radius,width:stroke.size,height:stroke.size}))),left=Math.floor(b.x),top=Math.floor(b.y),width=Math.ceil(b.right-left),height=Math.ceil(b.bottom-top);
+      const radius=stroke.size/2,pad=radius+radius*Math.min(80,Math.max(0,Number(softness)||0))/100,b=bounds(stroke.path.map(p=>({x:p.x-pad,y:p.y-pad,width:pad*2,height:pad*2}))),left=Math.floor(b.x),top=Math.floor(b.y),width=Math.ceil(b.right-left),height=Math.ceil(b.bottom-top);
       if(width*height>12000000)throw Error('Use shorter brush strokes for this map.');
       const art=S.image(stroke.assetId);await art.decode();const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');
       const source=S.assets.find(v=>v.id===stroke.assetId),tile=document.createElement('canvas');tile.width=tile.height=Math.max(8,Math.round(source?.gridSize?(art.naturalWidth||source.width)*targetProject.grid/source.gridSize:targetProject.grid*2));tile.getContext('2d').drawImage(art,0,0,tile.width,tile.height);
       ctx.fillStyle=ctx.createPattern(tile,'repeat');ctx.fillRect(0,0,width,height);ctx.globalCompositeOperation='destination-in';
       const mask=document.createElement('canvas');mask.width=width;mask.height=height;const m=mask.getContext('2d'),soft=Math.min(80,Math.max(0,Number(softness)||0))/100;
-      const points=K.scatterBrush(stroke.path,{spacing:Math.max(2,radius/5),jitter:0,seed:1});points.push(stroke.path[0],stroke.path.at(-1));
-      points.forEach(p=>{const g=m.createRadialGradient(p.x-left,p.y-top,Math.max(.1,radius*(1-soft)),p.x-left,p.y-top,radius);g.addColorStop(0,'white');g.addColorStop(1,'transparent');m.fillStyle=g;m.beginPath();m.arc(p.x-left,p.y-top,radius,0,Math.PI*2);m.fill()});ctx.drawImage(mask,0,0);
+      // The mask: one stroke along the path, blurred by the softness (a soft edge that really fades). Round stamps laid
+      // along it summed their soft edges into a near-solid band, a pale pill on a dark map (todo: dry grass strokes).
+      const feather=radius*soft;m.filter=feather>0.5?`blur(${(feather/2).toFixed(1)}px)`:'none';m.strokeStyle='white';m.fillStyle='white';m.lineCap='round';m.lineJoin='round';m.lineWidth=Math.max(1,stroke.size-feather);
+      if(stroke.path.length===1){m.beginPath();m.arc(stroke.path[0].x-left,stroke.path[0].y-top,Math.max(.5,radius-feather/2),0,Math.PI*2);m.fill()}
+      else{m.beginPath();stroke.path.forEach((p,i)=>i?m.lineTo(p.x-left,p.y-top):m.moveTo(p.x-left,p.y-top));m.stroke()}
+      ctx.drawImage(mask,0,0);
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.92)),r=await fetch('/api/upload?internal=1&name=Terrain%20brush.webp',{method:'POST',body:blob});if(!r.ok)throw Error((await r.json()).error);
       const {asset}=await r.json();
       if(S.project !== targetProject) throw Error('The active map changed while painting.');
