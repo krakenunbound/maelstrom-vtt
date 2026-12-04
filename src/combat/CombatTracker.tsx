@@ -1,4 +1,5 @@
 import { diceStore } from "../dice/diceStore";
+import { healthColor } from "../ui/accessibility";
 import { useWindows } from "../ui/Windows";
 import { RestParty } from "../bookkeeping/RestParty";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
@@ -64,6 +65,8 @@ function focusToken(tokenId: string | null) {
 function Row({ entry, session, active }: { entry: CombatEntry; session: Session; active: boolean }) {
   // FG's EFFSHORT (this person's): an effect as its first part, * when there is more, [T] when targeted.
   const effectsShort = useSyncExternalStore(diceStore.subscribe, diceStore.settings).effectsShort !== false;
+  // Its health colour, as the colour-blind-safe palette when this person chose it (re-read as the setting changes, above).
+  const hpColor = healthColor(entry.health);
   const effectText = (item: { label: string }) => {
     if (!effectsShort) return item.label;
     // A targeted effect's label ends with its targets ("[-> Goblin]").
@@ -317,22 +320,22 @@ function Row({ entry, session, active }: { entry: CombatEntry; session: Session;
           </span>
         ) : null}
         {entry.iron ? (
-          <span className="ct-status" style={{ borderColor: entry.health.color, color: entry.health.color }}>
+          <span className="ct-status" style={{ borderColor: hpColor, color: hpColor }}>
             {entry.health.status}
           </span>
         ) : entry.hp !== undefined && !entry.fate ? (
-          <span className="ct-stat ct-hp" title={`${entry.health.status}: ${(entry.hp ?? 0) - (entry.wounds ?? 0)} of ${entry.hp}${entry.temp ? `, ${entry.temp} temporary` : ""}`} style={{ color: entry.health.color }}>
+          <span className="ct-stat ct-hp" title={`${entry.health.status}: ${(entry.hp ?? 0) - (entry.wounds ?? 0)} of ${entry.hp}${entry.temp ? `, ${entry.temp} temporary` : ""}`} style={{ color: hpColor }}>
             <Icon name="heart" size={14} />
             {(entry.hp ?? 0) - (entry.wounds ?? 0)}/{entry.hp}
             {entry.temp ? <span className="ct-temp"> (+{entry.temp})</span> : null}
           </span>
         ) : entry.health.status ? (
-          <span className="ct-status" style={{ borderColor: entry.health.color, color: entry.health.color }}>
+          <span className="ct-status" style={{ borderColor: hpColor, color: hpColor }}>
             {entry.health.status}
             {entry.bar !== undefined ? (
               // The share of its hit points left (the GM's Settings show players a bar).
               <span className="ct-bar" role="meter" aria-label={`${entry.name}'s health`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(entry.bar * 100)}>
-                <span style={{ width: `${Math.round(entry.bar * 100)}%`, background: entry.health.color }} />
+                <span style={{ width: `${Math.round(entry.bar * 100)}%`, background: hpColor }} />
               </span>
             ) : null}
           </span>

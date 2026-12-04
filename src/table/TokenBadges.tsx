@@ -1,4 +1,7 @@
 import type { MapToken } from "../session/useSession";
+import { useSyncExternalStore } from "react";
+import { diceStore } from "../dice/diceStore";
+import { healthColor } from "../ui/accessibility";
 
 // What a token wears (FG's token options, as the host chose for this seat):
 // its health as a bar or a dot (always, or while the pointer is over it), its
@@ -6,7 +9,10 @@ import type { MapToken } from "../session/useSession";
 export function TokenBadges({ token, span, labelSize, units }: { token: MapToken; span: number; labelSize: number; units: string }) {
   const show = token.healthShow ?? "dot";
   const hover = show.endsWith("hover");
+  // The colour-blind-safe palette when this person chose it (Settings > You at the table).
+  useSyncExternalStore(diceStore.subscribe, diceStore.settings);
   const health = token.health;
+  const color = healthColor(health);
   const hurt = health ? Math.min(1, Math.max(0, health.percent)) : 0;
   return (
     <>
@@ -22,10 +28,10 @@ export function TokenBadges({ token, span, labelSize, units }: { token: MapToken
           title={health.status}
           style={{ height: Math.max(3, span * 0.07) }}
         >
-          <b style={{ inlineSize: `${(1 - hurt) * 100}%`, background: health.color }} />
+          <b style={{ inlineSize: `${(1 - hurt) * 100}%`, background: color }} />
         </i>
       ) : health ? (
-        <i className={hover ? "health-dot hover-only" : "health-dot"} data-status={health.status} title={health.status} style={{ background: health.color, width: span * 0.18, height: span * 0.18 }} />
+        <i className={hover ? "health-dot hover-only" : "health-dot"} data-status={health.status} title={health.status} style={{ background: color, width: span * 0.18, height: span * 0.18 }} />
       ) : null}
       {token.elevation ? (
         <span className="token-elevation" data-elevation={token.elevation} title={`Elevation ${token.elevation} ${units}`} style={{ fontSize: Math.max(span * 0.16, labelSize * 0.8) }}>

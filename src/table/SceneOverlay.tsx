@@ -1,3 +1,4 @@
+import { dispositionColor } from "../ui/accessibility";
 import {
   CATEGORY_COLOR,
   CATEGORY_HINT,
@@ -150,7 +151,7 @@ export function SceneGraphics({
       ))}
       {showCreatures
         ? tokens.map((token) => {
-            const color = token.disposition === -1 ? "#EE4444" : token.disposition === 1 ? "#77E7E8" : token.disposition === -2 ? "#A612D4" : "#FFFFBB";
+            const color = dispositionColor(token.disposition, token.disposition === -1 ? "#EE4444" : token.disposition === 1 ? "#77E7E8" : token.disposition === -2 ? "#A612D4" : "#FFFFBB");
             const cx = token.x + token.width / 2;
             const cy = token.y + token.height / 2;
             const radius = Math.min(token.width, token.height) / 2;

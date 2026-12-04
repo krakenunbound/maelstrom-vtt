@@ -17,6 +17,7 @@ import { CombatTracker } from "../combat/CombatTracker";
 import { PartySheet } from "../party/PartySheet";
 import { savedSignIn, type QuickSlot, type Session, type CombatEntry } from "../session/useSession";
 import { diceStore, rolling } from "../dice/diceStore";
+import { barColor, healthColor } from "../ui/accessibility";
 import { agentCommands } from "./agentCommands";
 import { ChatDock } from "./ChatDock";
 import { manifestOf, PANELS } from "../rulesets";
@@ -996,13 +997,13 @@ function healthOrbColor(entry: CombatEntry): string | null {
   const status = (entry.health?.status ?? "").toLowerCase();
   if (!status && !entry.health?.color && typeof entry.bar !== "number") return null;
   if (status.includes("dead") || status.includes("dying") || status.includes("unconscious") || entry.bar === 0) return "#363b42";
-  if (entry.health?.color) return entry.health.color;
+  if (entry.health?.color) return healthColor(entry.health) ?? entry.health.color;
   if (typeof entry.bar === "number") {
-    if (entry.bar <= 0.25) return "#d93829";
-    if (entry.bar <= 0.5) return "#e67324";
-    if (entry.bar < 1) return "#d9b526";
+    if (entry.bar <= 0.25) return barColor(entry.bar, "#d93829");
+    if (entry.bar <= 0.5) return barColor(entry.bar, "#e67324");
+    if (entry.bar < 1) return barColor(entry.bar, "#d9b526");
   }
-  return "#2fb344";
+  return barColor(1, "#2fb344");
 }
 
 function effectBadge(label: string): { text: string; tone: "sleep" | "debuff" | "buff" | "info" } {
