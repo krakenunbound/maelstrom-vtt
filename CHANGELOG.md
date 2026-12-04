@@ -8,6 +8,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Token shapes and art:** a creature's tokens can pick their picture at random from a folder (ten goblins, not all alike); tokens can be width x height (a cart 2x1), with W and H in the token menu; size 2 and 3 tokens snap to the hex pattern on hex maps. `kraken_token_place` / `kraken_token_update` width, height, art, randomArt.
 - **Getting started:** a checklist for a new GM that ticks itself as the table is set up (a campaign, a book, a map, players, a character, a fight, dice), each step with a button to the right window, and a six-stop tour; Settings > Table & Tools shows them again. `kraken_getting_started`.
 - **Fixed:** a person's own choices for token effects, dice in chat and the tower's look were wiped by the GM's app.
 - **Map Studio sounds:** a Sounds tool places ambience loops (radius, volume, on/off) that go to the scene's placed sounds on Save to Maelstrom and come back when the map is opened again; exported in walls.json. `kraken_map_studio` sound.
