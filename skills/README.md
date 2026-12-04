@@ -28,7 +28,7 @@ now), one subfolder per kind. The agent tools are still named `kraken_*`.
 Rules for every guide:
 
 - A conversion is done only when its gate passes: `npm run kpack:verify` prints `DONE`
-  for a PDF; `npm run fg-conversion` and `npm run pack-lists` both pass for Fantasy
+  for a PDF; `npm run fg-conversion` and `npm run pack-lists -- --module-gaps` both pass for Fantasy
   Grounds. A loss is fixed in the converter, never in the pack.
 - Packs made from books the GM bought are the GM's own: never committed, never shared.
 - Share only what you may share: your own work, open licences (CC0, CC-BY with credits,

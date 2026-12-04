@@ -251,7 +251,11 @@ It counts the records and pictures, fills in `contents`, `hasBook` and
 and checks it. Then **Folders > Refresh** in Maelstrom shows it.
 
 `npm run kpack:check -- "path/to/Book.kpack"` checks any pack: errors stop it
-being read; warnings are worth fixing.
+being read (among them a map or picture whose file is not in the zip, and a
+record that links open by a path its `data.fgPath` does not give); warnings
+are worth fixing. `npm run pack-lists -- "path/to/Book.kpack"` then checks
+that it plays: every list opens, every link opens (a link misspelling the
+pack's own name fails), every story entry has text.
 
 ### Converting a PDF
 

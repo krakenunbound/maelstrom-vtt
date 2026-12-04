@@ -472,9 +472,9 @@ The path is the target record's own (`npc.bog-goblin`), `@` the `name` of the
 pack that holds it: this pack, or another book of the same game the campaign
 has active (`npc.goblin@<rules book name>`). A link to another book opens only
 when that book is active; `pack-lists` lists those links under `linksNeed`
-and does not fail them. **That includes a link that misspells this pack's own
-name**: read `linksNeed` after every `npm run pack-lists` and accept only the
-names of real books the GM has.
+and does not fail them. A link that misspells this pack's own name (its case,
+spacing or a few letters) fails. Still read `linksNeed` after every
+`npm run pack-lists` and accept only the names of real books the GM has.
 
 | target | `class` | `recordname` |
 |---|---|---|
@@ -788,15 +788,16 @@ the pages it names), rebuild (C), run the gate again. Loop until `DONE`.
     holds coins or items; every table has rows and a die; every Story entry
     has text; every table a row rolls on is found; every link in every record
     opens something in the pack, or names another book (those are listed
-    under `linksNeed`, not failed, even when the name is this pack's own
-    misspelt).
+    under `linksNeed`, not failed); a link misspelling this pack's own name
+    fails.
 
 ### 12.2 What the gate does not check (check these yourself)
 
 - that read-aloud boxes are `<frame>` and not page frames;
-- that a map's `bitmap` names a file in the pack, and that its grid fits;
-- links naming a book that is not beside the pack, a misspelling of this
-  pack's own name included (read `linksNeed` in `pack-lists`' output);
+- that a map's grid fits (a `bitmap` naming a file not in the pack fails
+  gate 1);
+- links naming another book that is not beside the pack (read `linksNeed` in
+  `pack-lists`' output: only real books the GM has);
 - walls, doors, lights and pins;
 - that numbers (stats, prices, table results) are the book's: only words are
   compared;
@@ -864,10 +865,10 @@ Refresh), and hand over, and nothing less:
   parcel hands out nothing. Enter each coin and item, dice where the book
   rolls (section 5.4). Gate 10 fails it.
 - **Links that open nothing**: a path with a typo or a record never made
-  (gate 10 names each one), or a link naming the pack by a name it does not
-  have (gate 10 lets it through: it shows under `linksNeed`).
-- **A map whose `bitmap` names a file that is not in the pack**: nothing
-  fails it; it opens blank.
+  (gate 10 names each one), or a link naming the pack by a misspelt name
+  (gate 10 fails it; a name far from the pack's shows under `linksNeed`).
+- **A map whose `bitmap` names a file that is not in the pack**: it opens
+  blank. Gate 1 (`kpack:check`) fails it.
 - **No `from: { "kind": "pdf" }`** in the manifest: gate 10 then lets dead
   links through.
 - **Story entries in the wrong order**: give them `fgCategory` and names that

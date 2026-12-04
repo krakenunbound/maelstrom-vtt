@@ -51,7 +51,8 @@ Every record has `id`, `type`, `name`, `visibility`, `source`, `data`, and
 **`data.name` and `data.fgPath`**. Maelstrom finds a pack's records by
 `data.fgPath` (`electron/books.cjs` `read()`): a record without it is not found
 by its links, and `pack-lists` fails (tested: parcels "hold nothing", tables
-"no rows"). `kpack:check` does not catch a missing `fgPath`.
+"no rows"). `kpack:check` warns about every record without one, and fails a
+record that links open by a path its `fgPath` does not give.
 
 - `id`: `<slug of the pack name>:<path>` (lower-case letters, digits, hyphens
   in the slug).
@@ -268,15 +269,15 @@ folder); it does not apply to an original adventure. An original adventure is
 checked by:
 
 1. `npm run kpack:check -- "<pack.kpack>"`: must print `OK`. Errors stop the
-   pack being read; fix warnings too (a `source` that is not the pack's name,
-   an unknown type, a missing picture).
+   pack being read (a map whose picture is not in the zip; a record that
+   links open by a path its `data.fgPath` does not give); fix warnings too (a
+   `source` that is not the pack's name, an unknown type, a missing picture,
+   records without `data.fgPath`).
 2. `npm run pack-lists -- "<pack.kpack>"`: every listed record opens, every
    parcel holds something, every table rolls, every link opens.
-   - It must print `ok`.
-   - **It must print no `source` entry.** For a pack not made from a PDF,
-     `pack-lists` reports dead links and empty stories under `source` ("gaps
-     the module has itself") and still prints `ok` and exits 0. For your own
-     adventure every one of those is your bug: fix it.
+   - It must print `ok`. A dead link, an empty story entry or a link that
+     misspells the pack's own name fails it (never use `--module-gaps`: it is
+     only for packs converted from a Fantasy Grounds or Foundry module).
    - `linksNeed` lists links into other books; they open once those books
      are installed and active. Check each named book is one the GM has (a
      shipped book, or one the user named).
@@ -355,7 +356,3 @@ After export, run section 8's checks on the file it wrote.
   (`kraken_quest`) or award XP on the party sheet.
 - Export does not carry an NPC's or item's own picture into the pack; only
   map pictures travel. Add portraits and tokens to the pack's folder by hand.
-- `kpack:check` does not report a record without `data.fgPath`;
-  `pack-lists` does (as empty parcels and tables).
-- `pack-lists` reports a non-PDF pack's dead links as `source` gaps and still
-  exits 0 (section 8).
