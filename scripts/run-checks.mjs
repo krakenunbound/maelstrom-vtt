@@ -1,6 +1,6 @@
 // Runs every check and app check in turn, each with a time limit, and prints
 // PASS / FAIL / TIMEOUT per script, then DONE. Run from the project folder.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 
 const LIMIT = 300000;
@@ -15,11 +15,20 @@ for (const name of files) {
   // check-tiles is TypeScript-flavoured: tsx, as the project runs it.
   const [cmd, args] = name === "check-tiles.mjs" ? [process.execPath, ["node_modules/tsx/dist/cli.mjs", `scripts/${name}`]] : [process.execPath, [`scripts/${name}`]];
   const result = await new Promise((resolve) => {
-    const child = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
     let out = "";
     child.stdout.on("data", (chunk) => (out += chunk));
     child.stderr.on("data", (chunk) => (out += chunk));
     const timer = setTimeout(() => {
+      // The whole tree: a check's own Maelstrom window (Electron, Chrome) goes with it, never left open on a screen.
+      if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+      else {
+        try {
+          process.kill(-child.pid, "SIGKILL");
+        } catch {
+          /* gone */
+        }
+      }
       child.kill("SIGKILL");
       resolve({ code: "TIMEOUT", out });
     }, LONGER[name] ?? LIMIT);

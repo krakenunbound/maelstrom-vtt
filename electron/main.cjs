@@ -155,6 +155,15 @@ ipcMain.handle("full-screen", (event) => {
   win.setFullScreen(!win.isFullScreen());
   return win.isFullScreen();
 });
+// A full-screen window has no title bar: F11 always takes it out of full screen, whatever the F11 quick slot holds,
+// so no window (the GM's, a pop-out or a test's) is ever stuck full screen.
+app.on("browser-window-created", (_event, win) => {
+  win.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown" || input.key !== "F11" || input.control || input.alt || input.meta || input.shift || !win.isFullScreen()) return;
+    event.preventDefault();
+    win.setFullScreen(false);
+  });
+});
 // Whether a window of its own is minimized (its sidebar button brings it back rather than closing it).
 ipcMain.handle("popout-minimized", (_event, name) => {
   const child = popOutWindows.get(String(name ?? ""));
