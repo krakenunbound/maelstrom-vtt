@@ -179,7 +179,15 @@ async function editPg(table, record, changes, seat) {
 const hooks = {
   isRecord: isPg,
   isCampaign: isPgRuleset,
-  combat: { tracker: "pack" },
+  combat: {
+    tracker: "pack",
+    // Dead at its definition's number (0 for the old games; an investigator at -1).
+    thresholds(linked, vitals, name) {
+      const game = gameNamed(name);
+      if (game.profile === "investigator") return { dead: -1, dying: 0 };
+      return { dead: game.hitPoints.deadAt, dying: game.hitPoints.deadAt };
+    },
+  },
   // Its saves, ability checks, skills and loyalty, by its definition.
   check: (table, record, ask, from) => checkPg(table, record, { kind: ask.kind, attribute: ask.attribute, skill: ask.skill, bonus: ask.bonus, label: ask.label, dc: ask.dc, advantage: ask.advantage }, from),
   levelUp: (table, record, { from }) => levelUpPg(table, record, from),

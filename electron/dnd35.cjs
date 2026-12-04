@@ -120,7 +120,17 @@ async function edit35(table, record, changes, seat) {
 const hooks = {
   isRecord: is35,
   isCampaign: is35Ruleset,
-  combat: { tracker: "3.5e" },
+  combat: {
+    tracker: "3.5e",
+    // Dying at -1 to -9, dead at -10, everyone alike.
+    thresholds: () => ({ dead: -10, dying: -1 }),
+    // At exactly 0 Disabled (one move or standard action a round); dying but steadied, Stable.
+    status(status, entry) {
+      if (status.status === "Unconscious") return { ...status, status: "Disabled", color: "#C08000" };
+      if (status.status === "Dying" && entry.stabilized) return { ...status, status: "Stable", color: "#6C2DC7" };
+      return status;
+    },
+  },
   // Its check, save (fortitude, reflex, will) or skill against a DC.
   check: (table, record, ask, from) => check35(table, record, { kind: ask.kind, attribute: ask.attribute, skill: ask.skill, dc: ask.dc ?? ask.cl, bonus: ask.bonus, label: ask.label }, from),
   levelUp: (table, record, { from }) => levelUp35(table, record, from),

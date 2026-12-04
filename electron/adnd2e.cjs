@@ -197,7 +197,12 @@ async function edit2e(table, record, changes, seat) {
 const hooks = {
   isRecord: is2e,
   isCampaign: is2eRuleset,
-  combat: { tracker: "2e" },
+  combat: {
+    tracker: "2e",
+    // A creature dies at 0; a character at 0 to -9 is dying, dead at -10.
+    thresholds: (linked) => (linked?.type === "character" ? { dead: -10, dying: 0 } : { dead: 0, dying: 0 }),
+    status: (status, entry) => (status.status === "Dying" && entry.stabilized ? { ...status, status: "Unconscious", color: "#6C2DC7" } : status),
+  },
   // A save (d20 at or above its number), an ability check (d20 at or under the score) or a thief skill (d100).
   check: (table, record, ask, from) => check2e(table, record, { kind: ask.kind, attribute: ask.attribute, skill: ask.skill, bonus: ask.bonus, label: ask.label }, from),
   levelUp: (table, record, { from, packageKey }) => levelUp2e(table, record, from, packageKey),

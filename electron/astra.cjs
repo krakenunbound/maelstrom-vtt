@@ -153,7 +153,18 @@ async function markAstra(table, record, { action = "", trick = "" } = {}, seat, 
 const hooks = {
   isRecord: isAstra,
   isCampaign: (name) => String(name ?? "") === RULESET_NAME,
-  combat: { tracker: "astra" },
+  combat: {
+    tracker: "astra",
+    // A creature is out at 0; a character is Down at 0 and dead at minus its Grit.
+    thresholds(linked) {
+      if (linked?.type !== "character") return { dead: 0, dying: 0 };
+      const grit = Number(linked.data?.characteristics?.grit?.score);
+      return { dead: -Math.max(1, Number.isFinite(grit) ? grit : 7), dying: 0 };
+    },
+    status: (status) => (status.status === "Dying" ? { ...status, status: "Down", color: "#6C2DC7" } : status),
+    // Down is out of the fight, whoever they are.
+    skips: (entry, { status }) => (status() === "Down" ? true : null),
+  },
   // A task (2d6 + skill + characteristic against 8); bonus is the difficulty's shift, advantage boon/bane.
   check: (table, record, ask, from) => taskAstra(table, record, { skill: ask.skill, attribute: ask.attribute, difficulty: Number(ask.bonus) || 0, boon: ask.advantage, label: ask.label }, from),
   levelUp: "Apeira Astra has no levels: spend experience on a skill or a characteristic (Improve).",
