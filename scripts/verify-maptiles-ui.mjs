@@ -75,6 +75,8 @@ try {
   const campaign = await tool("kraken_campaign_create", { name: "Map probe", ruleset: "Castles & Crusades" });
   await tool("kraken_host", { campaignId: campaign.id, port: 47447, password: "" });
   await page.waitForSelector("text=Hosting");
+  // The Library lists only the campaign's active adventures: B1 made active first.
+  await tool("kraken_books", { action: "activate", book: B1 });
   const cdp = process.env.PROFILE_OPEN ? await page.context().newCDPSession(page) : null;
   if (cdp) {
     await cdp.send("Profiler.enable");
