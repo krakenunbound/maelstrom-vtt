@@ -59,7 +59,7 @@ const npc = {
   type: "npc",
   _stats: stats,
   system: {
-    abilities: { str: { value: 8 }, dex: { value: 14 }, con: { value: 10 }, int: { value: 10 }, wis: { value: 8 }, cha: { value: 8 } },
+    abilities: { str: { value: 8 }, dex: { value: 14, proficient: 1 }, con: { value: 10 }, int: { value: 10 }, wis: { value: 8 }, cha: { value: 8 } },
     attributes: { ac: { flat: 13, calc: "flat" }, hp: { value: 11, max: 11, formula: "2d8+2" }, movement: { walk: 30, units: "ft" }, senses: { darkvision: 60, units: "ft" } },
     details: { cr: 0.25, type: { value: "humanoid", subtype: "goblinoid" }, alignment: "Neutral Evil", biography: { value: "<p>A <em>marsh</em> goblin.</p>" } },
     traits: { size: "sm", languages: { value: ["common", "goblin"] }, di: { value: [] }, dr: { value: [] }, dv: { value: [] }, ci: { value: [] } },
@@ -89,6 +89,8 @@ const fighter = {
   system: {
     abilities: { str: { value: 16 }, dex: { value: 13 }, con: { value: 14 }, int: { value: 10 }, wis: { value: 12 }, cha: { value: 9 } },
     currency: { pp: 0, gp: 12, ep: 0, sp: 7, cp: 0 },
+    skills: { ath: { value: 1, ability: "str" }, prc: { value: 2, ability: "wis" }, acr: { value: 0, ability: "dex" } },
+    attributes: { hp: { value: 28, max: 28 } },
     details: { alignment: "Neutral Good", biography: { value: "<p>A <b>ferry</b> guard.</p>" } },
   },
   items: [
@@ -125,10 +127,12 @@ assert(raider.ac === 13 && raider.hp === 11 && raider.cr === "1/4" && raider.xp 
 assert(scimitar && scimitar.bonus === 4 && JSON.stringify(scimitar).includes("1d6+2") && /slashing/i.test(JSON.stringify(scimitar)), `the scimitar's to-hit and damage: ${JSON.stringify(scimitar)}`);
 assert(bow && bow.bonus === 4 && JSON.stringify(bow).includes("1d6+2") && /range 80\/320/.test(Object.values(raider.actions).find((row) => row.name === "Shortbow").desc), `the shortbow: ${JSON.stringify(bow)} ${JSON.stringify(raider.actions)}`);
 assert(Object.values(raider.bonusactions ?? {}).some((row) => row.name === "Nimble Escape"), "a bonus action stays one");
+assert(raider.abilities.dexterity.savemodifier === 2 && raider.abilities.strength.savemodifier === 0, `a proficient save: ${JSON.stringify(raider.abilities)}`);
+assert(Object.values(raider.actions).find((row) => row.name === "Scimitar").desc === "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage.", "an attack with no words of its own is the attack alone");
 const wolf = fromFoundry(oldNpc).record.data;
 const bite = Object.values(npcAttacks(wolf)).find((attack) => attack.name === "Bite");
 assert(bite && bite.bonus === 5 && JSON.stringify(bite).includes("2d4+3") && /knocked prone/.test(Object.values(wolf.actions).find((row) => row.name === "Bite").desc), `an older NPC's bite: ${JSON.stringify(bite)} ${JSON.stringify(wolf.actions)}`);
-for (const bad of ["not json", JSON.stringify({ hello: 1 }), JSON.stringify({ name: "Fireball", type: "spell", system: {} })]) {
+for (const bad of ["not json", JSON.stringify({ ...npc, _stats: { ...stats, systemId: "pf2e" } }), JSON.stringify({ hello: 1 }), JSON.stringify({ name: "Fireball", type: "spell", system: {} })]) {
   let refused = "";
   try {
     fromFoundry(bad);
@@ -169,6 +173,7 @@ try {
   assert(sheet.abilities.strength.score === 16 && sheet.abilities.charisma.score === 9, `Foundry's scores: ${JSON.stringify(sheet.abilities)}`);
   assert(gearNames.includes("Longsword") && gearNames.includes("Lucky Ferry Token") && Object.values(sheet.inventorylist).find((row) => row.name === "Lucky Ferry Token").count === 2, `the gear: ${gearNames}`);
   assert(coin("GP") === 12 && coin("SP") === 7, `the coins: ${JSON.stringify(sheet.coins)}`);
+  assert(sheet.skills.athletics.prof === 1 && sheet.skills.perception.prof === 2 && !sheet.skills.acrobatics?.prof, `Foundry's skills: ${JSON.stringify(sheet.skills)}`);
   let refusal = "";
   try {
     await tool("kraken_foundry_import", { text: JSON.stringify(multiclass) });
@@ -221,6 +226,13 @@ try {
     refusal = error.message;
   }
   assert(/D&D 5E campaign only/.test(refusal), `a character outside 5E: ${refusal}`);
+  refusal = "";
+  try {
+    await callTool("kraken_foundry_import", { text: JSON.stringify(npc) }, { table: () => cairn });
+  } catch (error) {
+    refusal = error.message;
+  }
+  assert(/D&D 5E campaign only/.test(refusal), `an npc outside 5E: ${refusal}`);
 } finally {
   await cairn.close?.();
 }

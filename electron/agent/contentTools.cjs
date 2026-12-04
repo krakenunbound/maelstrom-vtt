@@ -185,7 +185,6 @@ const TOOLS = [
         character: string("open, buy, sell: a character's id"),
         count: number("buy, sell: how many (default 1)"),
         percent: number("sell: this sale's percent of the item's cost (default the shop's)"),
-        text: string("create: the shop's description"),
       },
       ["action"],
     ),
