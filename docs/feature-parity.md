@@ -190,7 +190,7 @@ The big gap: beyond characters, notes and the party sheet, every record is read-
 | R7 | Links everywhere (record text, chat) (= D3) | links dead in campaign records; no chat drop | follow links in every record; drop a link in chat posts a card | Done (alpha.91), High |
 | R8 | Campaign backup, restore, export (= S8) | one .bak | dated snapshots, Restore, Export/Import .zip, export records as .kpack | Partly: no import of a campaign .zip, no records exported as .kpack; Medium |
 | R9 | Parcels as records, quests, locations | typed parcel names; quests are XP rows | parcel records with full item links and coins; quest records dropped on the XP tab; locations as story with a map pin | Partly: locations have no map pin; Medium |
-| R10 | Campaign options from manifests, session log | a few table options; 2000-line chat | Options tab from each manifest's option list; per-session chat archive with search | Partly: no Options tab from the manifests (session log done); Medium |
+| R10 | Campaign options from manifests, session log | a few table options; 2000-line chat | Options tab from each manifest's option list; per-session chat archive with search | Done (unreleased): Settings > Game Options from shared/rulesets/gameOptions.mjs (5E's house rules, C&C's SiegeCore options kept in its Game Settings record; players read-only); session log done. 3.5E and 2E's own FG options (HRCC, HRFF, crit type, death's door) wait on their rules in combat.cjs; Medium |
 
 Lower: full-text search across books, GM's own handout images (drop a file on Images), Foundry JSON import, shop, story templates, PDF pages, category editing.
 
