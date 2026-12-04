@@ -75,6 +75,7 @@ const DISK_ARGS = {
   kraken_map_studio: ["file", "folder"],
   kraken_decal: ["path"],
   kraken_tower: ["path"],
+  kraken_encounter: ["picturePath"],
   kraken_studio: ["dungeondraftFolders", "packFolders"],
 };
 // Any value counts, not only a string: the tools read a list or an object as text too (["C:\\a.json"]).

@@ -13,10 +13,36 @@ Maelstrom draws dice, how to design the sets and their pictures, the tool that
 checks and packs your work, and what to hand back. Nothing else is needed. If
 anything else says differently about Maelstrom dice, this file wins.
 
-Contents: 1 What you make · 2 Done means · 3 Settle the idea with the user ·
-4 What you need · 5 The work folder · 6 dice.json · 7 Picture dice ·
-8 Choosing the look · 9 The steps · 10 Mistakes made before · 11 Installing
-and sharing · 12 The tool, dice_pack.py
+Contents: For the GM · 1 What you make · 2 Done means · 3 Settle the idea
+with the user · 4 What you need · 5 The work folder · 6 dice.json · 7 Picture
+dice · 8 Choosing the look · 9 The steps · 10 Mistakes made before ·
+11 Installing and sharing · 12 The tool, dice_pack.py
+
+## For the GM: what to tell your agent
+
+You do not need to read the rest of this file. Give your AI agent (one that can
+run Python and make or draw pictures) this file, `DICE-SET-SKILL.md`, from your
+Dice folder (`Documents/Kraken VTT/Dice`; the **Dice packs folder** button in
+the Dice window opens it), and say what you want. For example:
+
+- *"Follow DICE-SET-SKILL.md and make me a dice pack of undead dice: bone,
+  grave stone, ghost light. Six sets."*
+- *"Follow DICE-SET-SKILL.md: dice in my campaign's colours, deep teal and
+  old gold, as a pack I can give my players."*
+- *"Follow DICE-SET-SKILL.md and make Paladin dice: four choices for the
+  Paladin tile in the Classes group."*
+- *"Follow DICE-SET-SKILL.md: stained-glass dice, with pictures, that glow in
+  the dark. Just make it; don't ask me questions."*
+
+The agent shows you a plan, makes the sets, checks them, shows you a proof
+picture and hands you one file, `<Pack Name>.kpack`. Put that file in your
+Dice folder (the agent may already have put it there), then leave the table
+and host it again: the sets are in the **Dice** window for you and every
+player. To share the pack with another Maelstrom VTT GM, send them the
+`.kpack`; they drop it in their own Dice folder (section 11).
+
+The folder is still called `Kraken VTT` (Maelstrom VTT's old name); it keeps
+that name until a later release moves it.
 
 ## 1. What you make
 
@@ -129,7 +155,7 @@ The pack:
 | `kraken` | yes | always `"dice-pack"` |
 | `version` | yes | always `1` |
 | `name` | yes | the pack's name (up to 80 characters): its group in the Dice window, and the `.kpack`'s file name |
-| `author`, `description` | no | who made it; what it is |
+| `author`, `description` | no | who made it (up to 80 characters); what it is (up to 400 characters) |
 | `group` | no | the Dice window group its sets join. Maelstrom's groups: `Cores` (gems, crystal, glass), `Relics` (holy, gilded, ornate), `Wilds` (monsters, beasts, nature, the undead), `Classes` (a character class or calling: paladin, rogue, druid), `Worlds` (a setting, an era, science fiction), `Maelstrom` (the sea, storms, the app's own). Any other name makes a group of its own; without `group`, the pack is a group named for itself |
 | `family` | no | the class or kind every set of the pack is a choice of (`"Paladin"`, up to 40 characters). The Dice window shows a family as **one tile** (the class) that opens its sets as its choices, instead of one tile per set. A set's own `family` overrides it |
 | `sets` | yes | 1 to 60 sets |
@@ -254,6 +280,8 @@ set should shine.
 ## 10. Mistakes made before
 
 - **A folder handed over instead of a `.kpack`.** Always finish with `make`.
+- **A `.kpack` renamed after it was made** (section 11): rename the pack in
+  `dice.json` and `make` it again instead.
 - **Glow pictures that are all black** (nothing glows: leave `glow` out) or
   mostly bright (the whole die glows).
 - **A busy picture under the numbers** (a high-contrast lattice): numbers
@@ -266,14 +294,44 @@ set should shine.
 
 ## 11. Installing and sharing
 
-- **Install**: put the `.kpack` in `Documents/Kraken VTT/Dice` (in Maelstrom:
-  the **Dice packs folder** button in the Dice window opens it). Maelstrom reads
-  the folder when a table is hosted: leave the table and host it again to see a
-  new pack. Its sets appear in the Dice window as a group named for the pack,
-  for the GM and every player.
-- **Share**: send the `.kpack` file; your friend drops it in their Dice folder.
-- **Change it later**: edit the work folder, then `make` again; the new `.kpack`
-  replaces the old one.
+**Install.** Put the `.kpack` in the Dice folder: `Documents/Kraken VTT/Dice`
+(or `KRAKEN_HOME/Dice` when that is set; `make` writes it there itself when it
+finds the folder). In Maelstrom, the **Dice packs folder** button in the Dice
+window (the GM's, in the app) opens it. Copy the file in with the file
+manager. Do not unpack it.
+
+**Seeing it.** Maelstrom reads the Dice folder again within about 10 seconds,
+but each seat fetches the list of packs only when it joins the table. So after
+a new pack goes in: leave the table and host it again (the GM), and players
+reload their page. Then, for the GM and every player:
+
+- The pack's sets are in the **Dice** window, under **Dice sets**, in the
+  group the pack's `group` names (one of Maelstrom's, such as `Classes`, or a
+  group of its own), or, without `group`, a group named for the pack.
+- Sets with a `family` gather under one tile for that class or kind, with the
+  sets as its choices.
+- Players install nothing: the GM's computer sends every seat the sets and
+  their pictures. A player who picks a set rolls with it, and everyone at the
+  table sees those dice.
+- A set with a problem (a missing picture, an unknown theme, ink and body not
+  colours) is left out quietly; the Dice window does not say why. With
+  Maelstrom's MCP tools, `kraken_dice_packs` `list` shows each pack's
+  `problems`; `python dice_pack.py check "<the .kpack>"` shows them too.
+
+**Share.** Send the `.kpack` file, as it is, to another Maelstrom VTT GM. They
+drop it in their own Dice folder and re-host their table; their players then
+see the sets as above. Two rules:
+
+- **Do not rename the file.** A pack's id is its file name (without
+  `.kpack`), and a picture set that someone chose is saved as
+  `<file name>/<picture>`. Renamed, the pack is new to Maelstrom and seats that
+  chose its picture sets lose their pictures.
+- **One pack per file name.** Two packs with the same file name: only one is
+  read (a `.kpack` wins over an older folder or `.zip` of that name).
+
+**Change it later.** Edit the work folder, `check`, `proof`, then `make`
+again; the new `.kpack` (same name) replaces the old one. Send the new file to
+anyone you shared the old one with.
 
 ## 12. The tool, dice_pack.py
 

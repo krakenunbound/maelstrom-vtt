@@ -1,8 +1,9 @@
 # Character portraits and tokens (games/characters)
 
-Maelstrom ships a library of character portraits and tokens, made by the GM
+Maelstrom has a library of character portraits and tokens, made by the GM
 (generated locally, owned by them), for every game it plays and for games it
-may play later. Each picture is a pair: a square **portrait** (1024×1024) and
+may play later. Players of an installed copy get it as optional art packs
+(section 5). Each picture is a pair: a square **portrait** (1024×1024) and
 its **token** (512×512, a round frame, transparent outside it), the same face.
 
 ## 1. The folders
@@ -71,17 +72,11 @@ GM's folders) are used as before.
 
 A creature (an NPC, a monster of a book or adventure) with no picture of its
 own, nor one from its book, gets one of its kind, on the map, the tracker and
-its window:
+its window, in this order (`electron/artLibrary.cjs`, `creature`):
 
-- **A face from the character art**, by the race its name shows ("Goblin
-  Sentry": a goblin; "Hobgoblin" before "Goblin"; a Gnoll is a Kholo, a
-  Bandit a human thief), the class its role suggests (a chief or sentry a
-  fighter, a shaman a cleric), from any system's art (a goblin looks like a
-  goblin in any game). Each creature keeps the same face (chosen by its
-  record), and a room of goblins gets different ones.
-- **The shipped creature art next**, for a creature with no art of its own
-  (art made for it by its name, in the GM's art folders, always comes first)
-  (`games/creatures`: a portrait and its
+- **Maelstrom's creature art first**, after art made for it by its name in
+  the GM's art folders (that always comes first; see below)
+  (`games/creatures`, installed as the Monsters art pack: a portrait and its
   token for each of the 595 creatures of the GM's 3.5e Monster Manual, the
   GM's own AI-made art, free to use in every game). Found by its name's
   words, a book's commas too ("Adult Red Dragon" is "Red Dragon, Adult"; a
@@ -98,6 +93,12 @@ its window:
   is still a bat). `scripts/import-creature-art.mjs <module.mod>` brings in
   another book's (an FG module whose creatures each have a picture and a
   token), named after each record.
+- **Else a face from the character art**, by the race its name shows ("Goblin
+  Sentry": a goblin; "Hobgoblin" before "Goblin"; a Gnoll is a Kholo, a
+  Bandit a human thief), the class its role suggests (a chief or sentry a
+  fighter, a shaman a cleric), from any system's art (a goblin looks like a
+  goblin in any game). Each creature keeps the same face (chosen by its
+  record), and a room of goblins gets different ones.
 - **Else a token of its name from the token folders** (Forgotten Adventures'
   Dire Wolf, Owlbear, Giant Fire Beetle), the app's own folders before a
   campaign's, never a placeholder card.
@@ -126,7 +127,12 @@ A creature the libraries have nothing for (a book's own monster, a named
 villain) can have its own portrait and token: put them in the art folders
 named after it, `%APPDATA%\kraken-vtt\assets\portraits\Creatures\<Name>_Portrait.webp`
 and `tokens\Creatures\<Name>_Token.webp` (the full name, parentheses too:
-`Sprackle (Lesser)`). Maelstrom uses them before anything else.
+`Sprackle (Lesser)`). Maelstrom uses them before anything else. The GM's
+`Documents/Kraken VTT/Tokens` and `Portraits` folders work too (a file named
+for the creature, `<Name>.webp`, `<Name>_Token.webp` or `<Name> 01.webp`), but
+when another picture also carries the creature's exact name (one of the
+Monsters pack's), Maelstrom picks one of them; only the `assets` folder above
+always wins. `skills/art-pack/SKILL.md` is the guide for making such art.
 `games/tools/creature_art.mjs <list.json>` makes them with the local ComfyUI
 (a portrait, then a round token with a ring). They stay on this computer:
 a book's creatures are its publisher's.
@@ -177,7 +183,16 @@ transparent at its corner.
 
 ## 5. Shipping
 
-The installer carries the library beside the app (`extraResources`:
-`resources/characters`), not inside `app.asar`; the app reads it there, or
-from `games/characters` when run from the repository. The creature art the
-same way (`resources/creatures`, else `games/creatures`).
+The installer does not carry the art. `node scripts/build-art-packs.mjs
+<out folder>` makes four art packs from `games/characters` and
+`games/creatures` (Monsters, Fantasy Characters, Sci-fi Characters, Horror &
+Modern Characters; `shared/art/packs.mjs` lists them), uploaded to the
+`art-packs` release on GitHub. The installer's Art packs page, the start
+screen's Art packs and `kraken_art_packs` download them into
+`Documents/Kraken VTT/Art Packs`, where `electron/artPacks.cjs` reads them in
+place (`kraken-pack.json` with `"kind": "art-pack"`, `characters/manifest.json`
+and the pictures, `creatures/portraits` and `creatures/tokens`). Run from the
+repository, the app reads `games/characters` and `games/creatures` as loose
+folders instead (or `resources/characters` and `resources/creatures` beside an
+installed app, when they are there). A GM's own art pack has the same layout:
+`skills/art-pack/SKILL.md`.

@@ -196,8 +196,8 @@ Examples of each common type, as Maelstrom's own packs hold them:
 
 - **refpage** (a book page): `{ "name": "...", "blocks": { "id-00001": { "blocktype": "singletext", "order": 1, "text": "<p>...</p>", "frame": "blue" }, "id-00002": { "blocktype": "image", "order": 2, "caption": "...", "align": "center", "scale": 100, "image": { "layers": { "layer": { "bitmap": "images/x.webp" } } } } } }`.
   Frames: `text1`-`text5`, `blue`, `green`, `brown`, `pink`, `yellow`, `grey`,
-  `sidebar`, `book`, `page`, `picture`, `noframe`. Boxed frames (`blue`,
-  `green`, `brown`, `grey`, `text2`-`text5`) get the GM's read-aloud button.
+  `sidebar`, `book`, `page`, `picture`, `noframe`. These frames are
+  decoration; read-aloud text is a `<frame>` inside the text (see Text below).
 - **refindex** (the book's contents, one per book). A page is either its own `refpage` record, named by the
   entry's `listlink`, or (Fantasy Grounds' newer layout) kept inside the entry itself: the entry then has the
   page's `blocks` (and `text`), and Maelstrom reads it from there. Prefer `refpage` records in a new pack:
@@ -222,7 +222,8 @@ Examples of each common type, as Maelstrom's own packs hold them:
 ### Text
 
 Rich text is HTML-like: `<p>`, `<h>`, `<b>`, `<i>`, `<u>`, `<list><li>`,
-`<table><tr><td>`, `<frame>`, `<link class="..." recordname="...">`. Links name
+`<table><tr><td>`, `<frame>` (boxed read-aloud text: it gets the GM's read-aloud
+button), `<link class="..." recordname="...">`. Links name
 their target by its record path and its pack's name: `npc.goblin@C&C Monsters & Treasure`.
 
 ## 6. Making a pack (for people and agents)

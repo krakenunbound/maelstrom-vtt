@@ -1,60 +1,92 @@
 ---
 name: kraken-content
-description: Make things for Kraken VTT and put them where it reads them - dice tower pictures (with a lit twin), GM icons, background decals, seamless desktop wallpapers, and book packs. Use when a user asks an agent to create a dice tower, a GM icon, a decal, a wallpaper or other art or content for Kraken VTT, or asks where such things go. Dice packs are made with the dice-set skill instead.
+description: The map of everything a GM or an AI agent can make for Maelstrom VTT (MVTT, formerly Kraken VTT) - dice, dice towers, sounds, tokens, portraits, art packs, background decals, wallpapers, GM icons, maps, books and adventures from PDFs, Fantasy Grounds or Foundry, rulesets - with the folder each goes in and the skill that teaches it. Use first when a user asks an agent to make or add any content for MVTT, or asks where something goes; then follow the skill it points to.
 ---
 <!-- kraken-vtt guide: Kraken writes this file and keeps it up to date. Edit a copy, not this one. -->
 
-# Making things for Kraken VTT
+# Making things for Maelstrom VTT
 
-Kraken VTT is a virtual tabletop. The GM runs it on their computer, and
-players join in a browser. Everything a GM adds lives in one folder, with a
-subfolder for each kind of thing:
+Maelstrom VTT (MVTT) is a virtual tabletop. The GM runs it on their
+computer; players join in a browser. It was called Kraken VTT, and some
+names still say Kraken: the GM's folder, MVTT's data folder (`kraken-vtt`)
+and the agent tools (`kraken_*`).
+
+Everything a GM adds lives in one folder, a subfolder for each kind:
 
 - Windows: `C:\Users\<you>\Documents\Kraken VTT`
 - Linux: `~/Documents/Kraken VTT`
 
-Each subfolder has a `README.md` with the exact format and an agent's
-checklist. **Read that README before making something for it.**
+Each subfolder has a `README.md` that says what goes in it. MVTT copies
+this guide into that folder as `AGENTS.md`.
 
-| Folder | Kind | In short |
+## Every kind of content, its folder and its skill
+
+Each skill is a file in MVTT's source,
+`https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/<skill>/SKILL.md`.
+**Read the skill before making the thing.** Only the dice skill is also
+copied onto the GM's computer (`Dice/DICE-SET-SKILL.md`).
+
+| Content | Folder in `Documents/Kraken VTT` | Skill |
 |---|---|---|
-| `Dice` | Dice packs (.kpack) | **Made only by the dice-set skill**: `skills/dice-set/SKILL.md` (in the Dice folder as `DICE-SET-SKILL.md`, with its tool `dice_pack.py`). Follow it, not this table. |
-| `Dice Towers` | Tower pictures | A transparent PNG of a tower standing at the bottom middle, about 512 to 1024 pixels; optionally `<Name> lit.png`, the same picture lit. |
-| `GM Icons` | Chat pictures | A square transparent PNG, 256 to 512 pixels, bold enough to read at 36 pixels. |
-| `Background Decals` | Table emblems | A transparent PNG or WebP, about 1024 pixels, one centred emblem; a subfolder named for a game groups it with that game. |
-| `Wallpapers` | Desktop tiles | Game-table art (a hex grid, a battle mat, a map, a star chart): seamless, dark and quiet, about 2048 pixels across (shown at its own size). |
-| `Packs` | Books (.kpack) | Made by Kraken from an FG module (Modules > Packs > Make pack) or by `npm run kpack:make` from a PDF's records and pictures; checked with `npm run kpack:check`. The format: `docs/kpack-format.md`. Bringing any other content (Foundry map sets, Universal VTT maps, a new game's rules): `docs/adapting-content.md`. |
+| Dice packs (`.kpack`): dice sets for every seat | `Dice` | [`dice-set`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/dice-set/SKILL.md) |
+| Dice tower pictures (and their lit twins) | `Dice Towers` | [`dice-tower`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/dice-tower/SKILL.md) |
+| Sound packs (`.kpack`): effects, ambience, music | `Sound Packs` | [`sound-pack`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/sound-pack/SKILL.md) |
+| Tokens and portraits for every campaign | `Tokens` (with `Tokens/Party`), `Portraits` | [`art-pack`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/art-pack/SKILL.md) |
+| Tokens and portraits for one campaign | `Campaigns/<campaign>/Assets` (the Assets window, This campaign) | [`art-pack`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/art-pack/SKILL.md) |
+| Art packs (`.kpack`): character pairs by Race and class, creature art | `Art Packs` | [`art-pack`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/art-pack/SKILL.md) |
+| Map-making art for Map Studio (`.mod`): floors, walls, doors, props | A folder added in Settings > Map Studio art | [`art-pack`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/art-pack/SKILL.md) |
+| Background decals: the emblem on the table | `Background Decals` | [`background-decals`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/background-decals/SKILL.md) |
+| Desktop wallpapers: the picture behind the table | `Wallpapers` | [`wallpapers`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/wallpapers/SKILL.md) |
+| GM icons: the GM's picture in chat | `GM Icons` | [`gm-icons`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/gm-icons/SKILL.md) |
+| Battle maps, made in Map Studio | Saved into the campaign (`Campaigns/<campaign>/Maps`) | [`kraken-map-studio`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/kraken-map-studio/SKILL.md) |
+| A book or adventure from a PDF (`.kpack`) | `Packs/<game>` | [`pdf-to-kpack`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/pdf-to-kpack/SKILL.md) |
+| A book from a Fantasy Grounds module (`.kpack`) | `Packs/<game>` | [`fg-to-kpack`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/fg-to-kpack/SKILL.md) |
+| A book or map set from a Foundry VTT module (`.kpack`) | `Packs/<game>` | [`foundry-to-kpack`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/foundry-to-kpack/SKILL.md) |
+| A new game's rules (a ruleset) | `Packs/<game>` (a pack with `game.json`) or MVTT's source code | [`ruleset`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/ruleset/SKILL.md) |
+| A new adventure, written for MVTT (`.kpack`) | `Packs/<game>` | [`adventure-authoring`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/adventure-authoring/SKILL.md) |
+
+Books made from a publisher's PDF or module are the GM's own: they stay on
+the GM's computer and are never shared or committed.
 
 ## Rules for every picture
 
+- Tabletop RPG art: hex grids, battle mats, maps, star charts, painted
+  creatures and heroes. Not stock textures or clip art.
 - No text in pictures, unless the user asks for it.
-- Use real transparency (an alpha channel) where a README asks for a
+- Real transparency (an alpha channel) where a guide asks for a
   transparent background. A painted checkerboard is not transparency.
-- Name files as they should be listed. A leading number only sets the order
-  (`01 Kraken Lighthouse.png` is listed as "Kraken Lighthouse").
-- Make things in a scratch folder first; copy them into Kraken's folder when
-  they are done.
+- Name files as they should be listed. A leading number only sets the
+  order (`01 Storm Crest.webp` is listed as "Storm Crest").
+- Make things in a scratch folder first; copy them into the GM's folder
+  when they are done.
+- Only share what you have the right to share.
 
-## Checking your work with Kraken's MCP tools
+## Checking your work with MVTT's tools
 
-When Kraken is running, its MCP server (`kraken`) has the tools for this:
+When MVTT is running, its MCP server (`kraken`) has tools for each kind.
+Most need a hosted campaign (`kraken_status` says).
 
-- `kraken_dice_packs` (dice: see the dice-set skill):
-  - `action: "check"` with `path` reads a pack anywhere (a .kpack) and lists its sets and problems;
-  - `action: "list"` shows the installed packs;
-  - `action: "folder"` gives the Dice folder's path.
-- `kraken_dice_settings` sets the GM's dice to a look, and `kraken_roll`
-  throws them.
-- `kraken_tower`:
-  - `action: "list"` shows the drawn looks and the tower pictures;
-  - `action: "style"` with an `id` puts one up;
-  - `action: "import"` with `path` copies a picture in and puts it up.
-- `kraken_decal`, with `kind` set to `decal`, `wallpaper` or `gmicon`:
-  - `action: "list"` and `action: "set"` choose one;
-  - `action: "import"` with `path` copies a picture in.
-- `kraken_ui_screenshot` shows what the GM sees, so you can judge the result
-  on the table.
+- `kraken_folders`: `list` shows every folder and how many files it holds;
+  `refresh` reads them all again while the table stays up. Run it after
+  copying files in.
+- `kraken_dice_packs` (`check`, `list`, `folder`), `kraken_dice_settings`,
+  `kraken_roll`: dice (see `dice-set`).
+- `kraken_tower` (`list`, `style`, `import`): the dice tower's look.
+- `kraken_decal` with `kind` `decal`, `wallpaper` or `gmicon` (`view`,
+  `list`, `set`, `import`; `fit` for a wallpaper).
+- `kraken_art` (`kind`, `search`): the portraits and tokens the pickers
+  show, with their ids. `kraken_art_packs`: MVTT's four art packs.
+  `kraken_campaign_assets` (`list`, `add`): This campaign's tokens and
+  portraits.
+- `kraken_token_place` and `kraken_token_update` (`art`, `randomArt`): a
+  token with a picture on the map.
+- `kraken_sound_packs`, `kraken_sound_pack_maker`: sounds (see
+  `sound-pack`).
+- `kraken_studio` (`settings`: Map Studio's art folders) and
+  `kraken_map_studio` (see `kraken-map-studio`).
+- `kraken_packs`: books as packs.
+- `kraken_ui_screenshot`: what the GM sees. Always look at the result on
+  the table.
 
-A table must be hosted for these tools to act on it (`kraken_status` says).
-Picture libraries are read again every few seconds. Dice packs are read when
-a table is hosted, and again whenever `kraken_dice_packs` is called.
+Picture folders are read again every 15 to 30 seconds by themselves, and
+at once on `kraken_folders` `refresh` (or **Folders > Refresh** in MVTT).

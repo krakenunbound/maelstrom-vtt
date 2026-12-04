@@ -1,25 +1,26 @@
 # Handoff: releasing Maelstrom VTT (GitHub, Discord, the website)
 
-For the next session, as of 2026-11-30. It covers how a release gets onto GitHub, how the
-Discord server's #release-notes channel picks it up, and how maelstromvtt.com gets updated.
-The older handoffs are in git history (this file before this rewrite) and
+For the next session, as of 2026-12-04 (after 1.0.1). It covers where the project stands, what
+is still open, how a release gets onto GitHub, how the Discord server's #release-notes channel
+picks it up, and how maelstromvtt.com gets updated. Older handoffs are in git history and
 [docs/HANDOFF-2026-11-21.md](docs/HANDOFF-2026-11-21.md). Also read [CLAUDE.md](CLAUDE.md),
-[AGENT.md](AGENT.md), [PLAN.md](PLAN.md) and [CHANGELOG.md](CHANGELOG.md).
+[AGENT.md](AGENT.md), [PLAN.md](PLAN.md), [CHANGELOG.md](CHANGELOG.md) and
+[docs/release-1.0.md](docs/release-1.0.md) (the road to 1.0, its backup tags and decisions).
 
-## Where things stand (2026-11-30)
+## Where things stand (2026-12-04)
 
 - Repository: **krakenunbound/maelstrom-vtt** (public, PolyForm Shield 1.0.0, not MIT). The old
   address krakenunbound/kraken-vtt redirects, so old installs still find their updates.
-- Local `main` is at `86924e44` and is **103 commits ahead of `origin/main`**, which is at
-  `5eb4fd8c` (2026-11-27). None of those 103 commits are pushed.
-- `package.json` already says **0.1.0-beta.4**: commit `5eb4fd8c` bumped it by hand. There is
-  **no `v0.1.0-beta.4` tag and no beta.4 release** yet.
-- Newest release: **v0.1.0-beta.3**, "Your books, ready to play" (2026-11-25), a prerelease.
-  The `art-packs` prerelease (2026-11-25) sits beside the version releases.
-- Everything since beta.3 is in CHANGELOG.md under **`## Next`**, including the audit of
-  2026-11-28: fixes MVT-20261128-094 to 156, and the four calls the GM settled.
-- The working tree has other sessions' uncommitted files, listed below. They are **not part of
-  a release**: leave them out of any commit unless their owner says otherwise.
+- Newest release: **v1.0.1**, "The last of the list" (2026-12-04), a full release (not a
+  prerelease), after **v1.0.0**, "The first full release" (same day). Both built from clean
+  checkouts of their tags. `package.json` says 1.0.1; `build.publish.releaseType` is `release`.
+- `main` is pushed. Work since 1.0.1 (the investigator profile, 13 SRD pictures restored, the
+  agent guides in `skills/`) is in CHANGELOG.md under **`## Next`**.
+- Backup tags for every phase of the road to 1.0: `v1.0-phase0-start` to `v1.0-phase6-done`
+  (see docs/release-1.0.md for what each one is before).
+- todo.md: every pre-1.0 item is done; the open work after 1.0 is its first section.
+  BUGLIST.md and bugslist.md have no open bug.
+- The guides agents follow to make content are in `skills/` (index: [skills/README.md](skills/README.md)).
 - The GM's rule: **releases only at a major step, or when the GM asks**. Don't cut one
   unprompted. Keep CHANGELOG `## Next` current as work lands.
 
@@ -32,13 +33,12 @@ The older handoffs are in git history (this file before this rewrite) and
      left monitor (`KRAKEN_WINDOW_AT=-2500,40`) and takes focus, so only run it when the GM is
      away. Warn first: heavy UI tests can stall the PC.
    - At the least, run `npm run build`, `npm run coverage` and the checks for what changed.
-3. Set the version. `npm run bump` (scripts/bump-version.mjs) **only knows alpha versions**:
-   on a beta version it would give `0.1.0-alpha.1`. For betas, edit `"version"` in
-   **both** package.json and package-lock.json (the top level and `packages[""]`). beta.4
-   is already set.
+3. Set the version. `npm run bump` (scripts/bump-version.mjs) **only knows -alpha.N/-beta.N
+   versions**: on 1.0.1 it would give `1.0.1-beta.1`. For a full release, edit `"version"` in
+   **both** package.json and package-lock.json (the top level and `packages[""]`), e.g. 1.1.0.
 4. Turn CHANGELOG's `## Next` into the release section, in the same form as earlier releases:
    ```
-   ## 0.1.0-beta.4: <short title>
+   ## 1.1.0: <short title>
 
    <one paragraph saying what this release is about>
 
@@ -46,8 +46,8 @@ The older handoffs are in git history (this file before this rewrite) and
    ```
    Then open a new, empty `## Next` above it. **The opening paragraph matters most:** Discord
    shows only the first 3800 characters of the notes (see section 3).
-5. Update [docs/wiki/release-notes.md](docs/wiki/release-notes.md). Its "(latest)" section
-   still describes beta.1, so it is stale. Put the new release's highlights first. Pushing a
+5. Update [docs/wiki/release-notes.md](docs/wiki/release-notes.md). Put the new release's
+   highlights first, marked "(latest)", and take the mark off the one before. Pushing a
    change under `docs/wiki/` rebuilds the wiki on GitHub Pages
    (https://krakenunbound.github.io/maelstrom-vtt/) through `.github/workflows/wiki.yml`.
 6. Commit only release files: version, CHANGELOG, PLAN, wiki. No attribution lines in commits.
@@ -56,20 +56,20 @@ The older handoffs are in git history (this file before this rewrite) and
 
 ## 2. Posting to GitHub
 
-The GitHub CLI `gh` is signed in on this PC. Every release is a **prerelease** (`--prerelease`),
-like all earlier ones. The updater allows prereleases, and package.json's
-`build.publish.releaseType` is `prerelease`.
+The GitHub CLI `gh` is signed in on this PC. Since 1.0.0 every release is a **full release**
+(no `--prerelease`), and package.json's `build.publish.releaseType` is `release`. The
+betas before it were prereleases.
 
 ### Tag and push
 
 ```bash
 git push origin main
-git tag v0.1.0-beta.4
-git push origin v0.1.0-beta.4
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
-If the tag has to move after a last-minute fix, run `git tag -f v0.1.0-beta.4 HEAD` and then
-`git push -f origin v0.1.0-beta.4`. Do this only before the release is published.
+If the tag has to move after a last-minute fix, run `git tag -f v1.1.0 HEAD` and then
+`git push -f origin v1.1.0`. Do this only before the release is published.
 
 ### Windows build (on Windows, from the repo)
 
@@ -105,14 +105,14 @@ The files then land in `F:\mvtt-build\release\`.
 Steps:
 
 1. On Windows, make a tarball of the tag:
-   `git archive -o <scratch>/kNN.tar v0.1.0-beta.4`
-2. In WSL, make a new folder (`~/kraken-beta4`) and unpack the tarball there:
+   `git archive -o <scratch>/kNN.tar v1.1.0`
+2. In WSL, make a new folder (`~/kraken-110`) and unpack the tarball there:
    `tar xf /mnt/c/...kNN.tar` or `/mnt/f/...`.
 3. Move the previous build folder's `node_modules` across.
 4. Run `npm install`, then `npm run linux`.
-5. The output is in `~/kraken-beta4/release/`:
-   - `Maelstrom-VTT-0.1.0-beta.4-x86_64.AppImage`
-   - `maelstrom-vtt_0.1.0-beta.4_amd64.deb`
+5. The output is in `~/kraken-110/release/`:
+   - `Maelstrom-VTT-1.1.0-x86_64.AppImage`
+   - `maelstrom-vtt_1.1.0_amd64.deb`
    - `latest-linux.yml`
 
 Pitfalls:
@@ -133,13 +133,13 @@ Write the notes file first: the CHANGELOG section for this version, without its 
 heading line. Then:
 
 ```bash
-gh release create v0.1.0-beta.4 --repo krakenunbound/maelstrom-vtt --verify-tag --prerelease \
-  --title "0.1.0-beta.4: <short title>" --notes-file notes.md \
+gh release create v1.1.0 --repo krakenunbound/maelstrom-vtt --verify-tag \
+  --title "1.1.0: <short title>" --notes-file notes.md \
   release/Maelstrom-VTT-Setup.exe release/Maelstrom-VTT-Setup.exe.blockmap release/latest.yml \
-  Maelstrom-VTT-0.1.0-beta.4-x86_64.AppImage maelstrom-vtt_0.1.0-beta.4_amd64.deb latest-linux.yml
+  Maelstrom-VTT-1.1.0-x86_64.AppImage maelstrom-vtt_1.1.0_amd64.deb latest-linux.yml
 ```
 
-- The title follows the form `0.1.0-beta.3: Your books, ready to play`. It becomes the
+- The title follows the form `1.0.1: The last of the list`. It becomes the
   Discord post's title, and the start screen and website show it.
 - All **six files** must be on the release:
   - `Maelstrom-VTT-Setup.exe`
@@ -151,10 +151,10 @@ gh release create v0.1.0-beta.4 --repo krakenunbound/maelstrom-vtt --verify-tag 
 
   Without the yml files, installed copies never see the update.
 - If the upload fails partway, add the missing files with
-  `gh release upload v0.1.0-beta.4 <files> --clobber`. Fix the notes with
-  `gh release edit v0.1.0-beta.4 --notes-file notes.md`.
+  `gh release upload v1.1.0 <files> --clobber`. Fix the notes with
+  `gh release edit v1.1.0 --notes-file notes.md`.
 - **GitHub sometimes answers 500/502/503 and still succeeds.** Check before retrying:
-  `gh release view v0.1.0-beta.4 --json assets,isDraft`.
+  `gh release view v1.1.0 --json assets,isDraft`.
 - Check that the uploaded `latest.yml` matches the local one (version, file name, sha512).
 - The **`art-packs` release** holds the four optional art packs. Re-upload them only when the
   art changes: run `npm run art-packs`, then
@@ -256,7 +256,7 @@ There is no Discord bot. A **GitHub Actions workflow** posts each release throug
   cp "/f/Kraken VTT Web/website/src/worker.js" /f/website3/src/
   ```
 - Check https://maelstromvtt.com:
-  - the hero reads "Latest: 0.1.0-beta.4: ...";
+  - the hero reads "Latest: 1.1.0: ...";
   - the Windows and Linux buttons point at the new files.
   - A hard refresh may be needed because of Cloudflare's cache.
 
@@ -267,28 +267,21 @@ There is no Discord bot. A **GitHub Actions workflow** posts each release throug
 3. CHANGELOG `## Next` has become the release section, and an empty `## Next` sits above it.
 4. docs/wiki/release-notes.md is updated.
 5. Commit, then `git push origin main`.
-6. `git tag v0.1.0-beta.4`, then `git push origin v0.1.0-beta.4`.
+6. `git tag v1.1.0`, then `git push origin v1.1.0`.
 7. Run `npm run exe`. Check that release/ has the exe, the blockmap and latest.yml.
 8. Run the WSL Debian build in a new folder. Check the version in the AppImage and .deb names
    and in latest-linux.yml.
-9. Write notes.md and run `gh release create ... --prerelease` with the six files.
+9. Write notes.md and run `gh release create ... ` with the six files (no `--prerelease`).
 10. Check the release's assets, that it is not a draft, and that latest.yml matches.
 11. Check that the Discord workflow run succeeded and the post is in #release-notes.
 12. Check that maelstromvtt.com shows the new version. Deploy with wrangler only if
     `website/` changed, then refresh `F:\website3`.
 13. Tell the GM. They update through the start screen; don't install it for them.
 
-## Uncommitted files from other sessions (don't commit them)
+## Files that are never committed
 
-- `bugslist.md` holds the audit and its Resolution section. It is never committed.
-- `docs/kraken-pack-format.md` and `scripts/fg-bridge-export/*` belong to the FG bridge
-  exporter session.
-- Pack-game and investigator work:
-  - `electron/combat.cjs`, `electron/packGame.cjs`, `electron/siege.cjs`
-  - `shared/packgame/*`, `shared/rulesets/types.d.ts`
-  - `scripts/check-pack-game.mjs`
-  - `src/core/wizard/*`, `src/rulesets/parts.tsx`
-- Never commit any of these: `.claude/`, `Maelstrom VTT Setup.exe`, `branding/`,
-  `sheet-*.png`, `scripts/_site-shot.tmp.mjs`, `__pycache__/`.
-
-Check `git status` and `git diff --stat` before every commit, and stage files by name.
+- Never commit: `.claude/`, `Maelstrom VTT Setup.exe`, `branding/`, `sheet-*.png`,
+  `scripts/_*.tmp.mjs`, `__pycache__/`, `.kpack` files or any of the GM's packs.
+- Another session may leave uncommitted work in this folder. Check `git status` and
+  `git diff --stat` before every commit, stage files by name, and leave other sessions'
+  files out unless their owner says otherwise.

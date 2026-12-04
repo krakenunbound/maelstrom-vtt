@@ -58,3 +58,22 @@ Found while recording the B2 kobold ambush (AD&D 2E, six pregens, the agent play
 | 23 | low | Demo script only: "Quickfingers's eyes" caption (scratchpad demo-b2.mjs, not the app) | demo take | Fixed in the demo script (Quickfingers' eyes) |
 
 Run 2026-11-25 after the fixes: `verify-cards-ui` (the GM's long rest), `verify-map-play-ui` (target lines) and `verify-campaigns-ui` all pass (the last had an out-of-date count of the start screen's help links, now ten with YouTube and the website).
+
+## Found writing the guides (2026-12-04)
+
+Found by the agents writing `skills/` against the code; not yet fixed. The guides say how to work around each today.
+
+| # | Severity | Bug | Found by | State |
+|---|---|---|---|---|
+| 24 | medium | Decal and wallpaper pickers put "this campaign's game first" only when the subfolder name equals the campaign's game exactly; the shipped folders say `D&D 5e`, `AD&D 2e`, `Traveller 2e` while campaigns say `D&D 5E`, `AD&D 2E`, `Traveller`, so only Castles & Crusades matches | art guide | Open |
+| 25 | low | `suggestedThemeForRuleset` (src/ui/themes.ts) lists `cc`, `becmi`, `coc`; the manifest ids are `cnc` and `packbecmi` | ruleset guide | Open |
+| 26 | low | Folders window, Dice: a dropped `.kpack` is refused (accepts zip, json, png, webp) and the count skips `.json`; Dice towers: accepts `.webm` and `.zip` (unreadable as towers) and refuses `.jpg` (readable) | dice guide | Open |
+| 27 | low | `kraken_tower import` makes the imported picture the look even when it is a lit twin, and a taken name becomes `<name> (2)`, which breaks the twin's pairing; its description says "External dice tower" (the setting is "Dice tower on the table") | dice guide | Open |
+| 28 | low | The Settings tower-look picker seems to show a drawn look only when it is the current one (not checked in the app) | dice guide | To check |
+| 29 | low | `07 Stone Lighthouse.png` and its lit twin are 100x100 (the other towers 512x512 or 512x640) | dice guide | Open |
+| 30 | low | `kraken_sound`: its `triggers` description lists `spellattack`, `hit`, `miss` (not accepted) and leaves out `init`, `door` (accepted); it and the `/play` help use `oneshots/Doors/Wooden Door` (the folder is `sfx/Effects/Doors/Wooden Door`) | sound guide | Open |
+| 31 | low | Sound extension lists disagree: the code reads eight; `sounds.cjs add()`'s error, the Folders window's filter (no .opus/.oga) and `keepBookSounds` (no .webm) list fewer | sound guide | Open |
+| 32 | low | `kraken_map_studio` `kraken` action says it gives each floor its own map; only the editor's Save to Maelstrom button does | map guide | Open |
+| 33 | low | `kraken_art`'s description says art is "found in the FG data folder"; it lists every root and art pack | art guide | Open |
+| 34 | low | A file in Tokens named after a Maelstrom creature ties with the Monsters pack's picture (picked by seed) instead of winning | art guide | Open |
+

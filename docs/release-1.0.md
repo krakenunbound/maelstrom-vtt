@@ -79,8 +79,9 @@ written in todo.md was taken. Each can be changed later.
 
 - The investigator profile another session left uncommitted: checked and committed.
 - The 13 SRD H3 pictures the review flagged (wrong creature or a frame) back to their pre-H3 paintings (b1725822), portraits and tokens; books rebuilt.
+- The agent guides in `skills/` (skills/README.md), every one checked against the code; the gaps they found are in todo.md ("Open after 1.0.1") and BUGLIST.md (24 to 34).
 
 ## What is left
 
-- Nothing on todo.md or the bug lists. The 13 SRD pictures the review flagged went back to their earlier paintings (phase 6).
+- The open work after 1.0.1 is todo.md's first section and BUGLIST.md's "Found writing the guides". The 13 SRD pictures the review flagged went back to their earlier paintings (phase 6).
 - The investigator profile, left uncommitted by another session, was checked (tsc, coverage, the build, check-pack-game, the combat, siege and wizard checks) and committed after 1.0.1 (phase 6).

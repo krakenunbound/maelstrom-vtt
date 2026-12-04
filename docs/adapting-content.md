@@ -58,10 +58,10 @@ Read `skills/kraken-content/folders/<Folder>/README.md` first. In short:
   bottom middle (512 to 1024 px), optionally `<Name> lit.png`, the same tower
   lit. `kraken_tower` `action: "import"` copies one in and puts it up.
 - **GM icons** (`GM Icons/`): a square transparent PNG, 256 to 512 px, bold at
-  36 px. `kraken_decal` `kind: "gmicon"`.
+  34 px (`skills/gm-icons/SKILL.md`). `kraken_decal` `kind: "gmicon"`.
 - **Background decals** (`Background Decals/`): a transparent PNG or WebP about
-  1024 px, one centred emblem; a subfolder named for a game groups it with that
-  game. `kraken_decal` `kind: "decal"`.
+  1024 px, one centred emblem; a subfolder named exactly as the campaign list names
+  the game groups it with that game (`skills/background-decals/SKILL.md`). `kraken_decal` `kind: "decal"`.
 - **Wallpapers** (`Wallpapers/`): game-table art (a hex grid, a battle mat, a
   map, a star chart), seamless, dark and quiet, about 2048 px.
   `kraken_decal` `kind: "wallpaper"`.
@@ -95,82 +95,21 @@ that kind and name, or the one the GM drops on the link.
 Read **[kpack-format.md](kpack-format.md)** (format 3: the contract) and, for
 Fantasy Grounds modules and their history, [kraken-pack-format.md](kraken-pack-format.md).
 
-- **From a Fantasy Grounds module, book or campaign export**: Maelstrom reads a
-  `.mod` directly (Modules) and makes a pack from it (**Modules > Packs > Make
-  pack**, or `kraken_packs` `make`). Its records, pages, pictures, maps (walls,
-  doors, terrain, lights, FG's lighting and ambient light with its mask,
-  weather, pins, encounters), tokens, sounds and tables come along. A store
-  book FG keeps encrypted (a `.dat` in FG's vault) is read through FG itself:
-  `scripts/fg-bridge-export/export_book.py` with the book loaded in a running
-  FG campaign and the Kraken Agent Bridge on (its raw records stay in
-  `<FG data>/kraken_exports/<book>/db.xml`).
-
-  **A conversion is done only when both checks pass, and their reports are
-  pasted in the hand-over.** Never call it done on a record count, and never
-  stop at "it opens".
-
-  1. **Every field matches the source**:
-     `npm run fg-conversion -- "<module.mod>" "<the pack>"`, or with the book
-     loaded in a running FG, `npm run fg-conversion -- "<book name>" "<the pack>"`
-     (a store book; a bridge export's `db.xml` zipped as a `.mod` works too).
-     It reads the source raw, not through Maelstrom's converter, and compares
-     every field of every record. It reads the source as FG shows it, so FG's
-     own ways of writing a thing are not reported: `\n` as a line break, a
-     link written `class path` or relative (`....inventorylist.id-00002`), an
-     empty link, `@*` and `@book`, dice lists (`d6,d6` is `2d6`), a decimal
-     comma, a file that says ISO-8859-1 but holds UTF-8, and Maelstrom's own
-     additions (creature art for FG's letter tokens, a shop price beside the
-     book's "Free" in `bookcost`). Anything it still names, as `MISSING`,
-     `lost` or `change`, is a real loss.
-  2. **It plays**: `npm run pack-lists -- "<the pack>"`. Every record its lists
-     show (story, images, NPCs, encounters, parcels, tables) opens with its
-     fields, every parcel holds its treasure, every table rolls on a die, every
-     table it rolls on is found, and every link in every record opens
-     something: in the pack, or in the book it names, if that book is here. A
-     gap the source module has itself (a link to a record it never wrote, an
-     entry with no text) is listed as `source`: FG shows the same. `needs` and
-     `linksNeed` name the other books it uses (a Ghosts of Saltmarsh hoard
-     rolls on the DMG's). Make those active in the campaign, as FG's campaign
-     had them loaded.
-
-  **When a check finds something, fix the converter, never the pack.** The
-  converter is `electron/importers/fgModule.cjs`. A loss there is a loss in
-  every book that has the same thing, so:
-
-  1. find what FG does with it (`fgu_source_search` in the ruleset, or the
-     module's own XML);
-  2. make the converter read it the same way;
-  3. add the case to `scripts/check-fg-converter.mjs` (`npm run
-     fg-converter`);
-  4. repair the packs already made: `npm run repair-packs -- "<module.mod>"
-     "<the pack>" [more pairs]`, `--dry` first. It reads each record from the
-     module again and keeps what was added to the pack since (creature and item
-     art, purchased maps, shop prices, records added by hand). It takes the
-     module's value only where the pack's is damaged or missing, keeps record
-     ids (campaigns link to them), and leaves the old pack in
-     `.repair-backup`;
-  5. run both checks again on every book the fault touched, not only the one
-     that showed it.
-
-  Things FG modules do that the converter must handle, each found in a real
-  book:
-  - **Encodings.** A file in the encoding it declares (ISO-8859-1's "1½"); a
-    file that says ISO-8859-1 but holds UTF-8 ("Hog’s").
-  - **Text.** `\n` in a string field is a line break. A CDATA section's markup
-    is kept, never its `<![CDATA[ ]]>` wrapper. A `string` field holding markup
-    (a 5E class's starting equipment) is kept whole as formatted text.
-  - **Numbers.** "0,5" is 0.5.
-  - **Records.** A root that is one record (`<license>`) stays one record. Any
-    `reference` section holding records becomes records, under any name (3.5E's
-    `weapon`, `armor`, `magicitems`, `specialabilities`; Descending Darkness's
-    `callings`); FG's sidebar lists (`*lists`) are not records.
-  - **Repeats.** Repeated elements keep every copy (a map's several
-    `<shortcut>` pins).
-  - **Links.** `tables.x` and `reference.tables.x` are the same record. `@*`
-    means any open book of the game.
-
-  When a book's map uses something Maelstrom cannot yet do, the job is to add
-  it to Maelstrom, not to leave it out.
+- **From a Fantasy Grounds module, book or campaign export**: follow
+  **[skills/fg-to-kpack/SKILL.md](../skills/fg-to-kpack/SKILL.md)**, the one
+  guide for it: where FG keeps modules, the vault and campaigns, making the
+  pack (**Modules > Packs > Make pack**, or `kraken_packs` `make`), encrypted
+  store books through `scripts/fg-bridge-export/`, maps and walls, activating
+  the book, the play test, and fixing losses. A conversion is done only when
+  `npm run fg-conversion` (every field against the source) and
+  `npm run pack-lists` (it plays: lists open, parcels hold, tables roll, links
+  open) both pass. A loss is fixed in the converter
+  (`electron/importers/fgModule.cjs`), never in the pack; packs already made
+  are mended with `npm run repair-packs`.
+- **From a Foundry VTT module** (an adventure or map pack in Foundry's
+  `Data/modules`): follow
+  **[skills/foundry-to-kpack/SKILL.md](../skills/foundry-to-kpack/SKILL.md)**
+  (**Modules > Packs > From Foundry VTT**, or `kraken_packs` `foundry-make`).
 - **From a PDF or your own notes**: `npm run kpack:make` builds a pack from a
   folder of records and pictures. A PDF is converted by
   [skills/pdf-to-kpack/SKILL.md](../skills/pdf-to-kpack/SKILL.md), the one guide for it, and is done only
@@ -210,9 +149,14 @@ The GM's **Open map** (or `kraken_open_adventure` with a path) takes:
   walls and lights then set in the map editor or Map Studio.
 
 Not read from a Foundry bundle yet: its actors, items, journal entries, roll
-tables, macros and cards (a map set's bundle usually has none); a Foundry
-**module or world folder** (`module.json` with compendium packs) is not opened
-directly. Bring its maps as bundles and its text as a pack (section 3).
+tables, macros and cards (a map set's bundle usually has none). A Foundry
+**module** (`module.json` with compendium packs: scenes with walls, doors and
+lights, journals, actors, items, roll tables, or an adventure) is not opened
+here: it is made into a pack, and a single exported Actor, Item or Journal
+Entry is imported as a record. Both, what converts and what does not, and
+how to check them are in
+**[skills/foundry-to-kpack/SKILL.md](../skills/foundry-to-kpack/SKILL.md)**.
+A Foundry **world** folder is not read: bring its maps as bundles.
 
 **Prove a map set**: `npm run foundry-bundle-ui` (with `FOUNDRY_BUNDLES` naming
 the folder of a set's zips) opens each bundle and the folder in the app and
@@ -222,6 +166,16 @@ map, put a token in it, open a door, walk through, and look at the player's
 view (lights, walls, fog).
 
 ## 5. A new game: a ruleset
+
+**The procedure is [skills/ruleset/SKILL.md](../skills/ruleset/SKILL.md)**: which
+route to take, the steps of each, the manifest fields, what the core formats
+and what a ruleset may change, the tests and the definition of done. This
+section is the short version.
+
+There are two routes. An old-school d20 game or a percentile investigation
+game is taught by its books: a rules pack's `game.json`, with no code
+([pack-games.md](pack-games.md)). A game with mechanics neither covers is a
+ruleset in code, as below.
 
 A ruleset is code in the repository, built from parts the core draws. Read
 [core-ui-design.md](core-ui-design.md) (how the core and the manifests fit),
@@ -241,8 +195,11 @@ A ruleset's files:
 | `src/rulesets/<id>.tsx` | Only what the core parts cannot show (registered in `src/rulesets/parts.tsx` as `<id>.<Name>`) |
 
 Register it in `shared/rulesets/registry.mjs` (the manifest, its actions and
-bookkeeping, and its name in `CAMPAIGN_RULESETS`). Its books are packs (section
-3) with `"ruleset"` naming it.
+bookkeeping, and its name in `CAMPAIGN_RULESETS`), and in the host's per-game
+branches (`siege.cjs`, `combat.cjs`, `party.cjs`, `tableServer.cjs`'s
+`build-character`, the agent tools, the book and pack name lists): the skill's
+section 4.2 lists every place. Its books are packs (section 3) with
+`"ruleset"` naming it.
 
 What the core gives every game, declared in the manifest, never coded for one:
 a die and a value for every roll (an ability check, a save, a skill, a
@@ -264,22 +221,29 @@ character with the wizard and plays: every roll from the sheet, initiative, an
 attack, damage, a save, a spell), `npm run coverage` (every UI action has its
 agent tool), and a play test with the game's real books
 (`scripts/playtest-2e.mjs` is the model: a session in the app with a player in
-Chrome, a screenshot of each step, every failed step listed).
+Chrome, a screenshot of each step, every failed step listed). A ruleset is
+done when `scripts/e2e-ruleset.mjs "<game>"` (its plan in
+`scripts/e2e/rulesets.mjs`) passes the whole table, wizard to parcel and
+experience, and the sheet reads in light and dark themes
+([skills/ruleset/SKILL.md](../skills/ruleset/SKILL.md) section 7).
 
 ## 6. Taking a core rulebook to Maelstrom
 
 The whole road for a published game the GM owns:
 
-1. **The rules** (section 5): a ruleset for the game, its sheet matching the
-   rulebook's character sheet (every value, every roll), its tracker its
-   initiative and combat, its wizard its character creation.
+1. **The rules** (section 5, [skills/ruleset/SKILL.md](../skills/ruleset/SKILL.md)):
+   a `game.json` in the rulebook's pack, or a ruleset in code; its sheet
+   matching the rulebook's character sheet (every value, every roll), its
+   tracker its initiative and combat, its wizard its character creation.
 2. **The books** (section 3): the rulebook as a pack (`kind: "rules"`), its
    bestiary and supplements as packs, each in `Packs/<game>/`. Creatures,
    items, spells and tables become records the ruleset reads (the wizard reads
    races, classes, kits and spells from the active books; the host reads a
    proficiency's ability from its record).
 3. **Its adventures** (sections 3 and 4): as packs, their maps with walls and
-   lights, their encounters placed on them, their sounds in the library.
+   lights, their encounters placed on them, their sounds in the library. A new
+   adventure written for the game (not converted) follows
+   [skills/adventure-authoring/SKILL.md](../skills/adventure-authoring/SKILL.md).
 4. **Its look** (section 1): a decal, a wallpaper, dice and a tower for the
    game, if the GM wants them.
 5. **Play it** (sections 4 and 5): a session with the real books, as GM and as

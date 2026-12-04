@@ -271,7 +271,7 @@ You need Windows or Linux, [Node.js](https://nodejs.org) 22 or newer, and Git.
 
 ```
 git clone https://github.com/krakenunbound/maelstrom-vtt.git
-cd kraken-vtt
+cd maelstrom-vtt
 npm install
 npm run build
 npm start
@@ -281,6 +281,13 @@ Or double-click **`Kraken VTT.bat`**: it installs packages the first time,
 rebuilds when the code has changed, and opens the app. `npm run exe` builds the
 Windows installer and `npm run linux` the Linux AppImage and `.deb` (build
 them on Linux, or in WSL). More in [docs/development.md](docs/development.md).
+
+## Making content for Maelstrom
+
+Dice packs, sound packs, tokens and portraits, map art, decals, wallpapers, maps,
+books converted from PDF, Fantasy Grounds or Foundry VTT, original adventures and
+new rulesets each have a step-by-step guide, written so an AI agent can follow it:
+[skills/README.md](skills/README.md).
 
 ## Reporting problems
 

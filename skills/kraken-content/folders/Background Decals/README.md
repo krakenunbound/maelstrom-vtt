@@ -1,29 +1,25 @@
 <!-- kraken-vtt guide: Kraken writes this file and keeps it up to date. Edit a copy, not this one. -->
 # Background decals
 
-The emblem in the middle of the table, behind everything when no map is up,
-as FG's Background Decal. The GM chooses it, and every seat sees it.
+The emblem in the middle of the table, behind every window. The GM chooses
+it in **Settings > Background Decal**, with its **Position** (in the
+middle, covering the table, or as large as fits); every seat sees it.
 
-To choose one, use **Settings > Background Decal**. Kraken ships a set, with
-one for each game it plays, and a **Sci-Fi** set (a ringed world, a star navy
-crest, a circuit d20, a void kraken, an explorer's helmet). Any picture you put
-here is added to it.
+Maelstrom VTT ships a set, with one for each game it plays and a **Sci-Fi**
+set. Any picture you put here is added to it.
 
 ## A decal
 
-- **PNG or WebP with a transparent background, about 1024 pixels**, square or
-  a little wider than tall.
-- One centred emblem or logo: a crest, a seal, a game's mark. It is shown
-  large and faint over the desktop wallpaper, so a strong silhouette reads
-  best. Avoid small text.
-- Name it as you want it listed. To group it with a game, make a folder named
-  for that game here, for example `Castles & Crusades/`, and put the picture
-  in it.
+- **PNG or WebP with a transparent background, about 1024 pixels**, square
+  or a little wider than tall, at most 30 MB. In the middle it is shown at
+  its own size, up to 720 pixels wide, at full strength.
+- One centred emblem: a crest, a seal, a game's mark. A strong silhouette
+  with its own edge, so it reads on dark and light wallpapers. No small text.
+- Name it as you want it listed; a leading number only sets the order.
+- **A game's set:** a subfolder named exactly as the campaign list names
+  the game (`D&D 5E`, `Castles & Crusades`...) is listed first in a
+  campaign of that game. One subfolder level is read.
 
-## For an AI agent making decals
-
-1. Generate a centred emblem on a plain background, then remove the
-   background.
-2. Save it here, or in a folder named for its game.
-3. Choose it with the Kraken MCP tool `kraken_decal`: `action: "list"`, then
-   `action: "set"` with its `id`. Or use `action: "import"` with `path`.
+The full guide, for you or an AI agent: `skills/background-decals/SKILL.md`
+in Maelstrom VTT's source,
+https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/background-decals/SKILL.md
