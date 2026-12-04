@@ -4,7 +4,7 @@
 // duplicate copies the Map Studio pictures too; delete hands back the folders
 // for the recycle bin; a log rotates at 1 MB keeping three files.
 import { createRequire } from "node:module";
-import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync, mkdirSync, readdirSync, renameSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -63,6 +63,24 @@ assert(campaigns.backups(file, { id: made.id })[0].reason === "before-restore", 
   const undo = campaigns.backups(file, { id: many.id }).find((item) => item.reason === "before-restore");
   campaigns.restore(file, { id: many.id, backup: undo.id });
   assert(campaigns.readState(file, many.id).revision === 9 && readFileSync(path.join(pics, "own-map.webp"), "utf8") === "paint 9", "and undone");
+}
+// The campaign's own folders beside it (its Maps of handouts, its Assets): in the backup, put back by a restore.
+{
+  const own = mkdtempSync(path.join(tmpdir(), "kraken-own-"));
+  const maps = path.join(own, "Maps");
+  const assets = path.join(own, "Assets");
+  mkdirSync(path.join(assets, "tokens"), { recursive: true });
+  mkdirSync(maps, { recursive: true });
+  writeFileSync(path.join(maps, "Letter.png"), "the letter");
+  writeFileSync(path.join(assets, "tokens", "Hero.png"), "the hero");
+  const also = { maps, assets };
+  const taken = campaigns.backup(file, { id: made.id, reason: "manual", label: "With handouts", also });
+  // (The app never writes a file in place: a new one replaces it, so the backup's link keeps the old bytes.)
+  rmSync(path.join(maps, "Letter.png"));
+  writeFileSync(path.join(maps, "Letter.png"), "changed");
+  rmSync(path.join(assets, "tokens", "Hero.png"));
+  campaigns.restore(file, { id: made.id, backup: taken.id, also });
+  assert(readFileSync(path.join(maps, "Letter.png"), "utf8") === "the letter" && readFileSync(path.join(assets, "tokens", "Hero.png"), "utf8") === "the hero", "the campaign's Maps and Assets come back with the backup");
 }
 // 002: an old backup with records inside state.json is not mixed with a newer records.json (or its .bak).
 {
@@ -186,4 +204,4 @@ const files = readdirSync(path.join(dir, "logs")).sort();
 assert(files.join(",") === "backend.1.log,backend.2.log,backend.log", `three log files: ${files}`);
 assert(statSync(path.join(dir, "logs", "backend.log")).size < MAX_BYTES + 60 * 1100, "each about a megabyte at most");
 assert(log.tail(5).length === 5 && log.tail(5)[0].includes(" ERROR "), "the last lines read back");
-console.log("CAMPAIGN_FILES_OK backups keep ten, link the adventure, restore; the GM's named backup kept; export and import; duplicate with pictures; delete; rename; log rotation");
+console.log("CAMPAIGN_FILES_OK backups keep ten, link the adventure, restore; the campaign's Maps and Assets in its backups; the GM's named backup kept; export and import; duplicate with pictures; delete; rename; log rotation");
