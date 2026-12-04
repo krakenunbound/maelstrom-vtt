@@ -81,7 +81,7 @@ async function mill(step) {
   await step("props", "place", {
     items: [
       // The millroom: the millstone round its shaft, the table of stolen bread, the dog's blood.
-      { art: "Ritual platform", at: [12.5, 5.5], width: 2.2, opacity: 0.85, name: "The millstone" },
+      { art: "Millstone", at: [12.5, 5.5], width: 2.2, opacity: 0.85, name: "The millstone" },
       { art: "Narrow stairs", at: [9.95, 5.0], width: 1.5, rotation: 180, name: "Stairs down to the cellars" },
       { art: "Table, broken", at: [11.6, 8.6], width: 1.8 },
       { art: "Stools, scattered", at: [11.4, 9.8], width: 1.2, rotation: 30 },

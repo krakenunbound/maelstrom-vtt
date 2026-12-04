@@ -78,7 +78,7 @@ async function yard(step) {
   const doors = [
     { from: [14, 10], to: [15, 10], art: "Door, old" },
     { from: [14, 13], to: [14, 14], art: "Door, old" },
-    { from: [14, 16], to: [15, 16], art: "Door, iron", locked: true, name: "The stone door (jammed: Strength DC 12)" },
+    { from: [14, 16], to: [15, 16], art: "Door, stone slab", locked: true, name: "The stone door (jammed: Strength DC 12)" },
   ];
   const walls = await rooms(step, { zones, areas, doors });
   await walls();
@@ -116,7 +116,7 @@ async function yard(step) {
       { art: "Bench", at: [13.2, 5.75], width: 2.2 },
       { art: "Bench, broken", at: [13.2, 7.55], width: 2.2 },
       { art: "Lantern, broken", at: [12.6, 6.5], width: 0.35, name: "Cracked lamp; Aldous's note under the bowl" },
-      { art: "Brazier", at: [18.2, 5.8], width: 0.85, name: "Cold brazier (wood in it: lit, bright light 20 ft)", light: { preset: "campfire", color: "#ff8a3d", bright: 20, dim: 40, animation: "flicker", speed: 40, strength: 60, on: false } },
+      { art: "Brazier, cold", at: [18.2, 5.8], width: 0.85, name: "Cold brazier (wood in it: lit, bright light 20 ft)", light: { preset: "campfire", color: "#ff8a3d", bright: 20, dim: 40, animation: "flicker", speed: 40, strength: 60, on: false } },
       { art: "Blood stain", at: [13.6, 8.6], width: 0.9, rotation: 30, opacity: 0.8 },
       { art: "Blood stain", at: [14.4, 9.3], width: 0.7, rotation: 150, opacity: 0.7 },
       { art: "Spider web, corner", at: [10.6, 5.6], width: 1.1 },
@@ -175,12 +175,12 @@ async function upper(step) {
       { art: "Books, scattered", at: [4.2, 3.3], width: 0.8, rotation: 15, name: "Old letters" },
       { art: "Candles, melted", at: [3.3, 3.2], width: 0.4 },
       { art: "Chest", at: [7.3, 9.6], width: 0.8, rotation: 270 },
-      { art: "Blood stain", at: [6.2, 4.9], width: 0.9, rotation: 70, opacity: 0.8, name: "Where Aldous lies" },
+      { art: "Corpse", at: [6.2, 4.9], width: 0.9, rotation: 70, name: "Where Aldous lies" },
       { art: "Narrow stairs", at: [3.1, 10.2], width: 1.6, name: "Spiral stair down" },
       { art: "Rug, torn", at: [4.8, 7.2], width: 2.4, rotation: 90, opacity: 0.7 },
       { art: "Wardrobe", at: [2.7, 6.2], width: 1.2, rotation: 90 },
       // The beacon platform: the great iron basket, cold; the hound's den among the barrels.
-      { art: "Campfire, cold", at: [13.5, 6.5], width: 2.6, name: "Beacon campfire (the great iron basket: wood and pitch, cold)", light: { preset: "campfire", color: "#ff8a3d", bright: 40, dim: 80, animation: "flicker", speed: 40, strength: 60, on: false } },
+      { art: "Beacon basket", at: [13.5, 6.5], width: 2.6, name: "Beacon (the great iron basket: wood and pitch, cold)", light: { preset: "campfire", color: "#ff8a3d", bright: 40, dim: 80, animation: "flicker", speed: 40, strength: 60, on: false } },
       { art: "Barrels", at: [14.9, 2.9], width: 1.5 },
       { art: "Barrel", at: [15.3, 4.3], width: 0.7 },
       { art: "Bones, scattered", at: [13.6, 9.6], width: 1.3, rotation: 40, name: "The Grave Hound's den" },

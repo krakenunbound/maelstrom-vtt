@@ -57,7 +57,7 @@ async function deadmill(step) {
   await step("grove dim", "update", { id: ground.id, opacity: 0.85 });
   const bed = await step("riverbed", "floor", { art: "Gravel", polygon: [[0, 1.2], [8, 0.8], [16, 1.3], [24, 0.9], [24, 3.9], [16, 4.3], [8, 4.0], [0, 4.2]], feather: 0.6, name: "The dry riverbed" });
   await step("riverbed dim", "update", { id: bed.id, opacity: 0.8 });
-  const sand = await step("quicksand", "floor", { art: "Mud", polygon: [[9.6, 12.4], [14.4, 12.4], [15.0, 14.2], [13.8, 16.2], [11.2, 16.0], [9.4, 14.4]], feather: 0.7, name: "Quicksand" });
+  const sand = await step("quicksand", "floor", { art: "Quicksand", polygon: [[9.6, 12.4], [14.4, 12.4], [15.0, 14.2], [13.8, 16.2], [11.2, 16.0], [9.4, 14.4]], feather: 0.7, name: "Quicksand" });
   await step("quicksand dim", "update", { id: sand.id, opacity: 0.9 });
   await paint(step, [{ art: "Dirt", path: [[12.6, 18], [12.3, 16]], size: 1.4, opacity: 0.7 }]);
   const zones = { mill: { floor: "Old planks", wall: "Stone wall, mossy", opacity: 0.85 } };
@@ -73,7 +73,7 @@ async function deadmill(step) {
   await step("props", "place", {
     items: [
       // Inside: the millstone and its machinery, Jandy's satchel against the south wall.
-      { art: "Ritual platform", at: [11.5, 8.4], width: 2.8, opacity: 0.9, name: "The millstone (something metallic and glowing beneath)" },
+      { art: "Millstone", at: [11.5, 8.4], width: 2.8, opacity: 0.9, name: "The millstone (something metallic and glowing beneath)" },
       { art: "Mine timber brace", at: [14.4, 8.4], width: 1.4, rotation: 90, name: "Machinery (the lever rotted away)" },
       { art: "Loose iron chain", at: [13.9, 6.9], width: 1.0, rotation: 30 },
       { art: "Sack, torn", at: [10.6, 11.4], width: 0.5, rotation: 20, name: "Jandy's satchel" },
@@ -220,7 +220,7 @@ async function temple(step) {
       { art: "Fungal caps", at: [21.4, 10.3], width: 1.9, rotation: 40, name: "Burst sac" },
       { art: "Fungal caps", at: [24.6, 12.6], width: 1.9, rotation: 200, name: "Burst sac" },
       { art: "Fungal caps", at: [21.2, 12.8], width: 1.6, rotation: 110, name: "Burst sac" },
-      { art: "Web cocoons", at: [24.4, 10.3], width: 1.6, name: "The intact nodule (pulsing, warm)" },
+      { art: "Fungal sac", at: [24.4, 10.3], width: 1.6, name: "The intact nodule (pulsing, warm)" },
       sconce(25.7, 13.7),
     ],
   });

@@ -63,7 +63,7 @@ const step = stepper(k);
 try {
   await step("new map", "new", { name: "Brine Street Counting-house", width: W, height: H, grid: 100, background: "#100e0c" });
   // The canal, the quay and the dock; then the rooms.
-  const canal = await step("canal", "floor", { art: "Deep water", rect: { x: 0, y: 19, width: W, height: H - 19 }, name: "The canal" });
+  const canal = await step("canal", "floor", { art: "Canal water", rect: { x: 0, y: 19, width: W, height: H - 19 }, name: "The canal" });
   await step("canal dark", "update", { id: canal.id, opacity: 0.7 });
   const mass = await step("brickwork", "floor", { art: "Brick floor", rect: { x: 1.6, y: 1.6, width: 22.8, height: 13.4 }, name: "Brickwork" });
   await step("brickwork dark", "update", { id: mass.id, opacity: 0.22 });
