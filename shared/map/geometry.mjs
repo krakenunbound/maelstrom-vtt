@@ -146,7 +146,7 @@ export function snapCenter(scene, x, y, squares = 1) {
   const { w, h } = footprint(squares);
   if (kind === "hexrow" || kind === "hexcol") {
     const { q, r } = hexOf(scene, x, y);
-    if (Math.round(Math.max(w, h)) === 2) {
+    if (Math.max(w, h) === 2) {
       const corners = hexCorners(scene, q, r);
       let best = null;
       for (let i = 0; i < corners.length; i += 2) {
