@@ -4424,7 +4424,7 @@ label.set-row { cursor: pointer; }
 .tour-foot button:disabled { opacity: 0.45; cursor: default; }
 .tour-foot button.primary { background: var(--brass); border-color: var(--brass); color: var(--panel); font-weight: 700; }
 @supports (position-area: block-end) {
-  .tour-stop.anchored { position-anchor: --maelstrom-tour; inset: auto; margin: 10px; position-area: block-end; position-try-fallbacks: flip-block, inline-start, inline-end; }
+  .tour-stop.anchored { position-anchor: --maelstrom-tour; inset: auto; margin: 10px; position-area: block-end; position-try-fallbacks: flip-block, inline-start, inline-end, inline-start span-block-end, inline-start span-block-start, block-end span-inline-start, block-start span-inline-start; }
 }
 .tour-stop:popover-open { opacity: 1; transition: opacity 0.18s ease; }
 @starting-style { .tour-stop:popover-open { opacity: 0; } }

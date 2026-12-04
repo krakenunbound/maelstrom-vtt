@@ -40,8 +40,8 @@ export function GettingStarted({ session, mapOpen }: { session: Session; mapOpen
   }, [campaign, added]);
 
   // The agent: read the steps, show or close the card, tick a step, run the tour.
-  const live = useRef({ state, save, campaign });
-  live.current = { state, save, campaign };
+  const live = useRef({ state, save, campaign, tour });
+  live.current = { state, save, campaign, tour };
   useEffect(
     () =>
       agentCommands.register("getting-started", (command) => {
@@ -49,7 +49,10 @@ export function GettingStarted({ session, mapOpen }: { session: Session; mapOpen
         const { state: now, save: keepIt, campaign: id } = live.current;
         if (!id) throw new Error("No campaign is being hosted.");
         const steps = () => Object.fromEntries(live.current.state.steps.map((step) => [step.id, step.done]));
-        if (command.action === "state") return { campaign: id, visible: now.visible, allDone: now.allDone, steps: steps() };
+        if (command.action === "state") {
+          const stop = live.current.tour;
+          return { campaign: id, visible: now.visible, allDone: now.allDone, steps: steps(), tour: stop === null ? null : { stop: stop + 1, id: TOUR[stop].id } };
+        }
         if (command.action === "open" || command.action === "dismiss") {
           keepIt({ hidden: command.action === "dismiss" });
           return { visible: command.action === "open" };
@@ -131,16 +134,14 @@ export function GettingStarted({ session, mapOpen }: { session: Session; mapOpen
           {state.allDone ? <p className="gs-all-done">All done. Have a good game.</p> : null}
         </aside>
       ) : null}
-      {tour !== null ? <Tour start={tour} onClose={() => setTour(null)} /> : null}
+      {tour !== null ? <Tour at={tour} setAt={setTour} onClose={() => setTour(null)} /> : null}
     </>
   );
 }
 
 // The tour: one callout at a time, tethered to what it explains (CSS anchor
 // positioning; centred when the thing is not on screen), Back, Next and Done.
-function Tour({ start, onClose }: { start: number; onClose: () => void }) {
-  const [at, setAt] = useState(start);
-  useEffect(() => setAt(start), [start]);
+function Tour({ at, setAt, onClose }: { at: number; setAt: (stop: number) => void; onClose: () => void }) {
   const [found, setFound] = useState(true);
   const box = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLButtonElement>(null);

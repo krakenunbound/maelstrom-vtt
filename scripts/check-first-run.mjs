@@ -56,6 +56,12 @@ assert(cleanPrefs({ volume: 0.5 }, prefs).firstRun["camp-2"], "kept through othe
 assert(!("firstRun" in cleanPrefs({ firstRun: "all" }, {})), "a string is not a checklist");
 const many = cleanPrefs({ firstRun: Object.fromEntries(Array.from({ length: 130 }, (_, n) => [`c${n}`, { done: [] }])) }, {});
 assert(Object.keys(many.firstRun).length === 100 && many.firstRun.c129, "at most 100 campaigns");
+// The table server's own store (its prefs message is prefs.set): kept for "@gm" through another change.
+const { createPrefsStore } = require("../electron/prefs.cjs");
+const kept2 = createPrefsStore(null, () => null);
+kept2.set("@gm", { firstRun: { a1b2c3: keep(undefined, { done: ["campaign", "dice"] }) } });
+kept2.set("@gm", { volume: 0.3 });
+assert(kept2.get("@gm").firstRun?.a1b2c3?.done.join() === "campaign,dice", `the server's store keeps it: ${JSON.stringify(kept2.get("@gm"))}`);
 for (const step of STEP_IDS) assert(/^[a-z]{1,20}$/.test(step), `step id ${step} is one prefs.cjs keeps`);
 const store = readFileSync(new URL("../src/dice/diceStore.ts", import.meta.url), "utf8");
 assert(/SERVER_KEYS = \[[^\]]*"firstRun"/.test(store), "diceStore sends firstRun to the GM's app");
