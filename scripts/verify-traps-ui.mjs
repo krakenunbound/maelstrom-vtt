@@ -163,15 +163,20 @@ try {
   await seat.waitForSelector(`${seatMap} [data-revealed-trap="${trap.id}"]`, { timeout: 5000 });
   assert(!(await seat.content()).includes("Hidden under the rug"), "the player never gets its note");
   await seat.screenshot({ path: path.join(SHOTS, "kraken-trap-revealed.png") });
+  // The GM's own map catches up once the trap's damage dice have settled (cd7ef397 holds map news while dice roll):
+  // the eye shows it shown before it is clicked again to hide it.
+  await page.waitForSelector(`[data-region-reveal="${trap.id}"].on`, { timeout: 15000 });
   await page.click(`[data-region-reveal="${trap.id}"]`);
   await seat.waitForSelector(`${seatMap} [data-revealed-trap="${trap.id}"]`, { state: "detached", timeout: 5000 });
   report.push("the trap's eye shows it to the player (its outline alone, no note) and hides it again");
 
-  // 6. The secret door, found: the GM right-clicks it; the player sees it and opens it.
+  // 6. The secret door, found: the GM right-clicks it (Found, in its menu); the player sees it and opens it.
   const rightClickDoor = async (id) => {
     const box = await page.locator(`.window[data-window="map"] [data-door="${id}"] .door-shape`).first().boundingBox();
     assert(box, "the GM's map has the secret door");
     await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.3, { button: "right" });
+    // The right-click opens the door's menu (lock, its kind and sounds); for a secret door, found or hidden again.
+    await page.click(`[data-door-menu="${id}"] button:has-text("Found: let the players see it"), [data-door-menu="${id}"] button:has-text("Hide it from the players again")`);
   };
   await rightClickDoor(secret.id);
   await seat.waitForSelector(`${seatMap} [data-door="${secret.id}"]`, { timeout: 5000 });
