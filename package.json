@@ -173,6 +173,7 @@
     "door-sounds-ui": "node scripts/verify-door-sounds-ui.mjs",
     "animated-art-ui": "node scripts/verify-animated-art-ui.mjs",
     "checks": "node scripts/run-checks.mjs",
+    "close-test-windows": "node scripts/close-test-windows.mjs",
     "dnd5e-ui": "node scripts/verify-dnd5e-ui.mjs",
     "demo": "node scripts/demo-host.mjs",
     "start": "electron .",

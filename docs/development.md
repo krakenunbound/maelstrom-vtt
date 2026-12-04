@@ -34,6 +34,12 @@ distribution's own file system (not `/mnt/c`), then `npm ci` and
 - `KRAKEN_WINDOW_QUIET=1` opens a test run's window without taking focus (the
   GM keeps the mouse and keyboard) and keeps its page running at full speed in
   the background, so dice and timers behave as they do in front.
+- A test window left open (a run stopped half way) is closed by
+  `npm run close-test-windows` (`-- --dry` lists them first): only Electron
+  windows whose profile is in the temp folder, never your own Maelstrom.
+  `npm run checks` closes a timed-out check's whole process tree itself.
+- A window stuck in full screen (no title bar): F11 always takes it out,
+  whatever the F11 quick slot holds; Alt+F4 closes it.
 
 Tests that need licensed content (Fantasy Grounds modules) skip themselves
 when it is not on the computer.
