@@ -28,6 +28,12 @@ export type MapToken = {
   x: number;
   y: number;
   squares: number;
+  // Width and height in squares, for a token that is not square (a cart 2 x 1); none: squares both ways.
+  w?: number;
+  h?: number;
+  // The GM's: its own picture's art id, and the folder (or wildcard) its record's tokens pick theirs from at random.
+  artId?: string;
+  randomArt?: string;
   owner: string;
   faction: "friend" | "neutral" | "foe" | "none";
   color: string;

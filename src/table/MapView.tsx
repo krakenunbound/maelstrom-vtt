@@ -272,7 +272,9 @@ const DRAW_COLORS = ["#ffcc33", "#ff5a5a", "#5ad1ff", "#7dff7a", "#d38cff", "#ff
 // start: the token's centre; grab: where the pointer pressed; at: the pointer now.
 // The token goes where its centre would be moved by the pointer's own travel.
 // waypoints: where the token goes through on its way (Space while dragging; Backspace takes the last off).
-type Drag = { pointerId: number; id: string; start: Point; grab: Point; at: Point; moved: boolean; snap: boolean; squares: number; group?: { id: string; x: number; y: number; squares: number }[]; waypoints?: Point[] };
+type Drag = { pointerId: number; id: string; start: Point; grab: Point; at: Point; moved: boolean; snap: boolean; squares: number; group?: { id: string; x: number; y: number; squares: number; w?: number; h?: number }[]; waypoints?: Point[] };
+// A token's box on the map in pixels: its squares both ways, or its own width and height (a cart 2 x 1).
+const tokenBox = (token: { squares: number; w?: number; h?: number }, unit: number) => ({ w: (token.w ?? token.squares) * unit, h: (token.h ?? token.squares) * unit });
 // A ruler: where it starts, its waypoints (a left click or Space while measuring), the pointer.
 type Measure = { pointerId: number; start: Point; at: Point; waypoints: Point[]; left?: boolean };
 // full: the whole menu (the ring's gear); else the ring round the token.
@@ -1556,7 +1558,8 @@ function MapViewInner({
     if (!at) return null;
     for (let index = tokens.length - 1; index >= 0; index -= 1) {
       const token = tokens[index];
-      if (Math.abs(at.x - token.x) <= (token.squares * tokenUnit) / 2 && Math.abs(at.y - token.y) <= (token.squares * tokenUnit) / 2) return token;
+      const box = tokenBox(token, tokenUnit);
+      if (Math.abs(at.x - token.x) <= box.w / 2 && Math.abs(at.y - token.y) <= box.h / 2) return token;
     }
     return null;
   };
@@ -1617,7 +1620,7 @@ function MapViewInner({
     const entries = actions.combat?.entries ?? [];
     return entries.find((item) => item.tokenId === hit.id) ?? (hit.recordId ? entries.find((item) => item.recordId === hit.recordId) : undefined) ?? null;
   };
-  const ghost = drag && dragTo && drag.moved ? (drag.snap ? snapCenter(scene, dragTo.x, dragTo.y, drag.squares) : dragTo) : null;
+  const ghost = drag && dragTo && drag.moved ? (drag.snap ? snapCenter(scene, dragTo.x, dragTo.y, dragging ?? drag.squares) : dragTo) : null;
   // A token's drag: Space drops a waypoint where the token would land, Backspace takes the last one off.
   useRulerKeys(
     viewport,
@@ -1627,7 +1630,7 @@ function MapViewInner({
             setDrag((current) => {
               if (!current) return current;
               const to = { x: current.start.x + current.at.x - current.grab.x, y: current.start.y + current.at.y - current.grab.y };
-              const point = current.snap ? snapCenter(scene, to.x, to.y, current.squares) : to;
+              const point = current.snap ? snapCenter(scene, to.x, to.y, dragging ?? current.squares) : to;
               return { ...current, waypoints: [...(current.waypoints ?? []), point].slice(0, 30) };
             }),
           undo: () => setDrag((current) => (current ? { ...current, waypoints: (current.waypoints ?? []).slice(0, -1) } : current)),
@@ -2820,19 +2823,21 @@ function MapViewInner({
           // Locked, a player still drags: the move goes to the GM to approve. The GM drags any token, also while their
           // screen is drawn as a player's (the player vision preview, a play test), to see what the token sees as it moves.
           const canDrag = canMove(token);
-          const span = token.squares * tokenUnit;
+          const box = tokenBox(token, tokenUnit);
+          // Its ring, letters and signs by its shorter side (a cart 2 x 1's are a square's).
+          const span = Math.min(box.w, box.h);
           const isDragged = drag?.id === token.id && drag.moved;
           return (
             <div
               key={token.id}
-              className={["token", ...tokenFxClasses((token.effects?.fx ?? []) as FxKey[], fxMode), token.sensed ? "token-sensed" : "", token.held ? "token-held" : "", canDrag ? "token-draggable" : "", token.mine ? "token-mine" : "", token.active && tokenLook.initIndicator !== "off" ? (tokenLook.initIndicator === "ring" ? "token-active token-active-ring" : "token-active") : "", targeted.includes(token.id) ? "token-targeted" : "", selected === token.id ? "token-selected" : "", picked.includes(token.id) ? "token-picked" : "", token.hidden ? "token-hidden" : "", token.dead ? "token-dead" : "", isDragged ? "token-lifted" : ""]
+              className={["token", ...tokenFxClasses((token.effects?.fx ?? []) as FxKey[], fxMode), token.sensed ? "token-sensed" : "", token.held ? "token-held" : "", canDrag ? "token-draggable" : "", token.mine ? "token-mine" : "", token.active && tokenLook.initIndicator !== "off" ? (tokenLook.initIndicator === "ring" ? "token-active token-active-ring" : "token-active") : "", targeted.includes(token.id) ? "token-targeted" : "", selected === token.id ? "token-selected" : "", picked.includes(token.id) ? "token-picked" : "", token.hidden ? "token-hidden" : "", token.dead ? "token-dead" : "", isDragged ? "token-lifted" : "", token.w ? "token-rect" : ""]
                 .filter(Boolean)
                 .join(" ")}
               data-token={token.id}
               data-name={token.name}
               data-record={token.recordId ?? ""}
               title={token.hidden ? `${token.name} (hidden from players)` : token.name}
-              style={{ left: token.x - span / 2, top: token.y - span / 2, width: span, height: span }}
+              style={{ left: token.x - box.w / 2, top: token.y - box.h / 2, width: box.w, height: box.h }}
               onDoubleClick={(event) => {
                 if (!token.recordId) return;
                 event.stopPropagation();
@@ -2861,7 +2866,7 @@ function MapViewInner({
                 const point = worldAt(cssX(event.clientX), cssY(event.clientY));
                 if (!point) return;
                 if (viewport.current) capture(viewport.current, event.pointerId);
-                setDrag({ pointerId: event.pointerId, id: token.id, start: { x: token.x, y: token.y }, grab: point, at: point, moved: false, snap: !altHeld(event), squares: token.squares, group: group.map((item) => ({ id: item.id, x: item.x, y: item.y, squares: item.squares })) });
+                setDrag({ pointerId: event.pointerId, id: token.id, start: { x: token.x, y: token.y }, grab: point, at: point, moved: false, snap: !altHeld(event), squares: token.squares, group: group.map((item) => ({ id: item.id, x: item.x, y: item.y, squares: item.squares, w: item.w, h: item.h })) });
               }}
               onContextMenu={(event) => {
                 event.preventDefault();
@@ -2940,7 +2945,7 @@ function MapViewInner({
         {tileLayer("above")}
         {drag && ghost && dragging && drag.group?.length
           ? drag.group.map((item) => (
-              <div key={`ghost-${item.id}`} className="token-ghost" data-group-ghost={item.id} style={{ left: item.x + ghost.x - drag.start.x - (item.squares * tokenUnit) / 2, top: item.y + ghost.y - drag.start.y - (item.squares * tokenUnit) / 2, width: item.squares * tokenUnit, height: item.squares * tokenUnit }} />
+              <div key={`ghost-${item.id}`} className="token-ghost" data-group-ghost={item.id} style={{ left: item.x + ghost.x - drag.start.x - tokenBox(item, tokenUnit).w / 2, top: item.y + ghost.y - drag.start.y - tokenBox(item, tokenUnit).h / 2, width: tokenBox(item, tokenUnit).w, height: tokenBox(item, tokenUnit).h }} />
             ))
           : null}
         {box ? (
@@ -2950,7 +2955,7 @@ function MapViewInner({
           <>
             <div
               className="token-ghost"
-              style={{ left: ghost.x - (drag.squares * tokenUnit) / 2, top: ghost.y - (drag.squares * tokenUnit) / 2, width: drag.squares * tokenUnit, height: drag.squares * tokenUnit }}
+              style={{ left: ghost.x - tokenBox(dragging, tokenUnit).w / 2, top: ghost.y - tokenBox(dragging, tokenUnit).h / 2, width: tokenBox(dragging, tokenUnit).w, height: tokenBox(dragging, tokenUnit).h }}
             />
             <svg className="overlay measure" width={frame.worldWidth} height={frame.worldHeight} viewBox={`0 0 ${frame.worldWidth} ${frame.worldHeight}`}>
               {/* Each square walked, lit by how far it is against the creature's speed: within it, within a dash, past both. */}
@@ -3185,7 +3190,7 @@ function MapViewInner({
                     ft
                   </label>
                 ) : null}
-                <TokenMenuExtras token={token} gm={gm} recordSenses={String((records.find((record) => record.id === token.recordId)?.data as { senses?: unknown } | undefined)?.senses ?? "")} units={units} update={(patch) => actions.updateToken(token.id, patch)} undo={actions.undoMove ? () => actions.undoMove?.(token.id) : undefined} />
+                <TokenMenuExtras session={actions as unknown as Session} token={token} gm={gm} recordSenses={String((records.find((record) => record.id === token.recordId)?.data as { senses?: unknown } | undefined)?.senses ?? "")} units={units} update={(patch) => actions.updateToken(token.id, patch)} undo={actions.undoMove ? () => actions.undoMove?.(token.id) : undefined} />
                 {gm ? (
                   <button
                     type="button"

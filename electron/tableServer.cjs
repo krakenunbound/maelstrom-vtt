@@ -1235,6 +1235,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     hasPicture: (id) => Boolean(art && art.has(id)),
     artFor: (data) => artForCharacter(data),
     creatureArtFor: (record) => (art?.creature ? art.creature(record, record.id, "token") : null),
+    // The art library's pictures, for a token's picture picked at random from a folder (its record's tokenRandom).
+    artIds: () => (art ? art.list().map((item) => item.id) : []),
     hasTile: (id) => Boolean(tiles && tiles.has(id)),
     // An NPC token's health and the active turn come from the tracker.
     combatFor: (tokenId) => {
@@ -1283,6 +1285,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     hasPicture: (id) => Boolean(art && art.has(id)),
     artFor: (data) => artForCharacter(data),
     creatureArtFor: (record) => (art?.creature ? art.creature(record, record.id, "token") : null),
+    // The art library's pictures, for a token's picture picked at random from a folder (its record's tokenRandom).
+    artIds: () => (art ? art.list().map((item) => item.id) : []),
     hasTile: (id) => Boolean(tiles && tiles.has(id)),
     combatFor: () => null,
     activeRecord: () => null,
@@ -1865,7 +1869,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // it: a record's token or portrait (its own, its race and class's, or its kind's), as the map and sheets show it.
   // A character's or the party's pictures show to the whole table (the party sheet, the character list). A WebM's
   // still (its .png beside it) goes with it.
+  // A token's own picture (one picked at random from its record's folder) shows to everyone who sees the token.
   const campaignArtUsed = (client, wanted) =>
+    map.tokens().some((token) => token.artId === wanted && !token.hidden) ||
     records.list().some((record) => {
       const data = record.data ?? {};
       const pictures = [data.token, data.portrait, data.picture];

@@ -124,23 +124,77 @@ export function hexCorners(scene, q, r) {
   return out;
 }
 
-// The centre a token of `squares` squares snaps to when dropped at x, y: its
-// footprint lines up with the grid, as FG and Foundry snap tokens.
+/** @typedef {number | { w?: number, h?: number, squares?: number }} TokenSize */
+// A token's footprint in squares, { w, h }: from a size in squares (square), or { w, h } (a cart 2 x 1, a long
+// serpent 4 x 1), or a token ({ squares, w?, h? }).
+/** @param {TokenSize | null | undefined} size @returns {{ w: number, h: number }} */
+export function footprint(size) {
+  if (size && typeof size === "object") {
+    const n = Number(size.squares) > 0 ? Number(size.squares) : 1;
+    return { w: Number(size.w) > 0 ? Number(size.w) : n, h: Number(size.h) > 0 ? Number(size.h) : n };
+  }
+  const n = Number(size) > 0 ? Number(size) : 1;
+  return { w: n, h: n };
+}
+
+// The centre a token of `squares` squares (or a footprint { w, h }) snaps to when dropped at x, y: its footprint lines
+// up with the grid, as FG and Foundry snap tokens. On a hex grid a size-2 token stands on the corner three hexes
+// share (Foundry's), a size-1 or size-3 on a hex's centre (size 3: that hex and its ring).
+/** @param {any} scene @param {number} x @param {number} y @param {TokenSize} [squares] */
 export function snapCenter(scene, x, y, squares = 1) {
   const kind = gridKind(scene);
+  const { w, h } = footprint(squares);
   if (kind === "hexrow" || kind === "hexcol") {
     const { q, r } = hexOf(scene, x, y);
+    if (Math.max(w, h) === 2) {
+      const corners = hexCorners(scene, q, r);
+      let best = null;
+      for (let i = 0; i < corners.length; i += 2) {
+        const d = Math.hypot(corners[i] - x, corners[i + 1] - y);
+        if (!best || d < best.d) best = { x: corners[i], y: corners[i + 1], d };
+      }
+      return { x: best.x, y: best.y };
+    }
     return hexCenter(scene, q, r);
   }
   if (kind === "none") return { x, y };
   const size = gridSize(scene);
   const sizeY = gridSizeY(scene);
   const origin = gridOrigin(scene);
-  const span = Math.max(1, squares) * size;
-  const spanY = Math.max(1, squares) * sizeY;
+  const span = Math.max(1, w) * size;
+  const spanY = Math.max(1, h) * sizeY;
   const left = Math.round((x - span / 2 - origin.x) / size) * size + origin.x;
   const top = Math.round((y - spanY / 2 - origin.y) / sizeY) * sizeY + origin.y;
   return { x: left + span / 2, y: top + spanY / 2 };
+}
+
+// Whether a wall that stops movement cuts through a token's rectangle (w x h squares) centred on at. Its edges are
+// pulled in a tenth of a square, so a cart snapped beside a wall on a grid line is not stopped by it.
+/** @param {any} scene @param {any[]} walls @param {any} doors @param {{x:number,y:number}} at @param {TokenSize} squares */
+export function footprintBlocked(scene, walls, doors, at, squares) {
+  const { w, h } = footprint(squares);
+  const size = gridSize(scene);
+  const sizeY = gridSizeY(scene);
+  const inset = Math.min(size, sizeY) * 0.1;
+  const hw = Math.max(1, (Math.max(1, w) * size) / 2 - inset);
+  const hh = Math.max(1, (Math.max(1, h) * sizeY) / 2 - inset);
+  const x0 = at.x - hw;
+  const x1 = at.x + hw;
+  const y0 = at.y - hh;
+  const y1 = at.y + hh;
+  const inside = (px, py) => px > x0 && px < x1 && py > y0 && py < y1;
+  const edges = [
+    [x0, y0, x1, y0],
+    [x1, y0, x1, y1],
+    [x1, y1, x0, y1],
+    [x0, y1, x0, y0],
+  ];
+  for (const wall of walls) {
+    if (!blocksMove(wall, doors)) continue;
+    if (inside(wall.x1, wall.y1) || inside(wall.x2, wall.y2)) return true;
+    if (edges.some(([ax, ay, bx, by]) => crossing(ax, ay, bx, by, wall.x1, wall.y1, wall.x2, wall.y2) !== null)) return true;
+  }
+  return false;
 }
 
 // Squares a creature of a given space (feet) fills, FG's calcTokenSpace:
@@ -472,16 +526,20 @@ export function routeSquares(scene, walls, doors, from, to, { diagonal = 1, cost
 // Where a dragged token ends up: its snapped drop point, or, when a wall is in
 // the way, the last square before the wall along its path (its start when
 // none is free). snap false keeps the exact point (Alt held).
+// squares: its size, or its footprint { w, h } (a cart 2 x 1): then no wall may cut through its rectangle either.
+/** @param {any} scene @param {any[]} walls @param {any} doors @param {{x:number,y:number}} from @param {{x:number,y:number}} to @param {TokenSize} [squares] @param {{ snap?: boolean, collide?: boolean }} [options] */
 export function settleMove(scene, walls, doors, from, to, squares = 1, { snap = true, collide = true } = {}) {
   const place = (point) => (snap ? snapCenter(scene, point.x, point.y, squares) : point);
+  const rect = squares && typeof squares === "object";
+  const clear = (point) => firstBlock(walls, doors, from, point) === null && !(rect && footprintBlocked(scene, walls, doors, point, squares));
   const target = place(to);
-  if (!collide || firstBlock(walls, doors, from, target) === null) return { ...target, blocked: false };
+  if (!collide || clear(target)) return { ...target, blocked: false };
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   const step = Math.min(gridSize(scene), gridSizeY(scene)) / 4;
   for (let along = length; along > 0; along -= step) {
     const f = along / length;
     const candidate = place({ x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f });
-    if (firstBlock(walls, doors, from, candidate) === null) return { ...candidate, blocked: true };
+    if (clear(candidate)) return { ...candidate, blocked: true };
   }
   return { x: from.x, y: from.y, blocked: true };
 }
