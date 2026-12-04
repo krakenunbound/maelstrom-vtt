@@ -1735,10 +1735,15 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     Boolean(record) && (client.role === "dm" || canSee(record, seatOf(client)) || (!hiddenFor(client) && map.tokens().some((item) => item.recordId === record.id && !item.hidden)) || (!card && spokenArt.has(record.id)));
   // One of the campaign's own tokens or portraits (@campaign/) is a player's once the table uses it where they see
   // it: a record's token or portrait (its own, its race and class's, or its kind's), as the map and sheets show it.
-  const campaignArtUsed = (client, id) =>
+  // A character's or the party's pictures show to the whole table (the party sheet, the character list). A WebM's
+  // still (its .png beside it) goes with it.
+  const campaignArtUsed = (client, wanted) =>
     records.list().some((record) => {
       const data = record.data ?? {};
-      const named = [data.token, data.portrait, data.picture].includes(id);
+      const pictures = [data.token, data.portrait, data.picture];
+      const id = /\.png$/i.test(wanted) && pictures.includes(wanted.replace(/\.png$/i, ".webm")) ? wanted.replace(/\.png$/i, ".webm") : wanted;
+      const named = pictures.includes(id);
+      if (named && (record.type === "character" || record.type === "party")) return true;
       if (!named && record.type === "character" && artForCharacter(data) !== id) return false;
       // A creature's kind's picture shows on its tokens: only one with a token on the map is asked.
       if (!named && record.type !== "character" && !(map.tokens().some((item) => item.recordId === record.id) && ["token", "portrait"].some((kind) => art?.creature?.(record, record.id, kind) === id))) return false;

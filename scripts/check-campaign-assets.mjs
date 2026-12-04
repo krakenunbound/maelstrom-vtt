@@ -112,8 +112,15 @@ try {
   assert((await fetchArt(player, captain.id)) === 403, "the portrait unused");
   agent.records.create({ type: "character", name: "Captain", owner: "Ana", visibility: "owner", data: { portrait: captain.id } }, seat);
   assert((await fetchArt(player, captain.id)) === 200, "a portrait on the player's own sheet: served");
-  agent.records.create({ type: "character", name: "Spirit", owner: "Bo", visibility: "owner", data: { portrait: ghost.id } }, seat);
-  assert((await fetchArt(player, ghost.id)) === 403, "on another player's sheet they cannot see: not served");
+  // A creature only the GM sees, with no token out: withheld.
+  agent.records.create({ type: "npc", name: "Spirit", visibility: "gm", data: { portrait: ghost.id } }, seat);
+  assert((await fetchArt(player, ghost.id)) === 403, "on a GM-only creature with no token: not served");
+  // Another player's character: its portrait shows to the whole table (the party sheet), and so does its still.
+  agent.records.create({ type: "character", name: "Wraith", owner: "Bo", visibility: "owner", data: { portrait: ghost.id } }, seat);
+  assert((await fetchArt(player, ghost.id)) === 200, "on another player's character: the table sees it");
+  const still = campaignAssets.add(assets, "portraits", "Ghost.png", PNG);
+  art.forget();
+  assert((await fetchArt(player, still.id)) === 200, `a used WebM's still goes with it: ${still.id}`);
 
   // The agent tool: list by kind and add by a path on this computer (never for the DM assistant).
   const tool = listTools().find((item) => item.name === "kraken_campaign_assets");
