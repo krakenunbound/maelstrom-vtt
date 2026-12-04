@@ -558,5 +558,177 @@ for (const [game, make, test] of [
   }
 }
 
-console.log(`ok bookkeeping: ${passed} checks (ammunition, consumables, light, the load, rations and water, rests, the GM's switches; 3.5E, 2E, Traveller, Basic Fantasy and Cairn)`);
+// --- Traveller's load by mass, Forged's chosen load, Apeira Astra's magazines (the rules alone) ---
+{
+  const mgRules = await import("../shared/mgt2/rules.mjs");
+  const mg = rulesetFor("Traveller").bookkeeping;
+  // Every item Kraken's Traveller lists sell has a mass; a row with none (an older Traveller) gets its list's.
+  assert(mgRules.catalog().every((item) => Number.isFinite(item.weight)) && mgRules.makeItem("Rifle").weight === 4, "Traveller's gear carries masses in kg");
+  const traveller = (items) => mgRules.derive({ characteristics: { str: { score: 7 }, dex: { score: 7 }, end: { score: 7 } }, skills: { "athletics-strength": { level: 1 } }, inventorylist: items });
+  const light = traveller({ a: { name: "Rifle", type: "Weapon", damage: "3D", carried: 2 }, b: { name: "Toolkit", carried: 1 } });
+  const lightLoad = bk.encumbranceOf(mg, light);
+  assert(light.inventorylist.a.weight === 4 && lightLoad.used === 12 && lightLoad.unit === "kg" && lightLoad.level.id === "fine", `STR 7 + END 7 + Athletics (strength) 1 carries 15 kg: 12 kg is unencumbered: ${JSON.stringify(lightLoad.level)} ${lightLoad.used}`);
+  const heavy = traveller({ a: { name: "Rifle", weight: 4, carried: 2 }, b: { name: "Combat Armour", type: "Armour", weight: 16, carried: 2 } });
+  const heavyLoad = bk.encumbranceOf(mg, heavy);
+  assert(heavyLoad.used === 20 && heavyLoad.level.id === "encumbered" && heavyLoad.max === 30, `20 kg past 15: Encumbered (twice is 30): ${JSON.stringify(heavyLoad)}`);
+  assert(bk.autoEffects(mg, heavy, bk.switchesOf({})).some((effect) => effect.tag === "encumbrance" && /Encumbered/.test(effect.label)), "the token says Encumbered");
+  assert(!bk.autoEffects(mg, heavy, bk.switchesOf({ bookkeeping: { encumbrance: false } })).length, "the GM's switch off: no effect");
+  // A physical task while Encumbered: DM-1 (electron/mgt2.cjs); a mental one, none; the switch off, none.
+  const { taskMgt2 } = require("../electron/mgt2.cjs");
+  const rolled = [];
+  const fakeTable = (options = {}) => ({ options: () => options, act: (formula) => (rolled.push(formula), { total: 8 }), postRoll: () => undefined });
+  const hero = { name: "Jun", data: heavy };
+  await taskMgt2(fakeTable(), hero, { attribute: "str", difficulty: 8 });
+  await taskMgt2(fakeTable(), hero, { attribute: "int", difficulty: 8 });
+  await taskMgt2(fakeTable({ bookkeeping: { encumbrance: false } }), hero, { attribute: "str", difficulty: 8 });
+  await taskMgt2(fakeTable(), { name: "Jun", data: light }, { attribute: "dex", difficulty: 8 });
+  assert(rolled.join(" ") === "2d6-1 2d6 2d6 2d6", `Encumbered: DM-1 on STR only, and only with the switch on and the load heavy: ${rolled.join(" ")}`);
+
+  // Forged: the load chosen for the score against the items checked; past it, then past heavy.
+  const forgedRules = await import("../shared/forged/rules.mjs");
+  const fd = rulesetFor("Forged in the Dark").bookkeeping;
+  const scoundrel = (load, n) => forgedRules.derive({ load, inventorylist: Object.fromEntries(Array.from({ length: n }, (_, i) => [`id-0000${i}`, { name: `Item ${i}`, load: 1, carried: 1 }])) });
+  const within = bk.encumbranceOf(fd, scoundrel("normal", 5));
+  const over = bk.encumbranceOf(fd, scoundrel("light", 4));
+  const burdened = bk.encumbranceOf(fd, scoundrel("heavy", 7));
+  assert(within.max === 5 && within.used === 5 && within.level.id === "within" && !bk.autoEffects(fd, scoundrel("normal", 5), bk.switchesOf({})).length, `a normal load of 5 holds 5, no mark: ${JSON.stringify(within.level)}`);
+  assert(over.level.id === "over" && scoundrel("light", 4).loadover === 1, `4 on a light load (3): over by 1: ${JSON.stringify(over.level)}`);
+  assert(burdened.level.id === "encumbered" && burdened.level.tone === "bad", `7 past heavy (6): Encumbered: ${JSON.stringify(burdened.level)}`);
+  assert(scoundrel("", 2).loadmax === 6, "no load chosen yet: the heavy load's limit");
+
+  // Apeira Astra: each gun loads its own reloads; a melee weapon (the cutting laser) fires nothing.
+  const { WEAPONS: astraGuns, GEAR: astraGear, PATHS: astraPaths } = await import("../games/apeira-astra/crew.mjs");
+  const as = rulesetFor("Apeira Astra").bookkeeping;
+  const feeds = {};
+  for (const gun of astraGuns) {
+    const kind = bk.ammoKindOf(as, gun);
+    const pack = { inventorylist: Object.fromEntries([["w", { ...gun, carried: 2 }], ...astraGear.map((item, i) => [`g${i}`, { ...item, count: 1 }])]) };
+    feeds[gun.name] = kind ? bk.ammoStacks(as, pack, kind, "w").map(([, item]) => item.name).sort().join("+") : "";
+  }
+  const want = { Knife: "", "Shock Baton": "", Cutlass: "", "Snub Pistol": "Pistol Magazine+Quiet Rounds", "Service Pistol": "Pistol Magazine+Quiet Rounds", "Laser Pistol": "Power Pack", Scattergun: "Scattergun Shells", Carbine: "Carbine Magazine", Rifle: "Rifle Magazine", "Laser Rifle": "Heavy Power Pack", "Rotary Cannon": "Cannon Belt", "Cutting Laser": "" };
+  assert(JSON.stringify(feeds) === JSON.stringify(want), `each Astra gun and its reloads: ${JSON.stringify(feeds)}`);
+  assert(astraPaths.every((path) => !/Pistol|Carbine|Rifle/.test(path.startingequipment) || /Magazine|Power Pack/.test(path.startingequipment)), "every Path that starts with a gun starts with a spare for it");
+  let snub = { inventorylist: { w: { ...astraGuns.find((gun) => gun.name === "Snub Pistol"), carried: 2 }, m: { name: "Pistol Magazine", count: 1, carried: 1 } } };
+  const fired = [];
+  for (let i = 0; i < 13; i += 1) {
+    const shot = bk.spendAmmo(as, snub, "w");
+    fired.push(shot.ok ? `${shot.left}${shot.reloaded ? "r" : ""}` : "x");
+    if (shot.ok) snub = shot.data;
+  }
+  assert(fired.join(",") === "5,4,3,2,1,0,5r,4,3,2,1,0,x", `a snub pistol's six, a spare magazine's six, then empty: ${fired.join(",")}`);
+  const astraRules = await import("../shared/astra/rules.mjs");
+  assert(astraRules.derive({ inventorylist: { w: { name: "Carbine", type: "Weapon", damage: "3d6" } } }).inventorylist.w.magazine === 20, "a carbine from before magazines were counted gets its 20");
+}
+
+// --- At the table: an Apeira Astra carbine spends its magazine; Fate and Forged have nothing to count or rest;
+// C&C's natural healing and Worldbuilding's generic rests from the tool -------------------------------------------
+{
+  const table = createTableServer({ ruleset: "Apeira Astra" });
+  try {
+    await table.listen({ port: 0, password: "" });
+    const agent = table.agent;
+    const ctx = { table: () => table };
+    const tool = async (name, args) => JSON.parse((await callTool(name, args, ctx)).content[0].text);
+    await agent.bookkeeping.ready;
+    const { WEAPONS: astraGuns } = await import("../games/apeira-astra/crew.mjs");
+    const astraRules = await import("../shared/astra/rules.mjs");
+    const carbine = astraGuns.find((gun) => gun.name === "Carbine");
+    const rook = agent.records.create({ type: "character", name: "Rook", owner: "a test player", visibility: "owner", data: astraRules.derive({ characteristics: { reflex: { score: 9 } }, skills: { firearms: { level: 1 } }, hp: { wounds: 0 }, inventorylist: { "id-00001": { ...carbine, carried: 2 }, "id-00002": { name: "Carbine Magazine", type: "Gear", count: 1, carried: 1 } } }) }, agent.seat);
+    const pirate = agent.records.create({ type: "npc", name: "Pirate", data: { hp: 20, ac: 3 } }, agent.seat);
+    await tool("kraken_combat", { action: "add", entry: { recordId: rook.id, name: "Rook", faction: "friend" } });
+    await tool("kraken_combat", { action: "add", entry: { recordId: pirate.id, name: "Pirate", faction: "foe", hp: 20, ac: 3 } });
+    await tool("kraken_combat", { action: "init", which: "all" });
+    await tool("kraken_combat", { action: "attack", recordId: rook.id, weapon: "id-00001" });
+    await settle();
+    const gun = agent.records.get(rook.id).data.inventorylist["id-00001"];
+    assert(gun.loaded === 19, `a carbine shot in a fight: 19 of 20 left in the magazine: ${gun.loaded}`);
+    const view = await tool("kraken_bookkeeping", { id: rook.id, action: "view" });
+    assert(view.ammo.length === 1 && view.ammo[0].loaded === 19 && view.ammo[0].left === 1, `the view: the magazine and one spare: ${JSON.stringify(view.ammo)}`);
+    // A Marine made from the Crew Handbook's Path: the carbine at 20 and the kit's two spare magazines.
+    const { PATHS: astraPaths, GEAR: astraGear } = await import("../games/apeira-astra/crew.mjs");
+    const kitOfMarine = Object.values(astraPaths.find((entry) => entry.name === "Marine").startingequipmentlist["id-00001"].items).map((item) => [item.name, item.count]);
+    const built = astraRules.buildFromSpec({ name: "Vell", gear: kitOfMarine, origin: "Spacer", major: "Marine", minor: "Scout", majorSkills: ["Firearms", "Melee", "Athletics", "Tactics"], minorSkills: ["Recon", "Pilot"], characteristics: { brawn: 8, reflex: 9, grit: 8, intellect: 7, training: 7, presence: 5 } }, { origins: [{ name: "Spacer", data: { skills: "Zero-G 1, Pilot 0" } }], paths: astraPaths.map((entry) => ({ name: entry.name, data: entry })), items: [...astraGuns, ...astraGear].map((entry) => ({ name: entry.name, data: entry })) });
+    const vell = agent.records.create({ type: "character", name: "Vell", owner: "a test player", visibility: "owner", data: built.data }, agent.seat);
+    const marine = (await tool("kraken_bookkeeping", { id: vell.id, action: "view" })).ammo;
+    assert(marine.length === 1 && marine[0].weapon === "Carbine" && marine[0].magazine === 20 && marine[0].left === 2, `a Marine starts with a carbine and two spare magazines: ${JSON.stringify(marine)}`);
+  } finally {
+    await table.close?.();
+  }
+  // Traveller at the table: Encumbered puts ATK: -1 on the tracker entry, and a shot is a point worse.
+  {
+    const table = createTableServer({ ruleset: "Traveller" });
+    try {
+      await table.listen({ port: 0, password: "" });
+      const agent = table.agent;
+      const ctx = { table: () => table };
+      const tool = async (name, args) => JSON.parse((await callTool(name, args, ctx)).content[0].text);
+      await agent.bookkeeping.ready;
+      const mgRules = await import("../shared/mgt2/rules.mjs");
+      const jun = agent.records.create({ type: "character", name: "Jun", owner: "a test player", visibility: "owner", data: mgRules.derive({ characteristics: { str: { score: 7 }, dex: { score: 7 }, end: { score: 7 } }, skills: { "guncombat-slug": { level: 1 } }, inventorylist: { "id-00001": { ...mgRules.makeItem("Autopistol"), carried: 2 }, "id-00002": { ...mgRules.makeItem("Combat Armour"), carried: 2 } } }) }, agent.seat);
+      const thug = agent.records.create({ type: "npc", name: "Thug", data: { hp: 20, ac: 0 } }, agent.seat);
+      await tool("kraken_combat", { action: "add", entry: { recordId: jun.id, name: "Jun", faction: "friend" } });
+      await tool("kraken_combat", { action: "add", entry: { recordId: thug.id, name: "Thug", faction: "foe", hp: 20, ac: 0 } });
+      agent.records.update(jun.id, { data: { notes: "loaded up" } }, agent.seat);
+      await settle();
+      const entryOf = async () => (await tool("kraken_combat", { action: "view" })).entries.find((entry) => entry.name === "Jun");
+      const labels = (await entryOf()).effects.map((effect) => effect.label);
+      assert(labels.some((label) => /^Encumbered; ATK: -1/.test(label)), `17 kg on STR 7 + END 7: Encumbered, ATK: -1 on the entry: ${JSON.stringify(labels)}`);
+      await tool("kraken_combat", { action: "init", which: "all" });
+      await tool("kraken_combat", { action: "attack", recordId: jun.id, weapon: "id-00001" });
+      const said = agent.chatLog(8).map((line) => `${line.text ?? ""} ${line.roll?.label ?? ""} ${line.roll?.formula ?? line.roll?.expr ?? ""}`).join(" | ");
+      // Gun Combat (slug) 1 + DEX 0, less 1 for the load: the attack's DM is 0 (unencumbered it is 2d6+1).
+      assert(/\[ATTACK\] Autopistol 2d6(?![+-])/.test(said), `the shot: 2d6 + 1 (Gun Combat) - 1 (Encumbered): ${said}`);
+    } finally {
+      await table.close?.();
+    }
+  }
+  // Fate and Forged: nothing counted, no rest (Forged: only its load).
+  for (const [game, make] of [
+    ["Fate Core", { ruleset: "fate", aspects: {}, inventorylist: { a: { name: "Arrows (20)", count: 1 }, b: { name: "Potion of Healing", count: 1 }, c: { name: "Rations", count: 3 } } }],
+    ["Forged in the Dark", (await import("../shared/forged/rules.mjs")).derive({ load: "light", inventorylist: { a: { name: "A Fine Pistol", load: 1, carried: 1 }, b: { name: "Rations", load: 1, carried: 1 } } })],
+  ]) {
+    const table = createTableServer({ ruleset: game });
+    try {
+      await table.listen({ port: 0, password: "" });
+      const agent = table.agent;
+      const ctx = { table: () => table };
+      const tool = async (name, args) => JSON.parse((await callTool(name, args, ctx)).content[0].text);
+      await agent.bookkeeping.ready;
+      const hero = agent.records.create({ type: "character", name: "Hero", owner: "a test player", visibility: "owner", data: make }, agent.seat);
+      const view = await tool("kraken_bookkeeping", { id: hero.id, action: "view" });
+      assert(!view.ammo.length && !view.consumables.length && view.rations === null && !view.rests.length && !view.packs.length, `${game}: nothing counted, no rests: ${JSON.stringify(view)}`);
+      assert(game === "Fate Core" ? view.load === null : view.load?.unit === "load" && view.load.max === 3, `${game}: ${game === "Fate Core" ? "no load" : "the load chosen for the score"}: ${JSON.stringify(view.load)}`);
+      const rested = await tool("kraken_rest", { id: hero.id, kind: "long" }).then(() => "rested", (error) => error.message);
+      assert(/has no long rest/.test(rested), `${game}: no long rest: ${rested}`);
+    } finally {
+      await table.close?.();
+    }
+  }
+  // C&C: a night's rest, 1 hit point and the day's spells; Worldbuilding (a blank character, no ruleset): its own
+  // generic rests (a short one; a long one heals every hit point), not C&C's.
+  for (const game of ["Castles & Crusades", "Worldbuilding"]) {
+    const table = createTableServer({ ruleset: game });
+    try {
+      await table.listen({ port: 0, password: "" });
+      const agent = table.agent;
+      const ctx = { table: () => table };
+      const tool = async (name, args) => JSON.parse((await callTool(name, args, ctx)).content[0].text);
+      await agent.bookkeeping.ready;
+      const attributes = Object.fromEntries(["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"].map((stat) => [stat, { score: 10, prime: 0 }]));
+      const hero = agent.records.create({ type: "character", name: "Hero", owner: "a test player", visibility: "owner", data: { attributes, level: 1, hp: { total: 10, wounds: 6 }, slots: { l1: { max: 2, used: 2 } }, inventorylist: {} } }, agent.seat);
+      const view = await tool("kraken_bookkeeping", { id: hero.id, action: "view" });
+      const rests = view.rests.join();
+      assert(game === "Worldbuilding" ? rests === "short,long" : rests === "long", `${game}: the rests ${rests}`);
+      if (game === "Worldbuilding") await tool("kraken_rest", { id: hero.id, kind: "short" });
+      await tool("kraken_rest", { id: hero.id, kind: "long" });
+      const after = agent.records.get(hero.id).data;
+      if (game === "Worldbuilding") assert(after.hp.wounds === 0, `Worldbuilding's long rest: every hit point back: ${JSON.stringify(after.hp)}`);
+      else assert(after.hp.wounds === 5 && Number(after.slots?.l1?.used ?? 0) === 0, `C&C's night: 1 HP back, the spells back: ${JSON.stringify({ hp: after.hp, slots: after.slots })}`);
+    } finally {
+      await table.close?.();
+    }
+  }
+}
+
+console.log(`ok bookkeeping: ${passed} checks (ammunition, consumables, light, the load, rations and water, rests, the GM's switches; 3.5E, 2E, Traveller, Basic Fantasy, Cairn, Forged, Apeira Astra, Fate, C&C and Worldbuilding)`);
 process.exit(0);

@@ -107,9 +107,17 @@ export function weaponAttack(data, item) {
   return { name: String(item.name), bonus, damage: String(item.damage).split(/\s/)[0], skill, stat, type: skill === "melee" ? "melee" : "ranged", range: String(item.range ?? "") };
 }
 
+// The Crew Handbook's guns and the shots in a full magazine (a power pack's charges): bookkeeping
+// counts them down and loads a spare from the pack (shared/astra/bookkeeping.mjs).
+export const MAGAZINES = { "Snub Pistol": 6, "Service Pistol": 12, "Laser Pistol": 20, Scattergun: 6, Carbine: 20, Rifle: 10, "Laser Rifle": 40, "Rotary Cannon": 100 };
+const magazineOf = (name) => num(Object.entries(MAGAZINES).find(([gun]) => gun.toLowerCase() === String(name ?? "").trim().toLowerCase())?.[1], 0);
+
 // Everything worked out from the base fields.
 export function derive(input) {
   const data = { ...input, ruleset: RULESET, level: 1 };
+  // A gun from before magazines were counted: its magazine, so firing it counts its shots.
+  if (rows(data.inventorylist).some(([, item]) => item?.magazine === undefined && magazineOf(item?.name) > 0))
+    data.inventorylist = Object.fromEntries(rows(data.inventorylist).map(([key, item]) => [key, item?.magazine === undefined && magazineOf(item?.name) > 0 ? { ...item, magazine: magazineOf(item.name) } : item]));
   data.characteristics = Object.fromEntries(
     STATS.map((stat) => {
       const score = Math.min(15, Math.max(1, Math.round(num(input.characteristics?.[stat]?.score, 7))));

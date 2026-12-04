@@ -198,6 +198,23 @@ export const PRICES = {
   "Laser Pistol": 2000, "Laser Carbine": 2500, "Laser Rifle": 3500, "Frag Grenade": 30,
   Jack: 50, Mesh: 150, "Flak Jacket": 100, "Vacc Suit": 12000, Cloth: 250, "Hostile Environment Vacc Suit": 24000, "Combat Armour": 96000, "Battle Dress": 200000,
 };
+// Masses in kg for Kraken's lists: Kraken's own round figures (a row's mass is the GM's to change on the
+// sheet; the GM's Traveller books, when loaded, bring the game's own items). Bookkeeping counts the load by them.
+export const MASSES = {
+  Dagger: 0.5, Blade: 1, Cutlass: 1.5, Broadsword: 2.5, Club: 1, Stunstick: 0.5,
+  "Body Pistol": 0.5, "Snub Pistol": 0.5, Revolver: 1, Autopistol: 1, "Gauss Pistol": 1, Shotgun: 3.5,
+  "Submachine Gun": 2.5, Rifle: 4, Autorifle: 5, "Assault Rifle": 3, "Gauss Rifle": 3.5,
+  "Laser Pistol": 1.5, "Laser Carbine": 3, "Laser Rifle": 5, "Frag Grenade": 0.5,
+  Jack: 1, Mesh: 2, "Flak Jacket": 6, "Vacc Suit": 10, Cloth: 2, "Hostile Environment Vacc Suit": 15, "Combat Armour": 16, "Battle Dress": 25,
+  Medikit: 1, Comm: 0, "Hand Computer": 0.5, Binoculars: 1, Toolkit: 8, Backpack: 1, "Rope (10m)": 1, Torch: 0.5,
+  "Filter Mask": 0, Respirator: 0.5, "Rations (1 week)": 3.5, "Magazine (spare)": 0.25, "Survival Kit": 4,
+};
+// A known item's mass in kg, or undefined for one Kraken's lists do not have.
+/** @param {unknown} name @returns {number | undefined} */
+export const massOf = (name) => {
+  const key = Object.keys(MASSES).find((known) => slug(known) === slug(name));
+  return key === undefined ? undefined : /** @type {Record<string, number>} */ (MASSES)[key];
+};
 // General gear: name, TL, price, what it is.
 export const GEAR = [
   ["Medikit", 8, 1000, "Medical supplies and diagnostic tools: DM+2 to Medic checks."],
@@ -228,19 +245,20 @@ export function catalog() {
     damage: row[3],
     magazine: row[4],
     traits: row[6],
+    weight: MASSES[row[0]] ?? 0,
   }));
-  const armour = ARMOUR.map((row) => ({ name: row[0], type: "Armour", tl: row[1], protection: row[2], cost: `Cr${PRICES[row[0]] ?? 0}` }));
-  const gear = GEAR.map(([name, tl, price, text]) => ({ name, type: "Equipment", tl, cost: `Cr${price}`, description: text }));
+  const armour = ARMOUR.map((row) => ({ name: row[0], type: "Armour", tl: row[1], protection: row[2], cost: `Cr${PRICES[row[0]] ?? 0}`, weight: MASSES[row[0]] ?? 0 }));
+  const gear = GEAR.map(([name, tl, price, text]) => ({ name, type: "Equipment", tl, cost: `Cr${price}`, description: text, weight: MASSES[name] ?? 0 }));
   return [...weapons, ...armour, ...gear];
 }
 // A weapon or armour as an inventory item.
 export function makeItem(name) {
   const weapon = byName(WEAPONS, name);
-  if (weapon) return { name: weapon[0], type: "Weapon", subtype: weapon[2] === "Melee" ? "Melee" : "Ranged", tl: weapon[1], range: weapon[2], damage: weapon[3], magazine: weapon[4], skill: weapon[5], traits: weapon[6], cost: `Cr${PRICES[weapon[0]] ?? 0}` };
+  if (weapon) return { name: weapon[0], type: "Weapon", subtype: weapon[2] === "Melee" ? "Melee" : "Ranged", tl: weapon[1], range: weapon[2], damage: weapon[3], magazine: weapon[4], skill: weapon[5], traits: weapon[6], cost: `Cr${PRICES[weapon[0]] ?? 0}`, weight: MASSES[weapon[0]] ?? 0 };
   const armour = byName(ARMOUR, name);
-  if (armour) return { name: armour[0], type: "Armour", tl: armour[1], protection: armour[2], cost: `Cr${PRICES[armour[0]] ?? 0}` };
+  if (armour) return { name: armour[0], type: "Armour", tl: armour[1], protection: armour[2], cost: `Cr${PRICES[armour[0]] ?? 0}`, weight: MASSES[armour[0]] ?? 0 };
   const gear = byName(GEAR, name);
-  if (gear) return { name: gear[0], type: "Equipment", tl: gear[1], cost: `Cr${gear[2]}`, description: gear[3] };
+  if (gear) return { name: gear[0], type: "Equipment", tl: gear[1], cost: `Cr${gear[2]}`, description: gear[3], weight: MASSES[gear[0]] ?? 0 };
   return null;
 }
 export const isWeapon = (item) => /weapon/i.test(String(item?.type ?? "")) && /\d*\s*d/i.test(String(item?.damage ?? ""));
@@ -314,6 +332,9 @@ export function derive(input) {
       .map(([key, row]) => [key, { name: skillName(key), stat: SKILLS[key.split("-")[0]][1], level: Math.min(6, Math.max(0, Math.round(num(row?.level, 0)))) }]),
   );
   data.hp = { total, wounds, state: bodyState(scores, wounds) };
+  // A row with no mass that Kraken's lists know (a Traveller made before masses): its mass, for the load.
+  if (rows(data.inventorylist).some(([, item]) => (item?.weight === undefined || item.weight === "") && massOf(item?.name) !== undefined))
+    data.inventorylist = Object.fromEntries(rows(data.inventorylist).map(([key, item]) => [key, (item?.weight === undefined || item.weight === "") && massOf(item?.name) !== undefined ? { ...item, weight: massOf(item.name) } : item]));
   let protection = 0;
   let wearing = "";
   for (const [, item] of rows(data.inventorylist)) {
@@ -344,10 +365,10 @@ export function taskModifier(data, skill, stat) {
   const parsed = skill ? skillKey(skill) : null;
   const useStat = STATS.includes(stat) ? stat : parsed ? SKILLS[parsed.base]?.[1] ?? "int" : "int";
   const characteristic = num(data.characteristics?.[useStat]?.dm, 0);
-  if (!parsed) return { modifier: characteristic, label: `[CHECK] ${STAT_NAMES[useStat]}` };
+  if (!parsed) return { modifier: characteristic, label: `[CHECK] ${STAT_NAMES[useStat]}`, stat: useStat };
   const level = levelOf(data, parsed);
   const name = skillName(parsed.key);
-  return { modifier: (level === null ? untrainedDm(data) : level) + characteristic, label: `[SKILL] ${name}${level === null ? " (untrained)" : ` ${level}`} (${SHORT[useStat]})` };
+  return { modifier: (level === null ? untrainedDm(data) : level) + characteristic, label: `[SKILL] ${name}${level === null ? " (untrained)" : ` ${level}`} (${SHORT[useStat]})`, stat: useStat };
 }
 
 // An NPC: characteristics (FG MGT2's strength, dexterity... or Kraken's

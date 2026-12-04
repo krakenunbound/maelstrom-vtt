@@ -290,10 +290,14 @@ export function ForgedLoad() {
   const { editable, data, act } = useForged();
   const items = rows(data.inventorylist);
   const limits = (data.loadlimits ?? { light: 3, normal: 5, heavy: 6 }) as Record<string, number>;
+  // The checked items against the load chosen for this score (none chosen: the heavy load's limit).
+  const used = num(data.loadused);
+  const max = num(data.loadmax) || limits[String(data.load)] || limits.heavy;
+  const over = Math.max(0, used - max);
   return (
-    <section className="cc-panel forged-load" aria-label="Load and items">
+    <section className="cc-panel forged-load" aria-label="Load and items" data-load-used={used} data-load-over={over}>
       <h4>
-        Load {num(data.loadused)}
+        Load {used}
         {data.load ? `/${limits[String(data.load)]}` : ""} · {String(data.loadword ?? "")}
         {editable ? (
           <select aria-label="Load" value={String(data.load ?? "")} onChange={(event) => act("load", { load: event.target.value })}>
@@ -306,6 +310,15 @@ export function ForgedLoad() {
           </select>
         ) : null}
       </h4>
+      <meter min={0} max={Math.max(max, used, 1)} high={max} optimum={0} value={used} aria-label={`Load: ${used} of ${max}`} />
+      {over > 0 ? (
+        <p className="hint supplies-warn" role="status">
+          {used > limits.heavy ? "Encumbered: overburdened, nothing but moving very slowly. " : ""}
+          {over} past {data.load ? `the ${String(data.load)} load` : "a heavy load"}: uncheck {over === 1 ? "an item" : "items"}, or choose a heavier load.
+        </p>
+      ) : !data.load ? (
+        <p className="hint">Choose a load for the score: the items checked on hand count against it.</p>
+      ) : null}
       <ul className="forged-items">
         {items.map(([key, item]) => (
           <li key={key} data-item={String(item.name)} title={String(item.text ?? "")}>

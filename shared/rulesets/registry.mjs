@@ -121,6 +121,10 @@ export const rulesetNamed = (name) => BY_NAME.get(String(name ?? "")) ?? null;
 // A record's game by its data.ruleset id; C&C for a record with none.
 /** @param {unknown} id @returns {RulesetManifest} */
 export const rulesetOfRecord = (id) => BY_ID.get(String(id ?? "")) ?? cnc;
+// The game whose bookkeeping a record follows (its Supplies, its rests): its own; a record with no
+// ruleset in a Worldbuilding campaign (a blank character on the C&C sheet), Worldbuilding's.
+/** @param {unknown} id @param {unknown} campaign @returns {RulesetManifest} */
+export const bookkeepingGameOf = (id, campaign) => (!id && rulesetFor(campaign).id === "worldbuilding" ? rulesetFor(campaign) : rulesetOfRecord(id));
 // Either: a campaign name or a record id; C&C when neither matches.
 /** @param {unknown} nameOrId @returns {RulesetManifest} */
 export const rulesetFor = (nameOrId) => BY_NAME.get(String(nameOrId ?? "")) ?? BY_ID.get(String(nameOrId ?? "")) ?? cnc;
