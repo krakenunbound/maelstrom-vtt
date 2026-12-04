@@ -117,7 +117,7 @@ try {
   const none = await rawJoin(thief, { name: "ann" });
   assert(none.type === "no" && /has an account: enter its password/.test(none.reason), `no password: ${JSON.stringify(none)}`);
   await thief.fill('input[name="name"]', "ann");
-  await thief.fill('input[name="account-password"]', "guess");
+  await thief.fill('input[name="account-password"]', "guess1"); // six at least: the field asks for that much
   await thief.click('button[type="submit"]');
   await thief.waitForSelector("text=Wrong password for Ann", { timeout: 10000 });
   assert(!(await thief.$(".sidebar")), "the wrong password does not sit down");
