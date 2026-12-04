@@ -111,6 +111,8 @@ async function handleGet(req, res, url, webRoot) {
     await assets.whenReady();
     return json(res, await kraken.open(url.searchParams.get("token") || ""));
   }
+  // The table's sound library (ambience loops) for the Sounds tool; none outside Maelstrom.
+  if (url.pathname === "/api/kraken/sounds") return json(res, { sounds: kraken?.sounds ? await kraken.sounds() : [] });
   // A file picked in Maelstrom's own dialog (it starts in the campaign's maps folder): its bytes, or 204 if none.
   if (url.pathname === "/api/kraken/pick") {
     if (!kraken?.pick) return json(res, { error: "Map Studio is not running inside Maelstrom." }, 400);

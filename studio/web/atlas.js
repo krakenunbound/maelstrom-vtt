@@ -46,7 +46,7 @@ window.KrakenAtlas = (() => {
     change(p=>{
       const id=uid('floor'), z=Math.max(...levels(p).map(l=>l.elevation))+10;
       p.atlas.levels.push({id,name:name.slice(0,80),elevation:z,states:[],
-        base:{objects:[],walls:[],lights:[],effects:[],regions:[],background:p.background}});
+        base:{objects:[],walls:[],lights:[],effects:[],regions:[],sounds:[],background:p.background}});
       M.switchView(p,id,null);
     });
   };
