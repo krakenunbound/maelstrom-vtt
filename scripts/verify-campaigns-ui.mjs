@@ -105,6 +105,7 @@ try {
   assert(/being played/.test(playing), `the campaign being played is not deleted: ${playing}`);
   // Settings > Open logs; a page error lands in the window's log.
   await page.click('[data-launch="settings"]');
+  await page.click('[data-setting="table"]');
   await page.waitForSelector('[data-setting="open-logs"]');
   await page.click('[data-setting="open-logs"]');
   await tool("kraken_ui_eval", { code: "console.error('kraken log test ' + 42); 1" }).catch(() => undefined);
