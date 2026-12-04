@@ -166,6 +166,32 @@ const TOOLS = [
     run: (args, ctx) => out(content.questAction(needTable(ctx), args)),
   },
   {
+    name: "kraken_shop",
+    description:
+      "A shop at the table (the Shops list, a shop's window): action create (name, markup: its prices changed by this percent, +20 dearer, -10 cheaper; sellPercent: what it pays for an item sold to it, a percent of the item's cost, default 50); add (id, item: an item record's id (the campaign's or an active book's), or book + path for a book's item; stock: how many (none: as many as wanted); cost: its own price, \"15 gp\", \"Cr300\"); set (id: name, markup, sellPercent); item (id, key: a row, stock (null: as many as wanted), cost); remove (id, key); open (id, character: the shop as players see it, each item's price in the game's coins and its stock, and that character's purse); buy (id, key, character, count: the price taken from the character's coins by the game's coin values, change given back, the item into the gear, the stock down, a chat line); sell (id, character, key: a row of the character's inventorylist, count, percent (default the shop's sellPercent): the item out of the gear, the coins into the purse, the item into the shop's stock, a chat line). Share a shop with the players with kraken_record_update visibility; a player buys only for their own character.",
+    inputSchema: object(
+      {
+        action: { type: "string", enum: ["create", "add", "set", "item", "remove", "open", "buy", "sell"] },
+        id: string("The shop"),
+        name: string("create, set: its name"),
+        markup: number("create, set: the prices changed by this percent"),
+        sellPercent: number("create, set: what it pays for an item sold to it, a percent of the item's cost"),
+        item: string("add: an item record's id"),
+        book: string("add: a book's id (with path)"),
+        path: string("add: an item's FG path in that book"),
+        key: string("item, remove, buy: the shop's row; sell: the character's inventorylist row"),
+        stock: { description: "add, item: how many in stock (null or -1: as many as wanted)", anyOf: [{ type: "number" }, { type: "null" }] },
+        cost: string("add, item: the shop's own price for it (\"15 gp\")"),
+        character: string("open, buy, sell: a character's id"),
+        count: number("buy, sell: how many (default 1)"),
+        percent: number("sell: this sale's percent of the item's cost (default the shop's)"),
+        text: string("create: the shop's description"),
+      },
+      ["action"],
+    ),
+    run: async (args, ctx) => out(await require("../shop.cjs").shopAction(needTable(ctx), args, { from: "GM" })),
+  },
+  {
     name: "kraken_npc_import",
     description:
       "FG's Import NPC from text: a 5E stat block pasted as text (2014: 'Armor Class', 'STR DEX CON...', 'Challenge'; 2024: 'AC ... Initiative', 'Str 8 -1 -1', 'CR ... (XP ...; PB ...)') becomes a campaign NPC record (GM only), its traits, actions, bonus actions, reactions and legendary actions as entries. Returns the record and what could not be read (problems).",

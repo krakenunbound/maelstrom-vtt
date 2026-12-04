@@ -59,6 +59,7 @@ const LISTS: { id: string; label: string; group: string }[] = [
   { id: "quest", label: "Quests", group: "Campaign" },
   { id: "battle", label: "Encounters", group: "Campaign" },
   { id: "treasureparcel", label: "Parcels", group: "Campaign" },
+  { id: "shop", label: "Shops", group: "Campaign" },
   // FG's Vehicles (ships and wagons, starships and tanks) and Locations (places, with what is in them).
   { id: "vehicle", label: "Vehicles", group: "Campaign" },
   { id: "location", label: "Locations", group: "World" },
@@ -91,6 +92,8 @@ const STARTER: Record<string, Record<string, string | number>> = {
   vehicle: { type: "", size: "", cost: "", crew: "", cargo: "", ac: 0, actext: "", hp: 0, damagethreshold: 0, mishapthreshold: 0, speed: "", damageresistances: "", damageimmunities: "", conditionimmunities: "", text: "" },
   // FG's location (CoreRPG record_location.xml): a place, its type, its words and the GM's notes; the places inside it are links in its text.
   location: { type: "", text: "", gmnotes: "" },
+  // A shop (electron/shop.cjs): its prices changed by a percent, what it pays for an item sold to it, its items.
+  shop: { markup: 0, sellPercent: 50 },
 };
 function recordFor(list: string, name: string) {
   const [type, kind] = list.split(":");

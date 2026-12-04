@@ -4764,6 +4764,19 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         return;
       }
 
+      // A shop (electron/shop.cjs): the GM makes and stocks it; a player opens one shared with them and buys for
+      // their own character; the GM sells a character's item to it. Answered as an op.
+      if (msg.type === "shop") {
+        const seat = seatOf(client);
+        const reply = (ok, result, error) => send(ws, { type: "op-result", req: msg.req ?? null, ok, id: result?.id ?? "", ...(ok ? { result } : { error }) });
+        const { type: _type, req: _req, ...args } = msg;
+        require("./shop.cjs")
+          .shopAction(agentHandle, args, { seat, from: client.role === "dm" ? "GM" : client.name, readBook: agentHandle.readBookRecord })
+          .then((result) => reply(true, result))
+          .catch((error) => reply(false, null, error instanceof Error ? error.message : "Could not do that."));
+        return;
+      }
+
       // The party's stash, where players trade: put an item of your character's in, take one out into your character's gear.
       if (msg.type === "party-stash") {
         const seat = seatOf(client);
