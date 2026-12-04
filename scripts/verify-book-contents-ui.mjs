@@ -22,7 +22,6 @@ const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir
 const page = await app.firstWindow();
 await page.setViewportSize({ width: 1600, height: 1000 }).catch(() => undefined);
 await page.waitForSelector("text=My Campaigns");
-page.on("dialog", (dialog) => void dialog.accept());
 const child = spawn(process.execPath, ["electron/agent/mcp-stdio.cjs"], { env, stdio: ["pipe", "pipe", "inherit"] });
 const answers = new Map();
 readline.createInterface({ input: child.stdout }).on("line", (line) => {
@@ -149,6 +148,7 @@ try {
   await page.$eval('[data-action="toc-add-chapter"]', (button) => button.scrollIntoView({ block: "end" }));
   await page.screenshot({ path: path.join(tmpdir(), "kraken-book-contents-unlocked.png") });
   await page.click(`[data-toc-chapter="${last}"] h3 [data-action="toc-remove"]`);
+  await page.click('dialog.ask-dialog[open] [data-ask-answer="ok"]'); // confirmed in Maelstrom's own question (Ask.tsx)
   await settle(600);
   toc = await tocOf();
   assert(toc.chapters.length === contents.chapters.length, "chapter taken out");
@@ -184,6 +184,7 @@ try {
 
   // 7. The new page deleted: its words go with it.
   await page.click(`[data-toc-page="${added}"] [data-action="toc-remove"]`);
+  await page.click('dialog.ask-dialog[open] [data-ask-answer="ok"]'); // confirmed in Maelstrom's own question (Ask.tsx)
   await page.waitForFunction((id) => !document.querySelector(`[data-toc-page="${id}"]`), added);
   await settle(600);
   const gone = await tool("kraken_books", { action: "page", book: handbook.id, page: added }).then(() => false, () => true);
@@ -192,6 +193,7 @@ try {
 
   // 8. Back to the book's own contents.
   await page.click('[data-action="toc-revert"]');
+  await page.click('dialog.ask-dialog[open] [data-ask-answer="ok"]'); // confirmed in Maelstrom's own question (Ask.tsx)
   await page.waitForFunction(() => !document.querySelector('[data-action="toc-revert"]'), null, { timeout: 10000 });
   toc = await tocOf();
   assert(JSON.stringify(idsIn(toc.chapters)) === JSON.stringify(ownIds) && !toc.edited, "back as the book has it");
