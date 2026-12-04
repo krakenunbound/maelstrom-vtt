@@ -81,3 +81,108 @@ export function checkout(cart, catalog, purse) {
   if (spent > purse) problems.push(`That costs ${spent}, more than the ${purse} there is.`);
   return { bought, spent, left: Math.max(0, purse - spent), problems };
 }
+
+// --- A shop at the table (electron/shop.cjs): prices in the game's money, paid from a sheet's coins ---------------
+// A sheet's coins are FG's coin list ({ "id-00001": { name: "GP", amount: 12 } }); a payment patches those rows
+// (matched by name, any case), adds the rows change needs, and leaves coins it does not know alone.
+
+// The money a game keeps (its party sheet's currency, or the GM's own list): credits (Traveller, Apeira Astra), or
+// coins worth copper ({ coins: the game's coin names in lower case, gold: "gp" or Descending Darkness's "gc" }).
+// null: a game with no money a shop can take (Fate, Ironsworn's Supply, Forged's Coin).
+export function shopMoney(currency = []) {
+  const given = (currency ?? []).map((name) => String(name));
+  const names = given.map((name) => name.toLowerCase());
+  if (names.includes("cr")) return { credits: true, coins: ["cr"], gold: "gp", names: ["Cr"] };
+  const coins = names.filter((name) => name in COIN);
+  if (!coins.length) return null;
+  return { credits: false, coins, gold: coins.includes("gp") || !coins.includes("gc") ? "gp" : "gc", names: given.filter((name) => name.toLowerCase() in COIN) };
+}
+
+// An item's price at a shop that changes its prices by markup percent (+20: dearer, -10: cheaper), in the purse's
+// unit (copper; a credit). null: the item has no price.
+export function shopPrice(cost, markup = 0, money = { credits: false }) {
+  const base = priceOf(cost, Boolean(money?.credits));
+  if (base === null) return null;
+  return Math.max(0, Math.round((base * (100 + (Number(markup) || 0))) / 100));
+}
+
+const rowsOf = (coins) => Object.entries(coins && typeof coins === "object" ? coins : {}).filter(([, row]) => row && typeof row === "object");
+const worthOf = (name, money) => {
+  const key = String(name ?? "").toLowerCase();
+  if (money?.credits) return key === "cr" || key === "credits" ? 1 : key === "mcr" ? 1e6 : 0;
+  return COIN[key] ?? 0;
+};
+// The purse's worth, in its unit.
+export function purseOf(coins, money) {
+  return rowsOf(coins).reduce((sum, [, row]) => sum + worthOf(row.name, money) * Math.max(0, Math.round(Number(row.amount) || 0)), 0);
+}
+function nextCoinKey(taken) {
+  let n = taken.size + 1;
+  while (taken.has(`id-${String(n).padStart(5, "0")}`)) n += 1;
+  const key = `id-${String(n).padStart(5, "0")}`;
+  taken.add(key);
+  return key;
+}
+// Money added to a purse (amounts worked out by row key): as the game's gold, silver and copper (no platinum or
+// electrum handed out); a game with no smaller coin than its gold keeps what is under it.
+function addInto(rows, amounts, value, money) {
+  const taken = new Set(rows.map(([key]) => key));
+  const keyFor = (name) => {
+    const found = rows.find(([, row]) => String(row.name).toLowerCase() === name);
+    if (found) return found[0];
+    const key = nextCoinKey(taken);
+    const shown = (money.names ?? []).find((coin) => String(coin).toLowerCase() === name) ?? name.toUpperCase();
+    rows.push([key, { name: shown, amount: 0 }]);
+    amounts.set(key, 0);
+    return key;
+  };
+  if (money.credits) {
+    const key = keyFor("cr");
+    amounts.set(key, (amounts.get(key) ?? 0) + value);
+    return;
+  }
+  let left = value;
+  for (const name of [money.gold, "sp", "cp"]) {
+    if (!money.coins.includes(name) || left <= 0) continue;
+    const count = Math.floor(left / COIN[name]);
+    if (!count) continue;
+    const key = keyFor(name);
+    amounts.set(key, (amounts.get(key) ?? 0) + count);
+    left -= count * COIN[name];
+  }
+}
+const patchOf = (rows, amounts, before) =>
+  Object.fromEntries(rows.filter(([key]) => amounts.get(key) !== before.get(key)).map(([key, row]) => [key, { name: row.name, amount: amounts.get(key) }]));
+
+// A price paid from a purse, the smallest coins first, change given back in the game's coins when a bigger coin is
+// broken. Returns the coins' patch ({ key: { name, amount } }), or null when the purse is too thin.
+export function payCoins(coins, price, money) {
+  const cost = Math.max(0, Math.round(Number(price) || 0));
+  if (!money || purseOf(coins, money) < cost) return null;
+  const rows = rowsOf(coins).map(([key, row]) => [key, { ...row }]);
+  const before = new Map(rows.map(([key, row]) => [key, Math.max(0, Math.round(Number(row.amount) || 0))]));
+  const amounts = new Map(before);
+  const known = rows.filter(([, row]) => worthOf(row.name, money) > 0).sort((a, b) => worthOf(a[1].name, money) - worthOf(b[1].name, money));
+  let owed = cost;
+  for (const [key, row] of known) {
+    const worth = worthOf(row.name, money);
+    const take = Math.min(amounts.get(key), Math.floor(owed / worth));
+    amounts.set(key, amounts.get(key) - take);
+    owed -= take * worth;
+  }
+  // What is still owed is less than any coin left: the smallest of them is broken and its change given back.
+  if (owed > 0) {
+    const [key, row] = known.find(([coin]) => amounts.get(coin) > 0);
+    amounts.set(key, amounts.get(key) - 1);
+    addInto(rows, amounts, worthOf(row.name, money) - owed, money);
+  }
+  return patchOf(rows, amounts, before);
+}
+// Money into a purse (an item sold to a shop): the coins' patch.
+export function addCoins(coins, value, money) {
+  const rows = rowsOf(coins).map(([key, row]) => [key, { ...row }]);
+  const before = new Map(rows.map(([key, row]) => [key, Math.max(0, Math.round(Number(row.amount) || 0))]));
+  const amounts = new Map(before);
+  addInto(rows, amounts, Math.max(0, Math.round(Number(value) || 0)), money);
+  return patchOf(rows, amounts, before);
+}

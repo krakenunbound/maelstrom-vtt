@@ -166,6 +166,50 @@ const TOOLS = [
     run: (args, ctx) => out(content.questAction(needTable(ctx), args)),
   },
   {
+    name: "kraken_shop",
+    description:
+      "A shop at the table (the Shops list, a shop's window): action create (name, markup: its prices changed by this percent, +20 dearer, -10 cheaper; sellPercent: what it pays for an item sold to it, a percent of the item's cost, default 50); add (id, item: an item record's id (the campaign's or an active book's), or book + path for a book's item; stock: how many (none: as many as wanted); cost: its own price, \"15 gp\", \"Cr300\"); set (id: name, markup, sellPercent); item (id, key: a row, stock (null: as many as wanted), cost); remove (id, key); open (id, character: the shop as players see it, each item's price in the game's coins and its stock, and that character's purse); buy (id, key, character, count: the price taken from the character's coins by the game's coin values, change given back, the item into the gear, the stock down, a chat line); sell (id, character, key: a row of the character's inventorylist, count, percent (default the shop's sellPercent): the item out of the gear, the coins into the purse, the item into the shop's stock, a chat line). Share a shop with the players with kraken_record_update visibility; a player buys only for their own character.",
+    inputSchema: object(
+      {
+        action: { type: "string", enum: ["create", "add", "set", "item", "remove", "open", "buy", "sell"] },
+        id: string("The shop"),
+        name: string("create, set: its name"),
+        markup: number("create, set: the prices changed by this percent"),
+        sellPercent: number("create, set: what it pays for an item sold to it, a percent of the item's cost"),
+        item: string("add: an item record's id"),
+        book: string("add: a book's id (with path)"),
+        path: string("add: an item's FG path in that book"),
+        key: string("item, remove, buy: the shop's row; sell: the character's inventorylist row"),
+        stock: { description: "add, item: how many in stock (null or -1: as many as wanted)", anyOf: [{ type: "number" }, { type: "null" }] },
+        cost: string("add, item: the shop's own price for it (\"15 gp\")"),
+        character: string("open, buy, sell: a character's id"),
+        count: number("buy, sell: how many (default 1)"),
+        percent: number("sell: this sale's percent of the item's cost (default the shop's)"),
+      },
+      ["action"],
+    ),
+    run: async (args, ctx) => out(await require("../shop.cjs").shopAction(needTable(ctx), args, { from: "GM" })),
+  },
+  {
+    name: "kraken_foundry_import",
+    description:
+      "Import a Foundry VTT export (a document's \"Export Data\" JSON: one Actor, Item or JournalEntry; the dnd5e system's actors and items), as a .json file dropped on the Records window or its Import from Foundry button (GM only): a JournalEntry becomes a story (each text page a header and its text, Foundry's HTML cleaned to the record's formatted text); an Item an item (type, cost, weight, rarity, description; a weapon's damage and properties, armor's AC, Dex cap, Strength, stealth); an npc Actor an NPC with the 5E NPC's fields (abilities, AC, hit points, CR and XP, skills, saves, senses, traits, actions: each attack worded as the SRD's, so the tracker rolls its to-hit and damage); a character Actor a 5E character (D&D 5E campaigns only, one class only: a multiclass character is refused), built from the campaign's books with Foundry's scores, its gear (the books' items by name, the rest as exported), coins and spells. path: the .json file on the GM's computer; or text: the JSON itself. Returns the record made, its kind and what could not be brought over (problems).",
+    inputSchema: object({ path: string("The export's .json file on the GM's computer"), text: string("The export's JSON (instead of path)") }),
+    async run(args, ctx) {
+      const table = needTable(ctx);
+      let text = args.text ?? "";
+      if (args.path) {
+        const fs = require("node:fs");
+        const file = String(args.path);
+        if (!/\.json$/i.test(file)) throw new Error("A Foundry export is a .json file.");
+        const size = fs.statSync(file).size;
+        if (size > 8 * 1024 * 1024) throw new Error("That export is too big (8 MB at most).");
+        text = fs.readFileSync(file, "utf8");
+      }
+      return out(await content.foundryImport(table, { text }));
+    },
+  },
+  {
     name: "kraken_npc_import",
     description:
       "FG's Import NPC from text: a 5E stat block pasted as text (2014: 'Armor Class', 'STR DEX CON...', 'Challenge'; 2024: 'AC ... Initiative', 'Str 8 -1 -1', 'CR ... (XP ...; PB ...)') becomes a campaign NPC record (GM only), its traits, actions, bonus actions, reactions and legendary actions as entries. Returns the record and what could not be read (problems).",

@@ -42,6 +42,8 @@ const MESSAGES = {
   "take-character": "kraken_characters",
   "character-owner": "kraken_characters",
   "party-stash": "kraken_party_stash",
+  shop: "kraken_shop",
+  "foundry-import": "kraken_foundry_import",
   accounts: "kraken_accounts",
   "sign-out": "kraken_accounts",
   "level-up": "kraken_level_up",

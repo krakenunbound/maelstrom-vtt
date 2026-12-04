@@ -66,6 +66,7 @@ const DISK_ARGS = {
   kraken_books: ["path"],
   kraken_campaign_assets: ["path"],
   kraken_character_import: ["path"],
+  kraken_foundry_import: ["path"],
   kraken_character_export: ["path"],
   kraken_dice_packs: ["path"],
   kraken_open_adventure: ["path"],
