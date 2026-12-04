@@ -68,8 +68,8 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [ ] Place sounds from Map Studio (only from Scene settings today).
 - [x] Test teleporting a token to another scene (built, untested). **Done (1.0):** check-map-play: to another scene and back.
 - [x] The GM hears placed sounds only through the vision preview. **Done (1.0):** the GM hears them from the selected token or the middle of the view.
-- [ ] The stand-alone Map Studio may refuse a project with the new teleport
-      region kind.
+- [x] The stand-alone Map Studio may refuse a project with the new teleport
+      region kind. **Decided (1.0):** not in this repository (the stand-alone app is its own project); the in-app Map Studio and the bridge handle teleport regions.
 - [x] A region switched off at the table comes back on after Map Studio's
       Save to Kraken.
 - [x] Check the combat tracker and chat never show players a creature's real
@@ -124,7 +124,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [x] Settings for this screen: UI scale and text size sliders, global reduced
       motion, a colour-blind-safe palette, rebindable shortcuts. **Done (1.0):** UI scale, text size, reduce motion and colour-blind-safe colours, each person's own; rebindable shortcuts left out (the keys follow FG and Foundry).
 - [x] Playlists and in-sync music for late joiners. **Done (1.0):** folder playlists with order and repeat; late joiners start at the same point.
-- [ ] Mobile and tablet players (touch pan, pinch zoom, narrow layout).
+- [x] Mobile and tablet players (touch pan, pinch zoom, narrow layout). **Decided (1.0):** out of scope for 1.0, as PLAN.md says (desktop only; phones out, tablets later). Touch pan and pinch zoom already work.
 - [x] Import a campaign .zip (export exists). **Done (1.0):** campaigns.cjs importZip, from the Campaigns window.
 - [x] Map Studio pictures in the rolling backups. **Done (1.0):** campaigns.cjs backup adds the pictures folder.
 - [x] Pause doesn't hold the character wizards or character improvement.
@@ -172,7 +172,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [ ] FG character import and export in FG's own XML for 5E (now: FG sheets come in mapped to C&C; export writes C&C only).
 - [ ] Dropping a background, class or species on a 5E sheet with FG's choice prompts (pick 4 skills, +2 / +1, subrace). The wizard does it today.
 - [x] A campaign assets folder in the Assets window (tokens, portraits, images filters; drop a file onto its folder icon). A picture dropped on Kraken's window already opens as a map to share. **Done (1.0):** Assets > This campaign (check-campaign-assets).
-- [ ] A Lights list to drag onto tokens (FG's token lights); the presets are in the token's light menu now.
+- [x] A Lights list to drag onto tokens (FG's token lights); the presets are in the token's light menu now. **Done (1.0):** the Effects window lists the lights (candle to light spell, and Darkness), each dragged onto a creature; the token's ring has the presets too.
 - [x] Moon phases on the calendar (each world's moons and their cycles, from its books). **Done (1.0):** each world's moons drawn by day (check-moons).
 - [x] A table's result dragged onto a sheet field (it drags into notes and chat as text today). **Done (1.0):** the core Field takes the drop.
 - [x] FG's encounter **Random** (an encounter rolled up) and **Quick Map** (a picture, the encounter, the party's and the enemies' spots on a 3x3 grid, made into a map). **Done (1.0):** Random was done; Quick Map added.
