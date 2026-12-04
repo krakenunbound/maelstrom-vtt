@@ -277,7 +277,8 @@ const gameFolder = (folder, ruleset) => {
   return path.join(folder, !name || /^\.+$/.test(name) ? "Any" : name);
 };
 
-function makePack(source, { read, describe, folder = packFolder(), onProgress = () => undefined, fileName = "", from = null } = {}) {
+// extra: files made for the pack that the source does not hold ({ name: bytes }: a Foundry scene's plain background).
+function makePack(source, { read, describe, folder = packFolder(), onProgress = () => undefined, fileName = "", from = null, extra = {} } = {}) {
   const module = read(source);
   const about = describe(source) ?? {};
   const { info } = module;
@@ -308,7 +309,7 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
     hasBook: Boolean(about.hasBook),
     hasStory: records.some((record) => record.type === "encounter"),
     records: records.length,
-    pictures: kept.map((item) => item.name),
+    pictures: [...kept.map((item) => item.name), ...Object.keys(extra)],
     made: new Date().toISOString(),
     from: from ?? { kind: "fg-module", name: info.name, ruleset: info.ruleset || "" },
   };
@@ -347,6 +348,7 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
       if (size > 64 * 1024 * 1024) flush();
     }
     flush();
+    for (const [name, bytes] of Object.entries(extra)) add(name, bytes, !COMPRESSED.test(name));
     zip.end();
   } finally {
     fs.closeSync(fd);
@@ -357,7 +359,7 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
   }
   fs.renameSync(temporary, target);
   if (flat !== target && fs.existsSync(flat)) fs.rmSync(flat, { force: true });
-  return { file: target, name: manifest.name, title: manifest.title, ruleset: manifest.ruleset, records: records.length, pictures: kept.length, bytes: fs.statSync(target).size };
+  return { file: target, name: manifest.name, title: manifest.title, ruleset: manifest.ruleset, records: records.length, pictures: kept.length + Object.keys(extra).length, bytes: fs.statSync(target).size };
 }
 
 // kind, group and order for a new pack, as the lists file it (no parent: that is found among the other packs).

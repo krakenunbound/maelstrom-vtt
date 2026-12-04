@@ -93,7 +93,7 @@ for (let i = 0; i < args.length; i += 2) {
       records: out.length,
       contents: contentsOf(out),
       hasStory: out.some((record) => record.type === "encounter"),
-      pictures: [...new Set([...(manifest.pictures ?? []), ...moduleFiles])],
+      pictures: [...new Set([...(manifest.pictures ?? []), ...moduleFiles, ...Object.keys(fresh.generated ?? {})])],
       ...(manifest.from ? { from: { ...manifest.from, report: fresh.report } } : {}),
       repaired: new Date().toISOString(),
     };
@@ -107,6 +107,8 @@ for (let i = 0; i < args.length; i += 2) {
       for (const name of rest.slice(at, at + 50)) if (batch[name]) writer.add(name, Buffer.from(batch[name]));
     }
     for (const name of moduleFiles) writer.add(name, path.join(fresh.folder, name));
+    // Files the importer made (a tile-only scene's plain background), the fresh ones.
+    for (const [name, bytes] of Object.entries(fresh.generated ?? {})) if (!rest.includes(name)) writer.add(name, Buffer.from(bytes));
     writer.end();
     renameSync(target, pack);
     report[report.length - 1].mb = Math.round(statSync(pack).size / 1e5) / 10;

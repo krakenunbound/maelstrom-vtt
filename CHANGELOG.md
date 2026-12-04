@@ -24,6 +24,7 @@ Collected here until the next major release.
 - **Fantasy Grounds and Foundry data folders in Settings** (Table & Tools > Other programs' data folders): Maelstrom now reads Fantasy Grounds' own Data folder setting, and the GM may choose either folder; the modules list and FG's decals follow at once. Saving Map Studio's art folders no longer forgets Foundry's folder. The scripts honour `KRAKEN_FG_DATA` and FG's setting the same way.
 - **Token frame** (Settings > Tokens & Map): tokens drawn as circles (as before), squares, hexagons, or with no frame at all (the picture as it is), for everyone at the table.
 - `scripts/shot-sheets.mjs --themes light,dark`: the sheet, wizard, tracker and flow shots in light and dark table themes, so theme checks are screenshots.
+- **Foundry scenes drawn only in tiles** (no background picture, the art in smaller tiles, such as a whirlpool in four quarters) become maps: a plain background of the scene's size and colour, the tiles laid on it.
 
 ## 1.0.1: The last of the list
 
