@@ -1,6 +1,7 @@
 import { diagonalRule, pathDistance } from "../../shared/map/geometry.mjs";
 import type { HeldToken, MapRegion, MapToken, MoveRequest } from "../session/useSession";
 import { Icon } from "../ui/icons";
+import { sideColor } from "../ui/accessibility";
 import { terrainCostAt, type TerrainArea } from "./Ruler";
 
 type GridScene = Parameters<typeof pathDistance>[0];
@@ -16,14 +17,14 @@ export function TokenPaths({ tokens, scene, diagonal, units, terrain, width, hei
     <>
       <svg className="overlay measure token-paths" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
         {walked.map((token) => (
-          <polyline key={token.id} data-path={token.id} points={(token.path ?? []).join(" ")} fill="none" stroke={token.color} strokeOpacity={0.45} strokeWidth={Math.max(3 / scale, 2)} strokeDasharray={`${2 / scale} ${6 / scale}`} strokeLinecap="round" strokeLinejoin="round" />
+          <polyline key={token.id} data-path={token.id} points={(token.path ?? []).join(" ")} fill="none" stroke={sideColor(token.color, Boolean(token.owner))} strokeOpacity={0.45} strokeWidth={Math.max(3 / scale, 2)} strokeDasharray={`${2 / scale} ${6 / scale}`} strokeLinecap="round" strokeLinejoin="round" />
         ))}
       </svg>
       {walked.map((token) => {
         const points = token.path ?? [];
         const { total } = pathDistance(scene, points, diagonalRule(diagonal), terrainCostAt(terrain));
         return (
-          <span key={token.id} className="measure-label path-total" data-path-total={total} style={{ left: points[0], top: points[1], fontSize: 11 / scale, borderColor: token.color }}>
+          <span key={token.id} className="measure-label path-total" data-path-total={total} style={{ left: points[0], top: points[1], fontSize: 11 / scale, borderColor: sideColor(token.color, Boolean(token.owner)) }}>
             {total} {units} this turn
           </span>
         );

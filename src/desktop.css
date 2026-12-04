@@ -4305,5 +4305,7 @@ label.set-row { cursor: pointer; }
   .setup *, .setup *::before, .setup *::after { animation: none !important; transition: none !important; }
   .token-float { animation: a11y-float-still 1.8s linear forwards; }
   .bell-flash .icon { animation: none; }
+  /* What slides, grows or turns on hover and as it changes: at once instead. */
+  .portrait-chip, .top-pass-turn, .sidebar, .dice-set, .tray-die .tray-die-3d, .token .token-disc img, .token .token-disc video, .tower-external, .combat-cards .combat-list-entry button, .health-bar > b { transition: none; }
 }
 @keyframes a11y-float-still { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
