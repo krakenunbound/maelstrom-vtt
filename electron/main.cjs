@@ -327,7 +327,7 @@ ipcMain.handle("decal-pick", async (_event, kind) => {
 // A folder of Map Studio's asset packs (Settings > Map Studio art), from the GM's own disk.
 ipcMain.handle("studio-pick-folder", async (_event, kind) => {
   const picked = await dialog.showOpenDialog(mainWindow, {
-    title: kind === "dd" ? "Choose a folder of Dungeondraft packs" : "Choose a folder of art packs (.mod)",
+    title: kind === "dd" ? "Choose a folder of Dungeondraft packs" : kind === "fg" ? "Choose Fantasy Grounds' data folder (the one holding modules and campaigns)" : kind === "foundry" ? "Choose Foundry VTT's Data folder (the one holding modules and worlds)" : "Choose a folder of art packs (.mod)",
     properties: ["openDirectory"],
   });
   return picked.canceled || picked.filePaths.length === 0 ? null : picked.filePaths[0];

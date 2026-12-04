@@ -59,17 +59,27 @@ Convert only books the GM has on their own computer, in their own FG install.
 
 ## 3. Where FG keeps things
 
-FG's data folder ("FG data" below):
+FG's data folder ("FG data" below) is the first of
+(`fgDataFolder()` in `electron/importers/fgModule.cjs`):
 
-| System | Path MVTT reads |
+1. `KRAKEN_FG_DATA` (tests and scripts);
+2. the GM's choice: Settings > Table & Tools > Other programs' data folders,
+   or `kraken_folders` `{ action: "data", fgDataFolder: "D:\\FG Data" }`
+   (`""` finds it by itself again); kept in the studio folder's
+   `settings.json`, and the modules list follows at once;
+3. FG's own Data folder setting, when that folder is there (Windows: the
+   `DataDir` value of `HKCU\Software\SmiteWorks\Fantasy Grounds`; only that
+   value is read, the key also holds the FG account);
+4. FG's default:
+
+| System | Default |
 |---|---|
 | Windows | `%APPDATA%\SmiteWorks\Fantasy Grounds` |
 | Linux | `~/.smiteworks/fgdata`, else `~/SmiteWorks/Fantasy Grounds` |
 
-(`fgDataFolder()` in `electron/importers/fgModule.cjs`.) MVTT has no setting
-for another FG data folder. If the GM moved FG's data folder in FG's own
-settings, MVTT will not list their modules: give the `.mod` path directly
-(section 5, route C).
+`kraken_folders` `{ action: "data" }` says which folder is in use and where
+it came from (`env`, `setting`, `fg`, `default`). FG's own setting is read on
+Windows only; on Linux and macOS choose the folder in Settings if it moved.
 
 Inside FG data:
 
@@ -178,7 +188,10 @@ each picture from FG's window, makes the pack with MVTT's own pack maker, and
 prints one JSON line per book. `count_mismatch` must be empty. `failed` lists
 pictures it could not capture.
 
-`KRAKEN_FG_DATA` overrides the FG data folder for these scripts. FG's windows
+These scripts (and `scripts/check-fg-conversion.py`) find FG data the same
+way, but cannot see the GM's choice in Settings: `KRAKEN_FG_DATA`, else FG's
+own `DataDir`, else the default. If the GM chose another folder in Settings,
+set `KRAKEN_FG_DATA` to it. FG's windows
 move while it runs; do not use the computer meanwhile.
 
 Limit: walls, lights and pins of a vault book's maps cannot be read through
