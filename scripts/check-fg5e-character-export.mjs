@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { createTableServer } = require("../electron/tableServer.cjs");
 const { callTool } = require("../electron/agent/tools.cjs");
-const { importModule, convertXml } = require("../electron/importers/fgModule.cjs");
+const { importModule, listModules, convertXml } = require("../electron/importers/fgModule.cjs");
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -30,9 +30,16 @@ function differences(a, b, at = "", out = []) {
 }
 const words = (value) => (Array.isArray(value) ? value : [value ?? ""]).flatMap((item) => String(item).split(/,\s*/)).map((item) => String(item).trim().toLowerCase()).filter(Boolean).sort().join(", ");
 
+const done = [];
+// Maelstrom's own SRD book, and FG's SRD module where this computer has it (its items' and spells' words as FG wrote them).
+const BOOKS = ["SRD 5.2.1 Player's Rules", ...(listModules().some((item) => (item.name ?? item) === "DNDSRD521PLAYER") ? ["DNDSRD521PLAYER"] : [])];
+for (const book of BOOKS) await run(book);
+console.log(`ok fg5e character export: ${done.join("; ")}`);
+process.exit(0);
+
+async function run(book) {
 const server = createTableServer({ ruleset: "D&D 5E" });
 await server.listen({ port: 0, password: "" });
-const done = [];
 try {
   const ctx = { table: () => server };
   const tool = async (name, args = {}) => {
@@ -41,7 +48,7 @@ try {
     return JSON.parse(result.content[0].text);
   };
   const agent = server.agent;
-  importModule(agent.records, agent.seat, "SRD 5.2.1 Player's Rules");
+  importModule(agent.records, agent.seat, book);
   const rules = await import("../shared/dnd5e/rules.mjs");
 
   // --- Round trip: built characters, then played (wounds, slots spent, a resource used, details set by hand) ---
@@ -82,7 +89,25 @@ try {
     data.hitdice = { ...data.hitdice, stat: "dexterity", stat2: "wisdom" };
     data.attunement = { class: 1, misc: 0 };
   });
-  for (const made of [fighter, wizard]) {
+  // A lone Warlock (Pact Magic: FG's pactmagicslots), and a Fighter 2 / Wizard 1 Elf of a lineage (classes and hit dice
+  // spent each, the casters' slots, FG's racename and subracename).
+  const warlock = await tool("kraken_build_character", { spec: { name: "Vex", species: "Tiefling", class: "Warlock", level: 3, scores: { strength: 8, dexterity: 14, constitution: 14, intelligence: 10, wisdom: 12, charisma: 16 }, spells: ["Eldritch Blast", "Hex"] } });
+  play(warlock.id, (data) => {
+    data.slots.l2 = { ...data.slots.l2, used: 1 };
+  });
+  const multi = await tool("kraken_build_character", { spec: { name: "Aelar", species: "Elf", class: "Fighter", level: 2, scores: { strength: 14, dexterity: 15, constitution: 13, intelligence: 14, wisdom: 10, charisma: 8 }, gear: [["Rapier", 1]] } });
+  play(multi.id, (data) => {
+    data.packages["id-00002"] = { name: "Wizard", packagetype: "Class", level: 1, hitdie: 6 };
+    data.hitdice = { ...data.hitdice, used: 2 };
+    data.ancestry = "High Elf";
+    data.spells = ["Magic Missile"];
+    data.prepared = { "magic-missile": 1 };
+  });
+  play(multi.id, (data) => {
+    data.slots.l1 = { ...data.slots.l1, used: 1 };
+  });
+  assert(agent.records.get(warlock.id).data.spellcasting?.pact && agent.records.get(warlock.id).data.slots.l2?.used === 1 && agent.records.get(multi.id).data.level === 3 && agent.records.get(multi.id).data.hitdice.pools?.length === 2, "a Warlock's pact slots, a multiclass character");
+  for (const made of [fighter, wizard, warlock, multi]) {
     const before = agent.records.get(made.id);
     const out = await tool("kraken_character_export", { id: made.id, format: "fg" });
     assert(/^<\?xml[^>]*\?>\s*<root version="[^"]+" release="[^"]+">\s*<character>/.test(out.text), `FG's root and character: ${out.text.slice(0, 200)}`);
@@ -99,13 +124,18 @@ try {
     if (made === wizard) {
       const fireball = Object.values(fg.powers).find((power) => power.name === "Fireball");
       assert(fireball?.level === 3 && fireball.prepared === 1 && /^spells/i.test(fireball.group) && fg.powermeta.spellslots1.max === 5 && fg.powermeta.spellslots1.used === 2, `spells with their level, slots: ${JSON.stringify({ fireball, slots: fg.powermeta.spellslots1 })}`);
+    } else if (made === warlock) {
+      assert(fg.powermeta.pactmagicslots2?.max === 2 && fg.powermeta.pactmagicslots2.used === 1 && !fg.powermeta.spellslots1, `a Warlock's Pact Magic slots: ${JSON.stringify(fg.powermeta)}`);
+    } else if (made === multi) {
+      const rowsOf = Object.values(fg.classes).map((row) => `${row.name} ${row.level} ${row.hddie} ${row.hdused}`).join(", ");
+      assert(rowsOf === "Fighter 2 1d10 2, Wizard 1 1d6 0" && fg.level === 3 && fg.race === "High Elf" && fg.racename === "Elf" && fg.subracename === "High Elf", `classes and lineage: ${rowsOf}; ${fg.race} / ${fg.racename} / ${fg.subracename}`);
     } else {
       const sword = Object.values(fg.weaponlist).find((weapon) => weapon.name === "Longsword");
-      assert(sword?.prof === 1 && sword.handling === 1 && sword.damagelist["id-00001"].dice === "1d8" && /inventorylist\.id-/.test(sword.shortcut.recordname), `the longsword's weapon row: ${JSON.stringify(sword)}`);
+      assert(sword?.prof === 1 && sword.handling === 1 && sword.damagelist["id-00001"].dice === "1d8" && /inventorylist\.id-/.test(sword.shortcut.recordname), `${book}: the longsword's weapon row: ${JSON.stringify(sword ?? Object.values(fg.weaponlist).map((weapon) => weapon.name))}`);
       assert(fg.defenses.ac.total === before.data.ac.total && 10 + fg.defenses.ac.armor + fg.defenses.ac.shield + before.data.abilities.dexterity.bonus + fg.defenses.ac.misc === before.data.ac.total, `FG's AC parts add up: ${JSON.stringify(fg.defenses.ac)}`);
       assert(fg.notes === before.data.notes, `notes with & and a new line: ${JSON.stringify(fg.notes)}`);
     }
-    done.push(`${before.name}: FG XML and back, the same character`);
+    done.push(`${book}, ${before.name}: FG XML and back, the same character`);
   }
 
   // --- An FG 5E character (FG's own layout) read in whole ---
@@ -170,9 +200,8 @@ try {
     words: ["Charity", "Common,Halfling", "Disciple of Life", "Lucky", "Light armor, medium armor, shields"],
   };
   for (const key of Object.keys(want)) assert(JSON.stringify(got[key]) === JSON.stringify(want[key]), `${key}: FG ${JSON.stringify(want[key])}, Maelstrom ${JSON.stringify(got[key])}`);
-  done.push("an FG 5E character: class, saves, skills (their ability), hit points and death saves, AC, speed, weapons, spells (prepared), slots, resources, coins, gear, words");
+  done.push(`${book}, an FG 5E character: class, saves, skills (their ability), hit points and death saves, AC, speed, weapons, spells (prepared), slots, resources, coins, gear, words`);
 } finally {
   await server.stop?.();
 }
-console.log(`ok fg5e character export: ${done.join("; ")}`);
-process.exit(0);
+}
