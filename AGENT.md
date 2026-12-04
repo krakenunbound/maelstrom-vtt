@@ -74,6 +74,7 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | Place, move (one, or several together), change (facing too), remove tokens | `kraken_token_place`, `kraken_token_move` (`ids`, `dcol`, `drow`), `kraken_token_update`, `kraken_token_remove` |
 | A token's ring (right-click): icon buttons round it (elevation, light, hide, combat, target, effects, sheet; a -7/+7 damage box in a fight), the gear for the whole menu | `kraken_token_hud` (token; full; close) |
 | Calendar moons: today's phase of each world's moons | `kraken_calendar` view (`moons`: name, phase, dayOfCycle, cycle) |
+| Magical darkness on a creature (moves with its token) | `kraken_effects` apply preset darkness / deeper-darkness; `kraken_token_update` darkness (true, feet, null) |
 | Settings > Combat > Turn timer and End the turn at zero; the tracker's countdown | `kraken_table_options` turnTimer, turnTimerEnd; `kraken_combat` view (timer) |
 | A container inside another (weight adds up, loops refused); a lantern relit from oil as time passes | `kraken_bookkeeping` pack; game time through `kraken_calendar` |
 | Search inside books: the words of every active book's pages, story entries and records | `kraken_books` find (text, player, limit) |

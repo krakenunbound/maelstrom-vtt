@@ -32,8 +32,8 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 ## Targeting, actions and effects
 
-- [ ] Magical darkness as an effect on a token (map darkness areas exist).
-- [ ] Lights carried by items (for now the light goes on the bearer).
+- [x] Magical darkness as an effect on a token (map darkness areas exist). **Done (1.0):** Darkness and Deeper Darkness effects (check-carried-light-dark).
+- [x] Lights carried by items (for now the light goes on the bearer). **Done (1.0):** an equipped light item lights its bearer's token.
 - [ ] 3.5E spell resistance for spells cast from their text.
 - [ ] Basic Fantasy spells are book pages, not records, so its casting has
       nothing to cast yet.
