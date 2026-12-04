@@ -1,7 +1,7 @@
 # Maelstrom's own sounds
 
 The table's own sounds, shipped with the app: a critical hit, a fumble, rolling initiative, a saving throw, a
-level gained, your turn coming, and surprise (empty until its sounds are made). The dice make their own clatter
+level gained, your turn coming, and surprise (two stabs synthesized with ffmpeg). The dice make their own clatter
 (src/dice/sound.ts).
 
 Everything else (weapons, armour impacts, spells, creatures, bodies, traps and effects, ambience, music, voices)

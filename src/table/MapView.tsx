@@ -11,7 +11,8 @@ import { type SceneLight, type SceneMarker, type SceneRegion, type SceneWall } f
 import { rangeBand } from "../../shared/map/ranges.mjs";
 import { diagonalRule, gridDistance, gridDistance3, gridFromSquare, gridKind, gridSizeY, pathDistance, gridOrigin, hexCorners, hexOf, LIGHT_PRESETS, snapCenter, withGrid } from "../../shared/map/geometry.mjs";
 import type { DecalItem, EditWall, MapDoor, MapLabel, MapTemplate, MapTile, MapToken, Ping, Float, Bubble, PictureKind, SceneLightRecord, TableMap, TableRecord, TemplateAsk, WallKind } from "../session/useSession";
-import { useBookWindows } from "../books/Books";
+import { matchSound, useBookWindows } from "../books/Books";
+import { dropOnMap, pinClick, type DroppedLink } from "./mapDrops";
 import { createPortal } from "react-dom";
 import { useWindowSlot, useWindows } from "../ui/Windows";
 import { MapEditor, kindColor, placePicture, type EditTab, type EditTool, type LabelStyle, type PaintStyle, type RegionDraft } from "./MapEditor";
@@ -207,6 +208,11 @@ export type MapActions = {
   mapUndo?: () => void;
   libraryAction?: (action: string, payload?: Record<string, unknown>) => void;
   bookFetch?: Session["bookFetch"];
+  // A book's picture by address (a book picture dropped on the map with the Images tab open), and the GM's sound
+  // commands (a sound pin played for the table).
+  bookUrl?: Session["bookUrl"];
+  soundCommand?: Session["soundCommand"];
+  soundscape?: Session["soundscape"];
 };
 // What a left-drag does on the map: pan it, ping, draw, or rub a line out.
 type Tool = "pan" | "ping" | "draw" | "erase" | "target" | "template";
@@ -441,19 +447,61 @@ function MapViewInner({
   };
   // A map pin (FG's shortcut): its story entry opens in the book; an encounter goes to the tracker.
   // Another map: its picture in the image window. Any other record (a story entry, a creature): its window.
+  // A sound: the GM's plays for the table (a second click stops it), a player's on their own screen only.
+  function playPinSound(id: string, kind: "oneshots" | "sfx" | "ambience" | "music", table: boolean) {
+    if (sound.isPlaying(id)) {
+      if (table) {
+        if (kind === "ambience") for (const loop of (actions.soundscape?.ambience ?? []).filter((item) => item.id === id || item.id.startsWith(`${id}/`))) actions.soundCommand?.({ type: "ambience", action: "remove", id: loop.id });
+        else if (kind === "music") actions.soundCommand?.({ type: "music", action: "stop" });
+        else actions.soundCommand?.({ type: "sound-stop", id });
+      }
+      sound.stop(id);
+      return;
+    }
+    if (!table) void sound.play(id, kind);
+    else if (kind === "ambience") actions.soundCommand?.({ type: "ambience", action: "add", id });
+    else if (kind === "music") actions.soundCommand?.({ type: "music", action: "play", id });
+    else actions.soundCommand?.({ type: "sound-play", id });
+  }
   function openPin(link: { kind: string; id: string }, text = "") {
-    if (link.kind === "record") {
-      windows.open("record", text || "Record", link.id);
+    const click = pinClick(link, gm);
+    if (click.do === "record") {
+      windows.open("record", text || "Record", click.id);
       return;
     }
-    if (link.kind === "note") {
-      windows.open("note", text || "Note", link.id);
+    if (click.do === "note") {
+      windows.open("note", text || "Note", click.id);
       return;
     }
-    if (link.kind !== "fg") return;
+    if (click.do === "book") {
+      bookWindows.openBook(click.book, text || click.book, click.page);
+      return;
+    }
+    if (click.do === "picture") {
+      bookWindows.openPicture({ book: click.book, file: click.file, name: text || click.file.split("/").pop() || "Picture" });
+      return;
+    }
+    if (click.do === "sound") {
+      playPinSound(click.sound, click.kind, click.table);
+      return;
+    }
+    if (click.do !== "fg") return;
     const [record, ...rest] = link.id.split("@");
     // A map made before pins dropped FG's "@*" (this module) kept it in front of the book's name.
     const module = rest.join("@").replace(/^\*@/, "");
+    // FG's sound pin (a Sound: Context or sound set): Maelstrom's own sound of its name, for the table (the GM's).
+    if (/^sound/.test(record)) {
+      if (!gm) return;
+      void Promise.all([actions.bookFetch?.<{ name: string }>("record", { book: module, path: `${record}@${module}` }).catch(() => null), actions.soundList?.()])
+        .then(([found, library]) => {
+          const name = found?.name || text;
+          const id = library ? matchSound(name, "ambience", library.groups) || matchSound(name, "sfx", library.groups) : "";
+          if (id) playPinSound(id, id.startsWith("ambience/") ? "ambience" : "sfx", true);
+          else setHint(`No sound matches "${name}": drop one from the Sound window onto the map to make a sound pin.`);
+        })
+        .catch(() => undefined);
+      return;
+    }
     const page = /^reference\.refmanualdata\.([^.]+)$/.exec(record)?.[1];
     if (page) bookWindows.openBook(module, module, page);
     else if (/^battle\./.test(record)) {
@@ -2298,7 +2346,8 @@ function MapViewInner({
           event.stopPropagation();
           return;
         }
-        if (["application/x-kraken-record", "application/x-kraken-ct", "application/x-kraken-faction", "application/x-kraken-damage", "application/x-kraken-card", SET_FACTION_DRAG].some((type) => [...event.dataTransfer.types].includes(type)) || carriesCreatureDrop([...event.dataTransfer.types])) {
+        // (A link from a quick slot, a book or the Sound window: the GM's, as a pin or a sound on the map.)
+        if (["application/x-kraken-record", "application/x-kraken-ct", "application/x-kraken-faction", "application/x-kraken-damage", "application/x-kraken-card", SET_FACTION_DRAG, ...(gm ? ["text/kraken-slot", "text/kraken-sound"] : [])].some((type) => [...event.dataTransfer.types].includes(type)) || carriesCreatureDrop([...event.dataTransfer.types])) {
           event.preventDefault();
           event.stopPropagation();
         }
@@ -2413,31 +2462,45 @@ function MapViewInner({
           if (at) actions.ct("place-token", { id: entryId, x: at.x, y: at.y });
           return;
         }
-        // A campaign record or note dragged onto the map (the GM's): places a clickable map pin.
-        const slotRaw = event.dataTransfer.getData("text/kraken-slot");
-        if (slotRaw && gm && actions.label) {
+        // A link dragged onto the map (the GM's): a campaign record or note, a book page or picture, a sound
+        // (mapDrops.ts says what each makes): a clickable map pin, a sound placed on the map, or an image layer.
+        const slotRaw = event.dataTransfer.getData("text/kraken-slot") || (() => {
+          // The Sound window's drag carries the sound as its own type too.
           try {
-            const slot = JSON.parse(slotRaw) as { kind?: string; record?: string; id?: string; label?: string };
-            if ((slot.kind === "record" || slot.kind === "note") && (slot.record || slot.id)) {
-              event.preventDefault();
-              event.stopPropagation();
-              const at = worldAt(cssX(event.clientX), cssY(event.clientY));
-              if (at) {
-                actions.label("add", {
-                  label: {
-                    x: Math.round(at.x),
-                    y: Math.round(at.y),
-                    text: slot.label || "Pin",
-                    icon: "pin",
-                    size: 0.7,
-                    link: { kind: slot.kind, id: slot.record || slot.id },
-                  },
-                });
-              }
-              return;
-            }
+            const ref = JSON.parse(event.dataTransfer.getData("text/kraken-sound")) as { sound?: string; kind?: string; label?: string };
+            return ref.sound ? JSON.stringify({ kind: "sound", sound: ref.sound, soundKind: ref.kind, label: ref.label }) : "";
           } catch {
-            /* not a slot pin */
+            return "";
+          }
+        })();
+        if (slotRaw && gm && actions.label) {
+          let dropped: DroppedLink | null = null;
+          try {
+            dropped = JSON.parse(slotRaw) as DroppedLink;
+          } catch {
+            /* not a link */
+          }
+          const made = dropOnMap(dropped, { imagesTab: editorOpen && editTab === "images" && Boolean(window.kraken) });
+          if (made.do !== "none" || made.why) {
+            event.preventDefault();
+            event.stopPropagation();
+            const at = worldAt(cssX(event.clientX), cssY(event.clientY));
+            if (made.do === "none") setHint(made.why);
+            else if (at && made.do === "pin") actions.label("add", { label: { x: Math.round(at.x), y: Math.round(at.y), text: made.text, icon: "pin", size: 0.7, link: made.link } });
+            else if (at && made.do === "map-sound") actions.mapSound?.("add", { sound: { sound: made.sound, x: Math.round(at.x), y: Math.round(at.y), name: made.name } });
+            else if (at && made.do === "tile") {
+              // The book's picture into the tile library, then onto the map where it fell (as a picture file dropped here).
+              const url = actions.bookUrl?.("picture", made.book, made.file) ?? "";
+              void fetch(url)
+                .then((response) => {
+                  if (!response.ok) throw new Error(`${made.name} could not be read.`);
+                  return response.arrayBuffer();
+                })
+                .then((bytes) => window.kraken!.addDecal(made.file.split("/").pop() || made.name, new Uint8Array(bytes), "tile"))
+                .then((tile) => placePicture(tile.id, actions.decalUrl ? actions.decalUrl(tile.id, "tile") : "", at, (layer) => actions.tile?.("add", { tile: layer }), made.name))
+                .catch((error) => setHint(error instanceof Error ? error.message : String(error)));
+            }
+            return;
           }
         }
         const recordId = event.dataTransfer.getData("application/x-kraken-record");

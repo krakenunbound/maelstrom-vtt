@@ -1188,7 +1188,7 @@ const TOOLS = [
   {
     name: "kraken_sound",
     description:
-      "Sound for the table, from the GM's sounds (assets/sounds: oneshots, sfx, ambience, music; a folder plays one of its sounds at random). Every seat hears it, each at its own volumes. Music and ambience loop automatically; sfx, voices (oneshots) and chat triggers play once and never loop. action list (kind, search: what there is, by folder); play (id or folder, e.g. \"sfx/Effects/Doors/Wooden Door\" or \"sfx/Weapons/Sword/Hit\"); stop (stops one-shots and effects); ambience (add, remove, volume, pause, resume, toggle or clear loops; id, volume 0..1); music (play an id or a folder, pause, resume, toggle, next, stop, volume); triggers (the chat's sound triggers: read them, or set triggers to a list, or \"default\"); scape (what is playing now); scene (the open scene's own sound, as Syrinscape's moods per map: do keep makes what plays now the scene's, started whenever the scene is opened; clear; play; without do, reads it). packs: the sound packs read (Documents/Kraken VTT/Sound Packs: .kpack files of sfx, ambience, music, oneshots; the app itself ships only the table's own sounds: crits, fumbles, initiative, saves, surprise, turns, levels). folders (search: part of a folder): every folder Maelstrom listens for, what goes in it, what plays it, how many to make, and how many it has now (has 0: silent until a pack fills it). A weapon's blow that lands also plays sfx/Impacts/<Plate|Chain|Leather|Cloth|Flesh> by what the target wears; a sprung trap plays sfx/Effects/Traps/<Pit|Spikes|Darts|Boulder|Sprung> to every seat. A creature's natural attack (an orc's bite, a wolf's claws) plays its own attack sound from sfx/Monsters or sfx/Animals, and a creature killed its death cry.",
+      "Sound for the table, from the GM's sounds (assets/sounds: oneshots, sfx, ambience, music; a folder plays one of its sounds at random). Every seat hears it, each at its own volumes. Music and ambience loop automatically; sfx, voices (oneshots) and chat triggers play once and never loop. action list (kind, search: what there is, by folder); play (id or folder, e.g. \"sfx/Effects/Doors/Wooden Door\" or \"sfx/Weapons/Sword/Hit\"); stop (stops one-shots and effects); ambience (add, remove, volume, pause, resume, toggle or clear loops; id, volume 0..1); music (play an id or a folder, pause, resume, toggle, next, stop, volume); triggers (the chat's sound triggers: read them (triggers, the GM's; packTriggers, the sound packs' own from their triggers.json, tried first); set triggers to a list, or \"default\"; add: one new rule, first in the list; pack: { id, enabled } switches a pack's rule on or off); scape (what is playing now); scene (the open scene's own sound, as Syrinscape's moods per map: do keep makes what plays now the scene's, started whenever the scene is opened; clear; play; without do, reads it). packs: the sound packs read (Documents/Kraken VTT/Sound Packs: .kpack files of sfx, ambience, music, oneshots; each with its name, author, blurb, sounds, credits (its CREDITS.txt) and how many triggers it carries; the app itself ships only the table's own sounds: crits, fumbles, initiative, saves, surprise, turns, levels). folders (search: part of a folder): every folder Maelstrom listens for, what goes in it, what plays it, how many to make, and how many it has now (has 0: silent until a pack fills it). A weapon's blow that lands also plays sfx/Impacts/<Plate|Chain|Leather|Cloth|Flesh> by what the target wears; a sprung trap plays sfx/Effects/Traps/<Pit|Spikes|Darts|Boulder|Sprung> to every seat. A creature's natural attack (an orc's bite, a wolf's claws) plays its own attack sound from sfx/Monsters or sfx/Animals, and a creature killed its death cry.",
     inputSchema: object({
       action: { type: "string", enum: ["list", "play", "stop", "ambience", "music", "triggers", "scape", "scene", "packs", "folders"] },
       kind: { type: "string", enum: ["oneshots", "sfx", "ambience", "music"] },
@@ -1200,6 +1200,8 @@ const TOOLS = [
       order: { type: "string", enum: ["shuffle", "order"], description: "Music from a folder: shuffle (default) or in order by name" },
       repeat: { type: "boolean", description: "Music from a folder: start again after the last track (default true); false stops there" },
       triggers: { description: "A list of { name, on: attack|damage|save|cast|heal|init|roll|text|door, match, result: any|crit|fumble|success|failure, sound, enabled }, or \"default\"" },
+      add: { type: "object", description: "triggers: one new rule { name, on, match, result, sound }, put first in the GM's list (the Chat triggers tab's Add)" },
+      pack: { type: "object", description: "triggers: a sound pack's own rule switched on or off { id (\"pack:...\", from packTriggers), enabled }" },
     }),
     run(args, ctx) {
       const agent = needTable(ctx);
@@ -1217,7 +1219,16 @@ const TOOLS = [
       }
       if (action === "ambience") return out(agent.ambience(args.do ?? "add", args.id, args.volume));
       if (action === "music") return out(agent.music(args.do ?? "play", args.id, { volume: args.volume, loop: args.loop, order: args.order, repeat: args.repeat }));
-      if (action === "triggers") return out({ triggers: args.triggers !== undefined ? agent.setTriggers(args.triggers) : agent.triggers() });
+      if (action === "triggers") {
+        // One rule added (the Chat triggers tab's Add): first in the GM's list, so the defaults' catch-alls do not win over it.
+        if (args.add && typeof args.add === "object") {
+          const rule = { enabled: true, result: "any", match: "", ...args.add, id: `own-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}` };
+          if (!rule.sound || !rule.on) throw new Error("A new trigger needs on (attack, damage, save, cast, heal, init, roll, text) and sound (a folder).");
+          agent.setTriggers([rule, ...agent.triggers()]);
+        } else if (args.pack && typeof args.pack === "object") agent.setPackTrigger(args.pack.id, args.pack.enabled);
+        else if (args.triggers !== undefined) agent.setTriggers(args.triggers);
+        return out({ triggers: agent.triggers(), packTriggers: agent.packTriggers?.() ?? [] });
+      }
       if (action === "scene") return out(agent.sceneSound(args.do ?? "view"));
       // The sound packs read, and the folders Maelstrom listens for with how many sounds each has now (empty ones are silent).
       if (action === "packs") return out({ packs: library?.packs?.() ?? [] });
@@ -1270,7 +1281,7 @@ const TOOLS = [
   {
     name: "kraken_sound_pack_maker",
     description:
-      "The Sound window's Make a pack: the GM's own sound pack, laid out as Maelstrom's packs are, so the chat triggers, doors, traps and the Sound window find its sounds. The draft is shared with the window (the GM sees it fill). action state (default): the draft (name, author, blurb, sounds by folder, the .kpack's file name, exists: a pack of that name is there already); categories (search: part of a folder or what goes in it): every folder to fill, by section (music, ambience, effects, triggers, voices), with what goes in it and what plays it; a folder of your own may go under music/, ambience/, oneshots/ or sfx/Effects/; add (folder, files: paths of audio files on this computer: copied into the draft); dir (folder: that folder of the draft on disk, Documents/Kraken VTT/Sound Packs/Make a pack/<folder>, made if need be: sounds put there count too); remove (ids: drafted sounds, from state); set (name, author, blurb); clear (delete every sound in the draft); make (replace: true to overwrite a pack of that name): writes <name>.kpack into Documents/Kraken VTT/Sound Packs (never one of Maelstrom's own pack names) and the sounds play at once; the draft stays, to change and make again.",
+      "The Sound window's Make a pack: the GM's own sound pack, laid out as Maelstrom's packs are, so the chat triggers, doors, traps and the Sound window find its sounds. The draft is shared with the window (the GM sees it fill). action state (default): the draft (name, author, blurb, sounds by folder, the .kpack's file name, exists: a pack of that name is there already); categories (search: part of a folder or what goes in it): every folder to fill, by section (music, ambience, effects, triggers, voices), with what goes in it and what plays it; a folder of your own may go under music/, ambience/, oneshots/ or sfx/Effects/, a new creature's at sfx/Monsters/<Name>/Attack (Hurt, Death; sfx/Animals the same: found from a creature's name), a new weapon's at sfx/Weapons/<Name>/Attack (Hit, Crit, Fumble: played by a trigger); add (folder, files: paths of audio files on this computer: copied into the draft); dir (folder: that folder of the draft on disk, Documents/Kraken VTT/Sound Packs/Make a pack/<folder>, made if need be: sounds put there count too); remove (ids: drafted sounds, from state); set (name, author, blurb; credits: the pack's CREDITS.txt, one line per sound that is not your own, \"\" takes it out; triggers: the pack's own chat-trigger rules [{ name, on, match, result, sound }], [] takes them out); clear (delete every sound in the draft); make (replace: true to overwrite a pack of that name): writes <name>.kpack into Documents/Kraken VTT/Sound Packs (never one of Maelstrom's own pack names) and the sounds play at once; the draft stays, to change and make again.",
     inputSchema: object({
       action: { type: "string", enum: ["state", "categories", "add", "dir", "remove", "set", "clear", "make"] },
       folder: string("Where the sounds go, e.g. sfx/Weapons/Sword/Hit, ambience/Tavern, music/My Theme"),
@@ -1280,6 +1291,8 @@ const TOOLS = [
       name: string("set: the pack's name (its file name too)"),
       author: string("set: who made it"),
       blurb: string("set: what is in it"),
+      credits: string("set: the pack's credits (CREDITS.txt)"),
+      triggers: { type: "array", items: { type: "object" }, description: "set: the pack's own chat-trigger rules" },
       replace: { type: "boolean", description: "make: overwrite a pack of the same name" },
     }),
     async run(args, ctx) {
@@ -2334,7 +2347,7 @@ const TOOLS = [
   {
     name: "kraken_label",
     description:
-      "Text on the map (FG's Text tab): labels, numbers and pins. action list; add (x, y in scene pixels or col/row; text; font Bebas Neue, Cinzel, Georgia, Signika, Arial, Courier New; size in squares (1); color; rotation; anchor; outline {width, color}; shadow {offset, blur, color}; hidden; group (a layer group, made if new); icon pin, trap, door, chest for a map pin; link {kind: record, id} to open a record from it; a pin is the GM's alone unless public: true); number (places the group's next number, default group Numbers; never reused unless renumbered, as FG); update (id and fields); remove (id); renumber (group, start: 1). Players never get a pin that is not public, hidden text, text in a group they may not see, text under the mask, or a link to a record they may not open.",
+      "Text on the map (FG's Text tab): labels, numbers and pins. action list; add (x, y in scene pixels or col/row; text; font Bebas Neue, Cinzel, Georgia, Signika, Arial, Courier New; size in squares (1); color; rotation; anchor; outline {width, color}; shadow {offset, blur, color}; hidden; group (a layer group, made if new); icon pin, trap, door, chest for a map pin; link {kind: record|note, id} to open a record or note from it, {kind: book, id: <book>|<page>} to open a book at a page, {kind: picture, id: <book>|<file>} to open a book picture, {kind: sound, id: a sound or folder from kraken_sound list} to play it (the GM's click: for the table, a second click stops it; a player's, on their own screen only, once the pin is public) (the map takes the same from a drag: a page, a picture, a sound; an ambience sound dropped is placed on the map instead, kraken_map_sound); a pin is the GM's alone unless public: true); number (places the group's next number, default group Numbers; never reused unless renumbered, as FG); update (id and fields); remove (id); renumber (group, start: 1). Players never get a pin that is not public, hidden text, text in a group they may not see, text under the mask, or a link to a record they may not open.",
     inputSchema: object({
       action: { type: "string", enum: ["list", "add", "number", "update", "remove", "renumber"] },
       id: string("Text id"),

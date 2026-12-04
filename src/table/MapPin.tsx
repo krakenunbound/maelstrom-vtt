@@ -30,6 +30,9 @@ export function pinKind(link: { kind: string; id: string } | null, records: Tabl
   if (!link) return "link";
   if (link.kind === "note") return "note";
   if (link.kind === "sound") return "sound";
+  // A book's page dropped on the map, and a book's picture.
+  if (link.kind === "book") return "story";
+  if (link.kind === "picture") return "map";
   if (link.kind === "fg") return FG_KINDS.find(([test]) => test.test(link.id))?.[1] ?? "link";
   if (link.kind === "record") {
     const type = String(records.find((record) => record.id === link.id)?.type ?? "").toLowerCase();
