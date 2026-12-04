@@ -17,6 +17,7 @@ Collected here until the next major release.
 - **Fixed:** a player's token could vanish from their map for a moment after the GM rolled dice: a map update held back while dice land was applied over a newer one.
 - **Games defined by their books (game.json):** a natural 20 or 1 is cheered only on the game's tests (attacks, saves, checks, the party's group rolls; `naturalTests` to name others), no longer on initiative; experience awards add each character's class bonus or penalty (Strength 16: +10%); an end-to-end plan for D&D BECMI (with the GM's own Set 1 pack).
 - **Fantasy Grounds and Foundry data folders in Settings** (Table & Tools > Other programs' data folders): Maelstrom now reads Fantasy Grounds' own Data folder setting, and the GM may choose either folder; the modules list and FG's decals follow at once. Saving Map Studio's art folders no longer forgets Foundry's folder. The scripts honour `KRAKEN_FG_DATA` and FG's setting the same way.
+- **Token frame** (Settings > Tokens & Map): tokens drawn as circles (as before), squares, hexagons, or with no frame at all (the picture as it is), for everyone at the table.
 - `scripts/shot-sheets.mjs --themes light,dark`: the sheet, wizard, tracker and flow shots in light and dark table themes, so theme checks are screenshots.
 
 ## 1.0.1: The last of the list

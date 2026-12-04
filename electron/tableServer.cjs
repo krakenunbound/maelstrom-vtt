@@ -408,6 +408,9 @@ function savedOptions(value) {
     ...(options.facingIndicator === false ? { facingIndicator: false } : {}),
     tokenFill: String(options.tokenFill) === "100" ? "100" : "80",
     initIndicator: ["glow", "ring", "off"].includes(options.initIndicator) ? options.initIndicator : "glow",
+    // The tokens' frame on every screen: a circle (a rounded rectangle when not square), a square, a hexagon, or
+    // none (the picture as it is; a token without a picture keeps its disc).
+    tokenShape: ["circle", "square", "hex", "none"].includes(options.tokenShape) ? options.tokenShape : "circle",
     // Bookkeeping (electron/bookkeeping.cjs), each part the GM may switch off for a relaxed table:
     // ammunition, consumables, rations and water, light from the pack, encumbrance; and the 5E
     // variant encumbrance (off unless chosen).
