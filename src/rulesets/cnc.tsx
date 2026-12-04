@@ -5,6 +5,7 @@ import { ClassLevel } from "../characters/ClassLevel";
 import { Field } from "../core/fields/Field";
 import { at, num, rows, signed, useSheet, type Row } from "../core/sheet/context";
 import { Icon } from "../ui/icons";
+import { packedOrder } from "../../shared/bookkeeping/bookkeeping.mjs";
 
 // Castles & Crusades' own parts, where no core part fits (docs/core-ui-design.md 4.4, level 3): the Class box with
 // its Class & Level button, that panel, the weapons in hand, the class and race abilities, the inventory with its
@@ -154,7 +155,10 @@ export function CncAbilities() {
 // The inventory: count, name, where it is, its encumbrance and the carried / worn switch (right-click: left behind).
 export function CncInventory() {
   const { data, editable, change } = useSheet();
-  const inventory = rows(data.inventorylist);
+  // Packed items under their container, a container in another under that one (depth: how deep).
+  const tree = packedOrder(null, data) as [string, Row, number][];
+  const placed = new Map(tree.map(([key, , depth], index) => [key, { depth, index }]));
+  const inventory = rows(data.inventorylist).sort((a, b) => (placed.get(a[0])?.index ?? 0) - (placed.get(b[0])?.index ?? 0));
   return (
     <section className="cc-panel cc-inventory">
       <div className="cc-item head">
@@ -171,7 +175,7 @@ export function CncInventory() {
         return (
           <div key={key} className={carried === 0 ? "cc-item left" : "cc-item"} data-item={key}>
             <Field value={Math.max(1, num(item.count))} number editable={editable} label={`${String(item.name)} count`} onSave={(value) => change(`inventorylist.${key}.count`, Number(value) || 0)} />
-            <span className={item.location ? "cc-item-name inside" : "cc-item-name"} title={plain(item.description).slice(0, 400)}>
+            <span className={item.location ? "cc-item-name inside" : "cc-item-name"} style={item.location ? ({ "--depth": Math.max(1, placed.get(key)?.depth ?? 1) } as React.CSSProperties) : undefined} title={plain(item.description).slice(0, 400)}>
               {String(item.name)}
             </span>
             <Field value={item.location ?? ""} editable={editable} label={`Where ${String(item.name)} is`} onSave={(value) => change(`inventorylist.${key}.location`, value)} />

@@ -96,6 +96,35 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
   assert(bk.consumableOf(rulesetFor("D&D 5E").bookkeeping, { name: "Healer's Kit", description: "This kit has 10 uses." })?.left === 10, "a healer's kit has ten uses");
   const pack = bk.packContents({ name: "Explorer's Pack", description: "Includes a Backpack, a Bedroll, 2 Flasks of Oil, 10 days of Rations, a Rope, a Tinderbox, 10 Torches, and a Waterskin." });
   assert(pack.length === 8 && pack.some((item) => item.name === "Rations" && item.count === 10) && pack.some((item) => item.name === "Torch" && item.count === 10) && pack.some((item) => item.name === "Oil" && item.count === 2), `the pack's contents: ${JSON.stringify(pack)}`);
+
+  // Containers in containers: a sack (1) with rope (10) in a backpack (5) with a pouch (1) holding gems (2) in the sack;
+  // the backpack holds 1 + 10 + 1 + 2 = 14, the sack 13, the load counts each row once (19 with the boots).
+  const d5 = rulesetFor("D&D 5E").bookkeeping;
+  const nest = { inventorylist: {
+    a: { name: "Backpack", weight: 5 }, b: { name: "Sack", weight: 1, location: "Backpack" }, c: { name: "Rope", weight: 10, location: "Sack" },
+    d: { name: "Belt Pouch", weight: 1, location: "Sack" }, e: { name: "Gems", weight: 2, location: "Belt Pouch" }, f: { name: "Boots", weight: 0 } } };
+  const boxes = Object.fromEntries(bk.containersOf(d5, nest).map((box) => [box.name, box]));
+  assert(boxes.Backpack.used === 14 && boxes.Sack.used === 13 && boxes["Belt Pouch"].used === 2 && boxes["Belt Pouch"].depth === 2 && boxes.Sack.in === "a", `three deep, the weight rolls up: ${JSON.stringify(boxes)}`);
+  assert(bk.carriedWeight(d5, nest).items === 19, `each row counted once: ${bk.carriedWeight(d5, nest).items}`);
+  assert(bk.packedOrder(d5, nest).map(([key, , depth]) => `${key}${depth}`).join(",") === "a0,b1,c2,d2,e3,f0", `the inventory's tree: ${JSON.stringify(bk.packedOrder(d5, nest).map(([key, , depth]) => [key, depth]))}`);
+  // A bag of holding (15) in the backpack: its own weight counts, its contents (the sack and all in it) never.
+  const holding = structuredClone(nest);
+  holding.inventorylist.g = { name: "Bag of Holding", weight: 15, location: "Backpack" };
+  holding.inventorylist.b.location = "Bag of Holding";
+  const held = Object.fromEntries(bk.containersOf(d5, holding).map((box) => [box.name, box]));
+  assert(held.Backpack.used === 15 && held["Bag of Holding"].used === 14 && bk.carriedWeight(d5, holding).items === 20, `a bag of holding in a backpack: ${held.Backpack.used} ${held["Bag of Holding"].used} ${bk.carriedWeight(d5, holding).items}`);
+  // The backpack left behind: everything in it, however deep, is left with it.
+  const dropped = structuredClone(nest);
+  dropped.inventorylist.a.carried = 0;
+  assert(bk.carriedWeight(d5, dropped).items === 0, `the pack dropped, its contents' contents too: ${bk.carriedWeight(d5, dropped).items}`);
+  dropped.inventorylist.a.carried = 1;
+  assert(bk.carriedWeight(d5, dropped).items === 19, "picked up again: all of it back");
+  // Loops: the backpack into the pouch it holds is refused; a loop already stored (an old campaign) ends.
+  assert(bk.packingLoop(nest, [{ path: "inventorylist.a.location", value: "Belt Pouch" }]) === "Backpack", "the backpack cannot go inside its own pouch");
+  assert(bk.packingLoop(nest, [{ path: "inventorylist.d.location", value: "Backpack" }]) === "", "the pouch may move up to the backpack");
+  const looped = structuredClone(nest);
+  looped.inventorylist.a.location = "Belt Pouch";
+  assert(bk.containersOf(d5, looped).length === 3 && bk.packedOrder(d5, looped).length === 6 && bk.carriedWeight(d5, looped).items === 19, "a stored loop is counted and listed without hanging");
 }
 
 // --- D&D 5E at the table ------------------------------------------------------------------------
@@ -212,6 +241,75 @@ try {
   await tool("kraken_effects", { action: "apply", to: { tokenId: tokenOf(ryn).id }, preset: "torch" });
   assert(torches() === 9, "light off: no torch taken");
   await tool("kraken_table_options", { bookkeeping: { light: true } });
+
+  // --- A lantern that burns out is lit again from the bearer's oil ---
+  {
+    const lit = (name, oil) => agent.records.create({ type: "character", name, owner: "a test player", visibility: "owner", data: { ...base, inventorylist: { "id-00001": { name: "Lantern, Hooded", weight: 2, carried: 1 }, ...(oil ? { "id-00002": { name: "Oil", count: oil, weight: 1, carried: 1 } } : {}) } } }, agent.seat);
+    const lia = lit("Lia", 2); // on the map, out of the fight
+    const bo = lit("Bo", 2); // on the tracker
+    const cy = lit("Cy", 0); // no oil
+    const di = lit("Di", 2); // the light switch off
+    for (const [record, col] of [[lia, 3], [bo, 4], [cy, 5], [di, 6]]) await tool("kraken_token_place", { recordId: record.id, col, row: 8 });
+    await tool("kraken_combat", { action: "add", entry: { recordId: bo.id, tokenId: tokenOf(bo).id, name: "Bo", faction: "friend" } });
+    const boEntry = (await tool("kraken_combat", { action: "view" })).entries.find((entry) => entry.name === "Bo");
+    const where = (record) => (record === bo ? { entryId: boEntry.id } : { tokenId: tokenOf(record).id });
+    const lantern = async (record) => (await tool("kraken_effects", { action: "on", to: where(record) })).effects.find((effect) => /^Lantern/.test(effect.label));
+    const oilOf = (record) => row(record, "id-00002")?.count ?? 0;
+    // Each lights its lantern (Cy by the GM, with no oil), then each has 5 rounds left; a minute passes.
+    const nearlyOut = async (record) => {
+      if (!(await lantern(record))) await tool("kraken_effects", { action: "apply", to: where(record), preset: "lantern" });
+      await tool("kraken_effects", { action: "update", to: where(record), effectId: (await lantern(record)).id, patch: { duration: 5 } });
+    };
+    for (const record of [lia, bo, cy]) await nearlyOut(record);
+    assert(oilOf(lia) === 1 && oilOf(bo) === 1, `each lantern lit takes a flask: ${oilOf(lia)} ${oilOf(bo)}`);
+    await tool("kraken_calendar", { action: "set", hour: 12, minute: 0 });
+    await tool("kraken_calendar", { action: "advance", minutes: 1 });
+    await settle();
+    await settle();
+    const liaLight = await lantern(lia);
+    const boLight = await lantern(bo);
+    assert(liaLight && liaLight.duration > 100 && oilOf(lia) === 0, `Lia's lantern burns out and is filled and lit again (a token out of the fight): ${JSON.stringify(liaLight)} oil ${oilOf(lia)}`);
+    assert(boLight && boLight.duration > 100 && oilOf(bo) === 0, `Bo's lantern too (a tracker entry): ${JSON.stringify(boLight)} oil ${oilOf(bo)}`);
+    assert(lines(30).some((line) => /Lia's lantern burns out: filled from the pack \(Oil, 0 left\) and lit again/.test(line)), `said in chat: ${lines(30).join(" | ")}`);
+    assert(!(await lantern(cy)) && !lines(30).some((line) => /Cy's lantern burns out: filled/.test(line)), "Cy has no oil: the lantern stays dark");
+    // Lia's oil is gone: the next time it burns out, it stays dark.
+    await nearlyOut(lia);
+    await tool("kraken_calendar", { action: "advance", minutes: 1 });
+    await settle();
+    await settle();
+    assert(!(await lantern(lia)), "no oil left: Lia's lantern stays dark");
+    // The light switch off: nothing counted, nothing relit.
+    await nearlyOut(di);
+    assert(oilOf(di) === 1, `Di's lantern takes a flask: ${oilOf(di)}`);
+    await tool("kraken_table_options", { bookkeeping: { light: false } });
+    await tool("kraken_calendar", { action: "advance", minutes: 1 });
+    await settle();
+    await settle();
+    assert(!(await lantern(di)) && oilOf(di) === 1, `light off: Di's lantern goes dark, her oil untouched: ${oilOf(di)}`);
+    await tool("kraken_table_options", { bookkeeping: { light: true } });
+    await tool("kraken_combat", { action: "remove", id: boEntry.id });
+    for (const record of [lia, bo, cy, di]) await tool("kraken_token_remove", { id: tokenOf(record).id });
+  }
+
+  // --- Containers in containers at the table: a pack refused, a sheet's change refused, the record untouched ---
+  {
+    const ka = agent.records.create({ type: "character", name: "Ka", owner: "a test player", visibility: "owner", data: { ...base, inventorylist: { "id-00001": { name: "Backpack", weight: 5, carried: 1 }, "id-00002": { name: "Sack", weight: 1, carried: 1, location: "Backpack" }, "id-00003": { name: "Rope", weight: 10, carried: 1 } } } }, agent.seat);
+    out = await books(ka.id, "pack", { item: "id-00003", into: "id-00002" });
+    view = await books(ka.id, "view");
+    const pack = view.load.containers.find((box) => box.name === "Backpack");
+    assert(out.in === "Sack" && pack.used === 11, `rope in the sack in the backpack: the backpack holds 11: ${JSON.stringify(pack)}`);
+    const refusedPack = await books(ka.id, "pack", { item: "id-00001", into: "id-00002" }).catch((error) => error.message);
+    assert(/cannot go inside it/.test(String(refusedPack)) && !row(ka, "id-00001").location, `the backpack into its own sack: refused: ${refusedPack}`);
+    const refusedEdit = await tool("kraken_character_edit", { id: ka.id, changes: [{ path: "inventorylist.id-00001.location", value: "Sack" }] }).catch((error) => error.message);
+    assert(/cannot go inside itself or inside what it holds/.test(String(refusedEdit)) && !row(ka, "id-00001").location, `a sheet's change into its own sack: refused: ${refusedEdit}`);
+    const intoItself = await tool("kraken_character_edit", { id: ka.id, changes: [{ path: "inventorylist.id-00001.location", value: "Backpack" }] }).catch((error) => error.message);
+    assert(/Backpack cannot go inside itself/.test(String(intoItself)) && !row(ka, "id-00001").location, `the backpack into itself: refused: ${intoItself}`);
+    // A player's sheet (the table's message) is refused the same way.
+    player.ws.send(JSON.stringify({ type: "character-edit", id: ka.id, changes: [{ path: "inventorylist.id-00001.location", value: "Sack" }] }));
+    const said = await latest(player, "error", (m) => /inside what it holds/.test(m.reason ?? ""), "the player's loop refused");
+    assert(/Backpack cannot go inside itself/.test(said.reason) && !row(ka, "id-00001").location, `the player's sheet: ${said.reason}`);
+    agent.records.remove?.(ka.id, agent.seat);
+  }
 
   // --- The load ---
   // Strength 10: 150 lb. Over it with an anvil: the effect on Ryn's entry; in the bag of holding it weighs nothing.

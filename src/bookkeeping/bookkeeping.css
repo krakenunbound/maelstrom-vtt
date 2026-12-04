@@ -11,6 +11,8 @@
 .supplies-load.warn b { color: var(--brass); }
 .supplies-boxes, .supplies-use { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .supplies-boxes li { display: grid; grid-template-columns: minmax(0, 12em) minmax(60px, 1fr) auto; align-items: center; gap: 8px; }
+/* A container in another: indented once for each container it is in. */
+.supplies-boxes li[data-depth] { padding-inline-start: calc(1em * var(--depth, 1)); }
 .supplies-boxes .supplies-pack { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .supplies-use { grid-template-columns: repeat(auto-fill, minmax(13em, 1fr)); }
 .supplies-use li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; cursor: grab; }

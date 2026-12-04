@@ -355,6 +355,58 @@ function createBookkeeping(table) {
     }
     return { ok: true, spent: spent.kept ? null : spent.name, left: spent.left };
   }
+  // A lantern (or lamp) that burns out is filled again from its bearer's oil and lit (game time passing:
+  // tableServer passGameTime). burningOut(rounds), before the time is counted: the oil-fed lights on
+  // characters that many rounds put out, each with where it is. relight(list), after: each one whose
+  // bearer still carries oil is lit again as the Effects window lights it (a flask out of the pack);
+  // with no oil it stays dark. The light switch off: nothing is counted, nothing relit.
+  function burningOut(rounds) {
+    if (!lib.bk || !switches().light || !(rounds > 0)) return [];
+    const out = [];
+    const stock = () => {
+      try {
+        return table.effects.list({ role: "dm", name: "GM" });
+      } catch {
+        return [];
+      }
+    };
+    const look = (effects, to, recordId) => {
+      const record = recordId ? table.records.get(recordId) : null;
+      if (!record || record.type !== "character" || !record.data?.inventorylist) return;
+      for (const effect of effects ?? []) {
+        if (!(effect.duration > 0) || effect.paused || effect.duration > rounds || !/(^|;)\s*LIGHT\s*:/i.test(effect.label)) continue;
+        const preset = lib.bk.oilLightOf(declOf(record), effect.label);
+        // The game's own lantern only: a GM's light of their own making is not swapped for it.
+        if (preset && effect.label === stock().find((item) => item.id === preset)?.label) out.push({ to, recordId: record.id, preset, id: effect.id, gmOnly: Boolean(effect.gmOnly) });
+      }
+    };
+    for (const entry of table.combat?.entries?.() ?? []) look(entry.effects, { entryId: entry.id }, entry.recordId);
+    try {
+      if (mapOf().scene()) for (const token of mapOf().tokens()) look(token.effects, { tokenId: token.id }, token.recordId);
+    } catch {
+      /* no map */
+    }
+    return out;
+  }
+  async function relight(list) {
+    if (!list?.length || !switches().light) return [];
+    await table.effects.ready;
+    const done = [];
+    for (const item of list) {
+      const record = table.records.get(item.recordId);
+      const found = record ? lib.bk.lightFrom(declOf(record), record.data, item.preset) : null;
+      if (!found || found.missing) continue;
+      try {
+        const lit = table.effects.apply({ to: item.to, preset: item.preset, gmOnly: item.gmOnly }, { role: "dm", name: "GM" });
+        if (!lit?.spent) continue;
+        say(`${record.name}'s ${item.preset} burns out: filled from the pack (${lit.spent}, ${lit.left} left) and lit again.`, record.name, item.gmOnly);
+        done.push({ name: record.name, preset: item.preset, left: lit.left });
+      } catch {
+        /* gone from the map or the tracker meanwhile */
+      }
+    }
+    return done;
+  }
 
   // --- Packs and containers -----------------------------------------------------------------------
   async function unpack(record, key, seat) {
@@ -389,6 +441,8 @@ function createBookkeeping(table) {
     const box = into ? record.data.inventorylist?.[into] : null;
     if (into && !box) throw new Error("No such container.");
     if (into === key) throw new Error("A bag does not go inside itself.");
+    // A container may go in another, never in what it holds.
+    if (box && lib.bk.packingLoop(record.data, [{ path: `inventorylist.${key}.location`, value: String(box.name) }])) throw new Error(`The ${row.name} holds the ${box.name}: it cannot go inside it.`);
     const data = structuredClone(record.data);
     data.inventorylist[key].location = box ? String(box.name) : "";
     await save(record, data);
@@ -757,6 +811,8 @@ function createBookkeeping(table) {
     eat: eatNow,
     refill: refillWater,
     light,
+    burningOut,
+    relight,
     unpack,
     pack,
     exhaustion,

@@ -404,6 +404,18 @@ export function lightFrom(decl, data, preset) {
   }
   return { item: held[0], fuel: null, spec, keep: Boolean(spec.keep) };
 }
+// The light an effect is, when oil feeds it (a lantern, a lamp: "Lantern; LIGHT: 30/60"): its preset,
+// else "" (a torch, a candle, a spell: nothing to refill).
+export function oilLightOf(decl, label) {
+  if (!decl?.light) return "";
+  const name = String(label ?? "").split(";")[0].trim();
+  for (const preset of Object.keys({ ...LIGHT_ITEMS, ...decl.light })) {
+    if (decl.light[preset] === false) continue;
+    const spec = { ...(LIGHT_ITEMS[preset] ?? {}), ...(decl.light[preset] ?? {}) };
+    if (spec.fuel && spec.item && test(spec.item, name)) return preset;
+  }
+  return "";
+}
 // The light lit: one torch (or one flask of oil) out of the pack.
 export function spendLight(data, found) {
   if (found.keep) return { data, name: nameOf(found.item[1]), left: quantity(found.item[1]), kept: true };
@@ -437,7 +449,8 @@ const weightOf = (row) => {
 };
 // A row's weight: per piece times how many (a bundle's weight is the bundle's).
 export const rowWeight = (row) => weightOf(row) * Math.max(0, num(row?.count, 1));
-export function containersOf(decl, data) {
+// The rows that are containers: by their own capacity, or by name (the game's kinds, then the core's).
+function boxesOf(decl, data) {
   const kinds = [...(decl?.encumbrance?.containers ?? []), ...CONTAINERS];
   const out = [];
   for (const [key, row] of rowsOf(data)) {
@@ -447,23 +460,114 @@ export function containersOf(decl, data) {
     if (!capacity && isWeaponRow(row)) continue;
     out.push({ key, name: nameOf(row), capacity: capacity || num(kind?.capacity, 0), weightless: Boolean(row.weightless ?? kind?.weightless), carried: carriedOf(row) > 0 });
   }
-  return out.map((box) => {
-    const inside = rowsOf(data).filter(([key, row]) => key !== box.key && String(row.location ?? "").trim().toLowerCase() === box.name.toLowerCase());
-    const used = inside.reduce((sum, [, row]) => sum + rowWeight(row), 0);
-    return { ...box, used: Math.round(used * 100) / 100, items: inside.map(([key]) => key), over: box.capacity > 0 && used > box.capacity };
+  return out;
+}
+// Where each row is packed (FG's location: the name of the container it is in): row key -> the
+// container's key, the first container of that name that is not the row itself. A container may sit
+// in another (a bag of holding in a backpack, a pouch in that).
+function parentsOf(boxes, data) {
+  const byName = new Map();
+  for (const box of boxes) {
+    const name = box.name.toLowerCase();
+    if (!byName.has(name)) byName.set(name, []);
+    byName.get(name).push(box.key);
+  }
+  const out = new Map();
+  for (const [key, row] of rowsOf(data)) {
+    const parent = (byName.get(String(row.location ?? "").trim().toLowerCase()) ?? []).find((other) => other !== key);
+    if (parent) out.set(key, parent);
+  }
+  return out;
+}
+// A row's containers, the innermost first (a loop of bags from an old campaign stops where it closes).
+function chainOf(parents, key) {
+  const out = [];
+  const seen = new Set([key]);
+  for (let at = parents.get(key); at && !seen.has(at); at = parents.get(at)) {
+    out.push(at);
+    seen.add(at);
+  }
+  return out;
+}
+// Each container: its capacity, what is in it (items: the rows packed straight in it), what that weighs
+// (used: with what a container in it holds, unless that one is weightless: a bag of holding in a
+// backpack weighs its own weight, never its contents'), depth (how many containers it is in) and in
+// (the container it is in).
+export function containersOf(decl, data) {
+  const boxes = boxesOf(decl, data);
+  const parents = parentsOf(boxes, data);
+  const byKey = new Map(boxes.map((box) => [box.key, box]));
+  const list = data?.inventorylist ?? {};
+  const inside = (key) => [...parents].filter(([, parent]) => parent === key).map(([child]) => child);
+  const held = (key, seen) =>
+    inside(key).reduce((sum, child) => {
+      const inner = byKey.get(child);
+      const more = inner && !inner.weightless && !seen.has(child) ? held(child, new Set([...seen, child])) : 0;
+      return sum + rowWeight(list[child]) + more;
+    }, 0);
+  return boxes.map((box) => {
+    const used = held(box.key, new Set([box.key]));
+    const chain = chainOf(parents, box.key);
+    return { ...box, used: Math.round(used * 100) / 100, items: inside(box.key), over: box.capacity > 0 && used > box.capacity, depth: chain.length, ...(chain.length ? { in: chain[0] } : {}) };
   });
 }
+// Would these changes to where rows are packed (inventorylist.<key>.location) put a row inside itself
+// or inside what it holds? The first such row's name, else "". Any row of that name counts here, so a
+// loop is refused whatever the game calls a container.
+export function packingLoop(data, changes = []) {
+  const list = Object.fromEntries(rowsOf(data).map(([key, row]) => [key, { ...row }]));
+  const moved = [];
+  for (const change of Array.isArray(changes) ? changes : []) {
+    const match = /^inventorylist\.([^.]+)\.location$/.exec(String(change?.path ?? ""));
+    if (!match || !list[match[1]]) continue;
+    list[match[1]].location = String(change.value ?? "");
+    moved.push(match[1]);
+  }
+  if (!moved.length) return "";
+  const after = { inventorylist: list };
+  const parents = parentsOf(rowsOf(after).map(([key, row]) => ({ key, name: nameOf(row) })), after);
+  for (const key of moved) {
+    // Its own name, with no other row of that name: inside itself.
+    const where = String(list[key].location ?? "").trim().toLowerCase();
+    if (where && where === nameOf(list[key]).toLowerCase() && !parents.has(key)) return nameOf(list[key]) || "That";
+    const seen = new Set();
+    for (let at = parents.get(key); at && !seen.has(at); at = parents.get(at)) {
+      if (at === key) return nameOf(list[key]) || "That";
+      seen.add(at);
+    }
+  }
+  return "";
+}
+// The inventory as a tree: each row, then what is packed in it, as [key, row, depth] (a row whose
+// containers loop back stands at the top).
+export function packedOrder(decl, data) {
+  const rows = rowsOf(data);
+  const parents = parentsOf(boxesOf(decl, data), data);
+  const out = [];
+  const placed = new Set();
+  const visit = (key, row, depth) => {
+    if (placed.has(key)) return;
+    placed.add(key);
+    out.push([key, row, depth]);
+    for (const [child, item] of rows) if (parents.get(child) === key) visit(child, item, depth + 1);
+  };
+  for (const [key, row] of rows) if (!parents.has(key)) visit(key, row, 0);
+  for (const [key, row] of rows) visit(key, row, 0);
+  return out;
+}
 // What the character carries, in the game's unit: carried rows, less what sits in a weightless
-// container, plus coin (decl coins: so many to the unit; 0 or absent: coins weigh nothing; the GM's coin weights,
-// each coin's, in its place).
+// container or in one left behind (anywhere up the chain: a pouch in a sack in a bag of holding weighs
+// nothing), plus coin (decl coins: so many to the unit; 0 or absent: coins weigh nothing; the GM's coin
+// weights, each coin's, in its place).
 export function carriedWeight(decl, data, coinWeights = null) {
   const spec = decl?.encumbrance ?? {};
-  const boxes = containersOf(decl, data);
-  const weightless = new Set(boxes.filter((box) => box.weightless).flatMap((box) => box.items));
-  const notCarried = new Set(boxes.filter((box) => !box.carried).flatMap((box) => box.items));
+  const boxes = boxesOf(decl, data);
+  const byKey = new Map(boxes.map((box) => [box.key, box]));
+  const parents = parentsOf(boxes, data);
   let total = 0;
   for (const [key, row] of rowsOf(data)) {
-    if (carriedOf(row) === 0 || weightless.has(key) || notCarried.has(key)) continue;
+    if (carriedOf(row) === 0) continue;
+    if (chainOf(parents, key).some((at) => byKey.get(at).weightless || !byKey.get(at).carried)) continue;
     // 3.5E and 5E: worn armour counts in full; a game may halve it (decl.wornArmor: 0.5).
     const worn = carriedOf(row) === 2 && /armou?r/i.test(`${row.type ?? ""} ${row.subtype ?? ""}`) ? num(spec.wornArmor, 1) : 1;
     total += rowWeight(row) * worn;
