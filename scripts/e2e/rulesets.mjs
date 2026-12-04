@@ -752,11 +752,11 @@ export const RULESETS = {
   },
   // D&D BECMI: a game defined by its books (docs/pack-games.md), taught by Set 1's game.json. Maelstrom ships none of
   // its books: this plan needs the GM's own Set 1 pack (Documents/Kraken VTT/Packs, docs/becmi-packs.md). The book's
-  // sample fighter is taken (its scores are the book's, so the Strength 17 experience bonus is known); Castle
-  // Mistamere's map, a goblin and the castle's treasure come from the same book.
+  // sample fighter is taken (its scores are the book's, so the Strength 17 experience bonus is known). The map, a goblin
+  // and a treasure parcel come from the GM's The Goblin's Lair (an adventure: the Library lists adventures only).
   "D&D BECMI": {
-    books: ["Set 1: Basic Rules"],
-    map: (ctx) => bookMap(ctx, "Set 1: Basic Rules"),
+    books: ["Set 1: Basic Rules", "The Goblin's Lair"],
+    map: (ctx) => bookMap(ctx, "The Goblin's Lair"),
     async wizard(ctx) {
       const { seat } = ctx;
       const w = '[data-wizard="packbecmi"]';
@@ -768,7 +768,7 @@ export const RULESETS = {
     },
     bought: checkBought,
     enemy: (ctx) => trackerNpc(ctx, "Goblin"),
-    parcel: (ctx) => libraryParcel(ctx, "Set 1: Basic Rules"),
+    parcel: (ctx) => libraryParcel(ctx, "The Goblin's Lair"),
     xp: 100,
   },
   // Fate Core and Fate Accelerated: the books' character creation in the wizard, a conflict, no coin or XP.
