@@ -475,7 +475,7 @@ function backupCampaign(id, reason) {
       // A backup of the old disk state would look current: none is made when the save failed.
       if (!flushCampaign()) return null;
     }
-    return campaigns.backup(campaignFile(), { id, reason });
+    return campaigns.backup(campaignFile(), { id, reason, also: campaignOwnFolders(id) });
   } catch (error) {
     console.error("could not back up the campaign", error);
     return null;
@@ -654,6 +654,12 @@ async function studioOpenImage({ sceneId, name, picture }) {
 function campaignNamedFolder(campaignName) {
   const name = String(campaignName ?? "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/[. ]+$/, "").trim().slice(0, 80);
   return name ? path.join(kraken.root(), "Campaigns", name) : "";
+}
+// A campaign's own folders beside its save (its Maps and Assets), for its backups.
+function campaignOwnFolders(id) {
+  const found = campaigns.read(campaignFile()).find((item) => item.id === id);
+  const named = campaignNamedFolder(found?.name);
+  return named ? { maps: path.join(named, "Maps"), assets: path.join(named, "Assets") } : {};
 }
 function campaignMapsFolder() {
   const found = hosted ? campaigns.read(campaignFile()).find((item) => item.id === hosted.id) : null;
@@ -1153,11 +1159,11 @@ async function manageCampaign(input) {
       hosted.recordsDirty = true;
       if (!flushCampaign()) throw new Error("No backup made: the campaign could not be saved to the disk first. Check the drive, then try again.");
     }
-    const made = campaigns.backup(file, { id, reason: "manual", label: input.label });
+    const made = campaigns.backup(file, { id, reason: "manual", label: input.label, also: campaignOwnFolders(id) });
     if (!made) throw new Error("No backup made: this campaign has nothing saved yet (host it once).");
     return { backup: made };
   }
-  if (action === "restore") return campaigns.restore(file, { id, backup: input.backup });
+  if (action === "restore") return campaigns.restore(file, { id, backup: input.backup, also: campaignOwnFolders(id) });
   if (action === "folder") {
     const dir = campaigns.folder(file, id);
     fs.mkdirSync(dir, { recursive: true });

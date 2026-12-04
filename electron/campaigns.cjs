@@ -383,6 +383,26 @@ function backup(file, input) {
       }
     }
   }
+  // The campaign's own folders beside it (its Maps: the GM's maps and handouts; its Assets: tokens and portraits),
+  // when the caller names them (also: { maps, assets }): linked file by file, as the pictures.
+  for (const [name, source] of Object.entries(input?.also ?? {})) {
+    if (!source || !fs.existsSync(source)) continue;
+    const walk = (from, to) => {
+      fs.mkdirSync(to, { recursive: true });
+      for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+        if (scratch(entry.name)) continue;
+        if (entry.isDirectory()) walk(path.join(from, entry.name), path.join(to, entry.name));
+        else if (entry.isFile()) {
+          try {
+            fs.linkSync(path.join(from, entry.name), path.join(to, entry.name));
+          } catch {
+            fs.copyFileSync(path.join(from, entry.name), path.join(to, entry.name));
+          }
+        }
+      }
+    };
+    walk(source, path.join(dir, "own", name));
+  }
   // The newest ten automatic ones are kept (and one being restored from); older ones are this feature's own folders,
   // removed. The GM's own (Back up now) are never removed by the automatic ones.
   const keep = String(input?.keep ?? "");
@@ -395,7 +415,7 @@ function restore(file, input) {
   const chosen = backups(file, { id: found.id }).find((item) => item.id === String(input?.backup ?? ""));
   if (!chosen) throw new Error("No such backup.");
   // The chosen backup is kept while the before-restore one is made (it may be the oldest of ten).
-  backup(file, { id: found.id, reason: "before-restore", keep: chosen.id });
+  backup(file, { id: found.id, reason: "before-restore", keep: chosen.id, also: input?.also });
   const dir = path.join(backupsFolder(file, found.id), chosen.id);
   const target = folder(file, found.id);
   for (const name of BACKUP_FILES) {
@@ -419,6 +439,13 @@ function restore(file, input) {
     fs.rmSync(live, { recursive: true, force: true });
     fs.mkdirSync(live, { recursive: true });
     for (const name of fs.readdirSync(pictures)) fs.copyFileSync(path.join(pictures, name), path.join(live, name));
+  }
+  // The campaign's own folders as they were (a backup from before they were kept leaves today's alone).
+  for (const [name, live] of Object.entries(input?.also ?? {})) {
+    const kept = path.join(dir, "own", name);
+    if (!live || !fs.existsSync(kept)) continue;
+    fs.rmSync(live, { recursive: true, force: true });
+    fs.cpSync(kept, live, { recursive: true });
   }
   return { restored: chosen, campaign: found.name };
 }
