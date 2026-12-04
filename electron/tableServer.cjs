@@ -27,6 +27,7 @@ const party = require("./party.cjs");
 const { createCombat } = require("./combat.cjs");
 const { modulePicture, importModule, prepareModule } = require("./importers/fgModule.cjs");
 const { fitsRuleset } = require("./books.cjs");
+const { isCampaignArt } = require("./campaignAssets.cjs");
 const languages = require("../shared/text/languages.mjs");
 const doorKinds = require("../shared/map/doors.mjs");
 
@@ -1781,6 +1782,26 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // The record a chat line speaks for: its roll's actor or who it is from; a
   // character by name, or (from the GM's side) a creature in the fight or an NPC.
   const spokenArt = new Set();
+  // A seat may have a record's pictures when it can see the record, a visible token of it is on the map, or it
+  // speaks in chat (its card aside).
+  const seesRecordArt = (client, record, card = false) =>
+    Boolean(record) && (client.role === "dm" || canSee(record, seatOf(client)) || (!hiddenFor(client) && map.tokens().some((item) => item.recordId === record.id && !item.hidden)) || (!card && spokenArt.has(record.id)));
+  // One of the campaign's own tokens or portraits (@campaign/) is a player's once the table uses it where they see
+  // it: a record's token or portrait (its own, its race and class's, or its kind's), as the map and sheets show it.
+  // A character's or the party's pictures show to the whole table (the party sheet, the character list). A WebM's
+  // still (its .png beside it) goes with it.
+  const campaignArtUsed = (client, wanted) =>
+    records.list().some((record) => {
+      const data = record.data ?? {};
+      const pictures = [data.token, data.portrait, data.picture];
+      const id = /\.png$/i.test(wanted) && pictures.includes(wanted.replace(/\.png$/i, ".webm")) ? wanted.replace(/\.png$/i, ".webm") : wanted;
+      const named = pictures.includes(id);
+      if (named && (record.type === "character" || record.type === "party")) return true;
+      if (!named && record.type === "character" && artForCharacter(data) !== id) return false;
+      // A creature's kind's picture shows on its tokens: only one with a token on the map is asked.
+      if (!named && record.type !== "character" && !(map.tokens().some((item) => item.recordId === record.id) && ["token", "portrait"].some((kind) => art?.creature?.(record, record.id, kind) === id))) return false;
+      return seesRecordArt(client, record);
+    });
   function speakerRecord(entry, gmSide) {
     const name = String(entry.roll?.by || entry.from || "").trim();
     if (!name || /^(gm|dm|agent|combat|table|map|calendar|clocks)$/i.test(name)) return null;
@@ -2482,15 +2503,19 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     }
     if (req.method === "GET" && (url.pathname === "/art/list" || url.pathname === "/art/file")) {
       const token = url.searchParams.get("token") || "";
-      const allowed = token.length > 0 && [...clients.values()].some((client) => client.assetToken === token);
-      if (!allowed || !art) {
-        res.writeHead(404, { "Cache-Control": "no-store" });
+      const asker = token.length > 0 ? [...clients.values()].find((client) => client.assetToken === token) ?? null : null;
+      // The campaign's own tokens and portraits (@campaign/): the GM's to pick from; a player gets one in use only.
+      const wantedId = url.searchParams.get("id") || "";
+      const withheld = url.pathname === "/art/file" && asker && asker.role !== "dm" && isCampaignArt(wantedId) && !campaignArtUsed(asker, wantedId);
+      if (!asker || !art || withheld) {
+        res.writeHead(withheld ? 403 : 404, { "Cache-Control": "no-store" });
         res.end();
         return;
       }
       if (url.pathname === "/art/list") {
         const kind = url.searchParams.get("kind");
-        const body = JSON.stringify(art.list(kind === "portrait" || kind === "token" ? kind : undefined));
+        const listed = art.list(kind === "portrait" || kind === "token" ? kind : undefined);
+        const body = JSON.stringify(asker.role === "dm" ? listed : listed.filter((item) => !isCampaignArt(item.id)));
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
         res.end(body);
         return;
@@ -2728,9 +2753,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       const token = url.searchParams.get("token") || "";
       const client = [...clients.values()].find((item) => item.assetToken === token);
       const record = client ? records.get(url.searchParams.get("record") || "") : null;
-      const allowed =
-        record &&
-        (canSee(record, seatOf(client)) || (!hiddenFor(client) && map.tokens().some((item) => item.recordId === record.id && !item.hidden)) || client.role === "dm" || (spokenArt.has(record.id) && url.searchParams.get("kind") !== "card"));
+      const allowed = record && seesRecordArt(client, record, url.searchParams.get("kind") === "card");
       const kind = url.searchParams.get("kind") === "portrait" ? "picture" : url.searchParams.get("kind") === "card" ? "card" : "token";
       // A character's: its token (or portrait, or its race and class's), from the art library, as a still;
       // the party's token (the party sheet's) the same way.

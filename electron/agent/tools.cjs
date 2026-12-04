@@ -833,6 +833,30 @@ const TOOLS = [
     },
   },
   {
+    name: "kraken_campaign_assets",
+    description:
+      "The campaign's own assets, as the Assets window's This campaign (FG's campaign assets folder): tokens, portraits and images kept by the hosted campaign in its folder (Documents/Kraken VTT/Campaigns/<campaign>/Assets/tokens and /portraits; images are its own pictures in its Maps folder), going with it when it is exported. action list (kind tokens, portraits or images; none: all three): tokens and portraits with their art id (give it to a record as data.token or data.portrait with kraken_record_update, or pick it in the art picker under This campaign), images with their record id and show { book \"@own\", file } (kraken_books show shares one). action add (kind, path: a file on this computer; a token or portrait is a PNG, JPEG, WebP or WebM, an image a PNG, JPEG or WebP): copied into the kind's folder (the same picture keeps its file, another of the same name is numbered), and its id or show answered. Players get a token or portrait only once it is used where they see it (a token on the map, a portrait on a sheet they can see), and an image once it is shared.",
+    inputSchema: object(
+      {
+        action: { type: "string", enum: ["list", "add"] },
+        kind: { type: "string", enum: ["tokens", "portraits", "images"] },
+        path: string("add: the file on this computer to copy into the campaign's assets"),
+      },
+      ["action"],
+    ),
+    run(args, ctx) {
+      needTable(ctx);
+      if (!ctx.campaignAssets) throw new Error("The campaign's assets need the GM's Maelstrom.");
+      if (args.action === "add") {
+        if (!args.kind) throw new Error("kind: tokens, portraits or images.");
+        const file = String(args.path ?? "");
+        if (!file) throw new Error("path: the file on this computer.");
+        return out(ctx.campaignAssets.add(args.kind, require("path").basename(file), fs.readFileSync(file)));
+      }
+      return out(ctx.campaignAssets.list(args.kind));
+    },
+  },
+  {
     name: "kraken_party_order",
     description:
       "The party's watch order and marching formation, as FG's party sheet Order tab: a 7 by 7 grid (x and y from -3 to 3; with the party facing up, y 3 is the front) and three watches. action place (character, x, y: into a slot; onto another member swaps them), remove (character), watch (character, watch 1 to 3, or 0 for none), fill (columns 1, 2 or 3: the unplaced members into a column that wide from the front, then around the middle), rotate (direction left or right: the formation and its facing a quarter turn), clear. Returns the order: marching (front to back), watches, formation { facing 0 up 1 right 2 down 3 left, slots }.",

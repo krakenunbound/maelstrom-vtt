@@ -2731,6 +2731,15 @@ textarea.cc-field.tall { min-height: 220px; }
 .asset-preview dd { margin: 0; word-break: break-word; }
 .asset-preview img { width: 100%; max-height: 260px; object-fit: contain; background: #0b0d11; border-radius: 6px; }
 .asset-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.asset-actions .hint { grid-column: 1 / -1; margin: 0; font-size: 0.8rem; }
+/* This campaign's kinds: each a folder to drop files on, with its add button. */
+.assets-kind { position: relative; display: grid; border-radius: 10px; }
+.assets-kind > .books-kind-tile { width: 100%; }
+.assets-kind > .asset-add { position: absolute; top: 4px; right: 4px; }
+.asset-add { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--brass-dim); color: var(--brass); background: transparent; cursor: pointer; }
+.asset-add:hover, .asset-add:focus-visible { border-color: var(--brass); }
+.assets-grid > .asset-add { width: auto; height: auto; min-height: 120px; }
+.assets-kind.drop, .assets-grid.drop { outline: 2px dashed var(--brass); outline-offset: 2px; }
 
 /* A player's turn: a banner across the screen (their choice, Settings > You at the table). */
 .turn-banner { position: fixed; left: 0; right: 0; top: 34%; z-index: 970; display: grid; justify-items: center; gap: 4px; padding: 22px 0 18px; cursor: pointer; pointer-events: auto; color: #fff3d6; text-align: center; background: linear-gradient(90deg, transparent, rgba(18, 12, 6, 0.88) 18%, rgba(18, 12, 6, 0.88) 82%, transparent); border-top: 2px solid var(--player-color, var(--brass)); border-bottom: 2px solid var(--player-color, var(--brass)); animation: turn-banner-in 4.2s ease-in-out forwards; }

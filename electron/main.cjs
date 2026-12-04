@@ -281,6 +281,7 @@ for (const name of [
   "set-scene-image",
   "preload-scene-image",
   "own-picture-add",
+  "campaign-asset-add",
   "assistant-status",
   "assistant-ask",
   "assistant-stop",
