@@ -107,6 +107,7 @@ function createBookkeeping(table) {
       return { ok: false, reason: spent.reason };
     }
     await save(now, spent.data);
+    if (spent.short) say(`[AMMUNITION] ${now.name} has only ${plural(spent.fired, lib.bk.shotWord(spent.name, 1) || "shot")} for ${spent.fired + spent.short} shots: the rest of the volley has nothing to fire.`, "Combat");
     if (spent.reloaded) say(`[AMMUNITION] ${now.name} reloads the ${spent.weapon}: ${spent.left} rounds in it, ${plural(spent.spares, "spare magazine")} left.`, "Combat");
     else if (spent.low) say(`[AMMUNITION] ${now.name} is low on ${(!spent.magazine && lib.bk.shotWord(spent.name)) || spent.kind.label}: ${spent.left} left.`, "Combat");
     return { ok: true, ammo: spent.name, fired: spent.fired, left: spent.left, ...(spent.spares !== undefined ? { spares: spent.spares } : {}) };

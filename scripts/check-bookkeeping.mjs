@@ -89,6 +89,10 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
     const volley = bk.spendAmmo(d5, bow, "b", "Longbow", 3);
     const left = volley.ok ? bk.quantity(volley.data.inventorylist.a) + bk.quantity(volley.data.inventorylist.c) : -1;
     assert(volley.ok && volley.fired === 3 && left === 18, `three arrows from two stacks: ${JSON.stringify({ fired: volley.fired, left })}`);
+    // Short of arrows (1 left for a volley of 3): what was fired, and the shortfall said.
+    const last = { inventorylist: { b: bow.inventorylist.b, a: { name: "Arrows", subtype: "Ammunition", count: 1, carried: 1 } } };
+    const short = bk.spendAmmo(d5, last, "b", "Longbow", 3);
+    assert(short.ok && short.fired === 1 && short.short === 2, `one arrow for a volley of three: ${JSON.stringify({ fired: short.fired, short: short.short })}`);
   }
   // C&C's units: a quiver of 20 as one row; three fired across a unit's end come back as whole units.
   const cnc = rulesetFor("Castles & Crusades").bookkeeping;
