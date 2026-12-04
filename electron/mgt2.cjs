@@ -350,6 +350,7 @@ async function lifeAction(table, owner, { action = "view", name, fn, args, build
 const hooks = {
   isRecord: isMgt2,
   isCampaign: isMgt2Ruleset,
+  combat: { tracker: "traveller" },
   // A task (2d6 + DM + skill against the difficulty's number: dc, Average 8); bonus a modifier, advantage boon/bane.
   check: (table, record, ask, from) => taskMgt2(table, record, { skill: ask.skill, attribute: ask.attribute, difficulty: Number(ask.dc ?? ask.cl) || 8, modifier: Number(ask.bonus) || 0, boon: ask.advantage, label: ask.label }, from),
   levelUp: "Traveller has no levels: change a skill or a characteristic on the sheet (training, a new term).",

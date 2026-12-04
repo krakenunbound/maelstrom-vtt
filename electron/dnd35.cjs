@@ -120,6 +120,7 @@ async function edit35(table, record, changes, seat) {
 const hooks = {
   isRecord: is35,
   isCampaign: is35Ruleset,
+  combat: { tracker: "3.5e" },
   // Its check, save (fortitude, reflex, will) or skill against a DC.
   check: (table, record, ask, from) => check35(table, record, { kind: ask.kind, attribute: ask.attribute, skill: ask.skill, dc: ask.dc ?? ask.cl, bonus: ask.bonus, label: ask.label }, from),
   levelUp: (table, record, { from }) => levelUp35(table, record, from),

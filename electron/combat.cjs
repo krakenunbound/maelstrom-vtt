@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const path = require("path");
 const { pathToFileURL } = require("url");
 const { siege, siegeLibrary } = require("./siege.cjs");
+const rulesetHooks = require("./rulesetHooks.cjs");
 
 // The combat tracker, kept by the host, as CoreRPG's CombatManager runs it
 // with SiegeCore's rules:
@@ -441,19 +442,23 @@ function savedCombat(value) {
 // table: the table server's agent handle (records, roll, say, map).
 function createCombat({ saved, table, onChange = () => undefined }) {
   const state = savedCombat(saved);
+  // The campaign's game's combat hooks (its electron/<id>.cjs hooks.combat, docs/core-ui-design.md 4.7), read on
+  // every call (the campaign can change game): `tracker` names the tracker below it plays with; none, the core's (C&C).
+  const plays = () => rulesetHooks.forCampaign(table().ruleset?.())?.combat ?? {};
+  const tracker = () => plays().tracker ?? "";
   // The d20 family (D&D 5E, Descending Darkness) plays FG 5E's way.
-  const five = () => require("./dnd5e.cjs").isD20Ruleset(table().ruleset?.());
+  const five = () => tracker() === "5e";
   // Descending Darkness: no death saves; the dying bleed a Health each turn
   // until an ally steadies them (Wisdom 12) or they reach minus their maximum.
-  const bleeds = () => table().ruleset?.() === "Descending Darkness";
-  const astraOn = () => table().ruleset?.() === "Apeira Astra";
-  const mgtOn = () => table().ruleset?.() === "Traveller";
-  const cairnOn = () => table().ruleset?.() === "Cairn";
+  const bleeds = () => Boolean(plays().bleeds?.(table().ruleset?.()));
+  const astraOn = () => tracker() === "astra";
+  const mgtOn = () => tracker() === "traveller";
+  const cairnOn = () => tracker() === "cairn";
   // Fate Core and Fate Accelerated: conflicts by shifts, stress and consequences (electron/fateCombat.cjs).
-  const fateOn = () => require("./fate.cjs").isFateRuleset(table().ruleset?.());
+  const fateOn = () => tracker() === "fate";
   const fc = require("./fateCombat.cjs").createFateCombat({ table, state, record: (entry) => record(entry), find: (id) => find(id), mustGM: (seat) => mustGM(seat), targetsOf: (entry) => targetsOf(entry), changed: () => changed(), owner: (entry) => owner(entry) });
   // Ironsworn and Starforged: foes are ranked progress tracks, characters have health 0-5 and initiative (in control).
-  const ironOn = () => ["Ironsworn", "Starforged"].includes(table().ruleset?.());
+  const ironOn = () => tracker() === "ironsworn";
   // Cairn: morale checks made this fight, by faction ({ first, half }).
   const moraleDone = {};
   // The 2d6 games: Apeira Astra and Traveller share the tracker's rolls.
@@ -465,9 +470,9 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     if (linked?.type === "character") return Object.fromEntries(rm.PHYSICAL.map((stat) => [stat, num(linked.data?.characteristics?.[stat]?.score, 0)]));
     return linked ? rm.npcScores(linked.data) : null;
   };
-  const d35 = () => table().ruleset?.() === "D&D 3.5E";
-  const d2e = () => table().ruleset?.() === "AD&D 2E";
-  const dbf = () => table().ruleset?.() === "Basic Fantasy";
+  const d35 = () => tracker() === "3.5e";
+  const d2e = () => tracker() === "2e";
+  const dbf = () => tracker() === "basic";
   // A game defined by its books (packGame.cjs): its definition, or null.
   const pgGame = () => require("./packGame.cjs").gameNamed(table().ruleset?.());
   const pg = () => Boolean(pgGame());
@@ -3704,8 +3709,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     async rollInitFor(pick, seat, extra = {}) {
       const { engine, game, options: opts } = await options();
       const die = Math.max(2, Math.round(num(opts?.SIEGE_INIT_DIE, 10)));
-      // Forged in the Dark has no initiative: the action roll decides who acts (the Score panel instead of the tracker).
-      if (table().ruleset?.() === "Forged in the Dark") throw new Error("Forged in the Dark has no initiative: make action rolls (the GM's Score panel sets position and effect).");
+      // A game with no initiative (Forged in the Dark: the action roll decides who acts) says so.
+      if (plays().noInitiative) throw new Error(plays().noInitiative);
       // SiegeCore rollTrackerInit: the die, the initiative attribute's bonus
       // (SIEGE_INIT_STAT; none adds nothing) and the entry's own bonus.
       // Fate: no dice, the turn order by a skill (Notice; FAE Quick), or Empathy (Careful) in a mental conflict.

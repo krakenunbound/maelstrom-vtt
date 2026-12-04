@@ -320,6 +320,7 @@ async function actionCairn(table, record, action, args = {}, seat, from) {
 const hooks = {
   isRecord: isCairn,
   isCampaign: isCairnRuleset,
+  combat: { tracker: "cairn" },
   // A save, d20 at or under STR, DEX or WIL (a 1 succeeds, a 20 fails).
   check: (table, record, ask, from) => saveCairn(table, record, { attribute: ask.attribute, label: ask.label }, from),
   levelUp: "Cairn has no levels: a character grows from what happens to them (Scars, Growth, Downtime).",

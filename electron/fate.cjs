@@ -485,6 +485,7 @@ async function tableFate(table, action, args = {}, seat, from) {
 const hooks = {
   isRecord: isFate,
   isCampaign: isFateRuleset,
+  combat: { tracker: "fate" },
   // 4dF + the skill (or approach: attribute or skill) to overcome, against cl (or dc) as the opposition.
   async check(table, record, ask, from) {
     const rolled = await rollFate(table, record, { skill: ask.skill ?? ask.attribute, action: "overcome", opposition: ask.dc ?? ask.cl ?? 0, bonus: ask.bonus }, from);
