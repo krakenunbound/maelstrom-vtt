@@ -553,7 +553,28 @@ function validateProject(p) {
   const rawRegions = hasOwn(p, "regions") ? p.regions : [];
   const regions = Array.isArray(rawRegions) ? rawRegions.map(cleanRegion) : null;
   if (regions === null || regions.length > 2000) fail("Too many or invalid traps and regions.");
-  return { ...p, walls, regions };
+  const rawSounds = hasOwn(p, "sounds") ? p.sounds : [];
+  if (!Array.isArray(rawSounds) || rawSounds.length > 60) fail("Too many or invalid sounds (60 at most).");
+  return { ...p, walls, regions, sounds: rawSounds.map(cleanSound) };
+}
+// A sound placed on the map (studio/web/sounds.js; the table's mapState.cjs cleanMapSound keeps the same):
+// a library sound at x, y (map pixels), heard within radius feet.
+function cleanSound(s) {
+  if (!isDict(s)) fail("Invalid sound.");
+  const sound = String(s.sound ?? "").trim().slice(0, 300);
+  if (!sound) fail("A sound needs one from the library.");
+  const x = number(s, "x"), y = number(s, "y");
+  const clamp = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d);
+  return {
+    id: String(s.id || `s-${Math.random().toString(36).slice(2, 10)}`).slice(0, 64),
+    name: String(s.name || sound.split("/").pop() || "Sound").slice(0, 80),
+    sound,
+    x: Math.round(x),
+    y: Math.round(y),
+    radius: Math.round(clamp(s.radius, 5, 1000, 30)),
+    volume: Math.round(clamp(s.volume, 0, 1, 0.8) * 100) / 100,
+    ...(s.on === false ? { on: false } : {}),
+  };
 }
 
 // ---------------------------------------------------------------------------

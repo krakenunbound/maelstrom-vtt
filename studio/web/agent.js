@@ -75,13 +75,14 @@ window.KrakenStudioAgent = (() => {
     const out = []; for (let i = 0; i < w.points.length; i += 2) out.push([sq(w.points[i]), sq(w.points[i + 1])]);
     return {id: w.id, type: w.type, points: out, ...(w.flags.length ? {flags: w.flags} : {}), ...(w.groupId ? {art: true} : {})};
   }
+  const soundView = s => ({id: s.id, name: s.name, sound: s.sound, at: [sq(s.x), sq(s.y)], radius: s.radius, volume: s.volume, ...(s.on === false ? {on: false} : {})});
   function summary(detail) {
     const p = S().project;
     const view = {name: p.name, squares: [sq(p.width), sq(p.height)], grid: p.grid, pixels: [p.width, p.height], background: p.background,
       ambient: p.ambient?.preset ?? null, tab: window.KrakenShell?.active,
       counts: {objects: p.objects.length, walls: p.walls.filter(w => !['door', 'secret', 'window'].includes(w.type)).length,
         doors: p.walls.filter(w => w.type === 'door' || w.type === 'secret').length, windows: p.walls.filter(w => w.type === 'window').length,
-        lights: p.lights.length, effects: p.effects.length, regions: (p.regions || []).length},
+        lights: p.lights.length, effects: p.effects.length, regions: (p.regions || []).length, sounds: (p.sounds || []).length},
       layers: (p.layers || []).map(l => ({id: l.id, name: l.name, objects: p.objects.filter(o => o.layer === l.id).length, ...(l.visible === false ? {hidden: true} : {}), ...(l.locked ? {locked: true} : {})}))};
     if (detail !== false) {
       view.objects = p.objects.map(objectView);
@@ -89,6 +90,7 @@ window.KrakenStudioAgent = (() => {
       view.lights = p.lights.map(l => ({id: l.id, at: [sq(l.x), sq(l.y)], preset: l.preset, color: l.color, bright: l.bright, dim: l.dim, ...(l.animation ? {animation: l.animation} : {}), ...(l.on === false ? {on: false} : {})}));
       view.effects = p.effects.map(e => ({id: e.id, type: e.type, name: e.name, settings: e.settings, masked: !!e.mask}));
       view.regions = (p.regions || []).map(r => ({id: r.id, kind: r.kind, name: r.name, points: r.points.reduce((a, v, i) => (i % 2 ? a[a.length - 1].push(sq(v)) : a.push([sq(v)]), a), [])}));
+      view.sounds = (p.sounds || []).map(soundView);
     }
     return view;
   }
@@ -124,13 +126,14 @@ window.KrakenStudioAgent = (() => {
     const offGrid = p.walls.filter(w => w.points.some((v, i) => { const off = Number(p.gridOffset?.[i % 2 ? 'y' : 'x']) || 0, h = G / 2; return Math.abs(((v - off) / h) - Math.round((v - off) / h)) > 0.02; }));
     if (offGrid.length) notes.push(`${offGrid.length} walls have points off the half-square lines (fine for caves; for built rooms keep walls on the grid so the art lines up).`);
     if (!p.lights.length) notes.push('no lights: a dungeon with no light sources plays pitch dark.');
+    for (const s of p.sounds || []) if (s.x < 0 || s.y < 0 || s.x > p.width || s.y > p.height) notes.push(`sound ${s.name} (${s.id}) is off the map.`);
     // Where the art came from: maps that ship with Kraken use the shipped packs alone.
     const sources = new Set(p.objects.map(o => o.wallPath?.assetId || o.sourceArt || o.assetId));
     const outside = [...sources].map(id => S().assets.find(a => a.id === id)).filter(a => a && !a.internal && !SHIPPED.has(a.sourcePack) && !/^(Layout |Terrain brush|Terrain fill|Wall - |Path - )/.test(a.name));
     const art = {shipped: [...sources].filter(id => SHIPPED.has(S().assets.find(a => a.id === id)?.sourcePack)).length, outside: outside.map(a => `${a.name} (${a.sourcePack || 'own'})`)};
     if (outside.length) notes.push(`${outside.length} pieces of art are not from the shipped packs (${art.outside.slice(0, 6).join(', ')}): fine for the GM's own maps, never in a map that ships with Kraken.`);
     if (!p.objects.some(o => !o.floor && !o.wallPath)) notes.push('no props at all: the map is bare floor.');
-    return {ok: notes.length === 0, notes, art};
+    return {ok: notes.length === 0, notes, art, sounds: (p.sounds || []).length};
   }
   const WALLART_PATH = o => window.KrakenWallArt.isPath(S().assets.find(a => a.id === o.wallPath?.assetId));
 
@@ -435,11 +438,18 @@ window.KrakenStudioAgent = (() => {
       const r = window.KrakenRegions.add(outline.flatMap(v => [v.x, v.y]), {kind, name, note, cost, to, trap});
       return {region: r.id, kind: r.kind, name: r.name, ...(r.trap ? {trap: r.trap} : {})};
     },
+    // A sound from the table's library looping at a point (the Sounds tool): radius in feet, volume 0..1.
+    async sound({at, sound, radius, volume, name, on}) {
+      const found = await window.KrakenSounds.find(sound), c = pt(at, 'at');
+      const s = window.KrakenSounds.add({sound: found.id, name: name || found.name, x: c.x, y: c.y, ...(radius !== undefined ? {radius: num(radius, 'radius')} : {}),
+        ...(volume !== undefined ? {volume: num(volume, 'volume')} : {}), ...(on === false ? {on: false} : {})});
+      return soundView(s);
+    },
     // Change anything by id: art (at, size, rotation, opacity, layer, name, hidden), a light's settings,
     // a wall's type or flags (open, locked...), an effect's settings, a region's name or note.
-    update({id, ...f}) {
+    async update({id, ...f}) {
       const p = S().project;
-      const key = ['objects', 'walls', 'lights', 'effects', 'regions'].find(k => (p[k] || []).some(o => o.id === id));
+      const key = ['objects', 'walls', 'lights', 'effects', 'regions', 'sounds'].find(k => (p[k] || []).some(o => o.id === id));
       if (!key) throw Error(`Nothing on the map has id ${id}.`);
       const index = p[key].findIndex(v => v.id === id);
       const current = p[key][index];
@@ -513,6 +523,14 @@ window.KrakenStudioAgent = (() => {
         const normalized = window.KrakenWeather.normalize(candidate, p.width, p.height);
         S().snapshot();
         p.effects[index] = normalized;
+      } else if (key === 'sounds') {
+        const patch = {};
+        for (const k of ['name', 'radius', 'volume', 'on']) if (f[k] !== undefined) patch[k] = f[k];
+        if (f.sound !== undefined) patch.sound = (await window.KrakenSounds.find(f.sound)).id;
+        if (f.at) Object.assign(patch, pt(f.at));
+        const normalized = window.KrakenSounds.normalize({...current, ...patch});
+        S().snapshot();
+        p.sounds[index] = normalized;
       } else {
         const patch = {...f};
         if (patch.points) patch.points = pts(patch.points, 'points').flatMap(v => [v.x, v.y]);
@@ -531,7 +549,7 @@ window.KrakenStudioAgent = (() => {
       for (const w of p.walls) if (w.groupId && groups.has(w.groupId)) gone.add(w.id);
       for (const o of p.objects) if (o.doorId && gone.has(o.doorId)) gone.add(o.id);
       let n = 0;
-      for (const k of ['objects', 'walls', 'lights', 'effects', 'regions']) if (p[k]) { const before = p[k].length; p[k] = p[k].filter(o => !gone.has(o.id)); n += before - p[k].length; }
+      for (const k of ['objects', 'walls', 'lights', 'effects', 'regions', 'sounds']) if (p[k]) { const before = p[k].length; p[k] = p[k].filter(o => !gone.has(o.id)); n += before - p[k].length; }
       done();
       return {removed: n};
     },

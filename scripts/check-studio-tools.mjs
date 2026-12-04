@@ -108,6 +108,14 @@ try {
   const fx = await studio("weather", { type: "rain", settings: { RainIntensity: 0.6 }, areas: [{ rect: { x: 9, y: 1, width: 2, height: 6 } }] });
   const region = await studio("region", { kind: "trap", rect: { x: 6, y: 5, width: 1, height: 1 }, name: "Pressure plate", note: "Darts" });
   assert(fx.effect && region.region, "weather and region");
+  // sound: a loop from the table's library (any ambience the GM has; a made-up id where the library has none).
+  try {
+    const sound = await studio("sound", { at: [3, 3], sound: "ambience/Cave/drips.ogg", radius: 20, volume: 0.6, name: "Drips" });
+    assert(sound.radius === 20 && sound.volume === 0.6 && sound.at[0] === 3, `sound: its fields ${JSON.stringify(sound)}`);
+  } catch (error) {
+    if (!/no sound/i.test(String(error?.message))) throw error;
+    console.log(`sound: skipped, ${error.message}`);
+  }
 
   // map and check: read back in squares; the quality rules.
   let map = await studio("map", {});

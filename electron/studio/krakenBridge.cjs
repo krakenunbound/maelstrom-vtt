@@ -207,7 +207,7 @@ const sessions = new Map();
 // A project for the editor from the image's master: Map Studio's own when it
 // saved one (its walls, lights and weather the master's now), else made new.
 function projectFor({ view, pictureId, size, name }) {
-  const { scene, walls, lights, fx, studio, regions = [] } = view;
+  const { scene, walls, lights, fx, studio, regions = [], sounds = [] } = view;
   const origin = originOf(scene);
   const grid = Number(scene.grid?.size) || 70;
   const kept = studio?.project && typeof studio.project === "object" ? JSON.parse(JSON.stringify(studio.project)) : null;
@@ -247,6 +247,9 @@ function projectFor({ view, pictureId, size, name }) {
   // The table's regions are the truth too (the GM may have changed one there);
   // a project saved before the table kept regions keeps its own.
   if (regions.length || !kept || studio?.regionsKept) project.regions = studioRegions(regions, origin);
+  // The sounds placed on the table's map, the same way (the GM may have placed one there since).
+  // soundsSeen: this project holds the table's sounds, so none left in it is none (a sound deleted in Map Studio goes).
+  if (sounds.length || !kept || studio?.soundsKept) Object.assign(project, { sounds: studioSounds(sounds, origin), soundsSeen: true });
   // Map Studio's own weather is richer (brush masks, FG's every setting): kept
   // while Kraken's FX are what it saved; else Kraken's FX as Map Studio's.
   // (Weather Map Studio cannot hold is left out of the comparison: the table keeps it.)
@@ -260,7 +263,10 @@ const fxKey = (layer) => `${layer.type}|${layer.mask?.use ? layer.mask.polygons?
 // Saved from the editor: the master's walls, lights, weather and regions, and the project.
 function masterFrom(project, scene) {
   const origin = originOf(scene);
-  return { walls: krakenWalls(project.walls, origin), lights: krakenLights(project.lights, origin), fx: krakenFx(project.effects, origin), regions: krakenRegions(project.regions, origin) };
+  // sounds: null when the project has no list; an empty one counts only where the table had Map Studio's sounds
+  // (soundsKept) or the project held the table's (soundsSeen): mapState.cjs fromStudio.
+  const sounds = Array.isArray(project.sounds) ? krakenSounds(project.sounds, origin) : null;
+  return { walls: krakenWalls(project.walls, origin), lights: krakenLights(project.lights, origin), fx: krakenFx(project.effects, origin), regions: krakenRegions(project.regions, origin), sounds };
 }
 
 // --- regions ------------------------------------------------------------------
@@ -292,6 +298,22 @@ function studioRegions(regions, origin) {
   }));
 }
 
+// --- sounds -------------------------------------------------------------------
+// Map Studio's Sounds (studio/web/sounds.js) are the table's placed sounds (mapState.cjs
+// cleanMapSound): the same fields, radius in feet; only their point moves by the grid's origin.
+const soundOf = (s, dx, dy) => ({
+  id: String(s.id ?? uid("s")).slice(0, 64),
+  name: String(s.name ?? "").slice(0, 80),
+  sound: String(s.sound ?? ""),
+  x: Math.round(Number(s.x) + dx),
+  y: Math.round(Number(s.y) + dy),
+  radius: Number(s.radius),
+  volume: Number(s.volume),
+  ...(s.on === false ? { on: false } : {}),
+});
+const krakenSounds = (sounds, origin) => (Array.isArray(sounds) ? sounds : []).map((s) => soundOf(s, origin.x, origin.y));
+const studioSounds = (sounds, origin) => (sounds ?? []).map((s) => soundOf(s, -origin.x, -origin.y));
+
 // Whether the project paints anything beyond the image's own picture (so its
 // picture must be saved): objects other than the picture, or the picture moved.
 function paintsArt(project) {
@@ -307,4 +329,4 @@ function openSession(info) {
 }
 const session = (token) => sessions.get(String(token ?? "")) ?? null;
 
-module.exports = { openSession, session, projectFor, masterFrom, paintsArt, studioWalls, krakenWalls, studioLights, krakenLights, studioEffects, krakenFx, krakenRegions, studioRegions, originOf };
+module.exports = { openSession, session, projectFor, masterFrom, paintsArt, studioWalls, krakenWalls, studioLights, krakenLights, studioEffects, krakenFx, krakenRegions, studioRegions, krakenSounds, studioSounds, originOf };

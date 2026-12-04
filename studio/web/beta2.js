@@ -512,7 +512,7 @@
     if(recoveryOwner===p && recoveryRevision===S.revision)return;
     recoveryOwner=p;recoveryRevision=S.revision;
     const document=JSON.stringify(p);if(document===lastDocument)return;lastDocument=document;clearTimeout(saveTimer);
-    if(p.projectId||p.atlas||p.objects.length||p.walls.length||p.lights.length||p.effects.length||p.regions?.length||p.rehearsals?.length)saveTimer=setTimeout(()=>saveProject(false),1800);
+    if(p.projectId||p.atlas||p.objects.length||p.walls.length||p.lights.length||p.effects.length||p.regions?.length||p.sounds?.length||p.rehearsals?.length)saveTimer=setTimeout(()=>saveProject(false),1800);
   }
   async function projects(){
     const dialog=$('#projectDialog'),list=$('#projectList');list.textContent='Loading...';dialog.showModal();

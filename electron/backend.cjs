@@ -617,7 +617,7 @@ async function studioUrl() {
       ddFolders: studioSettings().dungeondraftFolders,
       packFolders: studioSettings().packFolders,
     };
-    options.kraken = { open: studioOpen, save: studioSave, pick: studioPick, adopt: studioAdopt, floor: studioFloor };
+    options.kraken = { open: studioOpen, save: studioSave, pick: studioPick, adopt: studioAdopt, floor: studioFloor, sounds: () => sounds().list("ambience") };
     studioServer = createStudioServer({ ...options, port: 47821 }).catch(() => createStudioServer({ ...options, port: 0 }));
     studioServer.catch(() => {
       studioServer = null;
