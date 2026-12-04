@@ -1302,10 +1302,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const burning = bookkeeping().burningOut(Math.floor((Math.max(0, Number(minutes) || 0) * 60) / combat.roundSeconds()));
     const rounds = combat.passTime(minutes);
     if (rounds <= 0) return;
-    for (const token of map.tokensWithEffects()) {
-      const kept = combat.tickList(map.tokenEffects(token.id), rounds, token);
-      map.setTokenEffects(token.id, kept);
-    }
+    for (const token of map.tokensWithEffects()) map.setEffectsOn(token, combat.tickList(token.effects ?? [], rounds, token));
     // After the day's meals are kept (both change the bearer's pack).
     if (burning.length) void fed.then(() => bookkeeping().relight(burning)).catch(() => undefined);
   }

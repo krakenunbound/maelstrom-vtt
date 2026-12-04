@@ -104,7 +104,8 @@ async function partyView(table, seat = null) {
     ...(noCarried ? { carried: false } : {}),
     inventory: noCarried ? [] : partyInventory(members),
     // The parcel (FG's Loot): a player sees an unidentified item by its unidentified name until the GM identifies it.
-    parcel: seat?.role === "dm" ? party.data.parcel ?? { coins: {}, items: {} } : playersParcel(party.data.parcel),
+    // No seat is the GM's view (the table sends it so), as viewFor reads it.
+    parcel: !seat || seat.role === "dm" ? party.data.parcel ?? { coins: {}, items: {} } : playersParcel(party.data.parcel),
     // The party's name and its token (art id) for big maps: a city or a region, where the party is.
     name: String(party.name ?? "Party"),
     token: typeof party.data.token === "string" ? party.data.token : "",
