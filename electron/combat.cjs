@@ -3120,8 +3120,9 @@ function createCombat({ saved, table, onChange = () => undefined }) {
   function textSpellLevel(spellData, data) {
     if (Number.isFinite(Number(spellData.level))) return Math.max(0, Math.round(Number(spellData.level)));
     const levels = [...String(spellData.level ?? "").matchAll(/([A-Za-z/ -]+?)\s+(\d)/g)].map(([, names, level]) => ({ names: names.toLowerCase(), level: Number(level) }));
-    const classes = (data.classes ?? []).map((item) => String(item.name ?? "").toLowerCase());
-    const mine = levels.find((row) => classes.some((name) => row.names.includes(CLASS_SHORT[name] ?? name.slice(0, 3))));
+    // Basic Fantasy keeps one class by name (className), and its spells say "Cleric 2" whole.
+    const classes = (data.classes ?? (data.className ? [{ name: data.className }] : [])).map((item) => String(item.name ?? "").toLowerCase());
+    const mine = levels.find((row) => classes.some((name) => row.names.includes(CLASS_SHORT[name] ?? name.slice(0, 3)) || name.includes(row.names.trim())));
     return mine?.level ?? (levels.length ? Math.min(...levels.map((row) => row.level)) : 1);
   }
   async function castText(who, spellName, seat, from, castOpts = {}) {
