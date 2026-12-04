@@ -8,6 +8,9 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Dice land readable:** a die that comes to rest turns its number upright up the screen, as a player sets a die straight (at once with less motion; the d4, read at its corners, is left as it lies).
+- **Fixed:** no account is made under the table's own names (GM, DM, Combat...); a player's character file is held to 4 MB; a token's move log keeps 200 steps, so a long walk undoes in one go.
+
 ## 1.0.0: The first full release
 
 Everything on the to-do list for 1.0, the bug lists worked through, and every game played end to end. New since beta 8, among much else: a token ring with a condition grid, shops, handouts, search inside books, Getting started and a tour, accessibility settings, a turn timer, Worldbuilding's own sheet, Game Options in Settings, Map Studio sounds, moon phases, token shapes, Foundry and Fantasy Grounds imports, loads and ammunition in more games, and damage cards in every game. The road there, with its backups, is in [docs/release-1.0.md](docs/release-1.0.md).
