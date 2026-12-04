@@ -35,8 +35,8 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [x] Magical darkness as an effect on a token (map darkness areas exist). **Done (1.0):** Darkness and Deeper Darkness effects (check-carried-light-dark).
 - [x] Lights carried by items (for now the light goes on the bearer). **Done (1.0):** an equipped light item lights its bearer's token.
 - [x] 3.5E spell resistance for spells cast from their text. **Done (1.0):** the caster level check on spells cast from text (check-dnd35).
-- [ ] Basic Fantasy spells are book pages, not records, so its casting has
-      nothing to cast yet.
+- [x] Basic Fantasy spells are book pages, not records, so its casting has
+      nothing to cast yet. **Done (1.0):** 105 spell records with their saves; Cast from the prepared list (check-bfrpg-spells).
 - [x] Damage cards for every game's damage lines (only 5E damage and heals,
       and spells cast from text, get one now). **Done (1.0):** 3.5E, 2E, Basic Fantasy, C&C, Traveller, CoreRPG-style damage roll with a card.
 - [x] Effects on tokens in scenes that aren't open catch up on game time only
@@ -47,9 +47,9 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 
 - [x] **FG map grid size:** decided (2026-11-20): follow FG's record (its grid size,
       offset and scale), even where it is finer than the artist's printed squares.
-- [ ] More party token art (the Party folder has 14: banners, flags, fantasy,
+- [x] More party token art (the Party folder has 14: banners, flags, fantasy,
       horror and sci-fi groups); a way for the GM to add their own there from
-      Folders.
+      Folders. **Done (1.0):** the GM adds their own in Documents/Kraken VTT/Tokens/Party (My tokens · Party in the picker). More of Maelstrom's own art waits on the GM (art is made with the GM).
 - [x] The Complete Book of Necromancers (an FG module) names three pictures from
       its author's campaign folder; two are not in the module at all, the third is
       under another folder. A page picture that is not found could be looked up by
