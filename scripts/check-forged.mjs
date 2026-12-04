@@ -114,7 +114,8 @@ const refused = async (name, args) => {
   return result.isError ? result.content[0].text : null;
 };
 const agent = server.agent;
-const force = (...values) => agent.dice.force(values);
+// Each forced roll starts clean: a die left over from the roll before (a smaller pool than forced) never leaks in.
+const force = (...values) => (agent.dice.clearForced?.(), agent.dice.force(values));
 const said = (pattern) => agent.chatLog(400).some((line) => pattern.test(`${line.text ?? ""} ${line.roll?.label ?? ""}`));
 const data = (id) => agent.records.get(id).data;
 const forged = (id, action, args = {}) => tool("kraken_forged", id ? { id, action, args } : { action, args });
