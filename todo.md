@@ -82,8 +82,8 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [x] Full-text search across every active book. **Done (1.0):** Books window magnifier; kraken_books find; check-book-search.
 - [ ] An Options tab built from each manifest's option list (SiegeCore's
       hidden options, 5E, 2E).
-- [ ] Encounter "Place on this map" saves where tokens stand now; clicking
-      spots on the map for each NPC is not built.
+- [x] Encounter "Place on this map" saves where tokens stand now; clicking
+      spots on the map for each NPC is not built. **Done (1.0):** Pick spots (check-encounter-spots).
 - [x] Two items with the same name, one identified and one not, can show the
       unidentified name in tracker and chat lines.
 - [ ] Lower: story templates, Foundry JSON import, PDF pages, a shop, editing
@@ -175,7 +175,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 - [ ] A Lights list to drag onto tokens (FG's token lights); the presets are in the token's light menu now.
 - [x] Moon phases on the calendar (each world's moons and their cycles, from its books). **Done (1.0):** each world's moons drawn by day (check-moons).
 - [x] A table's result dragged onto a sheet field (it drags into notes and chat as text today). **Done (1.0):** the core Field takes the drop.
-- [ ] FG's encounter **Random** (an encounter rolled up) and **Quick Map** (a picture, the encounter, the party's and the enemies' spots on a 3x3 grid, made into a map).
+- [x] FG's encounter **Random** (an encounter rolled up) and **Quick Map** (a picture, the encounter, the party's and the enemies' spots on a 3x3 grid, made into a map). **Done (1.0):** Random was done; Quick Map added.
 - [x] Faction icons to drag onto creatures (FG's tracker menu); a click on the side cycles it now. **Done (1.0):** friend/neutral/foe icons in the tracker footer, dropped on a row or a token.
 - [ ] Portraits and tokens for the bundled adventures' creatures (Cinder Barrow, Empty Watchtower, Mill at Hob's Ford, Silent Hulk, Salvage Rights, Lamp in the Rock).
 - [x] Containers nested inside containers (Foundry's dnd5e has them); a vehicle sheet of its own (Foundry's vehicle actor); a per-player light mode (Foundry's colour scheme). **Done (1.0):** nested containers with weight roll-up and loop refusal; a vehicle sheet and a per-player light mode (each person's own theme, done) stay apart.

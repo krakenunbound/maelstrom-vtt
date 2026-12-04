@@ -8,6 +8,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 Collected here until the next major release.
 
+- **Encounters: Pick spots and Quick Map.** Pick spots: click a square for each creature in turn; the encounter keeps the spots for that map, and Add to tracker uses the tokens standing there. Quick Map: a picture made a map, with the party and the enemies placed in zones you pick on a 3x3 grid.
 - **Magical darkness on a creature:** Darkness and Deeper Darkness are effects in the Effects window; dropped on a creature, the darkness moves with its token and hides what is inside from normal sight (Devil's Sight, truesight and blindsight see in).
 - **Lights carried by items:** an equipped torch or candle, or a lantern or lamp with oil in the pack, lights its bearer's token by itself; unequipped or dropped, the light goes out.
 - **Turn timer** (Settings > Combat, off by default): each turn counts down on every screen, with a chime and Time at zero, and can end the turn by itself. `kraken_table_options` turnTimer, turnTimerEnd.
