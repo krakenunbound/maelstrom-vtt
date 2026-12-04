@@ -149,7 +149,7 @@ the core UI plan in [docs/core-ui-design.md](docs/core-ui-design.md).
 ## Known bugs and rough edges
 
 - [x] verify-table-play-ui fails since alpha.91 or earlier: a player's drawn circle does not resize by its handle (the handle is under the pointer and receives it; the update does not reach the host), and at alpha.91 a right-click on a drawing did not remove it. Find the cause in MapView's pointer handlers. **Done (1.0):** passes again (2026-12-03); the test only expected Death Markers as its own window.
-- [ ] e2e: Worldbuilding stops at "launch the GM's app" (no agent.json) and its parcel step calls ctx.shot before it is set.
+- [x] e2e: Worldbuilding stops at "launch the GM's app" (no agent.json) and its parcel step calls ctx.shot before it is set. **Done (1.0):** Worldbuilding passes all 17 steps on its new sheet.
 
 - [x] Forged sheet: the Harm panel covers the trauma "Mark" button while a
       trauma is pending.

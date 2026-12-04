@@ -779,6 +779,8 @@ export const RULESETS = {
       await seat.waitForSelector('[data-action="new-character"]', { timeout: 10000 });
       await seat.click('[data-action="new-character"]');
       await seat.waitForSelector("[data-character]", { timeout: 20000 });
+      // Character Selection stays open beside it and can cover the sheet's tab rail: closed, as a player would.
+      await seat.locator('[aria-label="Close Character Selection"]').first().click({ timeout: 3000 }).catch(() => undefined);
       // No wizard in a game of the GM's own (FG's CoreRPG has none): the player writes the gear in.
       await seat.click('[data-sheet-tab="inventory"]');
       ctx.bought = [];
