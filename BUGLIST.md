@@ -61,7 +61,7 @@ Run 2026-11-25 after the fixes: `verify-cards-ui` (the GM's long rest), `verify-
 
 ## Found writing the guides (2026-12-04)
 
-Found by the agents writing `skills/` against the code; all fixed the same day.
+Found by the agents writing `skills/` against the code (35: by the player Getting started test); all fixed the same day.
 
 | # | Severity | Bug | Found by | State |
 |---|---|---|---|---|
@@ -76,4 +76,5 @@ Found by the agents writing `skills/` against the code; all fixed the same day.
 | 32 | low | `kraken_map_studio` `kraken` action says it gives each floor its own map; only the editor's Save to Maelstrom button does | map guide | Fixed (2026-12-04): the descriptions say the `kraken` action saves the floor in view; the editor's button saves every floor |
 | 33 | low | `kraken_art`'s description says art is "found in the FG data folder"; it lists every root and art pack | art guide | Fixed (2026-12-04): it names the roots it lists |
 | 34 | low | A file in Tokens named after a Maelstrom creature ties with the Monsters pack's picture (picked by seed) instead of winning | art guide | Fixed (2026-12-04): the GM's own picture of that name wins every seed (`check-my-art-folders`) |
+| 35 | medium | A player's token vanished from their map: a map update held back while 3D dice land (same token positions) was applied up to 4 s later even when a newer update had come, so an older map (no token, even no scene) landed over the newer one | the player Getting started test | Fixed (2026-12-04): a held map is applied only if no newer one came (`mapSeq` in useSession.ts); `verify-player-start-ui` |
 

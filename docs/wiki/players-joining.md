@@ -13,6 +13,15 @@ This page is for players. You need only a web browser on a desktop or laptop com
 
 If you lose your connection, Maelstrom shows *Reconnecting…* and puts you back in the same seat by itself. If you closed the tab, open the address again: you come back to the same seat.
 
+## Getting started (players)
+
+The first time you sit down, a **Getting started** card at the bottom right lists five things to try: take
+your character, find your token on a shared map, roll some dice, say hello in chat, and make the screen
+yours (theme, dice, sounds, text size). Each ticks itself when you do it; ▶ takes a short tour of what a
+player has (the sidebar, the map, chat and dice, your characters, the party and your settings). Close it with
+its X; **Settings > You > Getting started** shows it again. It is yours alone: the GM has their own, with the
+GM's steps.
+
 ## Your character
 
 - Open **Characters**. It shows Character Selection: your characters, and those the GM has released. Click a released one to look it over; press **Take** to make it yours.

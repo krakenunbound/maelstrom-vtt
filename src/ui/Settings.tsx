@@ -254,6 +254,19 @@ export function SettingsWindow({ session }: { session: Session }) {
             <YouAtTheTable session={session} />
             <AccessibilitySettings />
             <CardsSetting />
+            {/* A player's own Getting started (PlayerGettingStarted): the GM's is under Table & Tools. */}
+            {!gm ? (
+              <SettingsSection title="Getting started" setting="player-getting-started">
+                <div className="settings-tools-row">
+                  <button type="button" className="settings-button" data-setting="player-getting-started-show" title="The Getting started card again: your character, your token, dice, chat and your own settings, ticked as you do them" onClick={() => void agentCommands.run({ kind: "player-getting-started", action: "open" }).catch(() => undefined)}>
+                    Show the checklist again
+                  </button>
+                  <button type="button" className="settings-button" data-setting="player-getting-started-tour" title="A short tour: the sidebar, the map, chat and dice, your characters, the party and your settings" onClick={() => void agentCommands.run({ kind: "player-getting-started", action: "tour", stop: 0 }).catch(() => undefined)}>
+                    Take the tour
+                  </button>
+                </div>
+              </SettingsSection>
+            ) : null}
           </>
         ) : null}
 
