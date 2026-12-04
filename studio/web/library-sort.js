@@ -15,12 +15,20 @@
   const isDD = a => a.sourcePack === 'Dungeondraft';
   const ddPack = a => String((a.tags || [])[1] || 'Dungeondraft');
   const ddKind = a => String((a.tags || [])[2] || '').toLowerCase();
+  // Art from a pack (.mod, or an art pack's map art): not Dungeondraft's, FG's maps' or the GM's own pictures.
+  const isPackArt = a => !!a && !isDD(a) && a.sourcePack !== 'Fantasy Grounds' && a.sourcePack !== 'Imported artwork';
+  // A pack folder named after a kind (any case: images/Furniture, images/Effects & lights/Braziers), in every pack.
+  const FOLDER_KINDS = KINDS.filter(k => !['Imported', 'FG map art', 'Other'].includes(k));
+  function folderKind(a) {
+    const cat = String(a?.category || '').replace(/^images\//i, '').toLowerCase();
+    return FOLDER_KINDS.find(k => k.toLowerCase() === cat) || FOLDER_KINDS.find(k => k.toLowerCase() === cat.split('/')[0]) || '';
+  }
 
   function kindOf(a) {
     const name = String(a.name || ''), cat = String(a.category || '').replace(/^images\//, '');
     if (a.sourcePack === 'Fantasy Grounds') return 'FG map art';
-    if (OWN_PACKS.has(a.sourcePack) && KINDS.includes(cat)) return cat;
     if (a.sourcePack === 'Imported artwork') return /^Wall - /.test(name) ? 'Walls' : /^Path - /.test(name) ? 'Paths' : 'Imported';  // drawn with the Wall tool
+    if (isPackArt(a) && folderKind(a)) return folderKind(a);
     const dd = isDD(a) ? ddKind(a) : '';
     if (DD_KINDS[dd]) return DD_KINDS[dd];
     if (cat === 'Markers') return 'Markers';
@@ -36,6 +44,25 @@
     if (cat.startsWith('Forge ')) return 'Objects';
     return 'Other';
   }
+  // Wall art and paths (the Wall tool repeats a strip along a line), the same in every pack: a pack's Walls
+  // folder (its _end pictures are end caps, not walls) and Paths folder, Dungeondraft's walls and paths, and
+  // elsewhere a picture whose name has both "wall" and "brush".
+  function isPath(a) {
+    if (!a) return false;
+    if (isDD(a)) return (a.tags || []).some(t => String(t).toLowerCase() === 'paths');
+    return isPackArt(a) && folderKind(a) === 'Paths';
+  }
+  function isWallArt(a) {
+    if (!a) return false;
+    const tags = (a.tags || []).map(t => String(t).toLowerCase());
+    if (isDD(a)) return (tags.includes('walls') && !/_end$/i.test(a.name)) || tags.includes('paths');
+    if (isPackArt(a) && folderKind(a) === 'Walls') return !/_end$/i.test(a.name);
+    if (isPath(a)) return true;
+    return /wall/i.test(a.name) && /brush/i.test(a.name);
+  }
+  // A wall strip's end cap: the picture of the same name with _end, beside it in its pack.
+  const capOf = (a, assets) => (a && (isDD(a) || isPackArt(a)) ? assets.find(v => v.sourcePack === a.sourcePack && v.category === a.category && v.name === a.name + '_end') || null : null);
+
   // A key for the source, and the name shown for it.
   const sourceOf = a => isDD(a) ? 'dd:' + ddPack(a) : String(a.sourcePack || 'Other');
   function sourceLabel(key) {
@@ -50,7 +77,7 @@
     return String(a.name || '').localeCompare(String(b.name || ''), undefined, {numeric: true, sensitivity: 'base'});
   };
 
-  const api = {KINDS, OWN_PACK, OWN_PACKS, kindOf, sourceOf, sourceLabel, byName};
+  const api = {KINDS, OWN_PACK, OWN_PACKS, kindOf, sourceOf, sourceLabel, byName, isPath, isWallArt, capOf};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KrakenLibrarySort = api;
 })(this);

@@ -253,12 +253,12 @@ function readBody(req, length) {
   });
 }
 
-async function createStudioServer({ webRoot, dataDir, packsDir = null, examplesDir = null, fgDataFolder = null, ddFolders = null, packFolders = null, port = 0, maxBody = null, kraken: krakenSide = null } = {}) {
+async function createStudioServer({ webRoot, dataDir, packsDir = null, examplesDir = null, fgDataFolder = null, ddFolders = null, packFolders = null, artPacksDir = null, port = 0, maxBody = null, kraken: krakenSide = null } = {}) {
   if (!webRoot) throw new Error("Map Studio needs its web folder.");
   kraken = krakenSide;
   if (maxBody) assets.limits.MAX_BODY = maxBody;
   // Started now; a failure shows up as an error on each API call.
-  assets.configure({ dataDir, packsDir, examplesDir, fgDataFolder, ddFolders, packFolders }).catch(() => {});
+  assets.configure({ dataDir, packsDir, examplesDir, fgDataFolder, ddFolders, packFolders, artPacksDir }).catch(() => {});
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");

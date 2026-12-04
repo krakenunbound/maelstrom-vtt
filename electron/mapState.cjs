@@ -1644,6 +1644,14 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     squareCenter,
     squareOf,
     squareSize: () => (scene ? geometry.gridSize(scene) : 0),
+    // A grid corner (col, row: its top-left square's), on the grid as the GM set it: its offset, a cell's
+    // width and (unlinked) its own height. Null on a hex grid (no square corners there); a map with its grid
+    // turned off (none) still counts squares of its size.
+    squareCorner(col, row) {
+      if (!scene || geometry.gridKind(scene).startsWith("hex")) return null;
+      const origin = geometry.gridOrigin(scene);
+      return { x: origin.x + Number(col) * geometry.gridSize(scene), y: origin.y + Number(row) * geometry.gridSizeY(scene) };
+    },
     // A new scene from the GM. Its Foundry tokens and lights become the
     // table's the first time it is shown; after that the table's own are kept.
     setScene(next) {
@@ -2430,7 +2438,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     },
     // picture: the painted picture; false: Map Studio paints nothing now (the base picture again); null: unchanged.
     // grid: the square size and offset Map Studio lined up with the picture.
-    fromStudio({ walls = [], lights = [], fx = [], regions = null, sounds = null, project = null, picture = null, of = null, grid = null }) {
+    fromStudio({ walls = [], lights = [], fx = [], regions = null, sounds = null, project = null, picture = null, of = null, grid = null, darkness = null }) {
       // Into the open scene, or (of) a map's master that is not open now: the same master wherever it is shown.
       const open = scene;
       const target = of ?? scene;
@@ -2479,6 +2487,16 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         .filter(Boolean)
         .slice(0, 20);
       const before = state.studio[target.id] ?? {};
+      // Map Studio's time of day is the scene's darkness, when it changes there (the editor saves by itself after
+      // each edit: a darkness the GM set at the table since stays until the time of day is changed again). Time
+      // of day taken away in Map Studio: the scene's own darkness again.
+      const ambientKey = (p) => (p?.ambient ? JSON.stringify(p.ambient) : null);
+      const ambientNow = ambientKey(project);
+      let darknessNow;
+      if (ambientNow !== ambientKey(before.project)) {
+        darknessNow = ambientNow && Number.isFinite(Number(darkness)) ? Math.min(1, Math.max(0, Number(darkness))) : null;
+        state.settings[target.id] = cleanSettings({ ...(state.settings[target.id] ?? {}), darkness: darknessNow });
+      }
       // Map Studio's sounds are the scene's placed sounds. None from a project that never held the table's sounds
       // (soundsSeen) on a map that has had none of Map Studio's (soundsKept) is none to say: the table's stay.
       const soundsNow = Array.isArray(sounds) && (sounds.length > 0 || before.soundsKept || project?.soundsSeen === true);
@@ -2505,7 +2523,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       }
       if (open && open.id === target.id) liveScene();
       changed();
-      return { walls: state.walls[target.id].length, lights: state.lights[target.id].length, fx: state.fx[target.id].length, regions: (state.regions[target.id] ?? []).length, sounds: (state.sounds[target.id] ?? []).length };
+      return { walls: state.walls[target.id].length, lights: state.lights[target.id].length, fx: state.fx[target.id].length, regions: (state.regions[target.id] ?? []).length, sounds: (state.sounds[target.id] ?? []).length, ...(darknessNow !== undefined ? { darkness: darknessNow } : {}) };
     },
     // A map's grid as the GM set it in the Grid tab (for one not open now: Map Studio working on its master).
     gridOf(sceneId) {

@@ -31,6 +31,14 @@ function needTable(ctx) {
   return table.agent;
 }
 
+// A grid corner in scene pixels (kraken_wall cells, kraken_region rect, kraken_mask cells), on the grid as the
+// GM set it; not on a hex grid.
+function cornerOf(map, col, row) {
+  const corner = map.squareCorner(Number(col), Number(row));
+  if (!corner) throw new Error(map.scene?.() ? "This map has a hex grid (no square corners): give points in scene pixels." : "No scene is open.");
+  return corner;
+}
+
 function summary(record) {
   return { id: record.id, type: record.type, name: record.name, owner: record.owner, visibility: record.visibility, source: record.source };
 }
@@ -2218,7 +2226,7 @@ const TOOLS = [
   {
     name: "kraken_wall",
     description:
-      "Walls on the scene (the GM's map editor: FG's line-of-sight layer with Foundry's senses). action move (ids, dx, dy: walls dragged); move_point (from {x, y}, to {x, y}, ids optional: a corner dragged, every wall end there going with it); add with group (a door drawn as a box: its sides open as one); action list (near: {x, y, r} to narrow, kind); add (points [x1, y1, x2, y2, ...] in scene pixels, or cells [[col, row], ...] for square corners; consecutive points make a chain; closed: true joins the last to the first; kind: wall, terrain (see into, not through), door, secret (a door players never see), toggle (the GM switches it on and off), window (see through, blocks movement; players may open it; windowStyle proximity: see through only within 2 squares, as Foundry), illusion (blocks sight only: curtains), invisible (blocks movement only), ethereal (blocks sight, not movement), shadow (blocks light only); or the senses sight, light, sound (0 none, 10 limited, 20 normal, 30 proximity, 40 distance), move (0, 20), dir (0 both, 1 left, 2 right: one way), door (0, 1, 2), ds (0 closed, 1 open, 2 locked), toggle (none, gm, players), threshold (feet), hidden (toggled off)); update (id or ids, and any field; a new kind brings its senses); remove (id or ids); split (id, x, y); clear; close_doors (every door and window shut, locks kept). Undo with kraken_map_undo.",
+      "Walls on the scene (the GM's map editor: FG's line-of-sight layer with Foundry's senses). action move (ids, dx, dy: walls dragged); move_point (from {x, y}, to {x, y}, ids optional: a corner dragged, every wall end there going with it); add with group (a door drawn as a box: its sides open as one); action list (near: {x, y, r} to narrow, kind); add (points [x1, y1, x2, y2, ...] in scene pixels, or cells [[col, row], ...] for grid corners (on the grid as set: its offset, a cell's own height when not square; not on a hex grid); consecutive points make a chain; closed: true joins the last to the first; kind: wall, terrain (see into, not through), door, secret (a door players never see), toggle (the GM switches it on and off), window (see through, blocks movement; players may open it; windowStyle proximity: see through only within 2 squares, as Foundry), illusion (blocks sight only: curtains), invisible (blocks movement only), ethereal (blocks sight, not movement), shadow (blocks light only); or the senses sight, light, sound (0 none, 10 limited, 20 normal, 30 proximity, 40 distance), move (0, 20), dir (0 both, 1 left, 2 right: one way), door (0, 1, 2), ds (0 closed, 1 open, 2 locked), toggle (none, gm, players), threshold (feet), hidden (toggled off)); update (id or ids, and any field; a new kind brings its senses); remove (id or ids); split (id, x, y); clear; close_doors (every door and window shut, locks kept). Undo with kraken_map_undo.",
     inputSchema: object({
       action: { type: "string", enum: ["list", "add", "update", "remove", "split", "move", "move_point", "clear", "close_doors"] },
       id: string("Wall id"),
@@ -2229,7 +2237,7 @@ const TOOLS = [
       group: string("add: the door these sides make (a door box opens as one)"),
       ids: { type: "array", items: { type: "string" } },
       points: { type: "array", items: { type: "number" }, description: "x1, y1, x2, y2, ... in scene pixels" },
-      cells: { type: "array", items: { type: "array", items: { type: "number" } }, description: "[[col, row], ...] grid corners, instead of points" },
+      cells: { type: "array", items: { type: "array", items: { type: "number" } }, description: "[[col, row], ...] grid corners (the grid's offset and cell height followed; not on a hex grid), instead of points" },
       closed: { type: "boolean" },
       kind: { type: "string", enum: ["wall", "terrain", "door", "secret", "toggle", "window", "illusion", "invisible", "ethereal", "shadow"] },
       windowStyle: { type: "string", enum: ["through", "proximity"] },
@@ -2266,11 +2274,8 @@ const TOOLS = [
       if (args.kind === "window" && windowStyle === "proximity") Object.assign(fields, { sight: 30, light: 30, threshold: 2 * map.units(), toggle: "none" });
       if (action === "add") {
         let points = args.points;
-        if (cells) {
-          const size = map.squareCenter(1, 0, 1).x - map.squareCenter(0, 0, 1).x;
-          const origin = map.squareCenter(0, 0, 1);
-          points = cells.flatMap(([col, row]) => [origin.x - size / 2 + col * size, origin.y - size / 2 + row * size]);
-        }
+        // Grid corners on the grid as the GM set it (its offset, and a cell's own height when not square).
+        if (cells) points = cells.flatMap(([col, row]) => Object.values(cornerOf(map, col, row)));
         const made = map.addWalls({ ...fields, points }, seat);
         return out({ added: made.length, ids: made.map((wall) => wall.id), walls: made });
       }
@@ -2296,7 +2301,7 @@ const TOOLS = [
   {
     name: "kraken_mask",
     description:
-      "The GM's mask over the map (FG's Mask tab): players see black where it is on, and are sent no tokens or doors under it. action list; on (Add Global Mask); off (Remove Global Mask); reveal or hide (a shape: points [x1, y1, ...] in scene pixels, or rect {x, y, width, height}, or cells [[col, row], ...] for whole squares; later shapes win; reveal turns the mask on); remove (id of a shape); clear (every shape). Undo with kraken_map_undo.",
+      "The GM's mask over the map (FG's Mask tab): players see black where it is on, and are sent no tokens or doors under it. action list; on (Add Global Mask); off (Remove Global Mask); reveal or hide (a shape: points [x1, y1, ...] in scene pixels, or rect {x, y, width, height}, or cells [[col, row], ...] for whole squares (on the grid as set); later shapes win; reveal turns the mask on); remove (id of a shape); clear (every shape). Undo with kraken_map_undo.",
     inputSchema: object({
       action: { type: "string", enum: ["list", "on", "off", "reveal", "hide", "remove", "clear"] },
       points: { type: "array", items: { type: "number" } },
@@ -2314,10 +2319,10 @@ const TOOLS = [
         const { x, y, width, height } = args.rect;
         shapes.push([x, y, x + width, y, x + width, y + height, x, y + height]);
       }
+      // Whole squares on the grid as the GM set it (a cell's own height when not square).
       for (const [col, row] of args.cells ?? []) {
-        const centre = map.squareCenter(col, row, 1);
-        const half = (map.squareCenter(1, 0, 1).x - map.squareCenter(0, 0, 1).x) / 2;
-        shapes.push([centre.x - half, centre.y - half, centre.x + half, centre.y - half, centre.x + half, centre.y + half, centre.x - half, centre.y + half]);
+        const a = cornerOf(map, col, row), b = cornerOf(map, Number(col) + 1, Number(row) + 1);
+        shapes.push([a.x, a.y, b.x, a.y, b.x, b.y, a.x, b.y]);
       }
       if ((args.action === "reveal" || args.action === "hide") && shapes.length === 0) throw new Error("Give points, rect or cells.");
       let mask = null;
@@ -2680,7 +2685,7 @@ const TOOLS = [
   {
     name: "kraken_region",
     description:
-      "Regions of the map (Map Studio's Traps & regions, a bundle's Foundry regions), played at the table: trap and pit (a player's token that steps in stops on its first square and is held there, only that token, the others go on; the GM is told its name and note in a line only the GM sees; a trap's trap {damage (dice), damageType, save {attribute, dc}, half, effect {label, duration}, auto roll|apply} says what it does and how much the table does by itself), difficult (moving through costs more: cost 2 makes each square count double on the ruler), teleport (whoever steps in goes to its destination: to = another region's name, or {x, y} in scene pixels, or {sceneId, x, y} on a scene the table has opened). Players are never sent traps, pits, teleports or notes, but a trap or pit the GM reveals (revealed true): its outline alone. action list (default); add (kind, name, note, points [x, y, ...] in scene pixels or rect {col, row, cols, rows} in squares, cost, to, trap); update (id and any of those, on false to switch it off, revealed true or false); remove (id); held (the tokens traps hold, with the save and damage rolled so far); save, damage, roll (both), apply (rolls what is left, applies the damage through the tracker, half or none on a save, the effect on a failed save, and lets the token go), release (tokenId: let it go as it is).",
+      "Regions of the map (Map Studio's Traps & regions, a bundle's Foundry regions), played at the table: trap and pit (a player's token that steps in stops on its first square and is held there, only that token, the others go on; the GM is told its name and note in a line only the GM sees; a trap's trap {damage (dice), damageType, save {attribute, dc}, half, effect {label, duration}, auto roll|apply} says what it does and how much the table does by itself), difficult (moving through costs more: cost 2 makes each square count double on the ruler), teleport (whoever steps in goes to its destination: to = another region's name, or {x, y} in scene pixels, or {sceneId, x, y} on a scene the table has opened). Players are never sent traps, pits, teleports or notes, but a trap or pit the GM reveals (revealed true): its outline alone. action list (default); add (kind, name, note, points [x, y, ...] in scene pixels or rect {col, row, cols, rows} in squares (on the grid as set: its offset, a cell's own height when not square; not on a hex grid), cost, to, trap); update (id and any of those, on false to switch it off, revealed true or false); remove (id); held (the tokens traps hold, with the save and damage rolled so far); save, damage, roll (both), apply (rolls what is left, applies the damage through the tracker, half or none on a save, the effect on a failed save, and lets the token go), release (tokenId: let it go as it is).",
     inputSchema: object({
       action: { type: "string", enum: ["list", "add", "update", "remove", "held", "save", "damage", "roll", "apply", "release"] },
       id: string("Region id"),
@@ -2700,12 +2705,9 @@ const TOOLS = [
       const { map, seat } = needTable(ctx);
       const { action = "list", id, rect, ...rest } = args;
       if (rect) {
-        const a = map.squareCenter(Number(rect.col), Number(rect.row), 1);
-        const half = map.squareSize() / 2;
-        const x0 = a.x - half;
-        const y0 = a.y - half;
-        const x1 = x0 + Number(rect.cols || 1) * map.squareSize();
-        const y1 = y0 + Number(rect.rows || 1) * map.squareSize();
+        // Its squares on the grid as the GM set it: from the corner of its first square to the far corner of its last.
+        const { x: x0, y: y0 } = cornerOf(map, Number(rect.col), Number(rect.row));
+        const { x: x1, y: y1 } = cornerOf(map, Number(rect.col) + Number(rect.cols || 1), Number(rect.row) + Number(rect.rows || 1));
         rest.points = [x0, y0, x1, y0, x1, y1, x0, y1];
       }
       if (action === "list") return out(map.regions());

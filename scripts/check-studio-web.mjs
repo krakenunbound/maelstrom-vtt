@@ -21,6 +21,9 @@ const window = {
   },
 };
 const context = vm.createContext({ window, document: { querySelector: element, createElement: element, addEventListener() {} }, crypto, performance, localStorage: { getItem: () => null, setItem() {} }, console });
+// The agent's squares (agent-grid.js keeps itself on the page's global, the stand-in window here).
+vm.runInContext(readFileSync(new URL("../studio/web/agent-grid.js", import.meta.url), "utf8"), context, { filename: "agent-grid.js" });
+window.KrakenAgentGrid = context.KrakenAgentGrid;
 for (const file of ["los.js", "play.js", "agent.js"]) vm.runInContext(readFileSync(new URL(`../studio/web/${file}`, import.meta.url), "utf8"), context, { filename: file });
 
 // A closed room, 1..5 squares, drawn as one wall; a door on its last side (the left, back to the first corner).
