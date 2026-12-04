@@ -2703,9 +2703,9 @@ const TOOLS = [
   },
   {
     name: "kraken_scenes",
-    description: "The adventures and scenes the GM has open, and which is on the table. Give adventure and/or scene (name or id) to put another on the table for everyone.",
-    inputSchema: object({ adventure: string("Adventure name"), scene: string("Scene name or id") }),
-    run: async (args, ctx) => out(await ctx.ui({ kind: "scenes", adventure: args.adventure, scene: args.scene })),
+    description: "The adventures and scenes the GM has open, and which is on the table. Give adventure and/or scene (name or id) to put another on the table for everyone. preload (a scene's name or id): Preload for players, as the scene bar's button: every player's browser fetches that scene's picture now, so it opens at once when it is shown (it answers how many players were asked).",
+    inputSchema: object({ adventure: string("Adventure name"), scene: string("Scene name or id"), preload: string("A scene's name or id to preload for the players") }),
+    run: async (args, ctx) => out(await ctx.ui({ kind: "scenes", adventure: args.adventure, scene: args.scene, ...(args.preload ? { preload: String(args.preload) } : {}) })),
   },
   {
     name: "kraken_art",

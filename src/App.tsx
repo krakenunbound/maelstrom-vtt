@@ -233,6 +233,7 @@ export function App() {
         if (!current.connected || current.role !== "dm") throw new Error("Not hosting.");
         return live.current.openBytes(new Uint8Array(command.bytes), command.name);
       }
+      if (command.kind === "scenes" && command.preload) return live.current.preloadNamed(command.adventure, command.preload);
       if (command.kind === "scenes") return live.current.scenes(command.adventure, command.scene);
       // FG's image window: open an image (the GM's alone), put it in play, a play test, close it.
       if (command.kind === "image") {
@@ -446,6 +447,16 @@ export function App() {
   }
 
   // What the agent sees of the adventures, and how it switches the scene on the table.
+  // Preload for players (Foundry's Preload Scene): a scene's picture sent to every player's browser before it is
+  // shown, so it opens at once. Returns how many players were asked.
+  async function preloadScene(target: MapScene) {
+    if (!dm || !window.kraken) throw new Error(GM("Only the GM preloads a scene."));
+    if (!target.imageUrl) throw new Error(`${target.name} has no picture to preload.`);
+    const response = await fetch(target.imageUrl);
+    if (!response.ok) throw new Error("Could not read the map image.");
+    const bytes = await response.arrayBuffer();
+    return window.kraken.preloadSceneImage(bytes, response.headers.get("content-type")?.split(";")[0] || "image/jpeg");
+  }
   function scenes(adventure?: string, sceneName?: string) {
     let table = pack;
     let at = adventureIndex;
@@ -576,8 +587,16 @@ export function App() {
     revokePrep();
     return { onTable: shown.name };
   }
-  const live = useRef({ openBytes, scenes, openImage, closeImage, playImage, openInStudio, prepNow: prep });
-  live.current = { openBytes, scenes, openImage, closeImage, playImage, openInStudio, prepNow: prep };
+  // The agent's preload (kraken_scenes preload): a scene of the open adventure by name or id.
+  async function preloadNamed(adventure: string | undefined, sceneName: string) {
+    if (adventure) scenes(adventure);
+    const wanted = sceneName.toLowerCase();
+    const target = pack?.scenes.find((item) => item.id === sceneName || item.name.toLowerCase() === wanted);
+    if (!target) throw new Error(`No scene "${sceneName}" in ${pack?.name ?? "the open adventure"}.`);
+    return { preloaded: target.name, players: await preloadScene(target) };
+  }
+  const live = useRef({ openBytes, scenes, preloadNamed, openImage, closeImage, playImage, openInStudio, prepNow: prep });
+  live.current = { openBytes, scenes, preloadNamed, openImage, closeImage, playImage, openInStudio, prepNow: prep };
   // A map's quick slot (its window's pin): that scene back on the table; its book's maps opened again first
   // when another adventure is open.
   useEffect(() => {
@@ -739,6 +758,25 @@ export function App() {
           ))}
         </select>
       ) : null}
+      {dm && pack && window.kraken && pack.scenes.findIndex((item) => item.id === scene.id) + 1 < pack.scenes.length
+        ? (() => {
+            const next = pack.scenes[pack.scenes.findIndex((item) => item.id === scene.id) + 1];
+            return (
+              <button
+                type="button"
+                className="ghost icon-only"
+                data-action="preload-next-scene"
+                aria-label={`Preload ${next.name} for the players`}
+                title={`Preload the next scene (${next.name}) for the players: their browsers fetch its picture now, so it opens at once when you show it`}
+                onClick={() => {
+                  void preloadScene(next).catch((caught) => setError(caught instanceof Error ? caught.message : "Could not preload that scene."));
+                }}
+              >
+                <Icon name="import" size={14} />
+              </button>
+            );
+          })()
+        : null}
       <span className="grid-label">{gridLabel(withGrid({ ...scene, grid: scene.baseGrid ?? scene.grid }, session.map.sceneId === scene.id ? session.map.settings.grid : null).grid)}</span>
       {dm ? (
         <button

@@ -813,6 +813,11 @@ export function useSession() {
               if (heardHere) sound.setPlaced(sounds);
             }
           }
+          // The GM's Preload for players: the next map's picture fetched now, into this browser's cache, at the
+          // address the map will give when it is shown.
+          if (msg.type === "preload" && typeof msg.url === "string" && msg.url.startsWith("/table/image?")) {
+            void fetch(`${originRef.current}${msg.url}`, { cache: "force-cache" }).then((response) => response.blob()).catch(() => undefined);
+          }
           if (msg.type === "library" && Array.isArray(msg.items)) setLibrary((current) => ({ ...current, [`${msg.module}|${msg.kind}`]: msg.items as LibraryItem[] }));
           if (msg.type === "krits" && msg.settings) setKrits(msg.settings as Record<string, string>);
           if (msg.type === "party" && msg.party) {

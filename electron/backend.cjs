@@ -1336,6 +1336,13 @@ const calls = {
     if (buffer.length > 80 * 1024 * 1024) throw new Error("Map image is too large.");
     table.setImage(buffer, typeof mime === "string" ? mime : "");
   },
+  // Preload for players: the next map's picture to every player's browser now (tableServer preloadImage).
+  "preload-scene-image": (bytes, mime) => {
+    if (!table) throw new Error("Not hosting.");
+    const buffer = bytesOf(bytes);
+    if (buffer.length > 80 * 1024 * 1024) throw new Error("Map image is too large.");
+    return table.preloadImage(buffer, typeof mime === "string" ? mime : "");
+  },
   "assistant-status": () => assistantStatus(),
   "assistant-ask": (text) => assistant.ask(String(text ?? "")),
   "assistant-stop": () => assistant.stop(),
