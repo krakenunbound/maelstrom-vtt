@@ -81,8 +81,8 @@ try {
     if (note) silent.push(`${id} (${note})`);
   }
   assert(fetched.length >= tries.length / 2, `the previews fetched sounds (${fetched.length})`);
-  // The folders added for the new sound packs (impacts, club, chain, throwing knife, surprise, traps) wait for their sounds.
-  const waiting = silent.filter((item) => /no sounds in sfx\/(Impacts\/|Weapons\/(Club|Chain|Throwing Knife)\/|Effects\/(Surprise|Traps\/Sprung))/.test(item));
+  // The folders added for the new sound packs (impacts, club, chain, throwing knife, traps) wait for their sounds.
+  const waiting = silent.filter((item) => /no sounds in sfx\/(Impacts\/|Weapons\/(Club|Chain|Throwing Knife)\/|Effects\/Traps\/Sprung)/.test(item));
   assert(silent.length === waiting.length, `every trigger's ▶ plays a sound; silent: ${silent.filter((item) => !waiting.includes(item)).slice(0, 8).join(", ")}`);
   assert(fetched.every((one) => one.status === 200 || one.status === 206), `every sound file answered: ${JSON.stringify(fetched.filter((one) => one.status >= 300).slice(0, 3))}`);
   const heard = await page.evaluate(() => window.__krakenSound.playingHere());
