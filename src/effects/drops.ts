@@ -12,6 +12,8 @@ export const ACTION_DRAG = "application/x-kraken-action";
 // An Effects list entry: { preset } (a list id) or { effect: { label, duration, icon } }.
 export const EFFECT_DRAG = "application/x-kraken-effect";
 export const CREATURE_DROPS = [ROLL_DRAG, ACTION_DRAG, EFFECT_DRAG];
+// A side's icon from the combat tracker (friend, neutral, foe), the GM's: dropped on a creature's tracker row or token, its side.
+export const SET_FACTION_DRAG = "application/x-kraken-set-faction";
 
 export type ActionDrop = { kind: "attack" | "damage" | "cast" | "use"; recordId?: string; entryId?: string; weapon?: string; power?: string; item?: string };
 // An item used on the creature it is dropped on (a potion dragged from the sheet's Supplies: bookkeeping's use).

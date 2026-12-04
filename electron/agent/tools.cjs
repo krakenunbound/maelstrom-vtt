@@ -1564,7 +1564,9 @@ const TOOLS = [
       else if (action === "krits") return out(await combat.krits(args.settings, seat));
       else if (action === "krit-test") return out({ krit: await combat.kritTest(args.kind, args.id, args.targetId, seat, args.table || args.roll || args.entryRoll || args.attackKind ? { table: args.table, roll: args.roll, entryRoll: args.entryRoll, kind: args.attackKind } : undefined), combat: combat.viewFor(seat) });
       else if (action === "damage-roll") return out({ damage: await combat.damageRoll(args.recordId ? { recordId: args.recordId } : { entryId: args.id }, args.weapon, seat, "Combat"), combat: combat.viewFor(seat) });
-      return out(combat.viewFor(seat));
+      // The turn timer (kraken_table_options turnTimer): the seconds a turn has and the milliseconds left.
+      const timer = agent.turnTimer?.();
+      return out(timer ? { ...combat.viewFor(seat), timer } : combat.viewFor(seat));
     },
   },
   {
@@ -1823,6 +1825,8 @@ const TOOLS = [
       ctHealthPc: { type: "string", enum: ["detailed", "status", "off"], description: "FG's ally health display on the players' tracker: hit points (detailed, default), status words, or nothing" },
       ctHealthNpc: { type: "string", enum: ["detailed", "status", "off"], description: "FG's enemy health display on the players' tracker: hit points, status words (default), or nothing" },
       skipHidden: { type: "boolean", description: "FG's Turn: Skip hidden actor: a creature hidden from players gets no turn" },
+      turnTimer: { type: "number", description: "The turn timer (Settings > Combat): the seconds each turn has (5 to 3600; 0 off, the default). The active creature's turn counts down on the tracker and on its player's screen, the same on every seat; at zero a chime and Time. kraken_combat view gives timer {seconds, left in ms, endAtZero}" },
+      turnTimerEnd: { type: "boolean", description: "With the turn timer: at zero the turn passes on as Next does (default off: the timer only warns; never while the game is paused)" },
       woundCategories: { type: "string", enum: ["simple", "detailed"], description: "FG's wound categories: simple (Wounded, Heavy) or detailed (Light, Moderate, Heavy, Critical)" },
       healthColors: { type: "string", enum: ["gradient", "tiered"], description: "FG's health bar colours: a gradient, or one colour a wound category" },
       turnEffects: { type: "string", enum: ["all", "conditions", "off"], description: "FG's turn notice effects: the active creature's effects in the chat with its turn: all, conditions (default), off; players see an ally's, never the GM's own" },
