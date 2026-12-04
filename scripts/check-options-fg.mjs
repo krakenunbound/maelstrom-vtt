@@ -28,6 +28,11 @@ assert(cleanPrefs({ sheetStyle: "herald" }, {}).sheetStyle === "herald" && clean
 done.push("each person's sheet style");
 assert(cleanPrefs({ themeOverride: "parchment" }, {}).themeOverride === "parchment" && cleanPrefs({ themeOverride: "" }, {}).themeOverride === "" && !("themeOverride" in cleanPrefs({ themeOverride: "<b>" }, {})), "own theme kept");
 done.push("each person's own theme");
+{
+  const mine = cleanPrefs({ tokenEffectsLocal: "icons", diceInChatLocal: false, towerExternalLocal: null }, {});
+  assert(mine.tokenEffectsLocal === "icons" && mine.diceInChatLocal === false && mine.towerExternalLocal === null && !("tokenEffectsLocal" in cleanPrefs({ tokenEffectsLocal: "loud" }, {})), `each person's token effects, dice in chat and tower look kept: ${JSON.stringify(mine)}`);
+  done.push("each person's token effects, dice in chat and tower look");
+}
 // Accessibility (Settings > You at the table): text size clamped to 0.85-1.5, less motion system/on/off, the colour-safe palette.
 const access = cleanPrefs({ textSize: 1.25, reduceMotion: "on", colorSafe: true }, {});
 assert(access.textSize === 1.25 && access.reduceMotion === "on" && access.colorSafe === true, `accessibility kept: ${JSON.stringify(access)}`);

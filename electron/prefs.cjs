@@ -60,6 +60,10 @@ function cleanPrefs(input, before, lookOf) {
   if (input.textSize !== undefined && Number.isFinite(Number(input.textSize))) out.textSize = Math.round(clamp(input.textSize, 0.85, 1.5, 1) * 100) / 100;
   if (["system", "on", "off"].includes(input.reduceMotion)) out.reduceMotion = input.reduceMotion;
   if (typeof input.colorSafe === "boolean") out.colorSafe = input.colorSafe;
+  // This person's own choices over the table's (token effects, dice in chat, the tower's look); null: the table's.
+  if (["", "full", "icons", "off"].includes(input.tokenEffectsLocal)) out.tokenEffectsLocal = input.tokenEffectsLocal;
+  if (typeof input.diceInChatLocal === "boolean" || input.diceInChatLocal === null) out.diceInChatLocal = input.diceInChatLocal;
+  if (typeof input.towerExternalLocal === "boolean" || input.towerExternalLocal === null) out.towerExternalLocal = input.towerExternalLocal;
   if (input.volume !== undefined) out.volume = clamp(input.volume, 0, 1, 0.7);
   if (input.tray !== undefined) out.tray = clamp(input.tray, 0.6, 1.6, 1);
   if (input.roll !== undefined) out.roll = clamp(input.roll, 0.5, 2.5, 1);
