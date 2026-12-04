@@ -63,3 +63,10 @@ written in todo.md was taken. Each can be changed later.
 
 - Version 1.0.0; CHANGELOG.md and the wiki's release notes; README, the wiki and the website say 1.0.
 - Windows installer built with `npm run exe`, Linux packages in WSL (`npm run linux`), published as the GitHub release v1.0.0 with the updater's files.
+- Published 2026-12-04: https://github.com/krakenunbound/maelstrom-vtt/releases/tag/v1.0.0 (Windows installer, AppImage, .deb, latest.yml, latest-linux.yml, the blockmap; not a prerelease). Installed copies are offered it on their start screen. maelstromvtt.com redeployed (1.0).
+- Built from a clean checkout of the v1.0.0 tag (Windows) and a clean archive in WSL (Linux): the other session's uncommitted work in this folder is not in it.
+
+## Left for the GM
+
+- The art reviews and new art (todo.md "Art and maps for the books", creature portraits, the seven Apeira Astra reload pictures that use stand-ins), and S-tier dice: these wait on the GM's eye and the GM's GPU.
+- Another session's uncommitted work (an investigator profile in electron/combat.cjs, packGame.cjs, siege.cjs, shared/packgame, the wizard core) is untouched and not in 1.0.
