@@ -75,7 +75,12 @@ written in todo.md was taken. Each can be changed later.
 - Found on the way and fixed: the Texture brush's solid band (the "dry grass pills"), Basic Fantasy's Water elementals' text.
 - todo.md has no open item. Published as 1.0.1: https://github.com/krakenunbound/maelstrom-vtt/releases/tag/v1.0.1 (built from clean checkouts of the tag).
 
+### Phase 6: after 1.0.1 (2026-12-04)
+
+- The investigator profile another session left uncommitted: checked and committed.
+- The 13 SRD H3 pictures the review flagged (wrong creature or a frame) back to their pre-H3 paintings (b1725822), portraits and tokens; books rebuilt.
+
 ## What is left
 
-- Nothing on todo.md or the bug lists. The review doc lists 13 SRD pictures (the GM's earlier H3 picks) to look at again.
+- Nothing on todo.md or the bug lists. The 13 SRD pictures the review flagged went back to their earlier paintings (phase 6).
 - The investigator profile, left uncommitted by another session, was checked (tsc, coverage, the build, check-pack-game, the combat, siege and wizard checks) and committed after 1.0.1 (phase 6).
