@@ -105,7 +105,21 @@ try {
   assert(clamped.houseRules.SIEGE_CB_PRIME === 30 && agent.records.get(book.id).data.options.SIEGE_CB_PRIME === "30", `held to 0-30: ${clamped.houseRules.SIEGE_CB_PRIME}`);
   assert(await refused("kraken_table_options", { rules: { NOT_AN_OPTION: "on" } }), "an unknown key refused");
   await tool("kraken_table_options", { rules: { SIEGE_CB_PRIME: 14 } });
-  done.push("switches as on/off, numbers held to their range, unknown keys refused");
+  const ignored = await tool("kraken_table_options", { rules: { SIEGE_INIT_STAT: "banana", SIEGE_CB_SECONDARY: "lots" } });
+  assert(ignored.houseRules.SIEGE_INIT_STAT === "none" && ignored.houseRules.SIEGE_CB_SECONDARY === 17 && ignored.rules.SIEGE_INIT_STAT === undefined, `a value the option does not take is ignored: ${JSON.stringify(ignored.houseRules)}`);
+  done.push("switches as on/off, numbers held to their range, unknown keys refused, values an option does not take ignored");
+
+  // Options a sheet is worked out by: armor class base, the sheet worked out again.
+  const ac = () => agent.records.get(hero.id).data.ac?.total;
+  await tool("kraken_table_options", { rules: { SIEGE_AC_BASE: 10 } });
+  await settle();
+  const ten = ac();
+  await tool("kraken_table_options", { rules: { SIEGE_AC_BASE: 12 } });
+  await settle();
+  assert(Number.isFinite(ten) && ac() === ten + 2, `SIEGE_AC_BASE 10 -> 12: AC ${ten} -> ${ac()}`);
+  await tool("kraken_table_options", { rules: { SIEGE_AC_BASE: 10 } });
+  await settle();
+  done.push(`SIEGE_AC_BASE works out the sheets again (AC ${ten} -> ${ten + 2})`);
 
   // A player cannot set one; they see the table's.
   player.send({ type: "table-options", options: { rules: { SIEGE_CB_PRIME: 3 } } });
@@ -113,7 +127,7 @@ try {
   assert(agent.houseRule("SIEGE_CB_PRIME") === 14, `a player's change refused: ${agent.houseRule("SIEGE_CB_PRIME")}`);
   const seen = [...player.inbox].reverse().find((msg) => msg.type === "options");
   assert(seen?.options?.rules?.SIEGE_CB_PRIME === "14", `the player is sent the table's choice: ${JSON.stringify(seen?.options?.rules)}`);
-  done.push("a player cannot set an option and is sent the table's");
+  assert(seen.options.gameValues?.SIEGE_CB_SECONDARY === 17 && seen.options.gameValues.SIEGE_INIT_STAT === "none", `and the book's values the rules use: ${JSON.stringify(seen.options.gameValues)}`);  done.push("a player cannot set an option and is sent the table's");
 
   // The campaign closes and opens again; the book's record read again (a newer reader) gets the choice back.
   const saved = server.persisted();
