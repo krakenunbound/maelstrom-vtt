@@ -18,6 +18,7 @@ To undo only one phase, revert its commits (list them with `git log <tag before>
 | Tag | Before |
 |---|---|
 | v1.0-phase0-start | anything for 1.0 (the token ring, 2a33131e, is the last commit) |
+| v1.0-phase2-features-done | every todo item built (Worldbuilding's sheet, shops, Foundry import, 5E drops, token shapes, Map Studio sounds, Getting started, loads and ammunition, Basic Fantasy spells...), before the final test round and the release |
 | v1.0-phase1-done | after the known bugs, the test fixes and the first features (moons, book search, accessibility, preload, handouts, turn timer, nested containers, darkness and item lights, encounter spots and Quick Map, campaign assets, game options, damage cards, 3.5E SR) |
 
 ## Decisions taken without the GM
@@ -43,3 +44,9 @@ written in todo.md was taken. Each can be changed later.
 - Tests brought up to date with the app: verify-table-play-ui, e2e-ruleset (the portrait picker is a `<dialog>`, folded fields, the party window's tabs, the parcel's list), check-chat-options, check-books.
 - Features: see CHANGELOG.md, Next. Each came with its agent tool and a Node check; UI pieces built by agents in worktrees were merged after tsc, coverage, the build and their checks passed.
 - Work in electron/combat.cjs was committed hunk by hunk: the file holds another session's uncommitted work (an investigator profile), which is left as it is.
+
+### Phase 2: the rest of todo.md (2026-12-03)
+
+- Built by agents in worktrees, merged one by one after tsc, coverage, the build and their checks: Worldbuilding's own sheet, shops, Foundry JSON import, 5E drops with choices, token shapes and random art, Map Studio sounds, Getting started, loads and ammunition (Traveller, Forged, Apeira Astra), Basic Fantasy spells, FG 5E character XML, campaign assets.
+- By hand: AD&D 2E encumbrance by the PHB's Table 47, the C&C load switch, the GM's Tokens and Portraits folders, the session timer, quiet test windows, a volley short of arrows, backups of the campaign's own folders.
+- Found and fixed on the way: three per-person settings wiped by the GM's app (token effects, dice in chat, the tower's look).
