@@ -1253,6 +1253,22 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const cls = data.class ?? Object.values(data.packages ?? {}).find((pkg) => pkg && pkg.levels)?.name ?? "";
     return require("./characterArt.cjs").pickArt(art.list("token"), data.race ?? data.species, cls)?.id ?? null;
   };
+  // Shared Combat Tracker lookup for both the table map and GM image windows (matches tokenId, or recordId for characters
+  // so effects like lit torches, conditions, and health always follow a PC across maps and GM image windows).
+  const combatForToken = (tokenId, recordId = "") => {
+    const entry =
+      combat.entries().find((item) => item.tokenId === tokenId) ??
+      (recordId && records.get(recordId)?.type === "character"
+        ? combat.entries().find((item) => item.recordId === recordId)
+        : null);
+    if (!entry) return null;
+    const concentrating = entry.recordId ? String(records.get(entry.recordId)?.data?.concentration ?? "").trim() : "";
+    return { health: combat.health(entry), active: combat.active() === entry.id, effects: entry.effects, ...(concentrating ? { concentrating } : {}) };
+  };
+  const activeCombatRecord = () => {
+    const entry = combat.entries().find((item) => item.id === combat.active());
+    return entry && !entry.tokenId ? (entry.recordId ?? null) : null;
+  };
   const map = createMapState({
     saved: saved.map,
     records,
@@ -1268,19 +1284,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     // The art library's pictures, for a token's picture picked at random from a folder (its record's tokenRandom).
     artIds: () => (art ? art.list().map((item) => item.id) : []),
     hasTile: (id) => Boolean(tiles && tiles.has(id)),
-    // An NPC token's health and the active turn come from the tracker.
-    combatFor: (tokenId) => {
-      const entry = combat.entries().find((item) => item.tokenId === tokenId);
-      if (!entry) return null;
-      const concentrating = entry.recordId ? String(records.get(entry.recordId)?.data?.concentration ?? "").trim() : "";
-      return { health: combat.health(entry), active: combat.active() === entry.id, effects: entry.effects, ...(concentrating ? { concentrating } : {}) };
-    },
+    // An NPC/PC token's health, effects (including lit torches!), and active turn come from the tracker.
+    combatFor: combatForToken,
     // The active creature's record, for a token that stands for it, only when its entry has no token of its own
     // (else every token of that record would light up as the active turn).
-    activeRecord: () => {
-      const entry = combat.entries().find((item) => item.id === combat.active());
-      return entry && !entry.tokenId ? (entry.recordId ?? null) : null;
-    },
+    activeRecord: activeCombatRecord,
     colorOf: (name) => tokenColorOf(name),
     tableOptions: () => options,
     onRegion: (event) => regionSprang(event, false),
@@ -1318,8 +1326,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     // The art library's pictures, for a token's picture picked at random from a folder (its record's tokenRandom).
     artIds: () => (art ? art.list().map((item) => item.id) : []),
     hasTile: (id) => Boolean(tiles && tiles.has(id)),
-    combatFor: () => null,
-    activeRecord: () => null,
+    combatFor: combatForToken,
+    activeRecord: activeCombatRecord,
     colorOf: (name) => tokenColorOf(name),
     tableOptions: () => options,
     onRegion: (event) => regionSprang(event, true),

@@ -1209,7 +1209,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   // The effects on a token's creature: its tracker entry's while it is in the
   // fight, else the token's own.
   function effectsOn(token) {
-    const tracked = combatFor(token.id);
+    const tracked = combatFor(token.id, token.recordId);
     return tracked?.effects ?? token.effects ?? [];
   }
   // Can this seat see the token at all? An invisible creature is shown to its
@@ -1225,7 +1225,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     if (!effectsLib) return null;
     const own = seat.role === "dm" || token.owner === seat.name;
     const list = effectsOn(token).filter((effect) => seat.role === "dm" || !effect.gmOnly).filter((effect) => own || effectsLib.conditionsOf(effect.label).length > 0 || effectsLib.lightOf(effect.label) || effectsLib.darknessOf(effect.label) > 0);
-    const tracked = combatFor(token.id);
+    const tracked = combatFor(token.id, token.recordId);
     const out = effectsLib.visualOf(list.map((effect) => (own ? effect : { label: effect.label, paused: effect.paused, icon: effect.icon })), { concentrating: own ? tracked?.concentrating : undefined });
     // Its owner and the GM get the effects themselves (the buff bar: remove, put out, relight).
     if (own && list.length) out.list = list.map(({ id, label, duration, total, paused, icon, source, gmOnly }) => ({ id, label, duration, ...(total ? { total } : {}), ...(paused ? { paused } : {}), ...(icon ? { icon } : {}), ...(source ? { source } : {}), ...(gmOnly ? { gmOnly } : {}) }));
@@ -1234,7 +1234,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
 
   // Health for the token's dot, from its record (FG's token health dot).
   function health(token) {
-    const tracked = combatFor(token.id);
+    const tracked = combatFor(token.id, token.recordId);
     if (tracked) return tracked.health;
     if (!token.recordId) return null;
     const record = records.get(token.recordId);
@@ -1310,7 +1310,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       // combat tracker) this turn's path, where it went since its turn began.
       ...(seat.role === "dm" || (token.owner !== "" && token.owner === seat.name) ? movesOut(token) : {}),
       // Whose turn it is on the combat tracker.
-      active: Boolean(combatFor(token.id)?.active) || (token.recordId != null && token.recordId === activeRecord()),
+      active: Boolean(combatFor(token.id, token.recordId)?.active) || (token.recordId != null && token.recordId === activeRecord()),
       light: token.light,
       vision: token.vision,
       facing: token.facing ?? null,
