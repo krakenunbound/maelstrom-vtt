@@ -64,7 +64,7 @@ export function CardsTab({ session, character }: { session: Session; character: 
           <Icon name="popout" size={14} /> Undock
         </button>
       </header>
-      <Hand key={character.id} session={session} character={character} />
+      <Hand key={character.id} session={session} character={character} docked layout={settings.layout} />
     </div>
   );
 }
@@ -109,12 +109,12 @@ export function CardsWindow({ session, characterId }: { session: Session; charac
         ) : null}
       </header>
       {/* A hand per character: another one's cards never "stand up again" from this one's. */}
-      <Hand key={character.id} session={session} character={character} />
+      <Hand key={character.id} session={session} character={character} layout={settings.layout} />
     </div>
   );
 }
 
-function Hand({ session, character }: { session: Session; character: TableRecord }) {
+function Hand({ session, character, docked = false, layout = "spread" }: { session: Session; character: TableRecord; docked?: boolean; layout?: "fan" | "spread" }) {
   const spells = useMemo(() => Object.values(session.records).filter((record) => record.type === "spell"), [session.records]);
   const cards = useMemo(() => cardsFor(character.data, spells) as Card[], [character.data, spells]);
   // Cards that just regained color / stood back up (after a rest): either went from spent -> ready,
@@ -141,7 +141,7 @@ function Hand({ session, character }: { session: Session; character: TableRecord
     return () => window.clearTimeout(timer);
   }, [restored]);
   if (cards.length === 0) return <p className="hint cards-empty">{character.name} has nothing to lay out as cards yet.</p>;
-  return <HandGroups session={session} character={character} cards={cards} restored={restored} />;
+  return <HandGroups session={session} character={character} cards={cards} restored={restored} docked={docked} layout={layout} />;
 }
 
 // The tab last chosen, kept on this screen (a group a character lacks shows All).
@@ -153,7 +153,7 @@ function readTab() {
     return "All";
   }
 }
-function HandGroups({ session, character, cards, restored }: { session: Session; character: TableRecord; cards: Card[]; restored: string[] }) {
+function HandGroups({ session, character, cards, restored, docked = false, layout = "spread" }: { session: Session; character: TableRecord; cards: Card[]; restored: string[]; docked?: boolean; layout?: "fan" | "spread" }) {
   const [tab, setTab] = useState(readTab);
   const chooseTab = (name: string) => {
     setTab(name);
@@ -182,7 +182,7 @@ function HandGroups({ session, character, cards, restored }: { session: Session;
           ))}
         </div>
       ) : null}
-    <FitHand>
+    <FitHand docked={docked} layout={layout}>
       {shown.map(([group, list]) => (
         <section key={group} className="cards-row" data-group={group}>
           <h4>
@@ -205,14 +205,23 @@ function HandGroups({ session, character, cards, restored }: { session: Session;
 // steps down to a third) until every one fits, and grow back to full size when there is room. A browser without
 // zoom scrolls the hand instead, as before.
 const CAN_ZOOM = typeof CSS !== "undefined" && CSS.supports?.("zoom", "0.5");
-function FitHand({ children }: { children: React.ReactNode }) {
+function FitHand({ children, docked = false, layout = "spread" }: { children: React.ReactNode; docked?: boolean; layout?: "fan" | "spread" }) {
   const hand = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box = hand.current;
     const content = inner.current;
     if (!box || !content || !CAN_ZOOM) return;
+    // On a character sheet's Cards tab in Spread layout, keep cards at full readable size (zoom = 1)
+    // wrapping naturally into rows across the tab instead of shrinking into unreadable micro-thumbnails.
+    if (docked && layout === "spread") {
+      content.style.zoom = "1";
+      box.dataset.zoom = "1";
+      box.dataset.fits = "false";
+      return;
+    }
     let frame = 0;
+    const minZoom = layout === "spread" ? 0.78 : 0.34;
     const fit = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
@@ -222,7 +231,7 @@ function FitHand({ children }: { children: React.ReactNode }) {
         const room = { w: Math.max(0, box.clientWidth - padX), h: Math.max(0, box.clientHeight - padY) };
         let zoom = 1;
         content.style.zoom = "1";
-        for (; zoom > 0.34; zoom = Math.round((zoom - 0.04) * 100) / 100) {
+        for (; zoom > minZoom; zoom = Math.round((zoom - 0.04) * 100) / 100) {
           content.style.zoom = String(zoom);
           const size = cssRect(content);
           // A fan's rows may run wider than the box (scrollWidth, in the hand's own zoomed pixels).
@@ -243,7 +252,7 @@ function FitHand({ children }: { children: React.ReactNode }) {
       cancelAnimationFrame(frame);
       watch.disconnect();
     };
-  }, [children]);
+  }, [children, docked, layout]);
   return (
     <div className="cards-hand" ref={hand}>
       <div className="cards-fit" ref={inner}>

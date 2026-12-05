@@ -237,5 +237,6 @@
   .kcard-sparks, .kcard-cycle-ghost { display: none; }
 }
 /* The cards on the character sheet's own tab, and the note when they are out in a window. */
-.cards-on-sheet { min-height: 0; }
+.cards-on-sheet { flex: 1; min-height: 460px; height: 100%; border-radius: 8px; }
+.cards-on-sheet .cards-hand { min-height: 360px; }
 .cards-docked-out { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
