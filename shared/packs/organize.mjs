@@ -32,11 +32,12 @@ const WORLDS = [
   [/\b(eberron)\b/i, "Eberron"],
   [/\b(dragonlance|krynn)\b/i, "Dragonlance"],
   [/\b(ravenloft)\b/i, "Ravenloft"],
+  [/\b(annweryn|western reach)\b/i, "Annweryn"],
 ];
 // A line known by its title, whatever its category says.
 const LINES = [
   [/^osric\b/i, "OSRIC"],
-  [/\b(player'?s'? handbook|players handbook|dungeon master'?s? guide|monstrous manual|monster manual|core rulebook)\b/i, "Core Rules"],
+  [/\b(player'?s'? handbook|players handbook|dungeon master'?s? guide|game master'?s? guide|monstrous manual|monster manual|bestiary|core rulebook)\b/i, "Core Rules"],
 ];
 
 const TESTS = [

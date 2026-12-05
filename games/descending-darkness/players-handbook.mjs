@@ -3,7 +3,7 @@
 // 8 races, 14 backgrounds, 8 professions, 16 talents, spells across Circles 1-6, and gear).
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { artKey, md, pictured } from "../lib/fg.mjs";
+import { artKey, handout, md, pictured } from "../lib/fg.mjs";
 import { BACKGROUNDS, CLASSES, PROFESSIONS, RACES, TALENTS } from "./classes.mjs";
 import { ARMOUR, GEAR, WEAPONS } from "./gear.mjs";
 import { SPELL_PICTURES, SPELLS } from "./spells.mjs";
@@ -108,6 +108,7 @@ export const PLAYERS_HANDBOOK = {
     ...SPELL_PICTURES,
     ...PORTRAITS,
     "images/cover-handbook.webp": path.join(ART, "cover-handbook.webp"),
+    "images/map-western-reach.webp": path.join(ART, "map-western-reach.webp"),
     ...Object.fromEntries(
       ["rules-light", "rules-dread", "rules-resting", "rules-fighting", "rules-dying", "rules-spells", "rules-backgrounds"].map((name) => [
         `images/${name}.webp`,
@@ -121,6 +122,7 @@ export const PLAYERS_HANDBOOK = {
     background: BACKGROUNDS,
     spell: SPELLS,
     item: [...WEAPONS, ...ARMOUR, ...GEAR],
+    image: [handout("Map of the Western Reach (Annweryn)", "map-western-reach", "Maps")],
   },
   reference: [
     {
@@ -145,6 +147,24 @@ One player takes the chair of the **Game Master**, breathing life into Annweryn'
 This **Player's Handbook** holds everything players need to build and play characters from **Level 1 to Level 12**. The **Game Master's Guide** and the **Bestiary** belong behind the Game Master's screen.`,
                 "images/cover-handbook.webp",
                 "Descending Darkness",
+              ),
+            },
+            {
+              name: "The Western Reach of Annweryn",
+              keywords: "map annweryn western reach sella haven auneth ford three hearths varn anvil barrowfields toll peaks rusk wood lampless abbey widow rocks",
+              blocks: pictured(
+                `*"Westward to the Widow Rocks, northward to the Barrowfields, eastward to Varn's Anvil, and south into Rusk's Wood — keep to the stone road, pay the ferryman, and be indoors before the lamps go down." — Road-Charter of Auneth's Ford*
+
+**The Western Reach** is the bruised coastal borderland of **Annweryn** where most campaigns begin — a region of rain-slicked cobbles, river crossings, sunken barrows, iron-rich mountain spurs, and deep timberlands where every landmark still bears the mark of the Seven Gods:
+
+- **Sella's Haven & The Widow Rocks:** A fortified cliff-port overlooking the river mouth and the jagged ship-breaker shoals offshore — home to sailors, ferry-shrines, smugglers, and watch patrols.
+- **Auneth's Ford:** The stone-bridged market town at the heart of the Reach, where Auneth's ford-priests lay the dead to rest and travellers gather news from every road.
+- **Three Hearths:** A sanctuary crossroads hamlet and hospice-inn south of the river, built around Hessa's law of bread, fire, and shelter until sunrise.
+- **Varn's Anvil:** A soot-haloed mining and iron-foundry town wedged into the eastern foothills of **The Toll Peaks**, where Dwarves, Humans, and Ashborn haul bog-ore from the deep shafts.
+- **The Barrowfields:** Rolling northern moorland dotted with Old Kingdom burial mounds, standing stones, and half-forgotten ridge watchtowers (including Hollowmere and *The Empty Watchtower*).
+- **Rusk's Wood & Lampless Abbey:** A vast, watchful forest south of the river kept at bay only by Rusk's ancient village bargains — hiding the ruined stone cloisters of **Lamless Abbey**, once a great scriptorium of Iven whose lamps have been cold for a century.`,
+                "images/map-western-reach.webp",
+                "The Western Reach — Annweryn",
               ),
             },
             {

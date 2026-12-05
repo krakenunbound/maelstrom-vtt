@@ -4,7 +4,7 @@
 // design (Levels 1-12), treasure tables, and 60+ original magic items & relics.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { md, pictured } from "../lib/fg.mjs";
+import { handout, md, pictured } from "../lib/fg.mjs";
 import { AUTHOR, RULESET } from "./players-handbook.mjs";
 
 const ART = path.join(path.dirname(fileURLToPath(import.meta.url)), "art");
@@ -647,10 +647,12 @@ export const GM_GUIDE = {
   author: AUTHOR,
   gm: {
     item: MAGIC_ITEMS,
+    image: [handout("Map of the Western Reach (Annweryn)", "map-western-reach", "Maps")],
   },
   thumbnail: path.join(ART, "cover-gm-guide.webp"),
   pictures: {
     "images/cover-gm-guide.webp": path.join(ART, "cover-gm-guide.webp"),
+    "images/map-western-reach.webp": path.join(ART, "map-western-reach.webp"),
     "images/rules-dread.webp": path.join(ART, "rules-dread.webp"),
     "images/rules-light.webp": path.join(ART, "rules-light.webp"),
     "images/rules-fighting.webp": path.join(ART, "rules-fighting.webp"),
@@ -665,24 +667,25 @@ export const GM_GUIDE = {
           name: "Setting Gazetteer",
           pages: [
             {
-              name: "Annweryn and the Pale",
-              keywords: "setting gazetteer annweryn pale watch-towns hollowmere cinderford",
+              name: "The Western Reach of Annweryn",
+              keywords: "setting gazetteer map annweryn western reach sella haven auneth ford three hearths varn anvil barrowfields toll peaks rusk wood lampless abbey widow rocks",
               blocks: pictured(
-                `*"No trumpet announced the Long Dusk. First the northern beacons went unlit for a winter, then the river-barges stopped coming down from the high valley, and at last the graves stopped keeping what we put inside them." — From the Charter-Ledger of Cinderford*
+                `*"No trumpet announced the Long Dusk. First the ridge beacons above the Barrowfields went unlit for a winter, then the cloister lamps of Lampless Abbey went dark, and at last the graves below Auneth's Ford stopped keeping what we put inside them." — Charter-Ledger of Sella's Haven*
 
-Two hundred years ago, the **Old Kingdom of Annweryn** fractured — not beneath a single conquering banner, but through a slow, grinding century of black winters, broken treaties, and pale lights drifting down from the mist-wrapped barrows. Scholars of Iven still quarrel over what thinned the wall between the living and the dead; common folk care less for causes than for dry firewood, salted lintels, and a stout iron bolt on the door.
+Two hundred years ago, the **Old Kingdom of Annweryn** fractured — not beneath a single conquering banner, but through a slow, grinding century of black winters, broken treaties, and pale lights drifting down from the mist-wrapped hills. Today, **The Western Reach** clings to civilization along one broad river, a handful of walled crossings, and mud tracks that nobody walks willingly after dark.
 
-Today, the people of **Annweryn** endure inside fortified **Watch-Towns** joined by rutted mud tracks, torch-lit river ferries, and crumbling beacon ridges. Beyond the boundary-stones stretches **the Pale**: drowned peat fens where false lanterns bob over bottomless pools, charred pinewoods patrolled by hungry packs, sunken dwarven shafts echoing with picks that are no longer dwarven, and forgotten stone keeps where dead captains still wait to be relieved.
-
-### Six Places in Annweryn to Anchor a Campaign
-- **Hollowmere:** A weather-beaten village of thirty mossy roofs huddled around a muddy green beneath the Empty Watchtower (the classic starting hub, held together by Reeve Mother Hesk). It smells of wet wool, peat smoke, and turnip soup; its modest boundary-shrine to **Rusk** stands half-leaning at the treeline, and lately the farm dogs will not stop barking at the ridge.
-- **Cinderford:** A soot-haloed walled town of fourteen hundred souls straddling a black river crossing. Here **Varn's** iron foundries hammer late into the night, **Orven's** Treaty-Hall guards centuries of waxed oaths behind oak doors, and the **Lampbearers' Guildhall** posts bounties for lost patrols. The finest market for Tier 1-2 steel, alchemical oil, silvering, and desperate hirelings.
-- **Ash-Gate:** A grim mining town wedged like a wedge of cold iron into the cinder foothills, where Dwarves, Humans, and Ashborn smelt bog-ore above the collapsed **Deep Shafts**. Rich veins still glitter half a mile down — along with Murkling war-bands, choke-damp pockets, and older things awakened by blasting powder.
-- **Saltmarsh Keep:** A tide-battered limestone fortress clinging to Annweryn's drowned coast. **Sella's** ferrymen pole smugglers and runaways through salt fog before dawn, while **Auneth's** ford-priests patrol the shingle with iron bells, laying swollen drowned corpses back to rest before they can walk up into the lanes.
-- **The Drowned Causeway:** Sixty miles of sunken Old Kingdom flagstones dipping in and out of black peat bog. Travellers who lose the submerged kerbstones sink to their waists in freezing silt while Mire Witches swing warm golden lamps just out of reach in the reeds.
-- **The Spire of Oaths:** A jagged, half-collapsed citadel rising from the frozen heart of the Pale, where Annweryn's old monarchs swore their coronation vows before **Orven**. Its vaults still hold royal steel, unburnt archives of Iven — and the iron throne where Tier 3 Wardens (Levels 9-12) confront **The Pale Sovereign** itself.`,
-                "images/cover-gm-guide.webp",
-                "Annweryn and the Pale",
+### Landmarks of the Western Reach (Map Gazetteer)
+- **Sella's Haven:** A cliff-top fortified castle-port guarding the mouth of the river above the sea-fog. Here **Sella's** ferry-shrines rescue shipwrecked sailors and quietly spirit debtors and fugitives onto night barges, while the harbour watch and **Orven's** treaty-clerks try to keep order. The best Tier 1-2 market for ships, charts, rumours, and illicit trade.
+- **The Widow Rocks:** Jagged sea-stacks and treacherous reefs outside Sella's Haven where generations of grain-cogs have torn their hulls open. At low tide, fishermen swear **Drowned Ones** sit motionless on the wet slate watching the harbour beacons.
+- **Auneth's Ford:** The central stone-bridged river town where the high roads meet. **Auneth's** grand ford-temple keeps the burial ledgers of the Reach and rings its iron funeral bell whenever mist rises off the shallows — the ideal anchor town for **Session One: The Man at the Fire**.
+- **Three Hearths:** A stout coaching village and crossroads sanctuary south of the river, famous for its triple-chimney hospice of **Hessa of the Banked Fire**. Travellers from every road stop here to dry their boots, trade gossip, and invoke shelter until dawn.
+- **Varn's Anvil:** A soot-stained iron-foundry and deep-mine town wedged into the eastern mountain gorge below **The Toll Peaks**. Dwarves, Humans, and Ashborn hammer honest steel stamped with **Varn's** mark while fending off Murkling raids and choke-damp from the lower shafts. Best market for silvering, masterwork steel, black powder, and Engineering gear.
+- **The Barrowfields:** Wide, wind-scoured northern moors dotted with Old Kingdom hill-tombs, leaning standing stones, and abandoned beacon watchtowers — including the nearby hamlet of **Hollowmere** and **The Empty Watchtower** on its western ridge. Rich with Tier 1-2 delves and restless oath-bound dead.
+- **The Toll Peaks:** The jagged northern mountain wall where the Reach's river is born in icy gorges. Only dwarven ore-wagons, rangers, and desperate prospectors climb its high passes — home to **Ash-Drakes**, **Pale Giants**, and the frost-choked approaches to the **Spire of Oaths** (Tier 3 Wardens, Levels 9-12).
+- **Rusk's Wood:** A vast, ancient canopy of black oak and pine swallowing the south-east Reach. Every hamlet along its treeline keeps an ancestral bargain witnessed by **Rusk at the Boundary** — a calf left for the winter wolves, or an untouched acre of timber — and breaking that pact brings Briar Stalkers, Hollow-Stags, and worse out of the mist.
+- **Lamless Abbey:** A shattered stone monastery rising from a silent clearing deep inside Rusk's Wood. Once the grandest scriptorium of **Iven of the Covered Lamp**, its bells fell silent a hundred years ago; its flooded undercrofts still hold pre-division grimoires, stolen noble treaties, and whatever extinguished its vigil-lamps.`,
+                ["images/map-western-reach.webp", "images/cover-gm-guide.webp"],
+                ["The Western Reach — Annweryn", "Game Master's Guide"],
               ),
             },
             {
@@ -701,7 +704,7 @@ Today, the people of **Annweryn** endure inside fortified **Watch-Towns** joined
 
 ### Secular & Shadow Factions
 - **The Lampbearers:** Road-wardens, rangers, and beacon-keepers maintaining the watchtowers along Annweryn's mud roads.
-- **The Iron Guild (Cinderford & Ash-Gate):** Dwarven and human smiths and charter-holders controlling silver coinage and ore.
+- **The Iron Guild (Varn's Anvil & Sella's Haven):** Dwarven and human smiths and charter-holders controlling silver coinage, mining rights, and ironworks.
 - **The Cult of the Hollow Star:** Secret cells who welcome the Darkness, snuffing beacons and teaching the dead how to find their doors again.
 - **The Pale Court:** Immortal barrow-lords, fallen wardens, and ancient fey claiming every league past the boundary stones.`,
             },
@@ -712,7 +715,7 @@ Today, the people of **Annweryn** endure inside fortified **Watch-Towns** joined
                 `The best way to introduce **Annweryn** and its gods is not an exposition dump — it is a single cold night where the Darkness knocks on an ordinary door.
 
 ### The Situation
-Three winters ago, **Tomas Millwright** was found drowned below the weir outside town and buried properly by **Auneth's** priest. Tonight, in freezing sleet, he knocked on his widow **Maren's** door. He knew where she hid the spare key under the rain-barrel. He told her a private joke nobody else alive knew. Before Maren could bolt the latch, their ten-year-old son **Bram** let his father inside, sat him by the hearth, and put warm bread in his hands.
+Three winters ago, **Tomas Millwright** was found drowned below the stone bridge at **Auneth's Ford** and buried properly by **Auneth's** priest. Tonight, in freezing sleet, he knocked on his widow **Maren's** door. He knew where she hid the spare key under the rain-barrel. He told her a private joke nobody else alive knew. Before Maren could bolt the latch, their ten-year-old son **Bram** let his father inside, sat him by the hearth, and put warm bread in his hands.
 
 Tomas sits shivering by the banked coals, mud drying on his boots, insisting he only wants to sit with his family until morning. He is unmistakably **dead** — no heartbeat, river-silt under his fingernails, pale as tallow — yet calm, polite, and heartbreakingly himself.
 

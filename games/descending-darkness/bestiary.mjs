@@ -342,7 +342,7 @@ export const CREATURES = [
       hit("Paralyzing Touch", "melee", 9, "5 ft.", "4d6", "Cold", "Constitution save (DC 17) or Paralyzed for 1 minute (repeat at end of turn)."),
       { name: "Snuff All Flame (Recharge 5-6)", desc: "Extinguishes all mundane and Circle 1-2 light within 60 feet; every living creature in the dark takes 4d8 necrotic damage (Constitution DC 17 half) and gains 1 Dread." },
     ],
-    text: "An arch-scholar of Iven's forbidden vaults who studied death so deeply that he refused Auneth's ford when his heart finally stopped. Wrapped in moth-eaten ink-stained robes with a brass shuttered lamp hung from his ribs, a Pale Lich-Lord hoards sealed treaties, stolen memories, and extinguished torches deep within Annweryn's oldest ruins.",
+    text: "An arch-scholar of Iven's forbidden vaults — perhaps once an abbot of Lampless Abbey — who studied death so deeply that he refused Auneth's ford when his heart finally stopped. Wrapped in moth-eaten ink-stained robes with a brass shuttered lamp hung from his ribs, a Pale Lich-Lord hoards sealed treaties, stolen memories, and extinguished torches deep within the Western Reach's oldest ruins.",
     category: "Undead",
   }),
 
@@ -1264,7 +1264,7 @@ export const CREATURES = [
       hit("Claws", "melee", 10, "5 ft.", "2d6 + 6", "Slashing"),
       { name: "Kiln-Ash Breath (Recharge 5-6)", desc: "45-foot cone of blazing embers and blinding ash: Dexterity save (DC 17) or 10d6 fire damage and Blinded 1 round (half damage, not blinded on success)." },
     ],
-    text: "Soot-scaled, gaunt with bitter hunger, and shrewd as an old usurer, an Ash-Drake coils atop beds of melted church bells, silver trade-bars, and charred dwarven armour high in Annweryn's cinder peaks. Where common wyverns stoop blindly on sheep, an Ash-Drake remembers every watch-town's name and collects tribute in cattle, coin, or silence.",
+    text: "Soot-scaled, gaunt with bitter hunger, and shrewd as an old usurer, an Ash-Drake coils atop beds of melted church bells, silver trade-bars, and charred dwarven armour high in the Toll Peaks above Varn's Anvil. Where common wyverns stoop blindly on sheep, an Ash-Drake remembers every town's name in the Western Reach and collects tribute in cattle, coin, or silence.",
     category: "Apex Horrors",
   }),
   creature({
@@ -1308,7 +1308,7 @@ export const CREATURES = [
       hit("Beak Crush", "melee", 11, "10 ft.", "4d10 + 7", "Piercing"),
       { name: "Black Ink Cloud (Recharge 5-6)", desc: "30-foot radius sphere of freezing acidic ink: Constitution save (DC 18) or 6d8 acid damage, Blinded, and +1 Dread." },
     ],
-    text: "Saltmarsh Keep's fishermen pour a thimble of dark rum over the gunwale before every tide and never utter this horror's name aloud. Born in the black trenches off Annweryn's drowned coast, its pale, barnacle-crusted arms can crush a river-barge like kindling, dousing deck lanterns in freezing spray before dragging sailors down into the silent ink.",
+    text: "Salt-crusted fishermen out of Sella's Haven pour a thimble of dark rum over the gunwale before passing the Widow Rocks and never utter this horror's name aloud. Born in the black trenches off Annweryn's coast, its pale, barnacle-crusted arms can crush a river-barge like kindling, dousing deck lanterns in freezing spray before dragging sailors down into the silent ink.",
     category: "Apex Horrors",
   }),
   creature({
