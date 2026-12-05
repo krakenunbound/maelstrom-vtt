@@ -970,15 +970,65 @@ export function ChatDock({ session }: { session: Session }) {
     setPool([]);
   };
   // How fast the hand was moving as it let go, in screens a second: from the
-  // pointer's last ~140 ms on the screen (so a popped-out chat on another monitor
-  // throws as the docked one does). A slow swing rolls them gently, a hard one
-  // sends them bouncing across the table.
+  // pointer's recent samples on the screen (so a popped-out chat on another monitor
+  // throws as the docked one does). Walks backwards from release and preserves
+  // peak flick momentum in the last ~85 ms so lifting the mouse button doesn't
+  // kill a fast throw, while a slow drag stays genuinely gentle.
   const handSpeed = (samples: { x: number; y: number; t: number }[], screenX: number, screenY: number) => {
     const now = performance.now();
-    const first = samples.find((sample) => now - sample.t >= 30) ?? samples[0];
-    if (!first) return { vx: 0, vy: 0 };
-    const seconds = Math.max(0.016, (now - first.t) / 1000);
-    return { vx: (screenX - first.x) / seconds / window.innerWidth, vy: (screenY - first.y) / seconds / window.innerHeight };
+    const recent = samples.filter((s) => now - s.t <= 120);
+    const pts = [...recent, { x: screenX, y: screenY, t: now }];
+    if (pts.length < 2) return { vx: 0, vy: 0 };
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    // Find the last point with actual motion (in case the finger paused 15-30ms while lifting the button).
+    let endIdx = pts.length - 1;
+    while (endIdx > 1 && Math.hypot(pts[endIdx].x - pts[endIdx - 1].x, pts[endIdx].y - pts[endIdx - 1].y) < 1.5 && now - pts[endIdx - 1].t <= 55) {
+      endIdx -= 1;
+    }
+    const end = pts[endIdx];
+    // Walk backwards from `end` to get a clean 25-75ms release window (not the oldest 140ms wind-up sample).
+    let startIdx = endIdx - 1;
+    while (startIdx > 0 && end.t - pts[startIdx].t < 30) startIdx -= 1;
+    const start = pts[startIdx];
+    const dt = Math.max(0.014, (end.t - start.t) / 1000);
+    let vx = (end.x - start.x) / dt / w;
+    let vy = (end.y - start.y) / dt / h;
+    // Also check peak segment speed in the last 85ms; if the user whipped the mouse fast right before release,
+    // keep that momentum along the release direction.
+    let bestSpeed = Math.hypot(vx, vy);
+    let bestVx = vx;
+    let bestVy = vy;
+    for (let i = pts.length - 1; i >= 1; i--) {
+      if (now - pts[i].t > 85) break;
+      for (let j = i - 1; j >= 0; j--) {
+        const segDt = (pts[i].t - pts[j].t) / 1000;
+        if (segDt < 0.012) continue;
+        if (segDt > 0.06) break;
+        const svx = (pts[i].x - pts[j].x) / segDt / w;
+        const svy = (pts[i].y - pts[j].y) / segDt / h;
+        const spd = Math.hypot(svx, svy);
+        if (spd > bestSpeed) {
+          bestSpeed = spd;
+          bestVx = svx;
+          bestVy = svy;
+        }
+        break;
+      }
+    }
+    const releaseSpeed = Math.hypot(vx, vy);
+    if (bestSpeed > releaseSpeed * 1.15 && bestSpeed > 0.2) {
+      // Blend toward peak flick speed while respecting the final release direction when aligned.
+      const dot = releaseSpeed > 0.05 ? (vx * bestVx + vy * bestVy) / (releaseSpeed * bestSpeed) : 1;
+      if (dot > 0.35) {
+        const dirX = releaseSpeed > 0.15 ? vx / releaseSpeed : bestVx / bestSpeed;
+        const dirY = releaseSpeed > 0.15 ? vy / releaseSpeed : bestVy / bestSpeed;
+        const target = releaseSpeed + (bestSpeed - releaseSpeed) * 0.85;
+        vx = dirX * target;
+        vy = dirY * target;
+      }
+    }
+    return { vx, vy };
   };
   const sample = (samples: { x: number; y: number; t: number }[], event: PointerEvent) => {
     const now = performance.now();
