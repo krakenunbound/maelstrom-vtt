@@ -160,7 +160,7 @@ export function TokenHud({ token, left, top, size, gm, entryId, group, entryOf, 
         </button>
         {gm || token.mine ? (
           <button type="button" className="control-icon" data-action="hud-effects" aria-pressed={palette === "effects"} aria-label="Effects" title="Effects" onClick={() => toggle("effects")}>
-            <Icon name="sparkle" />
+            <Icon name="flask" />
           </button>
         ) : null}
         {onAct ? (

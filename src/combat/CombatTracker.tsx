@@ -574,7 +574,9 @@ function Row({ entry, session, active }: { entry: CombatEntry; session: Session;
             <label title="It counts only on rolls against this creature's targets (Hunter's Mark on the ranger)">
               <input type="checkbox" checked={effectOnTargets} disabled={!entry.targets.length} onChange={(event) => setEffectOnTargets(event.target.checked)} aria-label="On its targets" /> On its targets
             </label>
-            <button type="submit">Add effect</button>
+            <button type="submit">
+              <Icon name="flask" size={14} /> Add effect
+            </button>
           </form>
           <div className="ct-adjust">
             <select aria-label="Save" value={saveChoice} onChange={(event) => setSaveStat(event.target.value)}>

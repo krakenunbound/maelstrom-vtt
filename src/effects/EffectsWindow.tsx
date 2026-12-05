@@ -8,6 +8,7 @@
 import { useMemo, useState } from "react";
 import type { Session } from "../session/useSession";
 import { EffectGlyph } from "../table/TokenFx";
+import { Icon } from "../ui/icons";
 import { presetsFor } from "../../shared/actions/effects.mjs";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { EFFECT_DRAG, type DropTarget } from "./drops";
@@ -74,7 +75,7 @@ export function EffectsWindow({ session }: { session: Session }) {
               </select>
             </label>
             <button type="button" className="effects-new" data-action="effect-new" onClick={() => setEditing({ label: "", kind: "buff", icon: "buff", duration: "10", burn: "", text: "" })}>
-              New effect
+              <Icon name="flask" size={14} /> New effect
             </button>
           </>
         ) : (

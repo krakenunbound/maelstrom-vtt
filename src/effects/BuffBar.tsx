@@ -7,6 +7,7 @@
 import { useId, useRef, type ReactNode } from "react";
 import type { Session, TrackedEffect } from "../session/useSession";
 import { EffectGlyph } from "../table/TokenFx";
+import { Icon } from "../ui/icons";
 import { lightOf, presetsFor, visualOf } from "../../shared/actions/effects.mjs";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { carriesCreatureDrop, dropOnCreature, EFFECT_DRAG, type DropTarget } from "./drops";
@@ -147,7 +148,16 @@ export function BuffBar({ session, at, compact = false }: { session: Session; at
         );
       })}
       {offered.length ? (
-        <Pop label="Put on an effect" className="buff add" button={<span aria-hidden="true">+</span>}>
+        <Pop
+          label="Put on an effect"
+          className="buff add"
+          button={
+            <>
+              <Icon name="flask" size={compact ? 12 : 15} />
+              <span className="buff-add-plus" aria-hidden="true">+</span>
+            </>
+          }
+        >
           <div className="effect-pop-body effect-pick" role="list">
             {offered.map((item) => (
               <button
