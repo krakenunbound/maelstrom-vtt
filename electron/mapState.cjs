@@ -1737,6 +1737,10 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     },
     squareCenter,
     squareOf,
+    canReach(from, to) {
+      if (!scene || !sightOn() || !from || !to) return true;
+      return geometry.firstBlock(wallsHere(), doorsHere(), from, to) === null;
+    },
     squareSize: () => (scene ? geometry.gridSize(scene) : 0),
     // A grid corner (col, row: its top-left square's), on the grid as the GM set it: its offset, a cell's
     // width and (unlinked) its own height. Null on a hex grid (no square corners there); a map with its grid

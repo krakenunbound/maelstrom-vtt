@@ -1400,6 +1400,56 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     }
   }
 
+  // Melee reach (in scene distance units, usually feet) for a melee attack on a tactical map.
+  // Medium/Small/Tiny: 1 square (5 ft, adjacent); Large ("L" or 2x2 token): 2 squares (10 ft);
+  // Huge: 3 squares (15 ft); Gargantuan/Colossal: 4 squares (20 ft). Reach weapons add +1 square (+5 ft).
+  const REACH_WEAPON = /\b(spear|longspear|pike|halberd|glaive|guisarme|ranseur|lance|polearm|whip|trident|pole\s*axe|bardiche|bill|fauchard|lucern|partisan|spetum|voulge|naginata|javelin)\b/i;
+  function meleeReachUnits(plan, source, attackerToken, step) {
+    const sizeText = String(record(source)?.data?.size ?? "").trim().toLowerCase();
+    let baseSquares = Math.max(1, Math.round(Number(attackerToken?.squares) || 1));
+    if (/^(gargantuan|colossal|g|c)$/.test(sizeText)) baseSquares = Math.max(baseSquares, 4);
+    else if (/^(huge|h)$/.test(sizeText)) baseSquares = Math.max(baseSquares, 3);
+    else if (/^(large|l)$/.test(sizeText)) baseSquares = Math.max(baseSquares, 2);
+    let reach = baseSquares * step;
+    const text = [plan.name, plan.properties, plan.item?.properties, plan.item?.notes, plan.item?.range, plan.reach].filter(Boolean).join(" ");
+    const explicit = /\breach\s*[:=]?\s*(\d+)\b/i.exec(text);
+    if (explicit) reach = Math.max(reach, Number(explicit[1]) || reach);
+    else if (/\breach\b/i.test(text) || REACH_WEAPON.test(String(plan.name ?? ""))) reach += step;
+    return reach;
+  }
+  function checkMeleeReach(plan, source) {
+    if (plan.type !== "melee" || !source) return;
+    const map = table().map;
+    const scene = map?.scene?.();
+    if (!scene) return;
+    const targets = (source.targets ?? []).map((id) => state.entries.find((entry) => entry.id === id)).filter(Boolean);
+    if (!targets.length) return;
+    const tokens = map.tokens();
+    const tokenOf = (entry) => tokens.find((token) => token.id === entry.tokenId) ?? tokens.find((token) => entry.recordId && token.recordId === entry.recordId);
+    const attackerToken = tokenOf(source);
+    if (!attackerToken) return;
+    const step = Math.max(1, Number(scene.grid?.distance) || 5);
+    const units = String(scene.grid?.units || "ft").trim() || "ft";
+    const reach = meleeReachUnits(plan, source, attackerToken, step);
+    for (const target of targets) {
+      const targetToken = tokenOf(target);
+      if (!targetToken) continue;
+      const gapSquares = shipDistance(source, target);
+      if (gapSquares === null) continue;
+      const dist = (gapSquares + 1) * step;
+      if (dist > reach) {
+        const message = `${plan.actor}'s ${plan.name} cannot reach ${target.name} (${dist} ${units} away; melee reach ${reach} ${units}).`;
+        table().say(message, "Combat");
+        throw new Error(message);
+      }
+      if (typeof map.canReach === "function" && !map.canReach(attackerToken, targetToken)) {
+        const message = `${plan.actor}'s ${plan.name} is blocked by a wall or closed door from reaching ${target.name}.`;
+        table().say(message, "Combat");
+        throw new Error(message);
+      }
+    }
+  }
+
   // The squares between two creatures' tokens on the open map (null: one has none).
   function shipDistance(a, b) {
     const map = table().map;
@@ -4375,6 +4425,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const plan = this.weapon(who, weaponKey, engine, game, opts, seat);
       const source = plan.entry;
       if (investigator()) return attackInvestigator(plan, from, attackOptions);
+      checkMeleeReach(plan, source);
       // Bookkeeping: a launcher's ammunition spent (a shot a swing), the attack refused with none left.
       const shot = await table().bookkeeping?.fire(plan, weaponKey, attackOptions);
       if (shot && !shot.ok) return [{ refused: shot.reason }];
