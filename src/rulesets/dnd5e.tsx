@@ -3,6 +3,7 @@ import { spellRows } from "../../shared/dnd5e/spellrows.mjs";
 import { useState } from "react";
 import { classLine, signed, spellSlug } from "../../shared/dnd5e/rules.mjs";
 import { num, rows, useSheet, type Row } from "../core/sheet/context";
+import { ACTION_DRAG } from "../effects/drops";
 import { GM } from "../ui/gmTitle";
 import { Icon } from "../ui/icons";
 
@@ -116,7 +117,17 @@ export function Dnd5eSpells() {
                       </select>
                     ) : null}
                     {editable ? (
-                      <button type="button" data-action="cast" onClick={() => session.ct("cast", { recordId: record.id, power: name, ...(chosen ? { slot: chosen } : {}) })}>
+                      <button
+                        type="button"
+                        data-action="cast"
+                        draggable
+                        title="Cast on targets, or drag onto any creature or token"
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData(ACTION_DRAG, JSON.stringify({ kind: "cast", recordId: record.id, power: name, ...(chosen ? { slot: chosen } : {}) }));
+                          event.dataTransfer.effectAllowed = "copy";
+                        }}
+                        onClick={() => session.ct("cast", { recordId: record.id, power: name, ...(chosen ? { slot: chosen } : {}) })}
+                      >
                         Cast
                       </button>
                     ) : null}

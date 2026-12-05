@@ -301,12 +301,33 @@ export function CncSpells() {
                 {editable ? (
                   <span className="power-actions">
                     {actions.length === 0 ? (
-                      <button type="button" data-action="cast" onClick={() => session.ct("cast", { recordId: record.id, power: key })}>
+                      <button
+                        type="button"
+                        data-action="cast"
+                        draggable
+                        title="Cast on targets, or drag onto any creature or token"
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData(ACTION_DRAG, JSON.stringify({ kind: "cast", recordId: record.id, power: key }));
+                          event.dataTransfer.effectAllowed = "copy";
+                        }}
+                        onClick={() => session.ct("cast", { recordId: record.id, power: key })}
+                      >
                         Cast
                       </button>
                     ) : null}
                     {actions.map(([actionKey, action]) => (
-                      <button key={actionKey} type="button" data-action="cast" onClick={() => session.ct("cast", { recordId: record.id, power: key, action: actionKey })}>
+                      <button
+                        key={actionKey}
+                        type="button"
+                        data-action="cast"
+                        draggable
+                        title="Cast on targets, or drag onto any creature or token"
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData(ACTION_DRAG, JSON.stringify({ kind: "cast", recordId: record.id, power: key, action: actionKey }));
+                          event.dataTransfer.effectAllowed = "copy";
+                        }}
+                        onClick={() => session.ct("cast", { recordId: record.id, power: key, action: actionKey })}
+                      >
                         {String(action.name || "Cast")}
                         <small>{String(action.damage || action.heal || "") || (action.effect ? "effect" : "")}</small>
                       </button>

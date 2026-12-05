@@ -6,16 +6,28 @@
 import type { RollDrop } from "../ui/ChatDock";
 
 export const ROLL_DRAG = "application/x-kraken-roll";
-// A sheet's action: { kind: "attack" | "damage" | "cast", recordId, weapon?, power? }
-// (the sheets' buttons emit it after core-UI stage 3; the Cards window's card is the same idea).
+// A sheet's or combat tracker's action: { kind: "attack" | "damage" | "cast" | "use", recordId?, entryId?, weapon?, power?, ... }
 export const ACTION_DRAG = "application/x-kraken-action";
+// An ability/weapon/spell card from the Cards window.
+export const CARD_DRAG_TYPE = "application/x-kraken-card";
 // An Effects list entry: { preset } (a list id) or { effect: { label, duration, icon } }.
 export const EFFECT_DRAG = "application/x-kraken-effect";
-export const CREATURE_DROPS = [ROLL_DRAG, ACTION_DRAG, EFFECT_DRAG];
+export const CREATURE_DROPS = [ROLL_DRAG, ACTION_DRAG, CARD_DRAG_TYPE, EFFECT_DRAG];
 // A side's icon from the combat tracker (friend, neutral, foe), the GM's: dropped on a creature's tracker row or token, its side.
 export const SET_FACTION_DRAG = "application/x-kraken-set-faction";
 
-export type ActionDrop = { kind: "attack" | "damage" | "cast" | "use"; recordId?: string; entryId?: string; weapon?: string; power?: string; item?: string };
+export type ActionDrop = {
+  kind: "attack" | "damage" | "cast" | "use";
+  recordId?: string;
+  entryId?: string;
+  weapon?: string;
+  power?: string;
+  action?: string;
+  full?: boolean;
+  mode?: string;
+  slot?: number;
+  item?: string;
+};
 // An item used on the creature it is dropped on (a potion dragged from the sheet's Supplies: bookkeeping's use).
 let itemUser: ((recordId: string, item: string, to: DropTarget) => void) | null = null;
 export const setItemUser = (use: typeof itemUser) => {
@@ -59,16 +71,46 @@ export function dropOnCreature(data: DataTransfer, to: DropTarget, send: Senders
     return true;
   }
   if (action) {
-    // FG's drop of an action on a creature: that creature becomes the only target, then it is rolled.
+    // FG's drop of an action on a creature (PC sheet, Cards button, or Monster CT attack/spell):
+    // that creature becomes the only target, then the action rolls automatically.
     const source = action.entryId ?? (action.recordId ? send.entryOfRecord?.(action.recordId) : undefined);
     if (source) {
       send.ct("clear-targets", { id: source });
       send.ct("target", { sourceId: source, ...target, on: true });
     }
-    if (action.kind === "attack") send.ct("attack", { recordId: action.recordId, weapon: action.weapon });
-    else if (action.kind === "damage") send.ct("damage-roll", { recordId: action.recordId, weapon: action.weapon });
-    else if (action.kind === "cast") send.ct("cast", { recordId: action.recordId, power: action.power });
+    const who = action.recordId ? { recordId: action.recordId } : { id: action.entryId };
+    if (action.kind === "attack") send.ct("attack", { ...who, weapon: action.weapon, ...(action.full ? { full: true } : {}), ...(action.mode ? { mode: action.mode } : {}) });
+    else if (action.kind === "damage") send.ct("damage-roll", { ...who, weapon: action.weapon });
+    else if (action.kind === "cast") send.ct("cast", { ...who, power: action.power, ...(action.action ? { action: action.action } : {}), ...(action.slot ? { slot: action.slot } : {}) });
     return true;
+  }
+  const card = read<{ id?: string; recordId?: string; entryId?: string; kind?: string; name?: string; powerKey?: string; slot?: number; weapon?: string; item?: string; use?: boolean; spent?: boolean }>(CARD_DRAG_TYPE);
+  if (card && card.recordId) {
+    if (card.kind === "item" && card.use) {
+      itemUser?.(card.recordId, card.item || card.name || "", to);
+      window.dispatchEvent(new CustomEvent("kraken-card-used", { detail: card.id ?? "" }));
+      return true;
+    }
+    if (card.kind === "spell" && !card.spent) {
+      const source = card.entryId || send.entryOfRecord?.(card.recordId);
+      if (source) {
+        send.ct("clear-targets", { id: source });
+        send.ct("target", { sourceId: source, ...target, on: true });
+      }
+      send.ct("cast", { recordId: card.recordId, power: card.powerKey || card.name, ...(card.slot ? { slot: card.slot } : {}) });
+      window.dispatchEvent(new CustomEvent("kraken-card-used", { detail: card.id ?? "" }));
+      return true;
+    }
+    if (card.kind === "weapon" && card.weapon) {
+      const source = card.entryId || send.entryOfRecord?.(card.recordId);
+      if (source) {
+        send.ct("clear-targets", { id: source });
+        send.ct("target", { sourceId: source, ...target, on: true });
+      }
+      send.ct("attack", { recordId: card.recordId, weapon: card.weapon });
+      window.dispatchEvent(new CustomEvent("kraken-card-used", { detail: card.id ?? "" }));
+      return true;
+    }
   }
   return false;
 }

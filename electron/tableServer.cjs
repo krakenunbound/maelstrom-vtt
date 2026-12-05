@@ -5101,9 +5101,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
               const target = msg.targetId ? entries.find((entry) => entry.id === msg.targetId) : entryOfToken(msg.tokenId);
               if (!target) throw new Error("Add that token to the combat tracker first.");
               let sourceId = targeterOf(msg.sourceId, client, seat);
-              // Safety net: if the GM Ctrl+clicked a token that happened to be selected during another
+              // Safety net: if the GM Ctrl+clicked (toggle) a token that happened to be selected during another
               // creature's active turn, route the target to the active combatant instead of self-targeting.
-              if (client.role === "dm" && sourceId === target.id && combat.active() && combat.active() !== target.id && msg.on !== false) {
+              // Explicit drag-drops send msg.on === true so self-heals/buffs still land on the intended creature.
+              if (client.role === "dm" && sourceId === target.id && combat.active() && combat.active() !== target.id && msg.on === undefined) {
                 sourceId = combat.active();
               }
               const source = entries.find((entry) => entry.id === sourceId);

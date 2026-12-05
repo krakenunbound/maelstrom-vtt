@@ -14,6 +14,7 @@ import "./cards.css";
 // A long rest (the GM's, from the party sheet) stands them all up again. The cards only show the sheet.
 
 export type Card = ReturnType<typeof cardsFor>[number];
+import { ACTION_DRAG } from "../effects/drops";
 export const CARD_DRAG = "application/x-kraken-card";
 const SPARK_COUNT = 14;
 // The cards' pictures: a weapon's by its kind (shared/cards weaponKind), a spell's by its school
@@ -391,6 +392,8 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
             entryId: entry?.id ?? "",
             kind: card.kind,
             name: card.name,
+            powerKey: "powerKey" in card && card.powerKey ? String(card.powerKey) : "",
+            slot: card.slot ?? 0,
             weapon: card.weapon ?? "",
             item: "item" in card ? String(card.item ?? "") : "",
             use: "use" in card ? Boolean(card.use) : false,
@@ -499,15 +502,49 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
                 Use
               </button>
             ) : !acts ? null : card.kind === "spell" ? (
-              <button type="button" data-action="card-cast" disabled={card.spent} title={card.spent ? "No slot of this level left" : card.slot && card.slot > card.level ? `Cast with a level ${card.slot} slot` : "Cast it"} onClick={use}>
+              <button
+                type="button"
+                data-action="card-cast"
+                disabled={card.spent}
+                draggable={!card.spent}
+                onDragStart={(event) => {
+                  event.stopPropagation();
+                  event.dataTransfer.setData(ACTION_DRAG, JSON.stringify({ kind: "cast", recordId: character.id, entryId: entry?.id ?? "", power: "powerKey" in card && card.powerKey ? String(card.powerKey) : card.name, ...(card.slot ? { slot: card.slot } : {}) }));
+                  event.dataTransfer.effectAllowed = "copy";
+                }}
+                title={card.spent ? "No slot of this level left" : card.slot && card.slot > card.level ? `Cast with a level ${card.slot} slot (or drag onto a creature/token)` : "Cast on targets, or drag onto any creature/token"}
+                onClick={use}
+              >
                 Cast
               </button>
             ) : (
               <>
-                <button type="button" data-action="card-attack" onClick={use}>
+                <button
+                  type="button"
+                  data-action="card-attack"
+                  draggable
+                  onDragStart={(event) => {
+                    event.stopPropagation();
+                    event.dataTransfer.setData(ACTION_DRAG, JSON.stringify({ kind: "attack", recordId: character.id, entryId: entry?.id ?? "", weapon: card.weapon }));
+                    event.dataTransfer.effectAllowed = "copy";
+                  }}
+                  title="Attack targets, or drag onto any creature/token"
+                  onClick={use}
+                >
                   Attack
                 </button>
-                <button type="button" data-action="card-damage" onClick={damage}>
+                <button
+                  type="button"
+                  data-action="card-damage"
+                  draggable
+                  onDragStart={(event) => {
+                    event.stopPropagation();
+                    event.dataTransfer.setData(ACTION_DRAG, JSON.stringify({ kind: "damage", recordId: character.id, entryId: entry?.id ?? "", weapon: card.weapon }));
+                    event.dataTransfer.effectAllowed = "copy";
+                  }}
+                  title="Roll damage on targets, or drag onto any creature/token"
+                  onClick={damage}
+                >
                   Damage
                 </button>
               </>

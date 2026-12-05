@@ -2415,37 +2415,8 @@ function MapViewInner({
           }
           return;
         }
-        // A damage or healing roll from chat dropped on a creature's token (the GM's, as in FG).
-        // An effect from the Effects list, a chat roll or a sheet's action, dropped on a creature's token.
-        if (carriesCreatureDrop([...event.dataTransfer.types])) {
-          event.preventDefault();
-          event.stopPropagation();
-          const hit = tokenAt(worldAt(cssX(event.clientX), cssY(event.clientY)));
-          if (!hit) {
-            setHint("Drop it on a creature's token.");
-            return;
-          }
-          dropOnCreature(event.dataTransfer, { tokenId: hit.id }, { ct: actions.ct, effects: actions.effects, entryOfRecord: (recordId) => actions.combat?.entries.find((item) => item.recordId === recordId)?.id }, gm);
-          return;
-        }
-        const damage = event.dataTransfer.getData("application/x-kraken-damage");
-        if (damage && gmSeat) {
-          event.preventDefault();
-          event.stopPropagation();
-          const at = worldAt(cssX(event.clientX), cssY(event.clientY));
-          const hit = tokenAt(at);
-          const entry = entryFor(hit);
-          try {
-            const roll = JSON.parse(damage) as { amount: number; heal?: boolean };
-            if (entry && roll.amount > 0) actions.ct(roll.heal ? "heal" : "damage", { id: entry.id, amount: roll.amount });
-            else setHint(hit ? `${hit.name} is not on the combat tracker.` : "Drop it on a creature's token.");
-          } catch {
-            /* not a roll */
-          }
-          return;
-        }
-        // An ability card dropped on a creature's token: that creature becomes the
-        // only target, then the spell is cast or the weapon attacks (as FG's drag of a power onto a token).
+        // An ability card dropped on a creature's token (or open ground for AoE templates):
+        // that creature becomes the only target, then the spell is cast or the weapon attacks.
         const card = event.dataTransfer.getData("application/x-kraken-card");
         if (card) {
           event.preventDefault();
@@ -2453,7 +2424,7 @@ function MapViewInner({
           const at = worldAt(cssX(event.clientX), cssY(event.clientY));
           const hit = tokenAt(at);
           const target = entryFor(hit);
-          let used: { recordId: string; entryId: string; kind: string; name: string; weapon: string; item?: string; use?: boolean; spent?: boolean; id?: string };
+          let used: { recordId: string; entryId: string; kind: string; name: string; powerKey?: string; slot?: number; weapon: string; item?: string; use?: boolean; spent?: boolean; id?: string };
           try {
             used = JSON.parse(card) as typeof used;
           } catch {
@@ -2479,17 +2450,45 @@ function MapViewInner({
             else if (!hit && used.kind === "spell" && at) {
               // A spell dropped on open ground: its area's template there (a Fireball's centre), then cast at everyone inside.
               setHint("");
-              actions.ct("cast", { recordId: used.recordId, power: used.name, template: { x: Math.round(at.x), y: Math.round(at.y) } });
+              actions.ct("cast", { recordId: used.recordId, power: used.powerKey || used.name, ...(used.slot ? { slot: used.slot } : {}), template: { x: Math.round(at.x), y: Math.round(at.y) } });
               window.dispatchEvent(new CustomEvent("kraken-card-used", { detail: used.id ?? "" }));
             } else if (!target) refuse(hit ? `${hit.name} is not on the combat tracker.` : "Drop the card on a creature's token.");
             else {
               setHint("");
               actions.ct("clear-targets", { id: used.entryId });
               actions.ct("target", { sourceId: used.entryId, targetId: target.id, on: true });
-              if (used.kind === "spell") actions.ct("cast", { recordId: used.recordId, power: used.name });
+              if (used.kind === "spell") actions.ct("cast", { recordId: used.recordId, power: used.powerKey || used.name, ...(used.slot ? { slot: used.slot } : {}) });
               else actions.ct("attack", { recordId: used.recordId, weapon: used.weapon });
               window.dispatchEvent(new CustomEvent("kraken-card-used", { detail: used.id ?? "" }));
             }
+          }
+          return;
+        }
+        // A damage or healing roll from chat, an effect, or a CT/sheet action dropped on a creature's token.
+        if (carriesCreatureDrop([...event.dataTransfer.types])) {
+          event.preventDefault();
+          event.stopPropagation();
+          const hit = tokenAt(worldAt(cssX(event.clientX), cssY(event.clientY)));
+          if (!hit) {
+            setHint("Drop it on a creature's token.");
+            return;
+          }
+          dropOnCreature(event.dataTransfer, { tokenId: hit.id, entryId: entryFor(hit)?.id }, { ct: actions.ct, effects: actions.effects, entryOfRecord: (recordId) => actions.combat?.entries.find((item) => item.recordId === recordId)?.id }, gmSeat);
+          return;
+        }
+        const damage = event.dataTransfer.getData("application/x-kraken-damage");
+        if (damage && gmSeat) {
+          event.preventDefault();
+          event.stopPropagation();
+          const at = worldAt(cssX(event.clientX), cssY(event.clientY));
+          const hit = tokenAt(at);
+          const entry = entryFor(hit);
+          try {
+            const roll = JSON.parse(damage) as { amount: number; heal?: boolean };
+            if (entry && roll.amount > 0) actions.ct(roll.heal ? "heal" : "damage", { id: entry.id, amount: roll.amount });
+            else setHint(hit ? `${hit.name} is not on the combat tracker.` : "Drop it on a creature's token.");
+          } catch {
+            /* not a roll */
           }
           return;
         }
