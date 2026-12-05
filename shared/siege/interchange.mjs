@@ -341,7 +341,7 @@ export function readCharacterFile(fileText, library, { fgXml } = {}) {
     // FG's SC C&C sheet: Kraken's own fields, so it comes over whole.
     if (character.attributes && rows(character.packages).length > 0) {
       for (const field of ["portrait", "token"]) delete character[field];
-      return { format, character: derive(character, library.game), report: "Imported from Fantasy Grounds (SC C&C)." };
+      return { format, character: derive(character, library.game), report: "Imported from Fantasy Grounds (C&C)." };
     }
     return { format, ...toCastles(readFgOther(character), library) };
   }

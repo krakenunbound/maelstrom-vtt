@@ -102,7 +102,7 @@ function alignmentsFor(className: string): { allowed: string[]; rule: string } {
 const num = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : 0);
 const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 const plain = (html: unknown) => plainHtml(html);
-const sourceOf = (row: Row) => /@(.+)$/.exec(String(row.fgPath ?? ""))?.[1]?.replace(/^C&C /, "SC C&C ") ?? "Campaign";
+const sourceOf = (row: Row) => /@(.+)$/.exec(String(row.fgPath ?? ""))?.[1]?.replace(/^SC C&C /, "C&C ") ?? "Campaign";
 const artKey = (name: string) => name.replace(/\(.*?\)/g, "").toLowerCase().replace(/[^a-z]/g, "");
 const copper = (cp: number) => {
   const gp = Math.floor(cp / 100);
@@ -602,7 +602,7 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
   if (library.packages.length === 0) {
     return (
       <section className="ccw">
-        <h2>SC C&amp;C Character Creation Wizard</h2>
+        <h2>C&amp;C Character Creation Wizard</h2>
         <p className="hint">This campaign has no game books yet. The GM makes them active first: Books, Activation, then the Player's Handbook (and the Adventurer's Backpack for more classes).</p>
         <button type="button" onClick={() => onDone(null)}>
           Close
@@ -627,7 +627,7 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
     <section className="ccw" data-page={page}>
       <InkFilter />
       <header className="ccw-head">
-        <h2>SC C&amp;C Character Creation Wizard</h2>
+        <h2>C&amp;C Character Creation Wizard</h2>
         <span className="ccw-head-buttons">
           <button type="button" className="wizard-next" data-wizard-next disabled={page === pages.at(-1)} onClick={() => setPage(next)} title={`Next: ${PAGE_LABEL[next]}`}>
             Next ›

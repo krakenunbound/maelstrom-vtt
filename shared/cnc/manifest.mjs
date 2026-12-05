@@ -229,7 +229,7 @@ export default {
   // Where a character keeps its classes: its class packages (SiegeCore's).
   classes: { rows: "packages", where: { packagetype: "class" }, name: "name", level: "level" },
   names: ["Castles & Crusades"],
-  blurb: "SiegeCore rules: character sheets, the SIEGE engine, combat and spells.",
+  blurb: "Castles & Crusades rules: character sheets, the SIEGE engine, combat and spells.",
   engine: "shared/siege/engine.mjs",
   host: { module: "electron/siege.cjs", message: "siege-check", tool: "kraken_siege_check" },
   // The modifier box's keys beside the chat (shared/rulesets/modifiers.mjs).

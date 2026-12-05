@@ -31,7 +31,7 @@ export default {
       { id: "none", label: "Unburdened", upTo: "load.er" },
       { id: "over", label: "Burdened", tone: "warn" },
     ],
-    note: "SiegeCore's encumbrance values (EV) against the rating (ER), its bands and moves.",
+    note: "Castles & Crusades encumbrance values (EV) against the rating (ER), its bands and moves.",
     // The GM's switch reaches SiegeCore's load (data.encumbranceoff): counted, no penalty.
     offFlag: true,
   },
