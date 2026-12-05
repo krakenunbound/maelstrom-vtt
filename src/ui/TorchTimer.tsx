@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Session, TorchTimerItem } from "../session/useSession";
 
 // Live Torch Timer indicator in the top bar (shown when the GM enables Settings > Bookkeeping > Torch timer).
@@ -34,6 +35,8 @@ export function TorchTimer({ session }: { session: Session }) {
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const box = useRef<HTMLDivElement>(null);
+  const popover = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; right: number }>({ top: 44, right: 12 });
   const { items, paused, syncedAt } = session.torches;
 
   useEffect(() => {
@@ -44,14 +47,21 @@ export function TorchTimer({ session }: { session: Session }) {
 
   useEffect(() => {
     if (!open) return;
+    const place = () => {
+      const rect = box.current?.getBoundingClientRect();
+      if (rect) setPos({ top: Math.round(rect.bottom + 6), right: Math.max(8, Math.round(window.innerWidth - rect.right)) });
+    };
+    place();
     const close = (event: Event) => {
       if (event instanceof KeyboardEvent && event.key !== "Escape") return;
-      if (event.target instanceof Node && box.current?.contains(event.target)) return;
+      if (event.target instanceof Node && (box.current?.contains(event.target) || popover.current?.contains(event.target))) return;
       setOpen(false);
     };
+    window.addEventListener("resize", place);
     window.addEventListener("pointerdown", close, true);
     window.addEventListener("keydown", close);
     return () => {
+      window.removeEventListener("resize", place);
       window.removeEventListener("pointerdown", close, true);
       window.removeEventListener("keydown", close);
     };
@@ -88,42 +98,45 @@ export function TorchTimer({ session }: { session: Session }) {
         </span>
         {live.length > 1 ? <small className="torch-count">+{live.length - 1}</small> : null}
       </button>
-      {open ? (
-        <div className="torch-popover" role="dialog" aria-label="Active light sources">
-          <header>
-            <strong>Lit Torches &amp; Lights</strong>
-            <small>{paused ? "Paused" : `${live.length} burning`}</small>
-          </header>
-          <ul>
-            {live.map((item) => (
-              <li key={item.tokenId} className={item.low ? "low" : ""}>
-                <div className="torch-row-head">
-                  <TorchSvg lit low={item.low} />
-                  <span className="torch-row-name" title={`${item.name} — ${item.light}`}>
-                    <b>{item.name}</b> <small>{item.light}</small>
-                  </span>
-                  <span className="torch-row-time">{formatLeft(item.nowLeft)}</span>
-                </div>
-                <div className="torch-row-meter">
-                  <span className="torch-bar">
-                    <i style={{ width: `${item.pct}%` }} />
-                  </span>
-                  {gm ? (
-                    <span className="torch-row-actions">
-                      <button type="button" className="ghost" title="Consume a fresh torch/oil from pack and reset burn timer" onClick={() => session.torchAction("relight", item.tokenId)}>
-                        Relight
-                      </button>
-                      <button type="button" className="ghost" title="Extinguish this light" onClick={() => session.torchAction("snuff", item.tokenId)}>
-                        Snuff
-                      </button>
-                    </span>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {open
+        ? createPortal(
+            <div className="torch-popover" ref={popover} role="dialog" aria-label="Active light sources" style={{ top: pos.top, right: pos.right }}>
+              <header>
+                <strong>Lit Torches &amp; Lights</strong>
+                <small>{paused ? "Paused" : `${live.length} burning`}</small>
+              </header>
+              <ul>
+                {live.map((item) => (
+                  <li key={item.tokenId} className={item.low ? "low" : ""}>
+                    <div className="torch-row-head">
+                      <TorchSvg lit low={item.low} />
+                      <span className="torch-row-name" title={`${item.name} — ${item.light}`}>
+                        <b>{item.name}</b> <small>{item.light}</small>
+                      </span>
+                      <span className="torch-row-time">{formatLeft(item.nowLeft)}</span>
+                    </div>
+                    <div className="torch-row-meter">
+                      <span className="torch-bar">
+                        <i style={{ width: `${item.pct}%` }} />
+                      </span>
+                      {gm ? (
+                        <span className="torch-row-actions">
+                          <button type="button" className="ghost" title="Consume a fresh torch/oil from pack and reset burn timer" onClick={() => session.torchAction("relight", item.tokenId)}>
+                            Relight
+                          </button>
+                          <button type="button" className="ghost" title="Extinguish this light" onClick={() => session.torchAction("snuff", item.tokenId)}>
+                            Snuff
+                          </button>
+                        </span>
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
