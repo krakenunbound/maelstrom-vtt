@@ -4664,8 +4664,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
               syncTorches(false);
             }
           } else if (msg.type === "token-move" && Array.isArray(msg.moves)) {
-            // A group dragged together.
-            const moved = working.moveMany(msg.moves.slice(0, 400), seat, { snap: msg.snap !== false });
+            // A group dragged together (in Player vision preview, walls block the GM just like players).
+            const moved = working.moveMany(msg.moves.slice(0, 400), seat, { snap: msg.snap !== false, ...(previewing ? { collide: working.sightOn() } : {}) });
             if (moved.some((item) => item.requested)) send(ws, { type: "notice", text: "The GM has locked token movement: your move waits for the GM." });
             else if (moved.some((item) => item.blocked)) send(ws, { type: "notice", text: "A wall is in the way." });
           } else if (msg.type === "token-move") {
@@ -4674,7 +4674,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             // Waypoints set while dragging (Space): the token goes through each in turn.
             const via = Array.isArray(msg.via) ? msg.via.slice(0, 30) : [];
             const mover = testToken(String(msg.id ?? "")) ? TEST_SEAT : seat;
-            const { blocked, requested } = via.length ? working.moveVia(String(msg.id ?? ""), [...via, to], mover, { snap: msg.snap !== false }) : working.move(String(msg.id ?? ""), to, mover, { snap: msg.snap !== false });
+            const moveOpts = { snap: msg.snap !== false, ...(previewing ? { collide: working.sightOn() } : {}) };
+            const { blocked, requested } = via.length ? working.moveVia(String(msg.id ?? ""), [...via, to], mover, moveOpts) : working.move(String(msg.id ?? ""), to, mover, moveOpts);
             // Locked: FG's TokenMoveManager, the move waits for the GM's yes.
             if (requested) send(ws, { type: "notice", text: "The GM has locked token movement: your move waits for the GM." });
             else if (blocked) send(ws, { type: "notice", text: "A wall is in the way." });
