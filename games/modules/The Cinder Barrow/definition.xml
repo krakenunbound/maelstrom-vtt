@@ -3,6 +3,6 @@
 	<name type="string">The Cinder Barrow</name>
 	<displayname type="string">The Cinder Barrow (Ironsworn starter)</displayname>
 	<category type="string">Ironsworn Adventures</category>
-	<author type="string">Kraken VTT</author>
+	<author type="string">Maelstrom VTT</author>
 	<ruleset type="string">Ironsworn</ruleset>
 </root>

@@ -22,7 +22,7 @@ const map = (name, file) => {
 const parcel = (name, coins, items) => ({ name, coinlist: ids(Object.entries(coins).map(([coin, amount]) => ({ description: coin, amount }))), itemlist: ids(items.map(([item, count]) => ({ name: item, count }))), __category: "Treasure" });
 
 const STORY = [
-  story("00 About This Adventure", `**The Mill at Hob's Ford** is a first adventure for the *Basic Fantasy Role-Playing Game*: three to six characters of 1st level, one or two sessions. It was written for Kraken VTT.
+  story("00 About This Adventure", `**The Mill at Hob's Ford** is a first adventure for the *Basic Fantasy Role-Playing Game*: three to six characters of 1st level, one or two sessions. It was written for Maelstrom VTT.
 
 **What has happened.** The village of **Hob's Ford** grinds its grain at an old stone mill on the river bank, a mile upstream. Under the mill are cellars older than the mill itself: a forgotten shrine where three soldiers of a long-gone lord were laid to rest. A week ago a band of **goblins**, led by a **hobgoblin** called **Grisk**, came down the river, found the cellars and moved in. They drove off the miller, **Old Hennet**, and have been stealing flour, chickens and a cow from the village by night.
 
@@ -105,9 +105,9 @@ export const MILL_AT_HOBS_FORD = illustrated({
   displayName: "The Mill at Hob's Ford (Basic Fantasy)",
   category: "Basic Fantasy Adventures",
   ruleset: RULESET,
-  author: "Kraken VTT",
+  author: "Maelstrom VTT",
   gm: {
-    encounter: [story("99 Credits and Licence", `**The Mill at Hob's Ford** is an original adventure written for Kraken VTT, for the *Basic Fantasy Role-Playing Game*.\n\n${NOTICE}`), ...STORY, HANDOUT],
+    encounter: [story("99 Credits and Licence", `**The Mill at Hob's Ford** is an original adventure written for Maelstrom VTT, for the *Basic Fantasy Role-Playing Game*.\n\n${NOTICE}`), ...STORY, HANDOUT],
     battle: [battle("Goblins in the Mill", [["Goblin", 3]]), battle("The Goblin Den", [["Hobgoblin", 1], ["Goblin", 3]]), battle("The Old Shrine", [["Skeleton", 3]])],
     treasureparcels: [parcel("Goblin Den Loot", { SP: 140, CP: 300, GP: 12 }, [["Dagger", 1]]), parcel("The Miller's Strongbox", { GP: 60, EP: 20, PP: 2 }, [["Potion of Healing", 1], ["Holy Water, per vial", 1]]), parcel("The Shrine's Altar", {},[["Holy Symbol", 1], ["Holy Water, per vial", 1]])],
     image: [map("The Mill at Hob's Ford", "hobs-ford-mill"), map("The Cellars under the Mill", "hobs-ford-cellars")],

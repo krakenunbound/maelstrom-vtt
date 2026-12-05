@@ -3,6 +3,6 @@
 	<name type="string">Fate Accelerated Edition</name>
 	<displayname type="string">Fate Accelerated Edition (Player's Reference)</displayname>
 	<category type="string">Fate</category>
-	<author type="string">Evil Hat Productions (SRD, CC BY 3.0; adapted for Kraken VTT)</author>
+	<author type="string">Evil Hat Productions (SRD, CC BY 3.0; adapted for Maelstrom VTT)</author>
 	<ruleset type="string">Fate Accelerated</ruleset>
 </root>

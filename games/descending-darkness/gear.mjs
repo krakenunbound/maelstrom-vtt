@@ -1,7 +1,6 @@
-// Descending Darkness: weapons, armour and adventuring gear. Prices in gold
-// crowns (gc). Fields are the ones the d20 engine reads (shared/dnd5e/rules.mjs):
-// damage "1d8 Slashing", properties, subtype ("Martial Melee Weapons"),
-// type "Weapon" / "Armor" / "Adventuring Gear", ac, dexbonus, weight.
+// Descending Darkness: weapons, armour, adventuring gear, profession tools, and
+// craftable gritty consumables. Prices in gold crowns (gc). Fields match the d20
+// engine (shared/dnd5e/rules.mjs): damage, properties, subtype, type, ac, dexbonus, weight.
 import { md } from "../lib/fg.mjs";
 
 const weapon = (name, cost, damage, subtype, properties, weight, text = "") => ({
@@ -31,7 +30,7 @@ const armor = (name, cost, ac, subtype, dexbonus, weight, stealth, text) => ({
   description: md(text),
   __category: "Armour",
 });
-const gear = (name, cost, weight, text, subtype = "Standard") => ({
+const gear = (name, cost, weight, text, subtype = "Standard", category = "Gear") => ({
   name,
   type: "Adventuring Gear",
   subtype,
@@ -39,7 +38,7 @@ const gear = (name, cost, weight, text, subtype = "Standard") => ({
   weight,
   rarity: "common",
   description: md(text),
-  __category: "Gear",
+  __category: category,
 });
 
 export const WEAPONS = [
@@ -55,6 +54,7 @@ export const WEAPONS = [
   weapon("Shortbow", 25, "1d6 Piercing", "Simple Ranged Weapons", "Ammunition (Range 80/320), Two-Handed", 2),
   weapon("Light Crossbow", 25, "1d8 Piercing", "Simple Ranged Weapons", "Ammunition (Range 80/320), Loading, Two-Handed", 5),
   weapon("Shortsword", 10, "1d6 Piercing", "Martial Melee Weapons", "Finesse, Light", 2),
+  weapon("Scimitar", 20, "1d6 Slashing", "Martial Melee Weapons", "Finesse, Light", 3, "A curved cavalry blade favored by border raiders."),
   weapon("Longsword", 15, "1d8 Slashing", "Martial Melee Weapons", "Versatile (1d10)", 3, "The knight's blade: long enough to keep death an arm away."),
   weapon("Rapier", 25, "1d8 Piercing", "Martial Melee Weapons", "Finesse", 2),
   weapon("Battleaxe", 10, "1d8 Slashing", "Martial Melee Weapons", "Versatile (1d10)", 4),
@@ -63,7 +63,9 @@ export const WEAPONS = [
   weapon("Morningstar", 15, "1d8 Piercing", "Martial Melee Weapons", "-", 4),
   weapon("Greatsword", 50, "2d6 Slashing", "Martial Melee Weapons", "Heavy, Two-Handed", 6),
   weapon("Greataxe", 30, "1d12 Slashing", "Martial Melee Weapons", "Heavy, Two-Handed", 7),
+  weapon("Maul", 15, "2d6 Bludgeoning", "Martial Melee Weapons", "Heavy, Two-Handed", 10, "A two-handed iron sledge for breaking bone and stone."),
   weapon("Halberd", 20, "1d10 Slashing", "Martial Melee Weapons", "Heavy, Reach, Two-Handed", 6),
+  weapon("Pike", 8, "1d10 Piercing", "Martial Melee Weapons", "Heavy, Reach, Two-Handed", 12, "Ten feet of ashwood and steel to keep horrors at bay."),
   weapon("Longbow", 50, "1d8 Piercing", "Martial Ranged Weapons", "Ammunition (Range 150/600), Heavy, Two-Handed", 2),
   weapon("Hand Crossbow", 75, "1d6 Piercing", "Martial Ranged Weapons", "Ammunition (Range 30/120), Light, Loading", 3),
   weapon("Heavy Crossbow", 50, "1d10 Piercing", "Martial Ranged Weapons", "Ammunition (Range 100/400), Heavy, Loading, Two-Handed", 18),
@@ -75,20 +77,24 @@ export const ARMOUR = [
   armor("Ringed Leather", 45, 12, "Light Armor", "Yes", 13, "-", "Leather sewn with iron rings, quiet enough for thieves."),
   armor("Hide Coat", 10, 12, "Medium Armor", "Max 2", 12, "-", "Thick furs and hides, the hunter's armour."),
   armor("Mail Shirt", 50, 13, "Medium Armor", "Max 2", 20, "-", "A shirt of interlocking rings under a tunic."),
+  armor("Brigandine", 120, 14, "Medium Armor", "Max 2", 28, "-", "Small steel plates riveted inside heavy canvas; easy to patch on the road."),
   armor("Scale Hauberk", 50, 14, "Medium Armor", "Max 2", 45, "Disadvantage", "Overlapping plates of steel on a leather coat."),
   armor("Cuirass", 400, 14, "Medium Armor", "Max 2", 20, "-", "A fitted steel breast and back."),
   armor("Ring Mail", 30, 14, "Heavy Armor", "No", 40, "Disadvantage", "Heavy leather with iron rings sewn close."),
   armor("Chain Hauberk", 75, 16, "Heavy Armor", "No", 55, "Disadvantage", "Mail from neck to knee over a padded coat. Strength 13."),
+  armor("Splint Harness", 250, 17, "Heavy Armor", "No", 60, "Disadvantage", "Vertical strips of forged steel strapped over mail. Strength 15."),
   armor("Plate Harness", 1500, 18, "Heavy Armor", "No", 65, "Disadvantage", "Shaped steel plates over every part of the body. Strength 15."),
   armor("Shield", 10, 2, "Shield", "-", 6, "-", "Wood or metal on the arm: +2 Defense."),
 ];
 
 export const GEAR = [
-  gear("Torch", 0.01, 1, "A torch burns for **six exploration turns** (an hour). It sheds bright light 20 feet and dim light 20 feet beyond. Lit, it shows everyone where you are."),
+  // --- Light & Exploration ---
+  gear("Torch", 0.01, 1, "A torch burns for **six exploration turns** (one hour). It sheds bright light 20 feet and dim light 20 feet beyond. Lit, it shows everyone where you are."),
   gear("Lantern, Hooded", 5, 2, "Burns a flask of oil for **24 turns** (four hours): bright light 30 feet, dim 30 beyond. Hooded, it gives only dim light 5 feet."),
-  gear("Lantern, Bullseye", 10, 2, "Burns a flask of oil for 24 turns: a 60-foot cone of bright light and 60 feet of dim beyond. The cone must point somewhere."),
-  gear("Oil, Flask", 0.1, 1, "Fuel for a lantern (24 turns). Thrown and set alight, it burns a creature for 1d4 fire a turn for two turns."),
-  gear("Candle", 0.01, 0, "Burns for six turns: dim light 5 feet. Enough to read by, not enough to fight by."),
+  gear("Lantern, Bullseye", 10, 2, "Burns a flask of oil for 24 turns (four hours): a 60-foot cone of bright light and 60 feet of dim beyond. The cone must point somewhere."),
+  gear("Oil, Flask", 0.1, 1, "Fuel for a lantern (24 turns / 4 hours). Thrown and set alight, it burns a creature for 1d4 fire a turn for two turns."),
+  gear("Bright-Oil, Flask", 3, 1, "Alchemically refined lamp oil. Burns **twice as long** (8 hours) and resists gusts and light-draining undead (Lantern Wights cannot dim it). Crafted via Alchemy."),
+  gear("Candle", 0.01, 0, "Burns for six turns (one hour): dim light 5 feet. Enough to read by, not enough to fight by."),
   gear("Tinderbox", 0.5, 1, "Flint, steel and tinder. Lighting a torch takes an action; in the wind or wet, a Dexterity check (DC 12)."),
   gear("Rope, Hempen (50 feet)", 1, 10, "Strong enough for two climbers. A Strength check (DC 18) breaks it."),
   gear("Grappling Hook", 2, 4, "An iron hook for a rope's end."),
@@ -99,19 +105,42 @@ export const GEAR = [
   gear("Caltrops (bag of 20)", 1, 2, "Scattered over a 5-foot square: whoever enters stops and makes a Dexterity save (DC 15) or takes 1 piercing damage and moves at half speed until healed."),
   gear("Bedroll", 1, 7, "A safe rest needs one (or a bed)."),
   gear("Rations (1 day)", 0.5, 2, "Dried meat, hard bread, an onion. A safe rest needs food and water."),
+  gear("Hearty Rations (1 day)", 2, 2, "Spiced jerky, tallow biscuits and dried fruit prepared by a skilled camp cook. Eating these during a safe rest restores +2 Health and lowers Dread by 1 extra point. Crafted via Provisions."),
   gear("Waterskin", 0.2, 5, "Holds a day's water."),
   gear("Backpack", 2, 5, "Holds 30 pounds of gear."),
   gear("Healer's Satchel", 5, 3, "Bandages, salves and splints for ten uses. An action and a use steadies a dying creature without a check, or lets a creature spend one Recovery Die outside a rest."),
   gear("Holy Symbol", 5, 1, "A cleric's or paladin's focus: an amulet, a reliquary, a sigil painted on a shield.", "Focus"),
-  gear("Arcane Focus", 10, 1, "A wizard's or bard's focus: a wand, a crystal, a worn instrument.", "Focus"),
-  gear("Spellbook", 50, 3, "A wizard's book of spells: 100 vellum pages, a lock, and the smell of old candle smoke."),
-  gear("Thieves' Tools", 25, 1, "Picks, a small file, a mirror on a stick and a pair of narrow pliers. Needed to pick locks and disarm traps."),
+  gear("Arcane Focus", 10, 1, "A wizard's, sorcerer's, warlock's, necromancer's or bard's focus: a wand, crystal, bone charm or worn instrument.", "Focus"),
+  gear("Druidic Totem", 5, 1, "Carved rowan, antler or ash-root bound in twine — a druid's focus.", "Focus"),
+  gear("Spellbook", 50, 3, "A wizard's or necromancer's book of spells: 100 vellum pages, a lock, and the smell of old candle smoke."),
+  gear("Thieves' Tools", 25, 1, "Picks, a small file, a mirror on a stick and a pair of narrow pliers. Needed to pick locks and disarm traps.", "Tools"),
   gear("Mirror, Steel", 5, 0.5, "For looking round corners, and at what you should not look at directly."),
   gear("Manacles", 2, 6, "Iron cuffs. Escaping them: Dexterity (DC 18); breaking them: Strength (DC 20)."),
   gear("Shovel", 2, 5, "For graves, latrines, and digging out what the earth took back."),
   gear("Hunting Trap", 5, 25, "Iron jaws on a chain. A creature that steps in makes a Dexterity save (DC 13) or takes 1d4 piercing damage and is held until it or someone else breaks free (Strength, DC 13)."),
   gear("Ink and Quill", 1, 0, "A small bottle of ink and a quill: enough for a map, a letter, or a copied page."),
   gear("Lucky Charm", 1, 0, "A rabbit's foot, a saint's bone, a coin with a hole in it. Once per safe rest, when you gain Dread, you may ignore one point of it."),
+  gear("Salt Pouch (1 lb)", 0.5, 1, "A ring of salt across a threshold slows restless spirits and keeps slugs and rot-worms away."),
+  // --- Consumables & Craftables ---
+  gear("Healing Draught", 25, 0.5, "Bitter red tonic distilled from bloodroot and bone-ash. Drink as an action to regain 2d4 + 2 Health. Crafted via Alchemy.", "Consumable", "Consumables"),
+  gear("Antitoxin Vial", 15, 0.5, "Charcoal and bitter-wort suspension. Drink as an action: advantage on saving throws against poison for 1 hour, or ends one mild poison. Crafted via Alchemy or Herbalism.", "Consumable", "Consumables"),
+  gear("Alchemist's Fire", 25, 1, "A stoppered clay flask of sticky pitch-fire. Thrown (20 ft, ranged attack): 1d6 fire damage on impact and 1d4 fire at the start of the target's turns until it spends an action (DC 12 Dexterity) to smother it. Crafted via Alchemy.", "Consumable", "Consumables"),
+  gear("Smokebomb", 15, 1, "A waxed paper sphere packed with damp sulphur and peat. Thrown (30 ft): fills a 15-foot radius with thick blinding smoke for 3 rounds. Crafted via Alchemy or Engineering.", "Consumable", "Consumables"),
+  gear("Holy Water, Flask", 20, 1, "Ash-blessed spring water. Thrown (20 ft, ranged attack): deals 2d6 radiant damage to undead or fiends.", "Consumable", "Consumables"),
+  gear("Bloodroot Salve", 10, 0.5, "Applied during a short rest: adds +3 Health to one Recovery Die and stops festering wound infection. Crafted via Herbalism.", "Consumable", "Consumables"),
+  gear("Night-Moss Tea", 8, 0.5, "Brewed over a camp fire (10 minutes, serves up to 4): each drinker lowers Dread by 1 (once per day). Crafted via Herbalism or Provisions.", "Consumable", "Consumables"),
+  gear("Silver Dust Vial", 35, 0.5, "Rubbed onto one weapon or 10 arrows (1 minute): counts as silvered against spirits, lycanthropes and fiends for 1 hour. Crafted via Blacksmithing or Alchemy.", "Consumable", "Consumables"),
+  gear("Flare Tube", 12, 0.5, "A brass tube packed with magnesium filings. Ignited as an action: bursts into dazzling bright light (60 ft) for 2 rounds; light-blind foes must save (CON DC 12) or be blinded 1 round. Crafted via Engineering.", "Consumable", "Consumables"),
+  // --- Profession Tools ---
+  gear("Smith's Tools", 20, 8, "Hammers, tongs, files and whetstone for Blacksmithing: forging, silvering and repairing arms and armour.", "Profession Tools", "Profession Tools"),
+  gear("Alchemist's Kit", 35, 6, "Glass retorts, mortar, spirit burner and stoppered vials for Alchemy: draughts, bright-oil, antitoxins and fire-flasks.", "Profession Tools", "Profession Tools"),
+  gear("Herbalist's Satchel", 10, 3, "Pruning knife, drying cloths, specimen tins and poultice jars for Herbalism: salves, antidotes and calming teas.", "Profession Tools", "Profession Tools"),
+  gear("Leatherworker's Kit", 15, 5, "Awls, waxed sinew, punching irons and tallow for Leatherworking: light armour, reinforced packs and quiet boots.", "Profession Tools", "Profession Tools"),
+  gear("Tinker's Toolkit", 30, 5, "Springs, brass wire, tiny pliers, files and oil-can for Engineering: traps, shuttered lanterns, flare tubes and winches.", "Profession Tools", "Profession Tools"),
+  gear("Runecarver's Kit", 40, 2, "Silver-tipped burins, ash-ink and fine brushes for Enchanting: temporary ward-runes, glowing charms and spell scrolls.", "Profession Tools", "Profession Tools"),
+  gear("Jeweler's Loupe & Tools", 25, 2, "Magnifying glass, calipers, files and setting prongs for Jewelcrafting: gem appraisal, focus rings and prism lenses.", "Profession Tools", "Profession Tools"),
+  gear("Camp Cookware", 5, 6, "Iron skillet, kettle, spice tin and skewers for Provisions: hearty camp meals that restore Health and calm Dread.", "Profession Tools", "Profession Tools"),
+  // --- Ammunition ---
   gear("Arrows (20)", 1, 1, "Ammunition for bows.", "Ammunition"),
   gear("Bolts (20)", 1, 1.5, "Ammunition for crossbows.", "Ammunition"),
   gear("Sling Bullets (20)", 0.04, 1.5, "Ammunition for slings.", "Ammunition"),

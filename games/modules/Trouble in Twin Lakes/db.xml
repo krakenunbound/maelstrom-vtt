@@ -4,7 +4,7 @@
 		<category name="Trouble in Twin Lakes">
 			<e00aboutthisadventure>
 				<name type="string">00 About This Adventure</name>
-				<text type="formattedtext"><p><b>Trouble in Twin Lakes</b> (CAS-1), an adventure for Cairn 2e by Yochai Gal.</p><frame>Cairn Second Edition by Yochai Gal, https://cairnrpg.com, licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/. This book is an adaptation made for Kraken VTT: the text of the official Markdown (github.com/yochaigal/cairn), its pages split into a reference book, its tables made into rollable tables and its items, backgrounds and creatures into records; pictures and the website's links left out. It is shared under the same licence (games/cairn/LICENSE.md).</frame><p>The two battle maps (the Temple of the Fungal Lizards and Deadmill) were drawn by Kraken VTT from the adventure's text; the encounters put its creatures on the combat tracker.</p></text>
+				<text type="formattedtext"><p><b>Trouble in Twin Lakes</b> (CAS-1), an adventure for Cairn 2e by Yochai Gal.</p><frame>Cairn Second Edition by Yochai Gal, https://cairnrpg.com, licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/. This book is an adaptation made for Maelstrom VTT: the text of the official Markdown (github.com/yochaigal/cairn), its pages split into a reference book, its tables made into rollable tables and its items, backgrounds and creatures into records; pictures and the website's links left out. It is shared under the same licence (games/cairn/LICENSE.md).</frame><p>The two battle maps (the Temple of the Fungal Lizards and Deadmill) were drawn by Maelstrom VTT from the adventure's text; the encounters put its creatures on the combat tracker.</p></text>
 			</e00aboutthisadventure>
 			<e01troubleintwinlakes>
 				<name type="string">01 Trouble in Twin Lakes</name>
@@ -136,7 +136,7 @@
 			</e32valdlore>
 			<e33creditsandlicense>
 				<name type="string">33 Credits and License</name>
-				<text type="formattedtext"><p><b>Trouble in Twin Lakes</b></p><p>Cairn Second Edition by Yochai Gal, https://cairnrpg.com, licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/. This book is an adaptation made for Kraken VTT: the text of the official Markdown (github.com/yochaigal/cairn), its pages split into a reference book, its tables made into rollable tables and its items, backgrounds and creatures into records; pictures and the website's links left out. It is shared under the same licence (games/cairn/LICENSE.md).</p><p>Kraken VTT's own code is not covered by this licence; only the Cairn text and its adaptations are.</p></text>
+				<text type="formattedtext"><p><b>Trouble in Twin Lakes</b></p><p>Cairn Second Edition by Yochai Gal, https://cairnrpg.com, licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/. This book is an adaptation made for Maelstrom VTT: the text of the official Markdown (github.com/yochaigal/cairn), its pages split into a reference book, its tables made into rollable tables and its items, backgrounds and creatures into records; pictures and the website's links left out. It is shared under the same licence (games/cairn/LICENSE.md).</p><p>Maelstrom VTT's own code is not covered by this licence; only the Cairn text and its adaptations are.</p></text>
 			</e33creditsandlicense>
 		</category>
 	</encounter>

@@ -1,0 +1,1023 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root version="4.6" release="1">
+	<item>
+		<category name="Magic Weapons">
+			<watchkeeper>
+				<name type="string">Watchkeeper</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">350 gc</cost>
+				<weight type="number">3</weight>
+				<damage type="string">1d8 slashing</damage>
+				<properties type="string">Versatile (1d10), Magic (+1)</properties>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A plain iron longsword stamped with a burning beacon. Grants +1 to attack and damage rolls. Once per day, when you would gain 1 Dread, the hilt warms in your grip and you ignore it.</p></description>
+			</watchkeeper>
+			<silveredgeshortsword1>
+				<name type="string">Silver-Edge Shortsword +1</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">250 gc</cost>
+				<weight type="number">2</weight>
+				<damage type="string">1d6 piercing</damage>
+				<properties type="string">Finesse, Light, Silvered, Magic (+1)</properties>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Forged in Cinderford with a folded silver edge. +1 to attack and damage rolls, overcomes resistance to non-magical and non-silvered steel.</p></description>
+			</silveredgeshortsword1>
+			<ashironbattleaxe1>
+				<name type="string">Ash-Iron Battleaxe +1</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">300 gc</cost>
+				<weight type="number">4</weight>
+				<damage type="string">1d8 slashing</damage>
+				<properties type="string">Versatile (1d10), Magic (+1)</properties>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Quenched in kiln-ash and whale oil. +1 to attack and damage rolls; deals an extra 1d4 fire damage to plants and undead.</p></description>
+			</ashironbattleaxe1>
+			<hearthhammer1>
+				<name type="string">Hearth-Hammer +1</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">320 gc</cost>
+				<weight type="number">2</weight>
+				<damage type="string">1d8 bludgeoning</damage>
+				<properties type="string">Versatile (1d10), Magic (+1)</properties>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A dwarven warhammer etched with warm hearth-runes. +1 to attack and damage; on a critical hit against Undead, the target takes an extra 2d6 radiant damage and is pushed 10 feet.</p></description>
+			</hearthhammer1>
+			<mirebanespear>
+				<name type="string">Mire-Bane Spear</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">280 gc</cost>
+				<weight type="number">3</weight>
+				<damage type="string">1d6 piercing</damage>
+				<properties type="string">Thrown (20/60), Versatile (1d8), Cold Iron, Magic (+1)</properties>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A cold-iron leaf-spear bound in rowan bark. +1 to attack and damage rolls; deals an extra 1d6 damage against Fey, hags, and shapeshifters.</p></description>
+			</mirebanespear>
+			<gravebreakerflail>
+				<name type="string">Grave-Breaker Flail</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">400 gc</cost>
+				<weight type="number">2</weight>
+				<damage type="string">1d8 bludgeoning</damage>
+				<properties type="string">Magic (+1)</properties>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A heavy censer-headed flail blessed by the Salt-Priests. +1 to attack and damage; you may ignite its head as a bonus action to shed bright light 15 feet (dim +15 feet) and deal +1d4 radiant damage for 1 minute (once per short rest).</p></description>
+			</gravebreakerflail>
+			<whisperstingdagger>
+				<name type="string">Whisper-Sting Dagger</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Simple Melee Weapons</subtype>
+				<cost type="string">260 gc</cost>
+				<weight type="number">1</weight>
+				<damage type="string">1d4 piercing</damage>
+				<properties type="string">Finesse, Light, Thrown (20/60), Magic (+1)</properties>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A soot-blackened stiletto that makes no sound when drawn or thrown. +1 to attack and damage; if you hit a creature that has not spotted you, it cannot shout or speak until the start of your next turn.</p></description>
+			</whisperstingdagger>
+			<farwatchlongbow1>
+				<name type="string">Far-Watch Longbow +1</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Ranged Weapons</subtype>
+				<cost type="string">350 gc</cost>
+				<weight type="number">2</weight>
+				<damage type="string">1d8 piercing</damage>
+				<properties type="string">Ammunition (150/600), Heavy, Two-Handed, Magic (+1)</properties>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Carved from ridge-yew seasoned above a signal beacon. +1 to attack and damage rolls; ignores half cover and arrows fired from it shed a brief ember trail revealing the target until your next turn.</p></description>
+			</farwatchlongbow1>
+			<cinderbrandgreatsword>
+				<name type="string">Cinder-Brand Greatsword</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">1,200 gc</cost>
+				<weight type="number">6</weight>
+				<damage type="string">2d6 slashing</damage>
+				<properties type="string">Heavy, Two-Handed, Magic (+2)</properties>
+				<bonus type="number">2</bonus>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A scarred two-handed blade whose fuller glows dull orange in the dark. +2 to attack and damage rolls. Speak its command word as a bonus action to wreathe it in roaring flame: bright light 30 feet (dim +30 feet) and +1d8 fire damage on hits until sheathed.</p></description>
+			</cinderbrandgreatsword>
+			<barrowcleavergreataxe>
+				<name type="string">Barrow-Cleaver Greataxe</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">1,100 gc</cost>
+				<weight type="number">7</weight>
+				<damage type="string">1d12 slashing</damage>
+				<properties type="string">Heavy, Two-Handed, Magic (+2)</properties>
+				<bonus type="number">2</bonus>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Taken from a fallen northern war-chief. +2 to attack and damage rolls; scores a critical hit on a 19-20 against Undead and Fiends, and restores 1d8 Health to the wielder on a killing blow (once per round).</p></description>
+			</barrowcleavergreataxe>
+			<needleofthepale>
+				<name type="string">Needle of the Pale</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">1,000 gc</cost>
+				<weight type="number">2</weight>
+				<damage type="string">1d8 piercing</damage>
+				<properties type="string">Finesse, Magic (+2)</properties>
+				<bonus type="number">2</bonus>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A silvered rapier thin as a surgeon's probe. +2 to attack and damage rolls; once per short rest when you hit, force a Constitution save (DC 15) or the wound refuses to close (target loses 1d6 Health at the start of each turn until tended or healed).</p></description>
+			</needleofthepale>
+			<ironoathhalberd2>
+				<name type="string">Iron-Oath Halberd +2</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">1,150 gc</cost>
+				<weight type="number">6</weight>
+				<damage type="string">1d10 slashing</damage>
+				<properties type="string">Heavy, Reach, Two-Handed, Magic (+2)</properties>
+				<bonus type="number">2</bonus>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Carried by the last pike-captains of the Old Kingdom. +2 to attack and damage rolls; creatures you hit with an Opportunity Attack have their speed reduced to 0 until the end of their turn.</p></description>
+			</ironoathhalberd2>
+			<stormboltcrossbow>
+				<name type="string">Storm-Bolt Crossbow</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Ranged Weapons</subtype>
+				<cost type="string">950 gc</cost>
+				<weight type="number">14</weight>
+				<damage type="string">1d10 piercing</damage>
+				<properties type="string">Ammunition (100/400), Heavy, Loading, Two-Handed, Magic (+1)</properties>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Brass-coiled dwarven arbalest. +1 to attack and damage; bolts fired from it deal an extra 1d6 lightning damage and crack like thunder (heard 150 feet away).</p></description>
+			</stormboltcrossbow>
+			<staffofthelastember>
+				<name type="string">Staff of the Last Ember</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Simple Melee Weapons</subtype>
+				<cost type="string">1,400 gc</cost>
+				<weight type="number">4</weight>
+				<damage type="string">1d6 bludgeoning</damage>
+				<properties type="string">Versatile (1d8), Magic (+1)</properties>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Charred ashwood capped in blackened bronze. Grants +1 to spell attacks and spell save DC. Holds 6 charges (regains 1d4+2 at dawn): spend 1 charge for <i>Burning Fan</i>, 2 for <i>Ember Ray</i>, or 3 for <i>Fire Burst</i>. Its tip sheds warm torchlight at will.</p></description>
+			</staffofthelastember>
+			<staffofwhiteash>
+				<name type="string">Staff of White Ash</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Simple Melee Weapons</subtype>
+				<cost type="string">1,400 gc</cost>
+				<weight type="number">4</weight>
+				<damage type="string">1d6 bludgeoning</damage>
+				<properties type="string">Versatile (1d8), Magic (+1)</properties>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Pale birch staff bound in silver wire, beloved of Clerics and Druids. +1 to spell attacks; holds 6 charges (regains 1d4+2 at dawn): spend 1 charge for <i>Mend Wounds</i>, 2 for <i>Restore</i>, or 3 for <i>Banish Fear</i>.</p></description>
+			</staffofwhiteash>
+			<dawnspiresunblade>
+				<name type="string">Dawn-Spire Sunblade</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">3,500 gc</cost>
+				<weight type="number">3</weight>
+				<damage type="string">1d8 radiant</damage>
+				<properties type="string">Finesse, Versatile (1d10), Magic (+2)</properties>
+				<bonus type="number">2</bonus>
+				<rarity type="string">Very Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A hilted relic of a vanished order; no steel sits above the crossguard until spoken to, when a blade of crisp golden sunlight blazes forth (bright light 30 feet, dim +30 feet — counts as true sunlight). +2 to attack and damage, deals radiant damage, and +1d8 extra against Undead.</p></description>
+			</dawnspiresunblade>
+			<bonereaverscythe>
+				<name type="string">Bone-Reaver Scythe</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">3,200 gc</cost>
+				<weight type="number">5</weight>
+				<damage type="string">2d4 slashing</damage>
+				<properties type="string">Reach, Two-Handed, Magic (+2)</properties>
+				<bonus type="number">2</bonus>
+				<rarity type="string">Very Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Forged from dark grave-iron for a Warden Necromancer or Warlock. +2 to attack and damage, +1d8 necrotic damage on hits. When you slay a humanoid with it, its spirit rises as a loyal <b>Bone Sentinel</b> for 1 hour (once per safe rest).</p></description>
+			</bonereaverscythe>
+			<weepingbladecursed>
+				<name type="string">Weeping Blade (Cursed)</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">—</cost>
+				<weight type="number">3</weight>
+				<damage type="string">1d8 slashing</damage>
+				<properties type="string">Versatile (1d10), Magic (+2), Cursed</properties>
+				<bonus type="number">2</bonus>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A cold blue-steel longsword that sweats freezing condensation. Grants +2 to attack and damage and +1d6 cold damage. <b>Curse:</b> You cannot part with it without <i>Break Curse</i>. Every Safe Rest you carry it, you dream of drowning and start the morning with 1 Dread (cannot be cleared until uncursed).</p></description>
+			</weepingbladecursed>
+		</category>
+		<category name="Magic Armour">
+			<sentinelsshield1>
+				<name type="string">Sentinel's Shield +1</name>
+				<type type="string">Armor</type>
+				<subtype type="string">Shields</subtype>
+				<cost type="string">300 gc</cost>
+				<weight type="number">6</weight>
+				<ac type="number">3</ac>
+				<dexbonus type="string">-</dexbonus>
+				<stealth type="string">-</stealth>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>An oak kite-shield rimmed in silvered iron (+3 total Defense instead of +2). You also gain Advantage on Initiative rolls while bearing it.</p></description>
+			</sentinelsshield1>
+			<shadowstitchedleather1>
+				<name type="string">Shadow-Stitched Leather +1</name>
+				<type type="string">Armor</type>
+				<subtype type="string">Light Armor</subtype>
+				<cost type="string">320 gc</cost>
+				<weight type="number">10</weight>
+				<ac type="number">12</ac>
+				<dexbonus type="string">Yes</dexbonus>
+				<stealth type="string">-</stealth>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Oiled black hound-hide stitched with spider-silk. Defense 12 + Dexterity, and grants +2 to Stealth checks in dim light.</p></description>
+			</shadowstitchedleather1>
+			<dwarvenforgemail1>
+				<name type="string">Dwarven Forge-Mail +1</name>
+				<type type="string">Armor</type>
+				<subtype type="string">Medium Armor</subtype>
+				<cost type="string">450 gc</cost>
+				<weight type="number">22</weight>
+				<ac type="number">14</ac>
+				<dexbonus type="string">Yes (max 2)</dexbonus>
+				<stealth type="string">-</stealth>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Riveted rings tempered in deep-coal furnaces. Defense 14 + Dexterity (max 2), no Stealth disadvantage, and resistance to non-magical fire.</p></description>
+			</dwarvenforgemail1>
+			<saltblessedchainmail1>
+				<name type="string">Salt-Blessed Chainmail +1</name>
+				<type type="string">Armor</type>
+				<subtype type="string">Heavy Armor</subtype>
+				<cost type="string">600 gc</cost>
+				<weight type="number">50</weight>
+				<ac type="number">17</ac>
+				<dexbonus type="string">No</dexbonus>
+				<stealth type="string">Disadvantage</stealth>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Heavy iron links washed in consecrated brine. Defense 17, and you have Advantage on saves against Undead paralysis and life-drain.</p></description>
+			</saltblessedchainmail1>
+			<wardenshalfplate1>
+				<name type="string">Warden's Half-Plate +1</name>
+				<type type="string">Armor</type>
+				<subtype type="string">Medium Armor</subtype>
+				<cost type="string">1,100 gc</cost>
+				<weight type="number">38</weight>
+				<ac type="number">16</ac>
+				<dexbonus type="string">Yes (max 2)</dexbonus>
+				<stealth type="string">Disadvantage</stealth>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Burnished steel breastplate and pauldrons engraved with watchtower sigils. Defense 16 + Dexterity (max 2); once per safe rest, negate a critical hit against you, turning it into a normal hit.</p></description>
+			</wardenshalfplate1>
+			<mithrilshirt>
+				<name type="string">Mithril Shirt</name>
+				<type type="string">Armor</type>
+				<subtype type="string">Medium Armor</subtype>
+				<cost type="string">1,200 gc</cost>
+				<weight type="number">12</weight>
+				<ac type="number">14</ac>
+				<dexbonus type="string">Yes (max 2)</dexbonus>
+				<stealth type="string">-</stealth>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Silver-grey links light as linen, worn easily beneath ordinary clothes. Defense 14 + Dexterity (max 2), imposes no Stealth disadvantage, and requires no Strength minimum.</p></description>
+			</mithrilshirt>
+			<lanternbearersbuckler>
+				<name type="string">Lantern-Bearer's Buckler</name>
+				<type type="string">Armor</type>
+				<subtype type="string">Shields</subtype>
+				<cost type="string">500 gc</cost>
+				<weight type="number">4</weight>
+				<ac type="number">2</ac>
+				<dexbonus type="string">-</dexbonus>
+				<stealth type="string">-</stealth>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A polished brass buckler with a caged ember-gem at its boss. Grants +2 Defense and sheds bright light 20 feet (dim +20 feet) on command without needing oil or a free hand. Once per short rest, flash it as a Reaction to impose Disadvantage on one melee attack against you.</p></description>
+			</lanternbearersbuckler>
+			<paleplateofthelastking2>
+				<name type="string">Pale-Plate of the Last King +2</name>
+				<type type="string">Armor</type>
+				<subtype type="string">Heavy Armor</subtype>
+				<cost type="string">4,000 gc</cost>
+				<weight type="number">60</weight>
+				<ac type="number">20</ac>
+				<dexbonus type="string">No</dexbonus>
+				<stealth type="string">Disadvantage</stealth>
+				<bonus type="number">2</bonus>
+				<rarity type="string">Very Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Fluted charcoal steel lined in wolf-pelt. Defense 20, resistance to cold and necrotic damage, and you cannot be Frightened while wearing it.</p></description>
+			</paleplateofthelastking2>
+			<bramblehidecuirass>
+				<name type="string">Bramble-Hide Cuirass</name>
+				<type type="string">Armor</type>
+				<subtype type="string">Medium Armor</subtype>
+				<cost type="string">850 gc</cost>
+				<weight type="number">16</weight>
+				<ac type="number">14</ac>
+				<dexbonus type="string">Yes (max 2)</dexbonus>
+				<stealth type="string">-</stealth>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Hardened stag-hide and ironwood scales crafted for Druids and Rangers. Defense 14 + Dexterity (max 2); creatures that hit you in melee or grapple you take 1d4 piercing damage from living thorns.</p></description>
+			</bramblehidecuirass>
+			<shroudmailofthebarrowcursed>
+				<name type="string">Shroud-Mail of the Barrow (Cursed)</name>
+				<type type="string">Armor</type>
+				<subtype type="string">Heavy Armor</subtype>
+				<cost type="string">—</cost>
+				<weight type="number">55</weight>
+				<ac type="number">18</ac>
+				<dexbonus type="string">No</dexbonus>
+				<stealth type="string">Disadvantage</stealth>
+				<bonus type="number">2</bonus>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Ancient blackened splint (Defense 18) that grants resistance to necrotic damage. <b>Curse:</b> While worn, healing spells restore only half Health to you, and the armour cannot be removed without <i>Break Curse</i>.</p></description>
+			</shroudmailofthebarrowcursed>
+		</category>
+		<category name="Potions &amp; Oils">
+			<draughtofgreatermending>
+				<name type="string">Draught of Greater Mending</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Potion</subtype>
+				<cost type="string">120 gc</cost>
+				<weight type="number">0.5</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Thick amber tonic tasting of cloves and iron. Drink as an action to regain <b>4d4 + 4 Health</b>.</p></description>
+			</draughtofgreatermending>
+			<elixirofsteadfastnerve>
+				<name type="string">Elixir of Steadfast Nerve</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Potion</subtype>
+				<cost type="string">90 gc</cost>
+				<weight type="number">0.5</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Smoky juniper spirits distilled with pale-root. Drink as an action to <b>remove 2 Dread</b> and gain Advantage on saves against Fear and Dread for 1 hour.</p></description>
+			</elixirofsteadfastnerve>
+			<gravewardoil>
+				<name type="string">Grave-Ward Oil</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Oil</subtype>
+				<cost type="string">75 gc</cost>
+				<weight type="number">0.5</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Coat one weapon or 10 arrows (1 minute). For 1 hour, the weapon counts as magical and silvered and deals an extra <b>1d6 radiant damage</b> to Undead.</p></description>
+			</gravewardoil>
+			<oilofslipperiness>
+				<name type="string">Oil of Slipperiness</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Oil</subtype>
+				<cost type="string">85 gc</cost>
+				<weight type="number">0.5</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Smear on armour or skin (1 minute): for 8 hours you cannot be Grappled or Restrained and ignore difficult terrain; or pour on a 10-foot floor square to act as <i>Grease Slick</i> for 8 hours.</p></description>
+			</oilofslipperiness>
+			<tonicofdeepbreath>
+				<name type="string">Tonic of Deep-Breath</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Potion</subtype>
+				<cost type="string">60 gc</cost>
+				<weight type="number">0.5</weight>
+				<rarity type="string">Common</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Salty blue draft that lets you breathe underwater and ignore foul swamp or mine gases for <b>1 hour</b>.</p></description>
+			</tonicofdeepbreath>
+			<cateyedrops>
+				<name type="string">Cat-Eye Drops</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Potion</subtype>
+				<cost type="string">70 gc</cost>
+				<weight type="number">0.2</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Stinging herbal drops applied to the eyes. For <b>4 hours</b>, you gain <b>Deep-Sight 60 ft</b> (treat dim light as bright light out to 60 feet; still blind in total pitch darkness).</p></description>
+			</cateyedrops>
+			<philterofironblood>
+				<name type="string">Philter of Iron-Blood</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Potion</subtype>
+				<cost type="string">150 gc</cost>
+				<weight type="number">0.5</weight>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Tastes of rusted nails and bile. For <b>10 minutes</b>, you gain resistance to non-magical bludgeoning, piercing, and slashing damage, and Advantage on Constitution saves.</p></description>
+			</philterofironblood>
+			<quicksilverdraught>
+				<name type="string">Quicksilver Draught</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Potion</subtype>
+				<cost type="string">200 gc</cost>
+				<weight type="number">0.5</weight>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Shimmering liquid mercury warmed by alchemy. Drink as an action to gain the effects of <i>Haste</i> for <b>1 minute</b> (no Concentration required; still suffer 1 turn of exhaustion when it ends).</p></description>
+			</quicksilverdraught>
+			<ashsmokecapsule>
+				<name type="string">Ash-Smoke Capsule</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Potion</subtype>
+				<cost type="string">110 gc</cost>
+				<weight type="number">0.2</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Bite the wax seal to vanish in a puff of cold ash: become <b>Invisible</b> for 1 minute (ends if you attack or cast a spell).</p></description>
+			</ashsmokecapsule>
+			<phoenixtallowcandle>
+				<name type="string">Phoenix Tallow Candle</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Consumable</subtype>
+				<cost type="string">95 gc</cost>
+				<weight type="number">0.2</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Burns for 1 hour (bright light 15 feet) and cannot be snuffed by wind, water, or Lantern Wights. Allies taking a Short Rest in its glow regain <b>+1d6 bonus Health</b> and lose <b>1 Dread</b>.</p></description>
+			</phoenixtallowcandle>
+			<saltpurgepowder>
+				<name type="string">Salt-Purge Powder</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Consumable</subtype>
+				<cost type="string">80 gc</cost>
+				<weight type="number">0.5</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Throw across a 10-foot line (action). Undead and Fiends cannot cross the line for 10 minutes unless they pass a DC 15 Charisma save, taking 3d6 radiant damage if they force their way through.</p></description>
+			</saltpurgepowder>
+			<tearsofthewatch>
+				<name type="string">Tears of the Watch</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Potion</subtype>
+				<cost type="string">350 gc</cost>
+				<weight type="number">0.5</weight>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A single drop of pure dawn-water sealed in crystal. Restores <b>8d4 + 8 Health</b>, cures all diseases and poisons, and clears <b>2 Dread</b>.</p></description>
+			</tearsofthewatch>
+			<spellscrollcircle12>
+				<name type="string">Spell Scroll (Circle 1-2)</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Scroll</subtype>
+				<cost type="string">100 gc</cost>
+				<weight type="number">0.1</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A strip of vellum inked in iron-gall bearing one Circle 1 or Circle 2 spell. Any caster whose spell list includes it may read and cast it as an action without spending a slot (crumbles to ash after use).</p></description>
+			</spellscrollcircle12>
+			<spellscrollcircle34>
+				<name type="string">Spell Scroll (Circle 3-4)</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Scroll</subtype>
+				<cost type="string">350 gc</cost>
+				<weight type="number">0.1</weight>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A wax-sealed parchment tube bearing one Circle 3 or Circle 4 spell. Castable without a slot; higher-circle scrolls than you can normally cast require a spellcasting ability check (DC 10 + spell circle).</p></description>
+			</spellscrollcircle34>
+		</category>
+		<category name="Relics &amp; Wondrous">
+			<everburningwicklantern>
+				<name type="string">Ever-Burning Wick Lantern</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">300 gc</cost>
+				<weight type="number">2</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A brass hooded lantern fitted with an enchanted asbestos wick. Sheds bright light 30 feet (dim +30 feet) indefinitely without consuming oil, and never flickers out on the Torch Timer unless manually shuttered or suppressed by Circle 3+ darkness.</p></description>
+			</everburningwicklantern>
+			<cloakofashmoss>
+				<name type="string">Cloak of Ash &amp; Moss</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">350 gc</cost>
+				<weight type="number">1</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Woven from grey ridge-wool and dried bog-moss. Pull the hood up to gain Advantage on Stealth checks in dim light, ruins, or woods; perception checks to spot you have Disadvantage.</p></description>
+			</cloakofashmoss>
+			<bootsofquietstone>
+				<name type="string">Boots of Quiet Stone</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">320 gc</cost>
+				<weight type="number">1</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Soft grey calfskin boots with felt-lined soles. Your footsteps make no sound on stone, wood, or gravel, granting Advantage on Stealth checks to move silently.</p></description>
+			</bootsofquietstone>
+			<ringofwarmhearth>
+				<name type="string">Ring of Warm Hearth</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Ring</subtype>
+				<cost type="string">400 gc</cost>
+				<weight type="number">0.1</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A hammered copper band warm to the touch. You gain <b>+1 to Defense and all saving throws</b>, and never suffer Fatigue from mundane cold weather.</p></description>
+			</ringofwarmhearth>
+			<amuletofthesaltward>
+				<name type="string">Amulet of the Salt-Ward</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">380 gc</cost>
+				<weight type="number">0.2</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A vial of white sea-salt set in silver wire. You are immune to disease, have Advantage on saves against poison, and cannot have your maximum Health reduced by Undead.</p></description>
+			</amuletofthesaltward>
+			<compassoftruestone>
+				<name type="string">Compass of True Stone</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">250 gc</cost>
+				<weight type="number">0.5</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A dwarven brass needle floating in oil. Underground it always points toward the nearest way back to the surface, and shivers faintly within 30 feet of concealed stone doors.</p></description>
+			</compassoftruestone>
+			<satchelofendlessrations>
+				<name type="string">Satchel of Endless Rations</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">280 gc</cost>
+				<weight type="number">3</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A patched oilcloth haversack. Each dawn it holds 4 plain but wholesome loaves of dark bread, dried apples, and hard cheese — stale by next morning if uneaten.</p></description>
+			</satchelofendlessrations>
+			<chalkoftheunbrokendoor>
+				<name type="string">Chalk of the Unbroken Door</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">180 gc</cost>
+				<weight type="number">0.2</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A stick of pale grave-chalk with 5 uses. Tracing a doorway (1 action) seals it magically as if barred by solid iron (Strength DC 20 to force) for 8 hours — buying time for a Safe Rest.</p></description>
+			</chalkoftheunbrokendoor>
+			<lanternofrevealedlies>
+				<name type="string">Lantern of Revealed Lies</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">750 gc</cost>
+				<weight type="number">2</weight>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Burns normal oil (4 hours per flask), shedding greenish light 30 feet. Invisible creatures, secret ink, and shapechangers caught in its bright light cast unmistakable warped shadows.</p></description>
+			</lanternofrevealedlies>
+			<gogglesofdeepsight>
+				<name type="string">Goggles of Deep-Sight</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">450 gc</cost>
+				<weight type="number">0.5</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Smoked-quartz lenses riveted into leather straps. While worn, you gain <b>Deep-Sight 60 ft</b> (or extend existing Deep-Sight to 90 ft) and Advantage on sight checks through smoke or fog.</p></description>
+			</gogglesofdeepsight>
+			<gauntletsofpitironstrength>
+				<name type="string">Gauntlets of Pit-Iron Strength</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">900 gc</cost>
+				<weight type="number">2</weight>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Heavy articulated forge-gauntlets. While wearing them, your <b>Strength score becomes 19</b> (if it is not already higher), and your carry limit increases accordingly.</p></description>
+			</gauntletsofpitironstrength>
+			<bellofquietgraves>
+				<name type="string">Bell of Quiet Graves</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">650 gc</cost>
+				<weight type="number">1</weight>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A hand-cast silver funerary bell. Ring it as an action (once per safe rest): every Undead within 30 feet makes a Wisdom save (DC 15) or is Stunned for 1 round and takes 3d8 radiant damage.</p></description>
+			</bellofquietgraves>
+			<ringofthesecondbreath>
+				<name type="string">Ring of the Second Breath</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Ring</subtype>
+				<cost type="string">950 gc</cost>
+				<weight type="number">0.1</weight>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A tarnished silver band engraved with twin lungs. Once per safe rest, when you drop to 0 Health, the ring flashes warm and snaps you back to <b>1d10 + your level Health</b> instead (no Dread gained).</p></description>
+			</ringofthesecondbreath>
+			<mantleofthewatchcaptain>
+				<name type="string">Mantle of the Watch-Captain</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">1,300 gc</cost>
+				<weight type="number">2</weight>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A heavy woollen cloak pinned with a bronze beacon clasp. Allies within 15 feet of you gain <b>+1 to saving throws</b> and Advantage on saves against gaining Dread.</p></description>
+			</mantleofthewatchcaptain>
+			<grimoireofashnames>
+				<name type="string">Grimoire of Ash &amp; Names</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">1,500 gc</cost>
+				<weight type="number">3</weight>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A scorched leather spellbook clasped in cold iron. A Wizard or Necromancer attuned to it gains <b>+1 to spell save DC</b> and may recover one expended spell slot of Circle 3 or lower during a Short Rest (once per safe rest).</p></description>
+			</grimoireofashnames>
+			<ropeofclimbingiron>
+				<name type="string">Rope of Climbing &amp; Iron</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">420 gc</cost>
+				<weight type="number">3</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>50 feet of braided silver-hemp. On command it snakes upward, ties itself securely to beams or crags, holds up to 2,000 pounds, and unties itself at a whistle.</p></description>
+			</ropeofclimbingiron>
+			<hourglassofborrowedtime>
+				<name type="string">Hourglass of Borrowed Time</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">2,200 gc</cost>
+				<weight type="number">1</weight>
+				<rarity type="string">Very Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A pocket-sized obsidian glass filled with white bone-dust. Flip it as a Bonus Action (once per safe rest): you immediately take <b>one extra Action</b> this turn, and all non-magical torches within 30 feet pause their burn for 10 minutes.</p></description>
+			</hourglassofborrowedtime>
+			<crownofthepalewarden>
+				<name type="string">Crown of the Pale Warden</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">3,800 gc</cost>
+				<weight type="number">2</weight>
+				<rarity type="string">Very Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A circlet of hammered iron and pale amber. Grants immunity to Dread from mundane darkness, <b>+2 to Wisdom saves</b>, and once per safe rest you may cast <i>Sunbeam</i> (Circle 6) from the brow-stone.</p></description>
+			</crownofthepalewarden>
+		</category>
+		<category name="Cursed Relics">
+			<coinofthedrownedferrymancursed>
+				<name type="string">Coin of the Drowned Ferryman (Cursed)</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">—</cost>
+				<weight type="number">0.1</weight>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A cold silver obol that always finds its way back to your purse. Once per day, flip it to turn a failed saving throw into a success. <b>Curse:</b> Each time you use it, a spectral bell tolls and the GM adds a <b>Drowned One</b> or <b>Tower Shade</b> to the next wandering encounter check.</p></description>
+			</coinofthedrownedferrymancursed>
+			<lanternofbluehungercursed>
+				<name type="string">Lantern of Blue Hunger (Cursed)</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Wondrous Item</subtype>
+				<cost type="string">—</cost>
+				<weight type="number">2</weight>
+				<rarity type="string">Rare</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>A wight's iron lantern that burns bright blue without oil (40 feet bright light) and reveals invisible spirits. <b>Curse:</b> While lit, all living creatures inside its glow suffer -1 on healing received, and after an hour of exposure every mortal in its light gains 1 Dread.</p></description>
+			</lanternofbluehungercursed>
+		</category>
+	</item>
+	<reference>
+		<refmanualindex>
+			<chapters>
+				<chapter_000>
+					<name type="string">The World of Annweryn</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Setting Gazetteer</name>
+							<refpages>
+								<page_000>
+									<name type="string">Annweryn and the Pale</name>
+									<keywords type="string">setting gazetteer annweryn pale watch-towns hollowmere cinderford</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0001@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Gods, Temples &amp; Factions</name>
+									<keywords type="string">gods factions temples annweryn hessa orven auneth varn sella rusk iven lampbearers hollow star</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0002@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Session One: The Man at the Fire</name>
+									<keywords type="string">session one opening adventure hook man at the fire hessa auneth orven</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0003@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_002>
+							</refpages>
+						</sub_000>
+					</subchapters>
+				</chapter_000>
+				<chapter_001>
+					<name type="string">Running the Dark</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Exploration &amp; Time</name>
+							<refpages>
+								<page_000>
+									<name type="string">Exploration Turns &amp; the Torch Timer</name>
+									<keywords type="string">exploration turn torch timer wandering monsters light</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0004@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Reaction &amp; Morale</name>
+									<keywords type="string">reaction morale 2d6 surrender flee negotiate</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0005@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_001>
+							</refpages>
+						</sub_000>
+						<sub_001>
+							<name type="string">Gritty Consequence Tables</name>
+							<refpages>
+								<page_000>
+									<name type="string">Dread Breaking Table (d12)</name>
+									<keywords type="string">dread breaking table panic phobia</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0006@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Lingering Scars &amp; Injuries (d12)</name>
+									<keywords type="string">lingering injury scar wound 0 health critical</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0007@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Carousing Mishaps (d12)</name>
+									<keywords type="string">carousing downtime tavern rumour xp</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0008@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_002>
+							</refpages>
+						</sub_001>
+						<sub_002>
+							<name type="string">Traps, Diseases, Poisons &amp; Curses</name>
+							<refpages>
+								<page_000>
+									<name type="string">16 Dungeon Traps &amp; Hazards</name>
+									<keywords type="string">traps hazards dungeon mechanical magic</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0009@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Diseases, Poisons &amp; Curses</name>
+									<keywords type="string">disease poison venom curse plague affliction</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0010@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_001>
+							</refpages>
+						</sub_002>
+						<sub_003>
+							<name type="string">Hirelings, Encounters &amp; Treasure</name>
+							<refpages>
+								<page_000>
+									<name type="string">Hirelings, Retainers &amp; Torchbearers</name>
+									<keywords type="string">hirelings torchbearers retainers wages loyalty</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0011@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Encounter Building (Levels 1-12)</name>
+									<keywords type="string">encounter building cr xp budget balance boss</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0012@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Treasure &amp; Hoard Tables</name>
+									<keywords type="string">treasure hoard loot gold magic items tier</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0013@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_002>
+							</refpages>
+						</sub_003>
+					</subchapters>
+				</chapter_001>
+				<chapter_002>
+					<name type="string">Credits</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">About This Book</name>
+							<refpages>
+								<page_000>
+									<name type="string">Credits and License</name>
+									<keywords type="string">license credits author</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0014@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_000>
+							</refpages>
+						</sub_000>
+					</subchapters>
+				</chapter_002>
+			</chapters>
+		</refmanualindex>
+		<refmanualdata>
+			<p0001>
+				<name type="string">Annweryn and the Pale</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Annweryn and the Pale</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Annweryn and the Pale</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/cover-gm-guide.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p><i>&quot;No trumpet announced the Long Dusk. First the northern beacons went unlit for a winter, then the river-barges stopped coming down from the high valley, and at last the graves stopped keeping what we put inside them.&quot; — From the Charter-Ledger of Cinderford</i></p><p>Two hundred years ago, the <b>Old Kingdom of Annweryn</b> fractured — not beneath a single conquering banner, but through a slow, grinding century of black winters, broken treaties, and pale lights drifting down from the mist-wrapped barrows. Scholars of Iven still quarrel over what thinned the wall between the living and the dead; common folk care less for causes than for dry firewood, salted lintels, and a stout iron bolt on the door.</p><p>Today, the people of <b>Annweryn</b> endure inside fortified <b>Watch-Towns</b> joined by rutted mud tracks, torch-lit river ferries, and crumbling beacon ridges. Beyond the boundary-stones stretches <b>the Pale</b>: drowned peat fens where false lanterns bob over bottomless pools, charred pinewoods patrolled by hungry packs, sunken dwarven shafts echoing with picks that are no longer dwarven, and forgotten stone keeps where dead captains still wait to be relieved.</p><h>Six Places in Annweryn to Anchor a Campaign</h><p>- <b>Hollowmere:</b> A weather-beaten village of thirty mossy roofs huddled around a muddy green beneath the Empty Watchtower (the classic starting hub, held together by Reeve Mother Hesk). It smells of wet wool, peat smoke, and turnip soup; its modest boundary-shrine to <b>Rusk</b> stands half-leaning at the treeline, and lately the farm dogs will not stop barking at the ridge. - <b>Cinderford:</b> A soot-haloed walled town of fourteen hundred souls straddling a black river crossing. Here <b>Varn's</b> iron foundries hammer late into the night, <b>Orven's</b> Treaty-Hall guards centuries of waxed oaths behind oak doors, and the <b>Lampbearers' Guildhall</b> posts bounties for lost patrols. The finest market for Tier 1-2 steel, alchemical oil, silvering, and desperate hirelings. - <b>Ash-Gate:</b> A grim mining town wedged like a wedge of cold iron into the cinder foothills, where Dwarves, Humans, and Ashborn smelt bog-ore above the collapsed <b>Deep Shafts</b>. Rich veins still glitter half a mile down — along with Murkling war-bands, choke-damp pockets, and older things awakened by blasting powder. - <b>Saltmarsh Keep:</b> A tide-battered limestone fortress clinging to Annweryn's drowned coast. <b>Sella's</b> ferrymen pole smugglers and runaways through salt fog before dawn, while <b>Auneth's</b> ford-priests patrol the shingle with iron bells, laying swollen drowned corpses back to rest before they can walk up into the lanes. - <b>The Drowned Causeway:</b> Sixty miles of sunken Old Kingdom flagstones dipping in and out of black peat bog. Travellers who lose the submerged kerbstones sink to their waists in freezing silt while Mire Witches swing warm golden lamps just out of reach in the reeds. - <b>The Spire of Oaths:</b> A jagged, half-collapsed citadel rising from the frozen heart of the Pale, where Annweryn's old monarchs swore their coronation vows before <b>Orven</b>. Its vaults still hold royal steel, unburnt archives of Iven — and the iron throne where Tier 3 Wardens (Levels 9-12) confront <b>The Pale Sovereign</b> itself.</p></text>
+					</id-00002>
+				</blocks>
+			</p0001>
+			<p0002>
+				<name type="string">Gods, Temples &amp; Factions</name>
+				<text type="formattedtext"><p>In <b>Annweryn</b>, faith is practical, local, and entangled with law, trade, and survival. Every temple is also an institution with records, debts, and competing claims:</p><h>The Seven Temples in Play</h><p>- <b>Hospices of Hessa (Banked Fire):</b> Offer warm broth and iron-clad sanctuary until sunrise — even to wanted criminals. Expect priests to shelter a fugitive all night and calmly hand over damning testimony at first light. - <b>Treaty-Vaults of Orven (Last Word):</b> Stone archives holding copies of noble treaties, guild charters, and blood-oaths. Stealing or forging a temple copy can topple a lord without drawing a sword. - <b>Ford-Priests of Auneth (Below the Ford):</b> Tend graveyards, speak the one remembered story over each burial, and hunt the dead who refuse to forget home. Bitter enemies of necromancers and desperate families who summon ancestors. - <b>Anvil-Judges of Varn (At the Anvil):</b> Inspect ironworks, mines, and siege-craft. When a blade shatters or a mine shaft collapses, Varn's priests summon the apprentices before the masters — making them allies to common crafters and thorns to corrupt guildmasters. - <b>Ferry-Shrines of Sella (Far Bank):</b> Small lantern-posts at river crossings and docks. They rescue the drowning without question and smuggle debtors, runaway spouses, and political fugitives — so watch captains raid them regularly. - <b>Boundary-Keepers of Rusk (At the Boundary):</b> Walk the stone markers between ploughland and dark timber, renewing old village tributes to wolves, fey, and wild woods. Called in whenever a growing town wants to break its grandfather's bargain. - <b>Scriptoria of Iven (Covered Lamp):</b> Locked libraries copying forbidden pre-division texts by hand. Divided between <i>Keepers</i> (burn dangerous lore) and <i>Lamplighters</i> (hiding a cure makes you guilty of the next death).</p><h>Secular &amp; Shadow Factions</h><p>- <b>The Lampbearers:</b> Road-wardens, rangers, and beacon-keepers maintaining the watchtowers along Annweryn's mud roads. - <b>The Iron Guild (Cinderford &amp; Ash-Gate):</b> Dwarven and human smiths and charter-holders controlling silver coinage and ore. - <b>The Cult of the Hollow Star:</b> Secret cells who welcome the Darkness, snuffing beacons and teaching the dead how to find their doors again. - <b>The Pale Court:</b> Immortal barrow-lords, fallen wardens, and ancient fey claiming every league past the boundary stones.</p></text>
+			</p0002>
+			<p0003>
+				<name type="string">Session One: The Man at the Fire</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">The Man at the Fire</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">The Man at the Fire</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/rules-dread.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p>The best way to introduce <b>Annweryn</b> and its gods is not an exposition dump — it is a single cold night where the Darkness knocks on an ordinary door.</p><h>The Situation</h><p>Three winters ago, <b>Tomas Millwright</b> was found drowned below the weir outside town and buried properly by <b>Auneth's</b> priest. Tonight, in freezing sleet, he knocked on his widow <b>Maren's</b> door. He knew where she hid the spare key under the rain-barrel. He told her a private joke nobody else alive knew. Before Maren could bolt the latch, their ten-year-old son <b>Bram</b> let his father inside, sat him by the hearth, and put warm bread in his hands.</p><p>Tomas sits shivering by the banked coals, mud drying on his boots, insisting he only wants to sit with his family until morning. He is unmistakably <b>dead</b> — no heartbeat, river-silt under his fingernails, pale as tallow — yet calm, polite, and heartbreakingly himself.</p><h>Three Priests Arrive Before Midnight</h><p>Word spreads through the muddy lanes within the hour. Three priests step onto Maren's porch, each carrying genuine sacred authority and refusing to back down:</p><list><li><b>Sister Kelda (Hessa of the Banked Fire):</b> <i>&quot;The boy gave him bread and a seat at the hearth. By Hessa's law, he has shelter until sunrise. Cross that threshold with drawn steel and you break the oldest peace in Annweryn.&quot;</i></li><li><b>Brother Dain (Auneth Below the Ford):</b> <i>&quot;Every hour he sits by a warm fire, he remembers more — and the Darkness behind him learns this road. Let me ring the ford-bell and lead him back to the water before dawn, or more than Tomas will knock next winter.&quot;</i></li><li><b>Warden-Clerk Halvor (Orven of the Last Word):</b> <i>&quot;Tomas did not slip off that weir. Someone owes a blood-debt, and Orven's ledger is open. Before anyone lays him in the ground, I want to know whether he remembers whose hands held him under.&quot;</i></li></list><h>Giving Each Player a Stake</h><p>Before play begins, tie each adventurer to one piece of the night: - A <b>Paladin or Cleric</b> owes loyalty to Hessa's shelter, Orven's justice, or Auneth's ford — or feels the pull of two at once. - A <b>Craftsman or Fighter (Varn)</b> knows Tomas's drowned mill-wheel broke from a sabotaged iron pin bearing a local smith's mark. - A <b>Thief, Scout, or Ranger (Sella/Rusk)</b> spotted muddy river-tracks leading not just to Maren's door, but to two other cottages along the creek — and saw a cloaked watchman watching from the alder trees. - A <b>Wizard, Bard, or Scholar (Iven)</b> recognizes the pale salt-frost on Tomas's cuffs as a sign of a <b>Hollow Star</b> summons — or a broken oath keeping him tethered.</p><h>The Clock Until Sunrise (6 Hours / 6 Torch Turns)</h><p>Track the hours to dawn. The party must investigate the truth of Tomas's murder, guard the cottage from the real killer (or a <b>Drowned One</b> / <b>Hollow Star Cultist</b> sent to silence him), and decide before sunrise what they owe <b>the man at the fire</b>: - <b>If the killer is exposed before dawn:</b> Tomas smiles, tells Bram to mind his mother, and walks willingly with Brother Dain back to the ford — leaving the party with 100 XP each, a favour from all three temples, and a direct hook toward <b>The Empty Watchtower</b> (where the beacon went dark the very same night). - <b>If violence breaks Hessa's peace inside the cottage:</b> Maren and Bram are traumatized, Tomas turns violent (use <b>Lantern Wight</b> or <b>Hollow Man</b> stats), and everyone who shed blood by the hearth takes <b>1 Dread</b> and earns Sister Kelda's cold silence. - <b>If Tomas stays past sunrise unresolved:</b> Hessa's protection lifts at first light, Tomas forgets his name as the Darkness claims him hollow, and three more graves at the churchyard open the following night.</p></text>
+					</id-00002>
+				</blocks>
+			</p0003>
+			<p0004>
+				<name type="string">Exploration Turns &amp; the Torch Timer</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Light is the clock</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Light is the clock</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/rules-light.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p><i>&quot;Never let a delve feel safe. When the party pauses to argue over a locked chest, let them hear the pitch crackle lower on their last pine torch.&quot; — Notes for a Watch-Master</i></p><p>A gritty dungeon lives or dies by <b>time pressure</b>. Strip away the ticking clock, and players pry up every flagstone in complete safety and camp after every skirmish. In <i>Descending Darkness</i>, <b>light is the heartbeat of dread</b>: every minute spent picking a lock, binding a bleeding flank, or rifling a barrow niche burns oil you cannot easily replace below ground.</p><h>The 10-Minute Exploration Turn</h><p>1. <b>Party Declares Action:</b> Move up to 120 ft carefully while mapping and testing stonework, search a single chamber, pick a stubborn lock, disarm a trap, tend wounds, or parley across a shadowed hall. 2. <b>Tick Light:</b> 1 pine torch lasts <b>6 turns (1 hour)</b>; 1 hooded lantern burns <b>24 turns (4 hours)</b> per flask of oil. 3. <b>Check for Wandering Threats (Every 2 Turns, or after loud noise):</b> Roll <b>1d6</b>. On a <b>1</b>, a wandering threat arrives from the dark; on a <b>2</b>, ominous signs — scraping claws, guttering draughts, wet river-smell, distant laughter — warn the party something is hunting nearby.</p><h>Using Maelstrom VTT's Torch Timer</h><p>Enable <b>Torch Timer</b> in <b>Settings → Bookkeeping</b> (defaults to the classic <b>60 minutes</b> for torches and <b>4 hours</b> for lanterns, pausing cleanly whenever you pause the table). While lit tokens move across the map, Maelstrom counts down real burning time in the top status bar. Below ten minutes remaining, the ember-bar flickers amber and warns the whole table; at <b>0:00</b>, the flame sputters out in chat and the token's light extinguishes automatically — plunging unprepared delvers straight into pitch darkness and <b>1 Dread</b>.</p><h>Wandering Threats in the Dark (d12)</h><p>| d12 | Tier 1 (Delvers, Lv 1-4) | Tier 2 (Veterans, Lv 5-8) | Tier 3 (Wardens, Lv 9-12) | |---|---|---|---| | 1-2 | 1d4+1 Barrow Rats or Ash Wolves | 1d4 Ghouls + 1 Ghast | 2 Tomb Stalkers | | 3-4 | 1d6 Murklings scouting | 2 Murk Brutes + 1 Firecaller | 1 Pale Giant + 2 Dire Ash Wolves | | 5-6 | 2d4 Hollow Men or Bone Sentinels | 1 Lantern Wight + 3 Bone Sentinels | 1 Barrow Knight + 2 Wraiths | | 7-8 | 1 Pale Spider or 2 Gloomcrawlers | 1 Crypt Ooze or 2 Gargoyles | 1 Bone Colossus | | 9-10 | 1d4+1 Road Bandits / Cultists | 1 Hollow Star Priest + 4 Zealots | 1 Void Stalker or Shadow Fiend | | 11 | 1 Grave Hound | 1 Mire Witch or 1 Flesh-Hulk | 1 Ash-Drake | | 12 | Distant omen (no fight; +1 Dread save DC 12) | Rival delving party (roll Reaction) | Herald of the Pale Court (roll Reaction) |</p></text>
+					</id-00002>
+				</blocks>
+			</p0004>
+			<p0005>
+				<name type="string">Reaction &amp; Morale</name>
+				<text type="formattedtext"><p><i>&quot;Only a dead man fights until his bones snap. Everything else in Annweryn is hungry, frightened, greedy, or trying to see tomorrow.&quot; — Veteran Lampbearer's Counsel</i></p><p>In a grounded, gritty campaign, not every monster lunges straight at the torches, and almost no living creature fights mindlessly to zero Health. Use <b>Reaction</b> and <b>Morale</b> rolls so every ruin feels inhabited by desperate, cunning beings with reasons of their own — giving clever players room to bribe, intimidate, outmanoeuvre, or turn rival factions against one another.</p><h>Monster Reaction Roll (2d6)</h><p>When the party encounters creatures whose intent is uncertain, roll <b>2d6</b> (apply the speaker's Charisma modifier, or -2 if naked steel is raised and torches thrust into their faces):</p><table><tr decoration="underline"><td><b>2d6</b></td><td><b>Initial Reaction</b></td></tr><tr><td>2</td><td><b>Immediate Attack</b> — ravenous, cornered, or consumed by blood-feud</td></tr><tr><td>3-5</td><td><b>Hostile / Suspicious</b> — snarls warnings, demands toll or tribute, strikes if provoked</td></tr><tr><td>6-8</td><td><b>Uncertain / Wary</b> — holds ground in the shadows, weighing the party; open to parley, food, or silver</td></tr><tr><td>9-11</td><td><b>Cautious / Indifferent</b> — willing to barter rumours, dry passage, or warnings of worse things deeper in</td></tr><tr><td>12</td><td><b>Helpful / Friendly</b> — offers genuine shelter, a safe shortcut, or desperate alliance</td></tr></table><h>Morale Checks (2d6)</h><p>Roll <b>2d6</b> against a creature's Morale score (typically <b>7</b> for desperate bandits or Murklings, <b>8</b> for wild beasts and town watch, <b>9</b> for hardened veterans, <b>10</b> for cult zealots, <b>12 / Never Breaks</b> for mindless undead or iron constructs) whenever: 1. The <b>first ally falls</b> screaming in the fight. 2. The group loses <b>half its starting numbers</b> (or a lone predator drops below half Health). 3. Their <b>captain or spellcaster drops</b> or bolts into the dark.</p><p>If the 2d6 roll <b>exceeds</b> the Morale score, their nerve breaks: they throw down rusted blades, scatter down side-tunnels, or beg mercy under Hessa's name. Always award <b>full XP</b> for routed, outwitted, or parleyed foes!</p></text>
+			</p0005>
+			<p0006>
+				<name type="string">Dread Breaking Table (d12)</name>
+				<text type="formattedtext"><p>When a character hits <b>6 Dread</b>, roll <b>1d12</b> (or let the player choose a fitting collapse). The acute break lasts <b>1d4 rounds</b> (unless ended early by <i>Banish Fear</i> or an ally spending an action with DC 14 Persuasion), and the lasting scar stays until cured by a full week in town or Circle 3+ healing. Afterward, Dread resets to <b>3</b>.</p><table><tr decoration="underline"><td><b>d12</b></td><td><b>Acute Collapse (1d4 rounds)</b></td><td><b>Lasting Mark</b></td></tr><tr><td>1</td><td><b>Drop the Light:</b> You drop whatever you hold in one hand and stumble 10 ft back.</td><td><i>Afraid of the Dark:</i> +1 Dread if ever left without bright light.</td></tr><tr><td>2</td><td><b>Bolt:</b> You must Dash away from the threat by the safest route.</td><td><i>Jumpy:</i> -2 on Initiative until next week in town.</td></tr><tr><td>3</td><td><b>Frozen Terror:</b> Incapacitated; you stare wide-eyed and cannot move.</td><td><i>Cold Sweats:</i> Disadvantage on saves against Fear.</td></tr><tr><td>4</td><td><b>Blind Fury:</b> You attack the nearest creature — friend or foe — recklessly.</td><td><i>Hair-Trigger:</i> Must pass DC 12 Wisdom save not to strike first when startled.</td></tr><tr><td>5</td><td><b>Shaking Hands:</b> You have Disadvantage on all attacks and Dexterity checks.</td><td><i>Tremor:</i> -1 on Sleight of Hand and ranged attacks until recuperated.</td></tr><tr><td>6</td><td><b>Tunnel Vision:</b> You focus solely on one foe and grant Advantage to all others.</td><td><i>Paranoid:</i> Cannot benefit from Help unless the ally is in front of you.</td></tr><tr><td>7</td><td><b>Babbling:</b> You shout warnings or prayers aloud, giving away stealth and drawing wandering threats.</td><td><i>Haunted Sleep:</i> First Safe Rest after a delve fails to reduce Dread.</td></tr><tr><td>8</td><td><b>Collapse:</b> You fall Prone and curl around your knees; speed becomes 0.</td><td><i>Weary Bones:</i> Maximum Recovery Dice reduced by 1 until recuperated.</td></tr><tr><td>9</td><td><b>False Shadows:</b> You swing or cast at an imagined monster in an empty square.</td><td><i>Side-Glance:</i> -2 Passive Perception in dim light.</td></tr><tr><td>10</td><td><b>Clutch an Ally:</b> You grab the nearest ally (halving both speeds) refusing to let go.</td><td><i>Clinging:</i> Disadvantage on checks when more than 30 ft from an ally.</td></tr><tr><td>11</td><td><b>Hollow Calm:</b> You stop dodging (-3 Defense) and accept whatever comes.</td><td><i>Numb:</i> Cannot gain Advantage from Bardic Inspiration until rested in town.</td></tr><tr><td>12</td><td><b>Grim Defiance:</b> Against all odds, fear turns to cold iron! Gain Advantage on your next attack or save — but gain a stark streak of white hair.</td><td><i>Marked by the Pale:</i> Strangers are uneasy around you (-1 Persuasion, +1 Intimidation).</td></tr></table></text>
+			</p0006>
+			<p0007>
+				<name type="string">Lingering Scars &amp; Injuries (d12)</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Survival leaves marks</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Survival leaves marks</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/rules-dying.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p>Optional gritty rule: whenever a character drops to <b>0 Health</b> and survives (or suffers a devastating critical hit), roll <b>1d12</b>:</p><table><tr decoration="underline"><td><b>d12</b></td><td><b>Injury</b></td><td><b>Mechanical Effect &amp; Healing</b></td></tr><tr><td>1-3</td><td><b>Clean Scar</b></td><td>Jagged mark across cheek, knuckle, or brow. No penalty — adds character (+1 Intimidation).</td></tr><tr><td>4-5</td><td><b>Bruised Ribs</b></td><td>Disadvantage on Athletics and Concentration saves until 1 Safe Rest or <i>Mend Wounds</i>.</td></tr><tr><td>6-7</td><td><b>Split Brow</b></td><td>Blood in your eyes: -2 to Perception and ranged attacks until bandaged (1 short rest).</td></tr><tr><td>8</td><td><b>Sprained Ankle</b></td><td>Speed reduced by 10 feet until 2 Safe Rests or <i>Restore</i>.</td></tr><tr><td>9</td><td><b>Cracked Weapon-Hand</b></td><td>-2 on weapon attacks and crafting checks until tended by a chirurgeon (3 days) or <i>Restore</i>.</td></tr><tr><td>10</td><td><b>Festering Gash</b></td><td>Lose 1 maximum Health per day until cured with <i>Restore</i>, <i>Healer's Satchel</i> (DC 15 Medicine), or <i>Antitoxin</i>.</td></tr><tr><td>11</td><td><b>Shattered Shield-Arm</b></td><td>Cannot wield a shield or two-handed weapon until healed by <i>Greater Heal</i> or 2 weeks' recuperation.</td></tr><tr><td>12</td><td><b>Ruined Eye or Missing Finger</b></td><td>Permanent mark (-2 Perception or -1 Sleight of Hand) unless restored by Circle 5+ magic; grants permanent +1 to saves against Dread (&quot;I've survived worse&quot;).</td></tr></table></text>
+					</id-00002>
+				</blocks>
+			</p0007>
+			<p0008>
+				<name type="string">Carousing Mishaps (d12)</name>
+				<text type="formattedtext"><p>When characters carouse in a watch-town (spending <b>25 × level gc</b> to clear all Dread and earn <b>half the gold spent in bonus XP</b>), roll <b>1d12</b>:</p><table><tr decoration="underline"><td><b>d12</b></td><td><b>The Morning After</b></td></tr><tr><td>1</td><td><b>Brawled with the Watch:</b> Pay a 20 gc fine or spend 3 days in the stocks.</td></tr><tr><td>2</td><td><b>Pocket Picked:</b> Lose 2d10 extra gc — or track down the thief for a side hook.</td></tr><tr><td>3</td><td><b>Boasted Too Loud:</b> A rival bandit band now knows what ruin you plan to delve next.</td></tr><tr><td>4</td><td><b>Bad Debt:</b> You signed a tavern chit for a stranger who vanished; owe 30 gc to the Iron Guild.</td></tr><tr><td>5-6</td><td><b>Solid Rumour:</b> Learn a genuine secret about a nearby barrow, monster weakness, or hidden stash.</td></tr><tr><td>7-8</td><td><b>New Ally:</b> A grateful smith, guard, or herbalist owes you one favour (10% discount or free lodging).</td></tr><tr><td>9-10</td><td><b>Tall Tale:</b> Your exploits spread; +2 on Persuasion and Intimidation in this town for a month.</td></tr><tr><td>11</td><td><b>Gambling Windfall:</b> Win back half the gold you spent and a tarnished silver ring.</td></tr><tr><td>12</td><td><b>Secret Map:</b> An old drunk presses a stained scrap of vellum into your palm before disappearing.</td></tr></table></text>
+			</p0008>
+			<p0009>
+				<name type="string">16 Dungeon Traps &amp; Hazards</name>
+				<text type="formattedtext"><p>Always telegraph traps with subtle clues (scraped flagstones, dried blood, smell of pitch, tiny dart holes). Clever players who prod, wedge, or bypass a trap with tools need no roll.</p><list><li>1. <b>Counterweight Pit (CR 1):</b> Spot DC 12, Disarm DC 12. Drops 20 ft (2d6 bludgeoning) onto rusted iron spikes (+1d6 piercing).</li><li>2. <b>Tripwire Scythe (CR 1):</b> Spot DC 13, Disarm DC 12. Dexterity save DC 13 or 2d8 slashing damage.</li><li>3. <b>Poisoned Needle Lock (CR 1):</b> Spot DC 14, Disarm DC 14. 1 piercing + Constitution save DC 12 or 2d6 poison and Poisoned 1 hour.</li><li>4. <b>Falling Portcullis (CR 2):</b> Spot DC 12, Disarm DC 14. Splits the party! Dexterity save DC 13 or 3d6 piercing and pinned (Strength DC 16 to lift).</li><li>5. <b>Swinging Log / Masonry Deadfall (CR 2):</b> Spot DC 12. Dexterity save DC 13 or 3d8 bludgeoning and knocked Prone; noise triggers a Wandering Threat check!</li><li>6. <b>Pitch-Drench &amp; Flint Spark (CR 2):</b> Spot DC 13, Disarm DC 13. Coats a 10-ft square in burning oil: Dexterity save DC 13 or 3d6 fire (half on success) and burns 2 rounds.</li><li>7. <b>Slick Algal Steps (CR 1):</b> Spot DC 10. Moving faster than half speed requires Dexterity save DC 12 or slide 20 ft (1d6 bludgeoning) and drop held torch.</li><li>8. <b>Choke-Damp Pocket (CR 2):</b> Underground mine gas; non-magical flames flare bright blue then <b>go out instantly</b> (1 round warning). Constitution save DC 13 each round inside or 2d6 poison + Fatigue.</li><li>9. <b>Rotting Floorboards over Flooded Cellar (CR 1):</b> Spot DC 11. Collapses under &gt;200 lbs; plunges victim into freezing black water (torches extinguished, Swim DC 12 in heavy armour).</li><li>10. <b>Cursed Salt-Seal Door (CR 3):</b> Arcana/Religion DC 14 to read. Breaking the seal unleashes a <b>Cold Dread</b> burst (Wisdom save DC 14 or 3d8 psychic + 1 Dread).</li><li>11. <b>Spring-Loaded Bear Jaw (CR 1):</b> Spot DC 12. Dexterity save DC 13 or 2d6 piercing and speed 0 (Strength DC 13 to pry open).</li><li>12. <b>Flooding Sluice Chamber (CR 4):</b> Triggered by looting an altar. Doors lock (Thieves' Tools DC 15 or Strength DC 18); room fills in 5 rounds.</li><li>13. <b>Glyph of Shattered Bone (CR 4):</b> Spot/Arcana DC 15, Disarm DC 15. Explodes in 15-ft radius: Constitution save DC 15 or 5d8 necrotic (half on success).</li><li>14. <b>Whistling Arrow Slits (CR 3):</b> Pressure plate triggers 4 hidden crossbows (+6 to hit, 1d10+2 piercing each) across a 20-ft hall.</li><li>15. <b>Weeping Mould Spores (CR 3):</b> Spot DC 13 (pale grey velvet on stone). Disturbing it without fire releases a 15-ft cloud: Constitution save DC 14 or 3d8 poison and Blinded 1 minute.</li><li>16. <b>Soul-Snare Obelisk (CR 6):</b> Arcane trap in Tier 2-3 tombs. Each round a living creature stands within 20 ft without speaking the password, Wisdom save DC 16 or 4d8 necrotic + 1 Dread (shatter obelisk AC 16, 40 HP to stop).</li></list></text>
+			</p0009>
+			<p0010>
+				<name type="string">Diseases, Poisons &amp; Curses</name>
+				<text type="formattedtext"><h>Diseases (Constitution Save at Dawn)</h><p>- <b>Grave-Rot (DC 13):</b> Caught from Hollow Men or foul tombs. Victim cannot regain Health from Short Rests and loses 1d4 max Health daily until passing 2 consecutive saves or receiving <i>Restore</i>. - <b>Bog-Lung (DC 12):</b> Caught in drowned fens. Violent coughing ruins Stealth and inflicts 1 level of Fatigue until 3 days of warm rest or Herbalism cure. - <b>Pale Fever (DC 14):</b> Spread by Barrow Rats and cursed wells. Hallucinations grant +1 Dread each night until cured by <i>Restore</i> or <i>Night-Moss Tea</i> + DC 14 save. - <b>Silver-Blight (DC 15):</b> Rare curse-plague of Ash-Gate mines. Skin turns brittle and grey (-2 Dexterity, +1 AC); fatal after 7 failed saves unless cleansed by <i>Break Curse</i>.</p><h>Poisons &amp; Venoms</h><p>- <b>Gloomcrawler Venom (Injury, DC 11):</b> 1d8 poison damage and Poisoned for 1 hour. - <b>Pale Spider Toxin (Injury, DC 12):</b> 2d8 poison damage (half on success); if reduced to 0 HP, target is stable but Paralyzed for 1 hour. - <b>Nightshade Wine (Ingested, DC 14):</b> 4d6 poison damage and Unconscious for 1d4 hours (half damage and Poisoned on success). - <b>Ghoul-Blood Resin (Injury, DC 14):</b> 2d6 necrotic + Paralyzed for 1 minute (repeat save at end of each turn). - <b>Wight-Ash Powder (Inhaled, DC 15):</b> 4d8 necrotic damage and 1 Dread (half damage on success).</p><h>Dark Curses</h><p>Curses resist mundane medicine and require <i>Break Curse</i> or fulfilling a specific grim penance: - <b>Curse of the Gutter-Flame:</b> Every mundane torch or lantern you hold burns twice as fast. - <b>Oath-Breaker's Weight:</b> Your carry limit is halved and spectral iron shackles clank whenever you try to hide. - <b>Mark of the Barrow:</b> Undead within 120 feet sense you automatically and target you before all others.</p></text>
+			</p0010>
+			<p0011>
+				<name type="string">Hirelings, Retainers &amp; Torchbearers</name>
+				<text type="formattedtext"><p>Delving alone or short-handed is suicide. Watch-towns always have desperate souls willing to carry torches, watch the mules, or hold a spear for coin.</p><table><tr decoration="underline"><td><b>Role</b></td><td><b>Daily Wage</b></td><td><b>HP / AC</b></td><td><b>Notes</b></td></tr><tr><td><b>Torchbearer / Porter</b></td><td>5 sp / day</td><td>5 HP, AC 10</td><td>Carries 2 torches &amp; pack; Morale 6 (flees if attacked)</td></tr><tr><td><b>Mule-Handler / Drover</b></td><td>5 sp / day</td><td>6 HP, AC 10</td><td>Guards camp &amp; pack-mules outside the ruin</td></tr><tr><td><b>Lantern-Guard (Spearman)</b></td><td>1 gc / day</td><td>11 HP, AC 13</td><td>Spear (+3, 1d6+1), leather &amp; shield; Morale 8</td></tr><tr><td><b>Veteran Sell-Sword</b></td><td>3 gc / day</td><td>22 HP, AC 15</td><td>Chain shirt, longsword (+4, 1d8+2), crossbow; Morale 9</td></tr><tr><td><b>Local Guide / Tracker</b></td><td>1 gc / day</td><td>9 HP, AC 12</td><td>Knows roads, hazards, and local ruins (+4 Survival)</td></tr><tr><td><b>Apothecary / Chirurgeon</b></td><td>2 gc / day</td><td>7 HP, AC 10</td><td>Tends wounds in camp (+5 Medicine, carries healer's satchel)</td></tr></table><p><b>Loyalty:</b> Treat hirelings decently, feed them, and share a tip on big hauls (+1 Morale). Leave a torchbearer in the dark or use them as trap-bait, and word spreads through town — nobody will hire on with the party again.</p></text>
+			</p0011>
+			<p0012>
+				<name type="string">Encounter Building (Levels 1-12)</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Fight dirty or die</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Fight dirty or die</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/rules-fighting.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p>Use the <b>Daily &amp; Encounter XP Budget</b> per player character as a fast ruler — then adjust for terrain, darkness, and surprise.</p><table><tr decoration="underline"><td><b>Party Level</b></td><td><b>Tier</b></td><td><b>Moderate Fight (XP / PC)</b></td><td><b>Hard Fight (XP / PC)</b></td><td><b>Deadly Fight (XP / PC)</b></td><td><b>Solo Boss CR</b></td></tr><tr><td>1</td><td>Delver</td><td>50</td><td>75</td><td>100</td><td>CR 1-2</td></tr><tr><td>2</td><td>Delver</td><td>100</td><td>150</td><td>200</td><td>CR 2-3</td></tr><tr><td>3</td><td>Delver</td><td>150</td><td>225</td><td>400</td><td>CR 3-4</td></tr><tr><td>4</td><td>Delver</td><td>250</td><td>375</td><td>500</td><td>CR 4-5</td></tr><tr><td>5</td><td>Veteran</td><td>500</td><td>750</td><td>1,100</td><td>CR 5-7</td></tr><tr><td>6</td><td>Veteran</td><td>600</td><td>900</td><td>1,400</td><td>CR 6-8</td></tr><tr><td>7</td><td>Veteran</td><td>750</td><td>1,100</td><td>1,700</td><td>CR 7-9</td></tr><tr><td>8</td><td>Veteran</td><td>900</td><td>1,400</td><td>2,100</td><td>CR 8-10</td></tr><tr><td>9</td><td>Warden</td><td>1,100</td><td>1,600</td><td>2,400</td><td>CR 9-11</td></tr><tr><td>10</td><td>Warden</td><td>1,200</td><td>1,900</td><td>2,800</td><td>CR 10-12</td></tr><tr><td>11</td><td>Warden</td><td>1,600</td><td>2,400</td><td>3,600</td><td>CR 11-13</td></tr><tr><td>12</td><td>Warden</td><td>2,000</td><td>3,000</td><td>4,500</td><td>CR 12-14</td></tr></table><p><b>Gritty Rule of Thumb:</b> Don't balance every room! Let some dens be terrifyingly lethal so players scout, set ambushes, bribe factions, collapse tunnels, or retreat and come back with silver and fire. <b>1 XP per 1 gold crown</b> hauled safely back to a watch-town rewards clever heists as much as bloodshed.</p></text>
+					</id-00002>
+				</blocks>
+			</p0012>
+			<p0013>
+				<name type="string">Treasure &amp; Hoard Tables</name>
+				<text type="formattedtext"><h>Tier 1 Hoards — Delvers (Levels 1-4)</h><p>Roll <b>1d6</b> when the party clears a lair or barrow vault: 1. <b>Coin Pouch &amp; Supplies:</b> 3d10 × 5 sp, 2d6 gc, 4 torches, 2 flasks lamp oil, 1 Healing Draught. 2. <b>Soldier's Pay-Chest:</b> 6d10 gc, 1d4 silver trade bars (15 gc each), 1 Common/Uncommon Potion or Oil. 3. <b>Lost Apothecary's Pack:</b> 2d10 gc, Herbalist's Satchel, 1 Antitoxin, 1 Alchemist's Fire, 1 Spell Scroll (Circle 1-2). 4. <b>Barrow Niche:</b> 1d100 + 40 gc, ancient silver brooch (35 gc), 1 <b>Uncommon Magic Weapon or Shield</b>. 5. <b>Smuggler's Cache:</b> 3d20 gc, 2 flasks Bright-Oil, cold-iron dagger, 1 <b>Uncommon Relic</b> (e.g., <i>Boots of Quiet Stone</i> or <i>Compass of True Stone</i>). 6. <b>Watch-Captain's Vault:</b> 2d100 + 50 gc, 1 <b>Uncommon Magic Armour</b> + 1 Potion (<i>Elixir of Steadfast Nerve</i>).</p><h>Tier 2 Hoards — Veterans (Levels 5-8)</h><p>1. <b>Merchant's Strongbox:</b> 4d100 gc, 2d6 gemstones (50 gc each), 2 Uncommon Potions/Oils. 2. <b>Dwarven Mine-Chest:</b> 6d100 gc, 40 lbs refined silver ore (200 gc), 1 <b>Rare Magic Weapon or Armour</b>. 3. <b>Cult Reliquary:</b> 3d100 gc, silver censer (150 gc), 2 Spell Scrolls (Circle 3-4), 1 <b>Rare Relic</b> (or 1 Cursed Relic!). 4. <b>Fallen Knight's Tomb:</b> 5d100 gc, 1 <b>Rare Magic Weapon</b> + 1 <b>Uncommon Magic Armour</b>.</p><h>Tier 3 Hoards — Wardens (Levels 9-12)</h><p>1. <b>King's Tribute Vault:</b> 2d10 × 100 gc, crown jewels (800 gc), 2 <b>Rare</b> items + 1 <i>Tears of the Watch</i>. 2. <b>Pale Citadel Treasury:</b> 3d10 × 100 gc, 1 <b>Very Rare Relic, Weapon, or Armour</b> + 2 Spell Scrolls (Circle 3-4) + 1 Rare Potion.</p><p>All <b>62 Magic Weapons, Armour, Potions, Oils, Relics, and Cursed Items</b> in this book are ready to drag directly from Maelstrom VTT's <b>Items</b> window onto character sheets or party parcels.</p></text>
+			</p0013>
+			<p0014>
+				<name type="string">Credits and License</name>
+				<text type="formattedtext"><p><b>Descending Darkness Game Master's Guide</b> is an original work created by <b>The Kraken</b> for <b>Maelstrom VTT</b>. All setting material, tables, traps, and magic items are original works owned by The Kraken and distributed with Maelstrom VTT.</p></text>
+			</p0014>
+		</refmanualdata>
+	</reference>
+</root>

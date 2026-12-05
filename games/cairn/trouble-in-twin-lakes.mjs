@@ -24,7 +24,7 @@ const STORY = [{ name: "00 About This Adventure", text: richText(`**Trouble in T
 
 > ${NOTICE}
 
-The two battle maps (the Temple of the Fungal Lizards and Deadmill) were drawn by Kraken VTT from the adventure's text; the encounters put its creatures on the combat tracker.`), __category: NAME }];
+The two battle maps (the Temple of the Fungal Lizards and Deadmill) were drawn by Maelstrom VTT from the adventure's text; the encounters put its creatures on the combat tracker.`), __category: NAME }];
 let n = 0;
 for (const part of sections(body, 1)) {
   const title = part.title.replace(/^CAS-1:\s*/, "");
@@ -86,7 +86,7 @@ export const TROUBLE_IN_TWIN_LAKES = illustrated({
   displayName: "Trouble in Twin Lakes (Cairn)",
   category: "Cairn Adventures",
   ruleset: RULESET,
-  author: "Yochai Gal (adapted for Kraken VTT)",
+  author: "Yochai Gal (adapted for Maelstrom VTT)",
   gm: {
     encounter: STORY,
     npc: CREATURES,

@@ -3,6 +3,6 @@
 	<name type="string">The Lighthouse at Gull's End</name>
 	<displayname type="string">The Lighthouse at Gull's End (Fate scenario)</displayname>
 	<category type="string">Fate Adventures</category>
-	<author type="string">Kraken VTT (for Fate Core and Fate Accelerated)</author>
+	<author type="string">Maelstrom VTT (for Fate Core and Fate Accelerated)</author>
 	<ruleset type="string">Fate</ruleset>
 </root>

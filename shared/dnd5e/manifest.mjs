@@ -388,9 +388,9 @@ export default {
   variants: {
     "Descending Darkness": {
       id: "descending",
-      blurb: "Kraken's dark fantasy: d20, fragile heroes, light that runs out, dread that builds. Its books and a first adventure come with Kraken.",
-      records: { race: { label: "Kin" } },
-      labels: { species: "Kin", speciesLower: "kin", ac: "Defense", acLong: "Defense", hp: "Health", hpLower: "health", maxLevel: "10" },
+      blurb: "Maelstrom's gritty dark fantasy set in Annweryn (by The Kraken): Defense and Health, 8 races and 12 classes to Level 12, 8 scaling professions, Circles 1-6 magic, seven old gods, nobody sees in total darkness, Dread, and bleeding out at 0. Includes the Player's Handbook, Game Master's Guide, Bestiary, and The Empty Watchtower.",
+      records: { race: { label: "Race" } },
+      labels: { species: "Race", speciesLower: "race", ac: "Defense", acLong: "Defense", hp: "Health", hpLower: "health", maxLevel: "12" },
       features: ["dread", "dying.bleed", "spellbooks"],
       party: { currency: ["GC"], xp: "xp", groupCheck: PARTY_GROUP },
       // Its save box says DC, as 5E's, but kept its old aria-label (the tracker's, before the manifest).

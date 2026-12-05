@@ -78,7 +78,7 @@ export const CREATURES_SPEC = illustrated({
   displayName: CREATURES_BOOK,
   category: CATEGORY,
   ruleset: RULESET,
-  author: "Kraken VTT",
+  author: "Maelstrom VTT",
   gm: { npc: CREATURES },
   reference: [
     frontMatter(`Every monster and animal stat block of the SRD 5.2.1: ${CREATURES.length} creatures, each an NPC in this campaign once the book is active (the Combat Tracker's NPC list, the Library). Their attacks, saves and spells roll on the tracker as the stat block says.`),

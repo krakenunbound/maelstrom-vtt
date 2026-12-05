@@ -92,7 +92,7 @@ export const TOOLKIT = illustrated({
   displayName: "Fate Toolkit and Adversaries (GM)",
   category: "Fate GM",
   ruleset: RULESET,
-  author: "Evil Hat Productions (SRDs, CC BY 3.0; adapted for Kraken VTT)",
+  author: "Evil Hat Productions (SRDs, CC BY 3.0; adapted for Maelstrom VTT)",
   gm: { npc: NPCS },
   reference: [
     {
@@ -100,7 +100,7 @@ export const TOOLKIT = illustrated({
       sections: [
         {
           name: "About This Book",
-          pages: [creditsPage("Fate Toolkit and Adversaries", [CREDIT_TOOLKIT, CREDIT_ADVERSARIES, CREDIT_CORE_FAE], "The Fate System Toolkit and the Fate Adversary Toolkit, Evil Hat's System Reference Documents, as the GM's book for Kraken VTT, with the opposition Fate Core and Fate Accelerated give as examples, ready for the combat tracker (NPCs: nameless, supporting and main).")],
+          pages: [creditsPage("Fate Toolkit and Adversaries", [CREDIT_TOOLKIT, CREDIT_ADVERSARIES, CREDIT_CORE_FAE], "The Fate System Toolkit and the Fate Adversary Toolkit, Evil Hat's System Reference Documents, as the GM's book for Maelstrom VTT, with the opposition Fate Core and Fate Accelerated give as examples, ready for the combat tracker (NPCs: nameless, supporting and main).")],
         },
       ],
     },

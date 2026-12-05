@@ -13,9 +13,9 @@ export const data = (file) => JSON.parse(fs.readFileSync(path.join(here, "data",
 
 export const NOTICE = `**Basic Fantasy Role-Playing Game, 4th Edition**, Copyright © 2006-2023 Chris Gonnerman, https://www.basicfantasy.org, licensed under **CC BY-SA 4.0** https://creativecommons.org/licenses/by-sa/4.0/
 
-This book is adapted from that game's text for Kraken VTT, and is itself licensed under the **Creative Commons Attribution-ShareAlike 4.0 International License**. You may share and adapt it, even commercially, if you credit the source and share your changes under the same licence.
+This book is adapted from that game's text for Maelstrom VTT, and is itself licensed under the **Creative Commons Attribution-ShareAlike 4.0 International License**. You may share and adapt it, even commercially, if you credit the source and share your changes under the same licence.
 
-**Changes made:** the text was arranged into Kraken books (rules chapters as pages; races, classes, spells, equipment, monsters and magic items as records) and its formatting converted. The book's artwork is not included (it belongs to its artists and is not covered by the licence). Kraken VTT's own program code is under its own licence; the share-alike covers this book's text.`;
+**Changes made:** the text was arranged into Maelstrom books (rules chapters as pages; races, classes, spells, equipment, monsters and magic items as records) and its formatting converted. The book's artwork is not included (it belongs to its artists and is not covered by the licence). Maelstrom VTT's own program code is under its own licence; the share-alike covers this book's text.`;
 
 export const credits = (about) => ({
   name: "About This Book",

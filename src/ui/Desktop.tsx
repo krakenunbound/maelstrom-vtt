@@ -57,6 +57,7 @@ import { cardsStore } from "../cards/cardsStore";
 import { entryId, Sidebar, type SidebarEntry, type SidebarGroup } from "./Sidebar";
 import { TurnCard } from "../combat/TurnCard";
 import { TurnTimer } from "../combat/TurnTimer";
+import { TorchTimer } from "./TorchTimer";
 import { cssRect } from "./pageZoom";
 import { GM, gmTitle } from "./gmTitle";
 import { GettingStarted, PlayerGettingStarted } from "./GettingStarted";
@@ -873,6 +874,8 @@ export function Desktop({
           {myTurn ? <span className="turn-flag">Your turn</span> : null}
           {/* The turn timer beside the flag: the time this turn has left (the GM's table option). */}
           {myTurn ? <TurnTimer timer={session.combat.timer} className="turn-timer-own" /> : null}
+          {/* Live torch/lantern countdown when the GM turns on Torch timer in Settings > Bookkeeping. */}
+          <TorchTimer session={session} />
           {/* A player's End my turn, always to hand (the combat tracker need not be open); the GM moves a forgotten turn on. */}
           {!gm && myTurn && session.combat.round > 0 ? (
             <button type="button" className="play-button end-my-turn" data-action="end-my-turn" title="Done: the next one in the order takes their turn" onClick={() => session.ct("next")}>

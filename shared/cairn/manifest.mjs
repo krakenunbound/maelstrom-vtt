@@ -23,7 +23,7 @@ export default {
   // Its initiative, damage and the rest are other dice: the host's.
   manualKinds: ["save", "check"],
   names: ["Cairn"],
-  blurb: "Cairn, Second Edition (Yochai Gal, CC BY-SA 4.0): three attributes and Hit Protection, saves under a d20, attacks that always hit, Scars, Fatigue and ten inventory slots, backgrounds instead of classes. Its Player's Guide, Warden's Guide and Trouble in Twin Lakes come with Kraken.",
+  blurb: "Cairn, Second Edition (Yochai Gal, CC BY-SA 4.0): three attributes and Hit Protection, saves under a d20, attacks that always hit, Scars, Fatigue and ten inventory slots, backgrounds instead of classes. Its Player's Guide, Warden's Guide and Trouble in Twin Lakes come with Maelstrom VTT.",
   engine: "shared/cairn/rules.mjs",
   host: { module: "electron/cairn.cjs", message: "cairn", tool: "kraken_cairn" },
   // Cairn's saves are roll-under with no bonuses: the stack reads damage and plain rolls (the tray, /roll).

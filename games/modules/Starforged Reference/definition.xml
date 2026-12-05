@@ -3,6 +3,6 @@
 	<name type="string">Starforged Reference</name>
 	<displayname type="string">Starforged Reference (compatible with Ironsworn: Starforged)</displayname>
 	<category type="string">Starforged</category>
-	<author type="string">Shawn Tomkin (CC BY 4.0), adapted for Kraken VTT</author>
+	<author type="string">Shawn Tomkin (CC BY 4.0), adapted for Maelstrom VTT</author>
 	<ruleset type="string">Starforged</ruleset>
 </root>

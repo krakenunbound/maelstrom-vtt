@@ -3,6 +3,6 @@
 	<name type="string">Basic Fantasy Player's Handbook</name>
 	<displayname type="string">Basic Fantasy Player's Handbook</displayname>
 	<category type="string">Basic Fantasy</category>
-	<author type="string">Chris Gonnerman (Basic Fantasy RPG); arranged for Kraken VTT</author>
+	<author type="string">Chris Gonnerman (Basic Fantasy RPG); arranged for Maelstrom VTT</author>
 	<ruleset type="string">Basic Fantasy</ruleset>
 </root>

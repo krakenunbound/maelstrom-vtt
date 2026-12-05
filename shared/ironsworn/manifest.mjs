@@ -95,7 +95,7 @@ const sheet = {
 export default {
   id: "ironsworn",
   names: ["Ironsworn", "Starforged"],
-  blurb: "Ironsworn and Ironsworn: Delve (Shawn Tomkin, CC BY 4.0; an unofficial adaptation): vows sworn upon iron, the action die against two challenge dice, momentum, progress tracks, assets, the oracles for play with or without a GM, Delve's sites. Its Reference, Foes and Sites and The Cinder Barrow come with Kraken.",
+  blurb: "Ironsworn and Ironsworn: Delve (Shawn Tomkin, CC BY 4.0; an unofficial adaptation): vows sworn upon iron, the action die against two challenge dice, momentum, progress tracks, assets, the oracles for play with or without a GM, Delve's sites. Its Reference, Foes and Sites and The Cinder Barrow come with Maelstrom VTT.",
   engine: "shared/ironsworn/rules.mjs",
   host: { module: "electron/ironsworn.cjs", message: "ironsworn", tool: "kraken_ironsworn" },
   // The modifier box reads only plain rolls (the tray, /roll): an action roll's adds are chosen on the move itself (the action die is never past 10).
@@ -118,7 +118,7 @@ export default {
   ],
   variants: {
     Starforged: {
-      blurb: "Ironsworn: Starforged (Shawn Tomkin, CC BY 4.0; an unofficial adaptation): a spacefarer's vows in the Forge, in control or in a bad spot, legacy tracks for experience, connections, your starship, the Forge's oracles. Its Reference, Foes and The Silent Hulk come with Kraken.",
+      blurb: "Ironsworn: Starforged (Shawn Tomkin, CC BY 4.0; an unofficial adaptation): a spacefarer's vows in the Forge, in control or in a bad spot, legacy tracks for experience, connections, your starship, the Forge's oracles. Its Reference, Foes and The Silent Hulk come with Maelstrom VTT.",
       features: ["oracles", "progressTracks", "momentum", "assetsCards"],
       tracker: { control: { on: "In control", off: "Bad spot", title: "In control or in a bad spot" } },
     },

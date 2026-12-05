@@ -46,7 +46,7 @@ export const FATE_CORE = illustrated({
   displayName: "Fate Core System (Player's Reference)",
   category: "Fate",
   ruleset: "Fate Core",
-  author: "Evil Hat Productions (SRD, CC BY 3.0; adapted for Kraken VTT)",
+  author: "Evil Hat Productions (SRD, CC BY 3.0; adapted for Maelstrom VTT)",
   playersBook: true,
   players: { fateskill: SKILLS, fatestunt: STUNTS },
   reference: [
@@ -56,7 +56,7 @@ export const FATE_CORE = illustrated({
         {
           name: "About This Book",
           pages: [
-            creditsPage("Fate Core System", [CREDIT_CORE_FAE], "The Fate Core System's System Reference Document, as a reference book for Kraken VTT. In Kraken, the Characters window's wizard follows Character Creation (the phase trio, the skill pyramid, stunts and refresh); the sheet rolls four Fate dice with a skill, invokes aspects for fate points, keeps stress and consequences; the combat tracker plays conflicts (turn order by Notice, attacks against defences in shifts, stress, consequences, taken out and conceding); the Scene Aspects strip keeps the scene's situation aspects, boosts and free invokes, and the GM's fate points."),
+            creditsPage("Fate Core System", [CREDIT_CORE_FAE], "The Fate Core System's System Reference Document, as a reference book for Maelstrom VTT. In Maelstrom, the Characters window's wizard follows Character Creation (the phase trio, the skill pyramid, stunts and refresh); the sheet rolls four Fate dice with a skill, invokes aspects for fate points, keeps stress and consequences; the combat tracker plays conflicts (turn order by Notice, attacks against defences in shifts, stress, consequences, taken out and conceding); the Scene Aspects strip keeps the scene's situation aspects, boosts and free invokes, and the GM's fate points."),
             { name: "The Ladder", keywords: "ladder adjectives", text: richText("| Rating | Adjective |\n| --- | --- |\n| +8 | Legendary |\n| +7 | Epic |\n| +6 | Fantastic |\n| +5 | Superb |\n| +4 | Great |\n| +3 | Good |\n| +2 | Fair |\n| +1 | Average |\n| +0 | Mediocre |\n| −1 | Poor |\n| −2 | Terrible |") },
           ],
         },

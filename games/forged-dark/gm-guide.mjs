@@ -24,7 +24,7 @@ const gang = (type) => ({
   description: md(`**${type}:** ${GANG_TYPES[type]}\n\nA gang has scale and quality equal to the crew's Tier (${GANG_SCALE[0]} at Tier 0). Give it one or two edges and as many flaws.\n\n**Edges:** ${Object.keys(EDGES).join(", ")}. **Flaws:** ${Object.keys(FLAWS).join(", ")}.`),
   __category: "Cohorts",
 });
-const expert = (name, type, text) => ({ name, kind: "expert", cohorttype: type, type: "Expert", quality: "Crew Tier +1", scale: "0 (1 person)", text, description: md(`**Expert (${type}).** ${text}\n\n*Kraken's own example.* An expert has quality equal to the crew's Tier +1; their scale is always zero.`), __category: "Cohorts" });
+const expert = (name, type, text) => ({ name, kind: "expert", cohorttype: type, type: "Expert", quality: "Crew Tier +1", scale: "0 (1 person)", text, description: md(`**Expert (${type}).** ${text}\n\n*Maelstrom's own example.* An expert has quality equal to the crew's Tier +1; their scale is always zero.`), __category: "Cohorts" });
 export const COHORTS = [
   ...Object.keys(GANG_TYPES).map(gang),
   expert("Doctor Liesl Varn", "Physicker", `A canal-quarter physicker of ${CITY} who stitches wounds by lamplight and keeps her prices low and her questions lower.`),
@@ -42,7 +42,7 @@ export const GM_GUIDE = illustrated({
   displayName: "Forged in the Dark: Game Master's Guide",
   category: "Forged in the Dark",
   ruleset: RULESET,
-  author: "Based on Blades in the Dark by John Harper (adapted for Kraken VTT)",
+  author: "Based on Blades in the Dark by John Harper (adapted for Maelstrom VTT)",
   gm: { npc: COHORTS },
   reference: [
     {
@@ -51,11 +51,11 @@ export const GM_GUIDE = illustrated({
         {
           name: "About This Book",
           pages: [
-            frontPage("Forged in the Dark: Game Master's Guide", "The Game Master's rules of Kraken's Forged in the Dark ruleset: the faction game, heat and entanglements, the downtime of NPCs and factions, magnitude, rituals and crafting, cohorts, and how to make your own playbooks and crews."),
+            frontPage("Forged in the Dark: Game Master's Guide", "The Game Master's rules of Maelstrom's Forged in the Dark ruleset: the faction game, heat and entanglements, the downtime of NPCs and factions, magnitude, rituals and crafting, cohorts, and how to make your own playbooks and crews."),
             {
               name: "Running a Score in Kraken",
               keywords: "kraken score panel clocks",
-              text: md(`*Kraken's own page.*\n\n**The Score panel** (the Combat button) replaces the initiative tracker: there is no initiative in this game. Set the **phase** (free play, the score, downtime), the **position** and the **effect** every player's next action roll uses (risky / standard by default), the target and its Tier, the **plan** and its **detail**, and make the **engagement roll** (1d for sheer luck, +1d for each major advantage, -1d for each disadvantage): its result sets the starting position.\n\n**The Clocks window** (and the strip at the top of the table) shows the progress clocks to everyone: 4, 6 or 8 segments (any number from 2 to 12), danger clocks, racing clocks (two that race each other), linked clocks (one that opens when another fills), tug-of-war clocks (ticked up and down) and long-term projects. A clock can be kept for the GM until it is shown. An action roll can tick a clock by its effect: limited 1, standard 2, great 3 (a critical one level more).\n\n**Players** roll from their sheets: an action rating and its dice on the table's 3D dice, the highest die read (two 6s are a critical; zero dice rolls two and keeps the lowest), with assistance (+1d, the helper takes 1 stress), pushing (+1d or +1 effect for 2 stress each) or a Devil's Bargain; resistance rolls (6 stress less the highest die); armor boxes; the vice roll in downtime.\n\n**Downtime** is on the Score panel too: payoff (rep and coin), heat (and the wanted level at 9), the entanglement roll (the heat column, wanted-level dice), and each PC's two activities (more for 1 coin or 1 rep each).\n\n**The crew sheet** is the party sheet's Crew tab: its type, Tier, hold, rep and turf, heat and wanted level, coin and vault, crew xp, special abilities, upgrades, contacts, cohorts, claims and faction status.`),
+              text: md(`*Maelstrom's own page.*\n\n**The Score panel** (the Combat button) replaces the initiative tracker: there is no initiative in this game. Set the **phase** (free play, the score, downtime), the **position** and the **effect** every player's next action roll uses (risky / standard by default), the target and its Tier, the **plan** and its **detail**, and make the **engagement roll** (1d for sheer luck, +1d for each major advantage, -1d for each disadvantage): its result sets the starting position.\n\n**The Clocks window** (and the strip at the top of the table) shows the progress clocks to everyone: 4, 6 or 8 segments (any number from 2 to 12), danger clocks, racing clocks (two that race each other), linked clocks (one that opens when another fills), tug-of-war clocks (ticked up and down) and long-term projects. A clock can be kept for the GM until it is shown. An action roll can tick a clock by its effect: limited 1, standard 2, great 3 (a critical one level more).\n\n**Players** roll from their sheets: an action rating and its dice on the table's 3D dice, the highest die read (two 6s are a critical; zero dice rolls two and keeps the lowest), with assistance (+1d, the helper takes 1 stress), pushing (+1d or +1 effect for 2 stress each) or a Devil's Bargain; resistance rolls (6 stress less the highest die); armor boxes; the vice roll in downtime.\n\n**Downtime** is on the Score panel too: payoff (rep and coin), heat (and the wanted level at 9), the entanglement roll (the heat column, wanted-level dice), and each PC's two activities (more for 1 coin or 1 rep each).\n\n**The crew sheet** is the party sheet's Crew tab: its type, Tier, hold, rep and turf, heat and wanted level, coin and vault, crew xp, special abilities, upgrades, contacts, cohorts, claims and faction status.`),
             },
           ],
         },

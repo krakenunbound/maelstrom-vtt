@@ -32,7 +32,7 @@ export const CLOCKS = [
 ];
 
 const STORY = [
-  entry("00 About This Score", `*A short starter score of Kraken's own for Forged in the Dark, for a new crew of three to five scoundrels at Tier 0.* It plays in one session: free play to take the job, a plan and the engagement roll, the score itself, and the first downtime.\n\nIt uses the GM's Score panel (position, effect, the engagement roll) and the Clocks window (its clocks: Counting-house Alert, The Vault Door, First Light, and The Grey Lanterns Strike if the rival gang comes). Its map, Brine Street Counting-house, has its walls and doors.`),
+  entry("00 About This Score", `*A short starter score of Maelstrom's own for Forged in the Dark, for a new crew of three to five scoundrels at Tier 0.* It plays in one session: free play to take the job, a plan and the engagement roll, the score itself, and the first downtime.\n\nIt uses the GM's Score panel (position, effect, the engagement roll) and the Clocks window (its clocks: Counting-house Alert, The Vault Door, First Light, and The Grey Lanterns Strike if the rival gang comes). Its map, Brine Street Counting-house, has its walls and doors.`),
   entry("01 The Job", `Mother Corvane of the Widow's Hand meets the crew in the back room of the Drowned Bell, a smoky canal tavern. She is old, round, and very polite.\n\n*"The Tallow Guild keeps two ledgers. One for the city's tax-men, and one for themselves. I want the second one. It sits in the vault of their counting-house on Brine Street, and tomorrow at dawn their auditors carry it away to the Upper Ward, where no one like us will ever reach it."*\n\nShe offers **6 coin** for the ledger, delivered to her before dawn, and **+1 status** with the Widow's Hand. She knows the counting-house has a night guard of four or five men under **Captain Merrow Haske**, a canal dock at the back, and an iron vault.\n\n**Questions to ask the players:** Who among you has crossed the Tallow Guild before? Which of you knows someone who works the Brine Street docks? Why do you trust Mother Corvane, or why don't you?`),
   entry("02 Brine Street Counting-house", `A two-story brick counting-house on the canal (the map: Brine Street Counting-house). At night the lamps on the dock burn low.\n\n- **The dock:** cobbles, barrels, a mooring for a barge. A single door into the loading hall. One guard walks the dock every quarter hour.\n- **The loading hall:** crates of lamp-oil and candles, barrels, a lantern on a hook. Two guards dice here.\n- **The guard room:** bunks, a brazier, the alarm bell's rope. Captain Haske sleeps here, badly.\n- **The clerks' office:** desks, ink, the day ledgers (the false ones). A secret door behind a bookcase leads to the counting room.\n- **The counting room:** the master's desk, the stairs up to the Guild's apartments, and a strongbox (4 coin).\n- **The vault:** behind an iron door off the corridor (a Tier II lock). Inside: the true ledger, bound in green leather, among crates of fine wax.`),
   entry("03 Planning and Engagement", `Let the players choose a **plan** and its **detail**: a stealth plan (the point of infiltration: the canal dock at the tide's turn?), a deception plan (the method: as the Guild's auditors, a day early?), a social plan (the connection: bribing Captain Haske?), an assault (the point of attack). The Score panel keeps the plan, the detail and the target (the Tallow Guild, Tier II).\n\n**Engagement roll:** 1d, plus a die for each major advantage (a bold plan; a detail that hits the counting-house where it is weak, like the secret door; help from a friend or contact who works the docks), minus a die for each disadvantage (a complex plan; the Grey Lanterns on the same job; a target two Tiers above the crew).\n\n**Clocks:** put **Counting-house Alert** (6) and **First Light** (8) on the table as the score begins; **The Vault Door** (4) when the crew reaches it. Cut to the action at the first obstacle.`),
@@ -41,7 +41,7 @@ const STORY = [
 ];
 STORY.push({ name: "06 Credits and License", text: noticePage(NAME).text, __category: NAME });
 
-const npc = (name, faction, quality, text) => ({ name, faction, quality, type: "NPC", text, description: md(`**${faction}.** ${text}\n\n*Quality ${quality}.* Kraken's own character for The Brine Street Job.`), __category: NAME });
+const npc = (name, faction, quality, text) => ({ name, faction, quality, type: "NPC", text, description: md(`**${faction}.** ${text}\n\n*Quality ${quality}.* Maelstrom's own character for The Brine Street Job.`), __category: NAME });
 const NPCS = [
   npc("Mother Corvane", "The Widow's Hand", 2, "A round, polite old fence and broker of secrets, who never raises her voice and never forgets a debt. The crew's client."),
   npc("Captain Merrow Haske", "The Harbor Watch (hired by the Tallow Guild)", 2, "The counting-house's night captain: tired, bitter, underpaid, and fond of the bottle. Can be bribed (2 coin) before the alarm; after it, he fights."),
@@ -58,7 +58,7 @@ export const BRINE_STREET = illustrated({
   displayName: "The Brine Street Job (Forged in the Dark)",
   category: "Forged in the Dark Adventures",
   ruleset: RULESET,
-  author: "Kraken VTT",
+  author: "Maelstrom VTT",
   gm: {
     encounter: STORY,
     npc: NPCS,

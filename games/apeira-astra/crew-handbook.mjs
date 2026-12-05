@@ -19,7 +19,7 @@ export const CREW_HANDBOOK = {
   displayName: "Apeira Astra Crew Handbook",
   category: "Apeira Astra",
   ruleset: RULESET,
-  author: "Kraken VTT",
+  author: "The Kraken",
   playersBook: true,
   thumbnail: path.join(path.dirname(fileURLToPath(import.meta.url)), "art", "cover-handbook.webp"),
   pictures: { ...PORTRAITS, "images/cover-handbook.webp": path.join(path.dirname(fileURLToPath(import.meta.url)), "art", "cover-handbook.webp"),
@@ -78,7 +78,7 @@ The amount you beat (or miss) 8 by is the **Effect**. An Effect of 0 is just eno
 
 **Boon and Bane.** When something helps you (good tools, time, an ally), roll **3d6 and keep the best two**. When something hinders you, keep the worst two.
 
-In Kraken, set the difficulty and any Boon on your sheet's strip, then click a skill or characteristic. The roll card says success or failure and the Effect.`,
+In Maelstrom, set the difficulty and any Boon on your sheet's strip, then click a skill or characteristic. The roll card says success or failure and the Effect.`,
             },
             {
               name: "Characteristics",
@@ -112,7 +112,7 @@ In Kraken, set the difficulty and any Boon on your sheet's strip, then click a s
 
 No skill starts above 3. **Stamina** is Brawn + Reflex + Grit. You start with no Marks and no tricks: they come from play (see Marks).
 
-In Kraken, the Characters window's **Character Wizard** does all of this.`, "images/rules-crew.webp", "A crew"),
+In Maelstrom, the Characters window's **Character Wizard** does all of this.`, "images/rules-crew.webp", "A crew"),
             },
             {
               name: "Origins",
@@ -140,7 +140,7 @@ The Game Master awards experience at the end of a session (1 to 3 each, more for
 
 No skill goes above 4. No characteristic goes above 15.
 
-In Kraken, the Skills page's **Improve** spends experience, and it will not take a skill past 4 or a characteristic past 15. The sheet keeps your Marks and tricks too (see Marks).`,
+In Maelstrom, the Skills page's **Improve** spends experience, and it will not take a skill past 4 or a characteristic past 15. The sheet keeps your Marks and tricks too (see Marks).`,
             },
             {
               name: "Marks",
@@ -153,7 +153,7 @@ A trick's Boon does not stack with another Boon. You still roll three dice and k
 
 Each Path lists three tricks on its page. Across a major and a minor, that is six: a full career of Marks, if you live that long. (A crew member whose major and minor are the same Path has only its three to learn; the Marks after the third still count, but teach nothing new.)
 
-**In Kraken,** the sheet tracks it all. The Main page's **Marks** shows how many you have (of six) and the tricks you have learned, each with its text. The Game Master's **Award a Mark** gives one; with a Mark unspent, the sheet offers your major and minor Paths' tricks you do not have yet, and **Learn** takes one. A skill that one of your tricks names shows the trick beside it on the Skills page, as a reminder: you still set the Boon on the strip yourself when the trick applies.`,
+**In Maelstrom,** the sheet tracks it all. The Main page's **Marks** shows how many you have (of six) and the tricks you have learned, each with its text. The Game Master's **Award a Mark** gives one; with a Mark unspent, the sheet offers your major and minor Paths' tricks you do not have yet, and **Learn** takes one. A skill that one of your tricks names shows the trick beside it on the Skills page, as a reminder: you still set the Boon on the strip yourself when the trick applies.`,
             },
           ],
         },
@@ -163,7 +163,7 @@ Each Path lists three tricks on its page. Across a major and a minor, that is si
             {
               name: "What Credits Buy",
               keywords: "gear weapon armour price credits shop",
-              text: `Credits buy what a port will sell. A yard, a clinic, or a lockup may refuse the expensive pieces. In Kraken, the crew wizard's shop sells all of this at the price below.
+              text: `Credits buy what a port will sell. A yard, a clinic, or a lockup may refuse the expensive pieces. In Maelstrom, the crew wizard's shop sells all of this at the price below.
 
 ${[...WEAPONS, ...ARMOUR, ...GEAR].map((entry) => {
   const extra = [entry.damage && `damage ${entry.damage}`, entry.range, entry.protection !== undefined && `armour ${entry.protection}`, entry.skill && entry.damage && entry.skill].filter(Boolean).join(", ");
@@ -188,7 +188,7 @@ ${[...WEAPONS, ...ARMOUR, ...GEAR].map((entry) => {
 
 **Stamina:** at 0 you are **Down**: out of the fight, unconscious or close to it. At **minus your Grit** you are dead. A Medicine task brings you back from Down.
 
-In Kraken, target a creature (Ctrl+click its token) and use the weapon's attack and damage on your sheet's Combat page.`, "images/rules-combat.webp", "Combat"),
+In Maelstrom, target a creature (Ctrl+click its token) and use the weapon's attack and damage on your sheet's Combat page.`, "images/rules-combat.webp", "Combat"),
             },
             {
               name: "Vacuum and Hazards",
@@ -211,7 +211,7 @@ In Kraken, target a creature (Ctrl+click its token) and use the weapon's attack 
               keywords: "ship starship hull armour thrust jump crew station",
               blocks: pictured(`A ship is a **hull** (its tonnage), **hull points** (tons / 2.5: a ship is destroyed at 0), **armour** (it comes off every hit), **Thrust** (how hard it can push), **Jump** (how many threads of the skein it can cross at once), **sensors** and a **computer** (together its **fire control**, added to every shot).
 
-Its crew take **stations**: the **pilot** at the helm, a **gunner** at each weapon, someone on **sensors**, an **engineer**, the **captain**. In Kraken, open **Starships** in the sidebar and take a station with your character.
+Its crew take **stations**: the **pilot** at the helm, a **gunner** at each weapon, someone on **sensors**, an **engineer**, the **captain**. In Maelstrom, open **Starships** in the sidebar and take a station with your character.
 
 The GM has six ready designs: the **Courier**, the **Free Trader**, the **Salvage Tug**, the **Patrol Cutter**, the **Fighter** and the **Corsair**.
 
@@ -230,7 +230,7 @@ On the map, a ship has its own token, and its **deck plans** open as maps: bridg
 
 **Critical hits:** a shot with an Effect of 6 or more that does damage strikes a system (2d6): 2 sensors, 3 power plant, 4 fuel, 5 a weapon, 6 armour, 7 the hull itself, 8 the drive, 9 cargo, 10 the skein drive, 11 the crew, 12 the computer. Each hit on a system makes it worse.
 
-In Kraken, the GM puts the ships on the combat tracker; a gunner picks the target and the range on the ship's sheet and presses **Fire**.`, "images/rules-ship-combat.webp", "Ship Combat"),
+In Maelstrom, the GM puts the ships on the combat tracker; a gunner picks the target and the range on the ship's sheet and presses **Fire**.`, "images/rules-ship-combat.webp", "Ship Combat"),
             },
           ],
         },
@@ -244,7 +244,7 @@ In Kraken, the GM puts the ships on the combat tracker; a gunner picks the targe
           pages: [
             {
               name: "Credits and License",
-              text: `**Apeira Astra** is an original game made for Kraken VTT: its rules text, setting, names and art are original, and it may be shared freely with Kraken.
+              text: `**Apeira Astra** is an original game created by The Kraken for Maelstrom VTT: its rules text, setting, names and art are original, and it may be shared freely with Maelstrom VTT.
 
 It belongs to the family of "2d6 and skills" science fiction roleplaying games, whose shared idea — two dice, a skill, a target of 8 — is a game mechanic common to many games and owned by none. Apeira Astra is not affiliated with or endorsed by any other game's publisher.`,
             },

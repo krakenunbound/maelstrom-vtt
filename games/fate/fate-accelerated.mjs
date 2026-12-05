@@ -60,7 +60,7 @@ export const FATE_ACCELERATED = illustrated({
   displayName: "Fate Accelerated Edition (Player's Reference)",
   category: "Fate",
   ruleset: "Fate Accelerated",
-  author: "Evil Hat Productions (SRD, CC BY 3.0; adapted for Kraken VTT)",
+  author: "Evil Hat Productions (SRD, CC BY 3.0; adapted for Maelstrom VTT)",
   playersBook: true,
   players: { fateskill: APPROACH_RECORDS, fatestunt: STUNTS, pregencharsheet: PREGENS },
   reference: [
@@ -70,7 +70,7 @@ export const FATE_ACCELERATED = illustrated({
         {
           name: "About This Book",
           pages: [
-            creditsPage("Fate Accelerated Edition", [CREDIT_CORE_FAE], "Fate Accelerated Edition's System Reference Document, as a reference book for Kraken VTT. In Kraken, the Characters window's wizard follows How Do I Make the Character? (aspects, approaches, stunts, refresh 3, three stress boxes) or takes one of the example characters as they are; the sheet rolls four Fate dice with an approach and invokes aspects for fate points; the combat tracker plays conflicts (turn order by Quick, attacks against defences in shifts, stress and consequences, taken out and conceding)."),
+            creditsPage("Fate Accelerated Edition", [CREDIT_CORE_FAE], "Fate Accelerated Edition's System Reference Document, as a reference book for Maelstrom VTT. In Maelstrom, the Characters window's wizard follows How Do I Make the Character? (aspects, approaches, stunts, refresh 3, three stress boxes) or takes one of the example characters as they are; the sheet rolls four Fate dice with an approach and invokes aspects for fate points; the combat tracker plays conflicts (turn order by Quick, attacks against defences in shifts, stress and consequences, taken out and conceding)."),
           ],
         },
       ],

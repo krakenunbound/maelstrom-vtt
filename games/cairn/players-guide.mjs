@@ -10,11 +10,11 @@ import { dieTable, plain, read, richText, sections } from "./markdown.mjs";
 import { itemsIn, goldIn, parseItem } from "../../shared/cairn/rules.mjs";
 
 export const RULESET = "Cairn";
-export const NOTICE = `Cairn Second Edition by Yochai Gal, https://cairnrpg.com, licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/. This book is an adaptation made for Kraken VTT: the text of the official Markdown (github.com/yochaigal/cairn), its pages split into a reference book, its tables made into rollable tables and its items, backgrounds and creatures into records; pictures and the website's links left out. It is shared under the same licence (games/cairn/LICENSE.md).`;
+export const NOTICE = `Cairn Second Edition by Yochai Gal, https://cairnrpg.com, licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/. This book is an adaptation made for Maelstrom VTT: the text of the official Markdown (github.com/yochaigal/cairn), its pages split into a reference book, its tables made into rollable tables and its items, backgrounds and creatures into records; pictures and the website's links left out. It is shared under the same licence (games/cairn/LICENSE.md).`;
 export const noticePage = (what) => ({
   name: "Credits and License",
   keywords: "license credits cc by-sa",
-  text: rich(`<p><b>${what}</b></p><p>${NOTICE.replace(/&/g, "&amp;")}</p><p>Kraken VTT's own code is not covered by this licence; only the Cairn text and its adaptations are.</p>`),
+  text: rich(`<p><b>${what}</b></p><p>${NOTICE.replace(/&/g, "&amp;")}</p><p>Maelstrom VTT's own code is not covered by this licence; only the Cairn text and its adaptations are.</p>`),
 });
 
 // --- Items -------------------------------------------------------------------
@@ -166,7 +166,7 @@ export const PLAYERS_GUIDE = illustrated({
   displayName: "Cairn Player's Guide",
   category: "Cairn",
   ruleset: RULESET,
-  author: "Yochai Gal (adapted for Kraken VTT)",
+  author: "Yochai Gal (adapted for Maelstrom VTT)",
   playersBook: true,
   players: { background: BACKGROUNDS, item: MARKETPLACE, cairntable: CREATION_TABLES },
   reference: [
@@ -176,7 +176,7 @@ export const PLAYERS_GUIDE = illustrated({
         {
           name: "About This Book",
           pages: [
-            { name: "Cairn, Second Edition", keywords: "cairn license", text: rich(`<p><b>Cairn</b> is an adventure game about exploring a dark and mysterious Wood filled with strange folk, hidden treasure, and unspeakable monstrosities, by Yochai Gal.</p><frame>${NOTICE.replace(/&/g, "&amp;")}</frame><p>In Kraken, the Characters window's character wizard follows the book's Character Creation; the sheet rolls saves (d20 at or under), keeps the ten slots and the Fatigue; the combat tracker plays Cairn's combat (a DEX save to act in the first round, attacks that always hit, Armor, HP then STR, Critical Damage, Scars and Morale).</p>`) },
+            { name: "Cairn, Second Edition", keywords: "cairn license", text: rich(`<p><b>Cairn</b> is an adventure game about exploring a dark and mysterious Wood filled with strange folk, hidden treasure, and unspeakable monstrosities, by Yochai Gal.</p><frame>${NOTICE.replace(/&/g, "&amp;")}</frame><p>In Maelstrom, the Characters window's character wizard follows the book's Character Creation; the sheet rolls saves (d20 at or under), keeps the ten slots and the Fatigue; the combat tracker plays Cairn's combat (a DEX save to act in the first round, attacks that always hit, Armor, HP then STR, Critical Damage, Scars and Morale).</p>`) },
           ],
         },
       ],

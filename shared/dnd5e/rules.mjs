@@ -43,9 +43,9 @@ export const PROFILES = {
     id: "descending",
     name: "Descending Darkness",
     standardArray: [17, 14, 14, 13, 12, 8],
-    xp: [0, 250, 750, 1750, 3500, 6500, 11000, 17000, 25000, 35000],
-    maxLevel: 10,
-    labels: { ac: "Defense", acLong: "Defense", hp: "Health", hpShort: "Health", species: "Kin", game: "Descending Darkness", hitDice: "Recovery Dice" },
+    xp: [0, 250, 750, 1750, 3500, 6500, 11000, 17000, 25000, 35000, 48000, 65000],
+    maxLevel: 12,
+    labels: { ac: "Defense", acLong: "Defense", hp: "Health", hpShort: "Health", species: "Race", game: "Descending Darkness", hitDice: "Recovery Dice" },
     // At 0 Health: dying, a Health lost at the end of each of its turns; dead at minus its maximum.
     dying: "bleed",
     // Dread 0-6: 3 or more, disadvantage on Wisdom; 6, the character breaks.
@@ -102,6 +102,7 @@ export const CASTERS = {
   druid: { stat: "wisdom", kind: "full" },
   sorcerer: { stat: "charisma", kind: "full" },
   wizard: { stat: "intelligence", kind: "full" },
+  necromancer: { stat: "intelligence", kind: "full" },
   paladin: { stat: "charisma", kind: "half" },
   ranger: { stat: "wisdom", kind: "half" },
   warlock: { stat: "charisma", kind: "pact" },

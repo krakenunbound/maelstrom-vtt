@@ -17,9 +17,9 @@ const escape = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;
 export const frontPage = (what, about) => ({
   name: what,
   keywords: "credits license attribution",
-  text: rich(`<p><b>${escape(what)}</b></p><p>${escape(about)}</p><p>${escape(ATTRIBUTION)}</p><p>Forged in the Dark is the open name of the system. Kraken VTT is not affiliated with or endorsed by One Seven Design. The rules text is the System Reference Document's; Kraken's own additions (the city of ${CITY}, the playbooks, crew types, items, people and the starter score) are marked as Kraken's. Kraken VTT's code is not covered by this licence.</p>`),
+  text: rich(`<p><b>${escape(what)}</b></p><p>${escape(about)}</p><p>${escape(ATTRIBUTION)}</p><p>Forged in the Dark is the open name of the system. Maelstrom VTT is not affiliated with or endorsed by One Seven Design. The rules text is the System Reference Document's; Maelstrom's own additions (the city of ${CITY}, the playbooks, crew types, items, people and the starter score) are marked as Maelstrom's. Maelstrom VTT's code is not covered by this licence.</p>`),
 });
-export const noticePage = (what) => ({ name: "Credits and License", keywords: "credits license attribution", text: rich(`<p><b>${escape(what)}</b></p><p>${escape(ATTRIBUTION)}</p><p>Kraken VTT's own text in this book (the playbooks, crew types, items, people and places of ${CITY}) is shared under the same licence, CC BY 3.0. See games/forged-dark/LICENSE.md.</p>`) });
+export const noticePage = (what) => ({ name: "Credits and License", keywords: "credits license attribution", text: rich(`<p><b>${escape(what)}</b></p><p>${escape(ATTRIBUTION)}</p><p>Maelstrom VTT's own text in this book (the playbooks, crew types, items, people and places of ${CITY}) is shared under the same licence, CC BY 3.0. See games/forged-dark/LICENSE.md.</p>`) });
 
 // A chapter of the SRD: a page for each ## section (what comes before them, its first page).
 export function chapter(title, { name = title, body } = {}) {
@@ -38,7 +38,7 @@ export const PLAYBOOK_RECORDS = PLAYBOOKS.map((playbook) => ({
   abilities: ids(playbook.abilities.map((ability) => ({ name: ability.name, text: ability.text, ...(ability.note ? { note: ability.note } : {}) }))),
   friends: ids(playbook.friends),
   items: ids(playbook.items),
-  description: md(`*${playbook.short}.* ${playbook.description}\n\n**Starting actions:** ${Object.entries(playbook.actions).map(([action, dots]) => `${titled(action)} ${dots}`).join(", ")}.\n\n**XP trigger:** ${playbook.xptrigger}\n\n**Special abilities:** ${playbook.abilities.map((ability) => ability.name).join(", ")}.\n\n**Friends and rivals:** ${playbook.friends.map((friend) => `${friend.name}, ${friend.text}`).join("; ")}.\n\n**Items:** ${playbook.items.map((item) => `${item.name} (${item.load})`).join(", ")}.\n\n*A playbook of Kraken's own, made of the SRD's example special abilities.*`),
+  description: md(`*${playbook.short}.* ${playbook.description}\n\n**Starting actions:** ${Object.entries(playbook.actions).map(([action, dots]) => `${titled(action)} ${dots}`).join(", ")}.\n\n**XP trigger:** ${playbook.xptrigger}\n\n**Special abilities:** ${playbook.abilities.map((ability) => ability.name).join(", ")}.\n\n**Friends and rivals:** ${playbook.friends.map((friend) => `${friend.name}, ${friend.text}`).join("; ")}.\n\n**Items:** ${playbook.items.map((item) => `${item.name} (${item.load})`).join(", ")}.\n\n*A playbook of Maelstrom's own, made of the SRD's example special abilities.*`),
   __category: "Playbooks",
 }));
 export const CREW_RECORDS = CREWS.map((crew) => ({
@@ -51,7 +51,7 @@ export const CREW_RECORDS = CREWS.map((crew) => ({
   abilities: ids(crew.abilities),
   upgrades: ids(crew.upgrades),
   claims: ids(crew.claims),
-  description: md(`${crew.description}\n\n**XP trigger:** ${crew.xptrigger}\n\n**Starting upgrades:** ${crew.startingUpgrades.join(", ")}${crew.startingCohort ? ` (a gang of ${crew.startingCohort.type})` : ""}.\n\n**Favored operations:** ${crew.operations.join(", ")}.\n\n**Special abilities:** ${crew.abilities.map((ability) => ability.name).join(", ")}.\n\n**Crew upgrades:** ${crew.upgrades.map((upgrade) => upgrade.name).join(", ")}.\n\n**Contacts:** ${crew.contacts.map((contact) => `${contact.name}, ${contact.text}`).join("; ")}.\n\n**Claims:** ${crew.claims.map((claim) => claim.name).join(", ")}.\n\n*A crew type of Kraken's own, made of the SRD's example abilities, upgrades and claims.*`),
+  description: md(`${crew.description}\n\n**XP trigger:** ${crew.xptrigger}\n\n**Starting upgrades:** ${crew.startingUpgrades.join(", ")}${crew.startingCohort ? ` (a gang of ${crew.startingCohort.type})` : ""}.\n\n**Favored operations:** ${crew.operations.join(", ")}.\n\n**Special abilities:** ${crew.abilities.map((ability) => ability.name).join(", ")}.\n\n**Crew upgrades:** ${crew.upgrades.map((upgrade) => upgrade.name).join(", ")}.\n\n**Contacts:** ${crew.contacts.map((contact) => `${contact.name}, ${contact.text}`).join("; ")}.\n\n**Claims:** ${crew.claims.map((claim) => claim.name).join(", ")}.\n\n*A crew type of Maelstrom's own, made of the SRD's example abilities, upgrades and claims.*`),
   __category: "Crew Types",
 }));
 export const ITEM_RECORDS = ITEMS.map((item) => ({ name: item.name, type: "Standard item", standard: 1, load: item.load, ...(item.armor ? { armor: item.armor } : {}), text: item.text, description: md(`${item.text}\n\n*Load ${item.load}.*`), __category: "Standard Items" }));
@@ -80,7 +80,7 @@ export const SCOUNDRELS_HANDBOOK = illustrated({
   displayName: "Forged in the Dark: Scoundrel's Handbook",
   category: "Forged in the Dark",
   ruleset: RULESET,
-  author: "Based on Blades in the Dark by John Harper (adapted for Kraken VTT)",
+  author: "Based on Blades in the Dark by John Harper (adapted for Maelstrom VTT)",
   playersBook: true,
   players: { playbook: PLAYBOOK_RECORDS, crewtype: CREW_RECORDS, item: ITEM_RECORDS, forgedtable: TABLES },
   reference: [
@@ -90,8 +90,8 @@ export const SCOUNDRELS_HANDBOOK = illustrated({
         {
           name: "About This Book",
           pages: [
-            frontPage("Forged in the Dark: Scoundrel's Handbook", `The players' rules of Kraken's Forged in the Dark ruleset: a game about a crew of daring scoundrels building a criminal enterprise in the haunted city of ${CITY}. In Kraken, the Characters window's wizard follows the book's character creation; the sheet rolls action rolls (a d6 pool read by its highest die, with the GM's position and effect), resistance rolls and vice rolls on the table's dice; the party sheet is the crew sheet; the Combat window is the Score panel (no initiative: position, effect, the engagement roll and the clocks); and the Clocks window shows every progress clock to the whole table.`),
-            { name: `${CITY}, in Brief`, keywords: "setting city brackwater", text: md(`*Kraken's own setting, not the SRD's.*\n\n${CITY} is an old port city of canals, salt fog and gaslight, at the mouth of a grey river where it meets a colder sea. Its nobles live high on the Upper Ward; its guilds run the docks, the lamps and the locks; the Harbor Watch keeps an order that can be bought. Below the bridges, in the tanneries, the night markets and the drowned old quarter, a hundred crews fight over what is left. You are one of them.\n\nThe city's dead do not always rest, and there are older things in the marshes than the city. Use as much or as little of the strange as your table likes.`) },
+            frontPage("Forged in the Dark: Scoundrel's Handbook", `The players' rules of Maelstrom's Forged in the Dark ruleset: a game about a crew of daring scoundrels building a criminal enterprise in the haunted city of ${CITY}. In Maelstrom, the Characters window's wizard follows the book's character creation; the sheet rolls action rolls (a d6 pool read by its highest die, with the GM's position and effect), resistance rolls and vice rolls on the table's dice; the party sheet is the crew sheet; the Combat window is the Score panel (no initiative: position, effect, the engagement roll and the clocks); and the Clocks window shows every progress clock to the whole table.`),
+            { name: `${CITY}, in Brief`, keywords: "setting city brackwater", text: md(`*Maelstrom's own setting, not the SRD's.*\n\n${CITY} is an old port city of canals, salt fog and gaslight, at the mouth of a grey river where it meets a colder sea. Its nobles live high on the Upper Ward; its guilds run the docks, the lamps and the locks; the Harbor Watch keeps an order that can be bought. Below the bridges, in the tanneries, the night markets and the drowned old quarter, a hundred crews fight over what is left. You are one of them.\n\nThe city's dead do not always rest, and there are older things in the marshes than the city. Use as much or as little of the strange as your table likes.`) },
           ],
         },
       ],
@@ -114,7 +114,7 @@ export const SCOUNDRELS_HANDBOOK = illustrated({
     {
       name: "Playbooks",
       sections: [
-        { name: "Heritage and Background", pages: [listPage("Heritages", `*Kraken's own: the lands of ${CITY}'s people.* Choose one and write a detail about your family life.`, HERITAGES), listPage("Backgrounds", "*Kraken's own.* What you did before you joined the crew. Choose one and write a detail specific to your character.", BACKGROUNDS), listPage("Vices", "Every character is in thrall to some vice. Choose one, describe it, and name your vice purveyor and where to find them.", Object.entries(VICES).map(([name, text]) => ({ name, text }))), listPage("Standard Items", "*Kraken's own list.* Every scoundrel has access to these; choose your load on the job and check items as you need them. The number is the item's load.", ITEMS.map((item) => ({ name: `${item.name} (${item.load})`, text: item.text })))] },
+        { name: "Heritage and Background", pages: [listPage("Heritages", `*Maelstrom's own: the lands of ${CITY}'s people.* Choose one and write a detail about your family life.`, HERITAGES), listPage("Backgrounds", "*Maelstrom's own.* What you did before you joined the crew. Choose one and write a detail specific to your character.", BACKGROUNDS), listPage("Vices", "Every character is in thrall to some vice. Choose one, describe it, and name your vice purveyor and where to find them.", Object.entries(VICES).map(([name, text]) => ({ name, text }))), listPage("Standard Items", "*Maelstrom's own list.* Every scoundrel has access to these; choose your load on the job and check items as you need them. The number is the item's load.", ITEMS.map((item) => ({ name: `${item.name} (${item.load})`, text: item.text })))] },
         { name: "The Playbooks", pages: playbookPages },
       ],
     },

@@ -70,7 +70,7 @@
 				<quality type="string">Crew Tier +1</quality>
 				<scale type="string">0 (1 person)</scale>
 				<text type="string">A canal-quarter physicker of Brackwater who stitches wounds by lamplight and keeps her prices low and her questions lower.</text>
-				<description type="formattedtext"><p><b>Expert (Physicker).</b> A canal-quarter physicker of Brackwater who stitches wounds by lamplight and keeps her prices low and her questions lower.</p><p><i>Kraken's own example.</i> An expert has quality equal to the crew's Tier +1; their scale is always zero.</p></description>
+				<description type="formattedtext"><p><b>Expert (Physicker).</b> A canal-quarter physicker of Brackwater who stitches wounds by lamplight and keeps her prices low and her questions lower.</p><p><i>Maelstrom's own example.</i> An expert has quality equal to the crew's Tier +1; their scale is always zero.</p></description>
 				<picture type="string">images/npc/doctor-liesl-varn.webp@Forged in the Dark Game Master's Guide</picture>
 				<token type="string">tokens/doctor-liesl-varn.webp@Forged in the Dark Game Master's Guide</token>
 			</doctorlieslvarn>
@@ -82,7 +82,7 @@
 				<quality type="string">Crew Tier +1</quality>
 				<scale type="string">0 (1 person)</scale>
 				<text type="string">A former Watch inspector, dismissed for honesty, who finds anyone in the city for a fee.</text>
-				<description type="formattedtext"><p><b>Expert (Investigator).</b> A former Watch inspector, dismissed for honesty, who finds anyone in the city for a fee.</p><p><i>Kraken's own example.</i> An expert has quality equal to the crew's Tier +1; their scale is always zero.</p></description>
+				<description type="formattedtext"><p><b>Expert (Investigator).</b> A former Watch inspector, dismissed for honesty, who finds anyone in the city for a fee.</p><p><i>Maelstrom's own example.</i> An expert has quality equal to the crew's Tier +1; their scale is always zero.</p></description>
 				<picture type="string">images/npc/ebbe-strand.webp@Forged in the Dark Game Master's Guide</picture>
 				<token type="string">tokens/ebbe-strand.webp@Forged in the Dark Game Master's Guide</token>
 			</ebbestrand>
@@ -94,7 +94,7 @@
 				<quality type="string">Crew Tier +1</quality>
 				<scale type="string">0 (1 person)</scale>
 				<text type="string">A medium of the old marsh tradition who can speak to, bind, or banish the restless dead.</text>
-				<description type="formattedtext"><p><b>Expert (Occultist).</b> A medium of the old marsh tradition who can speak to, bind, or banish the restless dead.</p><p><i>Kraken's own example.</i> An expert has quality equal to the crew's Tier +1; their scale is always zero.</p></description>
+				<description type="formattedtext"><p><b>Expert (Occultist).</b> A medium of the old marsh tradition who can speak to, bind, or banish the restless dead.</p><p><i>Maelstrom's own example.</i> An expert has quality equal to the crew's Tier +1; their scale is always zero.</p></description>
 				<picture type="string">images/npc/mirelle-ashgrove.webp@Forged in the Dark Game Master's Guide</picture>
 				<token type="string">tokens/mirelle-ashgrove.webp@Forged in the Dark Game Master's Guide</token>
 			</mirelleashgrove>
@@ -106,7 +106,7 @@
 				<quality type="string">Crew Tier +1</quality>
 				<scale type="string">0 (1 person)</scale>
 				<text type="string">An elderly scribe who can reproduce any seal, signature or ledger hand after an hour's study.</text>
-				<description type="formattedtext"><p><b>Expert (Forger).</b> An elderly scribe who can reproduce any seal, signature or ledger hand after an hour's study.</p><p><i>Kraken's own example.</i> An expert has quality equal to the crew's Tier +1; their scale is always zero.</p></description>
+				<description type="formattedtext"><p><b>Expert (Forger).</b> An elderly scribe who can reproduce any seal, signature or ledger hand after an hour's study.</p><p><i>Maelstrom's own example.</i> An expert has quality equal to the crew's Tier +1; their scale is always zero.</p></description>
 				<picture type="string">images/npc/quill.webp@Forged in the Dark Game Master's Guide</picture>
 				<token type="string">tokens/quill.webp@Forged in the Dark Game Master's Guide</token>
 			</quill>
@@ -118,7 +118,7 @@
 				<quality type="string">Crew Tier +1</quality>
 				<scale type="string">0 (1 person)</scale>
 				<text type="string">A quiet killer with a gentle voice and no known address.</text>
-				<description type="formattedtext"><p><b>Expert (Assassin).</b> A quiet killer with a gentle voice and no known address.</p><p><i>Kraken's own example.</i> An expert has quality equal to the crew's Tier +1; their scale is always zero.</p></description>
+				<description type="formattedtext"><p><b>Expert (Assassin).</b> A quiet killer with a gentle voice and no known address.</p><p><i>Maelstrom's own example.</i> An expert has quality equal to the crew's Tier +1; their scale is always zero.</p></description>
 				<picture type="string">images/npc/gaunt-bastien.webp@Forged in the Dark Game Master's Guide</picture>
 				<token type="string">tokens/gaunt-bastien.webp@Forged in the Dark Game Master's Guide</token>
 			</gauntbastien>
@@ -407,11 +407,11 @@
 		<refmanualdata>
 			<p0001>
 				<name type="string">Forged in the Dark: Game Master's Guide</name>
-				<text type="formattedtext"><p><b>Forged in the Dark: Game Master's Guide</b></p><p>The Game Master's rules of Kraken's Forged in the Dark ruleset: the faction game, heat and entanglements, the downtime of NPCs and factions, magnitude, rituals and crafting, cohorts, and how to make your own playbooks and crews.</p><p>This work is based on Blades in the Dark (found at http://www.bladesinthedark.com/), product of One Seven Design, developed and authored by John Harper, and licensed for our use under the Creative Commons Attribution 3.0 Unported license (http://creativecommons.org/licenses/by/3.0/).</p><p>Forged in the Dark is the open name of the system. Kraken VTT is not affiliated with or endorsed by One Seven Design. The rules text is the System Reference Document's; Kraken's own additions (the city of Brackwater, the playbooks, crew types, items, people and the starter score) are marked as Kraken's. Kraken VTT's code is not covered by this licence.</p></text>
+				<text type="formattedtext"><p><b>Forged in the Dark: Game Master's Guide</b></p><p>The Game Master's rules of Maelstrom's Forged in the Dark ruleset: the faction game, heat and entanglements, the downtime of NPCs and factions, magnitude, rituals and crafting, cohorts, and how to make your own playbooks and crews.</p><p>This work is based on Blades in the Dark (found at http://www.bladesinthedark.com/), product of One Seven Design, developed and authored by John Harper, and licensed for our use under the Creative Commons Attribution 3.0 Unported license (http://creativecommons.org/licenses/by/3.0/).</p><p>Forged in the Dark is the open name of the system. Maelstrom VTT is not affiliated with or endorsed by One Seven Design. The rules text is the System Reference Document's; Maelstrom's own additions (the city of Brackwater, the playbooks, crew types, items, people and the starter score) are marked as Maelstrom's. Maelstrom VTT's code is not covered by this licence.</p></text>
 			</p0001>
 			<p0002>
 				<name type="string">Running a Score in Kraken</name>
-				<text type="formattedtext"><p><i>Kraken's own page.</i></p><p><b>The Score panel</b> (the Combat button) replaces the initiative tracker: there is no initiative in this game. Set the <b>phase</b> (free play, the score, downtime), the <b>position</b> and the <b>effect</b> every player's next action roll uses (risky / standard by default), the target and its Tier, the <b>plan</b> and its <b>detail</b>, and make the <b>engagement roll</b> (1d for sheer luck, +1d for each major advantage, -1d for each disadvantage): its result sets the starting position.</p><p><b>The Clocks window</b> (and the strip at the top of the table) shows the progress clocks to everyone: 4, 6 or 8 segments (any number from 2 to 12), danger clocks, racing clocks (two that race each other), linked clocks (one that opens when another fills), tug-of-war clocks (ticked up and down) and long-term projects. A clock can be kept for the GM until it is shown. An action roll can tick a clock by its effect: limited 1, standard 2, great 3 (a critical one level more).</p><p><b>Players</b> roll from their sheets: an action rating and its dice on the table's 3D dice, the highest die read (two 6s are a critical; zero dice rolls two and keeps the lowest), with assistance (+1d, the helper takes 1 stress), pushing (+1d or +1 effect for 2 stress each) or a Devil's Bargain; resistance rolls (6 stress less the highest die); armor boxes; the vice roll in downtime.</p><p><b>Downtime</b> is on the Score panel too: payoff (rep and coin), heat (and the wanted level at 9), the entanglement roll (the heat column, wanted-level dice), and each PC's two activities (more for 1 coin or 1 rep each).</p><p><b>The crew sheet</b> is the party sheet's Crew tab: its type, Tier, hold, rep and turf, heat and wanted level, coin and vault, crew xp, special abilities, upgrades, contacts, cohorts, claims and faction status.</p></text>
+				<text type="formattedtext"><p><i>Maelstrom's own page.</i></p><p><b>The Score panel</b> (the Combat button) replaces the initiative tracker: there is no initiative in this game. Set the <b>phase</b> (free play, the score, downtime), the <b>position</b> and the <b>effect</b> every player's next action roll uses (risky / standard by default), the target and its Tier, the <b>plan</b> and its <b>detail</b>, and make the <b>engagement roll</b> (1d for sheer luck, +1d for each major advantage, -1d for each disadvantage): its result sets the starting position.</p><p><b>The Clocks window</b> (and the strip at the top of the table) shows the progress clocks to everyone: 4, 6 or 8 segments (any number from 2 to 12), danger clocks, racing clocks (two that race each other), linked clocks (one that opens when another fills), tug-of-war clocks (ticked up and down) and long-term projects. A clock can be kept for the GM until it is shown. An action roll can tick a clock by its effect: limited 1, standard 2, great 3 (a critical one level more).</p><p><b>Players</b> roll from their sheets: an action rating and its dice on the table's 3D dice, the highest die read (two 6s are a critical; zero dice rolls two and keeps the lowest), with assistance (+1d, the helper takes 1 stress), pushing (+1d or +1 effect for 2 stress each) or a Devil's Bargain; resistance rolls (6 stress less the highest die); armor boxes; the vice roll in downtime.</p><p><b>Downtime</b> is on the Score panel too: payoff (rep and coin), heat (and the wanted level at 9), the entanglement roll (the heat column, wanted-level dice), and each PC's two activities (more for 1 coin or 1 rep each).</p><p><b>The crew sheet</b> is the party sheet's Crew tab: its type, Tier, hold, rep and turf, heat and wanted level, coin and vault, crew xp, special abilities, upgrades, contacts, cohorts, claims and faction status.</p></text>
 			</p0002>
 			<p0003>
 				<name type="string">Tier</name>
@@ -543,7 +543,7 @@
 			</p0034>
 			<p0035>
 				<name type="string">Credits and License</name>
-				<text type="formattedtext"><p><b>Forged in the Dark: Game Master's Guide</b></p><p>This work is based on Blades in the Dark (found at http://www.bladesinthedark.com/), product of One Seven Design, developed and authored by John Harper, and licensed for our use under the Creative Commons Attribution 3.0 Unported license (http://creativecommons.org/licenses/by/3.0/).</p><p>Kraken VTT's own text in this book (the playbooks, crew types, items, people and places of Brackwater) is shared under the same licence, CC BY 3.0. See games/forged-dark/LICENSE.md.</p></text>
+				<text type="formattedtext"><p><b>Forged in the Dark: Game Master's Guide</b></p><p>This work is based on Blades in the Dark (found at http://www.bladesinthedark.com/), product of One Seven Design, developed and authored by John Harper, and licensed for our use under the Creative Commons Attribution 3.0 Unported license (http://creativecommons.org/licenses/by/3.0/).</p><p>Maelstrom VTT's own text in this book (the playbooks, crew types, items, people and places of Brackwater) is shared under the same licence, CC BY 3.0. See games/forged-dark/LICENSE.md.</p></text>
 			</p0035>
 		</refmanualdata>
 	</reference>

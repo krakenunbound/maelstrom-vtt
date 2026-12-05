@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { handout, ids, imageRecord, link, md, slug } from "../lib/fg.mjs";
-import { RULESET } from "./players-handbook.mjs";
+import { AUTHOR, RULESET } from "./players-handbook.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BESTIARY = "Descending Darkness Bestiary";
@@ -26,13 +26,13 @@ const map = (name, file) => {
 };
 
 const STORY = [
-  story("00 About This Adventure", `**The Empty Watchtower** is a first adventure for *Descending Darkness*: three to five characters of 1st level, two or three sessions. It teaches the game's heart: light runs out, the dark is listening, and not every fight has to be fought.
+  story("00 About This Adventure", `**The Empty Watchtower** is a first adventure for *Descending Darkness*, set on the rain-slicked ridge above the village of **Hollowmere** in **Annweryn** for three to five 1st-level characters (two to three sessions; most parties reach 2nd level). It teaches the heart of the game: torches burn down, the dark is listening, oaths outlive kings, and not every fight should be settled with steel.
 
-**What has happened.** On the ridge above the village of **Hollowmere** stands an old watchtower. Its beacon once warned the valley of raiders; for thirty years only **Brother Aldous**, a hermit-priest, has kept it, lighting it every dusk out of habit. Three nights ago the beacon stayed dark. Since then the village has heard howling from the ridge.
+**What has happened.** On the stone ridge above Hollowmere stands an old border watchtower whose iron beacon basket once warned the valley of raiders. For thirty quiet winters only **Brother Aldous**, an ageing priest of **Auneth Below the Ford**, tended the tower, lighting its pitch-fire every dusk out of stubborn habit. Three nights ago the beacon stayed dark. Since then the village dogs will not stop howling up at the black ridge.
 
-Aldous had been reading the tower's old records, and found that its last commander, **Warden Saranth**, was buried in the crypt below with his oath-ring: he had sworn to hold the tower *until relieved*. No relief ever came; the realm that built the tower forgot it. Aldous went down to pray for the Warden's rest and opened the tomb. Saranth woke, still holding his post, and everything buried with him woke too. Aldous fled upstairs and died there, of his wounds and his fear; the Warden's hound now guards the beacon.
+Aldous had been sorting the tower's damp muster rolls when he discovered that its last commander, **Warden Saranth**, was buried in the crypt beneath the storeroom wearing his sworn oath-ring — having vowed before **Orven of the Last Word** to hold the tower *until relieved*. No relief ever came; the kingdom of Old Annweryn broke and forgot the ridge. Aldous carried his lamp down into the crypt to speak a funeral story over Saranth's stones and lay him to rest. Instead, opening the vault woke the Warden — still holding his post — and every dead soldier buried beside him. Aldous stumbled back upstairs and died beside his bed of wounds and terror; Saranth's Grave Hound now claims the beacon platform.
 
-**What the characters can do.** Fight their way down and destroy Saranth (hard: he rises again at dusk unless his ring is taken or his bones burned), or **relieve him**: relight the beacon, and tell the Warden, with his ring placed in his hand, that his watch is over. Aldous's journal says how.`),
+**What the characters can do.** Fight their way down and shatter Saranth (dangerous: he rises again at dusk unless his oath-ring is taken or his bones burned), or **relieve him**: relight the great beacon above, place his oath-ring in his gauntleted hand, and speak the truth aloud that his watch is over. Aldous's last journal pages explain how.`),
   story("01 Hollowmere", `*Handout: Hollowmere and the Ridge.*
 
 *Read or tell:* **Hollowmere is a village of thirty roofs around a muddy green, with the ridge and its dark tower above it. The reeve, a tired woman called Mother Hesk, meets you at the well. "Aldous lit that fire every night for thirty years," she says. "Three nights now, nothing. And the dogs won't stop howling."**
@@ -126,10 +126,37 @@ export const EMPTY_WATCHTOWER = {
   displayName: "The Empty Watchtower (Descending Darkness)",
   category: "Descending Darkness Adventures",
   ruleset: RULESET,
-  author: "Kraken VTT",
+  author: AUTHOR,
   gm: {
     encounter: [...STORY, ...HANDOUTS.map((item) => ({ ...item, name: `10 Handout: ${item.name}`, __category: "The Empty Watchtower" }))],
     battle: [battle("Ash Wolves on the Ridge Road", [["Ash Wolf", 3]]), battle("Barrow Rats in the Storeroom", [["Barrow Rats", 1]]), battle("Gloomcrawler on the Stair", [["Gloomcrawler", 1]]), battle("The Grave Hound", [["Grave Hound", 1]]), battle("The Watch in the Crypt", [["Bone Sentinel", 4]]), battle("Warden Saranth", [["Warden Saranth", 1]])],
+    item: [
+      {
+        name: "Watchkeeper",
+        type: "Weapon",
+        subtype: "Martial Melee Weapons",
+        cost: "350 gc",
+        weight: 3,
+        damage: "1d8 slashing",
+        properties: "Versatile (1d10), Magic (+1)",
+        bonus: 1,
+        rarity: "Uncommon",
+        isidentified: 1,
+        description: md("Warden Saranth's longsword, stamped with a burning beacon. +1 to attack and damage rolls; once per day its wielder ignores a point of Dread."),
+        __category: "The Empty Watchtower",
+      },
+      {
+        name: "Silver Flask of Healing Water",
+        type: "Adventuring Gear",
+        subtype: "Potion",
+        cost: "75 gc",
+        weight: 0.5,
+        rarity: "Common",
+        isidentified: 1,
+        description: md("Drawn from a blessed spring long ago and sealed in silver. Drinking it as an action restores **2d4 + 2 Health**."),
+        __category: "The Empty Watchtower",
+      },
+    ],
     image: [map("The Watchtower Yard", "watchtower-yard"), map("The Watchtower Upper Floor", "watchtower-upper"), map("The Crypt of the Watch", "watchtower-crypt"), handout("Hollowmere and the Ridge", "handout-hollowmere"), handout("Aldous's Journal", "handout-journal"), handout("Warden Saranth", "handout-warden")],
   },
   thumbnail: path.join(here, "art", "cover-watchtower.webp"),

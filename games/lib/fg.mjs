@@ -249,7 +249,7 @@ export function writeModule(outDir, spec) {
   const folder = path.join(outDir, spec.name);
   fs.rmSync(folder, { recursive: true, force: true });
   fs.mkdirSync(folder, { recursive: true });
-  const definition = `<?xml version="1.0" encoding="UTF-8"?>\n<root version="4.6" release="1">\n${element("name", spec.name, 1)}${element("displayname", spec.displayName ?? spec.name, 1)}${element("category", spec.category ?? "", 1)}${element("author", spec.author ?? "Kraken VTT", 1)}${element("ruleset", spec.ruleset, 1)}</root>\n`;
+  const definition = `<?xml version="1.0" encoding="UTF-8"?>\n<root version="4.6" release="1">\n${element("name", spec.name, 1)}${element("displayname", spec.displayName ?? spec.name, 1)}${element("category", spec.category ?? "", 1)}${element("author", spec.author ?? "Maelstrom VTT", 1)}${element("ruleset", spec.ruleset, 1)}</root>\n`;
   fs.writeFileSync(path.join(folder, "definition.xml"), definition);
   const body = (records, reference) => {
     let out = "";

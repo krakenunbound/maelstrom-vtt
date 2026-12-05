@@ -29,7 +29,7 @@ export const MAGIC_ITEMS_SPEC = illustrated({
   displayName: MAGIC_ITEMS_BOOK,
   category: CATEGORY,
   ruleset: RULESET,
-  author: "Kraken VTT",
+  author: "Maelstrom VTT",
   gm: { item: MAGIC_ITEMS },
   reference: [frontMatter(`The SRD 5.2.1's Magic Items chapter and its ${MAGIC_ITEMS.length} magic items, each an item record once the book is active: for parcels, treasure and the party sheet.`), ...(chapter ? [chapter] : [])],
 }, path.join(path.dirname(fileURLToPath(import.meta.url)), "art"), "cover-magic-items.webp");

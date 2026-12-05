@@ -46,7 +46,7 @@ export const DOSSIER = {
   displayName: "Apeira Astra Threat Dossier",
   category: "Apeira Astra",
   ruleset: RULESET,
-  author: "Kraken VTT",
+  author: "The Kraken",
   gm: { npc: THREATS },
   thumbnail: path.join(path.dirname(fileURLToPath(import.meta.url)), "art", "cover-dossier.webp"),
   pictures: creaturePictures(THREATS, path.join(path.dirname(fileURLToPath(import.meta.url)), "art")),

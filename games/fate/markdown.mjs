@@ -30,14 +30,14 @@ export const CREDIT_TOOLKIT =
 export const CREDIT_ADVERSARIES =
   "This work is based on the Fate Adversary Toolkit SRD (found at http://www.faterpg.com/), a product of Evil Hat Productions, LLC, developed, authored, and edited by Brian Engard, Lara Turner, Joshua Yearsley, and Anna Meade, and licensed for our use under the Creative Commons Attribution 3.0 Unported license (http://creativecommons.org/licenses/by/3.0/).";
 export const TRADEMARK = "Fate™ is a trademark of Evil Hat Productions, LLC.";
-export const NOT_ENDORSED = "Kraken VTT is not affiliated with Evil Hat Productions, LLC, and this book is not endorsed by it. No Fate logo or Evil Hat art is used.";
+export const NOT_ENDORSED = "Maelstrom VTT is not affiliated with Evil Hat Productions, LLC, and this book is not endorsed by it. No Fate logo or Evil Hat art is used.";
 const escape = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // A book's front page: what it is, the credits word for word, the trademark.
 export function creditsPage(title, credits, what) {
   return {
     name: "Credits and License",
     keywords: "license credits cc by fate evil hat",
-    text: rich(`<p><b>${escape(title)}</b></p>${what ? `<p>${escape(what)}</p>` : ""}${credits.map((line) => `<frame>${escape(line)}</frame>`).join("")}<p>${escape(TRADEMARK)}</p><p>${escape(NOT_ENDORSED)}</p><p>This book is Evil Hat's System Reference Document, read for Kraken VTT into pages and records (skills, stunts, characters): the text is theirs, under the Creative Commons Attribution 3.0 Unported license; Kraken VTT's own code is not covered by it (games/fate/LICENSE.md).</p>`),
+    text: rich(`<p><b>${escape(title)}</b></p>${what ? `<p>${escape(what)}</p>` : ""}${credits.map((line) => `<frame>${escape(line)}</frame>`).join("")}<p>${escape(TRADEMARK)}</p><p>${escape(NOT_ENDORSED)}</p><p>This book is Evil Hat's System Reference Document, read for Maelstrom VTT into pages and records (skills, stunts, characters): the text is theirs, under the Creative Commons Attribution 3.0 Unported license; Maelstrom VTT's own code is not covered by it (games/fate/LICENSE.md).</p>`),
   };
 }
 

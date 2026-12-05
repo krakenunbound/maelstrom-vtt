@@ -100,7 +100,7 @@ export const SALVAGE_RIGHTS = {
   displayName: "Salvage Rights (Apeira Astra)",
   category: "Apeira Astra Adventures",
   ruleset: RULESET,
-  author: "Kraken VTT",
+  author: "The Kraken",
   gm: {
     encounter: STORY,
     battle: [battle("Rust Crawlers in the Hold", [["Rust Crawler", 4]]), battle("The Salvage Drone", [["Salvage Drone", 1]]), battle("Pell Okafor", [["Hollow-Eyed Survivor", 1]]), battle("The Pale Gull Boards", [["Mags Orrin", 1], ["Gull Crewman", 3]])],

@@ -17,7 +17,7 @@ export const NAME = "The Lighthouse at Gull's End";
 
 const story = (n, name, text) => ({ name: `${String(n).padStart(2, "0")} ${name}`, text: richText(text), __category: NAME });
 const STORY = [
-  story(0, "About This Scenario", `**The Lighthouse at Gull's End** is a short scenario for three or four player characters, for **Fate Core** or **Fate Accelerated** (one session, two or three hours). It was written for Kraken VTT; its rules are Fate's.
+  story(0, "About This Scenario", `**The Lighthouse at Gull's End** is a short scenario for three or four player characters, for **Fate Core** or **Fate Accelerated** (one session, two or three hours). It was written for Maelstrom VTT; its rules are Fate's.
 
 > ${CREDIT_CORE_FAE}
 
@@ -27,7 +27,7 @@ ${TRADEMARK} ${NOT_ENDORSED}
 
 **Pregenerated characters:** Rook Tallow, Ilsa Fenwright and Corin Gale, each made twice: for Fate Core (skills) and for Fate Accelerated (approaches). In the Characters window a player takes one as it is (*Pregenerated*), or makes their own with the wizard.
 
-**In Kraken:** put the game aspects and each scene's situation aspects on the **Scene Aspects** strip (the GM's + on the strip, or *Start a scene*: the GM's fate points are set to one a player character). The two conflicts are encounters (drag them onto the combat tracker); the two maps have their zones outlined in colour.`),
+**In Maelstrom:** put the game aspects and each scene's situation aspects on the **Scene Aspects** strip (the GM's + on the strip, or *Start a scene*: the GM's fate points are set to one a player character). The two conflicts are encounters (drag them onto the combat tracker); the two maps have their zones outlined in colour.`),
   story(1, "The Situation", `For three nights the great lamp of **Gull's End** has stayed dark. On the third, the merchant ship *Kittiwake* broke on the rocks below it, and by morning there was nothing on the beach but planks: her cargo was gone before the tide was.
 
 The harbour town of **Saltreach** wants to know why the light is out, and the keeper, **Isolde Varr**, has not come down the cliff in a week.
@@ -90,7 +90,7 @@ Failures do not stop them: each costs something (a stress box, a lookout who run
 
 **If Mercy Sloane got away**, she is a main NPC for the next scenario: give her a new aspect, _The Heroes of Gull's End Cost Me Everything_.
 
-**Milestones:** at the end of the session, each player character reaches a **minor milestone** (switch two skills or approaches, rename an aspect, trade a stunt). If the story questions were answered (the light lit, the boy freed), it is a **significant milestone** instead: a skill point too. In Kraken: the sheet's *Milestones* tab, or the party sheet's *Milestones* tab for everyone at once.`),
+**Milestones:** at the end of the session, each player character reaches a **minor milestone** (switch two skills or approaches, rename an aspect, trade a stunt). If the story questions were answered (the light lit, the boy freed), it is a **significant milestone** instead: a skill point too. In Maelstrom: the sheet's *Milestones* tab, or the party sheet's *Milestones* tab for everyone at once.`),
   story(7, "The Pregenerated Characters", `Three heroes who know each other already (their aspects say so):
 
 - **Rook Tallow**, _Disgraced Captain of the Harbour Watch_: a fighter, stubborn and loyal; trouble _I Owe the Wrong People_.
@@ -150,7 +150,7 @@ export const GULLS_END = illustrated({
   displayName: "The Lighthouse at Gull's End (Fate scenario)",
   category: "Fate Adventures",
   ruleset: "Fate",
-  author: "Kraken VTT (for Fate Core and Fate Accelerated)",
+  author: "Maelstrom VTT (for Fate Core and Fate Accelerated)",
   gm: {
     encounter: STORY,
     npc: NPCS,

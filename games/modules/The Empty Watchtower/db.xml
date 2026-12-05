@@ -4,7 +4,7 @@
 		<category name="The Empty Watchtower">
 			<e00aboutthisadventure>
 				<name type="string">00 About This Adventure</name>
-				<text type="formattedtext"><p><b>The Empty Watchtower</b> is a first adventure for <i>Descending Darkness</i>: three to five characters of 1st level, two or three sessions. It teaches the game's heart: light runs out, the dark is listening, and not every fight has to be fought.</p><p><b>What has happened.</b> On the ridge above the village of <b>Hollowmere</b> stands an old watchtower. Its beacon once warned the valley of raiders; for thirty years only <b>Brother Aldous</b>, a hermit-priest, has kept it, lighting it every dusk out of habit. Three nights ago the beacon stayed dark. Since then the village has heard howling from the ridge.</p><p>Aldous had been reading the tower's old records, and found that its last commander, <b>Warden Saranth</b>, was buried in the crypt below with his oath-ring: he had sworn to hold the tower <i>until relieved</i>. No relief ever came; the realm that built the tower forgot it. Aldous went down to pray for the Warden's rest and opened the tomb. Saranth woke, still holding his post, and everything buried with him woke too. Aldous fled upstairs and died there, of his wounds and his fear; the Warden's hound now guards the beacon.</p><p><b>What the characters can do.</b> Fight their way down and destroy Saranth (hard: he rises again at dusk unless his ring is taken or his bones burned), or <b>relieve him</b>: relight the beacon, and tell the Warden, with his ring placed in his hand, that his watch is over. Aldous's journal says how.</p></text>
+				<text type="formattedtext"><p><b>The Empty Watchtower</b> is a first adventure for <i>Descending Darkness</i>, set on the rain-slicked ridge above the village of <b>Hollowmere</b> in <b>Annweryn</b> for three to five 1st-level characters (two to three sessions; most parties reach 2nd level). It teaches the heart of the game: torches burn down, the dark is listening, oaths outlive kings, and not every fight should be settled with steel.</p><p><b>What has happened.</b> On the stone ridge above Hollowmere stands an old border watchtower whose iron beacon basket once warned the valley of raiders. For thirty quiet winters only <b>Brother Aldous</b>, an ageing priest of <b>Auneth Below the Ford</b>, tended the tower, lighting its pitch-fire every dusk out of stubborn habit. Three nights ago the beacon stayed dark. Since then the village dogs will not stop howling up at the black ridge.</p><p>Aldous had been sorting the tower's damp muster rolls when he discovered that its last commander, <b>Warden Saranth</b>, was buried in the crypt beneath the storeroom wearing his sworn oath-ring — having vowed before <b>Orven of the Last Word</b> to hold the tower <i>until relieved</i>. No relief ever came; the kingdom of Old Annweryn broke and forgot the ridge. Aldous carried his lamp down into the crypt to speak a funeral story over Saranth's stones and lay him to rest. Instead, opening the vault woke the Warden — still holding his post — and every dead soldier buried beside him. Aldous stumbled back upstairs and died beside his bed of wounds and terror; Saranth's Grave Hound now claims the beacon platform.</p><p><b>What the characters can do.</b> Fight their way down and shatter Saranth (dangerous: he rises again at dusk unless his oath-ring is taken or his bones burned), or <b>relieve him</b>: relight the great beacon above, place his oath-ring in his gauntleted hand, and speak the truth aloud that his watch is over. Aldous's last journal pages explain how.</p></text>
 			</e00aboutthisadventure>
 			<e01hollowmere>
 				<name type="string">01 Hollowmere</name>
@@ -124,6 +124,33 @@
 			</wardensaranth>
 		</category>
 	</battle>
+	<item>
+		<category name="The Empty Watchtower">
+			<watchkeeper>
+				<name type="string">Watchkeeper</name>
+				<type type="string">Weapon</type>
+				<subtype type="string">Martial Melee Weapons</subtype>
+				<cost type="string">350 gc</cost>
+				<weight type="number">3</weight>
+				<damage type="string">1d8 slashing</damage>
+				<properties type="string">Versatile (1d10), Magic (+1)</properties>
+				<bonus type="number">1</bonus>
+				<rarity type="string">Uncommon</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Warden Saranth's longsword, stamped with a burning beacon. +1 to attack and damage rolls; once per day its wielder ignores a point of Dread.</p></description>
+			</watchkeeper>
+			<silverflaskofhealingwater>
+				<name type="string">Silver Flask of Healing Water</name>
+				<type type="string">Adventuring Gear</type>
+				<subtype type="string">Potion</subtype>
+				<cost type="string">75 gc</cost>
+				<weight type="number">0.5</weight>
+				<rarity type="string">Common</rarity>
+				<isidentified type="number">1</isidentified>
+				<description type="formattedtext"><p>Drawn from a blessed spring long ago and sealed in silver. Drinking it as an action restores <b>2d4 + 2 Health</b>.</p></description>
+			</silverflaskofhealingwater>
+		</category>
+	</item>
 	<image>
 		<category name="Maps">
 			<thewatchtoweryard>

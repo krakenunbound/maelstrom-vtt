@@ -80,7 +80,7 @@ export const PLAYERS_HANDBOOK = illustrated({
   displayName: MODULE,
   category: "Basic Fantasy",
   ruleset: RULESET,
-  author: "Chris Gonnerman (Basic Fantasy RPG); arranged for Kraken VTT",
+  author: "Chris Gonnerman (Basic Fantasy RPG); arranged for Maelstrom VTT",
   playersBook: true,
   players: {
     race: Object.values(RACES).map(raceRecord),
@@ -91,7 +91,7 @@ export const PLAYERS_HANDBOOK = illustrated({
   reference: [
     credits(`The **Basic Fantasy Player's Handbook** holds the player's chapters of the *Basic Fantasy Role-Playing Game*, 4th Edition: making a character, the races and classes, equipment, spells, adventuring and combat. The *Basic Fantasy Game Master's Guide* holds the monsters, treasure, magic items and the Game Master's chapters.
 
-In Kraken, a new character is made with the character wizard (it follows *How to Create a Player Character*); the sheet rolls saving throws, ability rolls, thief abilities and attacks in front of the table, and the combat tracker plays the Encounter rules.`),
+In Maelstrom, a new character is made with the character wizard (it follows *How to Create a Player Character*); the sheet rolls saving throws, ability rolls, thief abilities and attacks in front of the table, and the combat tracker plays the Encounter rules.`),
     { name: "Introduction", sections: [chapter(chapters, "introduction")] },
     { name: "Player Characters", sections: [chapter(chapters, "creation"), chapter(chapters, "abilities"), chapter(chapters, "races"), chapter(chapters, "classes"), chapter(chapters, "equipment"), chapter(chapters, "vehicles")] },
     { name: "Magic", sections: [chapter(chapters, "spells"), { name: "Spells, Alphabetical", pages: SPELLS.map((spell) => ({ name: spell.name, keywords: "spell", text: md(`*${spell.level}. Range ${spell.range || "-"}; duration ${spell.duration || "-"}${spell.reversible ? "; reversible" : ""}.*`).__rich + spell.description.__rich })).map((entry) => ({ ...entry, text: { __rich: entry.text } })) }] },

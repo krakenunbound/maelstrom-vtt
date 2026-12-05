@@ -3,6 +3,6 @@
 	<name type="string">Ironsworn Reference</name>
 	<displayname type="string">Ironsworn Reference (compatible with Ironsworn and Delve)</displayname>
 	<category type="string">Ironsworn</category>
-	<author type="string">Shawn Tomkin (CC BY 4.0), adapted for Kraken VTT</author>
+	<author type="string">Shawn Tomkin (CC BY 4.0), adapted for Maelstrom VTT</author>
 	<ruleset type="string">Ironsworn</ruleset>
 </root>

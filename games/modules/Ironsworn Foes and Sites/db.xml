@@ -3719,7 +3719,7 @@
 		<refmanualdata>
 			<p0001>
 				<name type="string">About This Book</name>
-				<text type="formattedtext"><p>This work is based on Ironsworn, Ironsworn: Delve and Ironsworn: Starforged, created by Shawn Tomkin, and licensed for our use under the Creative Commons Attribution 4.0 International license (https://creativecommons.org/licenses/by/4.0/).</p><p>This is an unofficial adaptation made for Kraken VTT, compatible with Ironsworn and Ironsworn: Starforged. It is not an official Tomkin Press product, and is not affiliated with or endorsed by Shawn Tomkin or Tomkin Press. It uses no Tomkin Press art, icons or trade dress. The full rulebooks (free to download from the publisher) explain the games in far more depth.</p><p>The foes in this book are Kraken VTT's own. Delve's site themes and domains are Shawn Tomkin's (CC BY 4.0, from Datasworn).</p></text>
+				<text type="formattedtext"><p>This work is based on Ironsworn, Ironsworn: Delve and Ironsworn: Starforged, created by Shawn Tomkin, and licensed for our use under the Creative Commons Attribution 4.0 International license (https://creativecommons.org/licenses/by/4.0/).</p><p>This is an unofficial adaptation made for Maelstrom VTT, compatible with Ironsworn and Ironsworn: Starforged. It is not an official Tomkin Press product, and is not affiliated with or endorsed by Shawn Tomkin or Tomkin Press. It uses no Tomkin Press art, icons or trade dress. The full rulebooks (free to download from the publisher) explain the games in far more depth.</p><p>The foes in this book are Maelstrom VTT's own. Delve's site themes and domains are Shawn Tomkin's (CC BY 4.0, from Datasworn).</p></text>
 			</p0001>
 			<p0002>
 				<name type="string">Running Foes</name>
@@ -3727,7 +3727,7 @@
 			</p0002>
 			<p0003>
 				<name type="string">Without a Game Master</name>
-				<text type="formattedtext"><p>Ironsworn games play well with no game master. The players make the moves, ask the oracles, and decide together what the answers mean. In Kraken the host can still be a player: whoever hosts makes a character too, rolls oracles in the Oracles window and puts foes on the tracker when a fight starts.</p><p>When you are the GM, you are a guide more than an opponent: ask the players what they fear and hope, and use the oracles when you want to be surprised as well.</p></text>
+				<text type="formattedtext"><p>Ironsworn games play well with no game master. The players make the moves, ask the oracles, and decide together what the answers mean. In Maelstrom the host can still be a player: whoever hosts makes a character too, rolls oracles in the Oracles window and puts foes on the tracker when a fight starts.</p><p>When you are the GM, you are a guide more than an opponent: ask the players what they fear and hope, and use the oracles when you want to be surprised as well.</p></text>
 			</p0003>
 			<p0004>
 				<name type="string">Hungry Wolf</name>

@@ -1,7 +1,7 @@
-// Descending Darkness: the seven classes and five kin of the playtest, filled
-// out to tenth level. Fields are what Kraken's d20 engine reads from a class
-// (hit die, saves, skill choices, starting gear) and a kin (speed, traits,
-// ability adjustments, the classes it may take).
+// Descending Darkness: 12 classes (Levels 1-12 with 3 paths/subclasses each at Level 3),
+// 8 races (LOTR core + 2 original dark-fantasy races, logical race+class limits and grounded
+// racial traits), 14 backgrounds, 8 scaling professions, and 16 gritty talents.
+// Fields match Maelstrom VTT's d20 engine (shared/dnd5e/rules.mjs).
 import { ids, md } from "../lib/fg.mjs";
 import { ARMOUR, GEAR, PACKS, WEAPONS } from "./gear.mjs";
 
@@ -12,14 +12,15 @@ const item = (name, count = 1) => {
   const { __category, ...fields } = found;
   return { ...fields, count };
 };
-// A starting kit as the 2024 books give one: (A) the class's gear, or (B)
-// gold crowns to buy your own (the gear's worth, rounded up to 5 gc).
 const worth = (list) => list.reduce((sum, entry) => sum + (Number(String(entry.cost ?? "").replace(/[^0-9.]/g, "")) || 0) * (entry.count ?? 1), 0);
 const kitWealth = (...lists) => Math.ceil(worth(lists.flat(2).map(([name, count]) => item(name, count))) / 5) * 5;
-const kit = (...lists) => ({ "id-00001": { option: "Option 1", items: ids(lists.flat(2).map(([name, count]) => item(name, count))) }, "id-00002": { option: "Option 2", wealth: kitWealth(...lists) } });
+const kit = (...lists) => ({
+  "id-00001": { option: "Option 1", items: ids(lists.flat(2).map(([name, count]) => item(name, count))) },
+  "id-00002": { option: "Option 2", wealth: kitWealth(...lists) },
+});
 const features = (list) => ids(list.map(([level, name, text]) => ({ level, name, text: md(text) })));
 
-const cls = ({ name, die, saves, armor, weapons, skills, ability, gear, gearText, text, feats }) => ({
+const cls = ({ name, die, saves, armor, weapons, skills, ability, gear, gearText, text, feats, paths = [] }) => ({
   name,
   ability,
   hp: { hitdice: { text: `D${die} per ${name} level` } },
@@ -33,6 +34,12 @@ const cls = ({ name, die, saves, armor, weapons, skills, ability, gear, gearText
   startingequipmentlist: kit(gear),
   text: md(text),
   features: features(feats),
+  abilities: ids(
+    paths.map(([pathName, pathDesc]) => ({
+      name: pathName,
+      text: md(pathDesc),
+    })),
+  ),
 });
 
 export const CLASSES = [
@@ -46,18 +53,55 @@ export const CLASSES = [
     skills: "Choose 2: Acrobatics, Athletics, History, Insight, Intimidation, Perception, Survival",
     gear: [[["Chain Hauberk", 1], ["Longsword", 1], ["Shield", 1], ["Light Crossbow", 1], ["Bolts (20)", 1]], PACKS.delver],
     gearText: "Chain hauberk, longsword, shield, light crossbow and 20 bolts, a delver's pack.",
-    text: "Fighters stand between the party and what comes out of the dark. They wear the heaviest armour, use every weapon, and keep going when others fall.",
+    text: "Fighters — hired blades, watch-captains, scarred bridge-guards, and iron-backed veterans — are the thin wall of steel standing between an expedition and whatever crawls out of the dark. In Annweryn, where a single clumsy parry costs an arm or a life, fighters learn to trust honest iron stamped with Varn's mark, read the weight of a foe's stance in flickering torchlight, and hold a narrow stair when braver folk break and run.",
     feats: [
-      [1, "Hard Lessons", "Choose a way of fighting: **Shieldwall** (+1 Defense with a shield), **Bladework** (+2 to damage with a one-handed weapon and nothing in the other hand), **Marksman** (+2 to ranged attack rolls) or **Brute** (reroll 1s and 2s on the damage dice of a two-handed weapon, once)."],
-      [1, "Second Breath", "Once per safe rest, as a bonus action, you regain 1d10 + your Fighter level Health."],
-      [2, "Press On", "Once per safe rest, on your turn, you take one more action."],
-      [3, "Battle-Scarred", "You score a critical hit on a 19 or 20. Your first point of Dread each fight is ignored."],
-      [4, "Ability Improvement", "Add 2 to one ability score, or 1 to two (to a most of 20). Again at 8th level."],
+      [1, "Hard Lessons", "Choose a fighting discipline: **Shieldwall** (+1 Defense with a shield), **Bladework** (+2 damage with a one-handed weapon and empty off-hand), **Marksman** (+2 to ranged attack rolls), or **Brute** (reroll 1s and 2s on a two-handed weapon's damage dice once)."],
+      [1, "Second Breath", "Once per safe rest, as a bonus action, regain 1d10 + your Fighter level Health."],
+      [2, "Press On", "Once per safe rest, on your turn, take one additional action."],
+      [3, "Martial Path", "Choose your Fighter path: **Shieldbearer**, **Sellsword**, or **Witch-Hunter**. You gain path features at 3rd, 7th and 11th level."],
+      [4, "Ability Improvement or Talent", "Add 2 to one ability score, add 1 to two scores (max 20), or take a **Talent**. Again at 8th and 12th level."],
       [5, "Extra Attack", "When you take the Attack action you attack twice."],
-      [6, "Hold the Line", "When a creature within 5 feet of you hits an ally, you may use your reaction to make one weapon attack against it."],
-      [7, "Iron Nerve", "You have advantage on saves against being frightened, and a safe rest lowers your Dread by 2, not 1."],
-      [9, "Indomitable", "Once per safe rest, reroll a saving throw you failed; you must use the new roll."],
-      [10, "Champion of the Lost", "Allies within 10 feet of you who can see you add 1 to their saves. Second Breath heals 2d10 + your level."],
+      [6, "Hold the Line", "When a creature within 5 feet hits an ally, use your reaction to make one weapon attack against it."],
+      [7, "Iron Nerve", "Advantage on saves against being frightened, and a safe rest lowers your Dread by 2 instead of 1."],
+      [9, "Indomitable", "Once per safe rest (twice at 12th level), reroll a failed saving throw; you must keep the new roll."],
+      [10, "Champion of the Lost", "Allies within 10 feet who can see you add +1 to saving throws. Second Breath heals 2d10 + your level."],
+      [11, "Relentless Strike", "Once per turn when you miss with a weapon attack, deal damage equal to your Strength or Dexterity modifier (minimum 1) as a glancing blow."],
+      [12, "Veteran of the Dark", "Ability Improvement or Talent. Your critical hits happen on a 19 or 20, and reducing a foe to 0 Health grants you temporary Health equal to your level (once per turn)."],
+    ],
+    paths: [
+      ["Shieldbearer", "**3rd:** Allies within 5 feet gain +1 Defense while you wield a shield; as a reaction when an adjacent ally is hit, impose disadvantage on the attack. **7th:** Shoving a creature with your shield is a bonus action. **11th:** You cannot be moved against your will or knocked prone while holding a shield."],
+      ["Sellsword", "**3rd:** Score a critical hit on 19-20; once per fight deal +1d8 bleed damage on a hit. **7th:** Add your proficiency bonus to Initiative and ignore difficult terrain when dashing. **11th:** When you score a critical hit or drop a foe, make one bonus weapon attack."],
+      ["Witch-Hunter", "**3rd:** Advantage on Concentration-breaking attacks; spellcasters struck by you have disadvantage on Concentration saves. **7th:** Advantage on saves against spells and curses. **11th:** As a reaction when a creature within 5 feet casts a spell, strike it immediately before the spell resolves."],
+    ],
+  }),
+  cls({
+    name: "Barbarian",
+    die: 12,
+    ability: "Strength and Constitution",
+    saves: "Strength and Constitution",
+    armor: "Light and medium armour and shields",
+    weapons: "Simple and Martial weapons",
+    skills: "Choose 2: Animal Handling, Athletics, Intimidation, Nature, Perception, Survival",
+    gear: [[["Hide Coat", 1], ["Greataxe", 1], ["Handaxe", 2]], PACKS.delver],
+    gearText: "Hide coat, greataxe, two handaxes, a delver's pack.",
+    text: "Born beyond the last boundary-stones of Annweryn — along frost-bitten ridges, ash-choked clearings, and wolf-haunted fens where the watch-towns never send taxes or soldiers — Barbarians do not pretend the world is tame. They respect Rusk's old bargains and little else. Where trained men-at-arms freeze at the sound of something vast moving beyond the fire, a barbarian answers terror with hot blood, heavy timber, and a rage that refuses to lie down and die.",
+    feats: [
+      [1, "Blood Fury", "Twice per safe rest (3 times at 4th, 4 at 8th, 5 at 12th), enter a Fury as a bonus action for 1 minute: +2 melee damage (+3 at 7th, +4 at 11th), advantage on Strength checks/saves, and resistance to non-magical bludgeoning, piercing and slashing damage. You cannot cast spells while furious."],
+      [1, "Thick Hide", "While wearing no armour, your Defense equals 10 + Dexterity modifier + Constitution modifier (shields still count)."],
+      [2, "Reckless Swing", "Choose to gain advantage on melee Strength attacks this turn; attacks against you also have advantage until your next turn."],
+      [2, "Danger Sense", "Advantage on Dexterity saves against traps and hazards you can see or hear."],
+      [3, "Primal Path", "Choose your Barbarian path: **Ash-Berserker**, **Barrow-Stalker**, or **Iron-Skin**. Gain path features at 3rd, 7th and 11th level."],
+      [4, "Ability Improvement or Talent", "Add 2 to one score, 1 to two scores (max 20), or take a **Talent**. Again at 8th and 12th level."],
+      [5, "Extra Attack & Fleet Foot", "Attack twice when you take the Attack action. Your walking speed increases by 10 feet while not in heavy armour."],
+      [6, "Spite the Dark", "While in Blood Fury, you ignore Shaken penalties from Dread and cannot be frightened."],
+      [9, "Brutal Critical", "Roll one additional weapon damage die on a melee critical hit (two extra dice at 12th level)."],
+      [10, "Refuse to Fall", "Once per safe rest, when dropped to 0 Health while furious, make a Constitution save (DC 10) to stay at 1 Health instead."],
+      [12, "Unbroken", "Ability Improvement or Talent. Your Strength and Constitution maximums rise to 22; gain +2 to either Strength or Constitution."],
+    ],
+    paths: [
+      ["Ash-Berserker", "**3rd:** While furious, make one bonus melee attack each turn (causes 1 Dread when Fury ends if used more than once). **7th:** Killing a foe during Fury restores Health equal to your Constitution modifier. **11th:** Foes within 10 feet when you enter Fury must pass a Wisdom save (DC 8 + prof + STR) or be frightened 1 round."],
+      ["Barrow-Stalker", "**3rd:** Advantage on Survival checks to track prey; your attacks ignore resistance on beasts and undead while furious. **7th:** Gain 10 feet climb speed and advantage on Initiative. **11th:** Once per Fury, leap 20 feet and slam the ground: adjacent foes save (STR) or fall prone."],
+      ["Iron-Skin", "**3rd:** While furious, gain resistance to cold, fire and necrotic damage in addition to weapon damage. **7th:** Add +1 to Defense while unarmoured or in hide. **11th:** When hit by a melee attacker within 5 feet, deal 1d6 + Strength recoil damage as a reaction."],
     ],
   }),
   cls({
@@ -70,17 +114,52 @@ export const CLASSES = [
     skills: "Choose 2: History, Insight, Medicine, Persuasion, Religion",
     gear: [[["Scale Hauberk", 1], ["Mace", 1], ["Shield", 1], ["Holy Symbol", 1], ["Healer's Satchel", 1]], PACKS.delver],
     gearText: "Scale hauberk, mace, shield, holy symbol, healer's satchel, a delver's pack.",
-    text: "Clerics carry a light that is not a lantern's. They mend the wounded, steady the afraid, and turn back the dead that should not walk.",
+    text: "Clerics — village healers, vigil-friars, grave-wardens, and wandering confessors — serve the Seven Gods of Annweryn where prayer meets mud and blood: banking Hessa's hearth-fire for frightened strangers, sealing Orven's oaths in wax and iron, singing Auneth's last story over a fresh grave, or judging cracked steel at Varn's anvil. They carry a light no wind or damp can snuff, mending shattered bone, steadying trembling hands, and turning the unquiet dead back toward the cold ford.",
     feats: [
-      [1, "Spellcasting", "You cast cleric spells with Wisdom: spell save DC 8 + your proficiency + Wisdom; spell attack your proficiency + Wisdom. You know every cleric spell of a circle you can cast; prepare a number of them equal to your Wisdom modifier + your level after a safe rest."],
-      [1, "Lantern of Faith", "Your holy symbol is a light: as a bonus action it sheds bright light 20 feet and dim 20 beyond until you douse it, burning no oil."],
-      [2, "Turn the Dead", "Once per safe rest (twice from 6th level), as an action, present your symbol: each undead within 30 feet that can see it makes a Wisdom save against your spell DC or flees for a minute."],
-      [2, "Steadying Word", "As an action, a companion within 30 feet loses 1 Dread. Once per safe rest; twice from 6th level."],
-      [4, "Ability Improvement", "Add 2 to one ability score, or 1 to two (to a most of 20). Again at 8th level."],
-      [5, "Burn the Dead", "When an undead of low power (the GM says) fails its save against Turn the Dead, it is destroyed."],
-      [6, "Sanctuary of Light", "Within your Lantern of Faith's bright light, companions have advantage on saves against being frightened."],
-      [8, "Blessed Strikes", "Once on each of your turns, a weapon hit or cantrip deals 1d8 radiant damage more."],
-      [10, "Miracle", "Once per week, call on your faith for something only a god could do; the GM decides how it is answered."],
+      [1, "Spellcasting", "Cast cleric spells (Circles 1-6) with Wisdom: spell save DC 8 + proficiency + Wisdom; spell attack proficiency + Wisdom. Prepare Wisdom modifier + level spells after a safe rest."],
+      [1, "Lantern of Faith", "As a bonus action, your holy symbol sheds bright light 20 feet and dim 20 beyond until doused, burning no oil."],
+      [2, "Turn the Dead", "Once per safe rest (twice at 6th, three times at 11th), present your symbol as an action: undead within 30 feet make a Wisdom save or flee for 1 minute."],
+      [2, "Steadying Word", "As an action, an ally within 30 feet loses 1 Dread (2 Dread at 9th level). Uses equal to Turn the Dead."],
+      [3, "Sacred Calling", "Choose your Cleric calling: **Vigil-Keeper**, **Ash-Confessor**, or **Grave-Warden**. Gain calling features at 3rd, 7th and 11th level."],
+      [4, "Ability Improvement or Talent", "Add 2 to one score, 1 to two scores (max 20), or take a **Talent**. Again at 8th and 12th level."],
+      [5, "Burn the Dead", "Undead of CR 1/2 or lower (CR 1 at 8th, CR 2 at 11th) that fail against Turn the Dead are instantly destroyed."],
+      [6, "Sanctuary of Light", "Within your Lantern of Faith's bright light, allies have advantage on saves against Frightened and Dread."],
+      [8, "Blessed Strikes", "Once per turn, a weapon hit or cantrip deals an extra 1d8 radiant damage (2d8 at 12th level)."],
+      [10, "Miracle", "Once per week, petition your faith for intervention beyond mortal spells; the GM adjudicates the answer and its cost."],
+      [12, "Beacon Against the Dark", "Ability Improvement or Talent. Your healing spells always restore additional Health equal to your Wisdom modifier, and your Lantern of Faith counts as true sunlight."],
+    ],
+    paths: [
+      ["Vigil-Keeper", "**3rd:** Gain Heavy armour proficiency; your Lantern of Faith radius expands to 30/30 ft. **7th:** Once per safe rest, flare your symbol as a reaction to blind a creature within 20 feet (CON save). **11th:** Allies inside your light regain +2 Health whenever healed."],
+      ["Ash-Confessor", "**3rd:** Healing spells you cast also end Poisoned or Frightened on the target. **7th:** When you steady a dying ally, they immediately regain 1d6 + Wisdom Health. **11th:** Once per safe rest, absorb up to 2 Dread from allies onto yourself and roll Wisdom DC 14 to disperse it."],
+      ["Grave-Warden", "**3rd:** Gain Martial weapons; weapon strikes against undead deal +1d4 radiant damage. **7th:** Sense undead within 60 feet even through doors and thin walls. **11th:** Undead you destroy cannot rise again by oaths, curses or necromancy."],
+    ],
+  }),
+  cls({
+    name: "Druid",
+    die: 8,
+    ability: "Wisdom",
+    saves: "Intelligence and Wisdom",
+    armor: "Light and medium armour (non-metal) and wooden shields",
+    weapons: "Clubs, cudgels, daggers, quarterstaffs, sickles, slings, spears",
+    skills: "Choose 2: Animal Handling, Arcana, Insight, Medicine, Nature, Perception, Religion, Survival",
+    gear: [[["Hide Coat", 1], ["Quarterstaff", 1], ["Sickle", 1], ["Druidic Totem", 1], ["Herbalist's Satchel", 1]], PACKS.delver],
+    gearText: "Hide coat, quarterstaff, sickle, druidic totem, herbalist's satchel, a delver's pack.",
+    text: "Druids walk the mossy stone boundary-markers where Annweryn's ploughed fields end and the older green begins. Keepers of Rusk's ancient bargains between wolf, timber, and village hearth, they remember when every clearing paid its tithe to the dark woods. As the Descending Darkness sours the bogs and teaches dead roots to hunger, druids step into the mire with ironwood staff, bitter herbs, and borrowed beast-skin to prune the rot before it swallows both forest and town.",
+    feats: [
+      [1, "Spellcasting", "Cast druid spells (Circles 1-6) with Wisdom: spell save DC 8 + proficiency + Wisdom; spell attack proficiency + Wisdom. Prepare Wisdom modifier + level spells after a safe rest."],
+      [1, "Old Tongue & Herbal Craft", "You know the secret signs of the wilds and start trained in **Herbalism** (Apprentice)."],
+      [2, "Beast-Skin", "Twice per safe rest, assume the shape of a natural beast (CR 1/4 at 2nd, CR 1/2 at 5th, CR 1 at 8th) for 1 hour. You keep your mind and Dread; dropping to 0 beast Health reverts you with leftover damage carrying over."],
+      [3, "Circle of the Wild", "Choose your Druid circle: **Blight-Mender**, **Mire-Walker**, or **Wild-Shaper**. Gain circle features at 3rd, 7th and 11th level."],
+      [4, "Ability Improvement or Talent", "Add 2 to one score, 1 to two scores (max 20), or take a **Talent**. Again at 8th and 12th level."],
+      [6, "Stride of Root and Mire", "Ignore non-magical difficult terrain (mud, roots, rubble, snow) and gain advantage on saves against natural poisons and diseases."],
+      [9, "Speak to the Ash", "Once per safe rest, touch earth or timber to learn what passed through the area in the last 24 hours and whether blight or undead linger nearby."],
+      [10, "Warden of the Green", "Immune to poison and disease; you cannot be charmed or frightened by fey or beasts."],
+      [12, "Ancient Pact", "Ability Improvement or Talent. You may cast one 1st- or 2nd-circle druid spell without a slot once per short rest, and Beast-Skin works as a bonus action."],
+    ],
+    paths: [
+      ["Blight-Mender", "**3rd:** Your healing spells cure 1 disease or poison automatically; gain +1d4 healing on Mend Wounds and Restore. **7th:** Purify blighted water/food in a 30-foot radius as a 1-minute rite. **11th:** Once per safe rest, call a ring of living moss (20-ft radius) healing allies 1d8/turn for 3 rounds."],
+      ["Mire-Walker", "**3rd:** Swim speed 30 ft; ignore obscured vision in fog, rain and smoke. **7th:** Once per turn deal +1d6 acid or poison damage with druid spells or staff strikes. **11th:** Step between shadows or pools of water up to 40 feet as a bonus action twice per safe rest."],
+      ["Wild-Shaper", "**3rd:** Beast-Skin uses a bonus action and allows CR 1/2 immediately (CR 1 at 5th, CR 2 at 9th). **7th:** Your beast attacks count as silvered and magical. **11th:** Spend a spell slot while shifted to regain 1d8 Health per slot circle as a bonus action."],
     ],
   }),
   cls({
@@ -93,16 +172,51 @@ export const CLASSES = [
     skills: "Choose 2: Arcana, History, Insight, Investigation, Medicine, Religion",
     gear: [[["Quarterstaff", 1], ["Dagger", 1], ["Spellbook", 1], ["Arcane Focus", 1]], PACKS.scholar],
     gearText: "Quarterstaff, dagger, spellbook, arcane focus, a scholar's pack.",
-    text: "Wizards read the dark, and sometimes it reads back. They are fragile, and the most dangerous people in any room.",
+    text: "Wizards are stubborn, soot-fingered scholars who pore over cracked vellum by guttering tallow, learning the dangerous grammar Iven of the Covered Lamp taught mortals before the worlds were divided. Watch-town folk eye them sideways — for fire calls monsters, and books kept too long in damp cellars begin to whisper back — yet when iron bounces off a Pale Wraith or a sealed barrow-glyph bars the road, everyone looks to the fragile scholar in the scorched coat.",
     feats: [
-      [1, "Spellcasting", "You cast wizard spells with Intelligence: spell save DC 8 + your proficiency + Intelligence; spell attack your proficiency + Intelligence. Your spellbook holds six 1st-circle spells and you learn two more each level; prepare Intelligence modifier + level of them after a safe rest."],
-      [1, "Quiet Study", "Once per safe rest, after a short rest of an exploration turn, you regain spell slots whose circles add up to half your level (rounded up), none higher than 5th."],
-      [2, "Lorekeeper", "Choose Arcana, History or Religion: your proficiency bonus doubles for it."],
-      [4, "Ability Improvement", "Add 2 to one ability score, or 1 to two (to a most of 20). Again at 8th level."],
-      [5, "Sculpted Spells", "When you cast a spell that makes several creatures save, choose up to your Intelligence modifier of them: they succeed automatically and take no damage."],
-      [6, "Words of Warding", "Once per safe rest, when a creature you can see would gain Dread from magic, it does not."],
-      [9, "Spell Mastery", "Choose a 1st-circle spell you know: you can cast it without a slot."],
-      [10, "Unweaving Hand", "You learn Unweave and always have it prepared; once per safe rest you cast it without a slot."],
+      [1, "Spellcasting", "Cast wizard spells (Circles 1-6) with Intelligence: spell save DC 8 + proficiency + Intelligence; spell attack proficiency + Intelligence. Your spellbook holds six 1st-circle spells and adds two per level; prepare Intelligence modifier + level after a safe rest."],
+      [1, "Quiet Study", "Once per safe rest, during a short rest, recover spell slots whose circles total half your Wizard level (rounded up), none above 5th circle."],
+      [2, "Lorekeeper", "Choose Arcana, History, Investigation or Religion: double your proficiency bonus for it."],
+      [3, "Arcane Tradition", "Choose your Wizard path: **Cinder-Scholar**, **Warder**, or **Lore-Weaver**. Gain path features at 3rd, 7th and 11th level."],
+      [4, "Ability Improvement or Talent", "Add 2 to one score, 1 to two scores (max 20), or take a **Talent**. Again at 8th and 12th level."],
+      [5, "Sculpted Spells", "When you cast an area spell, choose up to your Intelligence modifier allies: they automatically succeed on the save and take no damage."],
+      [6, "Words of Warding", "Once per safe rest, when a creature you can see would gain Dread from magic, cancel it."],
+      [9, "Spell Mastery", "Choose one 1st-circle wizard spell you know: cast it once per short rest without spending a slot."],
+      [10, "Unweaving Hand", "You always have *Unweave* prepared, and once per safe rest you cast it without a slot."],
+      [12, "Archmage of the Vigil", "Ability Improvement or Talent. Choose one 2nd-circle spell as a second Spell Mastery; your spellbook cannot be destroyed by fire or damp."],
+    ],
+    paths: [
+      ["Cinder-Scholar", "**3rd:** Add your Intelligence modifier to fire or lightning spell damage once per spell. **7th:** Resistance to fire damage; your fire spells ignite pitch/oil and disperse magical darkness of 2nd circle or lower. **11th:** Once per safe rest, maximize the damage dice of a 1st-3rd circle evocation spell (gain 1 Dread)."],
+      ["Warder", "**3rd:** Casting an Abjuration spell grants a barrier of temporary Health equal to twice the spell's circle + Intelligence modifier. **7th:** Project your barrier to protect an ally within 30 feet as a reaction. **11th:** Advantage on saves against spells and resistance to spell damage."],
+      ["Lore-Weaver", "**3rd:** Copy spells and scribe scrolls in half the time and cost; gain **Enchanting** (Apprentice). **7th:** Once per safe rest, swap one prepared spell for another in your spellbook as a 1-minute ritual. **11th:** Roll two d20s after a safe rest and bank them; replace any attack, save or check you can see with a banked die."],
+    ],
+  }),
+  cls({
+    name: "Sorcerer",
+    die: 6,
+    ability: "Charisma",
+    saves: "Constitution and Charisma",
+    armor: "None",
+    weapons: "Daggers, quarterstaffs, slings and light crossbows",
+    skills: "Choose 2: Arcana, Deception, Insight, Intimidation, Persuasion, Religion",
+    gear: [[["Dagger", 2], ["Quarterstaff", 1], ["Arcane Focus", 1]], PACKS.scholar],
+    gearText: "Two daggers, quarterstaff, arcane focus, a scholar's pack.",
+    text: "Sorcerers never asked for the storm in their veins, nor spent quiet winters copying Iven's ledgers. Something older — an ancestor who survived an Ash-Rift collapse, a winter night spent too close to the Hollow Star, or a lightning-struck watchtower — left a live spark coiled inside their marrow. Their magic erupts on instinct, volatile and fierce, making them both a terrifying asset in a desperate corridor and a dangerous neighbour in a fearful town.",
+    feats: [
+      [1, "Spellcasting", "Cast sorcerer spells (Circles 1-6) with Charisma: spell save DC 8 + proficiency + Charisma. You know 2 spells at 1st level and learn 1 more each level."],
+      [1, "Bloodline Spark", "Choose your Sorcerer bloodline at 1st level (gaining deeper powers at 3rd, 7th and 11th): **Ember-Blood**, **Hollow-Touched**, or **Storm-Born**."],
+      [2, "Will-Shaping", "You have a pool of **Spark Points** equal to your Sorcerer level (refilled on a safe rest). Spend points to twist spells: **Twin** (2 pts: target a second creature with a single-target spell), **Quiet** (1 pt: cast without speech or gesture — draws no wandering checks), **Fierce** (1 pt: reroll up to Charisma modifier damage dice), or **Distant** (1 pt: double range)."],
+      [4, "Ability Improvement or Talent", "Add 2 to one score, 1 to two scores (max 20), or take a **Talent**. Again at 8th and 12th level."],
+      [5, "Overchannel the Blood", "Once per safe rest, recover a spent spell slot (up to 3rd circle) as a bonus action by accepting 1 Dread."],
+      [6, "Living Conduit", "Add your Charisma modifier to damage of spells matching your bloodline's element."],
+      [9, "Unchecked Surge", "Spend 3 Spark Points to force one target of your spell to have disadvantage on its first saving throw."],
+      [10, "Blood Recovery", "Regain Spark Points equal to your Charisma modifier (min 2) once per safe rest on a short rest."],
+      [12, "Awakened Vessel", "Ability Improvement or Talent. You may apply two Will-Shaping twists to the same spell, and gain immunity to your bloodline's damage type."],
+    ],
+    paths: [
+      ["Ember-Blood", "**1st/3rd:** +1 Health per level; resistance to fire; your skin sheds dim warmth in freezing dark. **7th:** When struck in melee, spend 1 Spark Point as a reaction to scorch the attacker for 2d6 fire. **11th:** Surround yourself in a cloak of cinders (1 min, 3 Spark Points): bright light 20 ft, melee attackers take 1d8 fire."],
+      ["Hollow-Touched", "**1st/3rd:** Resistance to necrotic damage; you see through your own *Shroud of Dark*. **7th:** Spend 2 Spark Points when a foe fails a save against your spell to inflict 1 Dread (or Frightened 1 round on monsters). **11th:** Once per safe rest, turn semi-corporeal as a bonus action for 1 minute (pass through cracks, resistance to non-magical weapons)."],
+      ["Storm-Born", "**1st/3rd:** Resistance to lightning and thunder; casting a circle spell lets you gust 10 feet without provoking opportunity attacks. **7th:** Your lightning/thunder spells push foes 10 feet on a failed save. **11th:** Spend 3 Spark Points to gain a 30-foot fly speed for 1 minute."],
     ],
   }),
   cls({
@@ -111,21 +225,28 @@ export const CLASSES = [
     ability: "Dexterity",
     saves: "Dexterity and Intelligence",
     armor: "Light armour",
-    weapons: "Simple weapons, hand crossbows, rapiers and shortswords",
+    weapons: "Simple weapons, hand crossbows, rapiers, scimitars and shortswords",
     skills: "Choose 4: Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand, Stealth",
     gear: [[["Leather Jerkin", 1], ["Shortsword", 1], ["Dagger", 2], ["Shortbow", 1], ["Arrows (20)", 1], ["Thieves' Tools", 1]], PACKS.delver],
     gearText: "Leather jerkin, shortsword, two daggers, shortbow and 20 arrows, thieves' tools, a delver's pack.",
-    text: "Thieves go first into the dark and come back with what was in it. Locks, traps and unwary throats are their trade.",
+    text: "Thieves — lock-breakers, river-smugglers, ratcatchers, and ruin-scouts — go first down the wet steps where heavy armour clanks and torches betray the careless. Many drop a copper at Sella's ferry-shrine before a job and pray to be gone before the watch arrives. Whether springing a rusted barrow-scythe with greasy wire, lifting a nobleman's treaty-copy from Orven's vault, or slipping a quiet knife between a bandit's ribs, thieves survive by noticing the loose flagstone everyone else walks right over.",
     feats: [
-      [1, "Sneak Strike", "Once per turn, a hit with a finesse or ranged weapon deals 1d6 more damage when you have advantage, or when an ally stands within 5 feet of your target. The bonus grows by 1d6 at every odd level (2d6 at 3rd, 3d6 at 5th, and so on)."],
-      [1, "Cant and Craft", "You speak the thieves' cant, and you are proficient with thieves' tools: double your proficiency bonus for them."],
-      [2, "Slip Away", "As a bonus action on your turn: Dash, Disengage or Hide."],
-      [3, "Light Fingers", "You can pick a lock, disarm a trap or use a healer's satchel as a bonus action."],
-      [4, "Ability Improvement", "Add 2 to one ability score, or 1 to two (to a most of 20). Again at 8th level."],
-      [5, "Duck and Weave", "When an attacker you can see hits you, use your reaction to halve the damage."],
-      [7, "Evasion", "When a spell or trap lets you make a Dexterity save for half damage, you take none on a success and half on a failure."],
-      [9, "Shadow-Born", "In dim light or darkness you have advantage on Stealth, and a creature that does not see you does not gain advantage against you."],
-      [10, "Thief's Luck", "Once per safe rest, turn a miss into a hit, or a failed check into a 20."],
+      [1, "Sneak Strike", "Once per turn, a hit with a finesse or ranged weapon deals +1d6 damage when you have advantage or an ally stands within 5 feet of your target. Grows by +1d6 at every odd level (2d6 at 3rd, 3d6 at 5th, 4d6 at 7th, 5d6 at 9th, 6d6 at 11th)."],
+      [1, "Cant and Craft", "Speak thieves' cant; proficient with thieves' tools (double proficiency bonus)."],
+      [2, "Slip Away", "Bonus action on your turn: Dash, Disengage or Hide."],
+      [3, "Roguish Path", "Choose your Thief path: **Cutthroat**, **Tomb-Breaker**, or **Ratcatcher**. Gain path features at 3rd, 7th and 11th level."],
+      [4, "Ability Improvement or Talent", "Add 2 to one score, 1 to two scores (max 20), or take a **Talent**. Again at 8th and 12th level."],
+      [5, "Duck and Weave", "Reaction when hit by an attacker you can see: halve the damage."],
+      [6, "Expertise", "Choose two proficient skills: double your proficiency bonus for them."],
+      [7, "Evasion", "On Dexterity saves for half damage, take none on success and half on failure."],
+      [9, "Shadow-Born", "Advantage on Stealth in dim light or darkness; unseen attackers do not gain advantage against you."],
+      [10, "Thief's Luck", "Once per safe rest, turn a miss into a hit or a failed ability check into a natural 20."],
+      [12, "Master of Shadows", "Ability Improvement or Talent. Any proficient skill check where you roll 9 or lower on the d20 counts as a 10."],
+    ],
+    paths: [
+      ["Cutthroat", "**3rd:** Advantage on attacks against creatures that haven't acted yet; hits against surprised foes are automatic criticals. **7th:** Apply poison or alchemical oil to a blade as a bonus action. **11th:** Sneak Strike also reduces the target's speed by half and prevents reactions for 1 round."],
+      ["Tomb-Breaker", "**3rd:** Pick locks, disarm traps, or use a healer's satchel/item as a bonus action; +10 ft climb speed. **7th:** Advantage on Perception and Investigation checks to spot secret doors and traps. **11th:** Use any scroll, relic or enchanted item regardless of class restriction."],
+      ["Ratcatcher", "**3rd:** Advantage on saves vs poison and disease; +1d4 damage against swarms, beasts and vermin. **7th:** Squeeze through tight gaps at full speed; throw caltrops, smokebombs or fire flasks as a bonus action. **11th:** Once per fight, vanish into dim light/smoke as a reaction when struck, moving 15 ft without provoking."],
     ],
   }),
   cls({
@@ -138,17 +259,24 @@ export const CLASSES = [
     skills: "Choose 2: Athletics, Insight, Intimidation, Medicine, Persuasion, Religion",
     gear: [[["Chain Hauberk", 1], ["Longsword", 1], ["Shield", 1], ["Spear", 2], ["Holy Symbol", 1]], PACKS.delver],
     gearText: "Chain hauberk, longsword, shield, two spears, holy symbol, a delver's pack.",
-    text: "Paladins have sworn to stand against the dark, and their oath stands with them: it heals by their hands, and burns in their blade.",
+    text: "Paladins have sworn an oath loud enough for Annweryn's gods to hear — and most carry two claims upon their shoulders at once: Hessa of the Banked Fire asking *whom did you shelter?*, and Orven of the Last Word asking *what did you swear to do?* Clad in dented steel and sustained by a vow that burns clean silver in the pitch dark, a paladin steadies every comrade within arm's reach — knowing all along that an oath worth swearing will eventually ask for everything.",
     feats: [
-      [1, "Laying On of Hands", "You have a pool of healing equal to five times your Paladin level, refilled by a safe rest. As an action, touch a creature and give it Health from the pool, or spend 5 to end a disease or poison."],
-      [1, "Sense the Unholy", "As an action, you know where undead and fiends are within 60 feet, until the end of your next turn. Once per safe rest, plus your Charisma modifier."],
-      [2, "Spellcasting", "From 2nd level you cast paladin spells with Charisma; slots as a half-caster (Kraken counts them)."],
-      [2, "Smite", "When you hit with a melee weapon, spend a spell slot: 2d8 radiant damage more, +1d8 per circle above the first, +1d8 against undead or fiends."],
-      [3, "Oath's Shelter", "You and companions within 10 feet of you cannot be frightened while you are conscious."],
-      [4, "Ability Improvement", "Add 2 to one ability score, or 1 to two (to a most of 20). Again at 8th level."],
-      [5, "Extra Attack", "When you take the Attack action you attack twice."],
-      [6, "Aura of Resolve", "You and companions within 10 feet add your Charisma modifier (at least 1) to their saving throws while you are conscious."],
-      [10, "Radiant Arms", "Every melee weapon hit you make deals 1d8 radiant damage more."],
+      [1, "Laying On of Hands", "Pool of healing equal to 5 × Paladin level (refilled on a safe rest). As an action, touch a creature to restore Health from the pool, or spend 5 points to cure one disease, poison, or 1 Dread."],
+      [1, "Sense the Unholy", "Action: know the location of undead and fiends within 60 feet until your next turn ends. Uses: 1 + Charisma modifier per safe rest."],
+      [2, "Spellcasting", "Cast paladin spells (Circles 1-3) with Charisma; slots as a half-caster."],
+      [2, "Smite", "When you hit with a melee weapon, spend a spell slot: +2d8 radiant damage (+1d8 per circle above 1st, +1d8 more vs undead or fiends)."],
+      [3, "Sacred Oath", "Swear your Paladin oath: **Vigilant Oath**, **Penitent Oath**, or **Lantern-Knight**. Gain oath features at 3rd, 7th and 11th level."],
+      [4, "Ability Improvement or Talent", "Add 2 to one score, 1 to two scores (max 20), or take a **Talent**. Again at 8th and 12th level."],
+      [5, "Extra Attack", "Attack twice when you take the Attack action."],
+      [6, "Aura of Resolve", "You and conscious allies within 10 feet add your Charisma modifier (min +1) to saving throws."],
+      [9, "Oath's Shelter", "You and allies within 10 feet cannot be frightened while you are conscious."],
+      [10, "Radiant Arms", "Every melee weapon hit deals an extra 1d8 radiant damage."],
+      [12, "Unbreakable Vow", "Ability Improvement or Talent. Aura radius expands to 20 feet; once per safe rest, when an ally within your aura drops to 0 Health, keep them at 1 Health as a reaction."],
+    ],
+    paths: [
+      ["Vigilant Oath", "**3rd:** Once per safe rest, mark a foe as a bonus action: advantage on attacks against it for 1 minute. **7th:** Allies in your aura ignore the first point of Dread each encounter. **11th:** Your Smites also strip darkness/invisibility and bathe the foe in 15 ft dim light for 1 minute."],
+      ["Penitent Oath", "**3rd:** Take half the damage meant for an adjacent ally as a reaction. **7th:** When below half Health, deal +2 damage on all melee hits and have resistance to necrotic damage. **11th:** Spend 10 Laying On of Hands points to end a curse or Paralysis."],
+      ["Lantern-Knight", "**3rd:** Your weapon or shield burns with steady golden light (20/20 ft) at will; +1 Defense against undead and fiends. **7th:** Once per safe rest, unleash a 20-ft burst of dawnlight (3d8 radiant, CON save half, blinds light-blind foes). **11th:** Enemies in your aura have disadvantage on attacks against allies."],
     ],
   }),
   cls({
@@ -161,17 +289,24 @@ export const CLASSES = [
     skills: "Choose 3: Animal Handling, Athletics, Insight, Investigation, Nature, Perception, Stealth, Survival",
     gear: [[["Hide Coat", 1], ["Shortsword", 2], ["Longbow", 1], ["Arrows (20)", 2]], PACKS.delver],
     gearText: "Hide coat, two shortswords, longbow and 40 arrows, a delver's pack.",
-    text: "Rangers know the wild places between the towns and the ruins, and what hunts there. They track it, and they hunt it back.",
+    text: "Rangers — road-wardens, mire-trackers, boundary-hunters, and deep-scouts — live in the bruised country between Annweryn's walled towns and the creeping Pale. They know Rusk's quiet laws, read mud and broken twigs like a clerk reads parchment, and can judge how many miles of winter rain a dry boot can take. When the fog swallows the road and the dead begin walking home along the ditch, it is the ranger who smells the river-silt first and notches an arrow before the torches even flicker.",
     feats: [
-      [1, "Pathfinder", "You and companions travelling with you cannot be lost by anything but magic, and you always know which way is north and how far you have come. Foraging finds food for two more people."],
-      [1, "Favoured Prey", "Choose beasts, the undead, or the folk of the deep (goblins and their kin): advantage to track them and recall what you know of them, and +2 damage against them."],
-      [2, "Spellcasting", "From 2nd level you cast ranger spells with Wisdom; slots as a half-caster."],
-      [2, "Fighting Style", "**Archer** (+2 to ranged attack rolls) or **Twin Blades** (add your ability modifier to the off-hand attack's damage)."],
-      [3, "Hunter's Eye", "Once per turn, a weapon hit on a creature you have marked with Hunter's Quarry deals 1d8 more damage."],
-      [4, "Ability Improvement", "Add 2 to one ability score, or 1 to two (to a most of 20). Again at 8th level."],
-      [5, "Extra Attack", "When you take the Attack action you attack twice."],
-      [6, "Night Eyes", "You see in dim light as if it were bright, and in darkness 30 feet as if it were dim."],
-      [10, "Unseen Hunter", "Hiding is a bonus action for you, and you stay hidden after a missed attack."],
+      [1, "Pathfinder", "You and travelling companions cannot be lost by non-magical means; you always know north, distance travelled, and find rations for two extra people when foraging."],
+      [1, "Favoured Prey", "Choose beasts, undead, deep folk, or fey (pick a second at 6th): advantage to track and recall lore on them, and +2 damage against them."],
+      [2, "Spellcasting", "Cast ranger spells (Circles 1-3) with Wisdom; slots as a half-caster."],
+      [2, "Fighting Style", "**Archer** (+2 ranged attacks) or **Twin Blades** (add ability modifier to off-hand damage)."],
+      [3, "Hunter's Path", "Choose your Ranger path: **Blight-Tracker**, **Deep-Scout**, or **Houndmaster**. Gain path features at 3rd, 7th and 11th level."],
+      [4, "Ability Improvement or Talent", "Add 2 to one score, 1 to two scores (max 20), or take a **Talent**. Again at 8th and 12th level."],
+      [5, "Extra Attack", "Attack twice when you take the Attack action."],
+      [6, "Sharp Watch", "You cannot be surprised while conscious, and your watch during a camp rest gives the party advantage on Perception."],
+      [9, "Ghost of the Wilds", "Move through natural terrain leaving no tracks; advantage on Stealth outdoors or in ruins."],
+      [10, "Unseen Hunter", "Hide is a bonus action; missing a ranged attack from hiding does not reveal your position."],
+      [12, "Apex Slayer", "Ability Improvement or Talent. Once per turn, add your Wisdom modifier to an attack roll or damage roll against your Favoured Prey or Hunter's Quarry."],
+    ],
+    paths: [
+      ["Blight-Tracker", "**3rd:** Once per turn, weapon hits on your Hunter's Quarry deal +1d8 damage. **7th:** Advantage on saves vs poison, disease and Dread from monsters. **11th:** Make a free weapon attack against any foe within 30 feet that moves away or attacks an ally (once per round, reaction)."],
+      ["Deep-Scout", "**3rd:** Add Wisdom modifier to Initiative; gain +10 ft speed on round 1 and an extra weapon attack on round 1 (+1d8 damage). **7th:** Gain proficiency in Wisdom saves; spot hidden doors/ambushes passively (+3). **11th:** Ignore half and three-quarters cover with ranged attacks."],
+      ["Houndmaster", "**3rd:** Gain a loyal war-hound companion (Health 5 × level, Defense 13 + prof, Bite 1d8 + prof; acts on your turn via bonus action). **7th:** Your hound's bite knocks Medium or smaller foes prone (STR save) and warns you of unseen undead/beasts within 60 ft. **11th:** Your hound attacks twice when commanded and gains +2 Defense beside you."],
     ],
   }),
   cls({
@@ -184,21 +319,85 @@ export const CLASSES = [
     skills: "Choose any 3",
     gear: [[["Leather Jerkin", 1], ["Rapier", 1], ["Dagger", 1], ["Arcane Focus", 1]], PACKS.delver],
     gearText: "Leather jerkin, rapier, dagger, a worn instrument (arcane focus), a delver's pack.",
-    text: "Bards are lorekeepers: they remember the old songs, the names of the dead, and where the stairs go. Their stories keep the dark at bay.",
+    text: "Bards — road-minstrels, tavern gleemen, chronicle-singers, and funeral speakers — carry Annweryn's memory in their heads and in the scars on their lutes. They know the one honest story to speak over a comrade's grave for Auneth, the old ballads of kings who kept their word, and the biting tavern rhymes that cut a tyrant down to size. Around a sputtering watch-fire with six hours left until dawn, a bard's voice is often the only thing keeping tired people from breaking.",
     feats: [
-      [1, "Spellcasting", "You cast bard spells with Charisma: spell save DC 8 + your proficiency + Charisma. You know four spells and learn one more each level."],
-      [1, "Inspiration", "Three times per safe rest (more with Charisma: your modifier, at least 3), when a companion who can hear you rolls a d20, add 1d4 to it after seeing the roll but before the outcome is told. The die is 1d6 at 5th level and 1d8 at 9th."],
-      [1, "Fireside Tales", "During a safe rest, every companion who listens regains 1 more Health per Recovery Die spent, and loses 1 Dread more."],
-      [2, "Jack of All Trades", "Add half your proficiency bonus to checks you are not proficient in."],
-      [3, "Expertise", "Choose two skills you are proficient in: double your proficiency bonus for them. Two more at 10th level."],
-      [4, "Ability Improvement", "Add 2 to one ability score, or 1 to two (to a most of 20). Again at 8th level."],
-      [6, "Song of Courage", "As an action, until the end of your next turn, companions who can hear you have advantage on saves against being frightened and ignore new Dread."],
-      [10, "Lore of the Lost", "Learn two spells from any class's list; they are bard spells for you."],
+      [1, "Spellcasting", "Cast bard spells (Circles 1-6) with Charisma: spell save DC 8 + proficiency + Charisma. Know 4 spells at 1st level and learn 1 more each level."],
+      [1, "Inspiration", "Uses equal to Charisma modifier (min 3) per safe rest: when an ally who hears you rolls a d20, add 1d6 (1d8 at 5th, 1d10 at 9th) after seeing the roll."],
+      [1, "Fireside Tales", "During a safe rest, listening allies regain +1 Health per Recovery Die spent and lose 1 extra Dread."],
+      [2, "Jack of All Trades", "Add half your proficiency bonus to any ability check you are not proficient in."],
+      [3, "Bardic College", "Choose your Bard path: **Lorekeeper**, **Dirge-Singer**, or **Tavern-Blade**. Gain path features at 3rd, 7th and 11th level."],
+      [4, "Ability Improvement or Talent", "Add 2 to one score, 1 to two scores (max 20), or take a **Talent**. Again at 8th and 12th level."],
+      [5, "Resilient Voice", "Your Inspiration uses refill on a short rest as well as a safe rest."],
+      [6, "Song of Courage", "Action: until the end of your next turn, allies who hear you have advantage on saves against Frightened and ignore new Dread."],
+      [9, "Expertise", "Choose two proficient skills: double your proficiency bonus for them (two more at 12th)."],
+      [10, "Lore of the Lost", "Learn two spells from any class's list; they count as bard spells for you."],
+      [12, "Legend's Echo", "Ability Improvement or Talent. When an ally fails a roll even after using your Inspiration, they keep the die for another attempt within 1 minute."],
+    ],
+    paths: [
+      ["Lorekeeper", "**3rd:** Gain 3 extra skill proficiencies; spend Inspiration as a reaction to subtract your die from a foe's attack or damage roll. **7th:** Learn 2 extra spells from any class list (up to 3rd circle). **11th:** Add your Inspiration die to your own ability checks."],
+      ["Dirge-Singer", "**3rd:** Haunting ballads: spend Inspiration to inflict disadvantage on a foe's next Wisdom save. **7th:** Speak briefly with a fresh corpse once per safe rest (3 questions). **11th:** Once per safe rest, play a funeral dirge: enemies within 30 ft save (WIS) or take 4d8 psychic and cannot take reactions for 1 minute."],
+      ["Tavern-Blade", "**3rd:** Medium armour & shield proficiency; spend Inspiration on a melee hit to add the roll to damage and +2 Defense until your next turn. **7th:** Gain Extra Attack (attack twice). **11th:** Your melee attacks can use Charisma instead of Strength/Dexterity once per turn."],
+    ],
+  }),
+  cls({
+    name: "Warlock",
+    die: 8,
+    ability: "Charisma",
+    saves: "Wisdom and Charisma",
+    armor: "Light armour",
+    weapons: "Simple weapons",
+    skills: "Choose 2: Arcana, Deception, History, Intimidation, Investigation, Nature, Religion",
+    gear: [[["Leather Jerkin", 1], ["Quarterstaff", 1], ["Dagger", 2], ["Arcane Focus", 1]], PACKS.scholar],
+    gearText: "Leather jerkin, quarterstaff, two daggers, arcane focus, a scholar's pack.",
+    text: "Warlocks looked into the dark beyond Annweryn's watch-fires and heard something answer back. Whether bound to the Hollow Star's cold geometry, an oath-choked barrow-lord, or a lantern-broker who trades favours for mortal memories, they wield sharp, hungry magic that snaps back after a mere breath's rest. Even Orven's clerks shudder at their contracts — for a patron always collects what was promised, usually at the worst possible hour.",
+    feats: [
+      [1, "Pact Magic", "Cast warlock spells with Charisma: fewer slots, always cast at your highest pact circle (1st-5th), **regained on a short rest** as well as a safe rest."],
+      [1, "Patron Bargain", "Bind yourself to a patron (gaining powers at 1st, 3rd, 7th and 11th): **Hollow Star Pact**, **Barrow-Oath Pact**, or **Lantern-Broker Pact**."],
+      [2, "Dark Invocations", "Choose two eldritch gifts (a third at 5th, fourth at 8th, fifth at 11th): **Agonizing Bolt** (+CHA to cantrip damage), **Witch's Eyes** (see through magical darkness 30 ft), **Armour of Ash** (Defense = 13 + DEX without armour), **Whisper of Graves** (cast *Sense the Hidden* at will), **Thirsting Steel** (extra attack with pact blade at 5th+), or **Mask of Many** (disguise self at will)."],
+      [4, "Ability Improvement or Talent", "Add 2 to one score, 1 to two scores (max 20), or take a **Talent**. Again at 8th and 12th level."],
+      [6, "Blood Toll", "Once per safe rest, regain 1 spent Pact slot as a bonus action by taking 1 Dread."],
+      [9, "Eldritch Grasp", "Your cantrips push or pull struck foes 10 feet once per turn."],
+      [10, "Patron's Shield", "Resistance to psychic and necrotic damage; advantage on saves against being charmed."],
+      [12, "Forbidden Circle", "Ability Improvement or Talent. Learn one 6th-circle spell you can cast once per safe rest without a slot."],
+    ],
+    paths: [
+      ["Hollow Star Pact", "**1st/3rd:** Telepathy 30 ft; once per fight impose disadvantage on an attacker as a reaction using alien geometry. **7th:** Your spells ignore resistance to psychic damage; foes frightened by you take 1d6 psychic at turn start. **11th:** Once per safe rest, open a brief tear in the dark (20-ft sphere, 5d10 psychic/cold, WIS save half)."],
+      ["Barrow-Oath Pact", "**1st/3rd:** Proficient with medium armour, shields and one martial weapon; use Charisma for attacks with your oath-bound blade. **7th:** Dropping a foe grants temporary Health equal to Charisma + level. **11th:** Once per safe rest, summon a spectral Barrow-Guard for 1 minute."],
+      ["Lantern-Broker Pact", "**1st/3rd:** Carry an eerie soul-lantern (20/20 ft blue flame, never needs oil); trapping a slain foe's spark heals you 1d6 + CHA (once per short rest). **7th:** Burn a stored spark to add +1d6 fire/radiant to a spell or check. **11th:** Once per safe rest, teleport 60 feet to any flame or lantern you can see."],
+    ],
+  }),
+  cls({
+    name: "Necromancer",
+    die: 6,
+    ability: "Intelligence",
+    saves: "Constitution and Intelligence",
+    armor: "None",
+    weapons: "Daggers, sickles, quarterstaffs and slings",
+    skills: "Choose 2: Arcana, History, Insight, Investigation, Medicine, Religion",
+    gear: [[["Quarterstaff", 1], ["Sickle", 1], ["Spellbook", 1], ["Arcane Focus", 1], ["Shovel", 1]], PACKS.scholar],
+    gearText: "Quarterstaff, sickle, spellbook, arcane focus, shovel, a scholar's pack.",
+    text: "Necromancers commit the one sin Auneth Below the Ford will never forgive: they lean across the cold water and call the dead back by name. Some begin as desperate physicians trying to outwit plague, others as cold-eyed scholars of Iven's forbidden shelves who reason that if the Darkness sends corpses against the living, the living ought to fight fire with bone. Gifted, feared, and always one careless rumor from a rope at dawn, they walk beside the grave as though it were an old acquaintance.",
+    feats: [
+      [1, "Spellcasting", "Cast necromancer spells (Circles 1-6) with Intelligence: spell save DC 8 + proficiency + Intelligence; spell attack proficiency + Intelligence. Prepare Intelligence modifier + level spells from your grimoire after a safe rest."],
+      [1, "Reaper's Toll", "Once per turn, when a hostile creature within 30 feet dies, regain Health equal to 2 + your Intelligence modifier (or grant it as temporary Health to an ally)."],
+      [2, "Speak with Dust", "Touch any corpse or skull (1 minute) to sense how it died and ask it one brief question (once per corpse)."],
+      [3, "Grave Discipline", "Choose your Necromancer path: **Bone-Binder**, **Pale Physician**, or **Ash-Reaper**. Gain path features at 3rd, 7th and 11th level."],
+      [4, "Ability Improvement or Talent", "Add 2 to one score, 1 to two scores (max 20), or take a **Talent**. Again at 8th and 12th level."],
+      [5, "Raise Servitor", "Once per safe rest (without spending a slot), animate a fresh corpse or skeleton as a loyal **Bone Sentinel** or **Hollow Man** for 8 hours. Add your proficiency bonus to its damage rolls."],
+      [6, "Cold Heart", "Resistance to necrotic damage; your maximum Health cannot be reduced; advantage on Dread saves caused by corpses or undead."],
+      [9, "Command the Restless", "As an action (once per safe rest), force an undead within 60 feet to make a Wisdom save against your spell DC or obey your commands for 1 hour (if CR <= your level / 2)."],
+      [10, "Deathless Stitch", "When dropped to 0 Health, you stop bleeding automatically and may still take one final action before falling unconscious (once per safe rest)."],
+      [12, "Lord of Quiet Dust", "Ability Improvement or Talent. Your necrotic spells ignore necrotic resistance, and you may maintain up to two Raise Servitor undead simultaneously."],
+    ],
+    paths: [
+      ["Bone-Binder", "**3rd:** Undead you raise gain +level Health and +1 Defense. **7th:** Command your undead servitors as a free action once per turn; when one is destroyed it bursts in bone shards (2d6 piercing, 5-ft radius, DEX save). **11th:** Animate a tougher **Grave Hound** or armoured Sentinel with Raise Servitor."],
+      ["Pale Physician", "**3rd:** Gain Medicine proficiency (double bonus) and **Alchemy** (Apprentice); spend a 1st-circle slot to stabilize and heal a dying ally 2d6 + INT (they gain 1 Dread). **7th:** Transfer a disease, poison or 1 Dread from an ally into a foe you strike with a spell. **11th:** *Call Back* costs no material gems for you and works up to 10 minutes after death."],
+      ["Ash-Reaper", "**3rd:** Proficient with light armour and scythes/halberds; infuse a melee weapon with Intelligence and +1d6 necrotic damage. **7th:** When you hit with a necrotic spell or weapon, prevent the target from healing for 1 round. **11th:** Once per safe rest, drain life in a 20-ft radius (6d6 necrotic, CON save half; heal yourself half the damage dealt)."],
     ],
   }),
 ];
 
-const kin = ({ name, size, speed, adjust, classes, text, traits, hpperlevel = 0 }) => ({
+const race = ({ name, size, speed, adjust, classes, text, traits, hpperlevel = 0 }) => ({
   name,
   size,
   speed,
@@ -209,76 +408,134 @@ const kin = ({ name, size, speed, adjust, classes, text, traits, hpperlevel = 0 
   traits: ids(traits.map(([trait, body]) => ({ name: trait, text: md(body) }))),
 });
 
-export const KIN = [
-  kin({
+export const RACES = [
+  race({
     name: "Human",
     size: "Medium",
     speed: "30 feet",
     adjust: "",
-    classes: "Fighter, Cleric, Wizard, Thief, Paladin, Ranger, Bard",
-    text: "The most numerous folk, and the most stubborn. Humans build towns on the bones of older towns and swear this time will be different.",
+    classes: "Fighter, Barbarian, Paladin, Ranger, Thief, Bard, Cleric, Druid, Wizard, Sorcerer, Warlock, Necromancer",
+    text: "Humans are the most numerous — and the most doggedly stubborn — folk clinging to the watch-towns of Annweryn. Their lifetimes are brief as winter daylight, yet they rebuild timber palisades atop sunken masonry, relight beacons their grandfathers let die, and keep banking Hessa's fires against every cold night. Where older races mourn what was lost in the Long Dusk, humans pick up a shovel, a hammer, or a spear and ask what needs doing before sunrise.",
     traits: [
       ["Any Path", "A human may take any class."],
       ["Stubborn", "Once per safe rest, when you would gain Dread, ignore one point of it."],
-      ["Quick Study", "You are proficient in one skill of your choice."],
+      ["Quick Study", "Proficient in one skill of your choice, and begin at Apprentice rank in one extra Profession."],
     ],
   }),
-  kin({
-    name: "Elf",
-    size: "Medium",
-    speed: "30 feet",
-    adjust: "Dexterity +1, Constitution -1",
-    classes: "Fighter, Cleric, Wizard, Thief, Ranger, Bard",
-    text: "Elves live long and remember longer. They were old when the first towers fell, and they have watched the dark rise before.",
-    traits: [
-      ["Dimsight", "In faint light you make out shapes and find your way as well as in daylight, 60 feet around you; you cannot read fine writing or see detail at a distance. In total darkness you see nothing, like anyone."],
-      ["Keen Senses", "You are proficient in Perception."],
-      ["Long Memory", "Advantage on checks to recall the history of a place or a thing older than a human lifetime."],
-    ],
-  }),
-  kin({
-    name: "Half-Elf",
-    size: "Medium",
-    speed: "30 feet",
-    adjust: "",
-    classes: "Fighter, Cleric, Wizard, Thief, Ranger, Bard",
-    text: "Born of two peoples and at home in neither, half-elves make their own way, and are often very good at it.",
-    traits: [
-      ["Dimsight", "As an elf's, to 30 feet."],
-      ["Two Worlds", "You are proficient in two skills of your choice."],
-    ],
-  }),
-  kin({
+  race({
     name: "Dwarf",
     size: "Medium",
     speed: "25 feet",
     adjust: "Constitution +1, Charisma -1",
-    classes: "Fighter, Cleric, Thief",
+    classes: "Fighter, Barbarian, Cleric, Thief",
     hpperlevel: 1,
-    text: "Dwarves dug the first deep halls, and lost most of them. They are hard, slow to trust, and slower to forgive.",
+    text: "Long before the Long Dusk, Dwarves drove the great iron-shod roads beneath Annweryn's foothills — and paid in blood when the deep shafts broke into the dark below. Broad-shouldered, weather-faced, and shaped by centuries of mine-work, they revere Varn at the Anvil and judge a stranger by the honesty of their blade and the steadiness of their word. Generations underground gifted them keen low-light eyes and an unerring sense of depth and stone, though even a dwarf stands blind when the last lamp dies.",
     traits: [
-      ["Dimsight", "As an elf's, to 60 feet."],
-      ["Hardy", "+1 Health at each level. Advantage on saves against poison."],
-      ["Stonewise", "Advantage on checks about stonework: its age, who made it, where it is weak, and where a passage leads."],
+      ["Deep-Sight", "Evolved for mine-shafts and deep halls, dwarves possess the finest low-light vision of any race: in dim light you see clearly out to 60 feet (making out faces and hazards, though not fine script). In total darkness you are blind like anyone."],
+      ["Depth-Sense", "Underground you always know true north, your approximate depth, and whether a passage slopes up or down. Advantage on checks about stonework, mine stability, secret stone doors, and stone traps."],
+      ["Hardy", "+1 Health at each level. Advantage on saving throws against poison."],
     ],
   }),
-  kin({
+  race({
+    name: "Elf",
+    size: "Medium",
+    speed: "30 feet",
+    adjust: "Dexterity +1, Constitution -1",
+    classes: "Fighter, Ranger, Cleric, Druid, Wizard, Sorcerer, Bard, Thief",
+    text: "Elves live long enough to remember when Annweryn's watchtowers were newly mortared and the boundary-bargains with Rusk were still fresh ink. Lean, quiet-voiced, and watchful as winter hawks, they keep to high timbered ridges and mist-wrapped valleys where their extraordinary Far-Sight reads riders, smoke, and storm-clouds leagues away. They carry no magic sight in pitch-dark tombs, yet in daylight or clear moonshine nothing escapes an elven eye.",
+    traits: [
+      ["Far-Sight", "Elven eyes are built for distance, not pitch darkness: in clear light or bright moonlight you make out objects, tracks and figures at twice the normal distance and suffer no disadvantage at long bow range in clear air. You have no special darkvision in dim or dark caves."],
+      ["Keen Senses", "Proficient in Perception."],
+      ["Long Memory", "Advantage on checks to recall history older than a human lifetime, and advantage on saves against magical charm or sleep."],
+    ],
+  }),
+  race({
+    name: "Half-Elf",
+    size: "Medium",
+    speed: "30 feet",
+    adjust: "",
+    classes: "Fighter, Ranger, Paladin, Cleric, Druid, Wizard, Sorcerer, Bard, Thief",
+    text: "Born where human urgency meets elven memory, Half-Elves walk both sides of Annweryn's thinning borderlands without ever quite belonging solely to either. Often serving as river-envoys, Lampbearer captains, treaty-clerks of Orven, or wandering scouts, they inherit a measure of elven horizon-sight and dream-resistance alongside the restless grit that keeps watch-towns standing through bad winters.",
+    traits: [
+      ["Long-View", "You make out distant shapes and landmarks at half again normal distance in clear light."],
+      ["Two Worlds", "Proficient in two skills of your choice."],
+      ["Elven Blood", "Advantage on saving throws against magical charm and sleep."],
+    ],
+  }),
+  race({
+    name: "Halfling",
+    size: "Small",
+    speed: "25 feet",
+    adjust: "Dexterity +1, Strength -1",
+    classes: "Fighter, Thief, Ranger, Bard, Druid",
+    text: "Halflings are river-barge folk, orchard-tenders, and hill-villagers who measure a good year by dry cellars, salted pork, and full pipe-pouches by Hessa's hearth. Outsiders mistake their gentleness for softness — until the Darkness creeps up the creek. Small, silent on wet moss, and blessed with an unshakable, stubborn cheer that resists despair, halflings endure horrors that shatter taller, prouder folk.",
+    traits: [
+      ["Quiet Step", "Advantage on Stealth checks when using natural cover, crowds, or dim light."],
+      ["Stout Heart", "Advantage on saving throws against being frightened; once per safe rest ignore 1 point of Dread."],
+      ["Sling & Stone", "+1 bonus to attack rolls with slings and thrown light weapons."],
+    ],
+  }),
+  race({
     name: "Gnome",
     size: "Small",
     speed: "25 feet",
-    adjust: "Intelligence +1, Wisdom -1",
-    classes: "Cleric, Wizard, Thief, Bard",
-    text: "Small, curious and impossible to bore, gnomes take apart locks, clocks and spells to see how they work, and usually put them back together.",
+    adjust: "Intelligence +1, Strength -1",
+    classes: "Wizard, Sorcerer, Cleric, Thief, Bard, Fighter",
+    text: "Gnomes are bright-eyed burrow-smiths, lens-grinders, clockwork tinkerers, and restless scholars who crowd the workshops of Cinderford and the quiet side-vaults of Iven's scriptoria. Fascinated by springs, prisms, alchemical oils, and locks nobody else can open, they treat even a deadly dungeon trap as an intriguing riddle — provided their lantern holds out long enough to inspect the gears.",
     traits: [
-      ["Dimsight", "As an elf's, to 60 feet."],
-      ["Tinker's Eye", "Advantage on checks to understand, open or disable a mechanism: a lock, a trap, a clockwork."],
-      ["Small and Quick", "You can move through the space of a creature larger than you."],
+      ["Mine-Sight", "Accustomed to lamp-lit warrens, you see cleanly in dim light to 30 feet (blind in total darkness)."],
+      ["Tinker's Eye", "Advantage on checks to understand, pick or disable locks, traps and mechanisms; begin at Apprentice rank in Engineering or Alchemy."],
+      ["Small and Quick", "You may move through the space of any creature larger than you."],
+    ],
+  }),
+  race({
+    name: "Ashborn",
+    size: "Medium",
+    speed: "30 feet",
+    adjust: "Charisma +1, Wisdom -1",
+    classes: "Fighter, Barbarian, Thief, Wizard, Sorcerer, Warlock, Necromancer",
+    text: "Ashborn are mortals touched from birth by the cinder-rifts and collapsed forge-wards of Ash-Gate, or descended from vigil-keepers who stood too close when an ancient beacon cracked open. Faint soot-grey veins lace their forearms, their skin stays strangely warm in freezing rain, and their eyes catch torchlight like banked forge-coals. Suspicious villagers cross themselves when an Ashborn passes, yet every delving company is glad to have someone who smells smoke before the ambush springs and can coax a dead torch back to life with bare fingertips.",
+    traits: [
+      ["Ember-Blood", "Resistance to fire damage; you smell smoke, pitch, sulphur and fire-magic up to 60 feet away."],
+      ["Ash-Hardened", "Once per safe rest, ignore 1 Dread caused by fire, ruin or monstrous horror."],
+      ["Banked Spark", "You can ignite dry tinder, a candle or a torch with a touch as an action without a tinderbox."],
+    ],
+  }),
+  race({
+    name: "Paleborn",
+    size: "Medium",
+    speed: "30 feet",
+    adjust: "Wisdom +1, Charisma -1",
+    classes: "Fighter, Ranger, Cleric, Druid, Thief, Wizard, Warlock, Necromancer",
+    text: "Paleborn trace their blood to isolated salt-quarry towns and deep-border hamlets that weathered two centuries on the very threshold of the Pale — living so close to Auneth's ford that death no longer startles them. Chalk-skinned, low-voiced, and accustomed to shuttered oil-lamps, they spot disturbed burial earth and creeping grave-rot with uncanny ease, carrying a quiet, grave-side poise that unsettles strangers and steadies panicked companions alike.",
+    traits: [
+      ["Tunnel-Sight", "Raised under shuttered oil-lamps, you see well in dim light out to 45 feet (blind in total darkness; bright noon sun gives -1 on distant Perception)."],
+      ["Grave-Sense", "Advantage on checks to notice disturbed earth, hidden crypts, necrotic rot or undead within 30 feet."],
+      ["Quiet Blood", "Advantage on saving throws against disease and infection."],
     ],
   }),
 ];
 
+// Backward-compatible alias for any script importing KIN.
+export const KIN = RACES;
+
 // Each background's kit: [[item, count]], gold crowns.
-const BACKGROUND_KITS = {"Grave Digger":[[["Shovel",1],["Holy Symbol",1]],10],"Lamplighter":[[["Lantern, Hooded",1],["Oil, Flask",2]],10],"Deserter":[[["Dagger",1]],5],"Acolyte of the Ash":[[["Holy Symbol",1]],10],"Smuggler":[[],15],"Hedge Scholar":[[["Ink and Quill",1]],10],"Hunter":[[["Hunting Trap",1],["Dagger",1]],10],"Street Rat":[[["Lucky Charm",1]],5]};
+const BACKGROUND_KITS = {
+  "Grave Digger": [[["Shovel", 1], ["Holy Symbol", 1]], 10],
+  Lamplighter: [[["Lantern, Hooded", 1], ["Oil, Flask", 2]], 10],
+  Deserter: [[["Dagger", 1]], 5],
+  "Acolyte of the Ash": [[["Holy Symbol", 1]], 10],
+  Smuggler: [[], 15],
+  "Hedge Scholar": [[["Ink and Quill", 1]], 10],
+  Hunter: [[["Hunting Trap", 1], ["Dagger", 1]], 10],
+  "Street Rat": [[["Lucky Charm", 1]], 5],
+  "Mine-Delver": [[["Lantern, Hooded", 1], ["Iron Spikes (10)", 1]], 10],
+  Apothecary: [[["Herbalist's Satchel", 1], ["Antitoxin Vial", 1]], 10],
+  "Blacksmith's Apprentice": [[["Smith's Tools", 1]], 10],
+  "Witch-Finder": [[["Holy Water, Flask", 1], ["Manacles", 1]], 10],
+  Ferryman: [[["Rope, Hempen (50 feet)", 1], ["Pole (10 feet)", 1]], 10],
+  Tinker: [[["Tinker's Toolkit", 1], ["Candle", 4]], 10],
+};
 
 export const BACKGROUNDS = [
   ["Grave Digger", "Athletics, Religion", "You buried the dead of a town that had too many. You know the old rites, and what a disturbed grave looks like.", "A shovel, a holy symbol of the dead, 10 gc"],
@@ -289,8 +546,13 @@ export const BACKGROUNDS = [
   ["Hedge Scholar", "Arcana, History", "You learned from books nobody else wanted, in libraries nobody else visited.", "Ink, a quill, a book of half-remembered lore, 10 gc"],
   ["Hunter", "Survival, Nature", "You fed your family from the forest's edge, and learned which tracks to follow and which to run from.", "A hunting trap, a skinning knife, 10 gc"],
   ["Street Rat", "Stealth, Sleight of Hand", "You grew up on the streets and the rooftops, fed by quick hands and quicker feet.", "A map of a city's back ways, a lucky charm, 5 gc"],
+  ["Mine-Delver", "Athletics, Survival", "You spent years swinging a pick by oil-light until something broke through the seam.", "A hooded lantern, iron spikes, 10 gc"],
+  ["Apothecary", "Medicine, Nature", "You ground roots, boiled bark, and stitched farmers when no priest would come.", "An herbalist's satchel, an antitoxin vial, 10 gc"],
+  ["Blacksmith's Apprentice", "Athletics, Investigation", "You worked the bellows and hammered nails, horseshoes and spears until your hands turned to leather.", "Smith's tools, leather apron, 10 gc"],
+  ["Witch-Finder", "Insight, Intimidation", "You hunted cultists, grave-robbers and hedge-hexers for the magistrate — and saw enough to stop sleeping easy.", "A flask of holy water, manacles, 10 gc"],
+  ["Ferryman", "Athletics, Perception", "You poled barges across black rivers in the fog, listening for drowned hands on the hull.", "50 ft rope, 10 ft pole, 10 gc"],
+  ["Tinker", "Investigation, Sleight of Hand", "You mended kettles, locks and lanterns from village to village, keeping your ear to the road.", "Tinker's toolkit, 4 candles, 10 gc"],
 ].map(([name, skill, text, flavour]) => {
-  // Its starting kit, as a 2024 background's: (A) its gear and coin, or (B) coin to buy your own.
   const [gear, coin] = BACKGROUND_KITS[name];
   const items = gear.map(([itemName, count]) => item(itemName, count));
   const wealth = Math.ceil((worth(items) + coin) / 5) * 5;
@@ -299,3 +561,115 @@ export const BACKGROUNDS = [
   const equipmentlist = items.length ? { "id-00001": { option: "Option 1", items: ids(items), wealth: coin }, "id-00002": { option: "Option 2", wealth } } : { "id-00001": { option: "Option 1", wealth: coin } };
   return { name, skill, text: md(text), equipment, equipmentlist };
 });
+
+// Scaling Professions (Apprentice Lvl 1-4, Journeyman Lvl 5-8, Master Lvl 9-12).
+export const PROFESSIONS = [
+  {
+    name: "Blacksmithing",
+    ability: "Strength or Intelligence",
+    tools: "Smith's Tools",
+    summary: "Forge, sharpen, silver and repair weapons, armour and iron hardware.",
+    tiers: [
+      "**Apprentice (Levels 1-4, DC 12):** Repair damaged/notched weapons and armour at camp (1 hour); forge iron spikes, caltrops, arrowheads, or hone one blade for +1 damage on its first 3 hits.",
+      "**Journeyman (Levels 5-8, DC 15):** Forge standard martial weapons and medium/heavy armour at half market cost (downtime); coat weapons with **Silver Dust** or forge true **Silvered Weapons** (100 gc materials) that bypass spirit/lycanthrope resistance.",
+      "**Master (Levels 9-12, DC 18):** Forge **Masterwork Arms & Armour** (+1 attack/damage or +1 Defense, non-magical) and reinforce shields (+1 bonus vs critical hits) using cold-iron or meteorite ore.",
+    ],
+  },
+  {
+    name: "Alchemy",
+    ability: "Intelligence",
+    tools: "Alchemist's Kit",
+    summary: "Distill bitter tonics, bright-burning lamp oils, antitoxins and volatile fire-flasks.",
+    tiers: [
+      "**Apprentice (Levels 1-4, DC 12):** Brew **Bright-Oil Flasks** (8-hour lantern burn, resists Lantern Wights), **Antitoxin Vials**, and **Smokebombs** at half cost (1 short rest or camp).",
+      "**Journeyman (Levels 5-8, DC 15):** Brew **Healing Draughts** (2d4+2 Health), **Alchemist's Fire**, and **Silver Dust Vials**.",
+      "**Master (Levels 9-12, DC 18):** Brew **Greater Healing Elixirs** (4d4+4 Health), **Dread-Numbing Laudanum** (ignore Shaken for 4 hours), and **Sun-Flasks** (bursts in 30 ft true sunlight for 3 rounds).",
+    ],
+  },
+  {
+    name: "Herbalism",
+    ability: "Wisdom",
+    tools: "Herbalist's Satchel",
+    summary: "Forage medicinal roots, fungi and mosses to stitch wounds, cure rot and calm Dread.",
+    tiers: [
+      "**Apprentice (Levels 1-4, DC 12):** Forage fresh herbs during wilderness travel (saves half material cost); craft **Bloodroot Salve** (+3 Health on Recovery Die, stops infection) and **Night-Moss Tea** (-1 Dread for 4 allies).",
+      "**Journeyman (Levels 5-8, DC 15):** Craft **Healer's Satchel refills** (5 uses), **Plague-Bane Poultices** (advantage vs disease, cures mild blight), and **Antitoxin Vials**.",
+      "**Master (Levels 9-12, DC 18):** Distill **Heart-Root Draught** (revives a dying ally to 2d8 Health and clears 2 Dread) and **Barrow-Wort Incense** (protects a camp from undead wandering checks for 8 hours).",
+    ],
+  },
+  {
+    name: "Leatherworking",
+    ability: "Dexterity or Wisdom",
+    tools: "Leatherworker's Kit",
+    summary: "Cure hides, patch armour, stitch silent boots and weatherproof delving packs.",
+    tiers: [
+      "**Apprentice (Levels 1-4, DC 12):** Patch torn light/medium armour; craft **Waterproof Oilskins** (protects torches/tinder/spellbooks from rain and river crossings) and **Reinforced Packs** (+10 lb capacity).",
+      "**Journeyman (Levels 5-8, DC 15):** Craft light/medium armour and **Soft-Soled Boots** (+1 Stealth on stone/wood) or harvest monster hides (Ash Wolf pelts, Pale Spider silk) into superior hide coats.",
+      "**Master (Levels 9-12, DC 18):** Craft **Masterwork Light/Medium Armour** (+1 Defense, no Stealth penalty) and **Monster-Hide Cloaks** (resistance to one element matching the beast).",
+    ],
+  },
+  {
+    name: "Engineering",
+    ability: "Intelligence or Dexterity",
+    tools: "Tinker's Toolkit",
+    summary: "Build shuttered lanterns, flare tubes, traps, winches and clockwork breaching gear.",
+    tiers: [
+      "**Apprentice (Levels 1-4, DC 12):** Craft **Flare Tubes** (blinding bright burst), **Spring-Caltrops**, replacement lockpicks, and repair jammed lanterns or crossbows.",
+      "**Journeyman (Levels 5-8, DC 15):** Craft **Shuttered Bullseye Lanterns** (hands-free belt mount), **Tripwire Alarm Bells** (guards camp), and **Grappling Winches** (advantage on climbing).",
+      "**Master (Levels 9-12, DC 18):** Craft **Repeating Crossbows** (ignores Loading for 3 bolts), **Clockwork Breach-Jacks** (forces jammed stone doors silently), and **Flash-Bombs**.",
+    ],
+  },
+  {
+    name: "Enchanting",
+    ability: "Intelligence or Wisdom",
+    tools: "Runecarver's Kit",
+    summary: "Etch temporary ward-runes, scribe spell scrolls and bind faint light into iron and bone.",
+    tiers: [
+      "**Apprentice (Levels 1-4, DC 13):** Scribe **1st-circle Spell Scrolls** (must know/prepare the spell; 15 gc ink); etch a **Torch-Rune** (object sheds 10 ft dim light for 24 hours).",
+      "**Journeyman (Levels 5-8, DC 15):** Scribe **2nd-3rd circle Scrolls**; etch **Temporary Weapon/Armour Runes** (+1 damage vs undead or +1 vs Dread saves until the next safe rest).",
+      "**Master (Levels 9-12, DC 18):** Scribe **4th-5th circle Scrolls**; bind permanent **Minor Relics** (such as +1 weapons, oil-less vigil lanterns, or ward-amulets) using rare monster reagents.",
+    ],
+  },
+  {
+    name: "Jewelcrafting",
+    ability: "Dexterity or Intelligence",
+    tools: "Jeweler's Loupe & Tools",
+    summary: "Appraise loot accurately, cut lantern prisms, and forge silver focus rings and ward-lockets.",
+    tiers: [
+      "**Apprentice (Levels 1-4, DC 12):** Appraise gems, coins and relics with exact value (+10% sell price in town); craft **Silver Focus Rings** and **Prism Lenses** (+10 ft lantern bright radius).",
+      "**Journeyman (Levels 5-8, DC 15):** Craft **Ward-Lockets** (holds a salt/ash charm: advantage on 1 save vs curse or Dread per safe rest) and socket gems into masterwork hilts.",
+      "**Master (Levels 9-12, DC 18):** Cut **Soul-Prisms** (focus for 5th-6th circle rituals or Enchanting master relics) and craft **Signets of Resolve** (+1 to all saving throws while worn).",
+    ],
+  },
+  {
+    name: "Provisions",
+    ability: "Wisdom or Charisma",
+    tools: "Camp Cookware",
+    summary: "Turn grim rations and hunted game into warm meals that heal bodies and push back Dread.",
+    tiers: [
+      "**Apprentice (Levels 1-4, DC 10):** Prepare **Hearty Rations** (+2 Health and -1 extra Dread on a safe rest); stretch 3 days of rations to feed 4 people safely.",
+      "**Journeyman (Levels 5-8, DC 14):** Cook a **Watch-Fire Stew** (during a short rest, up to 6 allies regain +1d4 Health when spending a Recovery Die and gain advantage on their next Dread save).",
+      "**Master (Levels 9-12, DC 16):** Prepare a **Vigil Feast** (1 hour in camp: up to 6 allies gain 1d8 + 4 temporary Health, clear 2 Dread, and resist poison/cold for 8 hours).",
+    ],
+  },
+];
+
+// Gritty Talents (optional choice in place of Ability Improvement at Levels 4, 8, and 12).
+export const TALENTS = [
+  ["Alert Watch", "+3 to Initiative; you cannot be surprised while conscious; unseen attackers do not gain advantage against you."],
+  ["Battle Medic", "Stabilizing a dying ally is a bonus action; using a Healer's Satchel restores 1d6 + Wisdom Health once per ally per safe rest."],
+  ["Cold Iron Nerve", "+1 Wisdom or Constitution (max 20); your Shaken threshold moves from 3 Dread to 4 Dread."],
+  ["Crossbow Expert", "Ignore the Loading property on crossbows; no disadvantage when shooting within 5 feet of a foe."],
+  ["Delver's Instinct", "Advantage on checks to spot traps and secret doors; resistance to trap damage."],
+  ["Dual Wielder", "+1 Defense when holding two melee weapons; draw or stow both at once; off-hand weapon need not be Light."],
+  ["Great Weapon Cleave", "When you drop a foe or score a critical hit with a Heavy weapon, make one bonus melee attack."],
+  ["Heavy Armour Master", "+1 Strength (max 20); while wearing heavy armour, reduce non-magical weapon damage by 2."],
+  ["Lantern-Bearer", "Your torch or lantern counts as a shield's off-hand brace (no penalty fighting with a torch); enemies struck with a lit torch take 1d4 fire damage."],
+  ["Lucky Bastard", "Twice per safe rest, reroll any d20 you just rolled (attack, save, or check) and take the higher."],
+  ["Master Craftsman", "Advance one chosen Profession by a full tier early (minimum +2 bonus on all crafting checks for it) and learn a second Profession at Apprentice rank."],
+  ["Polearm Sentinel", "When a foe enters your Reach with a spear, pike or halberd, strike it as a reaction; hit foes stop moving for the turn."],
+  ["Resilient", "+1 to one chosen ability score (max 20) and gain proficiency in saving throws for that ability."],
+  ["Sharpshooter", "Ignore half and three-quarters cover with ranged weapons; attacking at long range imposes no disadvantage."],
+  ["Tough as Nails", "+2 Health per level (retroactive and for every level gained thereafter)."],
+  ["War Caster", "Advantage on Constitution saves to hold Concentration; cast a single-target spell as an opportunity attack."],
+];

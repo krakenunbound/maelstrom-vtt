@@ -4,7 +4,7 @@
 
 export const ATTRIBUTION = "This work is based on Ironsworn, Ironsworn: Delve and Ironsworn: Starforged, created by Shawn Tomkin, and licensed for our use under the Creative Commons Attribution 4.0 International license (https://creativecommons.org/licenses/by/4.0/).";
 export const DATASWORN = "The moves, assets, oracles and Delve's themes and domains come from Datasworn (https://github.com/rsek/datasworn and its community continuation, datasworn-community/official-content), whose schema and code are MIT-licensed; only the parts of its data licensed CC BY 4.0 are included.";
-export const UNOFFICIAL = "This is an unofficial adaptation made for Kraken VTT, compatible with Ironsworn and Ironsworn: Starforged. It is not an official Tomkin Press product, and is not affiliated with or endorsed by Shawn Tomkin or Tomkin Press. It uses no Tomkin Press art, icons or trade dress. The full rulebooks (free to download from the publisher) explain the games in far more depth.";
+export const UNOFFICIAL = "This is an unofficial adaptation made for Maelstrom VTT, compatible with Ironsworn and Ironsworn: Starforged. It is not an official Tomkin Press product, and is not affiliated with or endorsed by Shawn Tomkin or Tomkin Press. It uses no Tomkin Press art, icons or trade dress. The full rulebooks (free to download from the publisher) explain the games in far more depth.";
 
 export const frontPage = (game) => ({
   name: "About This Book",
@@ -15,9 +15,9 @@ ${DATASWORN}
 
 ${UNOFFICIAL}
 
-The rules chapters in this book are Kraken VTT's own short explanation of how to play, written for this adaptation. The moves, assets and oracle tables are Shawn Tomkin's text (CC BY 4.0), lightly reformatted; changes made: links between moves shown as plain names, embedded tables kept as separate oracle tables.
+The rules chapters in this book are Maelstrom VTT's own short explanation of how to play, written for this adaptation. The moves, assets and oracle tables are Shawn Tomkin's text (CC BY 4.0), lightly reformatted; changes made: links between moves shown as plain names, embedded tables kept as separate oracle tables.
 
-${game === "starforged" ? "Starforged's sample foes and setting truths are included as Datasworn gives them, CC BY 4.0." : "Ironsworn's foes, setting truths and the Ironlands atlas are not licensed for this use: the foes and starter scenario in Kraken's books are Kraken's own."}`,
+${game === "starforged" ? "Starforged's sample foes and setting truths are included as Datasworn gives them, CC BY 4.0." : "Ironsworn's foes, setting truths and the Ironlands atlas are not licensed for this use: the foes and starter scenario in Maelstrom's books are Maelstrom's own."}`,
 });
 
 const CORE = (game) => {
@@ -31,7 +31,7 @@ const CORE = (game) => {
 
 You can play alone, with one friend as a pair, or as a group, with or without a game master. Whenever you do something risky the rules give it a **move**: a trigger ("when you...") and what happens on each result. Whenever you wonder what the world holds, you ask an **oracle**: a table that gives you an answer to interpret.
 
-In Kraken, the GM's seat can play a character too: open **Characters** and make one like any player.`,
+In Maelstrom, the GM's seat can play a character too: open **Characters** and make one like any player.`,
     },
     {
       name: "The Action Roll",
@@ -120,7 +120,7 @@ ${sf ? "In control, you **Strike** or **Gain Ground**; in a bad spot, you **Clas
 
 When the track has enough progress, **${sf ? "Take Decisive Action" : "End the Fight"}**: a progress roll against the foe's track${sf ? " (in a bad spot, a strong hit without a match counts as a weak hit, and a weak hit as a miss)" : ""}.
 
-In Kraken the GM puts foes on the **combat tracker**: each shows its rank and its ten-box track; your sheet's combat moves mark progress on the foe you target, and the tracker shows who is ${control === "initiative" ? "holding the initiative" : "in control"}.`,
+In Maelstrom the GM puts foes on the **combat tracker**: each shows its rank and its ten-box track; your sheet's combat moves mark progress on the foe you target, and the tracker shows who is ${control === "initiative" ? "holding the initiative" : "in control"}.`,
     },
     {
       name: "The Oracles",
@@ -129,7 +129,7 @@ In Kraken the GM puts foes on the **combat tracker**: each shows its rank and it
 
 Trust your first instinct, and let the answer surprise you. When no one plays a game master, the oracles and the moves together run the world: the players ask, roll, and agree what it means.
 
-In Kraken, open **Oracles** in the sidebar: every table of the book is there, rolled on the host's dice for the whole table to see; ask the oracle with one click.`,
+In Maelstrom, open **Oracles** in the sidebar: every table of the book is there, rolled on the host's dice for the whole table to see; ask the oracle with one click.`,
     },
     ...(sf
       ? []
@@ -141,14 +141,14 @@ In Kraken, open **Oracles** in the sidebar: every table of the book is there, ro
 
 The theme and domain give the site's **features** (what you find as you go deeper) and **dangers** (what goes wrong). When you are close, **Locate Your Objective** with a progress roll. **Escape the Depths** when you must get out.
 
-In Kraken, the GM's **Delve Sites** tool combines a theme and a domain into the site's feature and danger tables, rolls them, and gives a character the site's progress track.`,
+In Maelstrom, the GM's **Delve Sites** tool combines a theme and a domain into the site's feature and danger tables, rolls them, and gives a character the site's progress track.`,
           },
         ]),
     {
       name: "Making a Character",
       keywords: "character creation wizard stats assets background vow bonds connections",
       text: sf
-        ? `Kraken's wizard follows these steps:
+        ? `Maelstrom's wizard follows these steps:
 
 1. **Stats:** 3, 2, 2, 1 and 1, one to each.
 2. **Paths:** two path assets: who you are and what you can do.
@@ -160,7 +160,7 @@ In Kraken, the GM's **Delve Sites** tool combines a theme and a domain into the 
 8. **Name, pronouns, callsign and look.**
 
 You start with health, spirit and supply at 5 and momentum at +2.`
-        : `Kraken's wizard follows these steps:
+        : `Maelstrom's wizard follows these steps:
 
 1. **Stats:** 3, 2, 2, 1 and 1, one to each.
 2. **Assets:** three, any mix of paths, companions, combat talents and rituals.
@@ -200,7 +200,7 @@ A group of weak foes can be one foe of a higher rank. A big fight can be several
   {
     name: "Without a Game Master",
     keywords: "solo co-op guided gm-less",
-    text: `Ironsworn games play well with no game master. The players make the moves, ask the oracles, and decide together what the answers mean. In Kraken the host can still be a player: whoever hosts makes a character too, rolls oracles in the Oracles window and puts foes on the tracker when a fight starts.
+    text: `Ironsworn games play well with no game master. The players make the moves, ask the oracles, and decide together what the answers mean. In Maelstrom the host can still be a player: whoever hosts makes a character too, rolls oracles in the Oracles window and puts foes on the tracker when a fight starts.
 
 When you are the GM, you are a guide more than an opponent: ask the players what they fear and hope, and use the oracles when you want to be surprised as well.`,
   },

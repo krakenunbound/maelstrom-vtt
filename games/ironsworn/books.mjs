@@ -49,7 +49,7 @@ function reference(game) {
       displayName: `${ruleset} Reference (compatible with ${game === "starforged" ? "Ironsworn: Starforged" : "Ironsworn and Delve"})`,
       category: ruleset,
       ruleset,
-      author: "Shawn Tomkin (CC BY 4.0), adapted for Kraken VTT",
+      author: "Shawn Tomkin (CC BY 4.0), adapted for Maelstrom VTT",
       playersBook: true,
       players: { ironmove: moves, ironasset: assets, ironoracle: oracles },
       reference: [
@@ -105,10 +105,10 @@ const CINDER_BARROW = {
   displayName: "The Cinder Barrow (Ironsworn starter)",
   category: "Ironsworn Adventures",
   ruleset: "Ironsworn",
-  author: "Kraken VTT",
+  author: "Maelstrom VTT",
   gm: {
     encounter: [
-      story(BARROW, "00 About This Scenario", `**The Cinder Barrow** is a short starter for *Ironsworn* (with *Delve*): one to four characters, one or two sessions, with or without a GM. It is Kraken's own, an unofficial adaptation (see the Ironsworn Reference's front page).
+      story(BARROW, "00 About This Scenario", `**The Cinder Barrow** is a short starter for *Ironsworn* (with *Delve*): one to four characters, one or two sessions, with or without a GM. It is Maelstrom's own, an unofficial adaptation (see the Ironsworn Reference's front page).
 
 ${notice}
 
@@ -144,10 +144,10 @@ const SILENT_HULK = {
   displayName: "The Silent Hulk (Starforged starter)",
   category: "Starforged Adventures",
   ruleset: "Starforged",
-  author: "Kraken VTT",
+  author: "Maelstrom VTT",
   gm: {
     encounter: [
-      story(HULK, "00 About This Scenario", `**The Silent Hulk** is a short starter for *Ironsworn: Starforged*: one to four characters, one or two sessions, guided or GM-less. It is Kraken's own, an unofficial adaptation (see the Starforged Reference's front page).
+      story(HULK, "00 About This Scenario", `**The Silent Hulk** is a short starter for *Ironsworn: Starforged*: one to four characters, one or two sessions, guided or GM-less. It is Maelstrom's own, an unofficial adaptation (see the Starforged Reference's front page).
 
 ${notice}
 
@@ -179,10 +179,10 @@ const IRON_GM = {
   displayName: "Ironsworn Foes and Sites",
   category: "Ironsworn",
   ruleset: "Ironsworn",
-  author: "Kraken VTT; Delve's themes and domains by Shawn Tomkin (CC BY 4.0)",
+  author: "Maelstrom VTT; Delve's themes and domains by Shawn Tomkin (CC BY 4.0)",
   gm: { npc: IRON_FOES, irondelve: siteRecords() },
   reference: [
-    { name: "Front Matter", sections: [{ name: "About This Book", pages: [{ name: "About This Book", text: `${notice}\n\nThe foes in this book are Kraken VTT's own. Delve's site themes and domains are Shawn Tomkin's (CC BY 4.0, from Datasworn).` }] }] },
+    { name: "Front Matter", sections: [{ name: "About This Book", pages: [{ name: "About This Book", text: `${notice}\n\nThe foes in this book are Maelstrom VTT's own. Delve's site themes and domains are Shawn Tomkin's (CC BY 4.0, from Datasworn).` }] }] },
     { name: "For the Guide", sections: [{ name: "Running the Game", pages: GM_PAGES("classic") }, { name: "Foes", pages: IRON_FOES.map((item) => ({ name: item.name, keywords: `foe ${item.nature}`, text: item.text })) }] },
     {
       name: "Delve Sites",
@@ -196,7 +196,7 @@ const SF_GM = {
   displayName: "Starforged Foes",
   category: "Starforged",
   ruleset: "Starforged",
-  author: "Shawn Tomkin (CC BY 4.0), adapted for Kraken VTT",
+  author: "Shawn Tomkin (CC BY 4.0), adapted for Maelstrom VTT",
   gm: { npc: SF_FOES },
   reference: [
     { name: "Front Matter", sections: [{ name: "About This Book", pages: [{ name: "About This Book", text: `${notice}\n\nThe sample foes are Shawn Tomkin's (CC BY 4.0, from Datasworn).` }] }] },

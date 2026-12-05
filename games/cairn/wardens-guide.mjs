@@ -128,7 +128,7 @@ export const WARDENS_GUIDE = illustrated({
   displayName: "Cairn Warden's Guide",
   category: "Cairn",
   ruleset: RULESET,
-  author: "Yochai Gal (adapted for Kraken VTT)",
+  author: "Yochai Gal (adapted for Maelstrom VTT)",
   gm: { npc: BESTIARY, item: [...SPELLBOOKS, ...RELICS], tables: TABLES },
   reference: [
     ...FILES.slice(0, 2).map(([name, file]) => chapter(name, `wardens-guide/${file}`)),

@@ -311,7 +311,9 @@ export type SoundItem = { id: string; kind: string; group: string; name: string 
 export type SoundLibrary = { sounds: SoundItem[]; groups: { id: string; count: number }[]; folder: string; triggers?: SoundTrigger[]; packTriggers?: SoundTrigger[]; packs?: SoundPackInfo[] };
 // Bookkeeping, each part the GM may switch off (electron/bookkeeping.cjs); variant: 5E variant encumbrance.
 export type BookkeepingOptions = { ammo: boolean; consumables: boolean; rations: boolean; light: boolean; encumbrance: boolean; variant: boolean };
-export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; tokenShape?: "circle" | "square" | "hex" | "none"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; allowPlayerManualDice?: boolean; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; rules?: Record<string, string | boolean> };
+export type TorchTimerItem = { tokenId: string; name: string; light: string; totalMs: number; leftMs: number };
+export type TorchesState = { items: TorchTimerItem[]; paused: boolean; syncedAt: number };
+export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; torchTimer?: number; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; tokenShape?: "circle" | "square" | "hex" | "none"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; allowPlayerManualDice?: boolean; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; rules?: Record<string, string | boolean> };
 // The D&D 3.5E character wizard's options (the GM's, as FG's KrakenCharWizard35E).
 export type Wizard35Options = { methods: number[]; rollLock: boolean; lowReroll: boolean; vault: boolean };
 // The AD&D 2E character wizard's options (the GM's): ability rolls once only, the PHB methods allowed, gold above 1st level.
@@ -542,6 +544,7 @@ export function useSession() {
   // The campaign's calendar: today, the time, and the notes this seat may read.
   const [calendar, setCalendar] = useState<CalendarView | null>(null);
   const [clocks, setClocks] = useState<ClocksView>({ clocks: [], score: { phase: "free", position: "risky", effect: "standard", target: "", targetTier: 0, plan: "", detail: "", engagement: null } });
+  const [torches, setTorches] = useState<TorchesState>({ items: [], paused: false, syncedAt: Date.now() });
   const [readAloudNow, setReadAloudNow] = useState<ReadAloud | null>(null);
   // The read-alouds of this sitting, oldest first (the Read aloud window lists them).
   const [readAloudLog, setReadAloudLog] = useState<ReadAloud[]>([]);
@@ -793,6 +796,7 @@ export function useSession() {
             // A new table: no read-aloud left over from the last.
             setReadAloudNow(null);
             if (msg.options) setOptions(msg.options as TableOptions);
+            if (Array.isArray(msg.torches)) setTorches({ items: msg.torches as TorchTimerItem[], paused: Boolean((msg.options as TableOptions | undefined)?.paused), syncedAt: Date.now() });
             setChat((msg.chat as ChatLine[]) ?? []);
             if (msg.books) setBookShelf(msg.books as BookShelf);
             if (Array.isArray(msg.quickSlots)) setQuickSlotsState(msg.quickSlots as (QuickSlot | null)[]);
@@ -859,6 +863,7 @@ export function useSession() {
             setReadAloudLog((current) => [...current, item].slice(-30));
           }
           if (msg.type === "options" && msg.options) setOptions(msg.options as TableOptions);
+          if (msg.type === "torches" && Array.isArray(msg.torches)) setTorches({ items: msg.torches as TorchTimerItem[], paused: Boolean(msg.paused), syncedAt: Date.now() });
           if (msg.type === "typing") {
             if (gmTypingTimer.current) window.clearTimeout(gmTypingTimer.current);
             setGmTyping(Boolean(msg.on));
@@ -1718,6 +1723,7 @@ export function useSession() {
     [send],
   );
   const setTableOptions = useCallback((patch: Partial<TableOptions>) => send({ type: "table-options", options: patch }), [send]);
+  const torchAction = useCallback((action: "relight" | "snuff", tokenId: string) => send({ type: "torch-action", action, tokenId }), [send]);
   // member: that character alone (FG's XP dropped on a PC); none: the party, split.
   const partyAwardXP = useCallback((xp: number, member?: string) => send({ type: "party-award-xp", xp, ...(member ? { member } : {}) }), [send]);
   // FG's Party Attack: a d20 + bonus at each member's AC.
@@ -1793,6 +1799,8 @@ export function useSession() {
   return {
     options,
     setTableOptions,
+    torches,
+    torchAction,
     connected,
     connecting,
     reconnecting,

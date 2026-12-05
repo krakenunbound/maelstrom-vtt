@@ -61,13 +61,13 @@ try {
   // Its books, shipped with Kraken: the shelf holds them (and no other game's), all made active.
   const listed = await tool("kraken_books", { action: "list" });
   const shelf = Array.isArray(listed) ? listed : listed.books ?? [];
-  const ours = ["Descending Darkness Player's Handbook", "Descending Darkness Bestiary", "The Empty Watchtower (Descending Darkness)"].map((title) => shelf.find((item) => item.title === title));
-  assert(ours.every(Boolean), `its three books on the shelf: ${shelf.map((item) => item.title).join(", ")}`);
+  const ours = ["Descending Darkness Player's Handbook", "Descending Darkness Game Master's Guide", "Descending Darkness Bestiary", "The Empty Watchtower (Descending Darkness)"].map((title) => shelf.find((item) => item.title === title));
+  assert(ours.every(Boolean), `its four books on the shelf: ${shelf.map((item) => item.title).join(", ")}`);
   assert(!shelf.some((item) => /5E SRD|Castles|Player's Handbook v1/.test(item.title)), "no other game's books");
   assert(ours.every((book) => book.cover), `each book has its cover: ${JSON.stringify(ours.map((book) => book.cover))}`);
   for (const book of ours) await tool("kraken_books", { action: "activate", book: book.id });
   const classes = (await tool("kraken_records_list", { type: "class" })).records ?? (await tool("kraken_records_list", { type: "class" }));
-  assert((Array.isArray(classes) ? classes : []).length === 7, `seven classes: ${JSON.stringify(classes).slice(0, 200)}`);
+  assert((Array.isArray(classes) ? classes : []).length === 12, `twelve classes: ${JSON.stringify(classes).slice(0, 200)}`);
 
   // A test player makes a dwarf in the wizard.
   browser = await chromium.launch({ args: ["--mute-audio"], executablePath: CHROME, headless: true });
@@ -83,13 +83,13 @@ try {
   await seat.waitForSelector('[data-wizard="descending"]', { timeout: 10000 });
   const wizard = '[data-wizard="descending"]';
   assert((await seat.textContent(`${wizard} header`)).includes("New Descending Darkness character"), "the wizard is Descending Darkness's");
-  // FG 5E's wizard, tab by tab: the Kin tab first here (a dwarf), then the classes it may take.
+  // FG 5E's wizard, tab by tab: the Race tab first here (a dwarf), then the classes it may take.
   await seat.click(`${wizard} [data-wizard-tab="species"]`);
-  assert((await seat.textContent(`${wizard} [data-wizard-tab="species"]`)).includes("Kin"), "the Species tab says Kin");
+  assert((await seat.textContent(`${wizard} [data-wizard-tab="species"]`)).includes("Race"), "the Species tab says Race");
   await seat.click(`${wizard} [data-species="Dwarf"]`);
   await seat.click(`${wizard} [data-wizard-tab="class"]`);
   const open = await seat.$$eval(`${wizard} button[data-class]:not([disabled])`, (buttons) => buttons.map((button) => button.getAttribute("data-class")).join());
-  assert(open === "Cleric,Fighter,Thief", `a dwarf may be a cleric, fighter or thief: ${open}`);
+  assert(open === "Barbarian,Cleric,Fighter,Thief", `a dwarf may be a barbarian, cleric, fighter or thief: ${open}`);
   await seat.click(`${wizard} [data-class="Fighter"]`);
   // Not Athletics: the Grave Digger background chosen below gives it, and the wizard then takes it out of the class's choice.
   await seat.selectOption(`${wizard} select[data-decision="class:proficiencies:skill:0"]`, { label: "Survival" });
@@ -114,7 +114,7 @@ try {
   await seat.waitForSelector('[data-ruleset="descending"]', { timeout: 15000 });
   const sheet = seat.locator('[data-ruleset="descending"]');
   const text = await sheet.textContent();
-  assert(/Defense/.test(text) && /Health/.test(text) && /Kin/.test(text), "the sheet says Defense, Health and Kin");
+  assert(/Defense/.test(text) && /Health/.test(text) && /Race/.test(text), "the sheet says Defense, Health and Race");
   assert(await sheet.locator('[data-stat="dread"] button').count() === 6, "the Dread track");
   const brenna = (await tool("kraken_records_list", { type: "character" })).records?.find?.((item) => item.name === "Brenna") ?? null;
   const record = brenna ?? (await tool("kraken_characters", {})).characters?.find?.((item) => item.name === "Brenna");
@@ -188,7 +188,7 @@ try {
   const chat = (await tool("kraken_chat_log", { lines: 40 }).catch(() => ({ lines: [] }))).lines ?? [];
   await page.screenshot({ path: path.join(tmpdir(), "kraken-descending-combat.png") });
   assert(failures.length === 0, `page errors: ${failures.join(" | ")}`);
-  console.log(`ok descending ui: a Descending Darkness campaign's shelf has its three books (no other game's), made active (7 classes); a test player makes a dwarf fighter tab by tab in the 5E wizard (only Cleric, Fighter, Thief offered; 17 to start; Con 15, Cha 7; kits A and 10 gc; Health 13, Defense 18; Defense, Health, Kin and Dread on the sheet; Shaken at 3); The Empty Watchtower's maps with ${walls.total} walls and ${(map.doors ?? []).length} doors on the yard; the Ash Wolves encounter onto the tracker (three, Health 11, Defense 13); the Grave Hound (Health 32, Defense 13); at 0 Health she is Dying, bleeds 1 at her turn, is steadied (Wisdom 12) and bleeds no more. ${path.join(tmpdir(), "kraken-descending-sheet.png")} ${chat.length ? "" : ""}`);
+  console.log(`ok descending ui: a Descending Darkness campaign's shelf has its four books (no other game's), made active (12 classes); a test player makes a dwarf fighter tab by tab in the 5E wizard (only Barbarian, Cleric, Fighter, Thief offered; 17 to start; Con 15, Cha 7; kits A and 10 gc; Health 13, Defense 18; Defense, Health, Race and Dread on the sheet; Shaken at 3); The Empty Watchtower's maps with ${walls.total} walls and ${(map.doors ?? []).length} doors on the yard; the Ash Wolves encounter onto the tracker (three, Health 11, Defense 13); the Grave Hound (Health 32, Defense 13); at 0 Health she is Dying, bleeds 1 at her turn, is steadied (Wisdom 12) and bleeds no more. ${path.join(tmpdir(), "kraken-descending-sheet.png")} ${chat.length ? "" : ""}`);
 } finally {
   await browser?.close();
   child.kill();

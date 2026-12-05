@@ -111,7 +111,7 @@ export const LAMP_IN_THE_ROCK = {
   displayName: "A Lamp in the Rock (Apeira Astra)",
   category: "Apeira Astra Adventures",
   ruleset: RULESET,
-  author: "Kraken VTT",
+  author: "The Kraken",
   gm: {
     encounter: STORY,
     battle: [

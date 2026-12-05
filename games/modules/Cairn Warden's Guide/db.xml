@@ -21974,7 +21974,7 @@
 			</p0222>
 			<p0223>
 				<name type="string">Credits and License</name>
-				<text type="formattedtext"><p><b>Cairn Warden's Guide</b></p><p>Cairn Second Edition by Yochai Gal, https://cairnrpg.com, licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/. This book is an adaptation made for Kraken VTT: the text of the official Markdown (github.com/yochaigal/cairn), its pages split into a reference book, its tables made into rollable tables and its items, backgrounds and creatures into records; pictures and the website's links left out. It is shared under the same licence (games/cairn/LICENSE.md).</p><p>Kraken VTT's own code is not covered by this licence; only the Cairn text and its adaptations are.</p></text>
+				<text type="formattedtext"><p><b>Cairn Warden's Guide</b></p><p>Cairn Second Edition by Yochai Gal, https://cairnrpg.com, licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/. This book is an adaptation made for Maelstrom VTT: the text of the official Markdown (github.com/yochaigal/cairn), its pages split into a reference book, its tables made into rollable tables and its items, backgrounds and creatures into records; pictures and the website's links left out. It is shared under the same licence (games/cairn/LICENSE.md).</p><p>Maelstrom VTT's own code is not covered by this licence; only the Cairn text and its adaptations are.</p></text>
 			</p0223>
 		</refmanualdata>
 	</reference>

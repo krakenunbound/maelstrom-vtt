@@ -80,7 +80,7 @@ const sheet = {
 export default {
   id: "fate",
   names: ["Fate Core", "Fate Accelerated"],
-  blurb: "Fate Core System (Evil Hat, CC BY 3.0): four Fate dice and the ladder, aspects invoked and compelled with fate points, a pyramid of skills, stunts, stress and consequences, conflicts in shifts. Its book, the Toolkit and Adversaries and a starter scenario come with Kraken.",
+  blurb: "Fate Core System (Evil Hat, CC BY 3.0): four Fate dice and the ladder, aspects invoked and compelled with fate points, a pyramid of skills, stunts, stress and consequences, conflicts in shifts. Its book, the Toolkit and Adversaries and a starter scenario come with Maelstrom VTT.",
   engine: "shared/fate/rules.mjs",
   host: { module: "electron/fate.cjs", message: "fate", tool: "kraken_fate" },
   records: { fateskill: { label: "Skills" }, fatestunt: { label: "Stunts" }, npc: { label: "NPCs" }, pregencharsheet: { label: "Pregenerated Characters" } },
@@ -102,7 +102,7 @@ export default {
   strips: ["fate.sceneAspects"],
   variants: {
     "Fate Accelerated": {
-      blurb: "Fate Accelerated Edition (Evil Hat, CC BY 3.0): Fate with six approaches (Careful, Clever, Flashy, Forceful, Quick, Sneaky) instead of skills, three stress boxes, a character in minutes. Its book, the Toolkit and Adversaries and a starter scenario come with Kraken.",
+      blurb: "Fate Accelerated Edition (Evil Hat, CC BY 3.0): Fate with six approaches (Careful, Clever, Flashy, Forceful, Quick, Sneaky) instead of skills, three stress boxes, a character in minutes. Its book, the Toolkit and Adversaries and a starter scenario come with Maelstrom VTT.",
       records: { fateskill: { label: "Approaches" } },
       features: ["fatePoints", "stressConsequences", "sceneAspects", "approaches"],
       party: { currency: [], xp: "milestone", groupCheck: { stats: APPROACHES } },

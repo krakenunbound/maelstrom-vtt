@@ -71,12 +71,12 @@ export const GM_GUIDE = illustrated({
   displayName: MODULE,
   category: "Basic Fantasy",
   ruleset: RULESET,
-  author: "Chris Gonnerman (Basic Fantasy RPG); arranged for Kraken VTT",
+  author: "Chris Gonnerman (Basic Fantasy RPG); arranged for Maelstrom VTT",
   gm: { npc: MONSTERS, item: MAGIC_ITEMS },
   reference: [
     credits(`The **Basic Fantasy Game Master's Guide** holds the Game Master's chapters of the *Basic Fantasy Role-Playing Game*, 4th Edition: the monsters, treasure and magic items, managing encounters and crafting adventures.
 
-In Kraken every monster is an NPC record: drag one onto the combat tracker or the map. Its hit dice are rolled for its hit points, its attacks use the attack bonus for its hit dice against the target's Armor Class, it saves as its listed class and level, and the tracker's Morale button rolls 2d6 against its morale.`),
+In Maelstrom every monster is an NPC record: drag one onto the combat tracker or the map. Its hit dice are rolled for its hit points, its attacks use the attack bonus for its hit dice against the target's Armor Class, it saves as its listed class and level, and the tracker's Morale button rolls 2d6 against its morale.`),
     { name: "Monsters", sections: [chapter(chapters, "monsters"), { name: "Monster Index", pages: [{ name: "All Monsters", keywords: "monsters index", text: md(`Each monster is a record in this book's NPC list (its stat block and description). ${MONSTERS.length} monsters:\n\n${MONSTERS.map((monster) => monster.name).join(", ")}.`) }] }] },
     { name: "Treasure", sections: [chapter(chapters, "treasure"), chapter(chapters, "magicitems")] },
     { name: "GM Information", sections: [chapter(chapters, "gm01"), chapter(chapters, "gm02")] },

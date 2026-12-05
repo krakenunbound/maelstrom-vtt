@@ -3,6 +3,6 @@
 	<name type="string">The Silent Hulk</name>
 	<displayname type="string">The Silent Hulk (Starforged starter)</displayname>
 	<category type="string">Starforged Adventures</category>
-	<author type="string">Kraken VTT</author>
+	<author type="string">Maelstrom VTT</author>
 	<ruleset type="string">Starforged</ruleset>
 </root>

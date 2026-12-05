@@ -3,6 +3,6 @@
 	<name type="string">Fate Toolkit and Adversaries</name>
 	<displayname type="string">Fate Toolkit and Adversaries (GM)</displayname>
 	<category type="string">Fate GM</category>
-	<author type="string">Evil Hat Productions (SRDs, CC BY 3.0; adapted for Kraken VTT)</author>
+	<author type="string">Evil Hat Productions (SRDs, CC BY 3.0; adapted for Maelstrom VTT)</author>
 	<ruleset type="string">Fate</ruleset>
 </root>

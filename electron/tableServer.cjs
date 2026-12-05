@@ -443,6 +443,9 @@ function savedOptions(value) {
     // active player's screen; at zero a chime and "Time", and the turn passes on only if turnTimerEnd is ticked too.
     ...(Number(options.turnTimer) >= 5 ? { turnTimer: Math.min(3600, Math.round(Number(options.turnTimer))) } : {}),
     ...(options.turnTimerEnd ? { turnTimerEnd: true } : {}),
+    // Torch timer (Settings > Bookkeeping): real-time minutes a torch lasts (classic TTRPG: 60 min / 1 hour;
+    // lanterns last 4x). Auto-extinguishes the token's light at zero; pauses when the game is paused.
+    ...(Number(options.torchTimer) >= 1 ? { torchTimer: Math.min(480, Math.round(Number(options.torchTimer))) } : {}),
     woundCategories: options.woundCategories === "detailed" ? "detailed" : "simple",
     healthColors: options.healthColors === "tiered" ? "tiered" : "gradient",
     turnEffects: ["all", "conditions", "off"].includes(options.turnEffects) ? options.turnEffects : "conditions",
@@ -1123,6 +1126,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       turnClock = { key: "", startedAt: 0 };
       sendCombat();
     }
+    if ("torchTimer" in next || options.paused !== wasPaused) {
+      if ("torchTimer" in next) torchClocks.clear();
+      syncTorches(true);
+    }
     return options;
   }
   // The seat whose request is being handled now (and when).
@@ -1705,12 +1712,98 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       }
     }
   }
+  // Torch timer (table option torchTimer, in minutes): tracks active lit tokens on the current map,
+  // counts down in real time (pausing while the game is paused), warns when flickering low, and
+  // automatically snuffs the token's light when time expires. Classic TTRPG default: 60 min torch, 4x lantern.
+  const torchClocks = new Map();
+  let torchLastTick = Date.now();
+  let torchLastBroadcast = 0;
+  function torchDurationMs(lightName) {
+    const baseMin = Number(options.torchTimer) || 0;
+    if (baseMin <= 0) return 0;
+    const mult = /\b(lantern|lamp)\b/i.test(String(lightName ?? "")) ? 4 : 1;
+    return baseMin * mult * 60 * 1000;
+  }
+  function torchListFor(client) {
+    if (!(Number(options.torchTimer) > 0)) return [];
+    const dm = client?.role === "dm";
+    const list = [];
+    for (const item of torchClocks.values()) {
+      if (!dm && item.hidden) continue;
+      list.push({ tokenId: item.tokenId, name: item.name, light: item.lightName, totalMs: item.totalMs, leftMs: Math.max(0, Math.round(item.leftMs)) });
+    }
+    list.sort((a, b) => a.leftMs - b.leftMs);
+    return list;
+  }
+  function sendTorches() {
+    torchLastBroadcast = Date.now();
+    for (const [ws, client] of clients) {
+      send(ws, { type: "torches", torches: torchListFor(client), paused: Boolean(options.paused) });
+    }
+  }
+  function syncTorches(forceBroadcast = false) {
+    const now = Date.now();
+    const dt = Math.min(5000, Math.max(0, now - torchLastTick));
+    torchLastTick = now;
+    if (!(Number(options.torchTimer) > 0)) {
+      const had = torchClocks.size > 0;
+      torchClocks.clear();
+      if (had || forceBroadcast) sendTorches();
+      return;
+    }
+    const tokens = map.tokens();
+    const seen = new Set();
+    let changed = false;
+    let mapChanged = false;
+    for (const token of tokens) {
+      if (!token.light) continue;
+      seen.add(token.id);
+      const lightName = String(token.light.name || "Torch");
+      const existing = torchClocks.get(token.id);
+      if (!existing || existing.lightName !== lightName) {
+        const totalMs = torchDurationMs(lightName);
+        torchClocks.set(token.id, { tokenId: token.id, name: token.name || "Token", lightName, totalMs, leftMs: totalMs, warned: false, hidden: Boolean(token.hidden) });
+        changed = true;
+      } else {
+        existing.name = token.name || existing.name;
+        existing.hidden = Boolean(token.hidden);
+        if (!options.paused && dt > 0) {
+          existing.leftMs -= dt;
+          const warnAt = Math.min(10 * 60 * 1000, existing.totalMs * 0.25);
+          if (!existing.warned && existing.leftMs > 0 && existing.leftMs <= warnAt) {
+            existing.warned = true;
+            addChat({ id: "table", from: "Light", text: `${existing.name}'s ${existing.lightName} flickers low.`, at: now, kind: "story", ...(existing.hidden ? { secret: true } : {}) });
+            changed = true;
+          }
+          if (existing.leftMs <= 0) {
+            torchClocks.delete(token.id);
+            map.update(token.id, { light: null }, { role: "dm" });
+            addChat({ id: "table", from: "Light", text: `${existing.name}'s ${existing.lightName} gutters out into darkness.`, at: now, kind: "story", ...(existing.hidden ? { secret: true } : {}) });
+            changed = true;
+            mapChanged = true;
+          }
+        }
+      }
+    }
+    for (const id of [...torchClocks.keys()]) {
+      if (!seen.has(id)) {
+        torchClocks.delete(id);
+        changed = true;
+      }
+    }
+    if (mapChanged) sendMaps();
+    if (changed || forceBroadcast || (torchClocks.size > 0 && now - torchLastBroadcast >= 15000)) sendTorches();
+  }
+  const torchInterval = setInterval(() => syncTorches(false), 1000);
+  torchInterval.unref?.();
+
   function sendMaps() {
     if (mapsPending) return;
     mapsPending = true;
     setImmediate(() => {
       mapsPending = false;
       floatScan();
+      syncTorches(false);
       let explored = false;
       for (const [ws, client] of clients) {
         if (client.role !== "dm") {
@@ -3363,6 +3456,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           clocks: clocks.view(seatOf(client)),
           chat: forPlayer(client, chatFor(client)),
           options: optionsOut(),
+          torches: torchListFor(client),
           soundscape: scapeOut(),
           books: shelfView(client),
           quickSlots: slotsFor(client),
@@ -3652,6 +3746,31 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           setOptions(msg.options);
         } catch (error) {
           send(ws, { type: "error", reason: error instanceof Error ? error.message : "Not allowed." });
+        }
+        return;
+      }
+
+      if (msg.type === "torch-action") {
+        if (client.role !== "dm") return;
+        const tokenId = String(msg.tokenId ?? "");
+        const action = String(msg.action ?? "");
+        const token = map.tokens().find((item) => item.id === tokenId);
+        if (!token) return;
+        if (action === "relight" && token.light) {
+          const lightName = String(token.light.name || "Torch");
+          const totalMs = torchDurationMs(lightName);
+          if (totalMs > 0) {
+            torchClocks.set(token.id, { tokenId: token.id, name: token.name || "Token", lightName, totalMs, leftMs: totalMs, warned: false, hidden: Boolean(token.hidden) });
+            addChat({ id: "table", from: "Light", text: `${token.name}'s ${lightName} burns fresh.`, at: Date.now(), kind: "story", ...(token.hidden ? { secret: true } : {}) });
+            sendTorches();
+          }
+        } else if (action === "snuff" && token.light) {
+          const lightName = String(token.light.name || "Torch");
+          torchClocks.delete(token.id);
+          map.update(token.id, { light: null }, { role: "dm" });
+          addChat({ id: "table", from: "Light", text: `${token.name}'s ${lightName} is snuffed out.`, at: Date.now(), kind: "story", ...(token.hidden ? { secret: true } : {}) });
+          sendMaps();
+          sendTorches();
         }
         return;
       }
@@ -5877,6 +5996,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     },
     stop() {
       clearInterval(heartbeat);
+      clearInterval(torchInterval);
       if (turnAlarm) clearTimeout(turnAlarm);
       // The sitting's chat into the Session Log's archive.
       try {

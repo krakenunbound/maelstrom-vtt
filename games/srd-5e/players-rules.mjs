@@ -21,7 +21,7 @@ export const PLAYERS_RULES = illustrated({
   displayName: PLAYERS,
   category: CATEGORY,
   ruleset: RULESET,
-  author: "Kraken VTT",
+  author: "Maelstrom VTT",
   playersBook: true,
   players: {
     class: CLASSES,

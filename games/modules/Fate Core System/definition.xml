@@ -3,6 +3,6 @@
 	<name type="string">Fate Core System</name>
 	<displayname type="string">Fate Core System (Player's Reference)</displayname>
 	<category type="string">Fate</category>
-	<author type="string">Evil Hat Productions (SRD, CC BY 3.0; adapted for Kraken VTT)</author>
+	<author type="string">Evil Hat Productions (SRD, CC BY 3.0; adapted for Maelstrom VTT)</author>
 	<ruleset type="string">Fate Core</ruleset>
 </root>

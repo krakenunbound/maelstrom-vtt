@@ -4,7 +4,7 @@
 		<category name="The Brine Street Job">
 			<e00aboutthisscore>
 				<name type="string">00 About This Score</name>
-				<text type="formattedtext"><p><i>A short starter score of Kraken's own for Forged in the Dark, for a new crew of three to five scoundrels at Tier 0.</i> It plays in one session: free play to take the job, a plan and the engagement roll, the score itself, and the first downtime.</p><p>It uses the GM's Score panel (position, effect, the engagement roll) and the Clocks window (its clocks: Counting-house Alert, The Vault Door, First Light, and The Grey Lanterns Strike if the rival gang comes). Its map, Brine Street Counting-house, has its walls and doors.</p></text>
+				<text type="formattedtext"><p><i>A short starter score of Maelstrom's own for Forged in the Dark, for a new crew of three to five scoundrels at Tier 0.</i> It plays in one session: free play to take the job, a plan and the engagement roll, the score itself, and the first downtime.</p><p>It uses the GM's Score panel (position, effect, the engagement roll) and the Clocks window (its clocks: Counting-house Alert, The Vault Door, First Light, and The Grey Lanterns Strike if the rival gang comes). Its map, Brine Street Counting-house, has its walls and doors.</p></text>
 			</e00aboutthisscore>
 			<e01thejob>
 				<name type="string">01 The Job</name>
@@ -28,7 +28,7 @@
 			</e05payoffanddowntime>
 			<e06creditsandlicense>
 				<name type="string">06 Credits and License</name>
-				<text type="formattedtext"><p><b>The Brine Street Job</b></p><p>This work is based on Blades in the Dark (found at http://www.bladesinthedark.com/), product of One Seven Design, developed and authored by John Harper, and licensed for our use under the Creative Commons Attribution 3.0 Unported license (http://creativecommons.org/licenses/by/3.0/).</p><p>Kraken VTT's own text in this book (the playbooks, crew types, items, people and places of Brackwater) is shared under the same licence, CC BY 3.0. See games/forged-dark/LICENSE.md.</p></text>
+				<text type="formattedtext"><p><b>The Brine Street Job</b></p><p>This work is based on Blades in the Dark (found at http://www.bladesinthedark.com/), product of One Seven Design, developed and authored by John Harper, and licensed for our use under the Creative Commons Attribution 3.0 Unported license (http://creativecommons.org/licenses/by/3.0/).</p><p>Maelstrom VTT's own text in this book (the playbooks, crew types, items, people and places of Brackwater) is shared under the same licence, CC BY 3.0. See games/forged-dark/LICENSE.md.</p></text>
 			</e06creditsandlicense>
 		</category>
 	</encounter>
@@ -40,7 +40,7 @@
 				<quality type="number">2</quality>
 				<type type="string">NPC</type>
 				<text type="string">A round, polite old fence and broker of secrets, who never raises her voice and never forgets a debt. The crew's client.</text>
-				<description type="formattedtext"><p><b>The Widow's Hand.</b> A round, polite old fence and broker of secrets, who never raises her voice and never forgets a debt. The crew's client.</p><p><i>Quality 2.</i> Kraken's own character for The Brine Street Job.</p></description>
+				<description type="formattedtext"><p><b>The Widow's Hand.</b> A round, polite old fence and broker of secrets, who never raises her voice and never forgets a debt. The crew's client.</p><p><i>Quality 2.</i> Maelstrom's own character for The Brine Street Job.</p></description>
 				<picture type="string">images/npc/mother-corvane.webp@The Brine Street Job</picture>
 				<token type="string">tokens/mother-corvane.webp@The Brine Street Job</token>
 			</mothercorvane>
@@ -50,7 +50,7 @@
 				<quality type="number">2</quality>
 				<type type="string">NPC</type>
 				<text type="string">The counting-house's night captain: tired, bitter, underpaid, and fond of the bottle. Can be bribed (2 coin) before the alarm; after it, he fights.</text>
-				<description type="formattedtext"><p><b>The Harbor Watch (hired by the Tallow Guild).</b> The counting-house's night captain: tired, bitter, underpaid, and fond of the bottle. Can be bribed (2 coin) before the alarm; after it, he fights.</p><p><i>Quality 2.</i> Kraken's own character for The Brine Street Job.</p></description>
+				<description type="formattedtext"><p><b>The Harbor Watch (hired by the Tallow Guild).</b> The counting-house's night captain: tired, bitter, underpaid, and fond of the bottle. Can be bribed (2 coin) before the alarm; after it, he fights.</p><p><i>Quality 2.</i> Maelstrom's own character for The Brine Street Job.</p></description>
 				<picture type="string">images/npc/captain-merrow-haske.webp@The Brine Street Job</picture>
 				<token type="string">tokens/captain-merrow-haske.webp@The Brine Street Job</token>
 			</captainmerrowhaske>
@@ -60,7 +60,7 @@
 				<quality type="number">2</quality>
 				<type type="string">NPC</type>
 				<text type="string">The Guild's ledger-master, who sleeps upstairs over the counting room. Vain, frightened, and the only one with the vault key (on a chain at his neck).</text>
-				<description type="formattedtext"><p><b>The Tallow Guild.</b> The Guild's ledger-master, who sleeps upstairs over the counting room. Vain, frightened, and the only one with the vault key (on a chain at his neck).</p><p><i>Quality 2.</i> Kraken's own character for The Brine Street Job.</p></description>
+				<description type="formattedtext"><p><b>The Tallow Guild.</b> The Guild's ledger-master, who sleeps upstairs over the counting room. Vain, frightened, and the only one with the vault key (on a chain at his neck).</p><p><i>Quality 2.</i> Maelstrom's own character for The Brine Street Job.</p></description>
 				<picture type="string">images/npc/master-aldous-fenwick.webp@The Brine Street Job</picture>
 				<token type="string">tokens/master-aldous-fenwick.webp@The Brine Street Job</token>
 			</masteraldousfenwick>
@@ -70,7 +70,7 @@
 				<quality type="number">2</quality>
 				<type type="string">NPC</type>
 				<text type="string">Four or five hired guards with cudgels, pistols and a bell. A small gang: quality 2, scale 1.</text>
-				<description type="formattedtext"><p><b>The Tallow Guild.</b> Four or five hired guards with cudgels, pistols and a bell. A small gang: quality 2, scale 1.</p><p><i>Quality 2.</i> Kraken's own character for The Brine Street Job.</p></description>
+				<description type="formattedtext"><p><b>The Tallow Guild.</b> Four or five hired guards with cudgels, pistols and a bell. A small gang: quality 2, scale 1.</p><p><i>Quality 2.</i> Maelstrom's own character for The Brine Street Job.</p></description>
 				<kind type="string">gang</kind>
 				<scale type="number">1</scale>
 				<picture type="string">images/npc/night-guards.webp@The Brine Street Job</picture>
@@ -82,7 +82,7 @@
 				<quality type="number">1</quality>
 				<type type="string">NPC</type>
 				<text type="string">Three young toughs with knives and lanterns, led by a girl called Wick. A small gang: quality 1, scale 1.</text>
-				<description type="formattedtext"><p><b>The Grey Lanterns.</b> Three young toughs with knives and lanterns, led by a girl called Wick. A small gang: quality 1, scale 1.</p><p><i>Quality 1.</i> Kraken's own character for The Brine Street Job.</p></description>
+				<description type="formattedtext"><p><b>The Grey Lanterns.</b> Three young toughs with knives and lanterns, led by a girl called Wick. A small gang: quality 1, scale 1.</p><p><i>Quality 1.</i> Maelstrom's own character for The Brine Street Job.</p></description>
 				<kind type="string">gang</kind>
 				<scale type="number">1</scale>
 				<picture type="string">images/npc/grey-lanterns-toughs.webp@The Brine Street Job</picture>
