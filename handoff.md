@@ -14,8 +14,14 @@ picks it up, and how maelstromvtt.com gets updated. Older handoffs are in git hi
 - Newest release: **v1.0.1**, "The last of the list" (2026-12-04), a full release (not a
   prerelease), after **v1.0.0**, "The first full release" (same day). Both built from clean
   checkouts of their tags. `package.json` says 1.0.1; `build.publish.releaseType` is `release`.
-- `main` is pushed. Work since 1.0.1 (the investigator profile, 13 SRD pictures restored, the
-  agent guides in `skills/`) is in CHANGELOG.md under **`## Next`**.
+- `main` is ahead of `origin/main` (local commit `a441d118` + this handoff update, not pushed yet).
+  Work since 1.0.1 is in CHANGELOG.md under **`## Next`**, including the latest v1 polish pass:
+  - **Realistic 3D dice physics & no post-roll auto-twist** (`src/dice/models.ts`, `src/dice/throw.ts`, `src/dice/DiceLayer.tsx`): analytical `CANNON.Box` collider for d6, merged 12-pentagon collider for d12, tuned gravity/solver/felt/rail contact materials, natural throw arcs and rolling resistance, and removal of the post-landing upright yaw rotation (combat's End Turn button is untouched).
+  - **Themed Three.js dice particle trails + Settings toggle** (`src/dice/effects.ts`, `src/dice/diceStore.ts`, `src/dice/DiceWindow.tsx`, `src/ui/Settings.tsx`, `electron/prefs.cjs`): custom procedural sprite families per theme (snowflakes, celestial starbursts, arcane runes, flames/embers, musical notes, plasma ion streaks, smoke, sparks), bounce impact puffs, settle rings, and a persistent **Dice trails** toggle under Settings > Dice and Settings > You.
+  - **Stacked spell cards with grey-out cycling & rest restore** (`shared/cards/cards.mjs`, `src/cards/CardsWindow.tsx`, `src/cards/cards.css`): multi-cast spells (slot pools and 2E/BFRPG memorized copies) render as a visual stack with peeking corners and a `left/total` badge; casting sweeps the spent greyed-out copy to the back while the next coloured card rises to the top; `restChanges()` now restores `pactslots`, `spellrows.*.cast`, and `spellcasting[].used`; `FitHand` padding/zoom fixed so bottom card rows don't clip.
+  - **21 v1 bug-hunt fixes** across cards, dice/WebGL, combat rules, table visibility, map gestures, and UI/session sync (details in commit `a441d118` and CHANGELOG `## Next`).
+  - **ElevenLabs SFX sound pack** generated and installed in the user's local Sound Packs folder (`Maelstrom-Sounds-Tabletop-Action-Triggers.kpack`, 80 clips + 18 chat triggers — never commit `.kpack` files).
+  - **Next immediate step for the new session:** Launch Maelstrom VTT visibly on the GM's desktop (`npm run launch` / `electron .`) so the GM can live-test the new dice physics, themed trails toggle, and stacked spell cards, then apply any feel/visual tweaks the GM wants before pushing or cutting a release. (Verified clean with `npm run build`, all 18 Node suites, and Electron Playwright UI checks `verify-cards-ui`, `verify-cards-play`, `verify-dice-hold`, `verify-dicepacks-ui`, `check-token-display`.)
 - Backup tags for every phase of the road to 1.0: `v1.0-phase0-start` to `v1.0-phase6-done`
   (see docs/release-1.0.md for what each one is before).
 - todo.md: every pre-1.0 item is done; the open work after 1.0 is its first section.
