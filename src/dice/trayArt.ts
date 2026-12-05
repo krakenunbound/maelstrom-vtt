@@ -21,8 +21,17 @@ const KINDS: Record<number, { kind: ShapeKind; face: string }> = {
   [FATE_SIDES]: { kind: "d6", face: "+" },
 };
 
-const MAX_CACHE = 64;
+const MAX_CACHE = 512;
 const cache = new Map<string, string>();
+function getCache(key: string): string | undefined {
+  const value = cache.get(key);
+  if (value !== undefined) {
+    // True LRU: promote hit to most-recently-used so active entries are never evicted mid-batch.
+    cache.delete(key);
+    cache.set(key, value);
+  }
+  return value;
+}
 function putCache(key: string, value: string) {
   if (cache.has(key)) cache.delete(key);
   cache.set(key, value);
@@ -36,7 +45,15 @@ function putCache(key: string, value: string) {
 // Draws each (look, sides) pair, one renderer for them all; pictures already drawn come from the cache.
 function render(jobs: { look: DiceLook; sides: number }[]): string[] {
   const keyOf = (job: { look: DiceLook; sides: number }) => `${job.sides}|${JSON.stringify(job.look)}`;
-  const missing = jobs.filter((job) => !cache.has(keyOf(job)));
+  const results = new Map<string, string>();
+  const missing: { look: DiceLook; sides: number; key: string }[] = [];
+  for (const job of jobs) {
+    const key = keyOf(job);
+    if (results.has(key)) continue;
+    const hit = getCache(key);
+    if (hit !== undefined) results.set(key, hit);
+    else if (!missing.some((item) => item.key === key)) missing.push({ ...job, key });
+  }
   if (missing.length > 0) {
     const canvas = document.createElement("canvas");
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -77,7 +94,9 @@ function render(jobs: { look: DiceLook; sides: number }[]): string[] {
         die.scale.setScalar((job.sides === 6 ? 1.12 : job.sides === 4 ? 1.08 : 1.18) / Math.max(0.2, shell.boundingSphere?.radius ?? 1));
         scene.add(die);
         renderer.render(scene, camera);
-        putCache(keyOf(job), canvas.toDataURL("image/png"));
+        const dataUrl = canvas.toDataURL("image/png");
+        putCache(job.key, dataUrl);
+        results.set(job.key, dataUrl);
         scene.remove(die);
       }
       envTarget.dispose();
@@ -87,7 +106,7 @@ function render(jobs: { look: DiceLook; sides: number }[]): string[] {
       renderer.forceContextLoss();
     }
   }
-  return jobs.map((job) => cache.get(keyOf(job)) ?? "");
+  return jobs.map((job) => results.get(keyOf(job)) ?? "");
 }
 
 // The seven dice of the tray, in this look.
