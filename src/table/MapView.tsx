@@ -2425,7 +2425,7 @@ function MapViewInner({
           return;
         }
         const damage = event.dataTransfer.getData("application/x-kraken-damage");
-        if (damage && gm) {
+        if (damage && gmSeat) {
           event.preventDefault();
           event.stopPropagation();
           const at = worldAt(cssX(event.clientX), cssY(event.clientY));
@@ -2491,7 +2491,7 @@ function MapViewInner({
         }
         // A side's icon from the combat tracker dropped on a token (the GM's): that token's side, as its menu's.
         const side = event.dataTransfer.getData(SET_FACTION_DRAG);
-        if (side && gm) {
+        if (side && gmSeat) {
           event.preventDefault();
           event.stopPropagation();
           const hit = tokenAt(worldAt(cssX(event.clientX), cssY(event.clientY)));
@@ -2501,7 +2501,7 @@ function MapViewInner({
         }
         // A side from the combat tracker (FG's faction chip): all of it in formation where it fell.
         const faction = event.dataTransfer.getData("application/x-kraken-faction");
-        if (faction && gm) {
+        if (faction && gmSeat) {
           event.preventDefault();
           event.stopPropagation();
           const at = worldAt(cssX(event.clientX), cssY(event.clientY));
@@ -2510,7 +2510,7 @@ function MapViewInner({
         }
         // A creature from the combat tracker (the GM's): its token where it fell.
         const entryId = event.dataTransfer.getData("application/x-kraken-ct");
-        if (entryId && gm) {
+        if (entryId && gmSeat) {
           event.preventDefault();
           event.stopPropagation();
           const at = worldAt(cssX(event.clientX), cssY(event.clientY));
