@@ -1520,10 +1520,55 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       sensedOnly.add(token.id);
       return true;
     });
-    // A door a player sees any side of is shown whole (all its sides).
-    const seenSide = (door) => (!door.secret || door.found) && !masked((door.x1 + door.x2) / 2, (door.y1 + door.y2) / 2) && (!vision || geometry.seen((door.x1 + door.x2) / 2, (door.y1 + door.y2) / 2, vision, slack));
-    const seenGroups = new Set(doorList.filter(seenSide).map((door) => door.group));
+    // A point a player can actually see right now: unmasked, strictly inside their LOS polygon (zero slack so
+    // nothing leaks through a solid stone wall), and lit by light / darkvision / ambient.
+    const pointInView = (x, y) => !masked(x, y) && (!vision || geometry.seen(x, y, vision, 0)) && visibleInDark(x, y);
+    // Doors: group multi-side FG door boxes and test only their actual faces (never tiny wall-thickness endcaps
+    // peeking at a wall corner). Sample points along each face nudged 2px into each adjacent room: a door is shown
+    // only when at least one face point is genuinely in LOS AND lit (never through a wall or out in pitch darkness).
+    const doorGroups = new Map();
+    for (const door of doorList) {
+      if (door.secret && !door.found) continue;
+      let list = doorGroups.get(door.group);
+      if (!list) {
+        list = [];
+        doorGroups.set(door.group, list);
+      }
+      list.push(door);
+    }
+    const seenGroups = new Set();
+    for (const [group, sides] of doorGroups) {
+      const lengths = sides.map((side) => Math.hypot(side.x2 - side.x1, side.y2 - side.y1));
+      const maxLen = Math.max(0, ...lengths);
+      const visible = sides.some((side, index) => {
+        const len = lengths[index];
+        if (len < 1e-3) return false;
+        // For 4-sided door boxes, skip thin endcaps that sit flush with an adjoining wall.
+        if (sides.length > 2 && len < maxLen * 0.6) return false;
+        const nx = -(side.y2 - side.y1) / len;
+        const ny = (side.x2 - side.x1) / len;
+        const eps = 2;
+        for (const t of [0.3, 0.5, 0.7]) {
+          const px = side.x1 + (side.x2 - side.x1) * t;
+          const py = side.y1 + (side.y2 - side.y1) * t;
+          if (pointInView(px + nx * eps, py + ny * eps) || pointInView(px - nx * eps, py - ny * eps)) return true;
+        }
+        return false;
+      });
+      if (visible) seenGroups.add(group);
+    }
     const playerDoors = doorList.filter((door) => (!door.secret || door.found) && seenGroups.has(door.group));
+    const exploredPolys = seat.everyone
+      ? Object.values(state.explored[scene.id] ?? {}).flat()
+      : (state.explored[scene.id]?.[seat.name] ?? []);
+    const pointExplored = (x, y) => pointInView(x, y) || (!masked(x, y) && exploredPolys.some((poly) => geometry.pointInPolygon(x, y, poly)));
+    const tilePoints = (tile) => [
+      [0.5, 0.5],
+      [0.15, 0.15],
+      [0.85, 0.15],
+      [0.15, 0.85],
+      [0.85, 0.85],
+    ].map(([u, v]) => [tile.x + tile.width * u, tile.y + tile.height * v]);
     return {
       // A token felt by tremorsense alone is marked so (a shape, not a sight of it).
       tokens: tokens.map((token) => (sensedOnly.has(token.id) ? { ...publicToken(token, seat, assetToken), name: "", health: null, art: undefined, video: undefined, light: null, sensed: true } : publicToken(token, seat, assetToken))),
@@ -1549,23 +1594,30 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       // Tokens of this player whose darkvision a bright light spoils now.
       ...(spoiled.length ? { spoiled } : {}),
       sceneLights: [],
-      // Labels: not hidden, in a group players see, not under the mask; a pin's link only when the player may open the record.
+      // Labels: not hidden, in a group players see, strictly in LOS and lit (never behind walls or in darkness).
       // Paint in a group players may not see, and the GM's own FX, stay with the GM.
       // Paint wholly under the mask stays with the GM too (a player's own lines are theirs).
       drawings: blackedOut ? [] : drawingsHere().filter((line) => groupLets(line.group, seat) && (line.by === seat.name || !drawnUnderMask(line))),
-      deathMarkers: blackedOut ? [] : deathMarkersHere().filter((marker) => !masked(marker.x, marker.y)),
+      deathMarkers: blackedOut ? [] : deathMarkersHere().filter((marker) => pointInView(marker.x, marker.y)),
       fx: blackedOut ? [] : fxHere().filter((layer) => layer.players && layer.shown && groupLets(layer.group, seat)),
       labels: blackedOut
         ? []
         : labelsHere()
-            .filter((label) => !label.hidden && (label.public || (!label.link && label.icon !== "pin")) && groupLets(label.group, seat) && !masked(label.x, label.y))
+            .filter((label) => !label.hidden && (label.public || (!label.link && label.icon !== "pin")) && groupLets(label.group, seat) && pointInView(label.x, label.y))
             .map((label) => (label.link && label.link.kind === "record" && !records.get(label.link.id, seat) ? { ...label, link: null } : label)),
       groups: groups.filter((group) => group.shown && group.players).map(({ name }) => ({ name })),
-      // Image layers: not hidden, in a group players see, not wholly under the mask.
+      // Image layers / placed assets: never hidden, never outside LOS/light (below-floor tiles stay visible once explored).
       tiles: blackedOut
         ? []
         : tilesHere()
-            .filter((tile) => !tile.hidden && groupLets(tile.group, seat) && ![[0.5, 0.5], [0, 0], [1, 0], [0, 1], [1, 1]].every(([u, v]) => masked(tile.x + tile.width * u, tile.y + tile.height * v)))
+            .filter((tile) => {
+              if (tile.hidden || !groupLets(tile.group, seat)) return false;
+              const pts = tilePoints(tile);
+              if (pts.every(([px, py]) => masked(px, py))) return false;
+              if (!vision) return true;
+              const check = tile.layer === "below" ? pointExplored : pointInView;
+              return pts.some(([px, py]) => check(px, py));
+            })
             .map(({ locked: _locked, ...tile }) => tileOut(tile, assetToken)),
     };
   }
