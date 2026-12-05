@@ -163,11 +163,12 @@ async function startPlaced(id: string) {
   const ctx = graph();
   const want = placedWanted.get(id);
   if (!ctx || !want || placed.has(id)) return;
+  const gen = scapeGen;
   try {
     const data = await buffer(want.sound);
     const now = placedWanted.get(id);
-    // Changed to another sound while this one loaded: that one's own start plays it.
-    if (!now || now.sound !== want.sound || placed.has(id)) return;
+    // Changed to another sound (or left the table) while this one loaded.
+    if (gen !== scapeGen || context !== ctx || !now || now.sound !== want.sound || placed.has(id)) return;
     const source = ctx.createBufferSource();
     source.buffer = data;
     source.loop = true;
@@ -214,10 +215,12 @@ export const sound = {
   async play(id: string, kind: SoundKind = "sfx", level = 1) {
     const ctx = graph();
     if (!ctx || !id) return;
+    const gen = scapeGen;
     void ctx.resume().catch(() => undefined);
     const shouldLoop = kind === "ambience" || kind === "music" || id.startsWith("ambience/") || id.startsWith("music/");
     try {
       const data = await buffer(id);
+      if (gen !== scapeGen || context !== ctx) return;
       const source = ctx.createBufferSource();
       source.buffer = data;
       source.loop = shouldLoop;
@@ -266,16 +269,63 @@ export const sound = {
     }
     playingChanged();
   },
-  // The table left: its music, ambience and placed sounds stop, and any still loading never start.
+  // The table left: immediately and synchronously stop every music track, ambience loop, placed loop, and
+  // one-shot, and tear down the AudioContext so nothing can ever bleed into the start screen or the next campaign.
   leaveTable() {
     scapeGen += 1;
     wantedAmbience.clear();
     ambienceLoading.clear();
-    // The next table's sounds are its own (one may share an id with this one's).
     buffers.clear();
-    void sound.setScape({ ambience: [], music: null } as unknown as Soundscape);
-    sound.setPlaced([]);
+    placedWanted.clear();
+    ambiencePausedState = false;
+    for (const loop of ambience.values()) {
+      try {
+        if (loop.element) {
+          loop.element.pause();
+          loop.element.removeAttribute("src");
+          loop.element.load();
+        } else if ("stop" in loop.source) {
+          loop.source.stop();
+        }
+      } catch {
+        /* already stopped */
+      }
+      try {
+        loop.source.disconnect();
+        loop.gain.disconnect();
+      } catch {
+        /* gone */
+      }
+    }
+    ambience.clear();
+    if (music) {
+      try {
+        retire(music);
+      } catch {
+        /* gone */
+      }
+      music = null;
+    }
+    for (const loop of placed.values()) {
+      try {
+        loop.source.stop();
+        loop.source.disconnect();
+        loop.filter.disconnect();
+        loop.gain.disconnect();
+      } catch {
+        /* gone */
+      }
+    }
+    placed.clear();
     sound.stopAll();
+    if (context) {
+      const old = context;
+      context = null;
+      master = null;
+      buses.clear();
+      void old.close().catch(() => undefined);
+    }
+    playingChanged();
   },
   stopAll() {
     for (const source of playing.keys()) {
@@ -337,7 +387,7 @@ export const sound = {
       try {
         const data = await buffer(id);
         const level = wantedAmbience.get(id);
-        if (level === undefined || ambience.has(id)) return;
+        if (gen !== scapeGen || context !== ctx || level === undefined || ambience.has(id)) return;
         const source = ctx.createBufferSource();
         source.buffer = data;
         source.loop = true;
@@ -352,7 +402,7 @@ export const sound = {
       } catch {
         // Fallback to a looping HTMLAudioElement if Web Audio decode fails on a large/streaming file.
         const level = wantedAmbience.get(id);
-        if (level === undefined || ambience.has(id)) return;
+        if (gen !== scapeGen || context !== ctx || level === undefined || ambience.has(id)) return;
         try {
           const element = new Audio(urlOf(id));
           element.crossOrigin = "anonymous";
