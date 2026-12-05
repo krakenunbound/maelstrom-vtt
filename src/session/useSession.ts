@@ -1195,9 +1195,10 @@ export function useSession() {
         const kept = savedSignIn(`${address}:${input.port}`);
         const token = kept && kept.name.toLowerCase() === input.name.trim().toLowerCase() ? kept.token : "";
         const account = input.accountPassword || token ? { ...(input.accountPassword ? { password: input.accountPassword } : {}), ...(token ? { token } : {}) } : undefined;
+        const hostToken = (address === "127.0.0.1" || address === "localhost") ? new URLSearchParams(window.location.search).get("hostToken") || undefined : undefined;
         await connect(
           endpoint(address, input.port, "ws"),
-          { name: input.name, password: input.password, account },
+          { name: input.name, password: input.password, ...(hostToken ? { hostToken } : {}), account },
           `${address}:${input.port}`,
           endpoint(address, input.port, "http"),
         );
