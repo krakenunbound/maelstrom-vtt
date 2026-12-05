@@ -16,7 +16,7 @@ const PARTS: { key: keyof BookkeepingOptions; decl: "ammo" | "consumables" | "ra
 
 const TORCH_PRESETS = [30, 60, 90, 120];
 function TorchTimerSetting({ session }: { session: Session }) {
-  const minutes = session.options.torchTimer ?? 0;
+  const minutes = session.options.torchTimer === undefined ? 60 : session.options.torchTimer;
   const [picked, setCustom] = useState(false);
   const custom = picked || (minutes > 0 && !TORCH_PRESETS.includes(minutes));
   const [typed, setTyped] = useState(String(minutes || 60));
@@ -29,11 +29,11 @@ function TorchTimerSetting({ session }: { session: Session }) {
     else setTyped(String(minutes || 60));
   };
   return (
-    <SettingRow label="Torch timer" hint="Counts down lit tokens in real time (classic TTRPG: 60 min for a torch, 4x for a lantern), shows a burning torch meter on screen, and auto-extinguishes at zero. Pauses when the game is paused.">
+    <SettingRow label="Torch burn timer" hint="Starts automatically whenever someone lights a torch, lantern, or candle (60 min for a torch, 4x for a lantern), tracks each lit flame independently, consumes it from inventory, and extinguishes at zero. Hidden when no lights are burning; pauses when the game is paused.">
       <span className="turn-timer-setting">
         <select
           value={custom ? "custom" : String(TORCH_PRESETS.includes(minutes) ? minutes : 0)}
-          aria-label="Torch timer"
+          aria-label="Torch burn timer"
           data-setting="torch-timer"
           onChange={(event) => {
             const value = event.target.value;

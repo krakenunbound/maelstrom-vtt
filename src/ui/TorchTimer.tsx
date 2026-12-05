@@ -29,7 +29,8 @@ function TorchSvg({ low, lit }: { low: boolean; lit: boolean }) {
 }
 
 export function TorchTimer({ session }: { session: Session }) {
-  const enabled = (session.options.torchTimer ?? 0) > 0;
+  const minutes = session.options.torchTimer === undefined ? 60 : session.options.torchTimer;
+  const enabled = minutes > 0;
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const box = useRef<HTMLDivElement>(null);
@@ -56,7 +57,8 @@ export function TorchTimer({ session }: { session: Session }) {
     };
   }, [open]);
 
-  if (!enabled) return null;
+  // Starts when someone lights a torch and disappears cleanly when no lights are burning.
+  if (!enabled || items.length === 0) return null;
 
   const elapsed = paused ? 0 : Math.max(0, now - syncedAt);
   const live: (TorchTimerItem & { nowLeft: number; pct: number; low: boolean })[] = items.map((item) => {
@@ -65,70 +67,61 @@ export function TorchTimer({ session }: { session: Session }) {
     const low = nowLeft > 0 && (nowLeft <= 10 * 60 * 1000 || pct <= 20);
     return { ...item, nowLeft, pct, low };
   });
-  const urgent = live[0] ?? null;
+  const urgent = live[0];
   const gm = session.role === "dm";
 
   return (
-    <div className="torch-hud" ref={box} data-torch-timer={enabled ? "on" : "off"}>
+    <div className="torch-hud" ref={box} data-torch-timer="lit">
       <button
         type="button"
-        className={["torch-pill", urgent ? "lit" : "dark", urgent?.low ? "low" : "", paused ? "paused" : ""].filter(Boolean).join(" ")}
+        className={["torch-pill", "lit", urgent.low ? "low" : "", paused ? "paused" : ""].filter(Boolean).join(" ")}
         data-action="torch-timer"
         aria-expanded={open}
-        title={urgent ? `${urgent.name}'s ${urgent.light}: ${formatLeft(urgent.nowLeft)} left${paused ? " (paused)" : ""}` : `Torch timer (${session.options.torchTimer} min): no lit tokens on the map`}
+        title={`${urgent.name}'s ${urgent.light}: ${formatLeft(urgent.nowLeft)} left${live.length > 1 ? ` (+${live.length - 1} more lit)` : ""}${paused ? " (paused)" : ""}`}
         onClick={() => setOpen((v) => !v)}
       >
-        <TorchSvg lit={Boolean(urgent)} low={Boolean(urgent?.low)} />
-        {urgent ? (
-          <>
-            <span className="torch-time">{formatLeft(urgent.nowLeft)}</span>
-            <span className="torch-bar" aria-hidden="true">
-              <i style={{ width: `${urgent.pct}%` }} />
-            </span>
-            {live.length > 1 ? <small className="torch-count">+{live.length - 1}</small> : null}
-          </>
-        ) : (
-          <span className="torch-time">Dark</span>
-        )}
+        <TorchSvg lit low={urgent.low} />
+        <span className="torch-bearer">{urgent.name}</span>
+        <span className="torch-time">{formatLeft(urgent.nowLeft)}</span>
+        <span className="torch-bar" aria-hidden="true">
+          <i style={{ width: `${urgent.pct}%` }} />
+        </span>
+        {live.length > 1 ? <small className="torch-count">+{live.length - 1}</small> : null}
       </button>
       {open ? (
         <div className="torch-popover" role="dialog" aria-label="Active light sources">
           <header>
-            <strong>Torch Timer</strong>
-            <small>{paused ? "Paused" : `${session.options.torchTimer}m torch`}</small>
+            <strong>Lit Torches &amp; Lights</strong>
+            <small>{paused ? "Paused" : `${live.length} burning`}</small>
           </header>
-          {live.length === 0 ? (
-            <p className="hint">No lit torches or lanterns on the map. Put a light on a token to start its burn timer.</p>
-          ) : (
-            <ul>
-              {live.map((item) => (
-                <li key={item.tokenId} className={item.low ? "low" : ""}>
-                  <div className="torch-row-head">
-                    <TorchSvg lit low={item.low} />
-                    <span className="torch-row-name" title={`${item.name} — ${item.light}`}>
-                      <b>{item.name}</b> <small>{item.light}</small>
+          <ul>
+            {live.map((item) => (
+              <li key={item.tokenId} className={item.low ? "low" : ""}>
+                <div className="torch-row-head">
+                  <TorchSvg lit low={item.low} />
+                  <span className="torch-row-name" title={`${item.name} — ${item.light}`}>
+                    <b>{item.name}</b> <small>{item.light}</small>
+                  </span>
+                  <span className="torch-row-time">{formatLeft(item.nowLeft)}</span>
+                </div>
+                <div className="torch-row-meter">
+                  <span className="torch-bar">
+                    <i style={{ width: `${item.pct}%` }} />
+                  </span>
+                  {gm ? (
+                    <span className="torch-row-actions">
+                      <button type="button" className="ghost" title="Consume a fresh torch/oil from pack and reset burn timer" onClick={() => session.torchAction("relight", item.tokenId)}>
+                        Relight
+                      </button>
+                      <button type="button" className="ghost" title="Extinguish this light" onClick={() => session.torchAction("snuff", item.tokenId)}>
+                        Snuff
+                      </button>
                     </span>
-                    <span className="torch-row-time">{formatLeft(item.nowLeft)}</span>
-                  </div>
-                  <div className="torch-row-meter">
-                    <span className="torch-bar">
-                      <i style={{ width: `${item.pct}%` }} />
-                    </span>
-                    {gm ? (
-                      <span className="torch-row-actions">
-                        <button type="button" className="ghost" title="Reset burn timer to full" onClick={() => session.torchAction("relight", item.tokenId)}>
-                          Relight
-                        </button>
-                        <button type="button" className="ghost" title="Turn off this token's light" onClick={() => session.torchAction("snuff", item.tokenId)}>
-                          Snuff
-                        </button>
-                      </span>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
     </div>

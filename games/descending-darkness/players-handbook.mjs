@@ -412,8 +412,8 @@ In Annweryn, darkness is not a minor inconvenience; it is a predator. **No morta
 
 **Light cuts both ways.** A blazing torch gives you forty feet of sight, yet announces your coming from three hundred feet down a dark corridor. Things that live beneath Annweryn's barrows see your yellow glow bobbing through the arches long before you hear their fingernails on the stone.
 
-### Maelstrom VTT Torch Timer
-The Game Master can enable the **Torch Timer** under **Settings → Bookkeeping** (set to the classic **60 minutes** for torches and **4 hours** for lanterns, pausing cleanly whenever the GM pauses the table). Whenever a lit token walks the map, a glowing **Torch Timer** ember-bar ticks live in the top status bar. Below ten minutes the flame flickers amber and warns the table; at **0:00**, the torch gutters out in chat and the token's light extinguishes automatically on the map.`,
+### Maelstrom VTT Torch Tracking
+Whenever a character lights a torch, lantern, or candle (from **Inventory → Supplies**, the **Effects** list, or their **Token HUD**), Maelstrom automatically consumes the torch or oil flask from their pack and starts an independent burn timer (**60 minutes** for a torch, **4 hours** for a lantern, pausing whenever the GM pauses the table). Multiple lit flames are tracked side-by-side — click the glowing torch badge in the top bar to view every active light. Below ten minutes the flame flickers amber and warns the table; at **0:00**, that flame gutters out in chat and extinguishes automatically on the map. When no lights are lit, the timer stays hidden.`,
                 "images/rules-light.webp",
                 "Light, Vision & Torch Timer",
               ),

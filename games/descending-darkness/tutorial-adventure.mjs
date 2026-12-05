@@ -106,8 +106,8 @@ const LESSONS = [
 
 ### 60-Second Table Setup in Maelstrom VTT
 - Activate the three **Core Rules** books (**Player's Handbook**, **Game Master's Guide**, **Bestiary**) under **Modules**, and ensure **Player's Handbook** is checked for **Players**.
-- Open **Settings → Bookkeeping** and set **Torch timer** to **60 minutes (1 hour, classic)** — it pauses automatically whenever you press **Pause** in the top bar.
 - Have players build Level 1 characters in **Characters → New character** (the Character Wizard handles Race adjustments, allowed Classes, starting kits, and spells automatically).
+- **Torches work automatically:** You don't need to toggle any timer beforehand — the moment any player lights a torch (or you drag a **Torch** effect onto their token), Maelstrom consumes one torch from their pack and starts tracking that specific flame independently in the top bar.
 
 ### The Backstory (GM Eyes Only)
 Above the village of **Hollowmere** (on the western ridge overlooking **The Barrowfields**, half a day north of **Auneth's Ford**) stands an Old Kingdom border watchtower. For thirty winters **Brother Aldous**, an ageing priest of **Auneth Below the Ford**, lit its beacon basket every dusk. Three nights ago, the fire went dark and howling began on the ridge.
@@ -141,7 +141,7 @@ Mother Hesk offers **40 gc** and the village's gratitude for relighting the beac
 - Old Tam, nursing sour ale by the stove, swears a sworn knight lies buried beneath the tower's cellar, *"waiting for somebody to take his shift."*
 
 ### Before They Leave Town (The Torch Check)
-Ask every player aloud: *"Who is carrying the light, and how many pine torches or oil flasks do you have?"* Explain that in **Descending Darkness**, **nobody sees in total darkness** — Dwarves have *Deep-Sight 60 ft* in dim light and Elves have *Far-Sight* in clear light, yet everyone stands blind when the last flame dies. When dusk falls on the ridge, tell the torchbearer to click **Light a torch** in their **Inventory** so the **Torch Timer (60:00)** starts ticking live in the top bar!`,
+Ask every player aloud: *"Who is carrying the light, and how many pine torches or oil flasks do you have?"* Explain that in **Descending Darkness**, **nobody sees in total darkness** — Dwarves have *Deep-Sight 60 ft* in dim light and Elves have *Far-Sight* in clear light, yet everyone stands blind when the last flame dies. When dusk falls on the ridge, have the torchbearer click **Light a torch** in their **Inventory** (or drag the **Torch** effect onto their token) — Maelstrom immediately consumes 1 torch from their pack and starts tracking their flame (**60:00**) in the top bar. If another player lights a second torch later, Maelstrom tracks both flames independently!`,
   },
   {
     name: "02 The Ridge Road — Reaction, Combat, Morale & Dread",

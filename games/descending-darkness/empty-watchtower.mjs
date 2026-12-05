@@ -97,7 +97,7 @@ Mother Hesk offers **40 gc** and the village's thanks for relighting the beacon 
 - The tower is far older than Hollowmere — *"soldiers built it for a king of Annweryn nobody remembers."*
 - Old Tam, nursing sour ale by the stove, swears his grandmother told him a sworn knight is buried beneath the tower's cellar, *"waiting for somebody to take his shift."*
 
-Before they set out, ask each player what their character carries for light and how many pine torches they packed. Write it down — and turn on Maelstrom's **Torch Timer (60 min)**!`,
+Before they set out, ask each player what their character carries for light and how many pine torches they packed. When dusk falls on the ridge and someone lights a torch (via **Inventory → Light a torch**, dragging a **Torch** effect onto their token, or choosing **Torch** on their token), Maelstrom consumes it from their pack and tracks each lit flame automatically!`,
   },
   {
     name: "02 The Ridge Road",

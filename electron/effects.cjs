@@ -108,7 +108,9 @@ function createEffects(table) {
   }
 
   return {
-    ready,
+    get ready() {
+      return Promise.all([ready, table.bookkeeping?.ready].filter(Boolean));
+    },
     list,
     // Puts an effect on: preset (an Effects list id: "torch", "prone", "custom:<record>"), or
     // effect ({ label, duration, icon, gmOnly }: a custom one typed in).
