@@ -564,6 +564,8 @@ export function BookWindow({ session, book }: { session: Session; book: string }
   const goTo = (id: string, remember = true) => {
     const from = reading || pageId;
     if (remember && from && from !== id) setHistory((list) => [...list.slice(-49), from]);
+    const sameSection = sectionPages.some((item) => item.id === id);
+    if (!sameSection && body.current) body.current.scrollTop = 0;
     setPageId(id);
     setReading(id);
     setJump((n) => n + 1);
@@ -692,12 +694,17 @@ export function BookWindow({ session, book }: { session: Session; book: string }
   });
   const pages = useMemo(() => contents?.chapters.flatMap((chapter) => chapter.sections.flatMap((section) => section.pages)) ?? [], [contents]);
   const here = reading || pageId;
-  const at = pages.findIndex((item) => item.id === here);
   // The section of the page asked for: its pages are read as one scroll.
   const sectionPages = useMemo(() => {
     for (const chapter of contents?.chapters ?? []) for (const section of chapter.sections) if (section.pages.some((item) => item.id === pageId)) return section.pages;
     return [];
   }, [contents, pageId]);
+  // The bottom page-turn bar sits below the whole current section, so Previous/Next step across sections cleanly
+  // (never getting trapped on a short last page inside the same scroll).
+  const secFirst = sectionPages.length ? pages.findIndex((item) => item.id === sectionPages[0].id) : -1;
+  const secLast = sectionPages.length ? pages.findIndex((item) => item.id === sectionPages[sectionPages.length - 1].id) : -1;
+  const prevPage = secFirst > 0 ? pages[secFirst - 1] : null;
+  const nextPage = secLast >= 0 && secLast < pages.length - 1 ? pages[secLast + 1] : null;
   // The pages' boxed text (FG's <frame>), read aloud by the GM.
   useReadAloudFrames(body, [sectionPages, session.bookPageStamps], contents?.name);
   const wanted = search.toLowerCase();
@@ -908,11 +915,11 @@ export function BookWindow({ session, book }: { session: Session; book: string }
               <button type="button" className="book-back" disabled={!history.length} aria-label="Back" title="Back to the page you came from" data-action="book-back" onClick={goBack}>
                 ↶ Back
               </button>
-              <button type="button" disabled={at <= 0} aria-label="Previous page" onClick={() => goTo(pages[at - 1].id)}>
-                ‹ {at > 0 ? pages[at - 1].name : ""}
+              <button type="button" disabled={!prevPage} aria-label="Previous page" onClick={() => prevPage && goTo(prevPage.id)}>
+                ‹ {prevPage ? prevPage.name : ""}
               </button>
-              <button type="button" disabled={at < 0 || at >= pages.length - 1} aria-label="Next page" onClick={() => goTo(pages[at + 1].id)}>
-                {at >= 0 && at < pages.length - 1 ? pages[at + 1].name : ""} ›
+              <button type="button" disabled={!nextPage} aria-label="Next page" onClick={() => nextPage && goTo(nextPage.id)}>
+                {nextPage ? nextPage.name : ""} ›
               </button>
             </nav>
           </>

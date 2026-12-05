@@ -50,8 +50,18 @@ export function BookPages({ shared, pages, focus, tick, onVisible }: { shared: S
   const jumped = useRef(0);
   const bringIn = () => {
     if (!focus) return;
+    const root = box.current?.closest<HTMLElement>(".book-page");
+    if (focus === pages[0]?.id && root) {
+      root.scrollTop = 0;
+      return;
+    }
     const element = box.current?.querySelector<HTMLElement>(`[data-book-page="${CSS.escape(focus)}"]`);
-    element?.scrollIntoView({ block: "start" });
+    if (element && root) {
+      const top = element.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
+      root.scrollTop = Math.max(0, Math.round(top - 8));
+    } else {
+      element?.scrollIntoView({ block: "start" });
+    }
   };
   const loadedCount = useRef(0);
   useEffect(() => {
@@ -60,11 +70,12 @@ export function BookPages({ shared, pages, focus, tick, onVisible }: { shared: S
     bringIn();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, tick, pages]);
-  // The reader's own scroll (wheel, keys, a press) ends the hold.
+  // The reader's own scroll (wheel, keys, a press) ends the hold (ignore clicks on the page-turn bar itself).
   useEffect(() => {
     const root = box.current?.closest(".book-page");
     if (!root) return;
-    const release = () => {
+    const release = (event: Event) => {
+      if (event.type === "pointerdown" && (event.target as Element | null)?.closest(".book-turn")) return;
       jumped.current = 0;
     };
     for (const type of ["wheel", "keydown", "pointerdown", "touchmove"]) root.addEventListener(type, release, { passive: true });
@@ -83,6 +94,7 @@ export function BookPages({ shared, pages, focus, tick, onVisible }: { shared: S
     if (!root || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       (entries) => {
+        if (Date.now() - jumped.current < 400) return;
         const top = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
         const id = (top?.target as HTMLElement | undefined)?.dataset.bookPage;
         if (id) onVisible(id);
