@@ -4,47 +4,47 @@
 		<category name="The Empty Watchtower">
 			<e00aboutthisadventure>
 				<name type="string">00 About This Adventure</name>
-				<text type="formattedtext"><p><b>The Empty Watchtower</b> is a first adventure for <i>Descending Darkness</i>, set on the rain-slicked ridge above the village of <b>Hollowmere</b> in <b>Annweryn</b> for three to five 1st-level characters (two to three sessions; most parties reach 2nd level). It teaches the heart of the game: torches burn down, the dark is listening, oaths outlive kings, and not every fight should be settled with steel.</p><p><b>What has happened.</b> On the stone ridge above Hollowmere stands an old border watchtower whose iron beacon basket once warned the valley of raiders. For thirty quiet winters only <b>Brother Aldous</b>, an ageing priest of <b>Auneth Below the Ford</b>, tended the tower, lighting its pitch-fire every dusk out of stubborn habit. Three nights ago the beacon stayed dark. Since then the village dogs will not stop howling up at the black ridge.</p><p>Aldous had been sorting the tower's damp muster rolls when he discovered that its last commander, <b>Warden Saranth</b>, was buried in the crypt beneath the storeroom wearing his sworn oath-ring — having vowed before <b>Orven of the Last Word</b> to hold the tower <i>until relieved</i>. No relief ever came; the kingdom of Old Annweryn broke and forgot the ridge. Aldous carried his lamp down into the crypt to speak a funeral story over Saranth's stones and lay him to rest. Instead, opening the vault woke the Warden — still holding his post — and every dead soldier buried beside him. Aldous stumbled back upstairs and died beside his bed of wounds and terror; Saranth's Grave Hound now claims the beacon platform.</p><p><b>What the characters can do.</b> Fight their way down and shatter Saranth (dangerous: he rises again at dusk unless his oath-ring is taken or his bones burned), or <b>relieve him</b>: relight the great beacon above, place his oath-ring in his gauntleted hand, and speak the truth aloud that his watch is over. Aldous's last journal pages explain how.</p></text>
+				<text type="formattedtext"><p><b>The Empty Watchtower</b> is a first adventure for <i>Descending Darkness</i>, set on the rain-slicked western ridge overlooking <b>The Barrowfields</b> in <b>The Western Reach of Annweryn</b>, half a day's walk north of <b>Auneth's Ford</b>. Written for three to five 1st-level characters (two to three sessions; most parties reach 2nd level), it teaches the heart of the game: torches burn down, the dark is listening, oaths outlive kings, and not every fight should be settled with steel.</p><p><b>What has happened.</b> Above the village of <b>Hollowmere</b> stands an old border watchtower whose iron beacon basket once warned the valley of raiders. For thirty quiet winters only <b>Brother Aldous</b>, an ageing priest of <b>Auneth Below the Ford</b>, tended the tower, lighting its pitch-fire every dusk out of stubborn habit. Three nights ago the beacon stayed dark. Since then the village dogs will not stop howling up at the black ridge.</p><p>Aldous had been sorting the tower's damp muster rolls when he discovered that its last commander, <b>Warden Saranth</b>, was buried in the crypt beneath the storeroom wearing his sworn oath-ring — having vowed before <b>Orven of the Last Word</b> to hold the tower <i>until relieved</i>. No relief ever came; the kingdom of Old Annweryn broke and forgot the ridge. Aldous carried his lamp down into the crypt to speak a funeral story over Saranth's stones and lay him to rest. Instead, opening the vault woke the Warden — still holding his post — and every dead soldier buried beside him. Aldous stumbled back upstairs and died beside his bed of wounds and terror; Saranth's <b>Grave Hound</b> now claims the beacon platform.</p><p><b>What the characters can do.</b> Fight their way down and shatter Saranth (dangerous: he rises again at dusk unless his oath-ring is taken or his bones burned), or <b>relieve him</b>: relight the great beacon above, place his oath-ring in his gauntleted hand, and speak the truth aloud that his watch is over. Aldous's last journal pages explain how.</p><linklist><link class="imagewindow" recordname="image.hollowmereandtheridge@The Empty Watchtower"><b>Handout: </b>Hollowmere and the Ridge</link><link class="imagewindow" recordname="image.thewatchtoweryard@The Empty Watchtower"><b>Map: </b>The Watchtower Yard</link><link class="npc" recordname="npc.wardensaranth@Descending Darkness Bestiary"><b>Creature: </b>Warden Saranth</link></linklist></text>
 			</e00aboutthisadventure>
 			<e01hollowmere>
 				<name type="string">01 Hollowmere</name>
-				<text type="formattedtext"><p><i>Handout: Hollowmere and the Ridge.</i></p><p><i>Read or tell:</i> <b>Hollowmere is a village of thirty roofs around a muddy green, with the ridge and its dark tower above it. The reeve, a tired woman called Mother Hesk, meets you at the well. &quot;Aldous lit that fire every night for thirty years,&quot; she says. &quot;Three nights now, nothing. And the dogs won't stop howling.&quot;</b></p><p>Mother Hesk offers <b>40 gc</b> and the village's thanks for relighting the beacon and finding out what became of Aldous. A Persuasion check (DC 12) gets 20 more, or a mule for the road.</p><p>What the villagers know (one each, for asking around): - Aldous kept to himself and read a lot of &quot;old soldier's letters&quot;. - A shepherd saw grey wolves on the ridge road two nights ago, thin and bold. - The tower is older than the village; &quot;soldiers built it for a king nobody remembers&quot;. - Old Tam, the drunk, says his grandmother told him a knight is buried under the tower, &quot;waiting for somebody&quot;.</p><p>Before they go, ask each player what their character carries for light, and how many torches. Write it down.</p></text>
+				<text type="formattedtext"><frame>Hollowmere is a village of thirty mossy roofs huddled around a muddy green, with the black ridge and its dark watchtower brooding above it. The reeve, a tired woman called Mother Hesk, meets you beside the stone well with a shawl pulled tight against the drizzle. &quot;Aldous lit that fire every night for thirty years,&quot; she says. &quot;Three nights now, nothing. And the dogs won't stop howling.&quot;</frame><p>Mother Hesk offers <b>40 gc</b> and the village's thanks for relighting the beacon and finding out what became of Aldous. A <b>Persuasion check (DC 12)</b> gets 20 gc more, or a sturdy pack-mule for the ridge road.</p><p><b>What the villagers know</b> (one rumour each for asking around the green or the taproom):</p><list><li>Aldous kept to himself and spent the whole winter reading <i>&quot;old soldiers' letters&quot;</i> up in the tower.</li><li>A shepherd saw grey <b>Ash Wolves</b> prowling the ridge track two nights ago, ribs showing through their pelts.</li><li>The tower is far older than Hollowmere — <i>&quot;soldiers built it for a king of Annweryn nobody remembers.&quot;</i></li><li>Old Tam, nursing sour ale by the stove, swears his grandmother told him a sworn knight is buried beneath the tower's cellar, <i>&quot;waiting for somebody to take his shift.&quot;</i></li></list><p>Before they set out, ask each player what their character carries for light and how many pine torches they packed. Write it down — and turn on Maelstrom's <b>Torch Timer (60 min)</b>!</p><linklist><link class="imagewindow" recordname="image.hollowmereandtheridge@The Empty Watchtower"><b>Handout: </b>Hollowmere and the Ridge</link></linklist></text>
 			</e01hollowmere>
 			<e02theridgeroad>
 				<name type="string">02 The Ridge Road</name>
-				<text type="formattedtext"><p>The ridge road climbs for an hour through burned forest. <b>Three Ash Wolves</b> have followed the smell of Aldous's death up the ridge and now hunt the road; they shadow the party and attack where the road narrows, near the tower's ruined outer wall.</p><p>Wolves that lose two of their pack flee. A character who throws them food (a day's rations) with an Animal Handling check (DC 12) sends them off without a fight.</p><p>When the party first sees the tower, read: <b>The tower stands black against the sky, square and heavy, its curtain wall fallen in places. At its top, where the beacon basket should be burning, there is nothing. No smoke. No light. A dog is barking somewhere inside — a deep, hoarse sound, and it does not stop.</b></p><p>Hearing the hound gives each character 1 Dread unless they succeed on a Wisdom save (DC 10).</p></text>
+				<text type="formattedtext"><p>The ridge track climbs for an hour through charred pinewoods blackened by an old brushfire. <b>Three Ash Wolves</b> have followed the copper scent of Aldous's death up the hill and now stalk the road; they shadow the party through the grey trunks and strike where the track narrows beside the tower's tumbled outer wall.</p><p>Wolves that lose two of their pack break morale and bolt into the trees. A character who tosses them food (a day's rations) and passes an <b>Animal Handling check (DC 12)</b> buys safe passage without bloodshed.</p><p>When the party rounds the last bend and sees the tower looming through the drizzle, read aloud:</p><frame>The watchtower stands square and black against the low clouds, its curtain wall collapsed into mossy rubble on the west side. At its parapet, where the great iron beacon basket should be blazing orange, there is nothing — no smoke, no spark, only cold iron. Somewhere inside the stone, a hound is barking: a deep, hoarse, rhythmic sound that never pauses for breath.</frame><p>Hearing the Grave Hound's voice gives each adventurer <b>1 Dread</b> unless they pass a <b>Wisdom save (DC 10)</b>.</p><linklist><link class="battle" recordname="battle.ashwolvesontheridgeroad@The Empty Watchtower"><b>Encounter: </b>Ash Wolves on the Ridge Road</link><link class="npc" recordname="npc.ashwolf@Descending Darkness Bestiary"><b>Creature: </b>Ash Wolf</link></linklist></text>
 			</e02theridgeroad>
 			<e03theyardandthestonedoor>
 				<name type="string">03 The Yard and the Stone Door</name>
-				<text type="formattedtext"><p><i>Map: The Watchtower Yard.</i></p><p>The tower's only door is a slab of stone on iron pins, and it is <b>jammed</b>: a Strength check (DC 12) heaves it open, with a grind of stone that everything in the tower hears. A crowbar gives advantage. Two characters working together give advantage too.</p><p>The <b>well</b> in the yard is deep and dry; at its bottom is a dead mule and Aldous's lost bucket. The <b>cart</b> by the west wall holds a week of rotting supplies sent up from the village.</p><p>Behind the tower, by the east wall, lies a human skeleton in a soldier's rotten coat: one of Saranth's watch, long dead. In its fist is a tin badge of a tower with a flame above it — the <b>badge of the watch</b>. Saranth will listen to whoever carries it (see entry 08).</p></text>
+				<text type="formattedtext"><frame>A wind-scoured courtyard enclosed by broken masonry. A dry stone well sits near the centre beside a tilted supply cart, and the tower's single doorway is sealed by a heavy slab of grey slate hung on rusted iron pins.</frame><p>The tower's stone door is <b>jammed shut</b>: forcing it requires a <b>Strength check (DC 12)</b>, grinding loud enough that everything inside the tower hears them arrive. A crowbar or two characters heaving together grants Advantage.</p><list><li><b>The Well:</b> Deep, dry, and foul-smelling; a dead mule and Aldous's lost oak bucket lie forty feet down.</li><li><b>The Supply Cart:</b> Parked by the west wall under rotting oilcloth — a week's worth of spoiled turnips and damp flour sent up from Hollowmere before the beacon died.</li><li><b>The Fallen Watchman (East Wall):</b> Tucked behind nettles along the outer east wall lies a human skeleton in the rotted wool of an Old Kingdom uniform. Clenched inside its dry finger-bones is a tarnished tin badge stamped with a flaming tower — the <b>Badge of the Watch</b>. Saranth and his sentinels will pause and listen to whoever displays it (see <b>08 The Crypt of the Watch</b>).</li></list><linklist><link class="imagewindow" recordname="image.thewatchtoweryard@The Empty Watchtower"><b>Map: </b>The Watchtower Yard</link></linklist></text>
 			</e03theyardandthestonedoor>
 			<e04thehall>
 				<name type="string">04 The Hall</name>
-				<text type="formattedtext"><p><b>A long hall with a table and benches, a cold brazier in the corner. Blood has dried in a long smear across the floor toward the stairs.</b></p><p>The blood is Aldous's, three days old. A Medicine or Investigation check (DC 12) reads it: someone wounded walked from the north side of the hall toward the stair room, fell once, got up.</p><p>The brazier still has wood in it; lighting it gives bright light 20 feet for the rest of the day, and the hall is a safe place to rest <b>once the hound above is dealt with</b>.</p><p>On the table: a cracked lamp, a bowl of mouldy porridge, and a scrap of paper under the bowl: <i>&quot;Fed the hound. It is not a hound. God forgive me. — A.&quot;</i></p></text>
+				<text type="formattedtext"><frame>A long, cold guard-hall furnished with a scarred trestle table, overturned benches, and a dead iron brazier in the far corner. A dark smear of dried blood drags across the flagstones toward the stair doorway.</frame><p>The blood is Brother Aldous's, three days old. A <b>Medicine or Investigation check (DC 12)</b> reads the trail clearly: a wounded man staggered out of the north storeroom, collapsed once beside the table, and dragged himself toward the spiral stairs.</p><list><li><b>The Brazier:</b> Still stacked with dry ash-wood and pitch kindling. Lighting it fills the hall with warm bright light (20 feet) for the rest of the day, turning the hall into a viable <b>Safe Rest</b> camp <i>once the Grave Hound above is dealt with</i>.</li><li><b>The Table:</b> Holds a cracked tallow lamp, a bowl of grey mouldy porridge, and a trembling scrap of paper pinned under the rim: <i>&quot;Fed the hound. It is not a hound. Auneth forgive me. — A.&quot;</i></li></list><linklist><link class="imagewindow" recordname="image.thewatchtoweryard@The Empty Watchtower"><b>Map: </b>The Watchtower Yard</link></linklist></text>
 			</e04thehall>
 			<e05thestoreroom>
 				<name type="string">05 The Storeroom</name>
-				<text type="formattedtext"><p><b>Barrels, crates, a floor of fallen plaster. In the far corner, stone steps lead down into a darkness that breathes out cold air.</b></p><p><b>Barrow Rats</b> have come up from the crypt and swarm the stores; they boil out of a broken crate when anyone comes near (one swarm; two if the party is five).</p><p>The barrels hold lamp oil (<b>6 flasks</b>, worth having), salt pork and flour. A crate holds a soldier's kit: a mail shirt, a shield and a spear, old but sound.</p><p>The steps down lead to the <b>crypt</b> (entry 08). The cold from below is wrong — colder than any cellar — and a character who stands at the top of the stair and listens hears, very faintly, a slow footstep, pacing.</p></text>
+				<text type="formattedtext"><frame>Barrels, broken salt-crates, and a floor dusted with fallen ceiling plaster. In the far north corner, narrow stone steps descend into a cellar darkness that breathes out air colder than winter rain.</frame><p><b>Barrow Rats</b> have swarmed up from the unsealed crypt and nested inside a cracked flour cask; they boil out the moment anyone steps past the threshold (1 swarm; 2 swarms for a party of five).</p><list><li><b>Supplies Worth Salvaging:</b> Six sealed clay flasks of <b>lamp oil</b> (invaluable for lanterns or burning bones), salt pork, and an old soldier's footlocker holding a sound <b>Chain Shirt</b>, a <b>Shield</b>, and a <b>Spear</b>.</li><li><b>The Crypt Stairs:</b> Lead down to <b>08 The Crypt of the Watch</b>. Any character who pauses at the top step and listens hears, very faintly beneath the wind, the slow, metallic <i>clink-pace-clink</i> of armoured boots walking back and forth.</li></list><linklist><link class="battle" recordname="battle.barrowratsinthestoreroom@The Empty Watchtower"><b>Encounter: </b>Barrow Rats in the Storeroom</link><link class="npc" recordname="npc.barrowrats@Descending Darkness Bestiary"><b>Creature: </b>Barrow Rats</link><link class="imagewindow" recordname="image.thewatchtoweryard@The Empty Watchtower"><b>Map: </b>The Watchtower Yard</link></linklist></text>
 			</e05thestoreroom>
 			<e06thestairroom>
 				<name type="string">06 The Stair Room</name>
-				<text type="formattedtext"><p><b>A spiral stair of worn stone climbs into the dark. Rubble has fallen from above, and something has spun webs in the corner.</b></p><p>The stair is <b>unsafe</b>: three steps near the top have cracked. A Wisdom (Perception) check (DC 12) notices them; crossing them needs a Dexterity check (DC 12) for each character — or none at all if they rope themselves together or test each step. A failure means a fall of 15 feet back to the stair room (2d6 bludgeoning damage) and a lot of noise.</p><p>A <b>Gloomcrawler</b> lives in the webs on the ceiling and drops on the last climber.</p></text>
+				<text type="formattedtext"><frame>A tight spiral stair of worn slate climbs into thick shadow. Broken mortar litters the treads, and pale, sticky webbing drapes the vaulted ceiling above.</frame><list><li><b>Cracked Steps (Hazard):</b> Three stone treads near the upper landing have fractured cleanly through. A <b>Perception check (DC 12)</b> spots the hairline cracks before anyone puts weight on them. Crossing carelessly requires a <b>Dexterity check (DC 12)</b> — or no roll at all if the party ropes together or steps along the inner pillar. Failing plunges the climber 15 feet back to the lower room (<b>2d6 bludgeoning damage</b>) with a loud crash.</li><li><b>Ceiling Ambush:</b> A black, man-length <b>Gloomcrawler</b> clings motionless inside the upper webs and drops silently onto the <i>last</i> climber in line.</li></list><linklist><link class="battle" recordname="battle.gloomcrawleronthestair@The Empty Watchtower"><b>Encounter: </b>Gloomcrawler on the Stair</link><link class="npc" recordname="npc.gloomcrawler@Descending Darkness Bestiary"><b>Creature: </b>Gloomcrawler</link><link class="imagewindow" recordname="image.thewatchtowerupperfloor@The Empty Watchtower"><b>Map: </b>The Watchtower Upper Floor</link></linklist></text>
 			</e06thestairroom>
 			<e07theupperfloorandthebeacon>
 				<name type="string">07 The Upper Floor and the Beacon</name>
-				<text type="formattedtext"><p><i>Map: The Watchtower Upper Floor.</i></p><p><b>Aldous's room: a narrow bed, a table piled with old letters, a chest. And Aldous himself, on the floor beside the bed, eyes open.</b> Aldous is dead; he is not risen (he died praying, and the Warden spared him that). Seeing him: 1 Dread each, Wisdom save (DC 10) to resist.</p><p>On the table: <b>Aldous's journal</b> (give the players the handout, and show them the picture <i>Aldous's Journal</i>) and the tower's old muster roll with Saranth's name.</p><p>Through the door, the <b>beacon platform</b>: the great iron basket, full of wood and old pitch, cold. And the <b>Grave Hound</b>, which has made its den among the barrels. It is Saranth's hound, buried with him; it attacks anyone who comes near the beacon. If the party lit the hall's brazier, the hound's Hunting Howl brings Saranth's attention: he will be waiting, sword drawn, when they go below.</p><p><b>Relighting the beacon</b> takes an action with a torch or flame. When it catches, the whole valley sees it, and so does the crypt: read entry 08's <i>&quot;when the beacon burns&quot;</i>.</p></text>
+				<text type="formattedtext"><frame>Aldous's living chamber: a narrow straw pallet, a table piled high with damp muster rolls, and a banded oak chest. Brother Aldous himself lies curled beside the bed, grey eyes fixed open on the ceiling.</frame><p>Aldous died of his bite wounds and sheer terror; he has not risen (he died clutching Auneth's river-pebble in prayer, and Saranth spared him). Seeing his body forces a <b>Wisdom save (DC 10)</b> or <b>1 Dread</b>.</p><list><li><b>On the Table:</b> <b>Aldous's Journal</b> (share the handout <i>Aldous's Journal</i> and read <b>10 Handout: Aldous's Journal</b>) alongside the tower's ancient muster roll naming <i>Warden Saranth</i>.</li><li><b>The Beacon Platform:</b> Beyond the weather-beaten timber door sits the open parapet and its huge iron beacon basket, stacked high with dry pine and pitch — and guarded by the <b>Grave Hound</b>, curled among the pitch barrels. It attacks anyone approaching the basket. If its <i>Hunting Howl</i> echoes down the shaft while the hall brazier is lit, Saranth hears it and waits below with steel drawn.</li><li><b>Relighting the Beacon:</b> Takes one Action with a lit torch, spark, or fire spell. The moment pitch catches, orange flame roars into the night sky — visible across Hollowmere and felt deep in the crypt below (see <i>&quot;When the beacon burns&quot;</i> in entry 08).</li></list><linklist><link class="imagewindow" recordname="image.thewatchtowerupperfloor@The Empty Watchtower"><b>Map: </b>The Watchtower Upper Floor</link><link class="imagewindow" recordname="image.aldoussjournal@The Empty Watchtower"><b>Handout: </b>Aldous's Journal</link><link class="battle" recordname="battle.thegravehound@The Empty Watchtower"><b>Encounter: </b>The Grave Hound</link><link class="npc" recordname="npc.gravehound@Descending Darkness Bestiary"><b>Creature: </b>Grave Hound</link></linklist></text>
 			</e07theupperfloorandthebeacon>
 			<e08thecryptofthewatch>
 				<name type="string">08 The Crypt of the Watch</name>
-				<text type="formattedtext"><p><i>Map: The Crypt of the Watch. Handout: Warden Saranth.</i></p><p><b>The stairs come down into a long hall of tombs: six soldiers of the watch in their stone beds, the lids pushed aside. At the end of the hall a door stands open, and beyond it, by the light of two braziers burning blue, an armoured figure walks slowly up and down before an empty coffin.</b></p><p><b>Four Bone Sentinels</b> — Saranth's watch — have climbed from their tombs and stand in the hall; they attack anyone who enters without the <b>badge of the watch</b>. With the badge shown, they stand aside.</p><p><b>Warden Saranth</b> walks his post before his coffin. He speaks, in an old form of the common tongue: <i>&quot;Who comes? Give the word, or give your name to the dark.&quot;</i></p><p><b>Ways it can go:</b> - <b>Fight.</b> Saranth and any sentinels left fight to the end; he is too strong for most 1st-level parties. If destroyed, he rises at the next dusk unless his oath-ring is taken from the tower or his bones burned with oil. - <b>Talk.</b> He is not evil; he is faithful. He asks who relieves him. Showing the badge, telling him truthfully that the realm is gone (Persuasion or Religion DC 15; with Aldous's journal, DC 12), and placing the oath-ring from the altar in his hand convinces him. If the beacon is burning when they do it, they need no roll. - <b><i>When the beacon burns:</i></b> <i>Saranth stops pacing. He turns his face up toward the ceiling, and for a long moment says nothing. &quot;The fire,&quot; he says. &quot;They have come at last.&quot; He lays his sword on the coffin, lies down, and is still. His sentinels fall with him.</i></p><p><b>The treasure niche.</b> Behind the tomb, a secret door (Investigation DC 15, or the tomb's inscription: <i>&quot;The watch keeps what the watch is given&quot;</i>) hides the tower's last pay-chest: <b>210 gc</b>, a silver flask of <b>healing water</b> (heals 2d4+2), and Saranth's sword, <b>Watchkeeper</b> (a longsword +1; once per day its wielder ignores a point of Dread).</p></text>
+				<text type="formattedtext"><frame>The stairs open into a vaulted hall lined with six stone sarcophagi, every lid shoved crookedly aside. At the far end an iron-bound arch stands wide, and beyond it — bathed in the cold blue glow of twin braziers — an armoured figure paces slowly before an open coffin, bare longsword resting on his shoulder.</frame><p><b>Four Bone Sentinels</b> — Saranth's sworn watch — stand motionless beside their tombs. They attack anyone who enters <i>without</i> showing the <b>Badge of the Watch</b>; if the badge is raised, they salute stiffly and stand aside.</p><p><b>Warden Saranth</b> halts before his coffin and challenges them in formal, archaic Annweryn speech:</p><frame>&quot;Who comes? Give the watch-word, or give your name to the dark.&quot;</frame><p><b>How the climax can play out:</b></p><list><li><b>Steel:</b> Saranth and any remaining sentinels fight relentlessly; he is a deadly foe for a 1st-level party. Even if shattered, his oath before Orven raises him again at the next dusk unless his oath-ring is removed from the tower or his bones burned in lamp oil.</li><li><b>Parley &amp; Relief:</b> Saranth is not evil — he is bound by an iron promise. Showing the <b>Badge of the Watch</b>, speaking truthfully that Old Annweryn has fallen (<b>Persuasion or Religion DC 15</b>, or <b>DC 12</b> with Aldous's journal), and laying his <b>oath-ring</b> from the altar into his gauntleted hand convinces him his watch is done. <b>If the beacon is already burning overhead, no roll is needed.</b></li><li><b>When the beacon burns:</b></li></list><frame>Saranth stops pacing. Slowly he tilts his helmed face toward the cold vault ceiling, listening to the distant roar of pine and pitch overhead. &quot;The fire,&quot; he whispers. &quot;Relief has come at last.&quot; He lays his sword cleanly across the coffin lid, lies down inside the stone, and goes utterly still. Out in the hall, his four sentinels crumble gently to dust.</frame><p><b>The Hidden Pay-Niche:</b> Behind Saranth's sarcophagus, a concealed stone catch (<b>Investigation DC 15</b>, or speaking the carved motto <i>&quot;The watch keeps what the watch is given&quot;</i>) opens the tower's last pay-vault: <b>210 gc</b> in Old Kingdom crowns, a <b>Silver Flask of Healing Water</b> (heals 2d4+2), and Saranth's own beacon-stamped blade, <b>Watchkeeper</b> (+1 longsword; ignore 1 Dread once per day).</p><linklist><link class="imagewindow" recordname="image.thecryptofthewatch@The Empty Watchtower"><b>Map: </b>The Crypt of the Watch</link><link class="imagewindow" recordname="image.wardensaranth@The Empty Watchtower"><b>Handout: </b>Warden Saranth</link><link class="battle" recordname="battle.thewatchinthecrypt@The Empty Watchtower"><b>Encounter: </b>The Watch in the Crypt</link><link class="battle" recordname="battle.wardensaranth@The Empty Watchtower"><b>Encounter: </b>Warden Saranth</link><link class="npc" recordname="npc.wardensaranth@Descending Darkness Bestiary"><b>Creature: </b>Warden Saranth</link><link class="item" recordname="item.watchkeeper@The Empty Watchtower"><b>Treasure: </b>Watchkeeper</link><link class="item" recordname="item.silverflaskofhealingwater@The Empty Watchtower"><b>Treasure: </b>Silver Flask of Healing Water</link></linklist></text>
 			</e08thecryptofthewatch>
-			<e09aftermath>
-				<name type="string">09 Aftermath</name>
-				<text type="formattedtext"><p><b>Rewards.</b> Each character gains <b>150 experience</b> for relieving or destroying Saranth, <b>50</b> for relighting the beacon, and <b>1 per gold crown</b> brought back to Hollowmere. Most parties reach 2nd level.</p><p>If the beacon is lit, Hollowmere sees it from below and rings its bell; Mother Hesk pays, and the village asks whether the party will keep the tower. Someone has to light it now.</p><p><b>Threads to follow:</b> Aldous's letters mention the tower's sister towers along the ridge, all forgotten, all with their own wardens. One of them is still burning a beacon — and nobody has kept it in eighty years.</p></text>
-			</e09aftermath>
+			<e09aftermathhooks>
+				<name type="string">09 Aftermath &amp; Hooks</name>
+				<text type="formattedtext"><p><b>Experience &amp; Rewards:</b> Award each adventurer <b>150 XP</b> for relieving or destroying Warden Saranth, <b>50 XP</b> for relighting the beacon, and <b>1 XP per gold crown</b> hauled safely down to Hollowmere. Most 1st-level parties reach <b>Level 2</b>.</p><p>When the beacon blazes orange above the ridge, Hollowmere rings its brass chapel bell in relief. Mother Hesk pays every promised crown — and asks quietly who will climb the ridge to tend the fire now that Brother Aldous is gone.</p><p><b>Where to Go Next in the Western Reach:</b></p><list><li><b>The Sister Beacons:</b> Aldous's letters mention four sister watchtowers strung along the northern edge of <b>The Barrowfields</b> toward <b>The Toll Peaks</b>. One of them is <i>still burning a steady blue fire</i> — and nobody from Hollowmere or Auneth's Ford has climbed that crag in eighty years.</li><li><b>Auneth's Ford (Half a Day South):</b> As the party carries news of Aldous's burial down to Auneth's grand temple at the bridge, they arrive just as freezing sleet falls — and a drowned millwright knocks on his widow's door (leading straight into <b>Session One: The Man at the Fire</b> in the <i>Game Master's Guide</i>).</li></list><linklist><link class="item" recordname="item.watchkeeper@The Empty Watchtower"><b>Treasure: </b>Watchkeeper</link><link class="item" recordname="item.silverflaskofhealingwater@The Empty Watchtower"><b>Treasure: </b>Silver Flask of Healing Water</link></linklist></text>
+			</e09aftermathhooks>
 			<e10handoutaldoussjournal>
 				<name type="string">10 Handout: Aldous's Journal</name>
-				<text type="formattedtext"><p><i>The last pages of a cracked leather journal, in an old man's careful hand.</i></p><p><b>Day 3.</b> The muster roll names him: Saranth, Warden of the Watch, buried below with his ring, &quot;until relieved&quot;. Relieved by whom? The kingdom that built this tower fell before my grandfather's grandfather was born. He is still waiting.</p><p><b>Day 5.</b> I have found the stair to the crypt. The cold is terrible. I will go down tomorrow and pray for him. Perhaps that is relief enough.</p><p><b>Day 6.</b> God forgive me. He asked me for the word, and I had no word. He asked who relieves him, and I had no answer. His dog — it is not a dog — followed me up the stairs.</p><p><b>Day 7.</b> I cannot light the beacon. My hands will not stop shaking. If anyone reads this: he is a soldier. He wants to be told his watch is over. Light the fire. Show him the badge of the watch. Give him his ring. Tell him the truth.</p></text>
+				<text type="formattedtext"><p><i>The last four pages of a rain-warped leather journal, written in an old priest's careful ink.</i></p><frame><b>Day 3.</b> The muster roll names him: Saranth, Warden of the Watch, buried below with his ring, sworn before Orven &quot;until relieved&quot;. Relieved by whom? The kingdom that built this tower broke before my grandfather's grandfather drew breath. He is still waiting.</frame><frame><b>Day 5.</b> I have found the stair beneath the storeroom. The cold rising from the flagstones is wrong — colder than any winter cellar. Tomorrow I will take my pebble and lamp down to speak his name and pray him across Auneth's ford.</frame><frame><b>Day 6.</b> Auneth forgive me. He rose from his stone bed and asked me for the watch-word, and I had no word. He asked who relieves him, and I had no answer. His dog — it is not a living dog — followed me up the spiral stairs.</frame><frame><b>Day 7.</b> I cannot reach the beacon basket. My hands will not stop shaking. If anyone finds these pages: he is not a monster, he is a soldier. Light the fire on the roof. Show him the badge of the watch. Place his ring in his hand. Tell him the truth — his watch is over.</frame><linklist><link class="imagewindow" recordname="image.aldoussjournal@The Empty Watchtower"><b>Handout: </b>Aldous's Journal</link><link class="imagewindow" recordname="image.wardensaranth@The Empty Watchtower"><b>Handout: </b>Warden Saranth</link></linklist></text>
 			</e10handoutaldoussjournal>
 		</category>
 	</encounter>
@@ -137,7 +137,7 @@
 				<bonus type="number">1</bonus>
 				<rarity type="string">Uncommon</rarity>
 				<isidentified type="number">1</isidentified>
-				<description type="formattedtext"><p>Warden Saranth's longsword, stamped with a burning beacon. +1 to attack and damage rolls; once per day its wielder ignores a point of Dread.</p></description>
+				<description type="formattedtext"><p>Warden Saranth's iron longsword, stamped with a burning beacon. Grants +1 to attack and damage rolls; once per day when you would gain 1 Dread, the hilt warms in your grip and you ignore it.</p></description>
 			</watchkeeper>
 			<silverflaskofhealingwater>
 				<name type="string">Silver Flask of Healing Water</name>
@@ -147,7 +147,7 @@
 				<weight type="number">0.5</weight>
 				<rarity type="string">Common</rarity>
 				<isidentified type="number">1</isidentified>
-				<description type="formattedtext"><p>Drawn from a blessed spring long ago and sealed in silver. Drinking it as an action restores <b>2d4 + 2 Health</b>.</p></description>
+				<description type="formattedtext"><p>Drawn from a blessed spring long ago and sealed in tarnished silver. Drinking it as an action restores <b>2d4 + 2 Health</b>.</p></description>
 			</silverflaskofhealingwater>
 		</category>
 	</item>
@@ -422,4 +422,284 @@
 			</wardensaranth>
 		</category>
 	</image>
+	<reference>
+		<refmanualindex>
+			<chapters>
+				<chapter_000>
+					<name type="string">The Empty Watchtower</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Introduction</name>
+							<refpages>
+								<page_000>
+									<name type="string">00 About This Adventure</name>
+									<keywords type="string">overview introduction hollowmere saranth aldous</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0001@The Empty Watchtower</recordname></listlink>
+								</page_000>
+							</refpages>
+						</sub_000>
+						<sub_001>
+							<name type="string">The Road Up</name>
+							<refpages>
+								<page_000>
+									<name type="string">01 Hollowmere</name>
+									<keywords type="string">hollowmere mother hesk rumours hook</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0002@The Empty Watchtower</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">02 The Ridge Road</name>
+									<keywords type="string">ridge road wolves howl dread</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0003@The Empty Watchtower</recordname></listlink>
+								</page_001>
+							</refpages>
+						</sub_001>
+						<sub_002>
+							<name type="string">The Watchtower</name>
+							<refpages>
+								<page_000>
+									<name type="string">03 The Yard and the Stone Door</name>
+									<keywords type="string">yard stone door well cart badge of the watch</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0004@The Empty Watchtower</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">04 The Hall</name>
+									<keywords type="string">hall brazier blood aldous note safe rest</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0005@The Empty Watchtower</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">05 The Storeroom</name>
+									<keywords type="string">storeroom barrow rats oil crypt stairs</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0006@The Empty Watchtower</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">06 The Stair Room</name>
+									<keywords type="string">stairs trap rubble gloomcrawler webs</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0007@The Empty Watchtower</recordname></listlink>
+								</page_003>
+								<page_004>
+									<name type="string">07 The Upper Floor and the Beacon</name>
+									<keywords type="string">upper floor aldous journal beacon grave hound</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0008@The Empty Watchtower</recordname></listlink>
+								</page_004>
+							</refpages>
+						</sub_002>
+						<sub_003>
+							<name type="string">The Crypt</name>
+							<refpages>
+								<page_000>
+									<name type="string">08 The Crypt of the Watch</name>
+									<keywords type="string">crypt warden saranth bone sentinels oath ring watchkeeper treasure</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0009@The Empty Watchtower</recordname></listlink>
+								</page_000>
+							</refpages>
+						</sub_003>
+						<sub_004>
+							<name type="string">Conclusion</name>
+							<refpages>
+								<page_000>
+									<name type="string">09 Aftermath &amp; Hooks</name>
+									<keywords type="string">aftermath rewards xp campaign hooks western reach</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0010@The Empty Watchtower</recordname></listlink>
+								</page_000>
+							</refpages>
+						</sub_004>
+						<sub_005>
+							<name type="string">Handouts</name>
+							<refpages>
+								<page_000>
+									<name type="string">10 Handout: Aldous's Journal</name>
+									<keywords type="string">handout aldous journal clue saranth</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0011@The Empty Watchtower</recordname></listlink>
+								</page_000>
+							</refpages>
+						</sub_005>
+					</subchapters>
+				</chapter_000>
+			</chapters>
+		</refmanualindex>
+		<refmanualdata>
+			<p0001>
+				<name type="string">00 About This Adventure</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">The Empty Watchtower</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">The Empty Watchtower</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/cover-watchtower.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p><b>The Empty Watchtower</b> is a first adventure for <i>Descending Darkness</i>, set on the rain-slicked western ridge overlooking <b>The Barrowfields</b> in <b>The Western Reach of Annweryn</b>, half a day's walk north of <b>Auneth's Ford</b>. Written for three to five 1st-level characters (two to three sessions; most parties reach 2nd level), it teaches the heart of the game: torches burn down, the dark is listening, oaths outlive kings, and not every fight should be settled with steel.</p><p><b>What has happened.</b> Above the village of <b>Hollowmere</b> stands an old border watchtower whose iron beacon basket once warned the valley of raiders. For thirty quiet winters only <b>Brother Aldous</b>, an ageing priest of <b>Auneth Below the Ford</b>, tended the tower, lighting its pitch-fire every dusk out of stubborn habit. Three nights ago the beacon stayed dark. Since then the village dogs will not stop howling up at the black ridge.</p><p>Aldous had been sorting the tower's damp muster rolls when he discovered that its last commander, <b>Warden Saranth</b>, was buried in the crypt beneath the storeroom wearing his sworn oath-ring — having vowed before <b>Orven of the Last Word</b> to hold the tower <i>until relieved</i>. No relief ever came; the kingdom of Old Annweryn broke and forgot the ridge. Aldous carried his lamp down into the crypt to speak a funeral story over Saranth's stones and lay him to rest. Instead, opening the vault woke the Warden — still holding his post — and every dead soldier buried beside him. Aldous stumbled back upstairs and died beside his bed of wounds and terror; Saranth's <b>Grave Hound</b> now claims the beacon platform.</p><p><b>What the characters can do.</b> Fight their way down and shatter Saranth (dangerous: he rises again at dusk unless his oath-ring is taken or his bones burned), or <b>relieve him</b>: relight the great beacon above, place his oath-ring in his gauntleted hand, and speak the truth aloud that his watch is over. Aldous's last journal pages explain how.</p><linklist><link class="imagewindow" recordname="image.hollowmereandtheridge@The Empty Watchtower"><b>Handout: </b>Hollowmere and the Ridge</link><link class="imagewindow" recordname="image.thewatchtoweryard@The Empty Watchtower"><b>Map: </b>The Watchtower Yard</link><link class="npc" recordname="npc.wardensaranth@Descending Darkness Bestiary"><b>Creature: </b>Warden Saranth</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0001>
+			<p0002>
+				<name type="string">01 Hollowmere</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Hollowmere and the Ridge</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Hollowmere and the Ridge</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/handout-hollowmere.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><frame>Hollowmere is a village of thirty mossy roofs huddled around a muddy green, with the black ridge and its dark watchtower brooding above it. The reeve, a tired woman called Mother Hesk, meets you beside the stone well with a shawl pulled tight against the drizzle. &quot;Aldous lit that fire every night for thirty years,&quot; she says. &quot;Three nights now, nothing. And the dogs won't stop howling.&quot;</frame><p>Mother Hesk offers <b>40 gc</b> and the village's thanks for relighting the beacon and finding out what became of Aldous. A <b>Persuasion check (DC 12)</b> gets 20 gc more, or a sturdy pack-mule for the ridge road.</p><p><b>What the villagers know</b> (one rumour each for asking around the green or the taproom):</p><list><li>Aldous kept to himself and spent the whole winter reading <i>&quot;old soldiers' letters&quot;</i> up in the tower.</li><li>A shepherd saw grey <b>Ash Wolves</b> prowling the ridge track two nights ago, ribs showing through their pelts.</li><li>The tower is far older than Hollowmere — <i>&quot;soldiers built it for a king of Annweryn nobody remembers.&quot;</i></li><li>Old Tam, nursing sour ale by the stove, swears his grandmother told him a sworn knight is buried beneath the tower's cellar, <i>&quot;waiting for somebody to take his shift.&quot;</i></li></list><p>Before they set out, ask each player what their character carries for light and how many pine torches they packed. Write it down — and turn on Maelstrom's <b>Torch Timer (60 min)</b>!</p><linklist><link class="imagewindow" recordname="image.hollowmereandtheridge@The Empty Watchtower"><b>Handout: </b>Hollowmere and the Ridge</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0002>
+			<p0003>
+				<name type="string">02 The Ridge Road</name>
+				<text type="formattedtext"><p>The ridge track climbs for an hour through charred pinewoods blackened by an old brushfire. <b>Three Ash Wolves</b> have followed the copper scent of Aldous's death up the hill and now stalk the road; they shadow the party through the grey trunks and strike where the track narrows beside the tower's tumbled outer wall.</p><p>Wolves that lose two of their pack break morale and bolt into the trees. A character who tosses them food (a day's rations) and passes an <b>Animal Handling check (DC 12)</b> buys safe passage without bloodshed.</p><p>When the party rounds the last bend and sees the tower looming through the drizzle, read aloud:</p><frame>The watchtower stands square and black against the low clouds, its curtain wall collapsed into mossy rubble on the west side. At its parapet, where the great iron beacon basket should be blazing orange, there is nothing — no smoke, no spark, only cold iron. Somewhere inside the stone, a hound is barking: a deep, hoarse, rhythmic sound that never pauses for breath.</frame><p>Hearing the Grave Hound's voice gives each adventurer <b>1 Dread</b> unless they pass a <b>Wisdom save (DC 10)</b>.</p><linklist><link class="battle" recordname="battle.ashwolvesontheridgeroad@The Empty Watchtower"><b>Encounter: </b>Ash Wolves on the Ridge Road</link><link class="npc" recordname="npc.ashwolf@Descending Darkness Bestiary"><b>Creature: </b>Ash Wolf</link></linklist></text>
+			</p0003>
+			<p0004>
+				<name type="string">03 The Yard and the Stone Door</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">The Watchtower Yard</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">The Watchtower Yard</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/watchtower-yard.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><frame>A wind-scoured courtyard enclosed by broken masonry. A dry stone well sits near the centre beside a tilted supply cart, and the tower's single doorway is sealed by a heavy slab of grey slate hung on rusted iron pins.</frame><p>The tower's stone door is <b>jammed shut</b>: forcing it requires a <b>Strength check (DC 12)</b>, grinding loud enough that everything inside the tower hears them arrive. A crowbar or two characters heaving together grants Advantage.</p><list><li><b>The Well:</b> Deep, dry, and foul-smelling; a dead mule and Aldous's lost oak bucket lie forty feet down.</li><li><b>The Supply Cart:</b> Parked by the west wall under rotting oilcloth — a week's worth of spoiled turnips and damp flour sent up from Hollowmere before the beacon died.</li><li><b>The Fallen Watchman (East Wall):</b> Tucked behind nettles along the outer east wall lies a human skeleton in the rotted wool of an Old Kingdom uniform. Clenched inside its dry finger-bones is a tarnished tin badge stamped with a flaming tower — the <b>Badge of the Watch</b>. Saranth and his sentinels will pause and listen to whoever displays it (see <b>08 The Crypt of the Watch</b>).</li></list><linklist><link class="imagewindow" recordname="image.thewatchtoweryard@The Empty Watchtower"><b>Map: </b>The Watchtower Yard</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0004>
+			<p0005>
+				<name type="string">04 The Hall</name>
+				<text type="formattedtext"><frame>A long, cold guard-hall furnished with a scarred trestle table, overturned benches, and a dead iron brazier in the far corner. A dark smear of dried blood drags across the flagstones toward the stair doorway.</frame><p>The blood is Brother Aldous's, three days old. A <b>Medicine or Investigation check (DC 12)</b> reads the trail clearly: a wounded man staggered out of the north storeroom, collapsed once beside the table, and dragged himself toward the spiral stairs.</p><list><li><b>The Brazier:</b> Still stacked with dry ash-wood and pitch kindling. Lighting it fills the hall with warm bright light (20 feet) for the rest of the day, turning the hall into a viable <b>Safe Rest</b> camp <i>once the Grave Hound above is dealt with</i>.</li><li><b>The Table:</b> Holds a cracked tallow lamp, a bowl of grey mouldy porridge, and a trembling scrap of paper pinned under the rim: <i>&quot;Fed the hound. It is not a hound. Auneth forgive me. — A.&quot;</i></li></list><linklist><link class="imagewindow" recordname="image.thewatchtoweryard@The Empty Watchtower"><b>Map: </b>The Watchtower Yard</link></linklist></text>
+			</p0005>
+			<p0006>
+				<name type="string">05 The Storeroom</name>
+				<text type="formattedtext"><frame>Barrels, broken salt-crates, and a floor dusted with fallen ceiling plaster. In the far north corner, narrow stone steps descend into a cellar darkness that breathes out air colder than winter rain.</frame><p><b>Barrow Rats</b> have swarmed up from the unsealed crypt and nested inside a cracked flour cask; they boil out the moment anyone steps past the threshold (1 swarm; 2 swarms for a party of five).</p><list><li><b>Supplies Worth Salvaging:</b> Six sealed clay flasks of <b>lamp oil</b> (invaluable for lanterns or burning bones), salt pork, and an old soldier's footlocker holding a sound <b>Chain Shirt</b>, a <b>Shield</b>, and a <b>Spear</b>.</li><li><b>The Crypt Stairs:</b> Lead down to <b>08 The Crypt of the Watch</b>. Any character who pauses at the top step and listens hears, very faintly beneath the wind, the slow, metallic <i>clink-pace-clink</i> of armoured boots walking back and forth.</li></list><linklist><link class="battle" recordname="battle.barrowratsinthestoreroom@The Empty Watchtower"><b>Encounter: </b>Barrow Rats in the Storeroom</link><link class="npc" recordname="npc.barrowrats@Descending Darkness Bestiary"><b>Creature: </b>Barrow Rats</link><link class="imagewindow" recordname="image.thewatchtoweryard@The Empty Watchtower"><b>Map: </b>The Watchtower Yard</link></linklist></text>
+			</p0006>
+			<p0007>
+				<name type="string">06 The Stair Room</name>
+				<text type="formattedtext"><frame>A tight spiral stair of worn slate climbs into thick shadow. Broken mortar litters the treads, and pale, sticky webbing drapes the vaulted ceiling above.</frame><list><li><b>Cracked Steps (Hazard):</b> Three stone treads near the upper landing have fractured cleanly through. A <b>Perception check (DC 12)</b> spots the hairline cracks before anyone puts weight on them. Crossing carelessly requires a <b>Dexterity check (DC 12)</b> — or no roll at all if the party ropes together or steps along the inner pillar. Failing plunges the climber 15 feet back to the lower room (<b>2d6 bludgeoning damage</b>) with a loud crash.</li><li><b>Ceiling Ambush:</b> A black, man-length <b>Gloomcrawler</b> clings motionless inside the upper webs and drops silently onto the <i>last</i> climber in line.</li></list><linklist><link class="battle" recordname="battle.gloomcrawleronthestair@The Empty Watchtower"><b>Encounter: </b>Gloomcrawler on the Stair</link><link class="npc" recordname="npc.gloomcrawler@Descending Darkness Bestiary"><b>Creature: </b>Gloomcrawler</link><link class="imagewindow" recordname="image.thewatchtowerupperfloor@The Empty Watchtower"><b>Map: </b>The Watchtower Upper Floor</link></linklist></text>
+			</p0007>
+			<p0008>
+				<name type="string">07 The Upper Floor and the Beacon</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">The Watchtower Upper Floor</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">The Watchtower Upper Floor</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/watchtower-upper.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><frame>Aldous's living chamber: a narrow straw pallet, a table piled high with damp muster rolls, and a banded oak chest. Brother Aldous himself lies curled beside the bed, grey eyes fixed open on the ceiling.</frame><p>Aldous died of his bite wounds and sheer terror; he has not risen (he died clutching Auneth's river-pebble in prayer, and Saranth spared him). Seeing his body forces a <b>Wisdom save (DC 10)</b> or <b>1 Dread</b>.</p><list><li><b>On the Table:</b> <b>Aldous's Journal</b> (share the handout <i>Aldous's Journal</i> and read <b>10 Handout: Aldous's Journal</b>) alongside the tower's ancient muster roll naming <i>Warden Saranth</i>.</li><li><b>The Beacon Platform:</b> Beyond the weather-beaten timber door sits the open parapet and its huge iron beacon basket, stacked high with dry pine and pitch — and guarded by the <b>Grave Hound</b>, curled among the pitch barrels. It attacks anyone approaching the basket. If its <i>Hunting Howl</i> echoes down the shaft while the hall brazier is lit, Saranth hears it and waits below with steel drawn.</li><li><b>Relighting the Beacon:</b> Takes one Action with a lit torch, spark, or fire spell. The moment pitch catches, orange flame roars into the night sky — visible across Hollowmere and felt deep in the crypt below (see <i>&quot;When the beacon burns&quot;</i> in entry 08).</li></list><linklist><link class="imagewindow" recordname="image.thewatchtowerupperfloor@The Empty Watchtower"><b>Map: </b>The Watchtower Upper Floor</link><link class="imagewindow" recordname="image.aldoussjournal@The Empty Watchtower"><b>Handout: </b>Aldous's Journal</link><link class="battle" recordname="battle.thegravehound@The Empty Watchtower"><b>Encounter: </b>The Grave Hound</link><link class="npc" recordname="npc.gravehound@Descending Darkness Bestiary"><b>Creature: </b>Grave Hound</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0008>
+			<p0009>
+				<name type="string">08 The Crypt of the Watch</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">The Crypt of the Watch</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">The Crypt of the Watch</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/watchtower-crypt.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><frame>The stairs open into a vaulted hall lined with six stone sarcophagi, every lid shoved crookedly aside. At the far end an iron-bound arch stands wide, and beyond it — bathed in the cold blue glow of twin braziers — an armoured figure paces slowly before an open coffin, bare longsword resting on his shoulder.</frame><p><b>Four Bone Sentinels</b> — Saranth's sworn watch — stand motionless beside their tombs. They attack anyone who enters <i>without</i> showing the <b>Badge of the Watch</b>; if the badge is raised, they salute stiffly and stand aside.</p><p><b>Warden Saranth</b> halts before his coffin and challenges them in formal, archaic Annweryn speech:</p><frame>&quot;Who comes? Give the watch-word, or give your name to the dark.&quot;</frame><p><b>How the climax can play out:</b></p><list><li><b>Steel:</b> Saranth and any remaining sentinels fight relentlessly; he is a deadly foe for a 1st-level party. Even if shattered, his oath before Orven raises him again at the next dusk unless his oath-ring is removed from the tower or his bones burned in lamp oil.</li><li><b>Parley &amp; Relief:</b> Saranth is not evil — he is bound by an iron promise. Showing the <b>Badge of the Watch</b>, speaking truthfully that Old Annweryn has fallen (<b>Persuasion or Religion DC 15</b>, or <b>DC 12</b> with Aldous's journal), and laying his <b>oath-ring</b> from the altar into his gauntleted hand convinces him his watch is done. <b>If the beacon is already burning overhead, no roll is needed.</b></li><li><b>When the beacon burns:</b></li></list><frame>Saranth stops pacing. Slowly he tilts his helmed face toward the cold vault ceiling, listening to the distant roar of pine and pitch overhead. &quot;The fire,&quot; he whispers. &quot;Relief has come at last.&quot; He lays his sword cleanly across the coffin lid, lies down inside the stone, and goes utterly still. Out in the hall, his four sentinels crumble gently to dust.</frame><p><b>The Hidden Pay-Niche:</b> Behind Saranth's sarcophagus, a concealed stone catch (<b>Investigation DC 15</b>, or speaking the carved motto <i>&quot;The watch keeps what the watch is given&quot;</i>) opens the tower's last pay-vault: <b>210 gc</b> in Old Kingdom crowns, a <b>Silver Flask of Healing Water</b> (heals 2d4+2), and Saranth's own beacon-stamped blade, <b>Watchkeeper</b> (+1 longsword; ignore 1 Dread once per day).</p><linklist><link class="imagewindow" recordname="image.thecryptofthewatch@The Empty Watchtower"><b>Map: </b>The Crypt of the Watch</link><link class="imagewindow" recordname="image.wardensaranth@The Empty Watchtower"><b>Handout: </b>Warden Saranth</link><link class="battle" recordname="battle.thewatchinthecrypt@The Empty Watchtower"><b>Encounter: </b>The Watch in the Crypt</link><link class="battle" recordname="battle.wardensaranth@The Empty Watchtower"><b>Encounter: </b>Warden Saranth</link><link class="npc" recordname="npc.wardensaranth@Descending Darkness Bestiary"><b>Creature: </b>Warden Saranth</link><link class="item" recordname="item.watchkeeper@The Empty Watchtower"><b>Treasure: </b>Watchkeeper</link><link class="item" recordname="item.silverflaskofhealingwater@The Empty Watchtower"><b>Treasure: </b>Silver Flask of Healing Water</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0009>
+			<p0010>
+				<name type="string">09 Aftermath &amp; Hooks</name>
+				<text type="formattedtext"><p><b>Experience &amp; Rewards:</b> Award each adventurer <b>150 XP</b> for relieving or destroying Warden Saranth, <b>50 XP</b> for relighting the beacon, and <b>1 XP per gold crown</b> hauled safely down to Hollowmere. Most 1st-level parties reach <b>Level 2</b>.</p><p>When the beacon blazes orange above the ridge, Hollowmere rings its brass chapel bell in relief. Mother Hesk pays every promised crown — and asks quietly who will climb the ridge to tend the fire now that Brother Aldous is gone.</p><p><b>Where to Go Next in the Western Reach:</b></p><list><li><b>The Sister Beacons:</b> Aldous's letters mention four sister watchtowers strung along the northern edge of <b>The Barrowfields</b> toward <b>The Toll Peaks</b>. One of them is <i>still burning a steady blue fire</i> — and nobody from Hollowmere or Auneth's Ford has climbed that crag in eighty years.</li><li><b>Auneth's Ford (Half a Day South):</b> As the party carries news of Aldous's burial down to Auneth's grand temple at the bridge, they arrive just as freezing sleet falls — and a drowned millwright knocks on his widow's door (leading straight into <b>Session One: The Man at the Fire</b> in the <i>Game Master's Guide</i>).</li></list><linklist><link class="item" recordname="item.watchkeeper@The Empty Watchtower"><b>Treasure: </b>Watchkeeper</link><link class="item" recordname="item.silverflaskofhealingwater@The Empty Watchtower"><b>Treasure: </b>Silver Flask of Healing Water</link></linklist></text>
+			</p0010>
+			<p0011>
+				<name type="string">10 Handout: Aldous's Journal</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Aldous's Journal</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Aldous's Journal</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/handout-journal.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p><i>The last four pages of a rain-warped leather journal, written in an old priest's careful ink.</i></p><frame><b>Day 3.</b> The muster roll names him: Saranth, Warden of the Watch, buried below with his ring, sworn before Orven &quot;until relieved&quot;. Relieved by whom? The kingdom that built this tower broke before my grandfather's grandfather drew breath. He is still waiting.</frame><frame><b>Day 5.</b> I have found the stair beneath the storeroom. The cold rising from the flagstones is wrong — colder than any winter cellar. Tomorrow I will take my pebble and lamp down to speak his name and pray him across Auneth's ford.</frame><frame><b>Day 6.</b> Auneth forgive me. He rose from his stone bed and asked me for the watch-word, and I had no word. He asked who relieves him, and I had no answer. His dog — it is not a living dog — followed me up the spiral stairs.</frame><frame><b>Day 7.</b> I cannot reach the beacon basket. My hands will not stop shaking. If anyone finds these pages: he is not a monster, he is a soldier. Light the fire on the roof. Show him the badge of the watch. Place his ring in his hand. Tell him the truth — his watch is over.</frame><linklist><link class="imagewindow" recordname="image.aldoussjournal@The Empty Watchtower"><b>Handout: </b>Aldous's Journal</link><link class="imagewindow" recordname="image.wardensaranth@The Empty Watchtower"><b>Handout: </b>Warden Saranth</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0011>
+		</refmanualdata>
+	</reference>
 </root>

@@ -1217,24 +1217,26 @@ export function useSession() {
   // the same master either way (its walls, lights and paint kept by its id).
   const publish = useCallback(async (scene: MapScene, options: { prep?: boolean } = {}) => {
     const socket = socketRef.current;
-    if (!window.kraken || roleRef.current !== "dm" || !socket || socket.readyState !== WebSocket.OPEN) {
+    if (roleRef.current !== "dm" || !socket || socket.readyState !== WebSocket.OPEN) {
       throw new Error("The table is not hosting.");
     }
-    try {
-      // The players' picture stays the table's while the GM works on another image.
-      if (options.prep) {
-        /* the GM's window draws its own picture */
-      } else if (scene.imageUrl) {
-        const response = await fetch(scene.imageUrl);
-        if (!response.ok) throw new Error("Could not read the map image.");
-        const bytes = await response.arrayBuffer();
-        const mime = response.headers.get("content-type")?.split(";")[0] || "image/jpeg";
-        await window.kraken.setSceneImage(bytes, mime);
-      } else {
-        await window.kraken.setSceneImage(new ArrayBuffer(0), "");
+    if (window.kraken) {
+      try {
+        // The players' picture stays the table's while the GM works on another image.
+        if (options.prep) {
+          /* the GM's window draws its own picture */
+        } else if (scene.imageUrl) {
+          const response = await fetch(scene.imageUrl);
+          if (!response.ok) throw new Error("Could not read the map image.");
+          const bytes = await response.arrayBuffer();
+          const mime = response.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+          await window.kraken.setSceneImage(bytes, mime);
+        } else {
+          await window.kraken.setSceneImage(new ArrayBuffer(0), "");
+        }
+      } catch (caught) {
+        throw new Error(plainError(caught, "Could not share the map image."));
       }
-    } catch (caught) {
-      throw new Error(plainError(caught, "Could not share the map image."));
     }
     const tokens = scene.tokens.map((token) => ({
       id: token.id,
@@ -1246,28 +1248,32 @@ export function useSession() {
       disposition: token.disposition,
       hidden: token.hidden,
     }));
-    try {
-      const art: { id: string; bytes: ArrayBuffer; mime: string }[] = [];
-      for (const token of scene.tokens) {
-        if (!token.imageUrl) continue;
-        const response = await fetch(token.imageUrl);
-        if (response.ok) art.push({ id: token.id, bytes: await response.arrayBuffer(), mime: response.headers.get("content-type")?.split(";")[0] || "image/png" });
+    if (window.kraken) {
+      try {
+        const art: { id: string; bytes: ArrayBuffer; mime: string }[] = [];
+        for (const token of scene.tokens) {
+          if (!token.imageUrl) continue;
+          const response = await fetch(token.imageUrl);
+          if (response.ok) art.push({ id: token.id, bytes: await response.arrayBuffer(), mime: response.headers.get("content-type")?.split(";")[0] || "image/png" });
+        }
+        // The image window's tokens join the table's pictures; they do not replace them.
+        await window.kraken.setTokenArt(art, options.prep === true);
+      } catch {
+        /* Token pictures are optional: players then see initials. */
       }
-      // The image window's tokens join the table's pictures; they do not replace them.
-      await window.kraken.setTokenArt(art, options.prep === true);
-    } catch {
-      /* Token pictures are optional: players then see initials. */
     }
     // A bundle's tiles: their pictures into the tile library, then placed by the host (once per scene).
     const tiles: Record<string, unknown>[] = [];
-    for (const tile of scene.tiles ?? []) {
-      if (!tile.image) continue;
-      try {
-        const made = await window.kraken.addDecal(tile.src.split("/").pop() || "tile.webp", tile.image, "tile");
-        const { image: _image, src: _src, ...rest } = tile;
-        tiles.push({ ...rest, src: made.id });
-      } catch {
-        /* a picture the library refuses is left off */
+    if (window.kraken) {
+      for (const tile of scene.tiles ?? []) {
+        if (!tile.image) continue;
+        try {
+          const made = await window.kraken.addDecal(tile.src.split("/").pop() || "tile.webp", tile.image, "tile");
+          const { image: _image, src: _src, ...rest } = tile;
+          tiles.push({ ...rest, src: made.id });
+        } catch {
+          /* a picture the library refuses is left off */
+        }
       }
     }
     socket.send(

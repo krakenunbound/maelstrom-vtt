@@ -1,124 +1,291 @@
-// The Empty Watchtower: Descending Darkness's first adventure, for three to
-// five characters of 1st level (they should reach 2nd). Story entries (FG's
-// encounter records), battles linked to the Bestiary, and the tower's maps
-// with their walls and doors.
+// The Empty Watchtower: Descending Darkness's starter adventure in the Western Reach
+// of Annweryn (on the ridge overlooking the Barrowfields), for 3-5 characters of
+// 1st level. Ships both as a full illustrated Book (with embedded maps, handouts,
+// read-aloud boxes, and clickable map/handout/encounter/item links) AND as Story,
+// Encounter, Map, Handout, and Item records.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { handout, ids, imageRecord, link, md, slug } from "../lib/fg.mjs";
+import { handout, ids, imageRecord, link, md, pictured, rich, slug } from "../lib/fg.mjs";
 import { AUTHOR, RULESET } from "./players-handbook.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BESTIARY = "Descending Darkness Bestiary";
 const MODULE = "The Empty Watchtower";
 
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// Build rich FG formattedtext from markdown + optional read-aloud boxes + clickable record links.
+// linkSpec: [kind, label, recordname] where kind is "imagewindow" | "battle" | "item" | "npc"
+const linkHtml = (links = []) =>
+  links.length
+    ? `<linklist>${links
+        .map(([cls, prefix, label, target]) => `<link class="${esc(cls)}" recordname="${esc(target)}">${prefix ? `<b>${esc(prefix)}: </b>` : ""}${esc(label)}</link>`)
+        .join("")}</linklist>`
+    : "";
+
+const imgLink = (label, name) => ["imagewindow", label, name, `image.${slug(name)}@${MODULE}`];
+const batLink = (name) => ["battle", "Encounter", name, `battle.${slug(name)}@${MODULE}`];
+const itemLink = (name) => ["item", "Treasure", name, `item.${slug(name)}@${MODULE}`];
+const npcLink = (name) => ["npc", "Creature", name, `npc.${slug(name)}@${BESTIARY}`];
+
+// Turns markdown blocks into FG rich text, supporting "> read-aloud" quote blocks as <frame>
+// read-aloud boxes and appending a clickable <linklist> when links are provided.
+function entryRich(text, links = []) {
+  const parts = String(text)
+    .trim()
+    .split(/\n\s*\n/)
+    .map((block) => {
+      const lines = block.split("\n").map((l) => l.trim());
+      if (lines.every((l) => l.startsWith("> "))) {
+        const body = lines
+          .map((l) => esc(l.slice(2)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>"))
+          .join(" ");
+        return `<frame>${body}</frame>`;
+      }
+      return md(block).__rich;
+    });
+  if (links.length) parts.push(linkHtml(links));
+  return rich(parts.join(""));
+}
+
 const battle = (name, foes, category = "Encounters") => ({
   name,
   npclist: ids(foes.map(([creature, count]) => ({ name: creature, count, faction: "foe", isidentified: 1, link: link("npc", `npc.${slug(creature)}@${BESTIARY}`) }))),
   __category: category,
 });
-const story = (name, text) => ({ name, text: md(text), __category: "The Empty Watchtower" });
-// The maps are Map Studio's (maps/*-studio): walls and doors from their walls.json.
+
 const MAPS = new Set(["watchtower-yard", "watchtower-upper", "watchtower-crypt"]);
 const map = (name, file) => {
   const walls = JSON.parse(fs.readFileSync(path.join(here, "maps", `${file}-studio.walls.json`), "utf8"));
   return imageRecord({ name, file: `images/${file}.webp`, width: walls.width, height: walls.height, grid: walls.grid, walls: walls.walls, category: "Maps" });
 };
 
-const STORY = [
-  story("00 About This Adventure", `**The Empty Watchtower** is a first adventure for *Descending Darkness*, set on the rain-slicked ridge above the village of **Hollowmere** in **Annweryn** for three to five 1st-level characters (two to three sessions; most parties reach 2nd level). It teaches the heart of the game: torches burn down, the dark is listening, oaths outlive kings, and not every fight should be settled with steel.
+// Unified chapter/scene definitions — generate BOTH Story records (gm.encounter)
+// AND full illustrated Book pages (reference) with embedded art & clickable links!
+const SCENES = [
+  {
+    name: "00 About This Adventure",
+    section: "Introduction",
+    image: "images/cover-watchtower.webp",
+    caption: "The Empty Watchtower",
+    keywords: "overview introduction hollowmere saranth aldous",
+    links: [imgLink("Handout", "Hollowmere and the Ridge"), imgLink("Map", "The Watchtower Yard"), npcLink("Warden Saranth")],
+    text: `**The Empty Watchtower** is a first adventure for *Descending Darkness*, set on the rain-slicked western ridge overlooking **The Barrowfields** in **The Western Reach of Annweryn**, half a day's walk north of **Auneth's Ford**. Written for three to five 1st-level characters (two to three sessions; most parties reach 2nd level), it teaches the heart of the game: torches burn down, the dark is listening, oaths outlive kings, and not every fight should be settled with steel.
 
-**What has happened.** On the stone ridge above Hollowmere stands an old border watchtower whose iron beacon basket once warned the valley of raiders. For thirty quiet winters only **Brother Aldous**, an ageing priest of **Auneth Below the Ford**, tended the tower, lighting its pitch-fire every dusk out of stubborn habit. Three nights ago the beacon stayed dark. Since then the village dogs will not stop howling up at the black ridge.
+**What has happened.** Above the village of **Hollowmere** stands an old border watchtower whose iron beacon basket once warned the valley of raiders. For thirty quiet winters only **Brother Aldous**, an ageing priest of **Auneth Below the Ford**, tended the tower, lighting its pitch-fire every dusk out of stubborn habit. Three nights ago the beacon stayed dark. Since then the village dogs will not stop howling up at the black ridge.
 
-Aldous had been sorting the tower's damp muster rolls when he discovered that its last commander, **Warden Saranth**, was buried in the crypt beneath the storeroom wearing his sworn oath-ring — having vowed before **Orven of the Last Word** to hold the tower *until relieved*. No relief ever came; the kingdom of Old Annweryn broke and forgot the ridge. Aldous carried his lamp down into the crypt to speak a funeral story over Saranth's stones and lay him to rest. Instead, opening the vault woke the Warden — still holding his post — and every dead soldier buried beside him. Aldous stumbled back upstairs and died beside his bed of wounds and terror; Saranth's Grave Hound now claims the beacon platform.
+Aldous had been sorting the tower's damp muster rolls when he discovered that its last commander, **Warden Saranth**, was buried in the crypt beneath the storeroom wearing his sworn oath-ring — having vowed before **Orven of the Last Word** to hold the tower *until relieved*. No relief ever came; the kingdom of Old Annweryn broke and forgot the ridge. Aldous carried his lamp down into the crypt to speak a funeral story over Saranth's stones and lay him to rest. Instead, opening the vault woke the Warden — still holding his post — and every dead soldier buried beside him. Aldous stumbled back upstairs and died beside his bed of wounds and terror; Saranth's **Grave Hound** now claims the beacon platform.
 
-**What the characters can do.** Fight their way down and shatter Saranth (dangerous: he rises again at dusk unless his oath-ring is taken or his bones burned), or **relieve him**: relight the great beacon above, place his oath-ring in his gauntleted hand, and speak the truth aloud that his watch is over. Aldous's last journal pages explain how.`),
-  story("01 Hollowmere", `*Handout: Hollowmere and the Ridge.*
+**What the characters can do.** Fight their way down and shatter Saranth (dangerous: he rises again at dusk unless his oath-ring is taken or his bones burned), or **relieve him**: relight the great beacon above, place his oath-ring in his gauntleted hand, and speak the truth aloud that his watch is over. Aldous's last journal pages explain how.`,
+  },
+  {
+    name: "01 Hollowmere",
+    section: "The Road Up",
+    image: "images/handout-hollowmere.webp",
+    caption: "Hollowmere and the Ridge",
+    keywords: "hollowmere mother hesk rumours hook",
+    links: [imgLink("Handout", "Hollowmere and the Ridge")],
+    text: `> Hollowmere is a village of thirty mossy roofs huddled around a muddy green, with the black ridge and its dark watchtower brooding above it. The reeve, a tired woman called Mother Hesk, meets you beside the stone well with a shawl pulled tight against the drizzle. "Aldous lit that fire every night for thirty years," she says. "Three nights now, nothing. And the dogs won't stop howling."
 
-*Read or tell:* **Hollowmere is a village of thirty roofs around a muddy green, with the ridge and its dark tower above it. The reeve, a tired woman called Mother Hesk, meets you at the well. "Aldous lit that fire every night for thirty years," she says. "Three nights now, nothing. And the dogs won't stop howling."**
+Mother Hesk offers **40 gc** and the village's thanks for relighting the beacon and finding out what became of Aldous. A **Persuasion check (DC 12)** gets 20 gc more, or a sturdy pack-mule for the ridge road.
 
-Mother Hesk offers **40 gc** and the village's thanks for relighting the beacon and finding out what became of Aldous. A Persuasion check (DC 12) gets 20 more, or a mule for the road.
+**What the villagers know** (one rumour each for asking around the green or the taproom):
 
-What the villagers know (one each, for asking around):
-- Aldous kept to himself and read a lot of "old soldier's letters".
-- A shepherd saw grey wolves on the ridge road two nights ago, thin and bold.
-- The tower is older than the village; "soldiers built it for a king nobody remembers".
-- Old Tam, the drunk, says his grandmother told him a knight is buried under the tower, "waiting for somebody".
+- Aldous kept to himself and spent the whole winter reading *"old soldiers' letters"* up in the tower.
+- A shepherd saw grey **Ash Wolves** prowling the ridge track two nights ago, ribs showing through their pelts.
+- The tower is far older than Hollowmere — *"soldiers built it for a king of Annweryn nobody remembers."*
+- Old Tam, nursing sour ale by the stove, swears his grandmother told him a sworn knight is buried beneath the tower's cellar, *"waiting for somebody to take his shift."*
 
-Before they go, ask each player what their character carries for light, and how many torches. Write it down.`),
-  story("02 The Ridge Road", `The ridge road climbs for an hour through burned forest. **Three Ash Wolves** have followed the smell of Aldous's death up the ridge and now hunt the road; they shadow the party and attack where the road narrows, near the tower's ruined outer wall.
+Before they set out, ask each player what their character carries for light and how many pine torches they packed. Write it down — and turn on Maelstrom's **Torch Timer (60 min)**!`,
+  },
+  {
+    name: "02 The Ridge Road",
+    section: "The Road Up",
+    keywords: "ridge road wolves howl dread",
+    links: [batLink("Ash Wolves on the Ridge Road"), npcLink("Ash Wolf")],
+    text: `The ridge track climbs for an hour through charred pinewoods blackened by an old brushfire. **Three Ash Wolves** have followed the copper scent of Aldous's death up the hill and now stalk the road; they shadow the party through the grey trunks and strike where the track narrows beside the tower's tumbled outer wall.
 
-Wolves that lose two of their pack flee. A character who throws them food (a day's rations) with an Animal Handling check (DC 12) sends them off without a fight.
+Wolves that lose two of their pack break morale and bolt into the trees. A character who tosses them food (a day's rations) and passes an **Animal Handling check (DC 12)** buys safe passage without bloodshed.
 
-When the party first sees the tower, read: **The tower stands black against the sky, square and heavy, its curtain wall fallen in places. At its top, where the beacon basket should be burning, there is nothing. No smoke. No light. A dog is barking somewhere inside — a deep, hoarse sound, and it does not stop.**
+When the party rounds the last bend and sees the tower looming through the drizzle, read aloud:
 
-Hearing the hound gives each character 1 Dread unless they succeed on a Wisdom save (DC 10).`),
-  story("03 The Yard and the Stone Door", `*Map: The Watchtower Yard.*
+> The watchtower stands square and black against the low clouds, its curtain wall collapsed into mossy rubble on the west side. At its parapet, where the great iron beacon basket should be blazing orange, there is nothing — no smoke, no spark, only cold iron. Somewhere inside the stone, a hound is barking: a deep, hoarse, rhythmic sound that never pauses for breath.
 
-The tower's only door is a slab of stone on iron pins, and it is **jammed**: a Strength check (DC 12) heaves it open, with a grind of stone that everything in the tower hears. A crowbar gives advantage. Two characters working together give advantage too.
+Hearing the Grave Hound's voice gives each adventurer **1 Dread** unless they pass a **Wisdom save (DC 10)**.`,
+  },
+  {
+    name: "03 The Yard and the Stone Door",
+    section: "The Watchtower",
+    image: "images/watchtower-yard.webp",
+    caption: "The Watchtower Yard",
+    keywords: "yard stone door well cart badge of the watch",
+    links: [imgLink("Map", "The Watchtower Yard")],
+    text: `> A wind-scoured courtyard enclosed by broken masonry. A dry stone well sits near the centre beside a tilted supply cart, and the tower's single doorway is sealed by a heavy slab of grey slate hung on rusted iron pins.
 
-The **well** in the yard is deep and dry; at its bottom is a dead mule and Aldous's lost bucket. The **cart** by the west wall holds a week of rotting supplies sent up from the village.
+The tower's stone door is **jammed shut**: forcing it requires a **Strength check (DC 12)**, grinding loud enough that everything inside the tower hears them arrive. A crowbar or two characters heaving together grants Advantage.
 
-Behind the tower, by the east wall, lies a human skeleton in a soldier's rotten coat: one of Saranth's watch, long dead. In its fist is a tin badge of a tower with a flame above it — the **badge of the watch**. Saranth will listen to whoever carries it (see entry 08).`),
-  story("04 The Hall", `**A long hall with a table and benches, a cold brazier in the corner. Blood has dried in a long smear across the floor toward the stairs.**
+- **The Well:** Deep, dry, and foul-smelling; a dead mule and Aldous's lost oak bucket lie forty feet down.
+- **The Supply Cart:** Parked by the west wall under rotting oilcloth — a week's worth of spoiled turnips and damp flour sent up from Hollowmere before the beacon died.
+- **The Fallen Watchman (East Wall):** Tucked behind nettles along the outer east wall lies a human skeleton in the rotted wool of an Old Kingdom uniform. Clenched inside its dry finger-bones is a tarnished tin badge stamped with a flaming tower — the **Badge of the Watch**. Saranth and his sentinels will pause and listen to whoever displays it (see **08 The Crypt of the Watch**).`,
+  },
+  {
+    name: "04 The Hall",
+    section: "The Watchtower",
+    keywords: "hall brazier blood aldous note safe rest",
+    links: [imgLink("Map", "The Watchtower Yard")],
+    text: `> A long, cold guard-hall furnished with a scarred trestle table, overturned benches, and a dead iron brazier in the far corner. A dark smear of dried blood drags across the flagstones toward the stair doorway.
 
-The blood is Aldous's, three days old. A Medicine or Investigation check (DC 12) reads it: someone wounded walked from the north side of the hall toward the stair room, fell once, got up.
+The blood is Brother Aldous's, three days old. A **Medicine or Investigation check (DC 12)** reads the trail clearly: a wounded man staggered out of the north storeroom, collapsed once beside the table, and dragged himself toward the spiral stairs.
 
-The brazier still has wood in it; lighting it gives bright light 20 feet for the rest of the day, and the hall is a safe place to rest **once the hound above is dealt with**.
+- **The Brazier:** Still stacked with dry ash-wood and pitch kindling. Lighting it fills the hall with warm bright light (20 feet) for the rest of the day, turning the hall into a viable **Safe Rest** camp *once the Grave Hound above is dealt with*.
+- **The Table:** Holds a cracked tallow lamp, a bowl of grey mouldy porridge, and a trembling scrap of paper pinned under the rim: *"Fed the hound. It is not a hound. Auneth forgive me. — A."*`,
+  },
+  {
+    name: "05 The Storeroom",
+    section: "The Watchtower",
+    keywords: "storeroom barrow rats oil crypt stairs",
+    links: [batLink("Barrow Rats in the Storeroom"), npcLink("Barrow Rats"), imgLink("Map", "The Watchtower Yard")],
+    text: `> Barrels, broken salt-crates, and a floor dusted with fallen ceiling plaster. In the far north corner, narrow stone steps descend into a cellar darkness that breathes out air colder than winter rain.
 
-On the table: a cracked lamp, a bowl of mouldy porridge, and a scrap of paper under the bowl: *"Fed the hound. It is not a hound. God forgive me. — A."*`),
-  story("05 The Storeroom", `**Barrels, crates, a floor of fallen plaster. In the far corner, stone steps lead down into a darkness that breathes out cold air.**
+**Barrow Rats** have swarmed up from the unsealed crypt and nested inside a cracked flour cask; they boil out the moment anyone steps past the threshold (1 swarm; 2 swarms for a party of five).
 
-**Barrow Rats** have come up from the crypt and swarm the stores; they boil out of a broken crate when anyone comes near (one swarm; two if the party is five).
+- **Supplies Worth Salvaging:** Six sealed clay flasks of **lamp oil** (invaluable for lanterns or burning bones), salt pork, and an old soldier's footlocker holding a sound **Chain Shirt**, a **Shield**, and a **Spear**.
+- **The Crypt Stairs:** Lead down to **08 The Crypt of the Watch**. Any character who pauses at the top step and listens hears, very faintly beneath the wind, the slow, metallic *clink-pace-clink* of armoured boots walking back and forth.`,
+  },
+  {
+    name: "06 The Stair Room",
+    section: "The Watchtower",
+    keywords: "stairs trap rubble gloomcrawler webs",
+    links: [batLink("Gloomcrawler on the Stair"), npcLink("Gloomcrawler"), imgLink("Map", "The Watchtower Upper Floor")],
+    text: `> A tight spiral stair of worn slate climbs into thick shadow. Broken mortar litters the treads, and pale, sticky webbing drapes the vaulted ceiling above.
 
-The barrels hold lamp oil (**6 flasks**, worth having), salt pork and flour. A crate holds a soldier's kit: a mail shirt, a shield and a spear, old but sound.
+- **Cracked Steps (Hazard):** Three stone treads near the upper landing have fractured cleanly through. A **Perception check (DC 12)** spots the hairline cracks before anyone puts weight on them. Crossing carelessly requires a **Dexterity check (DC 12)** — or no roll at all if the party ropes together or steps along the inner pillar. Failing plunges the climber 15 feet back to the lower room (**2d6 bludgeoning damage**) with a loud crash.
+- **Ceiling Ambush:** A black, man-length **Gloomcrawler** clings motionless inside the upper webs and drops silently onto the *last* climber in line.`,
+  },
+  {
+    name: "07 The Upper Floor and the Beacon",
+    section: "The Watchtower",
+    image: "images/watchtower-upper.webp",
+    caption: "The Watchtower Upper Floor",
+    keywords: "upper floor aldous journal beacon grave hound",
+    links: [imgLink("Map", "The Watchtower Upper Floor"), imgLink("Handout", "Aldous's Journal"), batLink("The Grave Hound"), npcLink("Grave Hound")],
+    text: `> Aldous's living chamber: a narrow straw pallet, a table piled high with damp muster rolls, and a banded oak chest. Brother Aldous himself lies curled beside the bed, grey eyes fixed open on the ceiling.
 
-The steps down lead to the **crypt** (entry 08). The cold from below is wrong — colder than any cellar — and a character who stands at the top of the stair and listens hears, very faintly, a slow footstep, pacing.`),
-  story("06 The Stair Room", `**A spiral stair of worn stone climbs into the dark. Rubble has fallen from above, and something has spun webs in the corner.**
+Aldous died of his bite wounds and sheer terror; he has not risen (he died clutching Auneth's river-pebble in prayer, and Saranth spared him). Seeing his body forces a **Wisdom save (DC 10)** or **1 Dread**.
 
-The stair is **unsafe**: three steps near the top have cracked. A Wisdom (Perception) check (DC 12) notices them; crossing them needs a Dexterity check (DC 12) for each character — or none at all if they rope themselves together or test each step. A failure means a fall of 15 feet back to the stair room (2d6 bludgeoning damage) and a lot of noise.
+- **On the Table:** **Aldous's Journal** (share the handout *Aldous's Journal* and read **10 Handout: Aldous's Journal**) alongside the tower's ancient muster roll naming *Warden Saranth*.
+- **The Beacon Platform:** Beyond the weather-beaten timber door sits the open parapet and its huge iron beacon basket, stacked high with dry pine and pitch — and guarded by the **Grave Hound**, curled among the pitch barrels. It attacks anyone approaching the basket. If its *Hunting Howl* echoes down the shaft while the hall brazier is lit, Saranth hears it and waits below with steel drawn.
+- **Relighting the Beacon:** Takes one Action with a lit torch, spark, or fire spell. The moment pitch catches, orange flame roars into the night sky — visible across Hollowmere and felt deep in the crypt below (see *"When the beacon burns"* in entry 08).`,
+  },
+  {
+    name: "08 The Crypt of the Watch",
+    section: "The Crypt",
+    image: "images/watchtower-crypt.webp",
+    caption: "The Crypt of the Watch",
+    keywords: "crypt warden saranth bone sentinels oath ring watchkeeper treasure",
+    links: [
+      imgLink("Map", "The Crypt of the Watch"),
+      imgLink("Handout", "Warden Saranth"),
+      batLink("The Watch in the Crypt"),
+      batLink("Warden Saranth"),
+      npcLink("Warden Saranth"),
+      itemLink("Watchkeeper"),
+      itemLink("Silver Flask of Healing Water"),
+    ],
+    text: `> The stairs open into a vaulted hall lined with six stone sarcophagi, every lid shoved crookedly aside. At the far end an iron-bound arch stands wide, and beyond it — bathed in the cold blue glow of twin braziers — an armoured figure paces slowly before an open coffin, bare longsword resting on his shoulder.
 
-A **Gloomcrawler** lives in the webs on the ceiling and drops on the last climber.`),
-  story("07 The Upper Floor and the Beacon", `*Map: The Watchtower Upper Floor.*
+**Four Bone Sentinels** — Saranth's sworn watch — stand motionless beside their tombs. They attack anyone who enters *without* showing the **Badge of the Watch**; if the badge is raised, they salute stiffly and stand aside.
 
-**Aldous's room: a narrow bed, a table piled with old letters, a chest. And Aldous himself, on the floor beside the bed, eyes open.** Aldous is dead; he is not risen (he died praying, and the Warden spared him that). Seeing him: 1 Dread each, Wisdom save (DC 10) to resist.
+**Warden Saranth** halts before his coffin and challenges them in formal, archaic Annweryn speech:
 
-On the table: **Aldous's journal** (give the players the handout, and show them the picture *Aldous's Journal*) and the tower's old muster roll with Saranth's name.
+> "Who comes? Give the watch-word, or give your name to the dark."
 
-Through the door, the **beacon platform**: the great iron basket, full of wood and old pitch, cold. And the **Grave Hound**, which has made its den among the barrels. It is Saranth's hound, buried with him; it attacks anyone who comes near the beacon. If the party lit the hall's brazier, the hound's Hunting Howl brings Saranth's attention: he will be waiting, sword drawn, when they go below.
+**How the climax can play out:**
 
-**Relighting the beacon** takes an action with a torch or flame. When it catches, the whole valley sees it, and so does the crypt: read entry 08's *"when the beacon burns"*.`),
-  story("08 The Crypt of the Watch", `*Map: The Crypt of the Watch. Handout: Warden Saranth.*
+- **Steel:** Saranth and any remaining sentinels fight relentlessly; he is a deadly foe for a 1st-level party. Even if shattered, his oath before Orven raises him again at the next dusk unless his oath-ring is removed from the tower or his bones burned in lamp oil.
+- **Parley & Relief:** Saranth is not evil — he is bound by an iron promise. Showing the **Badge of the Watch**, speaking truthfully that Old Annweryn has fallen (**Persuasion or Religion DC 15**, or **DC 12** with Aldous's journal), and laying his **oath-ring** from the altar into his gauntleted hand convinces him his watch is done. **If the beacon is already burning overhead, no roll is needed.**
+- **When the beacon burns:**
 
-**The stairs come down into a long hall of tombs: six soldiers of the watch in their stone beds, the lids pushed aside. At the end of the hall a door stands open, and beyond it, by the light of two braziers burning blue, an armoured figure walks slowly up and down before an empty coffin.**
+> Saranth stops pacing. Slowly he tilts his helmed face toward the cold vault ceiling, listening to the distant roar of pine and pitch overhead. "The fire," he whispers. "Relief has come at last." He lays his sword cleanly across the coffin lid, lies down inside the stone, and goes utterly still. Out in the hall, his four sentinels crumble gently to dust.
 
-**Four Bone Sentinels** — Saranth's watch — have climbed from their tombs and stand in the hall; they attack anyone who enters without the **badge of the watch**. With the badge shown, they stand aside.
+**The Hidden Pay-Niche:** Behind Saranth's sarcophagus, a concealed stone catch (**Investigation DC 15**, or speaking the carved motto *"The watch keeps what the watch is given"*) opens the tower's last pay-vault: **210 gc** in Old Kingdom crowns, a **Silver Flask of Healing Water** (heals 2d4+2), and Saranth's own beacon-stamped blade, **Watchkeeper** (+1 longsword; ignore 1 Dread once per day).`,
+  },
+  {
+    name: "09 Aftermath & Hooks",
+    section: "Conclusion",
+    keywords: "aftermath rewards xp campaign hooks western reach",
+    links: [itemLink("Watchkeeper"), itemLink("Silver Flask of Healing Water")],
+    text: `**Experience & Rewards:** Award each adventurer **150 XP** for relieving or destroying Warden Saranth, **50 XP** for relighting the beacon, and **1 XP per gold crown** hauled safely down to Hollowmere. Most 1st-level parties reach **Level 2**.
 
-**Warden Saranth** walks his post before his coffin. He speaks, in an old form of the common tongue: *"Who comes? Give the word, or give your name to the dark."*
+When the beacon blazes orange above the ridge, Hollowmere rings its brass chapel bell in relief. Mother Hesk pays every promised crown — and asks quietly who will climb the ridge to tend the fire now that Brother Aldous is gone.
 
-**Ways it can go:**
-- **Fight.** Saranth and any sentinels left fight to the end; he is too strong for most 1st-level parties. If destroyed, he rises at the next dusk unless his oath-ring is taken from the tower or his bones burned with oil.
-- **Talk.** He is not evil; he is faithful. He asks who relieves him. Showing the badge, telling him truthfully that the realm is gone (Persuasion or Religion DC 15; with Aldous's journal, DC 12), and placing the oath-ring from the altar in his hand convinces him. If the beacon is burning when they do it, they need no roll.
-- ***When the beacon burns:*** *Saranth stops pacing. He turns his face up toward the ceiling, and for a long moment says nothing. "The fire," he says. "They have come at last." He lays his sword on the coffin, lies down, and is still. His sentinels fall with him.*
+**Where to Go Next in the Western Reach:**
 
-**The treasure niche.** Behind the tomb, a secret door (Investigation DC 15, or the tomb's inscription: *"The watch keeps what the watch is given"*) hides the tower's last pay-chest: **210 gc**, a silver flask of **healing water** (heals 2d4+2), and Saranth's sword, **Watchkeeper** (a longsword +1; once per day its wielder ignores a point of Dread).`),
-  story("09 Aftermath", `**Rewards.** Each character gains **150 experience** for relieving or destroying Saranth, **50** for relighting the beacon, and **1 per gold crown** brought back to Hollowmere. Most parties reach 2nd level.
+- **The Sister Beacons:** Aldous's letters mention four sister watchtowers strung along the northern edge of **The Barrowfields** toward **The Toll Peaks**. One of them is *still burning a steady blue fire* — and nobody from Hollowmere or Auneth's Ford has climbed that crag in eighty years.
+- **Auneth's Ford (Half a Day South):** As the party carries news of Aldous's burial down to Auneth's grand temple at the bridge, they arrive just as freezing sleet falls — and a drowned millwright knocks on his widow's door (leading straight into **Session One: The Man at the Fire** in the *Game Master's Guide*).`,
+  },
+  {
+    name: "10 Handout: Aldous's Journal",
+    section: "Handouts",
+    image: "images/handout-journal.webp",
+    caption: "Aldous's Journal",
+    keywords: "handout aldous journal clue saranth",
+    links: [imgLink("Handout", "Aldous's Journal"), imgLink("Handout", "Warden Saranth")],
+    text: `*The last four pages of a rain-warped leather journal, written in an old priest's careful ink.*
 
-If the beacon is lit, Hollowmere sees it from below and rings its bell; Mother Hesk pays, and the village asks whether the party will keep the tower. Someone has to light it now.
+> **Day 3.** The muster roll names him: Saranth, Warden of the Watch, buried below with his ring, sworn before Orven "until relieved". Relieved by whom? The kingdom that built this tower broke before my grandfather's grandfather drew breath. He is still waiting.
 
-**Threads to follow:** Aldous's letters mention the tower's sister towers along the ridge, all forgotten, all with their own wardens. One of them is still burning a beacon — and nobody has kept it in eighty years.`),
+> **Day 5.** I have found the stair beneath the storeroom. The cold rising from the flagstones is wrong — colder than any winter cellar. Tomorrow I will take my pebble and lamp down to speak his name and pray him across Auneth's ford.
+
+> **Day 6.** Auneth forgive me. He rose from his stone bed and asked me for the watch-word, and I had no word. He asked who relieves him, and I had no answer. His dog — it is not a living dog — followed me up the spiral stairs.
+
+> **Day 7.** I cannot reach the beacon basket. My hands will not stop shaking. If anyone finds these pages: he is not a monster, he is a soldier. Light the fire on the roof. Show him the badge of the watch. Place his ring in his hand. Tell him the truth — his watch is over.`,
+  },
 ];
 
-const HANDOUTS = [
-  { name: "Aldous's Journal", text: md(`*The last pages of a cracked leather journal, in an old man's careful hand.*
+const STORY_RECORDS = SCENES.map((s) => ({
+  name: s.name,
+  text: entryRich(s.text, s.links),
+  __category: MODULE,
+}));
 
-**Day 3.** The muster roll names him: Saranth, Warden of the Watch, buried below with his ring, "until relieved". Relieved by whom? The kingdom that built this tower fell before my grandfather's grandfather was born. He is still waiting.
+const BOOK_SECTIONS = [...new Set(SCENES.map((s) => s.section))].map((sectionName) => ({
+  name: sectionName,
+  pages: SCENES.filter((s) => s.section === sectionName).map((s) => {
+    const body = entryRich(s.text, s.links);
+    return s.image
+      ? { name: s.name, keywords: s.keywords, blocks: pictured(body, s.image, s.caption ?? s.name) }
+      : { name: s.name, keywords: s.keywords, text: body };
+  }),
+}));
 
-**Day 5.** I have found the stair to the crypt. The cold is terrible. I will go down tomorrow and pray for him. Perhaps that is relief enough.
-
-**Day 6.** God forgive me. He asked me for the word, and I had no word. He asked who relieves him, and I had no answer. His dog — it is not a dog — followed me up the stairs.
-
-**Day 7.** I cannot light the beacon. My hands will not stop shaking. If anyone reads this: he is a soldier. He wants to be told his watch is over. Light the fire. Show him the badge of the watch. Give him his ring. Tell him the truth.`) },
+const TREASURE_ITEMS = [
+  {
+    name: "Watchkeeper",
+    type: "Weapon",
+    subtype: "Martial Melee Weapons",
+    cost: "350 gc",
+    weight: 3,
+    damage: "1d8 slashing",
+    properties: "Versatile (1d10), Magic (+1)",
+    bonus: 1,
+    rarity: "Uncommon",
+    isidentified: 1,
+    description: md("Warden Saranth's iron longsword, stamped with a burning beacon. Grants +1 to attack and damage rolls; once per day when you would gain 1 Dread, the hilt warms in your grip and you ignore it."),
+    __category: MODULE,
+  },
+  {
+    name: "Silver Flask of Healing Water",
+    type: "Adventuring Gear",
+    subtype: "Potion",
+    cost: "75 gc",
+    weight: 0.5,
+    rarity: "Common",
+    isidentified: 1,
+    description: md("Drawn from a blessed spring long ago and sealed in tarnished silver. Drinking it as an action restores **2d4 + 2 Health**."),
+    __category: MODULE,
+  },
 ];
 
 export const EMPTY_WATCHTOWER = {
@@ -128,37 +295,36 @@ export const EMPTY_WATCHTOWER = {
   ruleset: RULESET,
   author: AUTHOR,
   gm: {
-    encounter: [...STORY, ...HANDOUTS.map((item) => ({ ...item, name: `10 Handout: ${item.name}`, __category: "The Empty Watchtower" }))],
-    battle: [battle("Ash Wolves on the Ridge Road", [["Ash Wolf", 3]]), battle("Barrow Rats in the Storeroom", [["Barrow Rats", 1]]), battle("Gloomcrawler on the Stair", [["Gloomcrawler", 1]]), battle("The Grave Hound", [["Grave Hound", 1]]), battle("The Watch in the Crypt", [["Bone Sentinel", 4]]), battle("Warden Saranth", [["Warden Saranth", 1]])],
-    item: [
-      {
-        name: "Watchkeeper",
-        type: "Weapon",
-        subtype: "Martial Melee Weapons",
-        cost: "350 gc",
-        weight: 3,
-        damage: "1d8 slashing",
-        properties: "Versatile (1d10), Magic (+1)",
-        bonus: 1,
-        rarity: "Uncommon",
-        isidentified: 1,
-        description: md("Warden Saranth's longsword, stamped with a burning beacon. +1 to attack and damage rolls; once per day its wielder ignores a point of Dread."),
-        __category: "The Empty Watchtower",
-      },
-      {
-        name: "Silver Flask of Healing Water",
-        type: "Adventuring Gear",
-        subtype: "Potion",
-        cost: "75 gc",
-        weight: 0.5,
-        rarity: "Common",
-        isidentified: 1,
-        description: md("Drawn from a blessed spring long ago and sealed in silver. Drinking it as an action restores **2d4 + 2 Health**."),
-        __category: "The Empty Watchtower",
-      },
+    encounter: STORY_RECORDS,
+    battle: [
+      battle("Ash Wolves on the Ridge Road", [["Ash Wolf", 3]]),
+      battle("Barrow Rats in the Storeroom", [["Barrow Rats", 1]]),
+      battle("Gloomcrawler on the Stair", [["Gloomcrawler", 1]]),
+      battle("The Grave Hound", [["Grave Hound", 1]]),
+      battle("The Watch in the Crypt", [["Bone Sentinel", 4]]),
+      battle("Warden Saranth", [["Warden Saranth", 1]]),
     ],
-    image: [map("The Watchtower Yard", "watchtower-yard"), map("The Watchtower Upper Floor", "watchtower-upper"), map("The Crypt of the Watch", "watchtower-crypt"), handout("Hollowmere and the Ridge", "handout-hollowmere"), handout("Aldous's Journal", "handout-journal"), handout("Warden Saranth", "handout-warden")],
+    item: TREASURE_ITEMS,
+    image: [
+      map("The Watchtower Yard", "watchtower-yard"),
+      map("The Watchtower Upper Floor", "watchtower-upper"),
+      map("The Crypt of the Watch", "watchtower-crypt"),
+      handout("Hollowmere and the Ridge", "handout-hollowmere"),
+      handout("Aldous's Journal", "handout-journal"),
+      handout("Warden Saranth", "handout-warden"),
+    ],
   },
+  reference: [
+    {
+      name: "The Empty Watchtower",
+      sections: BOOK_SECTIONS,
+    },
+  ],
   thumbnail: path.join(here, "art", "cover-watchtower.webp"),
-  pictures: Object.fromEntries(["watchtower-yard", "watchtower-upper", "watchtower-crypt", "handout-hollowmere", "handout-journal", "handout-warden"].map((file) => [`images/${file}.webp`, MAPS.has(file) ? path.join(here, "maps", `${file}-studio.webp`) : path.join(here, "art", `${file}.webp`)])),
+  pictures: Object.fromEntries(
+    ["cover-watchtower", "watchtower-yard", "watchtower-upper", "watchtower-crypt", "handout-hollowmere", "handout-journal", "handout-warden"].map((file) => [
+      `images/${file}.webp`,
+      MAPS.has(file) ? path.join(here, "maps", `${file}-studio.webp`) : path.join(here, "art", `${file}.webp`),
+    ]),
+  ),
 };

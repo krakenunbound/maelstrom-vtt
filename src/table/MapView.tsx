@@ -777,21 +777,23 @@ function MapViewInner({
     return parts.join("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kindOfGrid, gridSettings.show, scene.grid.size, scene.grid.offsetX, scene.grid.offsetY, scene.width, scene.height, frame.padX, frame.padY]);
-  // The walls the GM sees: the table's own (editable), else the imported ones.
+  // The walls the GM sees: the table's own (editable) ONLY when the server map matches this scene, else this scene's own walls.
+  const sameMap = map.sceneId === scene.id;
+  const mapWalls = sameMap ? map.walls : undefined;
   const liveWalls = useMemo(
     () =>
-      (map.walls ?? []).map((wall: EditWall) => ({
+      (mapWalls ?? []).map((wall: EditWall) => ({
         ...wall,
         category: (wall.kind === "secret" ? "secret" : wall.kind === "door" ? "door" : wall.kind === "window" ? "window" : wall.kind === "terrain" ? "terrain" : wall.kind === "invisible" ? "invisible" : wall.kind === "ethereal" || wall.kind === "illusion" ? "ethereal" : wall.kind === "shadow" ? "blank" : "normal") as SceneWall["category"],
       })),
-    [map.walls],
+    [mapWalls],
   );
-  const wallsShown: SceneWall[] = map.walls ? liveWalls : scene.walls;
+  const wallsShown: SceneWall[] = mapWalls ? liveWalls : scene.walls;
   const backdrop = backgroundRect(scene, frame, natural);
   const strokeWidth = 1 / camera.scale;
   const units = scene.grid.units || "ft";
-  const tokens = map.sceneId === scene.id ? map.tokens : [];
-  const doorStates = useMemo(() => Object.fromEntries(map.doors.map((door) => [door.id, door.state])), [map.doors]);
+  const tokens = sameMap ? map.tokens : [];
+  const doorStates = useMemo(() => Object.fromEntries((sameMap ? map.doors : []).map((door) => [door.id, door.state])), [sameMap, map.doors]);
   const vision = !gm ? (map.sceneId === scene.id ? map.vision : []) : null;
   const mine = tokens.filter((token) => token.mine);
 
@@ -2691,14 +2693,14 @@ function MapViewInner({
         {gm && editorOpen ? (
           <svg className="overlay edit-overlay" width={frame.worldWidth} height={frame.worldHeight} viewBox={`0 0 ${frame.worldWidth} ${frame.worldHeight}`} data-editing={editTool ?? ""}>
             {editTab === "walls"
-              ? (map.walls ?? [])
+              ? (mapWalls ?? [])
                   .filter((wall) => selectedWalls.includes(wall.id))
                   .map((wall) => (
                     <line key={`sel-${wall.id}`} x1={wall.x1} y1={wall.y1} x2={wall.x2} y2={wall.y2} stroke="#ff9f1a" strokeWidth={6 / camera.scale} strokeLinecap="round" opacity={0.85} data-selected-wall={wall.id} />
                   ))
               : null}
             {editTab === "walls"
-              ? (map.walls ?? []).map((wall) => (
+              ? (mapWalls ?? []).map((wall) => (
                   <g key={`end-${wall.id}`}>
                     <circle cx={wall.x1} cy={wall.y1} r={3 / camera.scale} fill={kindColor(wall.kind)} />
                     <circle cx={wall.x2} cy={wall.y2} r={3 / camera.scale} fill={kindColor(wall.kind)} />
