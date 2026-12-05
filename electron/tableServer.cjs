@@ -1640,6 +1640,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     setImmediate(() => {
       combatPending = false;
       floatScan();
+      syncTorches(false);
       for (const [ws, client] of clients) send(ws, { type: "combat", combat: combatFor(client) });
     });
   }
@@ -1712,9 +1713,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       }
     }
   }
-  // Torch timer (table option torchTimer, in minutes): tracks active lit tokens on the current map,
-  // counts down in real time (pausing while the game is paused), warns when flickering low, and
-  // automatically snuffs the token's light when time expires. Classic TTRPG default: 60 min torch, 4x lantern.
+  // Torch timer (table option torchTimer, in minutes): tracks BOTH lit tokens on the active map
+  // AND active LIGHT: effects on combat tracker entries (such as Inventory -> "Light a torch").
+  // Counts down in real time (pausing while the game is paused), warns when flickering low, and
+  // automatically snuffs the light/effect when time expires. Classic default: 60 min torch, 4x lantern.
   const torchClocks = new Map();
   let torchLastTick = Date.now();
   let torchLastBroadcast = 0;
@@ -1724,13 +1726,20 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const mult = /\b(lantern|lamp)\b/i.test(String(lightName ?? "")) ? 4 : 1;
     return baseMin * mult * 60 * 1000;
   }
+  function effectLightName(effect) {
+    if (!effect || effect.enabled === false) return "";
+    const label = String(effect.label ?? "");
+    if (!/\bLIGHT\s*:/i.test(label)) return "";
+    const first = label.split(";")[0]?.trim() ?? "";
+    return first && !/^LIGHT\s*:/i.test(first) ? first : "Torch";
+  }
   function torchListFor(client) {
     if (!(Number(options.torchTimer) > 0)) return [];
     const dm = client?.role === "dm";
     const list = [];
     for (const item of torchClocks.values()) {
       if (!dm && item.hidden) continue;
-      list.push({ tokenId: item.tokenId, name: item.name, light: item.lightName, totalMs: item.totalMs, leftMs: Math.max(0, Math.round(item.leftMs)) });
+      list.push({ tokenId: item.key, name: item.name, light: item.lightName, totalMs: item.totalMs, leftMs: Math.max(0, Math.round(item.leftMs)) });
     }
     list.sort((a, b) => a.leftMs - b.leftMs);
     return list;
@@ -1751,22 +1760,47 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (had || forceBroadcast) sendTorches();
       return;
     }
-    const tokens = map.tokens();
+    const sources = [];
+    for (const token of map.tokens()) {
+      if (!token.light) continue;
+      sources.push({
+        key: token.id,
+        kind: "token",
+        tokenId: token.id,
+        name: token.name || "Token",
+        lightName: String(token.light.name || "Torch"),
+        hidden: Boolean(token.hidden),
+      });
+    }
+    for (const entry of combat.entries()) {
+      for (const eff of entry.effects ?? []) {
+        const lightName = effectLightName(eff);
+        if (!lightName) continue;
+        sources.push({
+          key: `effect:${entry.id}:${eff.id}`,
+          kind: "effect",
+          entryId: entry.id,
+          effectId: eff.id,
+          name: entry.name || "Character",
+          lightName,
+          hidden: Boolean(entry.hidden),
+        });
+      }
+    }
     const seen = new Set();
     let changed = false;
     let mapChanged = false;
-    for (const token of tokens) {
-      if (!token.light) continue;
-      seen.add(token.id);
-      const lightName = String(token.light.name || "Torch");
-      const existing = torchClocks.get(token.id);
-      if (!existing || existing.lightName !== lightName) {
-        const totalMs = torchDurationMs(lightName);
-        torchClocks.set(token.id, { tokenId: token.id, name: token.name || "Token", lightName, totalMs, leftMs: totalMs, warned: false, hidden: Boolean(token.hidden) });
+    let combatChanged = false;
+    for (const src of sources) {
+      seen.add(src.key);
+      const existing = torchClocks.get(src.key);
+      if (!existing || existing.lightName !== src.lightName) {
+        const totalMs = torchDurationMs(src.lightName);
+        torchClocks.set(src.key, { ...src, totalMs, leftMs: totalMs, warned: false });
         changed = true;
       } else {
-        existing.name = token.name || existing.name;
-        existing.hidden = Boolean(token.hidden);
+        existing.name = src.name || existing.name;
+        existing.hidden = src.hidden;
         if (!options.paused && dt > 0) {
           existing.leftMs -= dt;
           const warnAt = Math.min(10 * 60 * 1000, existing.totalMs * 0.25);
@@ -1776,11 +1810,17 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             changed = true;
           }
           if (existing.leftMs <= 0) {
-            torchClocks.delete(token.id);
-            map.update(token.id, { light: null }, { role: "dm" });
+            torchClocks.delete(src.key);
+            if (existing.kind === "token") {
+              map.update(existing.tokenId, { light: null }, { role: "dm" });
+              mapChanged = true;
+            } else {
+              combat.removeEffect(existing.entryId, existing.effectId, { role: "dm", name: "GM" });
+              combatChanged = true;
+              mapChanged = true;
+            }
             addChat({ id: "table", from: "Light", text: `${existing.name}'s ${existing.lightName} gutters out into darkness.`, at: now, kind: "story", ...(existing.hidden ? { secret: true } : {}) });
             changed = true;
-            mapChanged = true;
           }
         }
       }
@@ -1791,6 +1831,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         changed = true;
       }
     }
+    if (combatChanged) sendCombat();
     if (mapChanged) sendMaps();
     if (changed || forceBroadcast || (torchClocks.size > 0 && now - torchLastBroadcast >= 15000)) sendTorches();
   }
@@ -3752,23 +3793,25 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
 
       if (msg.type === "torch-action") {
         if (client.role !== "dm") return;
-        const tokenId = String(msg.tokenId ?? "");
+        const key = String(msg.tokenId ?? "");
         const action = String(msg.action ?? "");
-        const token = map.tokens().find((item) => item.id === tokenId);
-        if (!token) return;
-        if (action === "relight" && token.light) {
-          const lightName = String(token.light.name || "Torch");
-          const totalMs = torchDurationMs(lightName);
+        const clock = torchClocks.get(key);
+        if (action === "relight" && clock) {
+          const totalMs = torchDurationMs(clock.lightName);
           if (totalMs > 0) {
-            torchClocks.set(token.id, { tokenId: token.id, name: token.name || "Token", lightName, totalMs, leftMs: totalMs, warned: false, hidden: Boolean(token.hidden) });
-            addChat({ id: "table", from: "Light", text: `${token.name}'s ${lightName} burns fresh.`, at: Date.now(), kind: "story", ...(token.hidden ? { secret: true } : {}) });
+            torchClocks.set(key, { ...clock, totalMs, leftMs: totalMs, warned: false });
+            addChat({ id: "table", from: "Light", text: `${clock.name}'s ${clock.lightName} burns fresh.`, at: Date.now(), kind: "story", ...(clock.hidden ? { secret: true } : {}) });
             sendTorches();
           }
-        } else if (action === "snuff" && token.light) {
-          const lightName = String(token.light.name || "Torch");
-          torchClocks.delete(token.id);
-          map.update(token.id, { light: null }, { role: "dm" });
-          addChat({ id: "table", from: "Light", text: `${token.name}'s ${lightName} is snuffed out.`, at: Date.now(), kind: "story", ...(token.hidden ? { secret: true } : {}) });
+        } else if (action === "snuff" && clock) {
+          torchClocks.delete(key);
+          if (clock.kind === "token") {
+            map.update(clock.tokenId, { light: null }, { role: "dm" });
+          } else {
+            combat.removeEffect(clock.entryId, clock.effectId, { role: "dm", name: "GM" });
+            sendCombat();
+          }
+          addChat({ id: "table", from: "Light", text: `${clock.name}'s ${clock.lightName} is snuffed out.`, at: Date.now(), kind: "story", ...(clock.hidden ? { secret: true } : {}) });
           sendMaps();
           sendTorches();
         }
