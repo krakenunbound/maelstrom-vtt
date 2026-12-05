@@ -96,7 +96,7 @@ function referenceManual(moduleName, chapters) {
 // grid, and walls/doors given in picture pixels (top-left origin, y down), as
 // [{ points: [x1, y1, x2, y2, ...], door?, secret?, closed? }]. A secret door is
 // FG's toggleable and hidden occluder (its handle hidden from the players).
-export function imageRecord({ name, file, width, height, grid = 70, walls = [], category = "" }) {
+export function imageRecord({ name, file, width, height, grid = 70, walls = [], category = "", lighting = false, ambient = null }) {
   // FG's points: from the picture's centre, y up.
   const fg = (points) => {
     const out = [];
@@ -117,6 +117,8 @@ export function imageRecord({ name, file, width, height, grid = 70, walls = [], 
       grid: grid ? "on" : "off",
       gridsize: `${grid || 70},${grid || 70}`,
       gridoffset: "0,0",
+      ...(lighting ? { uselighting: "on" } : {}),
+      ...(ambient ? { ambient } : {}),
       layers: {
         layer: [
           {

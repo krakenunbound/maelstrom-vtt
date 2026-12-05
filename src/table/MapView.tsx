@@ -2517,6 +2517,16 @@ function MapViewInner({
           if (at) actions.ct("place-token", { id: entryId, x: at.x, y: at.y });
           return;
         }
+        // A character, NPC, or party token dragged from a character sheet, party sheet, or Characters list:
+        // checked BEFORE text/kraken-slot so dragging a sheet's portrait/token places the token instead of a pin!
+        const recordId = event.dataTransfer.getData("application/x-kraken-record");
+        if (recordId) {
+          event.preventDefault();
+          event.stopPropagation();
+          const point = worldAt(cssX(event.clientX), cssY(event.clientY));
+          if (point) actions.placeToken(recordId, point.x, point.y);
+          return;
+        }
         // A link dragged onto the map (the GM's): a campaign record or note, a book page or picture, a sound
         // (mapDrops.ts says what each makes): a clickable map pin, a sound placed on the map, or an image layer.
         const slotRaw = event.dataTransfer.getData("text/kraken-slot") || (() => {
@@ -2558,12 +2568,6 @@ function MapViewInner({
             return;
           }
         }
-        const recordId = event.dataTransfer.getData("application/x-kraken-record");
-        if (!recordId) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const point = worldAt(cssX(event.clientX), cssY(event.clientY));
-        if (point) actions.placeToken(recordId, point.x, point.y);
       }}
     >
       <div

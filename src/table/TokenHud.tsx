@@ -41,7 +41,22 @@ export function TokenHud({ token, left, top, size, gm, entryId, group, entryOf, 
   // As wide as the token; at least as tall as its columns (five controls), so the name and the damage box clear them.
   const box = Math.max(size, 40);
   const tall = Math.max(size, 210);
-  const lightKey = token.light ? Object.entries(LIGHT_PRESETS).find(([, preset]) => preset.name === token.light?.name)?.[0] ?? "custom" : "none";
+  const effectLightKey = (() => {
+    const list = token.effects?.list ?? [];
+    for (const eff of list) {
+      if (eff.paused) continue;
+      if (!/\bLIGHT\s*:/i.test(eff.label)) continue;
+      const head = eff.label.split(";")[0]?.trim().toLowerCase() ?? "";
+      if (/\btorch\b/.test(head)) return "torch";
+      if (/\blantern\b/.test(head)) return "lantern";
+      if (/\blamp\b/.test(head)) return "lamp";
+      if (/\bcandle\b/.test(head)) return "candle";
+      if (/^light\b/.test(head)) return "light";
+      return "custom";
+    }
+    return "none";
+  })();
+  const lightKey = token.light ? Object.entries(LIGHT_PRESETS).find(([, preset]) => preset.name === token.light?.name)?.[0] ?? "custom" : effectLightKey;
   const applyHp = () => {
     const text = hp.trim();
     const match = /^([+-])?\s*(\d+)$/.exec(text);

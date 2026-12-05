@@ -56,9 +56,14 @@ const battle = (name, foes, category = "Encounters") => ({
 });
 
 const MAPS = new Set(["watchtower-yard", "watchtower-upper", "watchtower-crypt"]);
+const MAP_AMBIENT = {
+  // Moonlit dusk in the courtyard (darkness ~0.68): torches carve bright golden pools across the shadows.
+  "watchtower-yard": { on: "on", ambientcolor: "#ff485268" },
+  // Dark unlit stone tower interior & pitch-black underground crypt (darkness 1.0).
+};
 const map = (name, file) => {
   const walls = JSON.parse(fs.readFileSync(path.join(here, "maps", `${file}-studio.walls.json`), "utf8"));
-  return imageRecord({ name, file: `images/${file}.webp`, width: walls.width, height: walls.height, grid: walls.grid, walls: walls.walls, category: "Maps" });
+  return imageRecord({ name, file: `images/${file}.webp`, width: walls.width, height: walls.height, grid: walls.grid, walls: walls.walls, category: "Maps", lighting: true, ambient: MAP_AMBIENT[file] ?? null });
 };
 
 // Unified chapter/scene definitions — generate BOTH Story records (gm.encounter)

@@ -44,8 +44,8 @@ export function Lighting({
   const areas = ambient?.areas ?? [];
   const areaCut = darkness > 0 ? Math.min(1, Math.max(0, 1 - (ambient?.darkness ?? darkness) / darkness)) : 0;
   const shade = Math.min(0.96, felt * (gm ? 0.5 : 0.96));
-  // Warm the lit area without washing it out: stronger the darker the night.
-  const glow = 0.05 + 0.22 * darkness;
+  // Warm the lit area clearly even on a bright map, and stronger as darkness deepens.
+  const glow = 0.22 + 0.24 * darkness;
   return (
     <svg className="overlay lighting" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <defs>
@@ -124,17 +124,23 @@ export function Lighting({
       {shade > 0 ? <rect width={width} height={height} fill="#03050a" fillOpacity={shade} mask="url(#darkness-cut)" /> : null}
       <g className="light-glow">
         {lights.map((light, index) => (
-          <circle
-            key={light.id}
-            cx={light.x}
-            cy={light.y}
-            r={light.dimPx}
-            fill={`url(#light-glow-${index})`}
-            clipPath={`url(#light-reach-${index})`}
-            // FG's light animation: the glow flickers, pulses or flashes, faster with Speed.
-            className={light.animation ? `light-anim ${light.animation}` : undefined}
-            style={light.animation ? { animationDuration: `${(2.4 - 1.9 * (light.speed ?? 0.5)).toFixed(2)}s`, transformOrigin: `${light.x}px ${light.y}px` } : undefined}
-          />
+          <g key={light.id} clipPath={`url(#light-reach-${index})`}>
+            <circle
+              cx={light.x}
+              cy={light.y}
+              r={light.dimPx}
+              fill={`url(#light-glow-${index})`}
+              // FG's light animation: the glow flickers, pulses or flashes, faster with Speed.
+              className={light.animation ? `light-anim ${light.animation}` : undefined}
+              style={light.animation ? { animationDuration: `${(2.4 - 1.9 * (light.speed ?? 0.5)).toFixed(2)}s`, transformOrigin: `${light.x}px ${light.y}px` } : undefined}
+            />
+            {darkness < 0.35 && light.brightPx > 0 ? (
+              <circle cx={light.x} cy={light.y} r={light.brightPx} fill="none" stroke={light.color} strokeOpacity={0.32} strokeWidth={2} />
+            ) : null}
+            {darkness < 0.35 && light.dimPx > light.brightPx ? (
+              <circle cx={light.x} cy={light.y} r={light.dimPx} fill="none" stroke={light.color} strokeOpacity={0.2} strokeWidth={1.5} strokeDasharray="8 6" />
+            ) : null}
+          </g>
         ))}
       </g>
     </svg>

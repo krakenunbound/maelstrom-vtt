@@ -45,9 +45,12 @@ function tutorialRich(text, links = []) {
   return rich(parts.join(""));
 }
 
+const MAP_AMBIENT = {
+  "watchtower-yard": { on: "on", ambientcolor: "#ff485268" },
+};
 const mapRecord = (name, file) => {
   const walls = JSON.parse(fs.readFileSync(path.join(here, "maps", `${file}-studio.walls.json`), "utf8"));
-  return imageRecord({ name, file: `images/${file}.webp`, width: walls.width, height: walls.height, grid: walls.grid, walls: walls.walls, category: "Tutorial: The Empty Watchtower" });
+  return imageRecord({ name, file: `images/${file}.webp`, width: walls.width, height: walls.height, grid: walls.grid, walls: walls.walls, category: "Tutorial: The Empty Watchtower", lighting: true, ambient: MAP_AMBIENT[file] ?? null });
 };
 
 const battleRecord = (name, foes) => ({

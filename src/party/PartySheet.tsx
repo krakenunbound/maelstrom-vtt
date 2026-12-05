@@ -166,6 +166,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
   const groupChoice = groupRoll?.options.some((option) => option.value === checkStat) ? checkStat : groupRoll?.options[0]?.value ?? "";
   // C&C's challenge level; every other game's DC.
   const cl = !declared && !ladder;
+  const me = session.players.find((seat) => seat.id === session.selfId)?.name ?? "";
 
   return (
     <section
@@ -208,17 +209,19 @@ export function PartySheet({ session, compact = false }: { session: Session; com
           <ul className="party-members">
             {party.members.map((member) => {
               const current = member.hp - member.wounds;
+              const canDragMember = gm || (me !== "" && member.owner === me);
               return (
                 <li
                   key={member.id}
                   data-member={member.id}
-                  // Dragged onto a map (the table's, or Map Studio's Play test), the character's token goes there.
-                  draggable={gm}
+                  // Dragged onto a map (the table's, or Map Studio's Play test), the character's token is placed/moved there.
+                  draggable={canDragMember}
+                  title={canDragMember ? "Drag onto a map to place or move token" : undefined}
                   onDragStart={(event) => {
-                    if (!gm || (event.target as HTMLElement).closest("input, button, select")) return;
+                    if (!canDragMember || (event.target as HTMLElement).closest("input, button, select")) return;
                     event.dataTransfer.setData("application/x-kraken-record", member.id);
                     event.dataTransfer.setData(TOKEN_DRAG, JSON.stringify({ name: member.name, record: member.id, art: session.recordArtUrl(member.id, "token") }));
-                    event.dataTransfer.effectAllowed = "copy";
+                    event.dataTransfer.effectAllowed = "copyMove";
                   }}
                   // An effect or a roll dropped on a member lands on that character (its token or tracker entry).
                   onDragOver={(event) => {
@@ -810,7 +813,9 @@ function OrderTab({ session, party }: { session: Session; party: PartyView }) {
           draggable: true,
           onDragStart: (event: React.DragEvent) => {
             event.dataTransfer.setData("text/kraken-member", member.id);
-            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("application/x-kraken-record", member.id);
+            event.dataTransfer.setData(TOKEN_DRAG, JSON.stringify({ name: member.name, record: member.id, art: session.recordArtUrl(member.id, "token") }));
+            event.dataTransfer.effectAllowed = "copyMove";
             setDragging(member.id);
           },
           onDragEnd: () => {
@@ -927,6 +932,20 @@ function OrderTab({ session, party }: { session: Session; party: PartyView }) {
             <button type="button" className="formation-clear" title="Clear the formation" aria-label="Clear the formation" data-clear onClick={() => session.partyOrder({ action: "clear" })}>
               <Icon name="trash" size={15} />
             </button>
+            {party.members.length ? (
+              <span
+                className="ct-faction-chip friend"
+                draggable
+                data-action="drag-party-to-map"
+                title="Drag onto a map: place all party members in formation (and add them to the Combat Tracker)"
+                onDragStart={(event) => {
+                  event.dataTransfer.setData("application/x-kraken-faction", "party");
+                  event.dataTransfer.effectAllowed = "copyMove";
+                }}
+              >
+                Place party
+              </span>
+            ) : null}
           </div>
         ) : (
           <p className="hint">Double-click your token to take it out.</p>
@@ -1009,12 +1028,12 @@ function PartyToken({ session, name, token, gm }: { session: Session; name: stri
     <section className="party-token" data-party-token aria-label="Party token">
       <div
         className="party-token-face"
-        draggable={gm && Boolean(token)}
-        title={gm ? (token ? "Drag onto a map: the party's place (one a map; drag again to move it)" : "Choose a token first") : name}
+        draggable={gm}
+        title={gm ? "Drag onto a map: place the party's travel token (one per map; drag again to move it)" : name}
         onDragStart={(event) => {
           event.dataTransfer.setData("application/x-kraken-record", "party");
           event.dataTransfer.setData(TOKEN_DRAG, JSON.stringify({ name, record: "party", art: session.recordArtUrl("party", "token") }));
-          event.dataTransfer.effectAllowed = "copy";
+          event.dataTransfer.effectAllowed = "copyMove";
         }}
       >
         {token ? <Picture session={session} id={token} alt={name} still /> : <Icon name="flag" size={28} />}
@@ -1037,7 +1056,18 @@ function PartyToken({ session, name, token, gm }: { session: Session; name: stri
             <button type="button" data-action="party-token-choose" onClick={() => setPicking(true)}>
               {token ? "Change token" : "Choose a token"}
             </button>
-            {token ? <small className="hint">Drag it onto a map to mark where the party is.</small> : null}
+            <span
+              className="ct-faction-chip friend"
+              draggable
+              data-action="drag-party-members"
+              title="Drag onto a map to place every party member in formation (and add them to the Combat Tracker)"
+              onDragStart={(event) => {
+                event.dataTransfer.setData("application/x-kraken-faction", "party");
+                event.dataTransfer.effectAllowed = "copyMove";
+              }}
+            >
+              Place party on map
+            </span>
           </span>
         ) : null}
       </div>

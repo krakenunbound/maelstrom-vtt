@@ -4603,7 +4603,38 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         const seat = seatOf(client);
         try {
           if (msg.type === "token-place") {
-            working.place({ recordId: msg.recordId, name: msg.name, x: num(msg.x, NaN), y: num(msg.y, NaN), hidden: msg.hidden }, seat);
+            const x = num(msg.x, NaN);
+            const y = num(msg.y, NaN);
+            const record = msg.recordId ? records.get(msg.recordId, seat) : null;
+            let token = null;
+            if (working === map && record?.type === "character") {
+              const existing = working.tokens().find((item) => item.recordId === record.id);
+              if (existing && Number.isFinite(x) && Number.isFinite(y)) {
+                working.move(existing.id, { x, y }, seat, { snap: true });
+                token = existing;
+              }
+            }
+            if (!token) token = working.place({ recordId: msg.recordId, name: msg.name, x, y, hidden: msg.hidden }, seat);
+            // Placing a character onto the table map auto-adds them to both Party Sheet & Combat Tracker (linked to their token).
+            if (working === map && record?.type === "character" && token) {
+              const gmSeat = { role: "dm", name: "GM" };
+              const partyRec = records.get("party");
+              const existingMembers = Array.isArray(partyRec?.data?.members) ? partyRec.data.members : [];
+              if (!existingMembers.includes(record.id)) {
+                if (partyRec) {
+                  records.update("party", { data: { ...partyRec.data, members: [...existingMembers, record.id] } }, gmSeat);
+                } else {
+                  records.create({ id: "party", type: "party", name: "Party", visibility: "all", data: { members: [record.id], parcel: { coins: {}, items: {} }, quests: {}, encounters: {}, order: { marching: [], watches: {} } } }, gmSeat);
+                }
+              }
+              const ctEntry = combat.entries().find((item) => item.recordId === record.id);
+              if (!ctEntry) {
+                void combat.add({ recordId: record.id, tokenId: token.id, faction: "friend" }, gmSeat).then(() => syncTorches(false)).catch(() => undefined);
+              } else if (ctEntry.tokenId !== token.id) {
+                combat.update(ctEntry.id, { tokenId: token.id }, gmSeat);
+              }
+              syncTorches(false);
+            }
           } else if (msg.type === "token-move" && Array.isArray(msg.moves)) {
             // A group dragged together.
             const moved = working.moveMany(msg.moves.slice(0, 400), seat, { snap: msg.snap !== false });
@@ -4637,23 +4668,53 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           } else if (msg.type === "token-update") {
             const tokenId = String(msg.id ?? "");
             const patch = msg.patch ?? {};
-            let lightNote = null;
-            if (patch.light !== undefined && patch.light !== null && patch.light !== "" && patch.light !== "none") {
-              const before = working.tokens().find((item) => item.id === tokenId);
-              const preset = lightPresetOf(typeof patch.light === "string" ? patch.light : patch.light?.name);
-              const beforePreset = before?.light ? lightPresetOf(before.light.name) : "";
-              if (before && preset && preset !== beforePreset) {
-                lightNote = bookkeeping().light({ kind: "token", token: before }, preset, seat);
-              }
+            const stockLightPreset = (val) => {
+              const raw = typeof val === "string" ? val : val?.name;
+              const p = lightPresetOf(raw);
+              if (p) return p;
+              if (/^light(\s+spell)?$/i.test(String(raw ?? "").trim())) return "light-spell";
+              return "";
+            };
+            const isClearingLight = patch.light !== undefined && (patch.light === null || patch.light === "" || patch.light === "none");
+            const presetLightId = patch.light !== undefined && !isClearingLight ? stockLightPreset(patch.light) : "";
+            if (working === map && (isClearingLight || presetLightId)) {
+              const restPatch = { ...patch };
+              delete restPatch.light;
+              const api = effects();
+              const runLight = async () => {
+                await api.ready;
+                const token = working.tokens().find((item) => item.id === tokenId);
+                if (!token) throw new Error("No such token on this map.");
+                const entry = combat.entries().find((item) => item.tokenId === token.id || (token.recordId && item.recordId === token.recordId));
+                // Clear any existing token.light and any existing LIGHT: effects so there's one unified light on the character.
+                const removeOldLights = () => {
+                  if (token.light) working.update(tokenId, { light: null }, { role: "dm", name: "GM" });
+                  const oldTokEffects = (working.tokenEffects(tokenId) ?? []).filter((eff) => /\bLIGHT\s*:/i.test(String(eff.label ?? "")));
+                  if (oldTokEffects.length) {
+                    working.setTokenEffects(tokenId, working.tokenEffects(tokenId).filter((eff) => !/\bLIGHT\s*:/i.test(String(eff.label ?? ""))));
+                  }
+                  if (entry) {
+                    for (const eff of [...(entry.effects ?? [])]) {
+                      if (/\bLIGHT\s*:/i.test(String(eff.label ?? ""))) combat.removeEffect(entry.id, eff.id, { role: "dm", name: "GM" });
+                    }
+                  }
+                };
+                if (Object.keys(restPatch).length) working.update(tokenId, restPatch, seat);
+                if (isClearingLight) {
+                  removeOldLights();
+                } else {
+                  removeOldLights();
+                  api.apply({ to: { tokenId }, preset: presetLightId }, seat);
+                }
+                sendCombat();
+                sendMaps();
+                syncTorches(false);
+              };
+              void runLight().catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not change light." }));
+            } else {
+              working.update(tokenId, patch, seat);
+              syncTorches(false);
             }
-            working.update(tokenId, patch, seat);
-            if (lightNote?.note) {
-              addChat({ id: "table", from: "Light", text: lightNote.note, at: Date.now(), kind: "story" });
-            } else if (lightNote?.spent) {
-              const after = working.tokens().find((item) => item.id === tokenId);
-              addChat({ id: "table", from: "Light", text: `${after?.name || "Character"} lights a ${after?.light?.name || lightNote.spent} (from the pack: ${lightNote.spent}, ${lightNote.left} left).`, at: Date.now(), kind: "story", ...(after?.hidden ? { secret: true } : {}) });
-            }
-            syncTorches(false);
           } else if (msg.type === "door-kind") {
             // What a door is made of (the map editor's Door kind): its sound and its words in chat.
             working.setDoorKind(String(msg.id ?? ""), String(msg.kind ?? ""), seat);
@@ -4843,13 +4904,26 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             case "remove":
               return combat.remove(String(msg.id), seat);
             case "place-faction": {
-              // FG's faction chip dragged onto the map: every creature of that side, in formation (three across), from
-              // where it fell; each as its row dragged there would be (a character's one token moved, not doubled).
+              // FG's faction chip (or Party Sheet's "Place party" drag) dropped onto the map:
+              // places/moves every creature of that side (or every Party Sheet member) in formation.
               if (client.role !== "dm") throw new Error("Only the GM places creatures.");
               if (!map.scene()) throw new Error("Open a map first.");
-              const faction = ["friend", "neutral", "foe"].includes(msg.faction) ? msg.faction : "foe";
+              const isPartyDrop = msg.faction === "party";
+              const faction = isPartyDrop ? "friend" : ["friend", "neutral", "foe"].includes(msg.faction) ? msg.faction : "foe";
               const grid = Number(map.scene().grid?.size) || 100;
-              const side = combat.entries().filter((item) => item.faction === faction);
+              if (isPartyDrop) {
+                const members = (await party.partyView(agentHandle)).members;
+                if (!members.length) throw new Error("The party sheet is empty: add characters to it first.");
+                for (const member of members) {
+                  if (!combat.entries().some((item) => item.recordId === member.id)) {
+                    await combat.add({ recordId: member.id, faction: "friend" }, seat);
+                  }
+                }
+              }
+              const partyIds = isPartyDrop ? new Set((await party.partyView(agentHandle)).members.map((m) => m.id)) : null;
+              const side = isPartyDrop
+                ? combat.entries().filter((item) => item.recordId && partyIds.has(item.recordId))
+                : combat.entries().filter((item) => item.faction === faction);
               if (!side.length) throw new Error(`No ${faction} in the fight.`);
               // The friends by the party sheet's formation where it holds them (FG's friendly icon): each its slot from where
               // it fell; the rest three across behind.
@@ -4874,6 +4948,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
                 }
                 placed.push(entry.name);
               }
+              syncTorches(false);
               return { placed };
             }
             case "place-token": {

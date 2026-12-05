@@ -3,7 +3,7 @@ import { diceStore } from "../../dice/diceStore";
 import "./herald.css";
 import type { Session, TableRecord } from "../../session/useSession";
 import { Icon } from "../../ui/icons";
-import { hasLink, linkFrom, slotDrag } from "../../ui/QuickSlots";
+import { hasLink, linkFrom, slotDrag, TOKEN_DRAG } from "../../ui/QuickSlots";
 import { ArtPicker, Picture } from "../../characters/ArtPicker";
 import { Field } from "../fields/Field";
 import { BuffBar } from "../../effects/BuffBar";
@@ -104,16 +104,29 @@ export function SheetFrame({
         },
       }
     : {};
+  const canDragToken = record.type === "character" || record.type === "npc";
+  const tokenDragProps =
+    canDragToken && (session.role === "dm" || editable)
+      ? {
+          draggable: true,
+          onDragStart: (event: React.DragEvent) => {
+            event.dataTransfer.setData("application/x-kraken-record", record.id);
+            event.dataTransfer.setData(TOKEN_DRAG, JSON.stringify({ name: record.name, record: record.id, art: session.recordArtUrl(record.id, "token") }));
+            event.dataTransfer.setData("text/kraken-slot", JSON.stringify({ kind: "sheet", record: record.id, label: record.name }));
+            event.dataTransfer.effectAllowed = "copyMove";
+          },
+        }
+      : slotDrag({ kind: "sheet", record: record.id, label: record.name });
   return (
     <article className={dropping ? `${className} dropping` : className} data-character={record.id} {...(sheetStyle ? { "data-sheet-style": sheetStyle } : {})} {...attrs} {...drop}>
       <div className="cc-body">
         <header className="cc-head">
           {/* The token as a small round badge on the portrait's corner. */}
           <div className="cc-portrait-frame">
-            <button type="button" className="cc-portrait" data-action="pick-portrait" disabled={!editable} title={editable ? "Click to choose a portrait" : record.name} onClick={() => setPicking("portrait")} {...slotDrag({ kind: "sheet", record: record.id, label: record.name })} {...creatureDrop(session, { recordId: record.id })}>
+            <button type="button" className="cc-portrait" data-action="pick-portrait" disabled={!editable} title={editable ? "Click to choose a portrait; drag onto a map to place token" : record.name} onClick={() => setPicking("portrait")} {...tokenDragProps} {...creatureDrop(session, { recordId: record.id })}>
               {portrait ? <Picture session={session} id={portrait} alt={record.name} /> : <span>{record.name.slice(0, 1)}</span>}
             </button>
-            <button type="button" className="cc-token" data-action="pick-token" disabled={!editable} title={tokenTitle} onClick={() => setPicking("token")}>
+            <button type="button" className="cc-token" data-action="pick-token" disabled={!editable} title={editable ? `${tokenTitle} (drag onto a map to place; auto-adds to Combat Tracker & Party Sheet)` : tokenTitle} onClick={() => setPicking("token")} {...tokenDragProps}>
               {typeof data.token === "string" && data.token ? <Picture session={session} id={data.token} alt="Token" /> : portrait ? <Picture session={session} id={portrait} alt="Token" /> : <Icon name="character" size={18} />}
             </button>
           </div>
