@@ -368,6 +368,8 @@ export function hasShapedDice(roll: RollResult) {
 const pending = new Set<string>();
 const queue: ChatLine[] = [];
 const settledQueue: (() => void)[] = [];
+const lineCallbacks = new Map<string, (() => void)[]>();
+let lastPendingKey = "";
 const pendingListeners = new Set<() => void>();
 let layers = 0;
 let version = 0;
@@ -399,27 +401,64 @@ export const rolling = {
   has: (line: ChatLine) => pending.has(lineKey(line)),
   // Any dice still in the air (a damage roll landing while its wound line has already come).
   busy: () => pending.size > 0,
-  // Run now if no 3D dice are rolling; otherwise run in FIFO order the moment the active throw settles.
-  // At most 4 seconds: then it runs, dice landed or not.
+  // Run now if no 3D dice are rolling; otherwise run in FIFO order the moment ALL active throws naturally stop.
+  // Safety fallback at 12 seconds (matching arrived's cap) so a backgrounded window never hangs forever.
   whenSettled(fn: () => void) {
     if (pending.size === 0) fn();
     else {
       settledQueue.push(fn);
-      window.setTimeout(() => flushSettled(true), 4000);
+      window.setTimeout(() => flushSettled(true), 12000);
     }
+  },
+  // Run now if this specific chat line's 3D dice have already stopped (or 3D dice are off);
+  // otherwise run the moment this line's 3D dice naturally stop on the table.
+  whenLineLanded(line: ChatLine, fn: () => void) {
+    const key = lineKey(line);
+    if (!pending.has(key)) {
+      fn();
+      return;
+    }
+    const list = lineCallbacks.get(key) ?? [];
+    list.push(fn);
+    lineCallbacks.set(key, list);
+  },
+  // Run now if the most recently thrown roll has already stopped; otherwise run the moment THAT throw stops
+  // (so Attack 1's damage outcome is never delayed behind Attack 2's or Next Turn's dice).
+  whenLastRollLanded(fn: () => void) {
+    if (!lastPendingKey || !pending.has(lastPendingKey)) {
+      fn();
+      return;
+    }
+    const list = lineCallbacks.get(lastPendingKey) ?? [];
+    list.push(fn);
+    lineCallbacks.set(lastPendingKey, list);
   },
   // A roll arrived live: its dice are thrown, and its card waits for them.
   arrived(line: ChatLine) {
     if (!line.roll || !settings.show || layers === 0 || !hasShapedDice(line.roll)) return;
     const key = lineKey(line);
     pending.add(key);
+    lastPendingKey = key;
     queue.push(line);
     // Whatever happens to the dice, the result is not held back for long.
     window.setTimeout(() => rolling.landed(line), 12000);
     pendingChanged();
   },
   landed(line: ChatLine) {
-    if (pending.delete(lineKey(line))) pendingChanged();
+    const key = lineKey(line);
+    if (!pending.delete(key)) return;
+    const callbacks = lineCallbacks.get(key);
+    if (callbacks) {
+      lineCallbacks.delete(key);
+      for (const fn of callbacks) {
+        try {
+          fn();
+        } catch {
+          /* a deferred roll callback never blocks the rest */
+        }
+      }
+    }
+    pendingChanged();
   },
   take(): ChatLine[] {
     return queue.splice(0, queue.length);

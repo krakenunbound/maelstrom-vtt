@@ -472,8 +472,8 @@ function Row({ entry, session, active }: { entry: CombatEntry; session: Session;
           {entry.targets.map((id) => {
             const target = session.combat.entries.find((item) => item.id === id);
             return target ? (
-              <span key={id} className="ct-target" title={`${entry.name} targets ${target.name}`}>
-                → {target.name}
+              <span key={id} className="ct-target" title={`${entry.name} is targeting ${target.name}`}>
+                Target → {target.name}
                 {gm || entry.mine ? (
                   <button type="button" aria-label={`Drop ${target.name}`} onClick={() => session.ct("target", { sourceId: entry.id, targetId: target.id, on: false })}>
                     ×

@@ -318,9 +318,9 @@ export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; torchTi
 export type Wizard35Options = { methods: number[]; rollLock: boolean; lowReroll: boolean; vault: boolean };
 // The AD&D 2E character wizard's options (the GM's): ability rolls once only, the PHB methods allowed, gold above 1st level.
 export type Wizard2eOptions = { rollLock: boolean; methods: number[]; gold: "phb" | "perlevel" | "xlevel" };
-export type WizardCcOptions = { methods: string[]; rollLock: boolean };
+export type WizardCcOptions = { methods: string[]; rollLock: boolean; maxHpFirstLevel?: boolean };
 export type Wizard5eOptions = { methods: string[]; rollLock: boolean };
-export type WizardBfOptions = { methods: string[]; rollLock: boolean };
+export type WizardBfOptions = { methods: string[]; rollLock: boolean; maxHpFirstLevel?: boolean };
 export type DecalItem = { id: string; name: string; group: string; ruleset?: string };
 export type WallpaperFit = "fill" | "fit" | "stretch" | "tile" | "center";
 export type PictureKind = "decal" | "wallpaper" | "gmicon" | "tile" | "tower";
@@ -719,6 +719,7 @@ export function useSession() {
         // Every map message counted: one held back while dice land is applied only if no newer one came meanwhile
         // (a held, older map once landed on a newer one: a player's token vanished until the next update).
         let mapSeq = 0;
+        let combatSeq = 0;
         const timer = window.setTimeout(() => {
           if (settled) return;
           settled = true;
@@ -856,7 +857,30 @@ export function useSession() {
           }
           if (msg.type === "combat" && msg.combat) {
             const nextCombat = withClock(msg.combat as CombatView);
-            rolling.whenSettled(() => setCombat(nextCombat));
+            const seq = ++combatSeq;
+            if (rolling.busy()) {
+              // Apply structural changes (active turn, round, targets, roster) IMMEDIATELY so targeting &
+              // turn order never feel stuck or target a stale creature, while deferring HP/wounds/health
+              // updates until the active 3D roll stops so damage isn't spoiled mid-roll.
+              setCombat((prev) => {
+                if (!prev.entries.length) return nextCombat;
+                const prevById = new Map(prev.entries.map((e) => [e.id, e]));
+                return {
+                  ...nextCombat,
+                  entries: nextCombat.entries.map((entry) => {
+                    const old = prevById.get(entry.id);
+                    if (!old) return entry;
+                    return { ...entry, hp: old.hp, wounds: old.wounds, temp: old.temp, health: old.health, bar: old.bar, deathsaves: old.deathsaves };
+                  }),
+                };
+              });
+              rolling.whenLastRollLanded(() => {
+                if (seq !== combatSeq) return;
+                setCombat(nextCombat);
+              });
+            } else {
+              setCombat(nextCombat);
+            }
           }
           if (msg.type === "calendar" && msg.calendar) setCalendar(msg.calendar as CalendarView);
           if (msg.type === "clocks" && msg.clocks) setClocks(msg.clocks as ClocksView);
@@ -958,15 +982,19 @@ export function useSession() {
           }
           if (msg.type === "chat") {
             const line = msg as unknown as ChatLine;
+            const body = line.text ?? "";
+            const isImmediateCombatNotice = /^\[(TURN|ROUND)\b/i.test(body) || /cannot reach|blocked by a wall/i.test(body);
             const isFollowupOutcome =
               !line.roll &&
+              !isImmediateCombatNotice &&
               rolling.busy() &&
               (line.from === "Combat" ||
                 line.id === "table" ||
                 line.id === "combat" ||
-                /^\[(ATTACK|DAMAGE|HEAL|SAVE|CHECK|CRITICAL|FUMBLE|KRAKEN|EFFECT|RESIST|TABLE|DEATH|MORALE|SCAR|TURN UNDEAD|RECHARGE|STABILIZE)/i.test(line.text ?? ""));
+                /^\[(ATTACK|DAMAGE|HEAL|SAVE|CHECK|CRITICAL|FUMBLE|KRAKEN|EFFECT|RESIST|TABLE|DEATH|MORALE|SCAR|TURN UNDEAD|RECHARGE|STABILIZE)/i.test(body));
             if (isFollowupOutcome) {
-              rolling.whenSettled(() => {
+              // Wait for THIS roll to land (not future rolls on later turns) so combat lines stay in order.
+              rolling.whenLastRollLanded(() => {
                 sound.lineArrived(line);
                 setChat((current) => [...current, line].slice(-1000));
               });

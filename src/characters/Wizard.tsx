@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { useHostRolls as useSharedHostRolls } from "./hostRolls";
 import type { Session } from "../session/useSession";
 import { ArtChoice } from "./ArtPicker";
+import { BINARY_GENDERS, randomAppearance, randomDeity, randomGender, randomizeBio, randomName, randomPhysique } from "./bioRandom";
 import { InkFilter } from "../core/wizard/RailFrame";
 import { STATS, abilityBonus, exactRow, levelGain, parseCost, progressionRow, raceLanguages, spellChoices, spellPicksAllowed, CORE_BOOK } from "./siege";
 import { ALIGNMENTS as COMBO_ALIGNMENTS, COMBO, alignmentAllowed, alignmentText, canPlus, classKey, dieOf, enhancedDie, enhancedRule, isRaceClass, multiDie, multiRule, plusText, startXP, supportLevel, supportOptions, supportPrime } from "../../shared/siege/combine.mjs";
@@ -281,7 +282,7 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
   const races = byName("race");
   const classes = byName("class");
 
-  const wizardOpts = session.options.wizardCc ?? { methods: METHODS.map((m) => m.id), rollLock: false };
+  const wizardOpts = session.options.wizardCc ?? { methods: METHODS.map((m) => m.id), rollLock: false, maxHpFirstLevel: false };
   const allowedMethods = useMemo(() => {
     const picked = METHODS.filter((m) => wizardOpts.methods.includes(m.id));
     return picked.length ? picked : [METHODS[1]];
@@ -461,13 +462,14 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
     setRolling("attr");
     setBase({});
     try {
+      // Throw all 6 ability rolls and keep every field blank until ALL 3D dice naturally stop.
+      const rolls = await Promise.all((STATS as readonly Stat[]).map((stat) => rollOnHost(methodRow.formula, `${STAT_NAME[stat]} (${methodRow.note})`)));
+      if (generation.current.attr !== run) return;
       const next: Partial<Record<Stat, number>> = {};
-      for (const stat of STATS as readonly Stat[]) {
-        const roll = await rollOnHost(methodRow.formula, `${STAT_NAME[stat]} (${methodRow.note})`);
-        if (generation.current.attr !== run) return;
-        next[stat] = roll.total;
-        setBase({ ...next });
-      }
+      (STATS as readonly Stat[]).forEach((stat, index) => {
+        next[stat] = rolls[index].total;
+      });
+      setBase(next);
       setRolledOnce(true);
     } finally {
       if (generation.current.attr === run) setRolling("");
@@ -500,6 +502,25 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
         return { n, dice: [...counts].map(([die, count]) => `${count > 1 ? `${die} x${count}` : `1${die}`}`).join(" + "), formula: [...counts].map(([die, count]) => `${count}${die}`).join("+"), flat };
       })
     : [];
+  const maxDieTotal = (formula: string) => {
+    let total = 0;
+    for (const match of formula.matchAll(/(\d*)d(\d+)/gi)) total += (Number(match[1]) || 1) * (Number(match[2]) || 0);
+    return total;
+  };
+  const maxFirstHp = Boolean(wizardOpts.maxHpFirstLevel);
+  useEffect(() => {
+    if (!maxFirstHp || !cls || unsupported || hpPlan.length === 0) return;
+    const first = hpPlan[0];
+    const maxL1 = first.formula ? Math.max(1, maxDieTotal(first.formula) + first.flat + con) : first.flat;
+    if (level === 1) {
+      setHp([maxL1]);
+      setHpCleared(false);
+    } else if (hp.length > 0 && hp[0] !== maxL1) {
+      setHp((current) => (current.length ? [maxL1, ...current.slice(1)] : [maxL1]));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [maxFirstHp, className, level, con, comboDie, unsupported]);
+
   async function rollHitPoints() {
     if (!cls) return say("Choose a class first.");
     if (unsupported) return say(unsupported);
@@ -507,16 +528,14 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
     setRolling("hp");
     setHpCleared(false);
     try {
-      const gains: number[] = [];
-      for (const step of hpPlan) {
-        if (!step.formula) {
-          gains.push(step.flat);
-          continue;
-        }
+      const tasks = hpPlan.map(async (step, index) => {
+        if (!step.formula) return step.flat;
+        if (maxFirstHp && index === 0) return Math.max(1, maxDieTotal(step.formula) + step.flat + con);
         const roll = await rollOnHost(`${step.formula}${step.flat + con !== 0 ? signed(step.flat + con) : ""}`, `Hit Points ${className} ${step.n}`);
-        if (generation.current.hp !== run) return;
-        gains.push(Math.max(1, roll.total));
-      }
+        return Math.max(1, roll.total);
+      });
+      const gains = await Promise.all(tasks);
+      if (generation.current.hp !== run) return;
       setHp(gains);
     } finally {
       if (generation.current.hp === run) setRolling("");
@@ -1022,9 +1041,13 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
             <Plate>Hit Points</Plate>
             <div className="ccw-panel">
               <div className="ccw-row">
-                <button type="button" className="ccw-button" onClick={() => void rollHitPoints()} disabled={rolling === "hp"} data-action="roll-hp">
-                  {rolling === "hp" ? "Rolling…" : "Roll Hit Points"}
-                </button>
+                {!(maxFirstHp && level === 1) ? (
+                  <button type="button" className="ccw-button" onClick={() => void rollHitPoints()} disabled={rolling === "hp"} data-action="roll-hp">
+                    {rolling === "hp" ? "Rolling…" : maxFirstHp ? `Roll Hit Points (Levels 2–${level})` : "Roll Hit Points"}
+                  </button>
+                ) : (
+                  <span className="hint" data-max-hp-note>Full 1st-level hit die enabled by Castle Keeper</span>
+                )}
                 <b data-hp-total={hpTotal}>Total hit points: {hpTotal}</b>
               </div>
               {!cls ? <p>Choose a class first.</p> : null}
@@ -1205,11 +1228,31 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
                 </p>
               ))}
             </div>
-            <Plate>Details</Plate>
+            <Plate
+              action={
+                <button
+                  type="button"
+                  className="ccw-button"
+                  data-action="randomize-details"
+                  title="Randomize name, gender, alignment, deity, age, height, weight and appearance"
+                  onClick={() => setDetails((current) => ({ ...current, ...randomizeBio({ race: raceName, allowedAlignments: alignment.allowed }) }))}
+                >
+                  Randomize All
+                </button>
+              }
+            >
+              Details
+            </Plate>
             <div className="ccw-panel ccw-details">
               <ArtChoice session={session} race={raceName ?? ""} cls={className ?? ""} gender={details.gender ?? ""} value={art} onChange={setArt} />
               <label>
-                Name <input value={details.name ?? ""} onChange={(event) => setDetails({ ...details, name: event.target.value })} aria-label="Character name" />
+                Name{" "}
+                <span className="ccw-inline-roll">
+                  <input value={details.name ?? ""} onChange={(event) => setDetails({ ...details, name: event.target.value })} aria-label="Character name" />
+                  <button type="button" className="ccw-step" title="Random name" aria-label="Randomize name" onClick={() => setDetails((c) => ({ ...c, name: randomName(raceName, c.gender ?? "") }))}>
+                    🎲
+                  </button>
+                </span>
               </label>
               <label title={`Allowed: ${className || "any class"}: ${alignment.rule}`}>
                 Alignment{" "}
@@ -1221,10 +1264,29 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
                 </select>
               </label>
               <label>
-                Deity <input value={details.deity ?? ""} onChange={(event) => setDetails({ ...details, deity: event.target.value })} aria-label="deity" />
+                Deity{" "}
+                <span className="ccw-inline-roll">
+                  <input value={details.deity ?? ""} onChange={(event) => setDetails({ ...details, deity: event.target.value })} aria-label="deity" />
+                  <button type="button" className="ccw-step" title="Random deity" aria-label="Randomize deity" onClick={() => setDetails((c) => ({ ...c, deity: randomDeity(c.alignment ?? "") }))}>
+                    🎲
+                  </button>
+                </span>
               </label>
               <label>
-                Gender <input value={details.gender ?? ""} onChange={(event) => setDetails({ ...details, gender: event.target.value })} aria-label="gender" />
+                Gender{" "}
+                <span className="ccw-inline-roll">
+                  <select value={details.gender ?? ""} onChange={(event) => setDetails({ ...details, gender: event.target.value })} aria-label="gender">
+                    <option value="">—</option>
+                    {BINARY_GENDERS.map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" className="ccw-step" title="Roll Male or Female" aria-label="Randomize gender" onClick={() => setDetails((c) => ({ ...c, gender: randomGender() }))}>
+                    🎲
+                  </button>
+                </span>
               </label>
               <div className="ccw-row">
                 {(["age", "height", "weight"] as const).map((key) => (
@@ -1232,9 +1294,18 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
                     {key[0].toUpperCase() + key.slice(1)} <input className="short" value={details[key] ?? ""} onChange={(event) => setDetails({ ...details, [key]: event.target.value })} aria-label={key} />
                   </label>
                 ))}
+                <button type="button" className="ccw-step" title="Randomize age, height & weight" aria-label="Randomize physique" onClick={() => setDetails((c) => ({ ...c, ...randomPhysique(raceName, c.gender ?? "") }))}>
+                  🎲
+                </button>
               </div>
               <label className="wide">
-                Appearance <input value={details.appearance ?? ""} onChange={(event) => setDetails({ ...details, appearance: event.target.value })} aria-label="appearance" />
+                Appearance{" "}
+                <span className="ccw-inline-roll">
+                  <input value={details.appearance ?? ""} onChange={(event) => setDetails({ ...details, appearance: event.target.value })} aria-label="appearance" />
+                  <button type="button" className="ccw-step" title="Random appearance" aria-label="Randomize appearance" onClick={() => setDetails((c) => ({ ...c, appearance: randomAppearance() }))}>
+                    🎲
+                  </button>
+                </span>
               </label>
               <label className="wide">
                 Notes <textarea value={details.notes ?? ""} onChange={(event) => setDetails({ ...details, notes: event.target.value })} aria-label="notes" />

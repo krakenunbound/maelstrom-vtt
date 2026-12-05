@@ -1247,6 +1247,8 @@ button.link { background: none; border: none; color: var(--brass); padding: 0; t
 .xp-award-reason { flex: 1; min-width: 140px; }
 .xp-award-who { opacity: 0.75; }
 .ccw-step { padding: 0 5px; min-width: 20px; line-height: 1.2; cursor: pointer; }
+.ccw-inline-roll { display: inline-flex; gap: 4px; align-items: center; flex: 1; }
+.ccw-inline-roll input, .ccw-inline-roll select { flex: 1; min-width: 0; }
 .sheet-list li.awarded { opacity: 0.6; }
 .compact .party-members li { gap: 6px; padding: 4px 6px; }
 .compact .party-face { width: 34px; height: 34px; }

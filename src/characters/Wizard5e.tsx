@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Session, TableRecord } from "../session/useSession";
 import { ArtChoice } from "./ArtPicker";
+import { BINARY_GENDERS, randomGender, randomizeBio } from "./bioRandom";
 import { RailFrame, WizardPlate as Plate } from "../core/wizard/RailFrame";
 import { useHostRolls } from "./Wizard";
 import { abilityAdjustments, CASTERS, mod, profileFor, signed, SKILLS, skillKey, slotsFor, STATS } from "../../shared/dnd5e/rules.mjs";
@@ -446,18 +447,15 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allowedMethods]);
   // performGenRoll: 4d6 drop the lowest for each ability, rolled by the host into chat.
+  // Keep every score empty until ALL 3D dice have naturally come to a full stop.
   const rollAbilities = async () => {
     if (wizard5eOpts.rollLock && rolledAbilities) return;
     setRolling(true);
+    setBase(Object.fromEntries(STATS.map((stat) => [stat, 0])) as Record<Stat, number>);
     try {
-      let next = { ...base };
-      for (const stat of STATS) {
-        next = { ...next, [stat]: 0 };
-        setBase(next);
-        const roll = await rollOnHost(GEN_ROLL, `[ABILITY SCORE GENERATION] ${titled(stat)}`);
-        next = { ...next, [stat]: roll.total };
-        setBase(next);
-      }
+      const rolls = await Promise.all(STATS.map((stat) => rollOnHost(GEN_ROLL, `[ABILITY SCORE GENERATION] ${titled(stat)}`)));
+      const next = Object.fromEntries(STATS.map((stat, index) => [stat, rolls[index].total])) as Record<Stat, number>;
+      setBase(next);
       setRolledAbilities(true);
     } finally {
       setRolling(false);
@@ -1051,12 +1049,41 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
               <ArtChoice session={session} race={speciesName} cls={className} gender={details.gender ?? ""} value={art} onChange={setArt} />
               {problem ? <p className="ccw-warn">{problem}</p> : null}
             </div>
-            <Plate>DETAILS</Plate>
+            <Plate>
+              DETAILS{" "}
+              <button
+                type="button"
+                className="ccw-button"
+                data-action="randomize-details"
+                onClick={() => {
+                  const bio = randomizeBio({ race: speciesName });
+                  setName(bio.name);
+                  setDetails((c) => ({ ...c, gender: bio.gender, age: bio.age, height: bio.height, weight: bio.weight, deity: bio.deity, alignment: bio.alignment }));
+                }}
+              >
+                Randomize All
+              </button>
+            </Plate>
             <div className="ccw-panel w5-details" data-details>
               <div className="w5-details-grid">
+                <label>
+                  Gender{" "}
+                  <span className="ccw-inline-roll">
+                    <select value={details.gender ?? ""} onChange={(event) => setDetails({ ...details, gender: event.target.value })} data-detail="gender">
+                      <option value="">—</option>
+                      {BINARY_GENDERS.map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="button" className="ccw-step" title="Roll Male or Female" onClick={() => setDetails((c) => ({ ...c, gender: randomGender() }))}>
+                      🎲
+                    </button>
+                  </span>
+                </label>
                 {(
                   [
-                    ["gender", "Gender"],
                     ["age", "Age"],
                     ["height", "Height"],
                     ["weight", "Weight"],

@@ -522,7 +522,7 @@ const WIZARD_CC_METHODS = ["3d6order", "3d6", "4d6order", "4d6", "array", "point
 function wizardCcOptions(value) {
   const w = value && typeof value === "object" ? value : {};
   const methods = Array.isArray(w.methods) ? WIZARD_CC_METHODS.filter((id) => w.methods.includes(id)) : [...WIZARD_CC_METHODS];
-  return { methods: methods.length ? methods : ["3d6"], rollLock: Boolean(w.rollLock) };
+  return { methods: methods.length ? methods : ["3d6"], rollLock: Boolean(w.rollLock), maxHpFirstLevel: Boolean(w.maxHpFirstLevel) };
 }
 const WIZARD_5E_METHODS = ["Standard Array", "Point Buy", "Dice Roll"];
 function wizard5eOptions(value) {
@@ -534,7 +534,7 @@ const WIZARD_BF_METHODS = ["3d6order", "3d6", "4d6order", "4d6", "manual"];
 function wizardBfOptions(value) {
   const w = value && typeof value === "object" ? value : {};
   const methods = Array.isArray(w.methods) ? WIZARD_BF_METHODS.filter((id) => w.methods.includes(id)) : [...WIZARD_BF_METHODS];
-  return { methods: methods.length ? methods : ["3d6order"], rollLock: Boolean(w.rollLock) };
+  return { methods: methods.length ? methods : ["3d6order"], rollLock: Boolean(w.rollLock), maxHpFirstLevel: Boolean(w.maxHpFirstLevel) };
 }
 
 // What a chat line is (FG's and Foundry's chat commands): said, an emote
@@ -5100,7 +5100,13 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
               const entries = combat.entries();
               const target = msg.targetId ? entries.find((entry) => entry.id === msg.targetId) : entryOfToken(msg.tokenId);
               if (!target) throw new Error("Add that token to the combat tracker first.");
-              const source = entries.find((entry) => entry.id === targeterOf(msg.sourceId, client, seat));
+              let sourceId = targeterOf(msg.sourceId, client, seat);
+              // Safety net: if the GM Ctrl+clicked a token that happened to be selected during another
+              // creature's active turn, route the target to the active combatant instead of self-targeting.
+              if (client.role === "dm" && sourceId === target.id && combat.active() && combat.active() !== target.id && msg.on !== false) {
+                sourceId = combat.active();
+              }
+              const source = entries.find((entry) => entry.id === sourceId);
               const already = source.targets.includes(target.id);
               return combat.target(source.id, target.id, msg.on ?? !already, seat);
             }

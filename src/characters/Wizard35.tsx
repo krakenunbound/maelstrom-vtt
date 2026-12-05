@@ -2,6 +2,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { useHostRolls as useSharedHostRolls } from "./hostRolls";
 import type { Session } from "../session/useSession";
 import { ArtChoice } from "./ArtPicker";
+import { BINARY_GENDERS, randomGender, randomizeBio } from "./bioRandom";
 import { RailFrame, WizardPlate as Plate } from "../core/wizard/RailFrame";
 import * as W from "../../shared/dnd35/wizard.mjs";
 import { ABILITY_PROSE, ALIGNMENT_DETAILS, ALIGNMENT_PROSE, CLASS_DETAILS, CLASS_PROSE, INSTRUCTIONS, RACE_DETAILS, RACE_MANUAL_NOTES, RACE_PROSE, WARNINGS } from "../../shared/dnd35/wizardText.mjs";
@@ -887,6 +888,19 @@ export function Wizard35({ session, onDone }: { session: Session; onDone: (id: s
 
         {page === "details" ? (
           <div className="ccw-panel ccw-details">
+            <div className="ccw-row">
+              <button
+                type="button"
+                className="ccw-button"
+                data-action="randomize-details"
+                onClick={() => {
+                  const bio = randomizeBio({ race: b.race ?? "" });
+                  setB({ ...b, details: { ...b.details, name: bio.name, deity: bio.deity, gender: bio.gender, age: bio.age, height: bio.height, weight: bio.weight, appearance: bio.appearance } });
+                }}
+              >
+                Randomize All Details
+              </button>
+            </div>
             <ArtChoice session={session} race={b.race ?? ""} cls={primary?.name ?? ""} gender={b.details.gender ?? ""} value={art} onChange={setArt} />
             <label>
               Name <input value={b.details.name ?? ""} onChange={(event) => setB({ ...b, details: { ...b.details, name: event.target.value } })} aria-label="Character name" />
@@ -900,7 +914,20 @@ export function Wizard35({ session, onDone }: { session: Session; onDone: (id: s
               />
             </label>
             <label>
-              Gender <input value={b.details.gender ?? ""} onChange={(event) => setB({ ...b, details: { ...b.details, gender: event.target.value } })} aria-label="gender" />
+              Gender{" "}
+              <span className="ccw-inline-roll">
+                <select value={b.details.gender ?? ""} onChange={(event) => setB({ ...b, details: { ...b.details, gender: event.target.value } })} aria-label="gender">
+                  <option value="">—</option>
+                  {BINARY_GENDERS.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
+                <button type="button" className="ccw-step" title="Roll Male or Female" onClick={() => setB({ ...b, details: { ...b.details, gender: randomGender() } })}>
+                  🎲
+                </button>
+              </span>
             </label>
             <div className="ccw-row">
               {(["age", "height", "weight"] as const).map((key) => (

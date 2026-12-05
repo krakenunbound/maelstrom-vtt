@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
+import { rolling } from "../dice/diceStore";
 import type { RollResult, Session } from "../session/useSession";
 
 // A wizard's roll, made by the host (in chat for the table) and answered back:
-// the roll carries a tag, and the chat line with that tag resolves it. All of
-// chat is looked through while a roll is waited for (chat is trimmed, and
+// the roll carries a tag, and the chat line with that tag resolves it ONLY AFTER
+// its 3D dice have naturally come to a full stop on the table (whenLineLanded).
+// All of chat is looked through while a roll is waited for (chat is trimmed, and
 // several lines can land in one update), and a roll the host never answers
 // fails after 30 seconds instead of leaving the wizard waiting.
 export function useHostRolls(session: Session, labelOf: (label: string) => string = (label) => label) {
@@ -16,7 +18,9 @@ export function useHostRolls(session: Session, labelOf: (label: string) => strin
       if (tag && entry && line.roll) {
         waiting.current.delete(tag);
         window.clearTimeout(entry.timer);
-        entry.resolve(line.roll);
+        const result = line.roll;
+        // Wait until this throw's 3D dice naturally stop moving before revealing the value.
+        rolling.whenLineLanded(line, () => entry.resolve(result));
       }
     }
   }, [session.chat]);

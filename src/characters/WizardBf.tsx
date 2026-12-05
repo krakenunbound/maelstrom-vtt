@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Session } from "../session/useSession";
 import { useHostRolls } from "./hostRolls";
+import { randomizeBio } from "./bioRandom";
 import { priceOf } from "../../shared/shop.mjs";
 import * as R from "../../shared/bfrpg/rules.mjs";
 
@@ -47,7 +48,7 @@ const BF_METHODS = [
 export function WizardBf({ session, onDone }: { session: Session; onDone: (id: string | null) => void }) {
   const records = Object.values(session.records);
   const hostRoll = useHostRolls(session, (label) => `[CHARGEN] ${label}`);
-  const wizardBfOpts = session.options.wizardBf ?? { methods: BF_METHODS.map((m) => m.id), rollLock: false };
+  const wizardBfOpts = session.options.wizardBf ?? { methods: BF_METHODS.map((m) => m.id), rollLock: false, maxHpFirstLevel: false };
   const allowedMethods = useMemo(() => {
     const picked = BF_METHODS.filter((m) => wizardBfOpts.methods.includes(m.id));
     return picked.length ? picked : [BF_METHODS[0]];
@@ -102,14 +103,22 @@ export function WizardBf({ session, onDone }: { session: Session; onDone: (id: s
   const spent = Object.entries(cart).reduce((sum, [ware, count]) => sum + (wares.find((item) => item.name === ware)?.price ?? 0) * count, 0);
   const left = purse - spent;
   const money = (copper: number) => `${Math.floor(copper / 100)} gp${copper % 100 ? ` ${Math.floor((copper % 100) / 10)} sp${copper % 10 ? ` ${copper % 10} cp` : ""}` : ""}`;
+  const maxFirstHp = Boolean(wizardBfOpts.maxHpFirstLevel);
+  useEffect(() => {
+    if (maxFirstHp) setHpRoll(die);
+  }, [maxFirstHp, die]);
   const rollAbilities = async () => {
     if (methodRow.manual) return;
     if (wizardBfOpts.rollLock && rolledOnce) return;
     setRolling("abilities");
     setPickedStat(null);
+    setScores({});
     try {
+      const rolls = await Promise.all(STATS.map((stat) => hostRoll(methodRow.formula, `${titled(stat)} (${methodRow.label})`)));
       const next: Record<string, number> = {};
-      for (const stat of STATS) next[stat] = (await hostRoll(methodRow.formula, `${titled(stat)} (${methodRow.label})`)).total;
+      STATS.forEach((stat, index) => {
+        next[stat] = rolls[index].total;
+      });
       setScores(next);
       setRolledOnce(true);
     } finally {
@@ -237,7 +246,22 @@ export function WizardBf({ session, onDone }: { session: Session; onDone: (id: s
           </select>
         </label>
         <label>
-          Name <input value={name} onChange={(event) => setName(event.target.value)} aria-label="Character name" />
+          Name{" "}
+          <span className="ccw-inline-roll">
+            <input value={name} onChange={(event) => setName(event.target.value)} aria-label="Character name" />
+            <button
+              type="button"
+              className="ccw-step"
+              title="Randomize name & alignment"
+              onClick={() => {
+                const bio = randomizeBio({ race: RACES[race]?.name ?? "Human", allowedAlignments: R.ALIGNMENTS as string[] });
+                setName(bio.name);
+                setAlignment(bio.alignment);
+              }}
+            >
+              🎲
+            </button>
+          </span>
         </label>
       </div>
       {[...raceProblems, ...classProblems].map((text) => (
@@ -248,9 +272,13 @@ export function WizardBf({ session, onDone }: { session: Session; onDone: (id: s
 
       <h4>
         4. Hit points <small className="hint">the {CLASSES[cls].name}'s d{die} + Constitution ({signed(con)}), at least 1</small>{" "}
-        <button type="button" className="ghost" data-action="roll-hp" disabled={Boolean(rolling) || !rolled} onClick={() => void rollHp()}>
-          Roll d{die}
-        </button>{" "}
+        {maxFirstHp ? (
+          <small className="hint">(Full hit die at 1st level: {die})</small>
+        ) : (
+          <button type="button" className="ghost" data-action="roll-hp" disabled={Boolean(rolling) || !rolled} onClick={() => void rollHp()}>
+            {rolling === "hp" ? "Rolling…" : `Roll d${die}`}
+          </button>
+        )}{" "}
         {hpRoll ? <b data-hp={hp}>{hp} hit points</b> : null}
       </h4>
 

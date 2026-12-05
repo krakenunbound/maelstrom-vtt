@@ -88,7 +88,7 @@ const WIZARD_CC_METHODS: [string, string, string][] = [
 ];
 export function WizardCcSetting({ session }: { session: Session }) {
   const all = WIZARD_CC_METHODS.map(([id]) => id);
-  const options = session.options.wizardCc ?? { methods: all, rollLock: false };
+  const options = session.options.wizardCc ?? { methods: all, rollLock: false, maxHpFirstLevel: false };
   const set = (patch: Partial<typeof options>) => session.setTableOptions({ wizardCc: { ...options, ...patch } });
   return (
     <SettingsSection title="Castles & Crusades character wizard" setting="wizardCc" note="Only checked methods appear in the Character Creation Wizard. Every roll is posted to chat.">
@@ -108,6 +108,7 @@ export function WizardCcSetting({ session }: { session: Session }) {
         }))}
       />
       <Toggle label="Lock ability rolls" hint="One roll only: after rolling ability scores, players cannot roll again or switch to another rolled method." setting="wizardCc-roll-lock" checked={options.rollLock} onChange={(on) => set({ rollLock: on })} />
+      <Toggle label="Full hit dice for new characters" hint="Automatically fill the maximum hit die at 1st level (e.g. 8 on 1d8) plus Constitution bonus instead of rolling." setting="wizardCc-max-hp" checked={Boolean(options.maxHpFirstLevel)} onChange={(on) => set({ maxHpFirstLevel: on })} />
     </SettingsSection>
   );
 }
@@ -153,7 +154,7 @@ const WIZARD_BF_METHODS: [string, string, string][] = [
 ];
 export function WizardBfSetting({ session }: { session: Session }) {
   const all = WIZARD_BF_METHODS.map(([id]) => id);
-  const options = session.options.wizardBf ?? { methods: all, rollLock: false };
+  const options = session.options.wizardBf ?? { methods: all, rollLock: false, maxHpFirstLevel: false };
   const set = (patch: Partial<typeof options>) => session.setTableOptions({ wizardBf: { ...options, ...patch } });
   return (
     <SettingsSection title="Basic Fantasy character wizard" setting="wizardBf" note="Only checked methods appear in the Character Creation Wizard. Every roll is posted to chat.">
@@ -172,6 +173,7 @@ export function WizardBfSetting({ session }: { session: Session }) {
         }))}
       />
       <Toggle label="Lock ability rolls" hint="One roll only: after rolling ability scores, players cannot roll again or overwrite scores." setting="wizardBf-roll-lock" checked={options.rollLock} onChange={(on) => set({ rollLock: on })} />
+      <Toggle label="Full hit dice for new characters" hint="Automatically fill the maximum hit die at 1st level (e.g. 8 on 1d8) plus Constitution bonus instead of rolling." setting="wizardBf-max-hp" checked={Boolean(options.maxHpFirstLevel)} onChange={(on) => set({ maxHpFirstLevel: on })} />
     </SettingsSection>
   );
 }

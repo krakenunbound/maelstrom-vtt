@@ -1728,12 +1728,16 @@ function MapViewInner({
   // The dragged token's path: where it starts, its waypoints (or the walk round the walls), where it lands.
   const routed = route && route.key === routeKey && route.points.length > 2 ? route.points : null;
   const dragPath = drag && ghost ? (routed ?? [drag.start, ...(drag.waypoints ?? []), ghost]).flatMap((point) => [point.x, point.y]) : [];
-  // Who targets with the toolbar (FG's selection): the selected token's creature, when
-  // this seat may act for it (the GM: any; a player: their own); else the host picks
-  // (a player's own creature, the GM's whose turn it is).
-  const targeterId = () => {
+  // Who targets with Ctrl+click or the target toolbar:
+  // - For the GM during active combat: ALWAYS the creature whose turn it currently is (undefined -> host uses combat.active),
+  //   so having another token (like a PC) selected on the map never makes that PC accidentally target itself!
+  // - Outside active combat (or for a player): the selected token's creature if this seat controls it and it is not the clicked target.
+  const targeterId = (clickedTokenId?: string) => {
+    const activeToken = tokens.find((item) => item.active);
+    if (gm && activeToken) return undefined;
     const token = selected ? tokens.find((item) => item.id === selected) : null;
     if (!token || !(gm || token.mine)) return undefined;
+    if (clickedTokenId && token.id === clickedTokenId) return undefined;
     return entryFor(token)?.id;
   };
   // The grid in the terms the area module uses (feet a square, pixels a square, its corner).
@@ -2973,7 +2977,7 @@ function MapViewInner({
                 setMenu(null);
                 // Ctrl+click targets (FG): with your character, or for the GM the creature whose turn it is.
                 if (event.button === 0 && (event.ctrlKey || event.metaKey || tool === "target")) {
-                  actions.ct("target", { tokenId: token.id, sourceId: targeterId() });
+                  actions.ct("target", { tokenId: token.id, sourceId: targeterId(token.id) });
                   return;
                 }
                 setSelected(token.id);
