@@ -233,13 +233,13 @@ function Row({ entry, session, active }: { entry: CombatEntry; session: Session;
         ) : (
           <span className="ct-init">{entry.initresult}</span>
         )}
-        <button type="button" className="ct-face" title="Find on the map" onClick={() => focusToken(entry.tokenId ?? session.map.tokens.find((token) => token.recordId === entry.recordId)?.id ?? null)}>
+        <button type="button" className="ct-face" draggable={gm} title={gm ? "Click to find on the map; drag onto the map to place or move its token" : "Find on the map"} onClick={() => focusToken(entry.tokenId ?? session.map.tokens.find((token) => token.recordId === entry.recordId)?.id ?? null)}>
           {portrait ? (
             <Picture session={session} id={portrait} alt="" still />
           ) : tokenArt ? (
-            <img src={tokenArt} alt="" />
+            <img src={tokenArt} alt="" draggable={false} />
           ) : record && record.type === "npc" && (record.data.token || record.data.picture) ? (
-            <img src={session.recordArtUrl(record.id)} alt="" onError={(event) => (event.currentTarget.style.display = "none")} />
+            <img src={session.recordArtUrl(record.id)} alt="" draggable={false} onError={(event) => (event.currentTarget.style.display = "none")} />
           ) : (
             <span>{entry.name.slice(0, 1)}</span>
           )}

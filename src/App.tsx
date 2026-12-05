@@ -685,8 +685,8 @@ export function App() {
   function onDrop(event: React.DragEvent) {
     event.preventDefault();
     if (!dm) return;
-    // A Maelstrom link (a window's anchor, a record, a quick slot) is never a picture to open as a map.
-    if (hasLink(event)) return;
+    // A Maelstrom link or internal tabletop drag (token, combat tracker entry, card, effect) is never a picture to open as a map.
+    if (hasLink(event) || [...event.dataTransfer.types].some((type) => type.startsWith("application/x-kraken-"))) return;
     const files = [...event.dataTransfer.files];
     if (files.length) void openFiles(files);
   }

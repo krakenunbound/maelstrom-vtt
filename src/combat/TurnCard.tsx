@@ -42,9 +42,9 @@ export function TurnCard({ session }: { session: Session }) {
         {portrait ? (
           <Picture session={session} id={portrait} alt="" still />
         ) : tokenArt ? (
-          <img src={tokenArt} alt="" />
+          <img src={tokenArt} alt="" draggable={false} />
         ) : record && record.type === "npc" && (record.data.token || record.data.picture) ? (
-          <img src={session.recordArtUrl(record.id)} alt="" />
+          <img src={session.recordArtUrl(record.id)} alt="" draggable={false} />
         ) : (
           <b>{entry.name.slice(0, 1)}</b>
         )}

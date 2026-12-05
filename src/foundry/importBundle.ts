@@ -386,13 +386,14 @@ export function inspectZip(bytes: Uint8Array): ImportCandidate[] {
 // lights, text. Its scene id follows the picture's bytes, so the same picture
 // opened again finds the walls and tokens already made for it.
 export const PICTURE = /\.(png|jpe?g|webp|gif)$/i;
-export function pictureBundle(bytes: Uint8Array, fileName: string, size: { width: number; height: number }, given: { walls?: unknown[]; lights?: unknown[]; grid?: number; name?: string; ext?: string } = {}): Uint8Array {
+export function pictureBundle(bytes: Uint8Array, fileName: string, size: { width: number; height: number }, given: { walls?: unknown[]; lights?: unknown[]; grid?: number; gridType?: number; name?: string; ext?: string } = {}): Uint8Array {
   let hash = 2166136261;
   const step = Math.max(1, Math.floor(bytes.length / 4096));
   for (let index = 0; index < bytes.length; index += step) hash = Math.imul(hash ^ bytes[index], 16777619) >>> 0;
   hash = Math.imul(hash ^ bytes.length, 16777619) >>> 0;
   const name = given.name ?? (baseName(fileName).replace(PICTURE, "").replace(/[_-]+/g, " ").trim() || "Map");
   const file = `map${given.ext ?? (PICTURE.exec(fileName)?.[0] ?? ".png").toLowerCase()}`;
+  const isMap = given.gridType != null ? given.gridType !== 0 : given.grid != null || (given.walls?.length ?? 0) > 0 || (given.lights?.length ?? 0) > 0;
   const scene = {
     _id: `pic-${hash.toString(36)}`,
     name,
@@ -400,8 +401,8 @@ export function pictureBundle(bytes: Uint8Array, fileName: string, size: { width
     height: Math.round(size.height),
     padding: 0,
     backgroundColor: "#000000",
-    // A square grid to start with (FG's default 50 px is small on most battle maps): the Grid tab fits it to the picture.
-    grid: { size: given.grid ?? 100, type: 1, distance: 5, units: "ft", color: "#000000", alpha: 0.25 },
+    // Maps start with a square grid; plain pictures/handouts start gridless (type 0) until the GM turns a grid on.
+    grid: { size: given.grid ?? 100, type: given.gridType ?? (isMap ? 1 : 0), distance: 5, units: "ft", color: "#000000", alpha: 0.25 },
     background: { src: file },
     walls: given.walls ?? [],
     lights: given.lights ?? [],
