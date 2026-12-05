@@ -648,7 +648,15 @@ function ExternalTower({ session, on, drop, title, towerRef, onToggle }: { sessi
               <button type="button" role="menuitem" data-action="tower-look" onClick={choose(() => windows.open("towers", "Dice Tower"))}>
                 Change its look…
               </button>
-              <button type="button" role="menuitem" data-action="tower-dock" onClick={choose(() => session.setTableOptions({ towerExternal: false }))}>
+              <button
+                type="button"
+                role="menuitem"
+                data-action="tower-dock"
+                onClick={choose(() => {
+                  diceStore.update({ towerExternalLocal: null });
+                  session.setTableOptions({ towerExternal: false });
+                })}
+              >
                 Dock it in the chat
               </button>
             </>

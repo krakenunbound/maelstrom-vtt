@@ -307,7 +307,11 @@ export function SettingsWindow({ session }: { session: Session }) {
                 hint="It stands apart from the chat, for everyone; each person places it where they like (right-click to lock it). Off: it sits in the chat."
                 setting="tower-external"
                 checked={Boolean(session.options.towerExternal)}
-                onChange={(on) => session.setTableOptions({ towerExternal: on })}
+                onChange={(on) => {
+                  // Clear any per-screen override on the GM's own seat so toggling the table setting takes effect immediately.
+                  diceStore.update({ towerExternalLocal: null });
+                  session.setTableOptions({ towerExternal: on });
+                }}
               />
               <Toggle label="Players see their own tower rolls" hint="Off: only you see what goes into the dice tower." checked={Boolean(session.options.towerReveal)} onChange={(on) => session.setTableOptions({ towerReveal: on })} setting="tower-reveal" />
             </SettingsSection>
