@@ -387,6 +387,14 @@ function savedOptions(value) {
     // The AD&D 2E character wizard's options (the FG extension's Options): ability
     // rolls once only, the PHB methods (I to VI) players may use, gold above 1st level.
     wizard2e: wizard2eOptions(options.wizard2e),
+    // Castles & Crusades, D&D 5E, and Basic Fantasy character wizard GM controls:
+    // which ability generation methods players are allowed to use, plus one-roll lock.
+    wizardCc: wizardCcOptions(options.wizardCc),
+    wizard5e: wizard5eOptions(options.wizard5e),
+    wizardBf: wizardBfOptions(options.wizardBf),
+    // Experience award mode: "bank" keeps earned encounter/quest XP in the Party Sheet to distribute later;
+    // "immediate" awards earned XP to the party right away. Custom RP/idea awards always wait for explicit GM action.
+    xpMode: options.xpMode === "immediate" ? "immediate" : "bank",
     // How a diagonal square counts when measuring (FG's HRDD): "1" every square
     // one, "1.5" the 5-10-5 count, "raw" a straight line. A scene may set its own.
     diagonal: ["1", "1.5", "raw"].includes(String(options.diagonal)) ? String(options.diagonal) : "1",
@@ -509,6 +517,24 @@ function wizard35Options(value) {
   const w = value && typeof value === "object" ? value : {};
   const methods = Array.isArray(w.methods) ? [...new Set(w.methods.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 4))].sort() : [1, 2, 3, 4];
   return { methods: methods.length ? methods : [1], rollLock: Boolean(w.rollLock), lowReroll: Boolean(w.lowReroll), vault: Boolean(w.vault) };
+}
+const WIZARD_CC_METHODS = ["3d6order", "3d6", "4d6order", "4d6", "array", "pointbuy"];
+function wizardCcOptions(value) {
+  const w = value && typeof value === "object" ? value : {};
+  const methods = Array.isArray(w.methods) ? WIZARD_CC_METHODS.filter((id) => w.methods.includes(id)) : [...WIZARD_CC_METHODS];
+  return { methods: methods.length ? methods : ["3d6"], rollLock: Boolean(w.rollLock) };
+}
+const WIZARD_5E_METHODS = ["Standard Array", "Point Buy", "Dice Roll"];
+function wizard5eOptions(value) {
+  const w = value && typeof value === "object" ? value : {};
+  const methods = Array.isArray(w.methods) ? WIZARD_5E_METHODS.filter((id) => w.methods.includes(id)) : [...WIZARD_5E_METHODS];
+  return { methods: methods.length ? methods : ["Standard Array"], rollLock: Boolean(w.rollLock) };
+}
+const WIZARD_BF_METHODS = ["3d6order", "3d6", "4d6order", "4d6", "manual"];
+function wizardBfOptions(value) {
+  const w = value && typeof value === "object" ? value : {};
+  const methods = Array.isArray(w.methods) ? WIZARD_BF_METHODS.filter((id) => w.methods.includes(id)) : [...WIZARD_BF_METHODS];
+  return { methods: methods.length ? methods : ["3d6order"], rollLock: Boolean(w.rollLock) };
 }
 
 // What a chat line is (FG's and Foundry's chat commands): said, an emote
@@ -5267,22 +5293,24 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         }
         return;
       }
-      if (["party-award-xp", "party-award", "party-distribute", "party-group"].includes(msg.type)) {
+      if (["party-award-xp", "party-award", "party-add-award", "party-distribute", "party-group"].includes(msg.type)) {
         if (client.role !== "dm") {
           send(ws, { type: "error", reason: "Only the GM can do that." });
           return;
         }
         const run =
           msg.type === "party-award-xp"
-            ? party.awardXP(agentHandle, msg.xp, client.name, text(msg.member, ""))
-            : msg.type === "party-award"
-              ? party.awardEntries(agentHandle, msg.kind, msg.id, client.name)
-              : msg.type === "party-distribute"
-                ? party.distribute(agentHandle, client.name)
-                : msg.mode || msg.kind === "skill" || msg.skill
-                  ? // The party sheet's group roll for every game: a check, save or skill; rolled now, or asked of the players.
-                    party.partyRoll(agentHandle, { kind: ["check", "save", "skill"].includes(msg.kind) ? msg.kind : "check", attribute: text(msg.attribute, "").slice(0, 60), skill: text(msg.skill, "").slice(0, 60), dc: num(msg.dc ?? msg.cl, 0), mode: msg.mode === "ask" ? "ask" : "roll", members: Array.isArray(msg.members) ? msg.members.slice(0, 40) : undefined }, client.name)
-                  : party.groupCheck(agentHandle, msg.kind === "save" ? "save" : "check", msg.attribute, msg.cl, client.name);
+            ? party.awardXP(agentHandle, msg.xp, client.name, text(msg.member, ""), text(msg.reason, "").slice(0, 300))
+            : msg.type === "party-add-award"
+              ? party.addCustomAward(agentHandle, { reason: text(msg.reason, "").slice(0, 300), xp: msg.xp, memberId: text(msg.member, ""), awardNow: Boolean(msg.awardNow) }, client.name)
+              : msg.type === "party-award"
+                ? party.awardEntries(agentHandle, msg.kind, msg.id, client.name)
+                : msg.type === "party-distribute"
+                  ? party.distribute(agentHandle, client.name)
+                  : msg.mode || msg.kind === "skill" || msg.skill
+                    ? // The party sheet's group roll for every game: a check, save or skill; rolled now, or asked of the players.
+                      party.partyRoll(agentHandle, { kind: ["check", "save", "skill"].includes(msg.kind) ? msg.kind : "check", attribute: text(msg.attribute, "").slice(0, 60), skill: text(msg.skill, "").slice(0, 60), dc: num(msg.dc ?? msg.cl, 0), mode: msg.mode === "ask" ? "ask" : "roll", members: Array.isArray(msg.members) ? msg.members.slice(0, 40) : undefined }, client.name)
+                    : party.groupCheck(agentHandle, msg.kind === "save" ? "save" : "check", msg.attribute, msg.cl, client.name);
         run.catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." }));
         return;
       }

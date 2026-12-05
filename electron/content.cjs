@@ -521,14 +521,12 @@ async function encounterAction(table, args, from = "GM") {
     return quickMapPlace(table, battle, args);
   }
   if (action === "run") return require("./library.cjs").addBattle(table, battle.id && table.records.get(battle.id) ? battle : battle.data.fgPath, { place: args.place !== false });
-  // End encounter: its experience onto the party sheet's Encounters, to award there (FG's XP tab).
+  // End encounter: awards immediately or banks onto the party sheet according to the GM's xpMode.
   if (action === "end") {
     const party = require("./party.cjs");
     const xp = Number.isFinite(Number(args.xp)) && args.xp !== undefined ? Math.max(0, Math.round(Number(args.xp))) : encounterXp(table, battle);
-    party.partyRecord(table);
-    table.records.update(party.PARTY_ID, { data: { encounters: { [battle.id]: { name: battle.name, xp, awarded: 0, record: battle.id } } } }, table.seat);
-    table.say(`[ENCOUNTER] ${battle.name} is over: ${xp} XP to award on the party sheet.`, "Combat", true);
-    return { encounter: battle.name, xp };
+    const out = await party.earnXP(table, { id: battle.id, kind: "encounters", name: battle.name, xp, from: "Combat", record: battle.id });
+    return { encounter: battle.name, xp, awarded: out.awarded };
   }
   // Its XP, and each creature's challenge rating (FG's encounter CR column), the game's own field.
   if (action === "xp") {
@@ -709,9 +707,8 @@ function questAction(table, args) {
   }
   if (action === "party") {
     const party = require("./party.cjs");
-    party.partyRecord(table);
-    table.records.update(party.PARTY_ID, { data: { quests: { [quest.id]: { name: quest.name, xp: Number(quest.data.xp) || 0, awarded: 0, record: quest.id } } } }, table.seat);
-    return { quest: quest.name, xp: Number(quest.data.xp) || 0 };
+    const xp = Number(quest.data.xp) || 0;
+    return party.earnXP(table, { id: quest.id, kind: "quests", name: quest.name, xp, from: "Quest", record: quest.id }).then((out) => ({ quest: quest.name, xp, awarded: out.awarded }));
   }
   throw new Error("kraken_quest does create, set or party.");
 }

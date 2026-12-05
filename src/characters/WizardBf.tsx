@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Session } from "../session/useSession";
 import { useHostRolls } from "./hostRolls";
 import { priceOf } from "../../shared/shop.mjs";
@@ -36,10 +36,30 @@ function ScoreInput({ stat, value, onSave }: { stat: string; value: number | und
   return <input type="number" min={3} max={18} value={draft ?? value ?? ""} aria-label={`${stat} score`} data-score={stat} onChange={(event) => type(event.target.value)} onBlur={save} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && save()} />;
 }
 
+const BF_METHODS = [
+  { id: "3d6order", label: "3d6 in order (no swapping)", formula: "3d6", arrange: false, manual: false },
+  { id: "3d6", label: "3d6, allow swapping", formula: "3d6", arrange: true, manual: false },
+  { id: "4d6order", label: "4d6 drop lowest, in order", formula: "4d6dl1", arrange: false, manual: false },
+  { id: "4d6", label: "4d6 drop lowest, allow swapping", formula: "4d6dl1", arrange: true, manual: false },
+  { id: "manual", label: "Manual entry", formula: "", arrange: false, manual: true },
+] as const;
+
 export function WizardBf({ session, onDone }: { session: Session; onDone: (id: string | null) => void }) {
   const records = Object.values(session.records);
   const hostRoll = useHostRolls(session, (label) => `[CHARGEN] ${label}`);
+  const wizardBfOpts = session.options.wizardBf ?? { methods: BF_METHODS.map((m) => m.id), rollLock: false };
+  const allowedMethods = useMemo(() => {
+    const picked = BF_METHODS.filter((m) => wizardBfOpts.methods.includes(m.id));
+    return picked.length ? picked : [BF_METHODS[0]];
+  }, [wizardBfOpts.methods]);
+  const [method, setMethod] = useState<string>(() => allowedMethods[0].id);
+  const [rolledOnce, setRolledOnce] = useState(false);
+  const [pickedStat, setPickedStat] = useState<string | null>(null);
   const [scores, setScores] = useState<Record<string, number>>({});
+  const methodRow = allowedMethods.find((m) => m.id === method) ?? allowedMethods[0];
+  useEffect(() => {
+    if (!allowedMethods.some((m) => m.id === method)) setMethod(allowedMethods[0].id);
+  }, [allowedMethods, method]);
   const [rolling, setRolling] = useState("");
   const [race, setRace] = useState("human");
   const [cls, setCls] = useState("fighter");
@@ -83,14 +103,25 @@ export function WizardBf({ session, onDone }: { session: Session; onDone: (id: s
   const left = purse - spent;
   const money = (copper: number) => `${Math.floor(copper / 100)} gp${copper % 100 ? ` ${Math.floor((copper % 100) / 10)} sp${copper % 10 ? ` ${copper % 10} cp` : ""}` : ""}`;
   const rollAbilities = async () => {
+    if (methodRow.manual) return;
+    if (wizardBfOpts.rollLock && rolledOnce) return;
     setRolling("abilities");
+    setPickedStat(null);
     try {
       const next: Record<string, number> = {};
-      for (const stat of STATS) next[stat] = (await hostRoll("3d6", `${titled(stat)} (3d6 in order)`)).total;
+      for (const stat of STATS) next[stat] = (await hostRoll(methodRow.formula, `${titled(stat)} (${methodRow.label})`)).total;
       setScores(next);
+      setRolledOnce(true);
     } finally {
       setRolling("");
     }
+  };
+  const swapStat = (stat: string) => {
+    if (!methodRow.arrange || !scores[stat]) return;
+    if (pickedStat && pickedStat !== stat) {
+      setScores((current) => ({ ...current, [pickedStat]: current[stat], [stat]: current[pickedStat] }));
+      setPickedStat(null);
+    } else setPickedStat(pickedStat === stat ? null : stat);
   };
   const rollHp = async () => {
     setRolling("hp");
@@ -137,16 +168,32 @@ export function WizardBf({ session, onDone }: { session: Session; onDone: (id: s
       </header>
 
       <h4>
-        1. Abilities <small className="hint">3d6 for each, in order; the GM may allow exchanging scores (type them)</small>{" "}
-        <button type="button" className="ghost" data-action="roll-abilities" disabled={Boolean(rolling)} onClick={() => void rollAbilities()}>
-          {rolled ? "Roll again" : "Roll 3d6 in order"}
-        </button>
+        1. Abilities{" "}
+        <select value={method} disabled={wizardBfOpts.rollLock && rolledOnce} aria-label="Ability method" onChange={(event) => (setMethod(event.target.value), setScores({}), setPickedStat(null))}>
+          {allowedMethods.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>{" "}
+        {!methodRow.manual ? (
+          <button type="button" className="ghost" data-action="roll-abilities" disabled={Boolean(rolling) || (wizardBfOpts.rollLock && rolledOnce)} onClick={() => void rollAbilities()}>
+            {wizardBfOpts.rollLock && rolledOnce ? "Rolled (locked)" : rolled ? "Roll again" : `Roll ${methodRow.formula}`}
+          </button>
+        ) : null}
+        <small className="hint">{methodRow.manual ? "Type scores (3–18)." : methodRow.arrange ? "Click two scores to swap them." : "In order: scores stay where they fall."}</small>
       </h4>
       <div className="wizard-5e-scores">
         {STATS.map((stat) => (
           <label key={stat}>
             {SHORT[stat]}
-            <ScoreInput stat={stat} value={scores[stat]} onSave={(value) => setScores((current) => ({ ...current, [stat]: value }))} />
+            {methodRow.manual ? (
+              <ScoreInput stat={stat} value={scores[stat]} onSave={(value) => setScores((current) => ({ ...current, [stat]: value }))} />
+            ) : (
+              <button type="button" className={pickedStat === stat ? "ghost on" : "ghost"} data-score={stat} disabled={!methodRow.arrange || !scores[stat]} onClick={() => swapStat(stat)} title={methodRow.arrange ? "Click two scores to swap" : "In order"}>
+                {scores[stat] ?? "—"}
+              </button>
+            )}
             <small>{scores[stat] ? signed(R.abilityBonus(scores[stat]) as number) : ""}</small>
           </label>
         ))}

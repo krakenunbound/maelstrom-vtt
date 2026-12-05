@@ -313,11 +313,14 @@ export type SoundLibrary = { sounds: SoundItem[]; groups: { id: string; count: n
 export type BookkeepingOptions = { ammo: boolean; consumables: boolean; rations: boolean; light: boolean; encumbrance: boolean; variant: boolean };
 export type TorchTimerItem = { tokenId: string; name: string; light: string; totalMs: number; leftMs: number };
 export type TorchesState = { items: TorchTimerItem[]; paused: boolean; syncedAt: number };
-export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; torchTimer?: number; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; tokenShape?: "circle" | "square" | "hex" | "none"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; allowPlayerManualDice?: boolean; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; rules?: Record<string, string | boolean> };
+export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; torchTimer?: number; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; tokenShape?: "circle" | "square" | "hex" | "none"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; allowPlayerManualDice?: boolean; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; wizardCc?: WizardCcOptions; wizard5e?: Wizard5eOptions; wizardBf?: WizardBfOptions; xpMode?: "bank" | "immediate"; rules?: Record<string, string | boolean> };
 // The D&D 3.5E character wizard's options (the GM's, as FG's KrakenCharWizard35E).
 export type Wizard35Options = { methods: number[]; rollLock: boolean; lowReroll: boolean; vault: boolean };
 // The AD&D 2E character wizard's options (the GM's): ability rolls once only, the PHB methods allowed, gold above 1st level.
 export type Wizard2eOptions = { rollLock: boolean; methods: number[]; gold: "phb" | "perlevel" | "xlevel" };
+export type WizardCcOptions = { methods: string[]; rollLock: boolean };
+export type Wizard5eOptions = { methods: string[]; rollLock: boolean };
+export type WizardBfOptions = { methods: string[]; rollLock: boolean };
 export type DecalItem = { id: string; name: string; group: string; ruleset?: string };
 export type WallpaperFit = "fill" | "fit" | "stretch" | "tile" | "center";
 export type PictureKind = "decal" | "wallpaper" | "gmicon" | "tile" | "tower";
@@ -1731,11 +1734,12 @@ export function useSession() {
   );
   const setTableOptions = useCallback((patch: Partial<TableOptions>) => send({ type: "table-options", options: patch }), [send]);
   const torchAction = useCallback((action: "relight" | "snuff", tokenId: string) => send({ type: "torch-action", action, tokenId }), [send]);
-  // member: that character alone (FG's XP dropped on a PC); none: the party, split.
-  const partyAwardXP = useCallback((xp: number, member?: string) => send({ type: "party-award-xp", xp, ...(member ? { member } : {}) }), [send]);
+  // member: that character alone (FG's XP dropped on a PC); none: the party, split. reason: optional 1-2 sentence GM note.
+  const partyAwardXP = useCallback((xp: number, member?: string, reason?: string) => send({ type: "party-award-xp", xp, ...(member ? { member } : {}), ...(reason?.trim() ? { reason: reason.trim() } : {}) }), [send]);
   // FG's Party Attack: a d20 + bonus at each member's AC.
   const partyAttack = useCallback((bonus: number, secret = false) => send({ type: "party-attack", bonus, ...(secret ? { secret: true } : {}) }), [send]);
-  const partyAward = useCallback((kind: "quests" | "encounters", id?: string) => send({ type: "party-award", kind, id }), [send]);
+  const partyAward = useCallback((kind: "quests" | "encounters" | "awards" | "all", id?: string) => send({ type: "party-award", kind, id }), [send]);
+  const partyAddAward = useCallback((spec: { reason: string; xp: number; member?: string; awardNow?: boolean }) => send({ type: "party-add-award", reason: spec.reason, xp: spec.xp, ...(spec.member ? { member: spec.member } : {}), ...(spec.awardNow ? { awardNow: true } : {}) }), [send]);
   const partyDistribute = useCallback(() => send({ type: "party-distribute" }), [send]);
   // FG's Sell (unassigned parcel items at a percent of their cost) and Identified / Identify All (no id).
   const partySell = useCallback((percent: number) => send({ type: "party-sell", percent }), [send]);
@@ -1909,6 +1913,7 @@ export function useSession() {
     effects: (action: string, payload: Record<string, unknown> = {}) => send({ type: "effects", action, ...payload }),
     partyAwardXP,
     partyAward,
+    partyAddAward,
     partyDistribute,
     partySell,
     partyAttack,

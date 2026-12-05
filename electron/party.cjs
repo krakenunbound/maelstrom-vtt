@@ -36,7 +36,7 @@ function rows(node) {
 function partyRecord(table) {
   const existing = table.records.get(PARTY_ID);
   if (existing) return existing;
-  return table.records.create({ id: PARTY_ID, type: "party", name: "Party", visibility: "all", data: { members: [], parcel: { coins: {}, items: {} }, quests: {}, encounters: {}, order: { marching: [], watches: {} } } }, table.seat);
+  return table.records.create({ id: PARTY_ID, type: "party", name: "Party", visibility: "all", data: { members: [], parcel: { coins: {}, items: {} }, quests: {}, encounters: {}, awards: {}, order: { marching: [], watches: {} } } }, table.seat);
 }
 
 function memberRecords(table) {
@@ -123,6 +123,7 @@ async function partyView(table, seat = null) {
     stash: rows(party.data.stash).map(([id, entry]) => ({ id, name: seat?.role !== "dm" && entry.item && unidentified(entry.item) ? String(entry.item.nonid_name || "Unidentified item") : String(entry.name ?? ""), count: Number(entry.count) || 1, from: String(entry.from ?? "") })),
     quests: party.data.quests ?? {},
     encounters: party.data.encounters ?? {},
+    awards: party.data.awards ?? {},
     order: orderOf(party),
     // Forged in the Dark: the crew (the crew sheet), shared by the whole table.
     ...(party.data.crew ? { crew: party.data.crew } : {}),
@@ -142,7 +143,8 @@ async function packAward(table, member) {
 }
 
 // Awards XP split across the party (PartyXPManager.awardXP), with FG's chat lines.
-async function awardXP(table, xp, from, memberId = "") {
+// memberId: that character alone; reason: optional 1-2 sentence GM note shown in chat.
+async function awardXP(table, xp, from, memberId = "", reason = "") {
   const { xpShares } = await partyRules();
   // Forged in the Dark: every scoundrel marks the xp on their playbook track (it is not split).
   if (table.ruleset?.() === "Forged in the Dark") return require("./forged.cjs").awardForged(table, xp, from);
@@ -152,6 +154,8 @@ async function awardXP(table, xp, from, memberId = "") {
   if (require("./fate.cjs").isFateRuleset(table.ruleset?.())) throw new Error("Fate has no experience points: give the party a milestone (minor, significant or major) instead.");
   const amount = Math.round(Number(xp) || 0);
   if (amount <= 0) throw new Error("How much XP?");
+  const note = String(reason ?? "").trim().slice(0, 300);
+  const why = note ? ` — ${note}` : "";
   // memberId: that one member alone (FG's XP dropped on a character), the whole amount theirs.
   const members = memberId ? memberRecords(table).filter((member) => member.id === memberId) : memberRecords(table);
   if (members.length === 0) throw new Error(memberId ? "That character is not in the party." : "The party has no members.");
@@ -163,9 +167,9 @@ async function awardXP(table, xp, from, memberId = "") {
       if (data.game === "starforged") data.expbonus = (Number(data.expbonus) || 0) + amount;
       else data.exp = (Number(data.exp) || 0) + amount;
       table.records.update(member.id, { data: rules.derive(data) }, table.seat, { replace: true });
-      table.say(`[${amount} XP] -> ${member.name}`, from);
+      table.say(`[${amount} XP] -> ${member.name}${why}`, from);
     }
-    table.say(`Awarded experience to each of the Party. (${amount})`, from);
+    table.say(memberId ? `Awarded XP to ${members[0].name}. (${amount})${why}` : `Awarded experience to each of the Party. (${amount})${why}`, from);
     return amount;
   }
   for (const { member, amount: shareIn } of xpShares(amount, members)) {
@@ -178,30 +182,100 @@ async function awardXP(table, xp, from, memberId = "") {
     const exp = (Number(member.data.exp) || 0) + share;
     if (pack) table.records.update(member.id, { data: pack.derive({ ...member.data, exp }) }, table.seat, { replace: true });
     else table.records.update(member.id, { data: { exp } }, table.seat);
-    table.say(`[${share} XP${bonus ? ` (${bonus > 0 ? "+" : ""}${bonus}%)` : ""}] -> ${member.name}`, from);
+    table.say(`[${share} XP${bonus ? ` (${bonus > 0 ? "+" : ""}${bonus}%)` : ""}] -> ${member.name}${why}`, from);
   }
-  table.say(`Awarded XP to the Party. (${amount})`, from);
+  table.say(memberId ? `Awarded XP to ${members[0].name}. (${amount})${why}` : `Awarded XP to the Party. (${amount})${why}`, from);
   return amount;
 }
 
-// Awards the XP of quests or encounters not yet awarded (one, or all), and
-// marks them awarded (awardRecordsToParty).
+// Records earned XP from combat kills, completed encounters, or quests according to the GM's xpMode:
+// - "immediate": awards XP right away (when the party has members and the ruleset uses XP) and logs it as awarded.
+// - "bank" (default): banks it on the Party Sheet to distribute later.
+async function earnXP(table, { id, kind = "encounters", name, xp, from = "Combat", record = "" }) {
+  const amount = Math.max(0, Math.round(Number(xp) || 0));
+  const key = String(id || `xp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`);
+  const label = String(name || "Encounter").slice(0, 160);
+  partyRecord(table);
+  const mode = table.options?.()?.xpMode === "immediate" ? "immediate" : "bank";
+  const usesXp = table.ruleset?.() !== "Cairn" && !require("./fate.cjs").isFateRuleset(table.ruleset?.());
+  let awarded = 0;
+  if (mode === "immediate" && amount > 0 && usesXp && memberRecords(table).length > 0) {
+    await awardXP(table, amount, from, "", label);
+    awarded = 1;
+  }
+  table.records.update(PARTY_ID, { data: { [kind]: { [key]: { name: label, xp: amount, awarded, ...(record ? { record } : {}) } } } }, table.seat);
+  if (!awarded && amount > 0) {
+    table.say(`[XP BANKED] ${label}: ${amount} XP banked on the party sheet to distribute later.`, from, true);
+  }
+  return { id: key, name: label, xp: amount, awarded: Boolean(awarded) };
+}
+
+// Custom GM XP award (good RP, clever ideas, solving a mystery, creative workarounds).
+// Never auto-applies unless awardNow is explicitly requested; otherwise banks on the Party Sheet.
+async function addCustomAward(table, { reason, xp, memberId = "", awardNow = false }, from) {
+  const note = String(reason ?? "").trim().slice(0, 300);
+  if (!note) throw new Error("Write a short reason for this XP award.");
+  const amount = Math.round(Number(xp) || 0);
+  if (amount <= 0) throw new Error("How much XP?");
+  const targetId = String(memberId ?? "").trim();
+  const targetMember = targetId ? memberRecords(table).find((member) => member.id === targetId) : null;
+  if (targetId && !targetMember) throw new Error("That character is not in the party.");
+  partyRecord(table);
+  if (awardNow) await awardXP(table, amount, from, targetId, note);
+  const id = `aw-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const entry = { name: note, reason: note, xp: amount, memberId: targetId, memberName: targetMember ? targetMember.name : "", awarded: awardNow ? 1 : 0 };
+  table.records.update(PARTY_ID, { data: { awards: { [id]: entry } } }, table.seat);
+  if (!awardNow) {
+    table.say(`[XP BANKED] ${amount} XP for ${targetMember ? targetMember.name : "the party"} — ${note}`, from, true);
+  }
+  return { id, ...entry };
+}
+
+// Awards the XP of quests, encounters, custom awards, or all banked entries not yet awarded, and marks them awarded.
 async function awardEntries(table, kind, entryId, from) {
-  if (kind !== "quests" && kind !== "encounters") throw new Error("Quests or encounters?");
+  if (kind === "all") {
+    let total = 0;
+    for (const bucket of ["encounters", "quests", "awards"]) {
+      const list = partyRecord(table).data[bucket] ?? {};
+      if (rows(list).some(([, entry]) => Number(entry.awarded) !== 1)) {
+        total += await awardEntries(table, bucket, "", from);
+      }
+    }
+    if (total === 0) throw new Error("Nothing left to award.");
+    return total;
+  }
+  if (kind !== "quests" && kind !== "encounters" && kind !== "awards") throw new Error("Quests, encounters, or awards?");
   const party = partyRecord(table);
   const list = party.data[kind] ?? {};
+  const usesXp = table.ruleset?.() !== "Cairn" && !require("./fate.cjs").isFateRuleset(table.ruleset?.());
+  if (kind === "awards") {
+    const picked = rows(list).filter(([id, entry]) => (!entryId || id === entryId) && Number(entry.awarded) !== 1);
+    if (picked.length === 0) throw new Error("Nothing left to award.");
+    let total = 0;
+    const marked = {};
+    for (const [id, entry] of picked) {
+      const amount = Math.round(Number(entry.xp) || 0);
+      if (amount > 0 && usesXp) await awardXP(table, amount, from, String(entry.memberId ?? ""), String(entry.reason ?? entry.name ?? ""));
+      total += amount;
+      marked[id] = { awarded: 1 };
+    }
+    table.records.update(PARTY_ID, { data: { awards: marked } }, table.seat);
+    return total;
+  }
   let xp = 0;
   const marked = {};
+  const names = [];
   for (const [id, entry] of rows(list)) {
     if (entryId && id !== entryId) continue;
     if (Number(entry.awarded) === 1) continue;
     xp += Number(entry.xp) || 0;
+    if (entry.name) names.push(String(entry.name));
     marked[id] = { awarded: 1 };
   }
   if (Object.keys(marked).length === 0) throw new Error("Nothing left to award.");
   // Paid first, then marked: a refused award (no party members yet) leaves it to award later.
   // Cairn: an encounter or a quest is marked done, with no experience to hand out.
-  if (xp > 0 && table.ruleset?.() !== "Cairn" && !require("./fate.cjs").isFateRuleset(table.ruleset?.())) await awardXP(table, xp, from);
+  if (xp > 0 && usesXp) await awardXP(table, xp, from, "", names.length === 1 ? names[0] : "");
   table.records.update(PARTY_ID, { data: { [kind]: marked } }, table.seat);
   return xp;
 }
@@ -729,4 +803,4 @@ function addToParcel(table, { coins = {}, items = [], from = "" } = {}) {
   return { coins: nextCoins, items: items.length };
 }
 
-module.exports = { giveOne, partyAttack, sellParcel, identifyParcel, addToParcel, giveTo, stashPut, stashTake, PARTY_ID, partyRecord, partyView, awardXP, awardEntries, distribute, groupCheck, partyRoll, rollForMember, partyRollLabel, changeOrder, fillFormation, rotate, RANGE };
+module.exports = { giveOne, partyAttack, sellParcel, identifyParcel, addToParcel, giveTo, stashPut, stashTake, PARTY_ID, partyRecord, partyView, awardXP, earnXP, addCustomAward, awardEntries, distribute, groupCheck, partyRoll, rollForMember, partyRollLabel, changeOrder, fillFormation, rotate, RANGE };

@@ -74,3 +74,104 @@ export function Wizard2eSetting({ session }: { session: Session }) {
     </SettingsSection>
   );
 }
+
+// Castles & Crusades character creation wizard GM options: which ability score
+// methods players are allowed to use, plus roll locking so players can build
+// characters unsupervised at the table without rerolling.
+const WIZARD_CC_METHODS: [string, string, string][] = [
+  ["3d6order", "3d6 in order", "No swapping"],
+  ["3d6", "3d6, allow swapping", "Player's Handbook default"],
+  ["4d6order", "4d6 drop lowest, in order", "No swapping"],
+  ["4d6", "4d6 drop lowest, allow swapping", "Arrange as you like"],
+  ["array", "Standard array", "15, 14, 13, 12, 10, 8 — arrange"],
+  ["pointbuy", "Point buy", "27 points, scores 8 to 15"],
+];
+export function WizardCcSetting({ session }: { session: Session }) {
+  const all = WIZARD_CC_METHODS.map(([id]) => id);
+  const options = session.options.wizardCc ?? { methods: all, rollLock: false };
+  const set = (patch: Partial<typeof options>) => session.setTableOptions({ wizardCc: { ...options, ...patch } });
+  return (
+    <SettingsSection title="Castles & Crusades character wizard" setting="wizardCc" note="Only checked methods appear in the Character Creation Wizard. Every roll is posted to chat.">
+      <Checklist
+        label="Ability methods players may use"
+        hint="Check the dice roll, array, or point buy methods you allow at this table."
+        items={WIZARD_CC_METHODS.map(([id, label, detail]) => ({
+          key: id,
+          label,
+          detail,
+          setting: `wizardCc-method-${id}`,
+          checked: options.methods.includes(id),
+          onChange: (on: boolean) => {
+            const next = on ? all.filter((item) => item === id || options.methods.includes(item)) : options.methods.filter((item) => item !== id);
+            if (next.length > 0) set({ methods: next });
+          },
+        }))}
+      />
+      <Toggle label="Lock ability rolls" hint="One roll only: after rolling ability scores, players cannot roll again or switch to another rolled method." setting="wizardCc-roll-lock" checked={options.rollLock} onChange={(on) => set({ rollLock: on })} />
+    </SettingsSection>
+  );
+}
+
+// D&D 5E character creation wizard GM options.
+const WIZARD_5E_METHODS: [string, string, string][] = [
+  ["Standard Array", "Standard array", "15, 14, 13, 12, 10, 8 — arrange"],
+  ["Point Buy", "Point buy", "27 points, scores 8 to 15"],
+  ["Dice Roll", "4d6 drop lowest, allow swapping", "Rolled on host and posted to chat"],
+];
+export function Wizard5eSetting({ session }: { session: Session }) {
+  const all = WIZARD_5E_METHODS.map(([id]) => id);
+  const options = session.options.wizard5e ?? { methods: all, rollLock: false };
+  const set = (patch: Partial<typeof options>) => session.setTableOptions({ wizard5e: { ...options, ...patch } });
+  return (
+    <SettingsSection title="D&D 5E character wizard" setting="wizard5e" note="Only checked methods appear in the Character Creation Wizard. Every roll is posted to chat.">
+      <Checklist
+        label="Ability methods players may use"
+        items={WIZARD_5E_METHODS.map(([id, label, detail]) => ({
+          key: id,
+          label,
+          detail,
+          setting: `wizard5e-method-${id.toLowerCase().replace(/\s+/g, "-")}`,
+          checked: options.methods.includes(id),
+          onChange: (on: boolean) => {
+            const next = on ? all.filter((item) => item === id || options.methods.includes(item)) : options.methods.filter((item) => item !== id);
+            if (next.length > 0) set({ methods: next });
+          },
+        }))}
+      />
+      <Toggle label="Lock ability rolls" hint="One roll only: after rolling 4d6 drop lowest, players cannot roll again." setting="wizard5e-roll-lock" checked={options.rollLock} onChange={(on) => set({ rollLock: on })} />
+    </SettingsSection>
+  );
+}
+
+// Basic Fantasy RPG character creation wizard GM options.
+const WIZARD_BF_METHODS: [string, string, string][] = [
+  ["3d6order", "3d6 in order", "Basic Fantasy default, no swapping"],
+  ["3d6", "3d6, allow swapping", "Arrange as you like"],
+  ["4d6order", "4d6 drop lowest, in order", "No swapping"],
+  ["4d6", "4d6 drop lowest, allow swapping", "Arrange as you like"],
+  ["manual", "Manual entry", "Type scores directly"],
+];
+export function WizardBfSetting({ session }: { session: Session }) {
+  const all = WIZARD_BF_METHODS.map(([id]) => id);
+  const options = session.options.wizardBf ?? { methods: all, rollLock: false };
+  const set = (patch: Partial<typeof options>) => session.setTableOptions({ wizardBf: { ...options, ...patch } });
+  return (
+    <SettingsSection title="Basic Fantasy character wizard" setting="wizardBf" note="Only checked methods appear in the Character Creation Wizard. Every roll is posted to chat.">
+      <Checklist
+        label="Ability methods players may use"
+        items={WIZARD_BF_METHODS.map(([id, label, detail]) => ({
+          key: id,
+          label,
+          detail,
+          setting: `wizardBf-method-${id}`,
+          checked: options.methods.includes(id),
+          onChange: (on: boolean) => {
+            const next = on ? all.filter((item) => item === id || options.methods.includes(item)) : options.methods.filter((item) => item !== id);
+            if (next.length > 0) set({ methods: next });
+          },
+        }))}
+      />
+      <Toggle label="Lock ability rolls" hint="One roll only: after rolling ability scores, players cannot roll again or overwrite scores." setting="wizardBf-roll-lock" checked={options.rollLock} onChange={(on) => set({ rollLock: on })} />
+    </SettingsSection>
+  );
+}

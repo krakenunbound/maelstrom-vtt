@@ -1238,6 +1238,15 @@ button.link { background: none; border: none; color: var(--brass); padding: 0; t
 .watch { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 4px 0; }
 .watch label.check { display: flex; gap: 4px; align-items: center; }
 .xp-award { display: flex; gap: 8px; align-items: center; }
+.xp-mode-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 6px 8px; border: 1px solid var(--edge); border-radius: 6px; background: rgba(255, 255, 255, 0.03); margin-bottom: 8px; }
+.xp-mode-bar label { display: flex; gap: 6px; align-items: center; }
+.xp-custom-section h3 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.xp-custom-form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.xp-custom-form textarea { width: 100%; resize: vertical; font: inherit; padding: 6px 8px; border-radius: 5px; }
+.xp-custom-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.xp-award-reason { flex: 1; min-width: 140px; }
+.xp-award-who { opacity: 0.75; }
+.ccw-step { padding: 0 5px; min-width: 20px; line-height: 1.2; cursor: pointer; }
 .sheet-list li.awarded { opacity: 0.6; }
 .compact .party-members li { gap: 6px; padding: 4px 6px; }
 .compact .party-face { width: 34px; height: 34px; }

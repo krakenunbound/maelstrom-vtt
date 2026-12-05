@@ -36,6 +36,7 @@ export default {
   dice: { modifiers: { presets: ["plus2", "minus2", "max", "half"] } },
   records: { race: { label: "Races" }, npc: { label: "Monsters" } },
   wizard: "bfrpg.wizard",
+  settings: [{ component: "bfrpg.wizardSetting", gm: true }],
   blank: false,
   features: ["turnUndead", "morale", "multiAttack", "thiefSkills", "spellbooks", "encumbrance"],
   party: { currency: ["PP", "GP", "EP", "SP", "CP"], xp: "xp", groupCheck: { stats: [], rolls: [{ kind: "save", label: "Save", options: PARTY_SAVES.map((value) => ({ value, label: titleOf(value) })) }, { kind: "check", label: "Check", options: PARTY_STATS.map((value) => ({ value, label: titleOf(value) })) }, { kind: "skill", label: "Thief ability", options: Object.entries(PARTY_SKILLS).map(([value, row]) => ({ value, label: String(row[0]) })) }] } },

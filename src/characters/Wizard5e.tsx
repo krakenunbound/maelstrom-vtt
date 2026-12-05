@@ -429,13 +429,25 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
     clearChoices("background:");
     setKits({ ...kits, background: undefined });
   };
+  const wizard5eOpts = session.options.wizard5e ?? { methods: [...METHODS], rollLock: false };
+  const allowedMethods = useMemo(() => {
+    const picked = METHODS.filter((m: string) => wizard5eOpts.methods.includes(m));
+    return picked.length ? picked : [METHODS[0]];
+  }, [wizard5eOpts.methods]);
+  const [rolledAbilities, setRolledAbilities] = useState(false);
   const changeMethod = (value: string) => {
+    if (wizard5eOpts.rollLock && rolledAbilities) return;
     setMethod(value);
     // setGenMethod: the array in order, 8s for point buy, 0s to roll.
     setBase(Object.fromEntries(STATS.map((stat, index) => [stat, value === "Standard Array" ? profile.standardArray[index] : value === "Point Buy" ? 8 : value === "Dice Roll" ? 0 : 10])) as Record<Stat, number>);
   };
+  useEffect(() => {
+    if (method && !allowedMethods.includes(method)) changeMethod("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allowedMethods]);
   // performGenRoll: 4d6 drop the lowest for each ability, rolled by the host into chat.
   const rollAbilities = async () => {
+    if (wizard5eOpts.rollLock && rolledAbilities) return;
     setRolling(true);
     try {
       let next = { ...base };
@@ -446,6 +458,7 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
         next = { ...next, [stat]: roll.total };
         setBase(next);
       }
+      setRolledAbilities(true);
     } finally {
       setRolling(false);
     }
@@ -743,16 +756,16 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
               <div className="ccw-row">
                 <label>
                   Method{" "}
-                  <select value={method} aria-label="Ability method" onChange={(event) => changeMethod(event.target.value)}>
+                  <select value={method} disabled={wizard5eOpts.rollLock && rolledAbilities} aria-label="Ability method" onChange={(event) => changeMethod(event.target.value)}>
                     <option value="" />
-                    {METHODS.map((item: string) => (
+                    {allowedMethods.map((item: string) => (
                       <option key={item}>{item}</option>
                     ))}
                   </select>
                 </label>
                 {method === "Dice Roll" ? (
-                  <button type="button" className="ccw-button" data-action="roll-abilities" disabled={rolling} onClick={() => void rollAbilities()}>
-                    {rolling ? "Rolling…" : "Roll 4d6 drop lowest"}
+                  <button type="button" className="ccw-button" data-action="roll-abilities" disabled={rolling || (wizard5eOpts.rollLock && rolledAbilities)} onClick={() => void rollAbilities()}>
+                    {rolling ? "Rolling…" : wizard5eOpts.rollLock && rolledAbilities ? "Rolled (locked)" : "Roll 4d6 drop lowest"}
                   </button>
                 ) : null}
                 {method === "Point Buy" ? (

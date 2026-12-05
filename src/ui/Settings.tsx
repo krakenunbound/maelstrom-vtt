@@ -432,6 +432,12 @@ export function SettingsWindow({ session }: { session: Session }) {
                   <option value="active">Players at the table</option>
                 </select>
               </SettingRow>
+              <SettingRow label="Experience awards" hint="Applies to defeated foes, completed encounters, and quests. Custom RP and idea awards on the Party Sheet always wait for your click.">
+                <select value={session.options.xpMode ?? "bank"} onChange={(event) => session.setTableOptions({ xpMode: event.target.value as "bank" | "immediate" })} aria-label="Experience awards" data-setting="party-xp-mode">
+                  <option value="bank">Bank in the party sheet and distribute later</option>
+                  <option value="immediate">Award as it is earned</option>
+                </select>
+              </SettingRow>
             </SettingsSection>
             <CurrencySetting session={session} />
           </>

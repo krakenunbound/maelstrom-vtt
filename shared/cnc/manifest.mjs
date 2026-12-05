@@ -236,6 +236,7 @@ export default {
   dice: { modifiers: { presets: ["plus2", "minus2"] } },
   sheet,
   wizard: "cnc.wizard",
+  settings: [{ component: "cnc.wizardSetting", gm: true }],
   blank: true,
   features: ["encumbrance", "spellbooks"],
   party: { currency: ["PP", "GP", "EP", "SP", "CP"], xp: "xp" },

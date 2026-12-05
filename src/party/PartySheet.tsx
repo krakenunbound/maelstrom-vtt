@@ -94,6 +94,7 @@ export type PartyView = {
   stash?: { id: string; name: string; count: number; from: string }[];
   quests: Record<string, Entry>;
   encounters: Record<string, Entry>;
+  awards?: Record<string, Entry & { reason?: string; memberId?: string; memberName?: string }>;
   order: { marching: string[]; watches: Record<string, { name: string; members: string[] }>; formation: { facing: number; slots: { x: number; y: number; id: string }[] } };
 };
 
@@ -134,6 +135,9 @@ export function PartySheet({ session, compact = false }: { session: Session; com
   const [attackBonus, setAttackBonus] = useState(0);
   const [entryName, setEntryName] = useState("");
   const [entryXp, setEntryXp] = useState(0);
+  const [awardReason, setAwardReason] = useState("");
+  const [awardXp, setAwardXp] = useState(0);
+  const [awardTarget, setAwardTarget] = useState("");
   const patch = (data: Record<string, unknown>) => void session.op({ op: "update", id: "party", patch: { data } }).catch(() => undefined);
   if (!party) return <p className="hint">The party sheet is on its way.</p>;
 
@@ -682,6 +686,115 @@ export function PartySheet({ session, compact = false }: { session: Session; com
 
       {tab === "xp" && gm && !growth && !milestones ? (
         <div className="party-xp">
+          {(() => {
+            const customAwards = party.awards ?? {};
+            const bankedXp =
+              Object.values(party.encounters).reduce((sum, e) => sum + (e.awarded ? 0 : Number(e.xp) || 0), 0) +
+              Object.values(party.quests).reduce((sum, e) => sum + (e.awarded ? 0 : Number(e.xp) || 0), 0) +
+              Object.values(customAwards).reduce((sum, e) => sum + (e.awarded ? 0 : Number(e.xp) || 0), 0);
+            const hasBanked =
+              Object.values(party.encounters).some((e) => !e.awarded) ||
+              Object.values(party.quests).some((e) => !e.awarded) ||
+              Object.values(customAwards).some((e) => !e.awarded);
+            return (
+              <div className="xp-mode-bar">
+                <label>
+                  Earned XP{" "}
+                  <select value={session.options.xpMode ?? "bank"} aria-label="Experience awards mode" data-setting="xp-mode" onChange={(event) => session.setTableOptions({ xpMode: event.target.value as "bank" | "immediate" })}>
+                    <option value="bank">Bank in party sheet (distribute later)</option>
+                    <option value="immediate">Award as it is earned</option>
+                  </select>
+                </label>
+                <span className="hint" data-xp-banked>
+                  Banked: <b>{bankedXp}</b> XP
+                </span>
+                <button type="button" data-action="xp-distribute-all" disabled={!hasBanked || party.members.length === 0} onClick={() => session.partyAward("all")}>
+                  Distribute all banked XP
+                </button>
+              </div>
+            );
+          })()}
+          <div className="xp-list xp-custom-section">
+            <h3>
+              Custom XP Awards <small className="hint">(good RP, ideas, mysteries &amp; clever solutions — never auto-applied)</small>
+              <button type="button" data-action="xp-award-all-custom" onClick={() => session.partyAward("awards")} disabled={!Object.values(party.awards ?? {}).some((entry) => !entry.awarded) || party.members.length === 0}>
+                Award all
+              </button>
+            </h3>
+            <form
+              className="xp-custom-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!awardReason.trim() || awardXp <= 0) return;
+                session.partyAddAward({ reason: awardReason.trim(), xp: awardXp, member: awardTarget, awardNow: false });
+                setAwardReason("");
+                setAwardXp(0);
+              }}
+            >
+              <textarea
+                rows={2}
+                maxLength={300}
+                placeholder="Write a sentence or two about why this XP is awarded (e.g., clever plan, great RP, solved the mystery)…"
+                aria-label="Reason for XP award"
+                value={awardReason}
+                onChange={(event) => setAwardReason(event.target.value)}
+              />
+              <div className="xp-custom-controls">
+                <label>
+                  XP <input type="number" min={1} value={awardXp || ""} placeholder="XP" aria-label="Custom XP amount" onChange={(event) => setAwardXp(Number(event.target.value) || 0)} style={{ width: "5.5rem" }} />
+                </label>
+                <label>
+                  For{" "}
+                  <select value={awardTarget} aria-label="XP recipient" onChange={(event) => setAwardTarget(event.target.value)}>
+                    <option value="">Entire party (split)</option>
+                    {party.members.map((member) => (
+                      <option key={member.id} value={member.id}>
+                        {member.name} (single character)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="submit" data-action="xp-bank-custom" disabled={!awardReason.trim() || awardXp <= 0}>
+                  Bank for later
+                </button>
+                <button
+                  type="button"
+                  data-action="xp-award-now-custom"
+                  disabled={!awardReason.trim() || awardXp <= 0 || party.members.length === 0}
+                  onClick={() => {
+                    if (!awardReason.trim() || awardXp <= 0) return;
+                    session.partyAddAward({ reason: awardReason.trim(), xp: awardXp, member: awardTarget, awardNow: true });
+                    setAwardReason("");
+                    setAwardXp(0);
+                  }}
+                >
+                  Award now
+                </button>
+              </div>
+            </form>
+            <ul className="sheet-list">
+              {Object.keys(party.awards ?? {}).length === 0 ? <li className="hint empty-state">No custom XP awards yet: add one above for RP, clever ideas, or solved mysteries.</li> : null}
+              {Object.entries(party.awards ?? {}).map(([id, entry]) => (
+                <li key={id} className={entry.awarded ? "awarded" : ""}>
+                  <span className="xp-award-reason">
+                    {entry.reason || entry.name}
+                    <small className="xp-award-who"> · {entry.memberName || "Entire party"}</small>
+                  </span>
+                  <span>{entry.xp} XP</span>
+                  {entry.awarded ? (
+                    <small className="hint">awarded</small>
+                  ) : (
+                    <button type="button" data-action="xp-award-custom" disabled={party.members.length === 0} onClick={() => session.partyAward("awards", id)}>
+                      Award
+                    </button>
+                  )}
+                  <button type="button" onClick={() => patch({ awards: { [id]: null } })} title="Remove">
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
           <form
             className="xp-award"
             onSubmit={(event) => {
@@ -691,7 +804,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
             }}
           >
             <label>
-              XP <input type="number" min={0} value={xp} onChange={(event) => setXp(Number(event.target.value) || 0)} style={{ width: "6rem" }} />
+              Quick XP <input type="number" min={0} value={xp} onChange={(event) => setXp(Number(event.target.value) || 0)} style={{ width: "6rem" }} />
             </label>
             <button type="submit" disabled={party.members.length === 0}>
               Award to the party

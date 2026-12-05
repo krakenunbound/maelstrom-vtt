@@ -21,15 +21,21 @@ import { plainHtml, usableBy } from "../../shared/siege/usable.mjs";
 
 type Row = Record<string, unknown>;
 type Stat = (typeof STATS)[number];
-type Method = "3d6" | "4d6" | "3d6order";
+type Method = "3d6order" | "3d6" | "4d6order" | "4d6" | "array" | "pointbuy";
 type SupportRow = { name: string; class: string; sub: boolean; prime: string; abilities: string; adv?: Record<string, { xp: number; gained: string }>; spells?: Record<string, Record<string, number>> };
 
 const STAT_NAME: Record<string, string> = { strength: "Strength", dexterity: "Dexterity", constitution: "Constitution", intelligence: "Intelligence", wisdom: "Wisdom", charisma: "Charisma" };
 const SHORT: Record<string, string> = { strength: "STR", dexterity: "DEX", constitution: "CON", intelligence: "INT", wisdom: "WIS", charisma: "CHA" };
-const METHODS: { id: Method; label: string; formula: string; arrange: boolean; note: string }[] = [
-  { id: "3d6", label: "3d6, arrange as you like (Player's Handbook)", formula: "3d6", arrange: true, note: "3d6" },
-  { id: "4d6", label: "4d6 drop lowest, arrange", formula: "4d6dl1", arrange: true, note: "4d6 drop lowest" },
-  { id: "3d6order", label: "3d6 in order", formula: "3d6", arrange: false, note: "3d6" },
+const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8] as const;
+const POINT_BUY_MAX = 27;
+const POINT_BUY_COST: Record<number, number> = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+const METHODS: { id: Method; label: string; formula: string; arrange: boolean; kind: "roll" | "array" | "pointbuy"; note: string }[] = [
+  { id: "3d6order", label: "3d6 in order (no swapping)", formula: "3d6", arrange: false, kind: "roll", note: "3d6 in order" },
+  { id: "3d6", label: "3d6, arrange as you like (Player's Handbook)", formula: "3d6", arrange: true, kind: "roll", note: "3d6" },
+  { id: "4d6order", label: "4d6 drop lowest, in order (no swapping)", formula: "4d6dl1", arrange: false, kind: "roll", note: "4d6 drop lowest in order" },
+  { id: "4d6", label: "4d6 drop lowest, arrange", formula: "4d6dl1", arrange: true, kind: "roll", note: "4d6 drop lowest" },
+  { id: "array", label: "Standard array (15, 14, 13, 12, 10, 8)", formula: "", arrange: true, kind: "array", note: "standard array" },
+  { id: "pointbuy", label: "Point buy (27 points, 8–15)", formula: "", arrange: false, kind: "pointbuy", note: "point buy" },
 ];
 const PAGES = ["abilities", "race", "class", "primes", "hp", "equipment", "spells", "finish"] as const;
 type Page = (typeof PAGES)[number];
@@ -275,9 +281,27 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
   const races = byName("race");
   const classes = byName("class");
 
+  const wizardOpts = session.options.wizardCc ?? { methods: METHODS.map((m) => m.id), rollLock: false };
+  const allowedMethods = useMemo(() => {
+    const picked = METHODS.filter((m) => wizardOpts.methods.includes(m.id));
+    return picked.length ? picked : [METHODS[1]];
+  }, [wizardOpts.methods]);
   const [page, setPage] = useState<Page>("abilities");
-  const [method, setMethod] = useState<Method>("3d6");
+  const [method, setMethod] = useState<Method>(() => (allowedMethods.some((m) => m.id === "3d6") ? "3d6" : allowedMethods[0].id));
+  const [rolledOnce, setRolledOnce] = useState(false);
   const [base, setBase] = useState<Partial<Record<Stat, number>>>({});
+  const selectMethod = (next: Method) => {
+    if (wizardOpts.rollLock && rolledOnce) return say("Ability rolls are locked by the Castle Keeper.");
+    setMethod(next);
+    setPicked(null);
+    if (next === "array") setBase(Object.fromEntries((STATS as readonly Stat[]).map((stat, i) => [stat, STANDARD_ARRAY[i]])) as Partial<Record<Stat, number>>);
+    else if (next === "pointbuy") setBase(Object.fromEntries((STATS as readonly Stat[]).map((stat) => [stat, 8])) as Partial<Record<Stat, number>>);
+    else setBase({});
+  };
+  useEffect(() => {
+    if (!allowedMethods.some((m) => m.id === method)) selectMethod(allowedMethods[0].id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allowedMethods]);
   const [rolling, setRolling] = useState("");
   const [dragging, setDragging] = useState<Stat | null>(null);
   const [picked, setPicked] = useState<Stat | null>(null);
@@ -431,6 +455,8 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
   }
 
   async function rollAbilities() {
+    if (methodRow.kind !== "roll") return;
+    if (wizardOpts.rollLock && rolledOnce) return say("Ability rolls are locked by the Castle Keeper (one roll only).");
     const run = ++generation.current.attr;
     setRolling("attr");
     setBase({});
@@ -442,10 +468,21 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
         next[stat] = roll.total;
         setBase({ ...next });
       }
+      setRolledOnce(true);
     } finally {
       if (generation.current.attr === run) setRolling("");
     }
   }
+  const pbSpent = methodRow.kind === "pointbuy" ? (STATS as readonly Stat[]).reduce((sum, stat) => sum + (POINT_BUY_COST[base[stat] ?? 8] ?? 0), 0) : 0;
+  const adjustPointBuy = (stat: Stat, delta: number) => {
+    if (methodRow.kind !== "pointbuy") return;
+    const cur = base[stat] ?? 8;
+    const next = cur + delta;
+    if (next < 8 || next > 15) return;
+    const nextSpent = pbSpent - (POINT_BUY_COST[cur] ?? 0) + (POINT_BUY_COST[next] ?? 0);
+    if (nextSpent > POINT_BUY_MAX) return;
+    setBase((current) => ({ ...current, [stat]: next }));
+  };
 
   function swap(from: Stat, to: Stat) {
     if (!methodRow.arrange || from === to || base[from] === undefined || base[to] === undefined) return;
@@ -666,57 +703,76 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
               <div className="ccw-row">
                 <label>
                   Method{" "}
-                  <select value={method} onChange={(event) => setMethod(event.target.value as Method)} aria-label="Attribute method">
-                    {METHODS.map((item) => (
+                  <select value={method} disabled={wizardOpts.rollLock && rolledOnce} onChange={(event) => selectMethod(event.target.value as Method)} aria-label="Attribute method">
+                    {allowedMethods.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.label}
                       </option>
                     ))}
                   </select>
                 </label>
-                <button type="button" className="ccw-button" onClick={() => void rollAbilities()} disabled={rolling === "attr"} data-action="roll-abilities">
-                  {rolling === "attr" ? "Rolling…" : "Roll All"}
-                </button>
-                <span className="hint">{methodRow.arrange ? "Drag a score onto another to swap them." : "In order: the scores stay where they fall."}</span>
+                {methodRow.kind === "roll" ? (
+                  <button type="button" className="ccw-button" onClick={() => void rollAbilities()} disabled={rolling === "attr" || (wizardOpts.rollLock && rolledOnce)} data-action="roll-abilities">
+                    {rolling === "attr" ? "Rolling…" : wizardOpts.rollLock && rolledOnce ? "Rolled (locked)" : "Roll All"}
+                  </button>
+                ) : null}
+                {methodRow.kind === "pointbuy" ? (
+                  <span data-points>
+                    Points left: <b>{POINT_BUY_MAX - pbSpent}</b> / {POINT_BUY_MAX}
+                  </span>
+                ) : null}
+                <span className="hint">{methodRow.kind === "pointbuy" ? "Spend up to 27 points (scores 8–15)." : methodRow.arrange ? "Drag or click two scores to swap them." : "In order: the scores stay where they fall."}</span>
               </div>
               <div className="ccw-badges">{(STATS as readonly Stat[]).map((stat) => badge(stat))}</div>
               <Plate>Base</Plate>
               <div className="ccw-slots">
-                {(STATS as readonly Stat[]).map((stat) => (
-                  <span
-                    key={stat}
-                    className={`ccw-slot${dragging && dragging !== stat ? " target" : ""}${picked === stat ? " picked" : ""}`}
-                    data-stat={stat}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      // Click one score, then another, to swap them (the same as dragging).
-                      if (!methodRow.arrange || base[stat] === undefined) return;
-                      if (picked && picked !== stat) {
-                        swap(picked, stat);
-                        setPicked(null);
-                      } else setPicked(picked === stat ? null : stat);
-                    }}
-                    draggable={methodRow.arrange && base[stat] !== undefined}
-                    onDragStart={(event) => {
-                      event.dataTransfer.setData("text/kraken-score", stat);
-                      setDragging(stat);
-                    }}
-                    onDragEnd={() => setDragging(null)}
-                    onDragOver={(event) => {
-                      if (dragging && methodRow.arrange) event.preventDefault();
-                    }}
-                    onDrop={(event) => {
-                      event.preventDefault();
-                      const from = (event.dataTransfer.getData("text/kraken-score") || dragging) as Stat;
-                      setDragging(null);
-                      if (from) swap(from, stat);
-                    }}
-                    title={methodRow.arrange ? "Drag onto another score to swap them" : ""}
-                  >
-                    {base[stat] ?? ""}
-                  </span>
-                ))}
+                {(STATS as readonly Stat[]).map((stat) =>
+                  methodRow.kind === "pointbuy" ? (
+                    <span key={stat} className="ccw-slot readonly" data-stat={stat}>
+                      <button type="button" className="ccw-step" aria-label={`Lower ${STAT_NAME[stat]}`} disabled={(base[stat] ?? 8) <= 8} onClick={() => adjustPointBuy(stat, -1)}>
+                        −
+                      </button>
+                      <span>{base[stat] ?? 8}</span>
+                      <button type="button" className="ccw-step" aria-label={`Raise ${STAT_NAME[stat]}`} disabled={(base[stat] ?? 8) >= 15 || pbSpent - (POINT_BUY_COST[base[stat] ?? 8] ?? 0) + (POINT_BUY_COST[(base[stat] ?? 8) + 1] ?? 99) > POINT_BUY_MAX} onClick={() => adjustPointBuy(stat, 1)}>
+                        +
+                      </button>
+                    </span>
+                  ) : (
+                    <span
+                      key={stat}
+                      className={`ccw-slot${dragging && dragging !== stat ? " target" : ""}${picked === stat ? " picked" : ""}`}
+                      data-stat={stat}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        // Click one score, then another, to swap them (the same as dragging).
+                        if (!methodRow.arrange || base[stat] === undefined) return;
+                        if (picked && picked !== stat) {
+                          swap(picked, stat);
+                          setPicked(null);
+                        } else setPicked(picked === stat ? null : stat);
+                      }}
+                      draggable={methodRow.arrange && base[stat] !== undefined}
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData("text/kraken-score", stat);
+                        setDragging(stat);
+                      }}
+                      onDragEnd={() => setDragging(null)}
+                      onDragOver={(event) => {
+                        if (dragging && methodRow.arrange) event.preventDefault();
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        const from = (event.dataTransfer.getData("text/kraken-score") || dragging) as Stat;
+                        setDragging(null);
+                        if (from) swap(from, stat);
+                      }}
+                      title={methodRow.arrange ? "Drag onto another score to swap them" : ""}
+                    >
+                      {base[stat] ?? ""}
+                    </span>
+                  ),
+                )}
               </div>
               <Plate>Race</Plate>
               <div className="ccw-slots">

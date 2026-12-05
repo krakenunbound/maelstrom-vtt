@@ -1184,6 +1184,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     if (cairnOn()) return applyCairn(entry, delta, why, opts);
     if (ironOn()) return applyIron(entry, delta, why);
     const linked = record(entry);
+    const wasDead = health(entry).status === "Dead";
     let before = vitals(entry);
     // Concentration's DC is from the whole blow, what temporary hit points took too.
     const blow = delta;
@@ -1262,6 +1263,15 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const current = before.hp - wounds;
     table().say(`${why} -> ${entry.name}: ${delta >= 0 ? delta : -delta} (${status}${entry.faction === "friend" ? `, HP ${current}/${before.hp}` : ""})`, "Combat", entry.hidden);
     changed();
+    if (!wasDead && status === "Dead" && entry.faction === "foe" && linked?.type !== "character" && !entry.xpClaimed) {
+      const xpField = registry?.rulesetFor?.(table().ruleset?.() ?? "")?.encounter?.xp ?? "xp";
+      const rawXp = xpField.split(".").reduce((value, key) => value?.[key], linked?.data ?? {});
+      const foeXp = Math.max(0, Math.round(Number(String(rawXp ?? "").replace(/,/g, "")) || 0));
+      if (foeXp > 0) {
+        entry.xpClaimed = true;
+        await require("./party.cjs").earnXP(table(), { id: `foe-${entry.id}`, kind: "encounters", name: `Defeated ${entry.name}`, xp: foeXp, from: "Combat" }).catch(() => undefined);
+      }
+    }
     if (taken > 0 && d2e()) breakCasting(entry);
     if (taken > 0) await concentrationCheck(entry, blow);
   }

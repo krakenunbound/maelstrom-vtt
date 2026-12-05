@@ -370,6 +370,7 @@ export default {
     { key: "HRHE", group: "Exhaustion", label: "Levels gained when healed from dying", kind: "select", default: "off", options: [{ value: "off", label: "None" }, { value: "1", label: "1" }, { value: "2", label: "2" }, { value: "3", label: "3" }, { value: "4", label: "4" }, { value: "5", label: "5" }] },
     { key: "HRHV", group: "Character", label: "Healing", kind: "select", default: "", options: [{ value: "", label: "Standard" }, { value: "fast", label: "Epic heroism (fast)" }, { value: "slow", label: "Gritty realism (slow)" }], hint: "Fast: a long rest gives back every hit die, a short rest a quarter of them. Slow: a long rest heals no hit points and gives back half the hit dice." },
     { key: "HRFL", group: "Character", label: "Reliable skill rolls (no d20 below 10)", kind: "select", default: "", options: [{ value: "", label: "Standard" }, { value: "passive", label: "Insight, Investigation, Perception" }, { value: "all", label: "All skills" }] },
+    { component: "dnd5e.wizardSetting", gm: true },
   ],
   blank: false,
   features: ["deathSaves", "spellbooks"],

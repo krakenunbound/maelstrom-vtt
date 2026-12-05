@@ -15,7 +15,7 @@ import { WizardForged } from "../characters/WizardForged";
 import { ScorePanel } from "../combat/ScorePanel";
 import { FateStrip } from "../ui/FateStrip";
 import { FateConflict } from "./fate";
-import { Wizard2eSetting, Wizard35Setting } from "./WizardSettings";
+import { Wizard2eSetting, Wizard35Setting, Wizard5eSetting, WizardBfSetting, WizardCcSetting } from "./WizardSettings";
 import { SheetRenderer } from "../core/sheet/SheetRenderer";
 import { WizardRenderer } from "../core/wizard/WizardRenderer";
 import { CUSTOM_PARTS, FORMATS, WIZARD_FUNCTIONS } from "./parts";
@@ -52,6 +52,9 @@ export const PANELS: Record<string, ComponentType<SessionProps>> = {
   "fate.conflict": FateConflict,
   "dnd35.wizardSetting": Wizard35Setting,
   "adnd2e.wizardSetting": Wizard2eSetting,
+  "cnc.wizardSetting": WizardCcSetting,
+  "dnd5e.wizardSetting": Wizard5eSetting,
+  "bfrpg.wizardSetting": WizardBfSetting,
 };
 
 // Worldbuilding's own parts (its fields, resources and Add an item), beside the other games' (parts.tsx).
