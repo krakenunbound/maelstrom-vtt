@@ -4424,8 +4424,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const { engine, game, options: opts } = await options();
       const plan = this.weapon(who, weaponKey, engine, game, opts, seat);
       const source = plan.entry;
-      if (investigator()) return attackInvestigator(plan, from, attackOptions);
       checkMeleeReach(plan, source);
+      if (investigator()) return attackInvestigator(plan, from, attackOptions);
       // Bookkeeping: a launcher's ammunition spent (a shot a swing), the attack refused with none left.
       const shot = await table().bookkeeping?.fire(plan, weaponKey, attackOptions);
       if (shot && !shot.ok) return [{ refused: shot.reason }];
@@ -4481,6 +4481,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const plan = this.weapon(who, weaponKey, engine, game, opts, seat);
       if (fateOn()) throw new Error("In Fate an attack's shifts are its harm: Attack rolls both sides.");
       if (!plan.damage) throw new Error(`${plan.name} has no damage.`);
+      checkMeleeReach(plan, plan.entry);
       if (investigator()) return damageInvestigator(plan, from, opts);
       if (cairnOn()) throw new Error("In Cairn attacks always hit: Attack rolls the damage and takes off the Armor.");
       if (twoSix()) return spending(plan.entry, damageAstra(plan, from, opts));
