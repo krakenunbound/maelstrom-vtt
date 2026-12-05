@@ -495,8 +495,14 @@ function Row({ entry, session, active }: { entry: CombatEntry; session: Session;
                 </button>
               ) : null}
               <span title={item.label} data-effect-text>{effectText(item)}</span>
-              {/* Its time in its own units (8 h, 10 min), rounds counted underneath. */}
-              {item.duration ? <small>{item.units ? `${Math.ceil(item.duration / ({ minute: 10, hour: 600, day: 14400 } as const)[item.units])} ${({ minute: "min", hour: "h", day: "d" } as const)[item.units]}` : item.duration}</small> : null}
+              {/* Its time in its own units (8 h, 10 min), rounds counted underneath using the game's round length. */}
+              {item.duration ? (() => {
+                if (!item.units) return <small>{item.duration}</small>;
+                const secs = Math.max(1, Number((rulesetFor(session.ruleset).actions as { roundSeconds?: number } | undefined)?.roundSeconds) || 6);
+                const unitSecs = ({ minute: 60, hour: 3600, day: 86400 } as const)[item.units];
+                const factor = Math.max(1, Math.round(unitSecs / secs));
+                return <small>{Math.ceil(item.duration / factor)} {({ minute: "min", hour: "h", day: "d" } as const)[item.units]}</small>;
+              })() : null}
               {gm ? (
                 <button type="button" aria-label={`Remove ${item.label}`} onClick={() => session.ct("effect-remove", { id: entry.id, effectId: item.id })}>
                   ×

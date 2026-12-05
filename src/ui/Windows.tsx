@@ -585,10 +585,13 @@ export function WindowTray() {
   const tucked = windows.filter((item) => item.minimized);
   const [place, setPlace] = useState(readTrayPlace);
   const tray = useRef<HTMLElement | null>(null);
+  const grabCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => grabCleanup.current?.(), []);
   if (!tucked.length) return null;
   const grab = (event: React.PointerEvent) => {
     if (event.button !== 0 || !tray.current) return;
     event.preventDefault();
+    grabCleanup.current?.();
     // All in CSS pixels (a player's UI scale zooms the page).
     const box = cssRect(tray.current);
     const parent = cssRect(tray.current.offsetParent) ?? { left: 0, top: 0, width: window.innerWidth / pageZoom(), height: window.innerHeight / pageZoom() };
@@ -599,17 +602,24 @@ export function WindowTray() {
       last = at(cssX(moveEvent.clientX), cssY(moveEvent.clientY));
       setPlace(last);
     };
-    const up = () => {
+    const cleanup = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      if (grabCleanup.current === cleanup) grabCleanup.current = null;
+    };
+    const up = () => {
+      cleanup();
       try {
         window.localStorage.setItem("kraken-window-tray", JSON.stringify(last));
       } catch {
         /* kept for this sitting only */
       }
     };
+    grabCleanup.current = cleanup;
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
   return (
     <nav ref={tray} className={place ? "window-tray moved" : "window-tray"} aria-label="Minimized windows" style={place ? { left: place.x, top: place.y } : undefined}>

@@ -4,7 +4,7 @@
 // Chrome. What belongs to this device alone stays here: signing in, the tables this browser joined, an unsent line.
 import { restoreUiScale } from "../ui/chatCommands";
 
-const LOCAL_ONLY = /^kraken-(signin:|recent-games|chat-draft)/;
+const LOCAL_ONLY = /^kraken-(signin:|recent-games|chat-draft|dice$)/;
 const synced = (key: string) => key.startsWith("kraken-") && !LOCAL_ONLY.test(key) && key.length <= 120;
 const MAX_VALUE = 20000;
 

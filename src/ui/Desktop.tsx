@@ -17,7 +17,7 @@ import { CombatTracker } from "../combat/CombatTracker";
 import { PartySheet } from "../party/PartySheet";
 import { savedSignIn, type QuickSlot, type Session, type CombatEntry } from "../session/useSession";
 import { diceStore, rolling } from "../dice/diceStore";
-import { barColor, healthColor } from "../ui/accessibility";
+import { barColor, healthColor, reducedMotion } from "../ui/accessibility";
 import { agentCommands } from "./agentCommands";
 import { ChatDock } from "./ChatDock";
 import { manifestOf, PANELS } from "../rulesets";
@@ -360,7 +360,7 @@ export function Desktop({
   useLayoutEffect(() => {
     const strip = stripRef.current;
     if (!strip) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = reducedMotion();
     for (const chip of strip.querySelectorAll<HTMLElement>("[data-portrait]")) {
       const id = chip.dataset.portrait ?? "";
       const left = cssRect(chip).left;
@@ -761,10 +761,12 @@ export function Desktop({
   }, [turnEndsAt, gm, myTurn, session.combat.round, session.combat.active]);
 
   const [combatBarMode, setCombatBarMode] = useState(false);
-  useEffect(() => {
-    if (session.combat.entries.length === 0 && combatBarMode) setCombatBarMode(false);
-  }, [session.combat.entries.length, combatBarMode]);
+  const combatListSize = dice.combatList ?? 6;
   const hasCombatEntries = session.combat.entries.length > 0;
+  const showCombatStrip = combatListSize > 0 && hasCombatEntries;
+  useEffect(() => {
+    if (!showCombatStrip && combatBarMode) setCombatBarMode(false);
+  }, [showCombatStrip, combatBarMode]);
   const combatLive = session.combat.round > 0 && Boolean(session.combat.active);
   const canPassTurn = (gm && combatLive) || (myTurn && session.combat.round > 0);
 
@@ -774,28 +776,28 @@ export function Desktop({
         <div className="brand brand-mark" title={`${BRAND.name} ${__KRAKEN_VERSION__}`}>
           <Mark />
         </div>
-        <div className="top-token-dock" data-mode={combatBarMode ? "combat" : "party"}>
+        <div className="top-token-dock" data-mode={combatBarMode && showCombatStrip ? "combat" : "party"}>
           <button
             type="button"
-            className={["top-bar-toggle", combatBarMode ? "on" : "", !combatBarMode && combatLive ? "live" : ""].filter(Boolean).join(" ")}
+            className={["top-bar-toggle", combatBarMode && showCombatStrip ? "on" : "", !(combatBarMode && showCombatStrip) && combatLive ? "live" : ""].filter(Boolean).join(" ")}
             data-action="top-bar-mode"
             title={
-              combatBarMode
+              combatBarMode && showCombatStrip
                 ? "Switch back to character portraits"
-                : hasCombatEntries
+                : showCombatStrip
                   ? "Combat mode: show turn order cards, initiative, health, effects and pass turn"
                   : "Open Combat Tracker"
             }
-            aria-label={combatBarMode ? "Show party portraits" : "Switch to combat mode"}
-            aria-pressed={combatBarMode}
+            aria-label={combatBarMode && showCombatStrip ? "Show party portraits" : "Switch to combat mode"}
+            aria-pressed={combatBarMode && showCombatStrip}
             onClick={() => {
-              if (hasCombatEntries) setCombatBarMode((now) => !now);
+              if (showCombatStrip) setCombatBarMode((now) => !now);
               else windows.open("combat", "Combat Tracker");
             }}
           >
-            <Icon name={combatBarMode ? "party" : "combat"} size={16} />
+            <Icon name={combatBarMode && showCombatStrip ? "party" : "combat"} size={16} />
           </button>
-          {combatBarMode && hasCombatEntries ? (
+          {combatBarMode && showCombatStrip ? (
             <CombatList session={session} onOpenSheet={(id, name) => windows.open("sheet", name, id)} />
           ) : (
             <div ref={stripRef} className={portraits.length > 5 ? "portrait-strip compact" : "portrait-strip"} aria-label={gm ? "The party" : "Your characters"}>
@@ -973,20 +975,20 @@ export function Desktop({
               {item.kind === "effects" ? <EffectsWindow session={session} /> : null}
               {item.kind === "clocks" ? <ClocksWindow session={session} /> : null}
               {item.kind === "motd" ? <MotdWindow session={session} /> : null}
-              {item.kind === "sessionlog" ? <SessionLogWindow session={session} /> : null}
+              {item.kind === "sessionlog" && gm ? <SessionLogWindow session={session} /> : null}
               {item.kind === "readaloud" ? <ReadAloudWindow log={session.readAloudLog} /> : null}
               {item.kind === "note" && item.payload ? <NoteWindow session={session} id={item.payload} /> : null}
               {item.kind === "themes" ? <ThemesWindow session={session} /> : null}
-              {item.kind === "decals" ? <DecalPicker session={session} onClose={() => windows.close(item.key)} /> : null}
-              {item.kind === "wallpapers" ? <DecalPicker session={session} kind="wallpaper" onClose={() => windows.close(item.key)} /> : null}
-              {item.kind === "krits" ? <KritsWindow session={session} /> : null}
+              {item.kind === "decals" && gm ? <DecalPicker session={session} onClose={() => windows.close(item.key)} /> : null}
+              {item.kind === "wallpapers" && gm ? <DecalPicker session={session} kind="wallpaper" onClose={() => windows.close(item.key)} /> : null}
+              {item.kind === "krits" && gm ? <KritsWindow session={session} /> : null}
               {item.kind === "ships" ? <ShipsWindow session={session} openMaps={openMaps} /> : null}
               {item.kind === "oracles" ? <OraclesWindow session={session} /> : null}
               {item.kind === "delve" && gm ? <DelveWindow session={session} /> : null}
-              {item.kind === "library" ? <LibraryWindow session={session} openMaps={openMaps} /> : null}
-              {item.kind === "gmicons" ? <DecalPicker session={session} kind="gmicon" onClose={() => windows.close(item.key)} /> : null}
-              {item.kind === "deathmarkers" ? <DeathMarkersWindow session={session} /> : null}
-              {item.kind === "towers" ? <DecalPicker session={session} kind="tower" onClose={() => windows.close(item.key)} /> : null}
+              {item.kind === "library" && gm ? <LibraryWindow session={session} openMaps={openMaps} /> : null}
+              {item.kind === "gmicons" && gm ? <DecalPicker session={session} kind="gmicon" onClose={() => windows.close(item.key)} /> : null}
+              {item.kind === "deathmarkers" && gm ? <DeathMarkersWindow session={session} /> : null}
+              {item.kind === "towers" && gm ? <DecalPicker session={session} kind="tower" onClose={() => windows.close(item.key)} /> : null}
             </FloatingWindow>
             ),
           )}
@@ -1049,8 +1051,8 @@ function CombatList({ session, onOpenSheet }: { session: Session; onOpenSheet?: 
   const size = useSyncExternalStore(diceStore.subscribe, diceStore.settings).combatList ?? 6;
   const view = session.combat;
   const gm = session.role === "dm";
-  if (!view || view.entries.length === 0) return null;
-  const limit = size > 0 ? size : 6;
+  if (!view || view.entries.length === 0 || size <= 0) return null;
+  const limit = size;
   const order = view.entries.filter((entry) => !entry.delayed);
   const at = view.active ? Math.max(0, order.findIndex((entry) => entry.id === view.active)) : 0;
   const coming = order.slice(at);
@@ -1248,7 +1250,7 @@ function useReopenWindows(session: Session, manager: ReturnType<typeof useWindow
   const reopen = useSyncExternalStore(diceStore.subscribe, diceStore.settings).reopenWindows !== false;
   const me = session.players.find((seat) => seat.id === session.selfId)?.name ?? "";
   const table = session.hostInfo?.campaignId ?? session.remoteLabel ?? "";
-  const key = me && table ? `kraken-open-windows:${table}:${me}` : "";
+  const key = me && table ? `kraken-open-windows:${encodeURIComponent(table)}:${encodeURIComponent(me)}` : "";
   const restored = useRef("");
   useEffect(() => {
     if (!key || restored.current === key) return;

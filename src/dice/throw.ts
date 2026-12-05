@@ -10,7 +10,7 @@ import { bottomFace, collider, model, topFace, type ShapeKind } from "./models";
 
 // faces: what each face shows when it is not the shape's own numbers (a d3 is a d6 with 1-3 twice).
 export type Die = { kind: ShapeKind; label: string; faces?: string[] };
-export type Hit = { frame: number; strength: number; onDie: boolean };
+export type Hit = { frame: number; strength: number; onDie: boolean; die?: number };
 // Four physics steps a frame: a fast die moves under a quarter of its width a step, so it never slips through a rail.
 const STEP = 1 / 240;
 export const MAX_DICE = 24;
@@ -67,16 +67,42 @@ export function simulate(
   options: SimulateOptions = {},
 ) {
   const light = Boolean(options.light);
-  // A die is a little over a unit across, so gravity this strong makes it fall
-  // as a real one does, not drift down as through water. The felt takes some
-  // of a bounce, the rails throw the dice back, and the dice clack off each other.
-  const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -58, 0), allowSleep: true });
+  // Realistic tabletop dice physics: natural weight, crisp felt friction,
+  // soft spring-free bounce, and higher solver iterations so polyhedra roll
+  // end-over-end cleanly without snagging or swerving backwards on flat felt.
+  const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -40, 0), allowSleep: true });
+  const solver = world.solver as CANNON.GSSolver;
+  solver.iterations = light ? 10 : 18;
+  solver.tolerance = 0.001;
   const diceStuff = new CANNON.Material("dice");
   const felt = new CANNON.Material("felt");
   const wood = new CANNON.Material("rail");
-  world.addContactMaterial(new CANNON.ContactMaterial(diceStuff, felt, { friction: 0.3, restitution: 0.4 }));
-  world.addContactMaterial(new CANNON.ContactMaterial(diceStuff, wood, { friction: 0.08, restitution: 0.68 }));
-  world.addContactMaterial(new CANNON.ContactMaterial(diceStuff, diceStuff, { friction: 0.18, restitution: 0.5 }));
+  world.addContactMaterial(
+    new CANNON.ContactMaterial(diceStuff, felt, {
+      friction: 0.34,
+      restitution: 0.28,
+      contactEquationStiffness: 6e5,
+      contactEquationRelaxation: 4,
+      frictionEquationStiffness: 2e5,
+      frictionEquationRelaxation: 5,
+    }),
+  );
+  world.addContactMaterial(
+    new CANNON.ContactMaterial(diceStuff, wood, {
+      friction: 0.14,
+      restitution: 0.54,
+      contactEquationStiffness: 1e6,
+      contactEquationRelaxation: 4,
+    }),
+  );
+  world.addContactMaterial(
+    new CANNON.ContactMaterial(diceStuff, diceStuff, {
+      friction: 0.22,
+      restitution: 0.38,
+      contactEquationStiffness: 1e6,
+      contactEquationRelaxation: 4,
+    }),
+  );
   const floor = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Plane(), material: felt });
   floor.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
   world.addBody(floor);
@@ -95,35 +121,41 @@ export function simulate(
   rail(area.left + across / 2, area.top - thick, across / 2 + thick * 2, thick);
   rail(area.left + across / 2, area.bottom + thick, across / 2 + thick * 2, thick);
 
-  // The dice leave the hand as fast as it moved (world units a second), from
-  // a gentle toss to a hard flick across the table.
+  // The dice leave the hand at a realistic tabletop throw speed (world units/sec),
+  // from a gentle roll to a brisk toss across the table.
   const speed = Math.hypot(thrown.vx * width, thrown.vy * depth);
-  const scale = speed < 1e-3 ? 0 : Math.min(90, Math.max(5, speed)) / speed;
+  const scale = speed < 1e-3 ? 0 : Math.min(44, Math.max(7, speed)) / speed;
   const heading = Math.atan2(thrown.vy * depth, thrown.vx * width);
-  // The dice leave the hand in a small group, spaced so none touch; the whole
-  // group starts inside the rails (a die started in a rail is thrown out of it
-  // hard, as if off something that is not there).
+  // Spaced cleanly so dice never spawn overlapping and shove each other on frame 0.
   const columns = Math.ceil(Math.sqrt(dice.length));
-  const spacing = 1.6;
-  const reach = ((columns - 1) / 2) * spacing + 1;
+  const spacing = 1.9;
+  const reach = ((columns - 1) / 2) * spacing + 1.1;
   const startX = Math.min(area.right - reach, Math.max(area.left + reach, thrown.x * width));
   const startZ = Math.min(area.bottom - reach, Math.max(area.top + reach, thrown.y * depth));
   const bodies = dice.map((die, index) => {
-    const body = new CANNON.Body({ mass: 1, shape: collider(die.kind), material: diceStuff, linearDamping: 0.03, angularDamping: 0.06, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.3 });
+    const body = new CANNON.Body({
+      mass: 1,
+      shape: collider(die.kind),
+      material: diceStuff,
+      linearDamping: 0.08,
+      angularDamping: 0.1,
+      sleepSpeedLimit: 0.24,
+      sleepTimeLimit: 0.28,
+    });
     const column = index % columns;
     const row = Math.floor(index / columns);
-    body.position.set(startX + (column - (columns - 1) / 2) * spacing, 1.8 + Math.random() * 0.3, startZ + (row - (columns - 1) / 2) * spacing);
+    body.position.set(startX + (column - (columns - 1) / 2) * spacing, 2.5 + Math.random() * 0.65, startZ + (row - (columns - 1) / 2) * spacing);
     body.quaternion.setFromEuler(Math.random() * Math.PI * 2, Math.random() * Math.PI * 2, Math.random() * Math.PI * 2);
-    const turn = heading + (Math.random() - 0.5) * 0.35;
-    const push = speed * scale * (0.85 + Math.random() * 0.3);
-    body.velocity.set(Math.cos(turn) * push, 3 + Math.random() * 3 + push * 0.08, Math.sin(turn) * push);
-    // A thrown die tumbles end over end the way it travels, harder the harder
-    // it is thrown, with a little wobble. (Spin in any direction made a corner
-    // landing on the felt flick it sideways, as if off something not there.)
-    const roll = push + Math.random() * 4;
+    const turn = heading + (Math.random() - 0.5) * 0.26;
+    const push = speed * scale * (0.88 + Math.random() * 0.24);
+    // Natural hand release: tossed forward with a gentle downward/level arc (not shot at the ceiling).
+    const arcY = -1.2 + Math.random() * 2.2;
+    body.velocity.set(Math.cos(turn) * push, arcY, Math.sin(turn) * push);
+    // Natural forward tumble matched to throw velocity so dice roll smoothly instead of skidding.
+    const roll = push * (0.95 + Math.random() * 0.4) + 3.5;
     const along = { x: Math.cos(turn), z: Math.sin(turn) };
-    const wobble = () => (Math.random() - 0.5) * 8;
-    body.angularVelocity.set(along.z * roll + wobble(), wobble(), -along.x * roll + wobble());
+    const wobble = () => (Math.random() - 0.5) * 5;
+    body.angularVelocity.set(along.z * roll + wobble(), wobble() * 0.7, -along.x * roll + wobble());
     world.addBody(body);
     return body;
   });
@@ -162,28 +194,42 @@ export function simulate(
 
   const hits: Hit[] = [];
   let frame = 0;
-  bodies.forEach((body) =>
+  bodies.forEach((body, index) =>
     body.addEventListener("collide", (event: { body: CANNON.Body; contact: CANNON.ContactEquation }) => {
       const onDie = bodies.includes(event.body) || others.some((other) => other.body === event.body);
       if (bodies.includes(event.body) && event.body.id < body.id) return; // each knock between two dice once
-      hits.push({ frame, strength: Math.abs(event.contact.getImpactVelocityAlongNormal()), onDie });
+      hits.push({ frame, strength: Math.abs(event.contact.getImpactVelocityAlongNormal()), onDie, die: index });
     }),
   );
 
   const limit = light ? 210 : 6 * 60;
-  const settleFrame = light ? 90 : 150;
+  const gentleSettleStart = light ? 85 : 195;
   const substeps = light ? 2 : 4;
   const stepDt = light ? 1 / 120 : STEP;
   const frames = new Float32Array(limit * bodies.length * 7);
   let count = 0;
   for (; count < limit; count++) {
     frame = count;
-    // Past settleFrame a die still rocking settles quickly, as a real one stops wobbling.
-    if (count === settleFrame) bodies.forEach((body) => ((body.linearDamping = 0.7), (body.angularDamping = 0.8)));
-    // No die spins wildly: a tumbling die keeps its spin in hand.
+    // Continuous, natural felt rolling resistance when dice are rolling on the table
+    // (no sudden "invisible honey" damping cliff).
     bodies.forEach((body) => {
+      if (body.sleepState === CANNON.Body.SLEEPING) return;
+      if (body.position.y < 0.85) {
+        // Gentle felt drag that increases smoothly as dice slow down to a wobble.
+        const horiz = Math.hypot(body.velocity.x, body.velocity.z);
+        const drag = horiz < 3 ? 0.965 : 0.988;
+        body.velocity.x *= drag;
+        body.velocity.z *= drag;
+        body.angularVelocity.scale(horiz < 3 ? 0.96 : 0.988, body.angularVelocity);
+      }
+      if (count >= gentleSettleStart) {
+        const ramp = Math.min(1, (count - gentleSettleStart) / 90);
+        body.linearDamping = 0.08 + ramp * 0.42;
+        body.angularDamping = 0.1 + ramp * 0.5;
+      }
+      // Guard only against extreme numeric spin spikes (never artificial normal-roll clamping).
       const spin = body.angularVelocity.length();
-      if (spin > 24) body.angularVelocity.scale(24 / spin, body.angularVelocity);
+      if (spin > 45) body.angularVelocity.scale(45 / spin, body.angularVelocity);
     });
     if (others.length) placeOthers(count);
     for (let step = 0; step < substeps; step++) world.step(stepDt);

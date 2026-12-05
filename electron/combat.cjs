@@ -1032,7 +1032,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const stop = parts.findIndex((part) => /^fail\s*:/i.test(part));
       const live = stop < 0 ? parts : parts.slice(0, stop);
       const saveoe = live.find((part) => /^saveoe\s*:/i.test(part));
-      if (!saveoe || effect.paused) continue;
+      if (!saveoe || effect.paused || effect.inactive) continue;
       const dc = Number(/dc\s*(\d+)/i.exec(saveoe)?.[1] ?? 0);
       const stat = (/(strength|dexterity|constitution|intelligence|wisdom|charisma|fortitude|reflex|will)/i.exec(saveoe)?.[1] ?? "").toLowerCase();
       if (!dc || !stat) continue;
@@ -1262,12 +1262,12 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const current = before.hp - wounds;
     table().say(`${why} -> ${entry.name}: ${delta >= 0 ? delta : -delta} (${status}${entry.faction === "friend" ? `, HP ${current}/${before.hp}` : ""})`, "Combat", entry.hidden);
     changed();
-    if (taken > 0) breakCasting(entry);
+    if (taken > 0 && d2e()) breakCasting(entry);
     if (taken > 0) await concentrationCheck(entry, blow);
   }
-  // A creature hit while casting (an effect marked (C): 2E's Casting, from a spell's initiative): the spell is lost.
+  // A creature hit while casting (2E's "Casting <spell>; (C)", from a spell's initiative): the spell is lost.
   function breakCasting(entry) {
-    const held = entry.effects.filter((effect) => /\(C\)/.test(effect.label));
+    const held = entry.effects.filter((effect) => /^Casting .*\(C\)/.test(effect.label));
     if (!held.length) return;
     entry.effects = entry.effects.filter((effect) => !held.includes(effect));
     for (const effect of held) table().say(`[CONCENTRATION] ${entry.name} is hit: ${effect.label.split(";")[0].trim()} is lost.`, "Combat", entry.hidden);
@@ -2510,17 +2510,25 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const notes = [];
     let adv = false;
     let dis = false;
-    const tagged = (entry, tag) =>
-      (entry?.effects ?? []).some((effect) =>
-        livePartsOf(effect).some((part) => {
+    const tagged = (entry, tag, against) => {
+      let hit = false;
+      for (const effect of entry?.effects ?? []) {
+        if (!effectAppliesTo(effect, against)) continue;
+        const matched = livePartsOf(effect).some((part) => {
           const match = new RegExp("^\\s*" + tag + "\\s*(?::\\s*(.*))?$", "i").exec(part);
           if (!match) return false;
           const only = String(match[1] ?? "").trim().toLowerCase();
           return !only || (ranged ? /ranged/.test(only) : /melee/.test(only)) || !/melee|ranged/.test(only);
-        }),
-      );
-    if (tagged(source, "ADVATK") || tagged(target, "GRANTADVATK")) adv = true;
-    if (tagged(source, "DISATK") || tagged(target, "GRANTDISATK")) dis = true;
+        });
+        if (matched) {
+          hit = true;
+          markUsed(entry, effect);
+        }
+      }
+      return hit;
+    };
+    if (tagged(source, "ADVATK", target) || tagged(target, "GRANTADVATK", source)) adv = true;
+    if (tagged(source, "DISATK", target) || tagged(target, "GRANTDISATK", source)) dis = true;
     if (["blinded", "frightened", "poisoned", "prone", "restrained"].some((name) => hasCondition(source, name))) dis = true;
     if (hasCondition(source, "invisible")) adv = true;
     if (target) {
@@ -2610,7 +2618,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       results.push({ target: target.name, total: rolled.total, ac, hit, crit, natural: die, advantage, disadvantage: edge.disadvantage });
     }
     dropMissed(source, results.length);
-    spendApplied(source);
+    for (const entry of [source, ...targets]) spendApplied(entry);
     changed();
     return results;
   }
@@ -2910,15 +2918,22 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     const modifier = saveBonus5e(entry, stat) + effectBonus(entry, "SAVE");
     const linked = record(entry);
     const shaken = linked?.type === "character" ? r5.dreadAdvantage(linked.data, "save", stat, chosen) : { advantage: chosen, dread: false };
-    const tagged = (tag) =>
-      (entry?.effects ?? []).some((effect) =>
-        livePartsOf(effect).some((part) => {
+    const tagged = (tag) => {
+      let hit = false;
+      for (const effect of entry?.effects ?? []) {
+        const matched = livePartsOf(effect).some((part) => {
           const m = new RegExp("^\\s*" + tag + "\\s*(?::\\s*(.*))?$", "i").exec(part);
           if (!m) return false;
           const only = String(m[1] ?? "").trim().toLowerCase();
           return !only || only.includes(stat) || only.includes(stat.slice(0, 3));
-        }),
-      );
+        });
+        if (matched) {
+          hit = true;
+          markUsed(entry, effect);
+        }
+      }
+      return hit;
+    };
     let adv = shaken.advantage === "advantage" || tagged("ADVSAV");
     let dis = shaken.advantage === "disadvantage" || tagged("DISSAV") || (stat === "dexterity" && hasCondition(entry, "restrained"));
     const advantage = adv && !dis ? "advantage" : dis && !adv ? "disadvantage" : "";
@@ -2963,9 +2978,13 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const wanted = Math.round(num(castOpts.slot, 0));
       if (wanted && wanted < level) throw new Error(`${spell.name} needs a level ${level} slot or higher.`);
       const freeIn = (key) => Object.entries(data[key] ?? {}).map(([at, slot]) => [Number(at.slice(1)), slot]).filter(([at, slot]) => (wanted ? at === wanted : at >= level) && num(slot.used, 0) < num(slot.max, 0)).sort((a, b) => a[0] - b[0])[0];
-      const free = freeIn("slots") ?? freeIn("pactslots");
+      const freeRegular = freeIn("slots");
+      const freePact = freeIn("pactslots");
+      // Prefer whichever pool has the lower free slot level (regular slots win ties).
+      const usePact = Boolean(freePact && (!freeRegular || freePact[0] < freeRegular[0]));
+      const free = usePact ? freePact : freeRegular;
       if (!free) throw new Error(wanted ? `${caster.name} has no level ${wanted} slot left.` : `${caster.name} has no spell slot of level ${level} or higher left.`);
-      if (!freeIn("slots")) pool = "pactslots";
+      if (usePact) pool = "pactslots";
       slotLevel = free[0];
     }
     const spendSlot = () => {

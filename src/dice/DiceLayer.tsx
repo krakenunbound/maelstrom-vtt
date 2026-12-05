@@ -4,8 +4,8 @@ import * as THREE from "three";
 import type { ChatLine } from "../session/useSession";
 import { diceStore, FATE_FACES, FATE_SIDES, fullLook, rolling, SHAPED, tower, type DiceLook, type DiceThrow, type TowerDrop } from "./diceStore";
 import { createEffects } from "./effects";
-import { bottomFace, buildDie, labelUp, model, pulseDice, tensLook, topFace, type ShapeKind } from "./models";
-import { sparkColors, studioScene } from "./gilded";
+import { bottomFace, buildDie, model, pulseDice, tensLook, topFace, type ShapeKind } from "./models";
+import { disposeStudio, sparkColors, studioScene } from "./gilded";
 import { TRAILS } from "./effects";
 import { dicePerf } from "./perf";
 import { playHit } from "./sound";
@@ -31,12 +31,7 @@ type Throwing = {
   played: number;
   start: number;
   landed: number;
-  // Once landed, each die's turn about the table's upright so its number reads up the screen (radians).
-  turn?: number[];
 };
-const WORLD_UP = new THREE.Vector3(0, 1, 0);
-// How long a landed die takes to turn its number upright (ms).
-const UPRIGHT_MS = 320;
 type Flight = { groups: THREE.Group[]; from: THREE.Vector3[]; to: THREE.Vector3; spin: THREE.Vector3[]; start: number; look: DiceLook; last: THREE.Vector3[] };
 
 const FRAME_MS = 1000 / 60;
@@ -70,7 +65,9 @@ function createEngine(host: HTMLDivElement, light: boolean) {
   let fill: THREE.DirectionalLight | null = null;
   if (!light) {
     pmrem = new THREE.PMREMGenerator(renderer);
-    lighting = pmrem.fromScene(studioScene(), 0.04);
+    const studio = studioScene();
+    lighting = pmrem.fromScene(studio, 0.04);
+    disposeStudio(studio);
     scene.environment = lighting.texture;
     scene.environmentIntensity = 1.2;
     scene.add(new THREE.HemisphereLight("#f7e8cf", "#20232a", 1.5));
@@ -148,15 +145,14 @@ function createEngine(host: HTMLDivElement, light: boolean) {
   let slowFrames = 0;
   let pendingDowngrade = false;
   const quaternion = new THREE.Quaternion();
-  const yaw = new THREE.Quaternion();
   const ahead2 = new THREE.Quaternion();
   // A die's effect, given off as it moves (how far since the last frame).
+  const trailsOn = () => diceStore.settings().trails !== false && !reducedMotion();
   const motion = new THREE.Vector3();
   const trail = (look: DiceLook, group: THREE.Group, last: THREE.Vector3) => {
     const speed = group.position.distanceTo(last);
     motion.subVectors(group.position, last);
-    // Less motion (Settings > You at the table): the dice roll, without what trails them.
-    if (speed < 2 && (!light || trailTick % 3 === 0) && !reducedMotion()) effects.emit(look.effect, group.position.x, group.position.y, group.position.z, speed, sparkColors(look), motion);
+    if (speed < 2 && (!light || trailTick % 3 === 0) && trailsOn()) effects.emit(look.effect, group.position.x, group.position.y, group.position.z, speed, sparkColors(look), motion);
     last.copy(group.position);
   };
 
@@ -201,37 +197,19 @@ function createEngine(host: HTMLDivElement, light: boolean) {
         );
         quaternion.set(item.frames[offset + 3], item.frames[offset + 4], item.frames[offset + 5], item.frames[offset + 6]);
         group.quaternion.copy(quaternion.slerp(ahead2.set(item.frames[ahead + 3], item.frames[ahead + 4], item.frames[ahead + 5], item.frames[ahead + 6]), part));
-        // Landed: the die turns about the upright so its number reads up the screen (as a player sets a die straight).
-        const turn = item.turn?.[die] ?? 0;
-        if (item.landed && turn) {
-          const t = reducedMotion() ? 1 : Math.min(1, (now - item.landed) / UPRIGHT_MS);
-          const eased = 1 - (1 - t) * (1 - t);
-          group.quaternion.premultiply(yaw.setFromAxisAngle(WORLD_UP, turn * eased));
-        }
         if (!item.landed) trail(item.look, group, item.last[die]);
         pulseDice(group, now / 1000);
       });
       while (item.played < item.hits.length && item.hits[item.played].frame <= at) {
         const hit = item.hits[item.played++];
         playHit(hit.strength, hit.onDie, volume);
+        if (!light && trailsOn() && hit.strength >= 4.5 && item.look.effect !== "none" && item.look.effect !== "glow") {
+          const hitGroup = item.groups[hit.die ?? 0];
+          if (hitGroup) effects.impact(item.look.effect, hitGroup.position.x, hitGroup.position.y, hitGroup.position.z, hit.strength, sparkColors(item.look));
+        }
       }
       if (at >= item.count - 1 && !item.landed) {
         item.landed = now;
-        // The turn each die needs: its top face's number up the screen (the d4 reads at its corners: left as it lies).
-        const screenUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-        item.turn = item.groups.map((group, die) => {
-          const kind = item.dice[die].kind;
-          if (kind === "d4") return 0;
-          const up = labelUp(kind, topFace(kind, group.quaternion)).applyQuaternion(group.quaternion);
-          if (Math.hypot(up.x, up.z) < 0.2 || Math.hypot(screenUp.x, screenUp.z) < 0.2) return 0;
-          // The angle about the upright from the number's way to the screen's up (both laid flat on the table).
-          const from = Math.atan2(up.x, up.z);
-          const to = Math.atan2(screenUp.x, screenUp.z);
-          let delta = to - from;
-          while (delta > Math.PI) delta -= Math.PI * 2;
-          while (delta < -Math.PI) delta += Math.PI * 2;
-          return delta;
-        });
         host.dataset.landedAt = String(now);
         if (item.line) rolling.landed(item.line);
         // What the dice on the table show, read off them as they lie (checks read it).
@@ -242,8 +220,8 @@ function createEngine(host: HTMLDivElement, light: boolean) {
             return kind === "d4" ? labels.find((_, face) => face !== bottomFace(kind, group.quaternion)) : labels[topFace(kind, group.quaternion)];
           })
           .join(" ");
-        // The Gilded Die's trails settle as a ring of sparks, and its highest face bursts.
-        if (TRAILS.has(item.look.effect) && !reducedMotion())
+        // Themed trails settle as a ring of sparks, and the highest face bursts.
+        if (item.look.effect !== "none" && item.look.effect !== "glow" && trailsOn())
           item.groups.forEach((group, die) => {
             const kind = item.dice[die].kind;
             const colors = sparkColors(item.look);
@@ -251,7 +229,7 @@ function createEngine(host: HTMLDivElement, light: boolean) {
             const labels = item.labels[die];
             const shown = kind === "d4" ? labels.find((_, face) => face !== bottomFace(kind, group.quaternion)) : labels[topFace(kind, group.quaternion)];
             const max = kind === "d100" || kind === "d100tens" ? null : String(Number(kind.slice(1)));
-            if (max && shown === max && kind !== "d20") effects.burst(group.position.x, group.position.y, group.position.z, colors);
+            if (max && shown === max && kind !== "d20" && TRAILS.has(item.look.effect)) effects.burst(group.position.x, group.position.y, group.position.z, colors);
           });
         // A natural 20 or a 1 on a d20 flares where it lies: only a d20 thrown alone (a
         // check, an attack, a save). Among other dice (20d20, a handful) a 1 means nothing.
@@ -296,8 +274,11 @@ function createEngine(host: HTMLDivElement, light: boolean) {
     renderer.render(scene, camera);
     if (pendingDowngrade && !throws.some((item) => !item.landed)) {
       pendingDowngrade = false;
-      dicePerf.reportSlow();
-      return;
+      if (dicePerf.mode() === "auto") {
+        frame = 0;
+        dicePerf.reportSlow();
+        if (dicePerf.effective() === "light") return;
+      }
     }
     frame = throws.length || flights.length || sparks ? requestAnimationFrame(tick) : 0;
     if (!frame) renderer.clear();

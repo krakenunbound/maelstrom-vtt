@@ -91,13 +91,18 @@ function slotFor(data, slots, level) {
   if (level <= 0 && !own) return 0;
   return own && num(own.used) < num(own.max) ? level : null;
 }
-// 2E: a spell is cast from a memorized copy once the character memorizes any; none memorized, or every copy cast
-// today, and it waits for the next rest (combat.cjs refuses it then).
-function memorizedOut(data, name) {
+// 2E / Basic Fantasy: memorized copies of a spell ({ total, used, left }), or null when the sheet doesn't memorize.
+function memorizedCopies(data, name) {
   const rows = Object.values(data?.spellrows ?? {}).filter((row) => row && typeof row === "object");
-  if (!rows.some((row) => num(row.memorized) > 0)) return false;
+  if (!rows.some((row) => num(row.memorized) > 0)) return null;
   const row = rows.find((item) => String(item.name ?? "").toLowerCase() === String(name).toLowerCase());
-  return !row || num(row.memorized) <= num(row.cast);
+  const total = row ? Math.max(0, Math.round(num(row.memorized))) : 0;
+  const used = row ? Math.min(total, Math.max(0, Math.round(num(row.cast)))) : 0;
+  return { total, used, left: Math.max(0, total - used) };
+}
+function memorizedOut(data, name) {
+  const memo = memorizedCopies(data, name);
+  return memo !== null && memo.left <= 0;
 }
 
 export function cardsFor(data, spells = []) {
@@ -120,6 +125,17 @@ export function cardsFor(data, spells = []) {
     const pool = Object.entries(slots)
       .filter(([key]) => num(String(key).slice(1)) === level)
       .map(([, value]) => ({ max: num(value?.max), used: num(value?.used) }))[0] ?? null;
+    // How many stacked card copies this spell shows before a rest: memorized copies (2E / Basic Fantasy)
+    // take priority, else the spell's own level slot pool (5E / Descending Darkness / 3.5E).
+    const memo = memorizedCopies(data, spell?.name ?? name);
+    const copies =
+      memo !== null
+        ? memo.total > 0
+          ? memo
+          : null
+        : pool && pool.max > 0
+          ? { total: pool.max, used: Math.min(pool.max, Math.max(0, pool.used)), left: Math.max(0, pool.max - pool.used) }
+          : null;
     out.push({
       id: `spell:${cardKey(name)}`,
       kind: "spell",
@@ -139,6 +155,7 @@ export function cardsFor(data, spells = []) {
       spent: slot === null || memorizedOut(data, spell?.name ?? name),
       slot,
       pool,
+      copies,
       known: Boolean(spell),
     });
   }
@@ -163,6 +180,7 @@ export function cardsFor(data, spells = []) {
       spent: false,
       slot: 0,
       pool: null,
+      copies: null,
       known: true,
       damage: String(attack.damage ?? attack.dice ?? ""),
       bonus,
@@ -214,6 +232,7 @@ const card = (id, kind, name, artKey, group, text, more = {}) => ({
   spent: false,
   slot: 0,
   pool: null,
+  copies: null,
   known: true,
   recordId: "",
   weapon: "",
@@ -297,11 +316,28 @@ export function weaponKind(name, type = "") {
   return type === "ranged" ? "bow" : "blade";
 }
 
-// A long rest's change to the sheet: every slot back, concentration dropped.
+// A long rest's change to the sheet: every slot (and Pact Magic, 2E memorized casts, 3.5E per-day) back, concentration dropped.
 export function restChanges(data) {
-  const changes = Object.entries(data?.slots ?? {})
-    .filter(([, slot]) => num(slot?.used) > 0)
-    .map(([key]) => ({ path: `slots.${key}.used`, value: 0 }));
+  const changes = [];
+  for (const [key, slot] of Object.entries(data?.slots ?? {})) {
+    if (num(slot?.used) > 0) changes.push({ path: `slots.${key}.used`, value: 0 });
+  }
+  for (const [key, slot] of Object.entries(data?.pactslots ?? {})) {
+    if (num(slot?.used) > 0) changes.push({ path: `pactslots.${key}.used`, value: 0 });
+  }
+  for (const [key, row] of Object.entries(data?.spellrows ?? {})) {
+    if (row && typeof row === "object" && num(row.cast) > 0) changes.push({ path: `spellrows.${key}.cast`, value: 0 });
+  }
+  const cast = data?.spellcasting;
+  if (Array.isArray(cast)) {
+    cast.forEach((row, index) => {
+      if (Array.isArray(row?.used) && row.used.some((v) => num(v) > 0)) {
+        changes.push({ path: `spellcasting.${index}.used`, value: row.used.map(() => 0) });
+      }
+    });
+  } else if (cast && typeof cast === "object" && Array.isArray(cast.used) && cast.used.some((v) => num(v) > 0)) {
+    changes.push({ path: "spellcasting.used", value: cast.used.map(() => 0) });
+  }
   if (data?.concentration) changes.push({ path: "concentration", value: "" });
   return changes;
 }

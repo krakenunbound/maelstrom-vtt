@@ -606,15 +606,56 @@ function pictureGeometry(kind: ShapeKind) {
   return found;
 }
 
+// Merge coplanar triangle faces into single convex polygon faces (e.g. a d12's
+// 36 triangles become 12 true pentagons) so cannon-es ConvexPolyhedron never
+// snags on fake internal diagonal edges.
+function mergedPolyFaces(vertices: THREE.Vector3[], faces: Face[]): Face[] {
+  const groups: { normal: THREE.Vector3; center: THREE.Vector3; verts: Set<number> }[] = [];
+  for (const face of faces) {
+    const [a, b, c] = face.map((i) => vertices[i]);
+    const normal = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(b, a), new THREE.Vector3().subVectors(c, a)).normalize();
+    let group = groups.find((g) => g.normal.dot(normal) > 0.995);
+    if (!group) {
+      group = { normal, center: new THREE.Vector3(), verts: new Set<number>() };
+      groups.push(group);
+    }
+    for (const idx of face) group.verts.add(idx);
+  }
+  return groups.map((group) => {
+    const indices = [...group.verts];
+    const center = indices.reduce((sum, idx) => sum.add(vertices[idx]), new THREE.Vector3()).multiplyScalar(1 / indices.length);
+    const ref = new THREE.Vector3().subVectors(vertices[indices[0]], center).normalize();
+    const tangent = new THREE.Vector3().crossVectors(group.normal, ref).normalize();
+    indices.sort((i, j) => {
+      const vi = new THREE.Vector3().subVectors(vertices[i], center);
+      const vj = new THREE.Vector3().subVectors(vertices[j], center);
+      return Math.atan2(vi.dot(tangent), vi.dot(ref)) - Math.atan2(vj.dot(tangent), vj.dot(ref));
+    });
+    // Ensure outward CCW winding relative to center.
+    const [a, b, c] = indices.slice(0, 3).map((idx) => vertices[idx]);
+    const n = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(b, a), new THREE.Vector3().subVectors(c, a));
+    if (n.dot(center) < 0) indices.reverse();
+    return indices;
+  });
+}
+
 // Each body gets its own collider (cannon keeps per-shape world vertices).
-export function collider(kind: ShapeKind) {
+export function collider(kind: ShapeKind): CANNON.Shape {
   const { shape, geometry } = model(kind);
   // The size the die is drawn (its bevelled shell), so it touches what it is seen to touch.
   geometry.computeBoundingBox();
   const drawn = geometry.boundingBox!.max.x - geometry.boundingBox!.min.x;
+  if (kind === "d6") {
+    const half = drawn / 2;
+    return new CANNON.Box(new CANNON.Vec3(half, half, half));
+  }
   const xs = shape.vertices.map((v) => v.x);
   const fit = Math.min(1, drawn / (Math.max(...xs) - Math.min(...xs)));
-  return new CANNON.ConvexPolyhedron({ vertices: shape.vertices.map((v) => new CANNON.Vec3(v.x * fit, v.y * fit, v.z * fit)), faces: shape.faces.map((face) => [...face]) });
+  const polyFaces = kind === "d12" ? mergedPolyFaces(shape.vertices, shape.faces) : shape.faces.map((face) => [...face]);
+  return new CANNON.ConvexPolyhedron({
+    vertices: shape.vertices.map((v) => new CANNON.Vec3(v.x * fit, v.y * fit, v.z * fit)),
+    faces: polyFaces,
+  });
 }
 
 // What the dice are made of: how they take the light. Resin is the Gilded

@@ -103,6 +103,7 @@ function YouAtTheTable({ session }: { session: Session }) {
           <option value="chat">Chat only (faster)</option>
         </select>
       </SettingRow>
+      <Toggle label="Dice trails" hint="Themed particle trails and bounce effects behind rolling 3D dice on this screen." setting="dice-trails" checked={settings.trails !== false} onChange={(on) => diceStore.update({ trails: on })} />
       <SettingRow label="Token effects (this screen)" hint="Follow the table setting, or reduce animated token effects on your screen.">
         <select value={settings.tokenEffectsLocal ?? ""} onChange={(event) => diceStore.update({ tokenEffectsLocal: event.target.value as "" | "full" | "icons" | "off" })} aria-label="Token effects override" data-setting="token-effects-local">
           <option value="">Follow the table</option>

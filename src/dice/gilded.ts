@@ -19,6 +19,15 @@ export const KRAKEN_PAINTED = new Set(["classic", "dragonhide", "starfall", "bon
 export const isGilded = (theme: string): theme is GildedTheme => theme in PROFILES;
 // The Gilded Die's studio: a dark room with a few lit panels, so glass,
 // metal and clearcoat catch bright highlights against deep shadow.
+export function disposeStudio(scene: THREE.Scene) {
+  scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.geometry) mesh.geometry.dispose();
+    const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+    for (const mat of mats) mat.dispose();
+  });
+}
+
 export function studioScene() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#12141a");

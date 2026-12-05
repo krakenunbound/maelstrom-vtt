@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { studioScene } from "./gilded";
+import { disposeStudio, studioScene } from "./gilded";
 import { FATE_FACES, FATE_SIDES, type DiceLook } from "./diceStore";
 import { buildDie, model, type ShapeKind } from "./models";
 import { dicePacks } from "./dicePacks";
@@ -21,7 +21,17 @@ const KINDS: Record<number, { kind: ShapeKind; face: string }> = {
   [FATE_SIDES]: { kind: "d6", face: "+" },
 };
 
+const MAX_CACHE = 64;
 const cache = new Map<string, string>();
+function putCache(key: string, value: string) {
+  if (cache.has(key)) cache.delete(key);
+  cache.set(key, value);
+  while (cache.size > MAX_CACHE) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+    else break;
+  }
+}
 
 // Draws each (look, sides) pair, one renderer for them all; pictures already drawn come from the cache.
 function render(jobs: { look: DiceLook; sides: number }[]): string[] {
@@ -38,8 +48,11 @@ function render(jobs: { look: DiceLook; sides: number }[]): string[] {
       renderer.toneMappingExposure = 1.1;
       const scene = new THREE.Scene();
       const pmrem = new THREE.PMREMGenerator(renderer);
-      scene.environment = pmrem.fromScene(studioScene(), 0.04).texture;
-  scene.environmentIntensity = 1.2;
+      const studio = studioScene();
+      const envTarget = pmrem.fromScene(studio, 0.04);
+      disposeStudio(studio);
+      scene.environment = envTarget.texture;
+      scene.environmentIntensity = 1.2;
       scene.add(new THREE.HemisphereLight("#f7e8cf", "#1a1d22", 1.3));
       const key = new THREE.DirectionalLight("#fff1d6", 2.4);
       key.position.set(-2, 3, 4);
@@ -64,9 +77,10 @@ function render(jobs: { look: DiceLook; sides: number }[]): string[] {
         die.scale.setScalar((job.sides === 6 ? 1.12 : job.sides === 4 ? 1.08 : 1.18) / Math.max(0.2, shell.boundingSphere?.radius ?? 1));
         scene.add(die);
         renderer.render(scene, camera);
-        cache.set(keyOf(job), canvas.toDataURL("image/png"));
+        putCache(keyOf(job), canvas.toDataURL("image/png"));
         scene.remove(die);
       }
+      envTarget.dispose();
       pmrem.dispose();
     } finally {
       renderer.dispose();

@@ -86,6 +86,10 @@ try {
   const ids = await seat.$$eval(".kcard", (cards) => cards.map((card) => card.getAttribute("data-card")));
   assert(["spell:spark-lash", "spell:burning-fan", "spell:ember-ray", "spell:iron-will"].every((id) => ids.includes(id)) && ids.some((id) => id.startsWith("weapon:")), `the wizard's spells and dagger as cards: ${ids.join(", ")}`);
   assert((await seat.getAttribute('[data-card="spell:ember-ray"]', "data-spent")) === "yes", "a 2nd-level spell with no 2nd-level slot is spent");
+  // Multi-cast spell stack: 2 level-1 slots -> 2 stacked cards with a peeking coloured copy behind.
+  assert((await seat.getAttribute('[data-card="spell:burning-fan"]', "data-stack-total")) === "2", "burning fan renders as a 2-card stack");
+  assert((await seat.getAttribute('[data-card="spell:burning-fan"]', "data-stack-left")) === "2", "burning fan starts with 2 casts left");
+  assert((await seat.getAttribute('[data-card="spell:burning-fan"] [data-stack-copy="1"]', "data-copy-spent")) === "no", "backing card starts coloured");
   // A spell with its picture shows it (Kindle's, from the handbook).
   await seat.waitForFunction(() => { const img = document.querySelector('[data-card="spell:kindle"] .kcard-art img'); return img && img.complete && img.naturalWidth > 0; }, null, { timeout: 8000 });
   await closeSettings(seat);
@@ -101,6 +105,9 @@ try {
   await seat.screenshot({ path: shot("casting") });
   await seat.waitForFunction(() => document.querySelector('[data-card="spell:burning-fan"] .kcard-sparks') === null, null, { timeout: 4000 });
   assert((await slots()) === 1, "one cast: one slot used");
+  assert((await fan.getAttribute("data-spent")) === "no", "one cast left: top card stays coloured");
+  assert((await fan.getAttribute("data-stack-left")) === "1", "one cast left: stack left is 1");
+  assert((await fan.locator('[data-stack-copy="1"]').getAttribute("data-copy-spent")) === "yes", "one cast used: backing copy turned grey");
   await fan.locator('[data-action="card-cast"]').click();
   await seat.waitForSelector('[data-card="spell:burning-fan"][data-spent="yes"]', { timeout: 5000 });
   assert((await slots()) === 2, "two casts: both slots used");
@@ -114,6 +121,8 @@ try {
   await tool("kraken_cards", { action: "rest", id: wizard.id });
   await seat.waitForSelector('[data-card="spell:burning-fan"][data-spent="no"]', { timeout: 5000 });
   assert((await slots()) === 0, "a long rest gives the slots back");
+  assert((await fan.getAttribute("data-stack-left")) === "2", "a long rest restores the full stack");
+  assert((await fan.locator('[data-stack-copy="1"]').getAttribute("data-copy-spent")) === "no", "a long rest restores colour to backing copies");
 
   // The character sheet's Cards tab: the hand there; Undock puts it in a window of its own (the tab says so),
   // Dock brings it back to the tab.

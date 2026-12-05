@@ -43,7 +43,7 @@ import { DoorMenu } from "./DoorMenu";
 import { MapVideo, isVideoScene } from "./MapVideo";
 import { GM } from "../ui/gmTitle";
 import { PinDefs, PinMedallion, PIN_LOOKS, pinKind } from "./MapPin";
-import { sideColor } from "../ui/accessibility";
+import { reducedMotion, sideColor } from "../ui/accessibility";
 import { EncounterPlacer } from "./EncounterPlacer";
 import { HEX_POINTS, tokenShapeClass, type TokenShape } from "./tokenShape";
 // three.js only loads when a scene has weather.
@@ -194,6 +194,7 @@ export type MapActions = {
   removeDeathMarker?: (id: string) => void;
   clearDeathMarkers?: () => void;
   ct: (action: string, payload?: Record<string, unknown>) => void;
+  bookkeeping?: Session["bookkeeping"];
   // The Effects list's actions (useSession.effects): apply, remove, update, snuff, relight.
   effects?: (action: string, payload?: Record<string, unknown>) => void;
   // Area templates by hand: place, move, remove, clear (useSession.template).
@@ -1089,23 +1090,27 @@ function MapViewInner({
   const [pullWaiting, setPullWaiting] = useState<import("../session/useSession").ViewPull | null>(null);
   const busyRef = useRef(false);
   busyRef.current = Boolean(drag) || panning;
+  const glideFrame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(glideFrame.current), []);
   function glideTo(pull: import("../session/useSession").ViewPull) {
     const element = viewport.current;
     if (!element) return;
+    cancelAnimationFrame(glideFrame.current);
+    glideFrame.current = 0;
     const rect = cssRect(element);
-    const scale = Math.max(0.02, Math.min(rect.width / pull.width, rect.height / pull.height));
+    const scale = clampScale(Math.min(rect.width / pull.width, rect.height / pull.height));
     const target = { x: rect.width / 2 - pull.x * scale, y: rect.height / 2 - pull.y * scale, scale };
     const start = cameraRef.current;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (still) return setCamera(target);
+    if (reducedMotion()) return setCamera(target);
     const began = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, (now - began) / 600);
       const ease = 1 - (1 - t) ** 3;
       setCamera({ x: start.x + (target.x - start.x) * ease, y: start.y + (target.y - start.y) * ease, scale: start.scale + (target.scale - start.scale) * ease });
-      if (t < 1) requestAnimationFrame(step);
+      if (t < 1) glideFrame.current = requestAnimationFrame(step);
+      else glideFrame.current = 0;
     };
-    requestAnimationFrame(step);
+    glideFrame.current = requestAnimationFrame(step);
   }
   useEffect(() => {
     // Each pull once, and only while it is news (a map window opened later does not replay an old one).
@@ -1824,10 +1829,29 @@ function MapViewInner({
         if (touches.current.size < 2) pinch.current = null;
       }}
       onPointerCancelCapture={(event) => {
-        // A drag the system took away (a touch turned into a scroll, the window lost): the token stays where it was.
-        if (drag && drag.pointerId === event.pointerId) setDrag(null);
+        // A drag the system took away (a touch turned into a scroll, the window lost): cancel active pointer gestures cleanly.
+        const pid = event.pointerId;
+        if (drag && drag.pointerId === pid) setDrag(null);
+        if (pan.current?.id === pid) {
+          pan.current = null;
+          setPanning(false);
+        }
+        if (measure?.pointerId === pid) setMeasure(null);
+        if (stroke?.pointerId === pid) setStroke(null);
+        if (box?.pointerId === pid) setBox(null);
+        if (tplDrag?.pointerId === pid) setTplDrag(null);
+        if (tplMove?.pointerId === pid) setTplMove(null);
+        if (wallDrag?.pointerId === pid) setWallDrag(null);
+        if (gridDrag?.pointerId === pid) setGridDrag(null);
+        if (resizing?.pointerId === pid) setResizing(null);
+        if (boxDrag.current?.pointerId === pid) boxDrag.current = null;
+        if (tileDrag.current?.pointerId === pid) {
+          tileDrag.current = null;
+          setTileDraft(null);
+        }
+        if (paintStroke.current?.pointerId === pid) paintStroke.current = null;
         if (event.pointerType !== "touch") return;
-        touches.current.delete(event.pointerId);
+        touches.current.delete(pid);
         if (touches.current.size < 2) pinch.current = null;
       }}
       onPointerDown={(event) => {
@@ -2423,7 +2447,7 @@ function MapViewInner({
           const at = worldAt(cssX(event.clientX), cssY(event.clientY));
           const hit = tokenAt(at);
           const target = entryFor(hit);
-          let used: { recordId: string; entryId: string; kind: string; name: string; weapon: string; id?: string };
+          let used: { recordId: string; entryId: string; kind: string; name: string; weapon: string; item?: string; use?: boolean; spent?: boolean; id?: string };
           try {
             used = JSON.parse(card) as typeof used;
           } catch {
@@ -2434,7 +2458,18 @@ function MapViewInner({
               setHint(why);
               window.setTimeout(() => setHint((now) => (now === why ? "" : now)), 4000);
             };
-            if (!used.entryId) refuse("Your character is not in the fight: add them to the combat tracker first.");
+            if (used.kind === "item" && used.use) {
+              if (!hit) refuse("Drop the item on a creature's token.");
+              else {
+                setHint("");
+                void actions.bookkeeping?.(used.recordId, "use", { item: used.item || used.name }).catch(() => undefined);
+                window.dispatchEvent(new CustomEvent("kraken-card-used", { detail: used.id ?? "" }));
+              }
+            } else if (used.kind !== "spell" && used.kind !== "weapon") {
+              refuse("Turn that card over to read or use it from the hand.");
+            } else if (used.kind === "spell" && used.spent) {
+              refuse(`No spell slot left for ${used.name}.`);
+            } else if (!used.entryId) refuse("Your character is not in the fight: add them to the combat tracker first.");
             else if (!hit && used.kind === "spell" && at) {
               // A spell dropped on open ground: its area's template there (a Fireball's centre), then cast at everyone inside.
               setHint("");

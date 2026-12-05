@@ -37,6 +37,7 @@ function cleanPrefs(input, before, lookOf) {
     if (look) out[set] = look;
   }
   if (typeof input.show === "boolean") out.show = input.show;
+  if (typeof input.trails === "boolean") out.trails = input.trails;
   if (typeof input.sound === "boolean") out.sound = input.sound;
   // When their turn comes round: a bell, and a banner across their screen.
   if (typeof input.turnSound === "boolean") out.turnSound = input.turnSound;
@@ -102,7 +103,7 @@ function cleanPrefs(input, before, lookOf) {
   if (input.ui && typeof input.ui === "object") {
     const ui = { ...(out.ui ?? {}) };
     for (const [name, value] of Object.entries(input.ui)) {
-      if (!/^kraken-[\w:.\-]{1,110}$/.test(name) || /^kraken-(signin:|recent-games|chat-draft)/.test(name)) continue;
+      if (!/^kraken-[\w:.\-%]{1,110}$/.test(name) || /^kraken-(signin:|recent-games|chat-draft|dice$)/.test(name)) continue;
       if (value === null) delete ui[name];
       else if (typeof value === "string" && value.length <= 20000) ui[name] = value;
     }

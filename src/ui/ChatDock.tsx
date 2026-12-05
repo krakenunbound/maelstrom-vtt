@@ -547,8 +547,11 @@ function ExternalTower({ session, on, drop, title, towerRef, onToggle }: { sessi
       window.removeEventListener("keydown", away);
     };
   }, [menu]);
+  const dragCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => dragCleanup.current?.(), []);
   const grab = (event: React.PointerEvent) => {
     if (event.button !== 0) return;
+    dragCleanup.current?.();
     const start = { x: cssX(event.clientX), y: cssY(event.clientY), left: place.x, top: place.y };
     let moved = false;
     let last = place;
@@ -561,15 +564,26 @@ function ExternalTower({ session, on, drop, title, towerRef, onToggle }: { sessi
       last = { ...towerFits(start.left + cssX(next.clientX) - start.x, start.top + cssY(next.clientY) - start.y), locked: false };
       setPlaceState(last);
     };
-    const up = () => {
+    const cleanup = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      if (dragCleanup.current === cleanup) dragCleanup.current = null;
+    };
+    const cancel = () => {
+      cleanup();
+      setDragging(false);
+    };
+    const up = () => {
+      cleanup();
       setDragging(false);
       if (!moved) return onToggle();
       setPlace(last);
     };
+    dragCleanup.current = cleanup;
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
   };
   const openMenu = (event: React.MouseEvent) => {
     event.preventDefault();
@@ -769,7 +783,16 @@ export function ChatDock({ session }: { session: Session }) {
   const suggestions: Command[] = typedCommand ? mineCommands.filter((command) => command.names.some((name) => name.startsWith(typedCommand[1].toLowerCase()))) : [];
   // The name being typed, finished: "/wh" is /whisper, "/w" stays /w.
   const finish = (command: Command) => command.names.find((name) => typedCommand && name.startsWith(typedCommand[1].toLowerCase())) ?? command.names[0];
-  const lastWhisperFrom = [...session.chat].reverse().find((line) => line.to && line.id !== session.selfId)?.from ?? null;
+  const myNames = new Set(
+    [
+      session.players.find((seat) => seat.id === session.selfId)?.name ?? "",
+      ...(session.role === "dm" ? ["GM", "Game Master"] : []),
+      ...voices,
+    ]
+      .filter(Boolean)
+      .map((name) => name.toLowerCase()),
+  );
+  const lastWhisperFrom = [...session.chat].reverse().find((line) => line.to && line.id !== session.selfId && !myNames.has(String(line.from ?? "").toLowerCase()))?.from ?? null;
   const traySize = Math.round(29 * Math.min(1.6, Math.max(0.6, diceSettings.tray ?? 1)));
   const trayArt = useTrayArt(mine);
   const trayDie = (sides: number, size: number) =>
@@ -1136,10 +1159,13 @@ export function ChatDock({ session }: { session: Session }) {
     view.addEventListener("pointercancel", up);
   };
 
+  const stretchCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => stretchCleanup.current?.(), []);
   // Stretch the chat from its top-right corner: up for taller, right for wider.
   const stretch = (event: React.PointerEvent) => {
     if (event.button !== 0 || !dock.current) return;
     event.preventDefault();
+    stretchCleanup.current?.();
     // In CSS pixels (a player's UI scale zooms the page).
     const start = { x: cssX(event.clientX), y: cssY(event.clientY), w: dock.current.offsetWidth, h: dock.current.offsetHeight };
     const room = cssRect(dock.current.parentElement);
@@ -1148,9 +1174,14 @@ export function ChatDock({ session }: { session: Session }) {
       const h = Math.round(Math.min((room?.height ?? window.innerHeight / pageZoom()) - 24, Math.max(220, start.h - (cssY(moveEvent.clientY) - start.y))));
       setSize({ w, h });
     };
-    const up = () => {
+    const cleanup = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      if (stretchCleanup.current === cleanup) stretchCleanup.current = null;
+    };
+    const up = () => {
+      cleanup();
       setSize((now) => {
         try {
           window.localStorage.setItem("kraken-chat-size", JSON.stringify(now));
@@ -1160,8 +1191,10 @@ export function ChatDock({ session }: { session: Session }) {
         return now;
       });
     };
+    stretchCleanup.current = cleanup;
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
   const resetSize = () => {
     setSize(null);

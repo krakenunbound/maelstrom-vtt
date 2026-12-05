@@ -1108,13 +1108,13 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (options.paused !== wasPaused) addChat({ id: "table", from: "Table", text: options.paused ? "The GM has paused the game." : "The game goes on.", at: Date.now(), kind: "story" });
     onChange("table");
     // What tokens show (names, health) and how distance counts are in each seat's map.
-    if (["diagonal", "healthNpc", "healthPc", "healthGm", "names", "effectsGm", "effectsNpc", "effectsPc", "partyVision"].some((key) => key in next)) sendMaps();
+    if (["diagonal", "healthNpc", "healthPc", "healthGm", "names", "effectsGm", "effectsNpc", "effectsPc", "partyVision", "woundCategories", "healthColors"].some((key) => key in next)) sendMaps();
     // What players see on the party sheet (FG's PSMN, PSIN): every seat's view again.
     if (["partyDetails", "partyCarried"].some((key) => key in next)) sendParty();
     // A bookkeeping switch changed: the load's effects (and the games whose rules count the load) follow.
     if ("bookkeeping" in next && bookkeepingApi) void bookkeepingApi.switched(wasBooks, options.bookkeeping).catch(() => undefined);
-    // What the tracker shows players of the creatures' health follows the same option.
-    if (["healthNpc", "healthPc", "skipDead"].some((key) => key in next)) sendCombat();
+    // What the tracker shows players of the creatures' health and turn order follows the same options.
+    if (["healthNpc", "healthPc", "skipDead", "ctHealthPc", "ctHealthNpc", "turnOrder", "woundCategories", "healthColors"].some((key) => key in next)) sendCombat();
     // The turn timer set or changed, or the game paused or going on again: the turn now running starts its count
     // again, on every seat.
     // A game option kept in the Game Settings record (C&C's SIEGE options): written there, where its rules read it.
@@ -1693,11 +1693,13 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (before === undefined || before === hurt) continue;
       const amount = hurt - before;
       const pc = Boolean(token.owner) || record?.type === "character";
+      const ally = pc || token.faction === "friend";
       for (const [ws, client] of clients) {
         if (client.role !== "dm") {
           if (token.hidden) continue;
-          const shows = pc || token.faction === "friend" || (token.owner !== "" && token.owner === client.name) ? "numbers" : (options.healthNpc ?? "dot");
-          if (shows !== "numbers") continue;
+          const mine = token.owner !== "" && token.owner === client.name;
+          const allowed = mine || (ally ? options.healthPc !== "off" && (options.ctHealthPc ?? "detailed") === "detailed" : options.healthNpc !== "off" && (options.ctHealthNpc ?? "status") === "detailed");
+          if (!allowed) continue;
         }
         send(ws, { type: "float", tokenId: token.id, amount: -amount });
       }
@@ -3220,7 +3222,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         // FG's other dice sets: the GM's NPC dice, and damage dice.
         const npc = diceLook(msg.looks?.npc);
         const damage = diceLook(msg.looks?.damage);
-        client.hand = { throw: diceThrow(msg.throw), look, looks: npc || damage ? { npc, damage } : client.hand?.looks ?? null, at: Date.now() };
+        client.hand = { throw: diceThrow(msg.throw), look, looks: msg.looks !== undefined ? (npc || damage ? { npc, damage } : null) : client.hand?.looks ?? null, at: Date.now() };
       }
 
       if (!client.joined) {

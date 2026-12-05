@@ -120,14 +120,14 @@ export const PRESETS: ({ name: string } & DiceLook)[] = [
   set("Classic Ruby", { theme: "classic", body: "#9d2136", ink: "#f9e7c1", material: "design", effect: "spark" }),
   set("Gilded", { theme: "gilded", body: "#e2b34a", ink: "#3a2412", material: "design", effect: "spark", font: "engrave" }),
   set("Emerald Cut", { theme: "emerald", body: "#12a265", ink: "#f8efb4", material: "design", effect: "aura", font: "metal" }),
-  set("Frostcrystal", { theme: "frost", body: "#c5ecff", ink: "#123044", material: "design", effect: "aura" }),
+  set("Frostcrystal", { theme: "frost", body: "#c5ecff", ink: "#123044", material: "design", effect: "frost" }),
   set("Obsidian Glass", { theme: "obsidian", body: "#12141c", ink: "#dbe7ff", material: "design", effect: "aura", font: "glow" }),
   set("Dragonhide", { theme: "dragonhide", body: "#245b3b", ink: "#f5d99d", material: "design", effect: "embers" }),
   set("Bloodstone", { theme: "bloodstone", body: "#4c1224", ink: "#ffd7a1", material: "design", effect: "spark", font: "metal" }),
   set("Ancient Bone", { theme: "bone", body: "#d8c49c", ink: "#3a281d", material: "design", effect: "wisp", font: "engrave" }),
   set("Leviathan", { theme: "leviathan", body: "#126d73", ink: "#dcfff5", material: "design", effect: "aura" }),
   set("Magma Vein", { theme: "magma", body: "#541d20", ink: "#ffd26f", material: "design", effect: "embers", font: "glow" }),
-  set("Starfall", { theme: "starfall", body: "#101c4c", ink: "#e8f3ff", material: "design", effect: "aura", font: "glow" }),
+  set("Starfall", { theme: "starfall", body: "#101c4c", ink: "#e8f3ff", material: "design", effect: "sparkles", font: "glow" }),
   set("Arcane Seal", { theme: "arcane", body: "#1a0d36", ink: "#f0d78c", material: "design", effect: "charge", font: "glow" }),
   set("Voidglass", { theme: "void", body: "#0c0714", ink: "#ead9ff", material: "design", effect: "wisp", font: "glow" }),
   set("Champion", { theme: "hero", body: "#e7edf4", ink: "#8a5a18", material: "design", effect: "holy", font: "metal" }),
@@ -146,8 +146,8 @@ export const PRESETS: ({ name: string } & DiceLook)[] = [
   set("Arcane Pearl", { theme: "swirl", body: "#4b2a7a", accent: "#4fd6d0", ink: "#f4e9ff", material: "pearl", effect: "arcane", font: "runic" }),
   set("Obsidian", { theme: "classic", body: "#17121c", ink: "#c9a2ff", material: "glass", effect: "shadow" }),
   set("Carrara", { theme: "marble", body: "#ece8e1", accent: "#6d6a73", ink: "#1f2a44", material: "stone", font: "runic" }),
-  set("Oak and Iron", { theme: "wood", body: "#8a5a2f", accent: "#3c2412", ink: "#f1dfb8", material: "wood", font: "bold" }),
-  set("Rune Steel", { theme: "runes", body: "#5a6470", accent: "#7fe7ff", ink: "#e9f6ff", material: "metal", effect: "glow", font: "runic" }),
+  set("Oak and Iron", { theme: "wood", body: "#8a5a2f", accent: "#3c2412", ink: "#f1dfb8", material: "wood", effect: "spark", font: "bold" }),
+  set("Rune Steel", { theme: "runes", body: "#5a6470", accent: "#7fe7ff", ink: "#e9f6ff", material: "metal", effect: "arcane", font: "runic" }),
   set("Kraken Deep", { theme: "speckle", body: "#0f3b44", accent: "#4fd6d0", ink: "#f2d08d", effect: "sparkles" }),
 ];
 
@@ -163,11 +163,11 @@ export const PRESETS: ({ name: string } & DiceLook)[] = [
 export const altHeld = (event: { altKey: boolean }) => event.altKey && settings.useAlt !== false;
 // A dice set's drag (FG's dice skin): its whole look.
 export const DICE_LOOK_DRAG = "text/kraken-dice-look";
-export type DiceSettings = { show: boolean; sound: boolean; volume: number; tray: number; roll: number; look: DiceLook; npc: DiceLook | null; damage: DiceLook | null; color: string | null; turnSound: boolean; turnBanner: boolean; turnCard?: boolean; readAloud?: boolean; whisperSound?: boolean; manualDice?: boolean; turnFocus?: "on" | "select" | "off"; tokenFloats?: boolean; speechBubbles?: boolean; speechSeconds?: number; useAlt?: boolean; effectsShort?: boolean; reopenWindows?: boolean; toastCombat?: number; toastInterface?: number; combatList?: number; themeOverride?: string; sheetStyle?: string; tokenEffectsLocal?: "" | "full" | "icons" | "off"; diceInChatLocal?: boolean | null; towerExternalLocal?: boolean | null; textSize?: number; reduceMotion?: "system" | "on" | "off"; colorSafe?: boolean; firstRun?: Record<string, { done?: string[]; hidden?: boolean }> };
+export type DiceSettings = { show: boolean; trails?: boolean; sound: boolean; volume: number; tray: number; roll: number; look: DiceLook; npc: DiceLook | null; damage: DiceLook | null; color: string | null; turnSound: boolean; turnBanner: boolean; turnCard?: boolean; readAloud?: boolean; whisperSound?: boolean; manualDice?: boolean; turnFocus?: "on" | "select" | "off"; tokenFloats?: boolean; speechBubbles?: boolean; speechSeconds?: number; useAlt?: boolean; effectsShort?: boolean; reopenWindows?: boolean; toastCombat?: number; toastInterface?: number; combatList?: number; themeOverride?: string; sheetStyle?: string; tokenEffectsLocal?: "" | "full" | "icons" | "off"; diceInChatLocal?: boolean | null; towerExternalLocal?: boolean | null; textSize?: number; reduceMotion?: "system" | "on" | "off"; colorSafe?: boolean; firstRun?: Record<string, { done?: string[]; hidden?: boolean }> };
 export type DiceSet = "look" | "npc" | "damage";
 type SettingsPatch = Partial<Omit<DiceSettings, "look" | "npc" | "damage">> & { look?: Partial<DiceLook>; npc?: Partial<DiceLook> | null; damage?: Partial<DiceLook> | null };
 const { name: _first, ...firstLook } = PRESETS.find((preset) => preset.name === "Classic Ruby") ?? PRESETS[0];
-const DEFAULTS: DiceSettings = { show: true, sound: true, volume: 0.7, tray: 1, roll: 1, look: firstLook, npc: null, damage: null, color: null, turnSound: true, turnBanner: true };
+const DEFAULTS: DiceSettings = { show: true, trails: true, sound: true, volume: 0.7, tray: 1, roll: 1, look: firstLook, npc: null, damage: null, color: null, turnSound: true, turnBanner: true };
 
 // A look from another seat (or an older one) with whatever it leaves out filled in.
 export function fullLook(look: Partial<DiceLook>): DiceLook {
@@ -209,13 +209,14 @@ const keep = () => {
 };
 // The GM's app, which keeps these for this person (set when the seat is taken).
 let sink: ((patch: Record<string, unknown>) => void) | null = null;
-const SERVER_KEYS = ["show", "sound", "volume", "tray", "roll", "look", "npc", "damage", "color", "turnSound", "turnBanner", "turnCard", "readAloud", "whisperSound", "manualDice", "turnFocus", "tokenFloats", "speechBubbles", "speechSeconds", "useAlt", "effectsShort", "reopenWindows", "toastCombat", "toastInterface", "combatList", "themeOverride", "sheetStyle", "tokenEffectsLocal", "diceInChatLocal", "towerExternalLocal", "textSize", "reduceMotion", "colorSafe", "firstRun"] as const;
+const SERVER_KEYS = ["show", "trails", "sound", "volume", "tray", "roll", "look", "npc", "damage", "color", "turnSound", "turnBanner", "turnCard", "readAloud", "whisperSound", "manualDice", "turnFocus", "tokenFloats", "speechBubbles", "speechSeconds", "useAlt", "effectsShort", "reopenWindows", "toastCombat", "toastInterface", "combatList", "themeOverride", "sheetStyle", "tokenEffectsLocal", "diceInChatLocal", "towerExternalLocal", "textSize", "reduceMotion", "colorSafe", "firstRun"] as const;
 const forServer = (from: Partial<DiceSettings>) => Object.fromEntries(SERVER_KEYS.filter((key) => from[key] !== undefined).map((key) => [key, from[key]]));
 function adopt(saved: Record<string, unknown>) {
   const look = saved.look && typeof saved.look === "object" ? fullLook(saved.look as Partial<DiceLook>) : DEFAULTS.look;
   const other = (value: unknown) => (value && typeof value === "object" ? fullLook(value as Partial<DiceLook>) : null);
   settings = {
     show: typeof saved.show === "boolean" ? saved.show : DEFAULTS.show,
+    trails: typeof saved.trails === "boolean" ? saved.trails : true,
     sound: typeof saved.sound === "boolean" ? saved.sound : DEFAULTS.sound,
     volume: typeof saved.volume === "number" ? saved.volume : DEFAULTS.volume,
     tray: typeof saved.tray === "number" ? saved.tray : DEFAULTS.tray,
@@ -336,8 +337,8 @@ function clamp(value: number, low: number, high: number) {
 export function throwIntent(): { throw?: DiceThrow; look: DiceLook; looks?: { npc?: DiceLook; damage?: DiceLook } } {
   const now = performance.now();
   const look = settings.look;
-  // The other sets go along; the host picks the one the roll is (a creature's, damage).
-  const looks = settings.npc || settings.damage ? { looks: { ...(settings.npc ? { npc: settings.npc } : {}), ...(settings.damage ? { damage: settings.damage } : {}) } } : {};
+  // The other sets go along (including empty when cleared, so the host drops any previous override).
+  const looks = { looks: { ...(settings.npc ? { npc: settings.npc } : {}), ...(settings.damage ? { damage: settings.damage } : {}) } };
   if (explicitThrow && now - explicitThrow.at < 1500) {
     const value = explicitThrow.value;
     explicitThrow = null;

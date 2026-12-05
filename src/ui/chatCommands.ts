@@ -31,7 +31,7 @@ export type CommandContext = {
 
 export type Command = { names: string[]; args: string; help: string; group: "Dice" | "Talk" | "GM" | "Screen"; gm?: boolean; run: (rest: string, context: CommandContext) => void };
 
-const WINDOWS: Record<string, { kind: WindowKind; title: string }> = {
+const WINDOWS: Record<string, { kind: WindowKind; title: string; gm?: boolean }> = {
   characters: { kind: "characters", title: "Characters" },
   character: { kind: "characters", title: "Characters" },
   party: { kind: "party", title: "Party Sheet" },
@@ -44,9 +44,9 @@ const WINDOWS: Record<string, { kind: WindowKind; title: string }> = {
   dice: { kind: "dice", title: "Dice" },
   sound: { kind: "sound", title: "Sound" },
   sounds: { kind: "sound", title: "Sound" },
-  decal: { kind: "decals", title: "Background Decal" },
-  wallpaper: { kind: "wallpapers", title: "Desktop Wallpaper" },
-  gmicon: { kind: "gmicons", get title() { return GM("GM Icon"); } },
+  decal: { kind: "decals", title: "Background Decal", gm: true },
+  wallpaper: { kind: "wallpapers", title: "Desktop Wallpaper", gm: true },
+  gmicon: { kind: "gmicons", get title() { return GM("GM Icon"); }, gm: true },
 };
 
 // "/rollon Rumours -d 2d6 -c Col1 -hide": the table's name and its flags, in any
@@ -362,8 +362,12 @@ export const COMMANDS: Command[] = [
     help: `Open a window: ${Object.keys(WINDOWS).join(", ")}`,
     group: "Screen",
     run: (rest, context) => {
+      const gm = context.session.role === "dm";
       const found = WINDOWS[rest.trim().toLowerCase()];
-      if (!found) return context.session.note(`Windows: ${Object.keys(WINDOWS).join(", ")}.`);
+      if (!found || (found.gm && !gm)) {
+        const names = Object.entries(WINDOWS).filter(([, spec]) => gm || !spec.gm).map(([name]) => name);
+        return context.session.note(`Windows: ${names.join(", ")}.`);
+      }
       context.openWindow(found.kind, found.title);
     },
   },
@@ -373,8 +377,12 @@ export const COMMANDS: Command[] = [
     help: "Close a window",
     group: "Screen",
     run: (rest, context) => {
+      const gm = context.session.role === "dm";
       const found = WINDOWS[rest.trim().toLowerCase()];
-      if (!found) return context.session.note(`Windows: ${Object.keys(WINDOWS).join(", ")}.`);
+      if (!found || (found.gm && !gm)) {
+        const names = Object.entries(WINDOWS).filter(([, spec]) => gm || !spec.gm).map(([name]) => name);
+        return context.session.note(`Windows: ${names.join(", ")}.`);
+      }
       context.closeWindow(found.kind);
     },
   },

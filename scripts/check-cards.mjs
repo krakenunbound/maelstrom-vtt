@@ -194,13 +194,34 @@ try {
   // AD&D 2E: spells per day by class (spellcasting), not 5E's slots: a mage's one 1st-level spell is a card to cast
   // until it is used (it read as spent, and Magic Missile was refused).
   {
-    const { cardsFor: cards2e } = await import("../shared/cards/cards.mjs");
+    const { cardsFor: cards2e, restChanges } = await import("../shared/cards/cards.mjs");
     const mage = { spells: ["Magic Missile"], spellcasting: [{ class: "Mage", kind: "arcane", perday: [1, 0, 0], used: [0, 0, 0] }] };
     const book = [{ name: "Magic Missile", data: { level: 1, school: "Evocation" } }];
     const fresh = cards2e(mage, book)[0];
-    assert(fresh.spent === false && fresh.slot === 1 && fresh.pool?.max === 1, `a 2E mage's spell, unused: ${JSON.stringify(fresh)}`);
+    assert(fresh.spent === false && fresh.slot === 1 && fresh.pool?.max === 1 && fresh.copies?.total === 1 && fresh.copies?.left === 1, `a 2E mage's spell, unused: ${JSON.stringify(fresh)}`);
     mage.spellcasting[0].used = [1, 0, 0];
-    assert(cards2e(mage, book)[0].spent === true, "cast once: spent");
+    const usedUp = cards2e(mage, book)[0];
+    assert(usedUp.spent === true && usedUp.copies?.used === 1 && usedUp.copies?.left === 0, "cast once: spent");
+    assert(restChanges(mage).some((c) => c.path === "spellcasting.0.used"), "restChanges clears 2E spellcasting.used");
+
+    // Multi-copy spell stacks: 3 Fireball casts before a long rest (5E slot pool & 2E memorized copies).
+    const wizard5e = { spells: ["Fireball"], slots: { l3: { max: 3, used: 0 } } };
+    const fbBook = [{ name: "Fireball", data: { level: 3, school: "Evocation" } }];
+    let fb = cards2e(wizard5e, fbBook)[0];
+    assert(fb.copies?.total === 3 && fb.copies?.used === 0 && fb.copies?.left === 3 && !fb.spent, `3 Fireball cards fresh: ${JSON.stringify(fb.copies)}`);
+    wizard5e.slots.l3.used = 1;
+    fb = cards2e(wizard5e, fbBook)[0];
+    assert(fb.copies?.total === 3 && fb.copies?.used === 1 && fb.copies?.left === 2 && !fb.spent, `1 cast: 1 greyed in back, 2 coloured on top: ${JSON.stringify(fb.copies)}`);
+    wizard5e.slots.l3.used = 3;
+    fb = cards2e(wizard5e, fbBook)[0];
+    assert(fb.copies?.total === 3 && fb.copies?.used === 3 && fb.copies?.left === 0 && fb.spent, `3 casts: all 3 greyed out: ${JSON.stringify(fb.copies)}`);
+    assert(restChanges(wizard5e).some((c) => c.path === "slots.l3.used" && c.value === 0), "long rest restores 5E slots");
+
+    // Memorized copies (AD&D 2E): 3 copies memorized, 2 cast today -> 1 left; rest clears spellrows cast.
+    const memoMage = { spells: ["Fireball"], spellcasting: [{ class: "Mage", kind: "arcane", perday: [4, 3, 3], used: [0, 0, 2] }], spellrows: { r1: { name: "Fireball", memorized: 3, cast: 2 } } };
+    const mfb = cards2e(memoMage, fbBook)[0];
+    assert(mfb.copies?.total === 3 && mfb.copies?.used === 2 && mfb.copies?.left === 1 && !mfb.spent, `2E memorized stack: ${JSON.stringify(mfb.copies)}`);
+    assert(restChanges(memoMage).some((c) => c.path === "spellrows.r1.cast" && c.value === 0), "long rest clears 2E spellrows cast");
   }
 
   console.log(`check-cards: ${passed} checks passed`);

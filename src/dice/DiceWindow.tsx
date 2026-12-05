@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Session } from "../session/useSession";
 import { dicePacks } from "./dicePacks";
 import type { DiceKind } from "./models";
@@ -31,15 +31,27 @@ type Shown = { name: string; family?: string } & DiceLook;
 const nameIn = (all: Shown[], look: DiceLook) => all.find((preset) => sameLook(look, preset))?.name ?? null;
 
 // 3D pictures of dice (the tray's renderer), drawn when the window opens.
-function usePictures<T>(load: () => Promise<T>, key: string, empty: T) {
+function usePictures<T>(load: () => Promise<T>, key: string, empty: T, delay = 0) {
   const [pictures, setPictures] = useState<T>(empty);
+  const loaded = useRef(false);
   useEffect(() => {
     let live = true;
-    void load()
-      .then((result) => live && setPictures(result))
-      .catch(() => undefined);
+    const run = () => {
+      loaded.current = true;
+      void load()
+        .then((result) => live && setPictures(result))
+        .catch(() => undefined);
+    };
+    if (!delay || !loaded.current) {
+      run();
+      return () => {
+        live = false;
+      };
+    }
+    const timer = window.setTimeout(run, delay);
     return () => {
       live = false;
+      window.clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
@@ -137,7 +149,7 @@ export function DiceWindow({ session }: { session: Session }) {
     return current ? current.family || current.name : null;
   });
   const [group, setGroup] = useState(groups.find((item) => item.sets.includes(nameOf(look) ?? ""))?.name ?? "All");
-  const tray = usePictures(() => import("./trayArt").then(({ renderTray }) => renderTray(look)), JSON.stringify(look), {} as Record<number, string>);
+  const tray = usePictures(() => import("./trayArt").then(({ renderTray }) => renderTray(look)), JSON.stringify(look), {} as Record<number, string>, 120);
   const sets = usePictures(() => import("./trayArt").then(({ renderSets }) => renderSets(all.map(lookOf))), `sets|${packs.map((pack) => `${pack.id}:${pack.sets.length}`).join(",")}`, [] as string[]);
   const name = nameOf(look);
   const shown = all.map((preset, index) => ({ preset, picture: sets[index], index })).filter(({ index }) => group === "All" || groupOf[index] === group);
@@ -349,6 +361,7 @@ export function DiceWindow({ session }: { session: Session }) {
         <Toggle label="3D dice" hint="Dice roll across the table on this screen." checked={settings.show} onChange={(on) => diceStore.update({ show: on })} attrs={{ "data-dice": "show" }} />
         {settings.show ? (
           <>
+            <Toggle label="Dice trails" hint="Themed particle trails, bounce sparks and settle rings as dice roll." checked={settings.trails !== false} onChange={(on) => diceStore.update({ trails: on })} setting="dice-trails" attrs={{ "data-dice": "trails" }} />
             <Chips<DiceQuality>
               label="3D quality"
               items={[

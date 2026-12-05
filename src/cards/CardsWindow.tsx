@@ -4,6 +4,7 @@ import { Icon } from "../ui/icons";
 import { cardsFor, SCHOOLS } from "../../shared/cards/cards.mjs";
 import { cardsStore } from "./cardsStore";
 import { useWindows } from "../ui/Windows";
+import { cssRect } from "../ui/pageZoom";
 import "./cards.css";
 
 // Ability cards: a character's spells and weapons laid out as cards, the way
@@ -115,17 +116,29 @@ export function CardsWindow({ session, characterId }: { session: Session; charac
 function Hand({ session, character }: { session: Session; character: TableRecord }) {
   const spells = useMemo(() => Object.values(session.records).filter((record) => record.type === "spell"), [session.records]);
   const cards = useMemo(() => cardsFor(character.data, spells) as Card[], [character.data, spells]);
-  // Cards that just stood up again (a rest): they turn back over one after another.
-  const wasSpent = useRef(new Map<string, boolean>());
+  // Cards that just regained color / stood back up (after a rest): either went from spent -> ready,
+  // or a stacked spell recovered used copies back to color.
+  const prevState = useRef(new Map<string, { spent: boolean; used: number }>());
   const [restored, setRestored] = useState<string[]>([]);
   useEffect(() => {
-    const back = cards.filter((card) => wasSpent.current.get(card.id) && !card.spent).map((card) => card.id);
-    wasSpent.current = new Map(cards.map((card) => [card.id, card.spent]));
-    if (back.length === 0) return;
-    setRestored(back);
-    const timer = window.setTimeout(() => setRestored([]), 600 + back.length * 90);
-    return () => window.clearTimeout(timer);
+    const back = cards
+      .filter((card) => {
+        const before = prevState.current.get(card.id);
+        if (!before) return false;
+        const usedNow = card.copies?.used ?? 0;
+        return (before.spent && !card.spent) || usedNow < before.used;
+      })
+      .map((card) => card.id);
+    prevState.current = new Map(cards.map((card) => [card.id, { spent: card.spent, used: card.copies?.used ?? 0 }]));
+    if (back.length > 0) setRestored(back);
   }, [cards]);
+  // Separate timer effect so subsequent record updates (e.g. another PC resting or rations saving)
+  // never cancel the cleanup and leave cards stuck with `forwards` rotateY(0deg).
+  useEffect(() => {
+    if (restored.length === 0) return;
+    const timer = window.setTimeout(() => setRestored([]), 650 + restored.length * 90);
+    return () => window.clearTimeout(timer);
+  }, [restored]);
   if (cards.length === 0) return <p className="hint cards-empty">{character.name} has nothing to lay out as cards yet.</p>;
   return <HandGroups session={session} character={character} cards={cards} restored={restored} />;
 }
@@ -202,20 +215,24 @@ function FitHand({ children }: { children: React.ReactNode }) {
     const fit = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const room = { w: box.clientWidth - 8, h: box.clientHeight - 8 };
+        const style = getComputedStyle(box);
+        const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+        const padY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+        const room = { w: Math.max(0, box.clientWidth - padX), h: Math.max(0, box.clientHeight - padY) };
         let zoom = 1;
         content.style.zoom = "1";
         for (; zoom > 0.34; zoom = Math.round((zoom - 0.04) * 100) / 100) {
           content.style.zoom = String(zoom);
-          const size = content.getBoundingClientRect();
+          const size = cssRect(content);
           // A fan's rows may run wider than the box (scrollWidth, in the hand's own zoomed pixels).
           const wide = Math.max(size.width, content.scrollWidth * zoom);
-          if (wide <= room.w + 1 && size.height <= room.h + 1) break;
+          const tall = Math.max(size.height, content.scrollHeight * zoom);
+          if (wide <= room.w + 1 && tall <= room.h + 1) break;
         }
         box.dataset.zoom = String(zoom);
         // All in view: no scrollbar (at the smallest step a hand that still does not fit scrolls).
-        const size = content.getBoundingClientRect();
-        box.dataset.fits = String(Math.max(size.width, content.scrollWidth * zoom) <= room.w + 1 && size.height <= room.h + 1);
+        const size = cssRect(content);
+        box.dataset.fits = String(Math.max(size.width, content.scrollWidth * zoom) <= room.w + 1 && Math.max(size.height, content.scrollHeight * zoom) <= room.h + 1);
       });
     };
     const watch = new ResizeObserver(fit);
@@ -246,10 +263,15 @@ function Pips({ pool, higher }: { pool: { max: number; used: number }; higher: b
   );
 }
 
-// One card: front (picture, name, level), back (its words and what it does).
+const MAX_STACK_LAYERS = 5;
+
+// One card (or a stacked deck of copies when a spell can be cast multiple times before a rest):
+// front (picture, name, level), back (its words and what it does), plus peeking corners behind it
+// where used copies turn grey and cycle to the back until a rest restores their colour.
 export function AbilityCard({ session, character, card, index, restoredAt = -1 }: { session: Session; character: TableRecord; card: Card; index: number; restoredAt?: number }) {
   const [flipped, setFlipped] = useState(false);
   const [casting, setCasting] = useState(0);
+  const [cycling, setCycling] = useState(0);
   const [hover, setHover] = useState(false);
   const face = useRef<HTMLDivElement | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
@@ -260,6 +282,29 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
   const acts = card.kind === "spell" || card.kind === "weapon";
   const moving = card.art && card.recordId ? session.recordArtUrl(card.recordId, "card") : "";
 
+  const copies = card.kind === "spell" ? card.copies : null;
+  const stackTotal = copies && copies.total > 1 ? copies.total : 1;
+  const stackUsed = copies ? Math.min(stackTotal, Math.max(0, copies.used)) : card.spent ? 1 : 0;
+  const stackLeft = copies ? Math.max(0, copies.left) : card.spent ? 0 : 1;
+  // Visible stack layers behind the top card (capped so wide pools stay tidy).
+  const visibleLayers = Math.min(stackTotal, MAX_STACK_LAYERS);
+  const backCount = Math.max(0, visibleLayers - 1);
+  // Active (coloured) cards sit on top; used (greyed-out) copies sit at the back of the stack.
+  const activeLayers = card.spent ? 0 : stackLeft > 0 ? Math.min(visibleLayers, Math.max(1, Math.round((stackLeft / stackTotal) * visibleLayers))) : 1;
+  const prevUsed = useRef(stackUsed);
+  const justCast = useRef(0);
+  useEffect(() => {
+    if (stackTotal > 1 && stackUsed > prevUsed.current && !card.spent && Date.now() - justCast.current < 2500) {
+      setCycling(Date.now());
+    }
+    prevUsed.current = stackUsed;
+  }, [stackTotal, stackUsed, card.spent]);
+  useEffect(() => {
+    if (!cycling) return;
+    const timer = window.setTimeout(() => setCycling(0), 560);
+    return () => window.clearTimeout(timer);
+  }, [cycling]);
+
   useEffect(() => {
     if (!casting) return;
     const timer = window.setTimeout(() => setCasting(0), 1400);
@@ -268,7 +313,11 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
   // Used from the map (dropped on a token): it flares here too.
   useEffect(() => {
     const onUsed = (event: Event) => {
-      if ((event as CustomEvent<string>).detail === card.id) setCasting(Date.now());
+      if ((event as CustomEvent<string>).detail === card.id) {
+        const now = Date.now();
+        justCast.current = now;
+        setCasting(now);
+      }
     };
     window.addEventListener("kraken-card-used", onUsed);
     return () => window.removeEventListener("kraken-card-used", onUsed);
@@ -284,7 +333,9 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
   const entry = session.combat.entries.find((item) => item.recordId === character.id);
   const use = (event?: React.MouseEvent) => {
     event?.stopPropagation();
-    setCasting(Date.now());
+    const now = Date.now();
+    justCast.current = now;
+    setCasting(now);
     if (card.kind === "spell") session.ct("cast", { recordId: character.id, power: card.name });
     else session.ct("attack", { recordId: character.id, weapon: card.weapon });
   };
@@ -301,7 +352,7 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
     face.current!.style.setProperty("--tilt-x", `${((event.clientY - box.top) / box.height - 0.5) * -10}deg`);
     face.current!.style.setProperty("--tilt-y", `${((event.clientX - box.left) / box.width - 0.5) * 12}deg`);
   };
-  const classes = ["kcard", flipped ? "flipped" : "", card.spent ? "spent" : "", casting ? "casting" : "", card.concentrating ? "concentrating" : "", restoredAt >= 0 ? "restored" : "", hover ? "hover" : ""].filter(Boolean).join(" ");
+  const classes = ["kcard", stackTotal > 1 ? "kcard-stacked" : "", flipped ? "flipped" : "", card.spent ? "spent" : "", casting ? "casting" : "", cycling ? "cycling" : "", card.concentrating ? "concentrating" : "", restoredAt >= 0 ? "restored" : "", hover ? "hover" : ""].filter(Boolean).join(" ");
   return (
     <div
       ref={face}
@@ -309,10 +360,13 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
       data-card={card.id}
       data-kind={card.kind}
       data-spent={card.spent ? "yes" : "no"}
-      style={{ ["--school" as string]: school.color, ["--i" as string]: index, ["--rest-delay" as string]: `${Math.max(0, restoredAt) * 90}ms` }}
+      data-stack-total={stackTotal}
+      data-stack-used={stackUsed}
+      data-stack-left={stackLeft}
+      style={{ ["--school" as string]: school.color, ["--i" as string]: index, ["--stack-extra" as string]: backCount, ["--rest-delay" as string]: `${Math.max(0, restoredAt) * 90}ms` }}
       role="button"
       tabIndex={0}
-      aria-label={`${card.name}${card.spent ? " (no slot left)" : ""}: turn over`}
+      aria-label={`${card.name}${stackTotal > 1 ? ` (${stackLeft} of ${stackTotal} left)` : ""}${card.spent ? " (no slot left)" : ""}: turn over`}
       onClick={() => setFlipped((value) => !value)}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -329,11 +383,56 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
       onPointerMove={onMove}
       draggable
       onDragStart={(event) => {
-        event.dataTransfer.setData(CARD_DRAG, JSON.stringify({ id: card.id, recordId: character.id, entryId: entry?.id ?? "", kind: card.kind, name: card.name, weapon: card.weapon ?? "" }));
+        event.dataTransfer.setData(
+          CARD_DRAG,
+          JSON.stringify({
+            id: card.id,
+            recordId: character.id,
+            entryId: entry?.id ?? "",
+            kind: card.kind,
+            name: card.name,
+            weapon: card.weapon ?? "",
+            item: "item" in card ? String(card.item ?? "") : "",
+            use: "use" in card ? Boolean(card.use) : false,
+            spent: Boolean(card.spent),
+          }),
+        );
         if (card.recordId) event.dataTransfer.setData("text/kraken-slot", JSON.stringify({ kind: "record", record: card.recordId, label: card.name }));
         event.dataTransfer.effectAllowed = "copy";
       }}
     >
+      {backCount > 0
+        ? Array.from({ length: backCount }, (_, offset) => {
+            // Render deepest card first so closer cards sit cleanly above further ones.
+            const depth = backCount - offset; // backCount .. 1
+            const copySpent = card.spent || depth >= activeLayers;
+            return (
+              <div
+                key={depth}
+                className={`kcard-under${copySpent ? " is-spent" : ""}`}
+                data-stack-copy={depth}
+                data-copy-spent={copySpent ? "yes" : "no"}
+                style={{ ["--depth" as string]: depth }}
+                aria-hidden="true"
+              >
+                <div className="kcard-face kcard-under-face">
+                  <div className="kcard-art">
+                    {still ? <img src={still} alt="" draggable={false} loading="lazy" onError={(event) => (event.currentTarget.style.display = "none")} /> : null}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        : null}
+      {cycling ? (
+        <div key={cycling} className={`kcard-cycle-ghost${flipped ? " from-back" : ""}`} aria-hidden="true">
+          <div className="kcard-face kcard-under-face">
+            <div className="kcard-art">
+              {still ? <img src={still} alt="" draggable={false} /> : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div className="kcard-inner">
         <div className="kcard-face kcard-front">
           <div className="kcard-art">
@@ -346,8 +445,13 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
           <span className="kcard-level" title={card.kind === "weapon" ? "Weapon" : card.kind !== "spell" ? school === SCHOOLS.evocation ? "" : card.kind : card.level ? `Level ${card.level}` : "Cantrip"}>
             {card.kind === "weapon" ? <Icon name="combat" size={14} /> : card.kind !== "spell" ? <Icon name={school.glyph} size={14} /> : card.level || "∞"}
           </span>
+          {stackTotal > 1 ? (
+            <span className={`kcard-stack-badge${stackLeft === 0 ? " empty" : ""}`} data-stack-badge="" title={`${stackLeft} of ${stackTotal} casts left before a rest`}>
+              {stackLeft}/{stackTotal}
+            </span>
+          ) : null}
           {card.concentration ? (
-            <span className="kcard-conc" title="Concentration">
+            <span className={`kcard-conc${stackTotal > 1 ? " with-stack" : ""}`} title="Concentration">
               C
             </span>
           ) : null}
