@@ -407,13 +407,18 @@ export function PlayerMenu({ session, menu, onClose }: { session: Session; menu:
             {menu.name ? <hr /> : null}
           </>
         ) : null}
-        {/* Anyone's own character (the GM's every one): to a file. */}
+        {/* Anyone's own character (the GM's every one): release back to table (player) or export to a file. */}
         {menu.character && session.records[menu.character.id] ? (
           <>
             {!gm ? (
               <p className="player-menu-name" aria-hidden="true">
                 {menu.character.name}
               </p>
+            ) : null}
+            {!gm && me && menu.character.owner.toLowerCase() === me.toLowerCase() ? (
+              <button type="button" role="menuitem" data-menu="release" title="Release this character back to the table so anyone else may look it over and claim it" onClick={done(() => void session.characterOwner(menu.character!.id, "release").catch(() => undefined))}>
+                <Icon name="unlock" size={15} /> Release to the table
+              </button>
             ) : null}
             <button type="button" role="menuitem" data-menu="export-kraken" title="Save this character as a Maelstrom file (.json), to bring into another table" onClick={done(() => exportCharacter(session.records[menu.character!.id], "kraken"))}>
               <Icon name="export" size={15} /> Export (Maelstrom file)

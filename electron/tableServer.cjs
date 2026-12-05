@@ -3693,10 +3693,14 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         return;
       }
 
-      // FG's Character Selection: a player takes a character no one holds.
+      // FG's Character Selection: the GM gives/releases/keeps any character; a player may release their own back to the table.
       if (msg.type === "character-owner") {
         try {
-          if (client.role !== "dm") throw new Error("Only the GM gives, releases or keeps a character.");
+          if (client.role !== "dm") {
+            const target = records.get(text(msg.id, ""));
+            const ownRelease = msg.action === "release" && target && target.type === "character" && target.owner && target.owner === client.name;
+            if (!ownRelease) throw new Error("Only the GM gives, releases or keeps a character.");
+          }
           const record = characterOwner(msg.id, msg.action, msg.player);
           send(ws, { type: "op-result", req: msg.req, ok: true, id: record.id });
         } catch (error) {

@@ -2165,9 +2165,16 @@ textarea.cc-field.tall { min-height: 220px; }
 .charselect-card:not(:disabled):hover { border-color: var(--brass); background: var(--brass-soft); }
 .charselect-card.mine { border-color: var(--brass-dim); }
 .charselect-card.held { opacity: 0.6; cursor: not-allowed; }
-/* A released character: look it over (the card), then Take it. */
+/* A released character: look it over (the card), then Claim it; players can also release their own back. */
 .charselect-item { position: relative; }
-.charselect-take { position: absolute; right: 6px; bottom: 6px; padding: 2px 12px; font-size: 0.8rem; border-color: var(--brass); color: var(--brass); }
+.charselect-take, .charselect-release { position: absolute; right: 6px; bottom: 6px; padding: 2px 12px; font-size: 0.8rem; }
+.charselect-take { border-color: var(--brass); color: var(--brass); }
+.charselect-release { border-color: var(--panel-edge); color: var(--muted); background: rgba(0, 0, 0, 0.35); }
+.charselect-release:hover { border-color: var(--brass); color: var(--ink); }
+.cc-claim-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; margin-bottom: 8px; border: 1px solid var(--brass-dim); border-radius: 6px; background: var(--brass-soft); font-size: 0.84rem; }
+.cc-claim-btn { flex: none; padding: 4px 12px; font-size: 0.82rem; font-weight: 600; border: 1px solid var(--brass); border-radius: 5px; background: var(--brass); color: #1a1408; cursor: pointer; }
+.cc-claim-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.cc-claim-btn:disabled { opacity: 0.6; cursor: wait; }
 .charselect-face { flex: none; width: 58px; height: 58px; border: 1px solid var(--brass-dim); border-radius: 4px; overflow: hidden; background: rgba(0, 0, 0, 0.35); }
 .charselect-face img, .charselect-face video { width: 100%; height: 100%; object-fit: cover; }
 .charselect-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }

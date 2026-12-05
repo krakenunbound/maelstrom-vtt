@@ -13,8 +13,10 @@ import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 // the GM's charselect_host (every character at the table) and a player's
 // charselect_client (every character they may take or hold). Each character is
 // a card: portrait, name, level, and who holds it ("Server" when no one does).
-// A card opens its sheet in its own window; a player takes a card no one holds
-// with a click; another player's is shown but cannot be picked. Along the top,
+// A card opens its sheet in its own window; a released character opens read-only
+// to look over until the player clicks Claim (on the card or inside the sheet);
+// players can also release their own character back to the table without the GM.
+// Another player's card is shown but cannot be picked. Along the top,
 // as FG's list controls: the pencil (edit mode: each card's Export, and the
 // GM's Delete), New character (the Character Wizard), Create (a blank one, in
 // a game that has them), Import (a file; dropping one on the list does the
@@ -53,22 +55,31 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
     : session.roster;
   const shown = cards.filter((entry) => entry.name.toLowerCase().includes(filter.trim().toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
 
-  // A released character (no one holds it) a player may look over first: its sheet opens to read.
+  // A released character (no one holds it) a player may look over first: its sheet opens read-only without claiming it.
   const look = (entry: Card) => onSheet(entry.id, entry.name);
-  const pick = async (entry: Card) => {
+  const pick = (entry: Card) => {
     if (gm || (entry.owner === me && me)) return done(entry.id, entry.name);
     if (entry.owner) return;
     if (session.records[entry.id]) return look(entry);
-    await take(entry);
+    setStatus(`Click Claim to make ${entry.name} yours.`);
   };
   const take = async (entry: Card) => {
-    setStatus(`Taking ${entry.name}…`);
+    setStatus(`Claiming ${entry.name}…`);
     try {
       await session.takeCharacter(entry.id);
       setStatus("");
       done(entry.id, entry.name);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : `Could not take ${entry.name}.`);
+      setStatus(error instanceof Error ? error.message : `Could not claim ${entry.name}.`);
+    }
+  };
+  const releaseOwn = async (entry: Card) => {
+    setStatus(`Releasing ${entry.name}…`);
+    try {
+      await session.characterOwner(entry.id, "release");
+      setStatus("");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : `Could not release ${entry.name}.`);
     }
   };
   const remove = async (entry: Card) => {
@@ -131,8 +142,8 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
                 className={mine ? "charselect-card mine" : free ? "charselect-card free" : "charselect-card held"}
                 data-charselect={entry.id}
                 disabled={!mine && !free}
-                title={mine ? `${entry.name}: open the sheet${gm ? " (right-click: give, release, keep or export it)" : " (right-click: export it)"}` : free ? `Look over ${entry.name} (Take to make it yours)` : entry.owner ? `${entry.name} is ${entry.owner}'s` : GM(`${entry.name} is the GM's`)}
-                onClick={() => void pick(entry)}
+                title={mine ? `${entry.name}: open the sheet${gm ? " (right-click: give, release, keep or export it)" : " (right-click: release or export it)"}` : free ? `Look over ${entry.name} without claiming (click Claim to make it yours)` : entry.owner ? `${entry.name} is ${entry.owner}'s` : GM(`${entry.name} is the GM's`)}
+                onClick={() => pick(entry)}
                 onContextMenu={gm || mine ? (event) => menu.open(gm ? entry.owner : "", event, { id: entry.id, name: entry.name, owner: entry.owner, released: Boolean(entry.released) }) : undefined}
                 {...(mine ? slotDrag({ kind: "sheet", record: entry.id, label: entry.name }) : {})}
               >
@@ -145,8 +156,13 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
                 </span>
               </button>
               {!gm && free && !mine ? (
-                <button type="button" className="charselect-take" data-action="take-character" data-take={entry.id} title={`Make ${entry.name} yours`} onClick={() => void take(entry)}>
-                  Take
+                <button type="button" className="charselect-take" data-action="take-character" data-take={entry.id} title={`Claim ${entry.name} as your character`} onClick={() => void take(entry)}>
+                  Claim
+                </button>
+              ) : null}
+              {!gm && mine && !editing ? (
+                <button type="button" className="charselect-release" data-action="release-character" data-release={entry.id} title={`Release ${entry.name} back to the table for anyone to claim`} onClick={() => void releaseOwn(entry)}>
+                  Release
                 </button>
               ) : null}
               {editing && mine && record ? (

@@ -80,6 +80,20 @@ export function SheetFrame({
 }) {
   const [picking, setPicking] = useState<"portrait" | "token" | null>(null);
   const [dropping, setDropping] = useState(false);
+  const [claiming, setClaiming] = useState(false);
+  const [claimError, setClaimError] = useState("");
+  const claimable = session.role !== "dm" && record.type === "character" && !record.owner && record.visibility !== "gm";
+  const claim = async () => {
+    setClaiming(true);
+    setClaimError("");
+    try {
+      await session.takeCharacter(record.id);
+    } catch (error) {
+      setClaimError(error instanceof Error ? error.message : `Could not claim ${record.name}.`);
+    } finally {
+      setClaiming(false);
+    }
+  };
   // The sheet style this person chose (Settings > Themes): the standard sheet, or Herald.
   const sheetStyle = useSyncExternalStore(diceStore.subscribe, diceStore.settings).sheetStyle ?? "";
   const data = record.data as Record<string, unknown>;
@@ -120,6 +134,16 @@ export function SheetFrame({
   return (
     <article className={dropping ? `${className} dropping` : className} data-character={record.id} {...(sheetStyle ? { "data-sheet-style": sheetStyle } : {})} {...attrs} {...drop}>
       <div className="cc-body">
+        {claimable ? (
+          <div className="cc-claim-bar" role="status">
+            <span>
+              <strong>Unclaimed character</strong> — looking over read-only.{claimError ? ` ${claimError}` : ""}
+            </span>
+            <button type="button" className="cc-claim-btn" data-action="claim-character" disabled={claiming} onClick={() => void claim()}>
+              {claiming ? "Claiming…" : "Claim this character"}
+            </button>
+          </div>
+        ) : null}
         <header className="cc-head">
           {/* The token as a small round badge on the portrait's corner. */}
           <div className="cc-portrait-frame">

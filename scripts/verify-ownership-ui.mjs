@@ -83,17 +83,32 @@ try {
   await settle(800);
   report.push(`the GM's right-click on a portrait: ${offered.join(", ")}`);
 
-  // Steve looks Zifnab over (his sheet opens; nothing is his yet), then takes him.
+  // Steve looks Zifnab over (his sheet opens; nothing is his yet), sees the Claim banner inside the sheet,
+  // claims him from the banner, releases him back to the table himself (no GM needed), then claims from the card.
   // Character Selection is open already for a player with no character; else opened from the sidebar.
   if (!(await steve.tab.waitForSelector(`[data-charselect="${zifnab.id}"]`, { timeout: 4000 }).catch(() => null))) await steve.tab.click('.sidebar [data-launch="characters"]');
   await steve.tab.waitForSelector(`[data-charselect="${zifnab.id}"]`);
   await steve.tab.click(`[data-charselect="${zifnab.id}"]`);
   await steve.tab.waitForSelector('.window[data-window="sheet"]', { timeout: 15000 });
   assert((await tool("kraken_record_get", { id: zifnab.id })).owner === "", "looking binds nothing");
+  await steve.tab.waitForSelector('.cc-claim-bar [data-action="claim-character"]', { timeout: 10000 });
+  await steve.tab.click('.cc-claim-bar [data-action="claim-character"]');
+  await settle(800);
+  assert((await tool("kraken_record_get", { id: zifnab.id })).owner === "Steve", "Claim this character banner makes Zifnab Steve's");
+  await steve.tab.waitForSelector('.cc-claim-bar', { state: "detached", timeout: 10000 });
+  // Steve releases Zifnab back to the table himself via his portrait menu — zero GM intervention.
+  await steve.tab.click(`[data-portrait="${zifnab.id}"]`, { button: "right" });
+  await steve.tab.waitForSelector('.player-menu [data-menu="release"]', { timeout: 10000 });
+  await steve.tab.click('.player-menu [data-menu="release"]');
+  await settle(800);
+  assert((await tool("kraken_record_get", { id: zifnab.id })).owner === "", "Steve released Zifnab back to public himself");
+  // Now Brenda or Steve can claim from the Character Selection card button as well.
+  if (!(await steve.tab.waitForSelector(`[data-take="${zifnab.id}"]`, { timeout: 3000 }).catch(() => null))) await steve.tab.click('.sidebar [data-launch="characters"]');
+  await steve.tab.waitForSelector(`[data-take="${zifnab.id}"]`, { timeout: 10000 });
   await steve.tab.click(`[data-take="${zifnab.id}"]`);
   await settle(1000);
-  assert((await tool("kraken_record_get", { id: zifnab.id })).owner === "Steve", "Take makes Zifnab Steve's");
-  report.push("Steve opens a released character's sheet to look it over, then Takes it");
+  assert((await tool("kraken_record_get", { id: zifnab.id })).owner === "Steve", "Claim button on card makes Zifnab Steve's");
+  report.push("Steve previews released Zifnab read-only, claims via sheet banner, self-releases back to public, and re-claims from card");
 
   // Tonight Brenda plays him; next week he goes back to Steve.
   await page.click(`[data-portrait="${zifnab.id}"]`, { button: "right" });

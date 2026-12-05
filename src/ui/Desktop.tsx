@@ -821,7 +821,15 @@ export function Desktop({
                     onClick={() => (opens ? windows.open("sheet", entry.name, entry.id) : !entry.owner ? windows.open("charselect", "Character Selection") : undefined)}
                     // The GM's: Whisper, Ring bell, View as, Kick, Ban; a player's: Whisper (to whoever holds it).
                     // The GM: give, release or keep the character, and its player's menu; a player: Whisper its player.
-                    onContextMenu={gm ? (event) => playerMenu.open(entry.owner, event, { id: entry.id, name: entry.name, owner: entry.owner, released: Boolean(entry.released) }) : entry.owner && entry.owner.toLowerCase() !== me.toLowerCase() ? (event) => playerMenu.open(entry.owner, event) : undefined}
+                    onContextMenu={
+                      gm
+                        ? (event) => playerMenu.open(entry.owner, event, { id: entry.id, name: entry.name, owner: entry.owner, released: Boolean(entry.released) })
+                        : entry.owner && entry.owner.toLowerCase() === me.toLowerCase()
+                          ? (event) => playerMenu.open("", event, { id: entry.id, name: entry.name, owner: entry.owner, released: Boolean(entry.released) })
+                          : entry.owner && entry.owner.toLowerCase() !== me.toLowerCase()
+                            ? (event) => playerMenu.open(entry.owner, event)
+                            : undefined
+                    }
                     {...(opens ? slotDrag({ kind: "sheet", record: entry.id, label: entry.name }) : {})}
                     // FG's share with one: a record, a note, a story or a picture dropped on a player's portrait (the GM's).
                     {...(gm && entry.owner ? shareDrop(session, entry.owner) : {})}

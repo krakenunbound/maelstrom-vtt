@@ -84,6 +84,13 @@ try {
   assert((await reply(steve, { type: "take-character", id: other.id })).ok, "Steve takes the mage");
   assert(agent.records.get(other.id).owner === "Steve", "the mage is Steve's");
   assert((await reply(brenda, { type: "take-character", id: other.id })).ok === false, "and no one else's");
+  // A player cannot release someone else's character, nor keep/give their own — only release their own back to the table.
+  assert((await reply(brenda, { type: "character-owner", id: other.id, action: "release" })).ok === false, "Brenda cannot release Steve's character");
+  assert((await reply(steve, { type: "character-owner", id: other.id, action: "keep" })).ok === false, "Steve cannot keep a character as GM-only");
+  assert((await reply(steve, { type: "character-owner", id: other.id, action: "release" })).ok, "Steve releases the mage back to the table");
+  assert(agent.records.get(other.id).owner === "" && agent.records.get(other.id).visibility === "all", "released by its player: public again");
+  assert((await reply(brenda, { type: "take-character", id: other.id })).ok, "Brenda can now claim the released mage");
+  assert(agent.records.get(other.id).owner === "Brenda", "the mage is now Brenda's");
   // The GM keeps the fighter again: hidden, not to be taken.
   await tool("kraken_characters", { action: "keep", id: pregen.id });
   assert(agent.records.get(pregen.id).visibility === "gm" && (await reply(brenda, { type: "take-character", id: pregen.id })).ok === false, "kept: the GM's again");
