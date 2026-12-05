@@ -1979,7 +1979,7 @@ textarea.cc-field.tall { min-height: 220px; }
 
 /* FG light animations on the glow. */
 .light-anim { animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
-.light-anim.flicker, .light-anim.torch { animation-name: light-flicker; animation-timing-function: steps(6, end); }
+.light-anim.flicker, .light-anim.torch { animation-name: light-flicker; animation-timing-function: ease-in-out; }
 .light-anim.pulse { animation-name: light-pulse; animation-direction: alternate; }
 .light-anim.flash { animation-name: light-flash; }
 /* Foundry's other kinds (a module's maps): a swell, drifting haze, a ghostly fade, twinkling, colour cycling. */
@@ -1993,7 +1993,14 @@ textarea.cc-field.tall { min-height: 220px; }
 @keyframes light-ghost { 0%, 100% { opacity: 0.9; } 40% { opacity: 0.35; } 55% { opacity: 0.8; } 70% { opacity: 0.45; } }
 @keyframes light-twinkle { 0%, 100% { opacity: 1; } 25% { opacity: 0.6; } 50% { opacity: 0.95; } 75% { opacity: 0.7; } }
 @keyframes light-chroma { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
-@keyframes light-flicker { 0%, 100% { opacity: 1; transform: scale(1); } 20% { opacity: 0.82; transform: scale(0.97); } 45% { opacity: 0.95; transform: scale(1.01); } 70% { opacity: 0.78; transform: scale(0.96); } }
+@keyframes light-flicker {
+  0%, 100% { opacity: 0.96; transform: scale(1); }
+  18% { opacity: 0.86; transform: scale(0.955); }
+  36% { opacity: 1; transform: scale(1.03); }
+  54% { opacity: 0.89; transform: scale(0.97); }
+  74% { opacity: 0.99; transform: scale(1.02); }
+  88% { opacity: 0.84; transform: scale(0.95); }
+}
 @keyframes light-pulse { from { opacity: 1; transform: scale(1); } to { opacity: 0.65; transform: scale(0.9); } }
 @keyframes light-flash { 0%, 88%, 100% { opacity: 1; } 92% { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { .light-anim { animation: none; } }

@@ -46,6 +46,15 @@ export function Lighting({
   const shade = Math.min(0.96, felt * (gm ? 0.5 : 0.96));
   // Warm the lit area clearly even on a bright map, and stronger as darkness deepens.
   const baseGlow = 0.22 + 0.24 * darkness;
+  const animOf = (light: MapLight) => {
+    if (!light.animation) return {};
+    const isFlame = light.animation === "torch" || light.animation === "flicker";
+    const dur = isFlame ? 2.6 - 1.2 * (light.speed ?? 0.5) : 2.4 - 1.9 * (light.speed ?? 0.5);
+    return {
+      className: `light-anim ${light.animation}`,
+      style: { animationDuration: `${dur.toFixed(2)}s`, transformOrigin: `${light.x}px ${light.y}px` },
+    };
+  };
   return (
     <svg className="overlay lighting" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <defs>
@@ -106,7 +115,9 @@ export function Lighting({
             <circle key={`grey-${index}`} cx={item.x} cy={item.y} r={item.radiusPx} fill="#fff" clipPath={`url(#seeing-reach-${index})`} />
           ))}
           {lights.map((light, index) => (
-            <circle key={light.id} cx={light.x} cy={light.y} r={light.dimPx} fill={`url(#light-cut-${index})`} clipPath={`url(#light-reach-${index})`} />
+            <g key={light.id} clipPath={`url(#light-reach-${index})`}>
+              <circle cx={light.x} cy={light.y} r={light.dimPx} fill={`url(#light-cut-${index})`} {...animOf(light)} />
+            </g>
           ))}
         </mask>
         {areas.length ? (
@@ -120,7 +131,9 @@ export function Lighting({
           <rect width={width} height={height} fill="#fff" />
           {areaCut > 0 ? areas.map((area, index) => <polygon key={`ambient-${index}`} points={points(area)} fill="#000" fillOpacity={areaCut} />) : null}
           {lights.map((light, index) => (
-            <circle key={light.id} cx={light.x} cy={light.y} r={light.dimPx} fill={`url(#light-cut-${index})`} clipPath={`url(#light-reach-${index})`} />
+            <g key={light.id} clipPath={`url(#light-reach-${index})`}>
+              <circle cx={light.x} cy={light.y} r={light.dimPx} fill={`url(#light-cut-${index})`} {...animOf(light)} />
+            </g>
           ))}
           {seeing.map((item, index) => (
             <circle key={`seeing-${index}`} cx={item.x} cy={item.y} r={item.radiusPx} fill={`url(#seeing-cut-${index})`} clipPath={`url(#seeing-reach-${index})`} />
@@ -141,9 +154,8 @@ export function Lighting({
               cy={light.y}
               r={light.dimPx}
               fill={`url(#light-glow-${index})`}
-              // FG's light animation: the glow flickers, pulses or flashes, faster with Speed.
-              className={light.animation ? `light-anim ${light.animation}` : undefined}
-              style={light.animation ? { animationDuration: `${(2.4 - 1.9 * (light.speed ?? 0.5)).toFixed(2)}s`, transformOrigin: `${light.x}px ${light.y}px` } : undefined}
+              // FG's light animation: the glow and darkness falloff gently flicker, pulse or flash, faster with Speed.
+              {...animOf(light)}
             />
             {darkness < 0.35 && light.brightPx > 0 ? (
               <circle cx={light.x} cy={light.y} r={light.brightPx} fill="none" stroke={light.color} strokeOpacity={0.32} strokeWidth={2} />

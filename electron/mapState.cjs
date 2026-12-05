@@ -934,7 +934,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     for (const light of lightsHere()) if (light.on && !light.hidden && !light.darkness) add(light.id, light.x, light.y, light.bright, light.dim, light.color, light.hidden, light);
     // A hidden token's light is marked hidden: it reaches the GM only.
     const coneOf = (token, angle) => (angle && angle < 360 ? { angle, rotation: (token.facing ?? 0) - 90 } : {});
-    for (const token of tokensHere()) if (token.light) add(`token:${token.id}`, token.x, token.y, token.light.bright, token.light.dim, token.light.color, token.hidden, coneOf(token, token.light.angle));
+    const flameAnim = (name) => (/torch|candle|lamp|lantern|campfire|brazier|fire|flare/i.test(String(name ?? "")) ? { animation: "torch", speed: 0.5 } : {});
+    for (const token of tokensHere()) if (token.light) add(`token:${token.id}`, token.x, token.y, token.light.bright, token.light.dim, token.light.color, token.hidden, { ...flameAnim(token.light.name), ...coneOf(token, token.light.angle) });
     // Lights its effects shed (a torch, the Light spell, a directional flashlight or bullseye lantern): centred on the token, moving & rotating with it.
     const animated = (light) => ({ animation: light.animation === "flicker" ? "torch" : light.animation === "pulse" ? "pulse" : "none", speed: 0.5 });
     if (effectsLib) {
@@ -1170,7 +1171,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   }
 
   // A free square near x, y for a new token: the drop point, else the nearest
-  // square no other token covers, spiralling out.
+  // unoccupied square reachable without crossing a wall or closed door (BFS inside
+  // the same room), falling back to a simple spiral only if the room is full.
   function freeSpot(x, y, squares) {
     const size = geometry.gridSize(scene);
     const sizeY = geometry.gridSizeY(scene);
@@ -1183,6 +1185,43 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         return Math.abs(token.x - point.x) < (Math.max(1, w) + Math.max(1, mine.w)) * size / 2 - size / 2 && Math.abs(token.y - point.y) < (Math.max(1, h) + Math.max(1, mine.h)) * sizeY / 2 - sizeY / 2;
       });
     if (!taken(start)) return start;
+    const walls = wallsHere();
+    const doors = doorsHere();
+    if (walls.length > 0) {
+      const origin = geometry.sceneOrigin(scene);
+      const inside = (pt) => pt.x >= origin.x && pt.x <= origin.x + scene.width && pt.y >= origin.y && pt.y <= origin.y + scene.height;
+      const canStep = (from, dx, dy) => {
+        const to = { x: from.x + dx * size, y: from.y + dy * sizeY };
+        if (!inside(to)) return false;
+        if (geometry.firstBlock(walls, doors, from, to) !== null) return false;
+        if (dx !== 0 && dy !== 0) {
+          const midA = { x: from.x + dx * size, y: from.y };
+          const midB = { x: from.x, y: from.y + dy * sizeY };
+          if (geometry.firstBlock(walls, doors, from, midA) !== null || geometry.firstBlock(walls, doors, midA, to) !== null) return false;
+          if (geometry.firstBlock(walls, doors, from, midB) !== null || geometry.firstBlock(walls, doors, midB, to) !== null) return false;
+        }
+        return true;
+      };
+      const dirs = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
+      const seen = new Set(["0,0"]);
+      const queue = [{ dx: 0, dy: 0, pt: start }];
+      let head = 0;
+      while (head < queue.length) {
+        const cur = queue[head++];
+        if (Math.max(Math.abs(cur.dx), Math.abs(cur.dy)) >= 11) continue;
+        for (const [sx, sy] of dirs) {
+          const nx = cur.dx + sx;
+          const ny = cur.dy + sy;
+          const key = `${nx},${ny}`;
+          if (seen.has(key)) continue;
+          if (!canStep(cur.pt, sx, sy)) continue;
+          const pt = { x: start.x + nx * size, y: start.y + ny * sizeY };
+          seen.add(key);
+          if (!taken(pt)) return pt;
+          queue.push({ dx: nx, dy: ny, pt });
+        }
+      }
+    }
     for (let ring = 1; ring < 12; ring += 1) {
       for (let dy = -ring; dy <= ring; dy += 1) {
         for (let dx = -ring; dx <= ring; dx += 1) {
