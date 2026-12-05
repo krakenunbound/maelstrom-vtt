@@ -1766,6 +1766,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     list.sort((a, b) => a.leftMs - b.leftMs);
     return list;
   }
+  const mapHolding = (tokenId) => (map.scene() && map.tokens().some((t) => t.id === tokenId) ? map : prep.scene() && prep.tokens().some((t) => t.id === tokenId) ? prep : null);
   function sendTorches() {
     torchLastBroadcast = Date.now();
     for (const [ws, client] of clients) {
@@ -1783,7 +1784,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       return;
     }
     const sources = [];
-    for (const token of map.tokens()) {
+    const seenTokens = new Set();
+    const allMapTokens = [...map.tokens(), ...(prep.scene() && prep.scene().id !== map.scene()?.id ? prep.tokens() : [])];
+    for (const token of allMapTokens) {
+      if (seenTokens.has(token.id)) continue;
+      seenTokens.add(token.id);
       if (token.light) {
         const lightName = String(token.light.name || "Torch");
         if (torchDurationMs(lightName) > 0) {
@@ -1862,10 +1867,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           if (existing.leftMs <= 0) {
             torchClocks.delete(src.key);
             if (existing.kind === "token") {
-              map.update(existing.tokenId, { light: null }, { role: "dm" });
+              const target = mapHolding(existing.tokenId);
+              if (target) target.update(existing.tokenId, { light: null }, { role: "dm" });
               mapChanged = true;
             } else if (existing.kind === "token-effect") {
-              map.setTokenEffects(existing.tokenId, map.tokenEffects(existing.tokenId).filter((e) => e.id !== existing.effectId));
+              const target = mapHolding(existing.tokenId);
+              if (target) target.setTokenEffects(existing.tokenId, target.tokenEffects(existing.tokenId).filter((e) => e.id !== existing.effectId));
               mapChanged = true;
             } else {
               combat.removeEffect(existing.entryId, existing.effectId, { role: "dm", name: "GM" });
@@ -3871,9 +3878,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         } else if (action === "snuff" && clock) {
           torchClocks.delete(key);
           if (clock.kind === "token") {
-            map.update(clock.tokenId, { light: null }, { role: "dm" });
+            const target = mapHolding(clock.tokenId);
+            if (target) target.update(clock.tokenId, { light: null }, { role: "dm" });
           } else if (clock.kind === "token-effect") {
-            map.setTokenEffects(clock.tokenId, map.tokenEffects(clock.tokenId).filter((e) => e.id !== clock.effectId));
+            const target = mapHolding(clock.tokenId);
+            if (target) target.setTokenEffects(clock.tokenId, target.tokenEffects(clock.tokenId).filter((e) => e.id !== clock.effectId));
           } else {
             combat.removeEffect(clock.entryId, clock.effectId, { role: "dm", name: "GM" });
             sendCombat();
@@ -4607,7 +4616,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             const y = num(msg.y, NaN);
             const record = msg.recordId ? records.get(msg.recordId, seat) : null;
             let token = null;
-            if (working === map && record?.type === "character") {
+            if (record?.type === "character") {
               const existing = working.tokens().find((item) => item.recordId === record.id);
               if (existing && Number.isFinite(x) && Number.isFinite(y)) {
                 working.move(existing.id, { x, y }, seat, { snap: true });
@@ -4615,8 +4624,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
               }
             }
             if (!token) token = working.place({ recordId: msg.recordId, name: msg.name, x, y, hidden: msg.hidden }, seat);
-            // Placing a character onto the table map auto-adds them to both Party Sheet & Combat Tracker (linked to their token).
-            if (working === map && record?.type === "character" && token) {
+            // Placing a character onto any open map auto-adds them to both Party Sheet & Combat Tracker (linked to their token).
+            if (record?.type === "character" && token) {
               const gmSeat = { role: "dm", name: "GM" };
               const partyRec = records.get("party");
               const existingMembers = Array.isArray(partyRec?.data?.members) ? partyRec.data.members : [];
@@ -4677,7 +4686,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             };
             const isClearingLight = patch.light !== undefined && (patch.light === null || patch.light === "" || patch.light === "none");
             const presetLightId = patch.light !== undefined && !isClearingLight ? stockLightPreset(patch.light) : "";
-            if (working === map && (isClearingLight || presetLightId)) {
+            if (isClearingLight || presetLightId) {
               const restPatch = { ...patch };
               delete restPatch.light;
               const api = effects();
@@ -4704,7 +4713,21 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
                   removeOldLights();
                 } else {
                   removeOldLights();
-                  api.apply({ to: { tokenId }, preset: presetLightId }, seat);
+                  const onTableMap = map.scene() && map.tokens().some((item) => item.id === tokenId);
+                  if (entry) api.apply({ to: { entryId: entry.id }, preset: presetLightId }, seat);
+                  else if (onTableMap) api.apply({ to: { tokenId }, preset: presetLightId }, seat);
+                  else {
+                    // Unshared GM prep map token not on Combat Tracker: apply preset effect directly onto the prep token + consume from pack.
+                    const presetObj = api.list(seat).find((item) => item.id === presetLightId);
+                    if (presetObj) {
+                      const lit = bookkeeping().light({ kind: "token", token }, presetLightId, seat);
+                      if (lit?.note) addChat({ id: "table", from: "Light", text: lit.note, at: Date.now(), kind: "story" });
+                      working.setTokenEffects(tokenId, [...working.tokenEffects(tokenId), { label: presetObj.label, duration: (presetObj.burn || 60) * 10, total: (presetObj.burn || 60) * 10, icon: presetObj.icon || "light" }]);
+                      addChat({ id: "table", from: "Light", text: `${token.name} lights a ${presetObj.label.split(";")[0].trim()}${lit?.spent ? ` (from the pack: ${lit.spent}, ${lit.left} left)` : ""}.`, at: Date.now(), kind: "story", ...(token.hidden ? { secret: true } : {}) });
+                    } else {
+                      working.update(tokenId, { light: patch.light }, seat);
+                    }
+                  }
                 }
                 sendCombat();
                 sendMaps();
