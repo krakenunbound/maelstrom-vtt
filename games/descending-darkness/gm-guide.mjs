@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { handout, md, pictured } from "../lib/fg.mjs";
 import { AUTHOR, RULESET } from "./players-handbook.mjs";
+import { TUTORIAL_BATTLES, TUTORIAL_CHAPTER, TUTORIAL_IMAGES, TUTORIAL_PICTURES } from "./tutorial-adventure.mjs";
 
 const ART = path.join(path.dirname(fileURLToPath(import.meta.url)), "art");
 
@@ -647,10 +648,12 @@ export const GM_GUIDE = {
   author: AUTHOR,
   gm: {
     item: MAGIC_ITEMS,
-    image: [handout("Map of the Western Reach (Annweryn)", "map-western-reach", "Maps")],
+    battle: TUTORIAL_BATTLES,
+    image: [handout("Map of the Western Reach (Annweryn)", "map-western-reach", "Maps"), ...TUTORIAL_IMAGES],
   },
   thumbnail: path.join(ART, "cover-gm-guide.webp"),
   pictures: {
+    ...TUTORIAL_PICTURES,
     "images/cover-gm-guide.webp": path.join(ART, "cover-gm-guide.webp"),
     "images/map-western-reach.webp": path.join(ART, "map-western-reach.webp"),
     "images/rules-dread.webp": path.join(ART, "rules-dread.webp"),
@@ -994,6 +997,7 @@ All **62 Magic Weapons, Armour, Potions, Oils, Relics, and Cursed Items** in thi
         },
       ],
     },
+    TUTORIAL_CHAPTER,
     {
       name: "Credits",
       sections: [

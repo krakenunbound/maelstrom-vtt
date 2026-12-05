@@ -726,6 +726,82 @@
 			</lanternofbluehungercursed>
 		</category>
 	</item>
+	<battle>
+		<category name="Tutorial: The Empty Watchtower">
+			<ashwolvesontheridgeroad>
+				<name type="string">Ash Wolves on the Ridge Road</name>
+				<npclist>
+					<id-00001>
+						<name type="string">Ash Wolf</name>
+						<count type="number">3</count>
+						<faction type="string">foe</faction>
+						<isidentified type="number">1</isidentified>
+						<link type="windowreference"><class>npc</class><recordname>npc.ashwolf@Descending Darkness Bestiary</recordname></link>
+					</id-00001>
+				</npclist>
+			</ashwolvesontheridgeroad>
+			<barrowratsinthestoreroom>
+				<name type="string">Barrow Rats in the Storeroom</name>
+				<npclist>
+					<id-00001>
+						<name type="string">Barrow Rats</name>
+						<count type="number">1</count>
+						<faction type="string">foe</faction>
+						<isidentified type="number">1</isidentified>
+						<link type="windowreference"><class>npc</class><recordname>npc.barrowrats@Descending Darkness Bestiary</recordname></link>
+					</id-00001>
+				</npclist>
+			</barrowratsinthestoreroom>
+			<gloomcrawleronthestair>
+				<name type="string">Gloomcrawler on the Stair</name>
+				<npclist>
+					<id-00001>
+						<name type="string">Gloomcrawler</name>
+						<count type="number">1</count>
+						<faction type="string">foe</faction>
+						<isidentified type="number">1</isidentified>
+						<link type="windowreference"><class>npc</class><recordname>npc.gloomcrawler@Descending Darkness Bestiary</recordname></link>
+					</id-00001>
+				</npclist>
+			</gloomcrawleronthestair>
+			<thegravehound>
+				<name type="string">The Grave Hound</name>
+				<npclist>
+					<id-00001>
+						<name type="string">Grave Hound</name>
+						<count type="number">1</count>
+						<faction type="string">foe</faction>
+						<isidentified type="number">1</isidentified>
+						<link type="windowreference"><class>npc</class><recordname>npc.gravehound@Descending Darkness Bestiary</recordname></link>
+					</id-00001>
+				</npclist>
+			</thegravehound>
+			<thewatchinthecrypt>
+				<name type="string">The Watch in the Crypt</name>
+				<npclist>
+					<id-00001>
+						<name type="string">Bone Sentinel</name>
+						<count type="number">4</count>
+						<faction type="string">foe</faction>
+						<isidentified type="number">1</isidentified>
+						<link type="windowreference"><class>npc</class><recordname>npc.bonesentinel@Descending Darkness Bestiary</recordname></link>
+					</id-00001>
+				</npclist>
+			</thewatchinthecrypt>
+			<wardensaranth>
+				<name type="string">Warden Saranth</name>
+				<npclist>
+					<id-00001>
+						<name type="string">Warden Saranth</name>
+						<count type="number">1</count>
+						<faction type="string">foe</faction>
+						<isidentified type="number">1</isidentified>
+						<link type="windowreference"><class>npc</class><recordname>npc.wardensaranth@Descending Darkness Bestiary</recordname></link>
+					</id-00001>
+				</npclist>
+			</wardensaranth>
+		</category>
+	</battle>
 	<image>
 		<category name="Maps">
 			<mapofthewesternreachannweryn>
@@ -746,6 +822,273 @@
 					</layers>
 				</image>
 			</mapofthewesternreachannweryn>
+		</category>
+		<category name="Tutorial: The Empty Watchtower">
+			<thewatchtoweryard>
+				<name type="string">The Watchtower Yard</name>
+				<image>
+					<grid type="string">on</grid>
+					<gridsize type="string">100,100</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">The Watchtower Yard</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/watchtower-yard.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+							<occluders>
+								<occluder>
+									<id type="string">0</id>
+									<points type="string">100,-500,-300,-500,-300,600,600,600,600,-500,200,-500</points>
+								</occluder>
+								<occluder>
+									<id type="string">1</id>
+									<points type="string">100,100,-300,100</points>
+								</occluder>
+								<occluder>
+									<id type="string">2</id>
+									<points type="string">600,100,200,100</points>
+								</occluder>
+								<occluder>
+									<id type="string">3</id>
+									<points type="string">100,100,100,-200</points>
+								</occluder>
+								<occluder>
+									<id type="string">4</id>
+									<points type="string">100,-300,100,-500</points>
+								</occluder>
+								<occluder>
+									<id type="string">5</id>
+									<points type="string">100,100,200,100</points>
+									<toggleable type="number">1</toggleable>
+								</occluder>
+								<occluder>
+									<id type="string">6</id>
+									<points type="string">100,-200,100,-300</points>
+									<toggleable type="number">1</toggleable>
+								</occluder>
+								<occluder>
+									<id type="string">7</id>
+									<points type="string">100,-500,200,-500</points>
+									<toggleable type="number">1</toggleable>
+								</occluder>
+								<occluder>
+									<id type="string">8</id>
+									<points type="string">-1050,300,-1050,850,-350,850</points>
+								</occluder>
+								<occluder>
+									<id type="string">9</id>
+									<points type="string">800,850,1050,850,1050,300</points>
+								</occluder>
+								<occluder>
+									<id type="string">10</id>
+									<points type="string">-1050,0,-1050,-850,-600,-850</points>
+								</occluder>
+								<occluder>
+									<id type="string">11</id>
+									<points type="string">600,-850,1050,-850,1050,-200</points>
+								</occluder>
+							</occluders>
+						</layer>
+					</layers>
+				</image>
+			</thewatchtoweryard>
+			<thewatchtowerupperfloor>
+				<name type="string">The Watchtower Upper Floor</name>
+				<image>
+					<grid type="string">on</grid>
+					<gridsize type="string">100,100</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">The Watchtower Upper Floor</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/watchtower-upper.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+							<occluders>
+								<occluder>
+									<id type="string">0</id>
+									<points type="string">100,0,-100,0,-100,-500,-700,-500,-700,500,-100,500,-100,100,100,100</points>
+								</occluder>
+								<occluder>
+									<id type="string">1</id>
+									<points type="string">100,100,100,500,700,500,700,-500,100,-500,100,0</points>
+								</occluder>
+								<occluder>
+									<id type="string">2</id>
+									<points type="string">100,100,100,0</points>
+									<toggleable type="number">1</toggleable>
+								</occluder>
+							</occluders>
+						</layer>
+					</layers>
+				</image>
+			</thewatchtowerupperfloor>
+			<thecryptofthewatch>
+				<name type="string">The Crypt of the Watch</name>
+				<image>
+					<grid type="string">on</grid>
+					<gridsize type="string">100,100</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">The Crypt of the Watch</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/watchtower-crypt.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+							<occluders>
+								<occluder>
+									<id type="string">0</id>
+									<points type="string">-600,-200,-900,-200,-900,300,-1000,300,-1000,700,-600,700,-600,300,-700,300,-700,100,-600,100</points>
+								</occluder>
+								<occluder>
+									<id type="string">1</id>
+									<points type="string">-500,100,-300,100</points>
+								</occluder>
+								<occluder>
+									<id type="string">2</id>
+									<points type="string">-300,-200,-500,-200</points>
+								</occluder>
+								<occluder>
+									<id type="string">3</id>
+									<points type="string">-200,100,0,100</points>
+								</occluder>
+								<occluder>
+									<id type="string">4</id>
+									<points type="string">0,-200,-200,-200</points>
+								</occluder>
+								<occluder>
+									<id type="string">5</id>
+									<points type="string">100,100,400,100,400,0,500,0,500,500,1000,500,1000,-600,800,-600</points>
+								</occluder>
+								<occluder>
+									<id type="string">6</id>
+									<points type="string">700,-600,500,-600,500,-100,400,-100,400,-200,100,-200</points>
+								</occluder>
+								<occluder>
+									<id type="string">7</id>
+									<points type="string">-600,100,-600,300,-500,300,-500,100</points>
+								</occluder>
+								<occluder>
+									<id type="string">8</id>
+									<points type="string">-500,-200,-500,-400,-600,-400,-600,-200</points>
+								</occluder>
+								<occluder>
+									<id type="string">9</id>
+									<points type="string">-300,100,-300,300,-200,300,-200,100</points>
+								</occluder>
+								<occluder>
+									<id type="string">10</id>
+									<points type="string">-200,-200,-200,-400,-300,-400,-300,-200</points>
+								</occluder>
+								<occluder>
+									<id type="string">11</id>
+									<points type="string">0,100,0,300,100,300,100,100</points>
+								</occluder>
+								<occluder>
+									<id type="string">12</id>
+									<points type="string">100,-200,100,-400,0,-400,0,-200</points>
+								</occluder>
+								<occluder>
+									<id type="string">13</id>
+									<points type="string">800,-600,800,-700,900,-700,900,-800,600,-800,600,-700,700,-700,700,-600</points>
+								</occluder>
+								<occluder>
+									<id type="string">14</id>
+									<points type="string">500,0,500,-100</points>
+									<toggleable type="number">1</toggleable>
+								</occluder>
+								<occluder>
+									<id type="string">15</id>
+									<points type="string">700,-600,800,-600</points>
+									<toggleable type="number">1</toggleable>
+									<hidden type="number">1</hidden>
+								</occluder>
+								<occluder>
+									<id type="string">16</id>
+									<points type="string">500,400,600,400,600,300,500,300</points>
+									<closed type="number">1</closed>
+								</occluder>
+								<occluder>
+									<id type="string">17</id>
+									<points type="string">900,400,1000,400,1000,300,900,300</points>
+									<closed type="number">1</closed>
+								</occluder>
+								<occluder>
+									<id type="string">18</id>
+									<points type="string">500,-400,600,-400,600,-500,500,-500</points>
+									<closed type="number">1</closed>
+								</occluder>
+								<occluder>
+									<id type="string">19</id>
+									<points type="string">900,-400,1000,-400,1000,-500,900,-500</points>
+									<closed type="number">1</closed>
+								</occluder>
+							</occluders>
+						</layer>
+					</layers>
+				</image>
+			</thecryptofthewatch>
+			<hollowmereandtheridge>
+				<name type="string">Hollowmere and the Ridge</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Hollowmere and the Ridge</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/handout-hollowmere.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</hollowmereandtheridge>
+			<aldoussjournal>
+				<name type="string">Aldous's Journal</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Aldous's Journal</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/handout-journal.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</aldoussjournal>
+			<wardensaranth>
+				<name type="string">Warden Saranth</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Warden Saranth</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/handout-warden.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</wardensaranth>
 		</category>
 	</image>
 	<reference>
@@ -852,6 +1195,96 @@
 					</subchapters>
 				</chapter_001>
 				<chapter_002>
+					<name type="string">Tutorial Adventure: The Empty Watchtower</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">GM Briefing</name>
+							<refpages>
+								<page_000>
+									<name type="string">00 How to Run This Tutorial</name>
+									<keywords type="string">tutorial setup prep torch timer how to run gm guide</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0014@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_000>
+							</refpages>
+						</sub_000>
+						<sub_001>
+							<name type="string">Part I: Out Into the Dark</name>
+							<refpages>
+								<page_000>
+									<name type="string">01 Hollowmere — Checks, Supply &amp; Torch Timer</name>
+									<keywords type="string">lesson 1 checks dc advantage light torch timer hollowmere</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0015@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">02 The Ridge Road — Reaction, Combat, Morale &amp; Dread</name>
+									<keywords type="string">lesson 2 reaction morale combat initiative dread ash wolves</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0016@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_001>
+							</refpages>
+						</sub_001>
+						<sub_002>
+							<name type="string">Part II: Inside the Watchtower</name>
+							<refpages>
+								<page_000>
+									<name type="string">03 The Yard &amp; Door — Exploration Turns, Vision &amp; Helping</name>
+									<keywords type="string">lesson 3 exploration turn vision lighting doors helping badge</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0017@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">04 The Hall — Investigation, Short Rests &amp; Safe Rests</name>
+									<keywords type="string">lesson 4 investigation short rest recovery dice safe rest brazier</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0018@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">05 The Storeroom — Swarms, Fire/Oil &amp; Encumbrance</name>
+									<keywords type="string">lesson 5 swarms fire oil salvage encumbrance barrow rats</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0019@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">06 The Stair Room — Fair Traps, Ambush &amp; Conditions</name>
+									<keywords type="string">lesson 6 traps telegraphing ambush conditions poisoned gloomcrawler</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0020@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_003>
+							</refpages>
+						</sub_002>
+						<sub_003>
+							<name type="string">Part III: Fire and Bone</name>
+							<refpages>
+								<page_000>
+									<name type="string">07 Upper Floor &amp; Beacon — Magic, Dying &amp; Objectives</name>
+									<keywords type="string">lesson 7 magic spellcasting concentration dying steady grave hound beacon</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0021@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">08 The Crypt — Vulnerabilities, Faith &amp; Climax</name>
+									<keywords type="string">lesson 8 vulnerability undead roleplay climax saranth watchkeeper secret door</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0022@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_001>
+							</refpages>
+						</sub_003>
+						<sub_004>
+							<name type="string">Graduation</name>
+							<refpages>
+								<page_000>
+									<name type="string">09 Aftermath — XP, Level 2 &amp; Beyond</name>
+									<keywords type="string">lesson 9 xp level up downtime professions carousing western reach</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0023@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_000>
+							</refpages>
+						</sub_004>
+						<sub_005>
+							<name type="string">Handouts</name>
+							<refpages>
+								<page_000>
+									<name type="string">10 Handout: Aldous's Journal</name>
+									<keywords type="string">handout aldous journal saranth clue</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0024@Descending Darkness Game Master's Guide</recordname></listlink>
+								</page_000>
+							</refpages>
+						</sub_005>
+					</subchapters>
+				</chapter_002>
+				<chapter_003>
 					<name type="string">Credits</name>
 					<subchapters>
 						<sub_000>
@@ -860,12 +1293,12 @@
 								<page_000>
 									<name type="string">Credits and License</name>
 									<keywords type="string">license credits author</keywords>
-									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0014@Descending Darkness Game Master's Guide</recordname></listlink>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0025@Descending Darkness Game Master's Guide</recordname></listlink>
 								</page_000>
 							</refpages>
 						</sub_000>
 					</subchapters>
-				</chapter_002>
+				</chapter_003>
 			</chapters>
 		</refmanualindex>
 		<refmanualdata>
@@ -1054,9 +1487,191 @@
 				<text type="formattedtext"><h>Tier 1 Hoards — Delvers (Levels 1-4)</h><p>Roll <b>1d6</b> when the party clears a lair or barrow vault: 1. <b>Coin Pouch &amp; Supplies:</b> 3d10 × 5 sp, 2d6 gc, 4 torches, 2 flasks lamp oil, 1 Healing Draught. 2. <b>Soldier's Pay-Chest:</b> 6d10 gc, 1d4 silver trade bars (15 gc each), 1 Common/Uncommon Potion or Oil. 3. <b>Lost Apothecary's Pack:</b> 2d10 gc, Herbalist's Satchel, 1 Antitoxin, 1 Alchemist's Fire, 1 Spell Scroll (Circle 1-2). 4. <b>Barrow Niche:</b> 1d100 + 40 gc, ancient silver brooch (35 gc), 1 <b>Uncommon Magic Weapon or Shield</b>. 5. <b>Smuggler's Cache:</b> 3d20 gc, 2 flasks Bright-Oil, cold-iron dagger, 1 <b>Uncommon Relic</b> (e.g., <i>Boots of Quiet Stone</i> or <i>Compass of True Stone</i>). 6. <b>Watch-Captain's Vault:</b> 2d100 + 50 gc, 1 <b>Uncommon Magic Armour</b> + 1 Potion (<i>Elixir of Steadfast Nerve</i>).</p><h>Tier 2 Hoards — Veterans (Levels 5-8)</h><p>1. <b>Merchant's Strongbox:</b> 4d100 gc, 2d6 gemstones (50 gc each), 2 Uncommon Potions/Oils. 2. <b>Dwarven Mine-Chest:</b> 6d100 gc, 40 lbs refined silver ore (200 gc), 1 <b>Rare Magic Weapon or Armour</b>. 3. <b>Cult Reliquary:</b> 3d100 gc, silver censer (150 gc), 2 Spell Scrolls (Circle 3-4), 1 <b>Rare Relic</b> (or 1 Cursed Relic!). 4. <b>Fallen Knight's Tomb:</b> 5d100 gc, 1 <b>Rare Magic Weapon</b> + 1 <b>Uncommon Magic Armour</b>.</p><h>Tier 3 Hoards — Wardens (Levels 9-12)</h><p>1. <b>King's Tribute Vault:</b> 2d10 × 100 gc, crown jewels (800 gc), 2 <b>Rare</b> items + 1 <i>Tears of the Watch</i>. 2. <b>Pale Citadel Treasury:</b> 3d10 × 100 gc, 1 <b>Very Rare Relic, Weapon, or Armour</b> + 2 Spell Scrolls (Circle 3-4) + 1 Rare Potion.</p><p>All <b>62 Magic Weapons, Armour, Potions, Oils, Relics, and Cursed Items</b> in this book are ready to drag directly from Maelstrom VTT's <b>Items</b> window onto character sheets or party parcels.</p></text>
 			</p0013>
 			<p0014>
+				<name type="string">00 How to Run This Tutorial</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">The Empty Watchtower — Tutorial Adventure</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">The Empty Watchtower — Tutorial Adventure</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/cover-watchtower.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p><i>&quot;Do not dump forty pages of rules on your players before they throw their first die. Put a torch in their hand, show them a dark ridge, and teach each rule at the exact moment it matters.&quot;</i></p><p><b>The Empty Watchtower</b> is a complete, playable <b>10-lesson tutorial adventure</b> for <b>3 to 5 Level 1 characters</b> (2 to 3 sessions, bringing the party to <b>Level 2</b>). Every scene introduces <b>one core pillar of Descending Darkness</b> to you as the Game Master — and gives you a short <b>&quot;Teach Your Players&quot;</b> script so your table learns organically while playing.</p><h>The 10-Lesson Learning Curve</h><p>1. <b>Lesson 1 (Hollowmere):</b> Core d20 Checks, Difficulty Classes (DC), Equipment, Light Supply, and starting the <b>Torch Timer</b>. 2. <b>Lesson 2 (The Ridge Road):</b> Monster <b>Reaction (2d6)</b>, <b>Initiative &amp; Combat</b>, <b>Morale (2d6)</b>, and your first <b>Dread</b> save. 3. <b>Lesson 3 (The Yard &amp; Stone Door):</b> <b>10-Minute Exploration Turns</b>, <b>Dynamic Lighting &amp; Vision</b> (nobody sees in total dark!), <b>Helping / Advantage</b>, and rewarding clever play without rolls. 4. <b>Lesson 4 (The Hall):</b> Reading clues, <b>Short Rests (Recovery Dice)</b> vs. <b>Safe Rests</b>, and making camp by firelight. 5. <b>Lesson 5 (The Storeroom):</b> <b>Swarms</b>, fire/oil tactics, salvaging loot, and <b>Encumbrance</b>. 6. <b>Lesson 6 (The Stair Room):</b> <b>Telegraphed Traps</b>, bypassing hazards with gear, <b>Ambush</b>, and <b>Conditions (Poisoned)</b>. 7. <b>Lesson 7 (The Upper Floor &amp; Beacon):</b> <b>How Magic &amp; Spell Cards Work</b> (Cantrips, Circles, Concentration), <b>Dying at 0 Health</b> (bleeding -1/turn &amp; <b>Steadying</b>), and interactive map objectives. 8. <b>Lesson 8 (The Crypt of the Watch):</b> <b>Damage Vulnerabilities</b> (bludgeoning vs. bone), <b>Faith &amp; Social Climax</b> (<i>Orven's oath</i> &amp; <i>Auneth's peace</i>), secret doors, and <b>Magic Items</b>. 9. <b>Lesson 9 (Aftermath &amp; Level 2):</b> Awarding <b>XP (including 1 XP per gold crown)</b>, <b>Levelling Up</b>, <b>Professions &amp; Carousing</b>, and launching across <b>The Western Reach of Annweryn</b>.</p><h>60-Second Table Setup in Maelstrom VTT</h><p>- Activate the three <b>Core Rules</b> books (<b>Player's Handbook</b>, <b>Game Master's Guide</b>, <b>Bestiary</b>) under <b>Modules</b>, and ensure <b>Player's Handbook</b> is checked for <b>Players</b>. - Open <b>Settings → Bookkeeping</b> and set <b>Torch timer</b> to <b>60 minutes (1 hour, classic)</b> — it pauses automatically whenever you press <b>Pause</b> in the top bar. - Have players build Level 1 characters in <b>Characters → New character</b> (the Character Wizard handles Race adjustments, allowed Classes, starting kits, and spells automatically).</p><h>The Backstory (GM Eyes Only)</h><p>Above the village of <b>Hollowmere</b> (on the western ridge overlooking <b>The Barrowfields</b>, half a day north of <b>Auneth's Ford</b>) stands an Old Kingdom border watchtower. For thirty winters <b>Brother Aldous</b>, an ageing priest of <b>Auneth Below the Ford</b>, lit its beacon basket every dusk. Three nights ago, the fire went dark and howling began on the ridge.</p><p>Sorting damp muster rolls, Aldous learned the tower's last commander — <b>Warden Saranth</b> — was buried below wearing his sworn oath-ring, having vowed before <b>Orven of the Last Word</b> to hold the tower <i>until relieved</i>. When Aldous opened the crypt to speak a funeral story and lay him to rest, Saranth and his four sentinels rose still on watch. Aldous fled upstairs and died of wounds and terror; Saranth's <b>Grave Hound</b> now guards the unlit beacon.</p><linklist><link class="imagewindow" recordname="image.hollowmereandtheridge@Descending Darkness Game Master's Guide"><b>Handout: </b>Hollowmere and the Ridge</link><link class="imagewindow" recordname="image.thewatchtoweryard@Descending Darkness Game Master's Guide"><b>Map: </b>The Watchtower Yard</link><link class="npc" recordname="npc.wardensaranth@Descending Darkness Bestiary"><b>Creature: </b>Warden Saranth</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0014>
+			<p0015>
+				<name type="string">01 Hollowmere — Checks, Supply &amp; Torch Timer</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Hollowmere and the Ridge</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Hollowmere and the Ridge</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/handout-hollowmere.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>GM Tutorial — What This Scene Teaches</h><p>- <b>The Core Roll (d20 + Ability + Proficiency vs. DC):</b> Start with one low-stakes social check so every player learns how to click a skill on their sheet before steel is drawn. - <b>Light &amp; Supply Bookkeeping:</b> Before leaving safety, make torches and oil feel real. Have players check their <b>Inventory</b> tab right now so they see how many torches they actually carry. - <b>Maelstrom VTT Tip:</b> Click the share icon on <b>Hollowmere and the Ridge</b> below to pop the painting onto every player's screen, then click the <b>Read Aloud</b> button on the framed box to send the opening scene to chat.</p><frame>Hollowmere is a village of thirty mossy roofs huddled around a muddy green, with the black ridge and its dark watchtower brooding above it. The reeve, a tired woman called Mother Hesk, meets you beside the stone well with a shawl pulled tight against the drizzle. &quot;Aldous lit that fire every night for thirty years,&quot; she says. &quot;Three nights now, nothing. And the dogs won't stop howling.&quot;</frame><h>Running the Scene</h><p>Mother Hesk offers <b>40 gc</b> and the village's gratitude for relighting the beacon and learning what became of Brother Aldous. If a player haggles, call for a <b>Persuasion check (DC 12)</b> — success earns <b>20 gc more</b> or a sturdy pack-mule.</p><list><li><b>Teach Your Players (Checks &amp; Helping):</b> Tell the speaker: <i>&quot;Open your sheet's Skills tab, set DC 12, and click Persuasion. If another player backs up your argument, they can Help to give you Advantage — roll 2d20 and keep the higher!&quot;</i></li></list><p><b>What the villagers know</b> (give out one rumour per player who asks around the green — no roll required for simple conversation):</p><list><li>Aldous kept to himself and spent all winter poring over <i>&quot;old soldiers' letters&quot;</i> up in the tower.</li><li>A shepherd spotted grey <b>Ash Wolves</b> prowling the ridge road two nights ago, ribs showing through their fur.</li><li>The tower is far older than Hollowmere — <i>&quot;soldiers built it for a king of Annweryn nobody remembers.&quot;</i></li><li>Old Tam, nursing sour ale by the stove, swears a sworn knight lies buried beneath the tower's cellar, <i>&quot;waiting for somebody to take his shift.&quot;</i></li></list><h>Before They Leave Town (The Torch Check)</h><p>Ask every player aloud: <i>&quot;Who is carrying the light, and how many pine torches or oil flasks do you have?&quot;</i> Explain that in <b>Descending Darkness</b>, <b>nobody sees in total darkness</b> — Dwarves have <i>Deep-Sight 60 ft</i> in dim light and Elves have <i>Far-Sight</i> in clear light, yet everyone stands blind when the last flame dies. When dusk falls on the ridge, tell the torchbearer to click <b>Light a torch</b> in their <b>Inventory</b> so the <b>Torch Timer (60:00)</b> starts ticking live in the top bar!</p><linklist><link class="imagewindow" recordname="image.hollowmereandtheridge@Descending Darkness Game Master's Guide"><b>Handout: </b>Hollowmere and the Ridge</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0015>
+			<p0016>
+				<name type="string">02 The Ridge Road — Reaction, Combat, Morale &amp; Dread</name>
+				<text type="formattedtext"><h>GM Tutorial — What This Scene Teaches</h><p>- <b>Monster Reaction (2d6) &amp; Avoiding Fights:</b> Teach players early that charging blindly isn't the only answer. The <b>Three Ash Wolves</b> stalking the burned pinewoods are starving, not suicidal. - <b>Basic Combat &amp; Initiative:</b> If steel is drawn, this is the table's first clean skirmish — simple stats (<b>Defense 13</b>, <b>Health 11</b>), one special trait (<i>Pack Hunter</i> grants Advantage beside an ally), and one save (<i>Strength DC 11</i> or knocked Prone). - <b>Morale (2d6):</b> When <b>two wolves fall</b>, roll Morale (or have the third bolt automatically!) so players immediately see that living foes flee to survive. - <b>First Dread Save:</b> Hearing the Grave Hound introduces the <b>6-mark Dread track</b> safely before the real fight begins. - <b>Maelstrom VTT Tip:</b> Click <b>Encounter: Ash Wolves on the Ridge Road</b> below to drop all three onto the <b>Combat Tracker</b>, then press <b>Roll all</b> for Initiative. Show players how to <b>Ctrl+click</b> a wolf token to target it before clicking a weapon on their sheet!</p><h>Running the Road Ambush</h><p>An hour up the blackened ridge track, the party notices pale yellow eyes pacing parallel through the charred trunks.</p><list><li><b>Non-Violent Solution:</b> If a player tosses a day's rations down the slope and succeeds on <b>Animal Handling (DC 12)</b>, the starving pack snaps up the meat and melts back into the pines. Award full encounter XP!</li><li><b>If They Fight:</b> Teach your players the turn rhythm: <i>&quot;Move up to your speed, take one Action (Attack, Cast a Spell, Dash, Dodge, Help, or Hide). Roll d20 + Strength (or Dexterity for finesse/ranged) + Proficiency against Defense 13. Natural 20 doubles your damage dice!&quot;</i></li><li><b>Morale Break:</b> The moment two wolves drop, the third tucks its tail and flees into the burned timber. Tell your players: <i>&quot;Monsters in Annweryn have Morale — breaking a foe's nerve wins the fight just as cleanly as killing them.&quot;</i></li></list><h>Reaching the Tower (First Dread Save)</h><p>When the track opens beneath the ruined curtain wall, click <b>Read Aloud</b>:</p><frame>The watchtower stands square and black against the low clouds, its curtain wall collapsed into mossy rubble on the west side. At its parapet, where the great iron beacon basket should be blazing orange, there is nothing — no smoke, no spark, only cold iron. Somewhere inside the stone, a hound is barking: a deep, hoarse, rhythmic sound that never pauses for breath.</frame><p>Call for a <b>Wisdom saving throw (DC 10)</b> from every character. On a failure, have them click the <b>1st mark on their Dread track</b> on the Main sheet tab. - <b>Teach Your Players (Dread):</b> Explain briefly: <i>&quot;At 3 Dread you become <b>Shaken</b> (Disadvantage on Wisdom checks and saves). At 6 Dread, something snaps and you <b>Break</b>. Warm fires, Safe Rests, Bards, Clerics, and Paladins push Dread back.&quot;</i></p><linklist><link class="battle" recordname="battle.ashwolvesontheridgeroad@Descending Darkness Game Master's Guide"><b>Encounter: </b>Ash Wolves on the Ridge Road</link><link class="npc" recordname="npc.ashwolf@Descending Darkness Bestiary"><b>Creature: </b>Ash Wolf</link></linklist></text>
+			</p0016>
+			<p0017>
+				<name type="string">03 The Yard &amp; Door — Exploration Turns, Vision &amp; Helping</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">The Watchtower Yard</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">The Watchtower Yard</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/watchtower-yard.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>GM Tutorial — What This Scene Teaches</h><p>- <b>Dynamic Lighting &amp; Vision:</b> Click <b>Map: The Watchtower Yard</b> below and place the party's tokens in the muddy road outside the broken west wall. Notice how the stone walls cast real shadows! Remind players: Dwarves stretch dim torchlight to 60 ft (<i>Deep-Sight</i>) and sense suspect stonework (<i>Depth-Sense</i>), while Elves spot far details in moonlight (<i>Far-Sight</i>). - <b>The 10-Minute Exploration Turn:</b> Searching the yard, examining the well, and prying open the door each take <b>1 Exploration Turn (10 minutes)</b> — explain how the <b>Torch Timer</b> in the top bar tracks their precious burning time. - <b>Helping &amp; Tools Grant Advantage:</b> Let players solve physical obstacles creatively before touching dice. - <b>No Roll Needed for Smart Exploration:</b> If a player explicitly says <i>&quot;I walk around the outside of the east wall to check for side entrances or bodies,&quot;</i> simply give them the <b>Badge of the Watch</b> without gating a crucial clue behind a Perception roll!</p><frame>A wind-scoured courtyard enclosed by broken masonry. A dry stone well sits near the centre beside a tilted supply cart, and the tower's single doorway is sealed by a heavy slab of grey slate hung on rusted iron pins.</frame><h>Running the Yard</h><p>- <b>The Jammed Stone Door:</b> Requires <b>Strength (DC 12)</b> to heave open. If a character uses a <b>Crowbar</b> or a second character <b>Helps</b>, grant <b>Advantage</b>. Warn them before rolling: <i>&quot;Failing doesn't stop you forever — it costs an exploration turn and makes a grinding scrape that echoes through the whole tower!&quot;</i> (Show players how clicking a <b>blue door marker</b> on the map swings it open once forced.) - <b>The Well:</b> Deep, dry, smelling of rot; a dead mule and Aldous's oak bucket rest 40 feet down. - <b>The Supply Cart (West Wall):</b> Spoiled turnips and wet flour sent up from Hollowmere before the fire died. - <b>The Fallen Watchman (Behind East Wall):</b> Half-buried in wet nettles lies a skeleton in a rotten Old Kingdom coat clutching a tarnished tin <b>Badge of the Watch</b> (a flaming tower). Emphasize its importance when found — showing this badge in the crypt below stops the Bone Sentinels from attacking!</p><linklist><link class="imagewindow" recordname="image.thewatchtoweryard@Descending Darkness Game Master's Guide"><b>Map: </b>The Watchtower Yard</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0017>
+			<p0018>
+				<name type="string">04 The Hall — Investigation, Short Rests &amp; Safe Rests</name>
+				<text type="formattedtext"><h>GM Tutorial — What This Scene Teaches</h><p>- <b>Reading Clues &amp; Picking Skills:</b> Let players choose <i>which</i> skill fits their character (<b>Medicine</b> to judge the age/severity of blood, or <b>Investigation</b> to trace the stagger pattern). - <b>Short Rests vs. Safe Rests:</b> This room is the perfect spot to explain <i>Descending Darkness</i>'s gritty recovery rules — especially why <b>you do not snap back to full Health overnight in a damp ruin</b>.</p><frame>A long, cold guard-hall furnished with a scarred trestle table, overturned benches, and a dead iron brazier in the far corner. A dark smear of dried blood drags across the flagstones toward the stair doorway.</frame><h>Running the Hall</h><p>- <b>The Blood Trail:</b> A <b>Medicine or Investigation check (DC 12)</b> reveals Brother Aldous staggered out of the north storeroom three days ago, collapsed once beside the table, and dragged himself toward the spiral stairs. - <b>The Table:</b> Holds a cracked tallow lamp, a bowl of mouldy porridge, and a scrap of paper pinned under the rim: <i>&quot;Fed the hound. It is not a hound. Auneth forgive me. — A.&quot;</i> - <b>The Cold Brazier:</b> Stacked with dry ash-wood and pitch. Lighting it sheds 20 feet of steady warm bright light for hours without burning any player torches. - <b>Teach Your Players (Resting):</b> If anyone took a wolf bite on the road, pause and teach both rests: - <b>Short Rest (1 Exploration Turn / 10 min):</b> Spend <b>Recovery Dice</b> (equal to your level, using your class Hit Die + Constitution modifier) to patch wounds on the spot. - <b>Safe Rest (8 hours):</b> Needs shelter, warmth (this lit brazier once the hound upstairs is dealt with!), <b>1 ration, 1 waterskin, and a bedroll</b>. Restores <b>half your max Health</b>, half your Recovery Dice, all spell slots, and <b>-1 Dread</b>.</p><linklist><link class="imagewindow" recordname="image.thewatchtoweryard@Descending Darkness Game Master's Guide"><b>Map: </b>The Watchtower Yard</link></linklist></text>
+			</p0018>
+			<p0019>
+				<name type="string">05 The Storeroom — Swarms, Fire/Oil &amp; Encumbrance</name>
+				<text type="formattedtext"><h>GM Tutorial — What This Scene Teaches</h><p>- <b>Swarms &amp; Damage Resistance:</b> <b>Barrow Rats</b> have resistance to bludgeoning, piercing, and slashing — teaching players that hitting a swarm with swords is inefficient, whereas swinging a <b>lit torch</b>, splashing <b>lamp oil / Alchemist's Fire</b>, or casting an area spell (<i>Burning Fan</i>, <i>Thunder Clap</i>) tears right through them! - <b>Inventory &amp; Encumbrance:</b> Finding heavy useful loot (6 flasks of oil, a Chain Shirt, a Shield, a Spear) teaches players to drag items from <b>Items</b> onto their sheet and watch their <b>carry limit (</b>10 × Strength<b> lbs)</b> rather than hoarding everything blindly. - <b>Telegraphing Deeper Danger:</b> The cold stairwell down to the crypt warns players <i>before</i> they descend unprepared.</p><frame>Barrels, broken salt-crates, and a floor dusted with fallen ceiling plaster. In the far north corner, narrow stone steps descend into a cellar darkness that breathes out air colder than winter rain.</frame><h>Running the Storeroom</h><p>The moment anyone steps near the cracked flour casks, <b>Barrow Rats</b> boil out across their boots (1 swarm; 2 swarms for 5 players). - <b>Teach Your Players (Swarms):</b> Explain when the Fighter's first sword blow only deals half damage: <i>&quot;It's a Swarm — blades only cut a few rats at a time. Fire, oil, or area spells hit the whole carpet at once! And once you drop it below half Health, its bite damage halves too.&quot;</i> - <b>Salvageable Supplies:</b> Six clay flasks of <b>Lamp Oil</b> (4 hours of lantern light each — or improvised fire!), salt pork, plus a sound <b>Chain Shirt</b>, <b>Shield</b>, and <b>Spear</b> inside an old footlocker. - <b>The Cold Stairs:</b> Anyone listening at the top step hears a faint, rhythmic metallic <i>clink-pace-clink</i> echoing up from below. Let players choose: descend into the cold dark now, or climb upstairs first to see what became of Aldous!</p><linklist><link class="battle" recordname="battle.barrowratsinthestoreroom@Descending Darkness Game Master's Guide"><b>Encounter: </b>Barrow Rats in the Storeroom</link><link class="npc" recordname="npc.barrowrats@Descending Darkness Bestiary"><b>Creature: </b>Barrow Rats</link><link class="imagewindow" recordname="image.thewatchtoweryard@Descending Darkness Game Master's Guide"><b>Map: </b>The Watchtower Yard</link></linklist></text>
+			</p0019>
+			<p0020>
+				<name type="string">06 The Stair Room — Fair Traps, Ambush &amp; Conditions</name>
+				<text type="formattedtext"><h>GM Tutorial — What This Scene Teaches</h><p>- <b>Fair, Telegraphed Traps:</b> Never punish players with invisible &quot;roll or take damage&quot; gotchas! Describe the cracked mortar and sagging slate near the top step; reward <b>Perception (DC 12)</b> <i>or</i> clever gear use (tying a rope, tapping steps with a 10-ft pole) with automatic safe passage. - <b>Surprise &amp; Conditions (Poisoned):</b> The <b>Gloomcrawler</b> dropping from the ceiling webs onto the <i>last</i> climber teaches why <b>marching order</b> matters, how <b>Constitution saves</b> work, and what a <b>Condition</b> does on the Combat Tracker.</p><frame>A tight spiral stair of worn slate climbs into thick shadow. Broken mortar litters the treads, and pale, sticky webbing drapes the vaulted ceiling above.</frame><h>Running the Stair</h><p>- <b>The Cracked Steps:</b> Three steps near the upper landing are fractured. A <b>Perception check (DC 12)</b> spots them (and a Dwarf's <i>Depth-Sense</i> gives Advantage on stonework hazards!). If players rope together or step carefully along the central stone pillar, they cross safely with <b>no roll</b>. Stepping blindly requires <b>Dexterity (DC 12)</b> or a 15-foot tumble back down (<b>2d6 bludgeoning damage</b>) plus loud clattering noise. - <b>The Gloomcrawler Ambush:</b> As the lead climber nears the top door, the black centipede drops onto the rear guard! On a Bite hit, call for a <b>Constitution save (DC 11)</b> — failure applies <b>Poisoned</b> for 1 hour. - <b>Teach Your Players (Conditions):</b> Point to the <b>Poisoned</b> badge on the Combat Tracker: <i>&quot;While Poisoned, you roll all attacks and ability checks with Disadvantage. An Antitoxin Vial, a Cleric's Restore, or waiting an hour clears it.&quot;</i></p><linklist><link class="battle" recordname="battle.gloomcrawleronthestair@Descending Darkness Game Master's Guide"><b>Encounter: </b>Gloomcrawler on the Stair</link><link class="npc" recordname="npc.gloomcrawler@Descending Darkness Bestiary"><b>Creature: </b>Gloomcrawler</link><link class="imagewindow" recordname="image.thewatchtowerupperfloor@Descending Darkness Game Master's Guide"><b>Map: </b>The Watchtower Upper Floor</link></linklist></text>
+			</p0020>
+			<p0021>
+				<name type="string">07 Upper Floor &amp; Beacon — Magic, Dying &amp; Objectives</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">The Watchtower Upper Floor</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">The Watchtower Upper Floor</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/watchtower-upper.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>GM Tutorial — What This Scene Teaches</h><p>- <b>How Magic Works (Cantrips, Circles, Saves &amp; Concentration):</b> The <b>Grave Hound</b> (<b>Health 32</b>, <b>Defense 13</b>, <b>2d6+2</b> bite) is the first genuinely dangerous monster — encouraging casters to spend <b>Circle 1 spell slots</b> (using <b>Spell Cards</b> or the <b>Spells</b> tab), hold <b>Concentration</b> (Constitution save DC 10 or half damage when hit), and learn <b>Spell Save DC (8 + Prof + Casting Stat)</b>. - <b>Dying at 0 Health &amp; Steadying:</b> With a <b>2d6+2</b> bite, a Level 1 character may well hit <b>0 Health</b> here! This is the exact moment to teach <i>Descending Darkness</i>'s signature Dying rule. - <b>Interactive Objectives:</b> Relighting the iron beacon basket isn't just flavour — it solves the climax downstairs without a TPK!</p><frame>Aldous's living chamber: a narrow straw pallet, a table piled high with damp muster rolls, and a banded oak chest. Brother Aldous himself lies curled beside the bed, grey eyes fixed open on the ceiling.</frame><h>Running the Upper Floor</h><p>- <b>Aldous's Body:</b> Seeing the dead priest forces a <b>Wisdom save (DC 10)</b> or <b>1 Dread</b>. Share the <b>Aldous's Journal</b> handout (see <b>10 Handout: Aldous's Journal</b>) so the party reads the crucial secret: <i>light the fire, show the badge, give Saranth his ring, tell him his watch is over.</i> - <b>The Beacon Platform &amp; The Grave Hound:</b> Outside on the rain-swept parapet, the <b>Grave Hound</b> rises from behind the pitch barrels with a <b>Hunting Howl</b> (everyone who hears it gains <b>1 Dread</b>, once per day). - <b>Teach Your Players (Magic):</b> When a Wizard, Cleric, Bard, or Druid casts, walk them through it: <i>&quot;Cantrips like Spark Lash or Sacred Ember are free forever. Circle 1 spells like Mend Wounds, Burning Fan, or Ward of Faith spend a slot that returns after a Safe Rest. Click the card or spell on your sheet with the Grave Hound targeted — Maelstrom rolls the save or attack and applies damage automatically.&quot;</i> - <b>Teach Your Players (Dying &amp; Steadying):</b> If a hero drops to <b>0 Health</b>: <i>&quot;You're <b>Dying</b> — not dead! At the start of each of your turns you bleed <b>-1 Health</b> toward minus your max Health. An ally beside you can click <b>Steady</b> on your tracker row (Wisdom/Medicine DC 12, or automatic with a Healer's Satchel) to stop the bleeding — or any healing brings you straight back up from 0 with +1 Dread!&quot;</i> - <b>Relighting the Beacon:</b> Spending 1 Action with a lit torch, spark, or fire spell ignites the pitch basket in a roaring orange pillar visible across the entire valley — and felt deep inside the crypt below!</p><linklist><link class="imagewindow" recordname="image.thewatchtowerupperfloor@Descending Darkness Game Master's Guide"><b>Map: </b>The Watchtower Upper Floor</link><link class="imagewindow" recordname="image.aldoussjournal@Descending Darkness Game Master's Guide"><b>Handout: </b>Aldous's Journal</link><link class="battle" recordname="battle.thegravehound@Descending Darkness Game Master's Guide"><b>Encounter: </b>The Grave Hound</link><link class="npc" recordname="npc.gravehound@Descending Darkness Bestiary"><b>Creature: </b>Grave Hound</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0021>
+			<p0022>
+				<name type="string">08 The Crypt — Vulnerabilities, Faith &amp; Climax</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">The Crypt of the Watch</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">The Crypt of the Watch</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/watchtower-crypt.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>GM Tutorial — What This Scene Teaches</h><p>- <b>Damage Vulnerabilities:</b> If a fight breaks out, <b>Bone Sentinels</b> are <i>Brittle</i> (bludgeoning damage is <b>doubled</b>!) — teaching players to swap weapons (a mace, staff, or shield-bash shatters skeletons twice as fast as a dagger). - <b>Roleplay, Faith &amp; Avoiding a Deadly Fight:</b> <b>Warden Saranth</b> (CR 4, <b>Defense 17</b>, <b>Health 75</b>, 2 attacks/turn) will slaughter a reckless 1st-level party. Show your players how paying attention to clues, <b>Annweryn's Gods</b> (<i>Orven's sworn oath</i> and <i>Auneth's rest</i>), and relighting the beacon turns a lethal boss into an unforgettable triumph! - <b>Secret Doors &amp; Magic Items:</b> Reward curiosity behind the tomb with the party's first real relic (<b>Watchkeeper</b>).</p><frame>The stairs open into a vaulted hall lined with six stone sarcophagi, every lid shoved crookedly aside. At the far end an iron-bound arch stands wide, and beyond it — bathed in the cold blue glow of twin braziers — an armoured figure paces slowly before an open coffin, bare longsword resting on his shoulder.</frame><h>Running the Climax</h><p>Share <b>Handout: Warden Saranth</b> as he halts and speaks:</p><frame>&quot;Who comes? Give the watch-word, or give your name to the dark.&quot;</frame><list><li><b>The Four Bone Sentinels:</b> Stand aside in crisp salute if any character displays the <b>Badge of the Watch</b> from the courtyard; otherwise they draw rusted blades.</li><li><b>Relieving Saranth (Social Victory):</b> Showing the badge, telling him truthfully that Old Annweryn has fallen (<b>Persuasion or Religion DC 15</b>; drops to <b>DC 12</b> with <i>Aldous's Journal</i>), and laying his oath-ring from the altar into his palm convinces him his oath to Orven is fulfilled. <b>If the beacon on the roof is already burning, no roll is required!</b> Click Read Aloud:</li></list><frame>Saranth stops pacing. Slowly he tilts his helmed face toward the cold vault ceiling, listening to the distant roar of pine and pitch overhead. &quot;The fire,&quot; he whispers. &quot;Relief has come at last.&quot; He lays his sword cleanly across the coffin lid, lies down inside the stone, and goes utterly still. Out in the hall, his four sentinels crumble gently to dust.</frame><list><li><b>If They Fight:</b> Let them feel the danger of his two necrotic longsword strikes — and remind them fleeing up the stairs to relight the beacon is always an option!</li><li><b>The Hidden Pay-Niche:</b> Behind the coffin, a concealed catch (<b>Investigation DC 15</b>, or speaking the carved motto <i>&quot;The watch keeps what the watch is given&quot;</i>) reveals <b>210 gc</b>, a <b>Silver Flask of Healing Water</b> (2d4+2 Health), and <b>Watchkeeper</b> (+1 longsword; ignore 1 Dread once per day — drag it straight from <b>Items</b> onto a hero's sheet!).</li></list><linklist><link class="imagewindow" recordname="image.thecryptofthewatch@Descending Darkness Game Master's Guide"><b>Map: </b>The Crypt of the Watch</link><link class="imagewindow" recordname="image.wardensaranth@Descending Darkness Game Master's Guide"><b>Handout: </b>Warden Saranth</link><link class="battle" recordname="battle.thewatchinthecrypt@Descending Darkness Game Master's Guide"><b>Encounter: </b>The Watch in the Crypt</link><link class="battle" recordname="battle.wardensaranth@Descending Darkness Game Master's Guide"><b>Encounter: </b>Warden Saranth</link><link class="npc" recordname="npc.wardensaranth@Descending Darkness Bestiary"><b>Creature: </b>Warden Saranth</link><link class="item" recordname="item.watchkeeper@Descending Darkness Game Master's Guide"><b>Treasure: </b>Watchkeeper</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0022>
+			<p0023>
+				<name type="string">09 Aftermath — XP, Level 2 &amp; Beyond</name>
+				<text type="formattedtext"><h>GM Tutorial — Wrapping Up &amp; Teaching Advancement</h><p>Congratulations — you and your players have just learned the entire core loop of <b>Descending Darkness</b>! Use the walk back down to Hollowmere to teach three final systems:</p><p>1. <b>Awarding Experience (XP):</b> Give each survivor <b>150 XP</b> for relieving or defeating Saranth, <b>50 XP</b> for relighting the beacon, and <b>1 XP per gold crown</b> brought safely back to Hollowmere (Mother Hesk's 40–60 gc + the 210 gc pay-chest split among the party). Everyone easily crosses <b>250 XP</b> and reaches <b>Level 2</b>! 2. <b>Levelling Up in Maelstrom VTT:</b> Have each player open their sheet and advance to <b>Level 2</b>: - Roll their class <b>Hit Die</b> (or take average rounded up) + Constitution modifier for new Health. - Add Level 2 class features (<i>Press On, Reckless Swing, Turn the Dead, Beast-Skin, Slip Away, Smite, Pact Magic Invocations, Speak with Dust</i>, etc.). - Paladins and Rangers unlock <b>Circle 1 spells</b>! 3. <b>Downtime, Professions &amp; Carousing:</b> Back at Hollowmere's tavern (or down the road in <b>Auneth's Ford</b> / <b>Three Hearths</b>), let players use their <b>Apprentice Professions</b> (Blacksmithing to mend notched steel, Alchemy to brew Bright-Oil, Herbalism for Bloodroot Salve) or <b>Carouse</b> (spend 25 gc/level to clear all Dread, gain bonus XP, and roll on the <b>Carousing Mishaps (d12)</b> table!).</p><h>Launching Your Campaign Across the Western Reach</h><p>Open <b>Map of the Western Reach (Annweryn)</b> and offer your newly minted Level 2 Delvers their next horizon: - <b>South to Auneth's Ford:</b> Carrying word of Brother Aldous's burial straight into <b>Session One: The Man at the Fire</b> (in Chapter 1 of this book!). - <b>North Across the Barrowfields:</b> Aldous's letters name four sister watchtowers strung toward <b>The Toll Peaks</b> — and one of them has burned a cold blue beacon for eighty years with no living keeper. - <b>East to Varn's Anvil or South into Rusk's Wood:</b> Iron Guild contracts in the Murkling-infested deep shafts, or rumours of stolen pre-division books waiting inside <b>Lamless Abbey</b>.</p><linklist><link class="item" recordname="item.watchkeeper@Descending Darkness Game Master's Guide"><b>Treasure: </b>Watchkeeper</link><link class="imagewindow" recordname="image.mapofthewesternreachannweryn@Descending Darkness Game Master's Guide"><b>Map: </b>Map of the Western Reach (Annweryn)</link></linklist></text>
+			</p0023>
+			<p0024>
+				<name type="string">10 Handout: Aldous's Journal</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Aldous's Journal</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Aldous's Journal</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/handout-journal.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p><i>Share the picture <b>Aldous's Journal</b> with your players and click <b>Read Aloud</b> on each journal entry when they search Brother Aldous's table on the upper floor.</i></p><frame><b>Day 3.</b> The muster roll names him: Saranth, Warden of the Watch, buried below with his ring, sworn before Orven &quot;until relieved&quot;. Relieved by whom? The kingdom that built this tower broke before my grandfather's grandfather drew breath. He is still waiting.</frame><frame><b>Day 5.</b> I have found the stair beneath the storeroom. The cold rising from the flagstones is wrong — colder than any winter cellar. Tomorrow I will take my pebble and lamp down to speak his name and pray him across Auneth's ford.</frame><frame><b>Day 6.</b> Auneth forgive me. He rose from his stone bed and asked me for the watch-word, and I had no word. He asked who relieves him, and I had no answer. His dog — it is not a living dog — followed me up the spiral stairs.</frame><frame><b>Day 7.</b> I cannot reach the beacon basket. My hands will not stop shaking. If anyone finds these pages: he is not a monster, he is a soldier. Light the fire on the roof. Show him the badge of the watch. Place his ring in his hand. Tell him the truth — his watch is over.</frame><linklist><link class="imagewindow" recordname="image.aldoussjournal@Descending Darkness Game Master's Guide"><b>Handout: </b>Aldous's Journal</link><link class="imagewindow" recordname="image.wardensaranth@Descending Darkness Game Master's Guide"><b>Handout: </b>Warden Saranth</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0024>
+			<p0025>
 				<name type="string">Credits and License</name>
 				<text type="formattedtext"><p><b>Descending Darkness Game Master's Guide</b> is an original work created by <b>The Kraken</b> for <b>Maelstrom VTT</b>. All setting material, tables, traps, and magic items are original works owned by The Kraken and distributed with Maelstrom VTT.</p></text>
-			</p0014>
+			</p0025>
 		</refmanualdata>
 	</reference>
 </root>
