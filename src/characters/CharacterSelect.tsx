@@ -44,7 +44,8 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
       .then((id) => done(id, "New character"))
       .catch((error) => setStatus(error instanceof Error ? error.message : "Could not make the character."));
   const roster = new Map(session.roster.map((entry) => [entry.id, entry]));
-  // The GM: every character record. A player: the table's roster (theirs, free ones, others' shown held).
+  // The GM: every character record. A player: ONLY their own characters plus public released characters
+  // (other players' private characters and unreleased GM characters stay hidden from Character Selection).
   const cards: Card[] = gm
     ? Object.values(session.records)
         .filter((record) => record.type === "character")
@@ -52,7 +53,7 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
           const entry = roster.get(record.id);
           return { id: record.id, name: record.name, owner: record.owner, released: entry?.released ?? (!record.owner && record.visibility !== "gm"), portrait: entry?.portrait ?? (typeof record.data.portrait === "string" ? record.data.portrait : null), species: entry?.species ?? "", classes: entry?.classes ?? "", level: entry?.level ?? Number(record.data.level ?? 0) };
         })
-    : session.roster;
+    : session.roster.filter((entry) => (Boolean(me) && entry.owner === me) || (!entry.owner && entry.released !== false));
   const shown = cards.filter((entry) => entry.name.toLowerCase().includes(filter.trim().toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
 
   // A released character (no one holds it) a player may look over first: its sheet opens read-only without claiming it.
@@ -142,9 +143,9 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
                 className={mine ? "charselect-card mine" : free ? "charselect-card free" : "charselect-card held"}
                 data-charselect={entry.id}
                 disabled={!mine && !free}
-                title={mine ? `${entry.name}: open the sheet${gm ? " (right-click: give, release, keep or export it)" : " (right-click: release or export it)"}` : free ? `Look over ${entry.name} without claiming (click Claim to make it yours)` : entry.owner ? `${entry.name} is ${entry.owner}'s` : GM(`${entry.name} is the GM's`)}
+                title={mine ? `${entry.name}: open the sheet${gm ? " (right-click: give, release, keep or export it)" : " (right-click: release or export it)"}` : free ? `Look over ${entry.name} without claiming (click Claim or right-click to claim)` : entry.owner ? `${entry.name} is ${entry.owner}'s` : GM(`${entry.name} is the GM's`)}
                 onClick={() => pick(entry)}
-                onContextMenu={gm || mine ? (event) => menu.open(gm ? entry.owner : "", event, { id: entry.id, name: entry.name, owner: entry.owner, released: Boolean(entry.released) }) : undefined}
+                onContextMenu={gm || mine || free ? (event) => menu.open(gm ? entry.owner : "", event, { id: entry.id, name: entry.name, owner: entry.owner, released: Boolean(entry.released) }) : undefined}
                 {...(mine ? slotDrag({ kind: "sheet", record: entry.id, label: entry.name }) : {})}
               >
                 <span className="charselect-face">{entry.portrait ? <Picture session={session} id={entry.portrait} alt="" still /> : null}</span>

@@ -940,10 +940,11 @@ export function Desktop({
         <ReadyBanner session={session} />
         <ActionToasts session={session} />
 
-        <div className="window-layer">
-          {windows.windows.map((item) =>
-            item.kind === "map" ? (
-              // The map's window (FG's image window): behind every other window, its pin a link back to it.
+        <div className="window-layer map-layer">
+          {windows.windows
+            .filter((item) => item.kind === "map")
+            .map((item) => (
+              // The map's window (FG's image window): behind every other window and the top portrait strip.
               <FloatingWindow key={item.key} item={item} link={scene ? mapLink : null}>
                 {scene ? (
                   <div className="map-window">
@@ -954,7 +955,13 @@ export function Desktop({
                   <p className="desktop-hint">No map is open.</p>
                 )}
               </FloatingWindow>
-            ) : (
+            ))}
+        </div>
+
+        <div className="window-layer">
+          {windows.windows
+            .filter((item) => item.kind !== "map")
+            .map((item) => (
             <FloatingWindow key={item.key} item={item} link={linkOf(item)}>
               {item.kind === "characters" ? <CharacterPanel session={session} create={String(item.payload ?? "").startsWith("new")} onSheet={(id, name) => { windows.close(item.key); windows.open("sheet", name, id); }} onClose={() => windows.close(item.key)} /> : null}
               {item.kind === "records" ? <RecordsWindow session={session} only={item.payload} onOpen={(record) => windows.open("record", record.name, record.id)} /> : null}
@@ -1001,8 +1008,7 @@ export function Desktop({
               {item.kind === "deathmarkers" && gm ? <DeathMarkersWindow session={session} /> : null}
               {item.kind === "towers" && gm ? <DecalPicker session={session} kind="tower" onClose={() => windows.close(item.key)} /> : null}
             </FloatingWindow>
-            ),
-          )}
+          ))}
         </div>
         {/* Minimized windows, a chip each: a click brings one back. */}
         <WindowTray />

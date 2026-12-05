@@ -159,6 +159,63 @@ export function cardsFor(data, spells = []) {
       known: Boolean(spell),
     });
   }
+  // Castles & Crusades (SiegeCore): spells & powers in data.powers (skipped if already emitted via data.spells).
+  const seenSpells = new Set(names.map((name) => cardKey(name)));
+  const guessSchool = (power) => {
+    const raw = String(power?.school ?? "").toLowerCase();
+    if (SCHOOLS[raw]) return raw;
+    const text = `${String(power?.name ?? "")} ${String(power?.shortdescription ?? "")}`.toLowerCase();
+    if (/cure|heal|first aid|aid|sanctuary|create water|summon/.test(text)) return "conjuration";
+    if (/bless|shield|armor|protection|resist|ward|banish/.test(text)) return "abjuration";
+    if (/detect|identify|locate|augury|read|know/.test(text)) return "divination";
+    if (/sleep|charm|command|hold|calm|fear|fear/.test(text)) return "enchantment";
+    if (/invisib|illusion|blur|mirror|ghost|silent/.test(text)) return "illusion";
+    if (/undead|death|necrom|turn|chill|cause/.test(text)) return "necromancy";
+    if (/alter|mend|open|feather|haste|slow|polymorph|enlarge/.test(text)) return "transmutation";
+    return "evocation";
+  };
+  for (const [key, power] of Object.entries(data?.powers ?? {})) {
+    if (!power || typeof power !== "object" || !power.name) continue;
+    const name = String(power.name);
+    if (seenSpells.has(cardKey(name))) continue;
+    seenSpells.add(cardKey(name));
+    const level = Math.max(0, Math.round(num(power.level)));
+    const pActions = Object.values(power.actions ?? {}).filter((row) => row && typeof row === "object");
+    const heals = pActions.some((row) => Boolean(row.heal)) || /\b(cure|heal|first aid)\b/i.test(name);
+    const dmg = pActions.find((row) => Boolean(row.damage));
+    const dmgType = String(dmg?.damagetype ?? dmg?.type ?? "").toLowerCase();
+    const isAbility = Boolean(power.packagesource);
+    const slot = isAbility ? 0 : slotFor(data, slots, level);
+    const pool = isAbility
+      ? null
+      : (Object.entries(slots)
+          .filter(([sKey]) => num(String(sKey).slice(1)) === level)
+          .map(([, value]) => ({ max: num(value?.max), used: num(value?.used) }))[0] ?? null);
+    const copies = pool && pool.max > 0 ? { total: pool.max, used: Math.min(pool.max, Math.max(0, pool.used)), left: Math.max(0, pool.max - pool.used) } : null;
+    const saveBit = power.savetext && String(power.savetext).toLowerCase() !== "none" ? ` Save: ${String(power.savetext)}.` : "";
+    out.push({
+      id: `spell:${cardKey(name)}`,
+      kind: "spell",
+      name,
+      powerKey: key,
+      recordId: "",
+      level,
+      school: guessSchool(power),
+      castingtime: String(power.castingtime ?? (isAbility ? "Ability" : "Action")),
+      range: String(power.range ?? ""),
+      duration: String(power.duration ?? ""),
+      concentration: /concentration/i.test(String(power.duration ?? "")),
+      concentrating: concentration !== "" && concentration.toLowerCase() === name.toLowerCase(),
+      text: `${plain(power.shortdescription || power.description)}${saveBit}`.trim(),
+      sparks: heals ? "healing" : SPARKS[dmgType] ?? "motes",
+      art: false,
+      spent: slot === null,
+      slot,
+      pool,
+      copies,
+      known: true,
+    });
+  }
   for (const [key, attack] of Object.entries(data?.attacks ?? {})) {
     if (!attack || typeof attack !== "object" || !attack.name) continue;
     const bonus = num(attack.bonus);
@@ -186,6 +243,41 @@ export function cardsFor(data, spells = []) {
       bonus,
       weaponKind: weaponKind(String(attack.name), String(attack.type ?? "")),
     });
+  }
+  // Castles & Crusades (SiegeCore): wielded weapons live in inventorylist (carried === 2 with a damage formula).
+  if (Object.keys(data?.attacks ?? {}).length === 0 && data?.inventorylist && typeof data.inventorylist === "object") {
+    for (const [key, item] of rowsOf(data.inventorylist)) {
+      if (!item || typeof item !== "object" || !item.name) continue;
+      if (num(item.carried) !== 2 || !String(item.damage ?? "").trim()) continue;
+      const name = String(item.name);
+      const ranged = String(item.attacktype ?? "").toLowerCase() === "ranged" || /\b(bow|crossbow|sling|dart|javelin|blowgun)\b/i.test(name);
+      const bonus = num(data?.attack?.[ranged ? "ranged" : "melee"]?.total) + num(item.bthbonus);
+      const damageText = String(item.damage ?? "");
+      out.push({
+        id: `weapon:${key}`,
+        kind: "weapon",
+        name,
+        weapon: key,
+        level: 0,
+        school: "weapon",
+        castingtime: "Action",
+        range: ranged ? "Ranged" : "Melee",
+        duration: "",
+        concentration: false,
+        concentrating: false,
+        text: `${bonus >= 0 ? "+" : ""}${bonus} to hit, ${damageText} damage.`,
+        sparks: "sparks",
+        art: false,
+        spent: false,
+        slot: 0,
+        pool: null,
+        copies: null,
+        known: true,
+        damage: damageText,
+        bonus,
+        weaponKind: weaponKind(name, ranged ? "ranged" : "melee"),
+      });
+    }
   }
   out.push(...otherCards(data));
   return out;
@@ -262,6 +354,23 @@ function otherCards(data) {
     const name = String(feature?.name ?? feature ?? "").trim();
     if (!name) continue;
     out.push(card(`feature:${key}`, "feature", name, pick(FEATURE_ART, name, "feature-martial"), "Features", String(feature?.text ?? feature?.description ?? "")));
+  }
+  // Castles & Crusades (SiegeCore): class & race abilities live in data.packages[*].abilities.
+  const charLevel = Math.max(1, num(data?.level));
+  for (const [pkgKey, pkg] of rowsOf(data?.packages)) {
+    if (!pkg || typeof pkg !== "object" || !pkg.abilities) continue;
+    const pkgLevel = Math.max(1, num(pkg.level) || charLevel);
+    for (const [abKey, ability] of rowsOf(pkg.abilities)) {
+      if (!ability || typeof ability !== "object" || !ability.name) continue;
+      if (num(ability.level || 1) > pkgLevel) continue;
+      const name = String(ability.name).trim();
+      if (!name) continue;
+      const stat = String(ability.stat ?? "").trim();
+      const from = String(pkg.name ?? "").trim();
+      const body = String(ability.text ?? ability.description ?? "").trim();
+      const desc = body || (stat ? `${from} ability (${stat} check).` : `${from} ability.`);
+      out.push(card(`feature:${pkgKey}-${abKey}`, "feature", name, pick(FEATURE_ART, `${name} ${from}`, "feature-martial"), "Features", desc, { castingtime: from }));
+    }
   }
   // Ironsworn's and Starforged's assets, by their category.
   for (const [key, asset] of rowsOf(data?.assets)) {

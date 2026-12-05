@@ -407,8 +407,19 @@ export function PlayerMenu({ session, menu, onClose }: { session: Session; menu:
             {menu.name ? <hr /> : null}
           </>
         ) : null}
+        {/* A player's right-click on a released/public character: claim it explicitly. */}
+        {!gm && menu.character && !menu.character.owner && menu.character.released ? (
+          <>
+            <p className="player-menu-name" aria-hidden="true">
+              {menu.character.name} <small>(released)</small>
+            </p>
+            <button type="button" role="menuitem" data-menu="claim" title={`Claim ${menu.character.name} as your character`} onClick={done(() => void session.takeCharacter(menu.character!.id).catch(() => undefined))}>
+              <Icon name="character" size={15} /> Claim this character
+            </button>
+          </>
+        ) : null}
         {/* Anyone's own character (the GM's every one): release back to table (player) or export to a file. */}
-        {menu.character && session.records[menu.character.id] ? (
+        {menu.character && session.records[menu.character.id] && (gm || (me && menu.character.owner.toLowerCase() === me.toLowerCase())) ? (
           <>
             {!gm ? (
               <p className="player-menu-name" aria-hidden="true">

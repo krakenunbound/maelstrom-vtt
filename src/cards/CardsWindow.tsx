@@ -336,7 +336,7 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
     const now = Date.now();
     justCast.current = now;
     setCasting(now);
-    if (card.kind === "spell") session.ct("cast", { recordId: character.id, power: card.name });
+    if (card.kind === "spell") session.ct("cast", { recordId: character.id, power: "powerKey" in card && card.powerKey ? String(card.powerKey) : card.name });
     else session.ct("attack", { recordId: character.id, weapon: card.weapon });
   };
   const damage = (event: React.MouseEvent) => {

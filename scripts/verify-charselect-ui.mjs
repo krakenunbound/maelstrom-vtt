@@ -110,12 +110,13 @@ try {
   await seat.click('button[type="submit"]');
   await seat.waitForSelector(".sidebar");
 
-  // Character Selection opens by itself, as FG's does for a player with no character.
+  // Character Selection opens by itself for a player with no character: shows only their own + public released ones
+  // (other players' private characters and unreleased GM characters stay hidden).
   await seat.waitForSelector('[data-window="charselect"] .charselect-card', { timeout: 10000 });
   const cards = await seat.$$eval(".charselect-card", (list) => list.map((card) => ({ text: card.textContent, disabled: card.disabled })));
-  assert(cards.length === 3, `three cards: ${JSON.stringify(cards)}`);
+  assert(cards.length === 2, `only released/own cards shown to player (Bimz hidden): ${JSON.stringify(cards)}`);
   assert(cards.filter((card) => card.text.includes("Released") && !card.disabled).length === 2, `two no one holds, released, pickable: ${JSON.stringify(cards)}`);
-  assert(cards.some((card) => card.text.includes("Bimz") && card.text.includes("Someone else") && card.disabled), `Bimz shows its holder and cannot be picked: ${JSON.stringify(cards)}`);
+  assert(!cards.some((card) => card.text.includes("Bimz")), `another player's private character (Bimz) is hidden from Character Selection: ${JSON.stringify(cards)}`);
   // The filter.
   await seat.fill('[aria-label="Filter characters"]', "zhr");
   assert((await seat.$$(".charselect-card")).length === 1, "the filter finds Zhree");
@@ -212,14 +213,16 @@ try {
   await zhreeItem.locator('[data-action="export-character"]').click();
   await seat.mouse.move(2, 2);
   await seat.screenshot({ path: path.join(shots, "player-edit-export.png") });
-  // A right-click on the player's own card exports it too (the GM's every card); not on another's.
+  await seat.keyboard.press("Escape");
+  // A right-click on the player's own card exports or releases it; on a released card it offers Claim (not export).
   await seat.click(`[data-charselect="${idOf(zhree)}"]`, { button: "right" });
+  await seat.waitForSelector('[data-menu="release"]');
   await seat.waitForSelector('[data-menu="export-xml"]');
   const xml = seat.waitForEvent("download", { timeout: 10000 });
   await seat.click('[data-menu="export-xml"]');
   assert((await xml).suggestedFilename() === "Zhree Limelight.xml", "the card's right-click exports the character as XML");
   await seat.click(`[data-charselect="${idOf(maelis)}"]`, { button: "right" });
-  await seat.waitForTimeout(300);
+  await seat.waitForSelector('[data-menu="claim"]');
   assert((await seat.locator('[data-menu="export-kraken"]:visible').count()) === 0, "no export of another's character");
 
   // The GM's list, every character: edit mode, Export and Delete on each card; Bimz deleted (after the GM confirms).

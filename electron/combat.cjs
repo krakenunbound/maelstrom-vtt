@@ -4648,15 +4648,19 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const caster = npcEntry ? record(npcEntry) : table().records.get(typeof who === "object" ? who.recordId : who);
       if (!caster || (!npcEntry && caster.type !== "character")) throw new Error(npcEntry ? "That creature has no record to cast from." : "No such character.");
       if (!npcEntry && seat.role !== "dm" && caster.owner !== seat.name) throw new Error("That is not your character.");
-      const power = caster.data.powers?.[powerKey];
+      const resolved = caster.data.powers?.[powerKey]
+        ? [powerKey, caster.data.powers[powerKey]]
+        : Object.entries(caster.data.powers ?? {}).find(([, item]) => item && String(item.name ?? "").toLowerCase() === String(powerKey ?? "").toLowerCase());
+      const resolvedKey = resolved?.[0] ?? powerKey;
+      const power = resolved?.[1];
       if (!power) throw new Error("No such power.");
       if (npcEntry && num(power.uses, 0) > 0) {
-        const used = num(npcEntry.used?.[powerKey], 0);
+        const used = num(npcEntry.used?.[resolvedKey], 0);
         if (used >= num(power.uses, 0)) throw new Error(`${npcEntry.name} has used ${power.name} ${used === 1 ? "once" : `${used} times`} today.`);
       }
       if (actionKey && !power.actions?.[actionKey]) throw new Error("No such action.");
       // A daily use goes once the cast is known to be a real one.
-      if (npcEntry && num(power.uses, 0) > 0) npcEntry.used = { ...(npcEntry.used ?? {}), [powerKey]: num(npcEntry.used?.[powerKey], 0) + 1 };
+      if (npcEntry && num(power.uses, 0) > 0) npcEntry.used = { ...(npcEntry.used ?? {}), [resolvedKey]: num(npcEntry.used?.[resolvedKey], 0) + 1 };
       // A power with actions casts its first action unless one is named, as FG's
       // first cast button (Cure Light Wounds: Cure (living), not all three at once).
       let fromPower = null;

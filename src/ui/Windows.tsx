@@ -22,7 +22,7 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   assistant: { x: 860, y: 60, w: 460, h: 700 },
   characters: { x: 120, y: 50, w: 940, h: 800 },
   sheet: { x: 160, y: 50, w: 860, h: 820 },
-  party: { x: 180, y: 60, w: 760, h: 720 },
+  party: { x: 180, y: 56, w: 760, h: 770 },
   // At the table's left edge, over the chat: the map's window opens to its right (firstPlace).
   combat: { x: 8, y: 50, w: 640, h: 560 },
   players: { x: 300, y: 120, w: 480, h: 360 },
@@ -354,12 +354,21 @@ function showPopOut(child: Window | undefined) {
 }
 
 function fitToScreen(place: Placement): Placement {
-  // In CSS pixels: a player's UI scale (the page's zoom) makes the screen that many CSS pixels wider.
-  const width = typeof window === "undefined" ? 1400 : window.innerWidth / pageZoom();
-  const height = typeof window === "undefined" ? 900 : window.innerHeight / pageZoom();
-  const w = Math.min(place.w, Math.max(320, width - 40));
-  const h = Math.min(place.h, Math.max(240, height - 80));
-  return { w, h, x: Math.min(Math.max(0, place.x), Math.max(0, width - w - 10)), y: Math.min(Math.max(48, place.y), Math.max(48, height - h - 10)) };
+  // In CSS pixels: clamp strictly inside the visible desktop surface (left of the sidebar, below the menubar,
+  // and clear of the bottom Quick Slots + minimized tray) so no window hangs off the recording monitor.
+  const zoom = typeof window === "undefined" ? 1 : pageZoom();
+  const winW = typeof window === "undefined" ? 1400 : window.innerWidth / zoom;
+  const winH = typeof window === "undefined" ? 900 : window.innerHeight / zoom;
+  const surface = typeof document !== "undefined" ? cssRect(document.querySelector(".desktop-surface")) : null;
+  const left = surface && surface.width > 200 ? Math.max(6, Math.round(surface.left + 6)) : 6;
+  const right = surface && surface.width > 200 ? Math.round(surface.right - 8) : Math.round(winW - 10);
+  const top = surface && surface.height > 200 ? Math.max(52, Math.round(surface.top + 8)) : 52;
+  const bottom = Math.max(top + 240, Math.round(winH - 86));
+  const maxW = Math.max(320, right - left);
+  const maxH = Math.max(240, bottom - top);
+  const w = Math.min(place.w, maxW);
+  const h = Math.min(place.h, maxH);
+  return { w, h, x: Math.min(Math.max(left, place.x), Math.max(left, right - w)), y: Math.min(Math.max(top, place.y), Math.max(top, bottom - h)) };
 }
 
 // One window's frame: a title bar to drag, pop-out and close buttons, a resize

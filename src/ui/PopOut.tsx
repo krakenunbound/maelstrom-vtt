@@ -37,7 +37,22 @@ function copyStyles(from: Document, to: Document) {
 // browser may block it). Returns null when it is blocked.
 export function openPopOut(title: string, place: ScreenPlace): Window | null {
   serial += 1;
-  const features = `popup=yes,width=${Math.round(place.w)},height=${Math.round(place.h)},left=${Math.round(place.sx)},top=${Math.round(place.sy)}`;
+  // Keep popped-out windows from hanging off the edges of the screen they open on.
+  const availLeft = (window.screen as Screen & { availLeft?: number }).availLeft ?? 0;
+  const availTop = (window.screen as Screen & { availTop?: number }).availTop ?? 0;
+  const availW = window.screen.availWidth || 1280;
+  const availH = window.screen.availHeight || 800;
+  const w = Math.min(Math.max(320, Math.round(place.w)), Math.max(320, availW - 24));
+  const h = Math.min(Math.max(240, Math.round(place.h)), Math.max(240, availH - 48));
+  let sx = Math.round(place.sx);
+  let sy = Math.round(place.sy);
+  // If the saved position is on the current monitor (or partially straddling it), clamp fully inside its work area.
+  const onThisMonitor = sx + w > availLeft && sx < availLeft + availW && sy + h > availTop && sy < availTop + availH;
+  if (onThisMonitor) {
+    sx = Math.min(Math.max(availLeft + 8, sx), Math.max(availLeft + 8, availLeft + availW - w - 8));
+    sy = Math.min(Math.max(availTop + 8, sy), Math.max(availTop + 8, availTop + availH - h - 8));
+  }
+  const features = `popup=yes,width=${w},height=${h},left=${sx},top=${sy}`;
   const child = window.open("", `kraken-popout-${serial}`, features);
   if (!child) return null;
   const doc = child.document;

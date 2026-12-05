@@ -254,8 +254,13 @@ export function ArtChoice({ session, race, cls, gender = "", value, onChange }: 
   const byHand = useRef(false);
   const shownPortrait = useRef<string | undefined>(undefined);
   const sex = genderOf(gender);
+  const lastSpec = useRef({ race, cls, sex });
   useEffect(() => {
+    const changed = lastSpec.current.race !== race || lastSpec.current.cls !== cls || lastSpec.current.sex !== sex;
+    lastSpec.current = { race, cls, sex };
     if (byHand.current || !lists.portrait.length || !race.trim()) return;
+    // Keep an already chosen portrait on tab remount unless race, class, or gender actually changed.
+    if (value.portrait && !changed) return;
     const pair = pickPair(lists.portrait, { race, cls, gender: sex }, { avoid: shownPortrait.current });
     if (pair && pair.portrait !== value.portrait) onChange(pair);
     // value is read, not watched: a pick is made when the race, class, gender or the lists change.
@@ -293,7 +298,11 @@ export function ArtChoice({ session, race, cls, gender = "", value, onChange }: 
           race={race}
           onPick={(id) => {
             byHand.current = Boolean(id);
-            onChange({ ...value, [picking]: id ?? undefined });
+            const picked = id ? lists[picking].find((item) => item.id === id) : undefined;
+            const next: { portrait?: string; token?: string } = { ...value, [picking]: id ?? undefined };
+            // When picking a portrait that has a paired twin token, sync the token automatically so they match.
+            if (picking === "portrait" && picked?.pair) next.token = picked.pair;
+            onChange(next);
             setPicking(null);
           }}
           onClose={() => setPicking(null)}
