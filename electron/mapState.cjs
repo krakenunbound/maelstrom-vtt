@@ -189,7 +189,9 @@ function cleanCarried(raw) {
   const bright = Math.min(1000, Math.max(0, num(raw.bright, 0)));
   const dim = Math.min(1000, Math.max(bright, num(raw.dim, bright * 2)));
   if (dim <= 0) return null;
-  return { name: text(raw.name, "Light").slice(0, 40), bright, dim, color: text(raw.color, "#FFF3E1").slice(0, 16) };
+  const rawAngle = num(raw.angle, 360);
+  const angle = rawAngle > 0 && rawAngle < 360 ? Math.min(360, Math.max(10, Math.round(rawAngle))) : 360;
+  return { name: text(raw.name, "Light").slice(0, 40), bright, dim, color: text(raw.color, "#FFF3E1").slice(0, 16), ...(angle < 360 ? { angle } : {}) };
 }
 
 // A light on the scene (Foundry's ambient light), radii in scene units.
@@ -664,7 +666,7 @@ function presetLight(name, profiles = []) {
   const profile = profiles.find((item) => String(item.name).toLowerCase() === key);
   if (profile) return cleanCarried({ name: profile.name, bright: profile.radius, dim: profile.radius * 2, color: geometry.LIGHT_PRESETS[key.split(/[ ,]/)[0]]?.color ?? "#FFB45C" });
   const preset = geometry.LIGHT_PRESETS[key];
-  return preset ? cleanCarried({ name: preset.name, bright: preset.bright * 5, dim: preset.dim * 5, color: preset.color }) : null;
+  return preset ? cleanCarried({ name: preset.name, bright: preset.bright * 5, dim: preset.dim * 5, color: preset.color, ...(preset.angle && preset.angle < 360 ? { angle: preset.angle } : {}) }) : null;
 }
 
 // Walls an image may hold from Map Studio (FG maps run to many thousands of segments).
@@ -927,12 +929,13 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         polygon = geometry.sceneSight(scene, { x, y }, doorsHere(), 0, "light", reachPx * 1.05 + 1, cone);
         visionCache.set(key, polygon);
       }
-      out.push({ id, x, y, brightPx: bright * per, dimPx: dim * per, color, hidden, polygon, ...(shape.animation && shape.animation !== "none" ? { animation: shape.animation, speed: shape.speed } : {}) });
+      out.push({ id, x, y, brightPx: bright * per, dimPx: dim * per, brightFt: bright, color, hidden, polygon, ...(shape.animation && shape.animation !== "none" ? { animation: shape.animation, speed: shape.speed } : {}) });
     };
     for (const light of lightsHere()) if (light.on && !light.hidden && !light.darkness) add(light.id, light.x, light.y, light.bright, light.dim, light.color, light.hidden, light);
     // A hidden token's light is marked hidden: it reaches the GM only.
-    for (const token of tokensHere()) if (token.light) add(`token:${token.id}`, token.x, token.y, token.light.bright, token.light.dim, token.light.color, token.hidden);
-    // Lights its effects shed (a torch, the Light spell): centred on the token, moving with it.
+    const coneOf = (token, angle) => (angle && angle < 360 ? { angle, rotation: (token.facing ?? 0) - 90 } : {});
+    for (const token of tokensHere()) if (token.light) add(`token:${token.id}`, token.x, token.y, token.light.bright, token.light.dim, token.light.color, token.hidden, coneOf(token, token.light.angle));
+    // Lights its effects shed (a torch, the Light spell, a directional flashlight or bullseye lantern): centred on the token, moving & rotating with it.
     const animated = (light) => ({ animation: light.animation === "flicker" ? "torch" : light.animation === "pulse" ? "pulse" : "none", speed: 0.5 });
     if (effectsLib) {
       for (const token of tokensHere()) {
@@ -940,14 +943,14 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         for (const effect of effects) {
           if (effect.paused) continue;
           const light = effectsLib.lightOf(effect.label);
-          if (light && light.dim > 0) add(`fx:${token.id}:${effect.id}`, token.x, token.y, light.bright, light.dim, light.color, token.hidden, animated(light));
+          if (light && light.dim > 0) add(`fx:${token.id}:${effect.id}`, token.x, token.y, light.bright, light.dim, light.color, token.hidden, { ...animated(light), ...coneOf(token, light.angle) });
         }
         // And the lights its equipped things shed (a torch in hand): one the same as an effect on it
         // (the Torch lit from the Effects window, lit or put out) is that effect's, never twice.
         const items = itemLightsOf(token);
         if (!items.length) continue;
         const named = new Set(effects.map((effect) => effectsLib.nameOf(effect.label).toLowerCase()));
-        for (const item of items) if (!named.has(item.name)) add(`item:${token.id}:${item.key}`, token.x, token.y, item.bright, item.dim, item.color, token.hidden, animated(item));
+        for (const item of items) if (!named.has(item.name)) add(`item:${token.id}:${item.key}`, token.x, token.y, item.bright, item.dim, item.color, token.hidden, { ...animated(item), ...coneOf(token, item.angle) });
       }
     }
     return out;
@@ -1383,7 +1386,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // set the darkness by hand, which then holds everywhere.
     const ambientNow = scene.ambient ? { color: scene.ambient.color, darkness: scene.ambient.darkness, areas: settingsHere().darkness == null ? scene.ambient.areas ?? [] : [] } : null;
     const shared = { sceneId: scene.id, sight: sightOn(), locked, darkness: dark, ambient: ambientNow, settings: { grid: settings.grid, weather: settings.weather, darkness: settings.darkness, diagonal: settings.diagonal, diagonalRule: diagonalNow(), playerDrawing: playerDrawingNow() }, drawings: drawingsHere(), deathMarkers: deathMarkersHere(), mask: mask.on || mask.shapes.length ? mask : null, groups, fx: fxHere(), templates: templatesFor(seat) };
-    const lightOut = (list) => list.map(({ id, x, y, brightPx, dimPx, color, polygon, animation, speed }) => ({ id, x, y, brightPx, dimPx, color, polygon, ...(animation ? { animation, speed } : {}) }));
+    const lightOut = (list) => list.map(({ id, x, y, brightPx, dimPx, brightFt, color, polygon, animation, speed }) => ({ id, x, y, brightPx, dimPx, ...(brightFt !== undefined ? { brightFt } : {}), color, polygon, ...(animation ? { animation, speed } : {}) }));
     if (seat.role === "dm") {
       return {
         ...shared,

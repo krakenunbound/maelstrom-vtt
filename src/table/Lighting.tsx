@@ -45,26 +45,37 @@ export function Lighting({
   const areaCut = darkness > 0 ? Math.min(1, Math.max(0, 1 - (ambient?.darkness ?? darkness) / darkness)) : 0;
   const shade = Math.min(0.96, felt * (gm ? 0.5 : 0.96));
   // Warm the lit area clearly even on a bright map, and stronger as darkness deepens.
-  const glow = 0.22 + 0.24 * darkness;
+  const baseGlow = 0.22 + 0.24 * darkness;
   return (
     <svg className="overlay lighting" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <defs>
         {lights.map((light, index) => {
           const brightStop = twilight ? 0.9 : light.dimPx > 0 ? Math.min(1, light.brightPx / light.dimPx) : 1;
+          // Differentiate source intensity physically: candles/glowsticks are very dim & intimate;
+          // torches are warm standard firelight; lanterns/flashlights/daylight are crisp and very bright.
+          const ft = light.brightFt ?? 20;
+          const isDimSource = ft <= 5;
+          const isBrightSource = ft >= 30;
+          const coreCut = isDimSource ? 0.76 : 1;
+          const brightHold = isDimSource ? brightStop * 0.65 : isBrightSource ? brightStop * 0.96 : brightStop * 0.92;
+          const dimStep = isDimSource ? 0.36 : isBrightSource ? 0.64 : 0.56;
+          const dimMid = Math.min(0.98, brightStop + (1 - brightStop) * 0.42);
+          const glow = Math.min(0.68, baseGlow * (isDimSource ? 0.55 : isBrightSource ? 1.28 : 1));
           return (
             <g key={light.id}>
               <clipPath id={`light-reach-${index}`}>
                 {light.polygon ? <polygon points={points(light.polygon)} /> : <rect width={width} height={height} />}
               </clipPath>
               <radialGradient id={`light-cut-${index}`} cx={light.x} cy={light.y} r={light.dimPx} gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor="#000" stopOpacity="1" />
-                <stop offset={brightStop * 0.85} stopColor="#000" stopOpacity="1" />
-                <stop offset={Math.min(1, brightStop + (1 - brightStop) * 0.45)} stopColor="#000" stopOpacity="0.55" />
+                <stop offset="0" stopColor="#000" stopOpacity={coreCut} />
+                <stop offset={brightHold} stopColor="#000" stopOpacity={coreCut} />
+                <stop offset={Math.min(0.99, brightStop)} stopColor="#000" stopOpacity={dimStep} />
+                <stop offset={dimMid} stopColor="#000" stopOpacity={dimStep * 0.65} />
                 <stop offset="1" stopColor="#000" stopOpacity="0" />
               </radialGradient>
               <radialGradient id={`light-glow-${index}`} cx={light.x} cy={light.y} r={light.dimPx} gradientUnits="userSpaceOnUse">
                 <stop offset="0" stopColor={light.color} stopOpacity={glow} />
-                <stop offset={brightStop} stopColor={light.color} stopOpacity={glow * 0.45} />
+                <stop offset={brightStop} stopColor={light.color} stopOpacity={glow * (isBrightSource ? 0.55 : isDimSource ? 0.35 : 0.45)} />
                 <stop offset="1" stopColor={light.color} stopOpacity="0" />
               </radialGradient>
             </g>

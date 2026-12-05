@@ -595,7 +595,12 @@ export function visibilityPolygon(origin, walls, doors, bounds, distancePixels =
     const start = cone.from;
     const span = (cone.angle * Math.PI) / 180;
     const rel = (angle) => ((angle - start) % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2);
-    rays = [start, ...angles.filter((angle) => rel(angle) > 1e-6 && rel(angle) < span - 1e-6).sort((a, b) => rel(a) - rel(b)), start + span];
+    // Add intermediate arc rays every ~15° so wide beams (bullseye lantern, flashlight, headlamp) keep a true circular outer arc in open space.
+    const steps = Math.max(2, Math.ceil(cone.angle / 15));
+    const arcRays = [];
+    for (let i = 1; i < steps; i += 1) arcRays.push(start + (span * i) / steps);
+    const inner = [...angles.filter((angle) => rel(angle) > 1e-6 && rel(angle) < span - 1e-6), ...arcRays].sort((a, b) => rel(a) - rel(b));
+    rays = [start, ...inner, start + span];
   }
   const reach = (bw + bh) * 4;
   // Many walls: a grid of cells over the area, each listing the walls in it,
@@ -815,6 +820,7 @@ export const LIGHT_PRESETS = {
   lamp: { name: "Lamp", bright: 3, dim: 9, color: "#FFB45C" },
   torch: { name: "Torch", bright: 4, dim: 8, color: "#FF9E3D" },
   lantern: { name: "Lantern", bright: 6, dim: 12, color: "#FFD08A" },
+  bullseye: { name: "Bullseye lantern", bright: 12, dim: 24, color: "#FFD898", angle: 60 },
   light: { name: "Light spell", bright: 4, dim: 8, color: "#F2F5FF" },
 };
 

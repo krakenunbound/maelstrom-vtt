@@ -112,10 +112,10 @@ export function toneOf(label) {
 }
 
 // A label's light: "LIGHT: 20/40 #ff9e3d flicker" (feet bright/dim, colour,
-// animation). FG's own form "LIGHT: 20/40 orange" reads too.
+// animation, optional cone width like "60deg"). FG's own form "LIGHT: 20/40 orange" reads too.
 const COLOR_NAMES = { white: "#f2f5ff", orange: "#ff9e3d", yellow: "#ffd36b", red: "#ff5a3d", green: "#7dff8a", blue: "#7db8ff", violet: "#c38cff", purple: "#c38cff", warm: "#ffb45c" };
 const ANIMATIONS = ["flicker", "torch", "pulse", "steady", "glow"];
-/** @param {string} label @returns {{ bright: number, dim: number, color: string, animation: string } | null} */
+/** @param {string} label @returns {{ bright: number, dim: number, color: string, animation: string, angle: number } | null} */
 export function lightOf(label) {
   for (const { tag, value, rest } of componentsOf(label)) {
     if (tag !== "LIGHT") continue;
@@ -124,7 +124,10 @@ export function lightOf(label) {
     const words = rest.toLowerCase().split(/\s+/).filter(Boolean);
     const color = words.find((word) => /^#[0-9a-f]{6}$/.test(word)) ?? COLOR_NAMES[/** @type {keyof typeof COLOR_NAMES} */ (words.find((word) => word in COLOR_NAMES) ?? "")] ?? "#fff3e1";
     const animation = words.find((word) => ANIMATIONS.includes(word)) ?? "steady";
-    return { bright: Math.max(0, bright || 0), dim: Math.max(bright || 0, dim || (bright || 0) * 2), color, animation: animation === "torch" ? "flicker" : animation };
+    const degWord = words.find((word) => /^\d{1,3}(?:deg|°)$/.test(word));
+    const parsedAngle = degWord ? Number(degWord.replace(/deg|°/, "")) : 360;
+    const angle = Number.isFinite(parsedAngle) && parsedAngle > 0 ? Math.min(360, Math.max(10, Math.round(parsedAngle))) : 360;
+    return { bright: Math.max(0, bright || 0), dim: Math.max(bright || 0, dim || (bright || 0) * 2), color, animation: animation === "torch" ? "flicker" : animation, angle };
   }
   return null;
 }
@@ -191,14 +194,15 @@ export function visualOf(effects, extra = {}) {
 export const LIGHTS = [
   { id: "torch", kind: "light", label: "Torch; LIGHT: 20/40 #ff9e3d flicker", icon: "light", text: "A torch: bright light 20 feet, dim 20 more; burns an hour.", burn: 60 },
   { id: "lantern", kind: "light", label: "Lantern; LIGHT: 30/60 #ffd08a flicker", icon: "light", text: "A hooded lantern: bright light 30 feet, dim 30 more; a pint of oil lasts 6 hours.", burn: 360 },
-  { id: "candle", kind: "light", label: "Candle; LIGHT: 5/10 #ffc46b flicker", icon: "light", text: "A candle: bright light 5 feet, dim 5 more; burns an hour.", burn: 60 },
+  { id: "bullseye", kind: "light", label: "Bullseye Lantern; LIGHT: 60/120 #ffd898 flicker 60deg", icon: "light", text: "A bullseye lantern: 60-foot bright cone (dim 60 more) aimed where you face; a flask of oil lasts 6 hours.", burn: 360 },
+  { id: "candle", kind: "light", label: "Candle; LIGHT: 5/10 #ffc46b flicker", icon: "light", text: "A candle: dim warm light 5 feet bright, 5 feet dim; burns an hour.", burn: 60 },
   { id: "lamp", kind: "light", label: "Lamp; LIGHT: 15/45 #ffb45c flicker", icon: "light", text: "An oil lamp: bright light 15 feet, dim 30 more; a pint of oil lasts 6 hours.", burn: 360 },
   { id: "light-spell", kind: "light", label: "Light; LIGHT: 20/40 #f2f5ff steady", icon: "light", text: "The Light spell: bright light 20 feet, dim 20 more, for an hour.", burn: 60 },
   { id: "daylight", kind: "light", label: "Daylight; LIGHT: 60/120 #fff8e0 steady", icon: "light", text: "Daylight: bright light 60 feet, dim 60 more, for an hour.", burn: 60 },
   { id: "faerie-fire", kind: "light", label: "Faerie Fire; LIGHT: 0/10 #c38cff pulse; GRANTADVATK", icon: "light", text: "Faerie Fire: outlined in light (dim 10 feet); attacks against it have advantage; it cannot be invisible.", burn: 1 },
   { id: "glowing-weapon", kind: "light", label: "Glowing weapon; LIGHT: 5/10 #9fd0ff pulse", icon: "light", text: "A weapon that sheds light: bright 5 feet, dim 5 more.", burn: null },
-  { id: "flashlight", kind: "light", label: "Flashlight; LIGHT: 30/60 #f6f8ff steady", icon: "light", text: "A hand torch: bright 30 metres-ish beam, read as 30/60 feet around the carrier.", burn: 600 },
-  { id: "headlamp", kind: "light", label: "Headlamp; LIGHT: 20/40 #f6f8ff steady", icon: "light", text: "A headlamp: bright 20 feet, dim 20 more, hands free.", burn: 600 },
+  { id: "flashlight", kind: "light", label: "Flashlight; LIGHT: 30/60 #f6f8ff steady 50deg", icon: "light", text: "A tactical flashlight: bright 30-foot beam (dim 30 more) in a 50° cone ahead of the carrier.", burn: 600 },
+  { id: "headlamp", kind: "light", label: "Headlamp; LIGHT: 20/40 #f6f8ff steady 70deg", icon: "light", text: "A headlamp: bright 20-foot beam (dim 20 more) in a 70° cone ahead, hands free.", burn: 600 },
   { id: "glowstick", kind: "light", label: "Glowstick; LIGHT: 5/15 #7dff8a pulse", icon: "light", text: "A chemical glowstick: dim green light; lasts 12 hours.", burn: 720 },
   { id: "flare", kind: "light", label: "Flare; LIGHT: 40/80 #ff5a3d flicker", icon: "light", text: "A flare: bright red light for 10 minutes.", burn: 10 },
   // Magical darkness carried by its bearer (darknessOf): listed with the lights, dropped on a creature as they are.
@@ -231,7 +235,7 @@ export const CONDITION_PRESETS = CONDITIONS.filter((item) => !["dying", "stable"
 export function presetsFor(decl) {
   /** @param {Preset[]} list @param {string[] | undefined} ids @param {Preset[]} fallback @returns {Preset[]} */
   const pick = (list, ids, fallback) => (ids ? /** @type {Preset[]} */ (ids.map((id) => list.find((item) => item.id === id)).filter(Boolean)) : fallback);
-  const lights = pick(LIGHTS, decl?.lights, LIGHTS.filter((item) => ["torch", "lantern", "candle", "lamp", "light-spell", "daylight", "faerie-fire", "glowing-weapon", "darkness"].includes(item.id))).map((item) => (decl?.burn && item.id in decl.burn ? { ...item, burn: decl.burn[item.id] } : item));
+  const lights = pick(LIGHTS, decl?.lights, LIGHTS.filter((item) => ["torch", "lantern", "bullseye", "candle", "lamp", "light-spell", "daylight", "faerie-fire", "glowing-weapon", "darkness"].includes(item.id))).map((item) => (decl?.burn && item.id in decl.burn ? { ...item, burn: decl.burn[item.id] } : item));
   return [...pick(CONDITION_PRESETS, decl?.conditions, CONDITION_PRESETS), ...pick(BUFFS, decl?.buffs, []), ...lights, ...(decl?.extra ?? [])];
 }
 

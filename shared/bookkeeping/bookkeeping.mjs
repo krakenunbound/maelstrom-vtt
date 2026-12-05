@@ -388,6 +388,7 @@ export const LIGHT_ITEMS = {
   flare: { item: "\\bflares?\\b" },
   glowstick: { item: "glow ?sticks?|chem ?lights?|light ?sticks?" },
   lantern: { item: "\\blanterns?\\b", fuel: "^(?:flasks? of )?(?:lamp )?oil\\b(?!\\s+of\\b)|^flasks? of oil" },
+  bullseye: { item: "\\bbullseye(?:\\s+lantern)?\\b|\\blanterns?\\b", fuel: "^(?:flasks? of )?(?:lamp )?oil\\b(?!\\s+of\\b)|^flasks? of oil" },
   lamp: { item: "\\blamps?\\b(?!\\s*oil)", fuel: "^(?:flasks? of )?(?:lamp )?oil\\b(?!\\s+of\\b)|^flasks? of oil" },
   flashlight: { item: "flashlight|hand ?torch|electric torch", keep: true },
   headlamp: { item: "head ?lamp", keep: true },

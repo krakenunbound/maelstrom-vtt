@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Icon } from "../ui/icons";
 import { BuffBar, ConditionGrid } from "../effects/BuffBar";
 import { LIGHT_PRESETS } from "../../shared/map/geometry.mjs";
+import { lightOf, nameOf, presetsFor } from "../../shared/actions/effects.mjs";
+import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import type { MapToken, Session } from "../session/useSession";
 import type { MapActions } from "./MapView";
 
@@ -47,16 +49,39 @@ export function TokenHud({ token, left, top, size, gm, entryId, group, entryOf, 
       if (eff.paused) continue;
       if (!/\bLIGHT\s*:/i.test(eff.label)) continue;
       const head = eff.label.split(";")[0]?.trim().toLowerCase() ?? "";
+      if (/\bbullseye\b/.test(head)) return "bullseye";
+      if (/\bflashlight\b/.test(head)) return "flashlight";
+      if (/\bhead ?lamp\b/.test(head)) return "headlamp";
+      if (/\bglow ?stick\b/.test(head)) return "glowstick";
+      if (/\bflare\b/.test(head)) return "flare";
       if (/\btorch\b/.test(head)) return "torch";
       if (/\blantern\b/.test(head)) return "lantern";
       if (/\blamp\b/.test(head)) return "lamp";
       if (/\bcandle\b/.test(head)) return "candle";
-      if (/^light\b/.test(head)) return "light";
+      if (/^light\b/.test(head)) return "light-spell";
+      if (/^daylight\b/.test(head)) return "daylight";
       return "custom";
     }
     return "none";
   })();
   const lightKey = token.light ? Object.entries(LIGHT_PRESETS).find(([, preset]) => preset.name === token.light?.name)?.[0] ?? "custom" : effectLightKey;
+  // Ruleset-aware light menu: fantasy games offer Candle/Torch/Lamp/Lantern/Bullseye Lantern/Light spell;
+  // sci-fi & modern games (Apeira Astra, Traveller, Starforged) offer Flashlight (50° cone), Headlamp (70° cone), Glowstick, Flare, etc.
+  const rulesetName = (actions as unknown as Session).ruleset ?? "";
+  const lightOptions: readonly [string, string][] = (() => {
+    const decl = rulesetName ? rulesetFor(rulesetName).actions : null;
+    const fromRules = presetsFor(decl)
+      .filter((item) => item.kind === "light" && !["faerie-fire", "glowing-weapon"].includes(item.id))
+      .map((item) => {
+        const parsed = lightOf(item.label);
+        if (!parsed) return null;
+        const coneTag = parsed.angle < 360 ? ` · ${parsed.angle}° cone` : "";
+        return [item.id, `${nameOf(item.label)} (${parsed.bright}/${parsed.dim} ${units}${coneTag})`] as [string, string];
+      })
+      .filter((item): item is [string, string] => Boolean(item));
+    if (fromRules.length) return [["none", "None"], ...fromRules];
+    return [["none", "None"], ...Object.entries(LIGHT_PRESETS).map(([key, preset]) => [key, `${preset.name} (${preset.bright * cellDist}/${preset.dim * cellDist} ${units}${"angle" in preset && preset.angle ? ` · ${preset.angle}° cone` : ""})`] as [string, string])];
+  })();
   const applyHp = () => {
     const text = hp.trim();
     const match = /^([+-])?\s*(\d+)$/.exec(text);
@@ -167,8 +192,8 @@ export function TokenHud({ token, left, top, size, gm, entryId, group, entryOf, 
       ) : null}
       {palette === "light" ? (
         <div className="token-hud-palette" role="menu" aria-label="Light">
-          {[["none", "None"] as const, ...Object.entries(LIGHT_PRESETS).map(([key, preset]) => [key, `${preset.name} (${preset.bright * cellDist}/${preset.dim * cellDist} ${units})`] as const)].map(([key, label]) => (
-            <button key={key} type="button" role="menuitemradio" aria-checked={lightKey === key} data-light={key} onClick={() => actions.updateToken(token.id, { light: key })}>
+          {lightOptions.map(([key, label]) => (
+            <button key={key} type="button" role="menuitemradio" aria-checked={lightKey === key || (lightKey === "light-spell" && key === "light") || (lightKey === "light" && key === "light-spell")} data-light={key} onClick={() => actions.updateToken(token.id, { light: key })}>
               {label}
             </button>
           ))}

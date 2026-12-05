@@ -1739,6 +1739,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   function lightPresetOf(name) {
     const clean = String(name ?? "").trim().toLowerCase();
     if (!clean) return "";
+    if (clean === "bullseye" || /\bbullseye\b/.test(clean)) return "bullseye";
+    if (clean === "flashlight" || /\bflashlight\b|hand ?torch|electric torch/.test(clean)) return "flashlight";
+    if (clean === "headlamp" || /\bhead ?lamp\b/.test(clean)) return "headlamp";
+    if (clean === "glowstick" || /\bglow ?stick\b/.test(clean)) return "glowstick";
+    if (clean === "flare" || /\bflare\b/.test(clean)) return "flare";
     if (clean === "torch" || /\btorch\b/.test(clean)) return "torch";
     if (clean === "lantern" || /\blantern\b/.test(clean)) return "lantern";
     if (clean === "lamp" || /\blamp\b/.test(clean)) return "lamp";
@@ -1753,7 +1758,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (/glowing weapon/i.test(label)) return 0;
     if (/\bfaerie fire\b/i.test(label)) return 1 * 60 * 1000;
     if (/\bflare\b/i.test(label)) return 10 * 60 * 1000;
-    const mult = /\b(lantern|lamp)\b/i.test(label) ? 4 : 1;
+    if (/\b(flashlight|head ?lamp)\b/i.test(label)) return 600 * 60 * 1000;
+    if (/\bglow ?stick\b/i.test(label)) return 720 * 60 * 1000;
+    const mult = /\b(lantern|bullseye|lamp)\b/i.test(label) ? 4 : 1;
     return baseMin * mult * 60 * 1000;
   }
   function effectLightName(effect) {
@@ -4689,7 +4696,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
               const raw = typeof val === "string" ? val : val?.name;
               const p = lightPresetOf(raw);
               if (p) return p;
-              if (/^light(\s+spell)?$/i.test(String(raw ?? "").trim())) return "light-spell";
+              if (/^light([-\s]+spell)?$/i.test(String(raw ?? "").trim())) return "light-spell";
+              if (/^daylight$/i.test(String(raw ?? "").trim())) return "daylight";
               return "";
             };
             const isClearingLight = patch.light !== undefined && (patch.light === null || patch.light === "" || patch.light === "none");
@@ -4721,6 +4729,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
                   removeOldLights();
                 } else {
                   removeOldLights();
+                  // Directional beam lights (bullseye lantern, flashlight, headlamp) ensure token.facing is visible so rotating sweeps the cone.
+                  if (["bullseye", "flashlight", "headlamp"].includes(presetLightId) && token.facing == null) {
+                    working.update(tokenId, { facing: 0 }, { role: "dm", name: "GM" });
+                  }
                   const onTableMap = map.scene() && map.tokens().some((item) => item.id === tokenId);
                   if (entry) api.apply({ to: { entryId: entry.id }, preset: presetLightId }, seat);
                   else if (onTableMap) api.apply({ to: { tokenId }, preset: presetLightId }, seat);

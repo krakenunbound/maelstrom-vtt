@@ -40,6 +40,7 @@ export default {
   lights: [
     "torch",
     "lantern",
+    "bullseye",
     "candle",
     "lamp",
     "glowing-weapon"
@@ -47,6 +48,7 @@ export default {
   burn: {
     torch: 60,
     lantern: 240,
+    bullseye: 240,
     candle: 60,
     lamp: 240
   }
