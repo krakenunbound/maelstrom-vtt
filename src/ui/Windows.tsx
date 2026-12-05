@@ -116,8 +116,9 @@ const memoryOf = (kind: WindowKind, payload?: string) => (kind === "books" && pa
 function remembered(kind: WindowKind, payload?: string): Placement {
   try {
     const saved = JSON.parse(window.localStorage.getItem(`kraken-window:${memoryOf(kind, payload)}`) ?? "null");
-    // A window of its own last seen minimized (parked by Windows at -32000) opens in the main window instead.
-    const parked = saved?.out && (saved.out.sx <= -30000 || saved.out.sy <= -30000);
+    // A window of its own last seen minimized (parked by Windows at -32000), or opened in a plain browser tab
+    // (where auto-popups are blocked or hidden behind the IDE/browser), opens inside the desktop instead.
+    const parked = !window.kraken || (saved?.out && (saved.out.sx <= -30000 || saved.out.sy <= -30000));
     if (saved && [saved.x, saved.y, saved.w, saved.h].every((value) => Number.isFinite(value))) return { x: saved.x, y: saved.y, w: saved.w, h: saved.h, out: parked ? null : (saved.out ?? null) };
   } catch {
     /* no memory: defaults */
@@ -204,8 +205,14 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       const key = payload ? `${kind}:${payload}` : kind;
       const existing = windows.find((item) => item.key === key);
       if (existing?.popped) {
-        if (existing.title !== title) setWindows((current) => current.map((item) => (item.key === key ? { ...item, title } : item)));
-        showPopOut(popups.current.get(key));
+        const child = popups.current.get(key);
+        if (child && !child.closed) {
+          if (existing.title !== title) setWindows((current) => current.map((item) => (item.key === key ? { ...item, title } : item)));
+          showPopOut(child);
+          return;
+        }
+        popups.current.delete(key);
+        setWindows((current) => current.map((item) => (item.key === key ? { ...item, title, popped: false, out: null, minimized: false, z: AT_BACK.includes(item.kind) ? item.z : ++top.current } : item)));
         return;
       }
       if (existing) {
