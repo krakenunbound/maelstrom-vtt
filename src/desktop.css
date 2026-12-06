@@ -1874,6 +1874,14 @@ textarea.cc-field.tall { min-height: 220px; }
 .w5-alert { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #b8401f; color: #fff; font-weight: 700; font-size: 0.75rem; }
 .w5-decision { display: flex; align-items: center; gap: 8px; padding: 2px 10px 6px; }
 .w5-decision select { min-width: 220px; }
+.w5-choice-hint { margin: 2px 10px 6px; font-size: 0.85rem; color: var(--muted); }
+.w5-conflict-inline { color: #f0a497; font-weight: 600; }
+.w5-conflict-note { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.w5-conflict-go { padding: 2px 10px !important; font-size: 0.8rem; }
+.w5-spell-guide { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--panel-edge); border-radius: 4px; background: rgba(0, 0, 0, 0.22); }
+.w5-spell-guide-head { font-weight: 700; color: var(--brass); margin-bottom: 4px; font-size: 0.9rem; }
+.w5-spell-guide-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.w5-spell-guide-list li.done { color: #8fd18f; }
 .w5-abilities { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .w5-abilities th, .w5-abilities td { padding: 3px 6px; text-align: center; border-bottom: 1px solid var(--line); }
 .w5-base { white-space: nowrap; }

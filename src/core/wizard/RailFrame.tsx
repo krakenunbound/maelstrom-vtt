@@ -65,7 +65,7 @@ export function RailFrame({
   tabs: RailTab[] | null; // null: no rail (a ready-made character's single page)
   page: string;
   onPage: (id: string) => void;
-  note?: string;
+  note?: ReactNode;
   onNote?: () => void;
   children: ReactNode;
 }) {

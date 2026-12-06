@@ -212,8 +212,9 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
   const coins = currenciesOf(profile.id) as string[];
   const main = mainCurrency(profile.id) as string;
 
-  // FG opens the wizard on its Class page.
-  const [tab, setTab] = useState<Tab>("class");
+  // Open on the first tab (Race / Species) so the wizard flows left-to-right.
+  const [tab, setTab] = useState<Tab>("species");
+  const [skillConflict, setSkillConflict] = useState<{ source: string; skills: string[]; targetTab: Tab } | null>(null);
   const [speciesName, setSpeciesName] = useState("");
   const [ancestryName, setAncestryName] = useState("");
   const [className, setClassName] = useState("");
@@ -419,7 +420,25 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
   const pickSpecies = (record: TableRecord | null) => {
     setSpeciesName(record?.name ?? "");
     setAncestryName("");
-    clearChoices("species:");
+    const nextKin = speciesInfo(record, null) as Species | null;
+    const granted = new Set((nextKin?.skills.base ?? []).map(skillKey));
+    const cleared: string[] = [];
+    let targetTab: Tab = "class";
+    const nextChoices: Record<string, string> = {};
+    for (const [key, val] of Object.entries(choices)) {
+      if (key.startsWith("species:")) continue;
+      const dec = allDecisions.find((item) => item.id === key);
+      if (dec?.type === "skill" && val && granted.has(skillKey(val))) {
+        cleared.push(SKILLS[skillKey(val) as keyof typeof SKILLS]?.[0] ?? val);
+        if (key.startsWith("background:")) targetTab = "background";
+        else if (key.startsWith("class:")) targetTab = "class";
+        continue;
+      }
+      nextChoices[key] = val;
+    }
+    setChoices(nextChoices);
+    if (cleared.length && record) setSkillConflict({ source: record.name, skills: [...new Set(cleared)], targetTab });
+    else if (skillConflict?.source === speciesName) setSkillConflict(null);
   };
   const pickClass = (record: TableRecord | null) => {
     setClassName(record?.name ?? "");
@@ -428,12 +447,37 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
     setSpells([]);
     setKits({ ...kits, class: undefined });
     setRolled(0);
+    if (skillConflict?.targetTab === "class") setSkillConflict(null);
   };
   const pickBackground = (record: TableRecord | null) => {
     setBackgroundName(record?.name ?? "");
-    clearChoices("background:");
+    const nextBg = backgroundInfo(record, items) as Background | null;
+    const granted = new Set((nextBg?.skills.base ?? []).map(skillKey));
+    const cleared: string[] = [];
+    let targetTab: Tab = "class";
+    const nextChoices: Record<string, string> = {};
+    for (const [key, val] of Object.entries(choices)) {
+      if (key.startsWith("background:")) continue;
+      const dec = allDecisions.find((item) => item.id === key);
+      if (dec?.type === "skill" && val && granted.has(skillKey(val))) {
+        cleared.push(SKILLS[skillKey(val) as keyof typeof SKILLS]?.[0] ?? val);
+        if (key.startsWith("species:")) targetTab = "species";
+        else if (key.startsWith("class:")) targetTab = "class";
+        continue;
+      }
+      nextChoices[key] = val;
+    }
+    setChoices(nextChoices);
     setKits({ ...kits, background: undefined });
+    if (cleared.length && record) setSkillConflict({ source: record.name, skills: [...new Set(cleared)], targetTab });
+    else if (skillConflict?.source === backgroundName) setSkillConflict(null);
   };
+  useEffect(() => {
+    if (!skillConflict) return;
+    const stillOpen = decisions[skillConflict.targetTab as "species" | "class" | "background"]?.some((item) => item.type === "skill" && !choices[item.id]);
+    if (!stillOpen) setSkillConflict(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [choices, decisions]);
   const wizard5eOpts = session.options.wizard5e ?? { methods: [...METHODS], rollLock: false };
   const allowedMethods = useMemo(() => {
     const picked = METHODS.filter((m: string) => wizard5eOpts.methods.includes(m));
@@ -561,6 +605,19 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
       }))}
       page={tab}
       onPage={(id) => setTab(id as Tab)}
+      note={
+        skillConflict ? (
+          <span className="w5-conflict-note">
+            <b>{skillConflict.source}</b> already grants <b>{skillConflict.skills.join(", ")}</b>, which you picked under {skillConflict.targetTab === "species" ? words.species : (TAB_LABEL as Record<string, string>)[skillConflict.targetTab]}. Your duplicate pick was cleared — please pick a different proficiency.
+            {tab !== skillConflict.targetTab ? (
+              <button type="button" className="ccw-button w5-conflict-go" onClick={() => setTab(skillConflict.targetTab)}>
+                Go to {skillConflict.targetTab === "species" ? words.species : (TAB_LABEL as Record<string, string>)[skillConflict.targetTab]}
+              </button>
+            ) : null}
+          </span>
+        ) : undefined
+      }
+      onNote={() => setSkillConflict(null)}
     >
       {chosenPregen ? (
         <div className="ccw-page" data-art="" style={pageArt("commit")}>
@@ -684,6 +741,14 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                     text={[`Saving Throws: ${klass.saves.map(titled).join(", ")}`, `Skills: ${String((((classRecord?.data.proficiencies ?? {}) as Row).skills as Row | undefined)?.text ?? "")}`, klass.armor ? `Armor: ${klass.armor}` : "", klass.weapons ? `Weapons: ${klass.weapons}` : "", klass.tools ? `Tools: ${klass.tools}` : ""].filter(Boolean).join(". ")}
                     alert={open("class", "class:proficiencies")}
                   >
+                    {decisions.class.some((item) => item.id.startsWith("class:proficiencies")) ? (
+                      <p className="w5-choice-hint">
+                        Select your proficiencies from the drop-down boxes below.
+                        {skillConflict?.targetTab === "class" ? (
+                          <span className="w5-conflict-inline"> ({skillConflict.source} already grants {skillConflict.skills.join(", ")} — choose a different option.)</span>
+                        ) : null}
+                      </p>
+                    ) : null}
                     {decisionsUnder("class", "class:proficiencies")}
                   </Feature>
                   {klass.features.map((feature) => (
@@ -696,10 +761,29 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                   <>
                     <Plate>SPELLS</Plate>
                     <div className="ccw-panel w5-spells">
-                      <p className="cc-inline">
-                        {counts.cantrips ? <span>Cantrips: <b data-count="cantrips">{counts.cantrips}</b></span> : null} {counts.prepared ? <span>Prepared Spells: <b data-count="prepared">{counts.prepared}</b></span> : null}
-                        <span className="hint"> Known: {spells.filter((spell) => !num(spellsAll.find((item) => item.name === spell)?.data.level)).length} cantrips, {spells.filter((spell) => num(spellsAll.find((item) => item.name === spell)?.data.level) > 0).length} spells</span>
-                      </p>
+                      {(() => {
+                        const pickedCantrips = spells.filter((spell) => !num(spellsAll.find((item) => item.name === spell)?.data.level)).length;
+                        const pickedLeveled = spells.filter((spell) => num(spellsAll.find((item) => item.name === spell)?.data.level) > 0).length;
+                        const ordinal = (n: number) => (n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : `${n}th`);
+                        const spellLevelLabel = maxSpellLevel <= 1 ? "1st Level Spells" : `1st–${ordinal(maxSpellLevel)} Level Spells`;
+                        return (
+                          <div className="w5-spell-guide">
+                            <div className="w5-spell-guide-head">Please choose:</div>
+                            <ul className="w5-spell-guide-list">
+                              {counts.cantrips ? (
+                                <li className={pickedCantrips >= counts.cantrips ? "done" : ""}>
+                                  <b data-count="cantrips">{counts.cantrips}</b> Cantrips — You have selected <b>{pickedCantrips}</b> out of <b>{counts.cantrips}</b> available
+                                </li>
+                              ) : null}
+                              {counts.prepared ? (
+                                <li className={pickedLeveled >= counts.prepared ? "done" : ""}>
+                                  <b data-count="prepared">{counts.prepared}</b> {spellLevelLabel} — You have selected <b>{pickedLeveled}</b> out of <b>{counts.prepared}</b> available
+                                </li>
+                              ) : null}
+                            </ul>
+                          </div>
+                        );
+                      })()}
                       <div className="ccw-filter">
                         <label>
                           Name <input value={spellFilter.name} aria-label="Spell name filter" onChange={(event) => setSpellFilter({ ...spellFilter, name: event.target.value })} />
