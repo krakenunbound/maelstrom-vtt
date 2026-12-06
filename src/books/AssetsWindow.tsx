@@ -47,6 +47,28 @@ export function AssetsWindow({ session }: { session: Session }) {
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
   const [status, setStatus] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshAssets = async () => {
+    setRefreshing(true);
+    try {
+      await window.kraken?.contentRefresh?.();
+      const result = await session.bookFetch<{ books: BookInfo[] }>("list", { refresh: "1" });
+      const active = result.books.filter((item) => item.active);
+      setBooks(active);
+      setContents({});
+      if (bookId === CAMPAIGN) {
+        const [tokens, portraits] = await Promise.all((["token", "portrait"] as const).map((art) => session.artList(art, true).catch(() => [])));
+        setCampaignArt([
+          ...tokens.filter((item) => item.id.startsWith(`${CAMPAIGN}/`)).map((item) => ({ file: item.id, kind: "Tokens", name: item.name })),
+          ...portraits.filter((item) => item.id.startsWith(`${CAMPAIGN}/`)).map((item) => ({ file: item.id, kind: "Portraits", name: item.name })),
+        ]);
+      } else {
+        setArtAt((n) => n + 1);
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const shelfKey = `${session.bookShelf.active.join("|")}@${session.contentAt}`;
   useEffect(() => {
     session
@@ -249,6 +271,11 @@ export function AssetsWindow({ session }: { session: Session }) {
         <button type="button" className="ghost" data-action="assets-view" title={byFolder ? "By folder, as the book keeps them: click to show by kind" : "By kind (maps, images, tokens, sounds...): click to show by folder"} onClick={() => pick({ byFolder: !byFolder })}>
           {byFolder ? "By folder" : "By kind"}
         </button>
+        {session.role === "dm" ? (
+          <button type="button" className="ghost" data-action="assets-refresh" disabled={refreshing} title="Re-read your campaign assets and packs folders for newly added files" onClick={() => void refreshAssets()}>
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </button>
+        ) : null}
         <input type="search" placeholder="Search" aria-label="Search assets" value={search} onChange={(event) => setSearch(event.target.value)} />
       </div>
       {books && books.length === 0 && !campaign ? <p className="hint">No book is active: make your books and art packs active in Modules.</p> : null}

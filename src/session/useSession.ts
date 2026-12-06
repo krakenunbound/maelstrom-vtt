@@ -1616,8 +1616,8 @@ export function useSession() {
   const clearError = useCallback(() => setError(null), []);
   const note = useCallback((text: string, from = "Maelstrom") => setChat((current) => [...current, { id: "local", from, text, at: Date.now(), local: true }].slice(-1000)), []);
   // Sound, the GM's: the library, playing for the table, ambience, music, the chat's triggers.
-  const soundList = useCallback(async (): Promise<SoundLibrary> => {
-    const response = await fetch(`${originRef.current}/sound/list?token=${assetRef.current}`);
+  const soundList = useCallback(async (refresh = false): Promise<SoundLibrary> => {
+    const response = await fetch(`${originRef.current}/sound/list?token=${assetRef.current}${refresh ? "&refresh=1" : ""}`, { cache: "no-store" });
     if (!response.ok) throw new Error("No sounds.");
     const library = (await response.json()) as SoundLibrary;
     if (library.triggers) setSoundTriggers(library.triggers);
@@ -1677,13 +1677,13 @@ export function useSession() {
         : assetRef.current ? `${originRef.current}/book/${route}?${new URLSearchParams({ token: assetRef.current, book, ...(file ? { file } : {}) })}` : "",
     [],
   );
-  const decalList = useCallback(async (kind: PictureKind = "decal"): Promise<DecalItem[]> => {
-    const response = await fetch(`${originRef.current}/${kind}/list?token=${assetRef.current}`);
+  const decalList = useCallback(async (kind: PictureKind = "decal", refresh = false): Promise<DecalItem[]> => {
+    const response = await fetch(`${originRef.current}/${kind}/list?token=${assetRef.current}${refresh ? "&refresh=1" : ""}`, { cache: "no-store" });
     if (!response.ok) throw new Error("Nothing to choose from.");
     return (await response.json()) as DecalItem[];
   }, []);
-  const artList = useCallback(async (kind: "portrait" | "token") => {
-    const response = await fetch(`${originRef.current}/art/list?token=${assetRef.current}&kind=${kind}`);
+  const artList = useCallback(async (kind: "portrait" | "token", refresh = false) => {
+    const response = await fetch(`${originRef.current}/art/list?token=${assetRef.current}&kind=${kind}${refresh ? "&refresh=1" : ""}`, { cache: "no-store" });
     if (!response.ok) throw new Error("No art library.");
     return (await response.json()) as import("../characters/ArtPicker").ArtItem[];
   }, []);

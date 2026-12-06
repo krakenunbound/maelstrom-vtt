@@ -71,6 +71,14 @@ export function SoundPacksNotice() {
             <button type="button" className="ghost" data-action="sound-packs-none" onClick={() => setWanted([])}>
               Select none
             </button>
+            {api.openKrakenFolder ? (
+              <button type="button" className="ghost" data-action="sound-packs-folder" title="Open Documents/Kraken VTT/Sound Packs" onClick={() => void api.openKrakenFolder?.("soundpacks")}>
+                Open folder
+              </button>
+            ) : null}
+            <button type="button" className="ghost" data-action="sound-packs-refresh" title="Re-read Documents/Kraken VTT/Sound Packs" onClick={read}>
+              Refresh
+            </button>
             <button type="button" className="play-button" data-action="sound-packs-download" disabled={!wanted.length} onClick={download}>
               Download
             </button>

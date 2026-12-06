@@ -208,7 +208,7 @@ export type MapActions = {
   fx?: (action: string, payload?: Record<string, unknown>) => void;
   tile?: (action: string, payload?: Record<string, unknown>) => void;
   region?: (action: string, payload?: Record<string, unknown>) => void;
-  decalList?: (kind?: PictureKind) => Promise<DecalItem[]>;
+  decalList?: (kind?: PictureKind, refresh?: boolean) => Promise<DecalItem[]>;
   decalUrl?: (id: string, kind?: PictureKind) => string;
   mapUndo?: () => void;
   libraryAction?: (action: string, payload?: Record<string, unknown>) => void;
@@ -4033,7 +4033,7 @@ function MapViewInner({
           selectedTile={selectedTile}
           setSelectedTile={setSelectedTile}
           viewCenter={() => viewCenter()}
-          tilePictures={() => (actions.decalList ? actions.decalList("tile") : Promise.resolve([]))}
+          tilePictures={(refresh) => (actions.decalList ? actions.decalList("tile", refresh) : Promise.resolve([]))}
           tileUrl={(id) => (actions.decalUrl ? actions.decalUrl(id, "tile") : "")}
           regionDraft={regionDraft}
           setRegionDraft={setRegionDraft}

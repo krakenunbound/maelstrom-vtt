@@ -869,6 +869,8 @@ const CONTENT_KINDS = [
   { kind: "wallpapers", label: "Wallpapers", accept: /\.(png|webp|jpe?g|gif|webm|mp4)$/i },
   { kind: "artpacks", label: "Art packs (.kpack)", accept: /\.kpack$/i },
   { kind: "soundpacks", label: "Sound packs (.kpack)", accept: /\.kpack$/i },
+  { kind: "tokens", label: "Tokens", accept: /\.(png|webp|jpe?g|gif|webm)$/i },
+  { kind: "portraits", label: "Portraits", accept: /\.(png|webp|jpe?g|gif|webm)$/i },
 ];
 function contentFolder(kind) {
   if (kind === "sounds") return sounds().folder;
@@ -1093,6 +1095,7 @@ function downloadSoundPacks(ids) {
 }
 
 function contentRefresh() {
+  require("./artPacks.cjs").forget?.();
   books().refresh();
   for (const library of [soundLibrary, wallpapers(), decals(), gmIcons(), towers(), dicePacks(), tiles()]) {
     try {

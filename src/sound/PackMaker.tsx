@@ -212,6 +212,9 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
         <label className="pack-maker-only" title="Show only the folders that have sounds in this pack">
           <input type="checkbox" checked={onlyFilled} onChange={(event) => setOnlyFilled(event.target.checked)} /> In this pack
         </label>
+        <button type="button" className="ghost" data-action="pack-maker-refresh" disabled={busy} title="Re-read your sound pack draft folders for newly added files" onClick={() => void load()}>
+          Refresh
+        </button>
       </div>
       {note ? (
         <p className="pack-maker-note" role="status" aria-live="polite">

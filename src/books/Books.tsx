@@ -278,6 +278,7 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
   const [ruleset, setRuleset] = useState("");
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
   // Search inside books: the words of every page and record of every book this seat may read, not only titles.
   const [inside, setInside] = useState(false);
   // Two windows, as FG's: Modules (the GM's: Activation, every module that
@@ -288,16 +289,28 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
   // Packs are made by the GM's own app (the host), from the FG modules on its computer.
   const canPack = gm && typeof window !== "undefined" && Boolean(window.kraken?.packs);
   const shelfKey = `${session.bookShelf.active.join("|")}/${session.bookShelf.shared.join("|")}@${session.contentAt}`;
-  useEffect(() => {
+  const loadBooks = (refresh = false) =>
     session
-      .bookFetch<{ books: BookInfo[]; ruleset: string }>("list")
+      .bookFetch<{ books: BookInfo[]; ruleset: string }>("list", refresh ? { refresh: "1" } : {})
       .then((result) => {
         setList(result.books);
         setRuleset(result.ruleset);
         setError("");
       })
       .catch((reason: Error) => setError(reason.message));
+  useEffect(() => {
+    void loadBooks(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.bookFetch, shelfKey]);
+  const refreshBooks = async () => {
+    setRefreshing(true);
+    try {
+      await window.kraken?.contentRefresh?.();
+      await loadBooks(true);
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const activation = gm && tab === "activation";
   const shown = useMemo(() => {
     const wanted = search.toLowerCase();
@@ -336,11 +349,23 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
               Export
             </button>
           </div>
-          {onOpenAdventure ? (
-            <button type="button" className="ghost" data-launch="adventure" title="Open a prepared map bundle (.zip, or a zip holding several) on the table. You can also drop one on the table." onClick={onOpenAdventure}>
-              <Icon name="open" size={15} /> Open a map bundle…
-            </button>
-          ) : null}
+          <div className="books-top-actions">
+            {tab === "activation" && window.kraken?.openKrakenFolder ? (
+              <button type="button" className="ghost" data-action="books-packs-folder" title="Open Documents/Kraken VTT/Packs to drop .kpack books into" onClick={() => void window.kraken?.openKrakenFolder?.("packs")}>
+                <Icon name="open" size={15} /> Packs folder
+              </button>
+            ) : null}
+            {tab === "activation" ? (
+              <button type="button" className="ghost" data-action="books-refresh" disabled={refreshing} title="Re-read Documents/Kraken VTT/Packs for newly added books without restarting" onClick={() => void refreshBooks()}>
+                {refreshing ? "Refreshing…" : "Refresh"}
+              </button>
+            ) : null}
+            {onOpenAdventure ? (
+              <button type="button" className="ghost" data-launch="adventure" title="Open a prepared map bundle (.zip, or a zip holding several) on the table. You can also drop one on the table." onClick={onOpenAdventure}>
+                <Icon name="open" size={15} /> Open a map bundle…
+              </button>
+            ) : null}
+          </div>
         </div>
       ) : null}
       {gm && tab === "packs" && canPack ? <PacksPanel ruleset={ruleset} /> : null}

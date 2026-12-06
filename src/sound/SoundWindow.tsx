@@ -192,7 +192,7 @@ function Folder({
   );
 }
 
-function Browser({ session, kind, library, reload }: { session: Session; kind: SoundKind; library: SoundLibrary; reload: () => void }) {
+function Browser({ session, kind, library, reload, refreshing }: { session: Session; kind: SoundKind; library: SoundLibrary; reload: (refresh?: boolean) => Promise<void> | void; refreshing: boolean }) {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [folder, setFolder] = useState("");
@@ -351,17 +351,22 @@ function Browser({ session, kind, library, reload }: { session: Session; kind: S
           <Folder key={node.path} node={node} kind={kind} depth={0} isOpen={isOpen} toggle={toggle} inGroup={inGroup} loop={loop} play={play} stop={stop} />
         ))}
       </div>
-      {window.kraken ? (
-        <div className="sound-add">
-          <input placeholder="Folder (e.g. Doors/Creaky)" aria-label="Folder to add sounds to" value={folder} onChange={(event) => setFolder(event.target.value)} />
-          <button type="button" onClick={() => void add()}>
-            Add sounds…
-          </button>
-          <button type="button" className="ghost" onClick={() => void window.kraken?.openSoundFolder()}>
-            Sounds folder
-          </button>
-        </div>
-      ) : null}
+      <div className="sound-add">
+        {window.kraken ? (
+          <>
+            <input placeholder="Folder (e.g. Doors/Creaky)" aria-label="Folder to add sounds to" value={folder} onChange={(event) => setFolder(event.target.value)} />
+            <button type="button" onClick={() => void add()}>
+              Add sounds…
+            </button>
+            <button type="button" className="ghost" onClick={() => void window.kraken?.openSoundFolder()}>
+              Sounds folder
+            </button>
+          </>
+        ) : null}
+        <button type="button" className="ghost" data-action="sound-refresh" disabled={refreshing} title="Re-read your sounds and Sound Packs folders for newly added files" onClick={() => void reload(true)}>
+          {refreshing ? "Refreshing…" : "Refresh"}
+        </button>
+      </div>
     </div>
   );
 }
@@ -548,11 +553,21 @@ function AddTrigger({ onAdd }: { onAdd: (rule: Omit<SoundTrigger, "id" | "enable
 
 // The sound packs read: who made each, what is in it, how many triggers it carries, and its credits (its own
 // CREDITS.txt, shown as plain text). The same as kraken_sound packs.
-function Packs({ library }: { library: SoundLibrary }) {
+function Packs({ library, reload, refreshing }: { library: SoundLibrary; reload: (refresh?: boolean) => Promise<void> | void; refreshing: boolean }) {
   const packs = library.packs ?? [];
-  if (!packs.length) return <p className="hint">No sound packs yet: drop .kpack sound packs into Documents/Kraken VTT/Sound Packs.</p>;
   return (
     <div className="sound-packs" data-sound-packs>
+      <div className="sound-add">
+        {window.kraken?.openKrakenFolder ? (
+          <button type="button" className="ghost" data-action="sound-packs-folder" title="Open Documents/Kraken VTT/Sound Packs to drop .kpack sound packs into" onClick={() => void window.kraken?.openKrakenFolder?.("soundpacks")}>
+            Sound packs folder
+          </button>
+        ) : null}
+        <button type="button" className="ghost" data-action="sound-packs-refresh" disabled={refreshing} title="Re-read Documents/Kraken VTT/Sound Packs for newly added packs" onClick={() => void reload(true)}>
+          {refreshing ? "Refreshing…" : "Refresh"}
+        </button>
+      </div>
+      {!packs.length ? <p className="hint">No sound packs yet: drop .kpack sound packs into Documents/Kraken VTT/Sound Packs, then click Refresh.</p> : null}
       {packs.map((pack) => (
         <section key={pack.file} className="sound-pack" data-sound-pack={pack.name ?? pack.file}>
           <h4>
@@ -582,10 +597,22 @@ export function SoundWindow({ session }: { session: Session }) {
   const gm = session.role === "dm";
   const [tab, setTab] = useState<Tab>(gm ? "oneshots" : "volume");
   const [library, setLibrary] = useState<SoundLibrary | null>(null);
-  const reload = () => {
-    if (gm) session.soundList().then(setLibrary).catch(() => setLibrary({ sounds: [], groups: [], folder: "" }));
+  const [refreshing, setRefreshing] = useState(false);
+  const reload = async (refresh = false) => {
+    if (!gm) return;
+    setRefreshing(true);
+    try {
+      setLibrary(await session.soundList(refresh));
+    } catch {
+      setLibrary({ sounds: [], groups: [], folder: "" });
+    } finally {
+      setRefreshing(false);
+    }
   };
-  useEffect(reload, [gm]);
+  useEffect(() => {
+    void reload(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gm, session.contentAt]);
   const empty = library && library.sounds.length === 0;
   return (
     <div className="sound-window">
@@ -604,7 +631,7 @@ export function SoundWindow({ session }: { session: Session }) {
           </p>
         </div>
       ) : null}
-      {tab === "volume" ? <VolumePanel /> : !library ? <p className="hint">Gathering sounds…</p> : tab === "triggers" ? <Triggers session={session} library={library} /> : tab === "packs" ? <Packs library={library} /> : tab === "pack" ? <PackMaker onMade={reload} /> : <Browser session={session} kind={tab} library={library} reload={reload} />}
+      {tab === "volume" ? <VolumePanel /> : !library ? <p className="hint">Gathering sounds…</p> : tab === "triggers" ? <Triggers session={session} library={library} /> : tab === "packs" ? <Packs library={library} reload={reload} refreshing={refreshing} /> : tab === "pack" ? <PackMaker onMade={() => void reload(true)} /> : <Browser session={session} kind={tab} library={library} reload={reload} refreshing={refreshing} />}
     </div>
   );
 }

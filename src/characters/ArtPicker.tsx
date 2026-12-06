@@ -56,27 +56,48 @@ export function ArtPicker({
 }) {
   const [items, setItems] = useState<ArtItem[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [group, setGroup] = useState("");
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState(PAGE);
 
+  const load = (refresh = false) => {
+    if (refresh) setRefreshing(true);
+    return session
+      .artList(kind, refresh)
+      .then((list) => {
+        setFailed(false);
+        setItems(list);
+        if (!refresh) {
+          const wanted = race.trim().toLowerCase();
+          const byRace = wanted ? list.find((item) => item.group === `Maelstrom · ${race.trim()}`)?.group ?? list.find((item) => item.group.toLowerCase().endsWith(`· ${wanted}`))?.group : undefined;
+          const preferred = list.find((item) => item.id === current)?.group ?? byRace ?? list.find((item) => item.group.startsWith("Maelstrom"))?.group ?? "";
+          setGroup((prev) => prev || preferred);
+        }
+      })
+      .catch(() => setFailed(true))
+      .finally(() => {
+        if (refresh) setRefreshing(false);
+      });
+  };
   useEffect(() => {
     let live = true;
     session
       .artList(kind)
       .then((list) => {
         if (!live) return;
+        setFailed(false);
         setItems(list);
         const wanted = race.trim().toLowerCase();
         const byRace = wanted ? list.find((item) => item.group === `Maelstrom · ${race.trim()}`)?.group ?? list.find((item) => item.group.toLowerCase().endsWith(`· ${wanted}`))?.group : undefined;
         const preferred = list.find((item) => item.id === current)?.group ?? byRace ?? list.find((item) => item.group.startsWith("Maelstrom"))?.group ?? "";
-        setGroup(preferred);
+        setGroup((prev) => (prev && list.some((item) => item.group === prev) ? prev : preferred));
       })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, [kind]);
+  }, [kind, session.contentAt]);
 
   // A modal <dialog> (the top layer: never clipped by the window it opens from), moved by its handle.
   const dialog = useRef<HTMLDialogElement>(null);
@@ -190,6 +211,16 @@ export function ArtPicker({
             <Icon name="import" size={15} /> From my computer…
             <input type="file" accept="image/png,image/webp,image/jpeg,image/gif,video/webm,.webm" data-action="art-own" hidden onChange={(event) => void addOwn(event.target.files?.[0])} />
           </label>
+          {session.role === "dm" && window.kraken?.openKrakenFolder ? (
+            <button type="button" className="ghost" data-action="art-folder" title={`Open Documents/Kraken VTT/${kind === "portrait" ? "Portraits" : "Tokens"} to drop your own ${kind}s into`} onClick={() => void window.kraken?.openKrakenFolder?.(kind === "portrait" ? "portraits" : "tokens")}>
+              Folder
+            </button>
+          ) : null}
+          {session.role === "dm" ? (
+            <button type="button" className="ghost" data-action="art-refresh" disabled={refreshing} title={`Re-read your ${kind}s and Art Packs folders for newly added pictures`} onClick={() => void load(true)}>
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </button>
+          ) : null}
           <button type="button" onClick={() => dialog.current?.close()}>
             Close
           </button>

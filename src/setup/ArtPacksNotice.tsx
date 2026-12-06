@@ -71,6 +71,14 @@ export function ArtPacksNotice() {
             <button type="button" className="ghost" data-action="art-packs-none" onClick={() => setWanted([])}>
               Select none
             </button>
+            {api.openKrakenFolder ? (
+              <button type="button" className="ghost" data-action="art-packs-folder" title="Open Documents/Kraken VTT/Art Packs" onClick={() => void api.openKrakenFolder?.("artpacks")}>
+                Open folder
+              </button>
+            ) : null}
+            <button type="button" className="ghost" data-action="art-packs-refresh" title="Re-read Documents/Kraken VTT/Art Packs" onClick={read}>
+              Refresh
+            </button>
             <button type="button" className="play-button" data-action="art-packs-download" disabled={!wanted.length} onClick={download}>
               Download
             </button>

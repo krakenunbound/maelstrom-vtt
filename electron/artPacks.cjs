@@ -141,5 +141,6 @@ function creatureArt(folder) {
 }
 
 const has = (file, name) => Boolean(indexOf(file, { quick: true }).entries.has(name));
+const forget = () => cache.clear();
 
-module.exports = { packsIn, characterArt, creatureArt, read, locate, has };
+module.exports = { packsIn, characterArt, creatureArt, read, locate, has, forget };

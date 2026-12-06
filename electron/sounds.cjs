@@ -109,9 +109,11 @@ function createSoundLibrary({ folder, builtin = "", packs = "" }) {
   }
 
   return {
-    // Refresh (the GM's Folders window): read the folder again at the next look.
+    // Refresh (the GM's Folders window or Sound window): read the folder and sound packs again at the next look.
     forget() {
       index = null;
+      packTriggerCache.clear();
+      require("./artPacks.cjs").forget?.();
     },
     folder,
     kinds: KINDS,

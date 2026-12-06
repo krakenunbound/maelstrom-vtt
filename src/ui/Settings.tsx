@@ -802,6 +802,9 @@ export function SettingsWindow({ session }: { session: Session }) {
                     Your Maelstrom folder
                   </button>
                 ) : null}
+                {window.kraken?.contentRefresh ? (
+                  <RefreshAllFoldersButton />
+                ) : null}
                 <button
                   type="button"
                   className="settings-button"
@@ -1394,6 +1397,7 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
   );
   const kraken = window.kraken;
   const ruleset = useCampaignRuleset(session);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -1404,7 +1408,19 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
     return () => {
       live = false;
     };
-  }, [session.decalList, kind]);
+  }, [session.decalList, kind, session.contentAt]);
+
+  async function refresh() {
+    setRefreshing(true);
+    setFailed("");
+    try {
+      setItems(await session.decalList(kind, true));
+    } catch (error) {
+      setFailed(cleanError(error));
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const all = useMemo(
     () => [
@@ -1533,6 +1549,9 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
       </div>
       <div className="decal-search">
         <input type="search" placeholder={wallpaper ? "Search wallpapers" : gmIcon ? "Search icons" : tower ? "Search towers" : "Search decals"} aria-label="Search" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <button type="button" className="ghost" data-action="decal-refresh" disabled={refreshing} title="Re-read this assets folder for newly added files without restarting" onClick={() => void refresh()}>
+          {refreshing ? "Refreshing…" : "Refresh"}
+        </button>
         {kraken ? (
           <button type="button" className="ghost" title="Open the folder Maelstrom keeps these in" onClick={() => void kraken.openDecalFolder(kind)}>
             Assets folder
@@ -1665,5 +1684,33 @@ function TurnTimerSetting({ session }: { session: Session }) {
       </SettingRow>
       {seconds > 0 ? <Toggle label="End the turn at zero" hint="When the time runs out the next one in the order takes their turn, as Next turn does. Off, the timer only warns." checked={Boolean(session.options.turnTimerEnd)} onChange={(on) => session.setTableOptions({ turnTimerEnd: on })} setting="turn-timer-end" /> : null}
     </>
+  );
+}
+
+function RefreshAllFoldersButton() {
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const refresh = async () => {
+    setBusy(true);
+    setDone(false);
+    try {
+      await window.kraken?.contentRefresh?.();
+      setDone(true);
+      window.setTimeout(() => setDone(false), 1800);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      className="settings-button"
+      data-setting="kraken-folder-refresh"
+      disabled={busy}
+      title="Re-read every Maelstrom folder (books, dice, towers, decals, wallpapers, GM icons, sounds, tokens, portraits, art packs) without restarting"
+      onClick={() => void refresh()}
+    >
+      {busy ? "Refreshing…" : done ? "Refreshed" : "Refresh all folders"}
+    </button>
   );
 }

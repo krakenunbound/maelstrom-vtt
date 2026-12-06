@@ -12,6 +12,8 @@ export function PacksPanel({ ruleset }: { ruleset: string }) {
   const [view, setView] = useState<KrakenPacksView | null>(null);
   const [every, setEvery] = useState(false);
   const [error, setError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
   const wanted = every ? "" : ruleset;
   useEffect(() => {
     if (!api) return;
@@ -44,6 +46,19 @@ export function PacksPanel({ ruleset }: { ruleset: string }) {
       .then(() => api.view({ ruleset: wanted }).then(setView))
       .catch((reason: Error) => setError(reason.message));
   const failedOf = (id: string) => view?.failed.find((item) => item.id === id)?.error ?? "";
+  const refresh = async () => {
+    setRefreshing(true);
+    setError("");
+    try {
+      await window.kraken?.contentRefresh?.();
+      setView(await api.view({ ruleset: wanted }));
+      setRefreshTick((n) => n + 1);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not refresh the packs folder.");
+    } finally {
+      setRefreshing(false);
+    }
+  };
   return (
     <div className="packs-panel" data-packs>
       <p className="hint">
@@ -52,6 +67,9 @@ export function PacksPanel({ ruleset }: { ruleset: string }) {
       <div className="packs-bar">
         <button type="button" className="ghost" data-action="packs-folder" title={view?.folder ?? ""} onClick={() => void api.openFolder()}>
           <Icon name="open" size={15} /> Open the packs folder
+        </button>
+        <button type="button" className="ghost" data-action="packs-refresh" disabled={refreshing} title="Re-read your Packs folder and modules without restarting" onClick={() => void refresh()}>
+          {refreshing ? "Refreshing…" : "Refresh"}
         </button>
         <label title="Show the books of every game, not only this campaign's">
           <input type="checkbox" checked={every} data-packs-every onChange={(event) => setEvery(event.target.checked)} /> Every game
@@ -93,14 +111,14 @@ export function PacksPanel({ ruleset }: { ruleset: string }) {
           );
         })}
       </div>
-      <FoundryModules onMade={() => void api.view({ ruleset: wanted }).then(setView)} making={view?.making?.id ?? ""} />
+      <FoundryModules onMade={() => void api.view({ ruleset: wanted }).then(setView)} making={view?.making?.id ?? ""} refreshTick={refreshTick} />
     </div>
   );
 }
 
 // Foundry VTT's modules on this computer (what the GM bought for Foundry: adventures, map packs), made packs:
 // their maps (walls, doors, lights, sounds, pins), story, creatures, items and tables come with the GM.
-function FoundryModules({ onMade, making }: { onMade: () => void; making: string }) {
+function FoundryModules({ onMade, making, refreshTick }: { onMade: () => void; making: string; refreshTick: number }) {
   const api = window.kraken?.packs;
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<Awaited<ReturnType<NonNullable<NonNullable<typeof api>["foundry"]>>> | null>(null);
@@ -115,7 +133,7 @@ function FoundryModules({ onMade, making }: { onMade: () => void; making: string
     return () => {
       live = false;
     };
-  }, [open, api, making]);
+  }, [open, api, making, refreshTick]);
   if (!api?.foundry || !api.makeFoundry) return null;
   const make = (ids: string[]) =>
     api.makeFoundry!(ids)

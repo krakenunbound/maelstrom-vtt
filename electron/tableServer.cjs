@@ -2893,6 +2893,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         return;
       }
       if (url.pathname === "/art/list") {
+        if (asker.role === "dm" && url.searchParams.get("refresh") === "1") {
+          require("./artPacks.cjs").forget?.();
+          art.forget?.();
+          broadcast({ type: "content-refreshed", at: Date.now() });
+        }
         const kind = url.searchParams.get("kind");
         const listed = art.list(kind === "portrait" || kind === "token" ? kind : undefined);
         const body = JSON.stringify(asker.role === "dm" ? listed : listed.filter((item) => !isCampaignArt(item.id)));
@@ -2948,7 +2953,14 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         res.end(found.bytes);
       };
       try {
-        if (url.pathname === "/book/list") return json({ books: shelfFor(client), ruleset, ...shelfView(client) });
+        if (url.pathname === "/book/list") {
+          if (client.role === "dm" && url.searchParams.get("refresh") === "1") {
+            books.refresh?.();
+            for (const [ws, seat] of clients) send(ws, { type: "books", ...shelfView(seat) });
+            broadcast({ type: "content-refreshed", at: Date.now() });
+          }
+          return json({ books: shelfFor(client), ruleset, ...shelfView(client) });
+        }
         // The words of every book this seat may read (Books' Search inside books).
         if (url.pathname === "/book/find") {
           findInBooks(client, url.searchParams.get("q") || "").then(json, () => nothing());
@@ -3016,6 +3028,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         return;
       }
       if (url.pathname === "/sound/list") {
+        if (url.searchParams.get("refresh") === "1") {
+          sounds.forget?.();
+          broadcast({ type: "content-refreshed", at: Date.now() });
+        }
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
         res.end(JSON.stringify({ sounds: sounds.list(), groups: sounds.groups(), folder: sounds.folder, triggers: soundTriggers, packTriggers: packTriggers(), packs: sounds.packs?.() ?? [] }));
         return;
@@ -3120,6 +3136,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       const library = pictures[url.pathname];
       const token = url.searchParams.get("token") || "";
       const client = token ? [...clients.values()].find((item) => item.assetToken === token) : null;
+      if (url.pathname.endsWith("/list") && client?.role === "dm" && library && url.searchParams.get("refresh") === "1") {
+        library.forget?.();
+        broadcast({ type: "content-refreshed", at: Date.now() });
+      }
       const found = client && library ? (url.pathname.endsWith("/list") ? (client.role === "dm" ? { list: library.list() } : null) : library.file(url.searchParams.get("id") || "")) : null;
       if (!found) {
         res.writeHead(404, { "Cache-Control": "no-store" });
@@ -5740,6 +5760,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       art?.forget?.();
       for (const [ws, client] of clients) send(ws, { type: "books", ...shelfView(client) });
       broadcast({ type: "content-refreshed", at: Date.now() });
+      broadcast({ type: "dice-packs-updated" });
     },
     // The GM's /clear: the GM's chat windows clear, now and when they come back.
     clearChat() {

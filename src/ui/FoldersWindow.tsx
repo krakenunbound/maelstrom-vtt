@@ -17,6 +17,10 @@ const ICON: Record<string, Parameters<typeof Icon>[0]["name"]> = {
   gmicons: "character",
   decals: "sparkle",
   wallpapers: "eye",
+  artpacks: "package",
+  soundpacks: "music",
+  tokens: "target",
+  portraits: "character",
 };
 
 export function FoldersWindow() {

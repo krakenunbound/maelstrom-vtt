@@ -164,7 +164,7 @@ export type KrakenApi = {
   pickDecal: (kind?: "decal" | "wallpaper" | "gmicon" | "tile" | "tower") => Promise<KrakenDecal | null>;
   addDecal: (name: string, bytes: Uint8Array, kind?: "decal" | "wallpaper" | "gmicon" | "tile" | "tower") => Promise<KrakenDecal>;
   openDecalFolder: (kind?: "decal" | "wallpaper" | "gmicon" | "tile" | "tower") => Promise<string>;
-  openKrakenFolder?: (kind?: "" | "dice" | "towers" | "gmicons" | "decals" | "wallpapers" | "packs") => Promise<string>;
+  openKrakenFolder?: (kind?: "" | "dice" | "towers" | "gmicons" | "decals" | "wallpapers" | "packs" | "artpacks" | "soundpacks" | "tokens" | "portraits") => Promise<string>;
   // The GM's Folders window.
   contentFolders?: () => Promise<{ root: string; folders: { kind: string; label: string; path: string; files: number }[] }>;
   contentAdd?: (kind: string, files: { name: string; bytes: Uint8Array }[]) => Promise<{ added: string[]; refused: string[] }>;

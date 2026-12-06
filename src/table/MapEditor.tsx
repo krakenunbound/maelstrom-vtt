@@ -90,7 +90,7 @@ type Props = {
   setSelectedTile: (id: string | null) => void;
   viewCenter: () => { x: number; y: number } | null;
   // The tile library: its pictures and their addresses.
-  tilePictures: () => Promise<DecalItem[]>;
+  tilePictures: (refresh?: boolean) => Promise<DecalItem[]>;
   tileUrl: (id: string) => string;
   regionDraft: RegionDraft;
   setRegionDraft: (draft: RegionDraft) => void;
@@ -1285,12 +1285,24 @@ function ImagesTab(props: Props) {
   const tiles = map.tiles ?? [];
   const tile = tiles.find((item) => item.id === selectedTile) ?? null;
   const [pictures, setPictures] = useState<DecalItem[] | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [problem, setProblem] = useState("");
   const [choosing, setChoosing] = useState(false);
+  const loadPictures = async (refresh = false) => {
+    setRefreshing(true);
+    try {
+      setPictures(await props.tilePictures(refresh));
+    } catch {
+      setPictures([]);
+    } finally {
+      setRefreshing(false);
+    }
+  };
   useEffect(() => {
     if (!choosing || pictures) return;
-    props.tilePictures().then(setPictures, () => setPictures([]));
-  }, [choosing, pictures, props]);
+    void loadPictures(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [choosing, pictures]);
   const set = (patch: Partial<MapTile>) => tile && actions.tile("update", { id: tile.id, patch });
   const add = (id: string, name = "") => {
     setChoosing(false);
@@ -1348,8 +1360,18 @@ function ImagesTab(props: Props) {
       </div>
       {choosing ? (
         <div className="me-box me-tile-pictures" aria-label="Tile pictures">
+          <div className="me-row">
+            <button type="button" className="ghost" data-action="tile-refresh" disabled={refreshing} title="Re-read the tile library folder for newly added pictures" onClick={() => void loadPictures(true)}>
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </button>
+            {window.kraken?.openDecalFolder ? (
+              <button type="button" className="ghost" data-action="tile-folder" title="Open the folder Maelstrom keeps tile pictures in" onClick={() => void window.kraken?.openDecalFolder?.("tile")}>
+                Tiles folder
+              </button>
+            ) : null}
+          </div>
           {pictures === null ? <p className="me-caption">Reading the tile library...</p> : null}
-          {pictures && pictures.length === 0 ? <p className="me-caption">No pictures yet: Browse for one, or drop a picture file on the map.</p> : null}
+          {pictures && pictures.length === 0 ? <p className="me-caption">No pictures yet: Browse for one, open the Tiles folder, or drop a picture file on the map.</p> : null}
           <div className="me-tile-grid">
             {(pictures ?? []).map((item) => (
               <button key={item.id} type="button" title={item.name} data-tile-picture={item.id} onClick={() => add(item.id, item.name)}>
