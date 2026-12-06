@@ -116,7 +116,7 @@ const FULL = [
 // A half caster (2024 SRD) has slots from level 1, as a full caster of half its level, rounded up.
 // A warlock's Pact Magic: slots all of one level.
 const PACT = [[1, 1], [2, 1], [2, 2], [2, 2], [2, 3], [2, 3], [2, 4], [2, 4], [2, 5], [2, 5], [3, 5], [3, 5], [3, 5], [3, 5], [3, 5], [3, 5], [4, 5], [4, 5], [4, 5], [4, 5]];
-export function slotsFor(className, level) {
+export function slotsFor(className, level, { legacy = false } = {}) {
   const caster = CASTERS[skillKey(className)];
   const at = Math.min(20, Math.max(1, Math.round(num(level, 1))));
   if (!caster) return {};
@@ -124,7 +124,9 @@ export function slotsFor(className, level) {
     const [count, slotLevel] = PACT[at - 1];
     return { [`l${slotLevel}`]: { max: count, used: 0 } };
   }
-  const row = FULL[(caster.kind === "half" ? Math.ceil(at / 2) : at) - 1] ?? [];
+  if (caster.kind === "half" && legacy && at < 2) return {};
+  const effective = caster.kind === "half" ? (legacy ? Math.floor(at / 2) : Math.ceil(at / 2)) : at;
+  const row = FULL[effective - 1] ?? [];
   return Object.fromEntries(row.map((count, index) => [`l${index + 1}`, { max: count, used: 0 }]));
 }
 
@@ -466,17 +468,23 @@ export function derive(input) {
     if (pact && spellcasters.length) data.pactslots = keep(slotsFor(pact.name, pact.level), data.pactslots);
     else delete data.pactslots;
   } else if (caster) {
-    const bonus = data.abilities[caster.stat].bonus;
-    data.spellcasting = { stat: caster.stat, dc: 8 + data.prof + bonus, attack: data.prof + bonus, ...(caster.kind === "pact" ? { pact: true } : {}) };
-    const fresh = slotsFor(className, level);
-    // FG's slot maximums set by hand: the class's, and an extra (a magic item, a feat) kept on top.
-    data.slots = Object.fromEntries(
-      Object.entries(fresh).map(([key, slot]) => {
-        const extra = Math.round(num(data.slots?.[key]?.extra, 0));
-        const max = Math.max(0, slot.max + extra);
-        return [key, { max, ...(extra ? { extra } : {}), used: Math.max(0, Math.min(max, Math.round(num(data.slots?.[key]?.used, 0)))) }];
-      }),
-    );
+    const legacy = Boolean(classRows[0]?.[1]?.legacy);
+    const fresh = slotsFor(className, level, { legacy });
+    if (Object.keys(fresh).length === 0 && caster.kind === "half" && legacy) {
+      delete data.spellcasting;
+      data.slots = {};
+    } else {
+      const bonus = data.abilities[caster.stat].bonus;
+      data.spellcasting = { stat: caster.stat, dc: 8 + data.prof + bonus, attack: data.prof + bonus, ...(caster.kind === "pact" ? { pact: true } : {}) };
+      // FG's slot maximums set by hand: the class's, and an extra (a magic item, a feat) kept on top.
+      data.slots = Object.fromEntries(
+        Object.entries(fresh).map(([key, slot]) => {
+          const extra = Math.round(num(data.slots?.[key]?.extra, 0));
+          const max = Math.max(0, slot.max + extra);
+          return [key, { max, ...(extra ? { extra } : {}), used: Math.max(0, Math.min(max, Math.round(num(data.slots?.[key]?.used, 0)))) }];
+        }),
+      );
+    }
   } else {
     delete data.spellcasting;
     data.slots = {};
@@ -747,14 +755,14 @@ export function buildFromSpec(spec, lib, rulesetId = RULESET) {
     // The class's features, then a Legacy background's own (an Acolyte's Shelter of the Faithful).
     features: [...klass.features.map((feature) => `${feature.name} (${feature.subclass || cls.name} ${feature.level})`), ...(bg?.features ?? []).map((name) => `${name} (${bg.name})`)],
     ...(subclass ? { subclass: subclass.name } : {}),
-    packages: { "id-00001": { name: cls.name, packagetype: "Class", level, hitdie: die, ...(subclass ? { subclass: subclass.name } : {}) } },
+    packages: { "id-00001": { name: cls.name, packagetype: "Class", level, hitdie: die, ...(subclass ? { subclass: subclass.name } : {}), ...(!klass.is2024 ? { legacy: true } : {}) } },
     hitdice: { die, total: level, used: 0 },
     hp: { total: Math.max(1, hp), wounds: 0 },
     speed: species?.data?.speed ? String(species.data.speed).replace(/\s*feet/i, " ft.") : `${kin?.speed ?? 30} ft.`,
     senses,
     inventorylist,
     coins,
-    spells: (spec.spells ?? []).map((name) => find(lib.spells, name)?.name ?? (problems.push(`No spell ${name}.`), null)).filter(Boolean),
+    spells: [...new Set([...(spec.spells ?? []), ...(kin?.spells ?? [])])].map((name) => find(lib.spells, name)?.name ?? (problems.push(`No spell ${name}.`), null)).filter(Boolean),
     // The spells of a level chosen in the wizard are the ones it prepares (its "Prepared Spells" count): ticked.
     prepared: spec.prepared ?? Object.fromEntries((spec.spells ?? []).map((name) => find(lib.spells, name)).filter((spell) => spell && num(spell.data?.level, 0) > 0).map((spell) => [spellSlug(spell.name), 1])),
     exp: profile.xp[level - 1] ?? 0,

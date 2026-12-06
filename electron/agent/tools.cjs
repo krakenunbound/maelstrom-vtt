@@ -1108,7 +1108,7 @@ const TOOLS = [
       if (!source) throw new Error(`No record "${args.record}".`);
       if (dnd5e.is5e(character) && ["race", "race_subrace", "background", "class"].includes(source.type)) throw new Error(`On a 5E sheet a ${source.type === "race_subrace" ? "race" : source.type} is applied with its choices: kraken_character_apply.`);
       // A treasure parcel (FG's drop on a sheet): its items into the gear, its coins into the purse.
-      if (source.type === "treasureparcel") {
+      if (source.type === "treasureparcel" || source.type === "treasureparcels") {
         await require("../content.cjs").parcelAction(table, { action: "character", id: source.id, character: character.id }, "Agent");
         const given = table.records.get(character.id);
         return out({ added: "parcel", gear: Object.values(given.data.inventorylist ?? {}).map((item) => `${item.name} x${item.count ?? 1}`), coins: given.data.coins });

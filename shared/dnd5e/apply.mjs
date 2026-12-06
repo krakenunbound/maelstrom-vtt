@@ -201,7 +201,7 @@ export function applyChoices(input, source, lib, choices = {}, { wealth = 0 } = 
     data.proficiencylist.armor = joinParts([String(data.proficiencylist.armor ?? ""), ...kin.armor], true);
     data.proficiencylist.weapons = joinParts([String(data.proficiencylist.weapons ?? ""), ...kin.weapons], false);
     data.feats = addWords(data.feats, picked(plan, choices, "feat"));
-    data.spells = addWords(data.spells, picked(plan, choices, "cantrip"));
+    data.spells = addWords(data.spells, [...(kin.spells ?? []), ...picked(plan, choices, "cantrip")]);
     // Toughness (a hill dwarf's hit point a level): the new race's in place of the old's, for every level had.
     const perLevel = toughnessOf(species) || toughnessOf(ancestry);
     const oldPerLevel = num(data.hpperlevel);
@@ -250,7 +250,7 @@ export function applyChoices(input, source, lib, choices = {}, { wealth = 0 } = 
     if (subclass) data.subclass = subclass.name;
     let n = 1;
     while (data.packages?.[`id-${String(n).padStart(5, "0")}`]) n += 1;
-    data.packages = { ...(data.packages ?? {}), [`id-${String(n).padStart(5, "0")}`]: { name: source.name, packagetype: "Class", level: 1, hitdie: die, ...(subclass ? { subclass: subclass.name } : {}) } };
+    data.packages = { ...(data.packages ?? {}), [`id-${String(n).padStart(5, "0")}`]: { name: source.name, packagetype: "Class", level: 1, hitdie: die, ...(subclass ? { subclass: subclass.name } : {}), ...(!is2024(source) ? { legacy: true } : {}) } };
     data.level = 1;
     data.hitdice = { ...(data.hitdice ?? {}), die, total: 1, used: 0 };
     data.hp = { ...(data.hp ?? {}), total: Math.max(1, die + mod(num(data.abilities.constitution?.score, 10)) + num(data.hpperlevel)), wounds: num(data.hp?.wounds) };

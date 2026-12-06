@@ -170,7 +170,7 @@ export function speciesInfo(species, ancestry) {
   if (!species) return null;
   const version = is2024(species);
   const traits = [...rows(species.data?.traits).map((trait) => ({ ...trait, from: species.name })), ...rows(ancestry?.data?.traits).map((trait) => ({ ...trait, from: ancestry?.name }))];
-  const out = { name: species.name, is2024: version, size: "Medium", sizeOptions: [], speed: Number(/\d+/.exec(String(species.data?.speed ?? ""))?.[0] ?? 30), darkvision: 0, languages: { base: [], options: [], picks: 0 }, skills: { base: [] }, weapons: [], armor: [], traits, decisions: [], feats: [], increases: {} };
+  const out = { name: species.name, is2024: version, size: "Medium", sizeOptions: [], speed: Number(/\d+/.exec(String(species.data?.speed ?? ""))?.[0] ?? 30), darkvision: 0, languages: { base: [], options: [], picks: 0 }, skills: { base: [] }, weapons: [], armor: [], spells: [], traits, decisions: [], feats: [], increases: {} };
   if (version) {
     const sizes = parseSizes(species.data?.size);
     if (sizes.length > 1) {
@@ -240,6 +240,10 @@ export function speciesInfo(species, ancestry) {
     for (const trait of traits) {
       const cantrip = /(\w+) cantrips? of your choice from the (\w+) spell list/i.exec(plain(trait.text));
       if (cantrip) out.decisions.push(...picksOf(`species:${simplify(trait.name)}`, "cantrip", countWord(cantrip[1]) || 1, [], { list: titled(cantrip[2]) }));
+      // An innate cantrip granted directly ("You know the thaumaturgy cantrip", Tiefling Infernal Legacy;
+      // "You know the minor illusion cantrip", Forest Gnome; "You know the dancing lights cantrip", Drow).
+      const innate = /you know the ([a-z][a-z\s'-]{2,30}?) cantrip\b/i.exec(plain(trait.text));
+      if (innate && !out.spells.some((s) => s.toLowerCase() === innate[1].trim().toLowerCase())) out.spells.push(titled(innate[1].trim()));
     }
     for (const trait of traits) {
       const text = plain(trait.text);
@@ -433,9 +437,11 @@ const PREPARED = {
   warlock: [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15],
   wizard: [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25],
 };
-export function spellCounts(className, level) {
+export function spellCounts(className, level, { legacy = false } = {}) {
   const key = String(className ?? "").toLowerCase();
   const at = Math.min(20, Math.max(1, Math.round(num(level, 1))));
+  // Legacy (2014) half-casters (Paladin, Ranger) do not gain Spellcasting until 2nd level.
+  if (legacy && ["paladin", "ranger"].includes(key) && at < 2) return { cantrips: 0, prepared: 0 };
   const cantrip = CANTRIPS[key];
   const cantrips = cantrip ? cantrip[0] + (at >= cantrip[1] ? 1 : 0) + (at >= cantrip[2] ? 1 : 0) : 0;
   const table = ["paladin", "ranger"].includes(key) ? PREPARED.half : PREPARED[key] ?? (["bard", "cleric", "druid"].includes(key) ? PREPARED.full : null);

@@ -293,13 +293,13 @@ function identify(table, { id, item, on = true, name, notes }) {
   }
   const key = String(item);
   const list = record.type === "party" ? "parcel" : "inventorylist";
-  const holder = record.type === "party" ? record.data.parcel?.items : record.type === "treasureparcel" ? record.data.itemlist : record.data.inventorylist;
+  const holder = record.type === "party" ? record.data.parcel?.items : (record.type === "treasureparcel" || record.type === "treasureparcels") ? record.data.itemlist : record.data.inventorylist;
   const row = holder?.[key];
   if (!row) throw new Error(`No item ${key} in ${record.name}.`);
   const patch = row.item && typeof row.item === "object" ? { item: { isidentified: flag, ...words } } : { isidentified: flag, ...words };
   // The party's parcel also keeps its own Identified mark (party.cjs identifyParcel), which the players' parcel reads first.
   if (record.type === "party") patch.identified = flag;
-  const data = record.type === "party" ? { parcel: { items: { [key]: patch } } } : record.type === "treasureparcel" ? { itemlist: { [key]: patch } } : { [list]: { [key]: patch } };
+  const data = record.type === "party" ? { parcel: { items: { [key]: patch } } } : (record.type === "treasureparcel" || record.type === "treasureparcels") ? { itemlist: { [key]: patch } } : { [list]: { [key]: patch } };
   return table.records.update(record.id, { data }, table.seat);
 }
 
@@ -341,8 +341,14 @@ function parcelFromRoll(table, roll) {
   }
   return table.records.get(parcel.id);
 }
+const isParcelRecord = (record) => Boolean(record && (record.type === "treasureparcel" || record.type === "treasureparcels"));
+function mustParcel(table, id) {
+  const record = must(table, id);
+  if (!isParcelRecord(record)) throw new Error(`${record.name} is not a treasure parcel.`);
+  return record;
+}
 function addToParcel(table, id, { item, name, count = 1, coin, amount }) {
-  const parcel = must(table, id, "treasureparcel");
+  const parcel = mustParcel(table, id);
   if (coin) {
     const list = parcel.data.coinlist ?? {};
     const found = rows(list).find(([, row]) => String(row.description ?? "").toUpperCase() === String(coin).toUpperCase());
@@ -371,7 +377,7 @@ async function parcelAction(table, args, from = "GM") {
   const action = String(args.action ?? "");
   const party = require("./party.cjs");
   if (action === "create") return newParcel(table, args.name);
-  const parcel = must(table, args.id, "treasureparcel");
+  const parcel = mustParcel(table, args.id);
   if (action === "add") return addToParcel(table, parcel.id, args);
   if (action === "remove") return table.records.update(parcel.id, { data: { [args.coin ? "coinlist" : "itemlist"]: { [String(args.key)]: null } } }, table.seat);
   // FG's count on a parcel's item row.

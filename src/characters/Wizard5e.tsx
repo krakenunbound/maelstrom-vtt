@@ -112,7 +112,7 @@ function LegacyKitView({ kit, picks, onPicks, what }: { kit: LegacyKit; picks: K
   );
 }
 
-type Species = { name: string; is2024: boolean; size: string; speed: number; darkvision: number; languages: { base: string[] }; skills: { base: string[] }; traits: Row[]; decisions: Decision[]; increases: Record<string, number> };
+type Species = { name: string; is2024: boolean; size: string; speed: number; darkvision: number; languages: { base: string[]; picks?: number }; skills: { base: string[] }; spells?: string[]; traits: Row[]; decisions: Decision[]; increases: Record<string, number> };
 type Background = { name: string; is2024: boolean; abilities: string[]; decisions: Decision[]; skills: { base: string[] }; tools: { base: string[] }; languages: { base: string[] }; feat: string; kits: Kit[]; gold: number; features: string[] };
 type ClassInfo = { name: string; is2024: boolean; saves: string[]; armor: string; weapons: string; tools: string; skills: { base: string[] }; features: { id: string; name: string; level: number; text: string; subclass: string }[]; decisions: Decision[]; kits: Kit[]; wealthRoll: string };
 
@@ -362,10 +362,12 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
 
   // Spells (classspells_sub_spells.lua): the class's list up to its highest slot, learned and unlearned.
   const caster = CASTERS[skillKey(className) as keyof typeof CASTERS];
-  const slots = caster ? (slotsFor(className, level) as Record<string, { max: number }>) : {};
+  const legacyClass = Boolean(klass && !klass.is2024);
+  const slots = caster ? (slotsFor(className, level, { legacy: legacyClass }) as Record<string, { max: number }>) : {};
   const maxSpellLevel = Math.max(0, ...Object.keys(slots).map((key) => Number(key.slice(1))));
-  const counts = spellCounts(className, level);
-  const available = caster ? (classSpells(spellsAll, className, maxSpellLevel, subclassName) as TableRecord[]) : [];
+  const counts = spellCounts(className, level, { legacy: legacyClass });
+  const hasSpellcasting = Boolean(caster && (maxSpellLevel > 0 || counts.cantrips > 0));
+  const available = hasSpellcasting ? (classSpells(spellsAll, className, maxSpellLevel, subclassName) as TableRecord[]) : [];
 
   // Equipment (manager_charwizard_equipment.lua): kits, or a Legacy class's rolled wealth.
   const classKits = klass?.kits ?? [];
@@ -686,6 +688,39 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                     </>
                   )
                 ) : null}
+                <div className="ccw-panel w5-summary-bar">
+                  {Object.keys(speciesAsi).length ? (
+                    <span>
+                      <b>Ability Bonuses:</b> {Object.entries(speciesAsi).map(([stat, n]) => `${SHORT[stat]} ${signed(n)}`).join(", ")}
+                    </span>
+                  ) : null}
+                  <span>
+                    <b>Size:</b> {choices["species:size"] || kin.size}
+                  </span>
+                  <span>
+                    <b>Speed:</b> {kin.speed} ft.
+                  </span>
+                  {kin.darkvision ? (
+                    <span>
+                      <b>Darkvision:</b> {kin.darkvision} ft.
+                    </span>
+                  ) : null}
+                  {kin.languages.base.length ? (
+                    <span>
+                      <b>Default Languages:</b> {kin.languages.base.join(", ")}
+                    </span>
+                  ) : null}
+                  {kin.skills.base.length ? (
+                    <span>
+                      <b>Skills:</b> {kin.skills.base.map((key) => SKILLS[key as keyof typeof SKILLS]?.[0] ?? key).join(", ")}
+                    </span>
+                  ) : null}
+                  {kin.spells?.length ? (
+                    <span>
+                      <b>Innate Spells:</b> {kin.spells.join(", ")}
+                    </span>
+                  ) : null}
+                </div>
                 <div className="ccw-panel w5-features">
                   <Feature title="Size" text={plain(kin.traits.find((trait) => /^size$/i.test(String(trait.name)))?.text ?? "") || String(speciesRecord?.data.size ?? kin.size)} alert={open("species", "species:size")}>
                     {decisionsUnder("species", "species:size")}
@@ -757,7 +792,7 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                     </Feature>
                   ))}
                 </div>
-                {caster ? (
+                {hasSpellcasting ? (
                   <>
                     <Plate>SPELLS</Plate>
                     <div className="ccw-panel w5-spells">
@@ -1038,6 +1073,11 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                 ) : null}
                 {backgroundRecord?.data.skill ? (
                   <Feature title="Skill" text={String(backgroundRecord.data.skill)} alert={open("background", "background:skill")}>
+                    {bg.skills.base.length ? (
+                      <p className="w5-choice-hint">
+                        Granted by {bg.name}: <b>{bg.skills.base.map((key) => SKILLS[key as keyof typeof SKILLS]?.[0] ?? key).join(", ")}</b>
+                      </p>
+                    ) : null}
                     {decisionsUnder("background", "background:skill")}
                   </Feature>
                 ) : null}
@@ -1048,6 +1088,16 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                 ) : null}
                 {!bg.is2024 && backgroundRecord?.data.languages ? (
                   <Feature title="Languages" text={String(backgroundRecord.data.languages)} alert={open("background", "background:language")}>
+                    {decisions.background.some((item) => item.id.startsWith("background:language")) ? (
+                      <p className="w5-choice-hint">
+                        {kin?.languages.base.length ? (
+                          <>
+                            Known by default ({kin.name}): <b>{kin.languages.base.join(", ")}</b>.{" "}
+                          </>
+                        ) : null}
+                        Choose <b>{decisions.background.filter((item) => item.id.startsWith("background:language")).length}</b> additional language{decisions.background.filter((item) => item.id.startsWith("background:language")).length === 1 ? "" : "s"} below (in 5E, Intelligence does not grant extra languages).
+                      </p>
+                    ) : null}
                     {decisionsUnder("background", "background:language")}
                   </Feature>
                 ) : null}
@@ -1071,62 +1121,64 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
             <div className="ccw-panel w5-wealth">
               <Plate>Currency</Plate>
               {showRolled ? (
-                <div className="ccw-row" title="Rolled Wealth will disable kit selection until rolled wealth reset to zero.">
-                  <b>Rolled</b> <span data-wealth="rolled">{rolled}</span>
-                  <button type="button" data-action="roll-wealth" disabled={!wealthDice || rolling} onClick={() => void rollWealth()}>
-                    <Icon name="d20" size={16} title="Roll" />
+                <div className="ccw-row" title="Rolling Starting Gold replaces Starting Kits until you click Clear.">
+                  <b>Rolled Starting Gold</b>
+                  <button type="button" className="ccw-button" data-action="roll-wealth" disabled={!wealthDice || rolling} onClick={() => void rollWealth()}>
+                    <Icon name="d20" size={16} />
+                    {rolling ? "Rolling…" : `Roll ${klass?.wealthRoll || "Wealth"}`}
                   </button>
-                  <span className="hint">{klass?.wealthRoll}</span>
-                  <button type="button" data-action="clear-wealth" onClick={() => setRolled(0)}>
-                    Clear
-                  </button>
+                  <span className="w5-rolled-val" data-wealth="rolled">{rolled}</span> {main}
+                  {rolled > 0 ? (
+                    <>
+                      <button type="button" data-action="clear-wealth" onClick={() => setRolled(0)}>
+                        Clear
+                      </button>
+                      <span className="hint">Using rolled gold (replaces starting kits — buy gear below, or click Clear to use kits).</span>
+                    </>
+                  ) : (
+                    <span className="hint">Roll instead of taking Starting Kits below.</span>
+                  )}
                 </div>
               ) : null}
               {rolled === 0 || !showRolled ? (
                 <>
                   {bg ? (
                     <div className="ccw-row">
-                      <b>Background</b> <span data-wealth="background">{backgroundGold}</span>
+                      <b>Background</b> <span data-wealth="background">{backgroundGold}</span> {main}
                     </div>
                   ) : null}
                   {klass ? (
                     <div className="ccw-row">
-                      <b>Class</b> <span data-wealth="class">{classGold}</span>
+                      <b>Class</b> <span data-wealth="class">{classGold}</span> {main}
                     </div>
                   ) : null}
                 </>
               ) : null}
+              <div className="ccw-row w5-purse-row">
+                <b>{gearSpent > 0 ? "Remaining Purse" : "Available Purse"}</b>
+                {coins.map((coin) => {
+                  const amount = (gearSpent > 0 ? left[coin] : totals[coin]) ?? 0;
+                  return (
+                    <span key={coin} className={amount > 0 ? "w5-purse-box has" : "w5-purse-box"} data-total-coin={coin} data-left-coin={gearSpent > 0 ? coin : undefined}>
+                      <b>{amount}</b> <small>{coin}</small>
+                    </span>
+                  );
+                })}
+                {gearSpent > 0 ? (
+                  <span className="hint" data-wealth="spent">
+                    (Spent {gearSpent >= 100 ? `${gearSpent / 100} ${main}` : gearSpent >= 10 ? `${gearSpent / 10} SP` : `${gearSpent} CP`} of {totals[main] ?? 0} {main})
+                  </span>
+                ) : null}
+              </div>
               <div className="ccw-row">
-                <b>Custom</b>
+                <b>Bonus Coin</b>
                 {coins.map((coin) => (
                   <label key={coin} className="w5-coin">
                     <input type="number" value={custom[coin] ?? 0} aria-label={`custom ${coin}`} onChange={(event) => setCustom({ ...custom, [coin]: Number(event.target.value) || 0 })} /> {coin}
                   </label>
                 ))}
+                <span className="hint">(optional extra funds added on top)</span>
               </div>
-              <div className="ccw-row">
-                <b>Total</b>
-                {coins.map((coin) => (
-                  <span key={coin} className="w5-coin" data-total-coin={coin}>
-                    <b>{totals[coin] ?? 0}</b> {coin}
-                  </span>
-                ))}
-              </div>
-              {gearSpent > 0 ? (
-                <>
-                  <div className="ccw-row">
-                    <b>Spent</b> <span data-wealth="spent">{gearSpent >= 100 ? `${gearSpent / 100} ${main}` : gearSpent >= 10 ? `${gearSpent / 10} SP` : `${gearSpent} CP`}</span>
-                  </div>
-                  <div className="ccw-row">
-                    <b>Left</b>
-                    {coins.map((coin) => (
-                      <span key={coin} className="w5-coin" data-left-coin={coin}>
-                        <b>{left[coin] ?? 0}</b> {coin}
-                      </span>
-                    ))}
-                  </div>
-                </>
-              ) : null}
             </div>
             {processKits ? (
               <div className="ccw-panel w5-kits">

@@ -1,7 +1,7 @@
 // FG's 5E level up through the character wizard: what the next level in a class brings (its features, a subclass
 // to choose, an Ability Score Improvement or a feat) and the choices applied. The sheet's dialog and the host read the
 // same plan: the host checks the choices against it.
-import { classInfo, classSpells, spellCounts, subclassesOf } from "./wizard.mjs";
+import { classInfo, classSpells, is2024, spellCounts, subclassesOf } from "./wizard.mjs";
 import { hitDie, SKILLS, slotsFor, spellSlug } from "./rules.mjs";
 
 const num = (value, fallback = 0) => (Number.isFinite(Number(value)) && value !== "" && value !== null ? Number(value) : fallback);
@@ -34,10 +34,11 @@ export function levelUpPlan(data, lib, packageKey = "") {
   const known = new Set((Array.isArray(data.features) ? data.features : []).map((line) => String(line).toLowerCase()));
   // FG's wizard on a level up: the class's new cantrips and spells (its table's counts at this level less the last),
   // from its own list, up to the highest spell level its slots reach now; none the character has already.
-  const before = spellCounts(cls.name, classLevel - 1);
-  const after = spellCounts(cls.name, classLevel);
+  const legacy = !is2024(cls);
+  const before = spellCounts(cls.name, classLevel - 1, { legacy });
+  const after = spellCounts(cls.name, classLevel, { legacy });
   const fresh = classLevel === 1 ? { cantrips: after.cantrips, prepared: after.prepared } : { cantrips: Math.max(0, after.cantrips - before.cantrips), prepared: Math.max(0, after.prepared - before.prepared) };
-  const highest = Math.max(0, ...Object.keys(slotsFor(cls.name, classLevel)).map((key) => Number(key.slice(1))));
+  const highest = Math.max(0, ...Object.keys(slotsFor(cls.name, classLevel, { legacy })).map((key) => Number(key.slice(1))));
   const learned = new Set((Array.isArray(data.spells) ? data.spells : []).map((name) => String(name).toLowerCase()));
   const options = classSpells(lib.spells ?? [], cls.name, highest).filter((spell) => !learned.has(String(spell.name).toLowerCase())).map((spell) => ({ name: String(spell.name), level: Math.round(num(spell.data?.level, 0)) }));
   return {
@@ -82,11 +83,12 @@ export function applyLevelUp(data, plan, choices = {}, lib) {
   for (const feature of plan.features) features.add(featureLine(feature, plan.className));
   if (choices.subclass) {
     if (!plan.subclasses?.some((name) => same(name, choices.subclass))) throw new Error(`${choices.subclass} is not a ${plan.className} subclass to choose now.`);
-    const sub = (lib.subclasses ?? []).find((record) => same(record.name, choices.subclass));
+    const sub = subclassesOf(cls, lib.subclasses ?? []).find((record) => same(record.name, choices.subclass)) ?? (lib.subclasses ?? []).find((record) => same(record.name, choices.subclass));
+    const subName = sub?.name ?? String(choices.subclass);
     const key = Object.entries(next.packages ?? {}).find(([, item]) => same(item.packagetype, "class") && same(item.name, plan.className))?.[0];
-    if (key) next.packages[key] = { ...next.packages[key], subclass: sub.name };
-    if (rows(next.packages).filter(([, item]) => same(item.packagetype, "class")).length <= 1) next.subclass = sub.name;
-    for (const feature of classInfo(cls, plan.classLevel, sub)?.features ?? []) if (feature.subclass && feature.level <= plan.classLevel) features.add(featureLine(feature, plan.className));
+    if (key) next.packages[key] = { ...next.packages[key], subclass: subName };
+    if (rows(next.packages).filter(([, item]) => same(item.packagetype, "class")).length <= 1) next.subclass = subName;
+    for (const feature of classInfo(cls, plan.classLevel, sub ?? { name: subName })?.features ?? []) if (feature.subclass && feature.level <= plan.classLevel) features.add(featureLine(feature, plan.className));
   }
   next.features = [...features];
   const increases = Object.entries(choices.asi ?? {}).filter(([, n]) => num(n) > 0);

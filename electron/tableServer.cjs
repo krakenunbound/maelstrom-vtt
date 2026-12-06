@@ -4364,7 +4364,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           return;
         }
         // A treasure parcel dropped on a sheet (FG's, the GM's): its items into the gear, its coins into the purse.
-        if (source?.type === "treasureparcel") {
+        if (source?.type === "treasureparcel" || source?.type === "treasureparcels") {
           if (client.role !== "dm") {
             send(ws, { type: "error", reason: "The GM hands out parcels." });
             return;
