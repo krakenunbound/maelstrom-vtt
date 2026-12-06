@@ -1167,7 +1167,19 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
             <Plate>STARTING EQUIPMENT AND CURRENCY</Plate>
             <div className="ccw-panel w5-wealth">
               <Plate>Currency</Plate>
-              {showRolled ? (
+              {!klass ? (
+                <div className="ccw-row">
+                  <b>Rolled Starting Gold</b>
+                  <button type="button" className="ccw-button" disabled title="Choose a class first">
+                    <Icon name="d20" size={16} />
+                    Roll Starting Gold
+                  </button>
+                  <span className="hint">Choose a class first — each class has its own starting wealth roll.</span>
+                  <button type="button" className="w5-conflict-go" onClick={() => setTab("class")}>
+                    Go to Class
+                  </button>
+                </div>
+              ) : showRolled ? (
                 <div className="ccw-row" title="Rolling Starting Gold replaces Starting Kits until you click Clear.">
                   <b>Rolled Starting Gold</b>
                   <button type="button" className="ccw-button" data-action="roll-wealth" disabled={!wealthDice || rolling} onClick={() => void rollWealth()}>

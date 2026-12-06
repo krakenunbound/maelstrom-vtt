@@ -534,7 +534,7 @@ export function gearCost(gear, items) {
 export const addableItem = (item) => {
   const data = item?.data ?? {};
   const type = String(data.type ?? "").trim();
-  if (/^(treasure|wondrous item|woundrous item|ring|rod|scroll|wand|potion|staff)$/i.test(type)) return false;
+  if (/^(treasure|wondrous item|woundrous item|ring|rod|scroll|wand|potion|staff|vehicle component|siege equipment)$/i.test(type)) return false;
   if (/magic/i.test(String(data.properties ?? ""))) return false;
   if (/\b(uncommon|rare|very rare|legendary|artifact|varies)\b/i.test(String(data.rarity ?? ""))) return false;
   if (num(data.bonus) > 0) return false;
