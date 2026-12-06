@@ -2290,15 +2290,16 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         if (next === 2) throw new Error("Only the GM can lock a door.");
         const view = viewFor(seat, "");
         if (!view.doors.some((door) => door.id === wallId)) throw new Error("You cannot see that door.");
-        // Trying a locked door or window rattles the handle and plays the locked sound instead of opening it.
-        if (current === 2) {
+      }
+      // A locked door or window cannot be swung open directly (even by the GM) — it must be unlocked first (wanted === 0).
+      // Clicking a locked door or window rattles it and plays the locked sound instead.
+      if (current === 2 && (seat.role !== "dm" || wanted !== 0)) {
+        if (wanted !== 2 && (wall.door > 0 || wall.kind === "window")) {
           const group = doorGroup(wall);
           const sides = wallsHere().filter((side) => side.id === wallId || ((side.door > 0 || (side.toggle && side.toggle !== "none")) && doorGroup(side) === group));
-          if (wall.door > 0 || wall.kind === "window") {
-            onDoor({ wall, kind: sides.map((side) => side.doorKind).find(Boolean) ?? "", sounds: sides.map((side) => side.doorSounds).find(Boolean) ?? null, from: 2, to: 2, action: "locked", seat, as: String(as ?? ""), secret: false, sceneId: scene.id });
-          }
-          return current;
+          onDoor({ wall, kind: sides.map((side) => side.doorKind).find(Boolean) ?? "", sounds: sides.map((side) => side.doorSounds).find(Boolean) ?? null, from: 2, to: 2, action: "locked", seat, as: String(as ?? ""), secret: wall.door === 2 && !wall.found, sceneId: scene.id });
         }
+        return current;
       }
       // Every side of the same door opens and closes with it.
       const group = doorGroup(wall);
