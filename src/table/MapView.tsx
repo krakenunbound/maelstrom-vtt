@@ -3486,7 +3486,7 @@ function MapViewInner({
           })()
         : null}
 
-      {settingsOpen && gm ? (
+      {settingsOpen && (gm || gmSeat) ? (
         <SceneSettings
           map={map}
           gridDefaults={{ alpha: scene.grid.alpha, color: scene.grid.color }}
@@ -3575,8 +3575,8 @@ function MapViewInner({
             <Icon name="eye" />
           </button>
         ) : null}
-        <button type="button" className={stripOpen ? "tool on" : "tool"} data-action="map-tools" aria-pressed={stripOpen} aria-label="Tools" title={stripOpen ? "Hide the tools (the picture alone)" : "Show the tools: zoom to fit, navigation, draw, erase, ping" + (gm ? ", player vision preview, pins" : "")} onClick={() => setStripOpen(!stripOpen)}>
-          <Icon name="settings" />
+        <button type="button" className={stripOpen ? "tool on" : "tool"} data-action="map-tools" aria-pressed={stripOpen} aria-label="Tools" title={stripOpen ? "Hide the tools (the picture alone)" : "Show the tools: zoom to fit, navigation, draw, erase, ping" + (gm || gmSeat ? ", player vision preview, pins, lighting, lock movement" : "")} onClick={() => setStripOpen(!stripOpen)}>
+          <Icon name="sliders" />
         </button>
       </div>
       </HeadTools>
@@ -3617,7 +3617,7 @@ function MapViewInner({
             <Icon name="fit" />
           </button>
           <button type="button" className={navOpen ? "tool on" : "tool"} data-action="map-nav" aria-pressed={navOpen} aria-label="Navigation" title="Navigation: buttons to pan and zoom (without the mouse)" onClick={() => (setNavOpen(!navOpen), keepFlag("kraken-map-nav", !navOpen))}>
-            <Icon name="hand" />
+            <Icon name="nav" />
           </button>
           <button type="button" className="tool find" data-action="find-token" onClick={findMine} aria-label={gm ? "Find the selected token" : "Find my token"} title={gm ? "Centre and zoom on the selected token" : "Where am I? Centre and zoom on my token"}>
             <Icon name="locate" />
@@ -3730,7 +3730,7 @@ function MapViewInner({
             </button>
           ))}
         </div>
-        {gm ? (
+        {gm || gmSeat ? (
           <div className="tool-group">
             <button type="button" className="tool" data-action="map-share" aria-label="Share with players" title="Share with players: the map opens on every player's screen, even where it was closed" onClick={() => actions.shareMap?.()}>
               <Icon name="share" />
@@ -3759,8 +3759,8 @@ function MapViewInner({
               {/* Walls, not an eye: the eye is the player vision preview (the map window's corner), a different thing. */}
               <Icon name="walls" />
             </button>
-            <button type="button" className={map.locked ? "tool on" : "tool"} data-action="lock" aria-pressed={map.locked} aria-label={map.locked ? "Movement locked" : "Lock movement"} onClick={() => actions.setLocked(!map.locked)} title={map.locked ? "Movement locked: players cannot move their tokens" : "Lock movement"}>
-              <Icon name={map.locked ? "shield" : "hand"} />
+            <button type="button" className={map.locked ? "tool on" : "tool"} data-action="lock" aria-pressed={map.locked} aria-label={map.locked ? "Movement locked" : "Lock movement"} onClick={() => actions.setLocked(!map.locked)} title={map.locked ? "Movement locked: players cannot move their tokens (click to unlock)" : "Lock movement: click to prevent players from moving their tokens"}>
+              <Icon name={map.locked ? "footprints-locked" : "footprints"} />
             </button>
           </div>
         ) : map.locked ? (
