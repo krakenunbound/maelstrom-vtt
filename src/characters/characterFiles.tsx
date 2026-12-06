@@ -3,6 +3,7 @@ import type { Session, TableRecord } from "../session/useSession";
 import { toFgXml, toKrakenFile } from "../../shared/siege/interchange.mjs";
 import { manifestOf } from "../rulesets";
 import { blank as worldbuildingBlank } from "../../shared/worldbuilding/sheet.mjs";
+import { blank as dnd5eBlank, isD20 } from "../../shared/dnd5e/rules.mjs";
 import { Icon } from "../ui/icons";
 
 // Characters in and out, and a blank one: what Character Selection offers
@@ -140,8 +141,11 @@ export function ExportButton({ record, records }: { record: TableRecord; records
 export const canMakeBlank = (session: Session) => Boolean(manifestOf(session.ruleset).blank);
 export async function createBlank(session: Session, name = "New character") {
   const gm = session.role === "dm";
+  const id = manifestOf(session.ruleset).id;
   // Worldbuilding: its own system-free sheet (shared/worldbuilding/sheet.mjs), no C&C scores.
-  if (manifestOf(session.ruleset).id === "worldbuilding") return session.op({ op: "create", input: { type: "character", name, visibility: gm ? "gm" : "owner", data: worldbuildingBlank() } });
+  if (id === "worldbuilding") return session.op({ op: "create", input: { type: "character", name, visibility: gm ? "gm" : "owner", data: worldbuildingBlank() } });
+  // D&D 5E / Descending Darkness: a blank 5E sheet ready to fill by hand or drag race/class/gear/spells onto.
+  if (isD20(id)) return session.op({ op: "create", input: { type: "character", name, visibility: gm ? "gm" : "owner", data: dnd5eBlank(id) } });
   const attributes = Object.fromEntries(["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"].map((stat) => [stat, { score: 10, prime: 0 }]));
   return session.op({ op: "create", input: { type: "character", name, visibility: gm ? "gm" : "owner", data: { attributes, level: 0, hp: { total: 0, wounds: 0 } } } });
 }

@@ -156,6 +156,7 @@ async function apply5e(table, record, source, { choices = {}, plan = false } = {
 // What the 5E sheet may change (the manifest's edit globs: shared/rulesets/edit.mjs),
 // then every number worked out again.
 const { default: MANIFEST } = require("../shared/dnd5e/manifest.mjs");
+const { blank: blank5eRules } = require("../shared/dnd5e/rules.mjs");
 const { editPaths } = require("../shared/rulesets/edit.mjs");
 const EDIT_PATHS = editPaths(MANIFEST.edit);
 const TEXT = EDIT_PATHS.text;
@@ -266,4 +267,6 @@ const hooks = {
   },
 };
 
-module.exports = { rules5e, library5e, build5e, check5e, levelUp5e, apply5e, edit5e, is5e, isD20Ruleset, D20, RULESET_NAME, TYPES_5E, EDIT_PATHS, hooks };
+const blank = (ruleset) => blank5eRules(D20[ruleset] ?? "dnd5e");
+
+module.exports = { rules5e, library5e, build5e, check5e, levelUp5e, apply5e, edit5e, is5e, isD20Ruleset, blank, D20, RULESET_NAME, TYPES_5E, EDIT_PATHS, hooks };

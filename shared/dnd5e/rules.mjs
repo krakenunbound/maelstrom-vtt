@@ -762,6 +762,40 @@ export function buildFromSpec(spec, lib, rulesetId = RULESET) {
   return { name: String(spec.name ?? "").trim() || "Adventurer", data, problems };
 }
 
+// A blank 5E / Descending Darkness character sheet (scores of 10, empty gear/spells/class,
+// ready to fill by hand or drag Race, Class, Background, items, and spells onto from the lists).
+export function blank(rulesetId = RULESET) {
+  const profile = profileFor(rulesetId);
+  const abilities = Object.fromEntries(STATS.map((stat) => [stat, { score: 10, saveprof: 0 }]));
+  const coins = {};
+  let c = 1;
+  for (const name of currenciesOf(profile.id)) coins[`id-${String(c++).padStart(5, "0")}`] = { name, amount: 0 };
+  return derive({
+    ruleset: profile.id,
+    level: 1,
+    species: "",
+    race: "",
+    background: "",
+    size: "Medium",
+    speed: "30 ft.",
+    abilities,
+    skills: {},
+    proficiencylist: { armor: "", weapons: "", tools: [] },
+    languages: [],
+    feats: [],
+    traits: [],
+    features: [],
+    packages: {},
+    hitdice: { die: 8, total: 1, used: 0 },
+    hp: { total: 1, wounds: 0 },
+    inventorylist: {},
+    coins,
+    spells: [],
+    prepared: {},
+    exp: 0,
+  });
+}
+
 
 // A level up: the hit die rolled (rolled: the die's number) + CON, at least 1; the next level's numbers.
 // "Fighter 3 / Wizard 2": a character's classes and levels (one class: "Fighter 5").

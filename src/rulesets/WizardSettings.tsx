@@ -118,6 +118,7 @@ const WIZARD_5E_METHODS: [string, string, string][] = [
   ["Standard Array", "Standard array", "15, 14, 13, 12, 10, 8 — arrange"],
   ["Point Buy", "Point buy", "27 points, scores 8 to 15"],
   ["Dice Roll", "4d6 drop lowest, allow swapping", "Rolled on host and posted to chat"],
+  ["Manual", "Manual entry", "Type scores directly (e.g. rolled at the table)"],
 ];
 export function Wizard5eSetting({ session }: { session: Session }) {
   const all = WIZARD_5E_METHODS.map(([id]) => id);

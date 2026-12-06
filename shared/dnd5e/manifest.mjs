@@ -372,7 +372,7 @@ export default {
     { key: "HRFL", group: "Character", label: "Reliable skill rolls (no d20 below 10)", kind: "select", default: "", options: [{ value: "", label: "Standard" }, { value: "passive", label: "Insight, Investigation, Perception" }, { value: "all", label: "All skills" }] },
     { component: "dnd5e.wizardSetting", gm: true },
   ],
-  blank: false,
+  blank: true,
   features: ["deathSaves", "spellbooks"],
   party: { currency: ["PP", "GP", "EP", "SP", "CP"], xp: "xp", groupCheck: PARTY_GROUP },
   tracker: {

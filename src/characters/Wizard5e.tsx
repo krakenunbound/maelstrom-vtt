@@ -29,7 +29,7 @@ import {
   pointsSpent,
   speciesInfo,
   spellCounts,
-  swapAbility,
+  swapScores,
   TAB_LABEL,
   TABS,
   totalWealth,
@@ -117,6 +117,8 @@ type Background = { name: string; is2024: boolean; abilities: string[]; decision
 type ClassInfo = { name: string; is2024: boolean; saves: string[]; armor: string; weapons: string; tools: string; skills: { base: string[] }; features: { id: string; name: string; level: number; text: string; subclass: string }[]; decisions: Decision[]; kits: Kit[]; wealthRoll: string };
 
 const SHORT: Record<string, string> = { strength: "STR", dexterity: "DEX", constitution: "CON", intelligence: "INT", wisdom: "WIS", charisma: "CHA" };
+const ART_BASE = "rulesets/dnd35/wizard";
+const TAB_ART: Record<Tab, string> = { species: "race", class: "class", abilities: "abilities", background: "skills", equipment: "equipment", commit: "commit" };
 const titled = (word: string) => word.replace(/\b\w/g, (letter) => letter.toUpperCase());
 const num = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : 0);
 const zero = () => Object.fromEntries(STATS.map((stat) => [stat, 0])) as Record<Stat, number>;
@@ -126,7 +128,7 @@ const sourceOf = (record: TableRecord) => /@(.+)$/.exec(String(record.data.fgPat
 const STEPS: Record<Tab, string[]> = {
   species: ["Review the available Race and Ancestry options by clicking on their names.", "Click the Add button next to the Race option you want.", "If the Race has Ancestry options, then click the Add button next to the Ancestry option you want.", "Review available Race Proficiencies and Traits; and resolve any outstanding choices using drop-down selection boxes."],
   class: ["Review the available Class options by clicking on their names.", "Click the Add button next to the Class option you want.", "Review available Class Proficiencies and Features; and resolve any outstanding choices using drop-down selection boxes.", "If you want to make a character higher than level 1, use the arrows next to the Class level."],
-  abilities: ["Choose an Ability Score generation method from the Method drop-down.", "For Dice Roll, click the roll button: the host rolls 4d6, dropping the lowest, for each ability.", "For Point Buy, click the up/down buttons in the Base column to spend the points.", "For Standard Array, use the arrows to swap Base scores between abilities."],
+  abilities: ["Choose an Ability Score generation method from the Method drop-down.", "For Dice Roll, click the Roll button: the host rolls 4d6, dropping the lowest, for each ability. Drag a Base score onto another (or click two scores) to swap them.", "For Point Buy, use the − / + buttons in the Base row to spend up to 27 points (scores 8–15).", "For Standard Array, drag a Base score onto another (or click two scores) to swap them. For Manual, type your scores directly."],
   background: ["Review the available Background options by clicking on their names.", "Click the Add button next to the Background option you want.", "Review available Background Proficiencies and Features; and resolve any outstanding choices using drop-down selection boxes."],
   equipment: ["Once your Class and Background are selected, choose from the available Starting Kit options for both to set your Starting Equipment and Currency.", "If you are making a D&D (Legacy) character, you can make a Starting Wealth roll instead of selecting Starting Kits.", "Add any other items you need: each is paid from your starting coin at its price, and taking one back refunds it."],
   commit: ["Review warnings (if any) and return to previous sections to resolve.", "Enter your character name.", "Review character to make sure everything looks right.", "Click the Save button to finalize and create the Character record."],
@@ -219,6 +221,8 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
   const [backgroundName, setBackgroundName] = useState("");
   const [method, setMethod] = useState("");
   const [base, setBase] = useState<Record<Stat, number>>(() => Object.fromEntries(STATS.map((stat) => [stat, 10])) as Record<Stat, number>);
+  const [dragging, setDragging] = useState<Stat | null>(null);
+  const [picked, setPicked] = useState<Stat | null>(null);
   const [misc, setMisc] = useState<Record<Stat, number>>(zero);
   const [rolling, setRolling] = useState(false);
   const [choices, setChoices] = useState<Record<string, string>>({});
@@ -439,7 +443,9 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
   const changeMethod = (value: string) => {
     if (wizard5eOpts.rollLock && rolledAbilities) return;
     setMethod(value);
-    // setGenMethod: the array in order, 8s for point buy, 0s to roll.
+    setDragging(null);
+    setPicked(null);
+    // setGenMethod: the array in order, 8s for point buy, 0s to roll, 10s for manual.
     setBase(Object.fromEntries(STATS.map((stat, index) => [stat, value === "Standard Array" ? profile.standardArray[index] : value === "Point Buy" ? 8 : value === "Dice Roll" ? 0 : 10])) as Record<Stat, number>);
   };
   useEffect(() => {
@@ -519,14 +525,7 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
 
   if (classes.length === 0) return <p className="hint">{GM("No classes yet: the GM makes the ")}{profile.id === "dnd5e" ? "5E Player's Handbook" : `${profile.name} Player's Handbook`} active (Modules).</p>;
   const next = TABS[Math.min(TABS.length - 1, TABS.indexOf(tab) + 1)];
-  const scoreLine = (stat: Stat) => {
-    const value = total(stat);
-    return (
-      <span className="w5-total" data-total={stat}>
-        {value} <small>{signed(mod(value))}</small>
-      </span>
-    );
-  };
+  const pageArt = (artName: string) => ({ ["--ccw-art" as string]: `url(${new URL(`${ART_BASE}/${artName}.webp`, document.baseURI).href})` });
 
   return (
     <RailFrame
@@ -564,7 +563,7 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
       onPage={(id) => setTab(id as Tab)}
     >
       {chosenPregen ? (
-        <div className="ccw-page">
+        <div className="ccw-page" data-art="" style={pageArt("commit")}>
           <Plate>Pregenerated Character</Plate>
           <div className="ccw-panel ccw-details">
             <p className="hint">The character comes as the book made it: scores, hit points, gear, proficiencies, spells. Change anything on the sheet.</p>
@@ -593,7 +592,7 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
           </div>
         </div>
       ) : (
-      <div className="ccw-page">
+      <div className="ccw-page" data-art="" style={pageArt(TAB_ART[tab])}>
         <section className="ccw-instructions">
           <button type="button" className="ccw-plate" aria-expanded={instructions} onClick={() => setInstructions(!instructions)}>
             Instructions <span aria-hidden>{instructions ? "−" : "+"}</span>
@@ -763,69 +762,180 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                 </label>
                 {method === "Dice Roll" ? (
                   <button type="button" className="ccw-button" data-action="roll-abilities" disabled={rolling || (wizard5eOpts.rollLock && rolledAbilities)} onClick={() => void rollAbilities()}>
+                    <Icon name="d20" size={16} />
                     {rolling ? "Rolling…" : wizard5eOpts.rollLock && rolledAbilities ? "Rolled (locked)" : "Roll 4d6 drop lowest"}
                   </button>
                 ) : null}
                 {method === "Point Buy" ? (
                   <span data-points>
-                    Points Remaining <b data-points-used>{spent}</b> / {POINT_BUY_MAX}
+                    Points Spent <b data-points-used>{spent}</b> / {POINT_BUY_MAX} ({POINT_BUY_MAX - spent} left)
                   </span>
                 ) : null}
+                <span className="hint">
+                  {method === "Point Buy"
+                    ? "Spend up to 27 points (scores 8–15)."
+                    : method === "Manual"
+                      ? "Type scores directly, or drag two to swap."
+                      : method === "Standard Array" || method === "Dice Roll"
+                        ? "Drag or click two scores to swap them."
+                        : "Pick a method above to set your ability scores."}
+                </span>
               </div>
-              <table className="w5-abilities">
-                <thead>
-                  <tr>
-                    <th />
-                    <th>Base</th>
-                    <th>Background</th>
-                    <th>{words.species}</th>
-                    <th>ASI</th>
-                    <th>Misc</th>
-                    <th>Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {STATS.map((stat: Stat, index: number) => (
-                    <tr key={stat} data-ability={stat}>
-                      <th>{SHORT[stat]}</th>
-                      <td className="w5-base">
-                        {method === "Point Buy" ? (
-                          <>
-                            <button type="button" aria-label={`${stat} down`} data-point={`${stat}:down`} disabled={base[stat] <= 8} onClick={() => setBase({ ...base, [stat]: base[stat] - 1 })}>
-                              ▼
-                            </button>
-                            <b data-base={stat}>{base[stat]}</b>
-                            <button type="button" aria-label={`${stat} up`} data-point={`${stat}:up`} disabled={base[stat] >= 15 || spent - pointCost(base[stat]) + pointCost(base[stat] + 1) > POINT_BUY_MAX} onClick={() => setBase({ ...base, [stat]: base[stat] + 1 })}>
-                              ▲
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button type="button" aria-label={`Swap ${stat} left`} data-swap={`${stat}:left`} disabled={!method || index === 0} onClick={() => setBase(swapAbility(base, stat, "left") as Record<Stat, number>)}>
-                              ◄
-                            </button>
-                            {method === "Dice Roll" ? (
-                              <input type="number" min={0} max={30} value={base[stat]} data-base={stat} aria-label={`${stat} base`} onChange={(event) => setBase({ ...base, [stat]: Number(event.target.value) || 0 })} />
-                            ) : (
-                              <b data-base={stat}>{base[stat]}</b>
-                            )}
-                            <button type="button" aria-label={`Swap ${stat} right`} data-swap={`${stat}:right`} disabled={!method || index === STATS.length - 1} onClick={() => setBase(swapAbility(base, stat, "right") as Record<Stat, number>)}>
-                              ►
-                            </button>
-                          </>
-                        )}
-                      </td>
-                      <td data-from="background">{backgroundAsi[stat] ? signed(backgroundAsi[stat]) : ""}</td>
-                      <td data-from="species" data-adjust={speciesAsi[stat] ? stat : undefined}>{speciesAsi[stat] ? signed(speciesAsi[stat]) : ""}</td>
-                      <td data-from="asi">{classAsi[stat] ? signed(classAsi[stat]) : ""}</td>
-                      <td>
-                        <input type="number" className="w5-misc" value={misc[stat]} aria-label={`${stat} misc`} onChange={(event) => setMisc({ ...misc, [stat]: Number(event.target.value) || 0 })} />
-                      </td>
-                      <td>{scoreLine(stat)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="ccw-badges">
+                {STATS.map((stat: Stat) => {
+                  const value = total(stat);
+                  return (
+                    <div key={stat} className="ccw-badge" data-ability={stat}>
+                      <span className="ccw-badge-label">{SHORT[stat]}</span>
+                      <b className="ccw-badge-total" data-total={stat}>
+                        {method === "Dice Roll" && base[stat] === 0 && !speciesAsi[stat] && !backgroundAsi[stat] && !classAsi[stat] && !misc[stat] ? "" : value}
+                      </b>
+                      <span className="ccw-badge-mod">
+                        {method === "Dice Roll" && base[stat] === 0 && !speciesAsi[stat] && !backgroundAsi[stat] && !classAsi[stat] && !misc[stat] ? "" : signed(mod(value))}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <Plate>Base</Plate>
+              <div className="ccw-slots">
+                {STATS.map((stat: Stat) => {
+                  if (method === "Point Buy") {
+                    return (
+                      <span key={stat} className="ccw-slot readonly" data-stat={stat}>
+                        <button type="button" className="ccw-step" aria-label={`${stat} down`} data-point={`${stat}:down`} disabled={base[stat] <= 8} onClick={() => setBase({ ...base, [stat]: base[stat] - 1 })}>
+                          −
+                        </button>
+                        <span data-base={stat}>{base[stat]}</span>
+                        <button type="button" className="ccw-step" aria-label={`${stat} up`} data-point={`${stat}:up`} disabled={base[stat] >= 15 || spent - pointCost(base[stat]) + pointCost(base[stat] + 1) > POINT_BUY_MAX} onClick={() => setBase({ ...base, [stat]: base[stat] + 1 })}>
+                          +
+                        </button>
+                      </span>
+                    );
+                  }
+                  if (method === "Manual") {
+                    return (
+                      <span
+                        key={stat}
+                        className={`ccw-slot${dragging && dragging !== stat ? " target" : ""}`}
+                        data-stat={stat}
+                        draggable
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData("text/kraken-score", stat);
+                          setDragging(stat);
+                        }}
+                        onDragEnd={() => setDragging(null)}
+                        onDragOver={(event) => {
+                          if (dragging) event.preventDefault();
+                        }}
+                        onDrop={(event) => {
+                          event.preventDefault();
+                          const from = (event.dataTransfer.getData("text/kraken-score") || dragging) as Stat;
+                          setDragging(null);
+                          if (from && from !== stat) setBase((now) => swapScores(now, from, stat) as Record<Stat, number>);
+                        }}
+                        title="Type a score, or drag onto another slot to swap"
+                      >
+                        <input
+                          type="number"
+                          className="w5-slot-input"
+                          min={1}
+                          max={30}
+                          value={base[stat]}
+                          data-base={stat}
+                          aria-label={`${stat} base`}
+                          onChange={(event) => setBase({ ...base, [stat]: Math.max(0, Math.min(30, Number(event.target.value) || 0)) })}
+                        />
+                      </span>
+                    );
+                  }
+                  const canSwap = Boolean(method) && (method !== "Dice Roll" || base[stat] > 0);
+                  return (
+                    <span
+                      key={stat}
+                      className={`ccw-slot${!canSwap ? " readonly" : ""}${dragging && dragging !== stat ? " target" : ""}${picked === stat ? " picked" : ""}`}
+                      data-stat={stat}
+                      data-base={stat}
+                      role={canSwap ? "button" : undefined}
+                      tabIndex={canSwap ? 0 : undefined}
+                      onClick={() => {
+                        if (!canSwap) return;
+                        if (picked && picked !== stat) {
+                          setBase((now) => swapScores(now, picked, stat) as Record<Stat, number>);
+                          setPicked(null);
+                        } else setPicked(picked === stat ? null : stat);
+                      }}
+                      onKeyDown={(event) => {
+                        if (!canSwap || (event.key !== "Enter" && event.key !== " ")) return;
+                        event.preventDefault();
+                        if (picked && picked !== stat) {
+                          setBase((now) => swapScores(now, picked, stat) as Record<Stat, number>);
+                          setPicked(null);
+                        } else setPicked(picked === stat ? null : stat);
+                      }}
+                      draggable={canSwap}
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData("text/kraken-score", stat);
+                        setDragging(stat);
+                        setPicked(null);
+                      }}
+                      onDragEnd={() => setDragging(null)}
+                      onDragOver={(event) => {
+                        if (dragging && canSwap) event.preventDefault();
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        const from = (event.dataTransfer.getData("text/kraken-score") || dragging) as Stat;
+                        setDragging(null);
+                        if (from && from !== stat) setBase((now) => swapScores(now, from, stat) as Record<Stat, number>);
+                      }}
+                      title={canSwap ? "Drag onto another score (or click two scores) to swap" : ""}
+                    >
+                      {method === "Dice Roll" && base[stat] === 0 ? "" : base[stat]}
+                    </span>
+                  );
+                })}
+              </div>
+              <Plate>{words.species}</Plate>
+              <div className="ccw-slots">
+                {STATS.map((stat: Stat) => (
+                  <span key={stat} className="ccw-slot readonly" data-from="species" data-adjust={speciesAsi[stat] ? stat : undefined}>
+                    {speciesAsi[stat] ? signed(speciesAsi[stat]) : ""}
+                  </span>
+                ))}
+              </div>
+              {bg?.is2024 || STATS.some((stat) => backgroundAsi[stat]) ? (
+                <>
+                  <Plate>Background</Plate>
+                  <div className="ccw-slots">
+                    {STATS.map((stat: Stat) => (
+                      <span key={stat} className="ccw-slot readonly" data-from="background">
+                        {backgroundAsi[stat] ? signed(backgroundAsi[stat]) : ""}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+              {STATS.some((stat) => classAsi[stat]) ? (
+                <>
+                  <Plate>ASI</Plate>
+                  <div className="ccw-slots">
+                    {STATS.map((stat: Stat) => (
+                      <span key={stat} className="ccw-slot readonly" data-from="asi">
+                        {classAsi[stat] ? signed(classAsi[stat]) : ""}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+              <Plate>Misc</Plate>
+              <div className="ccw-slots">
+                {STATS.map((stat: Stat) => (
+                  <span key={stat} className="ccw-slot readonly">
+                    <input type="number" className="w5-slot-input" value={misc[stat]} aria-label={`${stat} misc`} onChange={(event) => setMisc({ ...misc, [stat]: Number(event.target.value) || 0 })} />
+                  </span>
+                ))}
+              </div>
             </div>
           </>
         ) : null}

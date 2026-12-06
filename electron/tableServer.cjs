@@ -72,6 +72,11 @@ function playerOp(msg, records, ruleset = "") {
       msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: worldbuilding.blank() };
       return;
     }
+    // D&D 5E / Descending Darkness blank sheet: ready to fill by hand or drop race/class/gear/spells onto.
+    if (dnd5e.isD20Ruleset(ruleset)) {
+      msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: dnd5e.blank(ruleset) };
+      return;
+    }
     const attributes = Object.fromEntries(["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"].map((stat) => [stat, { score: 10, prime: 0 }]));
     msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: { attributes, level: 0, hp: { total: 0, wounds: 0 } } };
     return;
@@ -524,7 +529,7 @@ function wizardCcOptions(value) {
   const methods = Array.isArray(w.methods) ? WIZARD_CC_METHODS.filter((id) => w.methods.includes(id)) : [...WIZARD_CC_METHODS];
   return { methods: methods.length ? methods : ["3d6"], rollLock: Boolean(w.rollLock), maxHpFirstLevel: Boolean(w.maxHpFirstLevel) };
 }
-const WIZARD_5E_METHODS = ["Standard Array", "Point Buy", "Dice Roll"];
+const WIZARD_5E_METHODS = ["Standard Array", "Point Buy", "Dice Roll", "Manual"];
 function wizard5eOptions(value) {
   const w = value && typeof value === "object" ? value : {};
   const methods = Array.isArray(w.methods) ? WIZARD_5E_METHODS.filter((id) => w.methods.includes(id)) : [...WIZARD_5E_METHODS];

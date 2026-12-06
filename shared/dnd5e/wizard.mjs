@@ -389,13 +389,18 @@ export function asiOrFeatDecisions(id, choice, option) {
 }
 
 // Abilities (manager_charwizard_abilities.lua): the methods, the standard
-// array, point buy's 27 points (8 to 15), 4d6 drop the lowest.
-export const METHODS = ["Standard Array", "Point Buy", "Dice Roll"];
+// array, point buy's 27 points (8 to 15), 4d6 drop the lowest, and manual entry.
+export const METHODS = ["Standard Array", "Point Buy", "Dice Roll", "Manual"];
 export const POINT_BUY_MAX = 27;
 const COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
 export const pointCost = (score) => (num(score) >= 15 ? 9 : COST[num(score)] ?? 0);
 export const pointsSpent = (scores) => STATS.reduce((sum, stat) => sum + pointCost(scores[stat]), 0);
 export const GEN_ROLL = "4d6d1";
+// Swap any two ability scores (drag-and-drop or click-to-swap).
+export function swapScores(scores, from, to) {
+  if (!from || !to || from === to) return scores;
+  return { ...scores, [from]: scores[to], [to]: scores[from] };
+}
 // Swap with the next ability right or left (handleAbilitySwapRight / Left).
 export function swapAbility(scores, stat, direction) {
   const index = STATS.indexOf(stat);
