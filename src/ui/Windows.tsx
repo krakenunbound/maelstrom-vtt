@@ -499,6 +499,17 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
     return (
       <section className="window window-backdrop" data-window={item.kind} data-backdrop="on" aria-label={`${item.title} (behind every window)`} style={{ left: surface.x, top: surface.y, width: surface.w, height: surface.h, zIndex: 1 }}>
         <div className="window-backdrop-controls">
+          {link ? (
+            <img
+              className="window-anchor"
+              src={anchorMark}
+              alt=""
+              data-window-anchor={item.key}
+              title={`${link.label}: drag this to link it anywhere (a quick slot, a note, chat)`}
+              onPointerDown={(event) => event.stopPropagation()}
+              {...slotDrag(link)}
+            />
+          ) : null}
           <button type="button" className="window-close" data-action="map-window" title="Back into a window of its own" aria-label={`${item.title}: back into a window`} onClick={() => setBack(false)}>
             <Icon name="dock" size={15} />
           </button>
@@ -515,6 +526,17 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       <PopOutWindow child={child} title={`${item.title} · ${BRAND.short}`} onClosed={() => close(item.key)} onPlaced={(out) => move(item.key, { out })}>
         <section className="window popped" data-window={item.kind} aria-label={item.title}>
           <header className="popout-bar">
+            {link ? (
+              <img
+                className="window-anchor"
+                src={anchorMark}
+                alt=""
+                data-window-anchor={item.key}
+                title={`${link.label}: drag this to link it anywhere (a quick slot, the party sheet, the combat tracker, a note, a story entry, chat)`}
+                onPointerDown={(event) => event.stopPropagation()}
+                {...slotDrag(link)}
+              />
+            ) : null}
             <span>{item.title}</span>
             <div className="window-tools" ref={setSlot} />
             <button type="button" className="window-close" title="Back into the main window" aria-label={`Put ${item.title} back in the main window`} onClick={() => dockBack(item.key)}>

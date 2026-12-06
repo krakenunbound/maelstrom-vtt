@@ -1035,7 +1035,7 @@ function MapViewInner({
       if (step && (!token || !canMove(token))) {
         if (mod) return;
         event.preventDefault();
-        setCamera((current) => ({ ...current, x: current.x - step[0] * 120, y: current.y - step[1] * 120 }));
+        setCamera((current) => ({ ...current, x: current.x + step[0] * 120, y: current.y + step[1] * 120 }));
         return;
       }
       if (!token || !canMove(token)) return;
@@ -1152,7 +1152,7 @@ function MapViewInner({
     const element = viewport.current;
     if (!element) return;
     const rect = cssRect(element);
-    setCamera((current) => ({ ...current, x: current.x - dx * rect.width * 0.2, y: current.y - dy * rect.height * 0.2 }));
+    setCamera((current) => ({ ...current, x: current.x + dx * rect.width * 0.2, y: current.y + dy * rect.height * 0.2 }));
   }
 
   function fit() {
@@ -1884,15 +1884,46 @@ function MapViewInner({
       }}
       onPointerDown={(event) => {
         if ((event.target as HTMLElement).closest(".map-controls, .map-corner, .map-nav, .legend, .token-tray, .token-menu, .token-hud, .scene-settings, .map-editor, .vision-preview-bar")) return;
-        // A left click while measuring drops a waypoint there.
+        // A left click while measuring (only while right button is actually held) drops a waypoint there.
         if (measure && event.button === 0) {
-          // From the ruler as it is now, not as this render saw it (two presses can come before a redraw).
-          setMeasure((current) => (current ? { ...current, waypoints: [...current.waypoints, current.at].slice(0, 30) } : current));
-          return;
+          if ((event.buttons & 2) === 2) {
+            // From the ruler as it is now, not as this render saw it (two presses can come before a redraw).
+            setMeasure((current) => (current ? { ...current, waypoints: [...current.waypoints, current.at].slice(0, 30) } : current));
+            return;
+          }
+          setMeasure(null);
         }
         setMenu(null);
         setLightMenu(null);
         setDoorMenu(null);
+        // Middle-mouse drag pans the map from any tool (standard VTT / FG pan).
+        if (event.button === 1) {
+          event.preventDefault();
+          const view = event.currentTarget.ownerDocument.defaultView ?? window;
+          const startPan = { id: event.pointerId, x: cssX(event.clientX), y: cssY(event.clientY) };
+          pan.current = startPan;
+          setPanning(true);
+          const onMove = (moveEv: PointerEvent) => {
+            if (!pan.current || pan.current.id !== moveEv.pointerId) return;
+            const dx = cssX(moveEv.clientX) - pan.current.x;
+            const dy = cssY(moveEv.clientY) - pan.current.y;
+            pan.current.x = cssX(moveEv.clientX);
+            pan.current.y = cssY(moveEv.clientY);
+            setCamera((cam) => ({ ...cam, x: cam.x + dx, y: cam.y + dy }));
+          };
+          const onEnd = (endEv: PointerEvent) => {
+            if (pan.current && pan.current.id !== endEv.pointerId) return;
+            pan.current = null;
+            setPanning(false);
+            view.removeEventListener("pointermove", onMove);
+            view.removeEventListener("pointerup", onEnd);
+            view.removeEventListener("pointercancel", onEnd);
+          };
+          view.addEventListener("pointermove", onMove);
+          view.addEventListener("pointerup", onEnd);
+          view.addEventListener("pointercancel", onEnd);
+          return;
+        }
         if (event.button === 2) {
           // A spell's template being placed: a right-click puts it away (as Escape does).
           if (templateAsk) {
@@ -2117,9 +2148,32 @@ function MapViewInner({
           }
           return;
         }
+        event.preventDefault();
         capture(event.currentTarget, event.pointerId);
+        const panView = event.currentTarget.ownerDocument.defaultView ?? window;
         pan.current = { id: event.pointerId, x: cssX(event.clientX), y: cssY(event.clientY) };
         setPanning(true);
+        // Track pan movement on the window (main or popped-out) so dragging never stalls in popout portals or outside the element.
+        const onPanMove = (moveEv: PointerEvent) => {
+          const cur = pan.current;
+          if (!cur || cur.id !== moveEv.pointerId) return;
+          const dx = cssX(moveEv.clientX) - cur.x;
+          const dy = cssY(moveEv.clientY) - cur.y;
+          cur.x = cssX(moveEv.clientX);
+          cur.y = cssY(moveEv.clientY);
+          setCamera((cam) => ({ ...cam, x: cam.x + dx, y: cam.y + dy }));
+        };
+        const onPanEnd = (endEv: PointerEvent) => {
+          if (pan.current && pan.current.id !== endEv.pointerId) return;
+          pan.current = null;
+          setPanning(false);
+          panView.removeEventListener("pointermove", onPanMove);
+          panView.removeEventListener("pointerup", onPanEnd);
+          panView.removeEventListener("pointercancel", onPanEnd);
+        };
+        panView.addEventListener("pointermove", onPanMove);
+        panView.addEventListener("pointerup", onPanEnd);
+        panView.addEventListener("pointercancel", onPanEnd);
       }}
       onPointerMove={(event) => {
         if (templateAsk) {
@@ -2240,13 +2294,7 @@ function MapViewInner({
           if (point && Math.hypot(point.x - lastX, point.y - lastY) > 3 / camera.scale && stroke.points.length < 3990) setStroke({ ...stroke, points: [...stroke.points, Math.round(point.x), Math.round(point.y)] });
           return;
         }
-        const current = pan.current;
-        if (!current || current.id !== event.pointerId) return;
-        const dx = cssX(event.clientX) - current.x;
-        const dy = cssY(event.clientY) - current.y;
-        current.x = cssX(event.clientX);
-        current.y = cssY(event.clientY);
-        setCamera((camera) => ({ ...camera, x: camera.x + dx, y: camera.y + dy }));
+        // Panning is tracked directly on the window (onPanMove) so we do not double-apply deltas here.
       }}
       onPointerUp={(event) => {
         if (gridDrag && gridDrag.pointerId === event.pointerId) {

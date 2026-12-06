@@ -866,7 +866,13 @@ export function App() {
           sceneId={scene?.id ?? ""}
           sceneName={scene?.name ?? ""}
           sceneBar={sceneBar}
-          mapLink={dm && pack && tableScene && !prep ? { kind: "scene", adventure: candidates[adventureIndex]?.name ?? pack.name, scene: tableScene.id, label: tableScene.name } : null}
+          mapLink={
+            dm && prep
+              ? { kind: "picture", book: prep.book, file: prep.file ?? prep.scene.name, label: prep.scene.name }
+              : dm && pack && tableScene
+                ? { kind: "scene", adventure: candidates[adventureIndex]?.name ?? pack.name, scene: tableScene.id, label: tableScene.name }
+                : null
+          }
           onMapClosed={prep ? closeImage : dm && tableScene ? () => closeTableMap(tableScene.id) : undefined}
           mapHeld={mapHeld}
           emptyGM={emptyGM}

@@ -216,6 +216,7 @@ select {
   overflow: hidden;
   background: var(--canvas);
   touch-action: none;
+  user-select: none;
   /* An arrow over the map; a hand only over what a press picks up (a pin, a token); a closed hand while it moves. */
   cursor: default;
 }
