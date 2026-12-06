@@ -121,6 +121,7 @@ const PATHS: Record<string, string> = {
   folder: "M3.5 7.5V18a1 1 0 0 0 1 1h15a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1h-8l-2-2.5h-5a1 1 0 0 0-1 1Z",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   away: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2",
   // Bookkeeping: the load, exhaustion, ammunition, light, rest, rations.
   weight: "M9 8a3 3 0 1 1 6 0M6.5 8h11l2 12h-15Z",
   tired: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 10h2.5M13.5 10H16M9 16h6",

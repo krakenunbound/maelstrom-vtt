@@ -149,6 +149,7 @@ export function RichText({
   read,
   onOpen,
   placeholder,
+  timestamp,
 }: {
   value: string;
   onSave: (text: string) => void;
@@ -159,6 +160,8 @@ export function RichText({
   read: ReactNode;
   onOpen: (link: QuickSlot) => void;
   placeholder?: string;
+  // Current game calendar date & time string: when set, adds a clock button to stamp it into the note.
+  timestamp?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const shown = useRef<string | null>(null);
@@ -203,6 +206,24 @@ export function RichText({
       save();
     }
   }, []);
+  const insertTimestamp = () => {
+    const root = ref.current;
+    if (!root || !timestamp) return;
+    const doc = root.ownerDocument;
+    const sel = doc.getSelection();
+    const inside = Boolean(sel && sel.rangeCount > 0 && root.contains(sel.anchorNode));
+    if (!inside) {
+      root.focus();
+      const range = doc.createRange();
+      range.selectNodeContents(root);
+      range.collapse(false);
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+      if (root.textContent?.trim()) doc.execCommand("insertParagraph");
+    }
+    doc.execCommand("insertText", false, `[${timestamp}] `);
+    save();
+  };
   if (!editable) return <div className={`rich-text read ${className}`} aria-label={label}>{read}</div>;
   return (
     <div className={`rich-text ${className}${dropping ? " dropping" : ""}`}>
@@ -212,6 +233,18 @@ export function RichText({
             {tool.label}
           </button>
         ))}
+        {timestamp ? (
+          <button
+            type="button"
+            data-rt="timestamp"
+            title={`Insert game date & time (${timestamp})`}
+            aria-label="Insert game date and time"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={insertTimestamp}
+          >
+            <Icon name="clock" size={14} />
+          </button>
+        ) : null}
       </div>
       <div
         ref={ref}

@@ -149,8 +149,8 @@ export function NoteWindow({ session, id }: { session: Session; id: string }) {
   return (
     <div className="note-window" data-note-window={id}>
       <div className="note-head">
-        <span className="note-link" title="Drag this note to a quick slot or into another note" {...slotDrag({ kind: "note", record: id, label: record.name })}>
-          <Icon name="chat" size={16} />
+        <span className="note-link" title="Drag to link this note (onto a map, quick slot, or another note)" {...slotDrag({ kind: "note", record: id, label: record.name })}>
+          <Icon name="link" size={15} />
         </span>
         <input
           className="note-title"
@@ -206,6 +206,7 @@ export function NoteWindow({ session, id }: { session: Session; id: string }) {
         editable={editable}
         label="Note text"
         placeholder="Click to enter text"
+        timestamp={session.calendar?.today}
         onSave={(next) => {
           setText(next);
           save({ data: { text: next } });
