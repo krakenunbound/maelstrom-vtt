@@ -1890,6 +1890,9 @@ textarea.cc-field.tall { min-height: 220px; }
 .w5-spell-guide-head { font-weight: 700; color: var(--brass); margin-bottom: 4px; font-size: 0.9rem; }
 .w5-spell-guide-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
 .w5-spell-guide-list li.done { color: #8fd18f; }
+.w5-spell-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 0.85rem; }
+.w5-spell-meta b { color: var(--brass); }
+.w5-spell-note { margin: 4px 0 0 !important; font-size: 0.82rem; }
 .w5-abilities { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .w5-abilities th, .w5-abilities td { padding: 3px 6px; text-align: center; border-bottom: 1px solid var(--line); }
 .w5-base { white-space: nowrap; }
@@ -1898,7 +1901,8 @@ textarea.cc-field.tall { min-height: 220px; }
 .w5-misc { width: 52px; }
 .w5-total { font-weight: 700; font-size: 1.05rem; }
 .w5-level { min-width: 24px; text-align: center; font-weight: 700; font-size: 1.1rem; }
-.w5-spell-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-height: 340px; overflow: auto; }
+.w5-spell-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.w5-spell-lists > div:last-child { position: sticky; top: 0; }
 .w5-coin input { width: 64px; }
 .w5-coin { display: inline-flex; align-items: center; gap: 4px; }
 .w5-item-list { max-height: 260px; overflow: auto; }

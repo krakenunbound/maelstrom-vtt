@@ -363,9 +363,10 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
   // Spells (classspells_sub_spells.lua): the class's list up to its highest slot, learned and unlearned.
   const caster = CASTERS[skillKey(className) as keyof typeof CASTERS];
   const legacyClass = Boolean(klass && !klass.is2024);
+  const casterMod = caster ? mod(total(caster.stat as Stat)) : null;
   const slots = caster ? (slotsFor(className, level, { legacy: legacyClass }) as Record<string, { max: number }>) : {};
   const maxSpellLevel = Math.max(0, ...Object.keys(slots).map((key) => Number(key.slice(1))));
-  const counts = spellCounts(className, level, { legacy: legacyClass });
+  const counts = spellCounts(className, level, { legacy: legacyClass, abilityMod: casterMod }) as { cantrips: number; prepared: number; dailyPrepared?: number | null; kind?: string };
   const hasSpellcasting = Boolean(caster && (maxSpellLevel > 0 || counts.cantrips > 0));
   const available = hasSpellcasting ? (classSpells(spellsAll, className, maxSpellLevel, subclassName) as TableRecord[]) : [];
 
@@ -800,7 +801,19 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                         const pickedCantrips = spells.filter((spell) => !num(spellsAll.find((item) => item.name === spell)?.data.level)).length;
                         const pickedLeveled = spells.filter((spell) => num(spellsAll.find((item) => item.name === spell)?.data.level) > 0).length;
                         const ordinal = (n: number) => (n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : `${n}th`);
-                        const spellLevelLabel = maxSpellLevel <= 1 ? "1st Level Spells" : `1st–${ordinal(maxSpellLevel)} Level Spells`;
+                        const levelRange = maxSpellLevel <= 1 ? "1st Level" : `1st–${ordinal(maxSpellLevel)} Level`;
+                        const spellKindLabel =
+                          counts.kind === "spellbook"
+                            ? `${levelRange} Spellbook Spells`
+                            : counts.kind === "known"
+                              ? `${levelRange} Spells Known`
+                              : `${levelRange} Prepared Spells`;
+                        const slotSummary = Object.entries(slots)
+                          .sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1)))
+                          .map(([key, val]) => `${val.max} × ${ordinal(Number(key.slice(1)))}-level`)
+                          .join(", ");
+                        const classKey = skillKey(className);
+                        const statLabel = caster ? SHORT[caster.stat as Stat] : "";
                         return (
                           <div className="w5-spell-guide">
                             <div className="w5-spell-guide-head">Please choose:</div>
@@ -812,10 +825,33 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                               ) : null}
                               {counts.prepared ? (
                                 <li className={pickedLeveled >= counts.prepared ? "done" : ""}>
-                                  <b data-count="prepared">{counts.prepared}</b> {spellLevelLabel} — You have selected <b>{pickedLeveled}</b> out of <b>{counts.prepared}</b> available
+                                  <b data-count="prepared">{counts.prepared}</b> {spellKindLabel} — You have selected <b>{pickedLeveled}</b> out of <b>{counts.prepared}</b> available
+                                  {legacyClass && classKey === "wizard" && level > 1 ? ` (6 at 1st level + 2 per level gained)` : ""}
                                 </li>
                               ) : null}
                             </ul>
+                            <div className="w5-spell-meta">
+                              {slotSummary ? (
+                                <span>
+                                  <b>Spell Slots:</b> {slotSummary}
+                                </span>
+                              ) : null}
+                              {legacyClass && classKey === "wizard" && counts.dailyPrepared != null && casterMod !== null ? (
+                                <span>
+                                  <b>Prepare per Day:</b> {counts.dailyPrepared} ({statLabel} {signed(casterMod)} + Level {level})
+                                </span>
+                              ) : null}
+                              {legacyClass && (classKey === "cleric" || classKey === "druid" || classKey === "paladin") && casterMod !== null ? (
+                                <span>
+                                  <b>Prepared Formula:</b> {statLabel} {signed(casterMod)} + {classKey === "paladin" ? "½ Level" : `Level ${level}`} (updates if you change {statLabel} on Abilities)
+                                </span>
+                              ) : null}
+                            </div>
+                            {maxSpellLevel >= 2 ? (
+                              <p className="hint w5-spell-note">
+                                In 5E, spells {counts.kind === "spellbook" ? "in your spellbook" : counts.kind === "known" ? "known" : "prepared"} are a single shared pool across any spell level you can cast (not split by level — your Spell Slots above limit how many of each level you cast per rest).
+                              </p>
+                            ) : null}
                           </div>
                         );
                       })()}

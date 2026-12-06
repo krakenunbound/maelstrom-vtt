@@ -437,15 +437,36 @@ const PREPARED = {
   warlock: [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15],
   wizard: [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25],
 };
-export function spellCounts(className, level, { legacy = false } = {}) {
+// Legacy (2014 SRD 5.1) Spells Known tables; Wizard uses Spellbook (6 + 2 per level after 1st),
+// Cleric/Druid prepare WIS mod + level, and Paladin prepares CHA mod + floor(level/2) from level 2.
+const KNOWN_2014 = {
+  bard: [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 15, 16, 18, 19, 19, 20, 22, 22, 22],
+  sorcerer: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15],
+  warlock: [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15],
+  ranger: [0, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11],
+};
+/**
+ * @param {string} className
+ * @param {number} level
+ * @param {{ legacy?: boolean, abilityMod?: number | null }} [options]
+ */
+export function spellCounts(className, level, { legacy = false, abilityMod = null } = {}) {
   const key = String(className ?? "").toLowerCase();
   const at = Math.min(20, Math.max(1, Math.round(num(level, 1))));
+  const hasMod = abilityMod !== null && abilityMod !== undefined && Number.isFinite(Number(abilityMod));
+  const m = hasMod ? Number(abilityMod) : null;
   // Legacy (2014) half-casters (Paladin, Ranger) do not gain Spellcasting until 2nd level.
-  if (legacy && ["paladin", "ranger"].includes(key) && at < 2) return { cantrips: 0, prepared: 0 };
+  if (legacy && ["paladin", "ranger"].includes(key) && at < 2) return { cantrips: 0, prepared: 0, kind: "prepared" };
   const cantrip = CANTRIPS[key];
   const cantrips = cantrip ? cantrip[0] + (at >= cantrip[1] ? 1 : 0) + (at >= cantrip[2] ? 1 : 0) : 0;
+  if (legacy) {
+    if (key === "wizard") return { cantrips, prepared: 6 + 2 * (at - 1), dailyPrepared: m !== null ? Math.max(1, m + at) : null, kind: "spellbook" };
+    if (key === "cleric" || key === "druid") return { cantrips, prepared: m !== null ? Math.max(1, m + at) : PREPARED.full[at - 1], kind: "prepared" };
+    if (key === "paladin") return { cantrips: 0, prepared: m !== null ? Math.max(1, m + Math.floor(at / 2)) : PREPARED.half[at - 1], kind: "prepared" };
+    if (KNOWN_2014[key]) return { cantrips, prepared: KNOWN_2014[key][at - 1], kind: "known" };
+  }
   const table = ["paladin", "ranger"].includes(key) ? PREPARED.half : PREPARED[key] ?? (["bard", "cleric", "druid"].includes(key) ? PREPARED.full : null);
-  return { cantrips, prepared: table ? table[at - 1] : 0 };
+  return { cantrips, prepared: table ? table[at - 1] : 0, kind: "prepared" };
 }
 // The class's spells (a spell's source names the classes that cast it), up to the highest slot it has.
 // A spell's source lists its classes ("Bard, Cleric Nature Domain, Druid"): a subclass's own spells ("Cleric Nature
