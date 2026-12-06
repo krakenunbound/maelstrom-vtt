@@ -26,8 +26,16 @@ export function subclassesOf(cls, list = []) {
   const name = String(cls?.name ?? cls ?? "").toLowerCase();
   const all = list.filter((record) => String(record.data?.class ?? "").toLowerCase() === name);
   const edition = typeof cls === "object" && cls ? all.filter((record) => is2024(record) === is2024(cls)) : all;
+  // Legacy (2014) FG modules (such as DD5E SRD Data) store subclasses nested inside class.data.abilities
+  // rather than as standalone class_specialization records; surface them alongside standalone subclasses.
+  const nested =
+    typeof cls === "object" && cls && !is2024(cls)
+      ? rows(cls.data?.abilities)
+          .filter((item) => String(item.name ?? "").trim())
+          .map((item) => ({ name: String(item.name).trim(), data: { class: cls.name, text: item.text ?? "", level: item.level, features: {} } }))
+      : [];
   const seen = new Set();
-  return (edition.length ? edition : all).filter((record) => !seen.has(String(record.name).toLowerCase()) && seen.add(String(record.name).toLowerCase()));
+  return [...(edition.length ? edition : all), ...nested].filter((record) => !seen.has(String(record.name).toLowerCase()) && seen.add(String(record.name).toLowerCase()));
 }
 
 // FG's convertSingleNumberTextToNumber.
