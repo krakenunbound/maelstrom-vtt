@@ -16,6 +16,7 @@ import { campaignRulesets } from "../../shared/rulesets/registry.mjs";
 import "./setup.css";
 import { Icon } from "../ui/icons";
 import { ReleaseNotes } from "./ReleaseNotes";
+import { LicensesDialog } from "../ui/Licenses";
 import { GM } from "../ui/gmTitle";
 import { OpenGames, PastGames, type PastGame } from "./GameLobby";
 import type { LobbyGame } from "../kraken";
@@ -142,14 +143,16 @@ const HELP_LINKS = [
   { label: "Discord", href: DISCORD, title: "Chat with other GMs and players, get help, find a table", icon: "chat", tone: "violet" },
   { label: "YouTube", href: YOUTUBE, title: "Maelstrom VTT on YouTube (@MaelstromVTT): videos and walkthroughs", icon: "video", tone: "ember" },
   { label: "Website", href: WEBSITE, title: "maelstromvtt.com: the downloads, the news, everything in one place", icon: "globe", tone: "sea" },
+  { label: "Licenses", href: `${REPO}/blob/main/THIRD-PARTY-LICENSES.md`, title: "Maelstrom VTT license, SRD 5.2.1 CC-BY-4.0 notice, and open-game attributions", icon: "scroll", tone: "violet", licenses: true },
 ];
 function HelpLinks() {
   const [notes, setNotes] = useState(false);
+  const [licenses, setLicenses] = useState(false);
   return (
     <nav className="help-links rise" aria-label="Help">
       {HELP_LINKS.map((link) =>
-        link.notes ? (
-          <button key={link.label} type="button" className={`help-link tone-${link.tone}`} title={link.title} data-help-link={link.label} onClick={() => setNotes(true)}>
+        link.notes || link.licenses ? (
+          <button key={link.label} type="button" className={`help-link tone-${link.tone}`} title={link.title} data-help-link={link.label} onClick={() => (link.licenses ? setLicenses(true) : setNotes(true))}>
             <span className="help-icon" aria-hidden="true">
               <Icon name={link.icon} size={15} />
             </span>
@@ -165,6 +168,7 @@ function HelpLinks() {
         ),
       )}
       <ReleaseNotes open={notes} onClose={() => setNotes(false)} allUrl={`${REPO}/releases`} />
+      <LicensesDialog open={licenses} onClose={() => setLicenses(false)} />
     </nav>
   );
 }

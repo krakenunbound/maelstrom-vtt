@@ -263,6 +263,8 @@
       "games/tokens/**/*",
       "skills/**/*",
       "build/icon.png",
+      "LICENSE",
+      "THIRD-PARTY-LICENSES.md",
       "package.json",
       "node_modules/ws/**/*",
       "node_modules/fflate/**/*",

@@ -567,3 +567,6 @@
 .art-pack-size { white-space: nowrap; }
 .art-pack-progress { flex: 1 1 100%; display: grid; gap: 4px; }
 .art-pack-progress progress { width: 100%; height: 10px; }
+.licenses-dialog { width: min(760px, 92vw); }
+.licenses-dialog .licenses-body { padding: 2px 0; }
+.licenses-dialog .license-card { border-color: rgba(227, 189, 120, 0.28); }

@@ -22,6 +22,7 @@ import { gameLanguages } from "../../shared/text/languages.mjs";
 import { GM } from "./gmTitle";
 import { agentCommands } from "./agentCommands";
 import { TABLE_THEMES, suggestedThemeForRuleset, themeInfoOf } from "./themes";
+import { LicensesSection } from "./Licenses";
 
 // Settings, as FG's settings cog: a button for each thing to set. Everyone
 // sets their own dice; the GM also sets what the whole table sees.
@@ -198,7 +199,8 @@ type SettingsTab =
   | "party"
   | "chat"
   | "rules"
-  | "table";
+  | "table"
+  | "licenses";
 
 export function SettingsWindow({ session }: { session: Session }) {
   const gm = session.role === "dm";
@@ -226,6 +228,7 @@ export function SettingsWindow({ session }: { session: Session }) {
     { id: "chat", label: "Chat", title: "Creature voice, spoken languages and modifier presets", gmOnly: true },
     { id: "rules", label: "Game Options", title: "This game's options and house rules, and its character creation options", show: hasGameOptions || hasHouseRules || hasPlayerManifestPanels },
     { id: "table", label: "Table & Tools", title: "Campaign folders, Map Studio art folders, Fantasy Grounds and Foundry data folders, export/import settings and logs", gmOnly: true },
+    { id: "licenses", label: "Licenses", title: "Maelstrom VTT license, SRD 5.2.1 CC-BY-4.0 attribution, and open-licensed game credits" },
   ];
   const visibleTabs = tabs.filter((item) => (item.show !== undefined ? item.show : !item.gmOnly || gm));
   const activeTab: SettingsTab = visibleTabs.some((item) => item.id === tab) ? tab : "you";
@@ -539,6 +542,8 @@ export function SettingsWindow({ session }: { session: Session }) {
             <DataFoldersSetting />
           </>
         ) : null}
+
+        {activeTab === "licenses" ? <LicensesSection /> : null}
       </div>
     </div>
   );
