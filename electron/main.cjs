@@ -205,6 +205,14 @@ ipcMain.handle("popout-close", (_event, name) => {
   child.close();
   return true;
 });
+// True unzoomed OS position and content size of a pop-out window (immune to UI scale / zoomFactor).
+ipcMain.handle("popout-bounds", (_event, name) => {
+  const child = popOutWindows.get(String(name ?? ""));
+  if (!child || child.isDestroyed() || child.isMinimized() || child.isMaximized()) return null;
+  const [sx, sy] = child.getPosition();
+  const [w, h] = child.getContentSize();
+  return { sx, sy, w, h };
+});
 
 // A file picked in the app's own dialog, for the backend (Map Studio's Open, starting in
 // the campaign's maps folder): its path, or null when the GM cancels.

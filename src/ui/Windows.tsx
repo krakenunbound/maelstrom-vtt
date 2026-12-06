@@ -6,6 +6,7 @@ import { BRAND } from "../../shared/brand.mjs";
 import { Icon } from "./icons";
 import { openPopOut, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";
 import { cssRect, cssX, cssY, pageZoom } from "./pageZoom";
+import { getUiScale } from "./chatCommands";
 
 // Floating windows over the desktop, as FG's: opened from the sidebar, moved
 // by the title bar, resized from the corner, brought forward on a click.
@@ -28,8 +29,8 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   players: { x: 300, y: 120, w: 480, h: 360 },
   folders: { x: 320, y: 110, w: 460, h: 520 },
   campaign: { x: 340, y: 100, w: 460, h: 620 },
-  // Wide enough for the tabbed Settings hub and embedded pickers (Dice, Themes, Decals, Combat).
-  settings: { x: 220, y: 60, w: 780, h: 660 },
+  // Compact, comfortable default for the tabbed Settings hub (never near full screen).
+  settings: { x: 240, y: 64, w: 720, h: 700 },
   themes: { x: 240, y: 70, w: 620, h: 580 },
   decals: { x: 220, y: 70, w: 720, h: 600 },
   wallpapers: { x: 240, y: 80, w: 720, h: 600 },
@@ -72,8 +73,8 @@ const DEFAULTS: Record<WindowKind, Placement> = {
 };
 // Kinds that stay in the main window (none now: the map pops out as the rest do).
 const STAYS_IN: WindowKind[] = [];
-// Kinds that open tall enough to show all they hold (a short list of settings), never cut off with a scroll bar.
-const FIT_CONTENT: WindowKind[] = ["settings", "players", "folders", "campaign"];
+// Kinds that open tall enough to show all they hold (a short list), never cut off with a scroll bar.
+const FIT_CONTENT: WindowKind[] = ["players", "folders", "campaign"];
 // Kinds that stay behind every other window: the map, so a window put on top of it is never hidden by it.
 const AT_BACK: WindowKind[] = ["map"];
 // Where a kind opens the first time: the map fills the desktop between the menu bar and the sidebar.
@@ -309,7 +310,8 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       const open = popups.current.get(key);
       if (item.popped || (open && !open.closed)) return true;
       const offset = screenOffset();
-      const out = at ?? { sx: offset.x + item.x, sy: offset.y + item.y, w: item.w, h: Math.max(200, item.h - TITLE) };
+      const scale = window.kraken ? getUiScale() : 1;
+      const out = at ?? { sx: Math.round(offset.x + item.x * scale), sy: Math.round(offset.y + item.y * scale), w: Math.round(item.w * scale), h: Math.max(200, Math.round((item.h - TITLE) * scale)) };
       const child = openPopOut(item.title, out);
       if (!child) return false;
       popups.current.set(key, child);
@@ -496,7 +498,8 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
         return;
       }
       const outside = moveEvent.clientX <= 0 || moveEvent.clientY <= 0 || moveEvent.clientX >= window.innerWidth - 1 || moveEvent.clientY >= window.innerHeight - 1;
-      if (outside && out(now.key, { sx: moveEvent.screenX - current.grabX, sy: moveEvent.screenY - current.grabY, w: now.w, h: Math.max(200, now.h - TITLE) })) return;
+      const scale = window.kraken ? getUiScale() : 1;
+      if (outside && out(now.key, { sx: moveEvent.screenX - current.grabX, sy: moveEvent.screenY - current.grabY, w: Math.round(now.w * scale), h: Math.max(200, Math.round((now.h - TITLE) * scale)) })) return;
       // Not held inside the main window: only the title bar has to stay in reach.
       moveTo(now.key, {
         // The pointer's travel and the screen in CSS pixels (a player's UI scale zooms the page).

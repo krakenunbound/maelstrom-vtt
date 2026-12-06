@@ -158,6 +158,7 @@ export type KrakenApi = {
   popOutMinimize?: (name: string) => Promise<boolean>;
   popOutMaximize?: (name: string) => Promise<boolean>;
   popOutClose?: (name: string) => Promise<boolean>;
+  popOutBounds?: (name: string) => Promise<{ sx: number; sy: number; w: number; h: number } | null>;
   fullScreen?: () => Promise<boolean>;
   saveView: (id: string, view: KrakenView | null) => Promise<void>;
   pickDecal: (kind?: "decal" | "wallpaper" | "gmicon" | "tile" | "tower") => Promise<KrakenDecal | null>;

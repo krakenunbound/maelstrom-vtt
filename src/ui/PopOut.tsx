@@ -107,22 +107,40 @@ export function PopOutWindow({
 
     let closing = false;
     let last = "";
-    // Windows have no "moved" event: look where it is now and then.
-    const watch = window.setInterval(() => {
-      if (child.closed) {
-        window.clearInterval(watch);
-        if (!closing) handlers.current.onClosed();
-        return;
-      }
-      const place = { sx: child.screenX, sy: child.screenY, w: child.innerWidth, h: child.innerHeight };
-      // Minimized, Windows parks a window at -32000: not a place to open it again.
-      if (child.document.visibilityState === "hidden" || place.sx <= -30000 || place.sy <= -30000) return;
+    let resizeTimer: number | null = null;
+    const record = (place: ScreenPlace | null) => {
+      if (closing || !place) return;
+      if (place.sx <= -30000 || place.sy <= -30000 || place.w < 200 || place.h < 150) return;
       const key = JSON.stringify(place);
       if (key !== last) {
         last = key;
         handlers.current.onPlaced(place);
       }
-    }, 700);
+    };
+    const sample = () => {
+      if (closing) return;
+      if (child.closed) {
+        window.clearInterval(watch);
+        handlers.current.onClosed();
+        return;
+      }
+      if (child.document.visibilityState === "hidden") return;
+      // In the Electron desktop app, read true unzoomed OS DIPs from the main process so UI scale
+      // (< 100%) never inflates child.innerWidth/innerHeight on every reopen.
+      const askBounds = window.kraken?.popOutBounds;
+      if (askBounds) {
+        void askBounds(child.name).then((bounds) => record(bounds)).catch(() => undefined);
+        return;
+      }
+      record({ sx: child.screenX, sy: child.screenY, w: child.innerWidth, h: child.innerHeight });
+    };
+    // Windows have no "moved" event: look where it is now and then, and capture resizes promptly.
+    const watch = window.setInterval(sample, 700);
+    const onResize = () => {
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(sample, 120);
+    };
+    child.addEventListener("resize", onResize);
     const onGone = () => {
       if (!closing) handlers.current.onClosed();
     };
@@ -131,8 +149,10 @@ export function PopOutWindow({
     return () => {
       closing = true;
       window.clearInterval(watch);
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
       observer.disconnect();
       rootObs.disconnect();
+      child.removeEventListener("resize", onResize);
       child.removeEventListener("pagehide", onGone);
       setHost(null);
       container.remove();

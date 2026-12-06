@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ChatLine, DamageCard, RollResult, Session } from "../session/useSession";
 import { characterDice, DICE_LOOK_DRAG, diceStore, FATE_SIDES, fateFace, rolling, setThrow, tower as towerDrops, type DiceLook, altHeld } from "../dice/diceStore";
 import { ladder } from "../../shared/fate/rules.mjs";
-import { commandsFor, runChat, type Command } from "./chatCommands";
+import { commandsFor, getUiScale, runChat, type Command } from "./chatCommands";
 import { slotDrag } from "./QuickSlots";
 import { ModifierBox, ModifierKeys, NUMBER_DRAG } from "./ModifierBox";
 import { InlineRollText } from "./InlineRolls";
@@ -954,7 +954,13 @@ export function ChatDock({ session }: { session: Session }) {
   const popOut = () => {
     const rect = dock.current?.getBoundingClientRect();
     const offset = screenOffset();
-    const place = { sx: offset.x + (rect?.left ?? 12), sy: offset.y + (rect?.top ?? 200), w: rect?.width ?? 380, h: rect?.height ?? 460 };
+    const scale = window.kraken ? getUiScale() : 1;
+    const place = {
+      sx: Math.round(offset.x + (rect?.left ?? 12) * scale),
+      sy: Math.round(offset.y + (rect?.top ?? 200) * scale),
+      w: Math.round((rect?.width ?? 380) * scale),
+      h: Math.round((rect?.height ?? 460) * scale),
+    };
     const child = openPopOut("Chat", place);
     if (!child) return;
     rememberChat(place);
