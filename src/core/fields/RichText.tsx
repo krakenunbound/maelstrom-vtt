@@ -212,6 +212,7 @@ export function RichText({
     const doc = root.ownerDocument;
     const sel = doc.getSelection();
     const inside = Boolean(sel && sel.rangeCount > 0 && root.contains(sel.anchorNode));
+    doc.execCommand("defaultParagraphSeparator", false, "p");
     if (!inside) {
       root.focus();
       const range = doc.createRange();
@@ -221,7 +222,8 @@ export function RichText({
       sel?.addRange(range);
       if (root.textContent?.trim()) doc.execCommand("insertParagraph");
     }
-    doc.execCommand("insertText", false, `[${timestamp}] `);
+    doc.execCommand("insertText", false, `[${timestamp}]`);
+    doc.execCommand("insertParagraph");
     save();
   };
   if (!editable) return <div className={`rich-text read ${className}`} aria-label={label}>{read}</div>;
