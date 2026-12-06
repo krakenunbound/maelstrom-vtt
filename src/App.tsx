@@ -310,19 +310,23 @@ export function App() {
     void window.kraken?.saveView(campaignId, { adventure, sceneId, ...(closed ? { closed } : {}) }).catch(() => undefined);
   }
 
-  function showAdventure(candidate: ImportCandidate, sceneId?: string) {
+  function showAdventure(candidate: ImportCandidate, sceneId?: string, closed = false) {
     revoke();
     const loaded = candidate.load();
     const table = toTable(loaded, urls.current);
     const saved = sceneId ? table.scenes.findIndex((item) => item.id === sceneId) : -1;
     const index = saved >= 0 ? saved : preferredSceneIndex(table.scenes);
+    // Keep a closed map closed across restarts, and never ambush the GM with an unrelated
+    // alphabetically-first fallback map if a saved sceneId was renamed or removed.
+    const holdClosed = closed || Boolean(sceneId && saved < 0);
     setPack(table);
     setSceneIndex(index);
     const next = table.scenes[index];
     if (next) {
+      if (holdClosed) setMapHeld(next.id);
       forgetView(next.id);
       void publishCurrent(next);
-      saveView(candidate.name, next.id);
+      saveView(candidate.name, next.id, holdClosed);
     }
     return table;
   }
@@ -373,7 +377,7 @@ export function App() {
         setBusy(true);
         setCandidates(found);
         setAdventureIndex(index);
-        showAdventure(found[index], view?.sceneId);
+        showAdventure(found[index], view?.sceneId, Boolean(view?.closed));
       } catch (caught) {
         if (!cancel) setError(caught instanceof Error ? caught.message : "Could not reopen this campaign's map.");
       } finally {
@@ -471,7 +475,10 @@ export function App() {
     let at = adventureIndex;
     if (adventure) {
       const wanted = adventure.toLowerCase();
-      const index = candidates.findIndex((candidate) => candidate.name.toLowerCase() === wanted);
+      const norm = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+      const wantedNorm = norm(adventure);
+      let index = candidates.findIndex((candidate) => candidate.name.toLowerCase() === wanted);
+      if (index < 0 && wantedNorm) index = candidates.findIndex((candidate) => norm(candidate.name) === wantedNorm);
       if (index < 0) throw new Error(`No adventure "${adventure}" is open. Open: ${candidates.map((candidate) => candidate.name).join(", ") || "none"}.`);
       if (index !== adventureIndex || !pack) {
         revoke();
@@ -495,7 +502,10 @@ export function App() {
       saveView(candidates[at]?.name ?? table.name, shown.id);
     }
     // Asked for by name: its window opens, even where the GM had closed it.
-    if (shown && (adventure || sceneName)) reopenMap();
+    if (shown && (adventure || sceneName)) {
+      reopenMap();
+      saveView(candidates[at]?.name ?? table.name, shown.id);
+    }
     return {
       adventures: candidates.map((candidate) => candidate.name),
       adventure: candidates[at]?.name ?? table.name,
@@ -635,6 +645,7 @@ export function App() {
       if (!adventure || !wanted) return;
       void (async () => {
         try {
+          if (live.current.prepNow) live.current.closeImage();
           try {
             live.current.scenes(adventure, wanted);
             return;
@@ -645,10 +656,11 @@ export function App() {
           const from = bookOf({ adventure, sceneId: wanted }, books);
           if (!from.fromBook || !from.book?.active) throw new Error(`${adventure} is not open, and no active book has it.`);
           await live.current.openBytes(await session.fgMaps(from.book.name), from.book.name);
+          const targetAdventure = from.book.title || adventure;
           for (let wait = 0; wait < 40; wait++) {
             await new Promise((resolve) => setTimeout(resolve, 100));
             try {
-              live.current.scenes(adventure, wanted);
+              live.current.scenes(targetAdventure, wanted);
               return;
             } catch {
               /* not read yet */
