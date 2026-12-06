@@ -460,7 +460,7 @@ function cleanFx(raw) {
     intensity: unit(raw.intensity, 0.5),
     speed: unit(raw.speed, 0.5),
     direction: ((num(raw.direction, 250) % 360) + 360) % 360,
-    mask: { use: Boolean(raw.mask?.use) && painted, mode: raw.mask?.mode === "outside" ? "outside" : "inside", polygons, strokes, soft: Math.round(Math.min(200, Math.max(0, num(raw.mask?.soft, 12)))) },
+    mask: { use: Boolean(raw.mask?.use), mode: raw.mask?.mode === "outside" ? "outside" : "inside", polygons, strokes, soft: Math.round(Math.min(200, Math.max(0, num(raw.mask?.soft, 12)))) },
     group: text(raw.group, "").slice(0, 40),
     players: raw.players !== false,
     shown: raw.shown !== false,

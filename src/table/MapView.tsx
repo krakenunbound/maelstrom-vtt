@@ -2189,10 +2189,10 @@ function MapViewInner({
           if (point) setWallDrag({ ...wallDrag, at: point, moved: wallDrag.moved || Math.hypot(point.x - wallDrag.start.x, point.y - wallDrag.start.y) > 4 / camera.scale });
           return;
         }
-        if (gm && editorOpen && (pending.length >= 2 || (editTab === "walls" && (editTool === "line" || editTool === "rect" || editTool === "poly")) || ((editTab === "lights" || editTab === "regions") && (editTool === "rect" || editTool === "poly")))) {
+        if (gm && editorOpen && (pending.length >= 2 || (editTab === "walls" && (editTool === "line" || editTool === "rect" || editTool === "poly")) || ((editTab === "lights" || editTab === "regions") && (editTool === "rect" || editTool === "poly")) || ((editTab === "fx" || editTab === "mask") && (editTool === "free" || editTool === "rect" || editTool === "poly")))) {
           // Where the next point goes (snapped), shown before it is placed.
           const point = worldAt(cssX(event.clientX), cssY(event.clientY));
-          if (point) setHover(snapPoint(point, !event.shiftKey));
+          if (point) setHover(editTool === "free" ? { x: Math.round(point.x), y: Math.round(point.y) } : snapPoint(point, !event.shiftKey));
         }
         if (lightDrag.current && lightDrag.current.pointerId === event.pointerId) return;
         if (drag && drag.pointerId === event.pointerId) {
@@ -2743,9 +2743,10 @@ function MapViewInner({
                         <polygon key={`p${index}`} points={points.join(" ")} {...line} />
                       ))}
                       {(layer?.mask.strokes ?? []).map((item, index) => (
-                        <polyline key={`s${index}`} points={item.points.join(" ")} fill="none" stroke="rgba(90, 200, 255, 0.28)" strokeWidth={item.width} strokeLinecap="round" strokeLinejoin="round" />
+                        <polyline key={`s${index}`} points={(item.points.length === 2 ? [...item.points, ...item.points] : item.points).join(" ")} fill="none" stroke="rgba(90, 200, 255, 0.32)" strokeWidth={item.width} strokeLinecap="round" strokeLinejoin="round" />
                       ))}
-                      {stroke ? <polyline points={stroke.points.join(" ")} fill="none" stroke="rgba(90, 200, 255, 0.45)" strokeWidth={fxBrush} strokeLinecap="round" strokeLinejoin="round" /> : null}
+                      {stroke ? <polyline points={(stroke.points.length === 2 ? [...stroke.points, ...stroke.points] : stroke.points).join(" ")} fill="none" stroke="rgba(90, 200, 255, 0.55)" strokeWidth={fxBrush} strokeLinecap="round" strokeLinejoin="round" /> : null}
+                      {editTool === "free" && hover ? <circle cx={hover.x} cy={hover.y} r={fxBrush / 2} fill="rgba(90, 200, 255, 0.14)" stroke="#5ac8ff" strokeWidth={2 / camera.scale} strokeDasharray={`${6 / camera.scale} ${4 / camera.scale}`} /> : null}
                     </g>
                   );
                 })()
@@ -2861,8 +2862,12 @@ function MapViewInner({
                   data-door={door.id}
                   data-door-group={door.group}
                   data-state={door.state}
-                  onPointerDown={(event) => event.stopPropagation()}
+                  onPointerDown={(event) => {
+                    if (gm && editorOpen && editTool && editTab !== "walls") return;
+                    event.stopPropagation();
+                  }}
                   onClick={(event) => {
+                    if (gm && editorOpen && editTool && editTab !== "walls") return;
                     event.stopPropagation();
                     actions.setDoor(door.id);
                   }}
@@ -3010,7 +3015,7 @@ function MapViewInner({
               onPointerDown={(event) => {
                 if (event.button === 2) return;
                 // Laying a template (by hand, or a spell's): the press is the map's, even on a token.
-                if (event.button === 0 && (tool === "template" || templateAsk)) return;
+                if (event.button === 0 && (tool === "template" || templateAsk || (gm && editorOpen && editTool && (editTab === "fx" || editTab === "mask" || editTab === "paint" || editTab === "lights" || editTab === "regions")))) return;
                 event.stopPropagation();
                 setMenu(null);
                 // Ctrl+click targets (FG): with your character, or for the GM the creature whose turn it is.

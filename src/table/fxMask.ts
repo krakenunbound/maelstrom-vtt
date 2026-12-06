@@ -20,10 +20,12 @@ export function fxMaskImage(mask: MapFx["mask"], width: number, height: number):
         : `<polyline points="${stroke.points.join(" ")}" fill="none" stroke-width="${stroke.width}"/>`,
     ),
   ].join("");
-  const blur = soft > 0 ? `<filter id="s" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${soft / 2}"/></filter>` : "";
+  const w = Math.round(width);
+  const h = Math.round(height);
+  const blur = soft > 0 ? `<filter id="s" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><feGaussianBlur stdDeviation="${soft / 2}"/></filter>` : "";
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(width)}" height="${Math.round(height)}" viewBox="0 0 ${Math.round(width)} ${Math.round(height)}">` +
-    `<defs>${blur}<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${Math.round(width)}" height="${Math.round(height)}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
+    `<defs>${blur}<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}">` +
     `<rect width="100%" height="100%" fill="${inside ? "black" : "white"}"/>` +
     `<g fill="${paint}" stroke="${paint}" stroke-linecap="round" stroke-linejoin="round"${soft > 0 ? ' filter="url(#s)"' : ""}>${shapes}</g>` +
     `</mask></defs><rect width="100%" height="100%" fill="white" mask="url(#m)"/></svg>`;

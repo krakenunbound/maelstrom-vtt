@@ -924,6 +924,11 @@ function FxTab(props: Props) {
   const { map, actions, selectedFx, setSelectedFx, tool, setTool, fxBrush, setFxBrush } = props;
   const layers = map.fx ?? [];
   const layer = layers.find((item) => item.id === selectedFx) ?? null;
+  const interiorZones = (map.regions ?? []).filter((r) => r.kind === "interior" && r.points.length >= 6);
+  // Auto-select the first/newest FX layer so its tools are immediately ready after clicking +.
+  useEffect(() => {
+    if (!selectedFx && layers.length > 0) setSelectedFx(layers[layers.length - 1].id);
+  }, [layers, selectedFx, setSelectedFx]);
   const set = (patch: Record<string, unknown>) => layer && actions.fx("update", { id: layer.id, patch });
   const slider = (key: "amount" | "intensity" | "speed", label: string) =>
     layer ? (
@@ -974,7 +979,16 @@ function FxTab(props: Props) {
             </label>
             <div className="me-row">
               <label>
-                <input type="checkbox" checked={layer.mask.use} disabled={!layer.mask.polygons.length && !layer.mask.strokes?.length} onChange={(event) => set({ mask: { use: event.target.checked } })} /> Use mask
+                <input
+                  type="checkbox"
+                  checked={layer.mask.use}
+                  onChange={(event) => {
+                    const on = event.target.checked;
+                    set({ mask: { use: on } });
+                    if (on && !layer.mask.polygons.length && !layer.mask.strokes?.length && !tool) setTool("free");
+                  }}
+                />{" "}
+                Use mask
               </label>
               <select value={layer.mask.mode} onChange={(event) => set({ mask: { mode: event.target.value } })} aria-label="FX mask mode">
                 <option value="inside">Only inside</option>
@@ -984,6 +998,26 @@ function FxTab(props: Props) {
                 Clear mask
               </button>
             </div>
+            {interiorZones.length > 0 ? (
+              <div className="me-row">
+                <button
+                  type="button"
+                  data-action="fx-copy-interiors"
+                  title="Copy your Interior / Roof Zones from the Lights tab into this weather mask (keeps weather outside buildings)"
+                  onClick={() =>
+                    set({
+                      mask: {
+                        use: true,
+                        mode: "outside",
+                        polygons: interiorZones.map((z) => z.points),
+                      },
+                    })
+                  }
+                >
+                  Use Interior zones ({interiorZones.length})
+                </button>
+              </div>
+            ) : null}
             <label className="me-slider">
               Brush
               <input type="range" min={10} max={400} step={5} value={fxBrush} onChange={(event) => setFxBrush(Number(event.target.value))} aria-label="FX brush width" />
