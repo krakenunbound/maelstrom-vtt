@@ -94,7 +94,7 @@ const HAZE_SHADER = `
 // wind; haze, cloud shadows and water are anchored to the map, so they move
 // when the view is panned or zoomed.
 // mask: the GM's painted areas as a picture (CSS mask-image) and where it sits on screen.
-export function Weather({ type, intensity, direction, camera, amount = 1, speed = 0.5, mask }: { type: WeatherType; intensity: number; direction: number; camera: Camera; amount?: number; speed?: number; mask?: CSSProperties }) {
+export function Weather({ type, intensity, direction, camera, amount = 1, speed = 0.5, mask, rect }: { type: WeatherType; intensity: number; direction: number; camera: Camera; amount?: number; speed?: number; mask?: CSSProperties; rect?: { left: number; top: number; width: number; height: number } }) {
   const host = useRef<HTMLDivElement>(null);
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
@@ -259,6 +259,9 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
     };
   }, [type, intensity, direction, amount, speed]);
 
-  if (type === "none") return null;
-  return <div className="weather" ref={host} data-weather={type} data-masked={mask ? "true" : undefined} aria-hidden="true" style={mask} />;
+  if (type === "none" || (rect && (rect.width <= 0 || rect.height <= 0))) return null;
+  const boxStyle: CSSProperties | undefined = rect
+    ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height, right: "auto", bottom: "auto", ...mask }
+    : mask;
+  return <div className="weather" ref={host} data-weather={type} data-masked={mask ? "true" : undefined} aria-hidden="true" style={boxStyle} />;
 }

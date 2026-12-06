@@ -681,6 +681,7 @@ function MapViewInner({
   const elevateRef = useRef<(tokenId: string, direction: number) => boolean>(() => false);
   const [menu, setMenu] = useState<Menu | null>(null);
   const [camera, setCamera] = useState<Camera>(() => views.get(sceneIn.id)?.camera ?? { x: 0, y: 0, scale: 0.1 });
+  const [vpSize, setVpSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
   // Where the pointer is on the map (a paste lands there), and whether it is over the map at all.
@@ -899,7 +900,13 @@ function MapViewInner({
     apply();
     // Watched from the window the map is in (its own, on another monitor, tells of its size only to its own observer).
     const Observer = (element.ownerDocument.defaultView as (Window & typeof globalThis) | null)?.ResizeObserver ?? ResizeObserver;
-    const observer = new Observer(apply);
+    const observer = new Observer(() => {
+      const box = cssRect(element);
+      if (box) setVpSize((cur) => (cur.w === box.width && cur.h === box.height ? cur : { w: box.width, h: box.height }));
+      apply();
+    });
+    const initBox = cssRect(element);
+    if (initBox) setVpSize((cur) => (cur.w === initBox.width && cur.h === initBox.height ? cur : { w: initBox.width, h: initBox.height }));
     observer.observe(element);
     return () => observer.disconnect();
   }, [scene.id, scene.width, scene.height, scene.padding, scene.grid.size, gm, mine[0]?.id, focusTick]);
@@ -3313,25 +3320,46 @@ function MapViewInner({
         ) : null}
       </div>
 
-      {map.sceneId === scene.id && !(!gm && vision !== null && vision.length === 0 && exploredPolygons.length === 0)
-        ? (map.fx ?? [])
-            .filter((layer) => layer.shown && (!layer.group || (map.groups ?? []).find((group) => group.name === layer.group)?.shown !== false))
-            .map((layer) => {
-              // The FX layer's mask: its painted areas, as a picture in map pixels placed with the camera.
+      {(() => {
+        if (map.sceneId !== scene.id || (!gm && vision !== null && vision.length === 0 && exploredPolygons.length === 0)) return null;
+        const activeFx = (map.fx ?? []).filter((layer) => layer.shown && (!layer.group || (map.groups ?? []).find((group) => group.name === layer.group)?.shown !== false));
+        const hasSceneWeather = map.settings.weather.type !== "none";
+        if (activeFx.length === 0 && !hasSceneWeather) return null;
+        // Restrict every weather WebGL canvas strictly to the visible map bounds (clamped to the viewport)
+        // so zero rain/clouds/snow spill into the void and zero GPU memory is wasted off-map.
+        const box = vpSize.w > 0 && vpSize.h > 0 ? vpSize : (() => { const r = cssRect(viewport.current); return { w: r?.width ?? 0, h: r?.height ?? 0 }; })();
+        const mapL = camera.x + backdrop.left * camera.scale;
+        const mapT = camera.y + backdrop.top * camera.scale;
+        const mapR = mapL + backdrop.width * camera.scale;
+        const mapB = mapT + backdrop.height * camera.scale;
+        const clipL = Math.max(0, Math.floor(mapL));
+        const clipT = Math.max(0, Math.floor(mapT));
+        const clipR = box.w > 0 ? Math.min(Math.ceil(box.w), Math.ceil(mapR)) : Math.ceil(mapR);
+        const clipB = box.h > 0 ? Math.min(Math.ceil(box.h), Math.ceil(mapB)) : Math.ceil(mapB);
+        const clipW = Math.max(0, clipR - clipL);
+        const clipH = Math.max(0, clipB - clipT);
+        if (clipW <= 0 || clipH <= 0) return null;
+        const weatherRect = { left: clipL, top: clipT, width: clipW, height: clipH };
+        const localCam = { x: camera.x - clipL, y: camera.y - clipT, scale: camera.scale };
+        return (
+          <>
+            {activeFx.map((layer) => {
               const image = fxMasks.get(layer.id);
-              const masked = image ? fxMaskStyle(image, frame.worldWidth, frame.worldHeight, camera) : undefined;
+              const masked = image ? fxMaskStyle(image, frame.worldWidth, frame.worldHeight, localCam) : undefined;
               return (
                 <Suspense key={layer.id} fallback={null}>
-                  <Weather type={layer.type} intensity={layer.intensity} direction={layer.direction} amount={layer.amount} speed={layer.speed} camera={camera} mask={masked} />
+                  <Weather type={layer.type} intensity={layer.intensity} direction={layer.direction} amount={layer.amount} speed={layer.speed} camera={localCam} rect={weatherRect} mask={masked} />
                 </Suspense>
               );
-            })
-        : null}
-      {map.sceneId === scene.id && map.settings.weather.type !== "none" && !(!gm && vision !== null && vision.length === 0 && exploredPolygons.length === 0) ? (
-        <Suspense fallback={null}>
-          <Weather type={map.settings.weather.type} intensity={map.settings.weather.intensity} direction={map.settings.weather.direction} camera={camera} />
-        </Suspense>
-      ) : null}
+            })}
+            {hasSceneWeather ? (
+              <Suspense fallback={null}>
+                <Weather type={map.settings.weather.type} intensity={map.settings.weather.intensity} direction={map.settings.weather.direction} camera={localCam} rect={weatherRect} />
+              </Suspense>
+            ) : null}
+          </>
+        );
+      })()}
 
       {menu
         ? (() => {
