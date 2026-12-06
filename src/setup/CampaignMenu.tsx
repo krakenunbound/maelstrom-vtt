@@ -10,7 +10,7 @@ type Backup = { id: string; at: number; reason: string; files: string[]; bytes: 
 type Dialog = "rename" | "delete" | "backups" | null;
 const REASONS: Record<string, string> = { play: "As it was played", hourly: "Hourly", manual: "Backed up by hand", "before-restore": "Before a restore" };
 
-export function CampaignMenu({ campaign, onChanged, onError, open, onOpenChange, anchor }: { campaign: KrakenCampaign; onChanged: (select?: string) => void; onError: (message: string) => void; open: boolean; onOpenChange: (open: boolean) => void; anchor: { x: number; y: number } | null }) {
+export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpenChange, anchor }: { campaign: KrakenCampaign; onChanged: (select?: string) => void; onEdit?: () => void; onError: (message: string) => void; open: boolean; onOpenChange: (open: boolean) => void; anchor: { x: number; y: number } | null }) {
   const menu = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [which, setWhich] = useState<Dialog>(null);
@@ -101,6 +101,19 @@ export function CampaignMenu({ campaign, onChanged, onError, open, onOpenChange,
     <>
       <div ref={menu} className="campaign-menu" popover="auto" onToggle={(event) => (event.nativeEvent as ToggleEvent).newState === "closed" && onOpenChange(false)}>
         <div role="menu" aria-label={`${campaign.name}`} onKeyDown={keys}>
+          {onEdit ? (
+            <button
+              type="button"
+              role="menuitem"
+              data-menu="edit"
+              onClick={() => {
+                onOpenChange(false);
+                onEdit();
+              }}
+            >
+              Edit table…
+            </button>
+          ) : null}
           <button type="button" role="menuitem" data-menu="rename" onClick={() => show("rename")}>
             Rename…
           </button>

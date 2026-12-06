@@ -324,7 +324,7 @@ function Line({ line, gmIcon, session }: { line: ChatLine; gmIcon: string; sessi
         </>
       ) : line.kind === "readaloud" ? (
         <span className="chat-text chat-readaloud">
-          <span className="read-aloud-title">{line.title ? `Read aloud · ${line.title}` : "Read aloud"}</span>
+          {line.title ? <span className="read-aloud-title">{line.title}</span> : null}
           {line.text}
         </span>
       ) : line.kind === "emote" ? (

@@ -23,8 +23,13 @@ function asCampaign(value) {
     createdAt: Number(value.createdAt) || Date.now(),
     playedAt: Number.isFinite(played) && played > 0 ? played : null,
     port: Number.isInteger(port) && port >= 1 && port <= 65535 ? port : 47300,
-    // The name the GM plays under in this campaign, kept from the last Play.
+    // The name and table settings the GM plays under in this campaign, kept from the last Play.
     gmName: clean(value.gmName, 24),
+    password: typeof value.password === "string" ? clean(value.password, 100) : "",
+    lan: typeof value.lan === "boolean" ? value.lan : true,
+    cloud: typeof value.cloud === "boolean" ? value.cloud : false,
+    upnp: typeof value.upnp === "boolean" ? value.upnp : true,
+    listed: typeof value.listed === "boolean" ? value.listed : false,
   };
 }
 
@@ -81,6 +86,11 @@ function create(file, input) {
     playedAt: null,
     port: 47300,
     gmName: "",
+    password: "",
+    lan: true,
+    cloud: false,
+    upnp: true,
+    listed: false,
   };
   const campaigns = read(file);
   campaigns.unshift(campaign);
@@ -97,6 +107,11 @@ function touch(file, input) {
   if (Number.isInteger(port) && port >= 1 && port <= 65535) found.port = port;
   const gmName = clean(input?.gmName, 24);
   if (gmName) found.gmName = gmName;
+  if (typeof input?.password === "string") found.password = clean(input.password, 100);
+  if (typeof input?.lan === "boolean") found.lan = input.lan;
+  if (typeof input?.cloud === "boolean") found.cloud = input.cloud;
+  if (typeof input?.upnp === "boolean") found.upnp = input.upnp;
+  if (typeof input?.listed === "boolean") found.listed = input.listed;
   write(file, campaigns);
   return found;
 }

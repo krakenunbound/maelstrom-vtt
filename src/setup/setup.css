@@ -274,7 +274,7 @@
   min-height: 0;
   display: grid;
   /* The campaigns and the campaign beside them, in the middle of the screen however big it is. */
-  grid-template-columns: minmax(340px, 470px) minmax(380px, 1560px);
+  grid-template-columns: minmax(360px, 500px) minmax(380px, 1560px);
   justify-content: safe center;
   align-content: safe center;
   gap: 22px;
@@ -311,14 +311,11 @@
 
 .campaign-list { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; margin: 0 -6px; padding: 2px 6px 6px; }
 .campaign-empty { margin: 10px 0; color: var(--muted); font-style: italic; }
-.campaign-card {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+.campaign-card-row {
+  display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 14px 10px 10px;
-  text-align: left;
+  gap: 6px;
+  padding: 6px 8px 6px 6px;
   border-radius: 12px;
   background: linear-gradient(120deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
   border: 1px solid rgba(227, 189, 120, 0.12);
@@ -326,17 +323,75 @@
   transition: transform 0.18s, border-color 0.2s, box-shadow 0.2s, background 0.2s;
   animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-.campaign-card:hover { transform: translateX(3px); border-color: rgba(227, 189, 120, 0.42); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.4), 0 0 18px rgba(227, 189, 120, 0.08); }
-.campaign-card.selected { border-color: var(--gold); background: linear-gradient(120deg, rgba(227, 189, 120, 0.16), rgba(227, 189, 120, 0.03)); box-shadow: 0 0 26px rgba(227, 189, 120, 0.16), inset 3px 0 0 var(--gold); }
+.campaign-card-row:hover { transform: translateX(3px); border-color: rgba(227, 189, 120, 0.42); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.4), 0 0 18px rgba(227, 189, 120, 0.08); }
+.campaign-card-row.selected { border-color: var(--gold); background: linear-gradient(120deg, rgba(227, 189, 120, 0.16), rgba(227, 189, 120, 0.03)); box-shadow: 0 0 26px rgba(227, 189, 120, 0.16), inset 3px 0 0 var(--gold); }
+.campaign-card {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+  text-align: left;
+  border-radius: 8px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+}
+.campaign-card:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
 .crest { width: 40px; height: 46px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.6)); }
 .crest-letters { font-family: var(--display); font-weight: 700; font-size: 14px; fill: #f6e3b8; letter-spacing: 0.04em; }
 .card-words { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .card-name { font-family: var(--display); font-weight: 600; font-size: 1.02rem; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card-meta { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.8rem; }
-.ruleset-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(111, 214, 208, 0.35); background: rgba(111, 214, 208, 0.08); color: #9fe5df; font-size: 0.72rem; letter-spacing: 0.04em; white-space: nowrap; }
-.card-arrow { font-size: 1.6rem; color: rgba(227, 189, 120, 0.5); transition: transform 0.2s, color 0.2s; }
-.campaign-card:hover .card-arrow,
-.campaign-card.selected .card-arrow { color: var(--gold); transform: translateX(3px); }
+.card-meta { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font-size: 0.8rem; }
+.card-played { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ruleset-chip { display: inline-block; flex: none; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(111, 214, 208, 0.35); background: rgba(111, 214, 208, 0.08); color: #9fe5df; font-size: 0.72rem; letter-spacing: 0.04em; white-space: nowrap; }
+.campaign-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.campaign-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(227, 189, 120, 0.45);
+  background: linear-gradient(180deg, rgba(227, 189, 120, 0.22), rgba(181, 132, 62, 0.14));
+  color: #f6e3b8;
+  font-family: var(--display);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.campaign-play:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, #e5bf79, #b7853d);
+  color: #15120d;
+  box-shadow: 0 0 14px rgba(227, 189, 120, 0.35);
+}
+.campaign-play:disabled { opacity: 0.45; cursor: not-allowed; }
+.campaign-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(227, 189, 120, 0.65);
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.campaign-edit:hover,
+.campaign-edit:focus-visible,
+.campaign-edit.active {
+  border-color: rgba(227, 189, 120, 0.38);
+  color: var(--gold);
+  background: rgba(227, 189, 120, 0.12);
+}
 
 .new-campaign {
   margin-top: 10px;

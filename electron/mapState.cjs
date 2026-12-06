@@ -1418,7 +1418,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // Doors, and windows and toggle walls players may open (FG's toggleable).
     const doorList = wallsHere()
       .filter((wall) => wall.door > 0 || wall.toggle === "players" || wall.toggle === "gm")
-      .map((wall) => ({ id: wall.id, group: doorGroup(wall), x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2, secret: wall.door === 2 || wall.toggle === "gm", found: Boolean(wall.found), kind: wall.door > 0 ? "door" : wall.kind, state: wall.id in doors ? doors[wall.id] : wall.ds, ...(wall.doorKind ? { doorKind: wall.doorKind } : {}), ...(wall.doorSounds ? { doorSounds: wall.doorSounds } : {}) }));
+      .map((wall) => ({ id: wall.id, group: doorGroup(wall), x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2, secret: wall.door === 2 || wall.toggle === "gm", found: Boolean(wall.found), kind: wall.kind === "window" || (wall.door === 1 && wall.sight === 0 && wall.move > 0) ? "window" : wall.door > 0 ? "door" : wall.kind, state: wall.id in doors ? doors[wall.id] : wall.ds, ...(wall.doorKind ? { doorKind: wall.doorKind } : {}), ...(wall.doorSounds ? { doorSounds: wall.doorSounds } : {}) }));
     const mask = maskHere();
     const groups = groupsHere();
     // FG's ambient light: its tint always; its areas (where it falls, the rest at the scene's darkness) unless the GM
@@ -1757,7 +1757,16 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       visionCache.clear();
       // The imported walls become the table's the first time; after that the table's own are kept.
       // A wall of the scene as the table keeps it: its kind from its senses (Foundry's walls, FG's read as them).
-      const importWall = (wall) => cleanWall({ ...wall, kind: wall.door === 2 ? "secret" : wall.door === 1 ? "door" : Number(wall.sight) === 10 ? "terrain" : Number(wall.sight) === 0 && Number(wall.move) !== 0 ? "invisible" : Number(wall.move) === 0 && Number(wall.sight) !== 0 ? "ethereal" : Number(wall.sight) === 30 ? "window" : "wall", ...(Number(wall.sight) === 30 ? { sight: 30, light: Number(wall.light ?? 30), toggle: "none" } : {}) });
+      const importWall = (wall) => {
+        // FG windows are toggleable occluders that allow vision (sight 0) while blocking movement (move 20).
+        const fgWindow = wall.door === 1 && Number(wall.sight) === 0 && Number(wall.move) !== 0;
+        return cleanWall({
+          ...wall,
+          kind: wall.door === 2 ? "secret" : fgWindow ? "window" : wall.door === 1 ? "door" : Number(wall.sight) === 10 ? "terrain" : Number(wall.sight) === 0 && Number(wall.move) !== 0 ? "invisible" : Number(wall.move) === 0 && Number(wall.sight) !== 0 ? "ethereal" : Number(wall.sight) === 30 ? "window" : "wall",
+          ...(fgWindow ? { door: 0, toggle: "players" } : {}),
+          ...(Number(wall.sight) === 30 ? { sight: 30, light: Number(wall.light ?? 30), toggle: "none" } : {}),
+        });
+      };
       // The map's movement lock the first time it opens (FG's Token Movement Lock); the GM's choice after.
       if (state.locked[next.id] === undefined && next.tokenLock) state.locked[next.id] = true;
       // The imported walls become the table's the first time; after that the table's own are kept.

@@ -1,11 +1,7 @@
 /* The start screen's campaign menu (CampaignMenu.tsx): the more button on a
    card, its menu at the button (or the pointer), and its dialogs. */
-.campaign-card-row { position: relative; }
-.campaign-card-row .campaign-card { padding-right: 52px; }
-.campaign-more { position: absolute; top: 50%; right: 30px; translate: 0 -50%; width: 30px; height: 30px; padding: 0; border-radius: 8px; border: 1px solid transparent; background: transparent; color: rgba(227, 189, 120, 0.55); font-size: 1.2rem; line-height: 1; opacity: 0; transition: opacity 0.15s, border-color 0.15s, color 0.15s; }
-.campaign-card-row:hover .campaign-more, .campaign-more:focus-visible, .campaign-more[aria-expanded="true"], .campaign-card.selected + .campaign-more { opacity: 1; }
-.campaign-more:hover { border-color: var(--glass-edge); color: var(--gold); background: rgba(227, 189, 120, 0.08); }
-@media (hover: none) { .campaign-more { opacity: 1; } }
+.campaign-more { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 30px; padding: 0; border-radius: 8px; border: 1px solid transparent; background: transparent; color: rgba(227, 189, 120, 0.6); font-size: 1.15rem; line-height: 1; transition: border-color 0.15s, color 0.15s, background 0.15s; }
+.campaign-more:hover, .campaign-more:focus-visible, .campaign-more[aria-expanded="true"] { border-color: var(--glass-edge); color: var(--gold); background: rgba(227, 189, 120, 0.08); }
 
 .campaign-menu { position: fixed; inset: auto; margin: 0; min-width: 210px; padding: 5px; border-radius: 10px; border: 1px solid var(--glass-edge); background: rgba(12, 16, 22, 0.97); color: var(--text); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6); }
 .campaign-menu [role="menu"] { display: grid; gap: 1px; }

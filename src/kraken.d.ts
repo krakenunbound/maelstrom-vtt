@@ -7,8 +7,13 @@ export type KrakenCampaign = {
   createdAt: number;
   playedAt: number | null;
   port: number;
-  // The GM's name in this campaign, from the last Play ("" before).
+  // The GM's name and table settings in this campaign, from the last Play.
   gmName?: string;
+  password?: string;
+  lan?: boolean;
+  cloud?: boolean;
+  upnp?: boolean;
+  listed?: boolean;
   hasRecovery?: boolean;
 };
 
@@ -95,7 +100,7 @@ export type KrakenApi = {
   campaigns: () => Promise<KrakenCampaign[]>;
   restoreRecovery?: (id: string) => Promise<{ ok: boolean }>;
   saveCampaign: (input: { name: string; ruleset: string }) => Promise<KrakenCampaign>;
-  touchCampaign: (input: { id: string; port: number; gmName?: string }) => Promise<KrakenCampaign | null>;
+  touchCampaign: (input: { id: string; port: number; gmName?: string; password?: string; lan?: boolean; cloud?: boolean; upnp?: boolean; listed?: boolean }) => Promise<KrakenCampaign | null>;
   setCampaignRuleset: (input: { id: string; ruleset: string }) => Promise<KrakenCampaign>;
   rulesetLogos?: () => Promise<{ folder: string; logos: Record<string, string> }>;
   packGames?: () => Promise<Record<string, unknown>[]>;

@@ -397,10 +397,30 @@ export function SetupScreen({
     .filter((campaign) => campaign.name.toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => (b.playedAt ?? b.createdAt) - (a.playedAt ?? a.createdAt));
   const selected = rows.find((campaign) => campaign.id === selectedId) ?? null;
-  // The port in the host form (the links to give players carry it).
+  const [launchingId, setLaunchingId] = useState<string | null>(null);
+  const detailForm = useRef<HTMLFormElement>(null);
+  // The port and connection toggles in the host form, hydrated from the selected campaign's last Play.
   const [hostPort, setHostPort] = useState<string>("");
-  useEffect(() => setHostPort(String(selected?.port ?? "")), [selected?.id, selected?.port]);
+  useEffect(() => {
+    setHostPort(String(selected?.port ?? ""));
+    if (!selected) return;
+    setLanOn(selected.lan ?? true);
+    setCloudOn(selected.cloud ?? false);
+    setUpnpOn(selected.upnp ?? true);
+    if (typeof selected.listed === "boolean") setListOn(selected.listed);
+  }, [selected?.id, selected?.port, selected?.lan, selected?.cloud, selected?.upnp, selected?.listed]);
   const alert = localError || error;
+
+  function editCampaign(campaignId: string, focusInput = false) {
+    setSelectedId(campaignId);
+    if (!focusInput) return;
+    requestAnimationFrame(() => {
+      const form = detailForm.current;
+      if (!form) return;
+      form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      form.querySelector<HTMLInputElement>('input[name="dm-name"]')?.focus({ preventScroll: true });
+    });
+  }
 
   // "New campaign": the form comes into view (below the list in a narrow
   // window), its name ready to type, and it glows to say here.
@@ -433,24 +453,66 @@ export function SetupScreen({
     }
   }
 
+  async function launchCampaign(campaign: KrakenCampaign, settings: { name: string; port: number; password: string; lan: boolean; cloud: boolean; upnp: boolean; listed: boolean }) {
+    setLocalError(null);
+    if (!settings.lan && !settings.cloud) {
+      setLocalError("Turn on LAN or Internet.");
+      return;
+    }
+    setLaunchingId(campaign.id);
+    try {
+      try {
+        const touched = await window.kraken?.touchCampaign({
+          id: campaign.id,
+          port: settings.port,
+          gmName: settings.name,
+          password: settings.password,
+          lan: settings.lan,
+          cloud: settings.cloud,
+          upnp: settings.upnp,
+          listed: settings.listed,
+        });
+        if (touched) setRows((current) => current.map((item) => (item.id === touched.id ? touched : item)));
+      } catch {
+        /* The table can still start if the date stamp fails. */
+      }
+      await onHost({
+        name: settings.name,
+        port: settings.port,
+        password: settings.password,
+        lan: settings.lan,
+        cloud: settings.cloud,
+        upnp: settings.cloud && settings.upnp,
+        listed: settings.cloud && settings.listed,
+        campaignId: campaign.id,
+      });
+    } finally {
+      setLaunchingId(null);
+    }
+  }
+
   async function play(event: FormEvent<HTMLFormElement>, campaign: KrakenCampaign) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const port = Number(data.get("port"));
     const password = String(data.get("password") || "");
     const name = String(data.get("dm-name") || "").trim() || "DM";
-    setLocalError(null);
-    if (!lanOn && !cloudOn) {
-      setLocalError("Turn on LAN or Internet.");
-      return;
-    }
-    try {
-      const touched = await window.kraken?.touchCampaign({ id: campaign.id, port, gmName: name });
-      if (touched) setRows((current) => current.map((item) => (item.id === touched.id ? touched : item)));
-    } catch {
-      /* The table can still start if the date stamp fails. */
-    }
-    await onHost({ name, port, password, lan: lanOn, cloud: cloudOn, upnp: cloudOn && upnpOn, listed: cloudOn && listOn, campaignId: campaign.id });
+    await launchCampaign(campaign, { name, port, password, lan: lanOn, cloud: cloudOn, upnp: upnpOn, listed: listOn });
+  }
+
+  // Direct Play from a campaign card: starts right away using that campaign's saved table settings.
+  async function quickPlay(campaign: KrakenCampaign) {
+    const lan = campaign.lan ?? true;
+    const cloud = campaign.cloud ?? false;
+    await launchCampaign(campaign, {
+      name: (campaign.gmName || "").trim() || "DM",
+      port: campaign.port || 47300,
+      password: campaign.password ?? "",
+      lan: lan || !cloud,
+      cloud,
+      upnp: campaign.upnp ?? true,
+      listed: campaign.listed ?? listOn,
+    });
   }
 
   // Joining; a game joined is kept for a quick way back.
@@ -716,56 +778,88 @@ export function SetupScreen({
                 <p className="campaign-empty">{rows.length === 0 ? "No campaigns yet. Begin your first one." : "No campaign by that name."}</p>
               ) : null}
               {shown.map((campaign, index) => (
-                <div key={campaign.id} role="listitem" className="campaign-card-row" onContextMenu={(event) => {
-                  event.preventDefault();
-                  setMenuFor({ id: campaign.id, x: event.clientX, y: event.clientY });
-                }}>
-                <button
-                  type="button"
-                  className={campaign.id === selectedId ? "campaign-card selected" : "campaign-card"}
+                <div
+                  key={campaign.id}
+                  role="listitem"
+                  className={campaign.id === selectedId ? "campaign-card-row selected" : "campaign-card-row"}
                   style={{ animationDelay: `${index * 60}ms` }}
-                  data-campaign={campaign.name}
-                  onClick={() => setSelectedId(campaign.id === selectedId ? null : campaign.id)}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    setMenuFor({ id: campaign.id, x: event.clientX, y: event.clientY });
+                  }}
                 >
-                  <Crest name={campaign.name} />
-                  <span className="card-words">
-                    <span className="card-name">{campaign.name}</span>
-                    <span className="card-meta">
-                      <span className="ruleset-chip"><RulesetEmblem name={campaign.ruleset} picture={rulesetLogos[emblemKey(campaign.ruleset)]} size={16} />{campaign.ruleset}</span>
-                      <span>{campaign.playedAt ? `played ${ago(campaign.playedAt)}` : "not played yet"}</span>
+                  <button
+                    type="button"
+                    className={campaign.id === selectedId ? "campaign-card selected" : "campaign-card"}
+                    data-campaign={campaign.name}
+                    onClick={() => setSelectedId(campaign.id === selectedId ? null : campaign.id)}
+                  >
+                    <Crest name={campaign.name} />
+                    <span className="card-words">
+                      <span className="card-name">{campaign.name}</span>
+                      <span className="card-meta">
+                        <span className="ruleset-chip"><RulesetEmblem name={campaign.ruleset} picture={rulesetLogos[emblemKey(campaign.ruleset)]} size={16} />{campaign.ruleset}</span>
+                        <span className="card-played">{campaign.playedAt ? `played ${ago(campaign.playedAt)}` : "not played yet"}</span>
+                      </span>
                     </span>
-                  </span>
-                  <span className="card-arrow" aria-hidden="true">
-                    ›
-                  </span>
-                </button>
-                {window.kraken?.manageCampaign ? (
-                  <>
+                  </button>
+                  <div className="campaign-actions">
                     <button
                       type="button"
-                      className="campaign-more"
-                      data-action="campaign-menu"
-                      aria-haspopup="menu"
-                      aria-expanded={menuFor?.id === campaign.id}
-                      aria-label={`More for ${campaign.name}`}
-                      title="Rename, duplicate, export, backups, open folder, delete"
-                      onClick={(event) => {
-                        const box = event.currentTarget.getBoundingClientRect();
-                        setMenuFor(menuFor?.id === campaign.id ? null : { id: campaign.id, x: box.left, y: box.bottom + 4 });
-                      }}
+                      className="campaign-play"
+                      data-action="quick-play"
+                      disabled={busy || !canHost}
+                      aria-label={`Play ${campaign.name}`}
+                      title={
+                        canHost
+                          ? `Play now as ${campaign.gmName || "DM"} on port ${campaign.port}${campaign.password ? " (password saved)" : ""}`
+                          : "Hosting runs in the Maelstrom VTT app"
+                      }
+                      onClick={() => void quickPlay(campaign)}
                     >
-                      ⋯
+                      <Icon name="play" size={12} />
+                      <span>{busy && launchingId === campaign.id ? "Starting…" : "Play"}</span>
                     </button>
-                    <CampaignMenu
-                      campaign={campaign}
-                      open={menuFor?.id === campaign.id}
-                      anchor={menuFor?.id === campaign.id ? menuFor : null}
-                      onOpenChange={(open) => !open && setMenuFor((current) => (current?.id === campaign.id ? null : current))}
-                      onError={setLocalError}
-                      onChanged={(select) => void reloadCampaigns(select)}
-                    />
-                  </>
-                ) : null}
+                    <button
+                      type="button"
+                      className={campaign.id === selectedId ? "campaign-edit active" : "campaign-edit"}
+                      data-action="edit-campaign"
+                      aria-label={`Edit table settings for ${campaign.name}`}
+                      aria-pressed={campaign.id === selectedId}
+                      title="Edit table (DM name, port, password, connection)"
+                      onClick={() => editCampaign(campaign.id, true)}
+                    >
+                      <Icon name="settings" size={15} />
+                    </button>
+                    {window.kraken?.manageCampaign ? (
+                      <>
+                        <button
+                          type="button"
+                          className="campaign-more"
+                          data-action="campaign-menu"
+                          aria-haspopup="menu"
+                          aria-expanded={menuFor?.id === campaign.id}
+                          aria-label={`More for ${campaign.name}`}
+                          title="Rename, duplicate, export, backups, open folder, delete"
+                          onClick={(event) => {
+                            const box = event.currentTarget.getBoundingClientRect();
+                            setMenuFor(menuFor?.id === campaign.id ? null : { id: campaign.id, x: box.left, y: box.bottom + 4 });
+                          }}
+                        >
+                          ⋯
+                        </button>
+                        <CampaignMenu
+                          campaign={campaign}
+                          open={menuFor?.id === campaign.id}
+                          anchor={menuFor?.id === campaign.id ? menuFor : null}
+                          onOpenChange={(open) => !open && setMenuFor((current) => (current?.id === campaign.id ? null : current))}
+                          onEdit={() => editCampaign(campaign.id, true)}
+                          onError={setLocalError}
+                          onChanged={(select) => void reloadCampaigns(select)}
+                        />
+                      </>
+                    ) : null}
+                  </div>
                 </div>
               ))}
             </div>
@@ -776,7 +870,7 @@ export function SetupScreen({
 
           <section className="campaign-side">
             {selected ? (
-              <form key={selected.id} className="campaign-detail glass rise" data-form="play" onSubmit={(event) => void play(event, selected)}>
+              <form ref={detailForm} key={selected.id} className="campaign-detail glass rise" data-form="play" onSubmit={(event) => void play(event, selected)}>
                 <div className="detail-head">
                   <Crest name={selected.name} />
                   <RulesetEmblem name={selected.ruleset} picture={rulesetLogos[emblemKey(selected.ruleset)]} size={40} />
@@ -835,7 +929,7 @@ export function SetupScreen({
                 </div>
                 <label className="field">
                   <span>Password</span>
-                  <input name="password" type="text" placeholder="Set a password" autoComplete="off" />
+                  <input name="password" type="text" placeholder="Set a password" autoComplete="off" defaultValue={selected.password ?? ""} />
                 </label>
                 <p className="hint">Leave the password blank for a public game.</p>
                 <div className="field">
