@@ -6,7 +6,7 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 ## Next
 
-Collected here until the next release.
+Portable dice packs can set a different body colour for each die shape using `dieColors` in `dice.json`. The picker, tray and rolls use the same palette, including separate colours for percentile units and tens. Packs without this field retain their existing appearance. See [the dice pack guide](skills/dice-set/SKILL.md) for the supported keys and an example.
 
 ## 1.1.0: Maelstrom Cloud, Dynamic Lighting & Tabletop Polish
 

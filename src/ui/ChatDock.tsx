@@ -160,7 +160,7 @@ export function RollCard({ roll: given, pending = false }: { roll: RollResult; p
             term.kind === "dice"
               ? term.rolls.map((_, die) => (
                   <span key={`${index}-${die}`} className="die spinning">
-                    <DieShape sides={(term as { fate?: boolean }).fate ? 6 : term.sides === 100 ? 10 : term.sides} size={28} label="" look={look} />
+                    <DieShape sides={(term as { fate?: boolean }).fate ? 6 : term.sides} size={28} label="" look={look} />
                   </span>
                 ))
               : [],
@@ -185,7 +185,7 @@ export function RollCard({ roll: given, pending = false }: { roll: RollResult; p
           ) : (
             term.rolls.map((value, die) => (
               <span key={`${index}-${die}`} className={term.kept[die] ? "die" : "die dropped"} title={(term as { fate?: boolean }).fate ? "dF" : `d${term.sides}`} data-fate-die={(term as { fate?: boolean }).fate ? value : undefined}>
-                <DieShape sides={(term as { fate?: boolean }).fate ? 6 : term.sides === 100 ? 10 : term.sides} size={28} label={(term as { fate?: boolean }).fate ? fateFace(value) : value} look={look} />
+                <DieShape sides={(term as { fate?: boolean }).fate ? 6 : term.sides} size={28} label={(term as { fate?: boolean }).fate ? fateFace(value) : value} look={look} />
               </span>
             ))
           ),
@@ -855,7 +855,7 @@ export function ChatDock({ session }: { session: Session }) {
     trayArt[sides] ? (
       <img className="tray-die-3d" src={trayArt[sides]} width={size} height={size} alt="" draggable={false} />
     ) : (
-      <DieShape sides={sides === 100 ? 10 : sides === FATE_SIDES ? 6 : sides} size={size - 8} label={sides === 100 ? "%" : sides === FATE_SIDES ? "+" : sides} look={mine} />
+      <DieShape sides={sides === FATE_SIDES ? 6 : sides} size={size - 8} label={sides === 100 ? "%" : sides === FATE_SIDES ? "+" : sides} look={mine} />
     );
   useEffect(() => {
     if (!menu) return;
@@ -1515,7 +1515,7 @@ export function ChatDock({ session }: { session: Session }) {
             event.preventDefault();
             try {
               // The whole set: no picture left over from the dice before.
-              diceStore.update({ look: { texture: undefined, glowTexture: undefined, ...(JSON.parse(skin) as DiceLook) } });
+              diceStore.update({ look: { texture: undefined, glowTexture: undefined, dieColors: undefined, inclusion: undefined, ...(JSON.parse(skin) as DiceLook) } });
             } catch {
               /* not a dice set */
             }

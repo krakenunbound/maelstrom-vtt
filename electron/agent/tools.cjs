@@ -2959,7 +2959,8 @@ const TOOLS = [
         const { look: worked } = await ctx.ui({ kind: "dice-settings", patch: { ...args, resolve: true, base } });
         const look = table.diceLook(worked);
         if (!look) throw new Error("That is not a whole dice look: give a preset, or body, ink and design.");
-        const updated = table.records.update(record.id, { data: { dice: { [key]: look } } }, table.seat);
+        const dieColors = { ...Object.fromEntries(Object.keys(base?.dieColors ?? {}).map((kind) => [kind, null])), ...look.dieColors };
+        const updated = table.records.update(record.id, { data: { dice: { [key]: { ...look, dieColors: look.dieColors ? dieColors : null } } } }, table.seat);
         return out({ character: updated.name, dice: updated.data.dice });
       }
       if (args.who !== undefined && args.who !== "" && args.who !== "GM") {

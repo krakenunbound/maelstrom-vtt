@@ -11,7 +11,7 @@ import { useSession } from "./session/useSession";
 import { SetupScreen } from "./setup/SetupScreen";
 import { AskHost } from "./ui/Ask";
 import { focusView, forgetView, MapView, type MapScene } from "./table/MapView";
-import { DESIGNS, EFFECTS, FONTS, MATERIALS, PRESETS, diceStore, fullLook, type DiceLook } from "./dice/diceStore";
+import { DESIGNS, EFFECTS, FONTS, MATERIALS, PRESETS, diceStore, sameDiceLook, fullLook, type DiceLook } from "./dice/diceStore";
 import type { DiceSettingsPatch } from "./kraken";
 import { agentCommands } from "./ui/agentCommands";
 import { Desktop } from "./ui/Desktop";
@@ -60,7 +60,7 @@ function diceSettings(patch: DiceSettingsPatch) {
     ...(typeof patch.pips === "boolean" ? { pips: patch.pips } : {}),
   };
   // A preset is the whole look: pips only where it has them.
-  const look = { ...(found ? { pips: Boolean((preset as Partial<DiceLook>).pips), texture: undefined, glowTexture: undefined } : {}), ...preset, ...parts };
+  const look = { ...(found ? { pips: Boolean((preset as Partial<DiceLook>).pips), texture: undefined, glowTexture: undefined, dieColors: undefined, inclusion: undefined } : {}), ...preset, ...parts };
   // A character's own dice (kraken_dice_settings character): the whole look, worked out from what it has; the host keeps it on the character.
   if (patch.resolve) return { look: fullLook({ ...(patch.base ?? diceStore.settings().look), ...look }) };
   if (patch.color !== undefined && patch.color !== "" && !COLOUR.test(String(patch.color))) throw new Error("color must be a colour like #e8c46a.");
@@ -87,7 +87,7 @@ function diceSettings(patch: DiceSettingsPatch) {
   });
   const now = diceStore.settings();
   const nameOf = (value: DiceLook | null) =>
-    value ? PRESETS.find((item) => (["theme", "body", "ink", "accent", "material", "effect", "font"] as const).every((part) => item[part] === value[part]) && Boolean(item.pips) === Boolean(value.pips))?.name ?? "custom" : "as my dice";
+    value ? sets.find((item) => sameDiceLook(item, value))?.name ?? "custom" : "as my dice";
   return { ...now, preset: nameOf(now.look), npcSet: nameOf(now.npc), damageSet: nameOf(now.damage) };
 }
 

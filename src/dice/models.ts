@@ -2,7 +2,7 @@ import * as THREE from "three";
 import * as CANNON from "cannon-es";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { DiceFont, DiceLook, DiceTheme } from "./diceStore";
+import type { DiceFont, DiceInclusion, DiceLook, DiceTheme } from "./diceStore";
 import { dicePacks } from "./dicePacks";
 import { applyGilded, boundaryLoop, createInlayMaterial, crystalGeometry, gemGeometry, getGemMaterial, gildedMaps, gildedNumber, inclusionMaterial, insetFaceGeometry, isGilded, jewelAnchor, KRAKEN_PAINTED, themeProfile, type GildedTheme, type NumberStyle } from "./gilded";
 
@@ -185,27 +185,36 @@ dicePacks.subscribe(() => {
 function pictureTexture(id: string, until: string) {
   let texture = pictures.get(id);
   if (!texture) {
-    const blank = document.createElement("canvas");
-    blank.width = blank.height = 4;
-    const ctx = blank.getContext("2d")!;
-    ctx.fillStyle = until;
-    ctx.fillRect(0, 0, 4, 4);
-    const made = new THREE.Texture(blank);
+    const ready = dicePacks.loaded(id);
+    let source: HTMLCanvasElement | HTMLImageElement;
+    if (ready) {
+      source = ready;
+    } else {
+      const blank = document.createElement("canvas");
+      blank.width = blank.height = 4;
+      const ctx = blank.getContext("2d")!;
+      ctx.fillStyle = until;
+      ctx.fillRect(0, 0, 4, 4);
+      source = blank;
+    }
+    const made = new THREE.Texture(source);
     made.colorSpace = THREE.SRGBColorSpace;
     made.wrapS = made.wrapT = THREE.RepeatWrapping;
     made.anisotropy = 4;
     made.needsUpdate = true;
-    void dicePacks
-      .image(id)
-      .then((image) => {
-        made.image = image;
-        made.needsUpdate = true;
-      })
-      // Not loaded: the next die asks again (its shell made afresh, not the one wearing the blank).
-      .catch(() => {
-        if (pictures.get(id) === made) pictures.delete(id);
-        for (const key of [...shells.keys()]) if (key.split("|").includes(id)) shells.delete(key);
-      });
+    if (!ready) {
+      void dicePacks
+        .image(id)
+        .then((image) => {
+          made.image = image;
+          made.needsUpdate = true;
+        })
+        // Not loaded: the next die asks again (its shell made afresh, not the one wearing the blank).
+        .catch(() => {
+          if (pictures.get(id) === made) pictures.delete(id);
+          for (const key of [...shells.keys()]) if (key.split("|").includes(id)) shells.delete(key);
+        });
+    }
     pictures.set(id, made);
     texture = made;
   }
@@ -677,7 +686,7 @@ export function collider(kind: ShapeKind): CANNON.Shape {
 // room; pearl shimmers; stone and wood are matte. A glowing set shines on its own.
 function shellMaterial(look: DiceLook) {
   const material_ = look.material ?? "plastic";
-  const key = `${look.theme}|${look.body}|${look.accent}|${material_}|${look.effect === "glow" ? "glow" : ""}|${look.texture ?? ""}|${look.glowTexture ?? ""}`;
+  const key = `${look.theme}|${look.body}|${look.accent}|${material_}|${look.inclusion ?? ""}|${look.effect === "glow" ? "glow" : ""}|${look.texture ?? ""}|${look.glowTexture ?? ""}`;
   let material = shells.get(key);
   if (!material && material_ === "design" && isGilded(look.theme)) {
     // Made as its design is: the Gilded Die's own finish for it.
@@ -702,16 +711,46 @@ function shellMaterial(look: DiceLook) {
     };
     const physical = new THREE.MeshPhysicalMaterial(base);
     if (material_ === "glass") {
-      // Dark glass stays dark (obsidian, smoke); light glass lets the light through.
+      // True translucent cut crystal & gemstone glass over transparent tabletop canvases.
+      // Note: Three.js transmission refracts the empty black WebGL clear buffer on alpha:true canvases and
+      // hides transparent inner inclusions; real alpha transparency + back-facet depth + clearcoat + subtle
+      // internal jewel scattering gives vivid see-through emerald/ruby/sapphire glass AND crystal-clear 3D inclusions!
       const tint = new THREE.Color(look.body);
-      const dark = tint.getHSL({ h: 0, s: 0, l: 0 }).l < 0.25;
-      Object.assign(physical, { transmission: dark ? 0 : 0.94, thickness: 0.7, ior: 1.48, roughness: dark ? 0.06 : 0.05, metalness: dark ? 0.2 : 0.015, clearcoat: 1, clearcoatRoughness: 0.05 });
-      physical.attenuationColor = tint;
-      physical.attenuationDistance = dark ? 0.35 : 0.9;
-      physical.color = dark ? tint.clone() : tint.clone().lerp(new THREE.Color("#ffffff"), 0.45);
-      physical.specularIntensity = 1;
+      const hsl = { h: 0, s: 0, l: 0 };
+      tint.getHSL(hsl);
+      const obsidian = hsl.l < 0.06;
+      const clearCrystal = hsl.l > 0.85 && hsl.s < 0.2;
+      const hasInc = Boolean(look.inclusion);
+      const opacity = obsidian ? 0.86 : hasInc ? 0.34 : clearCrystal ? 0.36 : 0.62;
+      Object.assign(physical, {
+        transparent: true,
+        opacity,
+        transmission: 0,
+        roughness: obsidian ? 0.05 : 0.035,
+        metalness: obsidian ? 0.14 : 0.06,
+        clearcoat: 1,
+        clearcoatRoughness: 0.03,
+        ior: 1.54,
+        envMapIntensity: 2.1,
+        specularIntensity: 1,
+        depthWrite: !hasInc,
+      });
+      physical.color = obsidian ? tint.clone() : clearCrystal ? new THREE.Color("#f0f7ff") : tint.clone();
+      if (!obsidian && !clearCrystal) {
+        physical.emissive = tint.clone();
+        physical.emissiveIntensity = hasInc ? 0.16 : 0.28;
+      }
     } else if (material_ === "metal") {
-      Object.assign(physical, { metalness: 1, roughness: 0.26, clearcoat: 0.3, clearcoatRoughness: 0.2 });
+      // Picture metal keeps sculpted relief textures vividly legible under studio lighting while still gleaming like cast alloy.
+      const pictured = look.theme === "picture";
+      Object.assign(physical, {
+        metalness: pictured ? 0.58 : 0.92,
+        roughness: pictured ? 0.32 : 0.24,
+        clearcoat: pictured ? 0.38 : 0.3,
+        clearcoatRoughness: 0.2,
+        envMapIntensity: pictured ? 1.75 : 1.45,
+        ...(pictured ? { bumpScale: 0.045 } : {}),
+      });
       if (solid) physical.color = new THREE.Color(look.body);
     } else if (material_ === "pearl") {
       // A shimmer over the dice's own colour, not over it.
@@ -748,8 +787,9 @@ function labelMaterial(value: string, ink: string, font: DiceFont = "classic", p
   let material = labels.get(key);
   if (!material) {
     // Glowing, gilt and engraved numbers, and pips, as the Gilded Die letters them.
+    // FrontSide keeps numbers crisp on the outward-facing facets without showing backwards through translucent glass.
     const map = style ? gildedNumber(value, ink, style, largePips) : engravedTexture(value, ink, font);
-    material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, side: THREE.DoubleSide, toneMapped: !style });
+    material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, side: THREE.FrontSide, toneMapped: !style });
     labels.set(key, material);
   }
   return material;
@@ -765,18 +805,34 @@ function plane(size: number) {
 }
 
 // A die, with these labels on its faces (in the order of model(kind).faces).
-export function buildDie(kind: ShapeKind, look: DiceLook, values: string[]) {
+export function buildDie(kind: ShapeKind, set: DiceLook, values: string[]) {
+  // A percentile roll uses the ordinary d10 colour for units and d100 for tens.
+  const colorKey = kind === "d100tens" ? "d100" : kind === "d100" ? "d10" : kind;
+  const body = set.dieColors?.[colorKey];
+  const look = body ? { ...set, body } : set;
   const { faces, geometry } = model(kind);
   const group = new THREE.Group();
   const shell = new THREE.Mesh(look.theme === "picture" ? pictureGeometry(kind) : geometry, shellMaterial(look));
   shell.castShadow = shell.receiveShadow = true;
   group.add(shell);
+  // Real glass dice get a subtle back-facet inner shell so internal crystal depth and refracted colour read
+  // cleanly even over a transparent WebGL overlay canvas.
+  const isGlass = look.material === "glass" && look.theme !== "picture";
+  if (isGlass) {
+    shell.renderOrder = 2;
+    group.add(glassInner(kind, look.body, Boolean(look.inclusion)));
+  }
+  // Custom 3D inclusions suspended inside translucent glass dice (nebula, crystal, ember, goldleaf, kraken, shards).
+  if (look.inclusion) {
+    shell.renderOrder = 2;
+    group.add(...inclusionMeshes(kind, look.inclusion, look.body, look.accent));
+  }
   // Its own design: the Gilded Die's inner crystal, face inlays and gems.
   const profile = look.material === "design" && isGilded(look.theme) ? themeProfile(look.theme) : null;
   const theme = look.theme as GildedTheme;
   if (profile) {
     shell.renderOrder = profile.transmission > 0 ? 2 : 0;
-    if (profile.inclusion) group.add(...crystal(kind, theme, look.body));
+    if (profile.inclusion && !look.inclusion) group.add(...crystal(kind, theme, look.body));
   }
   // Pips are for numbers: a Fate die keeps its plus and minus.
   const pips = Boolean(look.pips) && kind === "d6" && !values.includes("+");
@@ -818,6 +874,252 @@ export function buildDie(kind: ShapeKind, look: DiceLook, values: string[]) {
   });
   if (profile && look.theme === "reliquary") group.add(gems(kind));
   return group;
+}
+
+// Subtle back-face crystal shell inside translucent glass dice: shows back-facet refraction & jewel depth.
+const glassInners = new Map<string, THREE.Material>();
+function glassInner(kind: ShapeKind, body: string, hasInclusion: boolean) {
+  const key = `${body}|${hasInclusion ? "inc" : "plain"}`;
+  let mat = glassInners.get(key);
+  if (!mat) {
+    const tint = new THREE.Color(body);
+    const hsl = { h: 0, s: 0, l: 0 };
+    tint.getHSL(hsl);
+    const clear = hsl.l > 0.85 && hsl.s < 0.2;
+    mat = new THREE.MeshPhysicalMaterial({
+      color: clear ? new THREE.Color("#dbe9ff") : tint.clone(),
+      emissive: clear ? new THREE.Color("#000000") : tint.clone(),
+      emissiveIntensity: clear ? 0 : hasInclusion ? 0.18 : 0.24,
+      roughness: 0.05,
+      metalness: 0.1,
+      clearcoat: 1,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 2.2,
+      transparent: true,
+      opacity: hasInclusion ? 0.22 : clear ? 0.2 : 0.34,
+      side: THREE.BackSide,
+      depthWrite: false,
+    });
+    glassInners.set(key, mat);
+  }
+  const mesh = new THREE.Mesh(model(kind).geometry, mat);
+  mesh.scale.setScalar(0.985);
+  mesh.renderOrder = 1;
+  return mesh;
+}
+
+// Deterministic hash for repeatable 3D inclusion scatter inside each die shape.
+function incRng(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+// Radius inside the die shape where suspended 3D inclusions fit comfortably without poking through faces.
+function innerRadius(kind: ShapeKind) {
+  return kind === "d4" ? 0.36 : kind === "d8" ? 0.44 : kind === "d10" || kind === "d100" || kind === "d100tens" ? 0.42 : 0.52;
+}
+
+// 3D objects suspended inside clear/translucent glass dice (nebula, crystal, ember, goldleaf, kraken, shards).
+const inclusionCache = new Map<string, THREE.Mesh[]>();
+function inclusionMeshes(kind: ShapeKind, inclusion: DiceInclusion, body: string, accent: string) {
+  const key = `${kind}|${inclusion}|${body}|${accent}`;
+  let found = inclusionCache.get(key);
+  if (!found) {
+    const r = innerRadius(kind);
+    const rand = incRng(kind.length * 911 + inclusion.charCodeAt(0) * 131 + parseInt(accent.slice(1), 16));
+    const list: THREE.Mesh[] = [];
+    const main = new THREE.Color(accent || "#4cc8ff");
+    const tint = new THREE.Color(body || "#1a2840");
+
+    if (inclusion === "crystal") {
+      const geo = crystalGeometry(model(kind).shape, body);
+      const coreMat = inclusionMaterial(accent, 0.85);
+      coreMat.userData.pulse = { base: 0.85, amount: 0.24 };
+      const heartMat = inclusionMaterial("#f5fbff", 1.35);
+      heartMat.vertexColors = false;
+      heartMat.color.copy(main).lerp(new THREE.Color("#ffffff"), 0.65);
+      heartMat.userData.pulse = { base: 1.35, amount: 0.24 };
+      const core = new THREE.Mesh(geo, coreMat);
+      core.scale.setScalar(0.58);
+      const heart = new THREE.Mesh(geo, heartMat);
+      heart.scale.setScalar(0.32);
+      list.push(core, heart);
+    } else if (inclusion === "nebula") {
+      // Multi-lobe swirling luminous cosmic cloud + bright filament core + suspended starlight motes.
+      const lobeGeo = new THREE.IcosahedronGeometry(r * 0.52, 1);
+      const pos = lobeGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+        const warp = 0.78 + 0.34 * Math.sin(vx * 7.2 + vy * 5.4) * Math.cos(vz * 6.1);
+        pos.setXYZ(i, vx * warp, vy * warp, vz * warp);
+      }
+      lobeGeo.computeVertexNormals();
+      const outerCloud = new THREE.MeshStandardMaterial({
+        color: main.clone().lerp(tint, 0.3),
+        emissive: main.clone().lerp(tint, 0.25),
+        emissiveIntensity: 0.95,
+        roughness: 0.3,
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+      });
+      outerCloud.userData.pulse = { base: 0.95, amount: 0.22 };
+      const innerCloud = new THREE.MeshStandardMaterial({
+        color: main.clone().lerp(new THREE.Color("#ffffff"), 0.35),
+        emissive: main,
+        emissiveIntensity: 1.65,
+        roughness: 0.18,
+        transparent: true,
+        opacity: 0.88,
+        depthWrite: false,
+      });
+      innerCloud.userData.pulse = { base: 1.65, amount: 0.28 };
+      const heartMat = new THREE.MeshBasicMaterial({ color: main.clone().lerp(new THREE.Color("#ffffff"), 0.72), transparent: true, opacity: 0.92, depthWrite: false });
+      const offsets: [number, number, number, number, THREE.Material][] = [
+        [0, 0, 0, 1.0, outerCloud],
+        [r * 0.22, r * 0.14, -r * 0.12, 0.74, innerCloud],
+        [-r * 0.2, -r * 0.14, r * 0.16, 0.68, innerCloud],
+        [r * 0.08, -r * 0.18, -r * 0.18, 0.56, outerCloud],
+        [0, 0.03, 0, 0.38, heartMat],
+      ];
+      for (const [ox, oy, oz, sc, mat] of offsets) {
+        const m = new THREE.Mesh(lobeGeo, mat);
+        m.position.set(ox, oy, oz);
+        m.rotation.set(rand() * 6.28, rand() * 6.28, rand() * 6.28);
+        m.scale.set(sc * 1.15, sc * 0.85, sc);
+        list.push(m);
+      }
+      const starGeo = new THREE.OctahedronGeometry(r * 0.055, 0);
+      const starMat = new THREE.MeshBasicMaterial({ color: main.clone().lerp(new THREE.Color("#ffffff"), 0.8) });
+      for (let i = 0; i < 16; i++) {
+        const s = new THREE.Mesh(starGeo, starMat);
+        const theta = rand() * Math.PI * 2;
+        const phi = Math.acos(2 * rand() - 1);
+        const dist = r * (0.28 + rand() * 0.56);
+        s.position.set(dist * Math.sin(phi) * Math.cos(theta), dist * Math.sin(phi) * Math.sin(theta), dist * Math.cos(phi));
+        s.scale.setScalar(0.55 + rand() * 0.85);
+        list.push(s);
+      }
+    } else if (inclusion === "ember") {
+      // Glowing molten coal core + incandescent inner flame + floating sparks.
+      const coreGeo = new THREE.DodecahedronGeometry(r * 0.42, 0);
+      const coalMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color("#2a0c08"),
+        emissive: main,
+        emissiveIntensity: 1.1,
+        roughness: 0.7,
+        metalness: 0.1,
+      });
+      coalMat.userData.pulse = { base: 1.1, amount: 0.32 };
+      const flameMat = new THREE.MeshBasicMaterial({ color: main.clone().lerp(new THREE.Color("#fff2b8"), 0.55), transparent: true, opacity: 0.88, depthWrite: false });
+      const core = new THREE.Mesh(coreGeo, coalMat);
+      core.rotation.set(0.4, 0.8, 0.2);
+      const inner = new THREE.Mesh(new THREE.OctahedronGeometry(r * 0.28, 0), flameMat);
+      list.push(core, inner);
+      const sparkGeo = new THREE.TetrahedronGeometry(r * 0.075, 0);
+      const sparkMat = new THREE.MeshBasicMaterial({ color: main.clone().lerp(new THREE.Color("#ffe599"), 0.45) });
+      for (let i = 0; i < 14; i++) {
+        const sp = new THREE.Mesh(sparkGeo, sparkMat);
+        const theta = rand() * Math.PI * 2;
+        const phi = Math.acos(2 * rand() - 1);
+        const dist = r * (0.44 + rand() * 0.4);
+        sp.position.set(dist * Math.sin(phi) * Math.cos(theta), dist * Math.sin(phi) * Math.sin(theta), dist * Math.cos(phi));
+        sp.rotation.set(rand() * 6.28, rand() * 6.28, rand() * 6.28);
+        sp.scale.setScalar(0.5 + rand() * 0.9);
+        list.push(sp);
+      }
+    } else if (inclusion === "goldleaf") {
+      // Shimmering 3D metallic gold/silver foil flakes drifting at varied angles inside clear glass.
+      const flakeGeo = new THREE.CircleGeometry(r * 0.16, 5);
+      const foilMat = new THREE.MeshStandardMaterial({
+        color: main,
+        emissive: main,
+        emissiveIntensity: 0.28,
+        metalness: 1,
+        roughness: 0.14,
+        side: THREE.DoubleSide,
+      });
+      for (let i = 0; i < 24; i++) {
+        const f = new THREE.Mesh(flakeGeo, foilMat);
+        const theta = rand() * Math.PI * 2;
+        const phi = Math.acos(2 * rand() - 1);
+        const dist = r * (0.12 + rand() * 0.68);
+        f.position.set(dist * Math.sin(phi) * Math.cos(theta), dist * Math.sin(phi) * Math.sin(theta), dist * Math.cos(phi));
+        f.rotation.set(rand() * 6.28, rand() * 6.28, rand() * 6.28);
+        f.scale.set(0.45 + rand() * 0.9, 0.35 + rand() * 0.75, 1);
+        list.push(f);
+      }
+    } else if (inclusion === "kraken") {
+      // Coiled 3D abyssal tentacle spiral + glowing bioluminescent pearls suspended inside sea glass.
+      const tentMat = new THREE.MeshStandardMaterial({
+        color: tint.clone().multiplyScalar(0.55).lerp(new THREE.Color("#183238"), 0.45),
+        emissive: main,
+        emissiveIntensity: 0.22,
+        roughness: 0.35,
+        metalness: 0.35,
+      });
+      const pearlMat = new THREE.MeshStandardMaterial({
+        color: main.clone().lerp(new THREE.Color("#ffffff"), 0.45),
+        emissive: main,
+        emissiveIntensity: 1.25,
+        roughness: 0.15,
+      });
+      pearlMat.userData.pulse = { base: 1.25, amount: 0.25 };
+      const segGeo = new THREE.SphereGeometry(r * 0.14, 10, 8);
+      for (let i = 0; i < 14; i++) {
+        const t = i / 13;
+        const ang = t * Math.PI * 2.7;
+        const rad = r * (0.48 * (1 - t * 0.55));
+        const y = (t - 0.5) * r * 0.85;
+        const seg = new THREE.Mesh(segGeo, tentMat);
+        seg.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
+        seg.scale.setScalar(1.05 - t * 0.62);
+        list.push(seg);
+        if (i % 2 === 0 && i < 12) {
+          const pearl = new THREE.Mesh(segGeo, pearlMat);
+          pearl.position.set(Math.cos(ang) * (rad + r * 0.09), y, Math.sin(ang) * (rad + r * 0.09));
+          pearl.scale.setScalar(0.32);
+          list.push(pearl);
+        }
+      }
+    } else {
+      // "shards": floating faceted crystal prisms suspended at varied angles inside glass.
+      const shardGeo = new THREE.OctahedronGeometry(r * 0.17, 0);
+      const shardMat = new THREE.MeshPhysicalMaterial({
+        color: main,
+        emissive: main,
+        emissiveIntensity: 0.65,
+        roughness: 0.12,
+        metalness: 0.2,
+        clearcoat: 1,
+      });
+      shardMat.userData.pulse = { base: 0.65, amount: 0.2 };
+      for (let i = 0; i < 12; i++) {
+        const sh = new THREE.Mesh(shardGeo, shardMat);
+        const theta = rand() * Math.PI * 2;
+        const phi = Math.acos(2 * rand() - 1);
+        const dist = r * (0.14 + rand() * 0.58);
+        sh.position.set(dist * Math.sin(phi) * Math.cos(theta), dist * Math.sin(phi) * Math.sin(theta), dist * Math.cos(phi));
+        sh.rotation.set(rand() * 6.28, rand() * 6.28, rand() * 6.28);
+        sh.scale.set(0.55 + rand() * 0.45, 1.0 + rand() * 0.75, 0.55 + rand() * 0.45);
+        list.push(sh);
+      }
+    }
+    for (const m of list) m.renderOrder = 1;
+    inclusionCache.set(key, list);
+    found = list;
+  }
+  return found.map((mesh) => {
+    const copy = new THREE.Mesh(mesh.geometry, mesh.material);
+    copy.position.copy(mesh.position);
+    copy.rotation.copy(mesh.rotation);
+    copy.scale.copy(mesh.scale);
+    copy.renderOrder = mesh.renderOrder;
+    return copy;
+  });
 }
 
 // The gem dice's inner crystal: a faceted core in the theme's accent and a bright heart.

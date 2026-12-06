@@ -17,12 +17,14 @@ let rev = 0;
 let urlOf: (id: string) => string = () => "";
 const listeners = new Set<() => void>();
 const images = new Map<string, Promise<HTMLImageElement>>();
+const loadedImages = new Map<string, HTMLImageElement>();
 
 function fetchPacks(base: string, token: string, force: boolean) {
   rev += 1;
   const version = rev;
   urlOf = (id) => (token ? `${base}/dice/file?token=${token}&id=${encodeURIComponent(id)}&v=${version}` : "");
   images.clear();
+  loadedImages.clear();
   return fetch(`${base}/dice/packs?token=${token}${force ? "&refresh=1" : ""}`, { cache: "no-store" })
     .then((response) => (response.ok ? (response.json() as Promise<DicePack[]>) : []))
     .then((list) => {
@@ -52,6 +54,10 @@ export const dicePacks = {
     if (!conn.base || !conn.token) return Promise.resolve(packs);
     return fetchPacks(conn.base, conn.token, force);
   },
+  // Already-loaded picture (synchronous, so Three.js thumbnails render the real texture on frame 1 after preload).
+  loaded(id: string): HTMLImageElement | undefined {
+    return loadedImages.get(id);
+  },
   // A pack's picture, loaded once.
   image(id: string): Promise<HTMLImageElement> {
     let loading = images.get(id);
@@ -61,7 +67,10 @@ export const dicePacks = {
         if (!url) return reject(new Error("Not at a table."));
         const image = new Image();
         image.crossOrigin = "anonymous";
-        image.onload = () => resolve(image);
+        image.onload = () => {
+          loadedImages.set(id, image);
+          resolve(image);
+        };
         image.onerror = () => reject(new Error(`No picture ${id}.`));
         image.src = url;
       });

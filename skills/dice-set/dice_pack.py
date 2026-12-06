@@ -28,6 +28,7 @@ DESIGNS = ["aether", "reliquary", "rosewindow", "gilded", "emerald", "frost", "o
 MATERIALS = ["plastic", "glass", "metal", "pearl", "stone", "wood", "design"]
 EFFECTS = ["none", "sparkles", "fire", "frost", "arcane", "shadow", "glow", "aura", "spark", "embers", "wisp", "holy", "charge", "notes", "ion"]
 FONTS = ["classic", "bold", "runic", "script", "glow", "metal", "engrave"]
+INCLUSIONS = ["crystal", "nebula", "ember", "goldleaf", "kraken", "shards"]
 # The Dice window's own groups; a pack's "group" naming one of them joins it, any other name is a group of its own.
 GROUPS = ["Cores", "Relics", "Wilds", "Classes", "Worlds", "Maelstrom"]
 PICTURE_TYPES = {".png", ".webp", ".jpg", ".jpeg"}
@@ -150,19 +151,33 @@ def check(folder):
                 errors.append(f"{label}: \"{key}\" must be a colour #rrggbb.")
         if "accent" in item and not HEX.match(str(item["accent"])):
             errors.append(f"{label}: \"accent\" must be a colour #rrggbb.")
-        for key, allowed in (("material", MATERIALS), ("effect", EFFECTS), ("font", FONTS)):
+        for key, allowed in (("material", MATERIALS), ("effect", EFFECTS), ("font", FONTS), ("inclusion", INCLUSIONS)):
             if key in item and item[key] not in allowed:
                 errors.append(f"{label}: \"{key}\" \"{item[key]}\" is not one of {', '.join(allowed)}.")
         for key in ("pips", "crit"):
             if key in item and not isinstance(item[key], bool):
                 errors.append(f"{label}: \"{key}\" must be true or false.")
-        known = {"name", "family", "theme", "body", "ink", "accent", "material", "effect", "font", "pips", "crit", "texture", "glow"}
+        known = {"name", "family", "theme", "body", "ink", "accent", "material", "effect", "font", "inclusion", "pips", "crit", "texture", "glow", "dieColors"}
+        if "inclusion" in item and item.get("material") != "glass":
+            warnings.append(f"{label}: \"inclusion\" \"{item['inclusion']}\" is meant to be seen inside translucent \"material\": \"glass\" dice.")
+        if "inclusion" in item and "texture" in item:
+            warnings.append(f"{label}: an opaque \"texture\" hides the 3D \"{item['inclusion']}\" inside; use \"theme\": \"classic\" with \"material\": \"glass\" so the interior is clear.")
         if "family" in item and (not isinstance(item["family"], str) or not item["family"].strip() or len(item["family"]) > 40):
             errors.append(f"{label}: \"family\" must be a name of up to 40 characters.")
         for key in item:
             if key not in known:
                 errors.append(f"{label}: \"{key}\" is not a set field (Maelstrom ignores it).")
         ink_ok = HEX.match(str(item.get("ink", "")))
+        if "dieColors" in item:
+            colors = item["dieColors"]
+            if not isinstance(colors, dict) or not colors:
+                errors.append(f"{label}: dieColors must map die types to body colours.")
+            else:
+                for kind, tint in colors.items():
+                    if kind not in ("d4", "d6", "d8", "d10", "d12", "d20", "d100") or not isinstance(tint, str) or not HEX.fullmatch(tint):
+                        errors.append(f"{label}: invalid dieColors entry {kind}: {tint}.")
+                    elif ink_ok and "texture" not in item and contrast(rgb(item["ink"]), rgb(tint)) < 3:
+                        errors.append(f"{label}: the {kind} colour is too close to its ink (needs 3:1).")
         if "texture" in item:
             if "theme" in item:
                 errors.append(f"{label}: give a \"texture\" or a \"theme\", not both.")
@@ -245,7 +260,9 @@ def proof(folder, out):
                 start = (texture.size[0] - size) // 2
                 face = texture.crop((start, start, start + size, start + size)).resize((cell, cell))
             else:
-                face = Image.new("RGB", (cell, cell), body)
+                colors = item.get("dieColors")
+                tint = colors.get("d" + number) if isinstance(colors, dict) else None
+                face = Image.new("RGB", (cell, cell), rgb(tint) if HEX.fullmatch(str(tint)) else body)
             mask = Image.new("L", (cell, cell), 0)
             if shape == "square":
                 ImageDraw.Draw(mask).rounded_rectangle((4, 4, cell - 4, cell - 4), radius=22, fill=255)

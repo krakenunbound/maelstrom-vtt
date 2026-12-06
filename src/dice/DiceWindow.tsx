@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } fro
 import type { Session } from "../session/useSession";
 import { dicePacks } from "./dicePacks";
 import type { DiceKind } from "./models";
-import { characterDice, DESIGNS, DICE_LOOK_DRAG, diceStore, EFFECTS, FONTS, MATERIALS, PRESETS, SET_GROUPS, type DiceLook, type DiceSet } from "./diceStore";
+import { characterDice, DIE_COLOR_KEYS, sameDiceLook as sameLook, DESIGNS, DICE_LOOK_DRAG, diceStore, EFFECTS, FONTS, MATERIALS, PRESETS, SET_GROUPS, type DiceLook, type DiceSet } from "./diceStore";
 import { dicePerf, type DiceQuality } from "./perf";
 import { SettingRow, Toggle } from "../ui/SettingsParts";
 
@@ -22,10 +22,7 @@ const TRAY_DICE = [20, 12, 10, 8, 6, 4, 100];
 
 // A preset is the whole look: pips only where it has them (not left over from the set before).
 // (and its picture only where it has one).
-const lookOf = ({ name: _name, family: _family, ...look }: { name: string; family?: string } & DiceLook): DiceLook => ({ ...look, pips: Boolean(look.pips), texture: look.texture, glowTexture: look.glowTexture });
-function sameLook(a: DiceLook, b: DiceLook) {
-  return (["theme", "body", "ink", "accent", "material", "effect", "font", "texture", "glowTexture"] as const).every((key) => a[key] === b[key]) && Boolean(a.pips) === Boolean(b.pips);
-}
+const lookOf = ({ name: _name, family: _family, ...look }: { name: string; family?: string } & DiceLook): DiceLook => ({ ...look, pips: Boolean(look.pips), texture: look.texture, glowTexture: look.glowTexture, dieColors: look.dieColors, inclusion: look.inclusion });
 // Kraken's sets, then each dice pack's (a group of its own).
 type Shown = { name: string; family?: string } & DiceLook;
 const nameIn = (all: Shown[], look: DiceLook) => all.find((preset) => sameLook(look, preset))?.name ?? null;
@@ -122,7 +119,13 @@ export function DiceWindow({ session }: { session: Session }) {
     const picture = (patch.theme ?? look.theme) === "picture";
     const texture = picture ? ("texture" in patch ? patch.texture : look.texture) : undefined;
     const glowTexture = picture ? ("glowTexture" in patch ? patch.glowTexture : look.glowTexture) : undefined;
-    if (character) saveCharacter({ [charSet]: { ...look, ...patch, texture: texture ?? null, glowTexture: glowTexture ?? null } });
+    if (character) {
+      // Character record updates merge nested keys. Clear missing overrides on a preset switch.
+      const colors = "dieColors" in patch ? patch.dieColors : look.dieColors;
+      const dieColors = colors ? Object.fromEntries(DIE_COLOR_KEYS.map((key) => [key, colors[key] ?? null])) : null;
+      const inclusion = "inclusion" in patch ? (patch.inclusion ?? null) : (look.inclusion ?? null);
+      saveCharacter({ [charSet]: { ...look, ...patch, dieColors, inclusion, texture: texture ?? null, glowTexture: glowTexture ?? null } });
+    }
     else diceStore.update({ [editing]: { ...patch, texture, glowTexture } });
   };
   const following = character ? own === null : editing !== "look" && own === null;
@@ -236,7 +239,7 @@ export function DiceWindow({ session }: { session: Session }) {
         <h3>{character ? `${character.name}'s ${charSet === "damage" ? "damage dice" : "dice"}` : editing === "npc" ? "NPC dice" : editing === "damage" ? "Damage dice" : "Active dice set"}</h3>
         <div className="active-body">
           <Suspense fallback={<div className="dice-preview" />}>
-            <DicePreview key={packRev} look={look} kind={previewKind} />
+            <DicePreview key={packRev} look={look} kind={previewKind === "d100" && look.dieColors ? "d100tens" : previewKind} />
           </Suspense>
           <div className="active-words">
             <strong data-active-set={name ?? "custom"}>{name ?? "Your own set"}</strong>

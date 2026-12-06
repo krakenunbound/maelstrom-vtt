@@ -1,3 +1,4 @@
+import type { DieColors as DiePalette } from "../dice/diceStore";
 import { useId } from "react";
 // Line icons for the sidebar, windows and chat (24 x 24, drawn with currentColor).
 const PATHS: Record<string, string> = {
@@ -155,10 +156,12 @@ export function Icon({ name, size = 18, title }: { name: keyof typeof PATHS | st
 
 // A die's outline for the dice tray and roll cards, by its number of sides.
 // A set's colours for a die icon: its body shading into its accent, numbers in its ink.
-export type DieColors = { body: string; ink: string; accent?: string; material?: string };
+export type DieColors = { body: string; ink: string; accent?: string; material?: string; dieColors?: DiePalette };
 
 export function DieShape({ sides, size = 26, label, look }: { sides: number; size?: number; label?: string | number; look?: DieColors }) {
   const id = `die${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const paletteSides = sides === 2 || sides === 3 ? 6 : sides;
+  const body = look?.dieColors?.[`d${paletteSides}` as keyof DiePalette] ?? look?.body;
   const shape: Record<number, string> = {
     4: "12,2.5 22,20.5 2,20.5",
     6: "4,4 20,4 20,20 4,20",
@@ -172,13 +175,13 @@ export function DieShape({ sides, size = 26, label, look }: { sides: number; siz
       {look ? (
         <defs>
           <linearGradient id={`${id}-body`} x1="0.15" y1="0" x2="0.85" y2="1">
-            <stop offset="0" stopColor={look.material === "metal" || look.material === "glass" ? "#ffffff" : look.body} stopOpacity={look.material === "metal" || look.material === "glass" ? 0.55 : 1} />
-            <stop offset="0.18" stopColor={look.body} />
-            <stop offset="1" stopColor={look.accent && look.accent !== look.body ? look.accent : look.body} stopOpacity={look.material === "glass" ? 0.75 : 1} />
+            <stop offset="0" stopColor={look.material === "metal" || look.material === "glass" ? "#ffffff" : body} stopOpacity={look.material === "metal" || look.material === "glass" ? 0.55 : 1} />
+            <stop offset="0.18" stopColor={body} />
+            <stop offset="1" stopColor={look.accent && look.accent !== body ? look.accent : body} stopOpacity={look.material === "glass" ? 0.75 : 1} />
           </linearGradient>
         </defs>
       ) : null}
-      <polygon points={shape[sides] ?? shape[20]} style={look ? { fill: `url(#${id}-body)` } : undefined} />
+      <polygon points={shape[sides === 100 ? 10 : sides] ?? shape[20]} style={look ? { fill: `url(#${id}-body)` } : undefined} />
       {label !== undefined ? (
         <text x="12" y={sides === 4 ? 16.5 : 13} textAnchor="middle" dominantBaseline="middle" style={look ? { fill: look.ink } : undefined}>
           {label}

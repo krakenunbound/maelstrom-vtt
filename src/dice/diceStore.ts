@@ -19,7 +19,17 @@ export type DiceEffect = "none" | "sparkles" | "fire" | "frost" | "arcane" | "sh
 export type DiceFont = "classic" | "bold" | "runic" | "script" | "glow" | "metal" | "engrave";
 // accent: the second colour of two-colour designs. crit: a natural 20 bursts gold, a 1 red.
 // pips: a d6 shows pips, not numbers.
-export type DiceLook = { theme: DiceTheme; body: string; ink: string; accent: string; material: DiceMaterial; effect: DiceEffect; font: DiceFont; crit: boolean; pips?: boolean; texture?: string; glowTexture?: string };
+export const DIE_COLOR_KEYS = ["d4", "d6", "d8", "d10", "d12", "d20", "d100"] as const;
+export type DieColors = Partial<Record<(typeof DIE_COLOR_KEYS)[number], string>>;
+export const DICE_INCLUSIONS = ["crystal", "nebula", "ember", "goldleaf", "kraken", "shards"] as const;
+export type DiceInclusion = (typeof DICE_INCLUSIONS)[number];
+export type DiceLook = { dieColors?: DieColors; inclusion?: DiceInclusion; theme: DiceTheme; body: string; ink: string; accent: string; material: DiceMaterial; effect: DiceEffect; font: DiceFont; crit: boolean; pips?: boolean; texture?: string; glowTexture?: string };
+
+export function sameDiceLook(a: DiceLook, b: DiceLook) {
+  return (["theme", "body", "ink", "accent", "material", "effect", "font", "texture", "glowTexture", "inclusion"] as const).every((key) => a[key] === b[key])
+    && Boolean(a.pips) === Boolean(b.pips) && a.crit === b.crit
+    && DIE_COLOR_KEYS.every((key) => a.dieColors?.[key] === b.dieColors?.[key]);
+}
 
 export const DESIGNS: { id: DiceTheme; name: string }[] = [
   { id: "classic", name: "Solid" },

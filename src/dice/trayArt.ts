@@ -23,6 +23,14 @@ const KINDS: Record<number, { kind: ShapeKind; face: string }> = {
 
 const MAX_CACHE = 512;
 const cache = new Map<string, string>();
+let lastPackVersion = dicePacks.version();
+dicePacks.subscribe(() => {
+  const version = dicePacks.version();
+  if (version !== lastPackVersion) {
+    lastPackVersion = version;
+    cache.clear();
+  }
+});
 function getCache(key: string): string | undefined {
   const value = cache.get(key);
   if (value !== undefined) {

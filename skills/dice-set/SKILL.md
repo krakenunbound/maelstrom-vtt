@@ -175,6 +175,8 @@ A set:
 | `material` | no | how the dice take the light: `plastic` (default), `glass`, `metal`, `pearl`, `stone`, `wood`, `design` (a crafted design's own finish) |
 | `effect` | no | what trails the dice as they roll: `none`, `sparkles`, `fire`, `frost`, `arcane`, `shadow`, `glow`, `aura`, `spark`, `embers`, `wisp`, `holy`, `charge`, `notes`, `ion` |
 | `font` | no | the numbers' lettering: `classic`, `bold`, `runic`, `script`, `glow`, `metal`, `engrave` |
+| `inclusion` | no | real 3D objects suspended *inside* translucent `"material": "glass"` dice (tinted by `accent`, viewed through clear facets — never fake this with a surface `texture`): `crystal` (glowing faceted inner shard), `nebula` (swirling 3D cosmic cloud + starlight motes), `ember` (molten core + floating fire sparks), `goldleaf` (drifting metallic foil flakes), `kraken` (coiled abyssal tentacle core + bioluminescent pearls), `shards` (floating jewel prisms) |
+| `dieColors` | no | Per-shape body colours. Example: `"dieColors": {"d4":"#e7bf21","d6":"#df552b","d8":"#20956a","d10":"#9562ad","d12":"#399ace","d20":"#e5d8b7","d100":"#ce91bd"}`. Choose the set once to use all its colours together. Use any subset of these seven keys. Each value is a six-digit hex colour. Omitted shapes use the usual set finish. The percentile units die uses `d10` and the tens die uses `d100`; without a tens override the roll keeps its usual lighter shade. A d2, d3 or Fate die drawn as a cube uses `d6`. A texture may cover the body colour. Older builds ignore this field and use `body`. |
 | `pips` | no | `true`: a d6 shows dots instead of numbers |
 | `crit` | no | `false`: no gold flare on a natural 20 nor red one on a 1 (on by default) |
 
@@ -237,9 +239,22 @@ set should shine.
   gilt numbers; `glow` for magic, neon and ghosts; `script` for elegant;
   `bold` for loud and modern; `classic` when unsure.
 - **Material**: `stone` (matte; bone, rock, earth), `wood`, `metal` (shines;
-  armour, coins, machines), `glass` (light comes through; gems, ice, potions),
-  `pearl` (shimmer; shells, the fey), `plastic` (resin dice). Crafted designs
-  use `design`.
+  armour, coins, machines), `glass` (genuinely translucent cut crystal & gemstone
+  glass — rich jewel colours like deep emerald `#0d6b34`, ruby `#9a1228`,
+  sapphire `#1240a8`, amethyst `#5e209e`, amber `#b86c10` or water-clear `#eaf4ff`
+  all stay see-through with crisp facet reflections; pair with `"theme": "classic"`
+  and bright gold/white/high-contrast `ink`, NEVER cover clear glass with an opaque
+  `texture`), `pearl` (shimmer; shells, the fey), `plastic` (resin dice). Crafted
+  designs use `design`.
+- **Glass dice with stuff inside**: use `"theme": "classic"`, `"material": "glass"`,
+  and `"inclusion"` (`crystal`, `nebula`, `ember`, `goldleaf`, `kraken`, or
+  `shards`), setting `accent` to the inner object's main colour and `body` to the
+  outer glass tint. Never fake "stuff inside glass" by painting flat 2D lines onto
+  an opaque surface `texture`.
+- **Metal dice**: use rich sculpted seamless metal textures (generated with an image
+  model, not crude 2D geometric lines drawn in a script), `"material": "metal"`, and
+  `"font": "metal"` or `"engrave"`. Leave `glow` out on plain metal dice unless the
+  metal is meant to emit neon/magical light.
 - **Effect**: `shadow`, `wisp` for undead and horror; `fire`, `embers` for
   flame; `frost` for ice; `arcane`, `aura`, `glow` for magic; `holy` for the
   divine; `sparkles` for the fey and festive; `spark`, `charge`, `ion` for
@@ -300,10 +315,11 @@ finds the folder). In Maelstrom, the **Dice packs folder** button in the Dice
 window (the GM's, in the app) opens it. Copy the file in with the file
 manager. Do not unpack it.
 
-**Seeing it.** Maelstrom reads the Dice folder again within about 10 seconds,
-but each seat fetches the list of packs only when it joins the table. So after
-a new pack goes in: leave the table and host it again (the GM), and players
-reload their page. Then, for the GM and every player:
+**Seeing it.** Put the `.kpack` in the Dice folder, then click **Refresh dice**
+beside **Dice packs folder** in Settings → Dice: Maelstrom immediately re-scans the
+folder, clears cached pack textures, updates your 3D preview and tray, and notifies
+connected players live — no need to leave or restart the table. (Older builds load
+new packs on the next host/rejoin.) Then, for the GM and every player:
 
 - The pack's sets are in the **Dice** window, under **Dice sets**, in the
   group the pack's `group` names (one of Maelstrom's, such as `Classes`, or a
@@ -370,6 +386,7 @@ DESIGNS = ["aether", "reliquary", "rosewindow", "gilded", "emerald", "frost", "o
 MATERIALS = ["plastic", "glass", "metal", "pearl", "stone", "wood", "design"]
 EFFECTS = ["none", "sparkles", "fire", "frost", "arcane", "shadow", "glow", "aura", "spark", "embers", "wisp", "holy", "charge", "notes", "ion"]
 FONTS = ["classic", "bold", "runic", "script", "glow", "metal", "engrave"]
+INCLUSIONS = ["crystal", "nebula", "ember", "goldleaf", "kraken", "shards"]
 # The Dice window's own groups; a pack's "group" naming one of them joins it, any other name is a group of its own.
 GROUPS = ["Cores", "Relics", "Wilds", "Classes", "Worlds", "Maelstrom"]
 PICTURE_TYPES = {".png", ".webp", ".jpg", ".jpeg"}
@@ -492,19 +509,33 @@ def check(folder):
                 errors.append(f"{label}: \"{key}\" must be a colour #rrggbb.")
         if "accent" in item and not HEX.match(str(item["accent"])):
             errors.append(f"{label}: \"accent\" must be a colour #rrggbb.")
-        for key, allowed in (("material", MATERIALS), ("effect", EFFECTS), ("font", FONTS)):
+        for key, allowed in (("material", MATERIALS), ("effect", EFFECTS), ("font", FONTS), ("inclusion", INCLUSIONS)):
             if key in item and item[key] not in allowed:
                 errors.append(f"{label}: \"{key}\" \"{item[key]}\" is not one of {', '.join(allowed)}.")
         for key in ("pips", "crit"):
             if key in item and not isinstance(item[key], bool):
                 errors.append(f"{label}: \"{key}\" must be true or false.")
-        known = {"name", "family", "theme", "body", "ink", "accent", "material", "effect", "font", "pips", "crit", "texture", "glow"}
+        known = {"name", "family", "theme", "body", "ink", "accent", "material", "effect", "font", "inclusion", "pips", "crit", "texture", "glow", "dieColors"}
+        if "inclusion" in item and item.get("material") != "glass":
+            warnings.append(f"{label}: \"inclusion\" \"{item['inclusion']}\" is meant to be seen inside translucent \"material\": \"glass\" dice.")
+        if "inclusion" in item and "texture" in item:
+            warnings.append(f"{label}: an opaque \"texture\" hides the 3D \"{item['inclusion']}\" inside; use \"theme\": \"classic\" with \"material\": \"glass\" so the interior is clear.")
         if "family" in item and (not isinstance(item["family"], str) or not item["family"].strip() or len(item["family"]) > 40):
             errors.append(f"{label}: \"family\" must be a name of up to 40 characters.")
         for key in item:
             if key not in known:
                 errors.append(f"{label}: \"{key}\" is not a set field (Maelstrom ignores it).")
         ink_ok = HEX.match(str(item.get("ink", "")))
+        if "dieColors" in item:
+            colors = item["dieColors"]
+            if not isinstance(colors, dict) or not colors:
+                errors.append(f"{label}: dieColors must map die types to body colours.")
+            else:
+                for kind, tint in colors.items():
+                    if kind not in ("d4", "d6", "d8", "d10", "d12", "d20", "d100") or not isinstance(tint, str) or not HEX.fullmatch(tint):
+                        errors.append(f"{label}: invalid dieColors entry {kind}: {tint}.")
+                    elif ink_ok and "texture" not in item and contrast(rgb(item["ink"]), rgb(tint)) < 3:
+                        errors.append(f"{label}: the {kind} colour is too close to its ink (needs 3:1).")
         if "texture" in item:
             if "theme" in item:
                 errors.append(f"{label}: give a \"texture\" or a \"theme\", not both.")
@@ -587,7 +618,9 @@ def proof(folder, out):
                 start = (texture.size[0] - size) // 2
                 face = texture.crop((start, start, start + size, start + size)).resize((cell, cell))
             else:
-                face = Image.new("RGB", (cell, cell), body)
+                colors = item.get("dieColors")
+                tint = colors.get("d" + number) if isinstance(colors, dict) else None
+                face = Image.new("RGB", (cell, cell), rgb(tint) if HEX.fullmatch(str(tint)) else body)
             mask = Image.new("L", (cell, cell), 0)
             if shape == "square":
                 ImageDraw.Draw(mask).rounded_rectangle((4, 4, cell - 4, cell - 4), radius=22, fill=255)

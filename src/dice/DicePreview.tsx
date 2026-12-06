@@ -4,7 +4,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import type { DiceLook } from "./diceStore";
 import { createEffects } from "./effects";
 import { reducedMotion } from "../ui/accessibility";
-import { buildDie, model, type ShapeKind } from "./models";
+import { buildDie, model, pulseDice, type ShapeKind } from "./models";
 
 // The dice settings' preview: a die (a d20 unless another is picked) in the chosen look, tumbling on a small
 // loop so its effect trails behind it; now and then it lands on a 20 and
@@ -75,6 +75,7 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
       if (die) {
         die.position.set(Math.cos(t * 1.4) * 0.75, 0.15 + Math.abs(Math.sin(t * 2.8)) * 0.25, Math.sin(t * 1.4) * 0.45);
         die.rotation.set(t * 1.9, t * 1.3, t * 0.7);
+        pulseDice(die, t);
         effects.emit(lookRef.current.effect, die.position.x, die.position.y, die.position.z, die.position.distanceTo(last) * 1.6);
         last.copy(die.position);
         if (lookRef.current.crit !== false && now - flaredAt > 6000 && !reducedMotion()) {
@@ -100,7 +101,7 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
 
   useEffect(() => {
     rebuild.current();
-  }, [kind, look.theme, look.body, look.ink, look.accent, look.material, look.effect, look.font, look.texture, look.glowTexture, look.pips]);
+  }, [kind, look.theme, look.body, look.ink, look.accent, look.material, look.effect, look.font, look.texture, look.glowTexture, look.pips, look.dieColors, look.inclusion]);
 
   return <div className="dice-preview" ref={host} aria-hidden="true" />;
 }
