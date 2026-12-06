@@ -2,6 +2,7 @@
 // A GM's Maelstrom app that ticked "List this game" checks in every few minutes; the list shows the games
 // seen lately whose port answers. The list only points at tables: players connect straight to the GM.
 import { connect } from "cloudflare:sockets";
+export { TableRelay } from "./relay.js";
 
 const ONLINE_MS = 7 * 60 * 1000; // the app checks in every 3 minutes
 const KEEP_MS = 60 * 24 * 60 * 60 * 1000; // a listing not seen for 60 days is deleted
@@ -56,14 +57,17 @@ async function checkin(request, env) {
   if (!ID.test(id) || key.length < 24 || key.length > 128) return json({ error: "Bad listing id or key." }, 400);
   if (!Number.isInteger(port) || port < 1 || port > 65535 || port === 25) return json({ error: "Bad port." }, 400);
   const ip = request.headers.get("cf-connecting-ip") ?? "";
-  if (!isV4(ip)) return json({ error: "Listing needs an IPv4 address." }, 400);
+  const wantRelay = Boolean(body.relay && env.TABLE_RELAY);
+  if (!wantRelay && !isV4(ip)) return json({ error: "Listing needs an IPv4 address." }, 400);
   const keyHash = await sha256(key);
   const now = Date.now();
   const existing = await env.LOBBY.prepare("SELECT key_hash, first_seen FROM games WHERE id = ?").bind(id).first();
   if (existing && existing.key_hash !== keyHash) return json({ error: "This listing belongs to another app." }, 403);
-  const others = await env.LOBBY.prepare("SELECT COUNT(*) AS n FROM games WHERE ip = ? AND id != ? AND last_seen > ?").bind(ip, id, now - ONLINE_MS).first();
+  const ipKey = ip || "relay";
+  const others = await env.LOBBY.prepare("SELECT COUNT(*) AS n FROM games WHERE ip = ? AND id != ? AND last_seen > ?").bind(ipKey, id, now - ONLINE_MS).first();
   if ((others?.n ?? 0) >= PER_ADDRESS) return json({ error: "Too many games listed from this address." }, 429);
-  const open = await reachable(ip, port);
+  const relayOpen = wantRelay ? await env.TABLE_RELAY.getByName(id).isHostConnected() : false;
+  const open = relayOpen || (isV4(ip) ? await reachable(ip, port) : false);
   const row = {
     gm: text(body.gm, 24) || "GM",
     campaign: text(body.campaign, 60) || "Untitled",
@@ -77,9 +81,15 @@ async function checkin(request, env) {
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12)
      ON CONFLICT(id) DO UPDATE SET gm = ?3, campaign = ?4, ruleset = ?5, locked = ?6, players = ?7, ip = ?8, port = ?9, version = ?10, reachable = ?11, last_seen = ?12`,
   )
-    .bind(id, keyHash, row.gm, row.campaign, row.ruleset, row.locked, row.players, ip, port, row.version, open ? 1 : 0, now)
+    .bind(id, keyHash, row.gm, row.campaign, row.ruleset, row.locked, row.players, ipKey, port, row.version, open ? 1 : 0, now)
     .run();
-  return json({ ok: true, reachable: open, address: `${ip}:${port}` });
+  const origin = new URL(request.url).origin;
+  return json({
+    ok: true,
+    reachable: open,
+    relay: relayOpen,
+    address: relayOpen ? `${origin}/t/${id}/` : `${ip}:${port}`,
+  });
 }
 
 async function close(request, env) {
@@ -122,7 +132,25 @@ async function join(url, env) {
   if (!ID.test(id)) return json({ error: "Bad request." }, 400);
   const row = await env.LOBBY.prepare("SELECT ip, port, last_seen FROM games WHERE id = ?").bind(id).first();
   if (!row || row.last_seen <= Date.now() - ONLINE_MS) return json({ error: "That game is not being hosted now." }, 404);
+  const relayOpen = env.TABLE_RELAY ? await env.TABLE_RELAY.getByName(id).isHostConnected() : false;
+  if (relayOpen) {
+    return json({ relay: true, url: `${url.origin}/t/${id}/`, address: `${url.origin}/t/${id}`, port: 443 });
+  }
   return json({ url: `http://${row.ip}:${row.port}/`, address: row.ip, port: row.port });
+}
+
+// Host connects its outbound cloud relay tunnel (zero port forwarding required).
+async function relayHost(request, url, env) {
+  if (!env.TABLE_RELAY) return json({ error: "Cloud relay is not enabled." }, 503);
+  const id = url.searchParams.get("id") ?? "";
+  const key = url.searchParams.get("key") ?? "";
+  if (!ID.test(id) || key.length < 24 || key.length > 128) return json({ error: "Bad relay id or key." }, 400);
+  const keyHash = await sha256(key);
+  const existing = await env.LOBBY.prepare("SELECT key_hash FROM games WHERE id = ?").bind(id).first();
+  if (existing && existing.key_hash !== keyHash) return json({ error: "This table id belongs to another app." }, 403);
+  const headers = new Headers(request.headers);
+  headers.set("x-relay-role", "host");
+  return env.TABLE_RELAY.getByName(id).fetch(new Request(request, { headers }));
 }
 
 export default {
@@ -130,9 +158,27 @@ export default {
     const url = new URL(request.url);
     // One address for the list, so a player's history (kept by the browser per site) is not split in two.
     if (url.hostname === "www.maelstromvtt.com") return Response.redirect(`https://maelstromvtt.com${url.pathname}${url.search}`, 301);
+
+    // Cloud-relayed player tables: /t/<id>/*
+    const relayMatch = /^\/t\/([A-Za-z0-9_-]{16,40})(\/.*)?$/.exec(url.pathname);
+    if (relayMatch) {
+      const id = relayMatch[1];
+      const rest = relayMatch[2];
+      // Ensure trailing slash on the table root so relative Vite assets (./assets/...) resolve under /t/<id>/.
+      if (!rest && request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
+        return Response.redirect(`${url.origin}/t/${id}/${url.search}`, 302);
+      }
+      const subPath = (rest || "/") + url.search;
+      const headers = new Headers(request.headers);
+      headers.set("x-relay-role", "player");
+      headers.set("x-relay-path", subPath);
+      return env.TABLE_RELAY.getByName(id).fetch(new Request(request, { headers }));
+    }
+
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     const route = `${request.method} ${url.pathname}`;
     try {
+      if (route === "GET /api/relay/host") return await relayHost(request, url, env);
       if (route === "POST /api/lobby/checkin") return await checkin(request, env);
       if (route === "POST /api/lobby/close") return await close(request, env);
       if (route === "GET /api/lobby/games") return await games(env);

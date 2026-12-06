@@ -491,7 +491,25 @@ function keepSignIn(table: string, signIn: SignIn) {
   }
 }
 
+function relayTarget(raw: string): { httpOrigin: string; wsUrl: string; label: string } | null {
+  const trimmed = raw.trim();
+  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : /^[^/\s]+\/t\/[A-Za-z0-9_-]{16,40}(?:\/|$)/.test(trimmed) ? `https://${trimmed}` : "";
+  if (!withProto) return null;
+  try {
+    const u = new URL(withProto);
+    const m = /^(\/t\/[A-Za-z0-9_-]{16,40})(?:\/|$)/.exec(u.pathname);
+    if (!m) return null;
+    const httpOrigin = `${u.origin}${m[1]}`;
+    const wsOrigin = httpOrigin.replace(/^https:/i, "wss:").replace(/^http:/i, "ws:");
+    return { httpOrigin, wsUrl: `${wsOrigin}/ws`, label: `${u.host}${m[1]}` };
+  } catch {
+    return null;
+  }
+}
+
 function endpoint(address: string, port: number, scheme: "ws" | "http"): string {
+  const relay = relayTarget(address);
+  if (relay) return scheme === "ws" ? relay.wsUrl : relay.httpOrigin;
   const secure = typeof window !== "undefined" && window.location.protocol === "https:" && address !== "127.0.0.1" && address !== "localhost" && address !== "::1";
   const proto = secure ? `${scheme}s` : scheme;
   const host = address.includes(":") && !address.startsWith("[") ? `[${address}]` : address;
@@ -499,6 +517,8 @@ function endpoint(address: string, port: number, scheme: "ws" | "http"): string 
 }
 
 export function cleanAddress(value: string): string {
+  const relay = relayTarget(value);
+  if (relay) return relay.httpOrigin;
   return value
     .trim()
     .replace(/^wss?:\/\//i, "")
@@ -1238,18 +1258,20 @@ export function useSession() {
       setConnecting(true);
       setError(null);
       try {
+        const relay = relayTarget(input.address);
         const address = cleanAddress(input.address);
-        checkPort(input.port);
+        if (!relay) checkPort(input.port);
         if (!address) throw new Error("Enter the DM's address.");
+        const tableKey = relay ? relay.httpOrigin : `${address}:${input.port}`;
         // This browser's sign-in at that table, when it is the same name.
-        const kept = savedSignIn(`${address}:${input.port}`);
+        const kept = savedSignIn(tableKey);
         const token = kept && kept.name.toLowerCase() === input.name.trim().toLowerCase() ? kept.token : "";
         const account = input.accountPassword || token ? { ...(input.accountPassword ? { password: input.accountPassword } : {}), ...(token ? { token } : {}) } : undefined;
-        const hostToken = (address === "127.0.0.1" || address === "localhost") ? new URLSearchParams(window.location.search).get("hostToken") || undefined : undefined;
+        const hostToken = !relay && (address === "127.0.0.1" || address === "localhost") ? new URLSearchParams(window.location.search).get("hostToken") || undefined : undefined;
         await connect(
           endpoint(address, input.port, "ws"),
           { name: input.name, password: input.password, ...(hostToken ? { hostToken } : {}), account },
-          `${address}:${input.port}`,
+          tableKey,
           endpoint(address, input.port, "http"),
         );
         return true;

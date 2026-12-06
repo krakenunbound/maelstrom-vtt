@@ -119,6 +119,7 @@ function startListing({ id, key, listing }) {
     // The first check-in's answer.
     ready,
     status: () => status,
+    refresh: () => void beat(),
     async stop() {
       stopped = true;
       clearInterval(timer);

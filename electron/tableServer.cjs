@@ -3430,11 +3430,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   };
 
   wss.on("connection", (ws, request) => {
-    const remote = request.socket?.remoteAddress || ws._socket?.remoteAddress || "";
+    const relayed = request.headers?.["x-kraken-relay"] === "1";
+    const remote = relayed ? String(request.headers?.["x-kraken-relay-ip"] || "relay") : (request.socket?.remoteAddress || ws._socket?.remoteAddress || "");
     // A browser joins from this table's own page: another website's page may
     // not open a seat here. (Kraken's own app, joining from its window, is no website.)
     const origin = String(request.headers?.origin ?? "");
-    if (/^https?:/i.test(origin) && !isLoopback(remote)) {
+    if (!relayed && /^https?:/i.test(origin) && !isLoopback(remote)) {
       let host = "";
       try {
         host = new URL(origin).host;

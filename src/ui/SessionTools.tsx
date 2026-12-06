@@ -264,7 +264,11 @@ export function InviteCard({ session }: { session: Session }) {
       {info.upnp ? (
         <p className="upnp-line hint" data-upnp={info.upnp.ok ? "mapped" : "failed"}>
           <Icon name={info.upnp.ok ? "check" : "warning"} size={14} />
-          {info.upnp.ok ? `Your router opened port ${info.port} for the table (${info.upnp.method}); it closes again when you stop.` : info.upnp.error}
+          {info.upnp.ok
+            ? info.upnp.method === "Maelstrom Cloud"
+              ? "Connected via Maelstrom Cloud — players can join from anywhere (no port forwarding needed)."
+              : `Your router opened port ${info.port} for the table (${info.upnp.method}); it closes again when you stop.`
+            : info.upnp.error}
         </p>
       ) : null}
       {listed ? (

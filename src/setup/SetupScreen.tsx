@@ -224,10 +224,12 @@ export function SetupScreen({
   onHost: (input: HostInput) => Promise<unknown>;
   onJoin: (input: JoinInput) => Promise<boolean | void>;
 }) {
-  // Opened in a browser from the host's address: this page is a player's way in.
+  // Opened in a browser from the host's address (direct IP or Maelstrom Cloud /t/<id>/): this page is a player's way in.
   const inBrowser = !window.kraken && window.location.protocol.startsWith("http");
+  const browserRelay = inBrowser ? /^(\/t\/[A-Za-z0-9_-]{16,40})(?:\/|$)/.exec(window.location.pathname)?.[1] ?? "" : "";
+  const browserRelayOrigin = browserRelay ? `${window.location.origin}${browserRelay}` : "";
   // In a browser at the table's own address: whether this browser is signed in there.
-  const browserTable = inBrowser ? `${window.location.hostname}:${window.location.port || (window.location.protocol === "https:" ? "443" : "80")}` : "";
+  const browserTable = inBrowser ? browserRelayOrigin || `${window.location.hostname}:${window.location.port || (window.location.protocol === "https:" ? "443" : "80")}` : "";
   const [signIn, setSignIn] = useState(() => (browserTable ? savedSignIn(browserTable) : null));
   // Home: the two ways in, side by side; then a campaign to run, or a game to join.
   const [mode, setMode] = useState<"home" | "campaigns" | "join">(inBrowser ? "join" : "home");
@@ -732,7 +734,7 @@ export function SetupScreen({
             )}
             {inBrowser ? (
               <>
-                <input type="hidden" name="address" value={window.location.hostname} />
+                <input type="hidden" name="address" value={browserRelayOrigin || window.location.hostname} />
                 <input type="hidden" name="port" value={window.location.port || (window.location.protocol === "https:" ? "443" : "80")} />
               </>
             ) : (
@@ -943,14 +945,9 @@ export function SetupScreen({
                     <label className={cloudOn ? "toggle on" : "toggle"}>
                       <input type="checkbox" name="cloud" checked={cloudOn} onChange={(event) => setCloudOn(event.target.checked)} />
                       <strong>Internet</strong>
-                      <small>Players anywhere: your router's port opened for you, or by hand</small>
+                      <small>Players anywhere via Maelstrom Cloud — no port forwarding needed</small>
                     </label>
                   </div>
-                  {cloudOn ? (
-                    <label className="upnp-toggle hint">
-                      <input type="checkbox" name="upnp" data-action="upnp" checked={upnpOn} onChange={(event) => setUpnpOn(event.target.checked)} /> Open the port on my router by itself (UPnP), and close it when I stop
-                    </label>
-                  ) : null}
                   {cloudOn ? (
                     <label className="upnp-toggle hint">
                       <input type="checkbox" name="listed" data-action="list-game" checked={listOn} onChange={(event) => chooseList(event.target.checked)} /> List this game on maelstromvtt.com, so players can find it (taken off when I stop)

@@ -25,6 +25,7 @@ const packs = require("./packs.cjs");
 const campaigns = require("./campaigns.cjs");
 const { openPort } = require("./portMapping.cjs");
 const lobby = require("./lobby.cjs");
+const relayClient = require("./relayClient.cjs");
 const { startAgentServer } = require("./agent/mcpServer.cjs");
 const assistantModule = require("./assistant.cjs");
 
@@ -536,6 +537,10 @@ async function stopTable() {
   const listed = listing;
   listing = null;
   if (listed) await listed.stop().catch(() => undefined);
+  // Close the outbound cloud relay tunnel.
+  const activeRelay = relay;
+  relay = null;
+  if (activeRelay) await activeRelay.stop().catch(() => undefined);
   // The port opened on the router is closed again.
   const mapping = portMapping;
   portMapping = null;
@@ -547,9 +552,13 @@ let portMapping = null;
 let invite = null;
 // The table's listing on maelstromvtt.com's Find a game list (lobby.cjs), when the GM ticked it.
 let listing = null;
-function inviteFor({ port, password, lan, internet }) {
-  const link = (host) => `http://${host}:${port}/${password ? `#pw=${encodeURIComponent(password)}` : ""}`;
-  return { internet: internet ? link(internet) : "", lan: lan.map(link), local: link("127.0.0.1") };
+// Outbound cloud relay tunnel (relayClient.cjs): internet hosting with zero port forwarding.
+let relay = null;
+function inviteFor({ port, password, lan, internet, relayUrl }) {
+  const frag = password ? `#pw=${encodeURIComponent(password)}` : "";
+  const link = (host) => `http://${host}:${port}/${frag}`;
+  const internetLink = relayUrl ? `${relayUrl.replace(/\/+$/, "")}/${frag}` : internet ? link(internet) : "";
+  return { internet: internetLink, lan: lan.map(link), local: link("127.0.0.1") };
 }
 function plain(error) {
   if (error && error.code === "EADDRINUSE") return "That port is already in use.";
@@ -1284,37 +1293,77 @@ const calls = {
       const gone = () => Object.assign(new Error("Hosting was stopped while the table opened."), { superseded: true });
       const net = await networkSnapshot();
       if (table !== next) throw gone();
-      // Internet play: the port opened on the router by itself (UPnP or NAT-PMP), when the GM asked.
+      // Internet play: connect through Maelstrom Cloud Relay first (outbound HTTPS/WSS — zero port forwarding or UPnP needed!).
+      // Falls back to UPnP direct port mapping only if the cloud relay could not be reached.
       let upnp = null;
-      if (options?.upnp && options?.cloud) {
-        const opening = openPort(info.port);
-        const mapped = await Promise.race([opening, new Promise((resolve) => setTimeout(() => resolve({ ok: false, late: true, error: "The router took too long to answer." }), 9000))]);
+      let relayUrl = "";
+      let relayId = "";
+      let relayKey = "";
+      if (options?.cloud) {
+        const ident = lobby.identity(preferences, savePreference, campaignId);
+        relayId = ident.id;
+        relayKey = ident.key;
+        const startedRelay = relayClient.startRelay({
+          id: relayId,
+          key: relayKey,
+          port: info.port,
+          onConnect: () => listing?.refresh?.(),
+        });
+        const relayReady = await startedRelay.ready;
         if (table !== next) {
-          if (mapped.ok) mapped.remove?.().catch(() => undefined);
-          else if (mapped.late) opening.then((done) => done?.ok && done.remove?.().catch(() => undefined)).catch(() => undefined);
+          await startedRelay.stop().catch(() => undefined);
           throw gone();
         }
-        if (mapped.ok) portMapping = mapped;
-        // The router answered after all, too late: kept while this table is hosted, else closed at once.
-        else if (mapped.late)
-          opening
-            .then((done) => {
-              if (!done?.ok) return;
-              if (table === next && !portMapping) portMapping = done;
-              else done.remove?.().catch(() => undefined);
-            })
-            .catch(() => undefined);
-        upnp = { ok: mapped.ok, method: mapped.method ?? "", external: mapped.external ?? "", error: mapped.error ?? "" };
+        if (relayReady.ok) {
+          relay = startedRelay;
+          relayUrl = startedRelay.url;
+          upnp = { ok: true, method: "Maelstrom Cloud", external: relayUrl, error: "" };
+        } else {
+          relay = startedRelay;
+          if (options?.upnp) {
+            const opening = openPort(info.port);
+            const mapped = await Promise.race([opening, new Promise((resolve) => setTimeout(() => resolve({ ok: false, late: true, error: "The router took too long to answer." }), 9000))]);
+            if (table !== next) {
+              if (mapped.ok) mapped.remove?.().catch(() => undefined);
+              else if (mapped.late) opening.then((done) => done?.ok && done.remove?.().catch(() => undefined)).catch(() => undefined);
+              throw gone();
+            }
+            if (mapped.ok) portMapping = mapped;
+            else if (mapped.late)
+              opening
+                .then((done) => {
+                  if (!done?.ok) return;
+                  if (table === next && !portMapping) portMapping = done;
+                  else done.remove?.().catch(() => undefined);
+                })
+                .catch(() => undefined);
+            upnp = { ok: mapped.ok, method: mapped.method ?? "", external: mapped.external ?? "", error: mapped.error ?? "" };
+          }
+        }
       }
       const externalV4 = net.externalV4 || upnp?.external || "";
-      invite = inviteFor({ port: info.port, password, lan: options?.lan ? info.addresses : [], internet: options?.cloud ? externalV4 : "" });
+      invite = inviteFor({ port: info.port, password, lan: options?.lan ? info.addresses : [], internet: options?.cloud ? externalV4 : "", relayUrl });
       // Find a game: internet tables only; never waited for (the invite card reads how it went).
       let listed = null;
       if (options?.listed && options?.cloud) {
         const campaignName = campaigns.read(campaignFile()).find((item) => item.id === campaignId)?.name ?? "";
         const gm = String(options?.gmName ?? "").trim() || "GM";
-        const { id, key } = lobby.identity(preferences, savePreference, campaignId);
-        listing = lobby.startListing({ id, key, listing: () => ({ gm, campaign: campaignName, ruleset, locked: Boolean(password), players: next.playerCount(), port: info.port, version: VERSION }) });
+        const id = relayId || lobby.identity(preferences, savePreference, campaignId).id;
+        const key = relayKey || lobby.identity(preferences, savePreference, campaignId).key;
+        listing = lobby.startListing({
+          id,
+          key,
+          listing: () => ({
+            gm,
+            campaign: campaignName,
+            ruleset,
+            locked: Boolean(password),
+            players: next.playerCount(),
+            port: info.port,
+            version: VERSION,
+            relay: Boolean(relay?.connected()),
+          }),
+        });
         listed = listing.status();
       }
       return { ...info, v6: net.v6, externalV4, externalV6: net.externalV6, upnp, invite, listed };
@@ -1340,7 +1389,7 @@ const calls = {
       }),
     ),
   // The invite links of the table being hosted (and whether the router opened its port).
-  invite: () => (table && invite ? { ...invite, upnp: portMapping ? { ok: true, method: portMapping.method } : null, listed: listing ? listing.status() : null } : null),
+  invite: () => (table && invite ? { ...invite, upnp: relay?.connected() ? { ok: true, method: "Maelstrom Cloud" } : portMapping ? { ok: true, method: portMapping.method } : null, listed: listing ? listing.status() : null } : null),
   "campaign-view": (id) => {
     const current = requireHosted(id);
     return { view: current.state.view ?? null, hasBundle: Boolean(campaigns.readBundle(campaignFile(), id)) };
