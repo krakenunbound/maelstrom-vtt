@@ -41,7 +41,7 @@ export function md(text) {
     blocks
       .map((block) => {
         const lines = block.split("\n").map((line) => line.trim());
-        if (lines.every((line) => line.startsWith("- "))) return `<list>${lines.map((line) => `<li>${inline(line.slice(2))}</li>`).join("")}</list>`;
+        if (lines.every((line) => /^[-•]\s+/.test(line))) return `<list>${lines.map((line) => `<li>${inline(line.replace(/^[-•]\s+/, ""))}</li>`).join("")}</list>`;
         if (lines.every((line) => /^\d+\. /.test(line))) return `<list>${lines.map((line) => `<li>${inline(line)}</li>`).join("")}</list>`;
         if (lines[0].startsWith("### ")) return `<h>${inline(lines[0].slice(4))}</h>${lines.length > 1 ? `<p>${lines.slice(1).map(inline).join(" ")}</p>` : ""}`;
         if (lines.every((line) => line.startsWith("|"))) {

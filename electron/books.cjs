@@ -1005,7 +1005,7 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
         const picture = { file, caption: String(block.caption ?? ""), scale: Math.min(200, Math.max(10, Number(block.scale) || 100)), name: link?.name ?? String(block.caption ?? "") };
         const side = /left$/.test(type) || align[1] === "left" ? "left" : /right$/.test(type) || align[1] === "right" ? "right" : "";
         if (type === "header") blocks.push({ id: blockId(), kind: "header", text: words(block.text).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() });
-        else if (["dualtext", "dualsidebar", "sidebarleft", "sidebarright"].includes(type) && (words(block.text).trim() || words(block.text2).trim())) blocks.push({ id: blockId(), kind: "twocol", text: words(block.text), html: toHtml(words(block.text), resolve, onMaps), text2: words(block.text2), html2: toHtml(words(block.text2), resolve, onMaps) });
+        else if (["dualtext", "dualsidebar", "sidebarleft", "sidebarright"].includes(type) && words(block.text).trim() && words(block.text2).trim()) blocks.push({ id: blockId(), kind: "twocol", text: words(block.text), html: toHtml(words(block.text), resolve, onMaps), text2: words(block.text2), html2: toHtml(words(block.text2), resolve, onMaps) });
         else if (file && side && words(block.text).trim()) blocks.push({ id: blockId(), kind: "textpic", side, ...picture, text: words(block.text), html: toHtml(words(block.text), resolve, onMaps) });
         else {
           if (file) blocks.push({ id: blockId(), kind: "picture", ...picture, align: align[0] || "center" });

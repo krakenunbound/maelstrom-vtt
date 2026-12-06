@@ -362,7 +362,7 @@ li.empty-state { list-style: none; }
 /* --- Sidebar (FG's desktop dock, on the right) ---------------------------- */
 /* Tools along the top; categories that fold; the arrow at the bottom
    collapses it: 0 icons and names, 1 icons (categories cut to four letters). */
-.sidebar {
+nav.sidebar {
   z-index: 15;
   width: 172px;
   flex: none;
@@ -375,7 +375,7 @@ li.empty-state { list-style: none; }
   min-height: 0;
   transition: width 0.15s ease;
 }
-.sidebar.sidebar-state-1 { width: 58px; }
+nav.sidebar.sidebar-state-1 { width: 58px; }
 .sidebar-tools { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-start; }
 .sidebar-state-1 .sidebar-tools { flex-direction: column; align-items: center; }
 .sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 6px; scrollbar-width: thin; }
@@ -3377,7 +3377,7 @@ label.set-row { cursor: pointer; }
 :is(.book-text, .story-block).framed:is(.green) { background: rgba(70, 105, 70, 0.12); border-color: rgba(108, 143, 90, 0.55); }
 :is(.book-text, .story-block).framed:is(.blue) { background: rgba(50, 85, 120, 0.14); border-color: rgba(79, 126, 168, 0.55); }
 :is(.book-text, .story-block).framed:is(.text1, .text2, .text3, .text4, .text5) { background: rgba(255, 255, 255, 0.025); border-color: var(--line); }
-:is(.book-text, .story-block).framed:is(.sidebar) { background: color-mix(in srgb, var(--panel-2) 85%, var(--brass)); border: 0; border-top: 2px solid var(--brass); border-bottom: 2px solid var(--brass); border-radius: 0; }
+:is(.book-text, .story-block).framed:is(.sidebar) { width: auto; max-width: 100%; display: block; flex: none; z-index: auto; background: color-mix(in srgb, var(--panel-2) 85%, var(--brass)); border: 0; border-top: 2px solid var(--brass); border-bottom: 2px solid var(--brass); border-radius: 0; }
 :is(.book-text, .story-block).framed:is(.note, .yellow) { background: rgba(200, 170, 60, 0.15); border-color: #b99a3c; }
 :is(.book-text, .story-block).framed:is(.warning, .pink) { background: rgba(160, 50, 40, 0.2); border-color: #a8483c; }
 :is(.book-text, .story-block).framed:is(.stone, .grey, .gray) { background: rgba(140, 140, 150, 0.14); border-color: #77777f; }
@@ -3859,7 +3859,7 @@ label.set-row { cursor: pointer; }
   border-bottom: 1px solid var(--panel-edge);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--brass) 22%, transparent);
 }
-:root[data-theme] .sidebar {
+:root[data-theme] nav.sidebar {
   background: linear-gradient(90deg, color-mix(in srgb, var(--panel) 85%, var(--bg)), var(--bar));
   border-left: 1px solid var(--panel-edge);
 }
@@ -3896,7 +3896,7 @@ label.set-row { cursor: pointer; }
   background: var(--panel);
   color: var(--text);
 }
-:root[data-theme="wizards-desk"] .sidebar,
+:root[data-theme="wizards-desk"] nav.sidebar,
 :root[data-theme="wizards-desk"] .quick-slots {
   background-color: var(--panel);
   background-image: repeating-linear-gradient(0deg, rgba(255, 224, 175, 0.03) 0 1px, transparent 1px 14px, rgba(0, 0, 0, 0.14) 14px 15px);
@@ -3906,7 +3906,7 @@ label.set-row { cursor: pointer; }
   border-color: #e0b464;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), 0 0 0 2px #4d331d;
 }
-:root[data-theme="dungeon"] .sidebar,
+:root[data-theme="dungeon"] nav.sidebar,
 :root[data-theme="dungeon"] .quick-slots {
   background-color: var(--panel);
   background-image:
@@ -3923,7 +3923,7 @@ label.set-row { cursor: pointer; }
 :root[data-theme="dungeon"] .portrait-chip .chip-face video {
   border-radius: 7px;
 }
-:root[data-theme="gothic"] .sidebar,
+:root[data-theme="gothic"] nav.sidebar,
 :root[data-theme="gothic"] .quick-slots {
   background-color: var(--panel);
   background-image:
@@ -3935,7 +3935,7 @@ label.set-row { cursor: pointer; }
   border-color: #c94a59;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), 0 0 0 2px #2c1218;
 }
-:root[data-theme="iron"] .sidebar,
+:root[data-theme="iron"] nav.sidebar,
 :root[data-theme="iron"] .quick-slots {
   background-color: var(--panel);
   background-image:
@@ -3954,25 +3954,25 @@ label.set-row { cursor: pointer; }
 :root[data-theme="iron"] .portrait-chip .chip-face video {
   border-radius: 5px;
 }
-:root[data-theme="ember"] .sidebar,
+:root[data-theme="ember"] nav.sidebar,
 :root[data-theme="ember"] .quick-slots {
   background-color: var(--panel);
   background-image: repeating-linear-gradient(0deg, rgba(255, 200, 140, 0.03) 0 2px, transparent 2px 26px);
   border-color: #7c4527;
 }
-:root[data-theme="abyss"] .sidebar,
+:root[data-theme="abyss"] nav.sidebar,
 :root[data-theme="abyss"] .quick-slots {
   background-color: var(--panel);
   background-image: repeating-radial-gradient(circle at 0 0, transparent 0 24px, rgba(79, 209, 197, 0.035) 24px 26px);
   border-color: #27646e;
 }
-:root[data-theme="arcane"] .sidebar,
+:root[data-theme="arcane"] nav.sidebar,
 :root[data-theme="arcane"] .quick-slots {
   background-color: var(--panel);
   background-image: radial-gradient(ellipse at 50% 0%, rgba(181, 140, 245, 0.12), transparent 65%);
   border-color: #634696;
 }
-:root[data-theme="parchment"] .sidebar,
+:root[data-theme="parchment"] nav.sidebar,
 :root[data-theme="parchment"] .quick-slots {
   background-color: var(--panel);
   background-image:

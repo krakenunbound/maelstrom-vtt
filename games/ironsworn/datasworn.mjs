@@ -77,7 +77,7 @@ export function moveRecords(packages, game) {
           rolltype: move.roll_type,
           trigger: plain(move.trigger?.text ?? ""),
           text: md(blocks(move.text)),
-          ...(move.outcomes ? { strong: clean(move.outcomes.strong_hit?.text ?? ""), weak: clean(move.outcomes.weak_hit?.text ?? ""), miss: clean(move.outcomes.miss?.text ?? "") } : {}),
+          ...(move.outcomes ? { strong: clean(move.outcomes.strong_hit?.text ?? "").replace(/\*\*/g, ""), weak: clean(move.outcomes.weak_hit?.text ?? "").replace(/\*\*/g, ""), miss: clean(move.outcomes.miss?.text ?? "").replace(/\*\*/g, "") } : {}),
           options: ids(rollOptions(move)),
           burn: move.allow_momentum_burn ? 1 : 0,
           ...(move.tracks?.category ? { track: move.tracks.category } : {}),
@@ -191,7 +191,8 @@ export function siteRecords() {
         text: md(
           [
             `*${clean(item.summary ?? "")}*`,
-            ...(item.description ? [clean(item.description)] : []),
+            ...(item.description ? ["", clean(item.description)] : []),
+            "",
             "### Features",
             ...(item.features ?? []).map((row) => `- ${row.roll.min}-${row.roll.max}: ${plain(row.text)}`),
             "",
