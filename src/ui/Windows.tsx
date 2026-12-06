@@ -143,6 +143,7 @@ type Manager = {
   focus: (key: string) => void;
   // Tucked away to the tray, and back where it was, in front.
   minimize: (key: string) => void;
+  setTitle: (key: string, title: string) => void;
   restore: (key: string) => void;
   // keep false: where it is shown only (squeezed onto a smaller screen), not where the person put it.
   move: (key: string, placement: Partial<Placement>, keep?: boolean) => void;
@@ -325,6 +326,16 @@ export function WindowProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const setTitle = useCallback((key: string, title: string) => {
+    setWindows((current) => {
+      const idx = current.findIndex((item) => item.key === key);
+      if (idx < 0 || current[idx].title === title) return current;
+      const next = current.slice();
+      next[idx] = { ...current[idx], title };
+      return next;
+    });
+  }, []);
+
   const value = useMemo<Manager>(
     () => ({
       windows,
@@ -337,10 +348,11 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       move,
       popOut,
       dockBack,
+      setTitle,
       popup: (key) => popups.current.get(key),
       isOpen: (kind) => windows.some((item) => item.kind === kind),
     }),
-    [windows, open, toggle, close, focus, minimize, restore, move, popOut, dockBack],
+    [windows, open, toggle, close, focus, minimize, restore, move, popOut, dockBack, setTitle],
   );
   return <WindowContext.Provider value={value}>{children}</WindowContext.Provider>;
 }

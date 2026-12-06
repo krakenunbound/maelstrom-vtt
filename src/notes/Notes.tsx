@@ -159,11 +159,15 @@ export function NoteWindow({ session, id }: { session: Session; id: string }) {
           readOnly={!editable}
           onChange={(event) => {
             typing.current = true;
-            setName(event.target.value);
+            const next = event.target.value;
+            setName(next);
+            windows.setTitle(`note:${id}`, next.trim() || "Note");
           }}
           onBlur={() => {
             typing.current = false;
-            if (name !== record.name) save({ name });
+            const trimmed = name.trim();
+            if (trimmed && trimmed !== record.name) save({ name: trimmed });
+            else if (name !== record.name) save({ name });
           }}
         />
         {gm ? (
