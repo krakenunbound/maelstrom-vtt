@@ -2004,6 +2004,8 @@ textarea.cc-field.tall { min-height: 220px; }
 .light-anim.flicker, .light-anim.torch { animation-name: light-flicker; animation-timing-function: ease-in-out; }
 .light-anim.pulse { animation-name: light-pulse; animation-direction: alternate; }
 .light-anim.flash { animation-name: light-flash; }
+.light-anim.strobe { animation-name: light-strobe; animation-timing-function: steps(2, end); }
+.light-anim.sweep { animation-name: light-sweep; animation-timing-function: linear; }
 /* Foundry's other kinds (a module's maps): a swell, drifting haze, a ghostly fade, twinkling, colour cycling. */
 .light-anim.wave { animation-name: light-wave; animation-direction: alternate; }
 .light-anim.fog { animation-name: light-fog; animation-direction: alternate; }
@@ -2025,6 +2027,8 @@ textarea.cc-field.tall { min-height: 220px; }
 }
 @keyframes light-pulse { from { opacity: 1; transform: scale(1); } to { opacity: 0.65; transform: scale(0.9); } }
 @keyframes light-flash { 0%, 88%, 100% { opacity: 1; } 92% { opacity: 0.15; } }
+@keyframes light-strobe { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.08; } }
+@keyframes light-sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .light-anim { animation: none; } }
 
 /* The DM assistant (GM only) */
@@ -4638,3 +4642,78 @@ label.set-row { cursor: pointer; }
 .me-ambient-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .me-ambient-presets button { padding: 4px 4px; font-size: 0.74rem; border-radius: 5px; border: 1px solid var(--line); background: var(--btn-bg); color: var(--text); cursor: pointer; }
 .me-ambient-presets button.on { background: var(--brass, #e3bd78); border-color: var(--brass, #e3bd78); color: #161412; font-weight: 700; }
+.me-box-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.me-box-head .hint { white-space: nowrap; }
+.me-grow { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.me-grow select { flex: 1; min-width: 0; }
+.me-light-list { display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow-y: auto; }
+.me-light-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid transparent;
+}
+.me-light-row.selected { background: rgba(227, 189, 120, 0.14); border-color: var(--brass, #e3bd78); }
+.me-bulb {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.me-bulb.on { color: #ffd46a; border-color: rgba(255, 212, 106, 0.55); background: rgba(255, 188, 66, 0.16); }
+.me-bulb.off { color: #7e8797; opacity: 0.72; }
+.me-bulb:hover { opacity: 1; }
+.me-light-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 4px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.me-light-swatch { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.me-light-info { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.me-light-info strong { font-size: 0.78rem; color: var(--text, #f4f1ea); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-light-info small { font-size: 0.68rem; color: var(--muted, #b9b0a0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-light-btn {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted, #b9b0a0);
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+.me-light-btn:hover { color: var(--text, #f4f1ea); background: rgba(255, 255, 255, 0.08); }
+.me-light-btn.danger:hover { color: #ff8c7a; background: rgba(220, 60, 48, 0.16); }
+.me-light-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.me-bulb-pill { padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; cursor: pointer; border: 1px solid var(--line); }
+.me-bulb-pill.on { background: rgba(255, 198, 72, 0.2); border-color: #ffd46a; color: #ffe7a0; }
+.me-bulb-pill.off { background: rgba(255, 255, 255, 0.05); color: var(--muted); }
+.me-spacer-btn { margin-left: auto; }

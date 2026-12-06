@@ -30,6 +30,8 @@ const HAZE_SHADER = `
   uniform vec2 uWind;
   uniform vec4 uColor;
   uniform float uIntensity;
+  uniform float uAmount;
+  uniform float uSpeed;
   uniform float uCaustic;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
@@ -65,11 +67,23 @@ const HAZE_SHADER = `
       gl_FragColor = vec4(colour, 0.38 + 0.42 * uIntensity);
       return;
     }
-    vec2 p = world / 520.0 - uWind * uTime * 0.03;
-    float n = fbm(p + fbm(p * 0.7 + uTime * 0.01));
-    float density = smoothstep(0.35, 0.85, n) * uIntensity;
+    vec2 drift = uWind * uTime * (0.04 + 0.22 * uSpeed);
+    vec2 p = world / 420.0 - drift;
+    float warp = fbm(p * 0.75 + uTime * (0.015 + 0.04 * uSpeed));
+    float n = fbm(p + warp * 0.9);
+    float cover = mix(0.62, 0.28, clamp(uAmount, 0.0, 1.0));
+    float density = smoothstep(cover, min(0.95, cover + 0.42), n) * uIntensity;
     if (uColor.a < 0.0) {
-      gl_FragColor = vec4(uColor.rgb, density * -uColor.a);
+      // Clouds: both soft drifting cloud shadows below and translucent wispy clouds overhead.
+      vec2 ps = (world + vec2(95.0, 75.0)) / 420.0 - drift;
+      float ns = fbm(ps + warp * 0.9);
+      float shadow = smoothstep(cover, min(0.95, cover + 0.44), ns) * uIntensity * 0.42;
+      float puff = smoothstep(cover + 0.04, min(0.96, cover + 0.40), n) * uIntensity * 0.56;
+      vec3 cloudCol = mix(vec3(0.76, 0.81, 0.88), vec3(0.96, 0.98, 1.0), smoothstep(0.45, 0.82, n));
+      vec3 shadowCol = vec3(0.04, 0.06, 0.11);
+      float outA = clamp(puff + shadow * (1.0 - puff), 0.0, 0.82);
+      vec3 outCol = outA > 0.001 ? (cloudCol * puff + shadowCol * shadow * (1.0 - puff)) / outA : cloudCol;
+      gl_FragColor = vec4(outCol, outA);
     } else {
       gl_FragColor = vec4(uColor.rgb, density * uColor.a);
     }
@@ -121,6 +135,8 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
       uWind: { value: wind.clone() },
       uColor: { value: new THREE.Vector4(...(kind.haze ?? [0, 0, 0, 0])) },
       uIntensity: { value: 0.35 + intensity * 0.65 },
+      uAmount: { value: Math.max(0.05, amount) },
+      uSpeed: { value: Math.max(0.05, speed) },
       uCaustic: { value: kind.caustic ? 1 : 0 },
     };
     const disposables: { dispose: () => void }[] = [];

@@ -7,6 +7,21 @@ function points(polygon: number[] | null | undefined): string {
   return pairs.join(" ");
 }
 
+// SVG wedge sector for a rotating lighthouse beam (centred at x, y, spanning angleDeg around rotationDeg).
+function sweepWedge(x: number, y: number, radius: number, angleDeg: number, rotationDeg: number): string {
+  const half = (Math.min(358, Math.max(4, angleDeg)) * Math.PI) / 360;
+  const mid = (rotationDeg * Math.PI) / 180;
+  const a1 = mid - half;
+  const a2 = mid + half;
+  const r = Math.max(1, radius);
+  const x1 = x + Math.cos(a1) * r;
+  const y1 = y + Math.sin(a1) * r;
+  const x2 = x + Math.cos(a2) * r;
+  const y2 = y + Math.sin(a2) * r;
+  const large = angleDeg > 180 ? 1 : 0;
+  return `M ${x} ${y} L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`;
+}
+
 // Darkness and light on the map. Lights are a glow on the map, never an
 // outline: darkness is cut away where light reaches (bright fully, fading to
 // the dim edge, only inside the light's own line of sight), and the light's
@@ -57,6 +72,22 @@ export function Lighting({
   const baseGlow = 0.22 + 0.24 * maxDark;
   const animOf = (light: MapLight) => {
     if (!light.animation) return {};
+    if (light.animation === "sweep") {
+      // Speed 0..1 maps smoothly from 26s/rev (slow lighthouse) down to 2s/rev (fast beacon).
+      const sp = Math.min(1, Math.max(0, light.speed ?? 0.35));
+      const dur = 26 - 24 * sp;
+      return {
+        className: "light-anim sweep",
+        style: { animationDuration: `${dur.toFixed(2)}s`, transformOrigin: `${light.x}px ${light.y}px` },
+      };
+    }
+    if (light.animation === "strobe") {
+      const dur = 1.6 - 1.35 * (light.speed ?? 0.5);
+      return {
+        className: "light-anim strobe",
+        style: { animationDuration: `${Math.max(0.18, dur).toFixed(2)}s`, transformOrigin: `${light.x}px ${light.y}px` },
+      };
+    }
     const isFlame = light.animation === "torch" || light.animation === "flicker";
     const dur = isFlame ? 2.6 - 1.2 * (light.speed ?? 0.5) : 2.4 - 1.9 * (light.speed ?? 0.5);
     return {
@@ -64,6 +95,12 @@ export function Lighting({
       style: { animationDuration: `${dur.toFixed(2)}s`, transformOrigin: `${light.x}px ${light.y}px` },
     };
   };
+  const lightShape = (light: MapLight, fill: string) =>
+    light.animation === "sweep" ? (
+      <path d={sweepWedge(light.x, light.y, light.dimPx, light.angle ?? 35, light.rotation ?? 0)} fill={fill} {...animOf(light)} />
+    ) : (
+      <circle cx={light.x} cy={light.y} r={light.dimPx} fill={fill} {...animOf(light)} />
+    );
   return (
     <svg className="overlay lighting" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       <defs>
@@ -75,9 +112,11 @@ export function Lighting({
           const isDimSource = ft <= 5;
           const isBrightSource = ft >= 30;
           const coreCut = isDimSource ? 0.76 : 1;
-          const brightHold = isDimSource ? brightStop * 0.65 : isBrightSource ? brightStop * 0.96 : brightStop * 0.92;
+          const fb = Math.min(1, Math.max(0, (light.falloff ?? 25) / 100));
+          const fd = Math.min(1, Math.max(0, (light.dimFalloff ?? 50) / 100));
+          const brightHold = Math.max(0, brightStop * (1 - fb));
           const dimStep = isDimSource ? 0.36 : isBrightSource ? 0.64 : 0.56;
-          const dimMid = Math.min(0.98, brightStop + (1 - brightStop) * 0.42);
+          const dimMid = Math.min(0.98, brightStop + (1 - brightStop) * (1 - fd));
           const isSun = light.id.startsWith("sun:");
           const glow = Math.min(0.68, baseGlow * (isSun ? 0.45 : isDimSource ? 0.55 : isBrightSource ? 1.28 : 1));
           return (
@@ -136,7 +175,7 @@ export function Lighting({
           </g>
           {lights.map((light, index) => (
             <g key={light.id} clipPath={`url(#light-reach-${index})`}>
-              <circle cx={light.x} cy={light.y} r={light.dimPx} fill={`url(#light-cut-${index})`} {...animOf(light)} />
+              {lightShape(light, `url(#light-cut-${index})`)}
             </g>
           ))}
         </mask>
@@ -160,7 +199,7 @@ export function Lighting({
           {areaCut > 0 ? areas.map((area, index) => <polygon key={`ambient-${index}`} points={points(area)} fill="#000" fillOpacity={areaCut} />) : null}
           {lights.map((light, index) => (
             <g key={light.id} clipPath={`url(#light-reach-${index})`}>
-              <circle cx={light.x} cy={light.y} r={light.dimPx} fill={`url(#light-cut-${index})`} {...animOf(light)} />
+              {lightShape(light, `url(#light-cut-${index})`)}
             </g>
           ))}
           {seeing.map((item, index) => (
@@ -194,18 +233,11 @@ export function Lighting({
       <g className="light-glow">
         {lights.map((light, index) => (
           <g key={light.id} clipPath={`url(#light-reach-${index})`}>
-            <circle
-              cx={light.x}
-              cy={light.y}
-              r={light.dimPx}
-              fill={`url(#light-glow-${index})`}
-              // FG's light animation: the glow and darkness falloff gently flicker, pulse or flash, faster with Speed.
-              {...animOf(light)}
-            />
-            {darkness < 0.35 && !light.id.startsWith("sun:") && light.brightPx > 0 ? (
+            {lightShape(light, `url(#light-glow-${index})`)}
+            {darkness < 0.35 && !light.id.startsWith("sun:") && light.animation !== "sweep" && light.brightPx > 0 ? (
               <circle cx={light.x} cy={light.y} r={light.brightPx} fill="none" stroke={light.color} strokeOpacity={0.32} strokeWidth={2} />
             ) : null}
-            {darkness < 0.35 && !light.id.startsWith("sun:") && light.dimPx > light.brightPx ? (
+            {darkness < 0.35 && !light.id.startsWith("sun:") && light.animation !== "sweep" && light.dimPx > light.brightPx ? (
               <circle cx={light.x} cy={light.y} r={light.dimPx} fill="none" stroke={light.color} strokeOpacity={0.2} strokeWidth={1.5} strokeDasharray="8 6" />
             ) : null}
           </g>

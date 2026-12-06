@@ -399,3 +399,24 @@ footer {
     font-size: 12px;
   }
 }
+.light-bulb {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.light-bulb.on {
+  border-color: var(--gold);
+  background: rgba(228, 184, 78, 0.2);
+}
+.light-bulb.off {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.light-bulb:hover {
+  opacity: 1;
+}

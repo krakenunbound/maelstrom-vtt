@@ -62,8 +62,12 @@ type Props = {
   selected: string[];
   setSelected: (ids: string[]) => void;
   selectedLight: string | null;
+  setSelectedLight?: (id: string | null) => void;
+  focusLight?: (light: SceneLightRecord) => void;
   lightPreset: string;
   setLightPreset: (preset: string) => void;
+  lightStartOff?: boolean;
+  setLightStartOff?: (off: boolean) => void;
   gridScene: { size: number; sizeY?: number; type: number; color: string; alpha: number; distance: number; units: string; offsetX?: number; offsetY?: number };
   // The Grid tab's Width x Height link (square cells), which the draw tool follows too.
   gridLinked: boolean;
@@ -358,7 +362,7 @@ export function MapEditor(props: Props) {
               : null;
             return (
               <div className="me-box me-ambient" data-ambient-light>
-                <div className="me-layer head">
+                <div className="me-layer head me-box-head">
                   <b>AMBIENT LIGHT</b>
                   {clockLight && clockText ? <small className="hint">{clockText}</small> : <small className="hint">{Math.round(map.darkness * 100)}% dark</small>}
                 </div>
@@ -408,74 +412,238 @@ export function MapEditor(props: Props) {
             );
           })()}
           <div className="me-box">
-            <div className="me-layer head">
+            <div className="me-layer head me-box-head">
               <b>PLACED LIGHTS</b> <small className="hint">{map.sceneLights.length}</small>
             </div>
-            <label className="me-row">
-              Presets
-              <select value={props.lightPreset} onChange={(event) => props.setLightPreset(event.target.value)} aria-label="Light preset">
-                {Object.entries(LIGHT_PRESETS).map(([key, preset]) => (
-                  <option key={key} value={key}>
-                    {(preset as { name: string }).name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {light ? (
-              <div className="me-grid2" data-selected-light={light.id}>
-                <label>
-                  Bright (ft)
-                  <input type="number" min={0} value={light.bright} onChange={(event) => actions.updateLight(light.id, { bright: Number(event.target.value) || 0 })} aria-label="Bright radius" />
+            <div className="me-row">
+              <label className="me-grow">
+                Preset
+                <select value={props.lightPreset} onChange={(event) => props.setLightPreset(event.target.value)} aria-label="Light preset">
+                  {Object.entries(LIGHT_PRESETS).map(([key, preset]) => (
+                    <option key={key} value={key}>
+                      {(preset as { name: string }).name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {props.setLightStartOff ? (
+                <label title="Place new lights turned off (e.g. unlit mine wall sconces you can click to light during play)">
+                  <input type="checkbox" checked={Boolean(props.lightStartOff)} onChange={(event) => props.setLightStartOff?.(event.target.checked)} /> Start off
                 </label>
-                <label>
-                  Dim (ft)
-                  <input type="number" min={0} value={light.dim} onChange={(event) => actions.updateLight(light.id, { dim: Number(event.target.value) || 0 })} aria-label="Dim radius" />
-                </label>
-                <label>
-                  Colour
-                  <input type="color" value={light.color.slice(0, 7)} onChange={(event) => actions.updateLight(light.id, { color: event.target.value })} aria-label="Light colour" />
-                </label>
-                <label>
-                  Angle
-                  <input type="number" min={1} max={360} value={light.angle ?? 360} onChange={(event) => actions.updateLight(light.id, { angle: Number(event.target.value) || 360 })} aria-label="Light angle" />
-                </label>
-                <label>
-                  Rotation
-                  <input type="number" min={0} max={359} value={light.rotation ?? 0} onChange={(event) => actions.updateLight(light.id, { rotation: Number(event.target.value) || 0 })} aria-label="Light rotation" />
-                </label>
-                <label>
-                  Animation
-                  <select value={light.animation ?? "none"} onChange={(event) => actions.updateLight(light.id, { animation: event.target.value })} aria-label="Light animation">
-                    <option value="none">None</option>
-                    <option value="flicker">Flicker</option>
-                    <option value="torch">Torch</option>
-                    <option value="pulse">Pulse</option>
-                    <option value="flash">Flash</option>
-                  </select>
-                </label>
-                <label>
-                  Speed
-                  <input type="range" min={0} max={1} step={0.05} value={light.speed ?? 0.5} onChange={(event) => actions.updateLight(light.id, { speed: Number(event.target.value) })} aria-label="Light speed" />
-                </label>
-                <label>
-                  <input type="checkbox" checked={light.on} onChange={(event) => actions.updateLight(light.id, { on: event.target.checked })} /> On
-                </label>
-                <label>
-                  <input type="checkbox" checked={light.hidden} onChange={(event) => actions.updateLight(light.id, { hidden: event.target.checked })} /> Hidden
-                </label>
-                <button type="button" onClick={() => actions.removeLight(light.id)}>
-                  Delete
-                </button>
+              ) : null}
+            </div>
+            {map.sceneLights.length > 0 ? (
+              <div className="me-light-list" aria-label="Placed lights">
+                {map.sceneLights.map((item, idx) => {
+                  const presetName = item.preset && LIGHT_PRESETS[item.preset as keyof typeof LIGHT_PRESETS]?.name;
+                  const title = item.name || presetName || (item.animation === "sweep" ? "Lighthouse beam" : item.darkness ? "Darkness" : "Light");
+                  const selectedNow = item.id === props.selectedLight;
+                  const animTag = item.animation && item.animation !== "none" ? ` · ${item.animation === "sweep" ? "Sweep" : item.animation}` : "";
+                  return (
+                    <div key={item.id} className={selectedNow ? "me-light-row selected" : "me-light-row"} data-light-row={item.id}>
+                      <button
+                        type="button"
+                        className={item.on ? "me-bulb on" : "me-bulb off"}
+                        data-action="light-toggle"
+                        aria-pressed={item.on}
+                        title={item.on ? `Turn off ${title}` : `Turn on ${title}`}
+                        aria-label={item.on ? `Turn off ${title}` : `Turn on ${title}`}
+                        onClick={() => actions.updateLight(item.id, { on: !item.on })}
+                      >
+                        <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+                          <path d="M10 2.5a5 5 0 0 0-3 9c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a5 5 0 0 0-3-9Z" fill={item.on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+                          <path d="M8.2 15.8h3.6M8.8 18h2.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        className="me-light-pick"
+                        title={`Select and center on ${idx + 1}. ${title}`}
+                        onClick={() => {
+                          props.setSelectedLight?.(item.id);
+                          props.focusLight?.(item);
+                        }}
+                      >
+                        <span className="me-light-swatch" style={{ background: item.on ? item.color : "#4c5360" }} />
+                        <span className="me-light-info">
+                          <strong>
+                            {idx + 1}. {title}
+                          </strong>
+                          <small>
+                            {item.bright}/{item.dim} ft{animTag}
+                            {item.on ? "" : " · Off"}
+                            {item.hidden ? " · Hidden" : ""}
+                          </small>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="me-light-btn"
+                        data-action="light-edit"
+                        title={`Edit ${title}`}
+                        aria-label={`Edit ${title}`}
+                        onClick={() => {
+                          props.setSelectedLight?.(item.id);
+                          props.focusLight?.(item);
+                        }}
+                      >
+                        ✎
+                      </button>
+                      <button
+                        type="button"
+                        className="me-light-btn danger"
+                        data-action="light-delete"
+                        title={`Delete ${title}`}
+                        aria-label={`Delete ${title}`}
+                        onClick={() => {
+                          actions.removeLight(item.id);
+                          if (selectedNow) props.setSelectedLight?.(null);
+                        }}
+                      >
+                        🗑
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
-              <p className="me-caption">Click a light's handle to change it, pick a preset to place one, or use ▭ / ⬠ above to trace an Interior / Roof shadow zone.</p>
+              <p className="me-caption">Pick a preset above and click the map with ✚ to place a light, or trace an Interior / Roof shadow zone with ▭ / ⬠.</p>
             )}
+            {light ? (
+              <div className="me-light-editor" data-selected-light={light.id}>
+                <div className="me-layer head me-box-head">
+                  <b>EDIT LIGHT</b>
+                  <button type="button" className={light.on ? "me-bulb-pill on" : "me-bulb-pill off"} onClick={() => actions.updateLight(light.id, { on: !light.on })}>
+                    💡 {light.on ? "Lit" : "Off"}
+                  </button>
+                </div>
+                <div className="me-grid2">
+                  <label>
+                    Name
+                    <input value={light.name ?? ""} placeholder={light.preset ? LIGHT_PRESETS[light.preset as keyof typeof LIGHT_PRESETS]?.name ?? "Light" : "Light"} onChange={(event) => actions.updateLight(light.id, { name: event.target.value })} aria-label="Light name" />
+                  </label>
+                  <label>
+                    Apply preset
+                    <select
+                      value={light.preset ?? ""}
+                      onChange={(event) => {
+                        const key = event.target.value as keyof typeof LIGHT_PRESETS;
+                        const p = LIGHT_PRESETS[key] as { name: string; bright: number; dim: number; color: string; angle?: number; animation?: string; speed?: number } | undefined;
+                        if (!p) return;
+                        actions.updateLight(light.id, {
+                          preset: key,
+                          name: p.name,
+                          bright: p.bright * 5,
+                          dim: p.dim * 5,
+                          color: p.color,
+                          angle: p.angle ?? 360,
+                          animation: p.animation ?? "none",
+                          speed: p.speed ?? 0.5,
+                        });
+                      }}
+                      aria-label="Apply light preset"
+                    >
+                      <option value="">Custom</option>
+                      {Object.entries(LIGHT_PRESETS).map(([key, preset]) => (
+                        <option key={key} value={key}>
+                          {(preset as { name: string }).name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Bright (ft)
+                    <input type="number" min={0} step={5} value={light.bright} onChange={(event) => actions.updateLight(light.id, { bright: Math.max(0, Number(event.target.value) || 0) })} aria-label="Bright radius" />
+                  </label>
+                  <label>
+                    Dim (ft)
+                    <input type="number" min={0} step={5} value={light.dim} onChange={(event) => actions.updateLight(light.id, { dim: Math.max(0, Number(event.target.value) || 0) })} aria-label="Dim radius" />
+                  </label>
+                  <label>
+                    Colour
+                    <input type="color" value={light.color.slice(0, 7)} onChange={(event) => actions.updateLight(light.id, { color: event.target.value })} aria-label="Light colour" />
+                  </label>
+                  <label>
+                    Animation
+                    <select
+                      value={light.animation ?? "none"}
+                      onChange={(event) => {
+                        const next = event.target.value;
+                        actions.updateLight(light.id, {
+                          animation: next,
+                          ...(next === "sweep" && (light.angle ?? 360) >= 360 ? { angle: 35 } : {}),
+                        });
+                      }}
+                      aria-label="Light animation"
+                    >
+                      <option value="none">None</option>
+                      <option value="flicker">Flicker (flame)</option>
+                      <option value="torch">Torch</option>
+                      <option value="pulse">Pulse</option>
+                      <option value="flash">Flash</option>
+                      <option value="strobe">Strobe</option>
+                      <option value="sweep">Lighthouse sweep (rotating)</option>
+                      <option value="wave">Wave</option>
+                      <option value="ghost">Ghost</option>
+                      <option value="twinkle">Twinkle</option>
+                      <option value="chroma">Chroma</option>
+                    </select>
+                  </label>
+                  <label>
+                    Beam angle (°)
+                    <input type="number" min={1} max={360} value={light.angle ?? 360} onChange={(event) => actions.updateLight(light.id, { angle: Math.min(360, Math.max(1, Number(event.target.value) || 360)) })} aria-label="Light angle" />
+                  </label>
+                  <label>
+                    Rotation (°)
+                    <input type="number" min={0} max={359} value={light.rotation ?? 0} onChange={(event) => actions.updateLight(light.id, { rotation: ((Number(event.target.value) || 0) % 360 + 360) % 360 })} aria-label="Light rotation" />
+                  </label>
+                </div>
+                <label className="me-slider">
+                  Bright falloff
+                  <input type="range" min={0} max={100} step={5} value={light.falloff ?? 25} onChange={(event) => actions.updateLight(light.id, { falloff: Number(event.target.value) })} aria-label="Bright falloff" />
+                  <span>{light.falloff ?? 25}%</span>
+                </label>
+                <label className="me-slider">
+                  Dim falloff
+                  <input type="range" min={0} max={100} step={5} value={light.dimFalloff ?? 50} onChange={(event) => actions.updateLight(light.id, { dimFalloff: Number(event.target.value) })} aria-label="Dim falloff" />
+                  <span>{light.dimFalloff ?? 50}%</span>
+                </label>
+                {light.animation && light.animation !== "none" ? (
+                  <label className="me-slider">
+                    {light.animation === "sweep" ? "Spin speed" : "Speed"}
+                    <input type="range" min={0} max={1} step={0.05} value={light.speed ?? 0.5} onChange={(event) => actions.updateLight(light.id, { speed: Number(event.target.value) })} aria-label="Light speed" />
+                    <span>{light.animation === "sweep" ? `${Math.round(26 - 24 * (light.speed ?? 0.35))}s` : `${Math.round((light.speed ?? 0.5) * 100)}%`}</span>
+                  </label>
+                ) : null}
+                <div className="me-row">
+                  <label>
+                    <input type="checkbox" checked={light.on} onChange={(event) => actions.updateLight(light.id, { on: event.target.checked })} /> On
+                  </label>
+                  <label>
+                    <input type="checkbox" checked={light.hidden} onChange={(event) => actions.updateLight(light.id, { hidden: event.target.checked })} /> Hidden
+                  </label>
+                  <label title="Inverse light: creates magical darkness">
+                    <input type="checkbox" checked={Boolean(light.darkness)} onChange={(event) => actions.updateLight(light.id, { darkness: event.target.checked })} /> Darkness
+                  </label>
+                  <button
+                    type="button"
+                    className="me-spacer-btn"
+                    onClick={() => {
+                      actions.removeLight(light.id);
+                      props.setSelectedLight?.(null);
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </div>
           {(() => {
             const interiors = (map.regions ?? []).filter((r) => r.kind === "interior");
             return (
               <div className="me-box me-interiors" data-interior-zones={interiors.length}>
-                <div className="me-layer head">
+                <div className="me-layer head me-box-head">
                   <b>INTERIOR / ROOF ZONES</b> <small className="hint">{interiors.length}</small>
                 </div>
                 {interiors.length === 0 ? (
@@ -925,10 +1093,16 @@ function FxTab(props: Props) {
   const layers = map.fx ?? [];
   const layer = layers.find((item) => item.id === selectedFx) ?? null;
   const interiorZones = (map.regions ?? []).filter((r) => r.kind === "interior" && r.points.length >= 6);
-  // Auto-select the first/newest FX layer so its tools are immediately ready after clicking +.
+  const [prevCount, setPrevCount] = useState(layers.length);
+  // Auto-select the newly created FX layer whenever + adds one (so changing FX Type edits the new layer, not FX 1!).
   useEffect(() => {
-    if (!selectedFx && layers.length > 0) setSelectedFx(layers[layers.length - 1].id);
-  }, [layers, selectedFx, setSelectedFx]);
+    if (layers.length > prevCount && layers.length > 0) {
+      setSelectedFx(layers[layers.length - 1].id);
+    } else if (!selectedFx && layers.length > 0) {
+      setSelectedFx(layers[layers.length - 1].id);
+    }
+    if (layers.length !== prevCount) setPrevCount(layers.length);
+  }, [layers, prevCount, selectedFx, setSelectedFx]);
   const set = (patch: Record<string, unknown>) => layer && actions.fx("update", { id: layer.id, patch });
   const slider = (key: "amount" | "intensity" | "speed", label: string) =>
     layer ? (

@@ -202,19 +202,27 @@ function cleanLight(raw) {
   const y = num(raw.y, NaN);
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
   const bright = Math.min(1000, Math.max(0, num(raw.bright, 0)));
+  const name = text(raw.name, "").slice(0, 60);
+  const preset = text(raw.preset, "").slice(0, 32);
+  const falloff = raw.falloff == null ? 25 : Math.min(100, Math.max(0, Math.round(num(raw.falloff, 25))));
+  const dimFalloff = raw.dimFalloff == null ? 50 : Math.min(100, Math.max(0, Math.round(num(raw.dimFalloff, 50))));
   return {
     id: text(raw.id, "").slice(0, 80) || `l-${crypto.randomBytes(6).toString("hex")}`,
+    ...(name ? { name } : {}),
+    ...(preset ? { preset } : {}),
     x,
     y,
     bright,
     dim: Math.min(2000, Math.max(bright, num(raw.dim, bright))),
+    falloff,
+    dimFalloff,
     color: text(raw.color, "#FFB347").slice(0, 16),
     on: raw.on !== false,
     hidden: Boolean(raw.hidden),
-    // FG's Angle and Rotation (a lantern's beam), Animation and Speed.
+    // FG's Angle and Rotation (a lantern's or lighthouse's beam), Animation and Speed.
     angle: Math.min(360, Math.max(1, Math.round(num(raw.angle, 360)))),
     rotation: ((Math.round(num(raw.rotation, 0)) % 360) + 360) % 360,
-    animation: ["none", "flicker", "pulse", "flash", "torch", "wave", "fog", "ghost", "twinkle", "chroma"].includes(raw.animation) ? raw.animation : "none",
+    animation: ["none", "flicker", "pulse", "flash", "strobe", "torch", "sweep", "wave", "fog", "ghost", "twinkle", "chroma"].includes(raw.animation) ? raw.animation : "none",
     speed: Math.min(1, Math.max(0, num(raw.speed, 0.5))),
     // Magical darkness (the Darkness spell, Foundry's negative light): its dim
     // radius is dark whatever else lights it; darkvision does not see in it.
@@ -676,7 +684,9 @@ function presetLight(name, profiles = []) {
   const profile = profiles.find((item) => String(item.name).toLowerCase() === key);
   if (profile) return cleanCarried({ name: profile.name, bright: profile.radius, dim: profile.radius * 2, color: geometry.LIGHT_PRESETS[key.split(/[ ,]/)[0]]?.color ?? "#FFB45C" });
   const preset = geometry.LIGHT_PRESETS[key];
-  return preset ? cleanCarried({ name: preset.name, bright: preset.bright * 5, dim: preset.dim * 5, color: preset.color, ...(preset.angle && preset.angle < 360 ? { angle: preset.angle } : {}) }) : null;
+  if (!preset) return null;
+  const base = cleanCarried({ name: preset.name, bright: preset.bright * 5, dim: preset.dim * 5, color: preset.color, ...(preset.angle && preset.angle < 360 ? { angle: preset.angle } : {}) });
+  return base ? { ...base, preset: key, ...(preset.animation ? { animation: preset.animation } : {}), ...(preset.speed != null ? { speed: preset.speed } : {}) } : null;
 }
 
 // Walls an image may hold from Map Studio (FG maps run to many thousands of segments).
@@ -951,16 +961,33 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     const out = [];
     const add = (id, x, y, bright, dim, color, hidden, shape = {}) => {
       const reachPx = Math.max(bright, dim) * per;
+      const isSweep = shape.animation === "sweep";
       const angle = shape.angle ?? 360;
-      const key = `L|${scene.id}|${Math.round(x)}|${Math.round(y)}|${Math.round(reachPx)}|${angle}|${shape.rotation ?? 0}`;
+      // A sweeping lighthouse beam uses a 360° wall-clipped polygon so walls shadow it dynamically at every angle as the cone rotates.
+      const polyAngle = isSweep ? 360 : angle;
+      const key = `L|${scene.id}|${Math.round(x)}|${Math.round(y)}|${Math.round(reachPx)}|${polyAngle}|${isSweep ? 0 : (shape.rotation ?? 0)}`;
       let polygon = visionCache.get(key);
       if (!polygon) {
         // A light's polygon reaches only as far as its dim light (and a little); a beam only its cone.
-        const cone = angle < 360 ? { angle, from: (((shape.rotation ?? 0) - angle / 2) * Math.PI) / 180 } : null;
+        const cone = polyAngle < 360 ? { angle: polyAngle, from: (((shape.rotation ?? 0) - polyAngle / 2) * Math.PI) / 180 } : null;
         polygon = geometry.sceneSight(scene, { x, y }, doorsHere(), 0, "light", reachPx * 1.05 + 1, cone);
         visionCache.set(key, polygon);
       }
-      out.push({ id, x, y, brightPx: bright * per, dimPx: dim * per, brightFt: bright, color, hidden, polygon, ...(shape.animation && shape.animation !== "none" ? { animation: shape.animation, speed: shape.speed } : {}) });
+      out.push({
+        id,
+        x,
+        y,
+        brightPx: bright * per,
+        dimPx: dim * per,
+        brightFt: bright,
+        color,
+        hidden,
+        polygon,
+        ...(shape.falloff != null ? { falloff: shape.falloff } : {}),
+        ...(shape.dimFalloff != null ? { dimFalloff: shape.dimFalloff } : {}),
+        ...(isSweep ? { angle: Math.min(359, Math.max(5, angle < 360 ? angle : 35)), rotation: shape.rotation ?? 0 } : {}),
+        ...(shape.animation && shape.animation !== "none" ? { animation: shape.animation, speed: shape.speed } : {}),
+      });
     };
     for (const light of lightsHere()) if (light.on && !light.hidden && !light.darkness) add(light.id, light.x, light.y, light.bright, light.dim, light.color, light.hidden, light);
     // A hidden token's light is marked hidden: it reaches the GM only.
@@ -1533,7 +1560,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         : null;
     const interiorsOut = interiors.map((z) => ({ id: z.id, points: z.points, darkness: z.darkness ?? 0.92 }));
     const shared = { sceneId: scene.id, sight: sightOn(), locked, darkness: dark, ambient: ambientNow, interiors: interiorsOut, settings: { grid: settings.grid, weather: settings.weather, darkness: settings.darkness, clockLight: settings.clockLight, diagonal: settings.diagonal, diagonalRule: diagonalNow(), playerDrawing: playerDrawingNow() }, drawings: drawingsHere(), deathMarkers: deathMarkersHere(), mask: mask.on || mask.shapes.length ? mask : null, groups, fx: fxHere(), templates: templatesFor(seat) };
-    const lightOut = (list) => list.map(({ id, x, y, brightPx, dimPx, brightFt, color, polygon, animation, speed }) => ({ id, x, y, brightPx, dimPx, ...(brightFt !== undefined ? { brightFt } : {}), color, polygon, ...(animation ? { animation, speed } : {}) }));
+    const lightOut = (list) => list.map(({ id, x, y, brightPx, dimPx, brightFt, color, polygon, animation, speed, angle, rotation, falloff, dimFalloff }) => ({ id, x, y, brightPx, dimPx, ...(brightFt !== undefined ? { brightFt } : {}), color, polygon, ...(animation ? { animation, speed } : {}), ...(angle != null ? { angle, rotation: rotation ?? 0 } : {}), ...(falloff != null ? { falloff } : {}), ...(dimFalloff != null ? { dimFalloff } : {}) }));
     if (seat.role === "dm") {
       return {
         ...shared,

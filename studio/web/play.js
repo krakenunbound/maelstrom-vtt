@@ -225,9 +225,11 @@ window.KrakenPlay = (() => {
     const v = VISION[viewer.vision], k = v[2] === 'lowlight' ? 2 : 1, list = [];
     const L = window.KrakenLighting;
     for (const l of p.lights || []) if (l.on !== false) {
-      // FG's light: its strength, falloffs and flicker or pulse (reach and strength move together)
+      // FG's light: its strength, falloffs, directional cone and flicker, pulse, strobe or rotating lighthouse sweep.
       const a = L.level(l, now);
-      list.push({x: l.x, y: l.y, bright: px(p, Number(l.bright) || 0) * k * a.r, dim: px(p, Number(l.dim) || 0) * k * a.r, reach: px(p, Number(l.dim) || 0) * k, color: l.color || '#ffbb66', cone: 360,
+      const coneDeg = l.animation === 'sweep' ? (l.angle && l.angle < 360 ? l.angle : 35) : (l.angle || 360);
+      const facing = coneDeg < 360 ? L.sweepAngleRad(l, now) : 0;
+      list.push({x: l.x, y: l.y, bright: px(p, Number(l.bright) || 0) * k * a.r, dim: px(p, Number(l.dim) || 0) * k * a.r, reach: px(p, Number(l.dim) || 0) * k, color: l.color || '#ffbb66', cone: coneDeg, facing,
         strength: (l.strength ?? 100) / 100 * a.k, falloff: l.falloff, dimFalloff: l.dimFalloff, inverse: !!l.inverse, shadows: l.shadows, key: `${l.x},${l.y},${l.bright},${l.dim}`});
     }
     // What each token carries: the one whose eyes the test uses, the panel's Light source; the others, their own.

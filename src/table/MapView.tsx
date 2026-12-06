@@ -596,6 +596,7 @@ function MapViewInner({
   const [selectedWalls, setSelectedWalls] = useState<string[]>([]);
   const [selectedLight, setSelectedLight] = useState<string | null>(null);
   const [lightPreset, setLightPreset] = useState("torch");
+  const [lightStartOff, setLightStartOff] = useState(false);
   const [pending, setPending] = useState<number[]>([]);
   const [maskMode, setMaskMode] = useState<"reveal" | "hide">("reveal");
   // The mask's brush (FG's freehand mask): its width in map pixels.
@@ -2068,7 +2069,7 @@ function MapViewInner({
               setWallDrag({ pointerId: event.pointerId, mode: "walls", ids: next, start: raw, at: raw, moved: false });
             }
           } else if (editTool === "light") {
-            actions.placeLight({ x: Math.round(raw.x), y: Math.round(raw.y), preset: lightPreset });
+            actions.placeLight({ x: Math.round(raw.x), y: Math.round(raw.y), preset: lightPreset, ...(lightStartOff ? { on: false } : {}) });
           } else if (editTool === "line") {
             // Point to point: each click adds a wall from the last point (FG's line, Foundry's chain).
             if (pending.length >= 2) actions.wall("add", { wall: { points: [pending[0], pending[1], point.x, point.y], kind: wallKind } });
@@ -2813,26 +2814,41 @@ function MapViewInner({
             ) : null}
           </svg>
         ) : null}
-        {/* Light handles (FG's): only while the lights are being edited (the editor's Lights tab). */}
-        {gm && editorOpen && editTab === "lights"
-          ? map.sceneLights.map((light) => {
+        {/* GM light bulbs: in play mode, a one-click lightbulb turns any placed torch/sconce on or off; in Map Editor -> Lights, drag to move or click to edit. */}
+        {gm && map.sceneLights.length > 0
+          ? map.sceneLights.map((light, index) => {
+              const editingLights = editorOpen && editTab === "lights";
               const per = size / (scene.grid.distance > 0 ? scene.grid.distance : 5);
+              const label = light.name || (light.preset ? LIGHT_PRESETS[light.preset as keyof typeof LIGHT_PRESETS]?.name : "") || "Light";
+              const selectedNow = editingLights && light.id === selectedLight;
               return (
                 <div
                   key={light.id}
-                  className={light.on ? "light-handle" : "light-handle off"}
+                  className={["light-handle", light.on ? "on" : "off", editingLights ? "editing" : "play-bulb", selectedNow ? "selected" : ""].filter(Boolean).join(" ")}
                   data-light={light.id}
-                  title={`Light: bright ${light.bright} ${units}, dim ${light.dim} ${units}${light.hidden ? " (hidden from players)" : ""}${light.on ? "" : " (off)"}. Drag to move, right-click to change.`}
-                  style={{ left: light.x, top: light.y, width: 12 / camera.scale, height: 12 / camera.scale, ["--reach" as string]: `${light.dim * per * 2}px` }}
+                  title={
+                    editingLights
+                      ? `${index + 1}. ${label}: bright ${light.bright} ${units}, dim ${light.dim} ${units}${light.on ? "" : " (off)"}${light.hidden ? " (hidden)" : ""}. Drag to move, click to edit, right-click for menu.`
+                      : `${index + 1}. ${label} (${light.on ? "Lit" : "Off"}) — Click to turn ${light.on ? "off" : "on"}, right-click to edit.`
+                  }
+                  style={{
+                    left: light.x,
+                    top: light.y,
+                    width: (editingLights ? 22 : 20) / camera.scale,
+                    height: (editingLights ? 22 : 20) / camera.scale,
+                    ["--reach" as string]: `${light.dim * per * 2}px`,
+                    ["--bulb-color" as string]: light.color,
+                  }}
                   onPointerDown={(event) => {
                     if (event.button !== 0) return;
                     event.stopPropagation();
-                    if (editorOpen) {
+                    if (editingLights) {
                       setSelectedLight(light.id);
-                      setEditTab("lights");
+                      if (viewport.current) capture(viewport.current, event.pointerId);
+                      lightDrag.current = { pointerId: event.pointerId, id: light.id };
+                    } else {
+                      actions.updateLight(light.id, { on: !light.on });
                     }
-                    if (viewport.current) capture(viewport.current, event.pointerId);
-                    lightDrag.current = { pointerId: event.pointerId, id: light.id };
                   }}
                   onContextMenu={(event) => {
                     event.preventDefault();
@@ -2840,7 +2856,12 @@ function MapViewInner({
                     const rect = cssRect(viewport.current);
                     if (rect) setLightMenu({ id: light.id, left: cssX(event.clientX) - rect.left, top: cssY(event.clientY) - rect.top });
                   }}
-                />
+                >
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M10 2.2a5.2 5.2 0 0 0-3.1 9.4c.6.5 1.1 1.2 1.1 2h4c0-.8.5-1.5 1.1-2A5.2 5.2 0 0 0 10 2.2Z" fill={light.on ? light.color : "rgba(22,26,34,0.85)"} stroke={light.on ? "#fff8dc" : "#9aa3b2"} strokeWidth="1.5" strokeLinejoin="round" />
+                    <path d="M8.2 15.8h3.6M8.9 17.9h2.2" stroke={light.on ? "#fff8dc" : "#9aa3b2"} strokeWidth="1.5" strokeLinecap="round" />
+                  </svg>
+                </div>
               );
             })
           : null}
@@ -3489,7 +3510,18 @@ function MapViewInner({
             const lTop = Math.max(8, Math.min(lightMenu.top, vh - 300));
             return (
               <div className="token-menu" role="menu" style={{ left: lLeft, top: lTop }} onPointerDown={(event) => event.stopPropagation()}>
-                <strong>Light</strong>
+                <strong>{light.name || (light.preset ? LIGHT_PRESETS[light.preset as keyof typeof LIGHT_PRESETS]?.name : "") || "Light"}</strong>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditorOpen(true);
+                    setEditTab("lights");
+                    setSelectedLight(light.id);
+                    setLightMenu(null);
+                  }}
+                >
+                  Edit in Map Editor
+                </button>
                 <label className="token-menu-row">
                   Bright
                   <input type="number" min={0} step={5} value={light.bright} onChange={(event) => actions.updateLight(light.id, { bright: Number(event.target.value) })} style={{ width: "4.5rem" }} />
@@ -3899,8 +3931,16 @@ function MapViewInner({
           selected={selectedWalls}
           setSelected={setSelectedWalls}
           selectedLight={selectedLight}
+          setSelectedLight={setSelectedLight}
+          focusLight={(target) => {
+            const element = viewport.current;
+            if (!element) return;
+            setCamera((current) => centeredOn(cssRect(element), target, Math.max(current.scale, PLAYER_SQUARE_PX / size)));
+          }}
           lightPreset={lightPreset}
           setLightPreset={setLightPreset}
+          lightStartOff={lightStartOff}
+          setLightStartOff={setLightStartOff}
           gridScene={scene.baseGrid ?? sceneIn.grid}
           maskMode={maskMode}
           setMaskMode={setMaskMode}

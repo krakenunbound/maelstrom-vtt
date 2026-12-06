@@ -92,17 +92,21 @@ function krakenWalls(walls, origin) {
 
 // --- lights -------------------------------------------------------------------
 
-const LIGHT_ANIMATIONS = new Set(["flicker", "pulse", "torch", "flash"]);
+const LIGHT_ANIMATIONS = new Set(["flicker", "pulse", "torch", "flash", "strobe", "sweep"]);
 // Kraken's light radii are in the scene's units (feet), as Map Studio's are.
 function studioLights(lights, origin) {
   return lights.map((light) => ({
     id: String(light.id).slice(0, 80),
+    ...(light.name ? { name: String(light.name).slice(0, 60) } : {}),
+    ...(light.preset ? { preset: String(light.preset).slice(0, 32) } : {}),
     x: round(light.x - origin.x),
     y: round(light.y - origin.y),
     color: /^#[0-9a-f]{6}$/i.test(light.color) ? light.color : "#ffb347",
     strength: 100,
     bright: Math.max(0, Number(light.bright) || 0),
     dim: Math.max(Number(light.bright) || 0, Number(light.dim) || 0),
+    ...(light.falloff != null ? { falloff: Math.min(100, Math.max(0, Math.round(Number(light.falloff)))) } : {}),
+    ...(light.dimFalloff != null ? { dimFalloff: Math.min(100, Math.max(0, Math.round(Number(light.dimFalloff)))) } : {}),
     ...(LIGHT_ANIMATIONS.has(light.animation) ? { animation: light.animation, speed: Math.round(Number(light.speed ?? 0.5) * 100) } : {}),
     ...(light.on === false ? { on: false } : {}),
     ...(light.hidden ? { hidden: true } : {}),
@@ -114,10 +118,14 @@ function studioLights(lights, origin) {
 function krakenLights(lights, origin) {
   return (lights ?? []).map((light) => ({
     id: String(light.id ?? uid("l")).slice(0, 80),
+    ...(light.name ? { name: String(light.name).slice(0, 60) } : {}),
+    ...(light.preset ? { preset: String(light.preset).slice(0, 32) } : {}),
     x: Number(light.x) + origin.x,
     y: Number(light.y) + origin.y,
     bright: Math.max(0, Number(light.bright) || 0),
     dim: Math.max(Number(light.bright) || 0, Number(light.dim) || 0),
+    ...(light.falloff != null ? { falloff: Math.min(100, Math.max(0, Math.round(Number(light.falloff)))) } : {}),
+    ...(light.dimFalloff != null ? { dimFalloff: Math.min(100, Math.max(0, Math.round(Number(light.dimFalloff)))) } : {}),
     color: /^#[0-9a-f]{6}$/i.test(light.color) ? light.color.toUpperCase() : "#FFB347",
     on: light.on !== false,
     ...(light.hidden ? { hidden: true } : {}),
@@ -285,6 +293,7 @@ function krakenRegions(regions, origin) {
     ...(region.kind === "difficult" ? { cost: region.cost } : {}),
     ...(region.trap && (region.kind === "trap" || region.kind === "pit") ? { trap: region.trap } : {}),
     ...(region.kind === "teleport" ? { to: region.to && typeof region.to === "object" ? { ...region.to, x: Number(region.to.x) + origin.x, y: Number(region.to.y) + origin.y } : region.to ?? "" } : {}),
+    ...(region.kind === "interior" ? { darkness: region.darkness ?? 0.92, windowLight: region.windowLight !== false, windowReach: region.windowReach ?? 20 } : {}),
   }));
 }
 function studioRegions(regions, origin) {
@@ -297,6 +306,7 @@ function studioRegions(regions, origin) {
     ...(region.kind === "difficult" ? { cost: region.cost } : {}),
     ...(region.trap && (region.kind === "trap" || region.kind === "pit") ? { trap: region.trap } : {}),
     ...(region.kind === "teleport" ? { to: region.to && typeof region.to === "object" ? { ...region.to, x: region.to.x - origin.x, y: region.to.y - origin.y } : region.to ?? "" } : {}),
+    ...(region.kind === "interior" ? { darkness: region.darkness ?? 0.92, windowLight: region.windowLight !== false, windowReach: region.windowReach ?? 20 } : {}),
   }));
 }
 

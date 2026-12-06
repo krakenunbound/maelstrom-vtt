@@ -338,6 +338,7 @@ const AMBIENT = {
   custom: { color: "#8ea0c8", alpha: 0.8, shadowColor: "#202838", shadowAlpha: 0.5, angle: 225, length: 1 },
 };
 const FG_ANIM = { flicker: 1, pulse: 2 };
+const STUDIO_ANIM = new Set(["flicker", "pulse", "torch", "flash", "strobe", "sweep"]);
 const FALLOFF = 25;
 const DIM_FALLOFF = 50;
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -371,10 +372,18 @@ function normalizeLight(o) {
   const old = o.animationSpeed;
   delete o.animationSpeed;
   if (!hasOwn(o, "speed") && old !== undefined && old !== null) o.speed = clampNum(old, 0, 10, 10) * 10;
-  if (typeof o.animation !== "string" || !hasOwn(FG_ANIM, o.animation)) {
+  if (typeof o.animation !== "string" || !STUDIO_ANIM.has(o.animation)) {
     delete o.animation;
     delete o.speed;
   } else o.speed = pyRound(clampNum(o.speed, 1, 100, 100));
+  if (o.angle !== undefined && o.angle !== null) {
+    const a = pyRound(clampNum(o.angle, 1, 360, 360));
+    if (a < 360) o.angle = a;
+    else delete o.angle;
+  }
+  if (o.rotation !== undefined && o.rotation !== null) o.rotation = ((pyRound(clampNum(o.rotation, -360, 720, 0)) % 360) + 360) % 360;
+  if (typeof o.name === "string" && o.name.trim()) o.name = o.name.trim().slice(0, 60);
+  else delete o.name;
   o.strength = pyRound(clampNum(o.strength, 1, 100, 100));
   o.falloff = pyRound(clampNum(o.falloff, 0, 100, FALLOFF));
   o.dimFalloff = pyRound(clampNum(o.dimFalloff, 0, 100, DIM_FALLOFF));
@@ -407,7 +416,7 @@ const FX_SETTINGS = {
 };
 const FX_BLUR = "maskblur";
 const FX_BLUR_MAX = 100;
-const REGION_KINDS = { trap: "Trap", pit: "Pit", difficult: "Difficult terrain", teleport: "Teleport" };
+const REGION_KINDS = { trap: "Trap", pit: "Pit", difficult: "Difficult terrain", teleport: "Teleport", interior: "Interior / Roof" };
 
 // Where a grid line crosses, in map pixels from the top-left.
 function gridOffset(p) {
@@ -461,6 +470,11 @@ function cleanRegion(r) {
   if (r.kind === "trap" || r.kind === "pit") {
     const trap = cleanTrap(r.trap);
     if (trap) out.trap = trap;
+  }
+  if (r.kind === "interior") {
+    out.darkness = Math.min(1, Math.max(0, clampNum(r.darkness, 0, 1, 0.92)));
+    out.windowLight = r.windowLight !== false;
+    out.windowReach = Math.min(100, Math.max(5, pyRound(clampNum(r.windowReach, 5, 100, 20))));
   }
   return out;
 }

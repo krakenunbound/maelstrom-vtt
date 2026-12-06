@@ -33,15 +33,16 @@ window.KrakenLighting = (() => {
     lamp: ['Lamp', 15, 45, '#fff3e1', 'flicker', 25],
     torch: ['Torch', 20, 40, '#fff3e1', 'flicker', 25],
     lantern: ['Lantern', 30, 60, '#f9feff', null, 100],
-    bullseye: ['Bullseye lantern', 60, 120, '#f9feff', null, 100],
+    bullseye: ['Bullseye lantern', 60, 120, '#f9feff', null, 100, {angle: 60}],
+    lighthouse: ['Lighthouse beam', 80, 140, '#fff4cc', 'sweep', 35, {angle: 35}],
     spell: ['Light (spell)', 20, 40, '#fff3e1', null, 100],
     darkness: ['Darkness (spell)', 15, 15, '#000000', null, 100, {inverse: true}],
-    campfire: ['Campfire', 20, 40, '#ffb36b', 'flicker', 50],
+    campfire: ['Campfire', 20, 40, '#ffb36b', 'torch', 50],
     glow: ['Magical glow', 10, 20, '#9fd4ff', 'pulse', 30],
     custom: ['Custom', 10, 20, '#ffbb66', null, 100],
   };
   const FALLOFF = 25, DIM_FALLOFF = 50;
-  let tool = 'select', preset = 'torch', drag = null, rendered;
+  let tool = 'select', preset = 'torch', startOff = false, drag = null, rendered;
   const active = () => S().mode === 'lighting';
   // Select & move picks lights too: a click on one selects it, a drag moves it.
   const picking = () => S().mode === 'view';
@@ -57,12 +58,16 @@ window.KrakenLighting = (() => {
       shadows: a.shadows !== false, shadowColor: hex(a.shadowColor, d.shadowColor), shadowAlpha: num(a.shadowAlpha, 0, 1, d.shadowAlpha),
       angle: Math.round(num(a.angle, 0, 359, d.angle)), length: Math.round(num(a.length, 0, 20, d.length) * 5) / 5};
   }
+  const ANIMATIONS = new Set(['flicker', 'torch', 'pulse', 'flash', 'strobe', 'sweep']);
   function normalizeLight(l) {
     const out = {...l};
     if (out.speed === undefined && out.animationSpeed !== undefined) out.speed = Number(out.animationSpeed) * 10;
     delete out.animationSpeed;
-    if (out.animation !== 'flicker' && out.animation !== 'pulse') delete out.animation;
-    if (out.animation) out.speed = Math.round(num(out.speed, 1, 100, 100)); else delete out.speed;
+    if (!ANIMATIONS.has(out.animation)) delete out.animation;
+    if (out.animation) out.speed = Math.round(num(out.speed, 1, 100, out.animation === 'sweep' ? 35 : 100)); else delete out.speed;
+    if (out.angle !== undefined) { const a = Math.round(num(out.angle, 1, 360, 360)); if (a < 360) out.angle = a; else delete out.angle; }
+    if (out.rotation !== undefined) out.rotation = ((Math.round(num(out.rotation, -360, 720, 0)) % 360) + 360) % 360;
+    if (typeof out.name === 'string' && out.name.trim()) out.name = out.name.trim().slice(0, 60); else delete out.name;
     out.strength = Math.round(num(out.strength, 1, 100, 100));
     out.falloff = Math.round(num(out.falloff, 0, 100, FALLOFF));
     out.dimFalloff = Math.round(num(out.dimFalloff, 0, 100, DIM_FALLOFF));
@@ -136,37 +141,55 @@ window.KrakenLighting = (() => {
           ${slider('ambLength', 'Shadow length', 0, 20, 0.2, a.length, ' sq', 'In squares')}
           <div class="fx-row"><label>Shadow colour <input id="ambShadowColor" type="color" value="${a.shadowColor}"></label></div>
           ${slider('ambShadowAlpha', 'Shadow strength', 0, 100, 5, Math.round(a.shadowAlpha * 100), '%')}` : ''}` : ''}</details>`;
+    const interiors = (p.regions || []).filter(r => r.kind === 'interior');
     box.innerHTML = `
       <div class="lighting-heading"><b>Lights on this floor</b><span>${p.lights.length}</span></div>
       <div class="lighting-add">
         <select id="lightPreset" aria-label="New light preset">${Object.entries(LIGHTS).map(([id, v]) => `<option value="${id}" ${id === preset ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}</select>
         <button id="addLight" class="${tool === 'place' ? '' : 'gold'}">${tool === 'place' ? 'Cancel' : '+ Add light'}</button>
       </div>
+      <label class="fx-check" title="Place new lights turned off (e.g. unlit mine wall sconces you can click to light during play)"><input id="lightStartOff" type="checkbox" ${startOff ? 'checked' : ''}> Place new lights off (unlit)</label>
       ${tool === 'place' ? '<p class="los-help">Click the map to place one light. Esc cancels.</p>' : ''}
       <div class="light-list">${p.lights.map((item, i) => {
-        const name = esc(lightName(item, i)), id = esc(item.id), selected = item.id === S().selected;
+        const name = esc(lightName(item, i)), id = esc(item.id), selected = item.id === S().selected, isOn = item.on !== false;
+        const animLabel = item.animation ? ` · ${item.animation === 'sweep' ? 'Sweep' : item.animation}` : '';
         return `<div class="light-row ${selected ? 'selected' : ''}">
+          <button class="light-bulb ${isOn ? 'on' : 'off'}" data-light-toggle="${id}" aria-pressed="${isOn}" title="${isOn ? 'Turn off ' + name : 'Turn on ' + name}" aria-label="${isOn ? 'Turn off ' + name : 'Turn on ' + name}">💡</button>
           <button class="light-locate" data-light-id="${id}" aria-pressed="${selected}" title="Center on ${name}">
-            <i style="--light-color:${item.color}"></i><span>${name}<small>${item.bright} / ${item.dim} ft${item.on === false ? ' · Off' : ''}</small></span>
+            <i style="--light-color:${isOn ? item.color : '#556066'}"></i><span>${i + 1}. ${name}<small>${item.bright} / ${item.dim} ft${animLabel}${isOn ? '' : ' · Off'}</small></span>
           </button>
           <button class="light-icon" data-light-edit="${id}" aria-label="Edit ${name}" title="Edit ${name}"><img src="icons/pencil.svg" alt=""></button>
           <button class="light-icon light-remove" data-light-remove="${id}" aria-label="Delete ${name}" title="Delete ${name}"><img src="icons/delete.svg" alt=""></button>
         </div>`;
       }).join('') || '<p class="los-help">Use Add light to place your first light.</p>'}</div>
       ${l ? `<div class="region-edit light-properties">
-        <b>${esc(lightName(l, p.lights.indexOf(l)))}</b>
+        <b>${p.lights.indexOf(l) + 1}. ${esc(lightName(l, p.lights.indexOf(l)))}</b>
+        <label>Name <input id="lightName" value="${esc(l.name || '')}" placeholder="${esc(LIGHTS[l.preset]?.[0] || 'Light')}"></label>
         <label>Kind <select id="lightKind">${Object.entries(LIGHTS).map(([id, v]) => `<option value="${id}" ${id === (l.preset || 'custom') ? 'selected' : ''}>${esc(v[0])}</option>`).join('')}</select></label>
         <div class="fx-row"><label>Colour <input id="lightColor" type="color" value="${l.color}"></label></div>
         ${slider('lightStrength', 'Strength', 1, 100, 1, l.strength ?? 100, '%', "How strongly it lights")}
         <div class="two"><label>Bright (ft) <input id="lightBright" type="number" min="0" max="10000" step="5" value="${l.bright}"></label><label>Dim (ft) <input id="lightDim" type="number" min="0" max="10000" step="5" value="${l.dim}"></label></div>
+        <div class="two"><label>Beam angle (°) <input id="lightAngle" type="number" min="1" max="360" step="5" value="${l.angle ?? 360}"></label><label>Rotation (°) <input id="lightRot" type="number" min="0" max="359" step="5" value="${l.rotation ?? 0}"></label></div>
         ${slider('lightFalloff', 'Bright falloff', 0, 100, 1, l.falloff ?? FALLOFF, '%', "How much of the bright light fades into the dim (default 25%)")}
         ${slider('lightDimFalloff', 'Dim falloff', 0, 100, 1, l.dimFalloff ?? DIM_FALLOFF, '%', "How much of the dim light fades out to darkness (default 50%)")}
-        <label>Animation <select id="lightAnim"><option value="">None</option><option value="flicker" ${l.animation === 'flicker' ? 'selected' : ''}>Flicker (flame)</option><option value="pulse" ${l.animation === 'pulse' ? 'selected' : ''}>Pulse</option></select></label>
-        ${l.animation ? slider('lightSpeed', 'Speed', 1, 100, 1, l.speed ?? 100, '%', "Animation speed (a torch is 25%)") : ''}
+        <label>Animation <select id="lightAnim">
+          <option value="">None</option>
+          <option value="flicker" ${l.animation === 'flicker' ? 'selected' : ''}>Flicker (flame)</option>
+          <option value="torch" ${l.animation === 'torch' ? 'selected' : ''}>Torch</option>
+          <option value="pulse" ${l.animation === 'pulse' ? 'selected' : ''}>Pulse</option>
+          <option value="flash" ${l.animation === 'flash' ? 'selected' : ''}>Flash</option>
+          <option value="strobe" ${l.animation === 'strobe' ? 'selected' : ''}>Strobe</option>
+          <option value="sweep" ${l.animation === 'sweep' ? 'selected' : ''}>Lighthouse sweep (rotating)</option>
+        </select></label>
+        ${l.animation ? slider('lightSpeed', l.animation === 'sweep' ? 'Spin speed' : 'Speed', 1, 100, 1, l.speed ?? (l.animation === 'sweep' ? 35 : 100), '%', l.animation === 'sweep' ? 'How fast the lighthouse beam revolves' : 'Animation speed (a torch is 25%)') : ''}
         <label class="fx-check" title="Inverse light: takes light away, like the Darkness spell"><input id="lightInverse" type="checkbox" ${l.inverse ? 'checked' : ''}> Darkness (inverse: takes light away)</label>
         <label class="fx-check"><input id="lightOn" type="checkbox" ${l.on !== false ? 'checked' : ''}> Light on</label>
       </div>` : ''}
-      ${ambient}`;
+      ${ambient}
+      <details class="lighting-ambient" ${interiors.length ? 'open' : ''}><summary>Interior / Roof zones (${interiors.length})</summary>
+        <p class="los-help">Trace a building's footprint in Regions → Interior / Roof so outdoors stays sunlit while indoors stays dark and exterior windows cast sunlight inside.</p>
+        <button id="drawInteriorBtn" class="los-action" type="button">Draw Interior / Roof zone</button>
+      </details>`;
     box.querySelector('.light-list').scrollTop = listScroll;
 
     box.querySelectorAll('[data-ambient]').forEach(b => b.onclick = () => change(p => {
@@ -182,16 +205,28 @@ window.KrakenLighting = (() => {
     amb('ambAngle', 'angle', Number); amb('ambLength', 'length', Number); amb('ambShadowColor', 'shadowColor'); amb('ambShadowAlpha', 'shadowAlpha', v => v / 100);
     $('#addLight').onclick = () => { tool = tool === 'place' ? 'select' : 'place'; render(); hint(); };
     $('#lightPreset').onchange = e => { preset = e.target.value; hint(); };
+    $('#lightStartOff').onchange = e => { startOff = e.target.checked; };
+    if ($('#drawInteriorBtn')) $('#drawInteriorBtn').onclick = () => {
+      S().switchMode('regions');
+      setTimeout(() => document.querySelector('[data-region-kind="interior"]')?.click(), 0);
+    };
+    box.querySelectorAll('[data-light-toggle]').forEach(b => b.onclick = () => change(p => {
+      const x = p.lights.find(v => v.id === b.dataset.lightToggle);
+      if (x) { if (x.on === false) delete x.on; else x.on = false; }
+    }));
     box.querySelectorAll('[data-light-id]').forEach(b => b.onclick = () => focus(b.dataset.lightId));
     box.querySelectorAll('[data-light-edit]').forEach(b => b.onclick = () => focus(b.dataset.lightEdit, true));
     box.querySelectorAll('[data-light-remove]').forEach(b => b.onclick = () => remove(b.dataset.lightRemove));
     if (l) {
       const set = (fields) => change(p => { const x = p.lights.find(v => v.id === l.id); Object.assign(x, fields); if (x.dim < x.bright) x.dim = x.bright; Object.assign(x, normalizeLight(x)); for (const k of Object.keys(x)) if (x[k] === undefined) delete x[k]; });
+      $('#lightName').onchange = e => set({name: e.target.value});
       $('#lightKind').onchange = e => { set(e.target.value === 'custom' ? {preset: 'custom'} : fromPreset(e.target.value)); };
       $('#lightColor').onchange = e => set({color: e.target.value});
       $('#lightBright').onchange = e => set({bright: num(e.target.value, 0, 10000, l.bright)});
       $('#lightDim').onchange = e => set({dim: num(e.target.value, 0.01, 10000, l.dim)});
-      $('#lightAnim').onchange = e => set({animation: e.target.value || undefined, speed: l.speed || 100});
+      $('#lightAngle').onchange = e => set({angle: num(e.target.value, 1, 360, 360)});
+      $('#lightRot').onchange = e => set({rotation: num(e.target.value, 0, 359, 0)});
+      $('#lightAnim').onchange = e => set({animation: e.target.value || undefined, speed: l.speed || (e.target.value === 'sweep' ? 35 : 100), ...(e.target.value === 'sweep' && !(l.angle < 360) ? {angle: 35} : {})});
       if ($('#lightSpeed')) $('#lightSpeed').onchange = e => set({speed: Number(e.target.value)});
       $('#lightStrength').onchange = e => set({strength: Number(e.target.value)});
       $('#lightFalloff').onchange = e => set({falloff: Number(e.target.value)});
@@ -212,10 +247,10 @@ window.KrakenLighting = (() => {
   function fromPreset(kind) {
     const v = LIGHTS[kind];
     return {preset: kind, bright: v[1], dim: v[2], color: v[3], animation: v[4] || undefined, speed: v[5], strength: 100,
-      falloff: FALLOFF, dimFalloff: DIM_FALLOFF, inverse: v[6]?.inverse || undefined};
+      falloff: FALLOFF, dimFalloff: DIM_FALLOFF, inverse: v[6]?.inverse || undefined, angle: v[6]?.angle || undefined};
   }
   function add(x, y, kind = preset) {
-    const l = normalizeLight({id: uid(), x, y, ...fromPreset(LIGHTS[kind] ? kind : 'custom')});
+    const l = normalizeLight({id: uid(), x, y, ...fromPreset(LIGHTS[kind] ? kind : 'custom'), ...(startOff ? {on: false} : {})});
     change(p => { p.lights.push(l); S().selected = l.id; });
     return l;
   }
@@ -297,14 +332,24 @@ window.KrakenLighting = (() => {
   function level(l, t = performance.now() / 1000) {
     if (!l.animation || l.on === false) return {k: 1, r: 1};
     const sp = (l.speed ?? 100) / 100, seed = [...String(l.id || `${l.x},${l.y}`)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7) / 997;
+    if (l.animation === 'sweep') return {k: 1, r: 1};
+    if (l.animation === 'strobe') { const period = Math.max(0.18, 1.6 - 1.35 * sp); return {k: ((t + seed) % period) < period * 0.5 ? 1 : 0.08, r: 1}; }
+    if (l.animation === 'flash') { const period = Math.max(0.5, 2.4 - 1.9 * sp); const ph = ((t + seed) % period) / period; return {k: ph > 0.88 && ph < 0.96 ? 0.15 : 1, r: 1}; }
     if (l.animation === 'pulse') { const v = Math.sin((t * (0.12 + 0.9 * sp) + seed) * Math.PI * 2); return {k: 0.72 + 0.28 * v, r: 0.985 + 0.015 * v}; }
     const u = t * (1.5 + 8 * sp) + seed * 50;
     const n = 0.5 * Math.sin(u * 2.1) + 0.3 * Math.sin(u * 3.7 + 1.3) + 0.2 * Math.sin(u * 7.9 + 4.1);
     return {k: 0.88 + 0.12 * n, r: 0.98 + 0.02 * n};
   }
+  const sweepAngleRad = (l, t = performance.now() / 1000) => {
+    const base = ((Number(l.rotation) || 0) * Math.PI) / 180;
+    if (l.animation !== 'sweep') return base;
+    const sp = Math.min(1, Math.max(0, (l.speed ?? 35) / 100));
+    const dur = 26 - 24 * sp;
+    return base + (t / dur) * Math.PI * 2;
+  };
   const rgba = (hexColor, a) => { const n = parseInt(hexColor.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a)).toFixed(3)})`; };
   // The editor's preview of one light (radii in map px from feet: grid px per 5 ft).
-  function paint(ctx, l, grid, t) {
+  function paint(ctx, l, grid, t = performance.now() / 1000) {
     const project = S().project, distance = Number(project.gridDistance) || 5;
     const a = level(l, t), dim = (l.dim * grid / distance) * a.r, bright = (l.bright * grid / distance) * a.r;
     if (dim <= 0) return;
@@ -314,6 +359,11 @@ window.KrakenLighting = (() => {
     const reach = l.dim * grid / distance, poly = reach > 0 ? window.KrakenPlay?.lightPolygon?.(project, l, reach, {}) : null;
     ctx.save();
     if (poly?.length > 2) { ctx.beginPath(); poly.forEach((v, i) => i ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y)); ctx.closePath(); ctx.clip(); }
+    const coneDeg = l.animation === 'sweep' ? (l.angle && l.angle < 360 ? l.angle : 35) : (l.angle || 360);
+    if (coneDeg < 360) {
+      const half = (coneDeg * Math.PI) / 360, mid = sweepAngleRad(l, t);
+      ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.arc(l.x, l.y, dim + 2, mid - half, mid + half); ctx.closePath(); ctx.clip();
+    }
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(l.x, l.y, dim, 0, 7); ctx.fill();
     ctx.restore();
   }
@@ -347,6 +397,6 @@ window.KrakenLighting = (() => {
     ctx.restore();
   }
   function modeChanged(mode) { tool = 'select'; drag = null; if (mode === 'lighting') { render(); hint(); } }
-  return {AMBIENT, LIGHTS, FALLOFF, DIM_FALLOFF, normalizeAmbient, normalizeLight, darkness, tint, profile, level, paint, add, focus, remove, refresh, render, pointerDown, pointerMove, pointerUp, keyDown, draw, drawAmbient, modeChanged,
+  return {AMBIENT, LIGHTS, FALLOFF, DIM_FALLOFF, normalizeAmbient, normalizeLight, darkness, tint, profile, level, sweepAngleRad, paint, add, focus, remove, refresh, render, pointerDown, pointerMove, pointerUp, keyDown, draw, drawAmbient, modeChanged,
     get tool() { return tool; }, set tool(v) { tool = v; }, get preset() { return preset; }, set preset(v) { preset = v; }};
 })();

@@ -816,11 +816,13 @@ export const NEEDS_LIGHT = 0.5;
 // CoreRPG's token light presets (VisionManager), bright and dim in squares.
 // Colours are warmer than CoreRPG's near-white so flame reads as flame.
 export const LIGHT_PRESETS = {
-  candle: { name: "Candle", bright: 1, dim: 2, color: "#FFC46B" },
-  lamp: { name: "Lamp", bright: 3, dim: 9, color: "#FFB45C" },
-  torch: { name: "Torch", bright: 4, dim: 8, color: "#FF9E3D" },
+  candle: { name: "Candle", bright: 1, dim: 2, color: "#FFC46B", animation: "flicker", speed: 0.6 },
+  lamp: { name: "Lamp", bright: 3, dim: 9, color: "#FFB45C", animation: "flicker", speed: 0.35 },
+  torch: { name: "Torch", bright: 4, dim: 8, color: "#FF9E3D", animation: "torch", speed: 0.45 },
+  campfire: { name: "Campfire", bright: 4, dim: 8, color: "#FFB36B", animation: "torch", speed: 0.5 },
   lantern: { name: "Lantern", bright: 6, dim: 12, color: "#FFD08A" },
   bullseye: { name: "Bullseye lantern", bright: 12, dim: 24, color: "#FFD898", angle: 60 },
+  lighthouse: { name: "Lighthouse beam", bright: 16, dim: 28, color: "#FFF4CC", angle: 35, animation: "sweep", speed: 0.35 },
   light: { name: "Light spell", bright: 4, dim: 8, color: "#F2F5FF" },
 };
 

@@ -16,6 +16,7 @@ window.KrakenRegions = (() => {
     pit: ['Pit', '#8e24aa', 'A trap that drops whoever steps in. Draw invisible walls round its edge too if it should block movement.', 'Pit'],
     difficult: ['Difficult terrain', '#f9a825', 'Moving through it costs more: 2 means each square counts double.', 'Difficult terrain'],
     teleport: ['Teleport', '#00acc1', 'Whoever steps in is moved to the region named in Destination (draw that one too: a teleport, a trap or terrain).', 'Teleport'],
+    interior: ['Interior / Roof', '#5a80e0', 'Keeps indoor rooms dark during daytime while exterior windows & open doors automatically cast sunlight inward.', 'Interior'],
   };
   let kind = 'trap', tool = 'rect', drawing = null, drag = null, selected = null, lastPress = null;
   const active = () => S().mode === 'regions';
@@ -30,6 +31,11 @@ window.KrakenRegions = (() => {
     if (out.kind === 'difficult') out.cost = Math.min(5, Math.max(1, Number(r.cost) || 2));
     if (out.kind === 'teleport') out.to = r.to && typeof r.to === 'object' ? {x: Number(r.to.x) || 0, y: Number(r.to.y) || 0, ...(r.to.sceneId ? {sceneId: String(r.to.sceneId)} : {})} : String(r.to || '').slice(0, 120);
     if (out.kind === 'trap' || out.kind === 'pit') { const trap = cleanTrap(r.trap); if (trap) out.trap = trap; }
+    if (out.kind === 'interior') {
+      out.darkness = Math.min(1, Math.max(0, Number.isFinite(Number(r.darkness)) ? Number(r.darkness) : 0.92));
+      out.windowLight = r.windowLight !== false;
+      out.windowReach = Math.min(100, Math.max(5, Math.round(Number(r.windowReach) || 20)));
+    }
     if (!out.name) out.name = KINDS[out.kind][3];
     return out;
   }
@@ -89,6 +95,11 @@ window.KrakenRegions = (() => {
         ${r.kind === 'trap' || r.kind === 'pit' ? trapFields(r.trap || {}) : ''}
         ${r.kind === 'difficult' ? `<label>Movement cost <input id="regionCost" type="number" min="1" max="5" step="0.25" value="${r.cost}"></label>` : ''}
         ${r.kind === 'teleport' ? `<label>Destination <select id="regionTo"><option value="">Choose a region…</option>${list().filter(x => x.id !== r.id).map(x => `<option ${x.name === r.to ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
+        ${r.kind === 'interior' ? `
+          <label>Interior darkness (${Math.round((r.darkness ?? 0.92) * 100)}%) <input id="regionDarkness" type="range" min="0" max="1" step="0.05" value="${r.darkness ?? 0.92}"></label>
+          <label class="play-check"><input id="regionWinLight" type="checkbox" ${r.windowLight !== false ? 'checked' : ''}> Automatic window &amp; open-door sunlight</label>
+          <label>Window sunlight reach (ft) <input id="regionWinReach" type="number" min="5" max="100" step="5" value="${r.windowReach ?? 20}"></label>
+        ` : ''}
         <button class="los-action" id="regionDelete">Delete this ${esc(KINDS[r.kind][0].toLowerCase())}</button>
       </div>` : ''}
       <div class="region-list">${list().map(x => `<button class="region-row ${x.id === selected ? 'on' : ''}" data-region-id="${esc(x.id)}"><i style="background:${KINDS[x.kind][1]}"></i>${esc(x.name)}</button>`).join('') || '<p class="los-help">No traps or regions yet.</p>'}</div>`;
@@ -119,6 +130,9 @@ window.KrakenRegions = (() => {
       $('#regionNote').onchange = e => edit('note', e.target.value);
       if ($('#regionCost')) $('#regionCost').onchange = e => edit('cost', Number(e.target.value));
       if ($('#regionTo')) $('#regionTo').onchange = e => edit('to', e.target.value);
+      if ($('#regionDarkness')) $('#regionDarkness').onchange = e => { edit('darkness', Number(e.target.value)); render(); };
+      if ($('#regionWinLight')) $('#regionWinLight').onchange = e => edit('windowLight', e.target.checked);
+      if ($('#regionWinReach')) $('#regionWinReach').onchange = e => edit('windowReach', Number(e.target.value));
       $('#regionDelete').onclick = () => remove(id);
       if ($('#trapDamage')) {
         const read = () => ({damage: $('#trapDamage').value, damageType: $('#trapType').value, save: {attribute: $('#trapSave').value, dc: $('#trapDc').value === '' ? null : Number($('#trapDc').value)}, half: $('#trapHalf').checked,
