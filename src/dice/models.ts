@@ -744,11 +744,11 @@ function shellMaterial(look: DiceLook) {
       // Picture metal keeps sculpted relief textures vividly legible under studio lighting while still gleaming like cast alloy.
       const pictured = look.theme === "picture";
       Object.assign(physical, {
-        metalness: pictured ? 0.58 : 0.92,
-        roughness: pictured ? 0.32 : 0.24,
-        clearcoat: pictured ? 0.38 : 0.3,
+        metalness: pictured ? 0.42 : 0.92,
+        roughness: pictured ? 0.30 : 0.24,
+        clearcoat: pictured ? 0.42 : 0.3,
         clearcoatRoughness: 0.2,
-        envMapIntensity: pictured ? 1.75 : 1.45,
+        envMapIntensity: pictured ? 2.05 : 1.45,
         ...(pictured ? { bumpScale: 0.045 } : {}),
       });
       if (solid) physical.color = new THREE.Color(look.body);
@@ -790,6 +790,403 @@ function labelMaterial(value: string, ink: string, font: DiceFont = "classic", p
     // FrontSide keeps numbers crisp on the outward-facing facets without showing backwards through translucent glass.
     const map = style ? gildedNumber(value, ink, style, largePips) : engravedTexture(value, ink, font);
     material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, side: THREE.FrontSide, toneMapped: !style });
+    labels.set(key, material);
+  }
+  return material;
+}
+
+// Which face value represents the maximum / critical face for a die shape (for optional class/pack emblems).
+function maxFaceValue(kind: ShapeKind, values: string[]): string | null {
+  if (values.includes("+") || values.length <= 3) return null;
+  if (kind === "d4") return "4";
+  if (kind === "d6") return values.includes("6") ? "6" : null;
+  if (kind === "d8") return "8";
+  if (kind === "d10" || kind === "d100") return "0";
+  if (kind === "d100tens") return "00";
+  if (kind === "d12") return "12";
+  if (kind === "d20") return "20";
+  return null;
+}
+
+// Draw one of the 12 sculpted collector class emblems on a 256x256 canvas (centred at 128,128).
+function drawClassEmblem(ctx: CanvasRenderingContext2D, emblem: string) {
+  ctx.save();
+  ctx.translate(128, 128);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  if (emblem === "axe") {
+    // Fierce twin-bladed hooked Barbarian greataxe
+    // Central haft + spear-tip finial + diamond pommel
+    ctx.beginPath();
+    ctx.moveTo(0, -100);
+    ctx.lineTo(10, -76);
+    ctx.lineTo(9, 74);
+    ctx.lineTo(15, 86);
+    ctx.lineTo(0, 98);
+    ctx.lineTo(-15, 86);
+    ctx.lineTo(-9, 74);
+    ctx.lineTo(-10, -76);
+    ctx.closePath();
+    ctx.fill();
+    // Flared double crescent axe blades with sharp upper & lower horns
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 12, -38);
+      ctx.quadraticCurveTo(side * 44, -44, side * 78, -74);
+      ctx.quadraticCurveTo(side * 96, -16, side * 74, 38);
+      ctx.quadraticCurveTo(side * 42, 12, side * 12, 16);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Small notched collar ring below axe head
+    ctx.fillRect(-16, 22, 32, 9);
+  } else if (emblem === "lute") {
+    // Ornate Bardic lyre
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(-54, -64);
+    ctx.bezierCurveTo(-82, -20, -76, 48, -32, 70);
+    ctx.lineTo(32, 70);
+    ctx.bezierCurveTo(76, 48, 82, -20, 54, -64);
+    ctx.stroke();
+    // Top scroll horns & crossbar
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(-64, -58);
+    ctx.lineTo(64, -58);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-56, -66, 11, 0, Math.PI * 2);
+    ctx.arc(56, -66, 11, 0, Math.PI * 2);
+    ctx.fill();
+    // Soundbox base
+    ctx.beginPath();
+    ctx.roundRect(-42, 48, 84, 34, 14);
+    ctx.fill();
+    // Strings
+    ctx.lineWidth = 6;
+    for (const sx of [-24, -8, 8, 24]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, -56);
+      ctx.lineTo(sx, 50);
+      ctx.stroke();
+    }
+  } else if (emblem === "sunburst") {
+    // Sanctified Cleric 8-point radiant sunburst
+    for (let i = 0; i < 8; i++) {
+      ctx.save();
+      ctx.rotate((i * Math.PI) / 4);
+      const long = i % 2 === 0;
+      const tip = long ? 94 : 74;
+      const base = long ? 16 : 12;
+      ctx.beginPath();
+      ctx.moveTo(0, -tip);
+      ctx.lineTo(base, -34);
+      ctx.lineTo(-base, -34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (emblem === "paw") {
+    // Wild Druid bear paw print
+    ctx.beginPath();
+    ctx.ellipse(0, 26, 44, 36, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const toes: [number, number, number, number, number][] = [
+      [-58, -12, 16, 23, -0.4],
+      [-22, -46, 17, 25, -0.14],
+      [22, -46, 17, 25, 0.14],
+      [58, -12, 16, 23, 0.4],
+    ];
+    for (const [tx, ty, rx, ry, rot] of toes) {
+      ctx.beginPath();
+      ctx.ellipse(tx, ty, rx, ry, rot, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.moveTo(0, 14);
+    ctx.quadraticCurveTo(14, 32, 0, 48);
+    ctx.quadraticCurveTo(-14, 32, 0, 14);
+    ctx.fill();
+  } else if (emblem === "swords") {
+    // Fighter crossed broadswords
+    for (const dir of [-1, 1]) {
+      ctx.save();
+      ctx.rotate(dir * 0.72);
+      // Blade
+      ctx.beginPath();
+      ctx.moveTo(0, -92);
+      ctx.lineTo(13, -64);
+      ctx.lineTo(11, 34);
+      ctx.lineTo(-11, 34);
+      ctx.lineTo(-13, -64);
+      ctx.closePath();
+      ctx.fill();
+      // Crossguard
+      ctx.beginPath();
+      ctx.roundRect(-34, 30, 68, 14, 5);
+      ctx.fill();
+      // Grip & pommel
+      ctx.fillRect(-7, 44, 14, 34);
+      ctx.beginPath();
+      ctx.arc(0, 82, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (emblem === "palm") {
+    // Monk open ki palm over flowing wind waves
+    ctx.beginPath();
+    ctx.roundRect(-30, -16, 60, 56, 22);
+    ctx.fill();
+    const fingers: [number, number, number, number, number][] = [
+      [-34, -46, 13, 44, -0.12],
+      [-14, -68, 14, 58, -0.04],
+      [7, -72, 14, 62, 0.04],
+      [27, -56, 13, 48, 0.14],
+      [-48, -2, 13, 36, -0.68],
+    ];
+    for (const [fx, fy, fw, fh, rot] of fingers) {
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.roundRect(-fw / 2, -fh / 2, fw, fh, fw / 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    // Ki wave ribbon underneath
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(-74, 64);
+    ctx.bezierCurveTo(-36, 44, 24, 86, 74, 56);
+    ctx.stroke();
+  } else if (emblem === "shield") {
+    // Paladin winged kite shield
+    ctx.beginPath();
+    ctx.moveTo(0, -76);
+    ctx.lineTo(44, -58);
+    ctx.lineTo(38, 16);
+    ctx.quadraticCurveTo(26, 62, 0, 84);
+    ctx.quadraticCurveTo(-26, 62, -38, 16);
+    ctx.lineTo(-44, -58);
+    ctx.closePath();
+    ctx.fill();
+    // Angelic side wings
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 46, -40);
+      ctx.bezierCurveTo(side * 96, -64, side * 98, -10, side * 78, 16);
+      ctx.bezierCurveTo(side * 66, 28, side * 52, 26, side * 44, 10);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Inner sacred cross/star cutout
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.moveTo(0, -40);
+    ctx.lineTo(10, -10);
+    ctx.lineTo(28, -2);
+    ctx.lineTo(10, 8);
+    ctx.lineTo(0, 44);
+    ctx.lineTo(-10, 8);
+    ctx.lineTo(-28, -2);
+    ctx.lineTo(-10, -10);
+    ctx.closePath();
+    ctx.fill();
+  } else if (emblem === "arrows") {
+    // Ranger crossed fletched arrows + compass star
+    for (const dir of [-1, 1]) {
+      ctx.save();
+      ctx.rotate(dir * 0.78);
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(0, -74);
+      ctx.lineTo(0, 74);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -94);
+      ctx.lineTo(20, -56);
+      ctx.lineTo(0, -66);
+      ctx.lineTo(-20, -56);
+      ctx.closePath();
+      ctx.fill();
+      for (const fy of [48, 66]) {
+        ctx.beginPath();
+        ctx.moveTo(0, fy);
+        ctx.lineTo(22, fy + 16);
+        ctx.moveTo(0, fy);
+        ctx.lineTo(-22, fy + 16);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (emblem === "dagger") {
+    // Rogue domino mask pierced by a sleek stiletto dagger
+    ctx.beginPath();
+    ctx.moveTo(0, -90);
+    ctx.lineTo(11, -24);
+    ctx.lineTo(0, 88);
+    ctx.lineTo(-11, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(-30, -40, 60, 12, 5);
+    ctx.fill();
+    // Domino mask across center
+    ctx.beginPath();
+    ctx.moveTo(-78, 4);
+    ctx.bezierCurveTo(-72, -28, -24, -26, 0, -10);
+    ctx.bezierCurveTo(24, -26, 72, -28, 78, 4);
+    ctx.bezierCurveTo(72, 40, 26, 42, 0, 22);
+    ctx.bezierCurveTo(-26, 42, -72, 40, -78, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.ellipse(-36, 8, 20, 10, 0.14, 0, Math.PI * 2);
+    ctx.ellipse(36, 8, 20, 10, -0.14, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (emblem === "flame") {
+    // Sorcerer roaring arcane dragon-flame
+    ctx.beginPath();
+    ctx.moveTo(4, -92);
+    ctx.bezierCurveTo(46, -54, 78, -6, 62, 46);
+    ctx.bezierCurveTo(50, 82, 16, 92, -8, 86);
+    ctx.bezierCurveTo(-56, 76, -78, 28, -56, -24);
+    ctx.bezierCurveTo(-44, -50, -24, -64, -22, -40);
+    ctx.bezierCurveTo(-18, -66, -12, -82, 4, -92);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.moveTo(2, -26);
+    ctx.bezierCurveTo(28, 4, 30, 44, 0, 56);
+    ctx.bezierCurveTo(-28, 44, -24, 6, 2, -26);
+    ctx.closePath();
+    ctx.fill();
+  } else if (emblem === "eye") {
+    // Warlock all-seeing eldritch eye
+    ctx.beginPath();
+    ctx.moveTo(-88, 0);
+    ctx.quadraticCurveTo(0, -68, 88, 0);
+    ctx.quadraticCurveTo(0, 68, -88, 0);
+    ctx.closePath();
+    ctx.fill();
+    // Eldritch radial spikes above & below
+    for (const [ang, len] of [[-Math.PI / 2, 86], [-Math.PI / 2 - 0.35, 76], [-Math.PI / 2 + 0.35, 76], [Math.PI / 2, 84], [Math.PI / 2 - 0.35, 72], [Math.PI / 2 + 0.35, 72]]) {
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * 44, Math.sin(ang) * 44);
+      ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+    // Slit pupil
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 9, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // "spellbook": Wizard open grimoire + floating arcane star
+    ctx.lineWidth = 11;
+    // Left & right open pages
+    ctx.beginPath();
+    ctx.moveTo(0, 66);
+    ctx.quadraticCurveTo(-38, 44, -80, 58);
+    ctx.lineTo(-80, -18);
+    ctx.quadraticCurveTo(-38, -32, 0, -6);
+    ctx.quadraticCurveTo(38, -32, 80, -18);
+    ctx.lineTo(80, 58);
+    ctx.quadraticCurveTo(38, 44, 0, 66);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(0, -12);
+    ctx.lineTo(0, 72);
+    ctx.moveTo(-62, 6);
+    ctx.lineTo(-18, 12);
+    ctx.moveTo(-62, 26);
+    ctx.lineTo(-18, 32);
+    ctx.moveTo(18, 12);
+    ctx.lineTo(62, 6);
+    ctx.moveTo(18, 32);
+    ctx.lineTo(62, 26);
+    ctx.stroke();
+    // Floating arcane star above the spine
+    ctx.globalCompositeOperation = "source-over";
+    ctx.beginPath();
+    ctx.moveTo(0, -92);
+    ctx.lineTo(12, -58);
+    ctx.lineTo(42, -48);
+    ctx.lineTo(12, -38);
+    ctx.lineTo(0, -12);
+    ctx.lineTo(-12, -38);
+    ctx.lineTo(-42, -48);
+    ctx.lineTo(-12, -58);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function emblemMaterial(emblem: string, ink: string, font: DiceFont = "classic") {
+  const key = `emblem|${emblem}|${ink}|${font}|${dicePacks.version()}`;
+  let material = labels.get(key);
+  if (!material) {
+    let map: THREE.Texture;
+    if (emblem.includes("/")) {
+      map = pictureTexture(emblem, ink);
+    } else {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 256;
+      const ctx = canvas.getContext("2d")!;
+      // Draw solid shape onto offscreen canvas, then composite with metallic/glow shading & crisp drop shadow.
+      const shape = document.createElement("canvas");
+      shape.width = shape.height = 256;
+      const sctx = shape.getContext("2d")!;
+      sctx.fillStyle = sctx.strokeStyle = "#ffffff";
+      drawClassEmblem(sctx, emblem);
+      const baseColor = new THREE.Color(ink);
+      const hi = baseColor.clone().lerp(new THREE.Color("#ffffff"), 0.45).getStyle();
+      const lo = baseColor.clone().multiplyScalar(0.72).getStyle();
+      const grad = sctx.createLinearGradient(0, 28, 0, 228);
+      grad.addColorStop(0, hi);
+      grad.addColorStop(0.5, ink);
+      grad.addColorStop(1, lo);
+      sctx.globalCompositeOperation = "source-in";
+      sctx.fillStyle = grad;
+      sctx.fillRect(0, 0, 256, 256);
+      // Soft dark bevel shadow behind crest for instant contrast on any metal/stone/enamel texture
+      ctx.save();
+      ctx.shadowColor = font === "glow" ? ink : "rgba(0,0,0,0.82)";
+      ctx.shadowBlur = font === "glow" ? 18 : 10;
+      ctx.shadowOffsetX = font === "glow" ? 0 : 2;
+      ctx.shadowOffsetY = font === "glow" ? 0 : 4;
+      ctx.drawImage(shape, 0, 0);
+      ctx.restore();
+      ctx.drawImage(shape, 0, 0);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      map = tex;
+    }
+    material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, side: THREE.FrontSide, toneMapped: false });
     labels.set(key, material);
   }
   return material;
@@ -837,7 +1234,9 @@ export function buildDie(kind: ShapeKind, set: DiceLook, values: string[]) {
   // Pips are for numbers: a Fate die keeps its plus and minus.
   const pips = Boolean(look.pips) && kind === "d6" && !values.includes("+");
   const largePips = pips;
+  const maxVal = look.emblem ? maxFaceValue(kind, values) : null;
   const size = largePips ? 0.82 : kind === "d20" ? 0.39 : kind === "d12" ? 0.43 : kind === "d4" ? 0.43 : 0.5;
+  const emblemSize = kind === "d20" ? 0.52 : kind === "d12" ? 0.62 : kind === "d4" ? 0.56 : kind === "d6" ? 0.72 : 0.62;
   const visual = kind === "d100" || kind === "d100tens" ? "d10" : kind;
   const inlaid = Boolean(profile && profile.faceMode !== "none");
   const inset = profile ? (visual === "d6" ? 0.15 : visual === "d20" ? 0.04 : visual === "d4" ? 0.09 : 0.06) * (profile.faceMode === "glass" ? 0.62 : 1) : 0;
@@ -858,7 +1257,9 @@ export function buildDie(kind: ShapeKind, set: DiceLook, values: string[]) {
         group.add(mesh);
       }
     }
-    const label = new THREE.Mesh(plane(size), labelMaterial(values[index % values.length], look.ink, look.font, pips, largePips));
+    const faceValue = values[index % values.length];
+    const useEmblem = Boolean(maxVal && look.emblem && faceValue === maxVal);
+    const label = new THREE.Mesh(plane(useEmblem ? emblemSize : size), useEmblem ? emblemMaterial(look.emblem!, look.ink, look.font) : labelMaterial(faceValue, look.ink, look.font, pips, largePips));
     label.position.copy(face.center).addScaledVector(face.normal, inlaid ? 0.02 : 0.004);
     label.renderOrder = 4;
     let right = face.right;

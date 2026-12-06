@@ -26,9 +26,10 @@ except ImportError:
 THEMES = ["classic", "marble", "swirl", "speckle", "stripes", "wood", "runes", "dragonhide", "starfall", "bone", "magma", "leviathan"]
 DESIGNS = ["aether", "reliquary", "rosewindow", "gilded", "emerald", "frost", "obsidian", "bloodstone", "arcane", "void", "hero", "monster", "wyrm", "undead", "ghost", "wizard", "bard", "necromancer", "goblin", "traveller", "mythos"]
 MATERIALS = ["plastic", "glass", "metal", "pearl", "stone", "wood", "design"]
-EFFECTS = ["none", "sparkles", "fire", "frost", "arcane", "shadow", "glow", "aura", "spark", "embers", "wisp", "holy", "charge", "notes", "ion"]
+EFFECTS = ["none", "sparkles", "fire", "frost", "arcane", "shadow", "glow", "aura", "spark", "embers", "wisp", "holy", "charge", "notes", "ion", "blood", "leaves", "slash", "shuriken", "arrows", "caltrops", "runes"]
 FONTS = ["classic", "bold", "runic", "script", "glow", "metal", "engrave"]
 INCLUSIONS = ["crystal", "nebula", "ember", "goldleaf", "kraken", "shards"]
+EMBLEMS = ["axe", "lute", "sunburst", "paw", "swords", "palm", "shield", "arrows", "dagger", "flame", "eye", "spellbook"]
 # The Dice window's own groups; a pack's "group" naming one of them joins it, any other name is a group of its own.
 GROUPS = ["Cores", "Relics", "Wilds", "Classes", "Worlds", "Maelstrom"]
 PICTURE_TYPES = {".png", ".webp", ".jpg", ".jpeg"}
@@ -157,7 +158,16 @@ def check(folder):
         for key in ("pips", "crit"):
             if key in item and not isinstance(item[key], bool):
                 errors.append(f"{label}: \"{key}\" must be true or false.")
-        known = {"name", "family", "theme", "body", "ink", "accent", "material", "effect", "font", "inclusion", "pips", "crit", "texture", "glow", "dieColors"}
+        known = {"name", "family", "theme", "body", "ink", "accent", "material", "effect", "font", "inclusion", "emblem", "pips", "crit", "texture", "glow", "dieColors"}
+        if "emblem" in item:
+            emb = item["emblem"]
+            if not isinstance(emb, str) or not emb.strip():
+                errors.append(f"{label}: \"emblem\" must be a built-in crest name ({', '.join(EMBLEMS)}) or a picture file in the work folder.")
+            elif emb not in EMBLEMS:
+                if Path(emb).suffix.lower() in PICTURE_TYPES:
+                    picture(label, "emblem", emb)
+                else:
+                    errors.append(f"{label}: \"emblem\" \"{emb}\" is not one of {', '.join(EMBLEMS)} or a PNG/WebP/JPEG picture.")
         if "inclusion" in item and item.get("material") != "glass":
             warnings.append(f"{label}: \"inclusion\" \"{item['inclusion']}\" is meant to be seen inside translucent \"material\": \"glass\" dice.")
         if "inclusion" in item and "texture" in item:

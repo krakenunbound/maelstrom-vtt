@@ -173,8 +173,9 @@ A set:
 | `ink` | yes | the numbers' colour, `#rrggbb`; it must stand out from the body or picture (contrast 3:1 or more; the check measures it) |
 | `accent` | no | the second colour of two-colour patterns (marble veins, swirl, speckles, stripes, wood grain, runes), `#rrggbb` |
 | `material` | no | how the dice take the light: `plastic` (default), `glass`, `metal`, `pearl`, `stone`, `wood`, `design` (a crafted design's own finish) |
-| `effect` | no | what trails the dice as they roll: `none`, `sparkles`, `fire`, `frost`, `arcane`, `shadow`, `glow`, `aura`, `spark`, `embers`, `wisp`, `holy`, `charge`, `notes`, `ion` |
+| `effect` | no | what trails the dice as they roll: `none`, `sparkles`, `fire`, `frost`, `arcane`, `shadow`, `glow`, `aura`, `spark`, `embers`, `wisp`, `holy`, `charge`, `notes`, `ion`, `blood`, `leaves`, `slash`, `shuriken`, `arrows`, `caltrops`, `runes` |
 | `font` | no | the numbers' lettering: `classic`, `bold`, `runic`, `script`, `glow`, `metal`, `engrave` |
+| `emblem` | no | collector crest drawn on the highest face (`20`, `12`, `0`, `8`, `6`, `4`) in the set's `ink` & finish: built-in crests `axe`, `lute`, `sunburst`, `paw`, `swords`, `palm`, `shield`, `arrows`, `dagger`, `flame`, `eye`, `spellbook`, or any transparent PNG/WebP picture in the work folder |
 | `inclusion` | no | real 3D objects suspended *inside* translucent `"material": "glass"` dice (tinted by `accent`, viewed through clear facets — never fake this with a surface `texture`): `crystal` (glowing faceted inner shard), `nebula` (swirling 3D cosmic cloud + starlight motes), `ember` (molten core + floating fire sparks), `goldleaf` (drifting metallic foil flakes), `kraken` (coiled abyssal tentacle core + bioluminescent pearls), `shards` (floating jewel prisms) |
 | `dieColors` | no | Per-shape body colours. Example: `"dieColors": {"d4":"#e7bf21","d6":"#df552b","d8":"#20956a","d10":"#9562ad","d12":"#399ace","d20":"#e5d8b7","d100":"#ce91bd"}`. Choose the set once to use all its colours together. Use any subset of these seven keys. Each value is a six-digit hex colour. Omitted shapes use the usual set finish. The percentile units die uses `d10` and the tens die uses `d100`; without a tens override the roll keeps its usual lighter shade. A d2, d3 or Fate die drawn as a cube uses `d6`. A texture may cover the body colour. Older builds ignore this field and use `body`. |
 | `pips` | no | `true`: a d6 shows dots instead of numbers |
@@ -384,9 +385,10 @@ except ImportError:
 THEMES = ["classic", "marble", "swirl", "speckle", "stripes", "wood", "runes", "dragonhide", "starfall", "bone", "magma", "leviathan"]
 DESIGNS = ["aether", "reliquary", "rosewindow", "gilded", "emerald", "frost", "obsidian", "bloodstone", "arcane", "void", "hero", "monster", "wyrm", "undead", "ghost", "wizard", "bard", "necromancer", "goblin", "traveller", "mythos"]
 MATERIALS = ["plastic", "glass", "metal", "pearl", "stone", "wood", "design"]
-EFFECTS = ["none", "sparkles", "fire", "frost", "arcane", "shadow", "glow", "aura", "spark", "embers", "wisp", "holy", "charge", "notes", "ion"]
+EFFECTS = ["none", "sparkles", "fire", "frost", "arcane", "shadow", "glow", "aura", "spark", "embers", "wisp", "holy", "charge", "notes", "ion", "blood", "leaves", "slash", "shuriken", "arrows", "caltrops", "runes"]
 FONTS = ["classic", "bold", "runic", "script", "glow", "metal", "engrave"]
 INCLUSIONS = ["crystal", "nebula", "ember", "goldleaf", "kraken", "shards"]
+EMBLEMS = ["axe", "lute", "sunburst", "paw", "swords", "palm", "shield", "arrows", "dagger", "flame", "eye", "spellbook"]
 # The Dice window's own groups; a pack's "group" naming one of them joins it, any other name is a group of its own.
 GROUPS = ["Cores", "Relics", "Wilds", "Classes", "Worlds", "Maelstrom"]
 PICTURE_TYPES = {".png", ".webp", ".jpg", ".jpeg"}
@@ -515,7 +517,16 @@ def check(folder):
         for key in ("pips", "crit"):
             if key in item and not isinstance(item[key], bool):
                 errors.append(f"{label}: \"{key}\" must be true or false.")
-        known = {"name", "family", "theme", "body", "ink", "accent", "material", "effect", "font", "inclusion", "pips", "crit", "texture", "glow", "dieColors"}
+        known = {"name", "family", "theme", "body", "ink", "accent", "material", "effect", "font", "inclusion", "emblem", "pips", "crit", "texture", "glow", "dieColors"}
+        if "emblem" in item:
+            emb = item["emblem"]
+            if not isinstance(emb, str) or not emb.strip():
+                errors.append(f"{label}: \"emblem\" must be a built-in crest name ({', '.join(EMBLEMS)}) or a picture file in the work folder.")
+            elif emb not in EMBLEMS:
+                if Path(emb).suffix.lower() in PICTURE_TYPES:
+                    picture(label, "emblem", emb)
+                else:
+                    errors.append(f"{label}: \"emblem\" \"{emb}\" is not one of {', '.join(EMBLEMS)} or a PNG/WebP/JPEG picture.")
         if "inclusion" in item and item.get("material") != "glass":
             warnings.append(f"{label}: \"inclusion\" \"{item['inclusion']}\" is meant to be seen inside translucent \"material\": \"glass\" dice.")
         if "inclusion" in item and "texture" in item:

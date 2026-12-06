@@ -272,9 +272,10 @@ function sanitizeScene(input) {
 // The Gilded Die's themes, finishes ("design": the theme's own), trails and lettering too.
 const DICE_THEMES = new Set(["classic", "dragonhide", "starfall", "bone", "magma", "leviathan", "marble", "swirl", "speckle", "wood", "runes", "stripes", "aether", "reliquary", "rosewindow", "gilded", "emerald", "frost", "obsidian", "bloodstone", "arcane", "void", "hero", "monster", "wizard", "bard", "necromancer", "goblin", "wyrm", "ghost", "undead", "traveller", "mythos", "picture"]);
 const DICE_MATERIALS = new Set(["plastic", "glass", "metal", "pearl", "stone", "wood", "design"]);
-const DICE_EFFECTS = new Set(["none", "sparkles", "fire", "frost", "arcane", "shadow", "glow", "aura", "wisp", "spark", "embers", "holy", "charge", "notes", "ion"]);
+const DICE_EFFECTS = new Set(["none", "sparkles", "fire", "frost", "arcane", "shadow", "glow", "aura", "wisp", "spark", "embers", "holy", "charge", "notes", "ion", "blood", "leaves", "slash", "shuriken", "arrows", "caltrops", "runes"]);
 const DICE_FONTS = new Set(["classic", "bold", "runic", "script", "glow", "metal", "engrave"]);
 const DICE_INCLUSIONS = new Set(["crystal", "nebula", "ember", "goldleaf", "kraken", "shards"]);
+const DICE_EMBLEMS = new Set(["axe", "lute", "sunburst", "paw", "swords", "palm", "shield", "arrows", "dagger", "flame", "eye", "spellbook"]);
 function diceThrow(value) {
   if (!value || typeof value !== "object") return null;
   const n = (key, low, high) => Math.min(high, Math.max(low, Number(value[key])));
@@ -307,6 +308,7 @@ function diceLook(value) {
   if (typeof value.pips === "boolean") look.pips = value.pips;
   // A dice pack's picture dice: the picture on their faces, and its glowing part ("<pack>/<file>", dicePacks.cjs).
   const picture = (item) => (typeof item === "string" && item.length <= 300 && /^[^/\\]+\/[^\\]+$/.test(item) && !item.split("/").includes("..") ? item : null);
+  if (DICE_EMBLEMS.has(value.emblem) || picture(value.emblem)) look.emblem = value.emblem;
   if (value.theme === "picture") {
     if (!picture(value.texture)) return null;
     look.texture = value.texture;
@@ -6368,4 +6370,4 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   };
 }
 
-module.exports = { createTableServer, decideRole, lanAddresses, eachAddress, diceLook, DICE_THEMES, DICE_MATERIALS, DICE_EFFECTS, DICE_FONTS, DICE_INCLUSIONS };
+module.exports = { createTableServer, decideRole, lanAddresses, eachAddress, diceLook, DICE_THEMES, DICE_MATERIALS, DICE_EFFECTS, DICE_FONTS, DICE_INCLUSIONS, DICE_EMBLEMS };

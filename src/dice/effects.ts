@@ -29,8 +29,8 @@ type Particle = {
   keep?: boolean;
 };
 
-// The Gilded Die's trails (its diceFx): what each leaves behind a moving die.
-export const TRAILS = new Set<DiceEffect>(["aura", "wisp", "spark", "embers", "holy", "charge", "notes", "ion"]);
+// The Gilded Die's trails (its diceFx) + bespoke class trails: what each leaves behind a moving die.
+export const TRAILS = new Set<DiceEffect>(["aura", "wisp", "spark", "embers", "holy", "charge", "notes", "ion", "blood", "leaves", "slash", "shuriken", "arrows", "caltrops", "runes"]);
 // Particle sizes for Gilded Die trails in world units.
 const UNIT = 0.032;
 
@@ -244,6 +244,205 @@ function ionTexture() {
   });
 }
 
+// Organic crimson blood splatter burst (Barbarian).
+function bloodTexture() {
+  return makeSprite((ctx, s) => {
+    const c = s / 2;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(c, c, s * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    const drops: [number, number, number][] = [
+      [-0.22, -0.14, 0.085], [0.24, -0.18, 0.075], [0.28, 0.12, 0.095], [-0.18, 0.25, 0.07],
+      [0.04, -0.32, 0.055], [-0.34, 0.04, 0.05], [0.16, 0.31, 0.048], [-0.08, -0.22, 0.06],
+      [0.36, -0.02, 0.038], [-0.28, -0.28, 0.035], [0.02, 0.24, 0.065],
+    ];
+    for (const [dx, dy, r] of drops) {
+      ctx.beginPath();
+      ctx.arc(c + dx * s, c + dy * s, r * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = r * s * 0.7;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(c, c);
+      ctx.lineTo(c + dx * s * 0.82, c + dy * s * 0.82);
+      ctx.stroke();
+    }
+  });
+}
+
+// Pointed woodland leaf with central stem & veins (Druid).
+function leafTexture() {
+  return makeSprite((ctx, s) => {
+    const c = s / 2;
+    ctx.translate(c, c);
+    ctx.rotate(-0.45);
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 0.38);
+    ctx.bezierCurveTo(s * 0.3, -s * 0.18, s * 0.26, s * 0.22, 0, s * 0.36);
+    ctx.bezierCurveTo(-s * 0.26, s * 0.22, -s * 0.3, -s * 0.18, 0, -s * 0.38);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.35)";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 0.32);
+    ctx.lineTo(0, s * 0.42);
+    ctx.moveTo(0, -s * 0.08);
+    ctx.lineTo(s * 0.13, -s * 0.16);
+    ctx.moveTo(0, 0.06 * s);
+    ctx.lineTo(-s * 0.13, -s * 0.02);
+    ctx.stroke();
+  });
+}
+
+// Sharp glowing crescent blade-slash arc (Fighter / Warrior).
+function slashTexture() {
+  return makeSprite((ctx, s) => {
+    const c = s / 2;
+    ctx.translate(c, c);
+    ctx.rotate(-0.55);
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.44, s * 0.14);
+    ctx.quadraticCurveTo(0, -s * 0.34, s * 0.44, s * 0.14);
+    ctx.quadraticCurveTo(0, -s * 0.12, -s * 0.44, s * 0.14);
+    ctx.closePath();
+    ctx.fill();
+  });
+}
+
+// Four-pointed spinning ki throwing star (Monk).
+function shurikenTexture() {
+  return makeSprite((ctx, s) => {
+    const c = s / 2;
+    ctx.translate(c, c);
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const tipX = Math.cos(a) * s * 0.44;
+      const tipY = Math.sin(a) * s * 0.44;
+      const midA = a + Math.PI / 4;
+      const midX = Math.cos(midA) * s * 0.14;
+      const midY = Math.sin(midA) * s * 0.14;
+      if (i === 0) ctx.moveTo(tipX, tipY);
+      else ctx.lineTo(tipX, tipY);
+      ctx.lineTo(midX, midY);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+// Diagonal fletched hunter arrow (Ranger).
+function arrowTexture() {
+  return makeSprite((ctx, s) => {
+    const c = s / 2;
+    ctx.translate(c, c);
+    ctx.rotate(-Math.PI / 4);
+    ctx.strokeStyle = ctx.fillStyle = "#ffffff";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.38, 0);
+    ctx.lineTo(s * 0.3, 0);
+    ctx.stroke();
+    // Arrowhead
+    ctx.beginPath();
+    ctx.moveTo(s * 0.44, 0);
+    ctx.lineTo(s * 0.2, -s * 0.12);
+    ctx.lineTo(s * 0.25, 0);
+    ctx.lineTo(s * 0.2, s * 0.12);
+    ctx.closePath();
+    ctx.fill();
+    // Fletching feathers
+    for (const dx of [-0.36, -0.26]) {
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(dx * s, 0);
+      ctx.lineTo((dx - 0.09) * s, -s * 0.11);
+      ctx.moveTo(dx * s, 0);
+      ctx.lineTo((dx - 0.09) * s, s * 0.11);
+      ctx.stroke();
+    }
+  });
+}
+
+// Three-pronged metallic caltrop spike (Rogue).
+function caltropTexture() {
+  return makeSprite((ctx, s) => {
+    const c = s / 2;
+    ctx.translate(c, c);
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 3; i++) {
+      ctx.save();
+      ctx.rotate((i * Math.PI * 2) / 3 - Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.42);
+      ctx.lineTo(s * 0.09, 0);
+      ctx.lineTo(-s * 0.09, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+// Glowing concentric arcane rune circle (Wizard).
+function runeCircleTexture() {
+  return makeSprite((ctx, s) => {
+    const c = s / 2;
+    ctx.translate(c, c);
+    const halo = ctx.createRadialGradient(0, 0, s * 0.18, 0, 0, s * 0.48);
+    halo.addColorStop(0, "rgba(255,255,255,0.16)");
+    halo.addColorStop(0.7, "rgba(255,255,255,0.28)");
+    halo.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.48, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.43, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.32, 0, Math.PI * 2);
+    ctx.stroke();
+    // Inscribed hexagram
+    for (let rot = 0; rot < 2; rot++) {
+      ctx.beginPath();
+      for (let i = 0; i <= 3; i++) {
+        const a = (i * Math.PI * 2) / 3 + (rot * Math.PI) / 3 - Math.PI / 2;
+        const x = Math.cos(a) * s * 0.31;
+        const y = Math.sin(a) * s * 0.31;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    // Radial rune ticks between the outer rings
+    ctx.lineWidth = 2.2;
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI * 2) / 12;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * s * 0.34, Math.sin(a) * s * 0.34);
+      ctx.lineTo(Math.cos(a) * s * 0.41, Math.sin(a) * s * 0.41);
+      ctx.stroke();
+    }
+  }, 256);
+}
+
 function pool(blending: THREE.Blending, sprite?: THREE.Texture) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(CAPACITY * 3), 3).setUsage(THREE.DynamicDrawUsage));
@@ -275,7 +474,14 @@ export function createEffects(scene: THREE.Scene) {
   const smoke = pool(THREE.NormalBlending, smokeTexture());
   const quarter = pool(THREE.AdditiveBlending, noteTexture(false));
   const eighth = pool(THREE.AdditiveBlending, noteTexture(true));
-  const pools = [smoke, glow, ember, frost, rune, ion, star, quarter, eighth];
+  const blood = pool(THREE.NormalBlending, bloodTexture());
+  const leaf = pool(THREE.NormalBlending, leafTexture());
+  const slash = pool(THREE.AdditiveBlending, slashTexture());
+  const shuriken = pool(THREE.AdditiveBlending, shurikenTexture());
+  const arrow = pool(THREE.NormalBlending, arrowTexture());
+  const caltrop = pool(THREE.NormalBlending, caltropTexture());
+  const runecircle = pool(THREE.AdditiveBlending, runeCircleTexture());
+  const pools = [smoke, blood, leaf, caltrop, arrow, glow, ember, frost, rune, runecircle, slash, shuriken, ion, star, quarter, eighth];
   scene.add(...pools.map((item) => item.points));
   const tint = new THREE.Color();
 
@@ -348,6 +554,27 @@ export function createEffects(scene: THREE.Scene) {
     } else if (style === "charge") {
       spawn(rune, x + rand2(0.2), y + 0.06, z + rand2(0.2), rand2(0.35), 0.38, rand2(0.35), hex, 0.75, 10.5, -0.1, { twinkle: 0.6 });
       spawn(star, x + back.x * 0.07, y, z + back.z * 0.07, rand2(0.65), rand2(0.55), rand2(0.65), alt, 0.35, 6.8, 0.25, { twinkle: 0.9 });
+    } else if (style === "blood") {
+      spawn(blood, x + rand2(0.18), y + 0.04, z + rand2(0.18), rand2(0.65), 0.25 + Math.random() * 0.4, rand2(0.65), Math.random() > 0.35 ? "#c81018" : "#8a0810", 0.95, 14 + Math.random() * 6, 1.4, { fade: 0.88, grow: 0.22 });
+      if (Math.random() < 0.4) spawn(blood, x + back.x * 0.1, y + 0.02, z + back.z * 0.1, back.x * 0.35 + rand2(0.3), 0.12, back.z * 0.35 + rand2(0.3), "#e01a22", 0.75, 9.5, 1.1, { fade: 0.82 });
+    } else if (style === "leaves") {
+      spawn(leaf, x + rand2(0.2), y + 0.1, z + rand2(0.2), rand2(0.3), 0.35 + Math.random() * 0.3, rand2(0.3), Math.random() > 0.3 ? "#52c444" : "#9be052", 1.35, 12.5 + Math.random() * 4, 0.16, { fade: 0.92, sway: 1.2 });
+      if (Math.random() < 0.45) spawn(star, x + rand2(0.2), y + 0.06, z + rand2(0.2), rand2(0.25), 0.32, rand2(0.25), "#c8ff88", 0.7, 5.5, -0.08, { twinkle: 0.8 });
+    } else if (style === "slash") {
+      spawn(slash, x + rand2(0.14), y + 0.08, z + rand2(0.14), back.x * 0.45 + rand2(0.35), 0.22 + Math.random() * 0.3, back.z * 0.45 + rand2(0.35), Math.random() > 0.35 ? "#ff2634" : "#f0f4ff", 0.48, 16 + Math.random() * 5, 0, { fade: 0.95, grow: 0.45 });
+      spawn(star, x + rand2(0.18), y + 0.05, z + rand2(0.18), rand2(0.7), 0.45 + Math.random() * 0.4, rand2(0.7), "#ffe4c4", 0.45, 5.8, 1.4, { twinkle: 0.95 });
+    } else if (style === "shuriken") {
+      spawn(shuriken, x + rand2(0.16), y + 0.08, z + rand2(0.16), back.x * 0.5 + rand2(0.55), 0.35 + Math.random() * 0.35, back.z * 0.5 + rand2(0.55), Math.random() > 0.4 ? "#68f2ff" : "#e8fcff", 0.8, 11.5, 0.2, { twinkle: 0.55 });
+      spawn(glow, x, y + 0.04, z, back.x * 0.1, 0.18, back.z * 0.1, "#32d8f0", 0.72, 14, -0.05, { fade: 0.45 });
+    } else if (style === "arrows") {
+      spawn(arrow, x + rand2(0.18), y + 0.1, z + rand2(0.18), back.x * 0.75 + rand2(0.3), 0.28 + Math.random() * 0.25, back.z * 0.75 + rand2(0.3), Math.random() > 0.35 ? "#d8b464" : "#96e8b4", 0.85, 15.5, 0.22, { fade: 0.95 });
+      if (Math.random() < 0.45) spawn(star, x + rand2(0.2), y + 0.05, z + rand2(0.2), rand2(0.3), 0.25, rand2(0.3), "#d4f5dc", 0.55, 4.8, 0, { twinkle: 0.75 });
+    } else if (style === "caltrops") {
+      spawn(caltrop, x + rand2(0.18), y + 0.06, z + rand2(0.18), rand2(0.65), 0.45 + Math.random() * 0.35, rand2(0.65), "#b4c0d0", 0.95, 11, 2.2, { fade: 0.92 });
+      spawn(smoke, x + rand2(0.16), y + 0.04, z + rand2(0.16), rand2(0.2), 0.25, rand2(0.2), "#161a22", 0.9, 13, -0.1, { fade: 0.45, grow: 0.35 });
+    } else if (style === "runes") {
+      spawn(runecircle, x, y + 0.05, z, back.x * 0.08, 0.14, back.z * 0.08, "#28d8ff", 0.92, 22, -0.04, { fade: 0.85, grow: 0.75 });
+      if (Math.random() < 0.65) spawn(rune, x + rand2(0.22), y + 0.08, z + rand2(0.22), rand2(0.32), 0.42, rand2(0.32), "#88eeff", 0.75, 9.5, -0.1, { twinkle: 0.7 });
     } else {
       // "spark" — metallic / relic glint sparks
       spawn(star, x + rand2(0.14), y + 0.04, z + rand2(0.14), rand2(0.32), 0.22 + Math.random() * 0.42, rand2(0.32), hex, 0.68 + Math.random() * 0.35, 6.5 + Math.random() * 4.5, 0.4, { twinkle: 0.9 });
@@ -364,7 +591,7 @@ export function createEffects(scene: THREE.Scene) {
     emit(effect: DiceEffect, x: number, y: number, z: number, speed: number, colors: string[] = ["#ffffff"], v = { x: 0, y: 0, z: 0 }) {
       if (effect === "none" || effect === "glow" || speed < 0.014) return;
       if (TRAILS.has(effect)) {
-        const spacing = effect === "notes" ? 0.55 : effect === "holy" || effect === "wisp" || effect === "aura" ? 0.36 : 0.22;
+        const spacing = effect === "notes" || effect === "runes" ? 0.52 : effect === "holy" || effect === "wisp" || effect === "aura" || effect === "leaves" || effect === "arrows" ? 0.34 : 0.22;
         const count = Math.random() < Math.min(1, speed / spacing) ? 1 : 0;
         const length = Math.hypot(v.x, v.y, v.z) || 1;
         const back = { x: -v.x / length, y: -v.y / length, z: -v.z / length };
@@ -422,13 +649,27 @@ export function createEffects(scene: THREE.Scene) {
             ? ember
             : effect === "arcane" || effect === "charge"
               ? rune
-              : effect === "shadow" || effect === "wisp"
-                ? smoke
-                : effect === "ion"
-                  ? ion
-                  : effect === "notes"
-                    ? eighth
-                    : star;
+              : effect === "runes"
+                ? runecircle
+                : effect === "blood"
+                  ? blood
+                  : effect === "leaves"
+                    ? leaf
+                    : effect === "slash"
+                      ? slash
+                      : effect === "shuriken"
+                        ? shuriken
+                        : effect === "arrows"
+                          ? arrow
+                          : effect === "caltrops"
+                            ? caltrop
+                            : effect === "shadow" || effect === "wisp"
+                              ? smoke
+                              : effect === "ion"
+                                ? ion
+                                : effect === "notes"
+                                  ? eighth
+                                  : star;
       for (let i = 0; i < count; i++) {
         const angle = (i / count) * Math.PI * 2 + rand(-0.25, 0.25);
         const spd = (0.7 + intensity * 1.4) * rand(0.65, 1.25);
@@ -455,19 +696,36 @@ export function createEffects(scene: THREE.Scene) {
     },
     // A die at rest: a ring of its themed particles on the table round it.
     ring(effect: DiceEffect, x: number, y: number, z: number, colors: string[]) {
-      const radius = effect === "ion" ? 0.65 : effect === "holy" || effect === "charge" ? 1.15 : 0.92;
+      if (effect === "runes") {
+        // Dramatic expanding glowing arcane rune circle right beneath the landed Wizard die.
+        spawn(runecircle, x, y + 0.05, z, 0, 0.04, 0, "#24d8ff", 1.25, 42, 0, { fade: 0.92, grow: 1.4 });
+        spawn(runecircle, x, y + 0.07, z, 0, 0.06, 0, "#a8f4ff", 0.95, 28, 0, { fade: 0.8, grow: 0.9 });
+      }
+      const radius = effect === "ion" ? 0.65 : effect === "holy" || effect === "charge" || effect === "runes" ? 1.15 : 0.92;
       const targetPool =
         effect === "frost"
           ? frost
           : effect === "fire" || effect === "embers"
             ? ember
-            : effect === "arcane" || effect === "charge"
+            : effect === "arcane" || effect === "charge" || effect === "runes"
               ? rune
-              : effect === "ion"
-                ? ion
-                : effect === "shadow"
-                  ? smoke
-                  : star;
+              : effect === "blood"
+                ? blood
+                : effect === "leaves"
+                  ? leaf
+                  : effect === "slash"
+                    ? slash
+                    : effect === "shuriken"
+                      ? shuriken
+                      : effect === "arrows"
+                        ? arrow
+                        : effect === "caltrops"
+                          ? caltrop
+                          : effect === "ion"
+                            ? ion
+                            : effect === "shadow"
+                              ? smoke
+                              : star;
       const rings: [string, number, number][] = [[colors[0] ?? "#ffffff", radius, 16]];
       if (effect === "holy" || effect === "charge" || effect === "aura") rings.push([colors[colors.length - 1] ?? colors[0] ?? "#ffffff", 0.52, 10]);
       for (const [hex, reach, count] of rings) {

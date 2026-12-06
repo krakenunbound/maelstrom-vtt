@@ -82,7 +82,10 @@ export const dicePacks = {
   },
   // Every picture these looks wear, before they are drawn (the tray's and the sets' pictures).
   async preload(looks: DiceLook[]) {
-    const ids = [...new Set(looks.flatMap((look) => (look.theme === "picture" ? [look.texture, look.glowTexture].filter((id): id is string => Boolean(id)) : [])))];
+    const ids = [...new Set(looks.flatMap((look) => [
+      ...(look.theme === "picture" ? [look.texture, look.glowTexture] : []),
+      ...(look.emblem && look.emblem.includes("/") ? [look.emblem] : []),
+    ].filter((id): id is string => Boolean(id))))];
     await Promise.all(ids.map((id) => dicePacks.image(id).catch(() => null)));
   },
 };

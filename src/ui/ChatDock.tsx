@@ -1515,7 +1515,7 @@ export function ChatDock({ session }: { session: Session }) {
             event.preventDefault();
             try {
               // The whole set: no picture left over from the dice before.
-              diceStore.update({ look: { texture: undefined, glowTexture: undefined, dieColors: undefined, inclusion: undefined, ...(JSON.parse(skin) as DiceLook) } });
+              diceStore.update({ look: { texture: undefined, glowTexture: undefined, dieColors: undefined, inclusion: undefined, emblem: undefined, ...(JSON.parse(skin) as DiceLook) } });
             } catch {
               /* not a dice set */
             }

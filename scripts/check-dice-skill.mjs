@@ -35,12 +35,13 @@ check(same(list("MATERIALS"), table.DICE_MATERIALS), "materials match the code")
 check(same(list("EFFECTS"), table.DICE_EFFECTS), "effects match the code");
 check(same(list("FONTS"), table.DICE_FONTS), "fonts match the code");
 check(same(list("INCLUSIONS"), table.DICE_INCLUSIONS), "inclusions match the code");
+check(same(list("EMBLEMS"), table.DICE_EMBLEMS), "emblems match the code");
 const windowGroups = [...readFileSync("src/dice/diceStore.ts", "utf8").matchAll(/\{ name: "([^"]+)", sets: \[/g)].map((match) => match[1]);
 check(windowGroups.length > 0 && same(list("GROUPS"), windowGroups), `the groups match the Dice window's (${windowGroups.join(", ")})`);
 const prose = skill.split("<!-- dice_pack.py begins -->")[0];
 const missingGroups = windowGroups.filter((name) => !prose.includes(`\`${name}\``));
 check(missingGroups.length === 0, `the skill names every group${missingGroups.length ? ` (missing: ${missingGroups.join(", ")})` : ""}`);
-const missing = [...codeThemes, ...table.DICE_MATERIALS, ...table.DICE_EFFECTS, ...table.DICE_FONTS, ...table.DICE_INCLUSIONS].filter((value) => !prose.includes(`\`${value}\``));
+const missing = [...codeThemes, ...table.DICE_MATERIALS, ...table.DICE_EFFECTS, ...table.DICE_FONTS, ...table.DICE_INCLUSIONS, ...table.DICE_EMBLEMS].filter((value) => !prose.includes(`\`${value}\``));
 check(missing.length === 0, `the skill's tables name every value${missing.length ? ` (missing: ${missing.join(", ")})` : ""}`);
 
 const work = mkdtempSync(path.join(tmpdir(), "dice-skill-"));
@@ -87,9 +88,9 @@ try {
   const badPalette = { ...mixed, dieColors: { ...mixed.dieColors, d30: "#aaaaaa", d6: "invalid" } };
   writeFileSync(path.join(family, "dice.json"), paletteJson(badPalette));
   check(python("check", family).status === 1 && JSON.stringify(table.diceLook(badPalette).dieColors) === JSON.stringify(mixed.dieColors), "invalid shapes and colours fail authoring and are filtered from live rolls");
-  const incSet = { name: "Nebula", theme: "classic", body: "#3a1024", accent: "#28b8ff", ink: "#f2a65a", material: "glass", inclusion: "nebula" };
+  const incSet = { name: "Nebula", theme: "classic", body: "#3a1024", accent: "#28b8ff", ink: "#f2a65a", material: "glass", inclusion: "nebula", emblem: "spellbook", effect: "runes" };
   writeFileSync(path.join(family, "dice.json"), paletteJson(incSet));
-  check(python("check", family).status === 0 && table.diceLook(incSet)?.inclusion === "nebula", "3D glass inclusions pass authoring and survive table validation");
+  check(python("check", family).status === 0 && table.diceLook(incSet)?.inclusion === "nebula" && table.diceLook(incSet)?.emblem === "spellbook", "3D glass inclusions and max-face emblems pass authoring and survive table validation");
 
   // 4c. Audit 1128-104: a zip made on Windows (\ in its names), a dice.json in a folder inside listed first, an
   // empty author in kraken-pack.json, and a picture whose stated size is a lie (it unpacks to far more).

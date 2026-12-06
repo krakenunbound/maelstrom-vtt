@@ -60,7 +60,7 @@ function diceSettings(patch: DiceSettingsPatch) {
     ...(typeof patch.pips === "boolean" ? { pips: patch.pips } : {}),
   };
   // A preset is the whole look: pips only where it has them.
-  const look = { ...(found ? { pips: Boolean((preset as Partial<DiceLook>).pips), texture: undefined, glowTexture: undefined, dieColors: undefined, inclusion: undefined } : {}), ...preset, ...parts };
+  const look = { ...(found ? { pips: Boolean((preset as Partial<DiceLook>).pips), texture: undefined, glowTexture: undefined, dieColors: undefined, inclusion: undefined, emblem: undefined } : {}), ...preset, ...parts };
   // A character's own dice (kraken_dice_settings character): the whole look, worked out from what it has; the host keeps it on the character.
   if (patch.resolve) return { look: fullLook({ ...(patch.base ?? diceStore.settings().look), ...look }) };
   if (patch.color !== undefined && patch.color !== "" && !COLOUR.test(String(patch.color))) throw new Error("color must be a colour like #e8c46a.");

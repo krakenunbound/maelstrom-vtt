@@ -101,7 +101,7 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
 
   useEffect(() => {
     rebuild.current();
-  }, [kind, look.theme, look.body, look.ink, look.accent, look.material, look.effect, look.font, look.texture, look.glowTexture, look.pips, look.dieColors, look.inclusion]);
+  }, [kind, look.theme, look.body, look.ink, look.accent, look.material, look.effect, look.font, look.texture, look.glowTexture, look.pips, look.dieColors, look.inclusion, look.emblem]);
 
   return <div className="dice-preview" ref={host} aria-hidden="true" />;
 }

@@ -130,7 +130,10 @@ function readPack(at, id, lookOf) {
     const glow = picture(raw?.glow, name, "glow");
     if (texture === null || glow === null) continue;
     if (glow && !texture) problems.push(`${name}: a glow picture needs a texture too; the glow is left out.`);
-    const look = lookOf({ ...raw, theme: texture ? "picture" : raw?.theme, texture, glowTexture: texture ? glow : undefined });
+    const rawEmblem = typeof raw?.emblem === "string" ? raw.emblem.trim() : "";
+    const emblem = rawEmblem ? (/\.(png|webp|jpe?g)$/i.test(rawEmblem) ? picture(rawEmblem, name, "emblem") : rawEmblem) : undefined;
+    if (emblem === null) continue;
+    const look = lookOf({ ...raw, theme: texture ? "picture" : raw?.theme, texture, glowTexture: texture ? glow : undefined, ...(emblem ? { emblem } : {}) });
     if (!look) {
       problems.push(`${name}: needs a known theme (or a texture) and body and ink colours as #rrggbb.`);
       continue;

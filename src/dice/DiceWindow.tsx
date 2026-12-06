@@ -22,7 +22,7 @@ const TRAY_DICE = [20, 12, 10, 8, 6, 4, 100];
 
 // A preset is the whole look: pips only where it has them (not left over from the set before).
 // (and its picture only where it has one).
-const lookOf = ({ name: _name, family: _family, ...look }: { name: string; family?: string } & DiceLook): DiceLook => ({ ...look, pips: Boolean(look.pips), texture: look.texture, glowTexture: look.glowTexture, dieColors: look.dieColors, inclusion: look.inclusion });
+const lookOf = ({ name: _name, family: _family, ...look }: { name: string; family?: string } & DiceLook): DiceLook => ({ ...look, pips: Boolean(look.pips), texture: look.texture, glowTexture: look.glowTexture, dieColors: look.dieColors, inclusion: look.inclusion, emblem: look.emblem });
 // Kraken's sets, then each dice pack's (a group of its own).
 type Shown = { name: string; family?: string } & DiceLook;
 const nameIn = (all: Shown[], look: DiceLook) => all.find((preset) => sameLook(look, preset))?.name ?? null;
@@ -124,7 +124,8 @@ export function DiceWindow({ session }: { session: Session }) {
       const colors = "dieColors" in patch ? patch.dieColors : look.dieColors;
       const dieColors = colors ? Object.fromEntries(DIE_COLOR_KEYS.map((key) => [key, colors[key] ?? null])) : null;
       const inclusion = "inclusion" in patch ? (patch.inclusion ?? null) : (look.inclusion ?? null);
-      saveCharacter({ [charSet]: { ...look, ...patch, dieColors, inclusion, texture: texture ?? null, glowTexture: glowTexture ?? null } });
+      const emblem = "emblem" in patch ? (patch.emblem ?? null) : (look.emblem ?? null);
+      saveCharacter({ [charSet]: { ...look, ...patch, dieColors, inclusion, emblem, texture: texture ?? null, glowTexture: glowTexture ?? null } });
     }
     else diceStore.update({ [editing]: { ...patch, texture, glowTexture } });
   };
