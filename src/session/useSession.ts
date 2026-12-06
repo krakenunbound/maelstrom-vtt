@@ -889,6 +889,7 @@ export function useSession() {
             void fetch(`${originRef.current}${msg.url}`, { cache: "force-cache" }).then((response) => response.blob()).catch(() => undefined);
           }
           if (msg.type === "library" && Array.isArray(msg.items)) setLibrary((current) => ({ ...current, [`${msg.module}|${msg.kind}`]: msg.items as LibraryItem[] }));
+          if (msg.type === "dice-packs-updated") void dicePacks.refresh(false);
           if (msg.type === "krits" && msg.settings) setKrits(msg.settings as Record<string, string>);
           if (msg.type === "party" && msg.party) {
             const nextParty = msg.party as import("../party/PartySheet").PartyView;

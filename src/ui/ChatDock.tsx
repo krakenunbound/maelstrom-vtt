@@ -3,6 +3,7 @@ import { usePreviewed } from "./pickerPreview";
 import { BRAND } from "../../shared/brand.mjs";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ChatLine, DamageCard, RollResult, Session } from "../session/useSession";
+import { dicePacks } from "../dice/dicePacks";
 import { characterDice, DICE_LOOK_DRAG, diceStore, FATE_SIDES, fateFace, rolling, setThrow, tower as towerDrops, type DiceLook, altHeld } from "../dice/diceStore";
 import { ladder } from "../../shared/fate/rules.mjs";
 import { commandsFor, getUiScale, runChat, type Command } from "./chatCommands";
@@ -110,7 +111,8 @@ const QUICK = [10, 5, 4, 3, 2, 1, -1, -2, -3, -4, -5, -10];
 // The tray's dice drawn in 3D in this seat's set (three.js loads for it).
 function useTrayArt(look: DiceLook) {
   const [art, setArt] = useState<Record<number, string>>({});
-  const key = JSON.stringify(look);
+  const packRev = useSyncExternalStore(dicePacks.subscribe, dicePacks.version);
+  const key = `${packRev}|${JSON.stringify(look)}`;
   useEffect(() => {
     let live = true;
     import("../dice/trayArt")

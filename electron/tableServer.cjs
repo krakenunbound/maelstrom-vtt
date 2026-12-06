@@ -3080,7 +3080,13 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     // Dice packs (Documents/Kraken VTT/Dice): their sets and pictures, for every seat (each picks its own dice).
     if (req.method === "GET" && (url.pathname === "/dice/packs" || url.pathname === "/dice/file")) {
       const token = url.searchParams.get("token") || "";
-      const client = token ? [...clients.values()].find((item) => item.assetToken === token) : null;
+      const clientEntry = token ? [...clients.entries()].find(([, item]) => item.assetToken === token) : null;
+      const clientWs = clientEntry?.[0] ?? null;
+      const client = clientEntry?.[1] ?? null;
+      if (url.pathname === "/dice/packs" && client?.role === "dm" && dicePacks && url.searchParams.get("refresh") === "1") {
+        dicePacks.refresh();
+        broadcast({ type: "dice-packs-updated" }, clientWs);
+      }
       const found = client && dicePacks ? (url.pathname === "/dice/packs" ? { list: dicePacks.list().map(({ problems, ...pack }) => (client.role === "dm" ? { ...pack, problems } : pack)) } : dicePacks.file(url.searchParams.get("id") || "")) : null;
       if (!found) {
         res.writeHead(404, { "Cache-Control": "no-store" });
@@ -3092,7 +3098,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         res.end(JSON.stringify(found.list));
         return;
       }
-      res.writeHead(200, { "Content-Type": found.mime, "Content-Length": found.bytes.length, "Cache-Control": "private, max-age=600", "X-Content-Type-Options": "nosniff" });
+      res.writeHead(200, { "Content-Type": found.mime, "Content-Length": found.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
       res.end(found.bytes);
       return;
     }

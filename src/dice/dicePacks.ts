@@ -12,29 +12,45 @@ export type DicePackSet = { name: string; family?: string } & DiceLook;
 export type DicePack = { id: string; name: string; author: string; description: string; group?: string; sets: DicePackSet[]; problems?: string[] };
 
 let packs: DicePack[] = [];
+let conn = { base: "", token: "" };
+let rev = 0;
 let urlOf: (id: string) => string = () => "";
 const listeners = new Set<() => void>();
 const images = new Map<string, Promise<HTMLImageElement>>();
 
+function fetchPacks(base: string, token: string, force: boolean) {
+  rev += 1;
+  const version = rev;
+  urlOf = (id) => (token ? `${base}/dice/file?token=${token}&id=${encodeURIComponent(id)}&v=${version}` : "");
+  images.clear();
+  return fetch(`${base}/dice/packs?token=${token}${force ? "&refresh=1" : ""}`, { cache: "no-store" })
+    .then((response) => (response.ok ? (response.json() as Promise<DicePack[]>) : []))
+    .then((list) => {
+      // Whole looks, as Kraken's own sets are: what a set leaves out is the default (not the last set's).
+      packs = (Array.isArray(list) ? list : []).map((pack) => ({ ...pack, sets: pack.sets.map(({ name, ...look }) => ({ name, ...fullLook(look), pips: Boolean(look.pips) })) }));
+      for (const listener of listeners) listener();
+      return packs;
+    })
+    .catch(() => packs);
+}
+
 export const dicePacks = {
   list: () => packs,
+  version: () => rev,
   subscribe(listener: () => void) {
     listeners.add(listener);
     return () => listeners.delete(listener);
   },
   // Where this seat fetches the packs from (the host, with its token).
   connect(base: string, token: string) {
-    urlOf = (id) => (token ? `${base}/dice/file?token=${token}&id=${encodeURIComponent(id)}` : "");
-    images.clear();
-    return fetch(`${base}/dice/packs?token=${token}`)
-      .then((response) => (response.ok ? (response.json() as Promise<DicePack[]>) : []))
-      .then((list) => {
-        // Whole looks, as Kraken's own sets are: what a set leaves out is the default (not the last set's).
-        packs = (Array.isArray(list) ? list : []).map((pack) => ({ ...pack, sets: pack.sets.map(({ name, ...look }) => ({ name, ...fullLook(look), pips: Boolean(look.pips) })) }));
-        for (const listener of listeners) listener();
-        return packs;
-      })
-      .catch(() => packs);
+    conn = { base, token };
+    return fetchPacks(base, token, false);
+  },
+  // Re-scan Documents/Kraken VTT/Dice live on the host (force=true for GM click, false for player broadcast)
+  // and bust cached pack images so newly added or edited .kpack files appear immediately without restarting.
+  refresh(force = true) {
+    if (!conn.base || !conn.token) return Promise.resolve(packs);
+    return fetchPacks(conn.base, conn.token, force);
   },
   // A pack's picture, loaded once.
   image(id: string): Promise<HTMLImageElement> {

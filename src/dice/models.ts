@@ -168,6 +168,20 @@ function engravedTexture(value: string, color: string, font: DiceFont = "classic
 
 // A dice pack's picture as a texture: drawn once loaded (the body colour until then).
 const pictures = new Map<string, THREE.Texture>();
+let lastPackVersion = dicePacks.version();
+dicePacks.subscribe(() => {
+  const version = dicePacks.version();
+  if (version === lastPackVersion) return;
+  lastPackVersion = version;
+  for (const tex of pictures.values()) tex.dispose();
+  pictures.clear();
+  for (const [key, mat] of [...shells.entries()]) {
+    if (key.startsWith("picture|")) {
+      mat.dispose();
+      shells.delete(key);
+    }
+  }
+});
 function pictureTexture(id: string, until: string) {
   let texture = pictures.get(id);
   if (!texture) {

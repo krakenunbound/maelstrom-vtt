@@ -129,6 +129,16 @@ export function DiceWindow({ session }: { session: Session }) {
   const followLabel = character ? `${character.name} uses ${charSet === "damage" ? "my damage dice" : "my dice"}` : editing === "npc" ? "NPC dice are my dice" : "Damage dice are my dice";
   const setFollowing = (on: boolean) => (character ? saveCharacter({ [charSet]: on ? null : { ...look } }) : diceStore.update({ [editing]: on ? null : { ...settings.look } }));
   const packs = useSyncExternalStore(dicePacks.subscribe, dicePacks.list);
+  const packRev = useSyncExternalStore(dicePacks.subscribe, dicePacks.version);
+  const [refreshingPacks, setRefreshingPacks] = useState(false);
+  const refreshPacks = async () => {
+    setRefreshingPacks(true);
+    try {
+      await dicePacks.refresh(true);
+    } finally {
+      setRefreshingPacks(false);
+    }
+  };
   const all: Shown[] = [...PRESETS, ...packs.flatMap((pack) => pack.sets)];
   // Each set's group: Kraken's by name, a pack's by the pack (two packs may share a set's name).
   // A pack's sets join the group it names (Maelstrom's own, such as Classes, or one of its own), else one named for it.
@@ -149,8 +159,8 @@ export function DiceWindow({ session }: { session: Session }) {
     return current ? current.family || current.name : null;
   });
   const [group, setGroup] = useState(groups.find((item) => item.sets.includes(nameOf(look) ?? ""))?.name ?? "All");
-  const tray = usePictures(() => import("./trayArt").then(({ renderTray }) => renderTray(look)), JSON.stringify(look), {} as Record<number, string>, 120);
-  const sets = usePictures(() => import("./trayArt").then(({ renderSets }) => renderSets(all.map(lookOf))), `sets|${packs.map((pack) => `${pack.id}:${pack.sets.length}`).join(",")}`, [] as string[]);
+  const tray = usePictures(() => import("./trayArt").then(({ renderTray }) => renderTray(look)), `${packRev}|${JSON.stringify(look)}`, {} as Record<number, string>, 120);
+  const sets = usePictures(() => import("./trayArt").then(({ renderSets }) => renderSets(all.map(lookOf))), `sets|${packRev}|${packs.map((pack) => `${pack.id}:${pack.sets.length}`).join(",")}`, [] as string[]);
   const name = nameOf(look);
   const shown = all.map((preset, index) => ({ preset, picture: sets[index], index })).filter(({ index }) => group === "All" || groupOf[index] === group);
   // Sets of one family (a pack's "family": a class such as Paladin) gather under one tile; a set without one is its own.
@@ -226,7 +236,7 @@ export function DiceWindow({ session }: { session: Session }) {
         <h3>{character ? `${character.name}'s ${charSet === "damage" ? "damage dice" : "dice"}` : editing === "npc" ? "NPC dice" : editing === "damage" ? "Damage dice" : "Active dice set"}</h3>
         <div className="active-body">
           <Suspense fallback={<div className="dice-preview" />}>
-            <DicePreview look={look} kind={previewKind} />
+            <DicePreview key={packRev} look={look} kind={previewKind} />
           </Suspense>
           <div className="active-words">
             <strong data-active-set={name ?? "custom"}>{name ?? "Your own set"}</strong>
@@ -274,12 +284,37 @@ export function DiceWindow({ session }: { session: Session }) {
       <section className="dice-panel">
         <h3>
           Dice sets
-          {session.role === "dm" && window.kraken?.openKrakenFolder ? (
-            <button type="button" className="ghost dice-packs-folder" data-action="dice-packs-folder" title="Dice packs: a .kpack file dropped here adds its sets for everyone at the table. To make one, show an AI agent DICE-SET-SKILL.md in that folder." onClick={() => void window.kraken?.openKrakenFolder?.("dice")}>
-              Dice packs folder
-            </button>
+          {session.role === "dm" ? (
+            <>
+              <button
+                type="button"
+                className="ghost dice-packs-refresh"
+                data-action="dice-packs-refresh"
+                disabled={refreshingPacks}
+                title="Re-scan the Dice packs folder now so newly added or edited .kpack files load without restarting Maelstrom."
+                onClick={() => void refreshPacks()}
+              >
+                {refreshingPacks ? "Refreshing…" : "Refresh dice"}
+              </button>
+              {window.kraken?.openKrakenFolder ? (
+                <button type="button" className="ghost dice-packs-folder" data-action="dice-packs-folder" title="Dice packs: a .kpack file dropped here adds its sets for everyone at the table. To make one, show an AI agent DICE-SET-SKILL.md in that folder." onClick={() => void window.kraken?.openKrakenFolder?.("dice")}>
+                  Dice packs folder
+                </button>
+              ) : null}
+            </>
           ) : null}
         </h3>
+        {session.role === "dm" && packs.some((pack) => pack.problems && pack.problems.length > 0) ? (
+          <div className="hint dice-pack-problems" role="status">
+            {packs
+              .filter((pack) => pack.problems && pack.problems.length > 0)
+              .map((pack) => (
+                <div key={pack.id}>
+                  <strong>{pack.name}:</strong> {pack.problems!.join(" ")}
+                </div>
+              ))}
+          </div>
+        ) : null}
         <div className="dice-groups" role="tablist" aria-label="Groups">
           {["All", ...groups.map((item) => item.name)].map((item) => (
             <button key={item} type="button" role="tab" aria-selected={group === item} className={group === item ? "dice-chip on" : "dice-chip"} onClick={() => setGroup(item)}>
