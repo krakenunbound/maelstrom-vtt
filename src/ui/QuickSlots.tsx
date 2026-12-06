@@ -69,7 +69,14 @@ export function useOpenLink(session: Session) {
   const { openBook, openPicture } = useBookWindows();
   return (link: QuickSlot) => {
     if (link.kind === "book") openBook(link.book, link.label, link.page);
-    else if (link.kind === "picture") openPicture({ book: link.book, file: link.file, name: link.label });
+    else if (link.kind === "picture") {
+      // A book map dragged without an image file path (e.g. a scene name) opens as that book's interactive map.
+      if (session.role === "dm" && link.book && link.file && !/\.[a-z0-9]{2,5}$/i.test(link.file)) {
+        window.dispatchEvent(new CustomEvent("kraken:open-scene", { detail: { adventure: link.book, scene: link.file } }));
+      } else {
+        openPicture({ book: link.book, file: link.file, name: link.label });
+      }
+    }
     else if (link.kind === "sheet") windows.open("sheet", link.label, link.record);
     else if (link.kind === "note") windows.open("note", link.label, link.record);
     // A book's own record ("book|path"): its window in the book; a campaign record: its own.

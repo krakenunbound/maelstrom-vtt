@@ -868,7 +868,11 @@ export function App() {
           sceneBar={sceneBar}
           mapLink={
             dm && prep
-              ? { kind: "picture", book: prep.book, file: prep.file ?? prep.scene.name, label: prep.scene.name }
+              ? prep.own && prep.file
+                ? { kind: "picture", book: "", file: prep.file, label: prep.scene.name }
+                : prep.book
+                  ? { kind: "scene", adventure: prep.book, scene: prep.scene.id, label: prep.scene.name }
+                  : null
               : dm && pack && tableScene
                 ? { kind: "scene", adventure: candidates[adventureIndex]?.name ?? pack.name, scene: tableScene.id, label: tableScene.name }
                 : null
