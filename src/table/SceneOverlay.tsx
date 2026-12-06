@@ -61,7 +61,7 @@ export function SceneGraphics({
 }) {
   const stroke = 2 / scale;
   return (
-    <svg className="overlay" width={worldWidth} height={worldHeight} viewBox={`0 0 ${worldWidth} ${worldHeight}`}>
+    <svg className={showWalls ? "overlay scene-walls" : "overlay"} width={worldWidth} height={worldHeight} viewBox={`0 0 ${worldWidth} ${worldHeight}`}>
       {showLights
         ? lights.map((light) => (
             <g key={light.id} className="light">

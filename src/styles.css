@@ -507,7 +507,7 @@ select {
   display: grid;
   place-items: center;
   z-index: 3;
-  pointer-events: auto;
+  pointer-events: none;
   user-select: none;
 }
 
@@ -521,6 +521,7 @@ select {
   color: #121418;
   font-weight: 750;
   letter-spacing: 0.02em;
+  pointer-events: auto;
 }
 
 .token-disc img,
@@ -726,12 +727,17 @@ select {
 .measure-label[data-speed="far"] { color: #ff6b6b; }
 .measure-label.ruler-total { border: 2px solid; }
 .measure-label.ruler-total small { display: block; font-size: 0.7em; font-weight: 600; color: #ddd; text-align: center; }
-.overlay.doors { z-index: 2; }
-/* A player's view (and the GM's vision preview): clickable doors sit above the darkness layer,
-   invisible at rest so the painted door art shows through, and reveal their overlay only on hover. */
-.overlay.doors.seen { z-index: 6; }
+/* Doors (both GM and player/vision preview) sit above tokens and LOS fog so a token standing
+   at a doorway never blocks hovering or clicking the door; the SVG itself is pointer-events: none
+   so only the doorway shape takes clicks. */
+.overlay.doors,
+.overlay.doors.seen,
+.overlay.scene-walls { z-index: 7; }
+.overlay.doors .player-door:hover polygon.door-shape,
 .overlay.doors.seen .player-door:hover polygon.door-shape { fill: rgba(70, 90, 255, 0.35); stroke: rgba(242, 242, 240, 0.85); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.overlay.doors .player-door:hover polyline.door-shape,
 .overlay.doors.seen .player-door:hover polyline.door-shape { stroke: rgba(70, 90, 255, 0.45); }
+.overlay.doors .player-door:hover .door-icon,
 .overlay.doors.seen .player-door:hover .door-icon { opacity: 1; }
 .overlay.sight { z-index: 5; }
 .overlay.sight rect { pointer-events: none; }
