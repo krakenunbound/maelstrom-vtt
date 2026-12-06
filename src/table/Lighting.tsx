@@ -111,14 +111,15 @@ export function Lighting({
           const ft = light.brightFt ?? 20;
           const isDimSource = ft <= 5;
           const isBrightSource = ft >= 30;
-          const coreCut = isDimSource ? 0.76 : 1;
+          const isSunBeam = light.id.startsWith("sun:");
+          const isBounce = light.id.startsWith("sunb:");
+          const coreCut = isBounce ? Math.min(0.95, Math.max(0.15, light.bounceCut ?? 0.82)) : isDimSource ? 0.76 : 1;
           const fb = Math.min(1, Math.max(0, (light.falloff ?? 25) / 100));
           const fd = Math.min(1, Math.max(0, (light.dimFalloff ?? 50) / 100));
           const brightHold = Math.max(0, brightStop * (1 - fb));
-          const dimStep = isDimSource ? 0.36 : isBrightSource ? 0.64 : 0.56;
+          const dimStep = isBounce ? coreCut * 0.74 : isDimSource ? 0.36 : isBrightSource ? 0.64 : 0.56;
           const dimMid = Math.min(0.98, brightStop + (1 - brightStop) * (1 - fd));
-          const isSun = light.id.startsWith("sun:");
-          const glow = Math.min(0.68, baseGlow * (isSun ? 0.45 : isDimSource ? 0.55 : isBrightSource ? 1.28 : 1));
+          const glow = Math.min(0.68, baseGlow * (isBounce ? 0.08 : isSunBeam ? 0.45 : isDimSource ? 0.55 : isBrightSource ? 1.28 : 1));
           return (
             <g key={light.id}>
               <clipPath id={`light-reach-${index}`}>
@@ -181,7 +182,7 @@ export function Lighting({
             )}
           </g>
           {lights.map((light, index) => (
-            <g key={light.id} clipPath={hasInteriors && light.id.startsWith("sun:") ? "url(#interiors-clip)" : undefined}>
+            <g key={light.id} clipPath={hasInteriors && (light.id.startsWith("sun:") || light.id.startsWith("sunb:")) ? "url(#interiors-clip)" : undefined}>
               <g clipPath={`url(#light-reach-${index})`}>{lightShape(light, `url(#light-cut-${index})`)}</g>
             </g>
           ))}
@@ -205,7 +206,7 @@ export function Lighting({
           <rect width={width} height={height} fill="#fff" />
           {areaCut > 0 ? areas.map((area, index) => <polygon key={`ambient-${index}`} points={points(area)} fill="#000" fillOpacity={areaCut} />) : null}
           {lights.map((light, index) => (
-            <g key={light.id} clipPath={hasInteriors && light.id.startsWith("sun:") ? "url(#interiors-clip)" : undefined}>
+            <g key={light.id} clipPath={hasInteriors && (light.id.startsWith("sun:") || light.id.startsWith("sunb:")) ? "url(#interiors-clip)" : undefined}>
               <g clipPath={`url(#light-reach-${index})`}>{lightShape(light, `url(#light-cut-${index})`)}</g>
             </g>
           ))}
@@ -238,19 +239,22 @@ export function Lighting({
         </g>
       ) : null}
       <g className="light-glow">
-        {lights.map((light, index) => (
-          <g key={light.id} clipPath={hasInteriors && light.id.startsWith("sun:") ? "url(#interiors-clip)" : undefined}>
-            <g clipPath={`url(#light-reach-${index})`}>
-              {lightShape(light, `url(#light-glow-${index})`)}
-              {darkness < 0.35 && !light.id.startsWith("sun:") && light.animation !== "sweep" && light.brightPx > 0 ? (
-                <circle cx={light.x} cy={light.y} r={light.brightPx} fill="none" stroke={light.color} strokeOpacity={0.32} strokeWidth={2} />
-              ) : null}
-              {darkness < 0.35 && !light.id.startsWith("sun:") && light.animation !== "sweep" && light.dimPx > light.brightPx ? (
-                <circle cx={light.x} cy={light.y} r={light.dimPx} fill="none" stroke={light.color} strokeOpacity={0.2} strokeWidth={1.5} strokeDasharray="8 6" />
-              ) : null}
+        {lights.map((light, index) => {
+          const isSun = light.id.startsWith("sun:") || light.id.startsWith("sunb:");
+          return (
+            <g key={light.id} clipPath={hasInteriors && isSun ? "url(#interiors-clip)" : undefined}>
+              <g clipPath={`url(#light-reach-${index})`}>
+                {lightShape(light, `url(#light-glow-${index})`)}
+                {darkness < 0.35 && !isSun && light.animation !== "sweep" && light.brightPx > 0 ? (
+                  <circle cx={light.x} cy={light.y} r={light.brightPx} fill="none" stroke={light.color} strokeOpacity={0.32} strokeWidth={2} />
+                ) : null}
+                {darkness < 0.35 && !isSun && light.animation !== "sweep" && light.dimPx > light.brightPx ? (
+                  <circle cx={light.x} cy={light.y} r={light.dimPx} fill="none" stroke={light.color} strokeOpacity={0.2} strokeWidth={1.5} strokeDasharray="8 6" />
+                ) : null}
+              </g>
             </g>
-          </g>
-        ))}
+          );
+        })}
       </g>
     </svg>
   );

@@ -68,25 +68,40 @@ export function clockLighting(hour, minute = 0) {
 }
 
 // How strongly outdoor light spills inward through exterior windows & open exterior doors.
+// bounceFactor/bounceCut drive realistic indirect daylight bouncing around sunlit rooms (stopped by walls & closed doors);
+// shutterCut lets a faint playable amount of daytime light leak around closed shutters.
 export function outdoorSunSpec(outdoorDarkness, sunColor = null) {
   const d = Math.min(1, Math.max(0, Number(outdoorDarkness) || 0));
   if (d >= 0.94) return null;
   if (d < 0.2) {
-    return { brightFactor: 0.55, dimFactor: 1.0, color: sunColor || "#fff4d8" };
+    return {
+      brightFactor: 0.6,
+      dimFactor: 1.0,
+      bounceFactor: 1.55,
+      bounceCut: 0.84,
+      shutterCut: 0.52,
+      color: sunColor || "#fff4d8",
+    };
   }
   if (d < 0.55) {
     const t = (d - 0.2) / 0.35;
     return {
-      brightFactor: lerp(0.55, 0.25, t),
+      brightFactor: lerp(0.6, 0.25, t),
       dimFactor: lerp(1.0, 0.72, t),
+      bounceFactor: lerp(1.55, 1.05, t),
+      bounceCut: lerp(0.84, 0.42, t),
+      shutterCut: lerp(0.52, 0.26, t),
       color: sunColor || lerpHex("#fff4d8", "#ffb874", t),
     };
   }
-  // Night / moonlight: soft cool moonlight spill through windows & open doors
+  // Night / moonlight: soft cool moonlight shafts through windows & open doors, no daytime room bounce
   const t = (d - 0.55) / 0.39;
   return {
     brightFactor: 0,
     dimFactor: lerp(0.55, 0.28, t),
+    bounceFactor: 0,
+    bounceCut: 0,
+    shutterCut: 0,
     color: sunColor || "#9ab8ea",
   };
 }

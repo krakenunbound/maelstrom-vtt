@@ -985,6 +985,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         polygon,
         ...(shape.falloff != null ? { falloff: shape.falloff } : {}),
         ...(shape.dimFalloff != null ? { dimFalloff: shape.dimFalloff } : {}),
+        ...(shape.bounceCut != null ? { bounceCut: shape.bounceCut } : {}),
         ...(isSweep ? { angle: Math.min(359, Math.max(5, angle < 360 ? angle : 35)), rotation: shape.rotation ?? 0 } : {}),
         ...(shape.animation && shape.animation !== "none" ? { animation: shape.animation, speed: shape.speed } : {}),
       });
@@ -1030,16 +1031,18 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
           const isDoor = wall.door > 0 && !isWin;
           if (!isWin && !isDoor) continue;
           const st = wall.id in doors ? doors[wall.id] : wall.ds;
-          // Closed wooden shutters block sunlight; normal glass windows always pass it; exterior doors pass it only when open.
-          if (isWin && wall.doorKind === "shutters" && st !== 1) continue;
+          const shuttered = isWin && wall.doorKind === "shutters" && st !== 1;
+          // Exterior doors pass light only when open; closed shutters leak faint daytime light (none at night).
+          if (shuttered && !(sun.shutterCut > 0)) continue;
           if (isDoor && st !== 1) continue;
           const group = doorGroup(wall);
-          let list = openings.get(group);
-          if (!list) {
-            list = [];
-            openings.set(group, list);
+          let entry = openings.get(group);
+          if (!entry) {
+            entry = { sides: [], shuttered };
+            openings.set(group, entry);
           }
-          list.push(wall);
+          entry.sides.push(wall);
+          if (!shuttered) entry.shuttered = false;
         }
         const lightBlockers = allWalls.filter((w) => {
           if (!(w.light > 0)) return false;
@@ -1063,7 +1066,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         };
         const gridPx = geometry.gridSize(scene);
         const probeSteps = [Math.max(10, gridPx * 0.2), Math.max(18, gridPx * 0.45), Math.max(32, gridPx * 0.75)];
-        for (const [group, sides] of openings) {
+        for (const [group, entry] of openings) {
+          const sides = entry.sides;
           let best = sides[0];
           let bestLen = 0;
           const pts = [];
@@ -1173,9 +1177,34 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
           const coneAngle = Math.min(174, Math.max(115, Math.round(jambHalf * 2 + 8)));
           const reach = zone.windowReach ?? 20;
           const offsetFt = offsetOut / per;
-          const dimFt = Math.max(5, Math.round(reach * sun.dimFactor)) + offsetFt;
-          const brightFt = sun.brightFactor > 0 ? Math.round(reach * sun.brightFactor) + offsetFt : 0;
-          add(`sun:${group}`, ox, oy, brightFt, dimFt, sun.color, false, { angle: coneAngle, rotation: inAngle, falloff: 18, dimFalloff: 55 });
+          if (!entry.shuttered) {
+            const dimFt = Math.max(5, Math.round(reach * sun.dimFactor)) + offsetFt;
+            const brightFt = sun.brightFactor > 0 ? Math.round(reach * sun.brightFactor) + offsetFt : 0;
+            add(`sun:${group}`, ox, oy, brightFt, dimFt, sun.color, false, { angle: coneAngle, rotation: inAngle, falloff: 18, dimFalloff: 55 });
+          }
+          // Indirect bounced daylight inside the room: sunlight entering a window bounces off floors & walls
+          // to softly illuminate the whole room (stopped cleanly by interior walls & closed doors), while
+          // closed shutters during daytime still leak enough dim light to navigate.
+          const bCut = entry.shuttered ? sun.shutterCut : sun.bounceCut;
+          if (bCut > 0) {
+            let bounceIn = Math.max(maxN + 4, 14);
+            let bx = cx + ix * bounceIn;
+            let by = cy + iy * bounceIn;
+            let hitIn = 1;
+            for (const w of lightBlockers) {
+              if (sideSet.has(w)) continue;
+              const hit = segHitT(cx, cy, bx, by, w.x1, w.y1, w.x2, w.y2);
+              if (hit !== null && hit < hitIn) hitIn = hit;
+            }
+            if (hitIn < 1) {
+              bounceIn = Math.max(4, bounceIn * hitIn * 0.5);
+              bx = cx + ix * bounceIn;
+              by = cy + iy * bounceIn;
+            }
+            const bDimFt = entry.shuttered ? Math.max(15, Math.round(reach * 0.85)) : Math.max(30, Math.round(reach * (sun.bounceFactor || 1.5)));
+            const bBrightFt = entry.shuttered ? 0 : Math.round(reach * 0.75);
+            add(`sunb:${group}`, bx, by, bBrightFt, bDimFt, sun.color, false, { falloff: 20, dimFalloff: 68, bounceCut: bCut });
+          }
         }
       }
     }
@@ -1657,7 +1686,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         : null;
     const interiorsOut = interiors.map((z) => ({ id: z.id, points: z.points, darkness: z.darkness ?? 0.92 }));
     const shared = { sceneId: scene.id, sight: sightOn(), locked, darkness: dark, ambient: ambientNow, interiors: interiorsOut, settings: { grid: settings.grid, weather: settings.weather, darkness: settings.darkness, clockLight: settings.clockLight, diagonal: settings.diagonal, diagonalRule: diagonalNow(), playerDrawing: playerDrawingNow() }, drawings: drawingsHere(), deathMarkers: deathMarkersHere(), mask: mask.on || mask.shapes.length ? mask : null, groups, fx: fxHere(), templates: templatesFor(seat) };
-    const lightOut = (list) => list.map(({ id, x, y, brightPx, dimPx, brightFt, color, polygon, animation, speed, angle, rotation, falloff, dimFalloff }) => ({ id, x, y, brightPx, dimPx, ...(brightFt !== undefined ? { brightFt } : {}), color, polygon, ...(animation ? { animation, speed } : {}), ...(angle != null ? { angle, rotation: rotation ?? 0 } : {}), ...(falloff != null ? { falloff } : {}), ...(dimFalloff != null ? { dimFalloff } : {}) }));
+    const lightOut = (list) => list.map(({ id, x, y, brightPx, dimPx, brightFt, color, polygon, animation, speed, angle, rotation, falloff, dimFalloff, bounceCut }) => ({ id, x, y, brightPx, dimPx, ...(brightFt !== undefined ? { brightFt } : {}), color, polygon, ...(animation ? { animation, speed } : {}), ...(angle != null ? { angle, rotation: rotation ?? 0 } : {}), ...(falloff != null ? { falloff } : {}), ...(dimFalloff != null ? { dimFalloff } : {}), ...(bounceCut != null ? { bounceCut } : {}) }));
     if (seat.role === "dm") {
       return {
         ...shared,
@@ -1762,9 +1791,20 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // A point a player can actually see right now: unmasked, strictly inside their LOS polygon (zero slack so
     // nothing leaks through a solid stone wall), and lit by light / darkvision / ambient.
     const pointInView = (x, y) => !masked(x, y) && (!vision || geometry.seen(x, y, vision, 0)) && visibleInDark(x, y);
+    const exploredPolys = seat.everyone
+      ? Object.values(state.explored[scene.id] ?? {}).flat()
+      : (state.explored[scene.id]?.[exploredOwner] ?? []);
+    const doorReachPx = geometry.gridSize(scene) * 1.35;
+    // A door is clickable when it is lit in LOS, OR within arm's reach (~1 square) in LOS even in darkness
+    // (you can feel a door right in front of you), OR already explored earlier. Distant unlit unexplored doors stay hidden.
+    const doorVisibleAt = (x, y) => {
+      if (masked(x, y)) return false;
+      if (pointInView(x, y)) return true;
+      if ((!vision || geometry.seen(x, y, vision, 0)) && mine.some((token) => Math.hypot(x - token.x, y - token.y) <= doorReachPx)) return true;
+      return exploredPolys.some((poly) => geometry.pointInPolygon(x, y, poly));
+    };
     // Doors: group multi-side FG door boxes and test only their actual faces (never tiny wall-thickness endcaps
-    // peeking at a wall corner). Sample points along each face nudged 2px into each adjacent room: a door is shown
-    // only when at least one face point is genuinely in LOS AND lit (never through a wall or out in pitch darkness).
+    // peeking at a wall corner). Sample points along each face nudged 2px into each adjacent room.
     const doorGroups = new Map();
     for (const door of doorList) {
       if (door.secret && !door.found) continue;
@@ -1790,16 +1830,13 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         for (const t of [0.3, 0.5, 0.7]) {
           const px = side.x1 + (side.x2 - side.x1) * t;
           const py = side.y1 + (side.y2 - side.y1) * t;
-          if (pointInView(px + nx * eps, py + ny * eps) || pointInView(px - nx * eps, py - ny * eps)) return true;
+          if (doorVisibleAt(px + nx * eps, py + ny * eps) || doorVisibleAt(px - nx * eps, py - ny * eps)) return true;
         }
         return false;
       });
       if (visible) seenGroups.add(group);
     }
     const playerDoors = doorList.filter((door) => (!door.secret || door.found) && seenGroups.has(door.group));
-    const exploredPolys = seat.everyone
-      ? Object.values(state.explored[scene.id] ?? {}).flat()
-      : (state.explored[scene.id]?.[exploredOwner] ?? []);
     const pointExplored = (x, y) => pointInView(x, y) || (!masked(x, y) && exploredPolys.some((poly) => geometry.pointInPolygon(x, y, poly)));
     const tilePoints = (tile) => [
       [0.5, 0.5],
