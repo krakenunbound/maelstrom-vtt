@@ -530,8 +530,18 @@ export function gearCost(gear, items) {
   return total;
 }
 
-// Extra items (equipment_sub_additems.lua): every item but treasure, wondrous items and magic.
-export const addableItem = (item) => !/^(treasure|wondrous item|woundrous item)$/i.test(String(item?.data?.type ?? "").trim()) && !/magic/i.test(String(item?.data?.properties ?? ""));
+// Extra items (equipment_sub_additems.lua): mundane equipment only — excludes treasure, magic items, and DMG price ranges.
+export const addableItem = (item) => {
+  const data = item?.data ?? {};
+  const type = String(data.type ?? "").trim();
+  if (/^(treasure|wondrous item|woundrous item|ring|rod|scroll|wand|potion|staff)$/i.test(type)) return false;
+  if (/magic/i.test(String(data.properties ?? ""))) return false;
+  if (/\b(uncommon|rare|very rare|legendary|artifact|varies)\b/i.test(String(data.rarity ?? ""))) return false;
+  if (num(data.bonus) > 0) return false;
+  if (/\d\s*[-–]\s*[\d,]+/.test(String(data.cost ?? ""))) return false;
+  if (/magic items/i.test(String(item?.source ?? ""))) return false;
+  return true;
+};
 export const itemKind = (item) => (/^weapon$/i.test(String(item?.data?.type ?? "")) ? "weapon" : /^armor$/i.test(String(item?.data?.type ?? "")) ? "armor" : "gear");
 
 // Every decision now open: the follow-on ones after their parent (an Ability Score Improvement's choice, a

@@ -1905,7 +1905,7 @@ textarea.cc-field.tall { min-height: 220px; }
 .w5-spell-lists > div:last-child { position: sticky; top: 0; }
 .w5-coin input { width: 64px; }
 .w5-coin { display: inline-flex; align-items: center; gap: 4px; }
-.w5-item-list { max-height: 260px; overflow: auto; }
+.w5-item-list { display: flex; flex-direction: column; }
 .w5-warnings { margin: 0; padding-left: 26px; color: #f0a497; }
 .w5-summary p { margin: 3px 0; }
 

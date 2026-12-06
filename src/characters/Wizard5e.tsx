@@ -398,7 +398,18 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
   const gearSpent = gearCost(extra, items) as number;
   const left = (payFrom(totals, gearSpent, profile.id) as Record<string, number> | null) ?? totals;
   const affords = (item: TableRecord) => payFrom(totals, gearSpent + (gearCost([[item.name, 1]], [item]) as number), profile.id) !== null;
-  const addable = items.filter((item) => addableItem(item) && (!itemFilter.kind || itemKind(item) === itemFilter.kind) && item.name.toLowerCase().includes(itemFilter.name.toLowerCase()));
+  const addable = useMemo(() => {
+    const seen = new Map<string, TableRecord>();
+    for (const item of items) {
+      if (!addableItem(item)) continue;
+      if (itemFilter.kind && itemKind(item) !== itemFilter.kind) continue;
+      if (itemFilter.name && !item.name.toLowerCase().includes(itemFilter.name.toLowerCase())) continue;
+      const key = item.name.trim().toLowerCase();
+      const prev = seen.get(key);
+      if (!prev || (!String(prev.data.cost ?? "").trim() && String(item.data.cost ?? "").trim())) seen.set(key, item);
+    }
+    return [...seen.values()];
+  }, [items, itemFilter]);
 
   // The badges (updateAlerts) and the warnings Commit lists (and the sheet's notes keep).
   const alerts: Record<Tab, string[]> = {
@@ -1291,7 +1302,7 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                 </label>
               </div>
               <div className="w5-item-list">
-                {addable.slice(0, 200).map((item) => (
+                {addable.map((item) => (
                   <div key={item.id} className="ccw-pick">
                     <button type="button" className="ccw-add" aria-label={`Add ${item.name}`} data-add-item={item.name} disabled={!affords(item)} title={affords(item) ? `Buy for ${String(item.data.cost ?? "nothing")}` : "Not enough coin left"} onClick={() => setExtra(extra.some(([existing]) => existing === item.name) ? extra.map(([existing, count]) => [existing, existing === item.name ? count + 1 : count] as [string, number]) : [...extra, [item.name, 1]])}>
                       +
