@@ -1381,7 +1381,14 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
   const opened = useRef({ id: current, fit: session.options.wallpaperFit ?? "tile" });
   const choose = (id: string) => {
     setChosen(id);
-    apply(id);
+    if (wallpaper && id) {
+      // Panoramic Scene wallpapers look best Fill-ing the screen; seamless Tile wallpapers repeat cleanly.
+      const nextFit: WallpaperFit = /(?:^|\/)Scene[\s_-]/i.test(id) ? "fill" : /(?:^|\/)Tile[\s_-]/i.test(id) ? "tile" : fit;
+      if (nextFit !== fit) setFit(nextFit);
+      apply(id, nextFit);
+    } else {
+      apply(id);
+    }
   };
   useEffect(
     () => () => {
