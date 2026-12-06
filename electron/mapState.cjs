@@ -2747,6 +2747,22 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // grid offset, kept only when the scene has none of its own yet.
     seed(sceneId, { pins = [], fx = [], tiles = [], groups = [], gridOffset = null, legacyGridOffset = null, frame = null, own = null } = {}) {
       const id = String(sceneId).slice(0, 80);
+      // If a book's map was replaced/upgraded with a different-sized image, clear stale cached walls, pins, lights,
+      // and grid settings from the old picture so the upgraded map opens with its own aligned geometry.
+      const prevFrame = state.frames[id];
+      const nextW = frame ? num(frame.width, 0) : 0;
+      const nextH = frame ? num(frame.height, 0) : 0;
+      if (prevFrame && nextW > 0 && nextH > 0 && (prevFrame.width !== nextW || prevFrame.height !== nextH)) {
+        delete state.walls[id];
+        delete state.lights[id];
+        delete state.labels[id];
+        delete state.fx[id];
+        delete state.tiles[id];
+        delete state.groups[id];
+        delete state.settings[id];
+        delete state.doors[id];
+        delete state.explored[id];
+      }
       // A map exported from a campaign (its pack's image record keeps them): its walls, lights and grid as they were,
       // the first time it opens here; after that the table's own.
       if (own && typeof own === "object") {
@@ -2756,7 +2772,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       }
       // Which FG image the scene came from, and its size: to place an encounter's tokens where FG had them.
       // base: the picture layer's place in FG (a newer module's origin is the picture's top left): encounters' spots are read from it.
-      if (frame) state.frames[id] = { image: String(frame.image).slice(0, 160), module: String(frame.module).slice(0, 160), width: num(frame.width, 0), height: num(frame.height, 0), base: { x: num(frame.base?.x, 0), y: num(frame.base?.y, 0) } };
+      if (frame) state.frames[id] = { image: String(frame.image).slice(0, 160), module: String(frame.module).slice(0, 160), width: nextW, height: nextH, base: { x: num(frame.base?.x, 0), y: num(frame.base?.y, 0) } };
       if (state.labels[id]) {
         // Opened before 0.1.0-beta.1 put a newer module's map right: its pins linked "...@*@Book" and placed off by the
         // picture layer's place (frame.base). Each such pin the GM has not moved takes its link and place now.
