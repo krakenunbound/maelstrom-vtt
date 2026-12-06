@@ -3868,6 +3868,7 @@ function MapViewInner({
       {gm && editorOpen && actions.wall && actions.mapUndo ? (
         <MapEditor
           map={map}
+          calendar={calendar}
           tab={editTab}
           setTab={(next) => {
             setEditTab(next);

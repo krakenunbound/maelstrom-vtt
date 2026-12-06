@@ -1,8 +1,9 @@
 import { askConfirm } from "../ui/Ask";
 import { useEffect, useState, type ReactNode } from "react";
-import type { DecalItem, EditWall, MapLabel, MapTile, SceneLightRecord, TableMap, WallKind } from "../session/useSession";
+import type { CalendarView, DecalItem, EditWall, MapLabel, MapTile, SceneLightRecord, TableMap, WallKind } from "../session/useSession";
 import type { SceneSettingsPatch } from "./SceneSettings";
 import { LIGHT_PRESETS } from "../../shared/map/geometry.mjs";
+import { clockLighting } from "../../shared/map/lighting.mjs";
 import { DOOR_KINDS, WINDOW_KINDS } from "../../shared/map/doors.mjs";
 import { GM } from "../ui/gmTitle";
 
@@ -47,6 +48,7 @@ const SENSES = [
 
 type Props = {
   map: TableMap;
+  calendar?: CalendarView | null;
   tab: EditTab;
   setTab: (tab: EditTab) => void;
   tool: EditTool;
@@ -348,7 +350,67 @@ export function MapEditor(props: Props) {
             {toolButton("rect", "▭", "Draw an Interior / Roof shadow zone (rectangle): keeps indoors dark while sunlight pours through exterior windows & open doors")}
             {toolButton("poly", "⬠", "Draw an Interior / Roof shadow zone (polygon): click building corners, double-click or Enter to finish")}
           </div>
+          {(() => {
+            const clockLight = Boolean(map.settings?.clockLight);
+            const clockInfo = props.calendar ? clockLighting(props.calendar.hour, props.calendar.minute) : null;
+            const clockText = props.calendar && clockInfo
+              ? `${String(props.calendar.hour).padStart(2, "0")}:${String(props.calendar.minute).padStart(2, "0")} · ${clockInfo.phase}`
+              : null;
+            return (
+              <div className="me-box me-ambient" data-ambient-light>
+                <div className="me-layer head">
+                  <b>AMBIENT LIGHT</b>
+                  {clockLight && clockText ? <small className="hint">{clockText}</small> : <small className="hint">{Math.round(map.darkness * 100)}% dark</small>}
+                </div>
+                <label className="me-ambient-clock">
+                  <input
+                    type="checkbox"
+                    checked={clockLight}
+                    onChange={(event) => actions.updateSettings({ clockLight: event.target.checked })}
+                  />
+                  <span>
+                    Sync to game clock{clockText ? ` (${clockText})` : ""}
+                  </span>
+                </label>
+                <div className="me-ambient-presets" role="group" aria-label="Ambient light presets">
+                  {(
+                    [
+                      ["Day", 0],
+                      ["Dusk", 0.45],
+                      ["Night", 0.85],
+                      ["Pitch black", 1],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className={!clockLight && Math.abs(map.darkness - value) < 0.05 ? "on" : ""}
+                      onClick={() => actions.updateSettings({ clockLight: false, darkness: value })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <label className="me-slider">
+                  Darkness
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={map.darkness}
+                    onChange={(event) => actions.updateSettings({ clockLight: false, darkness: Number(event.target.value) })}
+                    aria-label="Outdoor ambient darkness"
+                  />
+                  <span>{Math.round(map.darkness * 100)}%</span>
+                </label>
+              </div>
+            );
+          })()}
           <div className="me-box">
+            <div className="me-layer head">
+              <b>PLACED LIGHTS</b> <small className="hint">{map.sceneLights.length}</small>
+            </div>
             <label className="me-row">
               Presets
               <select value={props.lightPreset} onChange={(event) => props.setLightPreset(event.target.value)} aria-label="Light preset">

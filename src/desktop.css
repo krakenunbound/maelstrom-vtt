@@ -4633,3 +4633,8 @@ label.set-row { cursor: pointer; }
 .me-interior-row input[type="range"] { flex: 1; }
 .me-interior-row input[type="number"] { width: 52px; }
 .me-interior-row .me-reach { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.me-ambient { display: flex; flex-direction: column; gap: 7px; }
+.me-ambient-clock { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; color: var(--text, #f4f1ea); cursor: pointer; }
+.me-ambient-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.me-ambient-presets button { padding: 4px 4px; font-size: 0.74rem; border-radius: 5px; border: 1px solid var(--line); background: var(--btn-bg); color: var(--text); cursor: pointer; }
+.me-ambient-presets button.on { background: var(--brass, #e3bd78); border-color: var(--brass, #e3bd78); color: #161412; font-weight: 700; }
