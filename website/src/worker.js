@@ -150,6 +150,7 @@ async function relayHost(request, url, env) {
   if (existing && existing.key_hash !== keyHash) return json({ error: "This table id belongs to another app." }, 403);
   const headers = new Headers(request.headers);
   headers.set("x-relay-role", "host");
+  headers.set("x-relay-key-hash", keyHash);
   return env.TABLE_RELAY.getByName(id).fetch(new Request(request, { headers }));
 }
 
@@ -172,6 +173,7 @@ export default {
       const headers = new Headers(request.headers);
       headers.set("x-relay-role", "player");
       headers.set("x-relay-path", subPath);
+      headers.delete("x-relay-key-hash");
       return env.TABLE_RELAY.getByName(id).fetch(new Request(request, { headers }));
     }
 

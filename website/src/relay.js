@@ -34,14 +34,21 @@ const SKIP_REQ_HEADERS = new Set([
   "x-forwarded-for",
   "x-forwarded-proto",
   "x-real-ip",
+  "x-relay-role",
+  "x-relay-path",
+  "x-relay-key-hash",
 ]);
 
 const SKIP_RES_HEADERS = new Set(["connection", "keep-alive", "transfer-encoding", "upgrade"]);
+const MAX_PLAYERS = 64;
+const MAX_PENDING_HTTP = 64;
+const MAX_REQ_BODY = 10 * 1024 * 1024; // 10 MB cap per relayed player HTTP upload
 
 export class TableRelay extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.hostWs = null;
+    this.hostKeyHash = null;
     this.players = new Map();
     this.pendingHttp = new Map();
     this.seq = 0;
@@ -65,6 +72,7 @@ export class TableRelay extends DurableObject {
   cleanupHost(ws) {
     if (this.hostWs !== ws) return;
     this.hostWs = null;
+    this.hostKeyHash = null;
     for (const [, pending] of this.pendingHttp) {
       clearTimeout(pending.timer);
       if (pending.started) {
@@ -209,6 +217,11 @@ export class TableRelay extends DurableObject {
       if (request.headers.get("upgrade")?.toLowerCase() !== "websocket") {
         return new Response("Expected WebSocket upgrade.", { status: 426 });
       }
+      const keyHash = request.headers.get("x-relay-key-hash") || "";
+      if (!keyHash) return new Response("Missing host key.", { status: 403 });
+      if (this.isHostConnected() && this.hostKeyHash && this.hostKeyHash !== keyHash) {
+        return new Response("This table id belongs to another host.", { status: 403 });
+      }
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       server.accept();
@@ -222,6 +235,7 @@ export class TableRelay extends DurableObject {
         }
       }
       this.hostWs = server;
+      this.hostKeyHash = keyHash;
       server.addEventListener("message", (event) => this.handleHostMessage(event.data));
       server.addEventListener("close", () => this.cleanupHost(server));
       server.addEventListener("error", () => this.cleanupHost(server));
@@ -241,6 +255,9 @@ export class TableRelay extends DurableObject {
 
     // 2a. Player WebSocket upgrade
     if (request.headers.get("upgrade")?.toLowerCase() === "websocket") {
+      if (this.players.size >= MAX_PLAYERS) {
+        return new Response("This table is full.", { status: 503 });
+      }
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       server.accept();
@@ -274,6 +291,13 @@ export class TableRelay extends DurableObject {
     }
 
     // 2b. Player HTTP request (HTML, JS/CSS bundles, map images, tokens, dice, sounds, book pages)
+    if (this.pendingHttp.size >= MAX_PENDING_HTTP) {
+      return new Response("Too many concurrent requests to this table.", { status: 429 });
+    }
+    const contentLength = Number(request.headers.get("content-length") ?? 0);
+    if (contentLength > MAX_REQ_BODY) {
+      return new Response("Request payload too large.", { status: 413 });
+    }
     const reqId = `h${++this.seq}`;
     const headers = {};
     for (const [k, v] of request.headers.entries()) {
@@ -282,6 +306,9 @@ export class TableRelay extends DurableObject {
     let bodyB64 = "";
     if (request.method !== "GET" && request.method !== "HEAD") {
       const buf = new Uint8Array(await request.arrayBuffer());
+      if (buf.length > MAX_REQ_BODY) {
+        return new Response("Request payload too large.", { status: 413 });
+      }
       if (buf.length > 0) bodyB64 = bytesToB64(buf);
     }
 
