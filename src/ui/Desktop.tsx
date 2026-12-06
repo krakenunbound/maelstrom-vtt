@@ -546,6 +546,14 @@ export function Desktop({
       windows.open("map", sceneName || "Map");
     }
   }, [mapOpenKey, sceneName]);
+  // Always keep the map window's titlebar (docked or popped out) synced to the active map or prep image name.
+  useEffect(() => {
+    if (!scene) return;
+    const title = sceneName || "Map";
+    for (const item of windows.windows) {
+      if (item.kind === "map" && item.title !== title) windows.setTitle(item.key, title);
+    }
+  }, [scene, sceneName, windows]);
   // The map window to the front (an image clicked that is the table's map already).
   useEffect(() => {
     mapWindow.front = () => windows.open("map", sceneName || "Map");

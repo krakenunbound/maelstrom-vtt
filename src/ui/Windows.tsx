@@ -225,7 +225,11 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       const offset = windows.filter((item) => item.kind === kind).length * 28;
       const out = saved.out ? { ...saved.out, sx: saved.out.sx + offset, sy: saved.out.sy + offset } : null;
       const placed = place(key, title, { ...saved, x: saved.x + offset, y: saved.y + offset, out });
-      setWindows((current) => (current.some((item) => item.key === key) ? current : [...current, { key, kind, title, payload, z: zFor(kind), ...placed }]));
+      setWindows((current) =>
+        current.some((item) => item.key === key)
+          ? current.map((item) => (item.key === key ? { ...item, title, minimized: false } : item))
+          : [...current, { key, kind, title, payload, z: zFor(kind), ...placed }],
+      );
     },
     [windows, place],
   );
