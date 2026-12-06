@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld("kraken", {
   popOutShow: (name) => ipcRenderer.invoke("popout-show", name),
   setUiScale: (factor) => ipcRenderer.send("ui-scale", factor),
   popOutMinimized: (name) => ipcRenderer.invoke("popout-minimized", name),
+  popOutOnTop: (name, on) => ipcRenderer.invoke("popout-ontop", name, Boolean(on)),
+  popOutPin: (name, on) => ipcRenderer.invoke("popout-pin", name, Boolean(on)),
   // Full screen and back (the GM's window); answers whether it is now full screen.
   fullScreen: () => ipcRenderer.invoke("full-screen"),
   addresses: () => ipcRenderer.invoke("addresses"),

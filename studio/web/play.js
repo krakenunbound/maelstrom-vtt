@@ -192,6 +192,70 @@ window.KrakenPlay = (() => {
 
   // --- doors ------------------------------------------------------------------
   const doors = p => p.walls.filter(w => flagsOf(w).has('toggleable') && !flagsOf(w).has('terrain') && !flagsOf(w).has('pit') && (st.secretsFound || !flagsOf(w).has('hidden')));
+  function doorGroupKey(w) {
+    if (typeof w.group === 'string' && w.group) return w.group;
+    const m = /^(fg-.+)-\d+$/.exec(String(w.id ?? ''));
+    return m ? m[1] : String(w.id ?? '');
+  }
+  function doorKindOf(w) {
+    const f = flagsOf(w);
+    return f.has('allow_vision') ? 'window' : f.has('hidden') ? 'secret' : 'door';
+  }
+  // Group multi-segment door/window boxes (e.g. FG's 4- or 5-sided door/window polygons, or connected segments of
+  // the same kind) into one interactive door/window so Play Test renders ONE icon and toggles all sides together.
+  function doorGroups(p) {
+    const list = doors(p);
+    const byKey = new Map();
+    for (const w of list) {
+      const k = doorGroupKey(w);
+      let g = byKey.get(k);
+      if (!g) { g = []; byKey.set(k, g); }
+      g.push(w);
+    }
+    const groups = [...byKey.values()].map(sides => ({ id: doorGroupKey(sides[0]), kind: doorKindOf(sides[0]), sides }));
+    // Also merge separate ungrouped toggleable segments of the same kind whose endpoints touch (within 3px).
+    const endpointsOf = g => g.sides.flatMap(w => {
+      const pts = [];
+      for (let i = 0; i + 1 < w.points.length; i += 2) pts.push([w.points[i], w.points[i + 1]]);
+      return pts;
+    });
+    const merged = [];
+    const used = new Set();
+    for (let i = 0; i < groups.length; i++) {
+      if (used.has(i)) continue;
+      used.add(i);
+      const cur = { id: groups[i].id, kind: groups[i].kind, sides: [...groups[i].sides] };
+      let grew = true;
+      while (grew) {
+        grew = false;
+        const ptsA = endpointsOf(cur);
+        for (let j = i + 1; j < groups.length; j++) {
+          if (used.has(j) || groups[j].kind !== cur.kind) continue;
+          const ptsB = endpointsOf(groups[j]);
+          const touches = ptsA.some(([ax, ay]) => ptsB.some(([bx, by]) => Math.hypot(ax - bx, ay - by) <= 3));
+          if (touches) {
+            used.add(j);
+            cur.sides.push(...groups[j].sides);
+            grew = true;
+          }
+        }
+      }
+      merged.push(cur);
+    }
+    return merged;
+  }
+  function groupPoint(group) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const w of group.sides) {
+      for (let i = 0; i + 1 < w.points.length; i += 2) {
+        const x = w.points[i], y = w.points[i + 1];
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+    if (!Number.isFinite(minX)) return doorPoint(group.sides[0]);
+    return { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+  }
   function doorPoint(w) {
     const s = segs(w), m = s[Math.floor(s.length / 2)] || s[0];
     return {x: (m.x1 + m.x2) / 2, y: (m.y1 + m.y2) / 2};
@@ -205,13 +269,18 @@ window.KrakenPlay = (() => {
   }
   const doorAt = (p, q) => doors(p).find(w => segs(w).some(s => nearSegment(q, s) <= reachOf(p)));
   function setDoor(w, action) {
+    const p = S()?.project;
+    const group = p ? doorGroups(p).find(g => g.sides.some(side => side.id === w.id)) : null;
+    const sides = group ? group.sides : [w];
     const state = {open:isOpen(w), locked:isLocked(w)};
     const lock = action === 'lock' || action === 'unlock';
     const key = lock ? 'locked' : 'open', value = action === 'open' || action === 'lock';
     if (state[key] === value) return state;
     if (!lock && state.locked) throw Error('Locked. Shift-click to unlock it (the GM can).');
     state[key] = value;
-    Object.defineProperty(st.doors, w.id, {value: state, writable:true, enumerable:true, configurable:true});
+    for (const side of sides) {
+      Object.defineProperty(st.doors, side.id, {value: { ...state }, writable:true, enumerable:true, configurable:true});
+    }
     window.KrakenRehearsal?.recordDoor(w,state,lock);
     S().draw();
     return state;
@@ -284,17 +353,22 @@ window.KrakenPlay = (() => {
     if (!active()) return;
     const p = syncSession();
     renderView(ctx, p, st);
-    // Doors and windows: all of one lights up under the pointer (a click opens or closes it); a small mark shows its state.
-    const lit = st.hover && doors(p).find(w => w.id === st.hover);
-    if (lit) {
-      const f = flagsOf(lit), locked = isLocked(lit);
+    // Doors and windows: grouped so multi-side FG boxes show ONE centered icon and highlight/toggle as one unit.
+    const groups = doorGroups(p);
+    const litGroup = st.hover && groups.find(g => g.sides.some(w => w.id === st.hover));
+    if (litGroup) {
+      const lead = litGroup.sides[0];
+      const f = flagsOf(lead), locked = isLocked(lead);
       ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = reachOf(p) * 2;
       ctx.strokeStyle = locked ? 'rgba(224,90,80,0.45)' : f.has('hidden') ? 'rgba(166,18,212,0.4)' : 'rgba(70,90,255,0.45)';
-      ctx.beginPath(); for (const s of segs(lit)) { ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); } ctx.stroke(); ctx.restore();
+      ctx.beginPath();
+      for (const w of litGroup.sides) for (const s of segs(w)) { ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); }
+      ctx.stroke(); ctx.restore();
     }
-    for (const w of doors(p)) {
-      const c = doorPoint(w), open = isOpen(w), locked = isLocked(w), f = flagsOf(w);
-      const kind = f.has('allow_vision') ? 'window' : f.has('hidden') ? 'secret' : 'door';
+    for (const g of groups) {
+      const lead = g.sides[0];
+      const c = groupPoint(g), open = g.sides.some(w => isOpen(w)), locked = g.sides.some(w => isLocked(w));
+      const kind = g.kind;
       const r = Math.max(7, 11 / zoom);
       ctx.save(); ctx.lineWidth = 2 / zoom; ctx.strokeStyle = '#111';
       ctx.fillStyle = locked ? '#c0392b' : open ? '#58b368' : kind === 'window' ? '#57a8d8' : kind === 'secret' ? '#9b6bd1' : '#e0b04a';

@@ -55,6 +55,7 @@ function studioWalls(walls, origin) {
       type,
       points: [wall.x1 - origin.x, wall.y1 - origin.y, wall.x2 - origin.x, wall.y2 - origin.y].map(round),
       flags: [...flags],
+      ...(wall.group ? { group: String(wall.group).slice(0, 80) } : {}),
       ...(wall.doorKind ? { doorKind: wall.doorKind } : {}),
       ...(wall.doorSounds ? { doorSounds: wall.doorSounds } : {}),
     };

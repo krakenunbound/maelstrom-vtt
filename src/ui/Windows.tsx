@@ -14,7 +14,7 @@ import { cssRect, cssX, cssY, pageZoom } from "./pageZoom";
 // window of its own that can go on another monitor.
 
 export type WindowKind = "folders" | "campaign" | "assets" | "studio" | "imagelist" | "assistant" | "characters" | "party" | "combat" | "players" | "sheet" | "settings" | "themes" | "decals" | "wallpapers" | "gmicons" | "towers" | "deathmarkers" | "calendar" | "effects" | "clocks" | "motd" | "krits" | "library" | "dice" | "sound" | "books" | "book" | "images" | "picture" | "notes" | "note" | "charselect" | "records" | "record" | "adventure" | "story" | "map" | "cards" | "ships" | "bookrecord" | "oracles" | "delve" | "sessionlog" | "readaloud";
-type Placement = { x: number; y: number; w: number; h: number; out?: ScreenPlace | null };
+type Placement = { x: number; y: number; w: number; h: number; out?: ScreenPlace | null; pinned?: boolean; onTop?: boolean };
 // minimized: tucked away to the tray (still open: its state kept), brought back from the tray or its sidebar button.
 export type OpenWindow = { key: string; kind: WindowKind; title: string; payload?: string; z: number; popped: boolean; minimized?: boolean } & Placement;
 
@@ -119,7 +119,9 @@ function remembered(kind: WindowKind, payload?: string): Placement {
     // A window of its own last seen minimized (parked by Windows at -32000), or opened in a plain browser tab
     // (where auto-popups are blocked or hidden behind the IDE/browser), opens inside the desktop instead.
     const parked = !window.kraken || (saved?.out && (saved.out.sx <= -30000 || saved.out.sy <= -30000));
-    if (saved && [saved.x, saved.y, saved.w, saved.h].every((value) => Number.isFinite(value))) return { x: saved.x, y: saved.y, w: saved.w, h: saved.h, out: parked ? null : (saved.out ?? null) };
+    if (saved && [saved.x, saved.y, saved.w, saved.h].every((value) => Number.isFinite(value))) {
+      return { x: saved.x, y: saved.y, w: saved.w, h: saved.h, out: parked ? null : (saved.out ?? null), ...(saved.pinned ? { pinned: true } : {}), ...(saved.onTop ? { onTop: true } : {}) };
+    }
   } catch {
     /* no memory: defaults */
   }
@@ -128,7 +130,10 @@ function remembered(kind: WindowKind, payload?: string): Placement {
 
 function remember(kind: WindowKind, placement: Placement, payload?: string) {
   try {
-    window.localStorage.setItem(`kraken-window:${memoryOf(kind, payload)}`, JSON.stringify({ x: placement.x, y: placement.y, w: placement.w, h: placement.h, out: placement.out ?? null }));
+    window.localStorage.setItem(
+      `kraken-window:${memoryOf(kind, payload)}`,
+      JSON.stringify({ x: placement.x, y: placement.y, w: placement.w, h: placement.h, out: placement.out ?? null, ...(placement.pinned ? { pinned: true } : {}), ...(placement.onTop ? { onTop: true } : {}) }),
+    );
   } catch {
     /* only the position is lost */
   }
@@ -149,6 +154,9 @@ type Manager = {
   move: (key: string, placement: Partial<Placement>, keep?: boolean) => void;
   isOpen: (kind: WindowKind) => boolean;
   // Out to a window of its own (at that place on the screen), and back in.
+  // Pin to position (locks window in place & remembers it) and Always on top (floats above other windows / OS windows).
+  togglePin: (key: string) => void;
+  toggleOnTop: (key: string) => void;
   popOut: (key: string, place?: ScreenPlace) => boolean;
   dockBack: (key: string) => void;
   popup: (key: string) => Window | undefined;
@@ -197,7 +205,7 @@ export function WindowProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const focus = useCallback((key: string) => {
-    setWindows((current) => current.map((item) => (item.key === key && !AT_BACK.includes(item.kind) ? { ...item, z: ++top.current } : item)));
+    setWindows((current) => current.map((item) => (item.key === key && (!AT_BACK.includes(item.kind) || item.onTop) ? { ...item, z: ++top.current } : item)));
   }, []);
   const zFor = (kind: WindowKind) => (AT_BACK.includes(kind) ? 0 : ++top.current);
 
@@ -340,6 +348,33 @@ export function WindowProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const togglePin = useCallback((key: string) => {
+    setWindows((current) =>
+      current.map((item) => {
+        if (item.key !== key) return item;
+        const next = { ...item, pinned: !item.pinned };
+        remember(item.kind, next, item.payload);
+        const child = popups.current.get(key);
+        if (child && !child.closed) void window.kraken?.popOutPin?.(child.name, Boolean(next.pinned));
+        return next;
+      }),
+    );
+  }, []);
+
+  const toggleOnTop = useCallback((key: string) => {
+    setWindows((current) =>
+      current.map((item) => {
+        if (item.key !== key) return item;
+        const onTop = !item.onTop;
+        const next = { ...item, onTop, z: onTop ? ++top.current : item.z };
+        remember(item.kind, next, item.payload);
+        const child = popups.current.get(key);
+        if (child && !child.closed) void window.kraken?.popOutOnTop?.(child.name, onTop);
+        return next;
+      }),
+    );
+  }, []);
+
   const value = useMemo<Manager>(
     () => ({
       windows,
@@ -350,13 +385,15 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       minimize,
       restore,
       move,
+      togglePin,
+      toggleOnTop,
       popOut,
       dockBack,
       setTitle,
       popup: (key) => popups.current.get(key),
       isOpen: (kind) => windows.some((item) => item.kind === kind),
     }),
-    [windows, open, toggle, close, focus, minimize, restore, move, popOut, dockBack, setTitle],
+    [windows, open, toggle, close, focus, minimize, restore, move, togglePin, toggleOnTop, popOut, dockBack, setTitle],
   );
   return <WindowContext.Provider value={value}>{children}</WindowContext.Provider>;
 }
@@ -392,7 +429,7 @@ function fitToScreen(place: Placement): Placement {
 // following the pointer until it is let go.
 // The anchor a record's window carries (FG's link icon): dragged anywhere that takes a link.
 export function FloatingWindow({ item, children, link }: { item: OpenWindow; children: ReactNode; link?: QuickSlot | null }) {
-  const { focus, move, close, popOut, dockBack, popup, minimize } = useWindows();
+  const { focus, move, close, popOut, dockBack, popup, minimize, togglePin, toggleOnTop } = useWindows();
   const drag = useRef<{ mode: "move" | "size"; startX: number; startY: number; grabX: number; grabY: number; place: Placement } | null>(null);
   const live = useRef({ item, move, popOut, popup });
   live.current = { item, move, popOut, popup };
@@ -439,6 +476,10 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
   const begin = (mode: "move" | "size") => (event: React.PointerEvent | PointerEvent) => {
     if (event.button !== 0) return;
     if (mode === "move" && (event.target as HTMLElement).closest("button")) return;
+    if (live.current.item.pinned) {
+      focus(item.key);
+      return;
+    }
     event.preventDefault();
     focus(item.key);
     drag.current = { mode, startX: event.clientX, startY: event.clientY, grabX: event.clientX - item.x, grabY: event.clientY - item.y, place: { x: item.x, y: item.y, w: item.w, h: item.h } };
@@ -499,6 +540,19 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
   };
 
   const child = item.popped ? popup(item.key) : undefined;
+  // Keep popped-out OS windows synced with this window's Always-on-top & Pin-to-position toggles.
+  useEffect(() => {
+    if (!item.popped || !child || child.closed) return;
+    const sync = () => {
+      if (child.closed) return;
+      void window.kraken?.popOutOnTop?.(child.name, Boolean(item.onTop));
+      void window.kraken?.popOutPin?.(child.name, Boolean(item.pinned));
+    };
+    sync();
+    // Apply again after Electron registers the newly opened child window in popOutWindows.
+    const t = window.setTimeout(sync, 180);
+    return () => window.clearTimeout(t);
+  }, [item.popped, child, item.onTop, item.pinned]);
   if (backdrop && !item.popped && surface) {
     return (
       <section className="window window-backdrop" data-window={item.kind} data-backdrop="on" aria-label={`${item.title} (behind every window)`} style={{ left: surface.x, top: surface.y, width: surface.w, height: surface.h, zIndex: 1 }}>
@@ -527,8 +581,8 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
   }
   if (item.popped && child) {
     return (
-      <PopOutWindow child={child} title={`${item.title} · ${BRAND.short}`} onClosed={() => close(item.key)} onPlaced={(out) => move(item.key, { out })}>
-        <section className="window popped" data-window={item.kind} aria-label={item.title}>
+      <PopOutWindow child={child} title={`${item.title} · ${BRAND.short}`} onClosed={() => close(item.key)} onPlaced={(out) => { if (!live.current.item.pinned) move(item.key, { out }); }}>
+        <section className="window popped" data-window={item.kind} data-pinned={item.pinned ? "true" : undefined} data-ontop={item.onTop ? "true" : undefined} aria-label={item.title}>
           <header className="popout-bar">
             {link ? (
               <img
@@ -543,6 +597,28 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
             ) : null}
             <span>{item.title}</span>
             <div className="window-tools" ref={setSlot} />
+            <button
+              type="button"
+              className={item.pinned ? "window-close on" : "window-close"}
+              data-action="window-pin"
+              aria-pressed={Boolean(item.pinned)}
+              title={item.pinned ? "Pinned in place: click to unlock position & size" : "Pin to position: locks this window where it sits"}
+              aria-label={item.pinned ? `Unpin ${item.title}` : `Pin ${item.title} to position`}
+              onClick={() => togglePin(item.key)}
+            >
+              <Icon name="pin" size={15} />
+            </button>
+            <button
+              type="button"
+              className={item.onTop ? "window-close on" : "window-close"}
+              data-action="window-ontop"
+              aria-pressed={Boolean(item.onTop)}
+              title={item.onTop ? "Always on top (on): click to let other windows cover it" : "Always on top: keeps this window above all others"}
+              aria-label={`Always on top: ${item.title}`}
+              onClick={() => toggleOnTop(item.key)}
+            >
+              <Icon name="ontop" size={15} />
+            </button>
             <button type="button" className="window-close" title="Back into the main window" aria-label={`Put ${item.title} back in the main window`} onClick={() => dockBack(item.key)}>
               <Icon name="dock" size={16} />
             </button>
@@ -557,16 +633,18 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
 
   return (
     <section
-      className="window"
+      className={item.pinned ? "window pinned" : "window"}
       data-window={item.kind}
+      data-pinned={item.pinned ? "true" : undefined}
+      data-ontop={item.onTop ? "true" : undefined}
       role="dialog"
       aria-label={item.title}
       data-minimized={item.minimized ? "true" : undefined}
       // Minimized: out of sight, its content kept as it was (a map's walls half drawn, a sheet's tab).
-      style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: 100 + item.z, ...(item.minimized ? { display: "none" } : {}) }}
+      style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: (item.onTop ? 1000 : 100) + item.z, ...(item.minimized ? { display: "none" } : {}) }}
       onPointerDown={() => focus(item.key)}
     >
-      <header className="window-title" onPointerDown={begin("move")} onDoubleClick={() => move(item.key, fitToScreen(firstPlace(item.kind)))}>
+      <header className="window-title" onPointerDown={begin("move")} onDoubleClick={() => { if (!item.pinned) move(item.key, fitToScreen(firstPlace(item.kind))); }}>
         {link ? (
           <img
             className="window-anchor"
@@ -594,6 +672,28 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
             <Icon name="map" size={16} />
           </button>
         ) : null}
+        <button
+          type="button"
+          className={item.pinned ? "window-close on" : "window-close"}
+          data-action="window-pin"
+          aria-pressed={Boolean(item.pinned)}
+          title={item.pinned ? "Pinned in place: click to unlock position & size" : "Pin to position: locks this window where it sits"}
+          aria-label={item.pinned ? `Unpin ${item.title}` : `Pin ${item.title} to position`}
+          onClick={() => togglePin(item.key)}
+        >
+          <Icon name="pin" size={15} />
+        </button>
+        <button
+          type="button"
+          className={item.onTop ? "window-close on" : "window-close"}
+          data-action="window-ontop"
+          aria-pressed={Boolean(item.onTop)}
+          title={item.onTop ? "Always on top (on): click to let other windows cover it" : "Always on top: keeps this window above all others"}
+          aria-label={`Always on top: ${item.title}`}
+          onClick={() => toggleOnTop(item.key)}
+        >
+          <Icon name="ontop" size={15} />
+        </button>
         <button type="button" className="window-close" data-action="window-minimize" title="Minimize: tucked away to the tray below; click it there, or its sidebar button, to bring it back" aria-label={`Minimize ${item.title}`} onClick={() => minimize(item.key)}>
           <Icon name="minimize" size={16} />
         </button>
@@ -609,7 +709,7 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       <div className="window-body" ref={body}>
         <WindowSlot.Provider value={slot}>{children}</WindowSlot.Provider>
       </div>
-      <div className="window-resize" onPointerDown={begin("size")} aria-hidden="true" />
+      {item.pinned ? null : <div className="window-resize" onPointerDown={begin("size")} aria-hidden="true" />}
     </section>
   );
 }

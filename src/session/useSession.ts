@@ -79,7 +79,21 @@ export type MapToken = {
 // A sound placed on the map (radius in feet).
 export type MapSound = { id: string; name: string; sound: string; x: number; y: number; radius: number; volume: number; on: boolean };
 // A player's move waiting for the GM while movement is locked (FG's TokenMoveManager).
-export type MoveRequest = { id: string; name: string; by: string; from: { x: number; y: number }; to: { x: number; y: number }; via?: { x: number; y: number }[]; at: number };
+export type MoveRequest = {
+  id: string;
+  name: string;
+  by: string;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  via?: { x: number; y: number }[];
+  at: number;
+  distance?: number;
+  units?: string;
+  baseSpeed?: number | null;
+  effectiveSpeed?: number | null;
+  speedNote?: string;
+  status?: "ok" | "warn" | "bad";
+};
 // A region of the map, the GM's (Map Studio's Traps & regions, a bundle's Foundry regions).
 export type MapRegion = { id: string; kind: "trap" | "pit" | "difficult" | "teleport" | "interior"; name: string; note: string; points: number[]; on: boolean; cost?: number; to?: string | { x: number; y: number; sceneId?: string }; revealed?: boolean; trap?: TrapInfo; darkness?: number; windowLight?: boolean; windowReach?: number };
 // What a trap does when it springs (Map Studio's Traps & regions): auto roll or apply, else the GM rolls.
@@ -318,7 +332,7 @@ export type SoundLibrary = { sounds: SoundItem[]; groups: { id: string; count: n
 export type BookkeepingOptions = { ammo: boolean; consumables: boolean; rations: boolean; light: boolean; encumbrance: boolean; variant: boolean };
 export type TorchTimerItem = { tokenId: string; name: string; light: string; totalMs: number; leftMs: number };
 export type TorchesState = { items: TorchTimerItem[]; paused: boolean; syncedAt: number };
-export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; torchTimer?: number; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; tokenShape?: "circle" | "square" | "hex" | "none"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; allowPlayerManualDice?: boolean; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; wizardCc?: WizardCcOptions; wizard5e?: Wizard5eOptions; wizardBf?: WizardBfOptions; xpMode?: "bank" | "immediate"; rules?: Record<string, string | boolean> };
+export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; torchTimer?: number; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; tokenShape?: "circle" | "square" | "hex" | "none"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; towerScale?: number; allowPlayerManualDice?: boolean; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; wizardCc?: WizardCcOptions; wizard5e?: Wizard5eOptions; wizardBf?: WizardBfOptions; xpMode?: "bank" | "immediate"; rules?: Record<string, string | boolean> };
 // The D&D 3.5E character wizard's options (the GM's, as FG's KrakenCharWizard35E).
 export type Wizard35Options = { methods: number[]; rollLock: boolean; lowReroll: boolean; vault: boolean };
 // The AD&D 2E character wizard's options (the GM's): ability rolls once only, the PHB methods allowed, gold above 1st level.

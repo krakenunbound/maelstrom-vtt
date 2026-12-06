@@ -259,6 +259,7 @@ const STATIC_SETTINGS_INDEX: Omit<SettingsSearchItem, "tabLabel">[] = [
   { id: "gmicon-pick", tab: "gmicon", label: "GM icon", hint: "Choose the GM's portrait icon shown in chat.", keywords: "dm avatar chat icon", setting: "gmicon" },
   { id: "tower-external", tab: "tower", label: "Dice tower on the table", hint: "Float the dice tower on the tabletop or dock it in chat.", keywords: "secret hidden rolls float", setting: "tower-external" },
   { id: "tower-reveal", tab: "tower", label: "Players see their own tower rolls", hint: "Let players see what they rolled into the dice tower.", keywords: "secret hidden dice tower", setting: "tower-reveal" },
+  { id: "tower-size", tab: "tower", label: "Dice tower size", hint: "Scale the tabletop dice tower larger or smaller (50%–250%).", keywords: "scale resize bigger smaller size dice tower", setting: "tower-size" },
   { id: "tower-look", tab: "tower", label: "Dice tower appearance", hint: "Pick the painted style or custom image for the dice tower.", keywords: "skin art image", setting: "tower-options" },
   // Combat
   { id: "clear-targets", tab: "combat", label: "Clear targets", hint: "When a creature's targets are cleared on the combat tracker.", keywords: "targeting attack turn", setting: "clear-targets" },
@@ -607,6 +608,26 @@ export function SettingsWindow({ session }: { session: Session }) {
                 }}
               />
               <Toggle label="Players see their own tower rolls" hint="Off: only you see what goes into the dice tower." checked={Boolean(session.options.towerReveal)} onChange={(on) => session.setTableOptions({ towerReveal: on })} setting="tower-reveal" />
+              <SettingRow label="Dice tower size" hint="Make the tabletop dice tower larger or smaller (50%–250%).">
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={2.5}
+                    step={0.1}
+                    value={session.options.towerScale ?? 1}
+                    onChange={(event) => session.setTableOptions({ towerScale: Number(event.target.value) })}
+                    aria-label="Dice tower size"
+                    data-setting="tower-size"
+                  />
+                  <span style={{ minWidth: 42, textAlign: "right" }}>{Math.round((session.options.towerScale ?? 1) * 100)}%</span>
+                  {(session.options.towerScale ?? 1) !== 1 ? (
+                    <button type="button" className="ghost" onClick={() => session.setTableOptions({ towerScale: 1 })}>
+                      Reset
+                    </button>
+                  ) : null}
+                </div>
+              </SettingRow>
             </SettingsSection>
             <DecalPicker key="tower" session={session} kind="tower" />
           </>

@@ -33,53 +33,150 @@ export function TokenPaths({ tokens, scene, diagonal, units, terrain, width, hei
   );
 }
 
+const STATUS_COLOR: Record<"ok" | "warn" | "bad", string> = {
+  ok: "#48d178",
+  warn: "#f5c445",
+  bad: "#ef5350",
+};
+const STATUS_VERDICT: Record<"ok" | "warn" | "bad", string> = {
+  ok: "Within movement speed — good to go",
+  warn: "DM judgement call (over normal move / Dash range)",
+  bad: "You've got to be kidding me! (Over 2× speed or immobilized)",
+};
+
 // Moves waiting for the GM while movement is locked (FG's TokenMoveManager):
-// a ghost line from the token to where its player wants it.
+// a colour-coded ghost line from the token to where its player wants it, with distance & speed label.
 export function MoveRequestGhosts({ requests, tokens, width, height, scale }: Overlay & { requests: MoveRequest[] | undefined; tokens: MapToken[] }) {
   if (!requests?.length) return null;
   return (
-    <svg className="overlay measure move-requests" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+    <>
+      <svg className="overlay measure move-requests" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+        {requests.map((request) => {
+          const token = tokens.find((item) => item.id === request.id);
+          const color = request.status ? STATUS_COLOR[request.status] : (token?.color ?? "#ffd36b");
+          return (
+            <g key={request.id} data-move-request={request.id}>
+              <polyline points={[request.from, ...(request.via ?? []), request.to].map((point) => `${point.x},${point.y}`).join(" ")} fill="none" stroke={color} strokeWidth={3.5 / scale} strokeDasharray={`${10 / scale} ${6 / scale}`} strokeLinejoin="round" />
+              <circle cx={request.to.x} cy={request.to.y} r={((token?.squares ?? 1) * 18) / Math.max(scale, 0.2)} fill={color} fillOpacity={0.22} stroke={color} strokeWidth={2.5 / scale} />
+            </g>
+          );
+        })}
+      </svg>
       {requests.map((request) => {
-        const token = tokens.find((item) => item.id === request.id);
-        const color = token?.color ?? "#ffd36b";
-        return (
-          <g key={request.id} data-move-request={request.id}>
-            <polyline points={[request.from, ...(request.via ?? []), request.to].map((point) => `${point.x},${point.y}`).join(" ")} fill="none" stroke={color} strokeWidth={3 / scale} strokeDasharray={`${10 / scale} ${6 / scale}`} strokeLinejoin="round" />
-            <circle cx={request.to.x} cy={request.to.y} r={((token?.squares ?? 1) * 18) / Math.max(scale, 0.2)} fill={color} fillOpacity={0.18} stroke={color} strokeWidth={2 / scale} />
-          </g>
-        );
+        const status = request.status ?? "warn";
+        const color = STATUS_COLOR[status];
+        const dist = request.distance != null ? `${request.distance}` : "";
+        const spd = request.effectiveSpeed != null ? `/${request.effectiveSpeed}` : "";
+        const units = request.units ?? "ft";
+        return dist ? (
+          <span
+            key={`lbl-${request.id}`}
+            className={`measure-label move-ghost-label move-status-${status}`}
+            style={{ left: request.to.x, top: request.to.y, fontSize: 12 / Math.max(scale, 0.35), borderColor: color, color }}
+          >
+            {request.name} · {dist}{spd} {units}
+          </span>
+        ) : null;
       })}
-    </svg>
+    </>
   );
 }
 
-// The GM's approval strip: each waiting move with Accept and Cancel, and all of them at once.
-export function MoveApprovals({ requests, approve }: { requests: MoveRequest[] | undefined; approve?: (ids: string[] | "all", accept: boolean) => void }) {
+// The GM's approval bar right on the map: each waiting move with distance, colour-coded speed/encumbrance check,
+// Accept/Deny buttons per character, and Approve All / Deny All for mass approval.
+export function MoveApprovals({
+  requests,
+  approve,
+  onFocus,
+}: {
+  requests: MoveRequest[] | undefined;
+  approve?: (ids: string[] | "all", accept: boolean) => void;
+  onFocus?: (point: { x: number; y: number }) => void;
+}) {
   if (!requests?.length || !approve) return null;
   return (
-    <div className="move-approvals" role="group" aria-label="Moves waiting for you" onPointerDown={(event) => event.stopPropagation()}>
-      <strong>Moves waiting</strong>
-      {requests.map((request) => (
-        <span key={request.id} className="move-approval" data-move-approval={request.id}>
-          {request.name} <small>({request.by})</small>
-          <button type="button" className="tool" aria-label={`Accept ${request.name}'s move`} title={`Accept: ${request.name} moves as ${request.by} asked`} onClick={() => approve([request.id], true)}>
-            <Icon name="accept" size={16} />
+    <div className="move-approvals" role="region" aria-label="Movement requests waiting for approval" onPointerDown={(event) => event.stopPropagation()}>
+      <div className="move-approvals-head">
+        <strong>
+          <Icon name="lock" size={14} /> Movement Requests ({requests.length})
+        </strong>
+        <div className="move-approvals-mass">
+          <button
+            type="button"
+            className="tool move-btn-accept"
+            data-action="approve-all"
+            aria-label="Approve every move"
+            title="Approve every pending movement request at once"
+            onClick={() => approve("all", true)}
+          >
+            <Icon name="accept" size={14} /> Approve all
           </button>
-          <button type="button" className="tool" aria-label={`Cancel ${request.name}'s move`} title="Cancel: it stays where it is" onClick={() => approve([request.id], false)}>
-            <Icon name="close" size={16} />
+          <button
+            type="button"
+            className="tool move-btn-deny"
+            data-action="cancel-all"
+            aria-label="Deny every move"
+            title="Deny every pending movement request"
+            onClick={() => approve("all", false)}
+          >
+            <Icon name="close" size={14} /> Deny all
           </button>
-        </span>
-      ))}
-      {requests.length > 1 ? (
-        <>
-          <button type="button" className="tool" data-action="approve-all" aria-label="Accept every move" title="Accept every move" onClick={() => approve("all", true)}>
-            <Icon name="accept" size={16} /> all
-          </button>
-          <button type="button" className="tool" data-action="cancel-all" aria-label="Cancel every move" title="Cancel every move" onClick={() => approve("all", false)}>
-            <Icon name="close" size={16} /> all
-          </button>
-        </>
-      ) : null}
+        </div>
+      </div>
+      <div className="move-approvals-list">
+        {requests.map((request) => {
+          const status = request.status ?? "warn";
+          const units = request.units ?? "ft";
+          const distText =
+            request.distance != null
+              ? request.effectiveSpeed != null
+                ? `${request.distance} / ${request.effectiveSpeed} ${units}`
+                : `${request.distance} ${units}`
+              : "";
+          const tip = [
+            STATUS_VERDICT[status],
+            request.distance != null ? `Requested move: ${request.distance} ${units}` : "",
+            request.speedNote ? `Speed: ${request.speedNote}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n");
+          return (
+            <span key={request.id} className={`move-approval move-status-${status}`} data-move-approval={request.id} data-move-status={status}>
+              <button
+                type="button"
+                className="move-who"
+                title={`Center map on ${request.name}'s requested destination`}
+                onClick={() => onFocus?.(request.to)}
+              >
+                <strong>{request.name}</strong> <small>({request.by})</small>
+              </button>
+              {distText ? (
+                <span className={`move-badge ${status}`} title={tip} data-move-distance={request.distance}>
+                  {distText}
+                </span>
+              ) : null}
+              <button
+                type="button"
+                className="tool move-btn-accept"
+                aria-label={`Approve ${request.name}'s move`}
+                title={`Approve: ${request.name} moves as ${request.by} requested`}
+                onClick={() => approve([request.id], true)}
+              >
+                <Icon name="accept" size={15} />
+              </button>
+              <button
+                type="button"
+                className="tool move-btn-deny"
+                aria-label={`Deny ${request.name}'s move`}
+                title="Deny: token stays where it is"
+                onClick={() => approve([request.id], false)}
+              >
+                <Icon name="close" size={15} />
+              </button>
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 }

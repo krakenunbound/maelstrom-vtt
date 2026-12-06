@@ -169,6 +169,22 @@ ipcMain.handle("popout-minimized", (_event, name) => {
   const child = popOutWindows.get(String(name ?? ""));
   return Boolean(child && !child.isDestroyed() && child.isMinimized());
 });
+// Keep a popped-out OS window floating above all others (Always on top).
+ipcMain.handle("popout-ontop", (_event, name, on) => {
+  const child = popOutWindows.get(String(name ?? ""));
+  if (!child || child.isDestroyed()) return false;
+  child.setAlwaysOnTop(Boolean(on), "floating");
+  return true;
+});
+// Pin a popped-out OS window to its position so it cannot be accidentally moved or resized.
+ipcMain.handle("popout-pin", (_event, name, on) => {
+  const child = popOutWindows.get(String(name ?? ""));
+  if (!child || child.isDestroyed()) return false;
+  const pinned = Boolean(on);
+  child.setMovable(!pinned);
+  child.setResizable(!pinned);
+  return true;
+});
 
 // A file picked in the app's own dialog, for the backend (Map Studio's Open, starting in
 // the campaign's maps folder): its path, or null when the GM cancels.

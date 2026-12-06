@@ -153,6 +153,8 @@ export type KrakenApi = {
   // The GM app's UI scale: its windows' own zoom (pop-outs and Map Studio too).
   setUiScale?: (factor: number) => void;
   popOutMinimized?: (name: string) => Promise<boolean>;
+  popOutOnTop?: (name: string, on: boolean) => Promise<boolean>;
+  popOutPin?: (name: string, on: boolean) => Promise<boolean>;
   fullScreen?: () => Promise<boolean>;
   saveView: (id: string, view: KrakenView | null) => Promise<void>;
   pickDecal: (kind?: "decal" | "wallpaper" | "gmicon" | "tile" | "tower") => Promise<KrakenDecal | null>;

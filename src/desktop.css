@@ -585,6 +585,25 @@ nav.sidebar.sidebar-state-1 { width: 58px; }
 .window-title span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .window-close { padding: 2px 4px; background: transparent; border-color: transparent; color: var(--muted); }
 .window-close:hover { color: var(--text); border-color: var(--panel-edge); }
+.window-close.on { color: var(--brass); background: color-mix(in srgb, var(--brass) 16%, transparent); border-color: var(--brass-dim); }
+.window.pinned > .window-title, .chat-dock.pinned > .chat-bar { cursor: default; }
+.chat-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 12px;
+  background: linear-gradient(rgba(42, 38, 32, 0.92), rgba(28, 25, 21, 0.92));
+  border-bottom: 1px solid var(--panel-edge);
+  color: var(--brass);
+  font-family: var(--serif);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  cursor: move;
+  user-select: none;
+  flex-shrink: 0;
+}
+.chat-dock.popped > .chat-bar { cursor: default; }
+.chat-bar > span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A record's anchor (FG's link icon), top left of its window: dragged to link the record anywhere. */
 .window-anchor { width: 20px; height: 20px; margin-right: 6px; flex: none; cursor: grab; border-radius: 50%; filter: drop-shadow(0 0 3px rgba(80, 200, 255, 0.5)); }
 .window-anchor:active { cursor: grabbing; }

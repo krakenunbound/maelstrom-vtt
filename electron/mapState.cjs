@@ -1389,18 +1389,101 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     if (sprang) onRegion({ region: sprang, token, seat, sceneId: scene.id });
     return { blocked: result.blocked, sprang };
   }
+  // Effective movement speed of a token (base speed from race/class/NPC + encumbrance + exhaustion + immobilizing conditions).
+  function tokenSpeedInfo(token) {
+    const record = token?.recordId ? records.get(token.recordId) : null;
+    const data = record?.data && typeof record.data === "object" ? record.data : null;
+    const registryLib = registryOf();
+    const game = data ? registryLib?.rulesetOfRecord?.(data.ruleset) : null;
+    const rawSpeed = data?.speed ?? data?.movement ?? data?.walk ?? data?.spd ?? "";
+    const speedMatch = /\d+/.exec(String(rawSpeed ?? ""));
+    let base = speedMatch ? Number(speedMatch[0]) : null;
+    const notes = [];
+    let effective = base;
+    // Encumbrance penalty (automatically accounts for carried items, containers, and dropped bags via bookkeeping.mjs).
+    if (data && bookkeepingLib) {
+      const switches = bookkeepingLib.switchesOf(tableOptions());
+      const load = bookkeepingLib.encumbranceOf(game?.bookkeeping ?? null, data, switches);
+      if (load && !load.off) {
+        if (load.level?.base && !base) {
+          base = load.level.base;
+          effective = base;
+        }
+        if (load.level && load.level.speed !== null && load.level.speed !== undefined) {
+          effective = load.level.speed;
+          if (base !== null && effective < base) {
+            notes.push(`${load.level.label} (${effective} ft)`);
+          }
+        } else if (load.max > 0 && load.used > load.max) {
+          // Over absolute carrying capacity (5E standard rule when variant encumbrance is off): speed drops to 5 ft.
+          effective = Math.min(effective ?? 5, 5);
+          notes.push(`Over capacity (${load.used}/${load.max} ${load.unit})`);
+        }
+      }
+    }
+    // Exhaustion (5E: level 2–4 halves speed, level 5+ sets speed to 0).
+    const exh = Number(data?.exhaustion ?? 0);
+    if (Number.isFinite(exh) && exh >= 5 && effective !== null) {
+      effective = 0;
+      notes.push(`Exhaustion ${exh} (0 ft)`);
+    } else if (Number.isFinite(exh) && exh >= 2 && effective !== null) {
+      effective = Math.floor(effective / 2);
+      notes.push(`Exhaustion ${exh} (half)`);
+    }
+    // Combat tracker conditions that zero or halve movement speed.
+    const activeEffects = effectsOn(token).filter((e) => !e.paused);
+    const labels = activeEffects.map((e) => String(e.label ?? "").toLowerCase());
+    const stopCond = labels.find((l) => /\b(grappled|restrained|paralyzed|petrified|stunned|unconscious|incapacitated|prone\s*0)\b/.test(l));
+    if (stopCond && effective !== null) {
+      effective = 0;
+      notes.push("Immobilized (0 ft)");
+    } else if (labels.some((l) => /\bslow(ed)?\b/.test(l)) && effective !== null) {
+      effective = Math.floor(effective / 2);
+      notes.push("Slowed (half)");
+    }
+    return {
+      baseSpeed: base,
+      effectiveSpeed: effective,
+      speedNote: base !== null ? (notes.length ? `Base ${base} ft · ${notes.join(", ")}` : `Base ${base} ft`) : "Speed unknown",
+    };
+  }
+  function enrichMoveRequest(request) {
+    const token = tokensHere().find((item) => item.id === request.id);
+    const pts = [request.from, ...(request.via ?? []), request.to].flatMap((p) => [p.x, p.y]);
+    const dist = scene && pts.length >= 4 ? geometry.pathDistance(scene, pts, geometry.diagonalRule(diagonalNow()), terrainCost()).total : 0;
+    const unitLabel = String(scene?.grid?.units ?? "ft") || "ft";
+    const speed = token ? tokenSpeedInfo(token) : { baseSpeed: null, effectiveSpeed: null, speedNote: "Speed unknown" };
+    let status = "warn";
+    if (speed.effectiveSpeed !== null) {
+      if (speed.effectiveSpeed <= 0) status = dist > 0 ? "bad" : "ok";
+      else if (dist <= speed.effectiveSpeed) status = "ok";
+      else if (dist <= speed.effectiveSpeed * 2) status = "warn";
+      else status = "bad";
+    }
+    return {
+      ...request,
+      distance: dist,
+      units: unitLabel,
+      baseSpeed: speed.baseSpeed,
+      effectiveSpeed: speed.effectiveSpeed,
+      speedNote: speed.speedNote,
+      status,
+    };
+  }
   // A player's move while the GM has locked movement: asked for, until the GM says.
   function requestMove(token, to, seat) {
     const point = geometry.snapCenter(scene, to.x, to.y, sizeOf(token));
     const from = { x: token.x, y: token.y };
     // The walk round the walls, as the player's drag showed it: the GM sees it and Accept walks it.
     const route = Number(token.squares) <= 1 && !token.w && geometry.gridKind(scene) === "square" && geometry.firstBlock(wallsHere(), doorsHere(), from, point) !== null ? geometry.routeSquares(scene, wallsHere(), doorsHere(), from, point, { diagonal: diagonalNow(), costAt: terrainCost() }) : null;
-    state.moveRequests.set(logKey(token), { id: token.id, name: token.name, by: seat.name, from, to: point, ...(route && route.length > 2 ? { via: route.slice(1, -1) } : {}), at: Date.now() });
+    const req = { id: token.id, name: token.name, by: seat.name, from, to: point, ...(route && route.length > 2 ? { via: route.slice(1, -1) } : {}), at: Date.now() };
+    state.moveRequests.set(logKey(token), req);
+    return enrichMoveRequest(req);
   }
   function requestsHere() {
     if (!scene) return [];
     const prefix = `${scene.id}|`;
-    return [...state.moveRequests].filter(([key]) => key.startsWith(prefix)).map(([, request]) => request);
+    return [...state.moveRequests].filter(([key]) => key.startsWith(prefix)).map(([, request]) => enrichMoveRequest(request));
   }
 
   function units() {
@@ -1851,8 +1934,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       ...shared,
       // The placed sounds they hear now, and how loud (never where they are).
       sounds: soundsHeard(mine),
-      // Their own moves waiting for the GM, and the difficult terrain (no traps, no notes) the ruler counts.
-      moveRequests: requestsHere().filter((request) => request.by === seat.name),
+      // Their own moves waiting for the GM (or ALL waiting moves when the GM is in Player Vision Preview!).
+      moveRequests: seat.looking ? requestsHere() : requestsHere().filter((request) => request.by === seat.name),
       terrain: blackedOut ? [] : terrainOut(),
       ...(blackedOut ? { templates: [] } : {}),
       // The traps the GM has shown them: where they are, nothing of what they do.
@@ -2228,9 +2311,9 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (seat.role !== "dm" && token.held) throw new Error(`${token.name}: The trap holds it: the GM decides what happens.`);
       if (seat.role !== "dm" && state.locked[scene.id] && !String(seat.name ?? "").startsWith("@")) {
         // Locked: the move becomes a request with its path on the GM's map (not a play test's token).
-        requestMove(token, to, seat);
+        const request = requestMove(token, to, seat);
         changed({ keepVision: true });
-        return { token, blocked: false, requested: true };
+        return { token, blocked: false, requested: true, request };
       }
       const blockByWalls = collide ?? (seat.role !== "dm" && sightOn());
       // A square grid, snapped, a wall or a closed door across the straight line: the token walks round it square by
@@ -2292,9 +2375,9 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       for (const { token } of list) if (!canMove(token, seat)) throw new Error(`${token.name} is not your token.`);
       if (seat.role !== "dm") for (const { token } of list) if (token.held) throw new Error(`${token.name}: The trap holds it: the GM decides what happens.`);
       if (seat.role !== "dm" && state.locked[scene.id] && !String(seat.name ?? "").startsWith("@")) {
-        for (const { token, to } of list) requestMove(token, to, seat);
+        const requests = list.map(({ token, to }) => ({ token, blocked: false, requested: true, request: requestMove(token, to, seat) }));
         changed({ keepVision: true });
-        return list.map(({ token }) => ({ token, blocked: false, requested: true }));
+        return requests;
       }
       const blockByWalls = collide ?? (seat.role !== "dm" && sightOn());
       const out = [];

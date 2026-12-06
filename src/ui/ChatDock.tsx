@@ -499,8 +499,10 @@ function ExternalTower({ session, on, drop, title, towerRef, onToggle }: { sessi
   const windows = useWindows();
   const gm = session.role === "dm";
   const style = usePreviewed("towerStyle", session.options.towerStyle) || "stone";
+  const towerScale = Math.min(2.5, Math.max(0.5, Number(session.options.towerScale) || 1));
   const picture = towerLook(style) ? "" : session.decalUrl(style, "tower");
   const litPicture = picture ? session.decalUrl(style.replace(/(\.[a-z0-9]+)$/i, " lit$1"), "tower") : "";
+  const towerSize = Math.round((picture ? 104 : 80) * towerScale);
   const placeRef = useRef(place);
   const setPlace = (next: TowerPlace) => {
     placeRef.current = next;
@@ -619,7 +621,7 @@ function ExternalTower({ session, on, drop, title, towerRef, onToggle }: { sessi
         onContextMenu={openMenu}
         {...(session.role === "dm" ? {} : towerTextDrop(session))}
       >
-        <TowerArt on={on} busy={drop} style={style} picture={picture} litPicture={litPicture} size={picture ? 104 : 80} />
+        <TowerArt on={on} busy={drop} style={style} picture={picture} litPicture={litPicture} size={towerSize} />
         {place.locked ? (
           <span className="tower-lock" aria-hidden="true">
             <Icon name="lock" size={11} />
@@ -645,6 +647,21 @@ function ExternalTower({ session, on, drop, title, towerRef, onToggle }: { sessi
           {gm ? (
             <>
               <hr />
+              <div className="tower-at" onClick={(event) => event.stopPropagation()}>
+                <span>Size</span>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={2.5}
+                  step={0.1}
+                  value={towerScale}
+                  aria-label="Dice tower size"
+                  data-field="tower-size"
+                  style={{ width: 96 }}
+                  onChange={(event) => session.setTableOptions({ towerScale: Number(event.target.value) })}
+                />
+                <span>{Math.round(towerScale * 100)}%</span>
+              </div>
               <button type="button" role="menuitem" data-action="tower-look" onClick={choose(() => windows.open("towers", "Dice Tower"))}>
                 Change its look…
               </button>
@@ -695,6 +712,35 @@ export function ChatDock({ session }: { session: Session }) {
   const modifier = session.modifiers.total;
   const [tower, setTower] = useState(false);
   const [size, setSize] = useState<ChatSize>(chatSize);
+  const [chatPos, setChatPos] = useState<{ x: number; y: number } | null>(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("kraken-chat-pos") ?? "null");
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) return { x: saved.x, y: saved.y };
+    } catch {
+      /* default bottom-left */
+    }
+    return null;
+  });
+  const [chatOpts, setChatOpts] = useState<{ pinned: boolean; onTop: boolean }>(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("kraken-chat-opts") ?? "null");
+      if (saved && typeof saved === "object") return { pinned: Boolean(saved.pinned), onTop: Boolean(saved.onTop) };
+    } catch {
+      /* defaults */
+    }
+    return { pinned: false, onTop: false };
+  });
+  const updateChatOpts = (patch: Partial<{ pinned: boolean; onTop: boolean }>) => {
+    setChatOpts((cur) => {
+      const next = { ...cur, ...patch };
+      try {
+        window.localStorage.setItem("kraken-chat-opts", JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
   const windows = useWindows();
   // /id: who the GM speaks as for now; /gmid: the GM's own name, kept in this browser.
   // A player speaks as one of their characters (FG's identity list under the
@@ -893,6 +939,18 @@ export function ChatDock({ session }: { session: Session }) {
       close();
     };
   }, [out]);
+  // Sync popped-out Chat window with Pin-to-position and Always-on-top.
+  useEffect(() => {
+    if (!out || out.closed) return;
+    const sync = () => {
+      if (out.closed) return;
+      void window.kraken?.popOutOnTop?.(out.name, chatOpts.onTop);
+      void window.kraken?.popOutPin?.(out.name, chatOpts.pinned);
+    };
+    sync();
+    const t = window.setTimeout(sync, 180);
+    return () => window.clearTimeout(t);
+  }, [out, chatOpts.onTop, chatOpts.pinned]);
   const popOut = () => {
     const rect = dock.current?.getBoundingClientRect();
     const offset = screenOffset();
@@ -1221,7 +1279,7 @@ export function ChatDock({ session }: { session: Session }) {
   useEffect(() => () => stretchCleanup.current?.(), []);
   // Stretch the chat from its top-right corner: up for taller, right for wider.
   const stretch = (event: React.PointerEvent) => {
-    if (event.button !== 0 || !dock.current) return;
+    if (event.button !== 0 || !dock.current || chatOpts.pinned) return;
     event.preventDefault();
     stretchCleanup.current?.();
     // In CSS pixels (a player's UI scale zooms the page).
@@ -1255,6 +1313,7 @@ export function ChatDock({ session }: { session: Session }) {
     window.addEventListener("pointercancel", up);
   };
   const resetSize = () => {
+    if (chatOpts.pinned) return;
     setSize(null);
     try {
       window.localStorage.removeItem("kraken-chat-size");
@@ -1262,29 +1321,116 @@ export function ChatDock({ session }: { session: Session }) {
       /* nothing kept */
     }
   };
+  const resetPos = () => {
+    if (chatOpts.pinned) return;
+    setChatPos(null);
+    try {
+      window.localStorage.removeItem("kraken-chat-pos");
+    } catch {
+      /* nothing kept */
+    }
+  };
+  const dragChat = (event: React.PointerEvent) => {
+    if (event.button !== 0 || out || chatOpts.pinned || !dock.current) return;
+    if ((event.target as HTMLElement).closest("button")) return;
+    event.preventDefault();
+    const rect = cssRect(dock.current);
+    const parent = cssRect(dock.current.parentElement);
+    if (!rect || !parent) return;
+    const startX = cssX(event.clientX);
+    const startY = cssY(event.clientY);
+    const originX = rect.left - parent.left;
+    const originY = rect.top - parent.top;
+    const w = rect.width;
+    const h = rect.height;
+    let latest = { x: Math.round(originX), y: Math.round(originY) };
+    const onMove = (ev: PointerEvent) => {
+      const maxX = Math.max(8, parent.width - w - 8);
+      const maxY = Math.max(8, parent.height - h - 8);
+      latest = {
+        x: Math.round(Math.min(maxX, Math.max(8, originX + cssX(ev.clientX) - startX))),
+        y: Math.round(Math.min(maxY, Math.max(8, originY + cssY(ev.clientY) - startY))),
+      };
+      setChatPos(latest);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      try {
+        window.localStorage.setItem("kraken-chat-pos", JSON.stringify(latest));
+      } catch {
+        /* ignore */
+      }
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
+  const dockStyle: React.CSSProperties | undefined = out
+    ? undefined
+    : {
+        ...(size ? { width: size.w, height: size.h } : {}),
+        ...(chatPos ? { left: chatPos.x, top: chatPos.y, bottom: "auto" } : {}),
+        ...(chatOpts.onTop ? { zIndex: 1200 } : {}),
+      };
 
   const body = (
-    <section className={out ? "chat-dock popped" : "chat-dock"} aria-label="Chat" ref={dock} style={!out && size ? { width: size.w, height: size.h } : undefined}>
-      {out ? null : <span className="chat-grip" role="separator" aria-label="Stretch the chat" title="Drag to stretch the chat; double-click for its usual size" onPointerDown={stretch} onDoubleClick={resetSize} />}
-      <button
-        type="button"
-        className="chat-export"
-        data-action="chat-export"
-        title="Export the chat you have seen: a Markdown file (Shift+click: a web page)"
-        aria-label="Export the chat"
-        onClick={(event) => exportChat(session.chat, event.shiftKey ? "html" : "md", "Chat")}
-      >
-        <Icon name="scroll" size={15} />
-      </button>
-      <button
-        type="button"
-        className="chat-popout"
-        title={out ? "Back into the main window" : "Out to a window of its own (for another monitor)"}
-        aria-label={out ? "Put chat back in the main window" : "Pop out chat"}
-        onClick={out ? bringBack : popOut}
-      >
-        <Icon name={out ? "dock" : "popout"} size={15} />
-      </button>
+    <section
+      className={[out ? "chat-dock popped" : "chat-dock", chatOpts.pinned ? "pinned" : "", chatOpts.onTop ? "ontop" : ""].filter(Boolean).join(" ")}
+      data-pinned={chatOpts.pinned ? "true" : undefined}
+      data-ontop={chatOpts.onTop ? "true" : undefined}
+      aria-label="Chat"
+      ref={dock}
+      style={dockStyle}
+    >
+      {out || chatOpts.pinned ? null : <span className="chat-grip" role="separator" aria-label="Stretch the chat" title="Drag to stretch the chat; double-click for its usual size" onPointerDown={stretch} onDoubleClick={resetSize} />}
+      <header className="chat-bar" onPointerDown={dragChat} onDoubleClick={resetPos} title={out ? "Chat" : chatOpts.pinned ? "Chat (pinned in place)" : "Drag to move Chat anywhere; double-click to return to bottom-left"}>
+        <span>Chat</span>
+        <button
+          type="button"
+          className={chatOpts.pinned ? "window-close on" : "window-close"}
+          data-action="chat-pin"
+          aria-pressed={chatOpts.pinned}
+          title={chatOpts.pinned ? "Pinned in place: click to unlock position & size" : "Pin to position: locks Chat where it sits"}
+          aria-label={chatOpts.pinned ? "Unpin chat" : "Pin chat to position"}
+          onClick={() => updateChatOpts({ pinned: !chatOpts.pinned })}
+        >
+          <Icon name="pin" size={14} />
+        </button>
+        <button
+          type="button"
+          className={chatOpts.onTop ? "window-close on" : "window-close"}
+          data-action="chat-ontop"
+          aria-pressed={chatOpts.onTop}
+          title={chatOpts.onTop ? "Always on top (on): click to let other windows cover Chat" : "Always on top: keeps Chat above all other windows"}
+          aria-label="Always on top: Chat"
+          onClick={() => updateChatOpts({ onTop: !chatOpts.onTop })}
+        >
+          <Icon name="ontop" size={14} />
+        </button>
+        <button
+          type="button"
+          className="window-close"
+          data-action="chat-export"
+          title="Export the chat you have seen: a Markdown file (Shift+click: a web page)"
+          aria-label="Export the chat"
+          onClick={(event) => exportChat(session.chat, event.shiftKey ? "html" : "md", "Chat")}
+        >
+          <Icon name="scroll" size={14} />
+        </button>
+        <button
+          type="button"
+          className="window-close"
+          data-action="chat-popout"
+          title={out ? "Back into the main window" : "Out to a window of its own (for another monitor)"}
+          aria-label={out ? "Put chat back in the main window" : "Pop out chat"}
+          onClick={out ? bringBack : popOut}
+        >
+          <Icon name={out ? "dock" : "popout"} size={14} />
+        </button>
+      </header>
       <div className="chat-log" aria-live="polite" ref={log}>
         {session.chat.length === 0 ? <p className="hint">The table is quiet.</p> : null}
         {session.chat.map((line, index) => (
@@ -1613,7 +1759,9 @@ export function ChatDock({ session }: { session: Session }) {
         rememberChat(null);
         setOut(null);
       }}
-      onPlaced={(place) => rememberChat(place)}
+      onPlaced={(place) => {
+        if (!chatOpts.pinned) rememberChat(place);
+      }}
     >
       {body}
     </PopOutWindow>

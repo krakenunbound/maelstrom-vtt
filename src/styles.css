@@ -631,21 +631,111 @@ select {
 .move-approvals {
   position: absolute;
   left: 50%;
-  bottom: 3.2rem;
+  top: 0.75rem;
   transform: translateX(-50%);
-  z-index: 20;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-width: min(94%, 56rem);
+  padding: 0.55rem 0.85rem;
+  border: 1.5px solid #ffd36b;
+  border-radius: 10px;
+  background: rgba(14, 17, 24, 0.95);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 211, 107, 0.25);
+  color: #f4f1ea;
+}
+.move-approvals-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(255, 211, 107, 0.22);
+}
+.move-approvals-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #ffd36b;
+  font-size: 0.88rem;
+  letter-spacing: 0.03em;
+}
+.move-approvals-mass {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.move-approvals-list {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 0.8rem;
-  max-width: min(90%, 52rem);
-  padding: 0.4rem 0.7rem;
-  border: 1px solid #ffd36b;
-  border-radius: 8px;
-  background: rgba(16, 18, 24, 0.92);
-  color: #f4f1ea;
+  gap: 0.45rem 0.75rem;
 }
-.move-approval { display: inline-flex; align-items: center; gap: 0.25rem; }
+.move-approval {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+.move-approval.move-status-ok { border-color: rgba(72, 209, 120, 0.45); }
+.move-approval.move-status-warn { border-color: rgba(245, 196, 69, 0.55); }
+.move-approval.move-status-bad { border-color: rgba(239, 83, 80, 0.65); background: rgba(239, 83, 80, 0.1); }
+.move-who {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0 2px;
+  cursor: pointer;
+  font: inherit;
+}
+.move-who:hover { text-decoration: underline; }
+.move-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.move-badge.ok { background: rgba(72, 209, 120, 0.2); color: #6ef09a; border: 1px solid rgba(72, 209, 120, 0.55); }
+.move-badge.warn { background: rgba(245, 196, 69, 0.22); color: #ffd966; border: 1px solid rgba(245, 196, 69, 0.65); }
+.move-badge.bad { background: rgba(239, 83, 80, 0.26); color: #ff8684; border: 1px solid rgba(239, 83, 80, 0.75); }
+.move-btn-accept {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.2rem 0.45rem;
+  color: #79f2a3;
+  border-color: rgba(72, 209, 120, 0.45);
+  background: rgba(72, 209, 120, 0.14);
+}
+.move-btn-accept:hover { background: rgba(72, 209, 120, 0.3); color: #fff; }
+.move-btn-deny {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.2rem 0.45rem;
+  color: #ff8e8c;
+  border-color: rgba(239, 83, 80, 0.45);
+  background: rgba(239, 83, 80, 0.14);
+}
+.move-btn-deny:hover { background: rgba(239, 83, 80, 0.32); color: #fff; }
+.move-ghost-label {
+  font-weight: 700;
+  border: 1.5px solid;
+  transform: translate(-50%, -135%);
+  white-space: nowrap;
+}
+.traps-sprung {
+  top: auto;
+  bottom: 3.2rem;
+  border-color: rgba(229, 57, 53, 0.6);
+}
 /* The GM's placed sounds (MapSounds.tsx). */
 .overlay.map-sound-markers { z-index: 4; pointer-events: none; }
 .map-sound-add, .map-sound-row { display: flex; align-items: center; gap: 0.35rem; }

@@ -4043,7 +4043,16 @@ function MapViewInner({
           summary={<SceneLegend walls={wallsShown} lights={map.lights} tokens={(map.tokens.length ? map.tokens : scene.tokens) as OverlayToken[]} markers={scene.markers} regions={scene.regions} />}
         />
       ) : null}
-      {gm ? <MoveApprovals requests={map.moveRequests} approve={actions.approveMoves} /> : null}
+      {gm || gmSeat ? (
+        <MoveApprovals
+          requests={map.moveRequests}
+          approve={actions.approveMoves}
+          onFocus={(point) => {
+            const rect = viewport.current ? cssRect(viewport.current) : null;
+            if (rect) setCamera((current) => centeredOn(rect, point, current.scale));
+          }}
+        />
+      ) : null}
       {gm ? <TrapsSprung held={map.held} act={actions.trap} /> : null}
       {notice ? (
         <p className="map-toast" role="status">

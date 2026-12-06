@@ -338,6 +338,11 @@ function savedOptions(value) {
     towerExternal: Boolean(options.towerExternal),
     // How the tower looks, for every seat: one of TOWER_STYLES, or a tower picture's id.
     towerStyle: id(options.towerStyle, "stone") || "stone",
+    // Size multiplier for the tabletop dice tower (0.5x to 2.5x).
+    towerScale: (() => {
+      const s = Number(options.towerScale);
+      return Number.isFinite(s) ? Math.min(2.5, Math.max(0.5, Math.round(s * 20) / 20)) : 1;
+    })(),
     // Death markers (FG's): on, and the set for each creature type ("" is the default's).
     deathMarkers: cleanDeathMarkerOptions(options.deathMarkers),
     // The message of the day (FG's): what a player sees when they join: words, and links (a map, an NPC, a page).
@@ -4712,8 +4717,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           } else if (msg.type === "token-move" && Array.isArray(msg.moves)) {
             // A group dragged together (in Player vision preview, walls block the GM just like players).
             const moved = working.moveMany(msg.moves.slice(0, 400), seat, { snap: msg.snap !== false, ...(previewing ? { collide: working.sightOn() } : {}) });
-            if (moved.some((item) => item.requested)) send(ws, { type: "notice", text: "The GM has locked token movement: your move waits for the GM." });
-            else if (moved.some((item) => item.blocked)) send(ws, { type: "notice", text: "A wall is in the way." });
+            if (moved.some((item) => item.requested)) {
+              send(ws, { type: "notice", text: "The GM has locked token movement: your move waits for the GM." });
+              const names = moved.filter((item) => item.requested).map((item) => item.token?.name || "Token").join(", ");
+              for (const [peer, info] of clients) if (info.role === "dm") send(peer, { type: "notice", text: `Move requested: ${names} (${seat.name})` });
+            } else if (moved.some((item) => item.blocked)) send(ws, { type: "notice", text: "A wall is in the way." });
           } else if (msg.type === "token-move") {
             const to = { x: num(msg.x, NaN), y: num(msg.y, NaN) };
             if (!Number.isFinite(to.x) || !Number.isFinite(to.y) || Math.abs(to.x) > 1e7 || Math.abs(to.y) > 1e7) throw new Error("Where to?");
@@ -4721,10 +4729,13 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             const via = Array.isArray(msg.via) ? msg.via.slice(0, 30) : [];
             const mover = testToken(String(msg.id ?? "")) ? TEST_SEAT : seat;
             const moveOpts = { snap: msg.snap !== false, ...(previewing ? { collide: working.sightOn() } : {}) };
-            const { blocked, requested } = via.length ? working.moveVia(String(msg.id ?? ""), [...via, to], mover, moveOpts) : working.move(String(msg.id ?? ""), to, mover, moveOpts);
+            const { token: movedToken, blocked, requested, request } = via.length ? working.moveVia(String(msg.id ?? ""), [...via, to], mover, moveOpts) : working.move(String(msg.id ?? ""), to, mover, moveOpts);
             // Locked: FG's TokenMoveManager, the move waits for the GM's yes.
-            if (requested) send(ws, { type: "notice", text: "The GM has locked token movement: your move waits for the GM." });
-            else if (blocked) send(ws, { type: "notice", text: "A wall is in the way." });
+            if (requested) {
+              send(ws, { type: "notice", text: "The GM has locked token movement: your move waits for the GM." });
+              const distText = request ? ` (${request.distance} ${request.units})` : "";
+              for (const [peer, info] of clients) if (info.role === "dm") send(peer, { type: "notice", text: `Move requested: ${movedToken?.name || "Token"}${distText} by ${seat.name}` });
+            } else if (blocked) send(ws, { type: "notice", text: "A wall is in the way." });
           } else if (msg.type === "token-undo") {
             // Undo a move: a player their own last move, the GM any.
             working.undoMove(String(msg.id ?? ""), testToken(String(msg.id ?? "")) ? TEST_SEAT : seat);
