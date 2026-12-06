@@ -144,6 +144,7 @@ const HELP_LINKS = [
   { label: "YouTube", href: YOUTUBE, title: "Maelstrom VTT on YouTube (@MaelstromVTT): videos and walkthroughs", icon: "video", tone: "ember" },
   { label: "Website", href: WEBSITE, title: "maelstromvtt.com: the downloads, the news, everything in one place", icon: "globe", tone: "sea" },
   { label: "Licenses", href: `${REPO}/blob/main/THIRD-PARTY-LICENSES.md`, title: "Maelstrom VTT license, SRD 5.2.1 CC-BY-4.0 notice, and open-game attributions", icon: "scroll", tone: "violet", licenses: true },
+  { label: "GitHub", href: REPO, title: "Maelstrom VTT on GitHub: source code, releases, and documentation", icon: "github", tone: "ember" },
 ];
 function HelpLinks() {
   const [notes, setNotes] = useState(false);
