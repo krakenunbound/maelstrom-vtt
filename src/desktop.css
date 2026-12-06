@@ -1918,7 +1918,7 @@ textarea.cc-field.tall { min-height: 220px; }
 .cc-next-source { margin: -4px 4px 0; text-align: right; }
 
 /* The GM's map editor, as FG's image layer panel: docked on the right of the map. */
-.map-editor { position: absolute; top: 56px; right: 12px; bottom: 64px; z-index: 30; width: 300px; display: flex; flex-direction: column; gap: 6px; padding: 8px; overflow: auto; color: #e8e2d4; background: rgba(14, 18, 24, 0.94); border: 1px solid var(--brass-dim); border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); font-size: 0.85rem; }
+.map-editor { position: absolute; top: 56px; right: 12px; bottom: 64px; z-index: 30; width: 416px; max-width: calc(100% - 24px); display: flex; flex-direction: column; gap: 6px; padding: 8px; overflow: auto; color: #e8e2d4; background: rgba(14, 18, 24, 0.94); border: 1px solid var(--brass-dim); border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); font-size: 0.85rem; }
 .me-head { display: flex; justify-content: space-between; align-items: center; }
 .me-head b { font-family: Cinzel, Georgia, serif; color: var(--brass); }
 .me-close { padding: 0 8px; background: transparent; border: none; font-size: 1.1rem; color: var(--muted); }
@@ -1967,13 +1967,13 @@ textarea.cc-field.tall { min-height: 220px; }
 .me-layer.head { font-size: 0.72rem; color: var(--muted); }
 .me-layer button { padding: 0 4px; font-size: 0.72rem; }
 
-.me-slider { display: grid; grid-template-columns: 70px minmax(0, 1fr) 36px; align-items: center; gap: 6px; }
+.me-slider { display: grid; grid-template-columns: 82px minmax(0, 1fr) 40px; align-items: center; gap: 6px; }
 .me-layer-row { display: block; width: 100%; text-align: left; padding: 4px 6px; background: transparent; border: none; border-radius: 4px; }
 .me-layer-row.on { background: var(--brass-soft); }
 
 .me-tabs { flex-wrap: nowrap; }
-.me-tabs button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px; }
-.me-tabs button small { font-size: 0.62rem; }
+.me-tabs button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; }
+.me-tabs button small { font-size: 0.65rem; line-height: 1.1; white-space: nowrap; }
 
 .library-window { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; padding: 10px; }
 .library-head, .library-tabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
