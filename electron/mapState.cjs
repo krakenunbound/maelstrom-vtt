@@ -2287,34 +2287,45 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (seat.role !== "dm") {
         // A secret door is no door to them, until the GM has marked it found.
         if (wall.door === 2 && !wall.found) throw new Error("You cannot see a door there.");
-        if (current === 2) throw new Error("The door is locked.");
         if (next === 2) throw new Error("Only the GM can lock a door.");
         const view = viewFor(seat, "");
         if (!view.doors.some((door) => door.id === wallId)) throw new Error("You cannot see that door.");
+        // Trying a locked door or window rattles the handle and plays the locked sound instead of opening it.
+        if (current === 2) {
+          const group = doorGroup(wall);
+          const sides = wallsHere().filter((side) => side.id === wallId || ((side.door > 0 || (side.toggle && side.toggle !== "none")) && doorGroup(side) === group));
+          if (wall.door > 0 || wall.kind === "window") {
+            onDoor({ wall, kind: sides.map((side) => side.doorKind).find(Boolean) ?? "", sounds: sides.map((side) => side.doorSounds).find(Boolean) ?? null, from: 2, to: 2, action: "locked", seat, as: String(as ?? ""), secret: false, sceneId: scene.id });
+          }
+          return current;
+        }
       }
       // Every side of the same door opens and closes with it.
       const group = doorGroup(wall);
       const sides = wallsHere().filter((side) => side.id === wallId || ((side.door > 0 || (side.toggle && side.toggle !== "none")) && doorGroup(side) === group));
       for (const side of sides) doors[side.id] = next;
       changed();
-      // A door (not a toggled wall) opened or closed: its sound and its line (tableServer doorMoved).
-      if (wall.door > 0 && next !== current) onDoor({ wall, kind: sides.map((side) => side.doorKind).find(Boolean) ?? "", sounds: sides.map((side) => side.doorSounds).find(Boolean) ?? null, from: current, to: next, seat, as: String(as ?? ""), secret: wall.door === 2 && !wall.found, sceneId: scene.id });
+      // A door or window (not a GM toggle wall) opened or closed: its sound and its line (tableServer doorMoved).
+      if ((wall.door > 0 || wall.kind === "window") && next !== current) onDoor({ wall, kind: sides.map((side) => side.doorKind).find(Boolean) ?? "", sounds: sides.map((side) => side.doorSounds).find(Boolean) ?? null, from: current, to: next, seat, as: String(as ?? ""), secret: wall.door === 2 && !wall.found, sceneId: scene.id });
       return next;
     },
-    // What a door is made of (wood, metal, rusty, oiled, grate; "" a plain door): every side of it.
+    // What a door or window is made of (doors: wood, metal, rusty, oiled, grate; windows: hinged, sliding, shutters; "" plain): every side of it.
     setDoorKind(wallId, kind, seat) {
-      if (seat.role !== "dm") throw new Error("Only the GM sets what a door is made of.");
+      if (seat.role !== "dm") throw new Error("Only the GM sets what a door or window is made of.");
       if (!scene) throw new Error("No scene is open.");
-      const wall = wallsHere().find((item) => item.id === wallId && item.door > 0);
+      const wall = wallsHere().find((item) => item.id === wallId && (item.door > 0 || item.kind === "window"));
       if (!wall) throw new Error(`No door ${wallId}.`);
-      const wanted = doorKinds.cleanDoorKind(kind);
-      if (String(kind ?? "") && !wanted) throw new Error(`A door is ${doorKinds.DOOR_KINDS.map((item) => item.kind).join(", ")}, or "" for a plain door.`);
+      const isWindow = wall.kind === "window";
+      const allowed = isWindow ? doorKinds.WINDOW_KINDS : doorKinds.DOOR_KINDS;
+      const raw = String(kind ?? "").trim().toLowerCase();
+      const wanted = raw && allowed.some((item) => item.kind === raw) ? raw : "";
+      if (raw && !wanted) throw new Error(`A ${isWindow ? "window" : "door"} is ${allowed.map((item) => item.kind).join(", ")}, or "" for plain.`);
       const group = doorGroup(wall);
       const list = wallsHere();
       remember("door kind");
       let sides = 0;
       list.forEach((side, index) => {
-        if (side.id !== wallId && !(side.door > 0 && doorGroup(side) === group)) return;
+        if (side.id !== wallId && !((side.door > 0 || side.kind === "window") && doorGroup(side) === group)) return;
         const { doorKind, ...rest } = side;
         list[index] = cleanWall({ ...rest, ...(wanted ? { doorKind: wanted } : {}) });
         sides += 1;
@@ -2322,11 +2333,11 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       changed();
       return { id: wallId, kind: wanted, sides };
     },
-    // The GM's own open and close sounds for a door (a library sound id or folder each; "" its kind's): every side of it.
+    // The GM's own open and close sounds for a door or window (a library sound id or folder each; "" its kind's): every side of it.
     setDoorSounds(wallId, wanted, seat) {
       if (seat.role !== "dm") throw new Error("Only the GM sets a door's sounds.");
       if (!scene) throw new Error("No scene is open.");
-      const wall = wallsHere().find((item) => item.id === wallId && item.door > 0);
+      const wall = wallsHere().find((item) => item.id === wallId && (item.door > 0 || item.kind === "window"));
       if (!wall) throw new Error(`No door ${wallId}.`);
       const current = wall.doorSounds ?? {};
       const next = doorKinds.cleanDoorSounds({ open: wanted?.open === undefined ? current.open : wanted.open, close: wanted?.close === undefined ? current.close : wanted.close });
@@ -2335,7 +2346,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       remember("door sounds");
       let sides = 0;
       list.forEach((side, index) => {
-        if (side.id !== wallId && !(side.door > 0 && doorGroup(side) === group)) return;
+        if (side.id !== wallId && !((side.door > 0 || side.kind === "window") && doorGroup(side) === group)) return;
         const { doorSounds, ...rest } = side;
         list[index] = cleanWall({ ...rest, ...(next ? { doorSounds: next } : {}) });
         sides += 1;

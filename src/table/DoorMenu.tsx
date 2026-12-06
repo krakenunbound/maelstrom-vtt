@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { DOOR_KINDS } from "../../shared/map/doors.mjs";
+import { DOOR_KINDS, WINDOW_KINDS } from "../../shared/map/doors.mjs";
 import type { MapDoor, SoundItem, SoundLibrary } from "../session/useSession";
 import { sound } from "../sound/soundEngine";
 import { Icon } from "../ui/icons";
@@ -88,10 +88,10 @@ export function DoorMenu({
         </button>
       ) : null}
       <label className="token-menu-row">
-        Made of
-        <select aria-label="What the door is made of" data-door-menu-kind value={door.doorKind ?? ""} onChange={(event) => setKind?.(door.id, event.target.value)}>
+        {isWindow ? "Style" : "Made of"}
+        <select aria-label={isWindow ? "Window style" : "What the door is made of"} data-door-menu-kind value={door.doorKind ?? ""} onChange={(event) => setKind?.(door.id, event.target.value)}>
           <option value="">Plain</option>
-          {DOOR_KINDS.map((item) => (
+          {(isWindow ? WINDOW_KINDS : DOOR_KINDS).map((item) => (
             <option key={item.kind} value={item.kind}>
               {item.label}
             </option>

@@ -1501,8 +1501,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // as, else the one they last spoke as, else theirs nearest the door, else the first they hold (else the player).
   // The GM's click names the voice the GM speaks as (/id, a creature's turn), else the GM by name ("DM opens the door");
   // a hidden creature's line is the GM's alone (the door is still heard). A secret door no player has found is the GM's alone, its sound too.
-  function doorMoved({ wall, kind, sounds: own, from, to, seat, as, secret, audience = null }) {
-    const action = to === 1 ? "open" : from === 1 ? "close" : "";
+  function doorMoved({ wall, kind, sounds: own, from, to, action: explicitAction = "", seat, as, secret, audience = null }) {
+    const action = explicitAction || (to === 1 ? "open" : from === 1 ? "close" : from === 2 && to === 0 ? "unlock" : "");
     if (!action) return;
     let who = text(as, "").slice(0, 24);
     if (!who && seat.role !== "dm") {
@@ -1516,17 +1516,18 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       who = (theirs.find((record) => record.id === speaker?.lastSpokenAs) ?? theirs.find((record) => record.id === near?.recordId) ?? theirs[0])?.name ?? seat.name;
     }
     if (!who) who = text(seat.name, "GM").slice(0, 24);
-    // Heard only while the Sound window's door trigger is on. The door's own sound (the GM's right-click) comes first,
-    // then a door trigger pointed at another folder, then the door's kind's.
+    // Heard only while the Sound window's door trigger is on. The door/window's own sound (the GM's right-click) comes first,
+    // then a door trigger pointed at another folder, then the door/window's kind's.
+    const isWindow = wall.kind === "window";
     const trigger = soundTriggers.find((item) => item.on === "door" && item.enabled !== false);
     const mine = doorKinds.cleanDoorSounds(own)?.[action];
-    const folders = !trigger ? [] : trigger.sound && trigger.sound !== "sfx/Doors" ? [...(mine ? [mine] : []), trigger.sound] : doorKinds.doorSoundFolders(kind, action, wall.door === 2, own);
+    const folders = !trigger ? [] : trigger.sound && trigger.sound !== "sfx/Doors" ? [...(mine ? [mine] : []), trigger.sound] : doorKinds.doorSoundFolders(kind, action, wall.door === 2, own, isWindow);
     const picked = sounds ? (folders.map((folder) => sounds.pick(folder)).find(Boolean) ?? null) : null;
     // The GM speaking as a hidden creature (its voice following the tracker's turn): the players hear the door, only the GM reads who.
     const unseen = seat.role === "dm" && who && (combat.entries().some((entry) => entry.name === who && entry.hidden) || map.tokens().some((token) => token.name === who && token.hidden));
     if (who) {
       const speaker = [...clients.values()].find((client) => client.name === seat.name && (client.role === "dm") === (seat.role === "dm"));
-      addChat({ id: speaker?.id ?? "agent", from: who.slice(0, 24), text: doorKinds.doorWords(action, kind), kind: "emote", at: Date.now(), door: { id: wall.id, action, kind }, ...(picked && !unseen ? { sound: picked.id } : {}), ...(secret || unseen ? { secret: true } : {}), ...(audience ? { audience: [...audience] } : {}) });
+      addChat({ id: speaker?.id ?? "agent", from: who.slice(0, 24), text: doorKinds.doorWords(action, kind, isWindow), kind: "emote", at: Date.now(), door: { id: wall.id, action, kind }, ...(picked && !unseen ? { sound: picked.id } : {}), ...(secret || unseen ? { secret: true } : {}), ...(audience ? { audience: [...audience] } : {}) });
     }
     if (picked && (!who || unseen)) {
       const message = { type: "sound", id: picked.id, kind: picked.kind, volume: 1 };

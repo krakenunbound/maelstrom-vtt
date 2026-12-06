@@ -2825,7 +2825,7 @@ function MapViewInner({
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={(event) => {
                     event.stopPropagation();
-                    if (!locked || gm) actions.setDoor(door.id);
+                    actions.setDoor(door.id);
                   }}
                   // The GM's right-click: the door's menu (what it is made of, its own open and close sounds; a secret door found or hidden).
                   onContextMenu={gm ? (event) => {
