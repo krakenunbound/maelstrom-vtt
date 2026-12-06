@@ -164,6 +164,13 @@ export function Lighting({
             ))}
           </clipPath>
         ) : null}
+        {hasInteriors ? (
+          <clipPath id="interiors-clip">
+            {interiors.map((zone) => (
+              <polygon key={`in-clip-${zone.id}`} points={points(zone.points)} />
+            ))}
+          </clipPath>
+        ) : null}
         <mask id="night-grey-area" maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
           <g clipPath={darkInteriors.length > 0 && felt < 0.5 ? "url(#dark-interiors-clip)" : undefined}>
             {seeing.map((item, index) =>
@@ -174,8 +181,8 @@ export function Lighting({
             )}
           </g>
           {lights.map((light, index) => (
-            <g key={light.id} clipPath={`url(#light-reach-${index})`}>
-              {lightShape(light, `url(#light-cut-${index})`)}
+            <g key={light.id} clipPath={hasInteriors && light.id.startsWith("sun:") ? "url(#interiors-clip)" : undefined}>
+              <g clipPath={`url(#light-reach-${index})`}>{lightShape(light, `url(#light-cut-${index})`)}</g>
             </g>
           ))}
         </mask>
@@ -198,8 +205,8 @@ export function Lighting({
           <rect width={width} height={height} fill="#fff" />
           {areaCut > 0 ? areas.map((area, index) => <polygon key={`ambient-${index}`} points={points(area)} fill="#000" fillOpacity={areaCut} />) : null}
           {lights.map((light, index) => (
-            <g key={light.id} clipPath={`url(#light-reach-${index})`}>
-              {lightShape(light, `url(#light-cut-${index})`)}
+            <g key={light.id} clipPath={hasInteriors && light.id.startsWith("sun:") ? "url(#interiors-clip)" : undefined}>
+              <g clipPath={`url(#light-reach-${index})`}>{lightShape(light, `url(#light-cut-${index})`)}</g>
             </g>
           ))}
           {seeing.map((item, index) => (
@@ -232,14 +239,16 @@ export function Lighting({
       ) : null}
       <g className="light-glow">
         {lights.map((light, index) => (
-          <g key={light.id} clipPath={`url(#light-reach-${index})`}>
-            {lightShape(light, `url(#light-glow-${index})`)}
-            {darkness < 0.35 && !light.id.startsWith("sun:") && light.animation !== "sweep" && light.brightPx > 0 ? (
-              <circle cx={light.x} cy={light.y} r={light.brightPx} fill="none" stroke={light.color} strokeOpacity={0.32} strokeWidth={2} />
-            ) : null}
-            {darkness < 0.35 && !light.id.startsWith("sun:") && light.animation !== "sweep" && light.dimPx > light.brightPx ? (
-              <circle cx={light.x} cy={light.y} r={light.dimPx} fill="none" stroke={light.color} strokeOpacity={0.2} strokeWidth={1.5} strokeDasharray="8 6" />
-            ) : null}
+          <g key={light.id} clipPath={hasInteriors && light.id.startsWith("sun:") ? "url(#interiors-clip)" : undefined}>
+            <g clipPath={`url(#light-reach-${index})`}>
+              {lightShape(light, `url(#light-glow-${index})`)}
+              {darkness < 0.35 && !light.id.startsWith("sun:") && light.animation !== "sweep" && light.brightPx > 0 ? (
+                <circle cx={light.x} cy={light.y} r={light.brightPx} fill="none" stroke={light.color} strokeOpacity={0.32} strokeWidth={2} />
+              ) : null}
+              {darkness < 0.35 && !light.id.startsWith("sun:") && light.animation !== "sweep" && light.dimPx > light.brightPx ? (
+                <circle cx={light.x} cy={light.y} r={light.dimPx} fill="none" stroke={light.color} strokeOpacity={0.2} strokeWidth={1.5} strokeDasharray="8 6" />
+              ) : null}
+            </g>
           </g>
         ))}
       </g>

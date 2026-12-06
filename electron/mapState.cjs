@@ -1020,9 +1020,13 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const sun = lightingLib.outdoorSunSpec(outdoor.darkness, outdoor.sunColor);
       if (sun && sun.dimFactor > 0) {
         const doors = doorsHere();
+        const allWalls = wallsHere();
         const openings = new Map();
-        for (const wall of wallsHere()) {
-          const isWin = wall.kind === "window" || (wall.door === 1 && wall.sight === 0 && wall.move > 0);
+        for (const wall of allWalls) {
+          const isWin =
+            wall.kind === "window" ||
+            (wall.door === 1 && wall.sight === 0 && wall.move > 0) ||
+            (wall.door === 0 && wall.sight === 0 && wall.light === 0 && wall.move > 0 && wall.kind !== "invisible");
           const isDoor = wall.door > 0 && !isWin;
           if (!isWin && !isDoor) continue;
           const st = wall.id in doors ? doors[wall.id] : wall.ds;
@@ -1037,48 +1041,141 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
           }
           list.push(wall);
         }
-        const eps = Math.max(12, geometry.gridSize(scene) * 0.45);
+        const lightBlockers = allWalls.filter((w) => {
+          if (!(w.light > 0)) return false;
+          if (w.door > 0) {
+            const st = w.id in doors ? doors[w.id] : w.ds;
+            if (st === 1) return false;
+          }
+          return true;
+        });
+        const segHitT = (ax, ay, bx, by, cx, cy, dx, dy) => {
+          const rx = bx - ax;
+          const ry = by - ay;
+          const sx = dx - cx;
+          const sy = dy - cy;
+          const denom = rx * sy - ry * sx;
+          if (Math.abs(denom) < 1e-9) return null;
+          const t = ((cx - ax) * sy - (cy - ay) * sx) / denom;
+          const u = ((cx - ax) * ry - (cy - ay) * rx) / denom;
+          if (t > 1e-4 && t < 1 - 1e-4 && u >= 0 && u <= 1) return t;
+          return null;
+        };
+        const gridPx = geometry.gridSize(scene);
+        const probeSteps = [Math.max(10, gridPx * 0.2), Math.max(18, gridPx * 0.45), Math.max(32, gridPx * 0.75)];
         for (const [group, sides] of openings) {
           let best = sides[0];
           let bestLen = 0;
-          let sumX = 0;
-          let sumY = 0;
           const pts = [];
+          let minX = Infinity;
+          let maxX = -Infinity;
+          let minY = Infinity;
+          let maxY = -Infinity;
           for (const side of sides) {
             const len = Math.hypot(side.x2 - side.x1, side.y2 - side.y1);
             if (len > bestLen) {
               bestLen = len;
               best = side;
             }
-            sumX += side.x1 + side.x2;
-            sumY += side.y1 + side.y2;
             pts.push([side.x1, side.y1], [side.x2, side.y2]);
+            if (side.x1 < minX) minX = side.x1;
+            if (side.x1 > maxX) maxX = side.x1;
+            if (side.x2 < minX) minX = side.x2;
+            if (side.x2 > maxX) maxX = side.x2;
+            if (side.y1 < minY) minY = side.y1;
+            if (side.y1 > maxY) maxY = side.y1;
+            if (side.y2 < minY) minY = side.y2;
+            if (side.y2 > maxY) maxY = side.y2;
           }
           if (bestLen < 2) continue;
-          const cx = sumX / (sides.length * 2);
-          const cy = sumY / (sides.length * 2);
-          const nx = -(best.y2 - best.y1) / bestLen;
-          const ny = (best.x2 - best.x1) / bestLen;
-          const inPlus = interiors.find((z) => geometry.pointInPolygon(cx + nx * eps, cy + ny * eps, z.points));
-          const inMinus = interiors.find((z) => geometry.pointInPolygon(cx - nx * eps, cy - ny * eps, z.points));
-          // Only exterior openings (one side outside, one side inside an interior zone with windowLight enabled).
-          if (Boolean(inPlus) === Boolean(inMinus)) continue;
-          const zone = inPlus || inMinus;
-          if (zone.windowLight === false) continue;
-          const ix = inPlus ? nx : -nx;
-          const iy = inPlus ? ny : -ny;
-          let maxProj = 0;
-          for (const [px, py] of pts) {
-            const proj = (px - cx) * ix + (py - cy) * iy;
-            if (proj > maxProj) maxProj = proj;
+          let cx = (minX + maxX) / 2;
+          let cy = (minY + maxY) / 2;
+          const tx0 = (best.x2 - best.x1) / bestLen;
+          const ty0 = (best.y2 - best.y1) / bestLen;
+          const nx0 = -ty0;
+          const ny0 = tx0;
+          // Probe both axes across several distances so narrow windows in thick walls or slightly loose
+          // Interior zone outlines are always recognized cleanly as exterior openings.
+          let ix = 0;
+          let iy = 0;
+          let zone = null;
+          outer: for (const [ax, ay] of [
+            [nx0, ny0],
+            [tx0, ty0],
+          ]) {
+            for (const step of probeSteps) {
+              const inPlus = interiors.find((z) => geometry.pointInPolygon(cx + ax * step, cy + ay * step, z.points));
+              const inMinus = interiors.find((z) => geometry.pointInPolygon(cx - ax * step, cy - ay * step, z.points));
+              if (Boolean(inPlus) !== Boolean(inMinus)) {
+                zone = inPlus || inMinus;
+                ix = inPlus ? ax : -ax;
+                iy = inPlus ? ay : -ay;
+                break outer;
+              }
+            }
           }
-          const ox = cx + ix * (maxProj + 4);
-          const oy = cy + iy * (maxProj + 4);
+          if (!zone || zone.windowLight === false) continue;
+          const tx = -iy;
+          const ty = ix;
+          let minT = Infinity;
+          let maxT = -Infinity;
+          let minN = Infinity;
+          let maxN = -Infinity;
+          for (const [px, py] of pts) {
+            const pt = (px - cx) * tx + (py - cy) * ty;
+            const pn = (px - cx) * ix + (py - cy) * iy;
+            if (pt < minT) minT = pt;
+            if (pt > maxT) maxT = pt;
+            if (pn < minN) minN = pn;
+            if (pn > maxN) maxN = pn;
+          }
+          const midT = (minT + maxT) / 2;
+          const midN = (minN + maxN) / 2;
+          cx += tx * midT + ix * midN;
+          cy += ty * midT + iy * midN;
+          const width = Math.max(8, maxT - minT);
+          const depth = Math.max(8, maxN - minN);
+          // Find the exterior solid wall plane near the window jambs so the virtual light origin sits
+          // cleanly OUTSIDE the wall, letting the real walls clip the sunbeam to the exact window width.
+          const sideSet = new Set(sides);
+          const maxWallShift = Math.max(16, depth * 0.65);
+          let wallOut = 0;
+          for (const w of lightBlockers) {
+            if (sideSet.has(w)) continue;
+            for (const [wx, wy] of [
+              [w.x1, w.y1],
+              [w.x2, w.y2],
+            ]) {
+              const dt = Math.abs((wx - cx) * tx + (wy - cy) * ty);
+              if (dt > width * 0.5 + 18) continue;
+              const dn = (wx - cx) * ix + (wy - cy) * iy;
+              if (dn < wallOut && dn >= -maxWallShift) wallOut = dn;
+            }
+          }
+          const pull = Math.max(6, Math.min(14, width * 0.15));
+          let offsetOut = Math.abs(wallOut) + pull;
+          let ox = cx - ix * offsetOut;
+          let oy = cy - iy * offsetOut;
+          // If an outdoor fence/wall lies immediately behind the pulled-back origin, pull closer so it never blocks the window.
+          let blockedT = 1;
+          for (const w of lightBlockers) {
+            if (sideSet.has(w)) continue;
+            const hit = segHitT(cx, cy, ox, oy, w.x1, w.y1, w.x2, w.y2);
+            if (hit !== null && hit < blockedT) blockedT = hit;
+          }
+          if (blockedT < 1) {
+            offsetOut = Math.max(Math.abs(wallOut) + 2, offsetOut * blockedT * 0.65);
+            ox = cx - ix * offsetOut;
+            oy = cy - iy * offsetOut;
+          }
           const inAngle = (Math.atan2(iy, ix) * 180) / Math.PI;
+          const jambHalf = (Math.atan2(Math.max(4, width * 0.5), Math.max(2, pull)) * 180) / Math.PI;
+          const coneAngle = Math.min(174, Math.max(115, Math.round(jambHalf * 2 + 8)));
           const reach = zone.windowReach ?? 20;
-          const dimFt = Math.max(5, Math.round(reach * sun.dimFactor));
-          const brightFt = Math.round(reach * sun.brightFactor);
-          add(`sun:${group}`, ox, oy, brightFt, dimFt, sun.color, false, { angle: 120, rotation: inAngle });
+          const offsetFt = offsetOut / per;
+          const dimFt = Math.max(5, Math.round(reach * sun.dimFactor)) + offsetFt;
+          const brightFt = sun.brightFactor > 0 ? Math.round(reach * sun.brightFactor) + offsetFt : 0;
+          add(`sun:${group}`, ox, oy, brightFt, dimFt, sun.color, false, { angle: coneAngle, rotation: inAngle, falloff: 18, dimFalloff: 55 });
         }
       }
     }
