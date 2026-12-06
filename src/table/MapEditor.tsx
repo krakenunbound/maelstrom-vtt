@@ -344,6 +344,9 @@ export function MapEditor(props: Props) {
           <div className="me-tools">
             {toolButton("light", "✚", "Place a light: click the map (with the preset below)")}
             {toolButton("select", "⬚", "Select a light: click its handle; drag to move")}
+            <span className="me-sep" />
+            {toolButton("rect", "▭", "Draw an Interior / Roof shadow zone (rectangle): keeps indoors dark while sunlight pours through exterior windows & open doors")}
+            {toolButton("poly", "⬠", "Draw an Interior / Roof shadow zone (polygon): click building corners, double-click or Enter to finish")}
           </div>
           <div className="me-box">
             <label className="me-row">
@@ -403,9 +406,50 @@ export function MapEditor(props: Props) {
                 </button>
               </div>
             ) : (
-              <p className="me-caption">Click a light's handle to change it, or pick a preset and place one.</p>
+              <p className="me-caption">Click a light's handle to change it, pick a preset to place one, or use ▭ / ⬠ above to trace an Interior / Roof shadow zone.</p>
             )}
           </div>
+          {(() => {
+            const interiors = (map.regions ?? []).filter((r) => r.kind === "interior");
+            return (
+              <div className="me-box me-interiors" data-interior-zones={interiors.length}>
+                <div className="me-layer head">
+                  <b>INTERIOR / ROOF ZONES</b> <small className="hint">{interiors.length}</small>
+                </div>
+                {interiors.length === 0 ? (
+                  <p className="me-caption">Trace a building's outline with ▭ or ⬠: outdoors keeps full daylight (or game-clock lighting), indoors stays dark, and exterior windows & open doors automatically cast sunbeams inside.</p>
+                ) : (
+                  interiors.map((zone) => (
+                    <div key={zone.id} className="me-interior-item" data-interior-zone={zone.id}>
+                      <div className="me-region-row">
+                        <span className="me-layer-name">🏠 {zone.name}</span>
+                        <button type="button" onClick={() => actions.region?.("update", { id: zone.id, patch: { on: !zone.on } })}>
+                          {zone.on ? "On" : "Off"}
+                        </button>
+                        <button type="button" data-action="region-remove" onClick={() => actions.region?.("remove", { id: zone.id })} aria-label={`Remove ${zone.name}`}>
+                          ×
+                        </button>
+                      </div>
+                      <label className="me-slider">
+                        Interior dark
+                        <input type="range" min={0} max={1} step={0.05} value={zone.darkness ?? 0.92} onChange={(event) => actions.region?.("update", { id: zone.id, patch: { darkness: Number(event.target.value) } })} aria-label={`${zone.name} interior darkness`} />
+                        <span>{Math.round((zone.darkness ?? 0.92) * 100)}%</span>
+                      </label>
+                      <div className="me-grid2">
+                        <label>
+                          <input type="checkbox" checked={zone.windowLight !== false} onChange={(event) => actions.region?.("update", { id: zone.id, patch: { windowLight: event.target.checked } })} /> Window sunlight
+                        </label>
+                        <label>
+                          Reach (ft)
+                          <input type="number" min={5} max={100} step={5} value={zone.windowReach ?? 20} onChange={(event) => actions.region?.("update", { id: zone.id, patch: { windowReach: Math.max(5, Math.min(100, Number(event.target.value) || 20)) } })} aria-label="Window sunlight reach" />
+                        </label>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            );
+          })()}
           <div className="me-foot">
             <span className="hint">{map.sceneLights.length} lights</span>
           </div>
@@ -1216,7 +1260,7 @@ function RegionsTab(props: Props) {
         {regions.map((region) => (
           <div key={region.id} className="me-region-row" data-region-row={region.id}>
             <span className="me-layer-name">
-              {region.kind === "trap" ? "⚠" : region.kind === "pit" ? "🕳" : region.kind === "difficult" ? "🪨" : "✦"} {region.name}
+              {region.kind === "trap" ? "⚠" : region.kind === "pit" ? "🕳" : region.kind === "difficult" ? "🪨" : region.kind === "interior" ? "🏠" : "✦"} {region.name}
             </span>
             <button type="button" onClick={() => actions.region?.("update", { id: region.id, patch: { on: !region.on } })} title={region.on ? "Active: click to disarm/disable" : "Disabled: click to arm"}>
               {region.on ? "Armed" : "Off"}

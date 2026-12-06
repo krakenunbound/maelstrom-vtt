@@ -25,12 +25,15 @@ export function Lighting({
   twilight = false,
   image,
   ambient = null,
+  interiors = [],
 }: {
   width: number;
   height: number;
   darkness: number;
   // FG's ambient light: its colour tints the map (where it falls); its areas are lit to its own darkness.
   ambient?: { color: string | null; darkness: number; areas: number[][] } | null;
+  // Interior / Roof shadow zones: keep indoor spaces dark during the day while windows/open doors let sunlight spill in.
+  interiors?: { id: string; points: number[]; darkness: number }[];
   lights: MapLight[];
   seeing: MapSeeing[];
   gm: boolean;
@@ -38,14 +41,20 @@ export function Lighting({
   image?: { url: string; left: number; top: number; width: number; height: number } | null;
 }) {
   const tint = ambient?.color && ambient.color.toLowerCase() !== "#ffffff" ? ambient.color : null;
-  if (darkness <= 0.01 && lights.length === 0 && !tint) return null;
+  const hasInteriors = interiors.length > 0;
+  if (darkness <= 0.01 && lights.length === 0 && !tint && !hasInteriors) return null;
   const felt = twilight && darkness < 1 ? Math.min(darkness, 0.3) : darkness;
+  const darkInteriors = interiors.filter((zone) => {
+    const zFelt = twilight && zone.darkness < 1 ? Math.min(zone.darkness, 0.3) : zone.darkness;
+    return Math.max(felt, zFelt) >= 0.5;
+  });
   // Inside an ambient area the darkness is the ambient light's: the share of the scene's darkness cut away there.
   const areas = ambient?.areas ?? [];
   const areaCut = darkness > 0 ? Math.min(1, Math.max(0, 1 - (ambient?.darkness ?? darkness) / darkness)) : 0;
   const shade = Math.min(0.96, felt * (gm ? 0.5 : 0.96));
-  // Warm the lit area clearly even on a bright map, and stronger as darkness deepens.
-  const baseGlow = 0.22 + 0.24 * darkness;
+  // Warm the lit area clearly even on a bright map, and stronger as darkness deepens (or when shining into dark interiors).
+  const maxDark = hasInteriors ? Math.max(darkness, ...interiors.map((z) => z.darkness)) : darkness;
+  const baseGlow = 0.22 + 0.24 * maxDark;
   const animOf = (light: MapLight) => {
     if (!light.animation) return {};
     const isFlame = light.animation === "torch" || light.animation === "flicker";
@@ -69,7 +78,8 @@ export function Lighting({
           const brightHold = isDimSource ? brightStop * 0.65 : isBrightSource ? brightStop * 0.96 : brightStop * 0.92;
           const dimStep = isDimSource ? 0.36 : isBrightSource ? 0.64 : 0.56;
           const dimMid = Math.min(0.98, brightStop + (1 - brightStop) * 0.42);
-          const glow = Math.min(0.68, baseGlow * (isDimSource ? 0.55 : isBrightSource ? 1.28 : 1));
+          const isSun = light.id.startsWith("sun:");
+          const glow = Math.min(0.68, baseGlow * (isSun ? 0.45 : isDimSource ? 0.55 : isBrightSource ? 1.28 : 1));
           return (
             <g key={light.id}>
               <clipPath id={`light-reach-${index}`}>
@@ -108,12 +118,22 @@ export function Lighting({
             <feFuncB type="linear" slope="0.85" />
           </feComponentTransfer>
         </filter>
+        {darkInteriors.length > 0 && felt < 0.5 ? (
+          <clipPath id="dark-interiors-clip">
+            {darkInteriors.map((zone) => (
+              <polygon key={`grey-zone-${zone.id}`} points={points(zone.points)} />
+            ))}
+          </clipPath>
+        ) : null}
         <mask id="night-grey-area" maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
-          {seeing.map((item, index) =>
-            // Truesight and Devil's Sight see in colour; darkvision (and infravision) in shades of grey.
-            item.colour ? null : (
-            <circle key={`grey-${index}`} cx={item.x} cy={item.y} r={item.radiusPx} fill="#fff" clipPath={`url(#seeing-reach-${index})`} />
-          ))}
+          <g clipPath={darkInteriors.length > 0 && felt < 0.5 ? "url(#dark-interiors-clip)" : undefined}>
+            {seeing.map((item, index) =>
+              // Truesight and Devil's Sight see in colour; darkvision (and infravision) in shades of grey.
+              item.colour ? null : (
+                <circle key={`grey-${index}`} cx={item.x} cy={item.y} r={item.radiusPx} fill="#fff" clipPath={`url(#seeing-reach-${index})`} />
+              ),
+            )}
+          </g>
           {lights.map((light, index) => (
             <g key={light.id} clipPath={`url(#light-reach-${index})`}>
               <circle cx={light.x} cy={light.y} r={light.dimPx} fill={`url(#light-cut-${index})`} {...animOf(light)} />
@@ -126,6 +146,14 @@ export function Lighting({
               <polygon key={index} points={points(area)} />
             ))}
           </clipPath>
+        ) : null}
+        {hasInteriors ? (
+          <mask id="outdoor-only-mask" maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
+            <rect width={width} height={height} fill="#fff" />
+            {interiors.map((zone) => (
+              <polygon key={`out-cut-${zone.id}`} points={points(zone.points)} fill="#000" />
+            ))}
+          </mask>
         ) : null}
         <mask id="darkness-cut" maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
           <rect width={width} height={height} fill="#fff" />
@@ -140,12 +168,29 @@ export function Lighting({
           ))}
         </mask>
       </defs>
-      {image && seeing.length > 0 && felt >= 0.5 ? (
+      {image && seeing.length > 0 && (felt >= 0.5 || darkInteriors.length > 0) ? (
         <image href={image.url} x={image.left} y={image.top} width={image.width} height={image.height} preserveAspectRatio="none" filter="url(#night-grey)" mask="url(#night-grey-area)" />
       ) : null}
-      {/* FG's ambient colour over the map where it falls (dusk's orange, moonlight's blue), thinner for the GM. */}
-      {tint ? <rect className="ambient-tint" width={width} height={height} fill={tint} fillOpacity={gm ? 0.35 : 0.6} style={{ mixBlendMode: "multiply" }} clipPath={areas.length ? "url(#ambient-areas)" : undefined} /> : null}
-      {shade > 0 ? <rect width={width} height={height} fill="#03050a" fillOpacity={shade} mask="url(#darkness-cut)" /> : null}
+      {/* Outdoor ambient tint (dawn/morning/dusk/moonlight): outside interior zones when interiors are defined. */}
+      {tint ? (
+        <g mask={hasInteriors ? "url(#outdoor-only-mask)" : undefined}>
+          <rect className="ambient-tint" width={width} height={height} fill={tint} fillOpacity={gm ? 0.35 : 0.6} style={{ mixBlendMode: "multiply" }} clipPath={areas.length ? "url(#ambient-areas)" : undefined} />
+        </g>
+      ) : null}
+      {shade > 0 ? (
+        <g mask={hasInteriors ? "url(#outdoor-only-mask)" : undefined}>
+          <rect width={width} height={height} fill="#03050a" fillOpacity={shade} mask="url(#darkness-cut)" />
+        </g>
+      ) : null}
+      {hasInteriors ? (
+        <g className="interior-shadows" mask="url(#darkness-cut)">
+          {interiors.map((zone) => {
+            const zFelt = twilight && zone.darkness < 1 ? Math.min(zone.darkness, 0.3) : zone.darkness;
+            const zShade = Math.min(0.96, Math.max(felt, zFelt) * (gm ? 0.5 : 0.96));
+            return zShade > 0 ? <polygon key={`shade-${zone.id}`} points={points(zone.points)} fill="#03050a" fillOpacity={zShade} /> : null;
+          })}
+        </g>
+      ) : null}
       <g className="light-glow">
         {lights.map((light, index) => (
           <g key={light.id} clipPath={`url(#light-reach-${index})`}>
@@ -157,10 +202,10 @@ export function Lighting({
               // FG's light animation: the glow and darkness falloff gently flicker, pulse or flash, faster with Speed.
               {...animOf(light)}
             />
-            {darkness < 0.35 && light.brightPx > 0 ? (
+            {darkness < 0.35 && !light.id.startsWith("sun:") && light.brightPx > 0 ? (
               <circle cx={light.x} cy={light.y} r={light.brightPx} fill="none" stroke={light.color} strokeOpacity={0.32} strokeWidth={2} />
             ) : null}
-            {darkness < 0.35 && light.dimPx > light.brightPx ? (
+            {darkness < 0.35 && !light.id.startsWith("sun:") && light.dimPx > light.brightPx ? (
               <circle cx={light.x} cy={light.y} r={light.dimPx} fill="none" stroke={light.color} strokeOpacity={0.2} strokeWidth={1.5} strokeDasharray="8 6" />
             ) : null}
           </g>

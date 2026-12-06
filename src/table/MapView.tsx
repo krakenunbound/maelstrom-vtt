@@ -10,7 +10,7 @@ import { backgroundRect, colorWithAlpha, gridStops, sceneFrame, type BackgroundF
 import { type SceneLight, type SceneMarker, type SceneRegion, type SceneWall } from "../foundry/sceneObjects";
 import { rangeBand } from "../../shared/map/ranges.mjs";
 import { diagonalRule, gridDistance, gridDistance3, gridFromSquare, gridKind, gridSizeY, pathDistance, gridOrigin, hexCorners, hexOf, LIGHT_PRESETS, snapCenter, withGrid } from "../../shared/map/geometry.mjs";
-import type { DecalItem, EditWall, MapDoor, MapLabel, MapTemplate, MapTile, MapToken, Ping, Float, Bubble, PictureKind, SceneLightRecord, TableMap, TableRecord, TemplateAsk, WallKind } from "../session/useSession";
+import type { CalendarView, DecalItem, EditWall, MapDoor, MapLabel, MapTemplate, MapTile, MapToken, Ping, Float, Bubble, PictureKind, SceneLightRecord, TableMap, TableRecord, TemplateAsk, WallKind } from "../session/useSession";
 import { matchSound, useBookWindows } from "../books/Books";
 import { dropOnMap, pinClick, type DroppedLink } from "./mapDrops";
 import { createPortal } from "react-dom";
@@ -185,8 +185,8 @@ export type MapActions = {
   mapSound?: (action: string, payload?: Record<string, unknown>) => void;
   soundList?: () => Promise<import("../session/useSession").SoundLibrary>;
   shareMap?: (to?: string[]) => void;
-  // The GM's player vision preview (the players' view of this map).
-  visionPreview?: (on: boolean) => void;
+  // The GM's player vision preview (the players' view of this map, or one selected token's eyes alone).
+  visionPreview?: (on: boolean, tokenId?: string) => void;
   draw: (points: number[], color: string | null, width: number, shape?: DrawShape, fade?: boolean) => void;
   updateDrawing?: (id: string, points: number[]) => void;
   eraseDrawing: (id: string) => void;
@@ -385,7 +385,9 @@ function MapViewInner({
   readAloud = null,
   onReadAloudDone = () => undefined,
   viewPull = null,
+  calendar = null,
 }: {
+  calendar?: CalendarView | null;
   // The GM pulled the players' maps here (a player's screen glides to it).
   viewPull?: import("../session/useSession").ViewPull | null;
   // The GM's read-aloud, as a speech bubble over the map.
@@ -566,6 +568,10 @@ function MapViewInner({
     ...(regionDraft.kind === "difficult" ? { cost: regionDraft.cost } : {}),
     ...(regionDraft.kind === "teleport" ? { to: regionDraft.to.trim() } : {}),
   });
+  const interiorRegionPayload = (points: number[]) => {
+    const count = (map.regions ?? []).filter((item) => item.kind === "interior").length;
+    return { kind: "interior", name: count ? `Interior ${count + 1}` : "Interior", note: "", points, darkness: 0.92, windowLight: true, windowReach: 20 };
+  };
   // Grid snap for walls is off unless the GM turns it on (kept on this screen): a
   // wall goes where it is drawn. Point snap (to the ends of walls) stays on.
   const [gridSnap, setGridSnapState] = useState(() => {
@@ -640,6 +646,13 @@ function MapViewInner({
   const [drag, setDrag] = useState<Drag | null>(null);
   const [measure, setMeasure] = useState<Measure | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  // While the GM is in player vision preview, clicking a token sees strictly through that token's eyes;
+  // clicking open ground returns to the party's combined view.
+  useEffect(() => {
+    if (!gmSeat || !map.previewing) return;
+    const wanted = selected && map.tokens.some((token) => token.id === selected) ? selected : "";
+    if ((map.previewTokenId ?? "") !== wanted) actions.visionPreview?.(true, wanted);
+  }, [gmSeat, map.previewing, map.previewTokenId, map.tokens, selected, actions]);
   // Several tokens picked at once (Shift+click, or Shift+drag a box): dragged together.
   const [picked, setPicked] = useState<string[]>([]);
   const [box, setBox] = useState<{ pointerId: number; start: Point; at: Point; target?: boolean } | null>(null);
@@ -1558,6 +1571,7 @@ function MapViewInner({
     }
     if (editTab === "mask" && editTool === "poly" && pending.length >= 6 && actions.mask) actions.mask(maskMode, { points: pending });
     else if (editTab === "regions" && editTool === "poly" && pending.length >= 6 && actions.region) actions.region("add", { region: buildRegionPayload(pending) });
+    else if (editTab === "lights" && editTool === "poly" && pending.length >= 6 && actions.region) actions.region("add", { region: interiorRegionPayload(pending) });
     else if (editTab === "walls" && editTool === "poly" && pending.length >= 6 && actions.wall) actions.wall("add", { wall: { points: pending, closed: true, kind: wallKind, ...doorGroupFor(wallKind) } });
     setPending([]);
     setHover(null);
@@ -1861,7 +1875,7 @@ function MapViewInner({
         if (touches.current.size < 2) pinch.current = null;
       }}
       onPointerDown={(event) => {
-        if ((event.target as HTMLElement).closest(".map-controls, .map-corner, .map-nav, .legend, .token-tray, .token-menu, .token-hud, .scene-settings, .map-editor")) return;
+        if ((event.target as HTMLElement).closest(".map-controls, .map-corner, .map-nav, .legend, .token-tray, .token-menu, .token-hud, .scene-settings, .map-editor, .vision-preview-bar")) return;
         // A left click while measuring drops a waypoint there.
         if (measure && event.button === 0) {
           // From the ruler as it is now, not as this render saw it (two presses can come before a redraw).
@@ -2020,14 +2034,15 @@ function MapViewInner({
           } else if (editTool === "poly") setPending((current) => [...current, point.x, point.y]);
           return;
         }
-        if (gm && editorOpen && editTool && editTab === "regions" && actions.region) {
+        if (gm && editorOpen && editTool && (editTab === "regions" || (editTab === "lights" && (editTool === "rect" || editTool === "poly"))) && actions.region) {
           const raw = worldAt(cssX(event.clientX), cssY(event.clientY));
           if (!raw) return;
           const point = snapPoint(raw, !event.shiftKey);
+          const payload = (pts: number[]) => (editTab === "lights" ? interiorRegionPayload(pts) : buildRegionPayload(pts));
           if (editTool === "rect") {
             if (pending.length >= 2) {
               const [x1, y1] = pending;
-              actions.region("add", { region: buildRegionPayload([x1, y1, point.x, y1, point.x, point.y, x1, point.y]) });
+              actions.region("add", { region: payload([x1, y1, point.x, y1, point.x, point.y, x1, point.y]) });
               setPending([]);
             } else setPending([point.x, point.y]);
           } else if (editTool === "poly") setPending((current) => [...current, point.x, point.y]);
@@ -2174,7 +2189,7 @@ function MapViewInner({
           if (point) setWallDrag({ ...wallDrag, at: point, moved: wallDrag.moved || Math.hypot(point.x - wallDrag.start.x, point.y - wallDrag.start.y) > 4 / camera.scale });
           return;
         }
-        if (gm && editorOpen && (pending.length >= 2 || (editTab === "walls" && (editTool === "line" || editTool === "rect" || editTool === "poly")))) {
+        if (gm && editorOpen && (pending.length >= 2 || (editTab === "walls" && (editTool === "line" || editTool === "rect" || editTool === "poly")) || ((editTab === "lights" || editTab === "regions") && (editTool === "rect" || editTool === "poly")))) {
           // Where the next point goes (snapped), shown before it is placed.
           const point = worldAt(cssX(event.clientX), cssY(event.clientY));
           if (point) setHover(snapPoint(point, !event.shiftKey));
@@ -2374,7 +2389,7 @@ function MapViewInner({
         }
       }}
       onDoubleClick={(event) => {
-        if ((event.target as HTMLElement).closest(".map-controls, .map-corner, .map-nav, .legend, .token-tray, .token, .token-menu, .token-hud, .scene-settings, .light-handle, .map-editor")) return;
+        if ((event.target as HTMLElement).closest(".map-controls, .map-corner, .map-nav, .legend, .token-tray, .token, .token-menu, .token-hud, .scene-settings, .light-handle, .map-editor, .vision-preview-bar")) return;
         if (gm && editorOpen && editTool && editTool !== "select" && editTool !== "light") {
           finishShape();
           return;
@@ -2669,6 +2684,7 @@ function MapViewInner({
             height={frame.worldHeight}
             darkness={map.darkness}
             ambient={map.ambient ?? null}
+            interiors={map.interiors ?? []}
             lights={map.lights}
             seeing={gm ? [] : map.seeing}
             gm={gm}
@@ -2734,6 +2750,27 @@ function MapViewInner({
                   );
                 })()
               : null}
+            {editTab === "lights"
+              ? (map.regions ?? [])
+                  .filter((region) => region.kind === "interior" && region.points.length >= 6)
+                  .map((region) => {
+                    let sx = 0;
+                    let sy = 0;
+                    const n = region.points.length / 2;
+                    for (let i = 0; i < region.points.length; i += 2) {
+                      sx += region.points[i];
+                      sy += region.points[i + 1];
+                    }
+                    return (
+                      <g key={`int-${region.id}`} className="interior-edit-zone" opacity={region.on ? 0.95 : 0.35}>
+                        <polygon points={region.points.join(" ")} fill="rgba(90, 128, 224, 0.14)" stroke="#8ab4ff" strokeWidth={2.5 / camera.scale} strokeDasharray={`${8 / camera.scale} ${5 / camera.scale}`} />
+                        <text x={sx / n} y={sy / n} textAnchor="middle" dominantBaseline="central" fontSize={13 / camera.scale} fill="#cfe0ff" stroke="#0b0d14" strokeWidth={3 / camera.scale} paintOrder="stroke">
+                          {region.name || "Interior"}
+                        </text>
+                      </g>
+                    );
+                  })
+              : null}
             {wallDrag && wallDrag.moved
               ? (() => {
                   // The walls as they will land.
@@ -2758,17 +2795,19 @@ function MapViewInner({
                 </text>
               </g>
             ) : null}
-            {editTab === "walls" && hover && (editTool === "line" || editTool === "rect" || editTool === "poly") ? (
-              // Where the next point goes, before it is placed.
-              <g className="wall-aim" data-aim={`${hover.x},${hover.y}`}>
-                <circle cx={hover.x} cy={hover.y} r={6 / camera.scale} fill="none" stroke="#ffffff" strokeWidth={2 / camera.scale} />
-                <circle cx={hover.x} cy={hover.y} r={2 / camera.scale} fill={kindColor(wallKind)} />
-              </g>
-            ) : null}
+            {(editTab === "walls" && (editTool === "line" || editTool === "rect" || editTool === "poly")) || ((editTab === "lights" || editTab === "regions") && (editTool === "rect" || editTool === "poly"))
+              ? hover ? (
+                  // Where the next point goes, before it is placed.
+                  <g className="wall-aim" data-aim={`${hover.x},${hover.y}`}>
+                    <circle cx={hover.x} cy={hover.y} r={6 / camera.scale} fill="none" stroke="#ffffff" strokeWidth={2 / camera.scale} />
+                    <circle cx={hover.x} cy={hover.y} r={2 / camera.scale} fill={editTab === "lights" ? "#8ab4ff" : kindColor(wallKind)} />
+                  </g>
+                ) : null
+              : null}
             {pending.length >= 2 ? (
               <>
-                <polyline points={[...pending, ...(hover ? [hover.x, hover.y] : [])].join(" ")} fill="none" stroke={kindColor(wallKind)} strokeWidth={3 / camera.scale} strokeDasharray={`${8 / camera.scale} ${4 / camera.scale}`} />
-                {editTool === "rect" && hover ? <rect x={Math.min(pending[0], hover.x)} y={Math.min(pending[1], hover.y)} width={Math.abs(hover.x - pending[0])} height={Math.abs(hover.y - pending[1])} fill="none" stroke={kindColor(wallKind)} strokeWidth={3 / camera.scale} /> : null}
+                <polyline points={[...pending, ...(hover ? [hover.x, hover.y] : [])].join(" ")} fill="none" stroke={editTab === "lights" ? "#8ab4ff" : kindColor(wallKind)} strokeWidth={3 / camera.scale} strokeDasharray={`${8 / camera.scale} ${4 / camera.scale}`} />
+                {editTool === "rect" && hover ? <rect x={Math.min(pending[0], hover.x)} y={Math.min(pending[1], hover.y)} width={Math.abs(hover.x - pending[0])} height={Math.abs(hover.y - pending[1])} fill={editTab === "lights" ? "rgba(90, 128, 224, 0.14)" : "none"} stroke={editTab === "lights" ? "#8ab4ff" : kindColor(wallKind)} strokeWidth={3 / camera.scale} /> : null}
               </>
             ) : null}
           </svg>
@@ -2869,7 +2908,7 @@ function MapViewInner({
               return { ...template, ...(moving ? { x: tplMove.x, y: tplMove.y, angle: tplMove.angle } : {}), key: template.id, live: true };
             }), ...(askedShape ? [{ ...askedShape, width: askedShape.width ?? 5, key: "aim", live: false }] : []), ...(draggedShape ? [{ ...draggedShape, key: "drag", live: false }] : [])].map((template) => {
               const shape = toPixels(template, size, gridInfo.feetPerSquare);
-              const mine = gm || template.key === "aim" || template.key === "drag" || ("by" in template && template.by === me);
+              const mine = gm || gmSeat || template.key === "aim" || template.key === "drag" || ("by" in template && template.by === me);
               return (
                 <g key={template.key} className={template.live ? "area-template" : "area-template aiming"} data-template={template.live ? template.key : undefined} data-shape={template.shape} style={{ color: template.color }}>
                   {gridInfo.gridless
@@ -2878,7 +2917,7 @@ function MapViewInner({
                   <path
                     className="area-outline"
                     d={outline(shape)}
-                    style={{ pointerEvents: template.live && mine ? "visiblePainted" : "none", cursor: template.live && mine ? "grab" : undefined, strokeWidth: Math.max(2, 2.5 / camera.scale) }}
+                    style={{ pointerEvents: template.live && mine ? "all" : "none", cursor: template.live && mine ? "grab" : undefined, strokeWidth: Math.max(2, 2.5 / camera.scale) }}
                     onPointerDown={
                       template.live && mine
                         ? (event) => {
@@ -2999,7 +3038,7 @@ function MapViewInner({
                 // A player's ring on a token not theirs: target, Whisper and Act on it only (TokenHud).
                 const rect = cssRect(viewport.current);
                 if (rect) setMenu({ id: token.id, left: cssX(event.clientX) - rect.left, top: cssY(event.clientY) - rect.top });
-                if (gm || token.mine) setSelected(token.id);
+                if (gm || gmSeat || token.mine) setSelected(token.id);
               }}
             >
               <div
@@ -3489,6 +3528,7 @@ function MapViewInner({
       {settingsOpen && (gm || gmSeat) ? (
         <SceneSettings
           map={map}
+          calendar={calendar}
           gridDefaults={{ alpha: scene.grid.alpha, color: scene.grid.color }}
           onSettings={actions.updateSettings}
           onSight={actions.setSight}
@@ -3569,8 +3609,8 @@ function MapViewInner({
             data-action="vision-preview"
             aria-pressed={Boolean(map.previewing)}
             aria-label="Player vision preview"
-            title={map.previewing ? "Player vision preview on: you see what the players see (their tokens' sight, the light and the dark). Click to see it all again." : "Player vision preview: see what the players would see, their tokens' sight, the light and the dark"}
-            onClick={() => actions.visionPreview?.(!map.previewing)}
+            title={map.previewing ? "Player vision preview on: you see what the players see (click any token to see through its eyes alone, or click empty ground for the whole party). Click to return to the GM view." : "Player vision preview: see what the players see (click any token to see through its eyes)"}
+            onClick={() => actions.visionPreview?.(!map.previewing, !map.previewing && selected ? selected : "")}
           >
             <Icon name="eye" />
           </button>
@@ -3666,7 +3706,7 @@ function MapViewInner({
                   </svg>
                 </button>
               ))}
-              {gm && (map.templates?.length ?? 0) > 0 ? (
+              {(gm || gmSeat) && (map.templates?.length ?? 0) > 0 ? (
                 <button type="button" className="tool" data-action="clear-templates" aria-label="Clear every template" title="Clear every template on this map" onClick={() => actions.template?.("clear")}>
                   <Icon name="trash" />
                 </button>
@@ -3782,6 +3822,38 @@ function MapViewInner({
           {hint}
         </p>
       ) : null}
+      {gmSeat && map.previewing ? (() => {
+        const activeToken = map.previewTokenId ? map.tokens.find((token) => token.id === map.previewTokenId) ?? null : null;
+        const senseLabel = activeToken ? (activeToken.senses?.trim() || (activeToken.seesFt > 0 ? `Darkvision ${activeToken.seesFt} ${units}` : "Normal sight")) : "";
+        return (
+          <div className="vision-preview-bar" role="status" data-vision-preview={activeToken ? activeToken.id : "party"}>
+            <Icon name="eye" size={14} />
+            {activeToken ? (
+              <>
+                <span>
+                  Viewing as <strong>{activeToken.name}</strong>
+                  <small className="vision-sense">{senseLabel}</small>
+                </span>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => {
+                    setSelected(null);
+                    actions.visionPreview?.(true, "");
+                  }}
+                >
+                  All party
+                </button>
+              </>
+            ) : (
+              <span>Player vision (all party) · click a token to see through its eyes</span>
+            )}
+            <button type="button" className="ghost" onClick={() => actions.visionPreview?.(false)}>
+              Exit
+            </button>
+          </div>
+        );
+      })() : null}
       {!gm && map.sceneId === scene.id && map.spoiled?.length ? (
         // C&C: bright light spoils deepvision and darkvision.
         <p className="map-chip spoiled" role="status" data-spoiled={map.spoiled.length}>

@@ -1,9 +1,11 @@
 import { askConfirm } from "../ui/Ask";
-import type { TableMap } from "../session/useSession";
+import type { CalendarView, TableMap } from "../session/useSession";
 import { WEATHER_TYPES, type WeatherType } from "./weatherTypes";
+import { clockLighting } from "../../shared/map/lighting.mjs";
 
 export type SceneSettingsPatch = {
   darkness?: number | null;
+  clockLight?: boolean;
   playerDrawing?: boolean | null;
   grid?: { show?: boolean; alpha?: number | null; color?: string | null; type?: "square" | "hexrow" | "hexcol" | "none" | null; size?: number | null; sizeY?: number | null; offsetX?: number | null; offsetY?: number | null; distance?: number | null; units?: string | null; style?: string; thickness?: number };
   weather?: { type?: WeatherType; intensity?: number; direction?: number };
@@ -21,6 +23,7 @@ const LIGHTING = [
 // The GM's map settings: lighting, line of sight, movement, grid, weather.
 export function SceneSettings({
   map,
+  calendar,
   gridDefaults,
   onSettings,
   onSight,
@@ -31,6 +34,7 @@ export function SceneSettings({
 }: {
   children?: import("react").ReactNode;
   map: TableMap;
+  calendar?: CalendarView | null;
   gridDefaults: { alpha: number; color: string };
   onSettings: (patch: SceneSettingsPatch) => void;
   onSight: (on: boolean) => void;
@@ -39,6 +43,8 @@ export function SceneSettings({
   onClose: () => void;
 }) {
   const grid = map.settings.grid;
+  const clockInfo = calendar ? clockLighting(calendar.hour, calendar.minute) : null;
+  const clockTime = calendar ? `${String(calendar.hour).padStart(2, "0")}:${String(calendar.minute).padStart(2, "0")}` : "";
   // The players with tokens here, whose explored areas (fog of war) can be forgotten.
   const players = [...new Set(map.tokens.map((token) => token.owner).filter((owner) => owner && !owner.startsWith("@")))];
   const weather = map.settings.weather;
@@ -53,20 +59,24 @@ export function SceneSettings({
 
       <fieldset>
         <legend>Lighting</legend>
+        <label className="check" data-setting="clock-light">
+          <input type="checkbox" checked={Boolean(map.settings.clockLight)} onChange={(event) => onSettings({ clockLight: event.target.checked })} />
+          Sync outdoor light to game clock{clockInfo ? ` (${clockTime} · ${clockInfo.phase})` : ""}
+        </label>
         <div className="segmented">
           {LIGHTING.map((preset) => (
-            <button key={preset.label} type="button" aria-pressed={Math.abs(map.darkness - preset.value) < 0.01} onClick={() => onSettings({ darkness: preset.value })}>
+            <button key={preset.label} type="button" aria-pressed={!map.settings.clockLight && Math.abs(map.darkness - preset.value) < 0.01} onClick={() => onSettings({ darkness: preset.value, clockLight: false })}>
               {preset.label}
             </button>
           ))}
         </div>
         <label>
-          Darkness {Math.round(map.darkness * 100)}%
-          <input type="range" min={0} max={1} step={0.05} value={map.darkness} onChange={(event) => onSettings({ darkness: Number(event.target.value) })} />
+          Outdoor darkness {Math.round(map.darkness * 100)}%
+          <input type="range" min={0} max={1} step={0.05} value={map.darkness} onChange={(event) => onSettings({ darkness: Number(event.target.value), clockLight: false })} />
         </label>
-        <p className="hint">From 50% players see only lit places and what their darkvision reaches.</p>
-        {map.settings.darkness != null ? (
-          <button type="button" className="link" onClick={() => onSettings({ darkness: null })}>
+        <p className="hint">From 50% players see only lit places and what their darkvision reaches. To keep a building dark inside during the day while sunlight spills through windows, draw an Interior Zone in Map Editor → Lights.</p>
+        {map.settings.darkness != null || map.settings.clockLight ? (
+          <button type="button" className="link" onClick={() => onSettings({ darkness: null, clockLight: false })}>
             Use the adventure's own lighting
           </button>
         ) : null}

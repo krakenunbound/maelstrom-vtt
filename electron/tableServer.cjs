@@ -1322,6 +1322,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     activeRecord: activeCombatRecord,
     colorOf: (name) => tokenColorOf(name),
     tableOptions: () => options,
+    clockNow: () => (calendar ? calendar.persisted() : null),
     onRegion: (event) => regionSprang(event, false),
     // A map with Share off: its doors are the GM's to hear; one shared with chosen players: theirs and the GM's.
     onDoor: (event) => doorMoved({ ...event, secret: Boolean(event.secret || (scene && sceneHiddenNow())), audience: (scene && sharedTo.get(scene.id)) || null }),
@@ -1361,6 +1362,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     activeRecord: activeCombatRecord,
     colorOf: (name) => tokenColorOf(name),
     tableOptions: () => options,
+    clockNow: () => (calendar ? calendar.persisted() : null),
     onRegion: (event) => regionSprang(event, true),
     // A door in the GM's image window (no player is on it): its line and its sound for the GM alone.
     onDoor: (event) => doorMoved({ ...event, secret: true }),
@@ -1376,9 +1378,15 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   let previewing = false;
   // Maps whose own vision preview has been put on once this sitting (the GM may turn it off after).
   const previewedMaps = new Set();
-  // View as: the preview through one player's eyes (their tokens alone), else every player's.
+  // View as: the preview through one token's eyes, one player's eyes, or every player's.
   let previewAs = "";
-  const previewSeat = () => (previewAs ? { role: "player", name: previewAs, looking: true } : PREVIEW_SEAT);
+  let previewTokenId = "";
+  const previewSeat = () =>
+    previewTokenId
+      ? { role: "player", name: "@preview", tokenId: previewTokenId, looking: true }
+      : previewAs
+        ? { role: "player", name: previewAs, looking: true }
+        : PREVIEW_SEAT;
   const gmMap = () => (prep.scene() ? prep : map);
   const mapOf = (client) => (client.role === "dm" ? gmMap() : map);
 
@@ -1439,6 +1447,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     onChange: () => {
       onChange("table");
       for (const [ws, client] of clients) send(ws, { type: "calendar", calendar: calendar.view(seatOf(client)) });
+      // Update maps live when a scene has clock-synced outdoor lighting turned on.
+      sendMaps();
     },
     // Game time moved on: effects with a duration count it down, on the tracker
     // and on tokens out of the fight (a torch burns its hour of game time).
@@ -1966,9 +1976,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         }
         const working = gmMap();
         const view = working.viewFor(testing ? TEST_SEAT : previewing ? previewSeat() : seatOf(client), client.assetToken);
-        send(ws, { type: "map", ...view, prep: working === prep ? working.scene()?.id ?? null : null, testing, previewing, previewAs: previewing ? previewAs : "", sceneHidden: sceneHiddenNow() });
-        // The GM's player vision preview shows every player's explored areas together (View as: that player's).
-        sendExplored(ws, client, working, previewing ? previewAs || "*" : null);
+        send(ws, { type: "map", ...view, prep: working === prep ? working.scene()?.id ?? null : null, testing, previewing, previewAs: previewing ? previewAs : "", previewTokenId: previewing ? previewTokenId : "", sceneHidden: sceneHiddenNow() });
+        // The GM's player vision preview shows every player's explored areas together (or that token/player's alone).
+        const exploredKey = previewing ? (previewTokenId ? (working.tokens().find((t) => t.id === previewTokenId)?.owner || "") : previewAs || "*") : null;
+        sendExplored(ws, client, working, exploredKey);
       }
       if (explored) onChange("table");
     });
@@ -4627,14 +4638,17 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           if (msg.type === "prep-close") {
             testing = false;
             previewing = false;
+            previewTokenId = "";
             prep.clearScene();
           } else if (msg.preview !== undefined) {
             // Player vision preview on or off (a play test ends first).
             if (testing) setPlaytest(false);
             previewing = Boolean(msg.preview);
             previewAs = previewing ? text(msg.as, "").slice(0, 24) : "";
+            previewTokenId = previewing ? text(msg.tokenId, "").slice(0, 64) : "";
           } else {
             previewing = false;
+            previewTokenId = "";
             setPlaytest(Boolean(msg.on), msg.at);
           }
           sendMaps();

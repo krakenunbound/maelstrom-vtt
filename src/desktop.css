@@ -4586,3 +4586,50 @@ label.set-row { cursor: pointer; }
 .license-card p { margin: 0; font-size: 0.85rem; line-height: 1.45; }
 .license-disclaimer, .license-notes { color: var(--muted, #b9b0a0); }
 .license-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; line-height: 1.45; }
+
+/* GM Player Vision Preview indicator & Map Editor interior roof zones */
+.vision-preview-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 12px;
+  border-radius: 999px;
+  background: rgba(16, 19, 26, 0.9);
+  border: 1px solid var(--brass, #e3bd78);
+  color: var(--text, #f4f1ea);
+  font-size: 0.8rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+}
+.vision-preview-bar strong { color: var(--brass, #e3bd78); }
+.vision-preview-bar .vision-sense {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted, #b9b0a0);
+  font-size: 0.72rem;
+}
+.vision-preview-bar button { padding: 2px 8px; font-size: 0.76rem; }
+.me-interiors { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.me-interior-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(90, 128, 224, 0.09);
+  border: 1px solid rgba(138, 180, 255, 0.28);
+}
+.me-interior-head { display: flex; align-items: center; gap: 6px; }
+.me-interior-head strong { flex: 1; font-size: 0.8rem; color: #cfe0ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-interior-row { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--muted, #b9b0a0); }
+.me-interior-row input[type="range"] { flex: 1; }
+.me-interior-row input[type="number"] { width: 52px; }
+.me-interior-row .me-reach { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }

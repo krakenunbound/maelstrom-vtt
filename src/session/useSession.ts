@@ -81,7 +81,7 @@ export type MapSound = { id: string; name: string; sound: string; x: number; y: 
 // A player's move waiting for the GM while movement is locked (FG's TokenMoveManager).
 export type MoveRequest = { id: string; name: string; by: string; from: { x: number; y: number }; to: { x: number; y: number }; via?: { x: number; y: number }[]; at: number };
 // A region of the map, the GM's (Map Studio's Traps & regions, a bundle's Foundry regions).
-export type MapRegion = { id: string; kind: "trap" | "pit" | "difficult" | "teleport"; name: string; note: string; points: number[]; on: boolean; cost?: number; to?: string | { x: number; y: number; sceneId?: string }; revealed?: boolean; trap?: TrapInfo };
+export type MapRegion = { id: string; kind: "trap" | "pit" | "difficult" | "teleport" | "interior"; name: string; note: string; points: number[]; on: boolean; cost?: number; to?: string | { x: number; y: number; sceneId?: string }; revealed?: boolean; trap?: TrapInfo; darkness?: number; windowLight?: boolean; windowReach?: number };
 // What a trap does when it springs (Map Studio's Traps & regions): auto roll or apply, else the GM rolls.
 export type TrapInfo = { damage?: string; damageType?: string; save?: { attribute: string; dc?: number }; half?: boolean; effect?: { label: string; duration?: number }; auto?: "roll" | "apply" };
 // A token a trap holds, for the GM's Traps sprung strip: the trap and what has been rolled so far.
@@ -107,6 +107,8 @@ export type MapSettings = {
   // This scene's diagonal rule (null: the campaign's), and the rule in force ("1", "1.5", "raw").
   diagonal?: string | null;
   diagonalRule?: string;
+  // Sync outdoor lighting (darkness, tint, window sunlight) to the campaign's Game Calendar clock.
+  clockLight?: boolean;
   // Players may draw on this map (null: the map's own); in a view, what holds now.
   playerDrawing?: boolean | null;
 };
@@ -121,8 +123,9 @@ export type TableMap = {
   prep?: string | null;
   testing?: boolean;
   previewing?: boolean;
-  // View as: the player whose eyes the preview is ("": every player's).
+  // View as: the player or single token whose eyes the preview is ("": every player's).
   previewAs?: string;
+  previewTokenId?: string;
   sceneHidden?: boolean;
   tokens: MapToken[];
   doors: MapDoor[];
@@ -132,6 +135,8 @@ export type TableMap = {
   darkness: number;
   // FG's ambient light: a tint, and the areas it lights (to its own darkness; the rest at the scene's).
   ambient?: { color: string | null; darkness: number; areas: number[][] } | null;
+  // Interior / Roof shadow zones: keep indoor rooms dark while outdoor daylight pours through exterior windows & open doors.
+  interiors?: { id: string; points: number[]; darkness: number }[];
   lights: MapLight[];
   seeing: MapSeeing[];
   // Magical darkness reaching this seat's view, and where its truesight sees through it.
@@ -1719,8 +1724,8 @@ export function useSession() {
   // The GM's image window: closed, or a play test (a test token, the players' view) on or off.
   const prepClose = useCallback(() => send({ type: "prep-close" }), [send]);
   const playtest = useCallback((on: boolean, at?: { x: number; y: number }) => send({ type: "playtest", on, ...(at ? { at } : {}) }), [send]);
-  // The player vision preview (the players' view of the GM's map), and the table map shared or not.
-  const visionPreview = useCallback((on: boolean) => send({ type: "playtest", preview: on }), [send]);
+  // The player vision preview (the players' view of the GM's map, or a single token's eyes), and the table map shared or not.
+  const visionPreview = useCallback((on: boolean, tokenId?: string) => send({ type: "playtest", preview: on, ...(tokenId !== undefined ? { tokenId } : {}) }), [send]);
   const shareTableMap = useCallback((on: boolean) => send(on ? { type: "map-share" } : { type: "scene-share", on: false }), [send]);
   const mask = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "mask", action, ...payload }), [send]);
   const libraryAction = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "library", action, ...payload }), [send]);

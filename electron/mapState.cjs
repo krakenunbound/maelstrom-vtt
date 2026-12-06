@@ -27,6 +27,7 @@ const actionsReady = Promise.all([
 // An effect, as the tracker keeps it (combat.cjs): a token not in the fight carries its own (a torch lit while exploring).
 const { cleanEffect } = require("./combat.cjs");
 const doorKinds = require("../shared/map/doors.mjs");
+const lightingLib = require("../shared/map/lighting.mjs");
 // The rulesets (an item's light by its game): required when first needed, never while combat.cjs's import() of the
 // same modules runs (Node: "not yet fully loaded").
 let registryCache = null;
@@ -360,6 +361,8 @@ function cleanSettings(raw) {
   const nullable = (value, clean) => (value == null || value === "" ? null : clean(value));
   return {
     darkness: value.darkness == null ? null : Math.min(1, Math.max(0, num(value.darkness, 0))),
+    // Sync outdoor lighting (darkness, tint, window sunlight) to the campaign's Game Calendar clock.
+    clockLight: Boolean(value.clockLight),
     // Players may draw on this map (null: the map's own, FG's switch; else yes).
     playerDrawing: typeof value.playerDrawing === "boolean" ? value.playerDrawing : null,
     // FG's Grid tab (null: the scene's own).
@@ -587,7 +590,7 @@ const EXPLORED_KEPT = 400;
 // teleport moves whoever steps in to its destination (a point here, another
 // region by name, or a point on another scene). Players are never sent the
 // traps, pits and teleports, nor any note.
-const REGION_KINDS = ["trap", "pit", "difficult", "teleport"];
+const REGION_KINDS = ["trap", "pit", "difficult", "teleport", "interior"];
 // What a trap does when it springs (Map Studio's Traps & regions: studio/web/regions.js cleanTrap keeps the same):
 // damage (dice), damageType, save {attribute, dc}, half (on a save), effect {label, duration}, auto: roll | apply.
 function cleanTrap(raw) {
@@ -620,6 +623,13 @@ function cleanRegion(raw) {
     ...(raw.revealed ? { revealed: true } : {}),
     ...((raw.kind === "trap" || raw.kind === "pit") && cleanTrap(raw.trap) ? { trap: cleanTrap(raw.trap) } : {}),
     ...(raw.kind === "difficult" ? { cost: Math.min(5, Math.max(1, num(raw.cost, 2))) } : {}),
+    ...(raw.kind === "interior"
+      ? {
+          darkness: Math.min(1, Math.max(0, num(raw.darkness, 0.92))),
+          windowLight: raw.windowLight !== false,
+          windowReach: Math.min(100, Math.max(5, num(raw.windowReach, 20))),
+        }
+      : {}),
     ...(raw.kind === "teleport"
       ? {
           to:
@@ -674,7 +684,7 @@ const MAX_WALLS_STUDIO = 20000;
 
 // Weather Map Studio can hold (krakenBridge.cjs TO_STUDIO_FX); any other kind stays as the table had it.
 const STUDIO_WEATHER = new Set(["rain", "snow", "blizzard", "fog", "clouds", "water"]);
-function createMapState({ saved, records, onChange = () => undefined, hasArt = () => false, isVideoArt = () => false, hasPicture = () => false, artFor = () => null, creatureArtFor = () => null, artIds = () => [], random = Math.random, hasTile = () => true, combatFor = () => null, activeRecord = () => null, sharedWith = null, colorOf = playerColor, tableOptions = () => ({}), onRegion = () => undefined, onDoor = () => undefined, onTracker = () => false, onFaction = () => undefined, onHidden = () => undefined }) {
+function createMapState({ saved, records, onChange = () => undefined, hasArt = () => false, isVideoArt = () => false, hasPicture = () => false, artFor = () => null, creatureArtFor = () => null, artIds = () => [], random = Math.random, hasTile = () => true, combatFor = () => null, activeRecord = () => null, sharedWith = null, colorOf = playerColor, tableOptions = () => ({}), clockNow = () => null, onRegion = () => undefined, onDoor = () => undefined, onTracker = () => false, onFaction = () => undefined, onHidden = () => undefined }) {
   // One master per map: a second state (the GM's private image window) works on
   // the very same walls, lights, tokens, paint and effects as the table's.
   const state = sharedWith ? sharedWith.rawState() : savedMap(saved);
@@ -868,10 +878,31 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     return state.settings[scene.id];
   }
 
-  // The darkness now: the GM's setting, else the scene's own (from Foundry).
+  // Outdoor lighting now: synced to the Game Calendar clock when clockLight is on, else the GM's darkness setting or scene default.
+  function outdoorLighting() {
+    const settings = settingsHere();
+    if (settings.clockLight) {
+      const clock = clockNow?.();
+      if (clock && Number.isFinite(Number(clock.hour))) {
+        return lightingLib.clockLighting(Number(clock.hour), Number(clock.minute) || 0);
+      }
+    }
+    const d = settings.darkness == null ? (scene?.darkness ?? 0) : settings.darkness;
+    const tint = settings.darkness == null && scene?.ambient?.color ? scene.ambient.color : null;
+    return { darkness: d, tint, sunColor: null, phase: null };
+  }
   function darkness() {
-    const set = settingsHere().darkness;
-    return set == null ? (scene?.darkness ?? 0) : set;
+    return outdoorLighting().darkness;
+  }
+  function interiorZones() {
+    return regionsHere().filter((region) => region.kind === "interior" && region.on);
+  }
+  function darkAt(x, y, outdoorDark, interiors) {
+    let local = outdoorDark;
+    for (const zone of interiors) {
+      if (geometry.pointInPolygon(x, y, zone.points)) local = Math.max(local, zone.darkness ?? 0.92);
+    }
+    return local;
   }  // Players may draw on this map: the GM's setting, else the map's own (FG's switch), else yes.
   function playerDrawingNow() {
     const set = settingsHere().playerDrawing;
@@ -952,6 +983,76 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         if (!items.length) continue;
         const named = new Set(effects.map((effect) => effectsLib.nameOf(effect.label).toLowerCase()));
         for (const item of items) if (!named.has(item.name)) add(`item:${token.id}:${item.key}`, token.x, token.y, item.bright, item.dim, item.color, token.hidden, { ...animated(item), ...coneOf(token, item.angle) });
+      }
+    }
+    // Automatic outdoor sunlight / moonlight spill inward through exterior windows & open exterior doors
+    // whenever Interior/Roof shadow zones are present on the map.
+    const interiors = interiorZones();
+    if (interiors.length > 0) {
+      const outdoor = outdoorLighting();
+      const sun = lightingLib.outdoorSunSpec(outdoor.darkness, outdoor.sunColor);
+      if (sun && sun.dimFactor > 0) {
+        const doors = doorsHere();
+        const openings = new Map();
+        for (const wall of wallsHere()) {
+          const isWin = wall.kind === "window" || (wall.door === 1 && wall.sight === 0 && wall.move > 0);
+          const isDoor = wall.door > 0 && !isWin;
+          if (!isWin && !isDoor) continue;
+          const st = wall.id in doors ? doors[wall.id] : wall.ds;
+          // Closed wooden shutters block sunlight; normal glass windows always pass it; exterior doors pass it only when open.
+          if (isWin && wall.doorKind === "shutters" && st !== 1) continue;
+          if (isDoor && st !== 1) continue;
+          const group = doorGroup(wall);
+          let list = openings.get(group);
+          if (!list) {
+            list = [];
+            openings.set(group, list);
+          }
+          list.push(wall);
+        }
+        const eps = Math.max(12, geometry.gridSize(scene) * 0.45);
+        for (const [group, sides] of openings) {
+          let best = sides[0];
+          let bestLen = 0;
+          let sumX = 0;
+          let sumY = 0;
+          const pts = [];
+          for (const side of sides) {
+            const len = Math.hypot(side.x2 - side.x1, side.y2 - side.y1);
+            if (len > bestLen) {
+              bestLen = len;
+              best = side;
+            }
+            sumX += side.x1 + side.x2;
+            sumY += side.y1 + side.y2;
+            pts.push([side.x1, side.y1], [side.x2, side.y2]);
+          }
+          if (bestLen < 2) continue;
+          const cx = sumX / (sides.length * 2);
+          const cy = sumY / (sides.length * 2);
+          const nx = -(best.y2 - best.y1) / bestLen;
+          const ny = (best.x2 - best.x1) / bestLen;
+          const inPlus = interiors.find((z) => geometry.pointInPolygon(cx + nx * eps, cy + ny * eps, z.points));
+          const inMinus = interiors.find((z) => geometry.pointInPolygon(cx - nx * eps, cy - ny * eps, z.points));
+          // Only exterior openings (one side outside, one side inside an interior zone with windowLight enabled).
+          if (Boolean(inPlus) === Boolean(inMinus)) continue;
+          const zone = inPlus || inMinus;
+          if (zone.windowLight === false) continue;
+          const ix = inPlus ? nx : -nx;
+          const iy = inPlus ? ny : -ny;
+          let maxProj = 0;
+          for (const [px, py] of pts) {
+            const proj = (px - cx) * ix + (py - cy) * iy;
+            if (proj > maxProj) maxProj = proj;
+          }
+          const ox = cx + ix * (maxProj + 4);
+          const oy = cy + iy * (maxProj + 4);
+          const inAngle = (Math.atan2(iy, ix) * 180) / Math.PI;
+          const reach = zone.windowReach ?? 20;
+          const dimFt = Math.max(5, Math.round(reach * sun.dimFactor));
+          const brightFt = Math.round(reach * sun.brightFactor);
+          add(`sun:${group}`, ox, oy, brightFt, dimFt, sun.color, false, { angle: 120, rotation: inAngle });
+        }
       }
     }
     return out;
@@ -1070,7 +1171,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   };
   // Where a move from a to b first steps into a trap, pit or teleport it did not start in.
   function enteredRegion(a, b) {
-    const list = regionsHere().filter((region) => region.on && region.kind !== "difficult" && !geometry.pointInPolygon(a.x, a.y, region.points));
+    const list = regionsHere().filter((region) => region.on && region.kind !== "difficult" && region.kind !== "interior" && !geometry.pointInPolygon(a.x, a.y, region.points));
     if (!list.length) return null;
     const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (geometry.gridSize(scene) / 4)));
     for (let step = 1; step <= steps; step += 1) {
@@ -1410,7 +1511,9 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     if (!scene) return { sceneId: null, tokens: [], doors: [], vision: null, sight: false, locked: false, darkness: 0, lights: [], seeing: [], settings: cleanSettings({}), sceneLights: [] };
     const locked = Boolean(state.locked[scene.id]);
     const settings = settingsHere();
-    const dark = darkness();
+    const outdoor = outdoorLighting();
+    const dark = outdoor.darkness;
+    const interiors = interiorZones();
     const sources = lightSources();
     const per = pixelsPerUnit();
     const doors = doorsHere();
@@ -1423,8 +1526,13 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     const groups = groupsHere();
     // FG's ambient light: its tint always; its areas (where it falls, the rest at the scene's darkness) unless the GM
     // set the darkness by hand, which then holds everywhere.
-    const ambientNow = scene.ambient ? { color: scene.ambient.color, darkness: scene.ambient.darkness, areas: settingsHere().darkness == null ? scene.ambient.areas ?? [] : [] } : null;
-    const shared = { sceneId: scene.id, sight: sightOn(), locked, darkness: dark, ambient: ambientNow, settings: { grid: settings.grid, weather: settings.weather, darkness: settings.darkness, diagonal: settings.diagonal, diagonalRule: diagonalNow(), playerDrawing: playerDrawingNow() }, drawings: drawingsHere(), deathMarkers: deathMarkersHere(), mask: mask.on || mask.shapes.length ? mask : null, groups, fx: fxHere(), templates: templatesFor(seat) };
+    const ambientNow = settings.clockLight
+      ? { color: outdoor.tint, darkness: dark, areas: [] }
+      : scene.ambient
+        ? { color: scene.ambient.color, darkness: scene.ambient.darkness, areas: settingsHere().darkness == null ? scene.ambient.areas ?? [] : [] }
+        : null;
+    const interiorsOut = interiors.map((z) => ({ id: z.id, points: z.points, darkness: z.darkness ?? 0.92 }));
+    const shared = { sceneId: scene.id, sight: sightOn(), locked, darkness: dark, ambient: ambientNow, interiors: interiorsOut, settings: { grid: settings.grid, weather: settings.weather, darkness: settings.darkness, clockLight: settings.clockLight, diagonal: settings.diagonal, diagonalRule: diagonalNow(), playerDrawing: playerDrawingNow() }, drawings: drawingsHere(), deathMarkers: deathMarkersHere(), mask: mask.on || mask.shapes.length ? mask : null, groups, fx: fxHere(), templates: templatesFor(seat) };
     const lightOut = (list) => list.map(({ id, x, y, brightPx, dimPx, brightFt, color, polygon, animation, speed }) => ({ id, x, y, brightPx, dimPx, ...(brightFt !== undefined ? { brightFt } : {}), color, polygon, ...(animation ? { animation, speed } : {}) }));
     if (seat.role === "dm") {
       return {
@@ -1453,19 +1561,22 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       };
     }
     const shown = all.filter((token) => !token.hidden && !invisibleTo(token, seat));
-    // Player vision preview (the GM's): every player's tokens at once, as the table sees them, and a character's token
-    // no player holds yet (the GM's own test character): the preview sees what it would see, not the whole map lit.
+    // Per-token vision preview (GM clicked a single token while previewing): see solely through that token's eyes.
+    // Otherwise: Player vision preview shows every player's tokens at once, or a single player's own tokens.
     const unheldCharacter = (token) => seat.everyone && !token.owner && Boolean(token.recordId) && records.get?.(token.recordId)?.type === "character";
-    const mine = shown.filter((token) => token.owner === seat.name || ((seat.everyone || partyToken(token, seat)) && token.owner && !token.owner.startsWith("@")) || unheldCharacter(token));
+    const mine = seat.tokenId
+      ? all.filter((token) => token.id === seat.tokenId)
+      : shown.filter((token) => token.owner === seat.name || ((seat.everyone || partyToken(token, seat)) && token.owner && !token.owner.startsWith("@")) || unheldCharacter(token));
     // The tokens that see for their player: a token with no sight shows them nothing (all of them blind: nothing but themselves).
     const seers = mine.filter((token) => !token.noSight);
     // Line of sight on (the default for every shared map) or the GM's vision preview (seat.looking):
     // players only see what their placed tokens see. Without a token on the map, vision is [] (solid black)
     // until the GM places their token or actively reveals the whole map (setSight(false)).
     const vision = sightOn() || seat.looking ? seers.map(polygonFor) : null;
+    const exploredOwner = seat.tokenId ? (mine[0]?.owner || "") : seat.name;
     const exploredCount = seat.everyone
       ? Object.values(state.explored[scene.id] ?? {}).reduce((sum, list) => sum + list.length, 0)
-      : (state.explored[scene.id]?.[seat.name] ?? []).length;
+      : (state.explored[scene.id]?.[exploredOwner] ?? []).length;
     const blackedOut = Boolean(vision && vision.length === 0 && exploredCount === 0);
     const slack = geometry.gridSize(scene) * 0.05;
     // A hidden token's light neither reaches a player nor lights anything for them.
@@ -1503,12 +1614,16 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     const felt = (token) => !(token.elevation > 0) && tremor.some((by) => by !== token && Math.hypot(by.x - token.x, by.y - token.y) <= senses.get(by.id).tremorsense * per);
     // Twilight vision: a moonlit night is like dusk, and dim light is enough.
     const twilight = mine.some((token) => token.recordId && geometry.hasTwilightVision(records.get(token.recordId)?.data?.senses));
-    const needsLight = mine.length > 0 && (twilight ? dark >= 1 : dark >= geometry.NEEDS_LIGHT);
+    const needsLightAt = (x, y) => {
+      if (mine.length === 0) return false;
+      const localDark = interiors.length ? darkAt(x, y, dark, interiors) : dark;
+      return twilight ? localDark >= 1 : localDark >= geometry.NEEDS_LIGHT;
+    };
     // Inside FG's ambient areas the ambient light is enough to see by, when it is light enough.
-    const ambientAreas = scene.ambient && settingsHere().darkness == null && scene.ambient.darkness < geometry.NEEDS_LIGHT ? scene.ambient.areas ?? [] : [];
+    const ambientAreas = scene.ambient && !settings.clockLight && settingsHere().darkness == null && scene.ambient.darkness < geometry.NEEDS_LIGHT ? scene.ambient.areas ?? [] : [];
     const inAmbient = (x, y) => ambientAreas.some((points) => geometry.pointInPolygon(x, y, points));
     const visibleInDark = (x, y) =>
-      mine.length > 0 && within(darkAreas, x, y) ? within(trueSeeing, x, y) : !needsLight || geometry.lit(x, y, shining) || within(seeing, x, y) || inAmbient(x, y);
+      mine.length > 0 && within(darkAreas, x, y) ? within(trueSeeing, x, y) : !needsLightAt(x, y) || geometry.lit(x, y, shining) || within(seeing, x, y) || inAmbient(x, y);
     // Nothing under the GM's mask reaches a player (FG: tokens under the mask are hidden), but their own tokens.
     const sighted = (token) => (!vision || geometry.seen(token.x, token.y, vision, slack)) && visibleInDark(token.x, token.y);
     const sensedOnly = new Set();
@@ -1560,7 +1675,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     const playerDoors = doorList.filter((door) => (!door.secret || door.found) && seenGroups.has(door.group));
     const exploredPolys = seat.everyone
       ? Object.values(state.explored[scene.id] ?? {}).flat()
-      : (state.explored[scene.id]?.[seat.name] ?? []);
+      : (state.explored[scene.id]?.[exploredOwner] ?? []);
     const pointExplored = (x, y) => pointInView(x, y) || (!masked(x, y) && exploredPolys.some((poly) => geometry.pointInPolygon(x, y, poly)));
     const tilePoints = (tile) => [
       [0.5, 0.5],
@@ -2409,6 +2524,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const current = settingsHere();
       state.settings[scene.id] = cleanSettings({
         darkness: patch.darkness !== undefined ? patch.darkness : current.darkness,
+        clockLight: patch.clockLight !== undefined ? Boolean(patch.clockLight) : current.clockLight,
         playerDrawing: patch.playerDrawing !== undefined ? patch.playerDrawing : current.playerDrawing,
         grid: { ...current.grid, ...(patch.grid ?? {}) },
         weather: { ...current.weather, ...(patch.weather ?? {}) },
