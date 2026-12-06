@@ -840,9 +840,37 @@ span.ct-init { display: inline-block; }
 /* --- Pop-out windows (a window of its own, on any monitor) ----------------- */
 .popout-body { margin: 0; height: 100vh; overflow: hidden; background: var(--panel, #1b1916); color: var(--text); }
 .popout-root { height: 100%; }
-.window.popped { position: static; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
-.popout-bar { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 14px; background: linear-gradient(#2a2620, #1e1b17); border-bottom: 1px solid var(--panel-edge); color: var(--brass); font-family: var(--serif); letter-spacing: 0.06em; user-select: none; }
-.popout-bar span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.window.popped { position: relative; box-sizing: border-box; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.window.popped[data-frameless="true"],
+.chat-dock.popped[data-frameless="true"] {
+  box-sizing: border-box;
+  border: 1px solid var(--panel-edge);
+}
+.popout-bar { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 14px; background: linear-gradient(#2a2620, #1e1b17); border-bottom: 1px solid var(--panel-edge); color: var(--brass); font-family: var(--serif); letter-spacing: 0.06em; user-select: none; }
+.popout-bar > span:not(.popout-win-sep) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popout-bar > .popout-win-sep,
+.chat-bar > .popout-win-sep {
+  flex: none;
+  width: 1px;
+  height: 14px;
+  margin: 0 2px;
+  background: var(--panel-edge);
+  opacity: 0.8;
+}
+.window.popped[data-frameless="true"] .popout-bar,
+.chat-dock.popped[data-frameless="true"] .chat-bar {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+.window.popped[data-frameless="true"][data-pinned="true"] .popout-bar,
+.chat-dock.popped[data-frameless="true"][data-pinned="true"] .chat-bar,
+.window.popped[data-frameless="true"] .popout-bar :is(button, input, select, textarea, a, label, [role="button"], [role="menu"], [role="menuitem"], [data-window-anchor], [data-no-drag]),
+.window.popped[data-frameless="true"] .popout-bar .window-tools :is(.tool, .tool-group, button, input, select, a, label),
+.chat-dock.popped[data-frameless="true"] .chat-bar :is(button, input, select, textarea, a, label, [role="button"], [data-no-drag]) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.popout-btn-close:hover { color: #fff; background: rgba(196, 56, 56, 0.72); border-color: rgba(220, 80, 80, 0.85); }
 .chat-popout { position: absolute; top: 6px; right: 8px; z-index: 2; padding: 3px 5px; background: color-mix(in srgb, var(--panel) 88%, transparent); border-color: var(--line); color: var(--muted); opacity: 0.72; }
 .chat-dock:hover .chat-popout { opacity: 1; }
 .chat-export { position: absolute; top: 6px; right: 36px; z-index: 2; padding: 3px 5px; background: color-mix(in srgb, var(--panel) 88%, transparent); border-color: var(--line); color: var(--muted); opacity: 0.72; }

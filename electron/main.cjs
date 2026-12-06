@@ -185,6 +185,26 @@ ipcMain.handle("popout-pin", (_event, name, on) => {
   child.setResizable(!pinned);
   return true;
 });
+// Frameless pop-out window controls (Minimize / Maximize-Restore / Close) on Maelstrom's unified gold bar.
+ipcMain.handle("popout-minimize", (_event, name) => {
+  const child = popOutWindows.get(String(name ?? ""));
+  if (!child || child.isDestroyed()) return false;
+  child.minimize();
+  return true;
+});
+ipcMain.handle("popout-maximize", (_event, name) => {
+  const child = popOutWindows.get(String(name ?? ""));
+  if (!child || child.isDestroyed()) return false;
+  if (child.isMaximized()) child.unmaximize();
+  else child.maximize();
+  return child.isMaximized();
+});
+ipcMain.handle("popout-close", (_event, name) => {
+  const child = popOutWindows.get(String(name ?? ""));
+  if (!child || child.isDestroyed()) return false;
+  child.close();
+  return true;
+});
 
 // A file picked in the app's own dialog, for the backend (Map Studio's Open, starting in
 // the campaign's maps folder): its path, or null when the GM cancels.
@@ -551,6 +571,8 @@ function createWindow() {
         icon: path.join(__dirname, "..", "build", "icon.png"),
         autoHideMenuBar: true,
         useContentSize: true,
+        titleBarStyle: "hidden",
+        ...(process.platform === "linux" ? { frame: false } : {}),
         minWidth: 320,
         minHeight: 200,
         show: !headless,

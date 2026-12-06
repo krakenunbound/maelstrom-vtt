@@ -1379,6 +1379,7 @@ export function ChatDock({ session }: { session: Session }) {
   const body = (
     <section
       className={[out ? "chat-dock popped" : "chat-dock", chatOpts.pinned ? "pinned" : "", chatOpts.onTop ? "ontop" : ""].filter(Boolean).join(" ")}
+      data-frameless={out && window.kraken ? "true" : undefined}
       data-pinned={chatOpts.pinned ? "true" : undefined}
       data-ontop={chatOpts.onTop ? "true" : undefined}
       aria-label="Chat"
@@ -1386,7 +1387,7 @@ export function ChatDock({ session }: { session: Session }) {
       style={dockStyle}
     >
       {out || chatOpts.pinned ? null : <span className="chat-grip" role="separator" aria-label="Stretch the chat" title="Drag to stretch the chat; double-click for its usual size" onPointerDown={stretch} onDoubleClick={resetSize} />}
-      <header className="chat-bar" onPointerDown={dragChat} onDoubleClick={resetPos} title={out ? "Chat" : chatOpts.pinned ? "Chat (pinned in place)" : "Drag to move Chat anywhere; double-click to return to bottom-left"}>
+      <header className="chat-bar" onPointerDown={dragChat} onDoubleClick={out ? undefined : resetPos} title={out ? "Chat" : chatOpts.pinned ? "Chat (pinned in place)" : "Drag to move Chat anywhere; double-click to return to bottom-left"}>
         <span>Chat</span>
         <button
           type="button"
@@ -1430,6 +1431,22 @@ export function ChatDock({ session }: { session: Session }) {
         >
           <Icon name={out ? "dock" : "popout"} size={14} />
         </button>
+        {out && window.kraken ? (
+          <>
+            <span className="popout-win-sep" aria-hidden="true" />
+            <button type="button" className="window-close" data-action="popout-minimize" title="Minimize" aria-label="Minimize chat" onClick={() => void window.kraken?.popOutMinimize?.(out.name)}>
+              <Icon name="minimize" size={14} />
+            </button>
+            {chatOpts.pinned ? null : (
+              <button type="button" className="window-close" data-action="popout-maximize" title="Maximize / Restore" aria-label="Maximize chat" onClick={() => void window.kraken?.popOutMaximize?.(out.name)}>
+                <Icon name="maximize" size={12} />
+              </button>
+            )}
+            <button type="button" className="window-close popout-btn-close" data-action="popout-close" title="Close (returns chat to main window)" aria-label="Close chat popout" onClick={bringBack}>
+              <Icon name="close" size={14} />
+            </button>
+          </>
+        ) : null}
       </header>
       <div className="chat-log" aria-live="polite" ref={log}>
         {session.chat.length === 0 ? <p className="hint">The table is quiet.</p> : null}

@@ -580,9 +580,10 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
     );
   }
   if (item.popped && child) {
+    const frameless = Boolean(window.kraken);
     return (
       <PopOutWindow child={child} title={`${item.title} · ${BRAND.short}`} onClosed={() => close(item.key)} onPlaced={(out) => { if (!live.current.item.pinned) move(item.key, { out }); }}>
-        <section className="window popped" data-window={item.kind} data-pinned={item.pinned ? "true" : undefined} data-ontop={item.onTop ? "true" : undefined} aria-label={item.title}>
+        <section className="window popped" data-window={item.kind} data-frameless={frameless ? "true" : undefined} data-pinned={item.pinned ? "true" : undefined} data-ontop={item.onTop ? "true" : undefined} aria-label={item.title}>
           <header className="popout-bar">
             {link ? (
               <img
@@ -622,6 +623,22 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
             <button type="button" className="window-close" title="Back into the main window" aria-label={`Put ${item.title} back in the main window`} onClick={() => dockBack(item.key)}>
               <Icon name="dock" size={16} />
             </button>
+            {frameless ? (
+              <>
+                <span className="popout-win-sep" aria-hidden="true" />
+                <button type="button" className="window-close" data-action="popout-minimize" title="Minimize" aria-label={`Minimize ${item.title}`} onClick={() => void window.kraken?.popOutMinimize?.(child.name)}>
+                  <Icon name="minimize" size={15} />
+                </button>
+                {item.pinned ? null : (
+                  <button type="button" className="window-close" data-action="popout-maximize" title="Maximize / Restore" aria-label={`Maximize ${item.title}`} onClick={() => void window.kraken?.popOutMaximize?.(child.name)}>
+                    <Icon name="maximize" size={13} />
+                  </button>
+                )}
+                <button type="button" className="window-close popout-btn-close" data-action="popout-close" title="Close" aria-label={`Close ${item.title}`} onClick={() => close(item.key)}>
+                  <Icon name="close" size={16} />
+                </button>
+              </>
+            ) : null}
           </header>
           <div className="window-body">
             <WindowSlot.Provider value={slot}>{children}</WindowSlot.Provider>

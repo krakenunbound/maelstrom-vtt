@@ -90,8 +90,9 @@ const PATHS: Record<string, string> = {
   popout: "M14 4h6v6M20 4l-8 8M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10",
   dock: "M10 14H4V8M4 14l8-8M6 4h12.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5V18",
   minus: "M6 12h12",
-  // A window tucked away to the tray, pinned to its spot, or kept always on top.
+  // A window tucked away to the tray, maximized, pinned to its spot, or kept always on top.
   minimize: "M6 18h12",
+  maximize: "M5 5h14v14H5Z",
   pin: "M12 17v5M9 11V5l-1-1h8l-1 1v6l2 2v1H7v-1Z",
   ontop: "M4 5h16M12 19V9M8 13l4-4 4 4",
   chat: "M4 5h16v11H9l-5 4Z",
