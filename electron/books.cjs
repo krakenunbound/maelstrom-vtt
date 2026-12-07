@@ -520,14 +520,19 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
   };
   const stamp = () => [...folders().map(timeOf), ...[...also, ...(packsFolder ? [packsFolder] : [])].flatMap(gameFolders)].join("|");
   let stamped = "";
+  let stampedAt = 0;
   function load() {
     if (known) {
+      const nowMs = Date.now();
+      if (nowMs - stampedAt < 2000) return known;
       const now = stamp();
+      stampedAt = nowMs;
       if (now === stamped) return known;
       known = null;
       opened.clear();
     }
     stamped = stamp();
+    stampedAt = Date.now();
     let saved = {};
     try {
       saved = cache ? JSON.parse(fs.readFileSync(cache, "utf8")) : {};
@@ -625,12 +630,18 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
   function read(id) {
     const found = info(id);
     if (!found) throw new Error(`No book "${id}".`);
-    if (opened.has(found.id)) return opened.get(found.id);
+    if (opened.has(found.id)) {
+      // Refresh LRU position on cache hit so active books are never evicted by @* cross-book lookups.
+      const hit = opened.get(found.id);
+      opened.delete(found.id);
+      opened.set(found.id, hit);
+      return hit;
+    }
     const module = readModule(found.file);
     const records = new Map(module.records.map((record) => [record.data.fgPath, record]));
     const book = { info: found, module, records, stamp: fileStamp(found.file) };
     opened.set(found.id, book);
-    if (opened.size > 3) opened.delete(opened.keys().next().value);
+    if (opened.size > 8) opened.delete(opened.keys().next().value);
     return book;
   }
 
@@ -883,6 +894,7 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
     },
     refresh() {
       known = null;
+      stampedAt = 0;
       opened.clear();
     },
     // A book's cover: kept on disk once read (beside the shelf's list), so the
@@ -915,13 +927,21 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
     },
     // The cover as a list's icon: a big picture (a map standing in for a cover) made small once, and kept.
     async coverSmall(id) {
+      const found = info(id);
+      if (!found?.cover) return null;
+      let kept = "";
+      if (cache) {
+        try {
+          const stat = fs.statSync(found.file);
+          const name = require("crypto").createHash("sha1").update(`small|${found.file}|${stat.size}|${Math.round(stat.mtimeMs)}|${found.cover}`).digest("hex");
+          kept = path.join(path.dirname(cache), "book-covers", `${name}.webp`);
+          if (fs.existsSync(kept)) return { bytes: fs.readFileSync(kept), mime: "image/webp" };
+        } catch {
+          kept = "";
+        }
+      }
       const picture = this.cover(id);
       if (!picture || picture.bytes.length <= 300 * 1024) return picture;
-      const found = info(id);
-      const stat = fs.statSync(found.file);
-      const name = require("crypto").createHash("sha1").update(`small|${found.file}|${stat.size}|${Math.round(stat.mtimeMs)}|${found.cover}`).digest("hex");
-      const kept = cache ? path.join(path.dirname(cache), "book-covers", `${name}.webp`) : "";
-      if (kept && fs.existsSync(kept)) return { bytes: fs.readFileSync(kept), mime: "image/webp" };
       try {
         const bytes = await require("sharp")(picture.bytes, { limitInputPixels: 200_000_000 }).resize(192, 192, { fit: "cover" }).webp({ quality: 80 }).toBuffer();
         if (kept) {

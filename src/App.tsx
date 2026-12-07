@@ -146,6 +146,9 @@ function toTable(loaded: LoadedAdventure, urls: string[]): TableAdventure {
   };
 }
 
+const EMPTY_FLOATS: never[] = [];
+const EMPTY_BUBBLES: never[] = [];
+
 export function App() {
   const session = useSession();
   // This person's own settings (floats and speech bubbles on the map).
@@ -176,7 +179,17 @@ export function App() {
   const recordList = useMemo(() => Object.values(session.records), [session.records]);
   const targeted = useMemo(() => targetedTokens(session), [session.combat, session.map.tokens, session.role]);
   const targeters = useMemo(() => targetersOf(session), [session.combat, session.map.tokens, diceSettingsNow.colorSafe]);
-  const targetLinks = useMemo(() => targetLinksOf(session), [session.combat, session.map.tokens, diceSettingsNow.colorSafe]);
+  const targetLinks = useMemo(() => targetLinksOf(session), [session.combat, session.map.tokens, session.records, diceSettingsNow.colorSafe]);
+  const tokenShape = tokenShapeOf(session.options.tokenShape);
+  const tokenLook = useMemo(
+    () => ({
+      facing: session.options.facingIndicator !== false,
+      fill: (session.options.tokenFill === "100" ? 1 : 0.8) as 0.8 | 1,
+      initIndicator: session.options.initIndicator ?? "glow",
+      shape: tokenShape,
+    }),
+    [session.options.facingIndicator, session.options.tokenFill, session.options.initIndicator, tokenShape],
+  );
   const myName = session.players.find((seat) => seat.id === session.selfId)?.name ?? "";
   const urls = useRef<string[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -872,7 +885,7 @@ export function App() {
           session={session}
           scene={
             scene ? (
-              <MapView scene={scene} gm={dm && !testing && !previewing} map={session.map} calendar={session.calendar} records={recordList} pings={session.pings} floats={diceSettingsNow.tokenFloats === false ? [] : session.floats} bubbles={diceSettingsNow.speechBubbles === false ? [] : session.bubbles} notice={session.notice} actions={mapActions} targeted={targeted} targeters={targeters} targetLinks={targetLinks} templateAsk={session.templateAsk} onTemplateDone={session.clearTemplateAsk} fxMode={reducedMotion() ? (diceSettingsNow.tokenEffectsLocal === "off" || (!diceSettingsNow.tokenEffectsLocal && session.options.tokenEffects === "off") ? "off" : "icons") : diceSettingsNow.tokenEffectsLocal || session.options.tokenEffects || "full"} tokenLook={{ facing: session.options.facingIndicator !== false, fill: session.options.tokenFill === "100" ? 1 : 0.8, initIndicator: session.options.initIndicator ?? "glow", shape: tokenShapeOf(session.options.tokenShape) }} me={testing ? "@test" : myName} startEditing={dm && Boolean(prep) && !testing} gmSeat={dm} readAloud={session.readAloudNow} onReadAloudDone={session.dismissReadAloud} viewPull={session.viewPull} />
+              <MapView scene={scene} gm={dm && !testing && !previewing} map={session.map} calendar={session.calendar} records={recordList} pings={session.pings} floats={diceSettingsNow.tokenFloats === false ? EMPTY_FLOATS : session.floats} bubbles={diceSettingsNow.speechBubbles === false ? EMPTY_BUBBLES : session.bubbles} notice={session.notice} actions={mapActions} targeted={targeted} targeters={targeters} targetLinks={targetLinks} templateAsk={session.templateAsk} onTemplateDone={session.clearTemplateAsk} fxMode={reducedMotion() ? (diceSettingsNow.tokenEffectsLocal === "off" || (!diceSettingsNow.tokenEffectsLocal && session.options.tokenEffects === "off") ? "off" : "icons") : diceSettingsNow.tokenEffectsLocal || session.options.tokenEffects || "full"} tokenLook={tokenLook} me={testing ? "@test" : myName} startEditing={dm && Boolean(prep) && !testing} gmSeat={dm} readAloud={session.readAloudNow} onReadAloudDone={session.dismissReadAloud} viewPull={session.viewPull} />
             ) : null
           }
           sceneId={scene?.id ?? ""}
@@ -931,20 +944,34 @@ export function App() {
 // The colour of a target that is an enemy: its reticle and the lines aimed at it.
 const FOE_TARGET = "#ff5a4d";
 
-function targetersOf(session: ReturnType<typeof useSession>): Record<string, string[]> {
+function indexCombatTargets(session: ReturnType<typeof useSession>) {
   const { entries } = session.combat;
-  const tokenOf = (entry: (typeof entries)[number]) => session.map.tokens.find((token) => token.id === entry.tokenId) ?? session.map.tokens.find((token) => entry.recordId && token.recordId === entry.recordId);
+  const entryById = new Map<string, (typeof entries)[number]>();
+  for (const entry of entries) entryById.set(entry.id, entry);
+  const tokenById = new Map<string, (typeof session.map.tokens)[number]>();
+  const tokenByRecordId = new Map<string, (typeof session.map.tokens)[number]>();
+  for (const token of session.map.tokens) {
+    tokenById.set(token.id, token);
+    if (token.recordId && !tokenByRecordId.has(token.recordId)) tokenByRecordId.set(token.recordId, token);
+  }
+  const tokenOf = (entry: (typeof entries)[number]) => (entry.tokenId ? tokenById.get(entry.tokenId) : undefined) ?? (entry.recordId ? tokenByRecordId.get(entry.recordId) : undefined);
+  return { entries, entryById, tokenByRecordId, tokenOf };
+}
+
+function targetersOf(session: ReturnType<typeof useSession>): Record<string, string[]> {
+  const { entries, entryById, tokenOf } = indexCombatTargets(session);
   const out: Record<string, string[]> = {};
   for (const source of entries) {
     if (!source.targets?.length) continue;
     const sourceToken = tokenOf(source);
     const color = sideColor(sourceToken?.color, Boolean(sourceToken?.owner)) || foeTargetColor(FOE_TARGET);
     for (const id of source.targets) {
-      const target = entries.find((entry) => entry.id === id);
+      const target = entryById.get(id);
       const token = target ? tokenOf(target) : null;
       if (!token) continue;
       // An enemy is marked red, whoever aims at it; an ally (a Bless) in the caster's colour.
-      out[token.id] = [...(out[token.id] ?? []), target?.faction === "foe" ? foeTargetColor(FOE_TARGET) : color];
+      const list = out[token.id] ?? (out[token.id] = []);
+      list.push(target?.faction === "foe" ? foeTargetColor(FOE_TARGET) : color);
     }
   }
   return out;
@@ -952,21 +979,23 @@ function targetersOf(session: ReturnType<typeof useSession>): Record<string, str
 
 // Each creature's line to each of its targets (a range line), in its token's colour (the player's own).
 function targetLinksOf(session: ReturnType<typeof useSession>): { from: string; to: string; color: string; ranges: { normal: number; long: number } | null }[] {
-  const { entries } = session.combat;
-  const tokenOf = (entry: (typeof entries)[number]) => session.map.tokens.find((token) => token.id === entry.tokenId) ?? session.map.tokens.find((token) => entry.recordId && token.recordId === entry.recordId);
+  const { entries, entryById, tokenOf } = indexCombatTargets(session);
   const out: { from: string; to: string; color: string; ranges: { normal: number; long: number } | null }[] = [];
   // In a fight only the creature whose turn it is shows its lines (everyone's at once is a tangle); between turns, all.
   const active = session.combat.active;
-  for (const source of active && entries.some((entry) => entry.id === active) ? entries.filter((entry) => entry.id === active) : entries) {
+  const activeEntry = active ? entryById.get(active) : undefined;
+  const sources = activeEntry ? [activeEntry] : entries;
+  for (const source of sources) {
     const from = source.targets?.length ? tokenOf(source) : null;
     if (!from) continue;
     // Its weapons' and spells' reach, from its record when this seat may see it (a player's own, the GM's all).
     const record = source.recordId ? session.records[source.recordId] : undefined;
     const ranges = record ? rangesOf(record.data) : null;
+    const ownColor = sideColor(from.color, Boolean(from.owner)) || foeTargetColor(FOE_TARGET);
     for (const id of source.targets) {
-      const target = entries.find((entry) => entry.id === id);
+      const target = entryById.get(id);
       const token = target ? tokenOf(target) : null;
-      if (token && token.id !== from.id) out.push({ from: from.id, to: token.id, color: target?.faction === "foe" ? foeTargetColor(FOE_TARGET) : sideColor(from.color, Boolean(from.owner)) || foeTargetColor(FOE_TARGET), ranges });
+      if (token && token.id !== from.id) out.push({ from: from.id, to: token.id, color: target?.faction === "foe" ? foeTargetColor(FOE_TARGET) : ownColor, ranges });
     }
   }
   return out;
@@ -975,11 +1004,19 @@ function targetLinksOf(session: ReturnType<typeof useSession>): { from: string; 
 // The tokens this seat's creatures have targeted: a player's own characters,
 // or for the GM the creature whose turn it is.
 function targetedTokens(session: ReturnType<typeof useSession>): string[] {
-  const { entries, active } = session.combat;
-  const sources = session.role === "dm" ? entries.filter((entry) => entry.id === active) : entries.filter((entry) => entry.mine);
-  const ids = new Set(sources.flatMap((entry) => entry.targets));
-  return entries
-    .filter((entry) => ids.has(entry.id))
-    .map((entry) => entry.tokenId ?? session.map.tokens.find((token) => entry.recordId && token.recordId === entry.recordId)?.id ?? "")
-    .filter(Boolean);
+  const { entries, tokenByRecordId } = indexCombatTargets(session);
+  const { active } = session.combat;
+  const ids = new Set<string>();
+  for (const entry of entries) {
+    if (session.role === "dm" ? entry.id === active : entry.mine) {
+      for (const id of entry.targets) ids.add(id);
+    }
+  }
+  const out: string[] = [];
+  for (const entry of entries) {
+    if (!ids.has(entry.id)) continue;
+    const tokenId = entry.tokenId ?? (entry.recordId ? tokenByRecordId.get(entry.recordId)?.id : undefined) ?? "";
+    if (tokenId) out.push(tokenId);
+  }
+  return out;
 }

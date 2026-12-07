@@ -797,16 +797,27 @@ export function createEffects(scene: THREE.Scene) {
     },
     // Moves everything on by dt seconds; says whether anything is still alive.
     update(dt: number) {
+      let anyAlive = false;
       for (const into of pools) {
+        const list = into.particles;
+        if (list.length === 0) {
+          if (into.geometry.drawRange.count !== 0) into.geometry.setDrawRange(0, 0);
+          continue;
+        }
         const position = into.geometry.getAttribute("position") as THREE.BufferAttribute;
         const size = into.geometry.getAttribute("size") as THREE.BufferAttribute;
         const tintAttr = into.geometry.getAttribute("tint") as THREE.BufferAttribute;
-        into.particles = into.particles.filter((p) => (p.age += dt) < p.life);
-        into.particles.forEach((p, index) => {
+        // Compact live particles in-place without allocating a new array per pool per frame.
+        let write = 0;
+        for (let read = 0; read < list.length; read++) {
+          const p = list[read];
+          p.age += dt;
+          if (p.age >= p.life) continue;
+          if (write !== read) list[write] = p;
           p.vy += p.gravity * dt;
           if (p.sway) {
-            p.x += Math.sin(p.age * 5.5 + index) * p.sway * dt;
-            p.z += Math.cos(p.age * 4.8 + index) * p.sway * dt;
+            p.x += Math.sin(p.age * 5.5 + write) * p.sway * dt;
+            p.z += Math.cos(p.age * 4.8 + write) * p.sway * dt;
           }
           p.x += p.vx * dt;
           p.y += p.vy * dt;
@@ -814,16 +825,21 @@ export function createEffects(scene: THREE.Scene) {
           p.vx *= 0.96;
           p.vz *= 0.96;
           const left = 1 - p.age / p.life;
-          const flicker = p.twinkle ? 1 - p.twinkle * 0.45 + p.twinkle * 0.45 * Math.sin(p.age * 36 + index) : 1;
+          const flicker = p.twinkle ? 1 - p.twinkle * 0.45 + p.twinkle * 0.45 * Math.sin(p.age * 36 + write) : 1;
           const fire = p.grow < 0 && !p.keep ? Math.max(0, left) : 1;
-          position.setXYZ(index, p.x, p.y, p.z);
-          size.setX(index, Math.max(0.02, p.size + p.grow * p.age));
-          tintAttr.setXYZW(index, p.r, p.g * (0.55 + 0.45 * fire), p.b * fire, Math.min(1, left * 1.65) * p.fade * flicker);
-        });
-        into.geometry.setDrawRange(0, into.particles.length);
-        position.needsUpdate = size.needsUpdate = tintAttr.needsUpdate = true;
+          position.setXYZ(write, p.x, p.y, p.z);
+          size.setX(write, Math.max(0.02, p.size + p.grow * p.age));
+          tintAttr.setXYZW(write, p.r, p.g * (0.55 + 0.45 * fire), p.b * fire, Math.min(1, left * 1.65) * p.fade * flicker);
+          write++;
+        }
+        list.length = write;
+        into.geometry.setDrawRange(0, write);
+        if (write > 0) {
+          position.needsUpdate = size.needsUpdate = tintAttr.needsUpdate = true;
+          anyAlive = true;
+        }
       }
-      return pools.some((item) => item.particles.length > 0);
+      return anyAlive;
     },
     dispose() {
       scene.remove(...pools.map((item) => item.points));

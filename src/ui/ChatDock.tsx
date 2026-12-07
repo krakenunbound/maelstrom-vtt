@@ -255,14 +255,26 @@ function chatWords(line: ChatLine) {
   const said = roll ? `${roll.label ?? ""} ${roll.formula ? `(${roll.formula}) ` : ""}= ${roll.total ?? ""}`.trim() : (line.text ?? "");
   return line.from && !line.local && line.from !== "Combat" ? `${line.from}: ${said}` : said;
 }
+const chatLineIds = new WeakMap<ChatLine, number>();
+let nextChatLineId = 1;
+function chatLineKey(line: ChatLine): number {
+  let id = chatLineIds.get(line);
+  if (id === undefined) {
+    id = nextChatLineId++;
+    chatLineIds.set(line, id);
+  }
+  return id;
+}
+const noopSubscribe = () => () => undefined;
+
 function Line({ line, gmIcon, session }: { line: ChatLine; gmIcon: string; session: Session }) {
-  useSyncExternalStore(rolling.subscribe, rolling.version);
+  // Only re-render when THIS line's own rolling state flips (prevents all 1,000 chat lines re-rendering per throw).
+  const isRolling = useSyncExternalStore(line.roll ? rolling.subscribe : noopSubscribe, () => Boolean(line.roll && rolling.has(line)));
   const system = line.from === "Combat" || line.local;
   const story = line.kind === "story";
   const classes = ["chat-line", system ? "system" : "", line.secret || line.tower || line.self ? "secret" : "", line.to ? "whisper" : "", line.kind ? `kind-${line.kind}` : "", line.local ? "local" : ""].filter(Boolean).join(" ");
   const mark = iconOf(line);
   const me = session.players.find((seat) => seat.id === session.selfId)?.name ?? "";
-  const isRolling = Boolean(line.roll && rolling.has(line));
   const applied = !isRolling && line.roll && session.role === "dm" && /^\[(DAMAGE|HEAL)/i.test(line.roll.label ?? "") ? { amount: Number(line.roll.total) || 0, heal: /^\[HEAL/i.test(line.roll.label ?? "") } : null;
   // What the line is when dropped on a creature (FG's drop of a chat result): damage with its
   // type, healing, an attack's total and d20, or an effect's words.
@@ -900,8 +912,13 @@ export function ChatDock({ session }: { session: Session }) {
   useEffect(() => {
     const element = log.current;
     if (!element) return;
+    let raf = 0;
     const toBottom = () => {
-      if (stuck.current) element.scrollTop = element.scrollHeight;
+      if (!stuck.current || raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        if (stuck.current) element.scrollTop = element.scrollHeight;
+      });
     };
     const onScroll = () => {
       stuck.current = element.scrollHeight - element.scrollTop - element.clientHeight < 40;
@@ -912,8 +929,9 @@ export function ChatDock({ session }: { session: Session }) {
     const sizes = new ResizeObserver(toBottom);
     sizes.observe(element);
     stuck.current = true;
-    toBottom();
+    element.scrollTop = element.scrollHeight;
     return () => {
+      if (raf) cancelAnimationFrame(raf);
       element.removeEventListener("scroll", onScroll);
       changes.disconnect();
       sizes.disconnect();
@@ -1458,8 +1476,8 @@ export function ChatDock({ session }: { session: Session }) {
       </header>
       <div className="chat-log" aria-live="polite" ref={log}>
         {session.chat.length === 0 ? <p className="hint">The table is quiet.</p> : null}
-        {session.chat.map((line, index) => (
-          <Line key={`${line.at}-${index}`} line={line} gmIcon={gmIconUrl} session={session} />
+        {session.chat.map((line) => (
+          <Line key={chatLineKey(line)} line={line} gmIcon={gmIconUrl} session={session} />
         ))}
         {session.role !== "dm" && session.gmTyping ? (
           <p className="chat-typing hint" role="status" aria-live="polite">

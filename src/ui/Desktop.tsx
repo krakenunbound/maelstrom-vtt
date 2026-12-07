@@ -6,7 +6,7 @@ import { usePreviewed } from "./pickerPreview";
 import { BRAND } from "../../shared/brand.mjs";
 import { SessionLogWindow } from "../notes/SessionLog";
 import { DelveWindow, OraclesWindow } from "../ironsworn/IronswornWindows";
-import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { BellAndHands, HandButton, InviteCard, PauseButton, PauseVeil, PlayerMenu, ReconnectBanner, SceneTitleCard, seatState, useIdle, usePlayerMenu } from "./SessionTools";
 import { Picture } from "../characters/ArtPicker";
 import { CharacterPanel } from "../characters/CharacterPanel";
@@ -1307,14 +1307,20 @@ function useReopenWindows(session: Session, manager: ReturnType<typeof useWindow
       }
     }
   }, [manager.windows, manager.setTitle, session.records]);
+  const reopenSnapshot = useMemo(
+    () => JSON.stringify(manager.windows.filter((item) => item.kind !== "map").map((item) => ({ kind: item.kind, title: item.title, ...(item.payload ? { payload: item.payload } : {}), ...(item.minimized ? { minimized: true } : {}) }))),
+    [manager.windows],
+  );
+  const lastSavedSnapshot = useRef("");
   useEffect(() => {
-    if (!key || restored.current !== key) return;
+    if (!key || restored.current !== key || reopenSnapshot === lastSavedSnapshot.current) return;
+    lastSavedSnapshot.current = reopenSnapshot;
     try {
-      window.localStorage.setItem(key, JSON.stringify(manager.windows.filter((item) => item.kind !== "map").map((item) => ({ kind: item.kind, title: item.title, ...(item.payload ? { payload: item.payload } : {}), ...(item.minimized ? { minimized: true } : {}) }))));
+      window.localStorage.setItem(key, reopenSnapshot);
     } catch {
       /* not kept */
     }
-  }, [manager.windows, key]);
+  }, [reopenSnapshot, key]);
 }
 
 // A ready check the GM called: until this player answers I'm back, a banner at the top of their screen (chat may be closed

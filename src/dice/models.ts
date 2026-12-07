@@ -181,6 +181,13 @@ dicePacks.subscribe(() => {
       shells.delete(key);
     }
   }
+  for (const [key, mat] of [...labels.entries()]) {
+    if (key.startsWith("emblem|")) {
+      (mat as THREE.MeshBasicMaterial).map?.dispose();
+      mat.dispose();
+      labels.delete(key);
+    }
+  }
 });
 function pictureTexture(id: string, until: string) {
   let texture = pictures.get(id);
@@ -1598,12 +1605,24 @@ function gems(kind: ShapeKind) {
 
 // Glowing designs breathe: every pulsing material's glow, at this time (seconds).
 export function pulseDice(group: THREE.Object3D, time: number) {
+  let pulsing = group.userData.pulsing as THREE.MeshStandardMaterial[] | undefined;
+  if (!pulsing) {
+    pulsing = [];
+    group.traverse((object) => {
+      const material = (object as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      const pulse = material?.userData?.pulse as { base: number; amount: number } | undefined;
+      if (pulse && pulse.amount > 0) pulsing!.push(material!);
+    });
+    group.userData.pulsing = pulsing;
+  }
+  if (pulsing.length === 0) return;
   const phase = (group.userData.phase ??= Math.random() * Math.PI * 2) as number;
-  group.traverse((object) => {
-    const material = (object as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-    const pulse = material?.userData?.pulse as { base: number; amount: number } | undefined;
-    if (pulse && pulse.amount > 0) material!.emissiveIntensity = pulse.base * (1 + Math.sin(time * 2.4 + phase) * pulse.amount);
-  });
+  const wave = Math.sin(time * 2.4 + phase);
+  for (let i = 0; i < pulsing.length; i++) {
+    const material = pulsing[i];
+    const pulse = material.userData.pulse as { base: number; amount: number };
+    material.emissiveIntensity = pulse.base * (1 + wave * pulse.amount);
+  }
 }
 
 // The face that points up when the die rests with this rotation.

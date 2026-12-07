@@ -105,9 +105,9 @@ window.KrakenPlay = (() => {
     }
     return out;
   }
-  const sightWalls = (p, from = st.token) => wallsFor(p, from, 'sight');
-  const lightWalls = (p, from) => wallsFor(p, from, 'light');
-  const moveWalls = (p, from = st.token) => wallsFor(p, from, 'move');
+  const sightWalls = (p, from = st.token, states = st.doors) => wallsFor(p, from, 'sight', states);
+  const lightWalls = (p, from, states = st.doors) => wallsFor(p, from, 'light', states);
+  const moveWalls = (p, from = st.token, states = st.doors) => wallsFor(p, from, 'move', states);
 
   function blocked(p, a, b) {
     const r = {x: b.x - a.x, y: b.y - a.y};
@@ -313,11 +313,12 @@ window.KrakenPlay = (() => {
   }
   // Shapes are kept until the walls, doors or the source move: redrawing on pan or zoom costs nothing.
   const shapes = new Map();
-  function shape(kind, from, radius, walls) {
+  function shape(kind, from, radius, wallsOrFn) {
     const key = `${kind}|${Math.round(from.x * 10)}|${Math.round(from.y * 10)}|${Math.round(radius)}|${from.shadows === false}`;
     let poly = shapes.get(key);
     if (!poly) {
       if (shapes.size > 400) shapes.clear();
+      const walls = typeof wallsOrFn === 'function' ? wallsOrFn() : wallsOrFn;
       poly = K().visibilityPolygon(from, radius, walls);
       shapes.set(key, poly);
     }
@@ -325,14 +326,17 @@ window.KrakenPlay = (() => {
   }
   let wallKey = '';
   function refreshShapes(p, doors) {
-    const key = JSON.stringify([p.walls.map(w => [w.id, w.points, w.flags]), doors]);
+    // Cheap revision key instead of serializing every wall segment on every light per frame.
+    const rev = S()?.revision ?? 0;
+    const doorSig = doors && Object.keys(doors).length ? JSON.stringify(doors) : '';
+    const key = `${rev}|${p.walls.length}|${doorSig}`;
     if (wallKey !== key) { shapes.clear(); wallKey = key; }
   }
   // What a light reaches past the walls (the editor's light preview too): kept until the walls or the light move.
   function lightPolygon(p, l, radius, states) {
     const doors = states ?? st.doors;
     refreshShapes(p, doors);
-    return shape('light', l, radius, lightWalls(p, l, doors));
+    return shape('light', l, radius, () => lightWalls(p, l, doors));
   }
   function trace(ctx, poly) { poly.forEach((v, i) => i ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y)); ctx.closePath(); }
   function cone(ctx, l) {
@@ -401,7 +405,7 @@ window.KrakenPlay = (() => {
     g.setTransform(scale, 0, 0, scale, 0, 0);
     g.clearRect(0, 0, p.width, p.height);
     refreshShapes(p, viewer.doors);
-    const v = VISION[viewer.vision], sight = shape('sight', viewer.token, Math.hypot(p.width, p.height), wallsFor(p, viewer.token, 'sight', viewer.doors));
+    const v = VISION[viewer.vision], sight = shape('sight', viewer.token, Math.hypot(p.width, p.height), () => wallsFor(p, viewer.token, 'sight', viewer.doors));
     const dark = viewer.darkness;
     // 0. The outdoor light's colour over the map (dawn's warmth, moonlight's blue).
     if (viewer.tint && dark < 1) {
@@ -422,8 +426,9 @@ window.KrakenPlay = (() => {
     };
     for (const l of lights) {
       if (l.dim <= 0 || l.inverse) continue;
+      l._poly = shape('light', l, l.reach ?? l.dim, () => wallsFor(p, l, 'light', viewer.doors));
       g.save();
-      g.beginPath(); trace(g, shape('light', l, l.reach ?? l.dim, wallsFor(p, l, 'light', viewer.doors))); g.clip();
+      g.beginPath(); trace(g, l._poly); g.clip();
       cone(g, l);
       glow(g, l, '0,0,0', 1);  // FG's dim light is half: the profile already says so
       g.restore();
@@ -432,7 +437,7 @@ window.KrakenPlay = (() => {
     g.globalCompositeOperation = 'source-over';
     for (const l of lights) {
       if (l.dim <= 0 || !l.inverse) continue;
-      g.save(); g.beginPath(); trace(g, shape('light', l, l.reach ?? l.dim, wallsFor(p, l, 'light', viewer.doors))); g.clip();
+      g.save(); g.beginPath(); trace(g, shape('light', l, l.reach ?? l.dim, () => wallsFor(p, l, 'light', viewer.doors))); g.clip();
       glow(g, l, '0,0,0', 0.97); g.restore();
     }
     g.globalCompositeOperation = 'destination-out';
@@ -453,7 +458,7 @@ window.KrakenPlay = (() => {
     ctx.save(); ctx.globalCompositeOperation = 'soft-light';
     for (const l of lights) {
       if (l.dim <= 0 || dark === 0 || l.inverse) continue;
-      ctx.save(); ctx.beginPath(); trace(ctx, shape('light', l, l.reach ?? l.dim, wallsFor(p, l, 'light', viewer.doors))); ctx.clip(); cone(ctx, l);
+      ctx.save(); ctx.beginPath(); trace(ctx, l._poly || shape('light', l, l.reach ?? l.dim, () => wallsFor(p, l, 'light', viewer.doors))); ctx.clip(); cone(ctx, l);
       const n = parseInt(l.color.slice(1), 16);
       glow(ctx, l, `${n >> 16},${(n >> 8) & 255},${n & 255}`, 0.67); ctx.restore();
     }

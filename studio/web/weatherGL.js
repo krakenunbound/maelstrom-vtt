@@ -360,7 +360,7 @@ void main() {
     const W = Math.ceil(map.width * scale), H = Math.ceil(map.height * scale), T = 4096;
     for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) {
       const w = Math.min(T, W - x), h = Math.min(T, H - y);
-      stillCanvas.width = w; stillCanvas.height = h;
+      if (stillCanvas.width !== w || stillCanvas.height !== h) { stillCanvas.width = w; stillCanvas.height = h; }
       if (!still.draw(effects, map, {x: -x, y: -y, z: scale}, time, alphaOf)) return false;
       ctx.drawImage(stillCanvas, x / scale, y / scale, w / scale, h / scale);
     }

@@ -129,10 +129,12 @@ function applyVolumes() {
   for (const { id } of KINDS) buses.get(id)?.gain.setTargetAtTime(heard(volumes[id]), context.currentTime, 0.05);
 }
 
-// Browsers let a page play sound only after a click or key: the first one
-// anywhere wakes the sound up.
+// Browsers let a page play sound only after a click or key: resume a suspended
+// AudioContext on interaction without eagerly allocating one before sound is used.
 if (typeof window !== "undefined") {
-  const wake = () => void graph()?.resume().catch(() => undefined);
+  const wake = () => {
+    if (context && context.state === "suspended") void context.resume().catch(() => undefined);
+  };
   window.addEventListener("pointerdown", wake, true);
   window.addEventListener("keydown", wake, true);
 }
@@ -537,6 +539,13 @@ export const sound = {
       setTimeout(() => {
         try {
           loop.source.stop();
+        } catch {
+          /* gone */
+        }
+        try {
+          loop.source.disconnect();
+          loop.filter.disconnect();
+          loop.gain.disconnect();
         } catch {
           /* gone */
         }

@@ -72,12 +72,25 @@ function exportPack({ records, maps = new Map(), art = new Map(), name, title, c
   });
   // Links to exported records point into the pack: a record name (an encounter's creature, a table's result)
   // becomes its path; a Maelstrom link to a record opens the book's record.
+  const fgById = new Map();
+  const encodedById = new Map();
+  for (const { record, fgPath } of placed) {
+    fgById.set(record.id, fgPath);
+    encodedById.set(encodeURIComponent(record.id), encodeURIComponent(`"record":"${bookId}|${fgPath}"`));
+  }
+  const ENCODED_PREFIX = encodeURIComponent('"record":"');
   const rewrite = (json) => {
+    if (!fgById.size) return json;
     let out = json;
-    for (const { record, fgPath } of placed) {
-      out = out.split(`"recordname":"${record.id}"`).join(`"recordname":"${fgPath}"`);
-      out = out.split(`"record":"${record.id}"`).join(`"record":"${bookId}|${fgPath}"`);
-      out = out.split(encodeURIComponent(`"record":"${record.id}"`)).join(encodeURIComponent(`"record":"${bookId}|${fgPath}"`));
+    if (out.includes('"recordname":"') || out.includes('"record":"')) {
+      out = out.replace(/"(recordname|record)":"([^"\\]*)"/g, (match, key, id) => {
+        const fgPath = fgById.get(id);
+        if (!fgPath) return match;
+        return key === "recordname" ? `"recordname":"${fgPath}"` : `"record":"${bookId}|${fgPath}"`;
+      });
+    }
+    if (out.includes(ENCODED_PREFIX)) {
+      out = out.replace(/%22record%22%3A%22([^"\\]*?)%22/g, (match, encId) => encodedById.get(encId) ?? match);
     }
     return out;
   };

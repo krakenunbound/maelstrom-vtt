@@ -68,13 +68,22 @@
     clearTimeout(toast.timer);
     toast.timer = setTimeout(() => t.classList.remove("show"), Math.max(3500, String(s).length * 55));
   }
+  let autosaveTimer = 0;
+  function flushAutosave() {
+    if (!autosaveTimer) return;
+    clearTimeout(autosaveTimer);
+    autosaveTimer = 0;
+    try { localStorage.setItem("kraken-map-autosave", JSON.stringify(p)); }
+    catch { /* Large projects still use on-disk recovery and Save project. */ }
+  }
+  window.addEventListener("beforeunload", flushAutosave);
   function store() {
     revision++;
     window.KrakenLayers?.normalize(p);
     window.KrakenShell?.changed();
     dirty = true;
-    try { localStorage.setItem("kraken-map-autosave", JSON.stringify(p)); }
-    catch { /* Large projects still use on-disk recovery and Save project. */ }
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(flushAutosave, 600);
     $("#savedState").textContent = "UNSAVED";
   }
   function snap() {
@@ -614,7 +623,6 @@
     if (drag?.k !== "pan" || drag.pointer !== e.pointerId) return;
     pan = { x: e.clientX - drag.x, y: e.clientY - drag.y };
     place();
-    window.KrakenLOS?.pointerMove?.(e);
   });
   function endPan(e) {
     if (drag?.k !== "pan" || drag.pointer !== e.pointerId) return;

@@ -29,7 +29,15 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [hearing, setHearing] = useState("");
-  const audio = useRef<HTMLAudioElement | null>(null);
+  const audio = useRef<{ player: HTMLAudioElement; url: string } | null>(null);
+  const hearSeq = useRef(0);
+  const stopAudio = () => {
+    const active = audio.current;
+    if (!active) return;
+    audio.current = null;
+    active.player.pause();
+    URL.revokeObjectURL(active.url);
+  };
 
   const load = async () => {
     if (!api?.soundPackMaker) return;
@@ -43,8 +51,9 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
     const back = () => void load();
     window.addEventListener("focus", back);
     return () => {
+      hearSeq.current += 1;
       window.removeEventListener("focus", back);
-      audio.current?.pause();
+      stopAudio();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -91,16 +100,21 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
   };
 
   const hear = async (id: string) => {
-    audio.current?.pause();
+    const token = ++hearSeq.current;
+    stopAudio();
     if (hearing === id || !api?.soundPackMaker) return setHearing("");
     const { mime, bytes } = await api.soundPackMaker("bytes", { id });
+    if (token !== hearSeq.current) return;
     const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }));
     const player = new Audio(url);
     player.onended = () => {
-      setHearing("");
+      if (audio.current?.player === player) {
+        audio.current = null;
+        setHearing("");
+      }
       URL.revokeObjectURL(url);
     };
-    audio.current = player;
+    audio.current = { player, url };
     setHearing(id);
     void player.play();
   };

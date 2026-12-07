@@ -10,7 +10,7 @@ import { backgroundRect, colorWithAlpha, gridStops, sceneFrame, type BackgroundF
 import { type SceneLight, type SceneMarker, type SceneRegion, type SceneWall } from "../foundry/sceneObjects";
 import { rangeBand } from "../../shared/map/ranges.mjs";
 import { diagonalRule, gridDistance, gridDistance3, gridFromSquare, gridKind, gridSizeY, pathDistance, gridOrigin, hexCorners, hexOf, LIGHT_PRESETS, snapCenter, withGrid } from "../../shared/map/geometry.mjs";
-import type { CalendarView, DecalItem, EditWall, MapDoor, MapLabel, MapTemplate, MapTile, MapToken, Ping, Float, Bubble, PictureKind, SceneLightRecord, TableMap, TableRecord, TemplateAsk, WallKind } from "../session/useSession";
+import type { CalendarView, DecalItem, EditWall, MapDoor, MapLabel, MapSeeing, MapTemplate, MapTile, MapToken, Ping, Float, Bubble, PictureKind, SceneLightRecord, TableMap, TableRecord, TemplateAsk, WallKind } from "../session/useSession";
 import { matchSound, useBookWindows } from "../books/Books";
 import { dropOnMap, pinClick, type DroppedLink } from "./mapDrops";
 import { createPortal } from "react-dom";
@@ -47,6 +47,8 @@ import { reducedMotion, sideColor } from "../ui/accessibility";
 import { EncounterPlacer } from "./EncounterPlacer";
 import { HEX_POINTS, tokenShapeClass, type TokenShape } from "./tokenShape";
 // three.js only loads when a scene has weather.
+const EMPTY_INTERIORS: NonNullable<TableMap["interiors"]> = [];
+const EMPTY_SEEING: MapSeeing[] = [];
 const Weather = lazy(() => import("./Weather").then((module) => ({ default: module.Weather })));
 
 export type MapScene = {
@@ -833,6 +835,13 @@ function MapViewInner({
   // An animated map: a video, not tiles; its first frame the still (MapVideo.tsx).
   const videoMap = isVideoScene(scene);
   const [videoStill, setVideoStill] = useState<string | null>(null);
+  const lightingImage = useMemo(
+    () =>
+      scene.imageUrl && !imageFailed && (!videoMap || videoStill)
+        ? { url: videoMap ? (videoStill as string) : scene.imageUrl, left: backdrop.left, top: backdrop.top, width: backdrop.width, height: backdrop.height }
+        : null,
+    [scene.imageUrl, imageFailed, videoMap, videoStill, backdrop.left, backdrop.top, backdrop.width, backdrop.height],
+  );
   useEffect(() => {
     setTileSet(null);
     if (!scene.imageUrl || videoMap) return;
@@ -1059,16 +1068,20 @@ function MapViewInner({
     return () => view.removeEventListener("keydown", onKey);
   }, [tokens, selected, picked, gm, gmSeat, size, sizeY, actions, editorOpen]);
 
+  const focusRef = useRef({ tokens, lookAt });
+  focusRef.current = { tokens, lookAt };
   useEffect(() => {
     const onFocus = (event: Event) => {
-      const token = tokens.find((item) => item.id === (event as CustomEvent<string>).detail);
-      if (token) lookAt(token);
+      const { tokens: list, lookAt: center } = focusRef.current;
+      const token = list.find((item) => item.id === (event as CustomEvent<string>).detail);
+      if (token) center(token);
     };
     // Centred and selected (FG's CMAT "select", at this person's turn).
     const onSelect = (event: Event) => {
-      const token = tokens.find((item) => item.id === (event as CustomEvent<string>).detail);
+      const { tokens: list, lookAt: center } = focusRef.current;
+      const token = list.find((item) => item.id === (event as CustomEvent<string>).detail);
       if (!token) return;
-      lookAt(token);
+      center(token);
       setSelected(token.id);
     };
     window.addEventListener("kraken:focus-token", onFocus);
@@ -1077,7 +1090,7 @@ function MapViewInner({
       window.removeEventListener("kraken:focus-token", onFocus);
       window.removeEventListener("kraken:select-token", onSelect);
     };
-  });
+  }, []);
 
   function centeredOn(rect: DOMRect, point: Point, scale: number): Camera {
     const next = clampScale(scale);
@@ -2740,12 +2753,12 @@ function MapViewInner({
             height={frame.worldHeight}
             darkness={map.darkness}
             ambient={map.ambient ?? null}
-            interiors={map.interiors ?? []}
+            interiors={map.interiors ?? EMPTY_INTERIORS}
             lights={map.lights}
-            seeing={gm ? [] : map.seeing}
+            seeing={gm ? EMPTY_SEEING : map.seeing}
             gm={gm}
             twilight={!gm && Boolean(map.twilight)}
-            image={scene.imageUrl && !imageFailed && (!videoMap || videoStill) ? { url: videoMap ? (videoStill as string) : scene.imageUrl, ...backdrop } : null}
+            image={lightingImage}
           />
         ) : null}
         {tileLayer("unlit")}

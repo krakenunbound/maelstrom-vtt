@@ -16,6 +16,7 @@ const { createModifiers, kindOf: modifierKind, run: modifierScope } = require(".
 const { siege, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, editCharacter: sheetEdit, importCharacter } = require("./siege.cjs");
 const { packingLoop } = require("../shared/bookkeeping/bookkeeping.mjs");
 const worldbuilding = require("./worldbuilding.cjs");
+const dnd5e = require("./dnd5e.cjs");
 // A sheet's change, refused when it packs a container inside itself or inside what it holds.
 function editCharacter(table, record, changes, seat) {
   const loop = packingLoop(record?.data, changes);
@@ -648,6 +649,9 @@ function sendMedia(req, res, source, mime, cache) {
 function streamFile(file, res, range) {
   const stream = fs.createReadStream(file, range);
   stream.on("error", () => res.destroy());
+  res.on("close", () => {
+    if (!res.writableEnded) stream.destroy();
+  });
   stream.pipe(res);
 }
 
@@ -1339,7 +1343,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     activeRecord: activeCombatRecord,
     colorOf: (name) => tokenColorOf(name),
     tableOptions: () => options,
-    clockNow: () => (calendar ? calendar.persisted() : null),
+    clockNow: () => (calendar ? calendar.clock() : null),
     onRegion: (event) => regionSprang(event, false),
     // A map with Share off: its doors are the GM's to hear; one shared with chosen players: theirs and the GM's.
     onDoor: (event) => doorMoved({ ...event, secret: Boolean(event.secret || (scene && sceneHiddenNow())), audience: (scene && sharedTo.get(scene.id)) || null }),
@@ -1379,7 +1383,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     activeRecord: activeCombatRecord,
     colorOf: (name) => tokenColorOf(name),
     tableOptions: () => options,
-    clockNow: () => (calendar ? calendar.persisted() : null),
+    clockNow: () => (calendar ? calendar.clock() : null),
     onRegion: (event) => regionSprang(event, true),
     // A door in the GM's image window (no player is on it): its line and its sound for the GM alone.
     onDoor: (event) => doorMoved({ ...event, secret: true }),
@@ -1513,15 +1517,34 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (theirs.some((record) => (understood ?? []).includes(record.name) || languages.knows(record.data, line.lang))) return rest;
     return { ...rest, text: languages.garble(line.text, line.lang), garbled: true };
   }
+  let cachedPlayerNamesBase = null;
+  let cachedPlayerNamesKey = "";
+  let cachedPlayerNamesMap = null;
   function forPlayer(client, value) {
     if (client.role === "dm") return value;
+    const base = records.hiddenNames();
     const tokens = map.tokens();
-    const creatures = tokens.filter((token) => token.unidentified && token.name && token.name.trim().length >= 3 && token.unidentified !== token.name);
-    if (!creatures.length) return hideNames(value, records.hiddenNames());
-    const names = new Map(records.hiddenNames());
-    const known = new Set(tokens.filter((token) => !token.unidentified).map((token) => token.name));
-    for (const token of creatures) if (!known.has(token.name)) names.set(token.name.trim(), token.unidentified);
-    return hideNames(value, names);
+    let creatures = null;
+    for (const token of tokens) {
+      if (token.unidentified && token.name && token.name.trim().length >= 3 && token.unidentified !== token.name) {
+        (creatures ??= []).push(token);
+      }
+    }
+    if (!creatures) return hideNames(value, base);
+    const known = new Set();
+    for (const token of tokens) if (!token.unidentified) known.add(token.name);
+    let key = "";
+    for (const token of creatures) if (!known.has(token.name)) key += `${token.name.trim()}=${token.unidentified}\0`;
+    if (!key) return hideNames(value, base);
+    // Keep one Map instance while inputs are unchanged so records.cjs's WeakMap regex cache hits across all clients.
+    if (base !== cachedPlayerNamesBase || key !== cachedPlayerNamesKey) {
+      const names = new Map(base);
+      for (const token of creatures) if (!known.has(token.name)) names.set(token.name.trim(), token.unidentified);
+      cachedPlayerNamesBase = base;
+      cachedPlayerNamesKey = key;
+      cachedPlayerNamesMap = names;
+    }
+    return hideNames(value, cachedPlayerNamesMap);
   }
   // A door on the table's map opened or closed (mapState.cjs setDoor): its kind's sound for every seat, and a line
   // "<character> opens the rusty metal door" (shared/map/doors.mjs). A player's line names the character they speak
@@ -3959,44 +3982,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
 
       if (msg.type === "torch-action") {
         if (client.role !== "dm") return;
-        const key = String(msg.tokenId ?? "");
-        const action = String(msg.action ?? "");
-        const clock = torchClocks.get(key);
-        if (action === "relight" && clock) {
-          const totalMs = torchDurationMs(clock.lightName);
-          if (totalMs > 0) {
-            const preset = lightPresetOf(clock.lightName);
-            let spentNote = "";
-            if (preset && clock.recordId) {
-              try {
-                const where = clock.kind === "effect" ? { kind: "entry", entry: { recordId: clock.recordId } } : { kind: "token", token: { recordId: clock.recordId } };
-                const lit = bookkeeping().light(where, preset, { role: "dm", name: "GM" });
-                if (lit?.spent) spentNote = ` (from the pack: ${lit.spent}, ${lit.left} left)`;
-                else if (lit?.note) spentNote = ` (${lit.note})`;
-              } catch {
-                /* ignore */
-              }
-            }
-            torchClocks.set(key, { ...clock, totalMs, leftMs: totalMs, warned: false });
-            addChat({ id: "table", from: "Light", text: `${clock.name}'s ${clock.lightName} burns fresh${spentNote}.`, at: Date.now(), kind: "story", ...(clock.hidden ? { secret: true } : {}) });
-            sendTorches();
-          }
-        } else if (action === "snuff" && clock) {
-          torchClocks.delete(key);
-          if (clock.kind === "token") {
-            const target = mapHolding(clock.tokenId);
-            if (target) target.update(clock.tokenId, { light: null }, { role: "dm" });
-          } else if (clock.kind === "token-effect") {
-            const target = mapHolding(clock.tokenId);
-            if (target) target.setTokenEffects(clock.tokenId, target.tokenEffects(clock.tokenId).filter((e) => e.id !== clock.effectId));
-          } else {
-            combat.removeEffect(clock.entryId, clock.effectId, { role: "dm", name: "GM" });
-            sendCombat();
-          }
-          addChat({ id: "table", from: "Light", text: `${clock.name}'s ${clock.lightName} is snuffed out.`, at: Date.now(), kind: "story", ...(clock.hidden ? { secret: true } : {}) });
-          sendMaps();
-          sendTorches();
-        }
+        torchAction(msg.tokenId, msg.action);
         return;
       }
 
@@ -5509,7 +5495,55 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   }
   let bookTablesCache = { key: null, tables: [] };
   // What agents (the MCP server, the in-app assistant) use. They act as the GM.
+  function torchAction(tokenId, action) {
+    const key = String(tokenId ?? "");
+    const act = String(action ?? "");
+    const clock = torchClocks.get(key);
+    if (!clock) return null;
+    if (act === "relight") {
+      const totalMs = torchDurationMs(clock.lightName);
+      if (totalMs <= 0) return null;
+      const preset = lightPresetOf(clock.lightName);
+      let spentNote = "";
+      if (preset && clock.recordId) {
+        try {
+          const where = clock.kind === "effect" ? { kind: "entry", entry: { recordId: clock.recordId } } : { kind: "token", token: { recordId: clock.recordId } };
+          const lit = bookkeeping().light(where, preset, { role: "dm", name: "GM" });
+          if (lit?.spent) spentNote = ` (from the pack: ${lit.spent}, ${lit.left} left)`;
+          else if (lit?.note) spentNote = ` (${lit.note})`;
+        } catch {
+          /* ignore */
+        }
+      }
+      const next = { ...clock, totalMs, leftMs: totalMs, warned: false };
+      torchClocks.set(key, next);
+      addChat({ id: "table", from: "Light", text: `${clock.name}'s ${clock.lightName} burns fresh${spentNote}.`, at: Date.now(), kind: "story", ...(clock.hidden ? { secret: true } : {}) });
+      sendTorches();
+      return next;
+    }
+    if (act === "snuff") {
+      torchClocks.delete(key);
+      if (clock.kind === "token") {
+        const target = mapHolding(clock.tokenId);
+        if (target) target.update(clock.tokenId, { light: null }, { role: "dm" });
+      } else if (clock.kind === "token-effect") {
+        const target = mapHolding(clock.tokenId);
+        if (target) target.setTokenEffects(clock.tokenId, target.tokenEffects(clock.tokenId).filter((e) => e.id !== clock.effectId));
+      } else {
+        combat.removeEffect(clock.entryId, clock.effectId, { role: "dm", name: "GM" });
+        sendCombat();
+      }
+      addChat({ id: "table", from: "Light", text: `${clock.name}'s ${clock.lightName} is snuffed out.`, at: Date.now(), kind: "story", ...(clock.hidden ? { secret: true } : {}) });
+      sendMaps();
+      sendTorches();
+      return { snuffed: key };
+    }
+    return null;
+  }
+
   const agentHandle = {
+    torches: () => [...torchClocks.values()],
+    torchAction: (tokenId, action) => torchAction(tokenId, action),
     // Whether a book is active here, and a refusal when it is not (its maps, pictures and records are off limits).
     activeBookId,
     requireActiveBook,
@@ -6273,8 +6307,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       else {
         // A picture, or an animated map (a .webm or .mp4 video).
         const type = typeof mime === "string" && (mime.startsWith("image/") || mime === "video/webm" || mime === "video/mp4") ? mime : "application/octet-stream";
-        image = { bytes: Buffer.from(bytes), mime: type };
+        const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
+        image = { bytes: buf, mime: type };
         image.hash = hashOf(image.bytes);
+        if (preloaded && preloaded.hash === image.hash) preloaded = null;
       }
       imageVersion += 1;
     },
@@ -6283,7 +6319,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     preloadImage(bytes, mime) {
       if (!bytes || bytes.length === 0) return 0;
       const type = typeof mime === "string" && (mime.startsWith("image/") || mime === "video/webm" || mime === "video/mp4") ? mime : "application/octet-stream";
-      preloaded = { bytes: Buffer.from(bytes), mime: type };
+      preloaded = { bytes: Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes), mime: type };
       preloaded.hash = hashOf(preloaded.bytes);
       let asked = 0;
       for (const [ws, client] of clients) {
@@ -6305,7 +6341,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       }
       sendMaps();
     },
-    persisted() {
+    persisted({ includeRecords = true } = {}) {
       return {
         chat: chat.slice(),
         options,
@@ -6317,7 +6353,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         combat: combat.persisted(),
         calendar: calendar.persisted(),
         clocks: clocks.persisted(),
-        records: records.toJSON(),
+        ...(includeRecords ? { records: records.toJSON() } : {}),
         dice: dice.toJSON(),
         sound: soundscape,
         books: { ...shelfView(), readWith: shelf.readWith },

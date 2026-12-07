@@ -373,6 +373,7 @@ function createEngine(host: HTMLDivElement, light: boolean) {
       catcher?.geometry.dispose();
       catcher?.material.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       pmrem?.dispose();
       renderer.domElement.remove();
     },

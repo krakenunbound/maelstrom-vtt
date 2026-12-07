@@ -1814,11 +1814,16 @@ const TOOLS = [
   },
   {
     name: "kraken_party_award",
-    description: "Award XP to the party, split as FG does (the last member gets what is left). xp: an amount; or kind quests / encounters with an optional id, to award what is not awarded yet.",
-    inputSchema: object({ xp: number("XP to split"), member: string("xp: one member's record id alone (FG's XP dropped on a character)"), kind: { type: "string", enum: ["quests", "encounters"] }, id: string("One quest or encounter") }),
+    description: "Award XP to the party, split as FG does (the last member gets what is left), or record a custom XP award row on the party sheet. xp: an amount; reason: optional note; add: true to add a custom award row (with awardNow: true to award immediately); or kind quests / encounters with an optional id, to award what is not awarded yet.",
+    inputSchema: object({ xp: number("XP to split"), member: string("xp: one member's record id alone (FG's XP dropped on a character)"), reason: string("Optional reason or award title"), add: { type: "boolean", description: "Record a custom award row on the party sheet" }, awardNow: { type: "boolean", description: "With add: award immediately instead of queueing" }, kind: { type: "string", enum: ["quests", "encounters"] }, id: string("One quest or encounter") }),
     async run(args, ctx) {
       const agent = needTable(ctx);
-      const xp = args.kind ? await party.awardEntries(agent, args.kind, args.id, "Party") : await party.awardXP(agent, args.xp, "Party", String(args.member ?? ""));
+      const reason = String(args.reason ?? "").slice(0, 300);
+      const xp = args.kind
+        ? await party.awardEntries(agent, args.kind, args.id, "Party")
+        : args.add
+          ? await party.addCustomAward(agent, { reason, xp: args.xp, memberId: String(args.member ?? ""), awardNow: Boolean(args.awardNow) }, "Party")
+          : await party.awardXP(agent, args.xp, "Party", String(args.member ?? ""), reason);
       return out({ awarded: xp, party: (await party.partyView(agent)).members.map(({ name, exp }) => ({ name, exp })) });
     },
   },
@@ -2206,10 +2211,10 @@ const TOOLS = [
   {
     name: "kraken_light",
     description:
-      "Lights on the scene. action list; place (x, y in scene pixels or col/row, bright and dim in feet, color, or a preset: candle, lamp, torch, lantern, light; angle 1-360 and rotation 0-359 degrees for a beam (FG's lantern bullseye: 60); animation none, flicker, pulse, flash or torch, and speed 0..1; darkness true: magical darkness instead of light (the Darkness spell: nothing in its dim radius is lit or seen by darkvision; only truesight, Devil's Sight and blindsight see in it)); update (id and any of those, on, hidden); remove (id).",
+      "Lights on the scene and active torch timers. action list; place (x, y in scene pixels or col/row, bright and dim in feet, color, or a preset: candle, lamp, torch, lantern, light; angle 1-360 and rotation 0-359 degrees for a beam (FG's lantern bullseye: 60); animation none, flicker, pulse, flash or torch, and speed 0..1; darkness true: magical darkness instead of light (the Darkness spell: nothing in its dim radius is lit or seen by darkvision; only truesight, Devil's Sight and blindsight see in it)); update (id and any of those, on, hidden); remove (id); torches (list active torch timers); relight (id: torch clock key); snuff (id: torch clock key).",
     inputSchema: object({
-      action: { type: "string", enum: ["list", "place", "update", "remove"] },
-      id: string("Light id"),
+      action: { type: "string", enum: ["list", "place", "update", "remove", "torches", "relight", "snuff"] },
+      id: string("Light id (or torch clock key for relight/snuff)"),
       x: number("Scene pixels across"),
       y: number("Scene pixels down"),
       col: number("Square across"),
@@ -2227,8 +2232,11 @@ const TOOLS = [
       darkness: { type: "boolean", description: "Magical darkness instead of light" },
     }, ["action"]),
     run(args, ctx) {
-      const { map, seat } = needTable(ctx);
+      const table = needTable(ctx);
+      const { map, seat } = table;
       const { action, id, col, row, ...rest } = args;
+      if (action === "torches") return out(table.torches?.() ?? []);
+      if (action === "relight" || action === "snuff") return out(table.torchAction?.(id, action) ?? { ok: false });
       if (Number.isFinite(col) && Number.isFinite(row)) Object.assign(rest, map.squareCenter(col, row, 1));
       if (action === "list") return out(map.lights());
       if (action === "place") return out(map.placeLight(rest, seat));

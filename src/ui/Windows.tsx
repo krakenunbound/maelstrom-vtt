@@ -206,7 +206,13 @@ export function WindowProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const focus = useCallback((key: string) => {
-    setWindows((current) => current.map((item) => (item.key === key && (!AT_BACK.includes(item.kind) || item.onTop) ? { ...item, z: ++top.current } : item)));
+    setWindows((current) => {
+      const target = current.find((item) => item.key === key);
+      if (!target || (AT_BACK.includes(target.kind) && !target.onTop)) return current;
+      const highest = current.reduce((max, item) => (item.z > max ? item.z : max), 0);
+      if (target.z >= highest) return current;
+      return current.map((item) => (item.key === key ? { ...item, z: ++top.current } : item));
+    });
   }, []);
   const zFor = (kind: WindowKind) => (AT_BACK.includes(kind) ? 0 : ++top.current);
 
@@ -453,12 +459,13 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
     // The main window resized: the window fitted from where it was put (kept), not from where a smaller screen
     // squeezed it, and that squeeze is not kept (a window opened before the app is maximized comes back to its place).
     const onResize = () => {
-      const put = remembered(item.kind, item.payload);
-      move(item.key, fitToScreen({ ...item, x: put.x, y: put.y, w: put.w, h: put.h }), false);
+      const now = live.current.item;
+      const put = remembered(now.kind, now.payload);
+      move(now.key, fitToScreen({ ...now, x: put.x, y: put.y, w: put.w, h: put.h }), false);
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [item, move]);
+  }, [item.key, item.kind, item.payload, item.popped, move]);
 
   // The drag is followed on the whole main window, so it carries on after the
   // frame has left the page for a window of its own.
@@ -490,7 +497,7 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       if (!current) return;
       const { item: now, move: moveTo, popOut: out, popup: child } = live.current;
       if (current.mode === "size") {
-        moveTo(now.key, { w: Math.max(320, current.place.w + cssX(moveEvent.clientX - current.startX)), h: Math.max(220, current.place.h + cssY(moveEvent.clientY - current.startY)) });
+        moveTo(now.key, { w: Math.max(320, current.place.w + cssX(moveEvent.clientX - current.startX)), h: Math.max(220, current.place.h + cssY(moveEvent.clientY - current.startY)) }, false);
         return;
       }
       if (now.popped) {
@@ -505,13 +512,18 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
         // The pointer's travel and the screen in CSS pixels (a player's UI scale zooms the page).
         x: Math.min(Math.max(80 - now.w, current.place.x + cssX(moveEvent.clientX - current.startX)), window.innerWidth / pageZoom() - 80),
         y: Math.min(Math.max(0, current.place.y + cssY(moveEvent.clientY - current.startY)), window.innerHeight / pageZoom() - 40),
-      });
+      }, false);
     };
     const finish = () => {
+      const was = drag.current;
       drag.current = null;
       window.removeEventListener("pointermove", during);
       window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointercancel", finish);
+      if (was && !live.current.item.popped) {
+        const now = live.current.item;
+        remember(now.kind, now, now.payload);
+      }
     };
     window.addEventListener("pointermove", during);
     window.addEventListener("pointerup", finish);

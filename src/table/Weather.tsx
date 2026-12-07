@@ -99,9 +99,10 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
 
+  const active = type !== "none" && (!rect || (rect.width > 0 && rect.height > 0));
   useEffect(() => {
     const element = host.current;
-    if (!element || type === "none") return;
+    if (!element || type === "none" || !active) return;
     const kind = KINDS[type];
     let renderer: THREE.WebGLRenderer;
     try {
@@ -109,7 +110,8 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
     } catch {
       return; // No WebGL: the map works without weather.
     }
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    // Pure haze/fog/clouds/water layers are low-frequency FBM shaders: DPR 1 saves 4x fragment work on HiDPI displays.
+    renderer.setPixelRatio(kind.count === 0 ? 1 : Math.min(2, window.devicePixelRatio || 1));
     renderer.setClearColor(0x000000, 0);
     element.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
@@ -210,41 +212,67 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
     // That window's own clock: a popped-out window's starts when it opened.
     let last = win.performance.now();
     let flash = 0;
+    let flashLit = false;
     const start = last;
     const fall = type === "embers" ? -1 : 1;
     const tick = (now: number) => {
       frame = win.requestAnimationFrame(tick);
+      if (element.ownerDocument.hidden) {
+        last = now;
+        return;
+      }
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       const t = (now - start) / 1000;
       const cam = cameraRef.current;
+      const dpr = renderer.getPixelRatio();
       hazeUniforms.uTime.value = t;
-      hazeUniforms.uCamera.value.set(cam.x * renderer.getPixelRatio(), cam.y * renderer.getPixelRatio(), cam.scale * renderer.getPixelRatio());
+      hazeUniforms.uCamera.value.set(cam.x * dpr, cam.y * dpr, cam.scale * dpr);
       // Falling things drift with the wind; rain and sand are driven hard by it.
-      const drift = kind.streak ? 0.45 : 0.25;
-      for (let index = 0; index < count; index += 1) {
-        const s = seeds[index * 3 + 2];
-        const sway = kind.streak ? 0 : Math.sin(t * 1.3 + index) * 24;
-        let x = seeds[index * 3] + (wind.x * kind.speed * pace * drift * s + sway) * dt;
-        let y = seeds[index * 3 + 1] + (fall * kind.speed * pace * s + wind.y * kind.speed * pace * drift * s) * dt;
-        if (y > height + 20) y -= height + 40;
-        if (y < -20) y += height + 40;
-        if (x > width + 20) x -= width + 40;
-        if (x < -20) x += width + 40;
-        seeds[index * 3] = x;
-        seeds[index * 3 + 1] = y;
-        if (kind.streak) {
-          const length = 0.018 * kind.speed * s;
-          positions.set([x, y, 0, x - wind.x * length * drift, y - length, 0], index * 6);
-        } else {
-          positions.set([x, y, 0], index * 3);
+      if (count > 0) {
+        const drift = kind.streak ? 0.45 : 0.25;
+        const speedPace = kind.speed * pace;
+        const wxDrift = wind.x * speedPace * drift;
+        const wyStep = fall * speedPace + wind.y * speedPace * drift;
+        for (let index = 0; index < count; index += 1) {
+          const i3 = index * 3;
+          const s = seeds[i3 + 2];
+          const sway = kind.streak ? 0 : Math.sin(t * 1.3 + index) * 24;
+          let x = seeds[i3] + (wxDrift * s + sway) * dt;
+          let y = seeds[i3 + 1] + wyStep * s * dt;
+          if (y > height + 20) y -= height + 40;
+          if (y < -20) y += height + 40;
+          if (x > width + 20) x -= width + 40;
+          if (x < -20) x += width + 40;
+          seeds[i3] = x;
+          seeds[i3 + 1] = y;
+          if (kind.streak) {
+            const length = 0.018 * kind.speed * s;
+            const o = index * 6;
+            positions[o] = x;
+            positions[o + 1] = y;
+            positions[o + 2] = 0;
+            positions[o + 3] = x - wind.x * length * drift;
+            positions[o + 4] = y - length;
+            positions[o + 5] = 0;
+          } else {
+            positions[i3] = x;
+            positions[i3 + 1] = y;
+            positions[i3 + 2] = 0;
+          }
         }
+        geometry.attributes.position.needsUpdate = true;
       }
-      geometry.attributes.position.needsUpdate = true;
       if (kind.flash) {
         if (flash <= 0 && Math.random() < dt * 0.08 * (0.5 + intensity)) flash = 0.35;
         flash = Math.max(0, flash - dt);
-        element.style.backgroundColor = flash > 0 ? `rgba(220, 230, 255, ${Math.min(0.45, flash * 1.4)})` : "transparent";
+        if (flash > 0) {
+          flashLit = true;
+          element.style.backgroundColor = `rgba(220, 230, 255, ${Math.min(0.45, flash * 1.4)})`;
+        } else if (flashLit) {
+          flashLit = false;
+          element.style.backgroundColor = "transparent";
+        }
       }
       renderer.render(scene, view);
     };
@@ -255,11 +283,12 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
       element.style.backgroundColor = "transparent";
       for (const item of disposables) item.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
-  }, [type, intensity, direction, amount, speed]);
+  }, [active, type, intensity, direction, amount, speed]);
 
-  if (type === "none" || (rect && (rect.width <= 0 || rect.height <= 0))) return null;
+  if (!active) return null;
   const boxStyle: CSSProperties | undefined = rect
     ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height, right: "auto", bottom: "auto", ...mask }
     : mask;

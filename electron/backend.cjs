@@ -370,19 +370,24 @@ function tiles() {
 function preferencesFile() {
   return path.join(USER_DATA, "preferences.json");
 }
+let prefsCache = null;
 function preferences() {
+  if (prefsCache) return prefsCache;
   try {
-    return JSON.parse(fs.readFileSync(preferencesFile(), "utf8")) ?? {};
+    prefsCache = JSON.parse(fs.readFileSync(preferencesFile(), "utf8")) ?? {};
   } catch {
-    return {};
+    prefsCache = {};
   }
+  return prefsCache;
 }
 function savePreference(key, value) {
+  const next = { ...preferences(), [key]: value };
   try {
     // Whole or not at all: a crash mid-write never leaves half a file.
     const temp = `${preferencesFile()}.tmp`;
-    fs.writeFileSync(temp, JSON.stringify({ ...preferences(), [key]: value }));
+    fs.writeFileSync(temp, JSON.stringify(next));
     fs.renameSync(temp, preferencesFile());
+    prefsCache = next;
   } catch {
     /* the campaign still has it */
   }
@@ -409,11 +414,14 @@ let hosted = null;
 // True when what is in memory is on the disk; false when the write failed (it is still dirty, so it is tried again).
 function flushCampaign() {
   if (!hosted || !hosted.dirty) return true;
-  const persisted = table ? table.persisted() : {};
-  const state = { ...hosted.state, ...persisted, view: hosted.state.view ?? null, savedAt: Date.now() };
+  const base = hosted.pending ?? hosted.state;
+  const persisted = table ? table.persisted({ includeRecords: hosted.recordsDirty }) : {};
+  const state = { ...base, ...persisted, view: hosted.state.view ?? base.view ?? null, savedAt: Date.now() };
+  hosted.pending = state;
   try {
     campaigns.writeState(campaignFile(), hosted.id, state, { records: hosted.recordsDirty });
     hosted.state = state;
+    hosted.pending = null;
     hosted.dirty = false;
     hosted.recordsDirty = false;
     return true;
@@ -505,7 +513,7 @@ function openCampaign(id) {
   }
   fs.mkdirSync(path.dirname(lock), { recursive: true });
   fs.writeFileSync(lock, `${process.pid} ${Math.round(Date.now() - require("os").uptime() * 1000)}`);
-  hosted = { id, state: campaigns.readState(campaignFile(), id), dirty: false, recordsDirty: false, soon: null, timer: null, lock };
+  hosted = { id, state: campaigns.readState(campaignFile(), id), pending: null, dirty: false, recordsDirty: false, soon: null, timer: null, lock };
   hosted.timer = setInterval(flushCampaign, SAVE_EVERY_MS);
   // A copy as it was before this sitting, then every hour while it is hosted.
   backupCampaign(id, "play");
@@ -578,12 +586,15 @@ const STUDIO_SETTINGS = () => path.join(USER_DATA, "studio", "settings.json");
 // The same file keeps the GM's Fantasy Grounds and Foundry data folders (Settings > Table & Tools; "" = found by
 // itself): electron/studioSettings.cjs.
 const studioSettingsLib = require("./studioSettings.cjs");
+let studioSettingsCache = null;
 function studioSettingsFile() {
+  if (studioSettingsCache) return studioSettingsCache;
   try {
-    return JSON.parse(fs.readFileSync(STUDIO_SETTINGS(), "utf8"));
+    studioSettingsCache = JSON.parse(fs.readFileSync(STUDIO_SETTINGS(), "utf8")) ?? {};
   } catch {
-    return {};
+    studioSettingsCache = {};
   }
+  return studioSettingsCache;
 }
 const studioSettings = () => studioSettingsLib.readSettings(studioSettingsFile());
 // What Settings shows: the choices, the folders in use (and where they came from), and which are there.
@@ -609,6 +620,7 @@ async function setStudioSettings(input) {
   // Whatever else the file keeps stays (foundryDataFolder was once dropped here).
   const next = studioSettingsLib.mergeSettings(studioSettingsFile(), input);
   writeAtomic(STUDIO_SETTINGS(), JSON.stringify(next, null, 1));
+  studioSettingsCache = next;
   const fgChanged = next.fgDataFolder !== now.fgDataFolder;
   if (fgChanged) {
     setFgDataFolder(next.fgDataFolder);
@@ -890,7 +902,13 @@ function countIn(folder, kind = "") {
 }
 function contentFolders() {
   kraken.ready?.();
-  return { root: kraken.root(), folders: CONTENT_KINDS.map(({ kind, label }) => ({ kind, label, path: contentFolder(kind), files: contentFolder(kind) ? countIn(contentFolder(kind), kind) : 0 })).filter((item) => item.path) };
+  return {
+    root: kraken.root(),
+    folders: CONTENT_KINDS.map(({ kind, label }) => {
+      const dir = contentFolder(kind);
+      return { kind, label, path: dir, files: dir ? countIn(dir, kind) : 0 };
+    }).filter((item) => item.path),
+  };
 }
 // A pack goes into its game's folder (Packs/<game>), as its own manifest says.
 function packHome(bytes) {

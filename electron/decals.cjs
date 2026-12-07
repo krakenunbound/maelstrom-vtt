@@ -229,7 +229,9 @@ function createDecalLibrary({ folder, builtin = "", fgData = "", own = ["kraken"
       }
       const existing = filesIn(folder).find((file) => {
         try {
-          return crypto.createHash("sha1").update(fs.readFileSync(path.join(folder, file))).digest("hex") === hash;
+          const full = path.join(folder, file);
+          if (fs.statSync(full).size !== data.length) return false;
+          return crypto.createHash("sha1").update(fs.readFileSync(full)).digest("hex") === hash;
         } catch {
           return false;
         }

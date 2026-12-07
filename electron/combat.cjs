@@ -3450,9 +3450,10 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     // What a seat sees of the tracker. The GM sees everything; players do not
     // see hidden entries or GM-only effects, and see foes' health as a status.
     viewFor(seat) {
+      const byId = new Map(state.entries.map((item) => [item.id, item]));
       // An effect aimed at creatures, named as the seat knows them (a player: not the hidden, an unidentified one by that name).
       const aimedLabel = (label, targets, seat) => {
-        const names = (targets ?? []).map((tid) => state.entries.find((item) => item.id === tid)).map((item) => (!item ? "?" : seat.role === "dm" ? item.name : item.hidden ? null : unidentifiedName(item) || item.name)).filter((name) => name !== null);
+        const names = (targets ?? []).map((tid) => byId.get(tid)).map((item) => (!item ? "?" : seat.role === "dm" ? item.name : item.hidden ? null : unidentifiedName(item) || item.name)).filter((name) => name !== null);
         return names.length ? `${label} [-> ${names.join(", ")}]` : label;
       };
       const opts = table().options?.() ?? {};
@@ -3466,22 +3467,33 @@ function createCombat({ saved, table, onChange = () => undefined }) {
         const rest = shown.filter((entry) => !initShown(entry)).sort((a, b) => (a.faction === "friend") !== (b.faction === "friend") ? (a.faction === "friend" ? -1 : 1) : a.name.localeCompare(b.name));
         shown = [...known, ...rest];
       }
+      const shownIds = new Set(shown.map((entry) => entry.id));
       return {
         round: state.round,
-        active: shown.some((entry) => entry.id === state.active) ? state.active : null,
+        active: shownIds.has(state.active) ? state.active : null,
         entries: shown.map((entry) => {
+          const rec = record(entry);
+          const isChar = rec?.type === "character";
+          const isNpc = rec?.type === "npc";
           const { hp, wounds, temp, ac } = vitals(entry);
           // What players see of a creature's health follows the token option (Settings > Tokens): off
           // none, a dot its status words, a bar the share left too, numbers the hit points.
           // FG's tracker health for players (SHPC for allies, default detailed; SHNPC for the rest, default status):
           // detailed the hit points, status the words (a bar too where the token option shows one), off nothing.
           const tracker = String((entry.faction === "friend" ? opts.ctHealthPc : opts.ctHealthNpc) ?? (entry.faction === "friend" ? "detailed" : "status"));
-          const tokenShows = String((record(entry)?.type === "character" ? opts.healthPc : opts.healthNpc) ?? "dot");
+          const tokenShows = String((isChar ? opts.healthPc : opts.healthNpc) ?? "dot");
           // Hidden by either option is hidden: off wins over the tracker's detailed.
           const shows = seat.role === "dm" ? "numbers" : tracker === "off" || tokenShows === "off" ? "off" : tracker === "detailed" || tokenShows === "numbers" ? "numbers" : /^bar/.test(tokenShows) ? tokenShows : "dot";
           const status = shows === "off" ? { status: "", percent: 0, color: "" } : health(entry);
           const numbers = shows === "numbers";
           const bar = !numbers && /^bar/.test(shows) && hp > 0 ? Math.max(0, Math.min(1, (hp - wounds) / hp)) : undefined;
+          const entryOwner = owner(entry);
+          const d2eTurns = d2e() && r2e && isChar ? r2e.turnLevel(r2e.derive(rec.data)) : 0;
+          const bfTurns = dbf() && rbf && isChar ? num(rbf.derive(rec.data).turn, 0) : 0;
+          const bfNpc = dbf() && rbf && seat.role === "dm" && isNpc ? rbf.npcStats(rec.data) : null;
+          const pgDerived = pg() && rpg && isChar ? ob().derive(rec.data) : null;
+          const pgTurns = pgDerived ? num(pgDerived.turn, 0) : 0;
+          const pgNpc = pg() && rpg && seat.role === "dm" && isNpc ? ob().npcStats(rec.data) : null;
           return {
             id: entry.id,
             recordId: entry.recordId,
@@ -3492,46 +3504,46 @@ function createCombat({ saved, table, onChange = () => undefined }) {
             initresult: initShown(entry) ? entry.initresult : undefined,
             init: seat.role === "dm" ? entry.init : undefined,
             hidden: entry.hidden,
-            owner: owner(entry),
-            mine: seat.role === "player" && owner(entry) === seat.name,
+            owner: entryOwner,
+            mine: seat.role === "player" && entryOwner === seat.name,
             health: status,
             ...(bar !== undefined ? { bar } : {}),
             ...(entry.delayed ? { delayed: true } : {}),
-            ...(entry.reacted && (seat.role === "dm" || owner(entry) === seat.name) ? { reacted: true } : {}),
+            ...(entry.reacted && (seat.role === "dm" || entryOwner === seat.name) ? { reacted: true } : {}),
             ...(seat.role === "dm" && entry.spent?.length ? { spent: entry.spent } : {}),
             ...(numbers ? { hp, wounds, ...(seat.role === "dm" || entry.faction === "friend" ? { ac } : {}), ...(temp ? { temp } : {}) } : {}),
             effects: entry.effects.filter((effect) => seat.role === "dm" || !effect.gmOnly).map(({ id, label, duration, targets, icon, source, total, paused, gmOnly, inactive, skip, apply, units }) => ({ id, label: aimedLabel(label, targets, seat), duration, ...(icon ? { icon } : {}), ...(source ? { source } : {}), ...(total ? { total } : {}), ...(paused ? { paused } : {}), ...(gmOnly ? { gmOnly } : {}), ...(inactive ? { inactive } : {}), ...(skip ? { skip } : {}), ...(apply ? { apply } : {}), ...(units ? { units } : {}) })),
-            targets: seat.role === "dm" || owner(entry) === seat.name ? entry.targets.filter((id) => shown.some((item) => item.id === id)) : [],
-            ...(five() ? { deathsaves: record(entry)?.type === "character" || numbers ? deathSaves(entry) : undefined } : {}),
+            targets: seat.role === "dm" || entryOwner === seat.name ? entry.targets.filter((id) => shownIds.has(id)) : [],
+            ...(five() ? { deathsaves: isChar || numbers ? deathSaves(entry) : undefined } : {}),
             // A ship: its weapons (and who mans them), Thrust, criticals.
-            ...(record(entry)?.type === "starship" ? { ship: shipView(record(entry), seat) } : {}),
+            ...(rec?.type === "starship" ? { ship: shipView(rec, seat) } : {}),
             // 2E: the level a cleric (or a paladin from 3rd) turns undead at.
-            ...(d2e() && r2e && record(entry)?.type === "character" && r2e.turnLevel(r2e.derive(record(entry).data)) > 0 ? { turns: r2e.turnLevel(r2e.derive(record(entry).data)) } : {}),
+            ...(d2eTurns > 0 ? { turns: d2eTurns } : {}),
             // Ironsworn: a foe's rank and progress; a character's initiative (in control) and momentum.
-            ...(ironOn() ? { iron: record(entry)?.type === "character" ? { control: Boolean(record(entry).data?.control), momentum: num(record(entry).data?.momentum, 0), health: num(record(entry).data?.meters?.health, 0), spirit: num(record(entry).data?.meters?.spirit, 0) } : { ...(entry.iron ?? { rank: "dangerous", ticks: 0 }), harm: ["troublesome", "dangerous", "formidable", "extreme", "epic"].indexOf(entry.iron?.rank ?? "dangerous") + 1 } } : {}),
-            ...(cairnOn() && (numbers || seat.role === "dm") ? { cairn: { ...cairnStr(entry), detachment: record(entry)?.type !== "character" && rc ? rc.npcStats(record(entry)?.data ?? {}).detachment : 0, lostTurn: entry.lostTurn } } : {}),
+            ...(ironOn() ? { iron: isChar ? { control: Boolean(rec.data?.control), momentum: num(rec.data?.momentum, 0), health: num(rec.data?.meters?.health, 0), spirit: num(rec.data?.meters?.spirit, 0) } : { ...(entry.iron ?? { rank: "dangerous", ticks: 0 }), harm: ["troublesome", "dangerous", "formidable", "extreme", "epic"].indexOf(entry.iron?.rank ?? "dangerous") + 1 } } : {}),
+            ...(cairnOn() && (numbers || seat.role === "dm") ? { cairn: { ...cairnStr(entry), detachment: !isChar && rc ? rc.npcStats(rec?.data ?? {}).detachment : 0, lostTurn: entry.lostTurn } } : {}),
             // Basic Fantasy: a Cleric turns undead at its level; a monster's morale (the GM's).
-            ...(dbf() && rbf && record(entry)?.type === "character" && num(rbf.derive(record(entry).data).turn, 0) > 0 ? { turns: num(rbf.derive(record(entry).data).turn, 0) } : {}),
-            ...(dbf() && rbf && seat.role === "dm" && record(entry)?.type === "npc" ? { morale: rbf.npcStats(record(entry).data).morale } : {}),
+            ...(bfTurns > 0 ? { turns: bfTurns } : {}),
+            ...(bfNpc ? { morale: bfNpc.morale } : {}),
             // A game defined by its books: the same, from its classes' turning rows and its monsters' lines.
-            ...(pg() && rpg && record(entry)?.type === "character" && num(ob().derive(record(entry).data).turn, 0) > 0 ? { turns: num(ob().derive(record(entry).data).turn, 0), className: ob().derive(record(entry).data).className } : {}),
-            ...(pg() && rpg && seat.role === "dm" && record(entry)?.type === "npc" ? { morale: ob().npcStats(record(entry).data).morale } : {}),
+            ...(pgTurns > 0 ? { turns: pgTurns, className: pgDerived.className } : {}),
+            ...(pgNpc ? { morale: pgNpc.morale } : {}),
             // Fate: stress boxes, consequences, a hit to absorb, taken out or conceded.
             ...(fateOn() ? { fate: fc.view(entry, seat) } : {}),
             attacks:
-              fateOn() && seat.role === "dm" && record(entry)?.type === "npc"
+              fateOn() && seat.role === "dm" && isNpc
                 ? fc.attacksFor(entry)
-                : cairnOn() && seat.role === "dm" && record(entry)?.type === "npc" && rc
-                ? rc.npcStats(record(entry).data).attacks.map((attack) => ({ key: attack.key, name: attack.name, bonus: 0, damage: `${attack.damage}${attack.blast ? " blast" : ""}${attack.ignoresarmor ? " ignores armor" : ""}` }))
-                : dbf() && seat.role === "dm" && record(entry)?.type === "npc" && rbf
-                ? rbf.npcStats(record(entry).data).attacks.map((attack, index) => ({ key: String(index), name: attack.name, bonus: attack.bonus, damage: attack.damage }))
-                : pg() && seat.role === "dm" && record(entry)?.type === "npc" && rpg
-                ? ob().npcStats(record(entry).data).attacks.map((attack, index) => ({ key: String(index), name: attack.name, bonus: attack.bonus, damage: attack.damage }))
-                : mgtOn() && seat.role === "dm" && record(entry)?.type === "npc" && rm
-                ? rm.npcStats(record(entry).data).attacks.map((attack, index) => ({ key: String(index), name: attack.name, bonus: attack.bonus, damage: `${attack.damage}${attack.ap ? ` AP ${attack.ap}` : ""}` }))
-                : d2e() && seat.role === "dm" && record(entry)?.type === "npc" && r2e
+                : cairnOn() && seat.role === "dm" && isNpc && rc
+                ? rc.npcStats(rec.data).attacks.map((attack) => ({ key: attack.key, name: attack.name, bonus: 0, damage: `${attack.damage}${attack.blast ? " blast" : ""}${attack.ignoresarmor ? " ignores armor" : ""}` }))
+                : bfNpc
+                ? bfNpc.attacks.map((attack, index) => ({ key: String(index), name: attack.name, bonus: attack.bonus, damage: attack.damage }))
+                : pgNpc
+                ? pgNpc.attacks.map((attack, index) => ({ key: String(index), name: attack.name, bonus: attack.bonus, damage: attack.damage }))
+                : mgtOn() && seat.role === "dm" && isNpc && rm
+                ? rm.npcStats(rec.data).attacks.map((attack, index) => ({ key: String(index), name: attack.name, bonus: attack.bonus, damage: `${attack.damage}${attack.ap ? ` AP ${attack.ap}` : ""}` }))
+                : d2e() && seat.role === "dm" && isNpc && r2e
                 ? (() => {
-                    const stats = r2e.npcStats(record(entry).data);
+                    const stats = r2e.npcStats(rec.data);
                     return stats.attacks.map((attack, index) => ({ key: String(index), name: attack.name, bonus: attack.tohit, thaco: stats.thaco, damage: `${attack.damage}${attack.damagelarge && attack.damagelarge !== attack.damage ? ` / ${attack.damagelarge} L` : ""}` }));
                   })()
                 : d35() && seat.role === "dm" && record(entry)?.type === "npc" && r35

@@ -232,6 +232,9 @@ function drawTrebleClef(ctx: CanvasRenderingContext2D, x: number, y: number, sca
   ctx.restore();
 }
 
+const BUMP_THEMES = new Set<GildedTheme>(["gilded", "dragonhide", "bone", "magma", "leviathan", "monster", "goblin", "traveller"]);
+const MAX_GILDED_CACHE = 64;
+
 function paintBody(theme: GildedTheme, color: string) {
   const size = 512;
   const albedo = document.createElement("canvas");
@@ -864,19 +867,33 @@ function paintBody(theme: GildedTheme, color: string) {
 
   const maps: { map?: THREE.CanvasTexture; bumpMap?: THREE.CanvasTexture; emissiveMap?: THREE.CanvasTexture } = {
     map: makeTexture(albedo, true),
-    bumpMap: makeTexture(bump),
   };
+  if (BUMP_THEMES.has(theme)) maps.bumpMap = makeTexture(bump);
   if (paintedGlow) maps.emissiveMap = makeTexture(glow, true);
   return maps;
 }
 
-// The theme"s own body: its albedo, bump and glow, made once per colour.
+// The theme"s own body: its albedo, bump and glow, made once per colour (bounded LRU).
 export function gildedMaps(theme: GildedTheme, color: string) {
   const key = `${theme}|${color}`;
   const cached = textureCache.get(key);
-  if (cached) return cached;
+  if (cached) {
+    textureCache.delete(key);
+    textureCache.set(key, cached);
+    return cached;
+  }
   const maps = paintBody(theme, color);
   textureCache.set(key, maps);
+  if (textureCache.size > MAX_GILDED_CACHE) {
+    const oldestKey = textureCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      const oldest = textureCache.get(oldestKey);
+      oldest?.map?.dispose();
+      oldest?.bumpMap?.dispose();
+      oldest?.emissiveMap?.dispose();
+      textureCache.delete(oldestKey);
+    }
+  }
   return maps;
 }
 

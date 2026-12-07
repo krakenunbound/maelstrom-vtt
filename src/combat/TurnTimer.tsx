@@ -10,13 +10,17 @@ export function secondsLeft(timer: Timer | undefined, now = Date.now()) {
 // The turn timer's ring: the time left of the active creature's turn, counting down; "Time" at zero.
 // The host sends it with the tracker (electron/tableServer.cjs turnTimerState), the same on every seat.
 export function TurnTimer({ timer, className = "" }: { timer: Timer | undefined; className?: string }) {
-  const [now, setNow] = useState(Date.now());
-  const left = secondsLeft(timer, now);
+  const [left, setLeft] = useState<number | null>(() => secondsLeft(timer));
   useEffect(() => {
-    if (left === null || left <= 0) return;
-    const tick = window.setInterval(() => setNow(Date.now()), 250);
+    const next = secondsLeft(timer);
+    setLeft(next);
+    if (next === null || next <= 0) return;
+    const tick = window.setInterval(() => {
+      const value = secondsLeft(timer);
+      setLeft((prev) => (prev === value ? prev : value));
+    }, 250);
     return () => window.clearInterval(tick);
-  }, [timer?.endsAt, left === null || left <= 0]);
+  }, [timer?.endsAt]);
   if (!timer || left === null) return null;
   const share = Math.round((left / Math.max(1, timer.seconds)) * 100);
   const words = left > 0 ? `${left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : left}` : "Time";

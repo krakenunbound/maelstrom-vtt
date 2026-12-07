@@ -16,35 +16,18 @@ type SearchHit = {
 // campaign records, notes, books, and desktop windows.
 export function QuickSearch({ session }: { session: Session }) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const windows = useWindows();
-  const bookWindows = useBookWindows();
-  const gm = session.role === "dm";
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !event.altKey) {
         event.preventDefault();
-        setOpen((was) => {
-          const next = !was;
-          if (next) {
-            setQuery("");
-            setPicked(0);
-          }
-          return next;
-        });
+        setOpen((was) => !was);
       } else if (event.key === "Escape" && open) {
         event.preventDefault();
         setOpen(false);
       }
     };
-    const onTrigger = () => {
-      setQuery("");
-      setPicked(0);
-      setOpen(true);
-    };
+    const onTrigger = () => setOpen(true);
     window.addEventListener("keydown", onKey);
     window.addEventListener("kraken:quick-search", onTrigger);
     return () => {
@@ -53,9 +36,21 @@ export function QuickSearch({ session }: { session: Session }) {
     };
   }, [open]);
 
+  if (!open) return null;
+  return <QuickSearchDialog session={session} onClose={() => setOpen(false)} />;
+}
+
+function QuickSearchDialog({ session, onClose }: { session: Session; onClose: () => void }) {
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const windows = useWindows();
+  const bookWindows = useBookWindows();
+  const gm = session.role === "dm";
+
   useEffect(() => {
-    if (open) requestAnimationFrame(() => inputRef.current?.focus());
-  }, [open]);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, []);
 
   const items = useMemo<SearchHit[]>(() => {
     const list: SearchHit[] = [];
@@ -70,7 +65,7 @@ export function QuickSearch({ session }: { session: Session }) {
       { id: "win-dice", label: "Dice & Skins", kind: "dice", title: "Dice" },
       { id: "win-themes", label: "Themes", kind: "themes", title: "Themes" },
       { id: "win-settings", label: "Settings", kind: "settings", title: "Settings" },
-      { id: "win-log", label: "Session Log", kind: "sessionlog", title: "Session Log" },
+      { id: "win-log", label: "Session Log", kind: "sessionlog", title: "Session Log", gmOnly: true },
       { id: "win-effects", label: "Effects", kind: "effects", title: "Effects" },
       { id: "win-studio", label: "Map Studio", kind: "studio", title: "Map Studio", gmOnly: true },
       { id: "win-campaign", label: "Campaign Setup", kind: "campaign", title: "Campaign", gmOnly: true },
@@ -120,16 +115,14 @@ export function QuickSearch({ session }: { session: Session }) {
       .slice(0, 40);
   }, [items, query]);
 
-  if (!open) return null;
-
   const choose = (hit: SearchHit | undefined) => {
     if (!hit) return;
-    setOpen(false);
+    onClose();
     hit.open();
   };
 
   return (
-    <div className="quick-search-backdrop" role="presentation" onPointerDown={() => setOpen(false)}>
+    <div className="quick-search-backdrop" role="presentation" onPointerDown={onClose}>
       <div className="quick-search-modal" role="dialog" aria-label="Quick search" data-quick-search onPointerDown={(event) => event.stopPropagation()}>
         <div className="quick-search-head">
           <Icon name="search" size={16} />
@@ -150,7 +143,7 @@ export function QuickSearch({ session }: { session: Session }) {
               } else if (event.key === "ArrowUp") {
                 event.preventDefault();
                 setPicked((now) => (filtered.length ? (now - 1 + filtered.length) % filtered.length : 0));
-              } else if (event.key === "Enter") {
+              } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                 event.preventDefault();
                 choose(filtered[picked] ?? filtered[0]);
               }

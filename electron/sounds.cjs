@@ -68,6 +68,8 @@ const prettyName = (file) => path.basename(file, path.extname(file)).replace(/[_
 function createSoundLibrary({ folder, builtin = "", packs = "" }) {
   let index = null;
   let indexedAt = 0;
+  let byGroup = null;
+  let cachedPackTriggers = null;
 
   function scan() {
     if (index && Date.now() - indexedAt < 10000) return index;
@@ -103,7 +105,28 @@ function createSoundLibrary({ folder, builtin = "", packs = "" }) {
       }
     }
     walk(folder, folder, 0);
+    // Index every group and its ancestor prefixes once so pick() is O(1) instead of scanning all sounds.
+    const groups = new Map();
+    const pushGroup = (key, item) => {
+      let list = groups.get(key);
+      if (!list) {
+        list = [];
+        groups.set(key, list);
+      }
+      list.push(item);
+    };
+    for (const item of items.values()) {
+      const fullGroup = item.group ? `${item.kind}/${item.group}` : item.kind;
+      pushGroup(fullGroup, item);
+      let cut = fullGroup.lastIndexOf("/");
+      while (cut > 0) {
+        const parent = fullGroup.slice(0, cut);
+        pushGroup(parent, item);
+        cut = parent.lastIndexOf("/");
+      }
+    }
     index = items;
+    byGroup = groups;
     indexedAt = Date.now();
     return index;
   }
@@ -112,6 +135,8 @@ function createSoundLibrary({ folder, builtin = "", packs = "" }) {
     // Refresh (the GM's Folders window or Sound window): read the folder and sound packs again at the next look.
     forget() {
       index = null;
+      byGroup = null;
+      cachedPackTriggers = null;
       packTriggerCache.clear();
       require("./artPacks.cjs").forget?.();
     },
@@ -136,8 +161,8 @@ function createSoundLibrary({ folder, builtin = "", packs = "" }) {
       const wanted = String(idOrGroup ?? "").replace(/\/+$/, "");
       const all = scan();
       if (all.has(wanted)) return all.get(wanted);
-      const inside = [...all.values()].filter((item) => `${item.kind}/${item.group}` === wanted || `${item.kind}/${item.group}`.startsWith(`${wanted}/`));
-      return inside.length ? inside[Math.floor(Math.random() * inside.length)] : null;
+      const inside = byGroup?.get(wanted);
+      return inside?.length ? inside[Math.floor(Math.random() * inside.length)] : null;
     },
     // On disk ({ path, mime }) or inside a sound pack ({ pack, entry, mime }: artPacks.read gives its bytes).
     file(id) {
@@ -154,7 +179,12 @@ function createSoundLibrary({ folder, builtin = "", packs = "" }) {
             .map((pack) => ({ file: pack.file, ...pack.manifest, sounds: [...pack.entries.keys()].filter((name) => mimeOf(name)).length, credits: creditsOf(pack), triggers: triggersOf(pack).length }))
         : [],
     // The chat-trigger rules the packs carry, each named for its pack ({ ...trigger, id: "pack:<pack>:<id>", pack }).
-    packTriggers: () => (packs ? require("./artPacks.cjs").packsIn(packs, "sound-pack").flatMap(triggersOf) : []),
+    packTriggers: () => {
+      if (!packs) return [];
+      if (cachedPackTriggers) return cachedPackTriggers;
+      cachedPackTriggers = require("./artPacks.cjs").packsIn(packs, "sound-pack").flatMap(triggersOf);
+      return cachedPackTriggers;
+    },
     // A sound file from anywhere, copied into a kind and group.
     add(kind, group, name, bytes) {
       if (!KINDS.includes(kind)) throw new Error(`A sound is one of: ${KINDS.join(", ")}.`);

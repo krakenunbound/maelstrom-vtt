@@ -363,7 +363,11 @@ export function SettingsWindow({ session }: { session: Session }) {
     { id: "table", label: "Table & Tools", title: "Campaign folders, Map Studio art folders, Fantasy Grounds and Foundry data folders, export/import settings and logs", gmOnly: true },
     { id: "licenses", label: "Licenses", title: "Maelstrom VTT license, SRD 5.2.1 CC-BY-4.0 attribution, and open-licensed game credits" },
   ];
-  const visibleTabs = tabs.filter((item) => (item.show !== undefined ? item.show : !item.gmOnly || gm));
+  const visibleTabs = useMemo(
+    () => tabs.filter((item) => (item.show !== undefined ? item.show : !item.gmOnly || gm)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [gm, hasBookkeeping, hasGameOptions, hasHouseRules, hasPlayerManifestPanels],
+  );
   const activeTab: SettingsTab = visibleTabs.some((item) => item.id === tab) ? tab : "you";
 
   const searchItems = useMemo<SettingsSearchItem[]>(() => {

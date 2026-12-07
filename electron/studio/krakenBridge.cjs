@@ -132,7 +132,7 @@ function krakenLights(lights, origin) {
     ...(light.hidden ? { hidden: true } : {}),
     ...(Number.isFinite(Number(light.angle)) && Number(light.angle) > 0 && Number(light.angle) < 360 ? { angle: Number(light.angle), rotation: Number(light.rotation) || 0 } : {}),
     darkness: light.inverse === true,
-    ...(LIGHT_ANIMATIONS.has(light.animation) ? { animation: light.animation, speed: Math.min(1, Math.max(0, (Number(light.speed) || 50) / 100)) } : {}),
+    ...(LIGHT_ANIMATIONS.has(light.animation) ? { animation: light.animation, speed: Math.min(1, Math.max(0, (Number.isFinite(Number(light.speed)) ? Number(light.speed) : 50) / 100)) } : {}),
   }));
 }
 
@@ -165,7 +165,7 @@ function krakenFx(effects, origin) {
         type: TO_KRAKEN_FX[effect.type],
         intensity: Number(settings[INTENSITY[effect.type]] ?? 0.5),
         speed: Number(settings[SPEED[effect.type]] ?? 0.5),
-        direction: effect.type === "rain" || effect.type === "storm" ? Math.round(((Number(settings.RainDirection ?? 0.7) % 1) + 1) % 1 * 360) : 250,
+        ...(effect.type === "rain" || effect.type === "storm" ? { direction: Math.round(((Number(settings.RainDirection ?? 0.7) % 1) + 1) % 1 * 360) } : {}),
         mask: { use: hasMask, mode, polygons, ...(strokes.length ? { strokes } : {}), ...(Number.isFinite(Number(effect.mask?.soft)) ? { soft: Number(effect.mask.soft) } : {}) },
         shown: effect.visible !== false,
         players: effect.players !== false,

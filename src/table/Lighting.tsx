@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { MapLight, MapSeeing } from "../session/useSession";
 
 function points(polygon: number[] | null | undefined): string {
@@ -30,7 +31,7 @@ function sweepWedge(x: number, y: number, radius: number, angleDeg: number, rota
 // see in complete darkness "in shades of gray" (the map shows grey there,
 // colour only where real light falls); twilight vision sees colour under
 // starlight and torchlight, so night is like dusk and dim light is enough.
-export function Lighting({
+export const Lighting = memo(function Lighting({
   width,
   height,
   darkness,
@@ -150,20 +151,39 @@ export function Lighting({
             </radialGradient>
           </g>
         ))}
-        <filter id="night-grey" colorInterpolationFilters="sRGB">
-          <feColorMatrix type="saturate" values="0" />
-          <feComponentTransfer>
-            <feFuncR type="linear" slope="0.8" />
-            <feFuncG type="linear" slope="0.8" />
-            <feFuncB type="linear" slope="0.85" />
-          </feComponentTransfer>
-        </filter>
-        {darkInteriors.length > 0 && felt < 0.5 ? (
-          <clipPath id="dark-interiors-clip">
-            {darkInteriors.map((zone) => (
-              <polygon key={`grey-zone-${zone.id}`} points={points(zone.points)} />
-            ))}
-          </clipPath>
+        {image && seeing.length > 0 && (felt >= 0.5 || darkInteriors.length > 0) ? (
+          <>
+            <filter id="night-grey" colorInterpolationFilters="sRGB">
+              <feColorMatrix type="saturate" values="0" />
+              <feComponentTransfer>
+                <feFuncR type="linear" slope="0.8" />
+                <feFuncG type="linear" slope="0.8" />
+                <feFuncB type="linear" slope="0.85" />
+              </feComponentTransfer>
+            </filter>
+            {darkInteriors.length > 0 && felt < 0.5 ? (
+              <clipPath id="dark-interiors-clip">
+                {darkInteriors.map((zone) => (
+                  <polygon key={`grey-zone-${zone.id}`} points={points(zone.points)} />
+                ))}
+              </clipPath>
+            ) : null}
+            <mask id="night-grey-area" maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
+              <g clipPath={darkInteriors.length > 0 && felt < 0.5 ? "url(#dark-interiors-clip)" : undefined}>
+                {seeing.map((item, index) =>
+                  // Truesight and Devil's Sight see in colour; darkvision (and infravision) in shades of grey.
+                  item.colour ? null : (
+                    <circle key={`grey-${index}`} cx={item.x} cy={item.y} r={item.radiusPx} fill="#fff" clipPath={`url(#seeing-reach-${index})`} />
+                  ),
+                )}
+              </g>
+              {lights.map((light, index) => (
+                <g key={light.id} clipPath={hasInteriors && (light.id.startsWith("sun:") || light.id.startsWith("sunb:")) ? "url(#interiors-clip)" : undefined}>
+                  <g clipPath={`url(#light-reach-${index})`}>{lightShape(light, `url(#light-cut-${index})`)}</g>
+                </g>
+              ))}
+            </mask>
+          </>
         ) : null}
         {hasInteriors ? (
           <clipPath id="interiors-clip">
@@ -172,21 +192,6 @@ export function Lighting({
             ))}
           </clipPath>
         ) : null}
-        <mask id="night-grey-area" maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
-          <g clipPath={darkInteriors.length > 0 && felt < 0.5 ? "url(#dark-interiors-clip)" : undefined}>
-            {seeing.map((item, index) =>
-              // Truesight and Devil's Sight see in colour; darkvision (and infravision) in shades of grey.
-              item.colour ? null : (
-                <circle key={`grey-${index}`} cx={item.x} cy={item.y} r={item.radiusPx} fill="#fff" clipPath={`url(#seeing-reach-${index})`} />
-              ),
-            )}
-          </g>
-          {lights.map((light, index) => (
-            <g key={light.id} clipPath={hasInteriors && (light.id.startsWith("sun:") || light.id.startsWith("sunb:")) ? "url(#interiors-clip)" : undefined}>
-              <g clipPath={`url(#light-reach-${index})`}>{lightShape(light, `url(#light-cut-${index})`)}</g>
-            </g>
-          ))}
-        </mask>
         {areas.length ? (
           <clipPath id="ambient-areas">
             {areas.map((area, index) => (
@@ -258,4 +263,4 @@ export function Lighting({
       </g>
     </svg>
   );
-}
+});

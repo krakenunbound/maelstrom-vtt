@@ -92,6 +92,7 @@ function createCalendar({ saved, ruleset = "", onChange = () => undefined, onTim
 
   return {
     view,
+    clock: () => ({ id: state.id, year: state.year, day: state.day, hour: state.hour, minute: state.minute }),
     persisted: () => JSON.parse(JSON.stringify(state)),
     // The GM: another calendar; a date (year, day of the year), a time.
     set(patch, seat) {

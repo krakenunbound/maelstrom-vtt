@@ -108,10 +108,25 @@ function cleanPrefs(input, before, lookOf) {
       else if (typeof value === "string" && value.length <= 20000) ui[name] = value;
     }
     // At most 300 settings and about 400 KB a person: the newest kept.
-    let names = Object.keys(ui);
-    while (names.length > 300 || JSON.stringify(ui).length > 400000) {
-      delete ui[names[0]];
-      names = Object.keys(ui);
+    const names = Object.keys(ui);
+    let start = Math.max(0, names.length - 300);
+    for (let i = 0; i < start; i += 1) delete ui[names[i]];
+    // Track exact JSON serialized length incrementally (O(N)): `{}` (2) + entry lengths + (remaining - 1) commas.
+    let total = 0;
+    const lengths = [];
+    for (let i = start; i < names.length; i += 1) {
+      const k = names[i];
+      const len = JSON.stringify(k).length + 1 + JSON.stringify(ui[k]).length;
+      lengths.push(len);
+      total += len;
+    }
+    let drop = 0;
+    let remaining = lengths.length;
+    while (remaining > 0 && 1 + total + remaining > 400000) {
+      delete ui[names[start + drop]];
+      total -= lengths[drop];
+      drop += 1;
+      remaining -= 1;
     }
     out.ui = ui;
   }

@@ -286,23 +286,25 @@ async function giveItem(table, member, item, each, engine, game) {
   const source = item.item && typeof item.item === "object" ? { ...item.item, name: item.name } : { name: item.name };
   // The rules load first, then the sheet is read: nothing changed meanwhile is written over.
   const current = table.records.get(member.id).data;
+  const fateRules = current?.ruleset === "fate" ? await require("./fate.cjs").rulesFate() : null;
+  const ironRules = current?.ruleset === "ironsworn" ? await require("./ironsworn.cjs").rulesIron() : null;
   const astra = current?.ruleset === "astra" ? await require("./astra.cjs").rulesAstra() : current?.ruleset === "mgt2" ? await require("./mgt2.cjs").rulesMgt2() : current?.ruleset === "cairn" ? await require("./cairn.cjs").rulesCairn() : current?.ruleset === "forged" ? await require("./forged.cjs").rulesForged() : null;
-  const five = !astra && current?.ruleset === "bfrpg" ? await require("./bfrpg.cjs").rulesBf() : !astra && require("./dnd5e.cjs").is5e({ data: current }) ? await require("./dnd5e.cjs").rules5e() :!astra && require("./dnd35.cjs").is35({ data: current }) ? await require("./dnd35.cjs").rules35() : !astra && require("./adnd2e.cjs").is2e({ data: current }) ? await require("./adnd2e.cjs").rules2e() : null;
+  const packGameMod = !fateRules && !ironRules && !astra && require("./packGame.cjs").isPg({ data: current }) ? require("./packGame.cjs") : null;
+  const pgRules = packGameMod ? await packGameMod.rulesPg() : null;
+  const five = !fateRules && !ironRules && !astra && !pgRules && current?.ruleset === "bfrpg" ? await require("./bfrpg.cjs").rulesBf() : !fateRules && !ironRules && !astra && !pgRules && require("./dnd5e.cjs").is5e({ data: current }) ? await require("./dnd5e.cjs").rules5e() : !fateRules && !ironRules && !astra && !pgRules && require("./dnd35.cjs").is35({ data: current }) ? await require("./dnd35.cjs").rules35() : !fateRules && !ironRules && !astra && !pgRules && require("./adnd2e.cjs").is2e({ data: current }) ? await require("./adnd2e.cjs").rules2e() : null;
   const data = structuredClone(table.records.get(member.id).data);
-  if (current?.ruleset === "fate") {
+  if (fateRules) {
     // Fate has no gear lists: what the party finds is written into the character's extras (an aspect or a stunt to be, as the GM and player agree).
     const note = `${itemName(source)}${each > 1 ? ` (${each})` : ""}`;
     data.extras = `${String(data.extras ?? "").trim()}${String(data.extras ?? "").trim() ? "\n" : ""}${note}`.slice(0, 8000);
-    const fateRules = await require("./fate.cjs").rulesFate();
     table.records.update(member.id, { data: fateRules.derive(data) }, table.seat, { replace: true });
     return true;
   }
-  if (current?.ruleset === "ironsworn") {
+  if (ironRules) {
     // Ironsworn: something carried (an asset is bought with experience, not handed out).
-    const rules = await require("./ironsworn.cjs").rulesIron();
     const list = (data.inventorylist = data.inventorylist ?? {});
     list[engine.nextId(list)] = { name: item.name, count: each, carried: 1, ...(unidentified(source) ? { isidentified: 0, nonid_name: source.nonid_name ?? "", nonid_notes: source.nonid_notes ?? "" } : {}) };
-    table.records.update(member.id, { data: rules.derive(data) }, table.seat, { replace: true });
+    table.records.update(member.id, { data: ironRules.derive(data) }, table.seat, { replace: true });
     return true;
   }
   if (astra) {
@@ -312,13 +314,11 @@ async function giveItem(table, member, item, each, engine, game) {
     table.records.update(member.id, { data: astra.derive(data) }, table.seat, { replace: true });
     return true;
   }
-  if (require("./packGame.cjs").isPg({ data: current })) {
+  if (pgRules && packGameMod) {
     // A game defined by its books: the item into the pack (carried), the sheet worked out again with the books.
-    const packGame = require("./packGame.cjs");
-    const rules = await packGame.rulesPg();
     const list = (data.inventorylist = data.inventorylist ?? {});
     list[engine.nextId(list)] = { ...source, count: each, carried: 1 };
-    table.records.update(member.id, { data: rules.derive(data, packGame.libOf(table, packGame.gameOf({ data: current }))) }, table.seat, { replace: true });
+    table.records.update(member.id, { data: pgRules.derive(data, packGameMod.libOf(table, packGameMod.gameOf({ data: current }))) }, table.seat, { replace: true });
     return true;
   }
   if (five) {

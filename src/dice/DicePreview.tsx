@@ -69,6 +69,11 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
     let previous = performance.now();
     let flaredAt = 0;
     const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      if (element.ownerDocument.hidden) {
+        previous = now;
+        return;
+      }
       const dt = Math.min(0.05, (now - previous) / 1000);
       previous = now;
       const t = now / 1000;
@@ -85,7 +90,6 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
       }
       effects.update(dt);
       renderer.render(scene, camera);
-      frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => {
@@ -94,6 +98,7 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
       effects.dispose();
       lighting.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       pmrem.dispose();
       renderer.domElement.remove();
     };

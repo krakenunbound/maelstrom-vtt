@@ -266,10 +266,17 @@ export function SetupScreen({
   const shownName = (name: string) => (name === "D&D 5E" && ownGames && !ownGames.includes(name) ? "5e SRD" : name);
   const [gamesAsked, setGamesAsked] = useState(0);
   useEffect(() => {
-    const again = () => document.visibilityState === "visible" && setGamesAsked((count) => count + 1);
+    // focus and visibilitychange both fire together on Alt-Tab; coalesce into one refresh.
+    let timer = 0;
+    const again = () => {
+      if (document.visibilityState !== "visible") return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setGamesAsked((count) => count + 1), 150);
+    };
     window.addEventListener("focus", again);
     document.addEventListener("visibilitychange", again);
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener("focus", again);
       document.removeEventListener("visibilitychange", again);
     };

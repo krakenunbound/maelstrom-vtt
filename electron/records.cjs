@@ -235,17 +235,36 @@ const RESERVED_NAMES = new Set(["gm", "dm", "agent", "combat", "map", "table", "
 function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = () => false } = {}) {
   const sees = (record, seat) => canSee(record, seat) || (seat?.role !== "dm" && alsoSeen(record, seat));
   const records = new Map();
+  const byType = new Map();
+  const bySource = new Map();
+  const indexUpsert = (record, before = null) => {
+    if (before && before.type !== record.type) byType.get(before.type)?.delete(before.id);
+    let t = byType.get(record.type);
+    if (!t) byType.set(record.type, (t = new Map()));
+    t.set(record.id, record);
+    if (before && before.source !== record.source) bySource.get(before.source)?.delete(before.id);
+    let s = bySource.get(record.source);
+    if (!s) bySource.set(record.source, (s = new Map()));
+    s.set(record.id, record);
+  };
+  const indexRemove = (record) => {
+    if (!record) return;
+    byType.get(record.type)?.delete(record.id);
+    bySource.get(record.source)?.delete(record.id);
+  };
   const listeners = new Set();
   for (const value of Array.isArray(saved) ? saved : []) {
     const record = asRecord(value);
     if (record) records.set(record.id, record);
   }
+  for (const record of records.values()) indexUpsert(record);
 
   // change: { kind: "upsert" | "delete", record, before }
-  // The real names of unidentified items, worked out again after any change (records.cjs viewFor).
+  // The real names of unidentified items, worked out again only when an item-holding campaign record changes.
   let namesCache = null;
+  const affectsNames = (record) => Boolean(record && !record.source && MAY_HOLD_ITEMS.has(record.type));
   function emit(change) {
-    namesCache = null;
+    if (affectsNames(change.record) || affectsNames(change.before)) namesCache = null;
     onChange(change);
     for (const listener of listeners) listener(change);
   }
@@ -279,14 +298,26 @@ function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = 
     list({ type, owner, name, source, seat } = {}) {
       const wantType = type ? String(type).toLowerCase() : "";
       const wantName = name ? String(name).toLowerCase() : "";
-      return [...records.values()].filter(
-        (record) =>
+      const typeMap = wantType ? byType.get(wantType) : null;
+      const sourceMap = source !== undefined ? bySource.get(source) : null;
+      if ((wantType && !typeMap) || (source !== undefined && !sourceMap)) return [];
+      const pool =
+        typeMap && sourceMap
+          ? typeMap.size <= sourceMap.size
+            ? typeMap.values()
+            : sourceMap.values()
+          : (typeMap ?? sourceMap ?? records).values();
+      const out = [];
+      for (const record of pool) {
+        if (
           (!seat || sees(record, seat)) &&
           (!wantType || record.type === wantType) &&
           (owner === undefined || record.owner === owner) &&
           (source === undefined || record.source === source) &&
-          (!wantName || record.name.toLowerCase().includes(wantName)),
-      );
+          (!wantName || record.name.toLowerCase().includes(wantName))
+        ) out.push(record);
+      }
+      return out;
     },
 
     get(id, seat) {
@@ -326,6 +357,7 @@ function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = 
         updatedAt: Date.now(),
       };
       records.set(id, record);
+      indexUpsert(record);
       emit({ kind: "upsert", record, before: null });
       return record;
     },
@@ -360,6 +392,7 @@ function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = 
       }
       next.updatedAt = Date.now();
       records.set(next.id, next);
+      indexUpsert(next, before);
       emit({ kind: "upsert", record: next, before });
       return next;
     },
@@ -380,6 +413,7 @@ function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = 
       const before = must(id);
       if (!canEdit(before, seat)) throw new Error("You cannot delete that record.");
       records.delete(before.id);
+      indexRemove(before);
       emit({ kind: "delete", record: before, before });
       return before;
     },

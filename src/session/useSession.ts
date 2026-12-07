@@ -661,6 +661,8 @@ export function useSession() {
   const opWaits = useRef(new Map<number, { resolve: (id: string, payload?: unknown) => void; reject: (error: Error) => void }>());
   const opCounter = useRef(0);
   const socketRef = useRef<WebSocket | null>(null);
+  const publishSeqRef = useRef({ table: 0, prep: 0 });
+  const publishCommitRef = useRef<Promise<void>>(Promise.resolve());
   const generation = useRef(0);
   const roleRef = useRef(role);
   const playersRef = useRef(players);
@@ -1293,23 +1295,29 @@ export function useSession() {
     if (roleRef.current !== "dm" || !socket || socket.readyState !== WebSocket.OPEN) {
       throw new Error("The table is not hosting.");
     }
-    if (window.kraken) {
+    const lane = options.prep ? "prep" : "table";
+    const seq = (publishSeqRef.current[lane] += 1);
+    const isStale = () => publishSeqRef.current[lane] !== seq || socketRef.current !== socket || socket.readyState !== WebSocket.OPEN;
+
+    // Fetch all scene artwork, token art, and tile decals before committing any host state,
+    // so overlapping scene switches never pair one scene's picture with another scene's walls/tokens.
+    let sceneImage: { bytes: ArrayBuffer; mime: string } | null = null;
+    if (window.kraken && !options.prep) {
       try {
-        // The players' picture stays the table's while the GM works on another image.
-        if (options.prep) {
-          /* the GM's window draws its own picture */
-        } else if (scene.imageUrl) {
+        if (scene.imageUrl) {
           const response = await fetch(scene.imageUrl);
           if (!response.ok) throw new Error("Could not read the map image.");
           const bytes = await response.arrayBuffer();
           const mime = response.headers.get("content-type")?.split(";")[0] || "image/jpeg";
-          await window.kraken.setSceneImage(bytes, mime);
+          sceneImage = { bytes, mime };
         } else {
-          await window.kraken.setSceneImage(new ArrayBuffer(0), "");
+          sceneImage = { bytes: new ArrayBuffer(0), mime: "" };
         }
       } catch (caught) {
+        if (isStale()) return;
         throw new Error(plainError(caught, "Could not share the map image."));
       }
+      if (isStale()) return;
     }
     const tokens = scene.tokens.map((token) => ({
       id: token.id,
@@ -1321,19 +1329,22 @@ export function useSession() {
       disposition: token.disposition,
       hidden: token.hidden,
     }));
+    const art: { id: string; bytes: ArrayBuffer; mime: string }[] = [];
+    let artReady = false;
     if (window.kraken) {
       try {
-        const art: { id: string; bytes: ArrayBuffer; mime: string }[] = [];
         for (const token of scene.tokens) {
           if (!token.imageUrl) continue;
           const response = await fetch(token.imageUrl);
+          if (isStale()) return;
           if (response.ok) art.push({ id: token.id, bytes: await response.arrayBuffer(), mime: response.headers.get("content-type")?.split(";")[0] || "image/png" });
+          if (isStale()) return;
         }
-        // The image window's tokens join the table's pictures; they do not replace them.
-        await window.kraken.setTokenArt(art, options.prep === true);
+        artReady = true;
       } catch {
         /* Token pictures are optional: players then see initials. */
       }
+      if (isStale()) return;
     }
     // A bundle's tiles: their pictures into the tile library, then placed by the host (once per scene).
     const tiles: Record<string, unknown>[] = [];
@@ -1342,43 +1353,69 @@ export function useSession() {
         if (!tile.image) continue;
         try {
           const made = await window.kraken.addDecal(tile.src.split("/").pop() || "tile.webp", tile.image, "tile");
+          if (isStale()) return;
           const { image: _image, src: _src, ...rest } = tile;
           tiles.push({ ...rest, src: made.id });
         } catch {
           /* a picture the library refuses is left off */
         }
       }
+      if (isStale()) return;
     }
-    socket.send(
-      JSON.stringify({
-        type: "scene",
-        ...(options.prep ? { prep: true } : {}),
-        scene: {
-          ...(tiles.length ? { tiles } : {}),
-          id: scene.id,
-          name: scene.name,
-          width: scene.width,
-          height: scene.height,
-          padding: scene.padding,
-          backgroundColor: scene.backgroundColor,
-          grid: scene.grid,
-          offsetX: scene.offsetX,
-          offsetY: scene.offsetY,
-          scaleX: scene.scaleX,
-          scaleY: scene.scaleY,
-          anchorX: scene.anchorX,
-          anchorY: scene.anchorY,
-          fit: scene.fit,
-          lights: scene.lights,
-          darkness: scene.darkness,
-          ...(scene.ambient ? { ambient: scene.ambient } : {}),
-          tokens,
-          walls: scene.walls,
-          // A bundle's regions (traps, difficult terrain, teleports): the host keeps them, never a player.
-          regions: scene.regions,
-        },
-      }),
-    );
+
+    const commit = publishCommitRef.current.then(async () => {
+      if (isStale()) return;
+      if (window.kraken) {
+        if (sceneImage) {
+          try {
+            await window.kraken.setSceneImage(sceneImage.bytes, sceneImage.mime);
+          } catch (caught) {
+            throw new Error(plainError(caught, "Could not share the map image."));
+          }
+        }
+        if (artReady) {
+          try {
+            // The image window's tokens join the table's pictures; they do not replace them.
+            await window.kraken.setTokenArt(art, options.prep === true);
+          } catch {
+            /* Token pictures are optional: players then see initials. */
+          }
+        }
+      }
+      if (socketRef.current !== socket || socket.readyState !== WebSocket.OPEN) return;
+      socket.send(
+        JSON.stringify({
+          type: "scene",
+          ...(options.prep ? { prep: true } : {}),
+          scene: {
+            ...(tiles.length ? { tiles } : {}),
+            id: scene.id,
+            name: scene.name,
+            width: scene.width,
+            height: scene.height,
+            padding: scene.padding,
+            backgroundColor: scene.backgroundColor,
+            grid: scene.grid,
+            offsetX: scene.offsetX,
+            offsetY: scene.offsetY,
+            scaleX: scene.scaleX,
+            scaleY: scene.scaleY,
+            anchorX: scene.anchorX,
+            anchorY: scene.anchorY,
+            fit: scene.fit,
+            lights: scene.lights,
+            darkness: scene.darkness,
+            ...(scene.ambient ? { ambient: scene.ambient } : {}),
+            tokens,
+            walls: scene.walls,
+            // A bundle's regions (traps, difficult terrain, teleports): the host keeps them, never a player.
+            regions: scene.regions,
+          },
+        }),
+      );
+    });
+    publishCommitRef.current = commit.catch(() => undefined);
+    await commit;
   }, []);
 
   // tag comes back on the roll in chat, so a caller can wait for its own roll.
@@ -1877,6 +1914,7 @@ export function useSession() {
     };
   }, [publish, sendChat, moveToken, placeToken, setDoor, roll, op]);
 
+  const clearTemplateAsk = useCallback(() => setTemplateAsk(null), []);
   return {
     options,
     setTableOptions,
@@ -1941,7 +1979,7 @@ export function useSession() {
     notice,
     // An area spell waiting for its template (the map places it, or Escape cancels).
     templateAsk,
-    clearTemplateAsk: () => setTemplateAsk(null),
+    clearTemplateAsk,
     chat,
     records,
     error,

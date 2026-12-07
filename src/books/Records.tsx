@@ -290,9 +290,11 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
   for (const row of picked.slice(0, LIMIT)) {
     const head = groupBy === "group" ? groupOf(row.record) || "Uncategorized" : groupBy === "type" ? row.category || row.book : row.book;
     const sub = groupBy === "group" ? "" : groupBy === "type" ? (row.category ? row.sub : "") : row.category;
-    const inHead = groups.get(head) ?? new Map<string, TableRecord[]>();
-    inHead.set(sub, [...(inHead.get(sub) ?? []), row.record]);
-    groups.set(head, inHead);
+    let inHead = groups.get(head);
+    if (!inHead) groups.set(head, (inHead = new Map<string, TableRecord[]>()));
+    let list = inHead.get(sub);
+    if (!list) inHead.set(sub, (list = []));
+    list.push(row.record);
   }
   for (const [head, subs] of groups) groups.set(head, new Map([...subs].sort((a, b) => (a[0] === "" ? -1 : b[0] === "" ? 1 : groupBy === "book" ? categoryOrder(a[0], b[0]) : a[0].localeCompare(b[0])))));
   const books = [...groups.keys()].sort((a, b) => (groupBy === "type" ? categoryOrder(a, b) : a === "Campaign" ? -1 : b === "Campaign" ? 1 : a.localeCompare(b)));

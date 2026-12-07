@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { memo, useId, useLayoutEffect, useRef, useState } from "react";
 
 type Fog = { width: number; height: number; softness: number; explored: number[][]; vision: number[][] };
 
@@ -140,7 +140,7 @@ function FogFallback({ width, height, softness, explored, vision }: Fog) {
 }
 
 // The host supplies both sets of polygons. This layer only composites them.
-export function FogOfWar({ width, height, softness, explored, vision }: Fog) {
+export const FogOfWar = memo(function FogOfWar({ width, height, softness, explored, vision }: Fog) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const gpu = useRef<Awaited<ReturnType<typeof createFogRenderer>>>(null);
   const latest = useRef<Fog>({ width, height, softness, explored, vision });
@@ -188,4 +188,4 @@ export function FogOfWar({ width, height, softness, explored, vision }: Fog) {
       {api ? null : <FogFallback {...{ width, height, softness, explored, vision }} />}
     </>
   );
-}
+});
