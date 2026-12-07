@@ -4,9 +4,15 @@ What changed in each release of Maelstrom VTT (called Kraken VTT until alpha.92)
 [Releases](https://github.com/krakenunbound/maelstrom-vtt/releases) page. The
 full log of the work is in [PLAN.md](PLAN.md).
 
-## Next
+## 1.1.1: Per-Ruleset Themes, Traveller 2E, Portable Dice & Stability Pass
 
-Portable dice packs can set a different body colour for each die shape using `dieColors` in `dice.json`. The picker, tray and rolls use the same palette, including separate colours for percentile units and tens. Packs without this field retain their existing appearance. See [the dice pack guide](skills/dice-set/SKILL.md) for the supported keys and an example.
+Per-ruleset tabletop themes with matching dice and art, expanded Traveller 2E character creation and book integration, next-gen portable 3D dice packs, live asset refresh, and a major security, bug-fix, and performance optimization pass.
+
+- **Per-Ruleset Tabletop Themes & New Sci-Fi Art:** Brand-new campaigns now automatically launch with a matching theme, background decal, dice tower, GM icon, and turn chime tailored to their game (**Dry Parchment** + *1977 Boxed Set* / *1981 White Crayon* for classic D&D & AD&D 2E, **Dungeon Stone** + *Rune Steel* for 3.5E, **Wizard's Sanctum** + *Rose Window* for 5E, **Starship HUD** + *Galaxy Trails* for Traveller & Sci-Fi, **Gothic Horror** + *Abyssal Bronze* for Horror). **Settings → Themes** adds one-click **`Match <Game>`** with an **`Also switch dice`** toggle, while every GM override sticks permanently across restarts (including switching back to **Maelstrom**). Added the new **Jump Core** Sci-Fi dice tower, **Star Navigator** Sci-Fi GM icon, and gentle general & Sci-Fi turn/round-start chimes.
+- **Traveller 2E Character Wizard, Books & Starships:** Wired active Traveller rulebooks (Core, Central Supply Catalogue, High Guard, and adventures) directly into the Traveller Character Wizard, NPC sheets, and the **Starships** window. Added live rollable Career Skill, Event, Mishap, Life Event, Unusual Event, Pre-Career, Injury, Ageing, Draft, and Mustering Out tables directly inside the wizard; fixed premature tab checkmarks; removed cramped scrollbars across all character creation wizards; and fixed duplicate weapon summaries on Fantasy Grounds Traveller NPCs.
+- **Next-Gen Portable 3D Dice Packs:** Dice packs (`.kpack`) now support per-die body colours (`dieColors` for d4–d100 including separate percentile tens/units), real translucent crystal glass with 3D glass inclusions, portable max-face emblems, 7 bespoke class roll effects, and a live **Refresh dice** button that broadcasts pack reloads to every player without restarting.
+- **Live Asset Refresh & Frameless Popout Windows:** Added live **Refresh** controls across every folder-backed asset system (books, decals, wallpapers, GM icons, dice towers, tiles, sounds, and dice packs). Unified popped-out OS windows onto a single frameless Maelstrom title bar, fixed popout window size drift under UI scaling, and kept Settings compact.
+- **Security, Relay & Bug-Fix Pass:** Locked active unlisted Maelstrom Cloud Relay tables to the host key with request/connection caps; resolved security, relay, tabletop, audio, calendar, book search, Foundry importer, sound pack maker, and Map Studio play-mode bugs; and landed Wave-1 & Wave-2 performance optimizations across geometry, rendering, book indexing, and state sync.
 
 ## 1.1.0: Maelstrom Cloud, Dynamic Lighting & Tabletop Polish
 
