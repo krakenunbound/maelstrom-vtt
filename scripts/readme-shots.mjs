@@ -128,6 +128,7 @@ try {
   const dd = await tool("kraken_campaign_create", { name: "The Empty Watchtower", ruleset: "Descending Darkness" });
   await tool("kraken_host", { campaignId: dd.id, port: 47461, password: "" });
   await page.waitForSelector("text=Hosting");
+  await page.locator('[data-action="getting-started-close"]').click().catch(() => {});
   const listed = await tool("kraken_books", { action: "list" });
   const ddBooks = (listed.books ?? listed).filter((item) => /Descending Darkness|Empty Watchtower/.test(item.title));
   for (const book of ddBooks) await tool("kraken_books", { action: "activate", book: book.id });
@@ -140,6 +141,7 @@ try {
   await seat.fill('input[name="account-password"]', "test-pass");
   await seat.click('button[type="submit"]');
   await seat.waitForSelector(".sidebar", { timeout: 20000 });
+  await seat.locator('[data-action="getting-started-close"]').click().catch(() => {});
   const brenna = await tool("kraken_build_character", { owner: "Ann", spec: { name: "Brenna Stoneward", species: "Dwarf", class: "Fighter", background: "Soldier", level: 2, alignment: "Lawful good", scores: { strength: 17, dexterity: 12, constitution: 14, intelligence: 8, wisdom: 13, charisma: 10 }, skills: ["Athletics", "Perception"], gear: [["Chain Mail", 1], ["Shield", 1], ["Warhammer", 1], ["Handaxe", 2], ["Torch", 5], ["Rations (1 day)", 5], ["Rope, Hempen (50 feet)", 1]], gold: 24, notes: "Served twenty years on the Iron Road watch. Owes Mother Hesk a favour, and means to pay it." } });
   const brennaId = brenna.id ?? brenna.record?.id ?? brenna.character?.id;
   const tomas = await tool("kraken_build_character", { spec: { name: "Tomas Vell", species: "Human", class: "Cleric", background: "Acolyte", level: 2, alignment: "Neutral good", scores: { strength: 12, dexterity: 10, constitution: 14, intelligence: 13, wisdom: 17, charisma: 14 }, skills: ["Medicine", "Religion"], spells: ["Sacred Ember", "Guiding Glimmer", "Mend Wounds", "Word of Rest"], gear: [["Mace", 1], ["Scale Mail", 1], ["Shield", 1], ["Torch", 3], ["Rations (1 day)", 5]], gold: 18, notes: "A young priest of the Lantern, sent to find out why Brother Aldous stopped writing." } });
@@ -399,6 +401,21 @@ try {
     await page.click('.window[data-window="map"] [data-action="map-editor"]');
   });
 
+  // Map Studio, Kraken's map maker (opened directly on the Crypt map, maximized so the full editor shows).
+  await scene("studio", async () => {
+    const openBtn = page.locator('.window[data-window="map"] button:has-text("Open in Map Studio")').first();
+    if (await openBtn.isVisible().catch(() => false)) {
+      await openBtn.click();
+    } else {
+      await tool("kraken_windows", { action: "open", kind: "studio" });
+    }
+    await settle(6000);
+    await page.locator('section.window[data-window="studio"] button[aria-label*="Maximize"]').first().click().catch(() => {});
+    await settle(3000);
+    await shot(page, "map-studio");
+    await tool("kraken_windows", { action: "close", kind: "studio" });
+  });
+
   // The desktop with no map up: the hex grid on black, the Kraken decal, the tower.
   await scene("desktop", async () => {
     const hex = (await tool("kraken_decal", { kind: "wallpaper", action: "list", search: "Hex Grid Slate" })).wallpapers[0];
@@ -406,14 +423,6 @@ try {
     await page.click('.window[data-window="map"] [aria-label^="Close"]').catch(() => undefined);
     await settle(3000);
     await shot(page, "desktop-hex");
-  });
-
-  // Map Studio, Kraken's map maker.
-  await scene("studio", async () => {
-    await tool("kraken_windows", { action: "open", kind: "studio" });
-    await settle(9000);
-    await shot(page, "map-studio");
-    await tool("kraken_windows", { action: "close", kind: "studio" });
   });
 
   // The party token: the Lantern Company's banner on the watchtower's yard, the party sheet beside it.
@@ -455,6 +464,7 @@ try {
   const aa = await tool("kraken_campaign_create", { name: "Salvage Rights", ruleset: "Apeira Astra" });
   await tool("kraken_host", { campaignId: aa.id, port: 47462, password: "" });
   await page.waitForSelector("text=Hosting");
+  await page.locator('[data-action="getting-started-close"]').click().catch(() => {});
   const aaList = await tool("kraken_books", { action: "list" });
   for (const book of (aaList.books ?? aaList).filter((item) => /Apeira|Salvage/.test(item.title))) await tool("kraken_books", { action: "activate", book: book.id });
   const rook = await tool("kraken_build_character", { spec: { name: "Rook Tamsin", origin: "Spacer", major: "Marine", minor: "Engineer", majorSkills: ["firearms", "melee", "athletics", "zerog"], minorSkills: ["mechanics", "engineering"], characteristics: { brawn: 9, reflex: 10, grit: 8, intellect: 7, training: 6, presence: 5 }, gear: [["Flak Vest", 1], ["Carbine", 1], ["Knife", 1], ["Medkit", 1], ["Mag Boots", 1], ["Breather Mask", 1], ["Comm Bead", 1]], notes: "Ten years in the Accord Marines, two since. Takes salvage jobs because nobody asks about the discharge." } });
