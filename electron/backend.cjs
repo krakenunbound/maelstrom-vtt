@@ -1279,13 +1279,26 @@ const calls = {
     await stopTable();
     const campaignId = typeof options?.campaignId === "string" ? options.campaignId : "";
     const saved = openCampaign(campaignId) ?? {};
-    // The GM's icon follows them: a campaign that has none yet takes the last one chosen.
-    const remembered = preferences().gmIcon;
-    if (typeof remembered === "string" && !(saved.options && "gmIcon" in saved.options)) saved.options = { ...(saved.options ?? {}), gmIcon: remembered };
     const dataFolder = fgDataFolder();
     const ruleset = campaigns.read(campaignFile()).find((item) => item.id === campaignId)?.ruleset ?? "";
     // The games the packs define, known before the table opens (a campaign of one plays it).
     packGames();
+    // Brand-new campaigns (never saved yet — no saved.options on disk) start with their ruleset's
+    // matching tabletop theme, decal, dice tower, and GM icon. Once a campaign has saved options,
+    // every GM change sticks across restarts and never reverts to the ruleset default.
+    if (!saved.options) {
+      const { rulesetFor } = require("../shared/rulesets/registry.mjs");
+      const { rulesetThemeProfile } = require("../shared/rulesetThemes.mjs");
+      const profile = rulesetThemeProfile(rulesetFor(ruleset)?.id ?? "", ruleset);
+      const nextOpts = { theme: profile.theme };
+      if (profile.decal === "kraken" || decals().has(profile.decal)) nextOpts.decal = profile.decal;
+      if (towers().has(profile.towerStyle)) nextOpts.towerStyle = profile.towerStyle;
+      if (gmIcons().has(profile.gmIcon)) nextOpts.gmIcon = profile.gmIcon;
+      saved.options = nextOpts;
+    }
+    // The GM's icon follows them when a campaign still has none.
+    const remembered = preferences().gmIcon;
+    if (typeof remembered === "string" && !(saved.options && "gmIcon" in saved.options)) saved.options = { ...(saved.options ?? {}), gmIcon: remembered };
     // The Session Log's archive: each sitting's chat in the campaign's folder (chat-logs/<session>.json).
     const logs = campaignId ? path.join(campaigns.folder(campaignFile(), campaignId), "chat-logs") : path.join(USER_DATA, "chat-logs");
     const archive = {

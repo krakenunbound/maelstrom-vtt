@@ -1831,7 +1831,7 @@ textarea.cc-field.tall { min-height: 220px; }
 .ccw .ccw-pick-name { padding: 2px 4px; text-align: left; background: transparent; border: none; font-weight: 700; }
 .ccw .ccw-pick-name:hover { text-decoration: underline; background: transparent; }
 .ccw-pick-source { color: var(--muted); font-size: 0.78rem; }
-.ccw-reading { grid-column: 1 / -1; margin: 2px 0 6px 36px; white-space: pre-wrap; line-height: 1.4; font-size: 0.85rem; max-height: 260px; overflow: auto; }
+.ccw-reading { grid-column: 1 / -1; margin: 2px 0 6px 36px; white-space: pre-wrap; line-height: 1.4; font-size: 0.85rem; }
 .ccw-chosen { display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: start; gap: 12px; padding: 8px 10px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--panel-edge); border-radius: 4px; }
 .ccw-portrait { width: 170px; height: 220px; object-fit: contain; object-position: center; padding: 4px; box-sizing: border-box; border: 2px solid var(--panel-edge); border-radius: 4px; background: var(--field); }
 .ccw-chosen-info p { margin: 3px 0; }
@@ -1918,7 +1918,7 @@ textarea.cc-field.tall { min-height: 220px; }
 .ccw-combo-card .ccw-card-title { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; }
 .ccw-combo-card .ccw-card-title button { padding: 1px 8px; font-size: 0.78rem; }
 .ccw-combo-rule { font-weight: 400; color: var(--muted); }
-.ccw-combo-list { margin-top: 8px; max-height: 320px; overflow: auto; }
+.ccw-combo-list { margin-top: 8px; }
 .ccw button[aria-pressed="true"] { background: var(--brass-soft); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.25); }
 /* The 5E character wizard (Wizard5e.tsx): FG 5E's wizard in the C&C wizard's look. */
 .w5-wizard .ccw-card-title { display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; text-align: left; background: transparent; border: none; }
@@ -2216,13 +2216,13 @@ textarea.cc-field.tall { min-height: 220px; }
 .sheet-5e .d5e-combat .five-add-class { justify-content: center; }
 .sheet-5e .d5e-combat .five-add-class select { max-width: 100%; min-width: 0; }
 .sheet-5e .d5e-combat .five-add-class button { white-space: nowrap; }
-.wizard-5e { display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow: auto; }
+.wizard-5e { display: flex; flex-direction: column; flex: 1; min-height: 0; box-sizing: border-box; gap: 8px; padding: 12px; overflow: auto; }
 .wizard-5e > * { flex-shrink: 0; }
 .wizard-5e[data-wizard="astra"] > header { position: sticky; top: -12px; z-index: 2; margin: -12px -12px 0; padding: 12px; background: var(--panel, #161b24); border-bottom: 1px solid var(--line, #2a3140); }
 .wizard-5e-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .wizard-5e-grid label, .wizard-5e-scores label { display: flex; flex-direction: column; gap: 3px; }
 .wizard-5e-scores { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.wizard-5e-skills, .wizard-5e-spells { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 10px; max-height: 220px; overflow: auto; }
+.wizard-5e-skills, .wizard-5e-spells { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 10px; }
 .ct-death-save { margin-left: 6px; font-size: 12px; }
 /* 5E's death saves: S and F, three boxes each, the d20 that rolls one beside them. */
 .sheet-5e .five-death-rows { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; }
@@ -2663,10 +2663,11 @@ textarea.cc-field.tall { min-height: 220px; }
 .ship-criticals .cc-field { width: 2.6rem; }
 
 /* Traveller's lifepath wizard. */
-.wizard-mgt2 .life-grid { display: grid; grid-template-columns: 1fr 260px; gap: 10px; min-height: 0; }
-.wizard-mgt2 .life-log { margin: 0; padding: 6px 8px 6px 26px; max-height: 300px; overflow: auto; font-size: 0.86rem; line-height: 1.35; background: rgba(0, 0, 0, 0.18); border-radius: 6px; }
+.wizard-mgt2 { overflow: hidden; }
+.wizard-mgt2 .life-grid { display: grid; grid-template-columns: 1fr 280px; gap: 12px; flex: 1; min-height: 0; }
+.wizard-mgt2 .life-log { margin: 0; padding: 6px 8px 6px 26px; flex: 1; min-height: 0; overflow: auto; font-size: 0.86rem; line-height: 1.35; background: rgba(0, 0, 0, 0.18); border-radius: 6px; }
 .wizard-mgt2 .life-log li.life-term { list-style: none; margin: 6px 0 2px -18px; font-weight: 700; color: var(--brass); }
-.wizard-mgt2 .life-summary { display: flex; flex-direction: column; gap: 6px; font-size: 0.86rem; }
+.wizard-mgt2 .life-summary { display: flex; flex-direction: column; gap: 6px; min-height: 0; font-size: 0.86rem; }
 .wizard-mgt2 .life-upp b { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.14em; font-size: 1.2rem; }
 .wizard-mgt2 .life-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 8px; }
 .wizard-mgt2 .life-skills { list-style: none; margin: 0; padding: 0; columns: 2; font-size: 0.8rem; }
@@ -2675,18 +2676,28 @@ textarea.cc-field.tall { min-height: 220px; }
 .wizard-mgt2 .life-tables { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; }
 .wizard-mgt2 .life-tables ol { margin: 2px 0 0; padding-left: 18px; }
 .wizard-mgt2 .life-careers-pick { display: grid; grid-template-columns: 220px 1fr; gap: 10px; }
-.wizard-mgt2 .life-career-list { display: flex; flex-direction: column; gap: 3px; max-height: 300px; overflow: auto; }
+.wizard-mgt2 .life-career-list { display: flex; flex-direction: column; gap: 3px; }
 .wizard-mgt2 .life-career-list button { text-align: left; display: flex; justify-content: space-between; padding: 4px 8px; }
 .wizard-mgt2 .life-career-list button.active { border-color: var(--brass); }
 .wizard-mgt2 .life-assignments { display: flex; flex-direction: column; gap: 6px; }
 .wizard-mgt2 .life-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
 .wizard-mgt2 .life-tabs .alert { border-color: #c79a3b; }
-.wizard-mgt2 .life-page { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wizard-mgt2 .life-tabs .pending { opacity: 0.65; }
+.wizard-mgt2 .life-ref-tables { display: grid; gap: 10px; margin-top: 10px; }
+.wizard-mgt2 .life-ref-tables.multi { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.wizard-mgt2 .life-ref-card { background: rgba(8, 12, 18, 0.72); border: 1px solid var(--panel-edge); border-radius: 6px; padding: 6px 8px; }
+.wizard-mgt2 .life-ref-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; color: var(--brass); font-size: 0.84rem; }
+.wizard-mgt2 .life-ref-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; line-height: 1.35; }
+.wizard-mgt2 .life-ref-table th { text-align: left; color: var(--muted); font-weight: 600; padding: 2px 6px; border-bottom: 1px solid var(--line); }
+.wizard-mgt2 .life-ref-table td { padding: 3px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); vertical-align: top; }
+.wizard-mgt2 .life-ref-table td.roll { width: 1%; white-space: nowrap; font-weight: 700; color: var(--brass); text-align: center; }
+.wizard-mgt2 .life-ref-table tbody tr:nth-child(even) td { background: rgba(255, 255, 255, 0.025); }
+.wizard-mgt2 .life-page { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; overflow: auto; padding: 10px 12px; }
 .wizard-mgt2 .life-stats.big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .wizard-mgt2 .life-stats.big button.active { border-color: var(--brass); }
 .wizard-mgt2 .life-text { white-space: pre-wrap; font-family: inherit; font-size: 0.86rem; margin: 0; }
 .wizard-mgt2 .life-text.small { font-size: 0.78rem; }
-.wizard-mgt2 .life-shop { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+.wizard-mgt2 .life-shop { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .wizard-mgt2 .life-shop li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; align-items: center; }
 .wizard-mgt2 .life-warnings { color: #e0a24a; font-size: 0.85rem; }
 
@@ -3170,7 +3181,7 @@ label.set-row { cursor: pointer; }
 .wizard-5e-skills > label:hover, .wizard-5e-spells > label:hover { background: var(--raise-2); }
 .wizard-5e-skills > label:has(input:checked), .wizard-5e-spells > label:has(input:checked) { border-color: var(--brass-dim); background: var(--brass-soft); }
 .wizard-5e-skills, .wizard-5e-spells { gap: 4px 6px; }
-.wizard-5e .life-shop { list-style: none; margin: 0; padding: 4px; max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.wizard-5e .life-shop { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .wizard-5e .life-shop li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 6px; align-items: center; padding: 3px 6px; border-radius: var(--radius-sm); }
 .wizard-5e .life-shop li:nth-child(odd) { background: var(--raise); }
 .wizard-5e .life-shop li button { padding: 2px 10px; font-size: 0.84rem; }
@@ -3908,9 +3919,11 @@ label.set-row { cursor: pointer; }
    Theme Picker Cards (Settings > Look)
    ========================================================================== */
 .theme-picker-stack { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-.theme-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .theme-match-btn { font-size: 0.82rem; padding: 5px 12px; border-color: var(--brass-dim); color: var(--brass); background: var(--brass-soft); }
 .theme-match-btn:hover { border-color: var(--brass); }
+.theme-dice-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); cursor: pointer; user-select: none; }
+.theme-dice-toggle input { accent-color: var(--brass); margin: 0; }
 .theme-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; width: 100%; }
 .theme-card { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--raise); text-align: left; transition: border-color 0.14s, box-shadow 0.14s, background 0.14s; }
 .theme-card:hover { border-color: var(--brass-dim); background: var(--raise-2); }
@@ -3922,6 +3935,7 @@ label.set-row { cursor: pointer; }
 .theme-card-info strong { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; color: var(--text); }
 .theme-card-mode { font-style: normal; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 5px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
 .theme-card-info small { color: var(--muted); font-size: 0.74rem; line-height: 1.25; }
+.theme-card-dice { font-size: 0.7rem; color: var(--brass); opacity: 0.9; line-height: 1.2; margin-top: 1px; }
 
 /* ==========================================================================
    Full FG-Style Theme Visual Extensions:

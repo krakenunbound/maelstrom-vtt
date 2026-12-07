@@ -638,10 +638,11 @@ export const sound = {
       once();
     });
   },
-  // Your turn has come (the combat tracker), on this screen only: a soft
-  // two-note chime, or a starship console's tone in the science-fiction games.
+  // Your turn has come (the combat tracker), on this screen only: a gentle
+  // bell chime, or a sci-fi console alert in science-fiction games / Starship HUD.
   yourTurn(ruleset = "") {
-    const scifi = ["Apeira Astra", "Traveller", "Starforged"].includes(ruleset);
+    const activeTheme = typeof document !== "undefined" ? document.documentElement.dataset.theme ?? "" : "";
+    const scifi = activeTheme === "iron" || /traveller|astra|starforged|star wars|stars without number|sci-fi|scifi|mothership|alien|cyberpunk/i.test(ruleset);
     void sound.play(`sfx/Effects/Turn/${scifi ? "turn-console" : "turn-chime"}.mp3`, "sfx");
   },
   // For tests and the Sound window: what is playing here.

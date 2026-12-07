@@ -133,8 +133,109 @@ const VIEW = String.raw`
   local chosen, allowed = W.getBackgroundCounts()
   local task = nil
   if S.task then
-    task = { title = S.task.title, text = S.task.text, options = {} }
+    task = { title = S.task.title, text = S.task.text, options = {}, tables = {} }
     for i, o in ipairs(S.task.options or {}) do task.options[i] = { label = o.label, tip = o.tip, disabled = o.disabled and true or false, roll = o.roll and { dice = o.roll.dice, mod = o.roll.mod, target = o.roll.target, desc = o.roll.desc } or nil } end
+    local function careerByName(cname)
+      if not cname then return nil end
+      for _, c in pairs(D.CAREERS) do if c.name == cname then return c end end
+      return nil
+    end
+    local curVisit = S.visits and S.visits[#S.visits] or nil
+    local curCareer = curVisit and D.CAREERS[curVisit.key] or nil
+    local function addTable(title, die, cols, rows)
+      if #rows > 0 then task.tables[#task.tables + 1] = { title = title, die = die or "", columns = cols, rows = rows } end
+    end
+    local function numberedRows(tbl, from, to)
+      local r = {}
+      if type(tbl) ~= "table" then return r end
+      for k = from, to do
+        local e = tbl[k]
+        if e ~= nil then
+          local txt = type(e) == "table" and (e.text or e.name or "") or tostring(e)
+          if txt ~= "" then r[#r + 1] = { tostring(k), txt } end
+        end
+      end
+      return r
+    end
+    local title = tostring(S.task.title or "")
+    local text = tostring(S.task.text or "")
+    if title == "Skills and Training" then
+      for _, o in ipairs(S.task.options or {}) do
+        if o.tip and o.tip ~= "" then
+          local rows = {}
+          for line in string.gmatch(o.tip, "[^\r\n]+") do
+            local r, v = line:match("^%s*(%d+)%s+(.+)$")
+            if r and v then rows[#rows + 1] = { r, v } end
+          end
+          local heading = tostring(o.label or ""):gsub("%s*%(1d6%).*$", "")
+          addTable(heading, "1D", { "1D", "Skill / Gain" }, rows)
+        end
+      end
+    elseif title:match(": choose an assignment$") then
+      local c = careerByName(title:match("^(.-): choose an assignment$")) or curCareer
+      if c and c.tables then
+        local function addSkillTbl(label, arr)
+          if type(arr) ~= "table" then return end
+          local rows = {}
+          for k = 1, 6 do if arr[k] then rows[#rows + 1] = { tostring(k), tostring(arr[k]) } end end
+          addTable(label, "1D", { "1D", "Skill / Gain" }, rows)
+        end
+        addSkillTbl("Personal Development", c.tables.personal)
+        addSkillTbl("Service Skills", c.tables.service)
+        for _, a in ipairs(c.assignments or {}) do addSkillTbl(a.name, c.tables[a.key]) end
+        if c.tables.advanced then addSkillTbl("Advanced Education (EDU " .. tostring(c.tables.advanced.min or 8) .. "+)", c.tables.advanced) end
+        if c.tables.officer then addSkillTbl("Officer", c.tables.officer) end
+      end
+    elseif title == "Event" then
+      local c = careerByName(text:match("Roll on the (.-) Events Table")) or curCareer
+      if c and c.events then addTable(c.name .. " Events Table", "2D", { "2D", "Event" }, numberedRows(c.events, 2, 12)) end
+    elseif title == "Mishap" then
+      local c = careerByName(text:match("Roll on the (.-) Mishap Table")) or curCareer
+      if c and c.mishaps then addTable(c.name .. " Mishap Table", "1D", { "1D", "Mishap" }, numberedRows(c.mishaps, 1, 6)) end
+    elseif title == "Life Event" then
+      addTable("Life Events Table", "2D", { "2D", "Life Event" }, numberedRows(D.LIFE_EVENTS, 2, 12))
+    elseif title == "Unusual Event" then
+      addTable("Unusual Events Table", "1D", { "1D", "Unusual Event" }, numberedRows(D.UNUSUAL, 1, 6))
+    elseif title == "Pre-career event" then
+      addTable("Pre-Career Events Table", "2D", { "2D", "Pre-Career Event" }, numberedRows(D.PRECAREER_EVENTS, 2, 12))
+    elseif title == "Ageing" then
+      local rows = numberedRows(D.AGEING, -6, 0)
+      rows[#rows + 1] = { "1+", "No ageing effect." }
+      addTable("Ageing Table (2D - total terms)", "2D", { "Total", "Effect" }, rows)
+    elseif title:match("^Mustering out: ") then
+      local c = careerByName(title:match("^Mustering out: (.-) %(")) or curCareer
+      if c and c.benefits then
+        local rows = {}
+        for k = 1, 7 do
+          local cash = c.benefits.cash and c.benefits.cash[k]
+          local other = c.benefits.other and c.benefits.other[k]
+          local cashStr = cash and ("Cr" .. tostring(cash)) or "—"
+          local otherStr = type(other) == "table" and (other.name or other.text or "") or (other and tostring(other) or "—")
+          if cash or other then rows[#rows + 1] = { tostring(k), cashStr, otherStr } end
+        end
+        addTable(c.name .. " Mustering Out Benefits", "1D", { "1D", "Cash", "Benefits" }, rows)
+      end
+    end
+    if title == "Injury" or text:find("Injury Table") then
+      addTable("Injury Table", "1D", { "1D", "Injury" }, numberedRows(D.INJURY, 1, 6))
+    end
+    local hasDraft = false
+    for _, o in ipairs(S.task.options or {}) do if tostring(o.label or ""):find("Draft") then hasDraft = true break end end
+    if hasDraft and D.DRAFT then
+      local rows = {}
+      for k = 1, 6 do
+        local d = D.DRAFT[k]
+        if d then
+          local c = D.CAREERS[d.career]
+          local label = c and c.name or tostring(d.career)
+          if d.assignment and c and c.assignments then
+            for _, a in ipairs(c.assignments) do if a.key == d.assignment then label = label .. " (" .. a.name .. ")" break end end
+          end
+          rows[#rows + 1] = { tostring(k), label }
+        end
+      end
+      addTable("Draft Table", "1D", { "1D", "Career" }, rows)
+    end
   end
   local benefits = {}
   for i, b in ipairs(S.benefits) do

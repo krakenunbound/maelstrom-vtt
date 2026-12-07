@@ -1,7 +1,8 @@
 import { tellUser } from "./Ask";
 import type { StudioSettings } from "../kraken";
 import { pickerPreview, usePreviewed, type PreviewKey } from "./pickerPreview";
-import { diceStore } from "../dice/diceStore";
+import { diceStore, type DiceLook } from "../dice/diceStore";
+import { dicePacks } from "../dice/dicePacks";
 import { DiceWindow, PALETTE } from "../dice/DiceWindow";
 import { TOWER_LOOKS, TowerArt, towerLook } from "./TowerArt";
 import { useEffect, useMemo, useState, useSyncExternalStore, type DragEvent, useRef } from "react";
@@ -21,7 +22,7 @@ import { choicesOf, gameOptionsFor, optionValue, type GameOption } from "../../s
 import { gameLanguages } from "../../shared/text/languages.mjs";
 import { GM } from "./gmTitle";
 import { agentCommands } from "./agentCommands";
-import { TABLE_THEMES, suggestedThemeForRuleset, themeInfoOf } from "./themes";
+import { TABLE_THEMES, resolveThemeDice, rulesetThemeFor, themeInfoOf } from "./themes";
 import { LicensesSection } from "./Licenses";
 
 // Settings, as FG's settings cog: a button for each thing to set. Everyone
@@ -958,40 +959,81 @@ function NumberOption({ item, value, disabled, onSet }: { item: GameOption; valu
 export function ThemesWindow({ session }: { session: Session }) {
   const gm = session.role === "dm";
   const settings = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
+  const packs = useSyncExternalStore(dicePacks.subscribe, dicePacks.list);
+  const packSets = useMemo(() => packs.flatMap((pack) => pack.sets), [packs]);
+  const [applyDice, setApplyDice] = useState(true);
   const tableTheme = session.options.theme ?? "";
   const override = settings.themeOverride ?? "";
   const active = gm ? tableTheme : override === "default" ? "" : override;
   const following = !gm && !override;
   const game = rulesetFor(session.ruleset ?? "");
-  const suggestedId = suggestedThemeForRuleset(game.id);
-  const suggested = TABLE_THEMES.find((item) => item.id === suggestedId) ?? TABLE_THEMES[0];
+  const rulesetTheme = rulesetThemeFor(game.id, session.ruleset ?? "");
   const tableInfo = TABLE_THEMES.find((item) => item.id === tableTheme) ?? TABLE_THEMES[0];
 
+  const applyDiceChoice = (diceSet: string, diceFallback: string) => {
+    if (!applyDice) return;
+    const resolved = resolveThemeDice(diceSet, diceFallback, packSets);
+    if (!resolved) return;
+    const next = resolved.look;
+    const picture = next.theme === "picture";
+    const cleanLook: DiceLook = {
+      ...next,
+      dieColors: next.dieColors,
+      inclusion: next.inclusion,
+      emblem: next.emblem,
+      pips: Boolean(next.pips),
+      texture: picture ? next.texture : undefined,
+      glowTexture: picture ? next.glowTexture : undefined,
+    };
+    if (picture) void dicePacks.preload([cleanLook]);
+    diceStore.update({ look: cleanLook });
+  };
+
   const pick = (id: string) => {
+    const info = themeInfoOf(id);
     if (gm) {
-      const info = themeInfoOf(id);
-      // A full tabletop theme switches the chrome, wallpaper, matching decal, and matching painted dice tower together.
+      // A full tabletop theme switches the chrome, wallpaper, matching decal, matching painted dice tower, GM icon, and (when enabled) matching dice.
       // Any of those can still be customized individually afterwards in their own tabs.
-      session.setTableOptions({ theme: id, wallpaper: "", decal: info.decal, towerStyle: info.towerStyle });
+      session.setTableOptions({ theme: id, wallpaper: "", decal: info.decal, towerStyle: info.towerStyle, gmIcon: info.gmIcon });
       // Clearing a stale local override makes the GM immediately see the table theme they just picked.
       if (override) diceStore.update({ themeOverride: "" });
     } else {
       diceStore.update({ themeOverride: id || "default" });
     }
+    applyDiceChoice(info.diceSet, info.diceFallback);
   };
+
+  const pickRulesetMatch = () => {
+    if (gm) {
+      session.setTableOptions({
+        theme: rulesetTheme.theme,
+        wallpaper: "",
+        decal: rulesetTheme.decal,
+        towerStyle: rulesetTheme.towerStyle,
+        gmIcon: rulesetTheme.gmIcon,
+      });
+      if (override) diceStore.update({ themeOverride: "" });
+    } else {
+      diceStore.update({ themeOverride: rulesetTheme.theme || "default" });
+    }
+    applyDiceChoice(rulesetTheme.diceSet, rulesetTheme.diceFallback);
+  };
+
+  const matchedDice = resolveThemeDice(rulesetTheme.diceSet, rulesetTheme.diceFallback, packSets);
 
   return (
     <div className="settings-window themes-window" data-setting="theme">
       <div className="theme-picker-stack">
         <p className="hint" style={{ margin: 0 }}>
           {gm
-            ? "Full tabletop theme: updates window borders, desktop wallpaper, decal, dice tower, right menu, quick slots and top portraits live. You can still customize the wallpaper, decal or dice tower individually afterwards."
+            ? "Full tabletop theme: updates window borders, desktop wallpaper, decal, dice tower, GM icon, dice, right menu, quick slots and top portraits live. You can still customize any piece individually afterwards."
             : `The table is currently using ${tableInfo.label}. Follow the table, or pick any theme below just for your screen.`}
         </p>
         <div className="theme-header-actions">
           {gm ? (
-            <button type="button" className="theme-match-btn" data-theme-match onClick={() => pick(suggested.id)}>
-              Match {session.ruleset || game.names?.[0] || "this game"}: {suggested.label}
+            <button type="button" className="theme-match-btn" data-theme-match onClick={pickRulesetMatch}>
+              Match {session.ruleset || game.names?.[0] || "this game"}: {rulesetTheme.label}
+              {matchedDice ? ` · ${matchedDice.name} dice` : ""}
             </button>
           ) : (
             <button
@@ -999,15 +1041,23 @@ export function ThemesWindow({ session }: { session: Session }) {
               className={`theme-match-btn${following ? " on" : ""}`}
               aria-pressed={following}
               data-theme-follow
-              onClick={() => diceStore.update({ themeOverride: "" })}
+              onClick={() => {
+                diceStore.update({ themeOverride: "" });
+                applyDiceChoice(tableInfo.diceSet, tableInfo.diceFallback);
+              }}
             >
               {following ? `Following table: ${tableInfo.label}` : `Follow table (${tableInfo.label})`}
             </button>
           )}
+          <label className="theme-dice-toggle">
+            <input type="checkbox" checked={applyDice} onChange={(e) => setApplyDice(e.target.checked)} />
+            <span>Also switch dice</span>
+          </label>
         </div>
         <div className="theme-cards" role="radiogroup" aria-label="Theme">
           {TABLE_THEMES.map((theme) => {
             const checked = gm ? tableTheme === theme.id : !following && active === theme.id;
+            const resolvedDice = resolveThemeDice(theme.diceSet, theme.diceFallback, packSets);
             return (
               <button
                 key={theme.id || "kraken"}
@@ -1029,6 +1079,7 @@ export function ThemesWindow({ session }: { session: Session }) {
                     <em className="theme-card-mode">{theme.mode === "light" ? "Light" : "Dark"}</em>
                   </strong>
                   <small>{theme.blurb}</small>
+                  {resolvedDice ? <small className="theme-card-dice">Dice: {resolvedDice.name}</small> : null}
                 </span>
               </button>
             );

@@ -11,6 +11,7 @@ import { catalog } from "../../shared/mgt2/rules.mjs";
 // package), Finish (name and details, warnings, Kraken's shop for the cash
 // left, Create).
 
+type RefTable = { title: string; die?: string; columns: string[]; rows: string[][] };
 type Option = { label: string; tip?: string; disabled?: boolean; roll?: { dice?: string; mod?: number; target?: number; desc?: string } };
 type Life = {
   tab: string;
@@ -29,7 +30,7 @@ type Life = {
   bgChosen: number;
   bgAllowed: number;
   homeworld: string;
-  task: { title?: string; text?: string; options: Option[] } | null;
+  task: { title?: string; text?: string; options: Option[]; tables?: RefTable[] } | null;
   waiting: boolean;
   log: string[];
   careers: string;
@@ -150,11 +151,35 @@ export function WizardMgt2({ session, onDone }: { session: Session; onDone: (id:
     <section className="wizard-5e cc-panel wizard-mgt2" aria-label="Traveller wizard" data-wizard="mgt2" data-life-age={life.age} data-life-done={life.done ? "yes" : "no"}>
       {head}
       <nav className="ccw-tabs life-tabs" role="tablist">
-        {life.tabs.map((item) => (
-          <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} data-wizard-tab={item.key} className={item.alerts.length ? "alert" : "ok"} title={item.alerts.join("\n") || "Done"} onClick={() => go(item.key)} disabled={item.key === "careers" && life.rolled < 6}>
-            {TITLES[item.key] ?? item.key} {item.alerts.length ? "•" : "✓"}
-          </button>
-        ))}
+        {life.tabs.map((item) => {
+          const pending =
+            (item.key === "background" && life.rolled < 6) ||
+            (item.key === "careers" && life.rolled < 6) ||
+            (["benefits", "skills", "finish"].includes(item.key) && !life.done);
+          const hasAlerts = item.alerts.length > 0;
+          const badge = pending ? "" : hasAlerts ? " •" : " ✓";
+          const statusTip = pending
+            ? item.key === "background" || item.key === "careers"
+              ? "Roll characteristics first"
+              : "Finish your careers first"
+            : item.alerts.join("\n") || "Done";
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.key}
+              data-wizard-tab={item.key}
+              className={pending ? "pending" : hasAlerts ? "alert" : "ok"}
+              title={statusTip}
+              onClick={() => go(item.key)}
+              disabled={item.key === "careers" && life.rolled < 6}
+            >
+              {TITLES[item.key] ?? item.key}
+              {badge}
+            </button>
+          );
+        })}
       </nav>
       <div className="life-grid">
         <div className="life-page" data-life-page={tab} style={{ ["--life-art" as string]: `url(${session.wizardArtUrl(EXT, `art_${tab}.webp`)})` }}>
@@ -229,6 +254,38 @@ export function WizardMgt2({ session, onDone }: { session: Session; onDone: (id:
                     </button>
                   ))}
                 </p>
+                {list(life.task.tables).length ? (
+                  <div className={list(life.task.tables).length > 1 ? "life-ref-tables multi" : "life-ref-tables"} data-life-ref-tables>
+                    {list(life.task.tables).map((tbl, tIdx) => (
+                      <div key={tIdx} className="life-ref-card">
+                        <div className="life-ref-title">
+                          <b>{tbl.title}</b>
+                          {tbl.die ? <small className="hint">{tbl.die}</small> : null}
+                        </div>
+                        <table className="life-ref-table">
+                          <thead>
+                            <tr>
+                              {list(tbl.columns).map((col, cIdx) => (
+                                <th key={cIdx}>{col}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {list(tbl.rows).map((row, rIdx) => (
+                              <tr key={rIdx}>
+                                {list(row).map((cell, cIdx) => (
+                                  <td key={cIdx} className={cIdx === 0 ? "roll" : ""}>
+                                    {cell}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             ) : life.waiting ? (
               <button type="button" onClick={() => void call("retryRoll")}>
@@ -433,6 +490,12 @@ function FinishPage({ session, life, busy, onBuild }: { session: Session; life: 
           ))}
         </ul>
       ) : null}
+      <div className="cc-inline">
+        <button type="button" data-action="wizard-finish" disabled={busy || !life.done} onClick={() => onBuild({ ...form, buy: Object.entries(cart) })}>
+          Create character
+        </button>
+        {!life.done ? <small className="hint">Finish your careers first to create this Traveller.</small> : null}
+      </div>
       <h4>
         Starting gear <small className="hint">Cash Cr{life.finalCash}, left </small>
         <b data-coin-left={left}>Cr{left}</b>
@@ -470,9 +533,6 @@ function FinishPage({ session, life, busy, onBuild }: { session: Session; life: 
         ))}
         {filtered.length > 120 ? <li className="hint">Showing 120 of {filtered.length} matching items — type to narrow your search.</li> : null}
       </ul>
-      <button type="button" data-action="wizard-finish" disabled={busy || !life.done} onClick={() => onBuild({ ...form, buy: Object.entries(cart) })}>
-        Create character
-      </button>
     </>
   );
 }

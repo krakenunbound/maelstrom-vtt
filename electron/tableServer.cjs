@@ -497,8 +497,9 @@ function savedOptions(value) {
       ? { rules: Object.fromEntries(Object.entries(options.rules).filter(([key, value]) => /^[A-Za-z0-9_]{1,32}$/.test(key) && ["string", "boolean", "number"].includes(typeof value)).slice(0, 100).map(([key, value]) => [key, typeof value === "boolean" ? value : String(value).slice(0, 24)])) }
       : {}),
     // The GM's own chat languages (FG's Languages list), beside the game's and those its characters know.
-    // The GM's theme for the whole table (Settings > Look): Kraken's brass by default.
-    ...(THEMES.includes(options.theme) ? { theme: options.theme } : {}),
+    // The GM's theme for the whole table (Settings > Themes): "" (Maelstrom) or one of THEMES.
+    // Explicitly preserve "" so choosing Maelstrom sticks across restarts instead of re-applying a ruleset default.
+    ...(options.theme === "" || THEMES.includes(options.theme) ? { theme: options.theme } : {}),
     // The GM's own modifiers (FG's Modifiers window): named numbers beside every seat's modifier box.
     ...(Array.isArray(options.modifierPresets) && options.modifierPresets.length ? { modifierPresets: options.modifierPresets.map((item) => ({ label: String(item?.label ?? "").trim().slice(0, 24), value: Math.max(-99, Math.min(99, Math.round(Number(item?.value) || 0))) })).filter((item) => item.label && item.value).slice(0, 16) } : {}),
     // The GM's own coins (FG's Currency list), in place of the game's on the party sheet and parcels.

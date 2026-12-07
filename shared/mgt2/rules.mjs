@@ -393,16 +393,24 @@ export function npcStats(data) {
     if (!plan.damage) continue;
     attacks.push({ ...plan, bonus: weapon.bonus !== undefined ? num(weapon.bonus, 0) : plan.bonus });
   }
-  for (const [, action] of rows(data?.actions)) {
-    const match = /Attack\s*([+-]\d+)\s*\(([^)]+)\)/i.exec(String(action?.desc ?? ""));
-    if (match) attacks.push({ name: String(action.name ?? "Attack"), bonus: Number(match[1]), damage: diceOf(match[2]), type: /melee|claw|bite|blade|club|natural/i.test(`${action.name} ${action.desc}`) ? "melee" : "ranged", ap: apOf(action.desc), traits: "" });
+  if (attacks.length === 0) {
+    for (const [, action] of rows(data?.actions)) {
+      const match = /Attack\s*([+-]\d+)\s*\(([^)]+)\)/i.exec(String(action?.desc ?? ""));
+      if (match) {
+        attacks.push({ name: String(action.name ?? "Attack"), bonus: Number(match[1]), damage: diceOf(match[2]), type: /melee|claw|bite|blade|club|natural/i.test(`${action.name} ${action.desc}`) ? "melee" : "ranged", ap: apOf(action.desc), traits: "" });
+      } else if (action?.damage) {
+        attacks.push({ name: String(action.name ?? "Attack"), bonus: num(action.attack, 0), damage: diceOf(action.damage), type: /melee|claw|bite|blade|club|natural/i.test(`${action.name} ${action.range ?? ""}`) ? "melee" : "ranged", ap: apOf(action.traits), traits: String(action.traits ?? "") });
+      }
+    }
   }
   if (attacks.length === 0 && data?.damage) attacks.push({ name: titled(String(data.weapon ?? data.attackname ?? "Attack")), bonus: num(data.attack, 0), damage: diceOf(data.damage), type: "melee", ap: 0, traits: "" });
+  const armourNum = data?.armour_protection !== undefined && data?.armour_protection !== "" ? num(data.armour_protection, 0) : num(data?.armour ?? data?.armor ?? data?.protection ?? data?.ac, NaN);
+  const parsedArmour = Number.isFinite(armourNum) ? armourNum : Number(/\+?(\d+)/.exec(String(data?.armour ?? ""))?.[1] ?? 0);
   return {
     animal: !scores,
     scores,
     hp: total,
-    ac: Math.round(num(data?.armour ?? data?.armor ?? data?.protection ?? data?.ac, 0)),
+    ac: Math.max(0, Math.round(parsedArmour)),
     init: scores ? sheet.initiative.total : num(data?.initiative, 0),
     attacks,
   };
