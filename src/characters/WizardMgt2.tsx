@@ -284,7 +284,7 @@ export function WizardMgt2({ session, onDone }: { session: Session; onDone: (id:
             </>
           ) : null}
           {tab === "skills" ? <SkillsPage life={life} busy={busy} call={call} /> : null}
-          {tab === "finish" ? <FinishPage life={life} busy={busy} onBuild={(build) => void act({ action: "build", build })} /> : null}
+          {tab === "finish" ? <FinishPage session={session} life={life} busy={busy} onBuild={(build) => void act({ action: "build", build })} /> : null}
           {problem ? <p className="error">{problem}</p> : null}
         </div>
         <aside className="life-summary" data-life-summary>
@@ -359,19 +359,64 @@ function SkillsPage({ life, busy, call }: { life: Life; busy: boolean; call: (fn
 }
 
 // Finish: who they are, the warnings, and starting gear bought with the cash left.
-function FinishPage({ life, busy, onBuild }: { life: Life; busy: boolean; onBuild: (build: unknown) => void }) {
+function parseCrPrice(cost: unknown): number | null {
+  const source = String(cost ?? "").replace(/,/g, "").trim();
+  const mcr = /^MCr\s*([\d.]+)/i.exec(source);
+  if (mcr) return Math.round(Number(mcr[1]) * 1e6);
+  const cr = /^(?:Cr)?\s*([\d.]+)$/i.exec(source);
+  return cr ? Math.round(Number(cr[1])) : null;
+}
+
+function FinishPage({ session, life, busy, onBuild }: { session: Session; life: Life; busy: boolean; onBuild: (build: unknown) => void }) {
   const [form, setForm] = useState({ name: life.name, gender: life.gender, appearance: life.appearance, why: life.why });
   const [cart, setCart] = useState<Record<string, number>>({});
   const [search, setSearch] = useState("");
-  type Ware = { name: string; cost: string; type: string; tl: number; price: number };
-  const shop = useMemo<Ware[]>(() => (catalog() as unknown as Omit<Ware, "price">[]).map((item) => ({ ...item, name: String(item.name), price: Number(String(item.cost).replace(/[^0-9.]/g, "")) || 0 })), []);
-  const spent = Object.entries(cart).reduce((sum, [itemName, count]) => sum + (shop.find((item: { name: string }) => item.name === itemName)?.price ?? 0) * count, 0);
+  const [kindFilter, setKindFilter] = useState("");
+  type Ware = { name: string; cost: string; type: string; subtype?: string; tl: number; price: number };
+  const shop = useMemo<Ware[]>(() => {
+    const seen = new Set<string>();
+    const out: Ware[] = [];
+    // Active Traveller books' items first (Core Rulebook, Central Supply Catalogue, etc.), then built-in fallback catalog.
+    for (const record of Object.values(session.records)) {
+      if (record.type !== "item") continue;
+      const data = (record.data ?? {}) as Record<string, unknown>;
+      const itemType = String(data.type ?? "Equipment");
+      const subtype = String(data.subtype ?? "");
+      if (/spacecraft/i.test(`${itemType} ${subtype}`)) continue;
+      const price = parseCrPrice(data.cost);
+      if (price === null || price <= 0) continue;
+      const key = record.name.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push({ name: record.name, cost: String(data.cost ?? `Cr${price}`), type: itemType, subtype, tl: Number(data.tl) || 0, price });
+    }
+    for (const item of catalog() as unknown as Omit<Ware, "price">[]) {
+      const name = String(item.name);
+      const key = name.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const price = parseCrPrice(item.cost) ?? 0;
+      out.push({ ...item, name, price });
+    }
+    return out.sort((a, b) => a.name.localeCompare(b.name));
+  }, [session.records]);
+  const types = useMemo(() => [...new Set(shop.map((item) => item.type).filter(Boolean))].sort(), [shop]);
+  const spent = Object.entries(cart).reduce((sum, [itemName, count]) => sum + (shop.find((item) => item.name === itemName)?.price ?? 0) * count, 0);
   const left = Math.max(0, life.finalCash) - spent;
   const field = (key: keyof typeof form, label: string, area = false) => (
     <label>
       {label}
       {area ? <textarea aria-label={label} value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} /> : <input aria-label={label} value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} />}
     </label>
+  );
+  const filtered = useMemo(
+    () =>
+      shop.filter(
+        (item) =>
+          (!kindFilter || item.type === kindFilter) &&
+          (!search || `${item.name} ${item.type} ${item.subtype ?? ""}`.toLowerCase().includes(search.toLowerCase())),
+      ),
+    [shop, kindFilter, search],
   );
   return (
     <>
@@ -391,27 +436,39 @@ function FinishPage({ life, busy, onBuild }: { life: Life; busy: boolean; onBuil
       <h4>
         Starting gear <small className="hint">Cash Cr{life.finalCash}, left </small>
         <b data-coin-left={left}>Cr{left}</b>
+        <small className="hint"> · {shop.length} items</small>
       </h4>
-      <input aria-label="Shop search" placeholder="Search" value={search} onChange={(event) => setSearch(event.target.value)} />
+      <div className="cc-inline">
+        <input aria-label="Shop search" placeholder="Search gear, weapons, armour…" value={search} onChange={(event) => setSearch(event.target.value)} />
+        {types.length > 1 ? (
+          <select aria-label="Shop category" value={kindFilter} onChange={(event) => setKindFilter(event.target.value)}>
+            <option value="">All types ({shop.length})</option>
+            {types.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        ) : null}
+      </div>
       <ul className="life-shop">
-        {shop
-          .filter((item: { name: string }) => item.name.toLowerCase().includes(search.toLowerCase()))
-          .map((item: { name: string; cost: string; tl: number; type: string; price: number }) => (
-            <li key={item.name}>
-              <span>
-                {item.name} <small className="hint">{item.cost} · TL{item.tl} · {item.type}</small>
-              </span>
-              {cart[item.name] ? <b>x{cart[item.name]}</b> : null}
-              <button type="button" aria-label={`Buy ${item.name}`} disabled={item.price > left || !life.done} onClick={() => setCart({ ...cart, [item.name]: (cart[item.name] ?? 0) + 1 })}>
-                Buy
+        {filtered.slice(0, 120).map((item) => (
+          <li key={item.name}>
+            <span>
+              {item.name} <small className="hint">{item.cost} · TL{item.tl} · {item.type}</small>
+            </span>
+            {cart[item.name] ? <b>x{cart[item.name]}</b> : null}
+            <button type="button" aria-label={`Buy ${item.name}`} disabled={item.price > left || !life.done} onClick={() => setCart({ ...cart, [item.name]: (cart[item.name] ?? 0) + 1 })}>
+              Buy
+            </button>
+            {cart[item.name] ? (
+              <button type="button" aria-label={`Return ${item.name}`} onClick={() => setCart(Object.fromEntries(Object.entries(cart).map(([key, count]) => [key, key === item.name ? count - 1 : count]).filter(([, count]) => Number(count) > 0)))}>
+                Return
               </button>
-              {cart[item.name] ? (
-                <button type="button" aria-label={`Return ${item.name}`} onClick={() => setCart(Object.fromEntries(Object.entries(cart).map(([key, count]) => [key, key === item.name ? count - 1 : count]).filter(([, count]) => Number(count) > 0)))}>
-                  Return
-                </button>
-              ) : null}
-            </li>
-          ))}
+            ) : null}
+          </li>
+        ))}
+        {filtered.length > 120 ? <li className="hint">Showing 120 of {filtered.length} matching items — type to narrow your search.</li> : null}
       </ul>
       <button type="button" data-action="wizard-finish" disabled={busy || !life.done} onClick={() => onBuild({ ...form, buy: Object.entries(cart) })}>
         Create character

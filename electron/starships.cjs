@@ -16,8 +16,52 @@ async function createShip(table, { name, design = "Free Trader", visibility = "a
   if (!shipsRuleset(table.ruleset?.())) throw new Error("Starships are for Traveller and Apeira Astra campaigns.");
   if (seat.role !== "dm") throw new Error("The GM makes the ships.");
   const rules = await rulesShips();
-  if (!rules.designByName(design)) throw new Error(`No design ${design}: ${rules.DESIGNS.map((item) => item.class).join(", ")}.`);
-  const built = rules.fromDesign(name, design);
+  let built = null;
+  if (rules.designByName(design)) {
+    built = rules.fromDesign(name, design);
+  } else {
+    // Also allow spawning any starship/spacecraft vehicle record from active Traveller books (Core Rulebook, High Guard).
+    const wanted = String(design ?? "").trim().toLowerCase();
+    const bookShip = table.records
+      .list({ type: "vehicle" })
+      .find((record) => record.id === design || String(record.name ?? "").trim().toLowerCase() === wanted);
+    if (!bookShip) throw new Error(`No design ${design}: ${rules.DESIGNS.map((item) => item.class).join(", ")}.`);
+    const d = bookShip.data ?? {};
+    const tons = Math.max(1, Math.round(Number(d.tons) || 100));
+    const hullMax = Math.max(1, Math.round(Number(d.hull?.max ?? d.hull ?? d.hp) || rules.hullFor(tons)));
+    const weaponsIn = Array.isArray(d.weapons)
+      ? Object.fromEntries(
+          d.weapons.map((w, idx) => [
+            `w${idx + 1}`,
+            typeof w === "string"
+              ? rules.makeWeapon(w) ?? { name: w, mount: "Turret", damage: "2D", range: "Medium", dm: 0, ap: 0, traits: "" }
+              : { name: String(w.name ?? "Weapon"), mount: String(w.mount ?? "Turret"), damage: String(w.damage ?? "2D"), range: String(w.range ?? "Medium"), dm: Number(w.dm) || 0, ap: Number(w.ap) || 0, traits: String(w.traits ?? "") },
+          ]),
+        )
+      : d.weapons && typeof d.weapons === "object"
+        ? d.weapons
+        : {};
+    built = {
+      name: String(name ?? "").trim() || bookShip.name,
+      data: rules.derive({
+        class: String(d.class ?? bookShip.name),
+        tons,
+        tl: Math.round(Number(d.tl) || 12),
+        armour: Math.round(Number(d.armour ?? d.ac) || 0),
+        thrust: Math.round(Number(d.thrust) || 1),
+        jump: Math.round(Number(d.jump) || 0),
+        sensors: Math.round(Number(d.sensors) || 0),
+        computer: Math.round(Number(d.computer) || 0),
+        fuel: Math.round(Number(d.fuel) || 0),
+        weapons: weaponsIn,
+        crewcount: Math.round(Number(d.crewcount ?? d.crew) || 1),
+        cargo: String(d.cargo ?? ""),
+        cost: String(d.cost ?? ""),
+        notes: String(d.notes ?? d.text ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 4000),
+        hull: { max: hullMax, damage: 0 },
+      }),
+    };
+  }
   // Its token: Kraken's picture of the design (games/tokens/Ships).
   const art = typeof table.art === "function" ? (table.art("token") ?? []).find((item) => item.name.toLowerCase() === `ships ${String(design).toLowerCase()}`) : null;
   const data = art ? { ...built.data, token: art.id } : built.data;

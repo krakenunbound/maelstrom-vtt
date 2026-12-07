@@ -23,6 +23,9 @@ export function ShipsWindow({ session, openMaps }: { session: Session; openMaps?
   const ships = Object.values(session.records)
     .filter((record) => record.type === "starship")
     .sort((a, b) => a.name.localeCompare(b.name));
+  const bookShips = Object.values(session.records)
+    .filter((record) => record.type === "vehicle" && (Number(record.data?.tons) > 0 || /spacecraft|starship|small craft|capital|station/i.test(String(record.data?.type ?? ""))))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const [selected, setSelected] = useState<string>("");
   const [name, setName] = useState("");
   const [design, setDesign] = useState(DESIGNS[1].class);
@@ -58,11 +61,22 @@ export function ShipsWindow({ session, openMaps }: { session: Session; openMaps?
           <div className="ships-new">
             <input value={name} placeholder="Ship's name" aria-label="Ship name" onChange={(event) => setName(event.target.value)} />
             <select value={design} aria-label="Ship design" onChange={(event) => setDesign(event.target.value)}>
-              {DESIGNS.map((item: { class: string; tons: number }) => (
-                <option key={item.class} value={item.class}>
-                  {item.class} ({item.tons} tons)
-                </option>
-              ))}
+              {bookShips.length > 0 ? (
+                <optgroup label="From active books">
+                  {bookShips.map((item) => (
+                    <option key={item.id} value={item.name}>
+                      {item.name} ({Number(item.data?.tons) || "?"} tons)
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              <optgroup label="Built-in designs">
+                {DESIGNS.map((item: { class: string; tons: number }) => (
+                  <option key={item.class} value={item.class}>
+                    {item.class} ({item.tons} tons)
+                  </option>
+                ))}
+              </optgroup>
             </select>
             <button type="button" data-action="ship-create" onClick={() => void create()}>
               New ship

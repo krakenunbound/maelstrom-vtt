@@ -182,11 +182,31 @@ const DONE = String.raw`
 async function wizardRecords(table) {
   const rules = await rulesMgt2();
   const list = (type) => table.records.list({ type });
-  const species = list("race").map((record) => ({ name: record.name, characteristics: String(record.data?.characteristics ?? ""), text: String(record.data?.text ?? ""), traits: [] }));
+  const species = list("race").map((record) => ({
+    name: record.name,
+    characteristics: String(record.data?.characteristics ?? ""),
+    text: String(record.data?.text ?? ""),
+    traits: Array.isArray(record.data?.traits) ? record.data.traits : [],
+  }));
+  const seen = new Set();
+  const items = [];
+  // Active books' items first so official Core Rulebook / Central Supply Catalogue prices and stats take precedence.
+  for (const record of list("item")) {
+    const key = String(record.name ?? "").trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    items.push({ ...record.data, name: record.name });
+  }
+  for (const entry of rules.catalog()) {
+    const key = String(entry.name ?? "").trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    items.push(entry);
+  }
   return {
     race: species.length ? species : [{ name: "Human", characteristics: "", text: "Humans (no characteristic modifiers).", traits: [] }],
-    "reference.skilldata": list("skill").map((record) => ({ name: record.name, text: String(record.data?.text ?? "") })),
-    item: [...rules.catalog(), ...list("item").map((record) => ({ ...record.data, name: record.name }))],
+    "reference.skilldata": list("skill").map((record) => ({ name: record.name, speciality: Number(record.data?.speciality) || 0, text: String(record.data?.text ?? "") })),
+    item: items,
   };
 }
 const FIELDS = ["name", "gender", "homeworld", "appearance", "why"];

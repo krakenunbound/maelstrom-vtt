@@ -24,7 +24,15 @@ export function NpcMgt2({ session, record }: { session: Session; record: TableRe
   const weapons = (data.weapons ?? {}) as Record<string, Row>;
   const patch = (value: Record<string, unknown>) => void session.op({ op: "update", id: record.id, patch: { data: value } });
   const stats = npcStats(data) as { hp: number; ac: number; attacks: { name: string; bonus: number; damage: string }[]; scores: Record<string, number> | null };
-  const list = (catalog() as { name: string; type: string; cost: string }[]).filter((item) => item.type === "Weapons");
+  const bookWeapons = Object.values(session.records)
+    .filter((rec) => rec.type === "item" && /weapon/i.test(String(rec.data?.type ?? "")) && !/spacecraft/i.test(String(rec.data?.subtype ?? "")))
+    .map((rec) => ({ name: rec.name, damage: String(rec.data?.damage ?? ""), skill: String(rec.data?.skill ?? ""), range: String(rec.data?.range ?? ""), traits: String(rec.data?.traits ?? "") }));
+  const seen = new Set(bookWeapons.map((item) => item.name.toLowerCase()));
+  const list = [
+    ...bookWeapons,
+    ...(catalog() as { name: string; type: string; damage?: string; skill?: string; range?: string; traits?: string }[])
+      .filter((item) => item.type === "Weapons" && !seen.has(item.name.toLowerCase())),
+  ].sort((a, b) => a.name.localeCompare(b.name));
   const [pick, setPick] = useState(list[0]?.name ?? "");
   return (
     <section className="npc-mgt2" data-npc-mgt2={record.id}>
@@ -65,7 +73,20 @@ export function NpcMgt2({ session, record }: { session: Session; record: TableRe
             </option>
           ))}
         </select>
-        <button type="button" data-action="npc-add-weapon" onClick={() => patch({ weapons: { [`id-${Date.now().toString(36)}`]: { name: pick } } })}>
+        <button
+          type="button"
+          data-action="npc-add-weapon"
+          onClick={() => {
+            const chosen = list.find((item) => item.name === pick);
+            patch({
+              weapons: {
+                [`id-${Date.now().toString(36)}`]: chosen
+                  ? { name: chosen.name, ...(chosen.damage ? { damage: chosen.damage } : {}), ...(chosen.skill ? { skill: chosen.skill } : {}), ...(chosen.range ? { range: chosen.range } : {}), ...(chosen.traits ? { traits: chosen.traits } : {}) }
+                  : { name: pick },
+              },
+            });
+          }}
+        >
           Add
         </button>
       </p>
