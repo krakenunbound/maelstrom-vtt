@@ -1328,6 +1328,7 @@ const calls = {
           id: relayId,
           key: relayKey,
           port: info.port,
+          relaySecret: info.relaySecret,
           onConnect: () => listing?.refresh?.(),
         });
         const relayReady = await startedRelay.ready;

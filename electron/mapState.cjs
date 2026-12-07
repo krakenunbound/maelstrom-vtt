@@ -855,7 +855,17 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   }
   function remember(label) {
     const ring = undoRing.get(scene.id) ?? [];
-    ring.push({ label, walls: JSON.parse(JSON.stringify(wallsHere())), doors: { ...doorsHere() }, mask: JSON.parse(JSON.stringify(maskHere())), labels: JSON.parse(JSON.stringify(labelsHere())), groups: JSON.parse(JSON.stringify(groupsHere())), tiles: JSON.parse(JSON.stringify(tilesHere())), paintGroups: [...drawingsHere(), ...fxHere()].map((item) => [item, item.group]) });
+    ring.push({
+      label,
+      walls: JSON.parse(JSON.stringify(wallsHere())),
+      doors: { ...doorsHere() },
+      mask: JSON.parse(JSON.stringify(maskHere())),
+      labels: JSON.parse(JSON.stringify(labelsHere())),
+      groups: JSON.parse(JSON.stringify(groupsHere())),
+      tiles: JSON.parse(JSON.stringify(tilesHere())),
+      drawingGroups: drawingsHere().map((item) => [item.id, item.group]),
+      fxGroups: fxHere().map((item) => [item.id, item.group]),
+    });
     if (ring.length > 50) ring.shift();
     undoRing.set(scene.id, ring);
   }
@@ -1796,7 +1806,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         tiles: tilesHere().map((tile) => tileOut(tile, assetToken)),
       };
     }
-    const shown = all.filter((token) => !token.hidden && !invisibleTo(token, seat));
+    const shown = all.filter((token) => (!token.hidden && !invisibleTo(token, seat)) || (seat.looking && seat.tokenId && token.id === seat.tokenId));
     // Per-token vision preview (GM clicked a single token while previewing): see solely through that token's eyes.
     // Otherwise: Player vision preview shows every player's tokens at once, or a single player's own tokens.
     const unheldCharacter = (token) => seat.everyone && !token.owner && Boolean(token.recordId) && records.get?.(token.recordId)?.type === "character";
@@ -1974,7 +1984,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
               const pts = tilePoints(tile);
               if (pts.every(([px, py]) => masked(px, py))) return false;
               if (!vision) return true;
-              const check = tile.layer === "below" ? pointExplored : pointInView;
+              const check = tile.level === "below" ? pointExplored : pointInView;
               return pts.some(([px, py]) => check(px, py));
             })
             .map(({ locked: _locked, ...tile }) => tileOut(tile, assetToken)),
@@ -2539,6 +2549,10 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       for (const item of wallsHere()) if (item === wall || doorGroup(item) === group) { if (on) item.found = true; else delete item.found; }
       changed();
       return { door: wallId, found: Boolean(on) };
+    },
+    canControl(id, seat) {
+      const token = tokensHere().find((item) => item.id === id);
+      return Boolean(token && (seat?.role === "dm" || canMove(token, seat)));
     },
     update(id, patch, seat) {
       const token = findToken(id);
@@ -3372,11 +3386,13 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // A layer group (FG's folder): shown, players, locked, prefix; renamed or removed (its things leave it).
     updateGroup(name, patch, seat) {
       if (seat.role !== "dm") throw new Error("Only the GM can change groups.");
-      const group = groupOf(name);
       const list = groupsHere();
-      const next = cleanGroup({ ...group, ...patch, name: patch.name ?? group.name });
+      const existing = list.find((item) => item.name === name) ?? null;
+      const base = existing ?? cleanGroup({ name });
+      const next = cleanGroup({ ...base, ...patch, name: patch.name ?? base?.name });
       if (!next) throw new Error("A group needs a name.");
       remember("change group");
+      const group = existing ?? groupOf(name);
       if (next.name !== group.name) for (const label of labelsHere()) if (label.group === group.name) label.group = next.name;
       if (next.name !== group.name) for (const tile of tilesHere()) if (tile.group === group.name) tile.group = next.name;
       if (next.name !== group.name) for (const line of drawingsHere()) if (line.group === group.name) line.group = next.name;
@@ -3439,8 +3455,23 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (last.labels) state.labels[scene.id] = last.labels.map(cleanLabel).filter(Boolean);
       if (last.groups) state.groups[scene.id] = last.groups.map(cleanGroup).filter(Boolean);
       if (last.tiles) state.tiles[scene.id] = last.tiles.map(cleanTile).filter(Boolean);
-      // Paint and effects go back to the groups they were in (a group renamed or removed).
-      for (const [item, group] of last.paintGroups ?? []) if (group === undefined) delete item.group; else item.group = group;
+      // Paint and effects go back to the groups they were in by stable ID (even if updated/re-cleaned since).
+      if (last.drawingGroups) {
+        const byId = new Map(last.drawingGroups);
+        for (const item of drawingsHere()) {
+          if (!byId.has(item.id)) continue;
+          const group = byId.get(item.id);
+          if (group === undefined) delete item.group;
+          else item.group = group;
+        }
+      }
+      if (last.fxGroups) {
+        const byId = new Map(last.fxGroups);
+        for (const item of fxHere()) {
+          if (!byId.has(item.id)) continue;
+          item.group = byId.get(item.id) ?? "";
+        }
+      }
       liveScene();
       changed();
       return last.label;

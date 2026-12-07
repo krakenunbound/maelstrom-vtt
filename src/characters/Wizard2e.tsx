@@ -524,7 +524,7 @@ export function Wizard2e({ session, onDone }: { session: Session; onDone: (id: s
                   <div className="ccw-row">
                     <label>
                       Method{" "}
-                      <select value={methodNow} aria-label="Ability method" onChange={(event) => setMethod(Number(event.target.value))}>
+                      <select value={methodNow} aria-label="Ability method" disabled={Boolean(options.rollLock && rolledAll)} onChange={(event) => setMethod(Number(event.target.value))}>
                         {(W.allowedMethods(options) as number[]).map((n) => (
                           <option key={n} value={n}>
                             {W.methodLabel(n)}

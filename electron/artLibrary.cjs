@@ -123,10 +123,19 @@ function createArtLibrary({ base, roots, characters = null }) {
     if (characters?.packs)
       for (const art of require("./artPacks.cjs").creatureArt(characters.packs))
         if (!items.has(art.id)) items.set(art.id, { id: art.id, kind: art.kind, group: "Creatures", name: art.name, video: false, file: "", pack: art.pack, entry: art.entry, mime: IMAGE[path.extname(art.entry).toLowerCase()] ?? "image/webp" });
-    // What it holds changed (pictures added or deleted): those that show its pictures are told (the map's tokens).
-    const signature = `${items.size}:${[...items.keys()].join("|").length}`;
-    const changed = index && signature !== indexSignature;
-    indexSignature = signature;
+    // What it holds changed (pictures added, deleted, or renamed — including equal-length renames): notify listeners.
+    let changed = false;
+    if (index) {
+      if (index.size !== items.size) changed = true;
+      else {
+        for (const key of items.keys()) {
+          if (!index.has(key)) {
+            changed = true;
+            break;
+          }
+        }
+      }
+    }
     index = items;
     indexedAt = Date.now();
     if (changed) for (const listener of listeners) setImmediate(listener);
@@ -166,9 +175,12 @@ function createArtLibrary({ base, roots, characters = null }) {
     // A creature's portrait and its token from the character art (any system's), by the race its name shows; the
     // same for the same seed (its record's id). null: none of its kind.
     creature(who, seed, kind = "token") {
-      // who: the creature's record ({ name, data }: its text, save and kind are read too) or its name.
+      // who: the creature's record ({ name, data }: its text, description, and saveas are read by creatureProfile) or its name.
       const name = typeof who === "string" ? who : String(who?.name ?? "");
-      const key = `${name}|${seed}|${typeof who === "string" ? "" : `${String(who?.data?.saveas ?? "")}|${String(who?.data?.text ?? "").length}`}`;
+      const data = typeof who === "string" ? null : (who?.data ?? null);
+      const rawText = data ? String(data.text ?? data.description ?? "") : "";
+      const rawSave = data ? String(data.saveas ?? data.saveAs ?? "") : "";
+      const key = `${name}\0${seed}\0${rawSave}\0${rawText}`;
       const index = scan();
       if (creatures.index !== index) creatures.index = index, creatures.picks.clear();
       if (!creatures.picks.has(key)) {

@@ -210,8 +210,9 @@ function npcToNpc(doc) {
     const shield = worn.filter((item) => kindOfArmor(item) === "shield").reduce((sum, item) => sum + num(item.system.armor?.value, 2) + num(item.system.armor?.magicalBonus, 0), 0);
     if (armor) {
       const kind = kindOfArmor(armor);
-      const cap = kind === "heavy" ? 0 : kind === "medium" ? num(armor.system.armor?.dex, 0) || 2 : num(armor.system.armor?.dex, 0) || 99;
-      data.ac = num(armor.system.armor?.value, 10) + num(armor.system.armor?.magicalBonus, 0) + Math.min(dex, cap) + shield;
+      const cap = kind === "medium" ? num(armor.system.armor?.dex, 0) || 2 : num(armor.system.armor?.dex, 0) || 99;
+      const dexBonus = kind === "heavy" ? 0 : Math.min(dex, cap);
+      data.ac = num(armor.system.armor?.value, 10) + num(armor.system.armor?.magicalBonus, 0) + dexBonus + shield;
       data.actext = `(${[armor.name, shield ? "shield" : ""].filter(Boolean).join(", ").toLowerCase()})`;
     } else {
       data.ac = 10 + dex + shield;

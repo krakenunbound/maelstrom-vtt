@@ -704,6 +704,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   const prefsKey = (client) => (client.role === "dm" ? "@gm" : client.name);
   let password = "";
   let hostToken = "";
+  let relaySecret = "";
   let image = null;
   let imageVersion = 0;
   // A map's picture sent ahead (the GM's Preload for players): kept under its content's hash, so the address the
@@ -1196,10 +1197,21 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   const sessionStore = archive ?? { save: (id, lines) => archived.set(id, lines), read: (id) => archived.get(id) ?? null };
   // A book the GM has shared with the players (Modules > Players): its rules records (classes, species, skills,
   // spells, equipment...) are theirs to see, to make and play their characters; a GM's book and an adventure stay the GM's.
-  let sharedNames = { key: "", names: new Set() };
+  let shelfVersion = 0;
+  let sharedNames = { ver: -1, names: new Set() };
+  const bumpShelf = () => {
+    shelfVersion += 1;
+  };
   const sharedBookNames = () => {
-    const key = [...shelf.shared].filter((id) => shelf.active.has(id)).join("|");
-    if (key !== sharedNames.key) sharedNames = { key, names: new Set(key ? key.split("|").map((id) => books?.info(id)?.name).filter(Boolean) : []) };
+    if (sharedNames.ver !== shelfVersion) {
+      const names = new Set();
+      for (const id of shelf.shared) {
+        if (!shelf.active.has(id)) continue;
+        const name = books?.info(id)?.name;
+        if (name) names.add(name);
+      }
+      sharedNames = { ver: shelfVersion, names };
+    }
     return sharedNames.names;
   };
   // A record as a seat is sent it: the GM's copy says when the players see it through its shared book (viaBook).
@@ -1207,7 +1219,20 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const seen = viewFor(record, seat);
     return seat.role === "dm" && record.visibility === "gm" && record.source && record.type !== "npc" && sharedBookNames().has(record.source) ? { ...seen, viaBook: true } : seen;
   };
-  const records = createRecordStore({ saved: saved.records, onChange: () => onChange("records"), alsoSeen: (record) => Boolean(record.source) && record.type !== "npc" && sharedBookNames().has(record.source) });
+  const isSeatOrAccountName = (wanted) => {
+    const low = String(wanted ?? "").trim().toLowerCase();
+    if (!low) return false;
+    if (accounts?.has?.(low)) return true;
+    if (lingering.has(low)) return true;
+    for (const seat of clients.values()) if (seat.joined && sameName(seat.name, low)) return true;
+    return false;
+  };
+  const records = createRecordStore({
+    saved: saved.records,
+    onChange: () => onChange("records"),
+    alsoSeen: (record) => Boolean(record.source) && record.type !== "npc" && sharedBookNames().has(record.source),
+    nameTaken: isSeatOrAccountName,
+  });
   // A Worldbuilding campaign's characters made before it had its own sheet (C&C-shaped, no data.ruleset) move onto it once.
   worldbuilding.migrateCampaign(records, ruleset);
   const dice = createDice(saved.dice);
@@ -1811,6 +1836,16 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // when a token enters or leaves combat!), consumes torches/oil from inventory, warns when flickering low, and
   // auto-extinguishes at zero. Stops and hides completely when no lights are lit.
   const torchClocks = new Map();
+  // Saved torch timers from the campaign file: restored seamlessly when the scene/tokens reopen.
+  const savedTorches = new Map();
+  if (Array.isArray(saved.torches)) {
+    for (const item of saved.torches) {
+      if (!item || typeof item.key !== "string" || !item.key) continue;
+      const leftMs = Number(item.leftMs);
+      if (!Number.isFinite(leftMs) || leftMs <= 0) continue;
+      savedTorches.set(item.key, { lightName: String(item.lightName ?? ""), totalMs: Number(item.totalMs) || 0, leftMs, warned: Boolean(item.warned) });
+    }
+  }
   let torchLastTick = Date.now();
   let torchLastBroadcast = 0;
   function effectiveTorchTimerMin() {
@@ -1942,7 +1977,15 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (!existing || existing.lightName !== src.lightName) {
         const totalMs = torchDurationMs(src.lightName);
         if (totalMs <= 0) continue;
-        torchClocks.set(src.key, { ...src, totalMs, leftMs: totalMs, warned: false });
+        const kept = savedTorches.get(src.key);
+        const restored = kept && kept.lightName === src.lightName && kept.leftMs > 0;
+        if (restored) savedTorches.delete(src.key);
+        torchClocks.set(src.key, {
+          ...src,
+          totalMs,
+          leftMs: restored ? Math.min(totalMs, kept.leftMs) : totalMs,
+          warned: restored ? Boolean(kept.warned) : false,
+        });
         changed = true;
       } else {
         // Keep location updated seamlessly when an effect moves between a map token and the combat tracker.
@@ -2105,8 +2148,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       return (
         client.role === "dm" ||
         sentIt ||
-        // To a seat by its name (a player, the GM's "GM"): that seat; otherwise to whoever holds the character of that name.
-        line.to.some((name) => sameName(name, client.name) || (!RESERVED_NAMES.has(String(name).toLowerCase()) && ![...clients.values()].some((seat) => sameName(seat.name, name)) && records.list({ type: "character", owner: client.name }).some((record) => sameName(name, record.name))))
+        // To a seat by its name (a player, the GM's "GM"): that seat; otherwise to whoever holds the character of that name
+        // (never falling back to a character when the target matches an account, lingering seat, or seated person).
+        line.to.some((name) => sameName(name, client.name) || (!RESERVED_NAMES.has(String(name).toLowerCase()) && !isSeatOrAccountName(name) && records.list({ type: "character", owner: client.name }).some((record) => sameName(name, record.name))))
       );
     if (line.playersOnly) return client.role !== "dm";
     return !line.secret || client.role === "dm" || (line.shownTo && line.shownTo === client.name);
@@ -2334,6 +2378,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
 
   let sharedSent = "";
   function shelfChanged() {
+    bumpShelf();
     for (const [ws, client] of clients) send(ws, { type: "books", ...shelfView(client) });
     // A book shared with the players, or no longer: their records follow (its classes, species, equipment).
     const sharedNow = [...shelf.shared].filter((id) => shelf.active.has(id)).sort().join("|");
@@ -2456,6 +2501,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (file) await prepareModule(file);
       shelf.active.add(info.id);
       if (info.forPlayers) shelf.shared.add(info.id);
+      bumpShelf();
       loadRecords(info);
       applyGameStores();
       keepBookSounds(info);
@@ -2465,6 +2511,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     } else if (!on) {
       shelf.active.delete(info.id);
       shelf.shared.delete(info.id);
+      bumpShelf();
       for (const record of records.list({ source: info.name })) records.remove(record.id, GM_SEAT);
       applyGameStores();
     }
@@ -2547,6 +2594,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // Gone from this computer: it is no longer active.
           shelf.active.delete(id);
           shelf.shared.delete(id);
+          bumpShelf();
           shelfChanged();
         }
       }
@@ -2567,6 +2615,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (on && !shelf.active.has(info.id)) await activateBook(info.id, true);
     if (on) shelf.shared.add(info.id);
     else shelf.shared.delete(info.id);
+    bumpShelf();
     shelfChanged();
     return shelfView();
   }
@@ -3061,12 +3110,17 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       }
       // A sound's id, or a folder (a sound pin or quick slot heard on a player's own screen): one of its sounds.
       const asked = url.searchParams.get("id") || "";
-      const found = sounds.file(asked) ?? ((picked) => (picked?.id ? sounds.file(picked.id) : null))(asked ? sounds.pick?.(asked) : null);
+      const direct = sounds.file(asked);
+      const picked = !direct && asked ? sounds.pick?.(asked) : null;
+      const found = direct ?? (picked?.id ? sounds.file(picked.id) : null);
       if (!found) {
         res.writeHead(404, { "Cache-Control": "no-store" });
         res.end();
         return;
       }
+      const resolvedId = picked?.id || asked;
+      const soundCache = picked ? "no-store" : "private, max-age=3600";
+      const soundExtra = { "X-Sound-Id": resolvedId, "Access-Control-Expose-Headers": "X-Sound-Id" };
       // A sound pack's: streamed from the pack by range when it is stored (as build-sound-packs makes them: a long
       // loop is never read whole), else its bytes unpacked.
       if (found.pack) {
@@ -3085,7 +3139,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           return;
         }
         if (bytes) {
-          sendMedia(req, res, { bytes }, found.mime, "private, max-age=3600");
+          res.setHeader("X-Sound-Id", resolvedId);
+          res.setHeader("Access-Control-Expose-Headers", "X-Sound-Id");
+          sendMedia(req, res, { bytes }, found.mime, soundCache);
           return;
         }
         const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
@@ -3099,8 +3155,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             res.end();
             return;
           }
-          res.writeHead(206, { "Content-Type": found.mime, "Content-Range": `bytes ${start}-${end}/${at.size}`, "Content-Length": end - start + 1, "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" });
-        } else res.writeHead(200, { "Content-Type": found.mime, "Content-Length": at.size, "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" });
+          res.writeHead(206, { "Content-Type": found.mime, "Content-Range": `bytes ${start}-${end}/${at.size}`, "Content-Length": end - start + 1, "Accept-Ranges": "bytes", "Cache-Control": soundCache, "X-Content-Type-Options": "nosniff", ...soundExtra });
+        } else res.writeHead(200, { "Content-Type": found.mime, "Content-Length": at.size, "Accept-Ranges": "bytes", "Cache-Control": soundCache, "X-Content-Type-Options": "nosniff", ...soundExtra });
         streamFile(found.pack, res, { start: at.offset + start, end: at.offset + end });
         return;
       }
@@ -3119,11 +3175,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             res.end();
             return;
           }
-          res.writeHead(206, { "Content-Type": found.mime, "Content-Length": end - start + 1, "Content-Range": `bytes ${start}-${end}/${stat.size}`, "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600" });
+          res.writeHead(206, { "Content-Type": found.mime, "Content-Length": end - start + 1, "Content-Range": `bytes ${start}-${end}/${stat.size}`, "Accept-Ranges": "bytes", "Cache-Control": soundCache, ...soundExtra });
           streamFile(found.path, res, { start, end });
           return;
         }
-        res.writeHead(200, { "Content-Type": found.mime, "Content-Length": stat.size, "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600" });
+        res.writeHead(200, { "Content-Type": found.mime, "Content-Length": stat.size, "Accept-Ranges": "bytes", "Cache-Control": soundCache, ...soundExtra });
         streamFile(found.path, res);
       });
       return;
@@ -3491,8 +3547,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   };
 
   wss.on("connection", (ws, request) => {
-    const relayed = request.headers?.["x-kraken-relay"] === "1";
-    const remote = relayed ? String(request.headers?.["x-kraken-relay-ip"] || "relay") : (request.socket?.remoteAddress || ws._socket?.remoteAddress || "");
+    const rawRemote = request.socket?.remoteAddress || ws._socket?.remoteAddress || "";
+    const relayed = Boolean(relaySecret) && isLoopback(rawRemote) && request.headers?.["x-kraken-relay"] === "1" && sameSecret(request.headers?.["x-kraken-relay-secret"] ?? "", relaySecret);
+    const remote = relayed ? String(request.headers?.["x-kraken-relay-ip"] || "relay") : rawRemote;
     // A browser joins from this table's own page: another website's page may
     // not open a seat here. (Kraken's own app, joining from its window, is no website.)
     const origin = String(request.headers?.origin ?? "");
@@ -3549,8 +3606,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           ws.close();
           return;
         }
-        // The GM's own window (its host token, from this computer) is never refused, and takes back its seat.
-        const theHost = typeof msg.hostToken === "string" && msg.hostToken.length > 0 && msg.hostToken === hostToken && isLoopback(remote);
+        // The GM's own window (its host token, from this computer, never via relay) is never refused, and takes back its seat.
+        const theHost = !relayed && typeof msg.hostToken === "string" && msg.hostToken.length > 0 && msg.hostToken === hostToken && isLoopback(rawRemote);
         // Banned (the GM's Ban): before the password, so a banned player learns nothing more.
         // The name as it will sit (cut to 24, "Player" when blank): a banned name is not let in by a longer or empty one.
         const ban = theHost ? null : bannedAs(text(msg.name, "Player").slice(0, 24), remote);
@@ -3591,7 +3648,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           return;
         }
         const dmSeated = [...clients.values()].some((seat) => seat.role === "dm");
-        client.role = decideRole(remote, hostToken, msg.hostToken, dmSeated);
+        client.role = decideRole(relayed ? "" : rawRemote, hostToken, msg.hostToken, dmSeated);
         client.name = text(msg.name, client.role === "dm" ? "DM" : "Player").slice(0, 24);
         // "@..." names are the table's own keys (the GM's settings are kept as "@gm").
         if (client.role === "player" && client.name.startsWith("@")) {
@@ -4110,8 +4167,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // A character of a game defined by its books (shared/packgame) from its wizard's spec.
           const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
           const game = require("./packGame.cjs").gameNamed(ruleset);
+          // Only the GM may force a PackGame character past the book's rules.
           require("./packGame.cjs")
-            .buildPg(agentHandle, game, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
+            .buildPg(agentHandle, game, client.role === "dm" ? msg.spec ?? {} : { ...(msg.spec ?? {}), force: false }, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
               addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.className} ${record.data.level}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
@@ -4797,17 +4855,24 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
                 await api.ready;
                 const token = working.tokens().find((item) => item.id === tokenId);
                 if (!token) throw new Error("No such token on this map.");
+                // Non-DM seats may only change lights on tokens they control.
+                if (seat.role !== "dm" && !working.canControl(tokenId, seat)) throw new Error("Only the GM can change tokens.");
                 const entry = combat.entries().find((item) => item.tokenId === token.id || (token.recordId && item.recordId === token.recordId));
+                const isPureLightEffect = (eff) => {
+                  const parts = String(eff?.label ?? "").split(";").map((part) => part.trim()).filter(Boolean);
+                  return parts.some((part) => /^LIGHT\s*:/i.test(part)) && parts.every((part) => /^LIGHT\s*:/i.test(part) || !/^[A-Z]+\s*:/i.test(part));
+                };
                 // Clear any existing token.light and any existing LIGHT: effects so there's one unified light on the character.
                 const removeOldLights = () => {
-                  if (token.light) working.update(tokenId, { light: null }, { role: "dm", name: "GM" });
-                  const oldTokEffects = (working.tokenEffects(tokenId) ?? []).filter((eff) => /\bLIGHT\s*:/i.test(String(eff.label ?? "")));
+                  if (token.light) working.update(tokenId, { light: null }, seat);
+                  const canStrip = (eff) => /\bLIGHT\s*:/i.test(String(eff.label ?? "")) && (seat.role === "dm" || (!eff.gmOnly && isPureLightEffect(eff)));
+                  const oldTokEffects = (working.tokenEffects(tokenId) ?? []).filter(canStrip);
                   if (oldTokEffects.length) {
-                    working.setTokenEffects(tokenId, working.tokenEffects(tokenId).filter((eff) => !/\bLIGHT\s*:/i.test(String(eff.label ?? ""))));
+                    working.setTokenEffects(tokenId, working.tokenEffects(tokenId).filter((eff) => !canStrip(eff)));
                   }
                   if (entry) {
                     for (const eff of [...(entry.effects ?? [])]) {
-                      if (/\bLIGHT\s*:/i.test(String(eff.label ?? ""))) combat.removeEffect(entry.id, eff.id, { role: "dm", name: "GM" });
+                      if (canStrip(eff)) combat.removeEffect(entry.id, eff.id, seat.role === "dm" ? { role: "dm", name: "GM" } : seat);
                     }
                   }
                 };
@@ -4818,7 +4883,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
                   removeOldLights();
                   // Directional beam lights (bullseye lantern, flashlight, headlamp) ensure token.facing is visible so rotating sweeps the cone.
                   if (["bullseye", "flashlight", "headlamp"].includes(presetLightId) && token.facing == null) {
-                    working.update(tokenId, { facing: 0 }, { role: "dm", name: "GM" });
+                    working.update(tokenId, { facing: 0 }, seat);
                   }
                   const onTableMap = map.scene() && map.tokens().some((item) => item.id === tokenId);
                   if (entry) api.apply({ to: { entryId: entry.id }, preset: presetLightId }, seat);
@@ -6286,6 +6351,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     listen({ port, password: nextPassword }) {
       password = String(nextPassword ?? "").trim();
       hostToken = crypto.randomBytes(24).toString("hex");
+      relaySecret = crypto.randomBytes(24).toString("hex");
       return Promise.all([map.ready, combat.ready]).then(() => new Promise((resolve, reject) => {
         const onError = (error) => reject(error);
         server.once("error", onError);
@@ -6297,6 +6363,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           resolve({
             port: typeof address === "object" && address ? address.port : port,
             hostToken,
+            relaySecret,
             addresses: lanAddresses(),
           });
         });
@@ -6358,6 +6425,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         sound: soundscape,
         books: { ...shelfView(), readWith: shelf.readWith },
         soundTriggers,
+        torches: [...torchClocks.values()].map(({ key, lightName, totalMs, leftMs, warned }) => ({ key, lightName, totalMs, leftMs: Math.max(0, Math.round(leftMs)), warned: Boolean(warned) })),
         soundTriggersVersion: TRIGGERS_VERSION,
         // The doors' trigger was added to this campaign's triggers once; one the GM deletes stays deleted.
         soundTriggersDoors: true,

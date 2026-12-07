@@ -728,6 +728,7 @@ export function useSession() {
     setBubbles([]);
     if (gmTypingTimer.current) window.clearTimeout(gmTypingTimer.current);
     setGmTyping(false);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("kraken:table-left"));
     setSceneSound({ sceneId: null, kept: null });
     setBookSounds({});
     setBookPageStamps({});

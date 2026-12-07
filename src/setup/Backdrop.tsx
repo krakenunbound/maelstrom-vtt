@@ -305,7 +305,9 @@ export const SCENE_SECONDS = 12;
 // for those who asked for less motion); the wheel over the dots steps them.
 export function BackdropDots({ theme, onPick }: { theme: number; onPick: (index: number) => void }) {
   const [hover, setHover] = useState<number | null>(null);
-  const [held, setHeld] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const held = hovered || focused;
   const wheelAt = useRef(0);
   const step = (by: number) => onPick((theme + by + THEMES.length) % THEMES.length);
   useEffect(() => {
@@ -319,10 +321,12 @@ export function BackdropDots({ theme, onPick }: { theme: number; onPick: (index:
       className="backdrop-dots"
       aria-label="Backgrounds"
       data-cycling={held ? "paused" : "on"}
-      onMouseEnter={() => setHeld(true)}
-      onMouseLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onBlur={() => setHeld(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
+      }}
       onWheel={(event) => {
         // One scene a notch (a fast wheel or a touchpad sends many at once).
         const now = performance.now();

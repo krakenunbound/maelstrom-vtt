@@ -177,12 +177,18 @@ export function RichText({
     markInlineRolls(root, true);
     shown.current = value;
   }, [value, focused, editable]);
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const pendingDraft = useRef<string | null>(null);
   const save = () => {
     const root = ref.current;
-    if (!root) return;
-    const next = toFormatted(root);
+    const next = root ? toFormatted(root) : pendingDraft.current;
+    pendingDraft.current = null;
+    if (next === null) return;
     shown.current = next;
-    if (next !== value) onSave(next);
+    if (next !== valueRef.current) onSaveRef.current(next);
   };
   const insertAt = (event: React.DragEvent, node: Node) => {
     const root = ref.current;
@@ -194,6 +200,7 @@ export function RichText({
   };
   const saveTimer = useRef<number | null>(null);
   const scheduleSave = () => {
+    if (ref.current) pendingDraft.current = toFormatted(ref.current);
     if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
       saveTimer.current = null;
@@ -203,6 +210,7 @@ export function RichText({
   useEffect(() => () => {
     if (saveTimer.current !== null) {
       window.clearTimeout(saveTimer.current);
+      saveTimer.current = null;
       save();
     }
   }, []);

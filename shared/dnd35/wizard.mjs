@@ -333,6 +333,7 @@ export const methodPerAbility = (b, opts) => {
   return !method.manual && !method.scores && method.arrange === false;
 };
 export function setMethod(b, id, opts) {
+  if (wizardOptions(opts).rollLock && b.rolled) return b;
   const method = ABILITY_METHODS.find((item) => item.id === id);
   if (!method || !wizardOptions(opts).methods.includes(id)) return b;
   // Not rolled yet (and not typed): the scores go back to 10.

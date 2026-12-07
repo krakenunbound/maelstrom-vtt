@@ -27,7 +27,10 @@ function sanitizePath(rawPath) {
   }
 }
 
-function startRelay({ id, key, port, onConnect }) {
+const MAX_QUEUE_MSGS = 256;
+const MAX_QUEUE_BYTES = 4 * 1024 * 1024;
+
+function startRelay({ id, key, port, relaySecret = "", onConnect }) {
   const httpBase = relayBase();
   const publicUrl = `${httpBase}/t/${id}/`;
   const hostWsUrl = `${wsOriginOf(httpBase)}/api/relay/host?id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`;
@@ -38,7 +41,8 @@ function startRelay({ id, key, port, onConnect }) {
   let reconnectTimer = null;
   let backoff = 1000;
   let isConnected = false;
-  const localSockets = new Map(); // connId -> { ws, queue }
+  const localSockets = new Map(); // connId -> { ws, queue, queuedBytes }
+  const activeHttp = new Map(); // reqId -> http.ClientRequest
 
   let resolveReady;
   const ready = new Promise((resolve) => {
@@ -65,12 +69,16 @@ function startRelay({ id, key, port, onConnect }) {
         /* ignore */
       }
     }
+    for (const [, req] of activeHttp) {
+      try { req.destroy(); } catch { /* ignore */ }
+    }
+    activeHttp.clear();
     localSockets.clear();
   };
 
   const handleHttp = (msg) => {
     const cleanPath = sanitizePath(msg.path);
-    const reqHeaders = { ...(msg.headers || {}), "x-kraken-relay": "1", "x-kraken-relay-ip": String(msg.ip || "") };
+    const reqHeaders = { ...(msg.headers || {}), "x-kraken-relay": "1", "x-kraken-relay-ip": String(msg.ip || ""), ...(relaySecret ? { "x-kraken-relay-secret": relaySecret } : {}) };
     delete reqHeaders.host;
     const req = http.request(
       {
@@ -91,15 +99,19 @@ function startRelay({ id, key, port, onConnect }) {
           }
         });
         res.on("end", () => {
+          activeHttp.delete(msg.id);
           sendHost({ t: "http-end", id: msg.id });
         });
         res.on("error", (err) => {
+          activeHttp.delete(msg.id);
           sendHost({ t: "http-err", id: msg.id, status: 502, message: err?.message || "Local stream error" });
         });
       },
     );
+    activeHttp.set(msg.id, req);
     req.on("timeout", () => req.destroy(new Error("Local table timed out.")));
     req.on("error", (err) => {
+      activeHttp.delete(msg.id);
       sendHost({ t: "http-err", id: msg.id, status: 502, message: err?.message || "Local table unreachable." });
     });
     if (msg.bodyB64) {
@@ -115,9 +127,10 @@ function startRelay({ id, key, port, onConnect }) {
       headers: {
         "x-kraken-relay": "1",
         "x-kraken-relay-ip": String(msg.ip || ""),
+        ...(relaySecret ? { "x-kraken-relay-secret": relaySecret } : {}),
       },
     });
-    const entry = { ws, queue: [] };
+    const entry = { ws, queue: [], queuedBytes: 0 };
     localSockets.set(msg.id, entry);
     ws.on("open", () => {
       for (const item of entry.queue) {
@@ -163,6 +176,14 @@ function startRelay({ id, key, port, onConnect }) {
     }
     if (msg.t === "pong") return;
     if (msg.t === "http-req") return handleHttp(msg);
+    if (msg.t === "http-abort") {
+      const req = activeHttp.get(msg.id);
+      if (req) {
+        activeHttp.delete(msg.id);
+        try { req.destroy(); } catch { /* ignore */ }
+      }
+      return;
+    }
     if (msg.t === "ws-open") return handleWsOpen(msg);
     if (msg.t === "ws-msg" || msg.t === "ws-bin") {
       const entry = localSockets.get(msg.id);
@@ -175,6 +196,14 @@ function startRelay({ id, key, port, onConnect }) {
           /* ignore */
         }
       } else if (entry.ws.readyState === WebSocket.CONNECTING) {
+        const size = typeof payload === "string" ? Buffer.byteLength(payload) : payload.byteLength;
+        if (entry.queue.length >= MAX_QUEUE_MSGS || entry.queuedBytes + size > MAX_QUEUE_BYTES) {
+          localSockets.delete(msg.id);
+          try { entry.ws.close(); } catch { /* ignore */ }
+          sendHost({ t: "ws-close", id: msg.id, code: 1009, reason: "Message queue limit exceeded" });
+          return;
+        }
+        entry.queuedBytes += size;
         entry.queue.push(payload);
       }
       return;

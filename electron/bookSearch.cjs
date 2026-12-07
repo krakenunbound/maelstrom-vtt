@@ -44,8 +44,22 @@ function snippetOf(text, at, length) {
   return { snippet: `${before}${text.slice(start, end)}${end < text.length ? "…" : ""}`, at: at - start + before.length, length };
 }
 
+const MAX_KEPT_BOOKS = 16;
+const KIND_ORDER = { page: 0, record: 1, picture: 2 };
+const NUMERIC_COMPARE = new Intl.Collator(undefined, { numeric: true }).compare;
+
+function compareHits(a, b) {
+  return (
+    a.rank - b.rank ||
+    KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind] ||
+    b.count - a.count ||
+    NUMERIC_COMPARE(a.entry.name, b.entry.name) ||
+    a.seq - b.seq
+  );
+}
+
 function createBookSearch(shelf) {
-  const kept = new Map(); // book id -> { stamp, title, entries (with folded name and text) }
+  const kept = new Map(); // book id -> { stamp, title, entries (with folded name and text) } (LRU capped)
   const building = new Map();
   const withFolds = (entry) => {
     const name = String(entry.name ?? "").normalize("NFC");
@@ -56,10 +70,16 @@ function createBookSearch(shelf) {
   function indexOf(id) {
     const stamp = shelf.stampOf(id);
     const have = kept.get(id);
-    if (have && have.stamp === stamp) return have;
+    if (have && have.stamp === stamp) {
+      kept.delete(id);
+      kept.set(id, have);
+      return have;
+    }
     const read = shelf.textEntries(id);
     const index = { stamp: read.stamp ?? stamp, title: read.title, entries: read.entries.map(withFolds) };
+    kept.delete(id);
     kept.set(id, index);
+    while (kept.size > MAX_KEPT_BOOKS) kept.delete(kept.keys().next().value);
     return index;
   }
   // The index after a pause (another seat's message is answered first); one build at a time per book.
@@ -83,7 +103,8 @@ function createBookSearch(shelf) {
     const wanted = fold(String(query ?? "").replace(/\s+/g, " ").trim()).slice(0, 80);
     if (wanted.length < 2) return { query: String(query ?? ""), total: 0, results: [] };
     const cap = Math.max(1, Math.min(200, Number(limit) || 50));
-    const hits = [];
+    const top = [];
+    let total = 0;
     for (const id of ids) {
       let index;
       try {
@@ -100,13 +121,21 @@ function createBookSearch(shelf) {
         const rank = inName < 0 ? 3 : entry.foldedName === wanted ? 0 : inName === 0 ? 1 : 2;
         let count = 0;
         for (let at = inText; at >= 0 && count < 20; at = entry.foldedText.indexOf(wanted, at + wanted.length)) count++;
-        hits.push({ id, title: index.title, entry, rank, count, inText });
+        const hit = { id, title: index.title, entry, rank, count, inText, seq: total++ };
+        // Maintain a bounded sorted top-K list instead of sorting all hits before slicing.
+        if (top.length === cap && compareHits(hit, top[cap - 1]) >= 0) continue;
+        let lo = 0;
+        let hi = top.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1;
+          if (compareHits(hit, top[mid]) < 0) hi = mid;
+          else lo = mid + 1;
+        }
+        top.splice(lo, 0, hit);
+        if (top.length > cap) top.pop();
       }
     }
-    // A name first (the whole name, its start, inside it), then the text; a book page before a record; more mentions first.
-    const kindOrder = { page: 0, record: 1, picture: 2 };
-    hits.sort((a, b) => a.rank - b.rank || kindOrder[a.entry.kind] - kindOrder[b.entry.kind] || b.count - a.count || a.entry.name.localeCompare(b.entry.name, undefined, { numeric: true }));
-    const results = hits.slice(0, cap).map(({ id, title, entry, rank, inText }) => ({
+    const results = top.map(({ id, title, entry, rank, inText }) => ({
       book: id,
       bookTitle: title,
       kind: entry.kind,
@@ -116,7 +145,7 @@ function createBookSearch(shelf) {
       match: rank < 3 ? "name" : "text",
       ...snippetOf(entry.text, inText, wanted.length),
     }));
-    return { query: String(query ?? ""), total: hits.length, results };
+    return { query: String(query ?? ""), total, results };
   }
   return {
     search,

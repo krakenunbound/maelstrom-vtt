@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const path = require("path");
 const { pathToFileURL } = require("url");
-const { siege, siegeLibrary } = require("./siege.cjs");
+const { siege, siegeGame } = require("./siege.cjs");
 const rulesetHooks = require("./rulesetHooks.cjs");
 
 // The combat tracker, kept by the host, as CoreRPG's CombatManager runs it
@@ -502,7 +502,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
 
   async function options() {
     const { engine } = await siege();
-    const game = siegeLibrary(table().records).game;
+    const game = siegeGame(table().records);
     return { engine, game, options: engine.gameOptions(game) };
   }
 
@@ -3945,8 +3945,10 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       const list = sorted();
       const active = list.find((entry) => entry.id === state.active) ?? null;
       // The rest of the round passes from the active entry's count (or the removed one's place).
-      const resume = !active && state.resume && state.round > 0 ? state.resume : null;
-      passInitiative(active ? rank(active.initresult) : resume ? rank(resume.initresult) : Infinity, -Infinity);
+      // Before round 1 begins (wasRound === 0), do not expire pre-combat 1-round effects.
+      const wasRound = state.round;
+      const resume = !active && state.resume && wasRound > 0 ? state.resume : null;
+      if (wasRound > 0) passInitiative(active ? rank(active.initresult) : resume ? rank(resume.initresult) : Infinity, -Infinity);
       state.active = null;
       state.resume = null;
       state.round += 1;
@@ -3962,7 +3964,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       }
       const first = sorted().find((entry) => !skips(entry, opts));
       if (first) {
-        passInitiative(Infinity, rank(first.initresult));
+        if (wasRound > 0) passInitiative(Infinity, rank(first.initresult));
         state.active = first.id;
         await startTurn(first, opts);
       }

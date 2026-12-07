@@ -46,7 +46,8 @@ const sectionOf = (folder) => SECTIONS.find((section) => section.test(folder))?.
 const slug = (text) => clean(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sounds";
 
 function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }) {
-  const library = createSoundLibrary({ folder: draft });
+  // Allow scanning past sounds.cjs's 20,000-entry default so make()'s 60,000-entry cap is authoritative without silent truncation.
+  const library = createSoundLibrary({ folder: draft, maxFiles: MAX_ENTRIES + 1 });
   const metaFile = path.join(draft, "pack.json");
   const catalog = () => require("./soundCatalog.cjs").soundFolders();
 
@@ -116,29 +117,37 @@ function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }
   }
 
   // The folders to fill, by section: every folder Maelstrom listens for (what goes in it, what plays it), then the
-  // GM's own folders already in the draft.
-  function categories() {
+  // GM's own folders already in the draft. Accepts an already-computed state to avoid scanning disk twice.
+  function categories(currentState = null) {
     const known = catalog().map(({ folder, what, plays, core }) => ({ folder, what, plays, core: Boolean(core), section: sectionOf(folder) }));
-    const own = state()
+    const own = (currentState ?? state())
       .folders.filter((item) => !known.some((one) => one.folder === item.folder))
       .map((item) => ({ folder: item.folder, what: "A folder of your own", plays: "the GM", core: false, own: true, section: item.section }));
     return { sections: SECTIONS.map(({ id, title }) => ({ id, title })), own: OWN.map((item) => item.prefix), folders: [...known, ...own] };
   }
 
   // files: [{ name, bytes }] (dropped in the window), or paths (the agent's tool, or the window's Add files).
+  const MAX_ADD_BATCH = 500;
   function add(folder, files, { paths = false } = {}) {
     const where = folderOf(folder);
     const [kind, ...group] = where.split("/");
     const added = [];
     const refused = [];
-    for (const file of (Array.isArray(files) ? files : []).slice(0, 500)) {
+    const allFiles = Array.isArray(files) ? files : [];
+    for (let i = 0; i < allFiles.length; i += 1) {
+      const file = allFiles[i];
+      const label = path.basename(typeof file === "string" ? file : String(file?.name ?? "?"));
+      if (i >= MAX_ADD_BATCH) {
+        refused.push(`${label}: At most ${MAX_ADD_BATCH} files can be added at once.`);
+        continue;
+      }
       try {
         if (typeof file === "string") {
           if (!paths) throw new Error("A file from the window comes with its bytes.");
           added.push(library.addFile(kind, group.join("/"), file).id);
         } else added.push(library.add(kind, group.join("/"), String(file?.name ?? ""), file?.bytes).id);
       } catch (error) {
-        refused.push(`${path.basename(typeof file === "string" ? file : String(file?.name ?? "?"))}: ${error.message}`);
+        refused.push(`${label}: ${error.message}`);
       }
     }
     return { added, refused, state: state() };
@@ -257,6 +266,10 @@ function createSoundPackMaker({ draft, packs, official = [], onMade = () => {} }
 
   // One entry for the window and the agent's tool alike.
   async function run(action, input = {}, options = {}) {
+    if (action === "init") {
+      const current = state();
+      return { state: current, categories: categories(current) };
+    }
     if (action === "categories") return categories();
     if (action === "add") return add(input.folder, input.files, options);
     if (action === "remove") return remove(input.ids ?? input.id);

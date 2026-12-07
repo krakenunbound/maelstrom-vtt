@@ -174,3 +174,17 @@ Applied and verified the top 4 zero-feature-loss optimizations from Astra Ultra'
 - **Combat target overlays (`src/App.tsx`) — Cleaned & Verified:** Indexed `entries` (`entryById`) and `tokens` (`tokenById`, first-match `tokenByRecordId`) once per call in `targetersOf`, `targetLinksOf`, and `targetedTokens`, replacing repeated linear `.find()` scans and array spreads with O(1) lookups and `.push()`. Verified exact output parity for reticles, range lines, duplicate `recordId` first-match behavior, and GM/player `targetedTokens`.
 - **`<Lighting>` memo stability (`src/table/MapView.tsx`) — Cleaned & Verified:** Added stable module-level `EMPTY_INTERIORS` and `EMPTY_SEEING` constants and memoized `lightingImage` across backdrop bounds/URL so `memo(Lighting)` skips re-rendering on unrelated map interactions.
 - **Full verification passed:** `npm run build` (`8.38s`, 0 TS errors), `npm run coverage` (`COVERAGE_OK` + `MANIFESTS_OK`), `check-security-fixes.mjs` (17/17), `check-studio-bridge.mjs`, `npm run dice`, `npm run tiles`, **26/26** Node unit suites, and targeted regression tests for all changed modules.
+
+---
+
+### Follow-up Pass 2 (Gemini 4 Neon — 2026-12-06 21:15 PST)
+
+Applied and verified 6 additional high-signal, zero-feature-loss optimizations from Astra Ultra's review:
+- **Studio Play Test door topology (`studio/web/play.js`) — Cleaned & Verified:** Replaced O(N²) `Math.hypot` grouping with a cached `doorTopology(p)` (O(1) `byWall` lookup + O(N) spatial-hash merging for ungrouped segments) while keeping explicit door groups strictly separate (bug `216`).
+- **Shared-book record sync (`electron/tableServer.cjs`) — Cleaned & Verified:** Added `shelfVersion` invalidation for `sharedBookNames()` so syncing 1,000 spells with 8 shared books avoids 8,000 repeated Set/join allocations.
+- **Book search (`electron/bookSearch.cjs`) — Cleaned & Verified:** Replaced sort-all-then-slice with a bounded binary-inserted top-K list using a reusable module-level `Intl.Collator` (`numeric: true`), preserving exact `total`, ranking, and tie order, plus capped `kept` at 16 books LRU.
+- **Dice particle GPU uploads (`src/dice/effects.ts`) — Cleaned & Verified:** Added `clearUpdateRanges()` + `addUpdateRange(0, write * itemSize)` on `position`, `size`, and `tintAttr` so sparse particle pools upload only their active prefix instead of all 1,600 slots.
+- **Sound Pack Maker single inventory pass (`electron/soundPackMaker.cjs`, `src/sound/PackMaker.tsx`) — Cleaned & Verified:** Added single-pass `"init"` action returning `{ state, categories }` from one disk scan instead of scanning twice on open/focus.
+- **SIEGE game lookup (`electron/siege.cjs`, `electron/party.cjs`, `electron/combat.cjs`) — Cleaned & Verified:** Added narrow `siegeGame(records)` helper across all 8 `.game`-only callers so item grants, checks, and combat options skip scanning catalog items, packages, and powers.
+- **Calendar year-view caching (`shared/calendars.mjs`) — Cleaned & Verified:** Cached `monthsOf`/`daysIn` per `(calendar, leap)` and `daysBefore` per `(calendar, year)` in WeakMaps, eliminating thousands of redundant leap-year loops during 365-day calendar views.
+- **Full verification passed:** `npm run build` (`8.09s`, 0 errors), `npm run coverage` (`COVERAGE_OK` + `MANIFESTS_OK`), `npm run dice`, `npm run tiles`, **29/29** Node suites, and dedicated regression checks for all changed modules.

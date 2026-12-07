@@ -16,9 +16,13 @@ function siege() {
   return loaded;
 }
 
+function siegeGame(records) {
+  return records.list({ type: "siegegame" })[0]?.data;
+}
+
 function siegeLibrary(records) {
   const data = (type) => records.list({ type }).map((record) => record.data);
-  return { packages: data("siegepackage"), items: data("item"), powers: data("siegepower"), game: data("siegegame")[0] };
+  return { packages: data("siegepackage"), items: data("item"), powers: data("siegepower"), game: siegeGame(records) };
 }
 
 const ATTRIBUTES = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
@@ -31,7 +35,7 @@ async function siegeCheck(table, record, { attribute, cl = 0, bonus = 0, addLeve
   if (own?.check) return own.check(table, record, { kind: kind ?? (/save/i.test(String(label ?? "")) ? "save" : "check"), attribute, skill, bonus, label: kind ? label : undefined, dc, cl, advantage }, from);
   if (!ATTRIBUTES.includes(attribute)) throw new Error("Pick an attribute.");
   const { engine } = await siege();
-  const game = siegeLibrary(table.records).game;
+  const game = siegeGame(table.records);
   const row = record.data.attributes?.[attribute] ?? {};
   const prime = Number(row.prime) === 1;
   const options = engine.gameOptions(game);
@@ -61,7 +65,7 @@ async function levelUp(table, record, packageKey, from, choices = {}) {
   if (typeof own?.levelUp === "string") throw new Error(own.levelUp);
   if (own?.levelUp) return own.levelUp(table, record, { from, packageKey, choices });
   const { engine } = await siege();
-  const game = siegeLibrary(table.records).game;
+  const game = siegeGame(table.records);
   const found = engine.levelUpPackage(record.data, packageKey);
   if (!found) throw new Error("That character has no class to level up.");
   const [key, pkg] = found;
@@ -189,7 +193,7 @@ async function editCharacter(table, record, changesIn, seat) {
   if (seat.role !== "dm" && record.owner !== seat.name) throw new Error("You can only change your own character.");
   if (!Array.isArray(changes) || changes.length === 0) throw new Error("What changes?");
   const { engine } = await siege();
-  const game = siegeLibrary(table.records).game;
+  const game = siegeGame(table.records);
   const data = structuredClone(record.data);
   let name = record.name;
   for (const change of changes.slice(0, 50)) {
@@ -288,7 +292,7 @@ async function dropOnCharacter(table, record, source, from) {
   const own = rulesetHooks.forRecord(record);
   if (own?.drop) return own.drop(table, record, source, from, { siege });
   const { engine, builder } = await siege();
-  const game = siegeLibrary(table.records).game;
+  const game = siegeGame(table.records);
   const data = structuredClone(record.data);
   const copy = { ...structuredClone(source.data), name: source.data?.name ?? source.name };
   delete copy.public;
@@ -363,4 +367,4 @@ async function dropOnCharacter(table, record, source, from) {
   return { record: updated, added, summary };
 }
 
-module.exports = { siege, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, editCharacter, importCharacter, exportCharacter, ATTRIBUTES };
+module.exports = { siege, siegeGame, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, editCharacter, importCharacter, exportCharacter, ATTRIBUTES };

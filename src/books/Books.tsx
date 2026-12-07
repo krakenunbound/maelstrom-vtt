@@ -33,47 +33,72 @@ export function spotOf(at: string | undefined): MapSpot | undefined {
   return at && Number.isFinite(x) && Number.isFinite(y) ? { x, y, r: Number.isFinite(r) ? r : 0 } : undefined;
 }
 const keyOf = (item: { book: string; file: string }) => `${item.book}|${item.file}`;
+type PictureState = { tabs: Tab[]; active: string; out: Set<string>; hidden: Set<string> };
+const EMPTY_PICTURES: PictureState = { tabs: [], active: "", out: new Set(), hidden: new Set() };
+const pictureScopeOf = (session: Session) => {
+  const table = session.hostInfo ? `host:${session.hostInfo.port}` : (session.remoteLabel || "");
+  const seatName = session.players.find((item) => item.id === session.selfId)?.name ?? session.selfId ?? "";
+  return `${table}|${session.role ?? ""}|${seatName}`;
+};
 const pictures = (() => {
-  let tabs: Tab[] = [];
-  let active = "";
-  let out = new Set<string>();
-  let hidden = new Set<string>();
+  const scopes = new Map<string, PictureState>();
+  let currentScope = "";
   const listeners = new Set<() => void>();
-  let snapshot = { tabs, active, out, hidden };
-  const changed = () => {
-    snapshot = { tabs, active, out, hidden };
+  const stateOf = (scope = currentScope): PictureState => scopes.get(scope) ?? EMPTY_PICTURES;
+  const setScopeState = (scope: string, next: PictureState) => {
+    scopes.set(scope, next);
     for (const listener of listeners) listener();
   };
+  if (typeof window !== "undefined") {
+    window.addEventListener("kraken:table-left", () => {
+      if (scopes.size === 0) return;
+      scopes.clear();
+      currentScope = "";
+      for (const listener of listeners) listener();
+    });
+  }
   return {
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    get: () => snapshot,
-    open(tab: Tab) {
-      if (!tabs.some((item) => keyOf(item) === keyOf(tab))) tabs = [...tabs, tab];
-      active = keyOf(tab);
-      hidden = new Set([...hidden].filter((key) => key !== keyOf(tab)));
-      changed();
+    setScope(scope: string) {
+      currentScope = scope;
     },
-    close(key: string) {
-      tabs = tabs.filter((item) => keyOf(item) !== key);
-      out = new Set([...out].filter((item) => item !== key));
-      hidden = new Set([...hidden, key]);
-      if (active === key) active = tabs.length ? keyOf(tabs.at(-1)!) : "";
-      changed();
+    get: (scope?: string) => stateOf(scope ?? currentScope),
+    clear() {
+      scopes.clear();
+      currentScope = "";
+      for (const listener of listeners) listener();
     },
-    setOut(key: string, on: boolean) {
-      out = new Set(on ? [...out, key] : [...out].filter((item) => item !== key));
-      changed();
+    open(tab: Tab, scope = currentScope) {
+      const cur = stateOf(scope);
+      const k = keyOf(tab);
+      const tabs = cur.tabs.some((item) => keyOf(item) === k) ? cur.tabs : [...cur.tabs, tab];
+      const hidden = new Set([...cur.hidden].filter((key) => key !== k));
+      setScopeState(scope, { ...cur, tabs, active: k, hidden });
     },
-    unhide(key: string) {
-      hidden = new Set([...hidden].filter((item) => item !== key));
-      changed();
+    close(key: string, scope = currentScope) {
+      const cur = stateOf(scope);
+      const tabs = cur.tabs.filter((item) => keyOf(item) !== key);
+      const out = new Set([...cur.out].filter((item) => item !== key));
+      const hidden = new Set([...cur.hidden, key]);
+      const active = cur.active === key ? (tabs.length ? keyOf(tabs.at(-1)!) : "") : cur.active;
+      setScopeState(scope, { tabs, active, out, hidden });
     },
-    activate(key: string) {
-      active = key;
-      changed();
+    setOut(key: string, on: boolean, scope = currentScope) {
+      const cur = stateOf(scope);
+      const out = new Set(on ? [...cur.out, key] : [...cur.out].filter((item) => item !== key));
+      setScopeState(scope, { ...cur, out });
+    },
+    unhide(key: string, scope = currentScope) {
+      const cur = stateOf(scope);
+      const hidden = new Set([...cur.hidden].filter((item) => item !== key));
+      setScopeState(scope, { ...cur, hidden });
+    },
+    activate(key: string, scope = currentScope) {
+      const cur = stateOf(scope);
+      setScopeState(scope, { ...cur, active: key });
     },
   };
 })();
@@ -961,7 +986,9 @@ export function BookWindow({ session, book }: { session: Session; book: string }
 // (not those out on their own, or closed here). Right-click for what can be done.
 export function ImagesWindow({ session }: { session: Session }) {
   const gm = session.role === "dm";
-  const local = useSyncExternalStore(pictures.subscribe, pictures.get);
+  const scope = pictureScopeOf(session);
+  pictures.setScope(scope);
+  const local = useSyncExternalStore(pictures.subscribe, () => pictures.get(scope));
   const actions = usePictureActions(session);
   const menu = useContextMenu();
   const shown = session.bookShelf.images;
@@ -973,10 +1000,10 @@ export function ImagesWindow({ session }: { session: Session }) {
   useEffect(() => {
     const latest = shown.find((item) => item.id === session.imageShown?.id);
     if (latest) {
-      pictures.unhide(keyOf(latest));
-      pictures.activate(keyOf(latest));
+      pictures.unhide(keyOf(latest), scope);
+      pictures.activate(keyOf(latest), scope);
     }
-  }, [session.imageShown]);
+  }, [session.imageShown, scope]);
   const active = tabs.find((tab) => keyOf(tab) === local.active) ?? tabs.at(-1);
   if (!active) return <p className="hint">{gm ? "Open a picture or map from a book." : GM("The GM has not shown you any pictures yet.")}</p>;
   return (
@@ -984,7 +1011,7 @@ export function ImagesWindow({ session }: { session: Session }) {
       <div className="images-tabs" role="tablist">
         {tabs.map((tab) => (
           <div key={keyOf(tab)} className={keyOf(tab) === keyOf(active) ? "images-tab on" : "images-tab"} role="tab" aria-selected={keyOf(tab) === keyOf(active)} onContextMenu={(event) => menu.show(event, actions.items(tab, "tab"))}>
-            <button type="button" data-image-tab={tab.name} onClick={() => pictures.activate(keyOf(tab))} {...slotDrag({ kind: "picture", book: tab.book, file: tab.file, label: tab.name })}>
+            <button type="button" data-image-tab={tab.name} onClick={() => pictures.activate(keyOf(tab), scope)} {...slotDrag({ kind: "picture", book: tab.book, file: tab.file, label: tab.name })}>
               {gm && tab.shown ? <Icon name="share" size={12} /> : null} {tab.name}
             </button>
             <button type="button" className="images-tab-close" aria-label={`Close ${tab.name}`} title="Close" onClick={() => actions.close(tab)}>

@@ -192,57 +192,92 @@ window.KrakenPlay = (() => {
 
   // --- doors ------------------------------------------------------------------
   const doors = p => p.walls.filter(w => flagsOf(w).has('toggleable') && !flagsOf(w).has('terrain') && !flagsOf(w).has('pit') && (st.secretsFound || !flagsOf(w).has('hidden')));
-  function doorGroupKey(w) {
+  function explicitDoorGroupKey(w) {
     if (typeof w.group === 'string' && w.group) return w.group;
     const m = /^(fg-.+)-\d+$/.exec(String(w.id ?? ''));
-    return m ? m[1] : String(w.id ?? '');
+    return m ? m[1] : '';
+  }
+  function doorGroupKey(w) {
+    return explicitDoorGroupKey(w) || String(w.id ?? '');
   }
   function doorKindOf(w) {
     const f = flagsOf(w);
     return f.has('allow_vision') ? 'window' : f.has('hidden') ? 'secret' : 'door';
   }
-  // Group multi-segment door/window boxes (e.g. FG's 4- or 5-sided door/window polygons, or connected segments of
-  // the same kind) into one interactive door/window so Play Test renders ONE icon and toggles all sides together.
-  function doorGroups(p) {
-    const list = doors(p);
-    const byKey = new Map();
-    for (const w of list) {
-      const k = doorGroupKey(w);
-      let g = byKey.get(k);
-      if (!g) { g = []; byKey.set(k, g); }
-      g.push(w);
+  // Cache resolved door topology until walls or secret visibility changes (avoids O(N^2) work every frame).
+  let doorCache = { walls: null, len: -1, secrets: null, groups: [], byWall: new Map() };
+  // Group multi-segment door/window boxes: explicit group IDs (and FG multi-side doors) stay strictly separate
+  // even when adjacent; only ungrouped toggleable segments of the same kind merge when endpoints touch (<= 3px).
+  function doorTopology(p) {
+    const walls = p?.walls || [];
+    if (doorCache.walls === walls && doorCache.len === walls.length && doorCache.secrets === Boolean(st.secretsFound)) {
+      return doorCache;
     }
-    const groups = [...byKey.values()].map(sides => ({ id: doorGroupKey(sides[0]), kind: doorKindOf(sides[0]), sides }));
-    // Also merge separate ungrouped toggleable segments of the same kind whose endpoints touch (within 3px).
-    const endpointsOf = g => g.sides.flatMap(w => {
-      const pts = [];
-      for (let i = 0; i + 1 < w.points.length; i += 2) pts.push([w.points[i], w.points[i + 1]]);
-      return pts;
-    });
+    const list = doors(p);
+    const byExplicit = new Map();
+    const ungrouped = [];
+    for (const w of list) {
+      const ek = explicitDoorGroupKey(w);
+      if (ek) {
+        let g = byExplicit.get(ek);
+        if (!g) { g = []; byExplicit.set(ek, g); }
+        g.push(w);
+      } else {
+        ungrouped.push(w);
+      }
+    }
     const merged = [];
-    const used = new Set();
-    for (let i = 0; i < groups.length; i++) {
-      if (used.has(i)) continue;
-      used.add(i);
-      const cur = { id: groups[i].id, kind: groups[i].kind, sides: [...groups[i].sides] };
-      let grew = true;
-      while (grew) {
-        grew = false;
-        const ptsA = endpointsOf(cur);
-        for (let j = i + 1; j < groups.length; j++) {
-          if (used.has(j) || groups[j].kind !== cur.kind) continue;
-          const ptsB = endpointsOf(groups[j]);
-          const touches = ptsA.some(([ax, ay]) => ptsB.some(([bx, by]) => Math.hypot(ax - bx, ay - by) <= 3));
-          if (touches) {
-            used.add(j);
-            cur.sides.push(...groups[j].sides);
-            grew = true;
+    for (const [id, sides] of byExplicit) {
+      merged.push({ id, kind: doorKindOf(sides[0]), sides });
+    }
+    // Spatially hash endpoints of ungrouped segments (cell size 6px) to merge touching segments in O(N).
+    if (ungrouped.length) {
+      const cell = 6;
+      const buckets = new Map();
+      const kinds = ungrouped.map(doorKindOf);
+      const ptsList = ungrouped.map(w => {
+        const pts = [];
+        for (let i = 0; i + 1 < w.points.length; i += 2) pts.push([w.points[i], w.points[i + 1]]);
+        return pts;
+      });
+      const parent = ungrouped.map((_, i) => i);
+      const find = x => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+      const unite = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[rb] = ra; };
+      for (let i = 0; i < ungrouped.length; i++) {
+        for (const [x, y] of ptsList[i]) {
+          const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+          for (let dx = -1; dx <= 1; dx++) {
+            for (let dy = -1; dy <= 1; dy++) {
+              const hit = buckets.get(`${kinds[i]}|${cx + dx},${cy + dy}`);
+              if (!hit) continue;
+              for (const j of hit) {
+                if (find(i) === find(j)) continue;
+                if (ptsList[j].some(([bx, by]) => Math.hypot(x - bx, y - by) <= 3)) unite(i, j);
+              }
+            }
           }
+          const key = `${kinds[i]}|${cx},${cy}`;
+          let arr = buckets.get(key);
+          if (!arr) { arr = []; buckets.set(key, arr); }
+          arr.push(i);
         }
       }
-      merged.push(cur);
+      const grouped = new Map();
+      for (let i = 0; i < ungrouped.length; i++) {
+        const r = find(i);
+        let g = grouped.get(r);
+        if (!g) { g = { id: doorGroupKey(ungrouped[i]), kind: kinds[i], sides: [] }; grouped.set(r, g); }
+        g.sides.push(ungrouped[i]);
+      }
+      for (const g of grouped.values()) merged.push(g);
     }
-    return merged;
+    const byWall = new Map();
+    for (const g of merged) for (const side of g.sides) byWall.set(side.id, g);
+    doorCache = { walls, len: walls.length, secrets: Boolean(st.secretsFound), groups: merged, byWall };
+    return doorCache;
+  }
+  function doorGroups(p) {
+    return doorTopology(p).groups;
   }
   function groupPoint(group) {
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -270,7 +305,7 @@ window.KrakenPlay = (() => {
   const doorAt = (p, q) => doors(p).find(w => segs(w).some(s => nearSegment(q, s) <= reachOf(p)));
   function setDoor(w, action) {
     const p = S()?.project;
-    const group = p ? doorGroups(p).find(g => g.sides.some(side => side.id === w.id)) : null;
+    const group = p ? doorTopology(p).byWall.get(w.id) ?? null : null;
     const sides = group ? group.sides : [w];
     const state = {open:isOpen(w), locked:isLocked(w)};
     const lock = action === 'lock' || action === 'unlock';

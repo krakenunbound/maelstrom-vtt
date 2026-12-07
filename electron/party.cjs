@@ -1,6 +1,6 @@
 const path = require("path");
 const { pathToFileURL } = require("url");
-const { siege, siegeLibrary, siegeCheck, ATTRIBUTES } = require("./siege.cjs");
+const { siege, siegeGame, siegeCheck, ATTRIBUTES } = require("./siege.cjs");
 const { itemName, unidentified, viewFor } = require("./records.cjs");
 // A member's roll by their game: a Worldbuilding character rolls its number field of that name (no C&C rules).
 const worldbuilding = require("./worldbuilding.cjs");
@@ -337,7 +337,7 @@ async function giveItem(table, member, item, each, engine, game) {
 // One item into one character's gear as the game keeps gear (an item bought at a shop).
 async function giveOne(table, member, item, each) {
   const { engine } = await siege();
-  return giveItem(table, member, item, Math.max(1, Math.round(Number(each) || 1)), engine, siegeLibrary(table.records).game);
+  return giveItem(table, member, item, Math.max(1, Math.round(Number(each) || 1)), engine, siegeGame(table.records));
 }
 
 // Coins into one character's purse (Ironsworn's Supply onto its meter).
@@ -381,7 +381,7 @@ async function stashTake(table, character, id, by) {
   // Out of the stash first, so two hands cannot take the same item.
   table.records.update(PARTY_ID, { data: { stash: { [id]: null } } }, table.seat);
   const { engine } = await siege();
-  const game = siegeLibrary(table.records).game;
+  const game = siegeGame(table.records);
   const count = Math.max(1, Number(entry.count) || 1);
   await giveItem(table, { id: character.id, name: character.name }, { name: entry.name, item: { ...(entry.item ?? {}), count: 1 } }, count, engine, game);
   table.say(`[PARTY] ${by} takes ${itemName(entry.item ?? entry)}${count > 1 ? ` (${count})` : ""} from the party stash.`, by);
@@ -392,7 +392,7 @@ async function stashTake(table, character, id, by) {
 // that character's gear, its coins into the purse; chat says what went.
 async function giveTo(table, member, { coins = {}, items = [], from: parcelName = "" } = {}, from = "GM") {
   const { engine } = await siege();
-  const game = siegeLibrary(table.records).game;
+  const game = siegeGame(table.records);
   const given = [];
   for (const item of items.slice(0, 100)) {
     const each = Math.max(1, Number(item.count) || 1);
@@ -420,7 +420,7 @@ function distribute(table, from) {
 async function distributeNow(table, from) {
   const { coinShares, assignedShares } = await partyRules();
   const { engine } = await siege();
-  const game = siegeLibrary(table.records).game;
+  const game = siegeGame(table.records);
   const members = memberRecords(table);
   if (members.length === 0) throw new Error("The party has no members.");
   const party = partyRecord(table);

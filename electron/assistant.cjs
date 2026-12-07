@@ -55,7 +55,7 @@ function serviceBase(text) {
 // Tools the assistant does not get: running code in the GM's window, and
 // players' accounts (it reads what players write, so it never resets a password),
 // and code mode (kraken_code could call either of the other two).
-const WITHHELD = new Set(["kraken_ui_eval", "kraken_accounts", "kraken_code"]);
+const WITHHELD = new Set(["kraken_ui_eval", "kraken_accounts", "kraken_code", "kraken_sound_pack_maker"]);
 // Nor does it read or write the GM's files by a path: what players write (a
 // note, a backstory, chat) could ask it to. It works on the table's own records,
 // books and libraries; the GM imports and exports files themself.
@@ -70,7 +70,7 @@ const DISK_ARGS = {
   kraken_character_export: ["path"],
   kraken_dice_packs: ["path"],
   kraken_open_adventure: ["path"],
-  kraken_packs: ["path", "file", "folder"],
+  kraken_packs: ["path", "file", "folder", "modules"],
   kraken_tile: ["file"],
   kraken_map_studio: ["file", "folder"],
   kraken_decal: ["path"],
@@ -83,7 +83,7 @@ const DISK_ARGS = {
 const given = (value) => value != null && (typeof value === "object" || String(value).trim() !== "");
 function touchesDisk(name, input) {
   for (const key of DISK_ARGS[name] ?? []) if (given(input?.[key])) return true;
-  if (input?.module != null && /[\\/:]/.test(String(input.module))) return true;
+  if (input?.module != null && (/[\\/:]/.test(String(input.module)) || /^\s*\./.test(String(input.module)))) return true;
   // A book is named after "@" in a record's path: a place on the disk there is a file read by a path.
   if (input?.path != null && /[\\/:]/.test(String(input.path).split("@").slice(1).join("@"))) return true;
   // A relative name there ("@..", "@.hidden") is a place on the disk too, never a book's name.

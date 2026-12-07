@@ -139,7 +139,30 @@ if (typeof window !== "undefined") {
   window.addEventListener("keydown", wake, true);
 }
 
+const folderIds = new Set<string>();
+const looksLikeFile = (id: string) => /\.[a-z0-9]{2,5}$/i.test(id);
+
 function buffer(id: string) {
+  // Folder IDs resolve to a random variant on the server per play: never cache them under the folder ID.
+  if (!looksLikeFile(id) || folderIds.has(id)) {
+    const ctx = graph();
+    if (!ctx) return Promise.reject(new Error("No sound here."));
+    return fetch(urlOf(id), { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) throw new Error("Sound not found.");
+        const resolved = response.headers.get("x-sound-id");
+        if (resolved && resolved !== id) {
+          folderIds.add(id);
+          const cached = buffers.get(resolved);
+          if (cached) return cached;
+          const decoded = response.arrayBuffer().then((bytes) => ctx.decodeAudioData(bytes));
+          buffers.set(resolved, decoded);
+          decoded.catch(() => buffers.delete(resolved));
+          return decoded;
+        }
+        return response.arrayBuffer().then((bytes) => ctx.decodeAudioData(bytes));
+      });
+  }
   let pending = buffers.get(id);
   if (!pending) {
     const ctx = graph();
@@ -147,6 +170,8 @@ function buffer(id: string) {
     pending = fetch(urlOf(id))
       .then((response) => {
         if (!response.ok) throw new Error("Sound not found.");
+        const resolved = response.headers.get("x-sound-id");
+        if (resolved && resolved !== id) folderIds.add(id);
         return response.arrayBuffer();
       })
       .then((bytes) => ctx.decodeAudioData(bytes));
@@ -165,12 +190,12 @@ async function startPlaced(id: string) {
   const ctx = graph();
   const want = placedWanted.get(id);
   if (!ctx || !want || placed.has(id)) return;
-  const gen = scapeGen;
+  const gen = leaveGen;
   try {
     const data = await buffer(want.sound);
     const now = placedWanted.get(id);
     // Changed to another sound (or left the table) while this one loaded.
-    if (gen !== scapeGen || context !== ctx || !now || now.sound !== want.sound || placed.has(id)) return;
+    if (gen !== leaveGen || context !== ctx || !now || now.sound !== want.sound || placed.has(id)) return;
     const source = ctx.createBufferSource();
     source.buffer = data;
     source.loop = true;
@@ -192,6 +217,8 @@ async function startPlaced(id: string) {
 const recentlyPlayed = new Map<string, number>();
 
 let scapeGen = 0;
+let leaveGen = 0;
+const pendingPlays = new Set<{ id: string; cancelled: boolean }>();
 export const sound = {
   subscribe(listener: () => void) {
     listeners.add(listener);
@@ -217,12 +244,14 @@ export const sound = {
   async play(id: string, kind: SoundKind = "sfx", level = 1) {
     const ctx = graph();
     if (!ctx || !id) return;
-    const gen = scapeGen;
+    const gen = leaveGen;
+    const token = { id, cancelled: false };
+    pendingPlays.add(token);
     void ctx.resume().catch(() => undefined);
     const shouldLoop = kind === "ambience" || kind === "music" || id.startsWith("ambience/") || id.startsWith("music/");
     try {
       const data = await buffer(id);
-      if (gen !== scapeGen || context !== ctx) return;
+      if (token.cancelled || gen !== leaveGen || context !== ctx) return;
       const source = ctx.createBufferSource();
       source.buffer = data;
       source.loop = shouldLoop;
@@ -238,6 +267,8 @@ export const sound = {
       playingChanged();
     } catch {
       /* a missing sound is quiet */
+    } finally {
+      pendingPlays.delete(token);
     }
   },
   // What is playing on this screen now: effects, loops and the music, by id.
@@ -258,8 +289,11 @@ export const sound = {
     if (music && !music.paused && (music.id === idOrFolder || music.id.startsWith(`${idOrFolder}/`))) return true;
     return false;
   },
-  // Stop one sound, or every sound in a folder, playing here.
+  // Stop one sound, or every sound in a folder, playing here (including any still decoding).
   stop(idOrFolder: string) {
+    for (const pending of pendingPlays) {
+      if (pending.id === idOrFolder || pending.id.startsWith(`${idOrFolder}/`)) pending.cancelled = true;
+    }
     for (const [source, id] of playing) {
       if (id !== idOrFolder && !id.startsWith(`${idOrFolder}/`)) continue;
       try {
@@ -274,10 +308,14 @@ export const sound = {
   // The table left: immediately and synchronously stop every music track, ambience loop, placed loop, and
   // one-shot, and tear down the AudioContext so nothing can ever bleed into the start screen or the next campaign.
   leaveTable() {
+    leaveGen += 1;
     scapeGen += 1;
+    for (const pending of pendingPlays) pending.cancelled = true;
+    pendingPlays.clear();
     wantedAmbience.clear();
     ambienceLoading.clear();
     buffers.clear();
+    folderIds.clear();
     placedWanted.clear();
     ambiencePausedState = false;
     for (const loop of ambience.values()) {
@@ -330,6 +368,7 @@ export const sound = {
     playingChanged();
   },
   stopAll() {
+    for (const pending of pendingPlays) pending.cancelled = true;
     for (const source of playing.keys()) {
       try {
         source.stop();
@@ -345,9 +384,10 @@ export const sound = {
     const ctx = graph();
     if (!ctx) return;
     void ctx.resume().catch(() => undefined);
-    // Keep ambience loading independent from music updates so starting music or
-    // tweaking volume never cancels an ambience loop that is still decoding.
+    // Keep ambience loading independent from music/volume updates so tweaking volume
+    // or starting music never cancels an ambience loop that is still decoding.
     const gen = ++scapeGen;
+    const sessionGen = leaveGen;
     ambiencePausedState = Boolean(scape.ambiencePaused);
     const nextWanted = ambiencePausedState ? new Map<string, number>() : new Map(scape.ambience.map((item) => [item.id, item.volume]));
     wantedAmbience = nextWanted;
@@ -389,7 +429,7 @@ export const sound = {
       try {
         const data = await buffer(id);
         const level = wantedAmbience.get(id);
-        if (gen !== scapeGen || context !== ctx || level === undefined || ambience.has(id)) return;
+        if (sessionGen !== leaveGen || context !== ctx || level === undefined || ambience.has(id)) return;
         const source = ctx.createBufferSource();
         source.buffer = data;
         source.loop = true;
@@ -404,7 +444,7 @@ export const sound = {
       } catch {
         // Fallback to a looping HTMLAudioElement if Web Audio decode fails on a large/streaming file.
         const level = wantedAmbience.get(id);
-        if (gen !== scapeGen || context !== ctx || level === undefined || ambience.has(id)) return;
+        if (sessionGen !== leaveGen || context !== ctx || level === undefined || ambience.has(id)) return;
         try {
           const element = new Audio(urlOf(id));
           element.crossOrigin = "anonymous";

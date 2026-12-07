@@ -835,6 +835,12 @@ export function createEffects(scene: THREE.Scene) {
         list.length = write;
         into.geometry.setDrawRange(0, write);
         if (write > 0) {
+          position.clearUpdateRanges();
+          position.addUpdateRange(0, write * 3);
+          size.clearUpdateRanges();
+          size.addUpdateRange(0, write);
+          tintAttr.clearUpdateRanges();
+          tintAttr.addUpdateRange(0, write * 4);
           position.needsUpdate = size.needsUpdate = tintAttr.needsUpdate = true;
           anyAlive = true;
         }

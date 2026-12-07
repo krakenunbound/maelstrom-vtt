@@ -324,9 +324,11 @@ export function blocksMove(wall, doors) {
 }
 
 // Whether a wall can block a sense at all (Foundry: sense NONE never does, an
-// open door never does). sense: "sight" (default) or "light".
+// open door never does; closed shutters block both sight and light). sense: "sight" (default) or "light".
 export function blocksSight(wall, doors, sense = "sight") {
-  return Number(wall[sense] ?? wall.sight) !== 0 && !off(wall, doors);
+  if (off(wall, doors)) return false;
+  if (wall.doorKind === "shutters") return true;
+  return Number(wall[sense] ?? wall.sight) !== 0;
 }
 
 // The wall kinds the GM draws, FG's names with Foundry's senses (sight,
@@ -923,10 +925,19 @@ export function brightlyLit(x, y, lights) {
   return false;
 }
 
-// Whether any light reaches point: inside its dim radius and its own line of sight.
+// Whether any light reaches point: inside its dim radius, directional beam cone (if any), and its own line of sight.
 export function lit(x, y, lights) {
   for (const light of lights) {
-    if (Math.hypot(x - light.x, y - light.y) > light.dimPx) continue;
+    const dx = x - light.x;
+    const dy = y - light.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > light.dimPx) continue;
+    if (dist > 1e-6 && light.angle != null && light.angle < 360) {
+      const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      const rot = Number(light.rotation) || 0;
+      const diff = Math.abs((((deg - rot) % 360) + 540) % 360 - 180);
+      if (diff > light.angle / 2) continue;
+    }
     if (!light.polygon || pointInPolygon(x, y, light.polygon)) return true;
   }
   return false;

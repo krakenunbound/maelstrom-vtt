@@ -39,10 +39,12 @@ const SKIP_REQ_HEADERS = new Set([
   "x-relay-key-hash",
 ]);
 
-const SKIP_RES_HEADERS = new Set(["connection", "keep-alive", "transfer-encoding", "upgrade"]);
+const SKIP_RES_HEADERS = new Set(["connection", "keep-alive", "transfer-encoding", "upgrade", "set-cookie", "service-worker-allowed", "clear-site-data"]);
 const MAX_PLAYERS = 64;
 const MAX_PENDING_HTTP = 64;
 const MAX_REQ_BODY = 10 * 1024 * 1024; // 10 MB cap per relayed player HTTP upload
+const MAX_WS_MSG = 1024 * 1024; // 1 MB cap per relayed player WebSocket frame
+const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
 
 export class TableRelay extends DurableObject {
   constructor(ctx, env) {
@@ -59,6 +61,14 @@ export class TableRelay extends DurableObject {
     return Boolean(this.hostWs && this.hostWs.readyState === 1);
   }
 
+  // Persisted table owner key hash (prevents offline hijack/lockout of unlisted relay tables).
+  async ownerKeyHash() {
+    if (this.hostKeyHash) return this.hostKeyHash;
+    const stored = await this.ctx.storage.get("hostKeyHash");
+    if (stored) this.hostKeyHash = stored;
+    return stored || null;
+  }
+
   sendHost(msg) {
     if (!this.hostWs || this.hostWs.readyState !== 1) return false;
     try {
@@ -72,7 +82,7 @@ export class TableRelay extends DurableObject {
   cleanupHost(ws) {
     if (this.hostWs !== ws) return;
     this.hostWs = null;
-    this.hostKeyHash = null;
+    // Keep persisted hostKeyHash intact so another app cannot hijack this table id while offline.
     for (const [, pending] of this.pendingHttp) {
       clearTimeout(pending.timer);
       if (pending.started) {
@@ -125,6 +135,19 @@ export class TableRelay extends DurableObject {
           }
         }
       }
+      headers.set("x-content-type-options", "nosniff");
+      const rawStatus = Number(msg.status);
+      const status = Number.isInteger(rawStatus) && rawStatus >= 200 && rawStatus <= 599 ? rawStatus : 502;
+      if (NULL_BODY_STATUSES.has(status) || pending.method === "HEAD") {
+        clearTimeout(pending.timer);
+        this.pendingHttp.delete(msg.id);
+        try {
+          pending.resolve(new Response(null, { status, headers }));
+        } catch {
+          pending.resolve(new Response("Bad gateway.", { status: 502 }));
+        }
+        return;
+      }
       const stream = new ReadableStream({
         start: (controller) => {
           pending.controller = controller;
@@ -132,9 +155,16 @@ export class TableRelay extends DurableObject {
         cancel: () => {
           this.pendingHttp.delete(msg.id);
           clearTimeout(pending.timer);
+          this.sendHost({ t: "http-abort", id: msg.id });
         },
       });
-      pending.resolve(new Response(stream, { status: Number(msg.status) || 200, headers }));
+      try {
+        pending.resolve(new Response(stream, { status, headers }));
+      } catch {
+        clearTimeout(pending.timer);
+        this.pendingHttp.delete(msg.id);
+        pending.resolve(new Response("Bad gateway.", { status: 502 }));
+      }
       return;
     }
 
@@ -219,9 +249,11 @@ export class TableRelay extends DurableObject {
       }
       const keyHash = request.headers.get("x-relay-key-hash") || "";
       if (!keyHash) return new Response("Missing host key.", { status: 403 });
-      if (this.isHostConnected() && this.hostKeyHash && this.hostKeyHash !== keyHash) {
+      const ownerHash = await this.ownerKeyHash();
+      if (ownerHash && ownerHash !== keyHash) {
         return new Response("This table id belongs to another host.", { status: 403 });
       }
+      if (!ownerHash) await this.ctx.storage.put("hostKeyHash", keyHash);
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       server.accept();
@@ -274,9 +306,19 @@ export class TableRelay extends DurableObject {
       }
       server.addEventListener("message", (event) => {
         if (typeof event.data === "string") {
+          if (event.data.length > MAX_WS_MSG) {
+            finish(1009, "Message too big");
+            try { server.close(1009, "Message too big"); } catch { /* ignore */ }
+            return;
+          }
           this.sendHost({ t: "ws-msg", id: connId, data: event.data });
         } else {
           const bytes = event.data instanceof ArrayBuffer ? new Uint8Array(event.data) : new Uint8Array(event.data.buffer || event.data);
+          if (bytes.byteLength > MAX_WS_MSG) {
+            finish(1009, "Message too big");
+            try { server.close(1009, "Message too big"); } catch { /* ignore */ }
+            return;
+          }
           this.sendHost({ t: "ws-bin", id: connId, b64: bytesToB64(bytes) });
         }
       });
@@ -299,17 +341,44 @@ export class TableRelay extends DurableObject {
       return new Response("Request payload too large.", { status: 413 });
     }
     const reqId = `h${++this.seq}`;
+    // Reserve the pending slot BEFORE streaming the request body so concurrent chunked POSTs cannot bypass MAX_PENDING_HTTP.
+    const slot = { resolve: () => undefined, timer: null, started: false, controller: null, method: request.method };
+    this.pendingHttp.set(reqId, slot);
     const headers = {};
     for (const [k, v] of request.headers.entries()) {
       if (!SKIP_REQ_HEADERS.has(k.toLowerCase())) headers[k] = v;
     }
     let bodyB64 = "";
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      const buf = new Uint8Array(await request.arrayBuffer());
-      if (buf.length > MAX_REQ_BODY) {
-        return new Response("Request payload too large.", { status: 413 });
+    if (request.method !== "GET" && request.method !== "HEAD" && request.body) {
+      try {
+        const reader = request.body.getReader();
+        const chunks = [];
+        let total = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!value || value.byteLength === 0) continue;
+          total += value.byteLength;
+          if (total > MAX_REQ_BODY) {
+            reader.cancel().catch(() => undefined);
+            this.pendingHttp.delete(reqId);
+            return new Response("Request payload too large.", { status: 413 });
+          }
+          chunks.push(value);
+        }
+        if (total > 0) {
+          const merged = new Uint8Array(total);
+          let offset = 0;
+          for (const chunk of chunks) {
+            merged.set(chunk, offset);
+            offset += chunk.byteLength;
+          }
+          bodyB64 = bytesToB64(merged);
+        }
+      } catch {
+        this.pendingHttp.delete(reqId);
+        return new Response("Bad request body.", { status: 400 });
       }
-      if (buf.length > 0) bodyB64 = bytesToB64(buf);
     }
 
     return await new Promise((resolve) => {
@@ -326,7 +395,8 @@ export class TableRelay extends DurableObject {
           }
         }
       }, 30000);
-      this.pendingHttp.set(reqId, { resolve, timer, started: false, controller: null });
+      slot.resolve = resolve;
+      slot.timer = timer;
       const sent = this.sendHost({
         t: "http-req",
         id: reqId,

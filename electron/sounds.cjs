@@ -65,7 +65,7 @@ function triggersOf(pack) {
 }
 const prettyName = (file) => path.basename(file, path.extname(file)).replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
 
-function createSoundLibrary({ folder, builtin = "", packs = "" }) {
+function createSoundLibrary({ folder, builtin = "", packs = "", maxFiles = MAX_FILES }) {
   let index = null;
   let indexedAt = 0;
   let byGroup = null;
@@ -82,7 +82,7 @@ function createSoundLibrary({ folder, builtin = "", packs = "" }) {
         return;
       }
       for (const entry of entries) {
-        if (items.size >= MAX_FILES) return;
+        if (items.size >= maxFiles) return;
         const full = path.join(dir, entry.name);
         if (entry.isDirectory() && depth < 6) walk(root, full, depth + 1);
         else if (entry.isFile() && mimeOf(entry.name)) {
@@ -97,7 +97,7 @@ function createSoundLibrary({ folder, builtin = "", packs = "" }) {
     if (packs) {
       for (const pack of require("./artPacks.cjs").packsIn(packs, "sound-pack")) {
         for (const [entry, info] of pack.entries) {
-          if (items.size >= MAX_FILES) break;
+          if (items.size >= maxFiles) break;
           const [kind, ...rest] = entry.split("/");
           if (!KINDS.includes(kind) || rest.length < 1 || !mimeOf(entry) || !info.size) continue;
           items.set(entry, { id: entry, kind, group: rest.slice(0, -1).join("/"), name: prettyName(entry), pack: pack.file, entry, size: info.size, mime: mimeOf(entry) });

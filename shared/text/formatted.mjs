@@ -94,7 +94,10 @@ export const decodeEntities = (text) =>
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#(\d{1,7});/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#(\d{1,7});/g, (match, code) => {
+      const n = Number(code);
+      return Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : match;
+    })
     .replace(/&amp;/g, "&");
 
 /** The words of a formatted text, without its tags (a chat line, a search). @param {unknown} text */

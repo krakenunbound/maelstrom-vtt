@@ -63,6 +63,8 @@ async function checkin(request, env) {
   const now = Date.now();
   const existing = await env.LOBBY.prepare("SELECT key_hash, first_seen FROM games WHERE id = ?").bind(id).first();
   if (existing && existing.key_hash !== keyHash) return json({ error: "This listing belongs to another app." }, 403);
+  const relayOwner = env.TABLE_RELAY ? await env.TABLE_RELAY.getByName(id).ownerKeyHash() : null;
+  if (relayOwner && relayOwner !== keyHash) return json({ error: "This listing belongs to another app." }, 403);
   const ipKey = ip || "relay";
   const others = await env.LOBBY.prepare("SELECT COUNT(*) AS n FROM games WHERE ip = ? AND id != ? AND last_seen > ?").bind(ipKey, id, now - ONLINE_MS).first();
   if ((others?.n ?? 0) >= PER_ADDRESS) return json({ error: "Too many games listed from this address." }, 429);

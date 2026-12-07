@@ -232,7 +232,7 @@ function asRecord(value) {
 
 const RESERVED_NAMES = new Set(["gm", "dm", "agent", "combat", "map", "table", "maelstrom", "calendar"]);
 // alsoSeen(record, seat): records a player sees though they are the GM's (a book's, once the GM shares the book).
-function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = () => false } = {}) {
+function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = () => false, nameTaken = () => false } = {}) {
   const sees = (record, seat) => canSee(record, seat) || (seat?.role !== "dm" && alsoSeen(record, seat));
   const records = new Map();
   const byType = new Map();
@@ -280,6 +280,7 @@ function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = 
   function playerNameFree(name, ownId) {
     const wanted = String(name ?? "").trim().toLowerCase();
     if (RESERVED_NAMES.has(wanted)) throw new Error(`"${name}" is a name the table keeps for itself.`);
+    if (nameTaken(wanted)) throw new Error(`"${name}" is already in use at this table.`);
     for (const record of records.values()) if (record.id !== ownId && record.type === "character" && record.name.toLowerCase() === wanted) throw new Error(`${record.name} is another character's name.`);
   }
   return {

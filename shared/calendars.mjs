@@ -404,12 +404,32 @@ export function settingCalendar(book = {}) {
   return SETTINGS.find(([, test]) => test.test(words))?.[0] ?? null;
 }
 
-// The months of a year (a leap year's extra days added).
-export function monthsOf(calendar, year) {
-  const leap = calendar.leap ? calendar.leap(year) : false;
-  return calendar.months.map((item) => ({ ...item, days: item.days + (leap && item.leap ? item.leap : 0) })).filter((item) => item.days > 0);
+// The months of a year (a leap year's extra days added), cached per calendar for normal vs leap years.
+const monthCache = new WeakMap();
+function cachedMonths(calendar, leap) {
+  let entry = monthCache.get(calendar);
+  if (!entry) {
+    const build = (isLeap) => {
+      const list = calendar.months.map((item) => ({ ...item, days: item.days + (isLeap && item.leap ? item.leap : 0) })).filter((item) => item.days > 0);
+      const days = list.reduce((sum, item) => sum + item.days, 0);
+      return { list, days };
+    };
+    entry = { normal: build(false), leap: null };
+    monthCache.set(calendar, entry);
+  }
+  if (!leap) return entry.normal;
+  if (!entry.leap) {
+    const list = calendar.months.map((item) => ({ ...item, days: item.days + (item.leap ? item.leap : 0) })).filter((item) => item.days > 0);
+    const days = list.reduce((sum, item) => sum + item.days, 0);
+    entry.leap = { list, days };
+  }
+  return entry.leap;
 }
-export const daysIn = (calendar, year) => monthsOf(calendar, year).reduce((sum, item) => sum + item.days, 0);
+export function monthsOf(calendar, year) {
+  const leap = calendar.leap ? Boolean(calendar.leap(year)) : false;
+  return cachedMonths(calendar, leap).list;
+}
+export const daysIn = (calendar, year) => cachedMonths(calendar, calendar.leap ? Boolean(calendar.leap(year)) : false).days;
 
 // A day of the year as a month and its day (1-based), and back.
 export function monthDay(calendar, year, dayOfYear) {
@@ -425,14 +445,24 @@ export function monthDay(calendar, year, dayOfYear) {
 export function dayOfYear(calendar, year, monthIndex, day) {
   const months = monthsOf(calendar, year);
   const index = Math.max(0, Math.min(months.length - 1, monthIndex));
-  return months.slice(0, index).reduce((sum, item) => sum + item.days, 0) + Math.max(1, Math.min(months[index].days, day)) - 1;
+  let offset = 0;
+  for (let i = 0; i < index; i++) offset += months[i].days;
+  return offset + Math.max(1, Math.min(months[index].days, day)) - 1;
 }
 
 // The days of the years before a year, from year 0 (less than nothing before it).
-// Every leap rule here repeats in 400 years, so whole runs of 400 are counted at once.
+// Every leap rule here repeats in 400 years, so whole runs of 400 are counted at once and cached per year.
 const daysOf400 = new WeakMap();
+const daysBeforeCache = new WeakMap();
 function daysBefore(calendar, year) {
   if (!calendar.leap) return year * daysIn(calendar, 0);
+  let byYear = daysBeforeCache.get(calendar);
+  if (!byYear) {
+    byYear = new Map();
+    daysBeforeCache.set(calendar, byYear);
+  }
+  const cached = byYear.get(year);
+  if (cached !== undefined) return cached;
   if (!daysOf400.has(calendar)) {
     let sum = 0;
     for (let y = 0; y < 400; y++) sum += daysIn(calendar, y);
@@ -441,6 +471,8 @@ function daysBefore(calendar, year) {
   const runs = Math.floor(year / 400);
   let total = runs * daysOf400.get(calendar);
   for (let y = runs * 400; y < year; y++) total += daysIn(calendar, y);
+  byYear.set(year, total);
+  if (byYear.size > 64) byYear.delete(byYear.keys().next().value);
   return total;
 }
 
@@ -489,10 +521,35 @@ export function holidayCovers(at, holiday) {
   const month = holiday.monthName ? holiday.monthName === at.name : Number(holiday.month) === at.month;
   return month && at.day >= Number(holiday.day) && at.day <= Number(holiday.day) + Math.max(1, Number(holiday.days) || 1) - 1;
 }
+function holidayStartDay(calendar, year, holiday) {
+  const months = monthsOf(calendar, year);
+  const monthIndex = holiday.monthName ? months.findIndex((m) => m.name === holiday.monthName) : Number(holiday.month);
+  if (monthIndex < 0 || monthIndex >= months.length) return null;
+  const startInMonth = Number(holiday.day);
+  if (!Number.isFinite(startInMonth) || startInMonth < 1 || startInMonth > months[monthIndex].days) return null;
+  return dayNumber(calendar, year, dayOfYear(calendar, year, monthIndex, startInMonth));
+}
 /** @param {{ name: string; month: number; monthName?: string; day: number; days?: number }[]} list */
 export function holidaysOn(calendar, year, dayOfYearIndex, list = calendar.holidays ?? []) {
-  const at = monthDay(calendar, year, dayOfYearIndex);
-  return list.filter((holiday) => holidayCovers(at, holiday)).map((holiday) => String(holiday.name));
+  if (!list.length) return [];
+  const today = dayNumber(calendar, year, dayOfYearIndex);
+  const out = [];
+  for (const holiday of list) {
+    const dur = Math.max(1, Number(holiday.days) || 1);
+    const startThis = holidayStartDay(calendar, year, holiday);
+    if (startThis !== null && today >= startThis && today < startThis + dur) {
+      out.push(String(holiday.name));
+      continue;
+    }
+    // Check previous year for multi-day holidays that cross a year boundary (e.g. Dec 31 -> Jan 2).
+    if (dur > 1 && dayOfYearIndex < dur) {
+      const startPrev = holidayStartDay(calendar, year - 1, holiday);
+      if (startPrev !== null && today >= startPrev && today < startPrev + dur) {
+        out.push(String(holiday.name));
+      }
+    }
+  }
+  return out;
 }
 
 // A day counted from the first day of year 0 (less than nothing before it), so

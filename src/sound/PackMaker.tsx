@@ -41,9 +41,15 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
 
   const load = async () => {
     if (!api?.soundPackMaker) return;
-    const [state, folders] = await Promise.all([api.soundPackMaker("state"), api.soundPackMaker("categories")]);
-    setDraft(state);
-    setCategories(folders);
+    const init = await api.soundPackMaker("init");
+    if (init && typeof init === "object" && "state" in init && "categories" in init) {
+      setDraft(init.state);
+      setCategories(init.categories);
+    } else {
+      const [state, folders] = await Promise.all([api.soundPackMaker("state"), api.soundPackMaker("categories")]);
+      setDraft(state);
+      setCategories(folders);
+    }
   };
   useEffect(() => {
     void load();
