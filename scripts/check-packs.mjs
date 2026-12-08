@@ -66,7 +66,7 @@ const madeBook = makePack(at(`${HANDBOOK}.mod`), { read: readModule, describe, f
 assert(made.file.endsWith(`${NAME}.kpack`) && made.records === before.records.length && made.pictures > 0, `a pack of the adventure: ${JSON.stringify(made)}`);
 assert(madeBook.records === beforeBook.records.length, "a pack of the handbook (.mod)");
 const manifest = readManifest(made.file);
-assert(manifest.format === "kraken-pack" && manifest.version === VERSION && manifest.name === NAME && manifest.ruleset === "Descending Darkness" && manifest.from.kind === "fg-module" && manifest.hasBook === false && readManifest(madeBook.file).hasBook === true, `the pack describes itself: ${JSON.stringify(manifest).slice(0, 300)}`);
+assert(manifest.format === "kraken-pack" && manifest.version === VERSION && manifest.name === NAME && manifest.ruleset === "Descending Darkness" && manifest.from.kind === "fg-module" && manifest.hasStory === true && readManifest(madeBook.file).hasBook === true, `the pack describes itself: ${JSON.stringify(manifest).slice(0, 300)}`);
 assert(!fs.readFileSync(made.file).includes(Buffer.from(work)), "a pack names no folder of the GM's computer");
 // Audit 1128-147: a pack moved to another game's folder is found where it is now (the shelf's saved list knew it by name alone).
 {

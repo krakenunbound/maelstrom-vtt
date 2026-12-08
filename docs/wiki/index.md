@@ -39,6 +39,7 @@ D&D 5E is in both columns: it plays from the SRD with nothing else installed, an
 - **Learning the ropes?** The [Tutorials](tutorials.md) walk through revealing monsters, running a fight, range, languages, treasure and group saves.
 - **A player?** Read [Joining a table](players-joining.md). All you need is a browser (Chrome, Edge, Brave or Firefox) and the address your GM sends you.
 - **Coming from Fantasy Grounds?** Maelstrom uses FG's words wherever it can: the sidebar, the lock on record windows, the modifier box, quick slots, `/rollon`. Start with [Records, books and packs](records-books-and-packs.md).
+- **Building your own ruleset, book, dice or sound pack?** Start with the [Creator and ruleset guides](creator-guide.md) — drop a `game.json` ruleset `.kpack` into `Packs/` and Maelstrom configures sheets, dice, formulas and combat automatically with zero engine code changes.
 
 ## Every page
 
@@ -51,7 +52,9 @@ D&D 5E is in both columns: it plays from the SRD with nothing else installed, an
 | [Joining a table (players)](players-joining.md) | [Targeting and effects](targeting-and-effects.md) | [Settings](settings.md) |
 | [Games](games.md) | [Records, books and packs](records-books-and-packs.md) | [Keyboard and mouse](keyboard-and-mouse.md) |
 | | [Story, notes and handouts](story-notes-and-handouts.md) | [AI agent tools](ai-agent-tools.md) |
-| | | [Troubleshooting and FAQ](troubleshooting-and-faq.md) |
+| **Creator & developer guides** | [Creator and ruleset guides](creator-guide.md) | [Building a ruleset pack](building-a-ruleset.md) |
+| | [Ruleset schema, formulas and combat API](ruleset-reference.md) | [Books, adventures and modules format](books-and-modules-guide.md) |
+| | [Dice, sound, art packs and theming](dice-sound-art-and-theming.md) | [Troubleshooting and FAQ](troubleshooting-and-faq.md) |
 | | | [Release notes](release-notes.md) |
 
 ## Licence

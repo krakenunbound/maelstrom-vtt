@@ -6,6 +6,7 @@
 // lib, given by the host (and the wizard): { game: PackGame, classes: class records, tables: the books' tables,
 // items: item records }. Every function takes it; none keeps anything between calls.
 import { monsterAttacks } from "../bfrpg/rules.mjs";
+import { deriveCustom, npcStatsCustom } from "./custom.mjs";
 import { deriveInvestigator } from "./investigator.mjs";
 
 /** @typedef {import("./definition.mjs").PackGame} PackGame */
@@ -182,6 +183,7 @@ export function priceOf(game, cost) {
 /** @param {any} input @param {Lib} lib */
 export function derive(input, lib) {
   const game = lib.game;
+  if (game.profile === "custom") return deriveCustom(input, /** @type {any} */ (lib));
   if (game.profile === "investigator") return deriveInvestigator(input, game);
   const data = { ...input, ruleset: game.id };
   const cls = classOf(lib, data.className ?? data.class);
@@ -424,6 +426,7 @@ export function savesAs(lib, text, hdLevel) {
 // An NPC record's numbers for the tracker.
 /** @param {any} data @param {Lib} lib */
 export function npcStats(data = {}, lib) {
+  if (lib.game.profile === "custom") return npcStatsCustom(data, /** @type {any} */ (lib));
   if (lib.game.profile === "investigator") {
     const attacks = Object.values(data.attacks ?? {}).map((attack) => ({ ...attack, bonus: num(attack.chance), thac0: 0 }));
     return { ac: num(data.armor), hp: num(data.hp), init: num(data.abilities?.dex?.score), attacks,

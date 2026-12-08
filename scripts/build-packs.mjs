@@ -16,10 +16,22 @@ const packs = require("../electron/packs.cjs");
 
 const from = path.join(root, "games", "modules");
 const folder = packs.BUNDLED;
-fs.rmSync(folder, { recursive: true, force: true });
+// Preserve standalone bundled ruleset pack folders (e.g. D&D 3.5E SRD built by build-srd35-packs.mjs)
+// while cleanly rebuilding every module folder from games/modules/.
+const KEEP = new Set(["D&D 3.5E"]);
 fs.mkdirSync(folder, { recursive: true });
+for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+  if (KEEP.has(entry.name)) continue;
+  fs.rmSync(path.join(folder, entry.name), { recursive: true, force: true });
+}
 for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
   if (!entry.isDirectory() || !fs.existsSync(path.join(from, entry.name, "definition.xml"))) continue;
   const made = packs.makePack(path.join(from, entry.name), { read: readModule, describe, folder });
   console.log(`packed ${path.basename(made.file)}: ${made.records} records, ${made.pictures} pictures, ${(made.bytes / 1e6).toFixed(1)} MB (${made.ruleset})`);
+}
+for (const keep of KEEP) {
+  const dir = path.join(folder, keep);
+  if (!fs.existsSync(dir)) continue;
+  const kept = fs.readdirSync(dir).filter((f) => f.endsWith(".kpack"));
+  if (kept.length) console.log(`preserved ${keep}: ${kept.length} standalone packs (${kept.join(", ")})`);
 }

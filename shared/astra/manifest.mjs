@@ -156,8 +156,8 @@ export default {
   blurb: "Maelstrom's science fiction (by The Kraken): 2d6 and skills, Paths to make a crew in minutes, armour that soaks. Its books and a first adventure come with Maelstrom VTT.",
   engine: "shared/astra/rules.mjs",
   host: { module: "electron/astra.cjs", message: "character-improve", tool: "kraken_character_improve" },
-  // The modifier box's keys beside the chat (shared/rulesets/modifiers.mjs).
-  dice: { modifiers: { presets: ["boon", "bane", "plus1", "minus2"] } },
+  // Apeira Astra uses 2d6 tasks and d6/d3 damage.
+  dice: { tray: ["d6", "d3"], modifiers: { presets: ["boon", "bane", "plus1", "minus2"] } },
   records: { race: { label: "Origins" }, class: { label: "Paths" }, item: { label: "Gear" }, npc: { label: "Threats" } },
   sheet,
   wizard: "astra.wizard",

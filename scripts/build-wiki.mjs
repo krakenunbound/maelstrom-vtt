@@ -30,8 +30,14 @@ const ORDER = [
   "index.md", "quickstart.md", "tutorials.md", "installing-and-updates.md", "players-joining.md", "hosting-and-inviting.md", "campaigns-and-backups.md",
   "maps-and-scenes.md", "map-studio.md", "tokens-vision-and-lighting.md", "combat-tracker.md", "targeting-and-effects.md", "dice-and-chat.md",
   "character-sheets-and-wizards.md", "games.md", "records-books-and-packs.md", "story-notes-and-handouts.md", "bookkeeping-and-rest.md",
-  "sound-and-music.md", "settings.md", "keyboard-and-mouse.md", "ai-agent-tools.md", "troubleshooting-and-faq.md", "release-notes.md",
+  "sound-and-music.md", "settings.md", "keyboard-and-mouse.md", "ai-agent-tools.md",
+  "creator-guide.md", "building-a-ruleset.md", "ruleset-reference.md", "books-and-modules-guide.md", "dice-sound-art-and-theming.md",
+  "troubleshooting-and-faq.md", "release-notes.md",
 ];
+const SECTION_BEFORE = {
+  "creator-guide.md": "Creator & developer guides",
+  "troubleshooting-and-faq.md": "Help & releases",
+};
 const nav = [...new Set([...ORDER, ...[...pages.keys()].sort()])].filter((name) => pages.has(name));
 
 const shots = new Set();
@@ -91,6 +97,7 @@ aside.side ol { list-style: none; margin: 0; padding: 0; }
 aside.side a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 0.92rem; }
 aside.side a:hover { background: color-mix(in srgb, var(--sea) 14%, transparent); }
 aside.side a[aria-current="page"] { background: color-mix(in srgb, var(--sea) 22%, transparent); color: var(--sea); font-weight: 700; box-shadow: inset 3px 0 0 var(--brass); }
+aside.side .nav-sep { margin: 14px 10px 4px; padding-top: 10px; border-top: 1px solid var(--edge); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass); }
 main { padding: 30px 44px 80px; min-width: 0; }
 main h1 { font-family: Georgia, "Times New Roman", serif; font-size: 2.2rem; line-height: 1.2; margin: 0 0 18px; color: var(--ink); border-bottom: 2px solid var(--brass); padding-bottom: 10px; }
 main h2 { font-family: Georgia, serif; font-size: 1.5rem; margin: 2.2em 0 0.5em; color: var(--sea); }
@@ -146,6 +153,7 @@ function pageHtml(page, body, at) {
   <a class="brand" href="index.html">Maelstrom <small>VTT wiki · ${escape(version)}</small></a>
   <nav aria-label="Maelstrom">
     <a href="quickstart.html">Quickstart</a>
+    <a href="creator-guide.html">Creator guide</a>
     <a href="${REPO}/releases" rel="noopener">Download</a>
     <a href="${REPO}/issues/new" rel="noopener">Report a bug</a>
     <a href="https://discord.gg/8jj4v8UdXr" rel="noopener">Discord</a>
@@ -158,7 +166,7 @@ function pageHtml(page, body, at) {
   <aside class="side">
     <nav aria-label="Wiki pages">
       <ol>
-${nav.map((name) => `        <li><a href="${pages.get(name).html}"${name === page.name ? ' aria-current="page"' : ""}>${escape(name === "index.md" ? "Home" : pages.get(name).title)}</a></li>`).join("\n")}
+${nav.map((name) => `${SECTION_BEFORE[name] ? `        <li class="nav-sep">${escape(SECTION_BEFORE[name])}</li>\n` : ""}        <li><a href="${pages.get(name).html}"${name === page.name ? ' aria-current="page"' : ""}>${escape(name === "index.md" ? "Home" : pages.get(name).title)}</a></li>`).join("\n")}
       </ol>
     </nav>
   </aside>

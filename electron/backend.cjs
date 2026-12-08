@@ -120,7 +120,7 @@ let bookShelf = null;
 // The GM's books: the FG modules on this computer, read in place, and the
 // GM's Kraken packs (Documents/Kraken VTT/Packs), which need no FG at all.
 // A test's own shelf of modules (KRAKEN_BOOKS) has its own packs folder too, never the GM's.
-process.env.KRAKEN_PACKS ||= process.env.KRAKEN_BOOKS ? path.join(USER_DATA, "packs") : packs.packFolder();
+if (!process.env.KRAKEN_PACKS && process.env.KRAKEN_BOOKS) process.env.KRAKEN_PACKS = path.join(USER_DATA, "packs");
 function books() {
   // The GM's books are their packs (and those Maelstrom ships); FG's modules folder is read only to make packs from
   // (Modules > Packs), never put on the shelf by itself. A test's own shelf (KRAKEN_BOOKS) lists its modules.
@@ -1468,6 +1468,27 @@ const calls = {
   // Files dropped on one of them: copied in, then everything read again (the table stays up).
   "content-add": (kind, files) => contentAdd(String(kind ?? ""), Array.isArray(files) ? files : []),
   "content-refresh": () => contentRefresh(),
+  "content-set-root": (dir) => {
+    const clean = String(dir ?? "").trim();
+    if (!clean) throw new Error("Choose a folder.");
+    kraken.setRoot(clean);
+    kraken.ready({
+      legacy: {
+        decals: path.join(USER_DATA, "assets", "decals"),
+        wallpapers: path.join(USER_DATA, "assets", "wallpapers"),
+        gmicons: path.join(USER_DATA, "assets", "gm-icons"),
+        towers: path.join(USER_DATA, "assets", "towers"),
+      },
+    });
+    bookShelf = null;
+    decalLibrary = null;
+    wallpaperLibrary = null;
+    gmIconLibrary = null;
+    towerLibrary = null;
+    dicePackLibrary = null;
+    soundLibrary = null;
+    return contentRefresh();
+  },
   // A folder of Documents/Kraken VTT (kfolders.cjs), to open: "" is the top.
   "kraken-folder": (kind) => {
     // One of Kraken's own folders by its kind, never a path the page names (it would be made and opened).

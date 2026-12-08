@@ -102,5 +102,14 @@ export const WIZARD_FUNCTIONS: WizardFunctions = {
         : spec.abilities && spec.class
         ? { name: String(spec.name ?? ""), class: String(spec.class), abilities: spec.abilities, gold: spec.gold ?? 0, buy: Object.entries((spec.buy ?? {}) as Record<string, number>), alignment: String(spec.alignment ?? "") }
         : null,
+    // Universal declarative ruleset wizard builder (shared/packgame/custom.mjs): passes all wizard spec fields through.
+    "packgame.customBuild": (spec: Record<string, unknown>) => {
+      if (spec.pregen) return { pregen: String(spec.pregen), name: String(spec.name ?? "") };
+      if (!String(spec.name ?? "").trim()) return null;
+      return {
+        ...spec,
+        ...(spec.buy && !Array.isArray(spec.buy) && typeof spec.buy === "object" ? { buy: Object.entries(spec.buy as Record<string, number>) } : {}),
+      };
+    },
   },
 };

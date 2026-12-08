@@ -78,14 +78,18 @@ async function check(file) {
   if (!(Number(m.version) >= 2 && Number(m.version) <= 3)) errors.push("version must be 2 or 3 (3 is current)");
   if (!String(m.name ?? "").trim()) errors.push("name is missing (other books link to it by this name)");
   if (!String(m.title ?? "").trim()) warnings.push("title is missing (the lists show name instead)");
-  // A rules book that teaches Maelstrom its game (docs/pack-games.md): its game.json read, its name the pack's ruleset.
-  if (files["game.json"]) {
+  // A rules book that teaches Maelstrom its game (docs/pack-games.md): its game.json (or ruleset.json) read, its name the pack's ruleset.
+  const gameFileName = files["game.json"] ? "game.json" : files["ruleset.json"] ? "ruleset.json" : "";
+  if (gameFileName) {
     try {
       const { readGame } = await import("../shared/packgame/definition.mjs");
-      const game = readGame(JSON.parse(strFromU8(files["game.json"])));
-      if (game.name !== m.ruleset) errors.push(`game.json defines "${game.name}" but the pack's ruleset is "${m.ruleset}"`);
+      const { manifestOf } = await import("../shared/packgame/manifest.mjs");
+      const game = readGame(JSON.parse(strFromU8(files[gameFileName])));
+      if (game.name !== m.ruleset) errors.push(`${gameFileName} defines "${game.name}" but the pack's ruleset is "${m.ruleset}"`);
+      // Verify the manifest builds cleanly (catches invalid custom sheet/edit/roll structures).
+      manifestOf(game);
     } catch (error) {
-      errors.push(`game.json: ${error instanceof Error ? error.message : String(error)}`);
+      errors.push(`${gameFileName}: ${error instanceof Error ? error.message : String(error)}`);
     }
   } else if (!RULESETS.includes(m.ruleset)) warnings.push(`ruleset "${m.ruleset}" is not one of Maelstrom's own games (${RULESETS.join(", ")}): the pack shows in its campaigns once a pack's game.json defines "${m.ruleset}" (docs/pack-games.md), else in Worldbuilding's`);
   if (m.calendar !== undefined && !CALENDARS.includes(m.calendar)) errors.push(`calendar must be one of ${CALENDARS.join(", ")}`);

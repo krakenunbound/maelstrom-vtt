@@ -138,6 +138,9 @@ async function packAward(table, member) {
   const game = pack.gameOf(member);
   const rules = await pack.rulesPg();
   const lib = pack.libOf(table, game);
+  if (game.profile === "custom") {
+    return { bonus: Number(member.data?.xpbonus) || 0, derive: (data) => rules.derive(data, lib) };
+  }
   const cls = rules.classOf(lib, member.data?.className ?? member.data?.class);
   return { bonus: cls ? rules.xpBonusOf(cls, member.data) : Number(member.data?.xpbonus) || 0, derive: (data) => rules.derive(data, lib) };
 }
@@ -152,6 +155,9 @@ async function awardXP(table, xp, from, memberId = "", reason = "") {
   if (table.ruleset?.() === "Cairn") throw new Error("Cairn has no experience points: record Growth on a character instead.");
   // Fate has milestones instead (minor, significant, major: kraken_fate milestone).
   if (require("./fate.cjs").isFateRuleset(table.ruleset?.())) throw new Error("Fate has no experience points: give the party a milestone (minor, significant or major) instead.");
+  // Custom ruleset packs with party.xp === "none" do not use experience points.
+  const pgCustom = require("./packGame.cjs").gameNamed(table.ruleset?.());
+  if (pgCustom?.profile === "custom" && pgCustom.party?.xp === "none") throw new Error(`${pgCustom.name} does not use experience points.`);
   const amount = Math.round(Number(xp) || 0);
   if (amount <= 0) throw new Error("How much XP?");
   const note = String(reason ?? "").trim().slice(0, 300);

@@ -144,6 +144,12 @@ The wizard is the lifepath, term by term with the table's dice. The sheet rolls 
 
 No rules: maps, tokens, chat and dice for any game. It reads the books of games Maelstrom has no rules for yet (Pathfinder, say): their pages, story and maps with walls.
 
+## Make your own game (drop-in ruleset packs)
+
+Maelstrom also plays **any tabletop RPG you teach it through a drop-in `.kpack`** carrying a `game.json` (or `ruleset.json`). Define your character sheet, derived formulas, dice tray, modifier keys, roll resolution (roll-over, roll-under, dice pools, Boon/Bane, Effect margins), combat tracker, damage cascades, wizard, drag-and-drop rules, and even `acceptFrom` cross-compatible adventures — then drop the `.kpack` into `Documents/Kraken VTT/Packs/` with zero code changes in Maelstrom.
+
+See the [Creator and ruleset guides](creator-guide.md) and [Building a ruleset pack](building-a-ruleset.md) for worked templates and an AI authoring prompt.
+
 ## Licences and credits
 
 Each open game's text stays under its own licence, in its own folder under `games/` with a `LICENSE.md` that says what was taken and what was changed. No art from any of these games is included.

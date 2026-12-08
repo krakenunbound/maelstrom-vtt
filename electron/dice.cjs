@@ -15,7 +15,7 @@ const crypto = require("crypto");
 //   min, max    4d6min2 (a die below 2 counts as 2), 4d6max5 (above 5 counts as 5)
 //   cf          6d10cf<3 counts the dice that fail (with cs: successes less failures)
 //   ms          1d20ms>=15 (the margin: the total less 15)
-// d% is d100; dF (Fate) is -1, 0 or +1. A whole roll times a number: 3d6*10.
+// d% is d100; dF (Fate) is -1, 0 or +1; d66 (Traveller) is two d6s read as tens and units (11-66). A whole roll times a number: 3d6*10.
 
 const MAX_DICE = 200;
 const MAX_SIDES = 1000;
@@ -71,6 +71,7 @@ function parse(formula) {
     const count = match[2] === "" ? 1 : Number(match[2]);
     const fate = match[3] === "f";
     const sides = match[3] === "%" ? 100 : fate ? 3 : Number(match[3]);
+    const d66 = !fate && sides === 66;
     if (count < 1 || sides < 2 || sides > MAX_SIDES) throw new Error(`Could not read "${formula}".`);
     dice += count;
     if (dice > MAX_DICE) throw new Error("That is too many dice.");
@@ -119,7 +120,7 @@ function parse(formula) {
         reroll = { op, n: Number(part[10]) };
       }
     }
-    terms.push({ kind: "dice", sign, count, sides, keep, ...(fate ? { fate: true } : {}), ...(explode ? { explode } : {}), ...(reroll ? { reroll } : {}), ...(success ? { success } : {}), ...(failure ? { failure } : {}), ...(margin ? { margin } : {}), ...(floor !== null ? { floor } : {}), ...(ceiling !== null ? { ceiling } : {}) });
+    terms.push({ kind: "dice", sign, count, sides, keep, ...(fate ? { fate: true } : {}), ...(d66 ? { d66: true } : {}), ...(explode ? { explode } : {}), ...(reroll ? { reroll } : {}), ...(success ? { success } : {}), ...(failure ? { failure } : {}), ...(margin ? { margin } : {}), ...(floor !== null ? { floor } : {}), ...(ceiling !== null ? { ceiling } : {}) });
   }
   return terms;
 }
@@ -160,7 +161,7 @@ function createDice(state = {}) {
           return { kind: "number", sign: term.sign, value: term.value };
         }
         const meets = (value, test) => (test.op === ">" ? value > test.n : test.op === ">=" ? value >= test.n : test.op === "<" ? value < test.n : test.op === "=" ? value === test.n : value <= test.n);
-        const one = () => (term.fate ? face(3) - 2 : face(term.sides));
+        const one = () => (term.fate ? face(3) - 2 : term.d66 ? face(6) * 10 + face(6) : face(term.sides));
         let rolls = Array.from({ length: term.count }, one);
         // Rerolled once, the new result stands (rr: until it no longer matches, a hundred times at most).
         if (term.reroll && term.reroll.again) {
@@ -191,7 +192,7 @@ function createDice(state = {}) {
         // The margin of success: the total less the target (roll-under, ms<: the target less the total).
         if (term.margin) sum = term.margin.op.startsWith("<") ? term.margin.n - sum : sum - term.margin.n;
         total += term.sign * sum;
-        return { kind: "dice", sign: term.sign, count: term.count, sides: term.sides, keep: term.keep, rolls, kept, sum, ...(term.fate ? { fate: true } : {}), ...(term.success ? { success: term.success } : {}), ...(term.failure ? { failure: term.failure } : {}), ...(term.margin ? { margin: term.margin } : {}) };
+        return { kind: "dice", sign: term.sign, count: term.count, sides: term.sides, keep: term.keep, rolls, kept, sum, ...(term.fate ? { fate: true } : {}), ...(term.d66 ? { d66: true } : {}), ...(term.success ? { success: term.success } : {}), ...(term.failure ? { failure: term.failure } : {}), ...(term.margin ? { margin: term.margin } : {}) };
       });
       return { formula: String(formulaIn).replace(/\s+/g, ""), terms: out, total: total * multiplier, ...(multiplier > 1 ? { multiplier } : {}) };
     },

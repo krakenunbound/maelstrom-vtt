@@ -63,17 +63,37 @@ function playedName(name) {
     return false;
   }
 }
+function acceptedByPackGame(ruleset, candidate) {
+  if (!candidate) return false;
+  try {
+    const game = require("../shared/rulesets/registry.mjs").rulesetNamed(String(ruleset ?? ""))?.packGame;
+    const list = game?.acceptFrom;
+    if (!Array.isArray(list) || !list.length) return false;
+    const lower = String(candidate).toLowerCase();
+    return list.some((name) => String(name).toLowerCase() === lower);
+  } catch {
+    return false;
+  }
+}
 function fitsRuleset(info, ruleset) {
   // A Kraken pack says which Kraken ruleset it is for.
   // (A pack made before Kraken played its game names the game as FG did: "2E".)
-  if (info?.kraken) return info.kraken === "Any" || info.kraken === ruleset || (FG_RULESETS[ruleset] ?? []).some((name) => name.toLowerCase() === info.kraken.toLowerCase()) || (ruleset === "Worldbuilding" && !playedName(info.kraken) && !playedName(info.ruleset));
+  if (info?.kraken) {
+    return (
+      info.kraken === "Any" ||
+      info.kraken === ruleset ||
+      acceptedByPackGame(ruleset, info.kraken) ||
+      (FG_RULESETS[ruleset] ?? []).some((name) => name.toLowerCase() === info.kraken.toLowerCase()) ||
+      (ruleset === "Worldbuilding" && !playedName(info.kraken) && !playedName(info.ruleset))
+    );
+  }
   if (ruleset === "Worldbuilding") {
     const theirs = String(info.ruleset ?? "").toLowerCase();
     return ANY.has(theirs) || !PLAYED.has(theirs);
   }
   const wanted = FG_RULESETS[ruleset] ?? [String(ruleset ?? "")];
   const theirs = String(info.ruleset ?? "").toLowerCase();
-  return ANY.has(theirs) || wanted.some((name) => name.toLowerCase() === theirs);
+  return ANY.has(theirs) || acceptedByPackGame(ruleset, info.ruleset) || wanted.some((name) => name.toLowerCase() === theirs);
 }
 
 // An adventure (a module, a one-shot, a scenario) is the GM's alone: it is
@@ -189,10 +209,11 @@ function coverAmong(pictures) {
   return list.find((name) => /(^|[\/_ -])(thumbnail|cover|title|front)[^\/]*$/i.test(name)) ?? list[0] ?? "";
 }
 
-// A pack's game.json (a game defined by its books), read whole; none, or one that does not parse: nothing.
+// A pack's game.json (or ruleset.json), read whole; none, or one that does not parse: nothing.
 function gameIn(file) {
   try {
-    const raw = packs.readEntries(file, ["game.json"])["game.json"];
+    const entries = packs.readEntries(file, ["game.json", "ruleset.json"]);
+    const raw = entries["game.json"] ?? entries["ruleset.json"];
     if (!raw) return {};
     const game = JSON.parse(strFromU8(raw));
     return game && typeof game === "object" && typeof game.name === "string" ? { game } : {};
@@ -372,27 +393,30 @@ function toHtml(formatted, resolve, found = null) {
         // FG 5E's spell list by class (reference.spelllists.cleric): the Spells list, that class's.
         const spellClass = linkClass === "reference_colindex" ? /\.spelllists\.([^.@]+)/.exec(recordname)?.[1] : "";
         if (spellClass) {
-          out += `<a class="book-link itemlist" data-spells="${escape(spellClass.charAt(0).toUpperCase() + spellClass.slice(1))}">${text}</a>`;
+          const cap = spellClass.charAt(0).toUpperCase() + spellClass.slice(1);
+          out += `<a class="book-link itemlist" draggable="true" data-kind="spell" data-spells="${escape(cap)}" title="Open ${escape(cap)} spells · Drag to a Note or Quick Slot">${text}</a>`;
           continue;
         }
         const itemTable = EQUIPMENT_TABLES[linkClass];
         if (itemTable) {
-          out += `<a class="book-link itemlist" data-items="${escape(itemTable)}">${text}</a>`;
+          out += `<a class="book-link itemlist" draggable="true" data-kind="item" data-items="${escape(itemTable)}" title="Open ${escape(itemTable)} · Drag to a Note or Quick Slot">${text}</a>`;
           continue;
         }
         // Not found where it says: the book's own page of that name (a conversion that kept the pages, not the story).
         const target = resolve(linkClass, recordname) ?? resolve.byTitle?.(text.replace(/<[^>]+>/g, "").replace(/^\s*[A-Za-z ]+:\s+(?=\S)/, "").trim());
-        if (target?.page) out += `<a class="book-link" data-book="${escape(target.book)}" data-page="${escape(target.page)}">${text}</a>`;
-        else if (target?.file) out += `<a class="book-link picture" data-book="${escape(target.book)}" data-file="${escape(target.file)}" data-name="${escape(target.name)}">${text}</a>`;
+        if (target?.page) out += `<a class="book-link page" draggable="true" data-kind="page" data-book="${escape(target.book)}" data-page="${escape(target.page)}" title="Open page · Drag to a Note or Quick Slot">${text}</a>`;
+        else if (target?.file) out += `<a class="book-link picture" draggable="true" data-kind="picture" data-book="${escape(target.book)}" data-file="${escape(target.file)}" data-name="${escape(target.name)}" title="Open image · Drag to a Note or Quick Slot">${text}</a>`;
         else if (target?.record) {
-          out += `<a class="book-link record" data-book="${escape(target.book)}" data-record="${escape(target.record)}" data-kind="${escape(linkClass)}" data-name="${escape(target.name)}">${text}</a>`;
+          const kindRaw = String(target.type || linkClass || "record").toLowerCase();
+          const normKind = kindRaw === "tables" ? "table" : kindRaw === "treasureparcels" ? "treasureparcel" : kindRaw.startsWith("reference_") ? (kindRaw.includes("spell") ? "spell" : kindRaw.includes("item") || kindRaw.includes("weapon") || kindRaw.includes("armor") || kindRaw.includes("equipment") ? "item" : kindRaw.includes("npc") ? "npc" : kindRaw.includes("class") ? "class" : kindRaw.includes("race") ? "race" : kindRaw.includes("skill") || kindRaw.includes("prof") ? "skill" : "record") : kindRaw;
+          out += `<a class="book-link record" draggable="true" data-book="${escape(target.book)}" data-record="${escape(target.record)}" data-kind="${escape(normKind)}" data-name="${escape(target.name)}" title="Open ${escape(target.name)} · Drag to a Note or Quick Slot">${text}</a>`;
           // An encounter on a map: the map, beside it (the book keeps one map for many rooms; the page names it).
           const map = target.map;
           if (map) found?.push(map);
           if (map && !maps.has(map.file) && !String(formatted).includes(`"${map.path.split("@")[0]}@`)) {
             maps.add(map.file);
             const at = aroundOf(map.spots);
-            out += `<a class="book-link picture encounter-map" data-book="${escape(map.book)}" data-file="${escape(map.file)}" data-name="${escape(map.name)}"${at ? ` data-at="${at}"` : ""}><b>Map: </b>${escape(map.name)}</a>`;
+            out += `<a class="book-link picture encounter-map" draggable="true" data-kind="picture" data-book="${escape(map.book)}" data-file="${escape(map.file)}" data-name="${escape(map.name)}"${at ? ` data-at="${at}"` : ""} title="Open map · Drag to a Note or Quick Slot"><b>Map: </b>${escape(map.name)}</a>`;
           }
         }
         else {
@@ -641,7 +665,7 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
     const records = new Map(module.records.map((record) => [record.data.fgPath, record]));
     const book = { info: found, module, records, stamp: fileStamp(found.file) };
     opened.set(found.id, book);
-    if (opened.size > 8) opened.delete(opened.keys().next().value);
+    if (opened.size > 24) opened.delete(opened.keys().next().value);
     return book;
   }
 
@@ -711,7 +735,7 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       })();
       const record = target ? findRecord(target, `${inner}@${other.name}`) : null;
       if (!record) return null;
-      return { book: other.id, record: record.data.fgPath, name: record.name, ...(linkClass === "battle" ? { map: encounterMap(target, other, record) } : {}) };
+      return { book: other.id, record: record.data.fgPath, name: record.name, type: record.type, ...(linkClass === "battle" ? { map: encounterMap(target, other, record) } : {}) };
     }, {
       own: book.info.name,
       // A page of this book by its name.
@@ -959,20 +983,26 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       const index = indexOf(book);
       // A page is its own record (reference.refmanualdata.<id>), or (FG's newer layout) kept inside the contents
       // itself, with its blocks: then it is named by where it sits, "~chapter.section.page".
-      const chapters = byOrder(chaptersOf(index?.data)).map((chapter, c) => ({
-        name: String(chapter.name ?? ""),
-        sections: byOrder(chapter.subchapters).map((section, s) => ({
+      const mapPages = (obj, prefix) =>
+        byOrder(obj)
+          .map((page, p) => {
+            const own = /refmanualdata\.([^.@]+)/.exec(page.listlink?.recordname ?? "")?.[1] ?? "";
+            const inline = page.blocks || typeof page.text === "string";
+            const id = own && (book.records.has(`reference.refmanualdata.${own}@${book.info.name}`) || !inline) ? own : inline ? `${prefix}.${p}` : "";
+            return { id, name: String(page.name ?? ""), keywords: String(page.keywords ?? "") };
+          })
+          .filter((page) => page.id);
+      const chapters = byOrder(chaptersOf(index?.data)).map((chapter, c) => {
+        const direct = mapPages(chapter.refpages, `~${c}._`);
+        const subs = byOrder(chapter.subchapters).map((section, s) => ({
           name: String(section.name ?? ""),
-          pages: byOrder(section.refpages)
-            .map((page, p) => {
-              const own = /refmanualdata\.([^.@]+)/.exec(page.listlink?.recordname ?? "")?.[1] ?? "";
-              const inline = page.blocks || typeof page.text === "string";
-              const id = own && (book.records.has(`reference.refmanualdata.${own}@${book.info.name}`) || !inline) ? own : inline ? `~${c}.${s}.${p}` : "";
-              return { id, name: String(page.name ?? ""), keywords: String(page.keywords ?? "") };
-            })
-            .filter((page) => page.id),
-        })),
-      }));
+          pages: mapPages(section.refpages, `~${c}.${s}`),
+        }));
+        return {
+          name: String(chapter.name ?? ""),
+          sections: direct.length ? [{ name: "", pages: direct }, ...subs] : subs,
+        };
+      });
       const pictures = [...book.records.values()]
         .filter((record) => record.type === "image")
         .map((record) => ({ name: record.name, category: record.data.fgCategory ?? "", file: bitmapIn(record.data.image) }))
@@ -991,11 +1021,12 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       const book = read(id);
       // Its own record, or a page kept inside the contents (contents() names those "~chapter.section.page").
       let record = book.records.get(`reference.refmanualdata.${pageId}@${book.info.name}`);
-      const at = /^~(\d+)\.(\d+)\.(\d+)$/.exec(String(pageId));
+      const at = /^~(\d+)\.(_|\d+)\.(\d+)$/.exec(String(pageId));
       if (!record && at) {
         const chapter = byOrder(chaptersOf(indexOf(book)?.data))[Number(at[1])];
-        const section = byOrder(chapter?.subchapters)[Number(at[2])];
-        const entry = byOrder(section?.refpages)[Number(at[3])];
+        const entry = at[2] === "_"
+          ? byOrder(chapter?.refpages)[Number(at[3])]
+          : byOrder(byOrder(chapter?.subchapters)[Number(at[2])]?.refpages)[Number(at[3])];
         if (entry) record = { name: String(entry.name ?? ""), data: entry };
       }
       // A link to a page by its own name whose words are kept inside the contents: found there.

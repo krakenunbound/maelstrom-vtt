@@ -18,6 +18,7 @@ import { BookkeepingSettings } from "../bookkeeping/BookkeepingSettings";
 import { KritsWindow } from "../combat/KritsWindow";
 import { DeathMarkersWindow } from "../combat/DeathMarkersWindow";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
+import { ALL_TRAY_IDS, defaultTrayIdsFor, resolveTrayIdsFor } from "../../shared/rulesets/diceTray.mjs";
 import { choicesOf, gameOptionsFor, optionValue, type GameOption } from "../../shared/rulesets/gameOptions.mjs";
 import { gameLanguages } from "../../shared/text/languages.mjs";
 import { GM } from "./gmTitle";
@@ -248,6 +249,7 @@ const STATIC_SETTINGS_INDEX: Omit<SettingsSearchItem, "tabLabel">[] = [
   { id: "sheet-style", tab: "themes", label: "Character sheet style", hint: "Choose Ledger or Herald look for your character sheets.", keywords: "ledger herald theme look", setting: "theme" },
   // Dice
   { id: "dice-skins", tab: "dice", label: "3D dice skins, sets & colours", hint: "Pick your dice set, colours, presets and quality.", keywords: "dice color material metal glass", setting: "dice" },
+  { id: "dice-tray", tab: "dice", label: "Dice shown on the tray", hint: "Match this game's dice automatically, show all standard dice, or pick custom dice for the table.", keywords: "dice tray d6 d20 d66 ruleset hide extra", setting: "dice-tray" },
   { id: "allow-player-manual-dice", tab: "dice", label: "Allow players to enter manual dice", hint: "Let players type in physical dice results.", keywords: "physical dice", setting: "allow-player-manual-dice" },
   { id: "dice-hold", tab: "dice", label: "Dice stay on the table", hint: "Seconds landed 3D dice stay before they fade.", keywords: "fade duration linger", setting: "dice-hold" },
   { id: "dice-in-chat", tab: "dice", label: "Dice roll in the chat only", hint: "No 3D dice across the table: every roll goes straight to chat.", keywords: "disable 3d dice", setting: "dice-in-chat" },
@@ -577,6 +579,7 @@ export function SettingsWindow({ session }: { session: Session }) {
             <DiceWindow session={session} />
             {gm ? (
               <SettingsSection title="Table dice rules" setting="dice-table">
+                <DiceTraySetting session={session} />
                 <Toggle label="Allow players to enter manual dice" hint="Off: only you may type in physical dice results. On: players may turn on Type in my own dice in their own settings." checked={Boolean(session.options.allowPlayerManualDice)} onChange={(on) => session.setTableOptions({ allowPlayerManualDice: on })} setting="allow-player-manual-dice" />
                 <DiceHoldSetting session={session} />
                 <Toggle label="Dice roll in the chat only" hint="No dice across the table: every roll's result goes straight to the chat." setting="dice-in-chat" checked={Boolean((session.options as { diceInChat?: boolean }).diceInChat)} onChange={(on) => session.setTableOptions({ diceInChat: on } as never)} />
@@ -803,10 +806,11 @@ export function SettingsWindow({ session }: { session: Session }) {
             <SettingsSection title="Campaign tools & files" setting="tools">
               <div className="settings-tools-row">
                 {window.kraken?.openKrakenFolder ? (
-                  <button type="button" className="settings-button" data-setting="kraken-folder" title={GM("Documents/Kraken VTT: a folder for each kind of thing you add (books, dice packs, dice towers, GM icons, decals, wallpapers), each with a README on what goes in it and how to make one")} onClick={() => void window.kraken?.openKrakenFolder?.("")}>
+                  <button type="button" className="settings-button" data-setting="kraken-folder" title={GM("Open your Maelstrom VTT content & assets folder (books, dice packs, dice towers, GM icons, decals, wallpapers, art and sound packs)")} onClick={() => void window.kraken?.openKrakenFolder?.("")}>
                     Your Maelstrom folder
                   </button>
                 ) : null}
+                {window.kraken?.pickContentRoot ? <ChangeContentFolderButton /> : null}
                 {window.kraken?.contentRefresh ? (
                   <RefreshAllFoldersButton />
                 ) : null}
@@ -1340,6 +1344,68 @@ function DataFoldersSetting() {
   );
 }
 
+// Which dice sit on the chat tray for every seat at this table.
+// Defaults to the active ruleset's own dice; GMs can switch to all dice or toggle individual dice.
+function DiceTraySetting({ session }: { session: Session }) {
+  const manifest = rulesetFor(session.ruleset ?? "");
+  const gameName = session.ruleset || manifest.names?.[0] || "this game";
+  const gameDice = defaultTrayIdsFor(manifest);
+  const override = session.options.diceTray;
+  const mode: "game" | "all" | "custom" = override === "all" ? "all" : Array.isArray(override) && override.length > 0 ? "custom" : "game";
+  const active = resolveTrayIdsFor(manifest, override);
+  const activeSet = new Set(active);
+  const setMode = (next: "game" | "all") => {
+    session.setTableOptions({ diceTray: next === "all" ? "all" : null } as unknown as Partial<Session["options"]>);
+  };
+  const toggleDie = (id: string) => {
+    let next: string[];
+    if (activeSet.has(id)) {
+      if (active.length <= 1) return;
+      next = active.filter((item) => item !== id);
+    } else {
+      const order = new Map(ALL_TRAY_IDS.map((item, i) => [item, i]));
+      next = [...active, id].sort((a, b) => (order.get(a) ?? 99) - (order.get(b) ?? 99));
+    }
+    const matchesGame = next.length === gameDice.length && next.every((item, i) => item === gameDice[i]);
+    session.setTableOptions({ diceTray: matchesGame ? null : next } as unknown as Partial<Session["options"]>);
+  };
+  return (
+    <SettingRow
+      label="Dice shown on the tray"
+      hint={`Automatically shows only the dice ${gameName} uses (${gameDice.join(", ")}). Switch to All dice or toggle individual dice below; any other die stays under right-click Custom Dice or /r.`}
+    >
+      <div className="dice-tray-setting" data-setting="dice-tray">
+        <div className="dice-tray-modes" role="group" aria-label="Dice tray mode">
+          <button type="button" className={mode === "game" ? "on" : ""} aria-pressed={mode === "game"} data-dice-tray-mode="game" onClick={() => setMode("game")}>
+            Match {gameName}
+          </button>
+          <button type="button" className={mode === "all" ? "on" : ""} aria-pressed={mode === "all"} data-dice-tray-mode="all" onClick={() => setMode("all")}>
+            All standard dice
+          </button>
+        </div>
+        <div className="dice-tray-picks" role="group" aria-label="Dice on tray">
+          {ALL_TRAY_IDS.map((id) => {
+            const on = activeSet.has(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                className={on ? "on" : ""}
+                aria-pressed={on}
+                data-dice-tray-die={id}
+                title={on ? `Hide ${id} from the dice tray` : `Show ${id} on the dice tray`}
+                onClick={() => toggleDie(id)}
+              >
+                {id === "d100" ? "d%" : id}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </SettingRow>
+  );
+}
+
 // How long landed dice stay on the table before they fade, for every seat:
 // the GM's to set (a slider and the seconds), sent when the slider is let go.
 function DiceHoldSetting({ session }: { session: Session }) {
@@ -1746,6 +1812,41 @@ function TurnTimerSetting({ session }: { session: Session }) {
       </SettingRow>
       {seconds > 0 ? <Toggle label="End the turn at zero" hint="When the time runs out the next one in the order takes their turn, as Next turn does. Off, the timer only warns." checked={Boolean(session.options.turnTimerEnd)} onChange={(on) => session.setTableOptions({ turnTimerEnd: on })} setting="turn-timer-end" /> : null}
     </>
+  );
+}
+
+function ChangeContentFolderButton() {
+  const [rootPath, setRootPath] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void window.kraken?.contentFolders?.().then((info) => {
+      if (info?.root) setRootPath(info.root);
+    }).catch(() => {});
+  }, []);
+  const pick = async () => {
+    setBusy(true);
+    try {
+      const next = await window.kraken?.pickContentRoot?.();
+      if (next?.root) {
+        setRootPath(next.root);
+        await dicePacks.refresh(true);
+        tellUser(`Maelstrom content & assets folder is now:\n${next.root}\n\nRestart any hosted table to pick up moved campaigns or packs.`);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      className="settings-button"
+      data-setting="kraken-folder-change"
+      disabled={busy}
+      title={rootPath ? `Current content folder: ${rootPath}. Click to move or choose another folder on any drive.` : "Choose where Maelstrom VTT stores Packs, Dice, Art Packs, Sound Packs, Decals, and Wallpapers"}
+      onClick={() => void pick()}
+    >
+      {busy ? "Updating…" : "Change Maelstrom folder…"}
+    </button>
   );
 }
 

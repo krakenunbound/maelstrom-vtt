@@ -4,6 +4,16 @@ What changed in each release of Maelstrom VTT (called Kraken VTT until alpha.92)
 [Releases](https://github.com/krakenunbound/maelstrom-vtt/releases) page. The
 full log of the work is in [PLAN.md](PLAN.md).
 
+## 1.2.0: Universal Drop-In Ruleset Packs, Creator & Developer Guide & Bundled SRD 3.5
+
+Maelstrom VTT is now truly ruleset-pack driven — any tabletop RPG can be authored declaratively in a drop-in `.kpack` with zero engine code edits — plus a complete Creator & Ruleset Developer Guide on the Wiki and 4 brand-new bundled OGL v1.0a D&D 3.5E SRD books.
+
+- **Universal Declarative Ruleset Engine (`game.json` / `ruleset.json` v2, `profile: "custom"`):** Creators (and their AI assistants) can now drop a `.kpack` into `Documents/Kraken VTT/Packs/` and configure the entire tabletop automatically: custom character sheets on Maelstrom's 18 core parts with auto-generated edit whitelists, safe AST-evaluated derived formulas (`floor`, `hex`, `range`, `lookup`, `sum`, `maxOf`, `buildList`, `lookupRecord` — zero `eval`), dice trays & modifier keys (including Advantage/Disadvantage & Boon/Bane `3d6kh2`/`3d6kl2`), roll modes (`roll-over`, `roll-under`, `pool-count`, `pool-highest`, `sum`) with Effect/Margin reporting and tiered outcomes, Combat Tracker automation (including `pool-cascade` characteristic damage like `END → STR → DEX`, Effect-to-damage, and armor subtraction minus AP), declarative character wizards (`packgame.customBuild`), drag-and-drop rules, and advancement. Verified across 3 drop-in archetypes (`npm run universal-ruleset`).
+- **Cross-Compatible Adventures (`acceptFrom`):** Any ruleset pack can list compatible module rulesets in `game.json` (`"acceptFrom": ["Traveller", "Cepheus Engine"]`) so companion adventures load directly inside campaigns of that game without modifying the adventure packs.
+- **Creator & Ruleset Developer Guide (Wiki + Standalone HTML Navigator):** Added 5 full creator documentation pages directly to the Maelstrom VTT Wiki ([Creator & Ruleset Guides](https://krakenunbound.github.io/maelstrom-vtt/creator-guide.html)) covering drop-in rulesets, the complete schema/formula/roll/combat API reference, books & modules format, dice/sound/art/theming, CLI verification gates, and an AI authoring prompt.
+- **4 Bundled OGL v1.0a SRD 3.5 Books (`D&D 3.5E`):** Shipped 4 self-contained, illustrated D&D 3.5E SRD books (*SRD 3.5 Basic Rules*, *SRD 3.5 Spells*, *SRD 3.5 Magic Items*, *SRD 3.5 Monsters*) with 12,636 live cross-links, color-coded spell/feat/monster badges, original covers, and "The Kraken Wakes" frontispiece.
+- **Book Reader & Pack Improvements:** Direct chapter-level `refpages` now appear properly in the Book Reader TOC; added sapphire spell (`spelldesc`) and teal feat (`feat`/`specialability`) badge styling; updated `build-packs` to rebuild all 30 module packs cleanly while preserving standalone SRD 3.5 packs (34/34 `kpack:check`, 34/34 `pack-lists --module-gaps`, 26/26 Book Reader gate, 25/25 test suites passing).
+
 ## 1.1.1: Per-Ruleset Themes, Traveller 2E, Portable Dice & Stability Pass
 
 Per-ruleset tabletop themes with matching dice and art, expanded Traveller 2E character creation and book integration, next-gen portable 3D dice packs, live asset refresh, and a major security, bug-fix, and performance optimization pass.

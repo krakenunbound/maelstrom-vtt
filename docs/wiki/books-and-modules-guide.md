@@ -1,0 +1,177 @@
+# Books, adventures and modules format
+
+Content packs (rulebooks, supplements, bestiaries, spellbooks, equipment guides, and adventures) share the exact same `.kpack` container as ruleset packs — they simply omit `game.json` and tag `"ruleset": "<Game Name>"` so Maelstrom displays them inside matching campaigns.
+
+---
+
+## 3.1 `kraken-pack.json` (Format v3)
+
+```json
+{
+  "format": "kraken-pack",
+  "version": 3,
+  "name": "Frontier Equipment Guide",
+  "title": "Frontier Equipment & Starships",
+  "ruleset": "Frontier 2d6",
+  "kind": "rules",
+  "group": "Supplements",
+  "order": "02",
+  "parent": "",
+  "hasBook": true,
+  "hasStory": false,
+  "forPlayers": true,
+  "cover": "cover.webp",
+  "thumbnail": "cover.webp",
+  "author": "Your Name",
+  "calendar": "gregorian"
+}
+```
+
+| Field | Values / Meaning |
+|---|---|
+| `name` | Canonical pack ID used in cross-book links (`@Pack Name`). Keep stable. |
+| `title` | Human-readable title shown in Library and Modules. |
+| `ruleset` | Exact game name (e.g. `"D&D 3.5E"`, `"Frontier 2d6"`, or `"Any"` for universal packs). |
+| `kind` | `"rules"`, `"adventure"`, `"bestiary"`, `"setting"`, `"tokens"`, `"maps"`, `"portraits"`, `"art"`, `"other"`. |
+| `group` / `order` | Shelf category and natural sort order (`"B2"` sorts before `"B10"`). |
+| `hasBook` | `true` when the pack contains a browsable Book Reader (`refindex` + `refpage` records). |
+| `hasStory` | `true` for adventures with keyed Story / Encounter rooms. |
+| `forPlayers` | `true` to open book to players automatically when activated; `false` for GM-only (adventures, bestiaries). |
+
+---
+
+## 3.2 `records.json` Record Structure
+
+`records.json` is a JSON array of records. Every record has:
+
+```json
+{
+  "id": "frontier-equip:item.lasercarbine",
+  "type": "item",
+  "name": "Laser Carbine",
+  "visibility": "all",
+  "source": "Frontier Equipment Guide",
+  "data": {
+    "fgPath": "item.lasercarbine@Frontier Equipment Guide",
+    "type": "Weapon",
+    "skill": "guncombat",
+    "damage": "3d6",
+    "ap": 2,
+    "range": "Medium",
+    "cost": "2500 Cr",
+    "text": "<p>A rugged frontier energy carbine.</p>"
+  }
+}
+```
+
+### Standard Record `type` Values
+
+| `type` | Purpose | Typical `visibility` |
+|---|---|---|
+| `refindex` | Book Reader Table of Contents (`chapters` -> `subchapters` -> `refpages`) | `"all"` or `"gm"` |
+| `refpage` | Individual Book Reader page (`blocks` array) | `"all"` or `"gm"` |
+| `class` / `race` / `background` / `career` | Character options used by wizards and `lookupRecord` | `"all"` |
+| `item` | Weapons, armor, gear, vehicles, magic items | `"all"` |
+| `spell` / `power` / `feat` / `skill` | Spells, psionics, feats, and skills | `"all"` |
+| `npc` | Monsters, adversaries, allies (dropped onto Combat Tracker) | `"gm"` |
+| `encounter` | Keyed adventure room / story entry with read-aloud boxes & links | `"gm"` |
+| `battle` | Pre-built encounter group of NPCs + map placement pins | `"gm"` |
+| `treasureparcels` | Coin and item parcels handed out via Party Sheet | `"gm"` |
+| `tables` | Rollable random tables (`dice`, `tablerows`) | `"gm"` or `"all"` |
+| `image` | Battle maps (with optional grid/wall/pin layers) and handouts | `"gm"` |
+| `pregencharsheet` | Ready-to-play sample characters offered in Step 1 of character wizards | `"all"` |
+
+---
+
+## 3.3 Book Reader Anatomy (`refindex` & `refpage`)
+
+Maelstrom's Book Reader displays structured multi-chapter rulebooks with a collapsible Table of Contents, search, inline illustrations, tables, read-aloud frames, and live clickable links to every spell, monster, item, and page.
+
+### `refindex` Structure
+
+```json
+{
+  "id": "my-book:refindex",
+  "type": "refindex",
+  "name": "My Core Book",
+  "visibility": "all",
+  "source": "My Core Book",
+  "data": {
+    "chapters": [
+      {
+        "id": "ch-01",
+        "name": "Chapter 1: Characters",
+        "refpages": [
+          { "id": "intro", "name": "Introduction", "page": "page.intro" }
+        ],
+        "subchapters": [
+          {
+            "id": "sub-01",
+            "name": "Creating a Hero",
+            "refpages": [
+              { "id": "stats", "name": "Characteristics", "page": "page.stats" }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### `refpage` Block Types
+
+Each `refpage` has `data.blocks`, an ordered array of blocks:
+
+| `blocktype` | Fields | Layout |
+|---|---|---|
+| `"header"` | `text` | Section banner heading |
+| `"singletext"` / `"text"` | `text` (formatted HTML/XML) | Full-width prose, tables, lists, and link lists |
+| `"image"` | `image` (path inside zip), `caption?` | Centered full-width illustration with optional caption |
+| `"imageleft"` / `"imageright"` | `image`, `text`, `caption?` | Side-by-side illustration and text column |
+| `"dualtext"` | `text`, `text2` | Two-column layout |
+
+---
+
+## 3.4 Formatted Text Tags & Live Links
+
+Formatted text fields (`text` on pages, items, spells, NPCs, encounters) support clean semantic markup:
+
+| Tag | Rendering |
+|---|---|
+| `<p>...</p>` | Paragraph |
+| `<h>...</h>` | Subheading |
+| `<b>...</b>`, `<i>...</i>`, `<u>...</u>` | Bold, italic, underline |
+| `<list><li>...</li></list>` | Bulleted list |
+| `<table><tr><td>...</td></tr></table>` | Styled data table (`colspan` supported) |
+| `<frame>...</frame>` | Read-aloud boxed text (optional `<frameid>Speaker</frameid>`) |
+| `<linklist><link class="..." recordname="...">Label</link></linklist>` | Clickable, draggable record/page link! |
+
+### Color-Coded Link Classes
+
+Maelstrom styles record links with distinct jewel-toned icons so GMs and players can scan a page at a glance:
+
+| `class` Value | Opens | Visual Badge |
+|---|---|---|
+| `reference_manualtextwide` / `referencemanualpage` | Book Reader page | Parchment / Gold page link |
+| `npc` | Monster / NPC card | Crimson creature badge |
+| `spelldesc` / `spell` / `power` | Spell / Power card | Sapphire spell badge |
+| `item` / `reference_weapon` / `reference_armor` / `reference_magicitem` | Item card | Amber / Bronze item badge |
+| `feat` / `specialability` / `reference_class` / `reference_race` | Feat / Class / Race card | Teal character-option badge |
+| `battle` | Combat Encounter window | Encounter badge (+ inline Map link) |
+| `treasureparcels` | Treasure Parcel window | Gold parcel badge |
+| `imagewindow` | Map or Handout viewer | Map / Picture badge |
+| `tables` | Rollable Table window | Die-roll table badge |
+
+### Link `recordname` Syntax
+
+- Same book: `"npc.goblin@My Core Book"` (or relative `"npc.goblin"`).
+- Cross-book: `"spell.fireball@SRD 3.5 Spells"` — if the target book is not currently active, Maelstrom shows a tooltip naming the required book instead of breaking.
+
+---
+
+## 3.5 Licensing & Sharing Guidelines
+
+- **Your own original work** and **open-licensed rules** (CC0, CC-BY, OGL v1.0a, ORC, Cepheus Engine SRD) can be shared freely — always include the required license notice and copyright attribution page inside your `.kpack`.
+- **Personal conversions** of commercial PDFs or modules you own are for your personal `Documents/Kraken VTT/Packs/` library only — never redistribute copyrighted commercial text or art.
+- For PDF conversion and adventure authoring workflows, see `skills/pdf-to-kpack/SKILL.md` and `skills/adventure-authoring/SKILL.md`.

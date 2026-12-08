@@ -1,14 +1,12 @@
-; Maelstrom VTT hosts the table for LAN and internet players, so Windows
-; Firewall would ask about it the first time it hosts. The installer allows
-; the installed app in, once, and the uninstaller takes the rule away again.
-; (The app was called Kraken VTT: its old rule is taken away too.)
-;
-; Art packs: Maelstrom's character and creature art is downloaded, not
-; installed. A page before the install asks which packs to get (a box each,
-; Select all / Select none); after the install the ticked ones not already
-; there are downloaded into Documents\Kraken VTT\Art Packs, where Maelstrom
-; reads them (electron/artPacks.cjs). An update (silent, or --updated) asks
-; nothing and downloads nothing: Maelstrom's start screen gets packs later.
+; Maelstrom VTT Windows NSIS installer customizations:
+; 1. Custom Install Location (via package.json allowToChangeInstallationDirectory: true),
+;    automatically replacing any legacy "Kraken VTT" install path with "Maelstrom VTT".
+; 2. Content & assets folder chooser (defaults to Documents\Maelstrom VTT, can be placed
+;    on any drive, remembered in %APPDATA%\kraken-vtt\data-folder.txt) plus an explicit
+;    option to uninstall any previous Maelstrom VTT / legacy Kraken VTT installation.
+; 3. Art packs & Sound packs download pages (with generous 2-line checkbox spacing so
+;    descriptions never clip), downloading straight into the chosen Content & assets folder.
+; 4. Windows Firewall rule for $INSTDIR\Maelstrom VTT.exe (added on install, removed on uninstall).
 
 !include nsDialogs.nsh
 !include LogicLib.nsh
@@ -19,6 +17,16 @@
 !define SOUND_URL "https://github.com/krakenunbound/maelstrom-vtt/releases/download/sound-packs"
 
 !ifndef BUILD_UNINSTALLER
+!include StrFunc.nsh
+${StrRep}
+Var DataPage
+Var DataInput
+Var DataDir
+Var OldInstallDir
+Var OldUninstaller
+Var UninstallOldCheck
+Var WantUninstallOld
+
 Var ArtPage
 Var ArtMonsters
 Var ArtFantasy
@@ -48,10 +56,172 @@ Var HasSfx
 Var HasTriggers
 Var PackFails
 
+; Ensure default install directory uses "Maelstrom VTT" (never legacy "Kraken VTT")
+; and detect any previous installation so we can offer to uninstall it cleanly.
+!macro customInit
+  StrCpy $OldInstallDir ""
+  StrCpy $OldUninstaller ""
+  StrCpy $WantUninstallOld 1
+
+  ; Detect previous Maelstrom VTT / vtt.kraken install in registry.
+  ReadRegStr $0 HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ${if} $0 == ""
+    ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ${endif}
+  ${if} $0 != ""
+    StrCpy $OldInstallDir $0
+    ${if} ${FileExists} "$0\Uninstall Maelstrom VTT.exe"
+      StrCpy $OldUninstaller "$0\Uninstall Maelstrom VTT.exe"
+    ${elseif} ${FileExists} "$0\Uninstall Kraken VTT.exe"
+      StrCpy $OldUninstaller "$0\Uninstall Kraken VTT.exe"
+    ${endif}
+  ${endif}
+
+  ; Also check legacy C:\Program Files\Kraken VTT if not already found.
+  ${if} $OldUninstaller == ""
+  ${andIf} ${FileExists} "$PROGRAMFILES64\Kraken VTT\Uninstall Kraken VTT.exe"
+    StrCpy $OldInstallDir "$PROGRAMFILES64\Kraken VTT"
+    StrCpy $OldUninstaller "$PROGRAMFILES64\Kraken VTT\Uninstall Kraken VTT.exe"
+  ${endif}
+
+  ; On interactive installs, never default $INSTDIR to legacy "Kraken VTT"
+  ; or a doubled "\MaelstromVTT\Maelstrom VTT" / "\Maelstrom VTT\Maelstrom VTT" path.
+  ${ifNot} ${Silent}
+  ${andIfNot} ${isUpdated}
+    ${StrRep} $1 "$INSTDIR" "Kraken VTT" "Maelstrom VTT"
+    ${if} $1 != ""
+      StrCpy $INSTDIR $1
+    ${endif}
+    ${StrRep} $1 "$INSTDIR" "\MaelstromVTT\Maelstrom VTT" "\Maelstrom VTT"
+    ${if} $1 != ""
+      StrCpy $INSTDIR $1
+    ${endif}
+    ${StrRep} $1 "$INSTDIR" "\Maelstrom VTT\Maelstrom VTT" "\Maelstrom VTT"
+    ${if} $1 != ""
+      StrCpy $INSTDIR $1
+    ${endif}
+  ${endif}
+!macroend
+
 !macro customPageAfterChangeDir
+  Page custom DataFolderShow DataFolderLeave
   Page custom ArtPacksShow ArtPacksLeave
   Page custom SoundPacksShow SoundPacksLeave
 !macroend
+
+Function InitDataDir
+  ${if} $DataDir != ""
+    Return
+  ${endif}
+  ; 1. Previously chosen folder explicitly saved by Maelstrom or an earlier installer run.
+  ${if} ${FileExists} "$PROFILE\AppData\Roaming\kraken-vtt\data-folder.txt"
+    ClearErrors
+    FileOpen $1 "$PROFILE\AppData\Roaming\kraken-vtt\data-folder.txt" r
+    ${ifNot} ${Errors}
+      FileRead $1 $2
+      FileClose $1
+      trim_loop:
+        StrLen $3 $2
+        ${if} $3 > 0
+          StrCpy $4 $2 1 -1
+          ${if} $4 == "$\r"
+          ${orIf} $4 == "$\n"
+            StrCpy $2 $2 -1
+            Goto trim_loop
+          ${endif}
+        ${endif}
+      ${if} $2 != ""
+        StrCpy $DataDir $2
+        Return
+      ${endif}
+    ${endif}
+  ${endif}
+  ; 2. Default to Documents\Maelstrom VTT (never legacy Kraken VTT).
+  StrCpy $DataDir "$PROFILE\Documents\Maelstrom VTT"
+FunctionEnd
+
+Function DataFolderShow
+  ; An update (Maelstrom's own, --updated) keeps the current folder without asking.
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "--updated" $1
+  ${ifNot} ${Errors}
+    Abort
+  ${endif}
+
+  Call InitDataDir
+
+  !insertmacro MUI_HEADER_TEXT "Content && assets folder" "Choose where Maelstrom VTT stores packs, dice, maps, art and sounds"
+  nsDialogs::Create 1018
+  Pop $DataPage
+  ${if} $DataPage == error
+    Abort
+  ${endif}
+
+  ${NSD_CreateLabel} 0 0 100% 28u "Choose where Maelstrom VTT stores Packs, Art Packs, Sound Packs, Dice, Maps, Wallpapers, Decals, GM Icons, Tokens and Portraits. You can pick any drive and change it later in Settings."
+  Pop $0
+
+  ${NSD_CreateLabel} 0 34u 100% 10u "Content && assets folder:"
+  Pop $0
+
+  ${NSD_CreateText} 0 46u 78% 14u "$DataDir"
+  Pop $DataInput
+
+  ${NSD_CreateButton} 80% 45u 20% 16u "Browse..."
+  Pop $0
+  ${NSD_OnClick} $0 DataFolderBrowse
+
+  ${if} ${FileExists} "$PROFILE\Documents\Kraken VTT\*.*"
+    ${NSD_CreateLabel} 0 66u 74% 20u "An older Documents\Kraken VTT folder exists. Keep Maelstrom VTT above, or click Use existing to keep using it."
+    Pop $0
+    ${NSD_CreateButton} 76% 66u 24% 16u "Use existing"
+    Pop $0
+    ${NSD_OnClick} $0 DataFolderUseLegacy
+  ${else}
+    ${NSD_CreateLabel} 0 66u 100% 20u "Tip: Art packs and sound packs can take ~2 GB total. Pick another drive if you want to keep your C: drive free."
+    Pop $0
+  ${endif}
+
+  ; Explicit option to uninstall any previously detected version.
+  StrCpy $UninstallOldCheck 0
+  ${if} $OldInstallDir != ""
+    ${NSD_CreateCheckbox} 0 94u 100% 24u "Uninstall previous version found in $OldInstallDir before installing (recommended)"
+    Pop $UninstallOldCheck
+    ${NSD_AddStyle} $UninstallOldCheck ${BS_MULTILINE}|${BS_TOP}
+    ${NSD_SetState} $UninstallOldCheck $WantUninstallOld
+  ${endif}
+
+  nsDialogs::Show
+FunctionEnd
+
+Function DataFolderBrowse
+  ${NSD_GetText} $DataInput $0
+  nsDialogs::SelectFolderDialog "Choose your Maelstrom VTT content and assets folder" "$0"
+  Pop $1
+  ${if} $1 != error
+  ${andIf} $1 != ""
+    StrCpy $DataDir $1
+    ${NSD_SetText} $DataInput $DataDir
+  ${endif}
+FunctionEnd
+
+Function DataFolderUseLegacy
+  StrCpy $DataDir "$PROFILE\Documents\Kraken VTT"
+  ${NSD_SetText} $DataInput $DataDir
+FunctionEnd
+
+Function DataFolderLeave
+  ${NSD_GetText} $DataInput $0
+  ${if} $0 != ""
+    StrCpy $DataDir $0
+  ${endif}
+  ${if} $DataDir == ""
+    Call InitDataDir
+  ${endif}
+  ${if} $UninstallOldCheck != 0
+    ${NSD_GetState} $UninstallOldCheck $WantUninstallOld
+  ${endif}
+FunctionEnd
 
 Function ArtPacksShow
   ; An update (Maelstrom's own, --updated) asks nothing.
@@ -62,22 +232,24 @@ Function ArtPacksShow
     Abort
   ${endif}
 
-  ; Detect packs already in Documents\Kraken VTT\Art Packs. If every pack is
+  Call InitDataDir
+
+  ; Detect packs already in $DataDir\Art Packs. If every pack is
   ; already installed, skip this page completely instead of asking again.
   StrCpy $HasMonsters 0
   StrCpy $HasFantasy 0
   StrCpy $HasScifi 0
   StrCpy $HasHorror 0
-  ${if} ${FileExists} "$PROFILE\Documents\Kraken VTT\Art Packs\Maelstrom-Art-Monsters.kpack"
+  ${if} ${FileExists} "$DataDir\Art Packs\Maelstrom-Art-Monsters.kpack"
     StrCpy $HasMonsters 1
   ${endif}
-  ${if} ${FileExists} "$PROFILE\Documents\Kraken VTT\Art Packs\Maelstrom-Art-Fantasy-Characters.kpack"
+  ${if} ${FileExists} "$DataDir\Art Packs\Maelstrom-Art-Fantasy-Characters.kpack"
     StrCpy $HasFantasy 1
   ${endif}
-  ${if} ${FileExists} "$PROFILE\Documents\Kraken VTT\Art Packs\Maelstrom-Art-Scifi-Characters.kpack"
+  ${if} ${FileExists} "$DataDir\Art Packs\Maelstrom-Art-Scifi-Characters.kpack"
     StrCpy $HasScifi 1
   ${endif}
-  ${if} ${FileExists} "$PROFILE\Documents\Kraken VTT\Art Packs\Maelstrom-Art-Horror-Modern-Characters.kpack"
+  ${if} ${FileExists} "$DataDir\Art Packs\Maelstrom-Art-Horror-Modern-Characters.kpack"
     StrCpy $HasHorror 1
   ${endif}
   ${if} $HasMonsters == 1
@@ -91,58 +263,66 @@ Function ArtPacksShow
     Abort
   ${endif}
 
-  !insertmacro MUI_HEADER_TEXT "Art packs" "Optional portraits and tokens, downloaded now"
+  !insertmacro MUI_HEADER_TEXT "Art packs" "Optional portraits and tokens, downloaded into your content folder"
   nsDialogs::Create 1018
   Pop $ArtPage
   ${if} $ArtPage == error
     Abort
   ${endif}
-  ${NSD_CreateLabel} 0 0 100% 30u "Maelstrom's character and creature art comes as art packs. Tick any missing packs to download into Documents\Kraken VTT\Art Packs. You can get any of them later from Maelstrom's start screen (Art packs)."
+  ${NSD_CreateLabel} 0 0 100% 24u "Tick any art packs to download into $DataDir\Art Packs (you can also get them later from the start screen):"
   Pop $0
   ${if} $HasMonsters == 1
-    ${NSD_CreateCheckbox} 0 34u 100% 12u "Monsters (already installed)"
+    ${NSD_CreateCheckbox} 0 28u 100% 20u "Monsters (already installed)"
     Pop $ArtMonsters
+    ${NSD_AddStyle} $ArtMonsters ${BS_MULTILINE}|${BS_TOP}
     ${NSD_Check} $ArtMonsters
     EnableWindow $ArtMonsters 0
   ${else}
-    ${NSD_CreateCheckbox} 0 34u 100% 12u "Monsters: a portrait and a token for each creature (378 MB)"
+    ${NSD_CreateCheckbox} 0 28u 100% 20u "Monsters — portrait && token for each creature (378 MB)"
     Pop $ArtMonsters
+    ${NSD_AddStyle} $ArtMonsters ${BS_MULTILINE}|${BS_TOP}
     ${NSD_SetState} $ArtMonsters $WantMonsters
   ${endif}
   ${if} $HasFantasy == 1
-    ${NSD_CreateCheckbox} 0 50u 100% 12u "Fantasy Characters (already installed)"
+    ${NSD_CreateCheckbox} 0 51u 100% 20u "Fantasy Characters (already installed)"
     Pop $ArtFantasy
+    ${NSD_AddStyle} $ArtFantasy ${BS_MULTILINE}|${BS_TOP}
     ${NSD_Check} $ArtFantasy
     EnableWindow $ArtFantasy 0
   ${else}
-    ${NSD_CreateCheckbox} 0 50u 100% 12u "Fantasy Characters: races and classes for fantasy games, and people's faces (1.1 GB)"
+    ${NSD_CreateCheckbox} 0 51u 100% 20u "Fantasy Characters — races, classes && portraits for fantasy games (1.1 GB)"
     Pop $ArtFantasy
+    ${NSD_AddStyle} $ArtFantasy ${BS_MULTILINE}|${BS_TOP}
     ${NSD_SetState} $ArtFantasy $WantFantasy
   ${endif}
   ${if} $HasScifi == 1
-    ${NSD_CreateCheckbox} 0 66u 100% 12u "Sci-fi Characters (already installed)"
+    ${NSD_CreateCheckbox} 0 74u 100% 20u "Sci-fi Characters (already installed)"
     Pop $ArtScifi
+    ${NSD_AddStyle} $ArtScifi ${BS_MULTILINE}|${BS_TOP}
     ${NSD_Check} $ArtScifi
     EnableWindow $ArtScifi 0
   ${else}
-    ${NSD_CreateCheckbox} 0 66u 100% 12u "Sci-fi Characters: races and classes for science fiction games (135 MB)"
+    ${NSD_CreateCheckbox} 0 74u 100% 20u "Sci-fi Characters — races && classes for science fiction games (135 MB)"
     Pop $ArtScifi
+    ${NSD_AddStyle} $ArtScifi ${BS_MULTILINE}|${BS_TOP}
     ${NSD_SetState} $ArtScifi $WantScifi
   ${endif}
   ${if} $HasHorror == 1
-    ${NSD_CreateCheckbox} 0 82u 100% 12u "Horror && Modern Characters (already installed)"
+    ${NSD_CreateCheckbox} 0 97u 100% 20u "Horror && Modern Characters (already installed)"
     Pop $ArtHorror
+    ${NSD_AddStyle} $ArtHorror ${BS_MULTILINE}|${BS_TOP}
     ${NSD_Check} $ArtHorror
     EnableWindow $ArtHorror 0
   ${else}
-    ${NSD_CreateCheckbox} 0 82u 100% 12u "Horror && Modern Characters: for horror and modern games (31 MB)"
+    ${NSD_CreateCheckbox} 0 97u 100% 20u "Horror && Modern Characters — investigators && modern portraits (31 MB)"
     Pop $ArtHorror
+    ${NSD_AddStyle} $ArtHorror ${BS_MULTILINE}|${BS_TOP}
     ${NSD_SetState} $ArtHorror $WantHorror
   ${endif}
-  ${NSD_CreateButton} 0 102u 64u 14u "Select all"
+  ${NSD_CreateButton} 0 122u 64u 14u "Select all"
   Pop $0
   ${NSD_OnClick} $0 ArtPacksAll
-  ${NSD_CreateButton} 70u 102u 64u 14u "Select none"
+  ${NSD_CreateButton} 70u 122u 64u 14u "Select none"
   Pop $0
   ${NSD_OnClick} $0 ArtPacksNone
   nsDialogs::Show
@@ -210,22 +390,24 @@ Function SoundPacksShow
     Abort
   ${endif}
 
-  ; Detect sound packs already in Documents\Kraken VTT\Sound Packs. If every
+  Call InitDataDir
+
+  ; Detect sound packs already in $DataDir\Sound Packs. If every
   ; pack is already installed, skip this page completely instead of asking again.
   StrCpy $HasMusic 0
   StrCpy $HasAmbience 0
   StrCpy $HasSfx 0
   StrCpy $HasTriggers 0
-  ${if} ${FileExists} "$PROFILE\Documents\Kraken VTT\Sound Packs\Maelstrom-Sounds-Music.kpack"
+  ${if} ${FileExists} "$DataDir\Sound Packs\Maelstrom-Sounds-Music.kpack"
     StrCpy $HasMusic 1
   ${endif}
-  ${if} ${FileExists} "$PROFILE\Documents\Kraken VTT\Sound Packs\Maelstrom-Sounds-Ambience.kpack"
+  ${if} ${FileExists} "$DataDir\Sound Packs\Maelstrom-Sounds-Ambience.kpack"
     StrCpy $HasAmbience 1
   ${endif}
-  ${if} ${FileExists} "$PROFILE\Documents\Kraken VTT\Sound Packs\Maelstrom-Sounds-SFX.kpack"
+  ${if} ${FileExists} "$DataDir\Sound Packs\Maelstrom-Sounds-SFX.kpack"
     StrCpy $HasSfx 1
   ${endif}
-  ${if} ${FileExists} "$PROFILE\Documents\Kraken VTT\Sound Packs\Maelstrom-Sounds-Chat-Triggers.kpack"
+  ${if} ${FileExists} "$DataDir\Sound Packs\Maelstrom-Sounds-Chat-Triggers.kpack"
     StrCpy $HasTriggers 1
   ${endif}
   ${if} $HasMusic == 1
@@ -245,52 +427,60 @@ Function SoundPacksShow
   ${if} $SoundPage == error
     Abort
   ${endif}
-  ${NSD_CreateLabel} 0 0 100% 30u "Maelstrom's music, ambience, sound effects and chat triggers come as optional sound packs. Tick any missing packs to download into Documents\Kraken VTT\Sound Packs. You can get any of them later from Maelstrom's start screen (Sound packs)."
+  ${NSD_CreateLabel} 0 0 100% 24u "Tick any sound packs to download into $DataDir\Sound Packs (you can also get them later from the start screen):"
   Pop $0
   ${if} $HasMusic == 1
-    ${NSD_CreateCheckbox} 0 34u 100% 12u "Music (already installed)"
+    ${NSD_CreateCheckbox} 0 28u 100% 20u "Music (already installed)"
     Pop $SoundMusic
+    ${NSD_AddStyle} $SoundMusic ${BS_MULTILINE}|${BS_TOP}
     ${NSD_Check} $SoundMusic
     EnableWindow $SoundMusic 0
   ${else}
-    ${NSD_CreateCheckbox} 0 34u 100% 12u "Music: tavern, dance, adventure and battle themes, bard songs, shanties, horror and sci-fi (240 MB)"
+    ${NSD_CreateCheckbox} 0 28u 100% 20u "Music — tavern, adventure, battle, bard songs, horror && sci-fi (240 MB)"
     Pop $SoundMusic
+    ${NSD_AddStyle} $SoundMusic ${BS_MULTILINE}|${BS_TOP}
     ${NSD_SetState} $SoundMusic $WantMusic
   ${endif}
   ${if} $HasAmbience == 1
-    ${NSD_CreateCheckbox} 0 50u 100% 12u "Ambience (already installed)"
+    ${NSD_CreateCheckbox} 0 51u 100% 20u "Ambience (already installed)"
     Pop $SoundAmbience
+    ${NSD_AddStyle} $SoundAmbience ${BS_MULTILINE}|${BS_TOP}
     ${NSD_Check} $SoundAmbience
     EnableWindow $SoundAmbience 0
   ${else}
-    ${NSD_CreateCheckbox} 0 50u 100% 12u "Ambience: looping soundscapes for taverns, caves, dungeons, forests, weather and starships (19 MB)"
+    ${NSD_CreateCheckbox} 0 51u 100% 20u "Ambience — looping taverns, dungeons, caves, weather && starships (19 MB)"
     Pop $SoundAmbience
+    ${NSD_AddStyle} $SoundAmbience ${BS_MULTILINE}|${BS_TOP}
     ${NSD_SetState} $SoundAmbience $WantAmbience
   ${endif}
   ${if} $HasSfx == 1
-    ${NSD_CreateCheckbox} 0 66u 100% 12u "Sound Effects (already installed)"
+    ${NSD_CreateCheckbox} 0 74u 100% 20u "Sound Effects (already installed)"
     Pop $SoundSfx
+    ${NSD_AddStyle} $SoundSfx ${BS_MULTILINE}|${BS_TOP}
     ${NSD_Check} $SoundSfx
     EnableWindow $SoundSfx 0
   ${else}
-    ${NSD_CreateCheckbox} 0 66u 100% 12u "Sound Effects: doors, traps, treasure, horns, crowds, weather, sci-fi and NPC voices (7 MB)"
+    ${NSD_CreateCheckbox} 0 74u 100% 20u "Sound Effects — doors, traps, treasure, horns, sci-fi && voices (7 MB)"
     Pop $SoundSfx
+    ${NSD_AddStyle} $SoundSfx ${BS_MULTILINE}|${BS_TOP}
     ${NSD_SetState} $SoundSfx $WantSfx
   ${endif}
   ${if} $HasTriggers == 1
-    ${NSD_CreateCheckbox} 0 82u 100% 12u "Chat Triggers (already installed)"
+    ${NSD_CreateCheckbox} 0 97u 100% 20u "Chat Triggers (already installed)"
     Pop $SoundTriggers
+    ${NSD_AddStyle} $SoundTriggers ${BS_MULTILINE}|${BS_TOP}
     ${NSD_Check} $SoundTriggers
     EnableWindow $SoundTriggers 0
   ${else}
-    ${NSD_CreateCheckbox} 0 82u 100% 12u "Chat Triggers: automatic combat sounds for weapons, armour, spells and creatures (18 MB)"
+    ${NSD_CreateCheckbox} 0 97u 100% 20u "Chat Triggers — automatic sounds for weapons, spells && creatures (18 MB)"
     Pop $SoundTriggers
+    ${NSD_AddStyle} $SoundTriggers ${BS_MULTILINE}|${BS_TOP}
     ${NSD_SetState} $SoundTriggers $WantTriggers
   ${endif}
-  ${NSD_CreateButton} 0 102u 64u 14u "Select all"
+  ${NSD_CreateButton} 0 122u 64u 14u "Select all"
   Pop $0
   ${NSD_OnClick} $0 SoundPacksAll
-  ${NSD_CreateButton} 70u 102u 64u 14u "Select none"
+  ${NSD_CreateButton} 70u 122u 64u 14u "Select none"
   Pop $0
   ${NSD_OnClick} $0 SoundPacksNone
   nsDialogs::Show
@@ -352,14 +542,14 @@ FunctionEnd
 ; One sound pack: downloaded beside its place (.part), named when whole; one already there is kept.
 !macro SoundPackGet WANT FILE TITLE
   ${if} ${WANT} == ${BST_CHECKED}
-    ${ifNot} ${FileExists} "$PROFILE\Documents\Kraken VTT\Sound Packs\${FILE}"
+    ${ifNot} ${FileExists} "$DataDir\Sound Packs\${FILE}"
       DetailPrint "Downloading the ${TITLE} sound pack..."
-      inetc::get /CAPTION "${TITLE} sound pack" /RESUME "" "${SOUND_URL}/${FILE}" "$PROFILE\Documents\Kraken VTT\Sound Packs\${FILE}.part" /END
+      inetc::get /CAPTION "${TITLE} sound pack" /RESUME "" "${SOUND_URL}/${FILE}" "$DataDir\Sound Packs\${FILE}.part" /END
       Pop $0
       ${if} $0 == "OK"
-        Rename "$PROFILE\Documents\Kraken VTT\Sound Packs\${FILE}.part" "$PROFILE\Documents\Kraken VTT\Sound Packs\${FILE}"
+        Rename "$DataDir\Sound Packs\${FILE}.part" "$DataDir\Sound Packs\${FILE}"
       ${else}
-        Delete "$PROFILE\Documents\Kraken VTT\Sound Packs\${FILE}.part"
+        Delete "$DataDir\Sound Packs\${FILE}.part"
         DetailPrint "The ${TITLE} sound pack did not download ($0). Get it later from Maelstrom's start screen."
         StrCpy $PackFails "$PackFails$\r$\n- ${TITLE} sound pack ($0)"
       ${endif}
@@ -372,14 +562,14 @@ FunctionEnd
 ; One pack: downloaded beside its place (.part), named when whole; one already there is kept.
 !macro ArtPackGet WANT FILE TITLE
   ${if} ${WANT} == ${BST_CHECKED}
-    ${ifNot} ${FileExists} "$PROFILE\Documents\Kraken VTT\Art Packs\${FILE}"
+    ${ifNot} ${FileExists} "$DataDir\Art Packs\${FILE}"
       DetailPrint "Downloading the ${TITLE} art pack..."
-      inetc::get /CAPTION "${TITLE} art pack" /RESUME "" "${ART_URL}/${FILE}" "$PROFILE\Documents\Kraken VTT\Art Packs\${FILE}.part" /END
+      inetc::get /CAPTION "${TITLE} art pack" /RESUME "" "${ART_URL}/${FILE}" "$DataDir\Art Packs\${FILE}.part" /END
       Pop $0
       ${if} $0 == "OK"
-        Rename "$PROFILE\Documents\Kraken VTT\Art Packs\${FILE}.part" "$PROFILE\Documents\Kraken VTT\Art Packs\${FILE}"
+        Rename "$DataDir\Art Packs\${FILE}.part" "$DataDir\Art Packs\${FILE}"
       ${else}
-        Delete "$PROFILE\Documents\Kraken VTT\Art Packs\${FILE}.part"
+        Delete "$DataDir\Art Packs\${FILE}.part"
         DetailPrint "The ${TITLE} art pack did not download ($0). Get it later from Maelstrom's start screen."
         StrCpy $PackFails "$PackFails$\r$\n- ${TITLE} art pack ($0)"
       ${endif}
@@ -391,18 +581,39 @@ FunctionEnd
 !endif
 
 !macro customInstall
+  ; If the user opted to uninstall a previous installation in a different folder
+  ; (e.g. legacy C:\Program Files\Kraken VTT), run its uninstaller cleanly.
+  ${ifNot} ${Silent}
+  ${andIfNot} ${isUpdated}
+    ${if} $WantUninstallOld == ${BST_CHECKED}
+    ${andIf} $OldUninstaller != ""
+    ${andIf} $OldInstallDir != $INSTDIR
+    ${andIf} ${FileExists} "$OldUninstaller"
+      DetailPrint "Removing previous installation in $OldInstallDir..."
+      ExecWait '"$OldUninstaller" /S _?=$OldInstallDir'
+      RMDir /r "$OldInstallDir"
+    ${endif}
+  ${endif}
+
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Kraken VTT"'
   nsExec::Exec 'netsh advfirewall firewall delete rule name="${PRODUCT_NAME}"'
   nsExec::Exec 'netsh advfirewall firewall add rule name="${PRODUCT_NAME}" dir=in action=allow program="$INSTDIR\${APP_EXECUTABLE_FILENAME}" enable=yes profile=any description="Players joining your ${PRODUCT_NAME} table"'
+
   ${ifNot} ${Silent}
   ${andIfNot} ${isUpdated}
+    Call InitDataDir
+    CreateDirectory "$DataDir"
+    CreateDirectory "$PROFILE\AppData\Roaming\kraken-vtt"
+    FileOpen $1 "$PROFILE\AppData\Roaming\kraken-vtt\data-folder.txt" w
+    FileWrite $1 "$DataDir$\r$\n"
+    FileClose $1
     StrCpy $PackFails ""
-    CreateDirectory "$PROFILE\Documents\Kraken VTT\Art Packs"
+    CreateDirectory "$DataDir\Art Packs"
     !insertmacro ArtPackGet $WantMonsters "Maelstrom-Art-Monsters.kpack" "Monsters"
     !insertmacro ArtPackGet $WantFantasy "Maelstrom-Art-Fantasy-Characters.kpack" "Fantasy Characters"
     !insertmacro ArtPackGet $WantScifi "Maelstrom-Art-Scifi-Characters.kpack" "Sci-fi Characters"
     !insertmacro ArtPackGet $WantHorror "Maelstrom-Art-Horror-Modern-Characters.kpack" "Horror & Modern Characters"
-    CreateDirectory "$PROFILE\Documents\Kraken VTT\Sound Packs"
+    CreateDirectory "$DataDir\Sound Packs"
     !insertmacro SoundPackGet $WantMusic "Maelstrom-Sounds-Music.kpack" "Music"
     !insertmacro SoundPackGet $WantAmbience "Maelstrom-Sounds-Ambience.kpack" "Ambience"
     !insertmacro SoundPackGet $WantSfx "Maelstrom-Sounds-SFX.kpack" "Sound Effects"
@@ -416,4 +627,50 @@ FunctionEnd
 !macro customUnInstall
   nsExec::Exec 'netsh advfirewall firewall delete rule name="${PRODUCT_NAME}"'
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Kraken VTT"'
+
+  ; On a real uninstall (never during an in-place --updated upgrade), scrub every
+  ; registry trace and temporary updater/Chromium cache so uninstallers like Geek
+  ; Uninstaller find zero leftover junk.
+  ${ifNot} ${isUpdated}
+    ; Remove any ghost per-user or 32-bit registry keys from older installs.
+    DeleteRegKey HKCU "${UNINSTALL_REGISTRY_KEY}"
+    DeleteRegKey HKCU "${INSTALL_REGISTRY_KEY}"
+    SetRegView 32
+    DeleteRegKey HKLM "${UNINSTALL_REGISTRY_KEY}"
+    DeleteRegKey HKLM "${INSTALL_REGISTRY_KEY}"
+    DeleteRegKey HKCU "${UNINSTALL_REGISTRY_KEY}"
+    DeleteRegKey HKCU "${INSTALL_REGISTRY_KEY}"
+    SetRegView 64
+
+    ; Clean Windows Shell MUI Cache, Compatibility Assistant Store & AppUserModelId traces.
+    DeleteRegValue HKCU "Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache" "$INSTDIR\${APP_EXECUTABLE_FILENAME}.FriendlyAppName"
+    DeleteRegValue HKCU "Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache" "$INSTDIR\${APP_EXECUTABLE_FILENAME}.ApplicationCompany"
+    DeleteRegValue HKCU "Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility Assistant\Store" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+    DeleteRegValue HKCU "Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility Assistant\Store" "$INSTDIR\Uninstall ${PRODUCT_NAME}.exe"
+    DeleteRegKey HKCU "Software\Classes\AppUserModelId\${APP_ID}"
+
+    ; Clean electron-updater cache & temporary Chromium caches (never touches Documents content folder).
+    RMDir /r "$PROFILE\AppData\Local\kraken-vtt-updater"
+    RMDir /r "$PROFILE\AppData\Local\maelstrom-vtt-updater"
+    RMDir /r "$PROFILE\AppData\Roaming\kraken-vtt\Cache"
+    RMDir /r "$PROFILE\AppData\Roaming\kraken-vtt\Code Cache"
+    RMDir /r "$PROFILE\AppData\Roaming\kraken-vtt\GPUCache"
+    RMDir /r "$PROFILE\AppData\Roaming\kraken-vtt\GPUPersistentCache"
+    RMDir /r "$PROFILE\AppData\Roaming\kraken-vtt\DawnGraphiteCache"
+    RMDir /r "$PROFILE\AppData\Roaming\kraken-vtt\DawnWebGPUCache"
+    RMDir /r "$PROFILE\AppData\Roaming\kraken-vtt\GrShaderCache"
+    RMDir /r "$PROFILE\AppData\Roaming\kraken-vtt\ShaderCache"
+    RMDir /r "$PROFILE\AppData\Roaming\kraken-vtt\Crashpad"
+
+    ; On interactive uninstalls, offer a clean option (default No) to also remove
+    ; settings & campaign data in %APPDATA%\kraken-vtt. Content packs in Documents are never touched.
+    ${ifNot} ${Silent}
+      ${if} ${FileExists} "$PROFILE\AppData\Roaming\kraken-vtt\*.*"
+        MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Also remove Maelstrom VTT settings and campaign data in AppData\Roaming\kraken-vtt?$\r$\n$\r$\n(Your packs, dice, art and sounds in your Content folder are never deleted.)" IDYES remove_appdata IDNO keep_appdata
+        remove_appdata:
+          RMDir /r "$PROFILE\AppData\Roaming\kraken-vtt"
+        keep_appdata:
+      ${endif}
+    ${endif}
+  ${endif}
 !macroend

@@ -2,7 +2,21 @@
 
 Maelstrom's releases, with their downloads, are on [GitHub Releases](https://github.com/krakenunbound/maelstrom-vtt/releases), and the full list of changes is in the [changelog](../../CHANGELOG.md). New builds reach the GM through the start screen's update (see [Installing and updates](installing-and-updates.md)). This page sums up the latest release and what came before it.
 
-## 1.0.1: The last of the list (latest)
+## 1.2.0: Universal Ruleset Packs, Creator Guide & Bundled SRD 3.5 (latest)
+
+- **Universal Drop-In Ruleset Packs (`game.json` / `ruleset.json` v2):** Drop any custom ruleset `.kpack` into `Packs/` and Maelstrom configures sheets, safe derived formulas, dice trays, modifier presets, roll modes (roll-over, roll-under, dice pools, Boon/Bane, Effect margins), Combat Tracker (including characteristic damage cascades & armor subtraction), wizards, drag-and-drop, and `acceptFrom` cross-compatible adventures — with zero engine code edits.
+- **Creator & Ruleset Developer Guide:** Five new Wiki chapters right in the sidebar covering ruleset authoring, the complete schema & formula API, book/module structure, dice/sound/art packs, and an AI quick-start prompt (see [Creator and ruleset guides](creator-guide.md)).
+- **Bundled SRD 3.5 Books:** Four self-contained OGL v1.0a D&D 3.5E books (*Basic Rules*, *Spells*, *Magic Items*, *Monsters*) shipped in the installer, with Book Reader TOC and badge polish across all 34 bundled packs.
+
+## 1.1.1: Per-Ruleset Themes, Traveller 2E, Portable Dice & Stability Pass
+
+- Per-ruleset tabletop themes, Traveller 2E wizard & starships integration, portable 3D dice packs, live asset refresh, frameless popout windows, and security/stability pass.
+
+## 1.1.0: Maelstrom Cloud, Dynamic Lighting & Tabletop Polish
+
+- Zero-port-forwarding Maelstrom Cloud Relay, dynamic interior/window lighting, universal window pinning, colour-coded movement approvals, and 3D dice physics & trails.
+
+## 1.0.1: The last of the list
 
 - **Dice land readable:** a resting die turns its number upright.
 - **Map Studio:** 22 new art pieces, 7 repainted to read from overhead, and a Texture brush whose edge really feathers.

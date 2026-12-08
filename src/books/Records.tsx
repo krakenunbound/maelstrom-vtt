@@ -591,11 +591,28 @@ function nodes(parent: Node, key = "n", onLink?: OnLink, onOpen?: OnOpen): React
     if (tag === "link") {
       const element = child as Element;
       const words = element.textContent?.trim() || "Link";
-      const kraken = linkOfRecordname(element.getAttribute("recordname"));
+      const cls = element.getAttribute("class") ?? "";
+      const recname = element.getAttribute("recordname") ?? "";
+      const kraken = linkOfRecordname(recname);
       if (kraken) return void out.push(onOpen ? <LinkChip key={id} link={kraken as QuickSlot} words={words} onOpen={onOpen} /> : <span key={id} className="rt-chip">{words}</span>);
+      const kind = cls.toLowerCase() === "tables" ? "table" : cls.toLowerCase() === "reference_manualtextwide" ? "page" : cls.toLowerCase() === "imagewindow" ? "picture" : (cls.toLowerCase() || "record");
+      const [inner, mod] = recname.split("@");
+      const dragSlot: QuickSlot | null = mod && inner
+        ? (/^reference\.refmanualdata\.([^.]+)$/.test(inner)
+            ? { kind: "book", book: mod, page: inner.replace(/^reference\.refmanualdata\./, ""), label: words }
+            : { kind: "record", record: `${mod}|${recname}`, label: words })
+        : null;
       return void out.push(
         onLink ? (
-          <a key={id} href="#" className="record-link" onClick={(event) => (event.preventDefault(), onLink(element.getAttribute("class") ?? "", element.getAttribute("recordname") ?? "", words))}>
+          <a
+            key={id}
+            href="#"
+            className="record-link book-link"
+            data-kind={kind}
+            title={`Open ${words}${dragSlot ? " · Drag to a Note or Quick Slot" : ""}`}
+            {...(dragSlot ? slotDrag(dragSlot) : {})}
+            onClick={(event) => (event.preventDefault(), onLink(cls, recname, words))}
+          >
             {words}
           </a>
         ) : (
@@ -670,10 +687,10 @@ export function RecordWindow({ session, id, record: given, book }: { session: Se
         const spellClass = linkClass === "reference_colindex" ? /\.spelllists\.([^.@]+)/.exec(recordname)?.[1] : "";
         if (spellClass) return openSpells(spellClass.charAt(0).toUpperCase() + spellClass.slice(1));
         const [inner, moduleName] = recordname.split("@");
-        if (book && moduleName && given?.source && moduleName !== given.source && !String(given.id).endsWith(`@${moduleName}`)) return;
+        const sameBook = !moduleName || (given?.source && moduleName === given.source) || String(given?.id ?? "").endsWith(`@${moduleName}`);
         const page = /^reference\.refmanualdata\.([^.]+)$/.exec(inner);
-        if (book && page) return openBook(book, given?.source ?? "Book", page[1]);
-        if (book && !/^image\./.test(inner) && linkClass !== "imagewindow") return openRecord(book, `${inner}@${String(given?.id ?? "").split("@").slice(1).join("@")}`, words);
+        if (book && sameBook && page) return openBook(book, given?.source ?? "Book", page[1]);
+        if (book && sameBook && !/^image\./.test(inner) && linkClass !== "imagewindow") return openRecord(book, `${inner}@${String(given?.id ?? "").split("@").slice(1).join("@")}`, words);
         void session
           .bookFetch<{ book: string; page?: string; file?: string; record?: string; name?: string }>("link", { book: linkBook, class: linkClass, recordname })
           .then((target) => {

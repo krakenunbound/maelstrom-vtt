@@ -351,7 +351,7 @@ book). Keep them working:
 - **Links.** `tables.x` and `reference.tables.x` are the same record. `@*`
   means any open book of the game.
 
-## 12. Mending packs already made
+## 12. Mending packs already made & VTT cross-link enrichment
 
 When the converter was fixed after packs were made, and those packs have
 things added since (creature and item art, purchased maps, shop prices,
@@ -369,6 +369,37 @@ npm run repair-packs -- "<module.mod>" "<the pack>.kpack" ["<module2.mod>" "<pac
   record ids (campaigns link to them), and adds pictures the new records need.
 - The old pack is kept in `<pack folder>/.repair-backup/`.
 - Then run both gates again.
+
+### 12.1 VTT-native formatting & cross-referencing pass
+
+Many official Fantasy Grounds store modules ship with flat, unlinked Table of
+Contents pages, repeated page titles (`<p><b>Title</b></p>` under `<h2>`),
+dead printed page-number citations (`"see page 27"`, `"DMG, p. 103"`),
+unlinked magic item / spell / monster subject pages, and zero cross-links to
+monsters, spells, weapons, magic items, classes, races, skills, chapters, or
+tables. After Gates 1 & 2 confirm lossless conversion from FG, run the
+VTT enrichment pass so the book plays like a hyperlinked VTT manual (replacing
+printed page numbers with live section/table links, repairing broken FG local
+links, and making every link render with an FG-style color-coded icon that drags
+straight into Notes or Quick Access slots):
+
+```bash
+node scripts/enrich-kpack.mjs "<the pack>.kpack" --dry --audit
+node scripts/enrich-kpack.mjs "<the pack>.kpack"
+npm run kpack:check -- "<the pack>.kpack"
+npm run pack-lists -- "<the pack>.kpack"
+node skills/pdf-to-kpack/scripts/check_book_reader.mjs . "<the pack>.kpack"
+```
+
+- Always inspect `--dry --audit` first to verify zero false-positive links across
+  NPCs, spells, items, skills, classes, races, and tables.
+- The enricher also strips Fantasy Grounds / SmiteWorks conversion credit blocks
+  and replaces FG-specific adapter notes with Maelstrom VTT while preserving all
+  original publisher credits (TSR, Wizards of the Coast, authors, and artists).
+- The pristine pre-enrichment `.kpack` is saved automatically in
+  `<pack folder>/.enrich-backup/`.
+- Every enriched pack must pass `kpack:check`, `pack-lists`, and
+  `check_book_reader.mjs` with zero dead links.
 
 ## 13. The hand-over
 

@@ -4,7 +4,7 @@ import { BRAND } from "../../shared/brand.mjs";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ChatLine, DamageCard, RollResult, Session } from "../session/useSession";
 import { dicePacks } from "../dice/dicePacks";
-import { characterDice, DICE_LOOK_DRAG, diceStore, FATE_SIDES, fateFace, rolling, setThrow, tower as towerDrops, type DiceLook, altHeld } from "../dice/diceStore";
+import { characterDice, D66_SIDES, DICE_LOOK_DRAG, diceStore, FATE_SIDES, fateFace, rolling, setThrow, tower as towerDrops, type DiceLook, altHeld } from "../dice/diceStore";
 import { ladder } from "../../shared/fate/rules.mjs";
 import { commandsFor, getUiScale, runChat, type Command } from "./chatCommands";
 import { slotDrag } from "./QuickSlots";
@@ -21,6 +21,7 @@ import { DieShape, Icon } from "./icons";
 import { useWindows } from "./Windows";
 import { playSoundForTable } from "./QuickSlots";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
+import { chatRollExampleFor, resolveTraySidesFor } from "../../shared/rulesets/diceTray.mjs";
 import { gameLanguages, knownLanguages, sameLanguage } from "../../shared/text/languages.mjs";
 import { SCRIPTS, scriptOf, writeIn } from "../../shared/text/scripts.mjs";
 // The scripts chat languages are written in (each font loads only when its letters are shown).
@@ -862,12 +863,16 @@ export function ChatDock({ session }: { session: Session }) {
   );
   const lastWhisperFrom = [...session.chat].reverse().find((line) => line.to && line.id !== session.selfId && !myNames.has(String(line.from ?? "").toLowerCase()))?.from ?? null;
   const traySize = Math.round(29 * Math.min(1.6, Math.max(0.6, diceSettings.tray ?? 1)));
+  const activeRuleset = rulesetFor(session.ruleset);
+  const traySides = resolveTraySidesFor(activeRuleset, session.options.diceTray);
+  const traySideSet = new Set(traySides);
+  const customMenuDice = [...TRAY.filter((s) => !traySideSet.has(s)), ...CUSTOM.filter((s) => !traySideSet.has(s))];
   const trayArt = useTrayArt(mine);
   const trayDie = (sides: number, size: number) =>
     trayArt[sides] ? (
       <img className="tray-die-3d" src={trayArt[sides]} width={size} height={size} alt="" draggable={false} />
     ) : (
-      <DieShape sides={sides === FATE_SIDES ? 6 : sides} size={size - 8} label={sides === 100 ? "%" : sides === FATE_SIDES ? "+" : sides} look={mine} />
+      <DieShape sides={sides === FATE_SIDES || sides === D66_SIDES || sides === 3 ? 6 : sides} size={size - 8} label={sides === 100 ? "%" : sides === FATE_SIDES ? "+" : sides === D66_SIDES ? "66" : sides} look={mine} />
     );
   useEffect(() => {
     if (!menu) return;
@@ -1626,7 +1631,7 @@ export function ChatDock({ session }: { session: Session }) {
               event.preventDefault();
             }
           }}
-          placeholder={speakAs ? `Speaking as ${speakAs}: say something, or /help` : "Say something, /r 1d20+2 Strength, or /help"}
+          placeholder={speakAs ? `Speaking as ${speakAs}: say something, or /help` : `Say something, ${chatRollExampleFor(activeRuleset)}, or /help`}
         />
         <button type="submit" aria-label="Send">
           <Icon name="chat" />
@@ -1697,12 +1702,20 @@ export function ChatDock({ session }: { session: Session }) {
         </div>
       ) : null}
       <div className="dice-tray" aria-label="Dice tray" style={{ ["--tray-glow" as string]: mine.accent ?? mine.body }}>
-        {(rulesetFor(session.ruleset).dice?.extraTray?.includes("dF") ? [FATE_SIDES, ...TRAY] : TRAY).map((sides) => (
+        {traySides.map((sides) => (
           <button
             key={sides}
             type="button"
             className={sides === FATE_SIDES ? "tray-die tray-fate" : "tray-die"}
-            title={sides === FATE_SIDES ? "A Fate die (dF: plus, minus or blank). Click adds one to the pool (four make a Fate roll, 4dF); drag it out and let go, or right-click and pick up 4." : `Pick up a d${sides} and throw it: drag out and let go, or drop it on the dice tower. Click adds it to the pool; right-click picks up several (then click the table to throw them, or a quick slot to keep them there).`}
+            title={
+              sides === FATE_SIDES
+                ? "A Fate die (dF: plus, minus or blank). Click adds one to the pool (four make a Fate roll, 4dF); drag it out and let go, or right-click and pick up 4."
+                : sides === D66_SIDES
+                  ? "A D66 roll (two d6s read as tens and units, 11–66). Drag out and let go, drop on the dice tower, or click to add to the pool."
+                  : sides === 3
+                    ? "Pick up a d3 (rolled as a d6 numbered 1–3 twice): drag out and let go, click to add to the pool, or right-click for several."
+                    : `Pick up a d${sides} and throw it: drag out and let go, or drop it on the dice tower. Click adds it to the pool; right-click picks up several (then click the table to throw them, or a quick slot to keep them there).`
+            }
             aria-label={sides === FATE_SIDES ? "dF" : `d${sides}`}
             onPointerDown={(event) => startDrag(event, sides)}
             onClick={() => {
@@ -1756,9 +1769,9 @@ export function ChatDock({ session }: { session: Session }) {
               <button type="button" role="menuitem" className="tray-menu-head" onClick={() => setMenu({ ...menu, custom: false })}>
                 ‹ Custom Dice
               </button>
-              {CUSTOM.map((sides) => (
+              {customMenuDice.map((sides) => (
                 <button key={sides} type="button" role="menuitem" onClick={(event) => pickUp([...pool, sides], { x: event.clientX, y: event.clientY })}>
-                  Pick up a d{sides}
+                  Pick up a d{sides === 100 ? "%" : sides}
                 </button>
               ))}
             </>

@@ -288,7 +288,7 @@ try {
   force(6, 6);
   const worked = await forged(wren, "project", { project: started.project, action: "finesse" });
   assert(worked.filled === 5 && worked.result === "critical", `a critical: five segments: ${JSON.stringify(worked)}`);
-  force(4, 1);
+  force(4, 1, 2);
   const cooled = await forged(silas, "reduce-heat", { action: "skirmish" });
   assert(cooled.cleared === 2 && cooled.heat === 1, `a 4: -2 heat: ${JSON.stringify(cooled)}`);
   force(2, 6);

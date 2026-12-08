@@ -51,6 +51,8 @@ const look = { theme: "starfall", body: "#101c4c", ink: "#e8f3ff" };
   assert(/for ever/.test(forever), "!<=6 would explode for ever");
   assert(fixed([7], "1d20ms<=12").total === 5, "ms<=12 on a 7 is 5");
   assert(fixed([15], "1d20ms>=12").total === 3, "ms>=12 on a 15 is 3");
+  assert(fixed([4, 2], "1d66").total === 42, "d66 reads two d6s as tens and units (4, 2 -> 42)");
+  assert(fixed([6, 1], "1d66").terms[0].d66 === true, "d66 marks its term for two-d6 3D rendering");
 }
 
 const server = createTableServer();

@@ -25,7 +25,11 @@ export function diceOf(line: ChatLine): Die[] {
       if (dice.length >= MAX_DICE) break;
       // A Fate die (4dF): a d6 of plus, minus and blank faces, its own face up.
       if (fate) dice.push({ kind: "d6", label: fateFace(value), faces: FATE_FACES });
-      else if (term.sides === 100) {
+      else if (term.sides === 66 || (term as { d66?: boolean }).d66) {
+        const tens = Math.max(1, Math.min(6, Math.floor(value / 10)));
+        const ones = Math.max(1, Math.min(6, value % 10));
+        dice.push({ kind: "d6", label: `${tens}` }, { kind: "d6", label: `${ones}` });
+      } else if (term.sides === 100) {
         const tens = Math.floor((value % 100) / 10);
         dice.push({ kind: "d100tens", label: `${tens}0` }, { kind: "d100", label: `${value % 10}` });
       } else if (SIX_SIDED[term.sides]) dice.push({ kind: "d6", label: `${value}`, faces: SIX_SIDED[term.sides] });

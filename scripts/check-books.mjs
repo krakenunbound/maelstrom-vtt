@@ -117,7 +117,7 @@ assert(text.includes('data-page="inn"') && text.includes('data-file="images/keep
   const lair = createBookShelf({ folder: dir });
   const html = (id) => lair.page("Lair", id).blocks.map((block) => block.html ?? "").join("");
   const guard = html("guard");
-  assert(/data-kind="battle"[^]*<a class="book-link picture encounter-map" data-book="Lair" data-file="images\/caves.png" data-name="The Caves" data-at="10,20,0"><b>Map: <\/b>The Caves<\/a>/.test(guard), `the encounter's map, beside it: ${guard}`);
+  assert(/data-kind="battle"[^]*<a class="book-link picture encounter-map"[^>]*data-book="Lair"[^>]*data-file="images\/caves.png"[^>]*data-name="The Caves"[^>]*data-at="10,20,0"[^>]*><b>Map: <\/b>The Caves<\/a>/.test(guard), `the encounter's map, beside it: ${guard}`);
   const store = lair.page("Lair", "store");
   assert(store.blocks[0]?.id === "map" && store.blocks[0].html.includes('data-file="images/caves.png"') && store.blocks[0].html.includes('data-at="30,40,0"'), `a room with no encounter names its map, opened on its pin: ${JSON.stringify(store.blocks)}`);
   // A link in one of the book's records (a vehicle's "Open Deck 5", a creature's page): where it goes, as a page's.

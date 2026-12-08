@@ -491,6 +491,12 @@ function savedOptions(value) {
     ...(options.diceInChat ? { diceInChat: true } : {}),
     // Whether players may enter their own physical dice faces (off by default: GM opt-in).
     ...(options.allowPlayerManualDice ? { allowPlayerManualDice: true } : {}),
+    // Which dice sit on the chat tray (Settings > Dice): absent = match this ruleset; "all" = full polyhedral set; string[] = GM's custom dice.
+    ...(() => {
+      const { cleanDiceTrayOption } = require("../shared/rulesets/diceTray.mjs");
+      const tray = cleanDiceTrayOption(options.diceTray);
+      return tray ? { diceTray: tray } : {};
+    })(),
     // The game's house rules (its manifest's settings: 5E's auto death saves, fixed NPC damage...): key -> the
     // GM's choice; read through houseRule(), which holds them to the manifest's own choices.
     ...(options.rules && typeof options.rules === "object" && !Array.isArray(options.rules)
@@ -1038,7 +1044,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // A game defined by its books that rolls initiative a side (BECMI) starts the table that way; the GM may change it.
   const sideInit = (() => {
     try {
-      return require("./packGame.cjs").gameNamed(ruleset)?.initiative?.bySide ? { initGroup: "sides" } : {};
+      const game = require("./packGame.cjs").gameNamed(ruleset);
+      const bySide = game?.profile === "custom" ? game.combat?.initiative?.bySide : game?.initiative?.bySide;
+      return bySide ? { initGroup: "sides" } : {};
     } catch {
       return {};
     }
@@ -4172,7 +4180,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           require("./packGame.cjs")
             .buildPg(agentHandle, game, client.role === "dm" ? msg.spec ?? {} : { ...(msg.spec ?? {}), force: false }, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
             .then(({ record, problems }) => {
-              addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.className} ${record.data.level}.`, at: Date.now() });
+              const tag = record.data.className ? `${record.data.className}${record.data.level ? ` ${record.data.level}` : ""}` : game.name;
+              addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${tag}.`, at: Date.now() });
               answer({ ok: true, id: record.id, problems });
             })
             .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));

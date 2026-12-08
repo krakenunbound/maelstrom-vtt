@@ -72,7 +72,7 @@ const KRAKEN_RULESET = {
 const krakenRuleset = (fgRuleset) => KRAKEN_RULESET[String(fgRuleset ?? "").trim().toLowerCase()] ?? String(fgRuleset ?? "").trim();
 
 function packFolder() {
-  return process.env.KRAKEN_PACKS || path.join(os.homedir(), "Documents", "Kraken VTT", "Packs");
+  return process.env.KRAKEN_PACKS || require("./kfolders.cjs").folderOf("packs");
 }
 // Kraken's own games' books, shipped as packs like any other (games/packs,
 // made from games/modules by npm run build-packs): the app holds no book of
@@ -261,7 +261,7 @@ const COMPRESSED = /\.(png|webp|jpe?g|gif|webm|mp4|ogg|mp3|m4a)$/i;
 // category, cover, whether it has a book). Writes <folder>/<name>.kpack (in
 // place of an older one, only when whole) and says what it holds.
 // What a pack holds, counted by the sidebar list each record shows in (docs/kpack-format.md "contents").
-const LIST_OF = { refpage: "pages", npc: "npcs", item: "items", spell: "spells", spelldesc: "spells", encounter: "story", story: "story", storytemplate: "story", battle: "encounters", battlerandom: "encounters", treasureparcels: "parcels", tables: "tables", image: "images", quest: "quests", vehicle: "vehicles", location: "locations", class: "classes", race: "races", feat: "feats", skill: "skills", pregencharsheet: "characters", card: "cards", deck: "cards", note: "notes", effect: "effects" };
+const LIST_OF = { refpage: "pages", npc: "npcs", item: "items", spell: "spells", spelldesc: "spells", encounter: "story", story: "story", storytemplate: "story", battle: "encounters", battlerandom: "encounters", treasureparcels: "parcels", treasureparcel: "parcels", table: "tables", tables: "tables", image: "images", quest: "quests", vehicle: "vehicles", location: "locations", class: "classes", race: "races", feat: "feats", skill: "skills", pregencharsheet: "characters", card: "cards", deck: "cards", note: "notes", effect: "effects" };
 function contentsOf(records) {
   const counts = {};
   for (const record of records) {

@@ -1,8 +1,14 @@
-# Games defined by their books (game.json)
+# Games defined by their books (`game.json` / `ruleset.json`)
+
+> **New in Format v2 (`"profile": "custom"`):** You are no longer limited to the two v1 presets (`old-school` and `investigator`). Any tabletop RPG — 2d6 sci-fi (Cepheus/Traveller-style), modern d20, dice pools, narrative systems, or original homebrew — can now be defined completely declaratively inside a drop-in `.kpack` using **`"version": 2, "profile": "custom"`** with custom sheets, safe formulas, roll mechanics, combat cascades, wizards, drag-and-drop rules, and `"acceptFrom"` cross-compatible adventures.
+>
+> **Full Creator & Ruleset Developer Guide:** See [docs/creator-guide/README.md](creator-guide/README.md) (or open [docs/creator-guide/index.html](creator-guide/index.html) in a browser). Verified by `npm run universal-ruleset`.
+
+---
 
 Maelstrom plays a game it has no code for when the game's rules book teaches
 it. A rules pack carries a
-`game.json` beside its `records.json`: it says how the game plays. Maelstrom
+`game.json` (or `ruleset.json`) beside its `records.json`: it says how the game plays. Maelstrom
 reads it when it reads the packs, offers the game on the campaign screen, and
 a campaign of it sets itself up from it: the character sheet, the character
 wizard, the combat tracker, the party sheet's rolls, the coins. **The numbers

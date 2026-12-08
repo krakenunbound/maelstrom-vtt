@@ -13,7 +13,7 @@ export function investigatorManifest(game, base) {
     ...base,
     manualDie: "1d100",
     manualKinds: [],
-    dice: { modifiers: false },
+    dice: { tray: game.diceTray ?? ["d4", "d6", "d8", "d10", "d20", "d100"], modifiers: false },
     actions: { spells: "none", saves: { dc: "none" }, damageTypes: false, roundSeconds: 0, friendlyFire: true },
     bookkeeping: undefined,
     records: { [game.classType]: { label: "Occupations" }, skill: { label: "Skills" }, npc: { label: "NPCs" } },

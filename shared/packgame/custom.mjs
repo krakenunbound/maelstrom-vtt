@@ -1,0 +1,955 @@
+// @ts-check
+// Universal declarative ruleset-pack engine for Maelstrom VTT.
+// Any ruleset pack carrying `"profile": "custom"` (or `"version": 2`) defines its own
+// sheet, derived formulas, rolls, combat mechanics, wizard, drag-and-drop rules, and
+// advancement purely in JSON — zero Maelstrom engine code changes required.
+
+import { deletePath, evalExpr, getPath, interpolate, parseExpr, setPath, toBool, toNum } from "./expr.mjs";
+
+const slug = (/** @type {unknown} */ v) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const text = (/** @type {unknown} */ v) => (typeof v === "string" ? v.trim() : "");
+const list = (/** @type {unknown} */ v) => (Array.isArray(v) ? v : []);
+const obj = (/** @type {unknown} */ v) => (v && typeof v === "object" && !Array.isArray(v) ? /** @type {Record<string, any>} */ (v) : {});
+
+/** @param {unknown} v */
+export const isCustomRaw = (v) => {
+  if (!v || typeof v !== "object") return false;
+  const raw = /** @type {any} */ (v);
+  if (raw.profile === "custom") return true;
+  if (Number(raw.version) >= 2 && raw.profile !== "old-school" && raw.profile !== "investigator") return true;
+  if (!raw.profile && (raw.sheet || raw.rolls || raw.derive)) return true;
+  return false;
+};
+
+/** Deep-merge defaults into target without overwriting defined user values. */
+/** @param {any} target @param {any} defaults */
+function applyDefaults(target, defaults) {
+  if (!defaults || typeof defaults !== "object") return target;
+  if (Array.isArray(defaults)) return Array.isArray(target) ? target : structuredClone(defaults);
+  const out = target && typeof target === "object" && !Array.isArray(target) ? target : {};
+  for (const [k, v] of Object.entries(defaults)) {
+    if (out[k] === undefined) out[k] = structuredClone(v);
+    else if (v && typeof v === "object" && !Array.isArray(v) && out[k] && typeof out[k] === "object" && !Array.isArray(out[k])) {
+      out[k] = applyDefaults(out[k], v);
+    }
+  }
+  return out;
+}
+
+// Validate every expression string in a custom definition up front so kpack:check catches typos early.
+/** @param {any} raw */
+function validateExpressions(raw) {
+  const check = (/** @type {unknown} */ expr, /** @type {string} */ where) => {
+    if (typeof expr !== "string" || !expr.trim()) return;
+    try {
+      parseExpr(expr);
+    } catch (err) {
+      throw new Error(`${where}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+  for (const [idx, step] of list(raw.derive).entries()) {
+    if (!step || typeof step !== "object") continue;
+    check(step.when, `derive[${idx}].when`);
+    check(step.expr, `derive[${idx}].expr`);
+    check(step.where, `derive[${idx}].where`);
+    if (step.set && typeof step.set === "object") {
+      for (const [k, v] of Object.entries(step.set)) check(v, `derive[${idx}].set.${k}`);
+    }
+    if (step.map && typeof step.map === "object") {
+      for (const [k, v] of Object.entries(step.map)) check(v, `derive[${idx}].map.${k}`);
+    }
+  }
+  for (const [kind, roll] of Object.entries(obj(raw.rolls))) {
+    if (!roll || typeof roll !== "object") continue;
+    check(roll.modifier, `rolls.${kind}.modifier`);
+    check(roll.target, `rolls.${kind}.target`);
+    for (const [idx, out] of list(roll.outcomes).entries()) {
+      check(out?.when, `rolls.${kind}.outcomes[${idx}].when`);
+    }
+  }
+  const combat = obj(raw.combat);
+  if (combat.initiative) {
+    check(combat.initiative.bonus, "combat.initiative.bonus");
+    check(combat.initiative.fixed, "combat.initiative.fixed");
+  }
+  if (combat.health) {
+    check(combat.health.max, "combat.health.max");
+    check(combat.health.current, "combat.health.current");
+    check(combat.health.armor, "combat.health.armor");
+  }
+  if (combat.attack) {
+    check(combat.attack.modifier, "combat.attack.modifier");
+    check(combat.attack.target, "combat.attack.target");
+    for (const [idx, out] of list(combat.attack.outcomes).entries()) check(out?.when, `combat.attack.outcomes[${idx}].when`);
+  }
+  if (combat.damage) check(combat.damage.bonus, "combat.damage.bonus");
+  if (combat.npc) {
+    for (const k of ["hp", "ac", "armor", "init", "morale", "xp"]) check(combat.npc[k], `combat.npc.${k}`);
+  }
+  for (const [idx, rule] of list(raw.drop).entries()) {
+    check(rule?.readyIf, `drop[${idx}].readyIf`);
+    if (rule?.fields && typeof rule.fields === "object") {
+      for (const [k, v] of Object.entries(rule.fields)) check(v, `drop[${idx}].fields.${k}`);
+    }
+  }
+  const checkTemplate = (/** @type {unknown} */ tpl, /** @type {string} */ where) => {
+    if (typeof tpl !== "string" || !tpl.trim()) return;
+    for (const match of tpl.matchAll(/\{([^{}]+)\}/g)) {
+      const exprPart = match[1].split("|")[0];
+      check(exprPart, where);
+    }
+  };
+  const adv = obj(raw.advancement);
+  check(adv.nextXp, "advancement.nextXp");
+  checkTemplate(adv.hpDie, "advancement.hpDie");
+  for (const [idx, step] of list(adv.onLevelUp).entries()) {
+    check(step?.when, `advancement.onLevelUp[${idx}].when`);
+    check(step?.expr, `advancement.onLevelUp[${idx}].expr`);
+  }
+}
+
+/**
+ * Parse and validate a universal custom ruleset definition from game.json.
+ * @param {any} raw
+ */
+export function readCustomGame(raw) {
+  const name = text(raw.name);
+  if (!name) throw new Error("game.json has no name.");
+  validateExpressions(raw);
+  const own = slug(raw.id || name);
+  const id = (own.startsWith("pack") ? own : `pack${own}`).slice(0, 40);
+  const abilities = list(raw.abilities)
+    .map((/** @type {any} */ row) => ({
+      key: slug(row.key ?? row.name),
+      label: text(row.label ?? row.name) || String(row.key ?? ""),
+      short: text(row.short) || String(row.key ?? "").slice(0, 3).toUpperCase(),
+    }))
+    .filter((row) => row.key);
+  const coins = list(raw.coins)
+    .map((/** @type {any} */ row) =>
+      typeof row === "string"
+        ? { key: row.trim().toUpperCase(), name: row.trim(), value: 1 }
+        : { key: text(row.key ?? row.name).toUpperCase(), name: text(row.name ?? row.key), value: Math.max(1, toNum(row.value, 1)) },
+    )
+    .filter((row) => row.key);
+  const acceptFrom = [...new Set(list(raw.acceptFrom).map((v) => text(v)).filter(Boolean))];
+  const lookupTables = { ...obj(raw.lookupTables), ...(raw.tables && typeof raw.tables === "object" && !Array.isArray(raw.tables) ? raw.tables : {}) };
+  const combatRaw = obj(raw.combat);
+  const initRaw = obj(combatRaw.initiative ?? raw.initiative);
+  const healthRaw = obj(combatRaw.health);
+  const attackRaw = obj(combatRaw.attack);
+  const damageRaw = obj(combatRaw.damage);
+  const npcRaw = obj(combatRaw.npc);
+  const rolls = obj(raw.rolls);
+
+  // Build default sheet if author omitted sheet (useful for minimal rulesets).
+  const sheet = raw.sheet && typeof raw.sheet === "object" ? structuredClone(raw.sheet) : defaultSheetFor(name, abilities, coins);
+  if (!sheet.level) sheet.level = "arrange";
+  if (!sheet.header) sheet.header = { identity: [] };
+  if (!Array.isArray(sheet.tabs) || !sheet.tabs.length) throw new Error("game.json custom sheet needs at least one tab.");
+
+  const partyRaw = obj(raw.party);
+  const currency = Array.isArray(partyRaw.currency) ? partyRaw.currency.map(String) : coins.map((c) => c.key);
+
+  return {
+    format: "maelstrom-game",
+    version: Math.max(2, toNum(raw.version, 2)),
+    profile: /** @type {"custom"} */ ("custom"),
+    id,
+    name,
+    blurb: text(raw.blurb) || `${name}, a custom Maelstrom VTT ruleset.`,
+    gm: text(raw.gm) || "GM",
+    acceptFrom,
+    abilities,
+    coins,
+    calendar: text(raw.calendar) || "gregorian",
+    combatLabel: text(raw.combatLabel) || "",
+    theme: text(raw.theme) || "",
+    blank: raw.blank !== false,
+    classType: text(raw.classType) || "class",
+    classes: raw.classes ?? undefined,
+    spells: raw.spells ?? undefined,
+    encounter: raw.encounter ?? undefined,
+    labels: obj(raw.labels),
+    records: obj(raw.records),
+    features: list(raw.features).map(String),
+    settings: list(raw.settings),
+    dice: raw.dice && typeof raw.dice === "object" ? structuredClone(raw.dice) : raw.diceTray ? { tray: list(raw.diceTray) } : undefined,
+    diceTray: list(raw.diceTray ?? raw.dice?.tray).length ? list(raw.diceTray ?? raw.dice?.tray) : null,
+    manualDie: text(raw.manualDie) || undefined,
+    manualKinds: list(raw.manualKinds).length ? list(raw.manualKinds).map(String) : undefined,
+    naturalTests: Array.isArray(raw.naturalTests) ? raw.naturalTests.map((/** @type {any} */ t) => String(t).trim().toUpperCase()).filter(Boolean) : undefined,
+    defaults: obj(raw.defaults),
+    lookupTables,
+    derive: list(raw.derive),
+    rolls,
+    rollKinds: [...new Set([...list(raw.rollKinds).map(String), ...Object.keys(rolls)])].filter((k) => !["check", "save", "skill", "morale"].includes(k)),
+    sheet,
+    wizard: raw.wizard && typeof raw.wizard === "object" ? structuredClone(raw.wizard) : undefined,
+    build: obj(raw.build),
+    drop: list(raw.drop),
+    advancement: obj(raw.advancement),
+    edit: raw.edit && typeof raw.edit === "object" ? structuredClone(raw.edit) : undefined,
+    tracker: raw.tracker && typeof raw.tracker === "object" ? structuredClone(raw.tracker) : undefined,
+    party: {
+      currency,
+      xp: ["xp", "growth", "milestone", "none"].includes(partyRaw.xp) ? partyRaw.xp : raw.advancement?.mode === "none" ? "none" : "xp",
+      groupCheck: partyRaw.groupCheck !== undefined ? partyRaw.groupCheck : false,
+    },
+    combat: {
+      initiative: {
+        die: text(initRaw.die) || "1d20",
+        bonus: initRaw.bonus ?? "initiative.total",
+        fixed: initRaw.fixed ?? "",
+        order: initRaw.order === "low" ? "low" : "high",
+        bySide: initRaw.by === "side" || Boolean(initRaw.bySide),
+      },
+      health: {
+        max: healthRaw.max ?? "hp.total",
+        current: healthRaw.current ?? "",
+        woundsPath: text(healthRaw.woundsPath) || "hp.wounds",
+        armor: healthRaw.armor ?? "ac.total",
+        deadAt: toNum(healthRaw.deadAt, 0),
+        dyingAt: healthRaw.dyingAt !== undefined ? toNum(healthRaw.dyingAt, 0) : toNum(healthRaw.deadAt, 0),
+        damageMode: healthRaw.damageMode === "pool-cascade" ? "pool-cascade" : "wounds",
+        cascadePaths: list(healthRaw.cascadePaths).map(String),
+        maxPaths: list(healthRaw.maxPaths).map(String),
+      },
+      attack: {
+        die: text(attackRaw.die) || text(rolls.attack?.die) || "1d20",
+        advantageDie: text(attackRaw.advantageDie || rolls.attack?.advantageDie) || "",
+        disadvantageDie: text(attackRaw.disadvantageDie || rolls.attack?.disadvantageDie) || "",
+        mode: text(attackRaw.mode || rolls.attack?.mode) || "roll-over",
+        modifier: attackRaw.modifier ?? rolls.attack?.modifier ?? "weapon.bonus + mod",
+        target: attackRaw.target ?? rolls.attack?.target ?? "target.ac",
+        descending: Boolean(attackRaw.descending),
+        showMargin: Boolean(attackRaw.showMargin ?? rolls.attack?.showMargin),
+        marginLabel: text(attackRaw.marginLabel || rolls.attack?.marginLabel) || "Margin",
+        addMarginToDamage: Boolean(attackRaw.addMarginToDamage),
+        naturalHit: attackRaw.naturalHit !== undefined ? toNum(attackRaw.naturalHit, NaN) : NaN,
+        naturalMiss: attackRaw.naturalMiss !== undefined ? toNum(attackRaw.naturalMiss, NaN) : NaN,
+        successAt: toNum(attackRaw.successAt ?? rolls.attack?.successAt, 5),
+        outcomes: list(attackRaw.outcomes ?? rolls.attack?.outcomes),
+        attacksPath: text(attackRaw.attacksPath) || "attacks",
+      },
+      damage: {
+        minDamage: toNum(damageRaw.minDamage, 1),
+        armorSubtracts: Boolean(damageRaw.armorSubtracts),
+        bonus: damageRaw.bonus ?? "0",
+        critMultiplier: toNum(damageRaw.critMultiplier, 1),
+      },
+      saves: list(combatRaw.saves ?? raw.saves).map((/** @type {any} */ s) =>
+        typeof s === "string" ? { key: slug(s), label: s } : { key: slug(s.key ?? s.name), label: text(s.label ?? s.name) || String(s.key ?? "") },
+      ).filter((s) => s.key),
+      morale: combatRaw.morale ?? raw.morale ?? null,
+      npc: {
+        hp: npcRaw.hp ?? "hp",
+        ac: npcRaw.ac ?? "ac",
+        armor: npcRaw.armor ?? "armor",
+        init: npcRaw.init ?? "init",
+        morale: npcRaw.morale ?? "morale",
+        xp: npcRaw.xp ?? "xp",
+        attacksPath: text(npcRaw.attacksPath) || "attacks",
+      },
+    },
+    actions: raw.actions && typeof raw.actions === "object" ? structuredClone(raw.actions) : undefined,
+    bookkeeping: raw.bookkeeping && typeof raw.bookkeeping === "object" ? structuredClone(raw.bookkeeping) : undefined,
+  };
+}
+
+/**
+ * Fallback minimal sheet when a custom game.json omits `sheet`.
+ * @param {string} _name @param {any[]} abilities @param {any[]} coins
+ */
+function defaultSheetFor(_name, abilities, coins) {
+  return {
+    level: "arrange",
+    className: "sheet-5e",
+    header: {
+      identity: [{ path: "concept", label: "Concept", hook: "concept", field: { kind: "text", label: "Concept" } }],
+    },
+    top: [{ part: "strip", items: [{ kind: "modifier", key: "mod", label: "Mod", aria: "Roll modifier", title: "Modifier for the next roll", min: -20, max: 20 }] }],
+    tabs: [
+      {
+        id: "main",
+        label: "Main",
+        parts: [
+          ...(abilities.length
+            ? [
+                {
+                  part: "statBlock",
+                  label: "Attributes",
+                  hook: "ability",
+                  rowClass: "five-ability",
+                  plain: true,
+                  rows: abilities.map((/** @type {any} */ a) => ({ key: a.key, label: a.label })),
+                  columns: [{ label: "Score", path: "abilities.{key}.score", field: { kind: "number", label: "{key} score" } }],
+                  roll: { action: { roll: "check", bonus: "mod" }, hook: "roll-check", label: "{abilities.{key}.bonus|signed}", aria: "{key} check" },
+                },
+              ]
+            : []),
+          {
+            part: "derived",
+            className: "five-vitals",
+            boxes: [
+              { label: "HP", path: "hp.total", className: "five-box", field: { kind: "number", label: "Max HP" }, extra: { label: "Wounds", path: "hp.wounds", field: { kind: "number", label: "Wounds" } } },
+              { label: "Defense", path: "ac.total", className: "five-box", field: { kind: "number", label: "Defense" } },
+            ],
+          },
+        ],
+      },
+      {
+        id: "inventory",
+        label: "Inventory",
+        page: "panel",
+        parts: [
+          {
+            part: "list",
+            path: "inventorylist",
+            hook: "item",
+            select: { path: "carried", kind: "select", number: true, label: "{name} status", options: [{ value: "2", label: "Ready" }, { value: "1", label: "Carried" }, { value: "0", label: "Stored" }] },
+            fields: [{ path: "count", kind: "number", label: "{name} count", default: 1 }],
+            name: { path: "name" },
+            remove: { aria: "Remove {name}", title: "Remove" },
+          },
+          ...(coins.length ? [{ part: "coins", path: "coins", aria: "{name}", upper: true }] : []),
+        ],
+      },
+      {
+        id: "notes",
+        label: "Notes",
+        page: "panel",
+        parts: [{ part: "notes", fields: [{ path: "notes", label: "Notes", kind: "textarea", bare: true }] }],
+      },
+    ],
+  };
+}
+
+// --- Automatic Edit Whitelist Extraction from SheetSpec ------------------------------------------------------------------
+
+/**
+ * Walk a declarative SheetSpec and automatically collect every editable field into an edit whitelist.
+ * Merges any explicit `edit` rules declared in game.json on top.
+ * @param {any} sheet
+ * @param {any} explicit
+ */
+export function autoEditFromSheet(sheet, explicit) {
+  const buckets = {
+    text: new Set(list(explicit?.text).map(String)),
+    number: new Set(list(explicit?.number).map(String)),
+    string: new Set(list(explicit?.string).map(String)),
+    list: new Set(list(explicit?.list).map(String)),
+    remove: new Set(list(explicit?.remove).map(String)),
+  };
+  const addField = (/** @type {string} */ path, /** @type {any} */ field) => {
+    if (!path || !field || field.readonly) return;
+    if (field.kind === "number" || field.number) buckets.number.add(path);
+    else if (field.kind === "checkbox" || field.kind === "check") buckets.number.add(path);
+    else if (field.kind === "textarea" && field.lines) buckets.list.add(path);
+    else if (field.kind === "select") buckets.string.add(path);
+    else if (field.kind === "textarea") buckets.text.add(path);
+    else if (path.includes(".") || path.includes("*") || path.includes("%")) buckets.string.add(path);
+    else buckets.text.add(path);
+  };
+  for (const item of [...list(sheet?.header?.identity), ...list(sheet?.header?.nameFields)]) {
+    if (item?.field) addField(item.path, item.field);
+    else if (item?.path && item?.kind) addField(item.path, item);
+  }
+  const walk = (/** @type {any[]} */ parts) => {
+    for (const part of list(parts)) {
+      if (!part || typeof part !== "object") continue;
+      if (part.part === "row") walk(part.parts);
+      else if (part.part === "strip") {
+        for (const item of list(part.items)) {
+          if (item?.kind === "field" && item.path) addField(item.path, item.field ?? item);
+        }
+      } else if (part.part === "statBlock") {
+        for (let block = part; block; block = block.inner) {
+          const keys = list(block.rows).map((/** @type {any} */ r) => r?.key).filter(Boolean);
+          const group = keys.length > 1 ? `(${keys.join("|")})` : keys[0] ?? "%";
+          for (const col of list(block.columns)) {
+            if (col?.field && col.path) addField(String(col.path).replace(/\{key\}/g, group), col.field);
+            if (col?.extra?.field && col.extra.path) addField(String(col.extra.path).replace(/\{key\}/g, group), col.extra.field);
+          }
+        }
+      } else if (part.part === "derived") {
+        for (const box of list(part.boxes)) {
+          if (box?.field && box.path) addField(box.path, box.field);
+          if (box?.extra?.field && box.extra.path) addField(box.extra.path, box.extra.field);
+        }
+      } else if (part.part === "skills") {
+        const base = String(part.path ?? "skills");
+        if (part.field?.path) addField(`${base}.&.${part.field.path}`, part.field);
+        if (part.extra?.path) addField(`${base}.&.${part.extra.path}`, part.extra);
+        for (const f of list(part.fields)) if (f?.path) addField(`${base}.&.${f.path}`, f);
+      } else if (part.part === "list") {
+        const base = String(part.path ?? "");
+        if (!base) continue;
+        if (part.select?.path) addField(`${base}.*.${part.select.path}`, part.select);
+        for (const f of list(part.fields)) if (f?.path) addField(`${base}.*.${f.path}`, f);
+        if (part.name?.field && part.name.path) addField(`${base}.*.${part.name.path}`, part.name.field);
+        if (part.remove) buckets.remove.add(base);
+      } else if (part.part === "track") {
+        if (part.used) buckets.number.add(`${part.used}.#`);
+        if (part.path) buckets.number.add(part.path);
+      } else if (part.part === "coins") {
+        if (part.path) buckets.number.add(`${part.path}.*.amount`);
+      } else if (part.part === "notes") {
+        for (const f of list(part.fields)) if (f?.path) addField(f.path, f);
+      } else if (part.part === "tags") {
+        if (part.path) buckets.list.add(part.path);
+      }
+    }
+  };
+  walk(sheet?.top);
+  for (const tab of list(sheet?.tabs)) walk(tab?.parts);
+  return {
+    text: [...buckets.text],
+    number: [...buckets.number],
+    string: [...buckets.string],
+    list: [...buckets.list],
+    remove: [...buckets.remove],
+  };
+}
+
+// --- Manifest Generation -------------------------------------------------------------------------------------------------
+
+/** @param {ReturnType<typeof readCustomGame>} game */
+export function customManifest(game) {
+  const edit = autoEditFromSheet(game.sheet, game.edit);
+  const tracker = game.tracker ?? {
+    initiative: {
+      rollAll: `Roll all (${game.combat.initiative.die})`,
+      own: `Roll initiative (${game.combat.initiative.die})`,
+      ownTitle: "Roll initiative for this character",
+    },
+    ...(game.combat.saves.length
+      ? {
+          saves: {
+            keys: game.combat.saves.map((s) => s.key),
+            modLabel: "Mod",
+            modAria: "Save modifier",
+            button: "Roll save",
+          },
+        }
+      : {}),
+  };
+  const wizard = game.wizard
+    ? {
+        ...game.wizard,
+        hook: game.wizard.hook || game.id,
+        title: game.wizard.title || `New ${game.name} character`,
+        aria: game.wizard.aria || `${game.name} character wizard`,
+        chat: game.wizard.chat || "[CHARGEN] ",
+        finish: {
+          title: game.wizard.finish?.title || "Complete required steps",
+          build: game.wizard.finish?.build || "packgame.customBuild",
+        },
+      }
+    : undefined;
+  const defaultActions = {
+    spells: "text",
+    saves: { dc: "none" },
+    damageTypes: false,
+    roundSeconds: 6,
+    friendlyFire: false,
+  };
+  const defaultBookkeeping = {
+    ammo: false,
+    consumables: false,
+    rations: false,
+    light: false,
+    encumbrance: false,
+    rest: false,
+  };
+  return {
+    id: game.id,
+    names: [game.name],
+    gm: game.gm,
+    blurb: game.blurb,
+    engine: "shared/packgame/rules.mjs",
+    host: { module: "electron/packGame.cjs" },
+    packGame: game,
+    blank: game.blank,
+    ...(game.classes ? { classes: game.classes } : {}),
+    ...(game.spells ? { spells: game.spells } : {}),
+    ...(game.encounter ? { encounter: game.encounter } : {}),
+    ...(Object.keys(game.labels).length ? { labels: game.labels } : {}),
+    ...(Object.keys(game.records).length ? { records: game.records } : {}),
+    ...(game.manualDie ? { manualDie: game.manualDie } : {}),
+    ...(game.manualKinds ? { manualKinds: game.manualKinds } : {}),
+    ...(game.naturalTests ? { naturalTests: game.naturalTests } : {}),
+    ...(game.rollKinds.length ? { rollKinds: game.rollKinds } : {}),
+    ...(game.settings.length ? { settings: game.settings } : {}),
+    ...(game.combatLabel ? { combatLabel: game.combatLabel } : {}),
+    ...(game.dice ? { dice: game.dice } : {}),
+    initiativeDie: Number(/d(\d+)/i.exec(game.combat.initiative.die)?.[1] ?? 20),
+    initiativeOrder: game.combat.initiative.order,
+    calendar: game.calendar,
+    features: game.features,
+    party: game.party,
+    tracker,
+    sheet: game.sheet,
+    ...(wizard ? { wizard } : {}),
+    edit,
+    actions: game.actions ?? defaultActions,
+    bookkeeping: game.bookkeeping ?? defaultBookkeeping,
+  };
+}
+
+// --- Declarative Derivation Engine ---------------------------------------------------------------------------------------
+
+/** Build the lookup table dictionary for formula evaluation. @param {any} game @param {any} lib */
+function tablesContext(game, lib) {
+  const out = { ...obj(game.lookupTables) };
+  // Also expose active book roll tables by name for lookup/range helpers if structured cleanly.
+  for (const tbl of list(lib?.tables)) {
+    const name = text(tbl?.name);
+    if (!name || out[name]) continue;
+    const rows = Object.values(obj(tbl?.data?.tablerows ?? tbl?.tablerows))
+      .filter((r) => r && typeof r === "object")
+      .map((r) => {
+        const cell = Object.values(obj(r.results))[0];
+        const rawVal = cell?.result ?? "";
+        const n = Number(rawVal);
+        return [toNum(r.fromrange, 0), toNum(r.torange, toNum(r.fromrange, 0)), Number.isFinite(n) && String(rawVal).trim() !== "" ? n : String(rawVal)];
+      });
+    if (rows.length) out[name] = rows;
+  }
+  return out;
+}
+
+/**
+ * Run all declarative `derive` steps for a custom ruleset character.
+ * @param {any} input
+ * @param {{ game: ReturnType<typeof readCustomGame>, classes?: any[], items?: any[], tables?: any[], records?: any[] }} lib
+ */
+export function deriveCustom(input, lib) {
+  const game = lib.game;
+  const data = applyDefaults(structuredClone(input ?? {}), game.defaults);
+  data.ruleset = game.id;
+  const $tables = tablesContext(game, lib);
+  /** @type {Record<string, any>} */
+  const transient = {};
+
+  const makeCtx = (extra = {}) => ({ ...data, ...transient, data, $tables, ...extra });
+
+  for (const step of list(game.derive)) {
+    if (!step || typeof step !== "object") continue;
+    if (step.when && !toBool(evalExpr(step.when, makeCtx()))) continue;
+
+    // 1. lookupRecord: load a matching record from the active books into a transient context variable (e.g. `_class`).
+    if (step.lookupRecord && typeof step.lookupRecord === "object") {
+      const { type, namePath, into } = step.lookupRecord;
+      const wanted = String(getPath(data, namePath) ?? "").trim().toLowerCase();
+      const pool = list(lib.records).length
+        ? list(lib.records).filter((r) => !type || r?.type === type)
+        : type === game.classType
+        ? list(lib.classes)
+        : type === "item"
+        ? list(lib.items)
+        : [];
+      const found = wanted ? pool.find((r) => String(r?.name ?? r?.data?.name ?? "").trim().toLowerCase() === wanted) : null;
+      if (into) transient[String(into)] = found ? { id: found.id, name: found.name, ...obj(found.data) } : null;
+      continue;
+    }
+
+    // 2. forEach: iterate rows of a map or array and compute derived fields per row.
+    if (typeof step.forEach === "string" && step.set && typeof step.set === "object") {
+      const target = getPath(data, step.forEach);
+      const asRow = text(step.as) || "row";
+      const asKey = text(step.keyAs) || "key";
+      if (Array.isArray(target)) {
+        for (let i = 0; i < target.length; i += 1) {
+          const row = target[i];
+          if (!row || typeof row !== "object") continue;
+          const scope = makeCtx({ [asRow]: row, [asKey]: String(i), row, key: String(i), index: i });
+          if (step.where && !toBool(evalExpr(step.where, scope))) continue;
+          for (const [field, expr] of Object.entries(step.set)) {
+            setPath(row, field, evalExpr(expr, makeCtx({ [asRow]: row, [asKey]: String(i), row, key: String(i), index: i })));
+          }
+        }
+      } else if (target && typeof target === "object") {
+        for (const [k, row] of Object.entries(target)) {
+          if (!row || typeof row !== "object") continue;
+          const scope = makeCtx({ [asRow]: row, [asKey]: k, row, key: k });
+          if (step.where && !toBool(evalExpr(step.where, scope))) continue;
+          for (const [field, expr] of Object.entries(step.set)) {
+            setPath(row, field, evalExpr(expr, makeCtx({ [asRow]: row, [asKey]: k, row, key: k })));
+          }
+        }
+      }
+      continue;
+    }
+
+    // 3. buildList: project items from one map/array (e.g. inventorylist) into a derived map (e.g. attacks).
+    if (typeof step.buildList === "string" && typeof step.from === "string" && step.map && typeof step.map === "object") {
+      const source = getPath(data, step.from);
+      /** @type {Record<string, any>} */
+      const built = {};
+      const entries = Array.isArray(source) ? source.map((r, i) => [String(i), r]) : source && typeof source === "object" ? Object.entries(source) : [];
+      for (const [k, row] of entries) {
+        if (!row || typeof row !== "object") continue;
+        const scope = makeCtx({ row, key: k });
+        if (step.where && !toBool(evalExpr(step.where, scope))) continue;
+        /** @type {Record<string, any>} */
+        const item = {};
+        for (const [field, expr] of Object.entries(step.map)) item[field] = evalExpr(expr, scope);
+        built[k] = item;
+      }
+      setPath(data, step.buildList, built);
+      continue;
+    }
+
+    // 4. delete: remove a path when condition holds.
+    if (typeof step.delete === "string") {
+      deletePath(data, step.delete);
+      continue;
+    }
+
+    // 5. set: compute a single derived path.
+    if (typeof step.set === "string" && step.expr !== undefined) {
+      setPath(data, step.set, evalExpr(step.expr, makeCtx()));
+    }
+  }
+
+  return data;
+}
+
+// --- Declarative Roll Resolution -----------------------------------------------------------------------------------------
+
+/**
+ * Plan a roll from `game.rolls[kind]` (or an explicit roll rule like combat.attack).
+ * Returns { formula, die, mode, modifier, target, label, tag, rule, evalCtx }.
+ * @param {any} data @param {string} kind @param {any} ask @param {any} game @param {Record<string, any>} [extraCtx]
+ */
+export function planCustomRoll(data, kind, ask, game, extraCtx = {}) {
+  const rule = extraCtx.rule ?? game.rolls?.[kind] ?? (kind === "check" ? game.rolls?.check : null);
+  if (!rule || typeof rule !== "object") throw new Error(`${game.name} has no "${kind}" roll defined in game.json.`);
+  const $tables = { ...obj(game.lookupTables) };
+  const key = String(ask?.skill || ask?.attribute || ask?.key || "").trim();
+  const keyLower = key.toLowerCase();
+  // Locate the row if rolling an ability, save, skill, or custom map entry (e.g. rule.sourcePath or `${kind}s`).
+  const srcPath = text(rule.sourcePath);
+  const row =
+    extraCtx.row ??
+    (srcPath ? getPath(data, `${srcPath}.${key}`) ?? getPath(data, `${srcPath}.${keyLower}`) : null) ??
+    (kind === "skill" ? getPath(data, `skills.${key}`) ?? getPath(data, `skills.${keyLower}`) : null) ??
+    (kind === "save" ? getPath(data, `saves.${key}`) ?? getPath(data, `saves.${keyLower}`) : null) ??
+    getPath(data, `abilities.${key}`) ??
+    getPath(data, `abilities.${keyLower}`) ??
+    getPath(data, `${kind}.${key}`) ??
+    getPath(data, `${kind}.${keyLower}`) ??
+    getPath(data, `${kind}s.${key}`) ??
+    getPath(data, `${kind}s.${keyLower}`) ??
+    {};
+  const mod = Math.round(toNum(ask?.bonus, 0));
+  const dc = ask?.dc !== undefined && ask?.dc !== null && ask?.dc !== "" ? toNum(ask.dc) : undefined;
+  const baseCtx = { ...data, data, key, keyLower, row: row ?? {}, mod, bonus: mod, dc, ask: ask ?? {}, $tables, ...extraCtx };
+
+  const adv = String(ask?.advantage ?? "").toLowerCase();
+  const isAdv = adv === "advantage" || adv === "boon";
+  const isDis = adv === "disadvantage" || adv === "bane";
+  const rawDie = (isAdv && rule.advantageDie) ? rule.advantageDie : (isDis && rule.disadvantageDie) ? rule.disadvantageDie : (rule.die || "1d20");
+  const die = interpolate(String(rawDie), baseCtx).replace(/\s+/g, "");
+  const modifier = rule.modifier !== undefined && rule.modifier !== "" ? Math.round(toNum(evalExpr(rule.modifier, baseCtx))) : mod;
+  const mode = String(rule.mode || "roll-over");
+  const targetExpr = rule.target !== undefined && rule.target !== "" ? rule.target : undefined;
+  const target = dc !== undefined ? dc : targetExpr !== undefined ? Math.round(toNum(evalExpr(targetExpr, baseCtx))) : undefined;
+
+  let formula = die;
+  if (mode !== "pool-count" && mode !== "pool-highest" && modifier !== 0) {
+    formula = `${die}${modifier > 0 ? `+${modifier}` : `${modifier}`}`;
+  }
+  const evalCtx = { ...baseCtx, die, modifier, target };
+  const label = rule.label ? interpolate(String(rule.label), evalCtx) : `${key || kind}`;
+  const tag = text(rule.tag).toUpperCase() || kind.toUpperCase();
+  return { formula, die, mode, modifier, target, label, tag, rule, evalCtx, isAdv, isDis };
+}
+
+/**
+ * Evaluate the outcome of a host-rolled dice result against a planned custom roll.
+ * @param {any} plan @param {any} rolled
+ */
+export function resolveCustomRoll(plan, rolled) {
+  const rule = plan.rule;
+  const mode = plan.mode;
+  const diceTerms = (rolled.terms ?? []).filter((/** @type {any} */ t) => t.kind === "dice");
+  const allDice = diceTerms.flatMap((/** @type {any} */ t) => t.rolls ?? []);
+  const keptDice = diceTerms.flatMap((/** @type {any} */ t) => (t.rolls ?? []).filter((/** @type {any} */ _, /** @type {number} */ i) => !t.kept || t.kept[i]));
+  const rawDiceSum = keptDice.reduce((/** @type {number} */ s, /** @type {number} */ n) => s + n, 0);
+  const highest = keptDice.length ? Math.max(...keptDice) : 0;
+  const lowest = keptDice.length ? Math.min(...keptDice) : 0;
+  const sixes = keptDice.filter((/** @type {number} */ n) => n === 6).length;
+  const ones = keptDice.filter((/** @type {number} */ n) => n === 1).length;
+  const natural = keptDice.length === 1 ? keptDice[0] : rawDiceSum;
+
+  let total = rolled.total;
+  let successes = 0;
+  if (mode === "pool-count") {
+    const threshold = toNum(rule.successAt, 5);
+    successes = keptDice.filter((/** @type {number} */ n) => n >= threshold).length;
+    total = successes;
+  } else if (mode === "pool-highest") {
+    total = highest;
+  }
+
+  const target = plan.target;
+  const margin = target !== undefined ? (mode === "roll-under" ? target - total : total - target) : 0;
+  const ctx = { ...plan.evalCtx, total, rawDiceSum, natural, highest, lowest, sixes, ones, successes, target, margin, diceCount: keptDice.length };
+
+  let verdict = "";
+  let success = true;
+  if (Array.isArray(rule.outcomes) && rule.outcomes.length) {
+    for (const out of rule.outcomes) {
+      if (!out?.when || toBool(evalExpr(out.when, ctx))) {
+        verdict = String(out.label ?? "").toUpperCase();
+        success = out.success !== undefined ? Boolean(out.success) : true;
+        break;
+      }
+    }
+  } else if (mode === "roll-over" && target !== undefined) {
+    const natPass = Number.isFinite(Number(rule.naturalSuccess)) && natural === Number(rule.naturalSuccess);
+    const natFail = Number.isFinite(Number(rule.naturalFail)) && natural === Number(rule.naturalFail);
+    success = natPass || (!natFail && total >= target);
+    verdict = natPass ? "CRITICAL SUCCESS" : natFail ? "CRITICAL FAILURE" : success ? "SUCCESS" : "FAILURE";
+  } else if (mode === "roll-under" && target !== undefined) {
+    const natPass = Number.isFinite(Number(rule.naturalSuccess)) && natural === Number(rule.naturalSuccess);
+    const natFail = Number.isFinite(Number(rule.naturalFail)) && natural === Number(rule.naturalFail);
+    success = natPass || (!natFail && total <= target);
+    verdict = natPass ? "CRITICAL SUCCESS" : natFail ? "CRITICAL FAILURE" : success ? "SUCCESS" : "FAILURE";
+  } else if (mode === "pool-count") {
+    const need = target !== undefined ? target : 1;
+    success = successes >= need;
+    verdict = success ? `${successes} SUCCESS${successes === 1 ? "" : "ES"}` : "FAILURE";
+  } else if (mode === "pool-highest") {
+    success = highest >= 4;
+    verdict = sixes >= 2 ? "CRITICAL" : highest === 6 ? "FULL SUCCESS" : highest >= 4 ? "PARTIAL SUCCESS" : "FAILURE";
+  } else {
+    verdict = `TOTAL ${total}`;
+  }
+
+  const marginWord = rule.showMargin && target !== undefined ? ` [${text(rule.marginLabel) || "Margin"} ${margin >= 0 ? `+${margin}` : margin}]` : "";
+  const advWord = plan.isAdv ? " [ADV]" : plan.isDis ? " [DIS]" : "";
+  const targetWord = target !== undefined ? ` [${mode === "roll-under" ? "UNDER" : "TN"} ${target}]` : "";
+  const summary = `[${plan.tag}] ${plan.label}${advWord}${targetWord} [${verdict}${mode === "pool-count" ? "" : ` ${total}`}]${marginWord}`;
+
+  return { total, target, margin, successes, highest, natural, dice: allDice, kept: keptDice, verdict, success, summary };
+}
+
+// --- Character Building, NPC Stats, Drops, Advancement -------------------------------------------------------------------
+
+/**
+ * Build a custom ruleset character from wizard/agent spec + active books.
+ * @param {any} spec
+ * @param {{ game: ReturnType<typeof readCustomGame>, classes?: any[], items?: any[], tables?: any[], records?: any[] }} lib
+ * @param {(formula: string, label: string) => number} [rollFn]
+ */
+export function buildCustomCharacter(spec, lib, rollFn) {
+  const game = lib.game;
+  const cfg = game.build ?? {};
+  const data = structuredClone(game.defaults ?? {});
+  data.ruleset = game.id;
+  const name = text(spec?.name) || text(cfg.defaultName) || "Adventurer";
+
+  // 1. Stats from wizard roll-stats (e.g. spec.abilities -> abilities.<key>.score)
+  const statsSource = spec?.abilities ?? spec?.stats ?? spec?.characteristics;
+  const statsPath = text(cfg.statsPath) || "abilities";
+  const statField = text(cfg.statValueField) || "score";
+  if (statsSource && typeof statsSource === "object") {
+    for (const [k, v] of Object.entries(statsSource)) {
+      const val = typeof v === "object" && v !== null ? toNum(v[statField] ?? v.score ?? v.value, 0) : toNum(v, 0);
+      setPath(data, `${statsPath}.${k}.${statField}`, val);
+      const curNode = getPath(data, `${statsPath}.${k}`);
+      if (curNode && typeof curNode === "object" && "current" in curNode && !(typeof v === "object" && v !== null && "current" in v)) {
+        curNode.current = val;
+      }
+    }
+  }
+
+  // 2. Copy declared fields (or all scalar fields from spec if copyFields omitted)
+  const skip = new Set(["name", "pregen", "abilities", "stats", "characteristics", "buy", "force", "portrait", "token"]);
+  if (Array.isArray(cfg.copyFields) && cfg.copyFields.length) {
+    for (const entry of cfg.copyFields) {
+      const from = typeof entry === "string" ? entry : entry.from;
+      const to = typeof entry === "string" ? entry : entry.to || entry.from;
+      const val = getPath(spec, from);
+      if (val !== undefined && val !== "") setPath(data, to, structuredClone(val));
+    }
+  } else if (spec && typeof spec === "object") {
+    for (const [k, v] of Object.entries(spec)) {
+      if (skip.has(k) || v === undefined) continue;
+      if (typeof v === "string" || typeof v === "number" || typeof v === "boolean" || Array.isArray(v) || (v && typeof v === "object")) {
+        data[k] = structuredClone(v);
+      }
+    }
+  }
+
+  // 3. Optional starting rolls declared in build.rolls (e.g. [{ path: "hp.total", formula: "2d6+6", label: "Starting HP" }])
+  if (rollFn) {
+    for (const r of list(cfg.rolls)) {
+      if (!r?.path || !r?.formula) continue;
+      if (getPath(spec, r.path) !== undefined) continue;
+      const formula = interpolate(String(r.formula), { ...data, spec });
+      setPath(data, r.path, rollFn(formula, r.label || r.path));
+    }
+  }
+
+  // 4. Optional shop purchases (spec.buy: [[name, count]] or { [name]: count })
+  const buys = Array.isArray(spec?.buy) ? spec.buy : spec?.buy && typeof spec.buy === "object" ? Object.entries(spec.buy) : [];
+  if (buys.length) {
+    const inv = obj(data.inventorylist);
+    let next = Object.keys(inv).length + 1;
+    for (const [itemName, countIn] of buys) {
+      const count = Math.max(1, Math.round(toNum(countIn, 1)));
+      const found = list(lib.items).find((it) => String(it?.name ?? "").toLowerCase() === String(itemName).toLowerCase());
+      const { fgPath: _p, ...copy } = obj(found?.data);
+      const ready = Boolean(copy.damage || copy.armor || copy.ac);
+      inv[`id-${String(next++).padStart(5, "0")}`] = { ...copy, name: found?.name ?? String(itemName), count, carried: ready ? 2 : 1 };
+    }
+    data.inventorylist = inv;
+  }
+
+  // 5. Starting coins if game defines coins and character has none yet
+  if (game.coins.length && (!data.coins || !Object.keys(data.coins).length)) {
+    /** @type {Record<string, any>} */
+    const coins = {};
+    game.coins.forEach((c, idx) => {
+      coins[`id-${String(idx + 1).padStart(5, "0")}`] = { name: c.key, amount: idx === 0 && spec?.gold ? toNum(spec.gold, 0) : 0 };
+    });
+    data.coins = coins;
+  }
+
+  if (typeof spec?.portrait === "string") data.portrait = spec.portrait;
+  if (typeof spec?.token === "string") data.token = spec.token;
+
+  return { name, data: deriveCustom(data, lib), problems: [] };
+}
+
+/** Extract NPC combat stats using the ruleset's declarative combat.npc expressions. @param {any} npcData @param {any} lib */
+export function npcStatsCustom(npcData = {}, lib) {
+  const game = lib.game;
+  const cfg = game.combat.npc;
+  const ctx = { ...npcData, data: npcData, $tables: tablesContext(game, lib) };
+  const hp = Math.max(1, Math.round(toNum(evalExpr(cfg.hp, ctx), toNum(npcData.hp, 1))));
+  const ac = Math.round(toNum(evalExpr(cfg.ac, ctx), toNum(npcData.ac, 10)));
+  const armor = Math.round(toNum(evalExpr(cfg.armor, ctx), toNum(npcData.armor, 0)));
+  const init = Math.round(toNum(evalExpr(cfg.init, ctx), toNum(npcData.init, 0)));
+  const morale = Math.round(toNum(evalExpr(cfg.morale, ctx), toNum(npcData.morale, 0)));
+  const xp = Math.round(toNum(evalExpr(cfg.xp, ctx), toNum(npcData.xp, 0)));
+  const rawAttacks = getPath(npcData, cfg.attacksPath);
+  const attacks = Array.isArray(rawAttacks)
+    ? rawAttacks.map((a, i) => ({ key: String(i), name: String(a.name ?? "Attack"), bonus: toNum(a.bonus, 0), damage: String(a.damage ?? "1d6"), ...a }))
+    : rawAttacks && typeof rawAttacks === "object"
+    ? Object.entries(rawAttacks).map(([k, a]) => ({ key: k, name: String(a?.name ?? "Attack"), bonus: toNum(a?.bonus, 0), damage: String(a?.damage ?? "1d6"), ...obj(a) }))
+    : [{ key: "0", name: "Attack", bonus: 0, damage: "1d6" }];
+  return { hp, ac, armor, init, morale, xp, attacks, dice: "", saves: obj(npcData.saves), thac0: 0, ab: 0 };
+}
+
+/** Declarative drag-and-drop onto a custom ruleset character sheet. @param {any} dataIn @param {any} source @param {any} lib */
+export function applyCustomDrop(dataIn, source, lib) {
+  const game = lib.game;
+  const data = structuredClone(dataIn ?? {});
+  const $tables = tablesContext(game, lib);
+  const srcType = String(source?.type ?? "").toLowerCase();
+  const srcData = obj(source?.data);
+  const rule = list(game.drop).find((r) => String(r?.type ?? "").toLowerCase() === srcType || String(r?.type ?? "") === "*");
+
+  /** @param {any} fieldsMap @param {any} readyIf */
+  const makeRow = (fieldsMap, readyIf) => {
+    const { fgPath: _p, ...copy } = srcData;
+    const scope = { ...data, data, source: { name: source.name, type: srcType, ...copy }, item: copy, $tables };
+    /** @type {Record<string, any>} */
+    const row = { ...copy, name: source.name };
+    if (fieldsMap && typeof fieldsMap === "object") {
+      for (const [k, expr] of Object.entries(fieldsMap)) row[k] = evalExpr(expr, scope);
+    }
+    if (readyIf) row.carried = toBool(evalExpr(readyIf, scope)) ? 2 : 1;
+    return row;
+  };
+
+  if (rule) {
+    const action = text(rule.action) || "append-map";
+    const targetPath = text(rule.into) || "inventorylist";
+    const row = makeRow(rule.fields, rule.readyIf);
+    if (action === "append-map") {
+      const map = obj(getPath(data, targetPath));
+      const key = rule.keyField ? slug(row[rule.keyField] ?? source.name) : (() => {
+        let next = Object.keys(map).length + 1;
+        while (map[`id-${String(next).padStart(5, "0")}`]) next += 1;
+        return `id-${String(next).padStart(5, "0")}`;
+      })();
+      map[key] = row;
+      setPath(data, targetPath, map);
+    } else if (action === "append-list") {
+      const existing = list(getPath(data, targetPath));
+      const val = rule.valueExpr ? evalExpr(rule.valueExpr, { ...data, source: { name: source.name, ...srcData }, $tables }) : source.name;
+      if (!existing.includes(val)) existing.push(val);
+      setPath(data, targetPath, existing);
+    } else if (action === "set-field") {
+      const val = rule.valueExpr ? evalExpr(rule.valueExpr, { ...data, source: { name: source.name, ...srcData }, $tables }) : source.name;
+      setPath(data, targetPath, val);
+    }
+    const derived = deriveCustom(data, lib);
+    const summary = rule.summary ? interpolate(rule.summary, { ...derived, source: { name: source.name, ...srcData } }) : `Added ${source.name}.`;
+    return { data: derived, summary };
+  }
+
+  // Default fallback when no custom drop rule matches: items go to inventorylist, skills go to skills, spells to spells.
+  if (srcType === "item") {
+    const inv = obj(data.inventorylist);
+    let next = Object.keys(inv).length + 1;
+    while (inv[`id-${String(next).padStart(5, "0")}`]) next += 1;
+    const { fgPath: _p, ...copy } = srcData;
+    const ready = Boolean(copy.damage || copy.armor || copy.ac || copy.acBonus || copy.protection || /armou?r|weapon|shield/i.test(String(copy.type ?? "")));
+    inv[`id-${String(next).padStart(5, "0")}`] = { ...copy, name: source.name, count: 1, carried: ready ? 2 : 1 };
+    data.inventorylist = inv;
+    return { data: deriveCustom(data, lib), summary: `Added ${source.name} to inventory.` };
+  }
+  if (srcType === "skill") {
+    const skills = obj(data.skills);
+    const key = slug(srcData.key ?? source.name);
+    const { fgPath: _p, ...copy } = srcData;
+    skills[key] = { rank: 0, ...copy, name: source.name };
+    data.skills = skills;
+    return { data: deriveCustom(data, lib), summary: `Added skill ${source.name}.` };
+  }
+  if (srcType === "spell") {
+    const listNow = list(data.spells ?? data.spellbook);
+    if (!listNow.includes(source.name)) listNow.push(source.name);
+    data[data.spellbook ? "spellbook" : "spells"] = listNow;
+    return { data: deriveCustom(data, lib), summary: `Learned ${source.name}.` };
+  }
+  throw new Error(`${game.name} has no drop rule for "${source.type}" records.`);
+}
+
+/** Declarative advancement / level-up for a custom ruleset character. @param {any} dataIn @param {any} lib @param {any} [rollFn] */
+export function levelUpCustom(dataIn, lib, rollFn) {
+  const game = lib.game;
+  const adv = game.advancement ?? {};
+  if (adv.mode === "none") {
+    throw new Error(text(adv.noLevelsMessage) || `${game.name} does not use character levels.`);
+  }
+  const data = deriveCustom(dataIn, lib);
+  const $tables = tablesContext(game, lib);
+  const levelPath = text(adv.levelPath) || "level";
+  const maxLevel = Math.max(1, toNum(adv.maxLevel, 20));
+  const curLevel = Math.max(1, Math.round(toNum(getPath(data, levelPath), 1)));
+  if (curLevel >= maxLevel) throw new Error(`Already at maximum level (${maxLevel}).`);
+  const nextLevel = curLevel + 1;
+  setPath(data, levelPath, nextLevel);
+  let gain = 0;
+  if (adv.hpDie && rollFn) {
+    const dieFormula = interpolate(String(adv.hpDie), { ...data, level: nextLevel, $tables });
+    gain = Math.max(1, rollFn(dieFormula, `Level ${nextLevel} HP`));
+  }
+  for (const step of list(adv.onLevelUp)) {
+    if (!step?.set || step.expr === undefined) continue;
+    const scope = { ...data, data, level: nextLevel, gain, $tables };
+    if (step.when && !toBool(evalExpr(step.when, scope))) continue;
+    setPath(data, step.set, evalExpr(step.expr, scope));
+  }
+  const derived = deriveCustom(data, lib);
+  const message = adv.message ? interpolate(String(adv.message), { ...derived, level: nextLevel, gain }) : `Advanced to level ${nextLevel}${gain ? ` (+${gain} HP)` : ""}.`;
+  return { data: derived, gain, level: nextLevel, message };
+}

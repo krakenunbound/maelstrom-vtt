@@ -37,10 +37,61 @@ const FOLDERS = {
   portraits: "Portraits",
 };
 
+function defaultUserData() {
+  if (process.env.KRAKEN_USER_DATA) return process.env.KRAKEN_USER_DATA;
+  if (process.platform === "win32") {
+    const appData = process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming");
+    return path.join(appData, "kraken-vtt");
+  }
+  if (process.platform === "darwin") return path.join(os.homedir(), "Library", "Application Support", "kraken-vtt");
+  return path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "kraken-vtt");
+}
+
+function configFile() {
+  return path.join(defaultUserData(), "data-folder.txt");
+}
+
+function configuredRoot() {
+  try {
+    const raw = fs.readFileSync(configFile(), "utf8").replace(/^\uFEFF/, "").trim();
+    if (raw) return path.resolve(raw);
+  } catch {
+    /* not configured yet */
+  }
+  return "";
+}
+
 function root() {
   if (process.env.KRAKEN_HOME) return process.env.KRAKEN_HOME;
   if (process.env.KRAKEN_PACKS) return path.dirname(process.env.KRAKEN_PACKS);
-  return path.join(os.homedir(), "Documents", "Kraken VTT");
+  const chosen = configuredRoot();
+  if (chosen) return chosen;
+  const maelstrom = path.join(os.homedir(), "Documents", "Maelstrom VTT");
+  if (fs.existsSync(maelstrom)) return maelstrom;
+  const legacy = path.join(os.homedir(), "Documents", "Kraken VTT");
+  if (fs.existsSync(legacy)) return legacy;
+  return maelstrom;
+}
+
+function setRoot(dir) {
+  const clean = String(dir ?? "").trim();
+  const file = configFile();
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (!clean) {
+    try {
+      fs.rmSync(file, { force: true });
+    } catch {
+      /* ignore */
+    }
+  } else {
+    fs.writeFileSync(file, `${path.resolve(clean)}\n`, "utf8");
+  }
+  readied = false;
+  return root();
+}
+
+function reset() {
+  readied = false;
 }
 
 function folderOf(kind) {
@@ -117,4 +168,4 @@ function ready({ legacy = {} } = {}) {
   }
 }
 
-module.exports = { root, folderOf, ready, FOLDERS };
+module.exports = { root, setRoot, reset, configFile, folderOf, ready, FOLDERS };

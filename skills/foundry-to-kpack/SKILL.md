@@ -310,6 +310,25 @@ make extra books active in the GM's real campaigns.
    the pack new and loses those additions.
 5. Run section 9 again.
 
+### 11.1 VTT-native formatting & cross-referencing pass
+
+After `foundry-conversion` proves lossless extraction from the Foundry module,
+enrich the pack so any plain-text Contents pages, dead printed page-number
+citations (`"see page 27"`, `"p. 103"`), unlinked subject/item/table pages, and
+unlinked cross-ruleset mentions of monsters, spells, weapons, magic items,
+classes, races, skills, chapters, and tables become clickable, draggable
+FG-style `<link>`s (with automatic pristine backup to `.enrich-backup/`):
+
+```bash
+node scripts/enrich-kpack.mjs "<the pack>.kpack" --dry --audit
+node scripts/enrich-kpack.mjs "<the pack>.kpack"
+npm run kpack:check -- "<the pack>.kpack"
+npm run pack-lists -- "<the pack>.kpack"
+node skills/pdf-to-kpack/scripts/check_book_reader.mjs . "<the pack>.kpack"
+```
+
+Always review `--dry --audit` for zero false-positive matches before writing.
+
 ## 12. The hand-over
 
 1. The pack's full path, records and pictures.

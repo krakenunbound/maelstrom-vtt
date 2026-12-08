@@ -495,6 +495,33 @@ Write the link's words as the book prints them. Never invent a class: a
 picture link is `imagewindow`, nothing else. Every link must open something:
 gate 10 names each link into this pack that does not.
 
+**VTT-native cross-referencing standard (a VTT book is not a flat PDF):**
+Every converted book must behave like an interactive hyperlinked VTT manual,
+never a static copy-paste of PDF text:
+- **Table of Contents page**: never leave a printed Contents page as plain `<p>`
+  lines. Build every chapter as `<h>` and every subject/section as a clickable,
+  draggable `<link class="reference_manualtextwide" ...>` inside `<linklist>`.
+- **Subject & record cards**: every page describing a monster, item, magic item,
+  spell, class, race, proficiency/skill, or rollable table must carry an
+  explicit `<linklist>` link to its playable record(s) at the top of the page so
+  the GM can click to open it or drag its FG-style icon straight into a Note or
+  Quick Access slot.
+- **No doubled page titles**: do not repeat the page's exact `<h2>` title as a
+  leading `<p><b>Title</b></p>` inside the page body.
+- **Replace printed page-number citations with live VTT links**: VTT books do
+  not have printed page numbers. Replace citations like `"Turn to page 27"`,
+  `"see page 117"`, or `"(DMG, p. 103)"` with a clickable `<link>` directly to
+  the target section, table, or chapter in this book or the cited ruleset book.
+- **Cross-book & internal hyperlinking**: link internal cross-references
+  (`Chapter N`, `Appendix N`, `Table N`) to their target page or rollable table,
+  and link first mentions per page of monsters (`npc`), spells (`spell`),
+  weapons/armour/magic items (`item`), classes (`class`), races (`race`), and
+  distinct skills/proficiencies (`skill`) to their records in this pack or the
+  game's core rules packs. After building, you can run
+  `node scripts/enrich-kpack.mjs "<pack>.kpack" --dry --audit` (then without
+  `--dry`) to auto-enrich and audit links across the ruleset, followed by
+  `npm run pack-lists` and `check_book_reader.mjs` to prove zero dead links.
+
 ### 6.4 Pictures in a page
 
 Art goes on its own line where it sits in the reading flow:
@@ -883,6 +910,11 @@ Refresh), and hand over, and nothing less:
 - **Picture links with a made-up class**: use `imagewindow`.
 - **`&nbsp;` or a bare `&`** in a page: the build stops. Use `&#160;` and
   `&amp;`.
+- **Plain-text Table of Contents or unlinked cross-references**: a VTT book is
+  not a PDF. Contents pages must link every chapter and subject via `<linklist>`,
+  subject pages must link their playable records (items, spells, monsters,
+  tables, classes, races), and prose references to chapters, tables, monsters,
+  spells, and items must be cross-linked (section 6.3).
 - **Notes for the app inside the book's text**: they go in the hand-over.
 
 ## 14. The tools (skills/pdf-to-kpack/scripts/)

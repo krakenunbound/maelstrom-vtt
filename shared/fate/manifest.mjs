@@ -90,7 +90,7 @@ export default {
   features: ["fatePoints", "stressConsequences", "sceneAspects"],
   party: { currency: [], xp: "milestone", groupCheck: { stats: ["Athletics", "Notice", "Will", "Physique", "Stealth", "Investigate", "Lore", "Rapport"] } },
   tracker: { saves: { keys: ["Athletics", "Fight", "Notice", "Physique", "Provoke", "Shoot", "Stealth", "Will"], modLabel: "CL", modAria: "Save CL", button: "Roll save" }, initiative: ORDER, headerParts: HEADER },
-  dice: { extraTray: ["dF"], modifiers: { presets: ["plus2", "minus2"] } },
+  dice: { tray: ["dF"], extraTray: ["dF"], modifiers: { presets: ["plus2", "minus2"] } },
   // The words and numbers the sheet (and kraken_character_edit) may change: the host's whitelist (electron/fate.cjs),
   // in its order. Its name and "out" (taken out or conceded) stay the host's own.
   edit: {

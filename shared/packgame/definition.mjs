@@ -4,8 +4,10 @@
 // and Maelstrom's core sets itself up from it, as Fantasy Grounds' CoreRPG takes a ruleset. The numbers (each class's
 // levels, each monster) are the pack's records; this file only reads the definition and fills in what it leaves out.
 
+import { isCustomRaw, readCustomGame } from "./custom.mjs";
+
 export const GAME_FORMAT = "maelstrom-game";
-export const GAME_VERSION = 1;
+export const GAME_VERSION = 2;
 
 /** @param {unknown} value @param {number} fallback */
 const num = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
@@ -52,11 +54,18 @@ const DEFAULT_SAVES = [
 /**
  * A game.json read and filled in. Throws on what cannot be played (no id or name, an unknown format).
  * @param {any} raw
+ * @returns {PackGame}
  */
 export function readGame(raw) {
   if (!raw || typeof raw !== "object") throw new Error("game.json is not an object.");
   if (raw.format !== undefined && raw.format !== GAME_FORMAT) throw new Error(`game.json format is "${raw.format}", not "${GAME_FORMAT}".`);
-  if (num(raw.version, GAME_VERSION) > GAME_VERSION) throw new Error(`game.json version ${raw.version} is newer than this Maelstrom reads (${GAME_VERSION}).`);
+  if (num(raw.version, 1) > GAME_VERSION) throw new Error(`game.json version ${raw.version} is newer than this Maelstrom reads (${GAME_VERSION}).`);
+  if (isCustomRaw(raw)) return /** @type {any} */ (readCustomGame(raw));
+  return readClassicGame(raw);
+}
+
+/** @param {any} raw */
+function readClassicGame(raw) {
   const name = text(raw.name);
   if (!name) throw new Error("game.json has no name.");
   // The id a character's data.ruleset carries: the definition's, kept to letters and digits, never a built-in game's.
@@ -93,7 +102,10 @@ export function readGame(raw) {
     version: GAME_VERSION,
     id,
     name,
-    profile: raw.profile === "investigator" ? "investigator" : "old-school",
+    acceptFrom: [...new Set(list(raw.acceptFrom).map((v) => text(v)).filter(Boolean))],
+    profile: /** @type {"old-school" | "investigator" | "custom"} */ (raw.profile === "investigator" ? "investigator" : "old-school"),
+    // Optional dice tray declared by a pack-defined game.json (e.g. ["d6", "d3", "d66"]).
+    diceTray: list(raw.diceTray ?? raw.dice?.tray).length ? list(raw.diceTray ?? raw.dice?.tray) : null,
     blurb: text(raw.blurb) || `${name}, played from its own books.`,
     abilities,
     abilityDice: text(raw.abilityDice) || "3d6",
@@ -148,4 +160,4 @@ export function readGame(raw) {
     naturalTests: naturalTestsOf(raw.naturalTests),
   };
 }
-/** @typedef {ReturnType<typeof readGame>} PackGame */
+/** @typedef {ReturnType<typeof readClassicGame>} PackGame */

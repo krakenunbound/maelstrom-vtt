@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { disposeStudio, studioScene } from "./gilded";
-import { FATE_FACES, FATE_SIDES, type DiceLook } from "./diceStore";
+import { D66_SIDES, D66_TRAY_FACES, FATE_FACES, FATE_SIDES, SIX_SIDED, type DiceLook } from "./diceStore";
 import { buildDie, model, type ShapeKind } from "./models";
 import { dicePacks } from "./dicePacks";
 
@@ -10,12 +10,14 @@ import { dicePacks } from "./dicePacks";
 
 const SIZE = 128;
 const KINDS: Record<number, { kind: ShapeKind; face: string }> = {
+  3: { kind: "d6", face: "3" },
   4: { kind: "d4", face: "4" },
   6: { kind: "d6", face: "6" },
   8: { kind: "d8", face: "8" },
   10: { kind: "d10", face: "0" },
   12: { kind: "d12", face: "12" },
   20: { kind: "d20", face: "20" },
+  [D66_SIDES]: { kind: "d6", face: "66" },
   100: { kind: "d100tens", face: "00" },
   // A Fate die: a d6 of plus, minus and blank, its plus up.
   [FATE_SIDES]: { kind: "d6", face: "+" },
@@ -90,7 +92,12 @@ function render(jobs: { look: DiceLook; sides: number }[]): string[] {
       for (const job of missing) {
         const { kind, face } = KINDS[job.sides] ?? KINDS[20];
         const { shape, faces } = model(kind);
-        const values = job.sides === FATE_SIDES ? FATE_FACES : shape.values;
+        const values =
+          job.sides === FATE_SIDES
+            ? FATE_FACES
+            : job.sides === D66_SIDES
+              ? D66_TRAY_FACES
+              : SIX_SIDED[job.sides] ?? shape.values;
         const die = buildDie(kind, job.look, values);
         // Its highest number toward the viewer, then turned a little to show it is a solid.
         const index = Math.max(0, values.indexOf(face));
@@ -99,7 +106,7 @@ function render(jobs: { look: DiceLook; sides: number }[]): string[] {
         // Sized as real dice are, by how far the shell reaches from its middle.
         const shell = (die.children[0] as THREE.Mesh).geometry;
         shell.computeBoundingSphere();
-        die.scale.setScalar((job.sides === 6 ? 1.12 : job.sides === 4 ? 1.08 : 1.18) / Math.max(0.2, shell.boundingSphere?.radius ?? 1));
+        die.scale.setScalar((kind === "d6" ? 1.12 : job.sides === 4 ? 1.08 : 1.18) / Math.max(0.2, shell.boundingSphere?.radius ?? 1));
         scene.add(die);
         renderer.render(scene, camera);
         const dataUrl = canvas.toDataURL("image/png");

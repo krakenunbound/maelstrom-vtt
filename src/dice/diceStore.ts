@@ -196,15 +196,17 @@ export function fullLook(look: Partial<DiceLook>): DiceLook {
 }
 
 
-// The dice that can be drawn: d4 to d20, and d100 as two d10s.
+// The dice that can be drawn: d4 to d20, d66 as two d6s, and d100 as two d10s.
 // d2 and d3 are thrown as a d6 numbered 1-2 three times or 1-3 twice, as real ones are.
-export const SHAPED = new Set([2, 3, 4, 6, 8, 10, 12, 20, 100]);
+export const SHAPED = new Set([2, 3, 4, 6, 8, 10, 12, 20, 66, 100]);
 export const SIX_SIDED: Record<number, string[]> = { 2: ["1", "2", "1", "2", "1", "2"], 3: ["1", "2", "3", "1", "2", "3"] };
 // A Fate die (dF): a d6 with two plus faces, two minus and two blank, a plus
 // opposite each minus (the faces are in the d6's opposite pairs: 0-1, 2-3, 4-5).
 export const FATE_FACES = ["+", "−", "+", "−", " ", " "];
-// The tray's own number for a Fate die (its formula is dF).
+// The tray's own number for a Fate die (its formula is dF) and Traveller D66 (d66).
 export const FATE_SIDES = -3;
+export const D66_SIDES = 66;
+export const D66_TRAY_FACES = ["11", "22", "33", "44", "55", "66"];
 export const fateFace = (value: number) => (value > 0 ? "+" : value < 0 ? "−" : " ");
 
 function load(): DiceSettings {

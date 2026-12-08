@@ -7,7 +7,11 @@ const { pathToFileURL } = require("url");
 // books' tables. A character of one has data.ruleset = the game's id ("packbecmi").
 
 let loaded = null;
+let loadedCustom = null;
+let loadedExpr = null;
 const rulesPg = () => (loaded ??= import(pathToFileURL(path.join(__dirname, "..", "shared", "packgame", "rules.mjs")).href));
+const customPg = () => (loadedCustom ??= import(pathToFileURL(path.join(__dirname, "..", "shared", "packgame", "custom.mjs")).href));
+const exprPg = () => (loadedExpr ??= import(pathToFileURL(path.join(__dirname, "..", "shared", "packgame", "expr.mjs")).href));
 const investigator = () => require("../shared/packgame/investigator.mjs");
 const registry = () => require("../shared/rulesets/registry.mjs");
 
@@ -24,8 +28,9 @@ const isPg = (record) => Boolean(gameOf(record));
 function libOf(table, game) {
   return {
     game,
-    classes: table.records.list({ type: game.classType }),
+    classes: table.records.list({ type: game.classType || "class" }),
     ...(game.profile === "investigator" ? { skills: table.records.list({ type: "skill" }) } : {}),
+    ...(game.profile === "custom" ? { records: table.records.list() } : {}),
     items: table.records.list({ type: "item" }),
     tables: (() => {
       try {
@@ -40,6 +45,23 @@ function libOf(table, game) {
 async function buildPg(table, game, spec, owner, seat) {
   const rules = await rulesPg();
   const lib = libOf(table, game);
+  if (game.profile === "custom") {
+    const custom = await customPg();
+    let built;
+    if (spec?.pregen) {
+      const wanted = String(spec.pregen).toLowerCase();
+      const sample = table.records.list({ type: "pregencharsheet" }).find(({ id, name }) => id.toLowerCase() === wanted || name.toLowerCase() === wanted);
+      if (!sample) throw new Error(`No sample character ${spec.pregen} in the active books.`);
+      const name = String(spec.name ?? "").trim() || sample.name;
+      built = { name, data: custom.deriveCustom({ ...sample.data, name }, lib), problems: [] };
+    } else {
+      const roll = (formula, label) => table.roll(formula, `${spec?.name || "New character"}: ${label}`, owner || "GM").total;
+      built = custom.buildCustomCharacter(spec ?? {}, lib, roll);
+    }
+    const data = require("./characterArt.cjs").withArt(built.data, { ...spec, race: built.data.race || built.data.origin || built.data.className, class: built.data.className || built.data.career || "" }, table.art);
+    const record = table.records.create({ type: "character", name: built.name, owner: owner ?? "", visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+    return { record, problems: built.problems ?? [] };
+  }
   if (game.profile === "investigator") {
     let built;
     if (spec?.pregen) {
@@ -101,6 +123,15 @@ async function checkPg(table, record, { kind = "check", attribute, skill, bonus 
   const rules = await rulesPg();
   const data = rules.derive(record.data, libOf(table, game));
   const which = kind === "skill" ? skill : String(attribute ?? "").toLowerCase();
+  if (game.profile === "custom") {
+    const custom = await customPg();
+    const plan = custom.planCustomRoll(data, kind, { kind, attribute, skill, key: which, bonus, label, dc, advantage }, game);
+    const rolled = table.act(plan.formula, kind === "save" ? "save" : "check", "", { under: plan.mode === "roll-under" });
+    const out = custom.resolveCustomRoll(plan, rolled);
+    const words = `${label ? `${label} ` : ""}${out.summary}`;
+    table.postRoll(rolled, words, from || record.name, false, { by: record.name, result: out.verdict, ...(out.target !== undefined ? { against: out.target } : {}) });
+    return { total: out.total, target: out.target, success: out.success, margin: out.margin, verdict: out.verdict, successes: out.successes };
+  }
   if (game.profile === "investigator") {
     const test = investigator().investigatorTest(data, kind, which);
     return rollInvestigator(table, { ...test, label: label ? `${label} ${test.label}` : test.label, dc, bonus, advantage, from: from || record.name });
@@ -121,8 +152,16 @@ async function checkPg(table, record, { kind = "check", attribute, skill, bonus 
 
 async function levelUpPg(table, record, from) {
   const game = gameOf(record);
-  const rules = await rulesPg();
   const lib = libOf(table, game);
+  if (game.profile === "custom") {
+    const custom = await customPg();
+    const rollFn = (formula, label) => table.roll(formula, `${record.name}: ${label}`, from || record.name).total;
+    const { data: next, gain, level, message } = custom.levelUpCustom(record.data, lib, rollFn);
+    const updated = table.records.update(record.id, { data: next }, table.seat, { replace: true });
+    table.say(`[LEVEL UP] ${record.name}: ${message}`, from || record.name);
+    return { record: updated, gain, level };
+  }
+  const rules = await rulesPg();
   const data = rules.derive(record.data, lib);
   const die = rules.levelUpDie(data, lib);
   const roll = die ? table.roll(`1d${die}`, `${record.name}: ${data.className} ${data.level + 1} hit points`, from || record.name) : null;
@@ -157,9 +196,9 @@ async function editPg(table, record, changes, seat) {
     const key = String(change?.path ?? "");
     const value = change?.value;
     if (key === "name") name = String(value ?? "").trim().slice(0, 120) || record.name;
-    else if (paths.text.some((pattern) => pattern.test(key))) data[key] = String(value ?? "").slice(0, 8000);
+    else if (paths.text.some((pattern) => pattern.test(key))) setPath(data, key, String(value ?? "").slice(0, 8000));
     else if (paths.string.some((pattern) => pattern.test(key))) setPath(data, key, String(value ?? "").slice(0, 120));
-    else if (paths.list.some((pattern) => pattern.test(key))) data[key] = listOf(value);
+    else if (paths.list.some((pattern) => pattern.test(key))) setPath(data, key, listOf(value));
     else if (paths.number.some((pattern) => pattern.test(key))) {
       const n = Number(value);
       if (!Number.isFinite(n) || Math.abs(n) > 1e7) throw new Error(`${key} needs a number.`);
@@ -168,9 +207,16 @@ async function editPg(table, record, changes, seat) {
       }
       const dollars = game.profile === "investigator" && (key === "cash" || key === "assets");
       if (dollars) data[`${key}Override`] = Math.round(n * 100) / 100;
-      else setPath(data, key, /(^spellcasting|^hp\.wounds|amount$|count$)/.test(key) ? Math.max(0, Math.round(n)) : Math.round(n));
-    } else if (paths.remove.some((pattern) => pattern.test(key)) && value === null) delete data[key.split(".")[0]]?.[key.split(".")[1]];
-    else throw new Error(`The sheet cannot change ${key}.`);
+      else setPath(data, key, /(^spellcasting|^hp\.wounds|amount$|count$)/.test(key) ? Math.max(0, Math.round(n)) : game.profile === "custom" && !Number.isInteger(n) ? Math.round(n * 100) / 100 : Math.round(n));
+    } else if (paths.remove.some((pattern) => pattern.test(key)) && value === null) {
+      const parts = key.split(".");
+      if (parts.length === 2) delete data[parts[0]]?.[parts[1]];
+      else {
+        let node = data;
+        for (const p of parts.slice(0, -1)) node = node?.[p];
+        if (node && typeof node === "object") delete node[parts.at(-1)];
+      }
+    } else throw new Error(`The sheet cannot change ${key}.`);
   }
   return table.records.update(record.id, { name, data: rules.derive(data, libOf(table, game)) }, table.seat, { replace: true });
 }
@@ -181,9 +227,10 @@ const hooks = {
   isCampaign: isPgRuleset,
   combat: {
     tracker: "pack",
-    // Dead at its definition's number (0 for the old games; an investigator at -1).
+    // Dead at its definition's number (0 for the old games; an investigator at -1; custom from combat.health).
     thresholds(linked, vitals, name) {
       const game = gameNamed(name);
+      if (game.profile === "custom") return { dead: game.combat.health.deadAt, dying: game.combat.health.dyingAt };
       if (game.profile === "investigator") return { dead: -1, dying: 0 };
       return { dead: game.hitPoints.deadAt, dying: game.hitPoints.deadAt };
     },
@@ -196,6 +243,13 @@ const hooks = {
     const who = from || record.name;
     // An item is carried (a weapon or armor ready), a spell goes into the spellbook (an arcane caster's) or the prepared list.
     const game = gameOf(record);
+    if (game?.profile === "custom") {
+      const custom = await customPg();
+      const { data: next, summary } = custom.applyCustomDrop(record.data, source, libOf(table, game));
+      const updated = table.records.update(record.id, { data: next }, table.seat, { replace: true });
+      table.say(`${record.name}: ${summary}`, who, record.visibility === "gm");
+      return { record: updated, added: source.type, summary };
+    }
     const rules = await rulesPg();
     const data = structuredClone(record.data);
     let summary;
@@ -217,4 +271,4 @@ const hooks = {
   },
 };
 
-module.exports = { hooks, rulesPg, libOf, gameNamed, gameOf, isPg, isPgRuleset, buildPg, checkPg, levelUpPg, editPg, rollInvestigator };
+module.exports = { hooks, rulesPg, customPg, exprPg, libOf, gameNamed, gameOf, isPg, isPgRuleset, buildPg, checkPg, levelUpPg, editPg, rollInvestigator };

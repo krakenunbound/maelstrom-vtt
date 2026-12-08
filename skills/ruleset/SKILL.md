@@ -44,25 +44,21 @@ sections 5 and 6.
 
 ## 2. Pick the route
 
-| Question | Route A: game.json in a pack | Route B: ruleset in code |
+Maelstrom VTT is **ruleset-pack driven**: any tabletop RPG should be built as a drop-in `.kpack` carrying a declarative `game.json` (or `ruleset.json`) with **`"version": 2, "profile": "custom"`** — zero MVTT engine code edits required! See [docs/creator-guide/README.md](../../docs/creator-guide/README.md) (and its browsable [index.html](../../docs/creator-guide/index.html)).
+
+| Question | Route A (PRIMARY): Drop-in Ruleset `.kpack` (`game.json` / `ruleset.json`) | Route B: Built-in ruleset in code |
 |---|---|---|
-| Is the game old-school d20 (abilities, saves, AC, THAC0 or an attack bonus, classes with level tables, monsters by hit dice)? | Yes: the `old-school` profile plays it | Possible, but use A |
-| Is it a percentile investigation game (eight characteristics, skills in percent, regular / hard / extreme results, bonus and penalty dice)? | Yes: the `investigator` profile | Possible, but use A |
-| Does it need new mechanics (a dice pool, 2d6 + effect, stress, clocks, races with sub-choices, multiclassing, its own tracker)? | No | Yes |
-| May its rules text ship in the public repository? | Not needed: the rules stay in the GM's pack | Only open-licensed games ship books (`games/<game>/`) |
-| Does it need code changes in Maelstrom? | No. A pack plus `game.json` | Yes. Many files (section 4) |
+| **Any tabletop RPG** (2d6 Cepheus/Traveller-style, modern d20, OSR, dice pools, PbtA, Fate-like, roll-under percentile, homebrew)? | **YES — use `"version": 2, "profile": "custom"`** (`shared/packgame/custom.mjs` + safe formula engine `expr.mjs`)! | Only if building a brand-new core engine widget no declarative `Part` or formula can express. |
+| Classic B/X / BECMI-style d20 shortcut? | Yes: `"profile": "old-school"` (`version: 1`) | Possible, but use A |
+| Percentile investigation shortcut? | Yes: `"profile": "investigator"` (`version: 1`) | Possible, but use A |
+| Can it accept adventures from another ruleset (e.g. Traveller adventures in a Cepheus Engine game)? | **Yes**: set `"acceptFrom": ["Traveller"]` in `game.json`! | Requires editing `electron/books.cjs` |
+| Does it need code changes in Maelstrom? | **No.** Drop the `.kpack` in `Packs/` and refresh. | Yes. Many files (section 4) |
 
 Decide:
 
-1. If one of the two profiles covers every rule the game's sheet and tracker
-   need, take **route A**. Numbers come from the books' records; Maelstrom
-   has no code for that game.
-2. If the game needs a mechanic neither profile has, take **route B**. First
-   check whether an existing engine fits: Descending Darkness is the d20
-   engine with a profile (`shared/dnd5e/rules.mjs`); Fate Accelerated and
-   Starforged are variants of another manifest (`variants`).
-3. If unsure, ask the user. Never write a new engine when a variant or a
-   profile fits.
+1. **Always start with Route A (`"version": 2, "profile": "custom"`)**. Define `defaults`, `lookupTables`, `derive`, `rolls`, `combat`, `sheet`, `wizard`, `drop`, and `advancement` in `game.json` (or `ruleset.json`). Run `npm run kpack:make` and `npm run kpack:check` (and reference `scripts/check-universal-ruleset.mjs` for 3 complete worked archetypes).
+2. Use `"old-school"` or `"investigator"` shortcuts only if your game matches those exact v1 presets.
+3. Only touch MVTT source code (Route B) if the user explicitly asks to add a new core engine capability or ship a built-in ruleset.
 
 ## 3. Route A: a game defined by its books (game.json)
 

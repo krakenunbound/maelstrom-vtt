@@ -460,8 +460,9 @@ export interface RulesetManifest {
   // The game's own settings: a house rule (key, its choices, the default; the GM's Settings > House rules, the
   // agent's kraken_table_options rules; the host reads it with houseRule(key)), or a panel of its own.
   settings?: ({ key: string; label: string; hint?: string; kind: "toggle" | "select" | "checklist"; default: unknown; options?: (string | { value: string; label: string })[]; group?: string } | { component: Ref; gm?: boolean })[];
+  // tray: which dice sit on the chat tray for this game (e.g. ["d6", "d3", "d66"] for Traveller; absent: standard d4-d100).
   // modifiers: the modifier box and its keys (shared/rulesets/modifiers.mjs); false: none. kinds: the rolls it reads (all when left out).
-  dice?: { extraTray?: string[]; resultWords?: Record<string, "good" | "mixed" | "bad">; modifiers?: false | { presets?: (string | import("./modifiers.mjs").ModifierKey)[]; kinds?: string[] } };
+  dice?: { tray?: (string | number)[]; extraTray?: string[]; resultWords?: Record<string, "good" | "mixed" | "bad">; modifiers?: false | { presets?: (string | import("./modifiers.mjs").ModifierKey)[]; kinds?: string[] } };
   windows?: WindowSpec[];
   strips?: Ref[];
   combatLabel?: string; // "Score"

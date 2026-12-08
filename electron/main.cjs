@@ -24,6 +24,7 @@ if (process.env.KRAKEN_E2E === "1" || process.env.KRAKEN_SMOKE === "1") {
   if (!process.env.KRAKEN_AGENT_FILE) process.env.KRAKEN_AGENT_FILE = path.join(app.getPath("userData"), "agent.json");
   if (!process.env.KRAKEN_AGENT_PORT) process.env.KRAKEN_AGENT_PORT = "0";
 }
+process.env.KRAKEN_USER_DATA = app.getPath("userData");
 
 Menu.setApplicationMenu(null);
 
@@ -408,6 +409,16 @@ ipcMain.handle("content-open", async (_event, kind) => {
   if (!found?.path) return "No such folder.";
   require("fs").mkdirSync(found.path, { recursive: true });
   return shell.openPath(found.path);
+});
+ipcMain.handle("content-pick-root", async () => {
+  const current = await call("content-folders");
+  const picked = await dialog.showOpenDialog(mainWindow, {
+    title: "Choose your Maelstrom VTT content & assets folder",
+    defaultPath: current?.root || "",
+    properties: ["openDirectory", "createDirectory"],
+  });
+  if (picked.canceled || picked.filePaths.length === 0) return null;
+  return call("content-set-root", picked.filePaths[0]);
 });
 // Settings > Open logs.
 ipcMain.handle("open-logs", async () => shellOp({ action: "open", path: await call("logs-folder") }));

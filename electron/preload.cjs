@@ -85,6 +85,7 @@ contextBridge.exposeInMainWorld("kraken", {
   contentAdd: (kind, files) => ipcRenderer.invoke("content-add", kind, files),
   contentRefresh: () => ipcRenderer.invoke("content-refresh"),
   contentOpen: (kind) => ipcRenderer.invoke("content-open", kind),
+  pickContentRoot: () => ipcRenderer.invoke("content-pick-root"),
   pickSounds: (kind, group) => ipcRenderer.invoke("sound-pick", kind, group),
   addSound: (kind, group, name, bytes) => ipcRenderer.invoke("sound-add", kind, group, name, bytes),
   keepSound: (kind, group, name, bytes) => ipcRenderer.invoke("sound-keep", kind, group, name, bytes),

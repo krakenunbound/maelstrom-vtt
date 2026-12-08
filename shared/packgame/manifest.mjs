@@ -4,6 +4,7 @@
 // saving throws, how its Armor Class runs). Nothing in it is one game's.
 import bfrpgActions from "../bfrpg/actions.mjs";
 import bfrpgBooks from "../bfrpg/bookkeeping.mjs";
+import { customManifest } from "./custom.mjs";
 import { investigatorManifest } from "./investigator-manifest.mjs";
 
 /** @typedef {import("./definition.mjs").PackGame} PackGame */
@@ -16,6 +17,7 @@ const DETAILS = ["playername", "deity", "languages", "gender", "age", "height", 
 
 /** @param {PackGame} game @returns {RulesetManifest} */
 export function manifestOf(game) {
+  if (game.profile === "custom") return /** @type {any} */ (customManifest(/** @type {any} */ (game)));
   const down = game.armorClass.descending;
   const thac0 = game.attack.by === "thac0";
   const gold = game.coins.find((coin) => coin.key === "GP") ?? game.coins[0];
@@ -36,7 +38,7 @@ export function manifestOf(game) {
     // A natural 20 or 1 cheered on the game's tests only (game.json naturalTests; never initiative or a table).
     naturalTests: game.naturalTests,
     classes: { field: "className", level: "level" },
-    dice: { modifiers: { presets: ["plus2", "minus2", "max", "half"] } },
+    dice: { ...(game.diceTray ? { tray: game.diceTray } : {}), modifiers: { presets: ["plus2", "minus2", "max", "half"] } },
     records: { class: { label: "Classes" }, npc: { label: "Monsters" } },
     initiativeDie: Number(/d(\d+)/i.exec(game.initiative.die)?.[1] ?? 6),
     initiativeOrder: game.initiative.high ? "high" : "low",

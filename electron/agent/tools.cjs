@@ -310,6 +310,9 @@ const TOOLS = [
         const packGame = require("../packGame.cjs");
         const definition = packGame.gameNamed(agent.ruleset?.());
         const { record, problems } = await packGame.buildPg(agent, definition, args.spec, args.owner ?? "", agent.seat);
+        if (definition.profile === "custom") {
+          return out({ created: true, id: record.id, name: record.name, ruleset: definition.name, data: record.data, problems });
+        }
         if (definition.profile === "investigator") {
           const { occupation, age, era, hp, sanity, luck, magic, move, build, damageBonus, occupationPoints, interests } = record.data;
           return out({ created: true, id: record.id, occupation, age, era, hp: hp.total, sanity, luck, magic: magic.total, move, build, damageBonus, occupationPoints, interests, problems });
