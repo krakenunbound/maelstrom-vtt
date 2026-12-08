@@ -1,6 +1,6 @@
 # Games
 
-Ten games come with Maelstrom, so a table can play with nothing else installed: Maelstrom's own *Descending Darkness* and *Apeira Astra*, and eight from open licences. Each has its rules, a character wizard, a sheet, its books, and a first adventure or starter with story, encounters and maps (with walls and doors). Maelstrom also plays five more games from your own books. This page has a section for each.
+Eleven games come with Maelstrom, so a table can play with nothing else installed: Maelstrom's own *Descending Darkness* and *Apeira Astra*, and nine from open licences (including D&D 5E SRD 5.2.1 and four illustrated D&D 3.5E OGL SRD books). Maelstrom also plays additional games from your own books, plus **any custom tabletop RPG** dropped in as a ruleset `.kpack`. This page has a section for each.
 
 To play one: make a campaign with the game as its ruleset (see [Campaigns and backups](campaigns-and-backups.md)), then make its books active in **Modules**.
 
@@ -128,9 +128,9 @@ Plays from your C&C books, with the Siege check. Its wizard follows your Fantasy
 
 Your own 5E modules or packs sit beside the SRD books.
 
-### D&D 3.5E
+### D&D 3.5E (bundled OGL SRD 3.5 + your own books)
 
-Base attack and iterative (full) attacks, criticals by threat and confirmation, Fortitude, Reflex and Will, and skills by ranks. A 3.5E campaign takes your Player's Handbook's classes, races, feats, spells and gear, and your Monster Manual's creatures. Spells cast from their books' words.
+Base attack and iterative (full) attacks, criticals by threat and confirmation, Fortitude, Reflex and Will, and skills by ranks. Maelstrom ships **four self-contained OGL v1.0a SRD 3.5 books** (*SRD 3.5 Basic Rules*, *SRD 3.5 Spells*, *SRD 3.5 Magic Items*, and *SRD 3.5 Monsters* with portraits and tokens), ready to play out of the box — and your own 3.5E Player's Handbook, supplements, and adventures sit right beside them. Spells cast from their books' words.
 
 ### AD&D 2E
 

@@ -9,7 +9,7 @@ Maelstrom VTT is a free virtual tabletop. The game master (GM) runs Maelstrom on
 ## What Maelstrom does
 
 - **You host, players use a browser.** Make a campaign, press Play, and give your players the address. They see only what you let them see. Hidden tokens, GM notes and secret doors never reach their browsers.
-- **Ten games come in the box**, each with its rules, a character wizard, a sheet, books and a first adventure or starter with maps.
+- **Eleven games come in the box**, each with its rules, a character wizard, a sheet and books — plus **drop-in custom ruleset packs** (`game.json`) so you can run any tabletop RPG with zero code changes.
 - **Your Fantasy Grounds library.** If you own Fantasy Grounds modules, Maelstrom reads them where they are: books, story, encounters, NPCs, items, and maps with walls, doors and lights.
 - **Maps that play.** Walls and doors, line of sight, light and darkness, fog of war, weather, a shared ruler, and Map Studio, Maelstrom's own map maker.
 - **A combat tracker that does the work.** It rolls attacks, damage, saves and initiative by each game's rules and applies the results.
@@ -23,15 +23,16 @@ Maelstrom VTT is a free virtual tabletop. The game master (GM) runs Maelstrom on
 | Comes with Maelstrom | Plays from your own books |
 |---|---|
 | Descending Darkness (Maelstrom's own, dark fantasy) | Castles & Crusades |
-| Apeira Astra (Maelstrom's own, science fiction) | D&D 3.5E |
-| D&D 5E, from the SRD 5.2.1 | AD&D 2E |
-| Basic Fantasy RPG, 4th Edition | Traveller (Mongoose 2E) |
+| Apeira Astra (Maelstrom's own, science fiction) | AD&D 2E |
+| D&D 5E, from the SRD 5.2.1 | D&D BECMI (via `game.json`) |
+| D&D 3.5E, from the OGL SRD 3.5 (4 illustrated books) | Traveller (Mongoose 2E) |
+| Basic Fantasy RPG, 4th Edition | Any custom game (drop-in `.kpack` ruleset) |
 | Cairn, Second Edition | Worldbuilding (no rules, any game) |
 | Ironsworn (with Delve) and Starforged | |
 | Fate Core and Fate Accelerated | |
 | Forged in the Dark | |
 
-D&D 5E is in both columns: it plays from the SRD with nothing else installed, and your own 5E books add to it. See [Games](games.md) for each one.
+D&D 5E and D&D 3.5E play straight out of the box from their bundled SRD books, and your own 5E or 3.5E modules add right beside them. See [Games](games.md) for each one, or [Creator and ruleset guides](creator-guide.md) to drop in your own ruleset.
 
 ## Where to start
 
