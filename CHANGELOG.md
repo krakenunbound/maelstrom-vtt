@@ -4,6 +4,14 @@ What changed in each release of Maelstrom VTT (called Kraken VTT until alpha.92)
 [Releases](https://github.com/krakenunbound/maelstrom-vtt/releases) page. The
 full log of the work is in [PLAN.md](PLAN.md).
 
+## 1.3.1: Start Screen Cloud Invite Link, Player Connect Chat Alerts & Modules UX
+
+Quality-of-life fixes for hosting live games over Maelstrom Cloud and navigating the Modules shelf.
+
+- **Start Screen Maelstrom Cloud Link (`SetupScreen.tsx`, `backend.cjs`):** Under *Addresses to give your players → On the internet*, campaigns with **Internet** enabled now show their `https://maelstromvtt.com/t/.../` Maelstrom Cloud link first with a Copy button (no port forwarding needed), while clearly labeling raw IPv4/IPv6 below as *Direct IP (requires router port forwarding)*.
+- **Player Connect Announcements in Chat (`tableServer.cjs`):** Chat now announces `<Account name> has connected.` whenever a player joins the table, while suppressing duplicate announcements on brief reconnects within the grace window or same-account tab reloads.
+- **High-Contrast Modules Back Button (`Books.tsx`, `desktop.css`):** Replaced the low-contrast ghost `‹ Back` button in Modules with an unmistakable brass **`← Back`** button with crisp contrast across both dark and Parchment/light themes.
+
 ## 1.3.0: Bundled Pathfinder 1E SRD, Expanded Apeira Astra, Foundry & Map State Fixes
 
 Bundled illustrated Pathfinder 1st Edition SRD books and Character Wizard, five new Apeira Astra sourcebooks with Lifepath creation and Ship Tactical SSDs, and key reliability fixes for Foundry VTT imports, campaign map state syncing, and Book Reader layout.
