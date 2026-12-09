@@ -1251,8 +1251,14 @@ span.ct-init { display: inline-block; }
 .books-kind-tile:hover, .books-kind-tile:focus-visible { background: rgba(199, 154, 74, 0.2); border-color: var(--brass); }
 .books-kind-tile b { font-size: 0.95rem; text-align: center; }
 .books-kind-tile small { opacity: 0.7; }
-.books-shelf-top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 4px 0 6px; background: var(--panel, #12151b); }
-.books-shelf-top b { color: var(--brass); font-size: 1.05rem; }
+.books-shelf-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 6px 2px 8px; margin-bottom: 4px; background: var(--panel, #12151b); border-bottom: 1px solid rgba(199, 154, 74, 0.25); }
+.books-shelf-top b { color: var(--brass); font-size: 1.08rem; }
+.books-back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1.5px solid var(--brass); border-radius: 7px; background: rgba(199, 154, 74, 0.22); color: #fff4d6; font-size: 0.92rem; font-weight: 700; letter-spacing: 0.01em; cursor: pointer; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35); transition: background 0.12s ease, transform 0.12s ease; }
+.books-back-btn:hover, .books-back-btn:focus-visible { background: rgba(199, 154, 74, 0.38); border-color: #f3cf7a; color: #ffffff; transform: translateX(-1px); }
+.books-back-btn .books-back-arrow { font-size: 1.1em; line-height: 1; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .books-back-btn { background: var(--brass); border-color: var(--brass-dim, #7a5a2e); color: #ffffff; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .books-back-btn:hover,
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .books-back-btn:focus-visible { background: var(--brass-dim, #7a5a2e); color: #ffffff; }
 .books-kind-head { display: flex; align-items: center; gap: 8px; margin: 12px 2px 4px; color: var(--brass); font-size: 1.02rem; }
 .books-series h4 { margin: 10px 2px 6px; color: var(--brass); font-size: 0.9rem; font-weight: 600; border-bottom: 1px solid rgba(199, 154, 74, 0.25); padding-bottom: 3px; }
 .books-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }

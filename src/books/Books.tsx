@@ -422,8 +422,8 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
           <div className="books-shelf">
             {!search && !direct ? (
               <div className="books-shelf-top">
-                <button type="button" className="ghost" data-action="books-back" title="All kinds" onClick={() => setOpenKind("")}>
-                  <span aria-hidden="true">&#8249;</span> Back
+                <button type="button" className="books-back-btn" data-action="books-back" title="Back to all categories" onClick={() => setOpenKind("")}>
+                  <span className="books-back-arrow" aria-hidden="true">&#8592;</span> Back
                 </button>
                 <b>{tree.find((kind) => kind.id === openKind)?.label ?? ""}</b>
               </div>
