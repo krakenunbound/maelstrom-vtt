@@ -233,19 +233,19 @@ async function editCharacter(table, record, changesIn, seat) {
 // Roll20) made into a character of this campaign. owner: the player it is
 // for ("" for the GM's own); seat: who asks (a player imports their own).
 const MAX_IMPORT = 8 * 1024 * 1024;
-async function importCharacter(table, fileText, { owner = "", seat } = {}) {
+async function importCharacter(table, fileText, { owner = "", seat, source = "auto" } = {}) {
   const body = String(fileText ?? "");
   if (!body.trim()) throw new Error("That file is empty.");
   if (body.length > MAX_IMPORT) throw new Error("That file is too big for a character (8 MB at most).");
   const { interchange } = await siege();
   const { convertXml } = require("./importers/fgModule.cjs");
-  // A game that reads a character file itself (its hooks' importCharacter: a 5E campaign takes an FG 5E character whole).
+  // A game that reads a character file itself (its hooks' importCharacter: 5E, 3.5E, AD&D 2E, Traveller 2E).
   const game = typeof table.ruleset === "function" ? table.ruleset() : "";
   const reads = rulesetHooks.forCampaign(game)?.importCharacter;
-  const own = reads ? await reads(table, body, { owner, seat, convertXml }) : null;
+  const own = reads ? await reads(table, body, { owner, seat, convertXml, source }) : null;
   if (own) return own;
   // Preserve native .kraken.json exports for any ruleset (never force a 5E/2E/3.5E/Traveller/etc. sheet into C&C).
-  if (body.trim().startsWith("{")) {
+  if ((source === "auto" || source === "kraken") && body.trim().startsWith("{")) {
     try {
       const parsed = JSON.parse(body);
       if (parsed?.format === "kraken-character" && parsed?.data && typeof parsed.data === "object") {
@@ -264,11 +264,13 @@ async function importCharacter(table, fileText, { owner = "", seat } = {}) {
     }
   }
   const library = siegeLibrary(table.records);
-  const { format, character, report } = interchange.readCharacterFile(body, library, { fgXml: convertXml });
+  const { format, character, report } = interchange.readCharacterFile(body, library, { fgXml: convertXml, source });
   // A portrait or token from another collection may not be in this GM's.
   for (const field of ["portrait", "token"]) if (typeof character[field] === "string" && /^data:|^https?:/.test(character[field])) delete character[field];
   const name = String(character.name || "Imported character").slice(0, 80);
-  const record = table.records.create({ type: "character", name, owner, visibility: owner ? "owner" : "gm", data: { ...character, name } }, seat ?? table.seat);
+  const clsName = Object.values(character.packages ?? {}).find((p) => p && Object.keys(p.levels ?? {}).length > 0)?.name ?? "";
+  const arted = typeof table.art === "function" ? require("./characterArt.cjs").withArt(character, { race: character.race, class: clsName }, table.art) : character;
+  const record = table.records.create({ type: "character", name, owner, visibility: owner ? "owner" : "gm", data: { ...arted, name } }, seat ?? table.seat);
   return { record, format, report };
 }
 

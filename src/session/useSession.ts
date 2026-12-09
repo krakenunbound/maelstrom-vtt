@@ -1517,13 +1517,13 @@ export function useSession() {
   }, []);
 
   // A character file from another table (Kraken, FG, Foundry, Roll20): the host reads it.
-  const importCharacter = useCallback((text: string, owner = "") => {
+  const importCharacter = useCallback((text: string, owner = "", source = "auto") => {
     const socket = socketRef.current;
     if (!socket || socket.readyState !== WebSocket.OPEN) return Promise.reject(new Error("Not connected."));
     const req = ++opCounter.current;
     return new Promise<string>((resolve, reject) => {
       opWaits.current.set(req, { resolve, reject });
-      socket.send(JSON.stringify({ type: "character-import", req, text, owner }));
+      socket.send(JSON.stringify({ type: "character-import", req, text, owner, source }));
     });
   }, []);
 

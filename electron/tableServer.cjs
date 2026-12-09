@@ -4326,11 +4326,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           answer({ ok: false, error: "That character file is too big to import (4 MB at most)." });
           return;
         }
-        importCharacter(agentHandle, msg.text, { owner, seat: client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name } })
+        const source = ["auto", "fg", "foundry", "kraken", "roll20"].includes(text(msg.source, "auto")) ? text(msg.source, "auto") : "auto";
+        importCharacter(agentHandle, msg.text, { owner, source, seat: client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name } })
           .then(({ record: imported, format, report }) => {
             const record = worldbuilding.adoptImported(agentHandle, imported);
-            addChat({ id: client.id, from: client.name, text: `Imported ${record.name}${client.role === "dm" ? "" : `, level ${Number(record.data?.level) || 0}`} (${format === "fg" ? "an XML file" : format === "foundry" ? "Foundry VTT" : format === "roll20" ? "Roll20" : format === "kraken" ? "Kraken" : "a file"}).`, at: Date.now() });
-            answer({ ok: true, id: record.id, report });
+            addChat({ id: client.id, from: client.name, text: `Imported ${record.name}${client.role === "dm" ? "" : `, level ${Number(record.data?.level) || 0}`} (${format === "fg" ? "Fantasy Grounds XML" : format === "foundry" ? "Foundry VTT" : format === "roll20" ? "Roll20" : format === "kraken" ? "Maelstrom" : "a file"}).`, at: Date.now() });
+            answer({ ok: true, id: record.id, format, report });
           })
           .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not import that character." }));
         return;

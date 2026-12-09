@@ -252,18 +252,41 @@ const hooks = {
     table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
     return { record: updated, added: "item" };
   },
-  // A 5E campaign takes an FG 5E character whole, as FG's /importchar does (not mapped to another game).
-  async importCharacter(table, body, { owner, seat, convertXml }) {
-    if (!/<character[\s>]/.test(body)) return null;
+  // A 5E campaign takes an FG 5E XML or Foundry VTT dnd5e JSON character whole (not mapped to C&C).
+  async importCharacter(table, body, { owner, seat, convertXml, source = "auto" }) {
     const game = table.ruleset();
-    const read = convertXml(body);
-    const character = read?.character ?? read?.root?.character;
-    const { isFg5eCharacter, fromFg5eCharacter } = await import(pathToFileURL(path.join(__dirname, "..", "shared", "dnd5e", "fgcharacter.mjs")).href);
-    if (!isFg5eCharacter(character)) return null;
+    const trimmed = String(body ?? "").replace(/^\uFEFF/, "").trim();
+    const { isFg5eCharacter, fromFg5eCharacter, isFoundry5eCharacter, fromFoundry5eCharacter } = await import(pathToFileURL(path.join(__dirname, "..", "shared", "dnd5e", "fgcharacter.mjs")).href);
     const rules = await rules5e();
-    const data = rules.derive(fromFg5eCharacter(character, { skillKey: rules.skillKey, spellSlug: rules.spellSlug, rulesetId: D20[game] }));
-    const record = table.records.create({ type: "character", name: data.name, owner, visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
-    return { record, format: "fg", report: `Imported from Fantasy Grounds as a ${game} character.` };
+    const helper = { skillKey: rules.skillKey, spellSlug: rules.spellSlug, rulesetId: D20[game] };
+
+    if ((source === "auto" || source === "fg") && /<character[\s>]/.test(trimmed)) {
+      const read = convertXml(trimmed);
+      const character = read?.character ?? read?.root?.character;
+      if (!isFg5eCharacter(character)) return null;
+      const derived = rules.derive(fromFg5eCharacter(character, helper));
+      const clsName = Object.values(derived.packages ?? {}).find((p) => p?.packagetype === "Class")?.name ?? "";
+      const data = require("./characterArt.cjs").withArt(derived, { race: derived.race, class: clsName }, table.art);
+      const record = table.records.create({ type: "character", name: data.name, owner, visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+      return { record, format: "fg", report: `Imported "${data.name}" from Fantasy Grounds (${game}).` };
+    }
+
+    if ((source === "auto" || source === "foundry") && trimmed.startsWith("{")) {
+      let json;
+      try {
+        json = JSON.parse(trimmed);
+      } catch {
+        return null;
+      }
+      if (json?.format === "kraken-character" || Array.isArray(json?.attribs)) return null;
+      if (!isFoundry5eCharacter(json)) return null;
+      const derived = rules.derive(fromFoundry5eCharacter(json, helper));
+      const clsName = Object.values(derived.packages ?? {}).find((p) => p?.packagetype === "Class")?.name ?? "";
+      const data = require("./characterArt.cjs").withArt(derived, { race: derived.race, class: clsName }, table.art);
+      const record = table.records.create({ type: "character", name: data.name, owner, visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+      return { record, format: "foundry", report: `Imported "${data.name}" from Foundry VTT (${game}).` };
+    }
+    return null;
   },
 };
 

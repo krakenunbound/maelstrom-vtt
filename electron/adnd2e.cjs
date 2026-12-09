@@ -227,6 +227,37 @@ const hooks = {
     table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
     return { record: updated, added };
   },
+  async importCharacter(table, body, { owner, seat, convertXml, source = "auto" }) {
+    const trimmed = String(body ?? "").replace(/^\uFEFF/, "").trim();
+    const mod = await import(pathToFileURL(path.join(__dirname, "..", "shared", "adnd2e", "fgcharacter.mjs")).href);
+    const rules = await rules2e();
+    if ((source === "auto" || source === "fg") && /<character[\s>]/.test(trimmed)) {
+      const read = convertXml(trimmed);
+      const character = read?.character ?? read?.root?.character;
+      if (!mod.isFg2eCharacter(character)) return null;
+      const derived = mod.fromFg2eCharacter(character);
+      const arted = require("./characterArt.cjs").withArt(derived, { race: derived.race, class: derived.classes?.[0]?.name ?? "" }, table.art);
+      const data = withFeatures(table, withProficiencies(rules, table, arted));
+      const record = table.records.create({ type: "character", name: data.name, owner, visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+      return { record, format: "fg", report: `Imported "${data.name}" from Fantasy Grounds (AD&D 2E).` };
+    }
+    if ((source === "auto" || source === "foundry") && trimmed.startsWith("{")) {
+      let json;
+      try {
+        json = JSON.parse(trimmed);
+      } catch {
+        return null;
+      }
+      if (json?.format === "kraken-character" || Array.isArray(json?.attribs)) return null;
+      if (!mod.isFoundry2eCharacter(json)) return null;
+      const derived = mod.fromFoundry2eCharacter(json);
+      const arted = require("./characterArt.cjs").withArt(derived, { race: derived.race, class: derived.classes?.[0]?.name ?? "" }, table.art);
+      const data = withFeatures(table, withProficiencies(rules, table, arted));
+      const record = table.records.create({ type: "character", name: data.name, owner, visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+      return { record, format: "foundry", report: `Imported "${data.name}" from Foundry VTT (AD&D 2E).` };
+    }
+    return null;
+  },
 };
 
 module.exports = { rules2e, build2e, check2e, levelUp2e, edit2e, is2e, is2eRuleset, RULESET_NAME, EDIT_PATHS, hooks };

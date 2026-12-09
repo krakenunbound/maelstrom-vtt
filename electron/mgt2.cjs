@@ -502,6 +502,36 @@ const hooks = {
     table.say(summary, who, record.visibility === "gm");
     return { record: updated, added: "item", summary };
   },
+  async importCharacter(table, body, { owner, seat, convertXml, source = "auto" }) {
+    const trimmed = String(body ?? "").replace(/^\uFEFF/, "").trim();
+    const mod = await import(pathToFileURL(path.join(__dirname, "..", "shared", "mgt2", "fgcharacter.mjs")).href);
+    if ((source === "auto" || source === "fg") && /<character[\s>]/.test(trimmed)) {
+      const read = convertXml(trimmed);
+      const character = read?.character ?? read?.root?.character;
+      if (!mod.isFgMgt2Character(character)) return null;
+      const derived = mod.fromFgMgt2Character(character);
+      const art = artFor(derived);
+      const data = { ...require("./characterArt.cjs").withArt({ ...derived, race: art.race }, { class: art.class }, table.art), race: derived.race };
+      const record = table.records.create({ type: "character", name: data.name, owner, visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+      return { record, format: "fg", report: `Imported "${data.name}" from Fantasy Grounds (Traveller 2E).` };
+    }
+    if ((source === "auto" || source === "foundry") && trimmed.startsWith("{")) {
+      let json;
+      try {
+        json = JSON.parse(trimmed);
+      } catch {
+        return null;
+      }
+      if (json?.format === "kraken-character" || Array.isArray(json?.attribs)) return null;
+      if (!mod.isFoundryMgt2Character(json)) return null;
+      const derived = mod.fromFoundryMgt2Character(json);
+      const art = artFor(derived);
+      const data = { ...require("./characterArt.cjs").withArt({ ...derived, race: art.race }, { class: art.class }, table.art), race: derived.race };
+      const record = table.records.create({ type: "character", name: data.name, owner, visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+      return { record, format: "foundry", report: `Imported "${data.name}" from Foundry VTT (Traveller 2E).` };
+    }
+    return null;
+  },
 };
 
 module.exports = { rulesMgt2, buildMgt2, taskMgt2, editMgt2, isMgt2, isMgt2Ruleset, lifeAction, RULESET_NAME, EDIT_PATHS, hooks };

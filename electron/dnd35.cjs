@@ -155,6 +155,34 @@ const hooks = {
     table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");
     return { record: updated, added };
   },
+  async importCharacter(table, body, { owner, seat, convertXml, source = "auto" }) {
+    const trimmed = String(body ?? "").replace(/^\uFEFF/, "").trim();
+    const mod = await import(pathToFileURL(path.join(__dirname, "..", "shared", "dnd35", "fgcharacter.mjs")).href);
+    if ((source === "auto" || source === "fg") && /<character[\s>]/.test(trimmed)) {
+      const read = convertXml(trimmed);
+      const character = read?.character ?? read?.root?.character;
+      if (!mod.isFg35Character(character)) return null;
+      const derived = mod.fromFg35Character(character, { rulesetId: "dnd35" });
+      const data = require("./characterArt.cjs").withArt(derived, { race: derived.race, class: derived.classes?.[0]?.name ?? "" }, table.art);
+      const record = table.records.create({ type: "character", name: data.name, owner, visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+      return { record, format: "fg", report: `Imported "${data.name}" from Fantasy Grounds (D&D 3.5E).` };
+    }
+    if ((source === "auto" || source === "foundry") && trimmed.startsWith("{")) {
+      let json;
+      try {
+        json = JSON.parse(trimmed);
+      } catch {
+        return null;
+      }
+      if (json?.format === "kraken-character" || Array.isArray(json?.attribs)) return null;
+      if (!mod.isFoundry35Character(json)) return null;
+      const derived = mod.fromFoundry35Character(json, { rulesetId: "dnd35" });
+      const data = require("./characterArt.cjs").withArt(derived, { race: derived.race, class: derived.classes?.[0]?.name ?? "" }, table.art);
+      const record = table.records.create({ type: "character", name: data.name, owner, visibility: owner ? "owner" : "gm", data }, seat ?? table.seat);
+      return { record, format: "foundry", report: `Imported "${data.name}" from Foundry VTT (D&D 3.5E).` };
+    }
+    return null;
+  },
 };
 
 module.exports = { rules35, library35, build35, check35, levelUp35, edit35, is35, is35Ruleset, RULESET_NAME, EDIT_PATHS, hooks };

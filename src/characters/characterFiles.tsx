@@ -9,27 +9,56 @@ import { Icon } from "../ui/icons";
 // Characters in and out, and a blank one: what Character Selection offers
 // (FG's charselect: its + , its import, and in edit mode each card's export).
 
+export type ImportSource = "auto" | "fg" | "foundry" | "kraken" | "roll20";
+
+const IMPORT_SOURCES: { id: ImportSource; label: string; accept: string }[] = [
+  { id: "auto", label: "Auto-detect", accept: ".json,.xml,application/json,text/xml" },
+  { id: "fg", label: "Fantasy Grounds (.xml)", accept: ".xml,text/xml" },
+  { id: "foundry", label: "Foundry VTT (.json)", accept: ".json,application/json" },
+  { id: "kraken", label: "Maelstrom (.json)", accept: ".json,application/json" },
+  { id: "roll20", label: "Roll20 (.json)", accept: ".json,application/json" },
+];
+
 // Import reads a file from another table (Kraken, Fantasy Grounds XML, Foundry
 // or Roll20 JSON; dropping one on the list does the same).
 export function useCharacterFiles(session: Session, onImported: (id: string) => void) {
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState("");
+  const [source, setSource] = useState<ImportSource>("auto");
+  const currentSource = IMPORT_SOURCES.find((s) => s.id === source) ?? IMPORT_SOURCES[0];
   const importFile = async (file: File) => {
     setStatus(`Reading ${file.name}…`);
     try {
-      const id = await session.importCharacter(await file.text());
-      setStatus(`Imported ${file.name}. What did not match is in the character's notes.`);
+      const id = await session.importCharacter(await file.text(), "", source);
+      const via = source === "auto" ? (/\.xml$/i.test(file.name) ? "Fantasy Grounds XML" : "auto-detected format") : currentSource.label;
+      setStatus(`Imported ${file.name} (${via}).`);
       onImported(id);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Could not import that file.");
     }
   };
+  const sourceSelect = (
+    <select
+      className="charselect-import-source"
+      aria-label="Character import format"
+      data-setting="import-character-source"
+      title="Choose a VTT format or leave on Auto-detect (supports Fantasy Grounds .xml, Foundry VTT .json, Maelstrom .json, Roll20 .json)"
+      value={source}
+      onChange={(event) => setSource(event.target.value as ImportSource)}
+    >
+      {IMPORT_SOURCES.map((item) => (
+        <option key={item.id} value={item.id}>
+          {item.label}
+        </option>
+      ))}
+    </select>
+  );
   const picker = (
     <input
       ref={input}
       type="file"
       hidden
-      accept=".json,.xml,application/json,text/xml"
+      accept={currentSource.accept}
       data-action="import-character-file"
       onChange={(event) => {
         const file = event.target.files?.[0];
@@ -49,7 +78,7 @@ export function useCharacterFiles(session: Session, onImported: (id: string) => 
       void importFile(file);
     },
   };
-  return { picker, drop, status, setStatus, open: () => input.current?.click() };
+  return { picker, sourceSelect, source, setSource, drop, status, setStatus, open: () => input.current?.click() };
 }
 
 function save(name: string, text: string, type: string) {

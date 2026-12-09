@@ -61,7 +61,7 @@ export function detectFormat(fileText) {
 // A plain description of a character from any game: the reader of each
 // format fills it in, toCastles turns it into a C&C sheet.
 function blankSheet(source) {
-  return { source, name: "", race: "", classes: [], level: 0, scores: {}, primes: [], hp: null, alignment: "", deity: "", gender: "", age: "", height: "", weight: "", appearance: "", notes: "", items: [], coins: {}, spells: [], languages: [], exp: null, portrait: "", token: "" };
+  return { source, name: "", race: "", classes: [], level: 0, scores: {}, primes: [], hp: null, bth: null, speed: "", alignment: "", deity: "", gender: "", age: "", height: "", weight: "", appearance: "", notes: "", items: [], coins: {}, spells: [], spellEntries: [], abilities: [], languages: [], exp: null, portrait: "", token: "" };
 }
 
 function scoresFrom(object) {
@@ -107,11 +107,34 @@ function readFoundry(actor) {
   const GEAR = new Set(["weapon", "equipment", "armor", "consumable", "tool", "loot", "backpack", "container", "treasure", "item", "gear", "shield"]);
   for (const item of items) {
     const data = itemSystem(item);
-    if (item.type === "spell") sheet.spells.push(text(item.name));
-    else if (GEAR.has(item.type)) {
+    if (item.type === "spell") {
+      const spName = text(item.name);
+      if (spName) {
+        sheet.spells.push(spName);
+        sheet.spellEntries.push({
+          name: spName,
+          level: num(data.level) ?? 0,
+          description: typeof (data.description?.value ?? data.description) === "string" ? (data.description?.value ?? data.description) : "",
+        });
+      }
+    } else if (GEAR.has(item.type)) {
       const weight = num(data.weight?.value ?? data.weight);
       const worn = data.equipped === true || data.equipped?.value === true || data.worn === true;
-      sheet.items.push({ name: text(item.name), count: num(data.quantity?.value ?? data.quantity) ?? 1, weight, carried: worn ? 2 : 1, description: stripHtml(data.description?.value ?? data.description ?? "") });
+      const rawDmg = text(data.damage?.parts?.[0]?.[0] ?? data.damage?.base?.formula ?? data.damage?.formula ?? (typeof data.damage === "string" ? data.damage : ""));
+      const dmg = rawDmg.replace(/\s*\+\s*@mod\b/gi, "").trim();
+      const rawAc = num(data.armor?.value ?? data.ac?.value ?? data.ac);
+      const isShield = item.type === "shield" || /shield/i.test(text(data.armor?.type ?? data.type?.value ?? item.name));
+      const acbonus = rawAc && rawAc > 10 ? rawAc - 10 : rawAc;
+      sheet.items.push({
+        name: text(item.name),
+        count: num(data.quantity?.value ?? data.quantity) ?? 1,
+        weight,
+        carried: worn ? 2 : 1,
+        ...(item.type === "weapon" ? { type: "Weapon", attacktype: /ranged|rwak/i.test(text(data.actionType ?? data.weaponType)) ? "ranged" : "melee" } : {}),
+        ...(acbonus ? { type: "Armor", acbonus, ...(isShield ? { subtype: "shield" } : {}) } : {}),
+        ...(dmg ? { damage: dmg } : {}),
+        description: stripHtml(data.description?.value ?? data.description ?? ""),
+      });
     }
   }
   if (typeof actor.img === "string" && actor.img.startsWith("data:")) sheet.portrait = actor.img;
@@ -180,8 +203,87 @@ function readFgOther(character) {
   sheet.exp = num(character.exp);
   for (const row of rows(character.coins)) if (num(row.amount)) sheet.coins[text(row.name).toLowerCase()] = num(row.amount);
   for (const row of rows(character.languagelist)) if (text(row.name)) sheet.languages.push(text(row.name));
-  for (const row of rows(character.inventorylist)) sheet.items.push({ name: text(row.name), count: num(row.count) ?? 1, weight: num(row.weight), carried: num(row.carried) ?? 1, description: stripHtml(row.description ?? "") });
-  for (const row of [...rows(character.powers).filter((power) => !power.group || /spell|cantrip/i.test(String(power.group)) || Number.isFinite(Number(power.level))), ...rows(character.spellset).flatMap((set) => rows(set.levels).flatMap((level) => rows(level.spells)))]) if (text(row.name)) sheet.spells.push(text(row.name));
+  const weapons = rows(character.weaponlist);
+  const weaponFor = (key, name) =>
+    weapons.find((w) => String(w.shortcut?.recordname ?? "").endsWith(`inventorylist.${key}`)) ??
+    weapons.find((w) => text(w.name).toLowerCase() === text(name).toLowerCase());
+  const abilMap = character.abilities ?? character.attributes ?? {};
+  for (const [stat, row] of Object.entries(abilMap)) {
+    const full = SHORT[stat.toLowerCase().slice(0, 3)];
+    if (full && num(row?.prime) === 1) sheet.primes.push(full);
+  }
+  sheet.bth = num(character.attackbonus?.base);
+  const spdNum = num(character.speed?.total ?? character.speed?.base);
+  sheet.speed = spdNum ? `${spdNum} ft.` : text(character.speed);
+  sheet.deity = text(character.deity || character.religion);
+  for (const row of rows(character.abilitylist)) {
+    const name = text(row.name);
+    if (!name) continue;
+    const rawStat = text(row.attribute ?? row.stat).toLowerCase();
+    const stat = SHORT[rawStat.slice(0, 3)] ?? "";
+    sheet.abilities.push({
+      name,
+      level: num(row.level) ?? 1,
+      stat,
+      source: text(row.source),
+      type: text(row.type),
+      text: typeof row.text === "string" ? row.text : "",
+    });
+  }
+  for (const [key, row] of Object.entries(character.inventorylist && typeof character.inventorylist === "object" ? character.inventorylist : {})) {
+    if (!row || typeof row !== "object") continue;
+    const w = weaponFor(key, row.name);
+    let dmg = text(row.damage);
+    if (!dmg && w?.damagedice) {
+      let d = text(w.damagedice);
+      if (/^d\d+/i.test(d)) d = `1${d}`;
+      const b = num(w.damagebonus) ?? 0;
+      dmg = b ? `${d}${b > 0 ? `+${b}` : b}` : d;
+    }
+    const rawType = text(row.type || row.itemtype);
+    const rawSub = text(row.subtype);
+    const isShield = /shield/i.test(rawType) || /shield/i.test(rawSub) || /\bshield\b/i.test(text(row.name));
+    const normType = /weapon/i.test(rawType) || w ? "Weapon" : /armor|shield/i.test(rawType) || isShield || (num(row.ac) ?? 0) > 0 ? "Armor" : rawType;
+    const normSub = isShield ? "shield" : rawSub;
+    const isRanged = /ranged/i.test(rawSub) || num(w?.type) === 1 || num(w?.type) === 2;
+    const attacktype = normType === "Weapon" || dmg ? (isRanged ? "ranged" : "melee") : "";
+    sheet.items.push({
+      name: text(row.name),
+      count: num(row.count) ?? 1,
+      weight: num(row.weight ?? row.weightlbs) ?? 0,
+      carried: num(row.carried) ?? 1,
+      ...(normType ? { type: normType } : {}),
+      ...(normSub ? { subtype: normSub } : {}),
+      ...(attacktype ? { attacktype } : {}),
+      ...(num(row.ac) ? { acbonus: num(row.ac) } : {}),
+      ...(dmg ? { damage: dmg } : {}),
+      ...(num(row.ev) !== null ? { encumbrancevalue: num(row.ev) } : {}),
+      description: stripHtml(row.description ?? ""),
+    });
+  }
+  const powerRows = rows(character.powers).filter((power) => !power.group || /spell|cantrip/i.test(String(power.group)) || Number.isFinite(Number(power.level)));
+  const setRows = rows(character.spellset).flatMap((set) =>
+    rows(set.levels).flatMap((lvl) =>
+      rows(lvl.spells).map((sp) => ({ ...sp, _lvl: num(lvl.level) })),
+    ),
+  );
+  for (const row of [...powerRows, ...setRows]) {
+    const spName = text(row.name);
+    if (!spName) continue;
+    sheet.spells.push(spName);
+    sheet.spellEntries.push({
+      name: spName,
+      level: row._lvl ?? num(row.level) ?? 0,
+      castingtime: text(row.castingtime),
+      range: text(row.range),
+      duration: text(row.duration),
+      components: text(row.components),
+      save: text(row.save),
+      sr: text(row.sr),
+      shortdescription: text(row.shortdescription),
+      description: typeof row.description === "string" ? row.description : "",
+    });
+  }
   return sheet;
 }
 
@@ -292,10 +394,78 @@ function toCastles(sheet, library) {
     if (built.report.problems.some((problem) => problem.startsWith("primes"))) notes.push("Choose prime attributes with your Castle Keeper (the other game has none).");
     if (!sheet.hp) notes.push("No hit points in the file: worked out as a pregen's.");
   } else {
-    character = { name: sheet.name, attributes: Object.fromEntries(STATS.map((stat) => [stat, { score: scores[stat], prime: 0 }])), packages: {}, inventorylist: {}, powers: {}, languagelist: {}, level, hp: { total: sheet.hp ?? 0, wounds: 0 } };
-    if (race) character.race = race.name;
-    notes.push("No C&C class matched: choose one with your Castle Keeper (the sheet has no class abilities, saves or to-hit yet).");
+    const primeSet = new Set((sheet.primes ?? []).map((p) => String(p).toLowerCase()));
+    const packages = {};
+    let pkgIdx = 1;
+    const packAbilities = (list) => {
+      const out = {};
+      let aIdx = 1;
+      for (const a of list) {
+        out[`id-${String(aIdx++).padStart(5, "0")}`] = {
+          name: a.name,
+          level: a.level || 1,
+          ...(a.stat ? { stat: a.stat, addlevel: 1 } : {}),
+          ...(a.text ? { text: a.text } : {}),
+        };
+      }
+      return out;
+    };
+    const raceName = race?.name || sheet.race;
+    if (raceName) {
+      const raceAbils = (sheet.abilities ?? []).filter(
+        (a) => /racial/i.test(a.type) || (a.source && plainName(a.source) === plainName(raceName)),
+      );
+      packages[`id-${String(pkgIdx++).padStart(5, "0")}`] = {
+        name: raceName,
+        packagetype: "race",
+        abilities: packAbilities(raceAbils),
+      };
+    }
+    for (const row of sheet.classes) {
+      if (!row.name) continue;
+      const clsAbils = (sheet.abilities ?? []).filter(
+        (a) => /class/i.test(a.type) || (a.source && plainName(a.source) === plainName(row.name)),
+      );
+      packages[`id-${String(pkgIdx++).padStart(5, "0")}`] = {
+        name: row.name,
+        packagetype: "class",
+        level: row.level || level,
+        abilities: packAbilities(clsAbils),
+      };
+    }
+    const powers = {};
+    let pIdx = 1;
+    for (const sp of sheet.spellEntries ?? []) {
+      powers[`id-${String(pIdx++).padStart(5, "0")}`] = {
+        name: sp.name,
+        level: sp.level ?? 0,
+        ...(sp.castingtime ? { castingtime: sp.castingtime } : {}),
+        ...(sp.range ? { range: sp.range } : {}),
+        ...(sp.duration ? { duration: sp.duration } : {}),
+        ...(sp.components ? { components: sp.components } : {}),
+        ...(sp.save ? { save: sp.save } : {}),
+        ...(sp.sr ? { sr: sp.sr } : {}),
+        ...(sp.shortdescription ? { shortdescription: sp.shortdescription } : {}),
+        ...(sp.description ? { description: sp.description } : {}),
+      };
+    }
+    character = {
+      name: sheet.name,
+      attributes: Object.fromEntries(STATS.map((stat) => [stat, { score: scores[stat], prime: primeSet.has(stat) ? 1 : 0 }])),
+      packages,
+      inventorylist: {},
+      powers,
+      languagelist: {},
+      level,
+      ...(sheet.bth !== null && sheet.bth !== undefined ? { bth: sheet.bth } : {}),
+      ...(sheet.speed ? { speed: sheet.speed } : {}),
+      hp: { total: sheet.hp ?? 0, wounds: 0 },
+    };
+    if (raceName) character.race = raceName;
+    if (sheet.classes.length === 0) notes.push("No C&C class matched: choose one with your Castle Keeper (the sheet has no class abilities, saves or to-hit yet).");
   }
+  if (sheet.speed && !character.speed) character.speed = sheet.speed;
+  if (sheet.bth !== null && sheet.bth !== undefined && !character.bth) character.bth = sheet.bth;
 
   // Gear as it was: the campaign's item when it has one, else as written.
   for (const item of sheet.items) {
@@ -308,7 +478,19 @@ function toCastles(sheet, library) {
       if (row && item.carried === 2) row.carried = 2;
     } else {
       const list = (character.inventorylist = character.inventorylist ?? {});
-      list[nextId(list)] = { name: item.name, count, weight: item.weight ?? 0, carried: item.carried ?? 1, ...(item.description ? { description: `<p>${escapeXml(item.description)}</p>` } : {}) };
+      list[nextId(list)] = {
+        name: item.name,
+        count,
+        weight: item.weight ?? 0,
+        carried: item.carried ?? 1,
+        ...(item.type ? { type: item.type } : {}),
+        ...(item.subtype ? { subtype: item.subtype } : {}),
+        ...(item.attacktype ? { attacktype: item.attacktype } : {}),
+        ...(item.acbonus ? { acbonus: item.acbonus } : {}),
+        ...(item.damage ? { damage: item.damage } : {}),
+        ...(item.encumbrancevalue !== undefined ? { encumbrancevalue: item.encumbrancevalue } : {}),
+        ...(item.description ? { description: `<p>${escapeXml(item.description)}</p>` } : {}),
+      };
     }
   }
   if (Object.keys(sheet.coins).length) character.coins = coinRows(sheet.coins);
@@ -324,8 +506,9 @@ function toCastles(sheet, library) {
 
 // A character file, read into a C&C character for this campaign.
 // fgXml: turns FG XML text into JSON (the host's convertXml).
-export function readCharacterFile(fileText, library, { fgXml } = {}) {
-  const format = detectFormat(fileText);
+export function readCharacterFile(fileText, library, { fgXml, source = "auto" } = {}) {
+  const detected = detectFormat(fileText);
+  const format = source && source !== "auto" ? source : detected;
   if (!format) throw new Error("That file is not a character Maelstrom can read (Maelstrom, XML, Foundry or Roll20 JSON).");
   if (format === "kraken") {
     const file = JSON.parse(fileText);

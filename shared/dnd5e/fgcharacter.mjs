@@ -328,3 +328,193 @@ function writeNode(tag, node, depth) {
 export function toFg5eXml(record, options = {}) {
   return `<?xml version="1.0" encoding="utf-8"?>\n<root version="5.1" release="11|CoreRPG:8">\n${writeNode("character", toFg5eCharacter(record, options), 1)}</root>\n`;
 }
+
+// --- In: Foundry VTT dnd5e actor JSON ---
+const FOUNDRY_5E_SKILLS = {
+  acr: "acrobatics", ani: "animalhandling", arc: "arcana", ath: "athletics", dec: "deception",
+  his: "history", ins: "insight", itm: "intimidation", inv: "investigation", med: "medicine",
+  nat: "nature", prc: "perception", prf: "performance", per: "persuasion", rel: "religion",
+  slt: "sleightofhand", ste: "stealth", sur: "survival",
+};
+
+const stripHtml5e = (value) =>
+  String(value ?? "")
+    .replace(/<\/p>|<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+export function isFoundry5eCharacter(actor) {
+  if (!actor || typeof actor !== "object") return false;
+  const sys = actor.system ?? actor.data;
+  if (!sys || typeof sys !== "object") return false;
+  return Boolean(sys.abilities?.str && (sys.skills?.prc || sys.attributes?.hp || Array.isArray(actor.items)));
+}
+
+export function fromFoundry5eCharacter(actor, rules) {
+  const sys = actor.system ?? actor.data ?? {};
+  const items = Array.isArray(actor.items) ? actor.items : [];
+  const itemSys = (it) => it.system ?? it.data ?? {};
+  const str = (v) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
+
+  const classItems = items.filter((it) => it.type === "class");
+  const subclassItems = items.filter((it) => it.type === "subclass");
+  const packages = Object.fromEntries(
+    classItems.map((it, index) => {
+      const d = itemSys(it);
+      const clsId = str(d.identifier || it.name).toLowerCase();
+      const sub = subclassItems.find((s) => str(itemSys(s).classIdentifier).toLowerCase() === clsId) ?? (index === 0 ? subclassItems[0] : null);
+      const hd = num(/d(\d+)/i.exec(str(d.hitDice ?? d.hd?.denomination ?? ""))?.[1], 8);
+      return [
+        id(index + 1),
+        {
+          name: str(it.name),
+          packagetype: "Class",
+          level: Math.max(1, Math.round(num(d.levels ?? d.level, 1))),
+          hitdie: hd,
+          ...(sub ? { subclass: str(sub.name) } : {}),
+          ...(classItems.length > 1 && num(d.hitDiceUsed) ? { hdused: Math.max(0, Math.round(num(d.hitDiceUsed))) } : {}),
+        },
+      ];
+    }),
+  );
+  const level = classItems.reduce((sum, it) => sum + Math.max(1, Math.round(num(itemSys(it).levels ?? itemSys(it).level, 1))), 0) || Math.max(1, Math.round(num(sys.details?.level, 1)));
+
+  const shortKey = { strength: "str", dexterity: "dex", constitution: "con", intelligence: "int", wisdom: "wis", charisma: "cha" };
+  const abilities = Object.fromEntries(
+    STATS.map((stat) => {
+      const node = sys.abilities?.[shortKey[stat]] ?? sys.abilities?.[stat] ?? {};
+      return [stat, { score: num(node.value ?? node.score, 10), saveprof: num(node.proficient, 0) > 0 ? 1 : 0 }];
+    }),
+  );
+
+  const skills = {};
+  for (const [k, row] of Object.entries(sys.skills ?? {})) {
+    if (!row || typeof row !== "object") continue;
+    const key = FOUNDRY_5E_SKILLS[k.toLowerCase()] ?? rules.skillKey(k);
+    const profVal = num(row.value, 0);
+    // Foundry: 0 none, 0.5 half, 1 prof, 2 expertise -> Maelstrom: 0, 3 (half), 1 (prof), 2 (exp)
+    const prof = profVal >= 2 ? 2 : profVal >= 1 ? 1 : profVal > 0 ? 3 : 0;
+    if (key && prof > 0) skills[key] = { prof };
+  }
+
+  const listTrait = (node) => {
+    if (!node) return [];
+    const vals = Array.isArray(node.value) ? node.value : node.value && typeof node.value === "object" ? Object.values(node.value) : [];
+    const custom = str(node.custom).split(/[;,]/).map((s) => s.trim()).filter(Boolean);
+    return [...new Set([...vals.map((v) => str(v)), ...custom].filter(Boolean))];
+  };
+  const proficiencylist = {
+    armor: listTrait(sys.traits?.armorProf),
+    weapons: listTrait(sys.traits?.weaponProf),
+    tools: listTrait(sys.traits?.toolProf),
+  };
+  const languages = listTrait(sys.traits?.languages);
+
+  const spellItems = items.filter((it) => it.type === "spell");
+  const spells = [...new Set(spellItems.map((it) => str(it.name)).filter(Boolean))];
+  const prepared = Object.fromEntries(
+    spellItems
+      .filter((it) => {
+        const d = itemSys(it);
+        return num(d.level, 0) > 0 && (d.preparation?.prepared === true || d.prepared === 1 || d.prepared === true);
+      })
+      .map((it) => [rules.spellSlug(str(it.name)), 1]),
+  );
+
+  const feats = [];
+  const features = [];
+  const traits = [];
+  for (const it of items.filter((r) => r.type === "feat")) {
+    const d = itemSys(it);
+    const ft = str(d.type?.value || d.requirements).toLowerCase();
+    if (ft === "feat") feats.push(str(it.name));
+    else if (ft === "race" || ft === "species") traits.push(str(it.name));
+    else features.push(str(it.name));
+  }
+
+  const GEAR = new Set(["weapon", "equipment", "consumable", "tool", "loot", "backpack", "container"]);
+  const inventorylist = {};
+  let idx = 1;
+  for (const it of items.filter((r) => GEAR.has(r.type))) {
+    const d = itemSys(it);
+    const isWep = it.type === "weapon";
+    const isArm = it.type === "equipment" && (num(d.armor?.value, 0) > 0 || ["light", "medium", "heavy", "shield"].includes(str(d.type?.value || d.armor?.type).toLowerCase()));
+    const rawDmg = d.damage?.parts?.[0]?.[0] ?? (d.damage?.base?.number && d.damage?.base?.denomination ? `${d.damage.base.number}d${d.damage.base.denomination}` : "");
+    const dmgType = str(d.damage?.parts?.[0]?.[1] ?? (Array.isArray(d.damage?.base?.types) ? d.damage.base.types[0] : ""));
+    const props = Array.isArray(d.properties) ? d.properties.join(", ") : d.properties && typeof d.properties === "object" ? Object.entries(d.properties).filter(([, v]) => v).map(([k]) => k).join(", ") : "";
+    inventorylist[id(idx++)] = {
+      name: str(it.name),
+      type: isWep ? "Weapon" : isArm ? (str(d.type?.value || d.armor?.type).toLowerCase() === "shield" ? "Shield" : "Armor") : "Adventuring Gear",
+      subtype: str(d.type?.value || d.weaponType || d.armor?.type),
+      count: Math.max(1, num(d.quantity, 1)),
+      weight: num(d.weight?.value ?? d.weight, 0),
+      carried: d.equipped === true ? 2 : 1,
+      ...(isWep && rawDmg ? { damage: `${str(rawDmg).replace(/\s*\+\s*@mod/gi, "").trim()}${dmgType ? ` ${dmgType}` : ""}` } : {}),
+      ...(isWep && props ? { properties: props } : {}),
+      ...(isWep && num(d.magicalBonus ?? d.attackBonus, 0) ? { bonus: num(d.magicalBonus ?? d.attackBonus, 0) } : {}),
+      ...(isWep ? { prof: d.proficient === 0 || d.proficient === false ? 0 : 1 } : {}),
+      ...(isArm && num(d.armor?.value, 0) ? { ac: num(d.armor.value, 0) } : {}),
+      ...(isArm && d.armor?.dex !== undefined && d.armor?.dex !== null ? { dexbonus: num(d.armor.dex, 0) === 0 ? "No" : `Max ${d.armor.dex}` } : {}),
+      description: stripHtml5e(d.description?.value ?? d.description ?? ""),
+    };
+  }
+
+  const curr = sys.currency ?? {};
+  const coins = Object.fromEntries(
+    ["pp", "gp", "ep", "sp", "cp"]
+      .filter((c) => num(curr[c], 0) > 0)
+      .map((c, i) => [id(i + 1), { name: c, amount: num(curr[c], 0) }]),
+  );
+
+  const details = sys.details ?? {};
+  const raceItem = items.find((it) => it.type === "race" || it.type === "species");
+  const bgItem = items.find((it) => it.type === "background");
+  const hpMax = Math.max(1, num(sys.attributes?.hp?.max, num(sys.attributes?.hp?.value, 1)));
+  const hpVal = num(sys.attributes?.hp?.value, hpMax);
+
+  return {
+    ruleset: rules.rulesetId,
+    name: str(actor.name) || "Imported character",
+    level,
+    species: str(raceItem?.name || details.race?.name || details.race),
+    race: str(raceItem?.name || details.race?.name || details.race),
+    background: str(bgItem?.name || details.background?.name || details.background),
+    alignment: str(details.alignment),
+    deity: str(details.faith || details.deity),
+    gender: str(details.gender),
+    age: str(details.age),
+    height: str(details.height),
+    weight: str(details.weight),
+    size: str(sys.traits?.size) || "Medium",
+    appearance: stripHtml5e(details.appearance ?? ""),
+    personalitytraits: stripHtml5e(details.trait ?? ""),
+    ideals: stripHtml5e(details.ideal ?? ""),
+    bonds: stripHtml5e(details.bond ?? ""),
+    flaws: stripHtml5e(details.flaw ?? ""),
+    exp: num(details.xp?.value ?? details.xp, 0),
+    inspiration: sys.attributes?.inspiration ? 1 : 0,
+    abilities,
+    skills,
+    proficiencylist,
+    languages,
+    feats: [...new Set(feats)],
+    features: [...new Set(features)],
+    traits: [...new Set(traits)],
+    packages,
+    ...(subclassItems[0] ? { subclass: str(subclassItems[0].name) } : {}),
+    hitdice: { die: num(/d(\d+)/i.exec(str(classItems[0] && itemSys(classItems[0]).hitDice))?.[1], 8), total: level, used: classItems.reduce((s, c) => s + num(itemSys(c).hitDiceUsed, 0), 0) },
+    hp: { total: hpMax, wounds: Math.max(0, hpMax - hpVal), ...(num(sys.attributes?.hp?.temp, 0) ? { temp: num(sys.attributes.hp.temp, 0) } : {}) },
+    deathsaves: { success: num(sys.attributes?.death?.success, 0), failure: num(sys.attributes?.death?.failure, 0) },
+    speed: `${num(sys.attributes?.movement?.walk, 30)} ft.`,
+    inventorylist,
+    coins,
+    spells,
+    prepared,
+    notes: stripHtml5e(details.biography?.value ?? details.biography ?? ""),
+  };
+}

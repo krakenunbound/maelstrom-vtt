@@ -119,9 +119,12 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
             Blank sheet
           </button>
         ) : null}
-        <button type="button" className="ghost" data-action="import-character" onClick={files.open} title="Import a character (a Maelstrom, XML, Foundry or Roll20 file)">
-          <Icon name="import" size={15} /> Import
-        </button>
+        <span className="charselect-import-group">
+          {files.sourceSelect}
+          <button type="button" className="ghost" data-action="import-character" onClick={files.open} title="Import a character from Fantasy Grounds (.xml), Foundry VTT (.json), Maelstrom (.json), or Roll20 (.json)">
+            <Icon name="import" size={15} /> Import
+          </button>
+        </span>
         {files.picker}
         <input className="charselect-filter" aria-label="Filter characters" placeholder="Filter by name" value={filter} onChange={(event) => setFilter(event.target.value)} />
       </div>
