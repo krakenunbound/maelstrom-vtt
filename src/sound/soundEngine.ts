@@ -54,6 +54,12 @@ let context: AudioContext | null = null;
 let master: GainNode | null = null;
 const buses = new Map<SoundKind, GainNode>();
 let urlOf: (id: string) => string = () => "";
+let cacheVersion = 0;
+function versionedUrl(id: string) {
+  const base = urlOf(id);
+  if (!base || !cacheVersion) return base;
+  return `${base}${base.includes("?") ? "&" : "?"}v=${cacheVersion}`;
+}
 const buffers = new Map<string, Promise<AudioBuffer>>();
 const ambience = new Map<string, { source: AudioBufferSourceNode | MediaElementAudioSourceNode; element?: HTMLAudioElement; gain: GainNode }>();
 let wantedAmbience = new Map<string, number>();
@@ -147,7 +153,7 @@ function buffer(id: string) {
   if (!looksLikeFile(id) || folderIds.has(id)) {
     const ctx = graph();
     if (!ctx) return Promise.reject(new Error("No sound here."));
-    return fetch(urlOf(id), { cache: "no-store" })
+    return fetch(versionedUrl(id), { cache: "no-store" })
       .then((response) => {
         if (!response.ok) throw new Error("Sound not found.");
         const resolved = response.headers.get("x-sound-id");
@@ -167,7 +173,7 @@ function buffer(id: string) {
   if (!pending) {
     const ctx = graph();
     if (!ctx) return Promise.reject(new Error("No sound here."));
-    pending = fetch(urlOf(id))
+    pending = fetch(versionedUrl(id), { cache: "no-store" })
       .then((response) => {
         if (!response.ok) throw new Error("Sound not found.");
         const resolved = response.headers.get("x-sound-id");
@@ -238,6 +244,12 @@ export const sound = {
   // Where this seat fetches a sound (the host serves them).
   setSource(fn: (id: string) => string) {
     urlOf = fn;
+  },
+  // Drop decoded audio buffers and bust browser HTTP caches after a sound pack or folder refresh.
+  refresh(version = Date.now()) {
+    cacheVersion = version;
+    buffers.clear();
+    folderIds.clear();
   },
   // Play a sound on this screen: ambience and music loop continuously;
   // oneshots (voices), sfx, and chat triggers always play once and never loop.
@@ -446,7 +458,7 @@ export const sound = {
         const level = wantedAmbience.get(id);
         if (sessionGen !== leaveGen || context !== ctx || level === undefined || ambience.has(id)) return;
         try {
-          const element = new Audio(urlOf(id));
+          const element = new Audio(versionedUrl(id));
           element.crossOrigin = "anonymous";
           element.loop = true;
           element.addEventListener("ended", () => {
@@ -525,7 +537,7 @@ export const sound = {
       old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.8);
       setTimeout(() => retire(old), 3000);
     }
-    const element = new Audio(urlOf(track.id));
+    const element = new Audio(versionedUrl(track.id));
     element.crossOrigin = "anonymous";
     element.loop = track.loop;
     const source = ctx.createMediaElementSource(element);

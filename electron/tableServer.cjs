@@ -3149,7 +3149,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         return;
       }
       const resolvedId = picked?.id || asked;
-      const soundCache = picked ? "no-store" : "private, max-age=3600";
+      // Never cache sound files in the browser HTTP cache: soundEngine already caches decoded AudioBuffers
+      // in memory until Refresh, and max-age=3600 caused replaced pack sounds to keep playing old audio.
+      const soundCache = "no-store";
       const soundExtra = { "X-Sound-Id": resolvedId, "Access-Control-Expose-Headers": "X-Sound-Id" };
       // A sound pack's: streamed from the pack by range when it is stored (as build-sound-packs makes them: a long
       // loop is never read whole), else its bytes unpacked.

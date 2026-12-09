@@ -1007,7 +1007,11 @@ export function useSession() {
             sentAway = GM(String(msg.reason ?? "The GM has asked you to leave the table."));
             setError(sentAway);
           }
-          if (msg.type === "content-refreshed") setContentAt(Number(msg.at) || Date.now());
+          if (msg.type === "content-refreshed") {
+            const at = Number(msg.at) || Date.now();
+            sound.refresh(at);
+            setContentAt(at);
+          }
           if (msg.type === "books") setBookShelf({ active: (msg.active as string[]) ?? [], shared: (msg.shared as string[]) ?? [], images: (msg.images as ShownImage[]) ?? [] });
           if (msg.type === "image-shown" && typeof msg.id === "string") setImageShown({ id: msg.id, at: Date.now() });
           if (msg.type === "book-sounds" && msg.sounds && typeof msg.sounds === "object") setBookSounds(msg.sounds as Record<string, PageSounds>);
@@ -1659,6 +1663,7 @@ export function useSession() {
   const note = useCallback((text: string, from = "Maelstrom") => setChat((current) => [...current, { id: "local", from, text, at: Date.now(), local: true }].slice(-1000)), []);
   // Sound, the GM's: the library, playing for the table, ambience, music, the chat's triggers.
   const soundList = useCallback(async (refresh = false): Promise<SoundLibrary> => {
+    if (refresh) sound.refresh(Date.now());
     const response = await fetch(`${originRef.current}/sound/list?token=${assetRef.current}${refresh ? "&refresh=1" : ""}`, { cache: "no-store" });
     if (!response.ok) throw new Error("No sounds.");
     const library = (await response.json()) as SoundLibrary;
