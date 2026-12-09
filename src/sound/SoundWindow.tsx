@@ -117,8 +117,19 @@ function PlayToggle({
   );
 }
 
-// "weapons sword hit 2" is the folder's #2.
+// "weapons sword hit 2" is the folder's #2; for voices, also split "(Female)" / "(Male)" or trailing take number so it isn't shown twice.
 const variant = (name: string) => /(\d+)$/.exec(name)?.[1];
+function voiceDisplay(name: string, kind: SoundKind): { badge: string | null; text: string } {
+  if (kind === "oneshots") {
+    const gender = /\s*\((Female|Male)\)$/i.exec(name);
+    if (gender) return { badge: gender[1], text: name.slice(0, gender.index).trim() };
+    const take = /\s+(\d+)$/.exec(name);
+    if (take) return { badge: `#${take[1]}`, text: name.slice(0, take.index).trim() };
+    return { badge: null, text: name };
+  }
+  const num = variant(name);
+  return { badge: num ? `#${num}` : null, text: name };
+}
 
 function Folder({
   node,
@@ -172,19 +183,22 @@ function Folder({
       </div>
       {files.length > 0 ? (
         <div className="sound-files">
-          {files.map((item) => (
-            <div key={item.id} className={loop(item.id) ? "sound-file on" : "sound-file"} {...soundDrag({ sound: item.id, kind, label: item.name })}>
-              <PlayToggle id={item.id} scope="local" className="sound-hear" title="Preview on your screen only (use Table or the folder speaker to play for everyone)" label={`Hear ${item.name}`} data={{ "data-hear": item.id }} onPlay={() => void sound.play(item.id, kind)} onStop={() => sound.stop(item.id)}>
-                {"\u25b6"}
-              </PlayToggle>
-              <span className="sound-file-name">
-                {variant(item.name) ? <b>#{variant(item.name)}</b> : null} {item.name}
-              </span>
-              <PlayToggle id={item.id} scope={kind === "ambience" || kind === "music" ? "table" : "any"} className="ghost" title="Play it for the table" label={`Play ${item.name} for the table`} data={{ "data-sound": item.id }} onPlay={() => play(item.id)} onStop={() => stop(item.id)}>
-                <Icon name="sound" size={12} /> Table
-              </PlayToggle>
-            </div>
-          ))}
+          {files.map((item) => {
+            const shown = voiceDisplay(item.name, kind);
+            return (
+              <div key={item.id} className={loop(item.id) ? "sound-file on" : "sound-file"} {...soundDrag({ sound: item.id, kind, label: item.name })}>
+                <PlayToggle id={item.id} scope="local" className="sound-hear" title="Preview on your screen only (use Table or the folder speaker to play for everyone)" label={`Hear ${item.name}`} data={{ "data-hear": item.id }} onPlay={() => void sound.play(item.id, kind)} onStop={() => sound.stop(item.id)}>
+                  {"\u25b6"}
+                </PlayToggle>
+                <span className="sound-file-name">
+                  {shown.badge ? <b>{shown.badge}</b> : null} {shown.text}
+                </span>
+                <PlayToggle id={item.id} scope={kind === "ambience" || kind === "music" ? "table" : "any"} className="ghost" title="Play it for the table" label={`Play ${item.name} for the table`} data={{ "data-sound": item.id }} onPlay={() => play(item.id)} onStop={() => stop(item.id)}>
+                  <Icon name="sound" size={12} /> Table
+                </PlayToggle>
+              </div>
+            );
+          })}
         </div>
       ) : null}
       {open ? node.children.map((child) => <Folder key={child.path} node={child} kind={kind} depth={depth + 1} isOpen={isOpen} toggle={toggle} inGroup={inGroup} loop={loop} play={play} stop={stop} />) : null}

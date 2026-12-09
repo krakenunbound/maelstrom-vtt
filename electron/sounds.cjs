@@ -63,7 +63,70 @@ function triggersOf(pack) {
   packTriggerCache.set(key, cleaned);
   return cleaned;
 }
-const prettyName = (file) => path.basename(file, path.extname(file)).replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+// Punctuated spoken lines from the catalog, keyed by stripped alphanumerics so filenames like
+// "this-isn-t-over-1.mp3" or "this-isnt-over-female.mp3" display with proper capitalization and punctuation.
+let voiceLinesByKey = null;
+const VOICE_LINE_ALIASES = {
+  didyoureallythinkyoucouldstopme: "Did you really think you could stop me?",
+  weaklittlehumans: "Weak little humans!",
+  heehee: "Hee hee!",
+  hmmminteresting: "Hmm. Interesting.",
+};
+function voiceLineMap() {
+  if (voiceLinesByKey) return voiceLinesByKey;
+  voiceLinesByKey = { ...VOICE_LINE_ALIASES };
+  try {
+    for (const [, , lines] of require("./soundCatalog.cjs").VOICES ?? []) {
+      for (const line of lines) voiceLinesByKey[line.toLowerCase().replace(/[^a-z0-9]+/g, "")] = line;
+    }
+  } catch {
+    /* keep aliases */
+  }
+  return voiceLinesByKey;
+}
+function formatVoiceFallback(text) {
+  let out = text
+    .replace(/\b(isn|aren|wasn|weren|don|doesn|didn|can|won|wouldn|couldn|shouldn|haven|hasn|hadn)\s+t\b/gi, "$1't")
+    .replace(/\b(you|we|they)\s+re\b/gi, "$1're")
+    .replace(/\b(you|we|they|i|he|she|it|that|what|who)\s+ll\b/gi, "$1'll")
+    .replace(/\b(i|you|we|they)\s+ve\b/gi, "$1've")
+    .replace(/\b(let|that|it|he|she|there|here|what|who)\s+s\b/gi, "$1's")
+    .replace(/\bi\s+m\b/gi, "I'm")
+    .replace(/\bisnt\b/gi, "isn't")
+    .replace(/\byoure\b/gi, "you're")
+    .replace(/\byoull\b/gi, "you'll")
+    .replace(/\blets\b/gi, "let's")
+    .replace(/\bweve\b/gi, "we've")
+    .replace(/\bthats\b/gi, "that's")
+    .replace(/\bwhatll\b/gi, "what'll")
+    .replace(/\bdont\b/gi, "don't")
+    .replace(/\bcant\b/gi, "can't")
+    .replace(/\bwont\b/gi, "won't")
+    .replace(/\bi\b/g, "I");
+  return out ? out[0].toUpperCase() + out.slice(1) : out;
+}
+function prettyName(file, kind) {
+  const base = path.basename(file, path.extname(file));
+  if (kind === "oneshots") {
+    let stem = base;
+    let suffix = "";
+    const genderMatch = /[-_ ](female|male)$/i.exec(stem);
+    if (genderMatch) {
+      suffix = ` (${genderMatch[1][0].toUpperCase()}${genderMatch[1].slice(1).toLowerCase()})`;
+      stem = stem.slice(0, genderMatch.index);
+    } else {
+      const numMatch = /[-_ ](\d+)$/.exec(stem);
+      if (numMatch) {
+        suffix = ` ${numMatch[1]}`;
+        stem = stem.slice(0, numMatch.index);
+      }
+    }
+    const key = stem.toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const line = voiceLineMap()[key] || formatVoiceFallback(stem.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim());
+    return `${line}${suffix}`.trim();
+  }
+  return base.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+}
 
 function createSoundLibrary({ folder, builtin = "", packs = "", maxFiles = MAX_FILES }) {
   let index = null;
@@ -89,7 +152,7 @@ function createSoundLibrary({ folder, builtin = "", packs = "", maxFiles = MAX_F
           const id = path.relative(root, full).split(path.sep).join("/");
           const [kind, ...rest] = id.split("/");
           if (!KINDS.includes(kind) || rest.length === 0) continue;
-          items.set(id, { id, kind, group: rest.slice(0, -1).join("/"), name: prettyName(entry.name), file: full, mime: mimeOf(entry.name) });
+          items.set(id, { id, kind, group: rest.slice(0, -1).join("/"), name: prettyName(entry.name, kind), file: full, mime: mimeOf(entry.name) });
         }
       }
     };
@@ -100,7 +163,7 @@ function createSoundLibrary({ folder, builtin = "", packs = "", maxFiles = MAX_F
           if (items.size >= maxFiles) break;
           const [kind, ...rest] = entry.split("/");
           if (!KINDS.includes(kind) || rest.length < 1 || !mimeOf(entry) || !info.size) continue;
-          items.set(entry, { id: entry, kind, group: rest.slice(0, -1).join("/"), name: prettyName(entry), pack: pack.file, entry, size: info.size, mime: mimeOf(entry) });
+          items.set(entry, { id: entry, kind, group: rest.slice(0, -1).join("/"), name: prettyName(entry, kind), pack: pack.file, entry, size: info.size, mime: mimeOf(entry) });
         }
       }
     }
@@ -201,7 +264,7 @@ function createSoundLibrary({ folder, builtin = "", packs = "", maxFiles = MAX_F
       fs.writeFileSync(path.join(dir, target), data);
       index = null;
       const id = [kind, ...parts, target].join("/");
-      return { id, kind, group: parts.join("/"), name: prettyName(target) };
+      return { id, kind, group: parts.join("/"), name: prettyName(target, kind) };
     },
     // A module's sound kept in the library for good (a book made active, a map bundle opened): the
     // same file already there (its name and size in that folder) is not added twice.
@@ -212,7 +275,7 @@ function createSoundLibrary({ folder, builtin = "", packs = "", maxFiles = MAX_F
       const safe = path.basename(String(name)).replace(/[^\w .()&'-]+/g, "_");
       const there = path.join(folder, kind, ...parts, safe);
       try {
-        if (fs.existsSync(there) && fs.statSync(there).size === data.length) return { id: [kind, ...parts, safe].join("/"), kind, group: parts.join("/"), name: prettyName(safe), kept: true };
+        if (fs.existsSync(there) && fs.statSync(there).size === data.length) return { id: [kind, ...parts, safe].join("/"), kind, group: parts.join("/"), name: prettyName(safe, kind), kept: true };
       } catch {
         /* added below */
       }

@@ -8,7 +8,7 @@ with no `Hit` sounds falls back to any melee hit). How to make, encode, build, i
 [skills/sound-pack/SKILL.md](../skills/sound-pack/SKILL.md). Ask the app what is still empty with
 `kraken_sound` action `folders`.
 
-361 folders (sound triggers version 3). Sounds: .mp3, .ogg, .wav, .m4a, .webm, .flac or .opus.
+373 folders (sound triggers version 3). Sounds: .mp3, .ogg, .wav, .m4a, .webm, .flac or .opus.
 Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 seconds or more, seamless.
 
 ## Shipped with the app (the table's own)
@@ -63,6 +63,10 @@ Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 second
 | `sfx/Weapons/Dagger/Crit` | a devastating critical hit with a small dagger, a brutal crunching impact with a heavy ringing clang | attack (crit): Dagger | 5 |
 | `sfx/Weapons/Dagger/Fumble` | a clumsy fumble with a small dagger, the weapon slipping from the hand and clattering onto stone | attack (fumble): Dagger | 5 |
 | `sfx/Weapons/Dagger/Hit` | a small dagger striking an armoured opponent, a solid impact of steel on armour and flesh | damage: Dagger | 5 |
+| `sfx/Weapons/Firearm/Attack` | a sci-fi firearm pistol firing a single bright energy bolt | attack: Firearm | 5 |
+| `sfx/Weapons/Firearm/Crit` | a sci-fi firearm firing a fully charged overpowered shot that explodes on impact | attack (crit): Firearm | 5 |
+| `sfx/Weapons/Firearm/Fumble` | a sci-fi firearm misfiring, the energy cell sputtering and fizzling out with a sad electronic whine | attack (fumble): Firearm | 5 |
+| `sfx/Weapons/Firearm/Hit` | a sci-fi firearm bolt striking its target, a sizzling burst with crackling sparks | damage: Firearm | 5 |
 | `sfx/Weapons/Flail/Attack` | a spiked chain flail swung hard, a fast whoosh through the air | attack: Flail | 5 |
 | `sfx/Weapons/Flail/Crit` | a devastating critical hit with a spiked chain flail, a brutal crunching impact with a heavy ringing clang | attack (crit): Flail | 5 |
 | `sfx/Weapons/Flail/Fumble` | a clumsy fumble with a spiked chain flail, the weapon slipping from the hand and clattering onto stone | attack (fumble): Flail | 5 |
@@ -326,6 +330,14 @@ Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 second
 | `sfx/Effects/Magic/Portal` | a magical portal swirling open | the GM, or a quick slot | 5 |
 | `sfx/Effects/Magic/Teleport` | a magical teleport whoosh | the GM, or a quick slot | 5 |
 | `sfx/Effects/Resist` | a magical shield flaring and repelling a spell | the GM, or a quick slot | 5 |
+| `sfx/Effects/Sci-Fi/Airlock/Close` |  | text: Airlock closing | 5 |
+| `sfx/Effects/Sci-Fi/Airlock/Open` |  | text: Airlock opening | 5 |
+| `sfx/Effects/Sci-Fi/Alarms/Emergency` |  | text: Ship emergency alert | 5 |
+| `sfx/Effects/Sci-Fi/Alarms/Hull Breach` |  | text: Hull breach alarm | 5 |
+| `sfx/Effects/Sci-Fi/Blast Doors` |  | text: Bulkhead blast door | 5 |
+| `sfx/Effects/Sci-Fi/Docking` |  | text: Docking clamps | 5 |
+| `sfx/Effects/Sci-Fi/Jump Drive` |  | text: Jump drive activation | 5 |
+| `sfx/Effects/Sci-Fi/Ship Combat` |  | text: Ship hull impact | 5 |
 | `sfx/Effects/Scream` | a terrified scream in the distance | the GM, or a quick slot | 5 |
 | `sfx/Effects/Secret Door` | a hidden stone wall sliding open with grinding | the GM, or a quick slot | 5 |
 | `sfx/Effects/Splash` | something heavy falling into deep water, a big splash | the GM, or a quick slot | 5 |
@@ -411,8 +423,8 @@ Weapon and impact sounds: 1 to 3 seconds, no voices. Loops (ambience): 20 second
 | `oneshots/Merchant` | a voice: "You drive a hard bargain." | the GM, or a quick slot | 5 |
 | `oneshots/Old Wizard` | a voice: "Leave me to my studies." | the GM, or a quick slot | 5 |
 | `oneshots/Orc` | a voice: "Grrraagh!" | the GM, or a quick slot | 5 |
-| `oneshots/Party` | a voice: "On my mark." | the GM, or a quick slot | 5 |
+| `oneshots/Party` | a voice: "On my mark..." | the GM, or a quick slot | 5 |
 | `oneshots/Priest` | a voice: "Rest here, and be healed." | the GM, or a quick slot | 5 |
 | `oneshots/Sorceress` | a voice: "Come closer, little ones." | the GM, or a quick slot | 5 |
-| `oneshots/Townsfolk` | a voice: "Thank you, kind heroes." | the GM, or a quick slot | 5 |
+| `oneshots/Townsfolk` | a voice: "Thank you, kind heroes!" | the GM, or a quick slot | 5 |
 | `oneshots/Villain` | a voice: "This isn't over!" | the GM, or a quick slot | 5 |
