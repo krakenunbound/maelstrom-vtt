@@ -5,7 +5,7 @@
 // advancement purely in JSON — zero Maelstrom engine code changes required.
 
 import { deletePath, evalExpr, getPath, interpolate, parseExpr, setPath, toBool, toNum } from "./expr.mjs";
-import { computePfrpgBuild, parseCostGp, PF1_SKILLS } from "../pfrpg/rules.mjs";
+import { computePfrpgBuild, parseCostGp, PF1_SKILLS, pf1AdjustAttacks } from "../pfrpg/rules.mjs";
 
 const slug = (/** @type {unknown} */ v) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 const text = (/** @type {unknown} */ v) => (typeof v === "string" ? v.trim() : "");
@@ -616,6 +616,9 @@ export function deriveCustom(input, lib) {
       setPath(data, step.set, evalExpr(step.expr, makeCtx()));
     }
   }
+
+  // Pathfinder 1E weapon proficiencies (-4 non-proficiency), ranged DEX, Weapon Finesse, Focus/Spec.
+  if (game.id === "pfrpg") pf1AdjustAttacks(data);
 
   return data;
 }

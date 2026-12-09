@@ -221,6 +221,117 @@ export function weaponKind(item) {
 
 const hasFeat = (data, name) => (Array.isArray(data.feats) ? data.feats : []).some((feat) => String(feat).toLowerCase().startsWith(name.toLowerCase()));
 
+// Normalize a 3.5E weapon name so FG/SRD comma inversions ("Sword, bastard", "Crossbow, light",
+// "Longsword +1", "Masterwork short sword") match class/race/feat proficiency entries cleanly.
+function normWeaponName(raw) {
+  let s = String(raw ?? "").toLowerCase().trim();
+  s = s.replace(/\([^)]*\)/g, " ").replace(/^[+-]\d+\s+/, "").replace(/\s+[+-]\d+$/, "").replace(/\b(masterwork|mwk|mithral|adamantine|cold iron|alchemical silver|silver)\b/g, " ");
+  if (s.includes(",")) {
+    const parts = s.split(",").map((p) => p.trim()).filter(Boolean);
+    if (parts.length === 2) s = `${parts[1]} ${parts[0]}`;
+  }
+  s = s.replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (s === "shortsword") return "short sword";
+  if (s === "short bow") return "shortbow";
+  if (s === "long bow") return "longbow";
+  if (s === "composite short bow") return "composite shortbow";
+  if (s === "composite long bow") return "composite longbow";
+  if (s === "hand axe") return "handaxe";
+  if (s === "battle axe") return "battleaxe";
+  if (s === "great axe") return "greataxe";
+  if (s === "great sword") return "greatsword";
+  if (s === "war hammer") return "warhammer";
+  return s;
+}
+
+const CLASS_WEAPONS_35 = {
+  barbarian: { simple: true, martial: true },
+  fighter: { simple: true, martial: true },
+  paladin: { simple: true, martial: true },
+  ranger: { simple: true, martial: true },
+  cleric: { simple: true },
+  sorcerer: { simple: true },
+  warlock: { simple: true },
+  bard: { simple: true, list: ["longsword", "rapier", "sap", "short sword", "shortbow", "whip"] },
+  rogue: { simple: true, list: ["hand crossbow", "rapier", "sap", "shortbow", "short sword"] },
+  druid: { list: ["club", "dagger", "dart", "quarterstaff", "scimitar", "sickle", "shortspear", "sling", "spear"] },
+  monk: { list: ["club", "light crossbow", "heavy crossbow", "dagger", "handaxe", "javelin", "kama", "nunchaku", "quarterstaff", "sai", "shuriken", "siangham", "sling"] },
+  wizard: { list: ["club", "dagger", "heavy crossbow", "light crossbow", "quarterstaff"] },
+  mesmer: { simple: true, list: ["rapier", "short sword", "sap", "shortbow", "whip", "hand crossbow"] },
+  necromancer: { list: ["club", "dagger", "heavy crossbow", "light crossbow", "quarterstaff"] },
+};
+const RACE_WEAPONS_35 = {
+  elf: ["longsword", "rapier", "longbow", "composite longbow", "shortbow", "composite shortbow"],
+  drow: ["hand crossbow", "rapier", "short sword"],
+};
+const RACE_MARTIAL_35 = {
+  dwarf: ["dwarven waraxe", "dwarven urgrosh"],
+  gnome: ["gnome hooked hammer"],
+};
+const SIMPLE_WEAPONS_35 = new Set(["gauntlet", "unarmed strike", "dagger", "punching dagger", "spiked gauntlet", "light mace", "sickle", "club", "heavy mace", "morningstar", "shortspear", "longspear", "quarterstaff", "spear", "heavy crossbow", "light crossbow", "dart", "javelin", "sling"]);
+const MARTIAL_WEAPONS_35 = new Set(["throwing axe", "light hammer", "handaxe", "kukri", "light pick", "sap", "light shield", "spiked armor", "light spiked shield", "short sword", "battleaxe", "flail", "longsword", "heavy pick", "rapier", "scimitar", "heavy shield", "heavy spiked shield", "trident", "warhammer", "falchion", "glaive", "greataxe", "greatclub", "heavy flail", "greatsword", "guisarme", "halberd", "lance", "ranseur", "scythe", "longbow", "composite longbow", "shortbow", "composite shortbow"]);
+const EXOTIC_WEAPONS_35 = new Set(["kama", "nunchaku", "sai", "siangham", "bastard sword", "dwarven waraxe", "whip", "orc double axe", "spiked chain", "dire flail", "gnome hooked hammer", "two bladed sword", "dwarven urgrosh", "bolas", "hand crossbow", "repeating heavy crossbow", "repeating light crossbow", "net", "shuriken"]);
+
+export function weaponCategory35(item) {
+  const meta = `${item?.subtype ?? ""} ${item?.properties ?? ""} ${item?.category ?? ""} ${item?.proficiency ?? ""}`.toLowerCase();
+  if (/\bexotic\b/.test(meta)) return "exotic";
+  if (/\bmartial\b/.test(meta)) return "martial";
+  if (/\bsimple\b|\bunarmed\b/.test(meta)) return "simple";
+  const name = normWeaponName(item?.name);
+  if (EXOTIC_WEAPONS_35.has(name)) return "exotic";
+  if (MARTIAL_WEAPONS_35.has(name)) return "martial";
+  if (SIMPLE_WEAPONS_35.has(name)) return "simple";
+  return "";
+}
+
+// D&D 3.5E weapon proficiency: checks class, race, and proficiency feats; non-proficient attacks take -4.
+export function proficientWithWeapon(data, item) {
+  if (item?.proficient === true || item?.proficient === 1 || item?.prof === 1) return true;
+  if (item?.proficient === false || item?.proficient === 0 || item?.prof === 0) return false;
+  const classes = Array.isArray(data?.classes) ? data.classes : [];
+  if (classes.length === 0) return true;
+  const name = normWeaponName(item?.name);
+  if (!name || name === "unarmed strike" || name === "gauntlet") return true;
+  let category = weaponCategory35(item);
+  if (!category) return true;
+
+  let simple = false;
+  let martial = false;
+  const weapons = new Set();
+  let unknownClass = false;
+  for (const cls of classes) {
+    const key = classKey(cls?.name);
+    const entry = CLASS_WEAPONS_35[key];
+    if (!entry) {
+      unknownClass = true;
+      continue;
+    }
+    if (entry.simple) simple = true;
+    if (entry.martial) martial = true;
+    for (const w of entry.list ?? []) weapons.add(normWeaponName(w));
+  }
+  const raceRaw = String(data?.race ?? "").toLowerCase();
+  for (const [rKey, list] of Object.entries(RACE_WEAPONS_35)) {
+    if (raceRaw.includes(rKey)) for (const w of list) weapons.add(normWeaponName(w));
+  }
+  for (const [rKey, list] of Object.entries(RACE_MARTIAL_35)) {
+    if (raceRaw.includes(rKey) && list.map(normWeaponName).includes(name)) category = "martial";
+  }
+  for (const feat of Array.isArray(data?.feats) ? data.feats : []) {
+    const s = String(feat ?? "").toLowerCase();
+    if (s.startsWith("simple weapon proficiency")) simple = true;
+    const m = /^(?:martial|exotic) weapon proficiency\s*\(([^)]+)\)/.exec(s);
+    if (m) {
+      const target = normWeaponName(m[1]);
+      if (target) weapons.add(target);
+    }
+  }
+  if (weapons.has(name)) return true;
+  if (category === "simple" && (simple || unknownClass)) return true;
+  if (category === "martial" && (martial || unknownClass)) return true;
+  return false;
+}
+
 // Armor Class: the total, touch and flat-footed, with each part.
 export function armorClass(data) {
   const dex = num(data.abilities?.dexterity?.bonus, 0);
@@ -276,7 +387,9 @@ export function weaponAttack(data, item) {
   const ability = kind.ranged ? dex : finesse ? dex : str;
   const focus = hasFeat(data, `Weapon Focus (${item.name}`) ? 1 : 0;
   const enhancement = num(item.bonus, 0);
-  const first = num(data.bab, 0) + ability + size + focus + enhancement;
+  const proficient = proficientWithWeapon(data, item);
+  const nonProf = proficient ? 0 : -4;
+  const first = num(data.bab, 0) + ability + size + focus + enhancement + nonProf;
   const bonuses = iteratives(num(data.bab, 0)).map((bab) => bab - num(data.bab, 0) + first);
   // Strength to damage: a bonus x1.5 two-handed (a penalty as it is); a bow its penalty only (a composite
   // bow its bonus too, to its rating); a crossbow none; a sling and thrown weapons all of it.
@@ -291,6 +404,7 @@ export function weaponAttack(data, item) {
     type: kind.ranged ? "ranged" : "melee",
     dmgtype: String(item.damagetype ?? ""),
     range: num(item.range, 0),
+    proficient,
   };
 }
 

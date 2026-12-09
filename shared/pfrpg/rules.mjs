@@ -446,3 +446,190 @@ export function spellMatchesClass(spellRecord, className, maxSpellLevel) {
   }
   return null;
 }
+
+// --- Pathfinder 1E Weapon Proficiencies & Attack Adjustments (-4 non-proficiency) ---
+function normPf1Weapon(raw) {
+  let s = String(raw ?? "").toLowerCase().trim();
+  s = s.replace(/\([^)]*\)/g, " ").replace(/^[+-]\d+\s+/, "").replace(/\s+[+-]\d+$/, "").replace(/\b(masterwork|mwk|mithral|adamantine|cold iron|alchemical silver|silver)\b/g, " ");
+  if (s.includes(",")) {
+    const parts = s.split(",").map((p) => p.trim()).filter(Boolean);
+    if (parts.length === 2) s = `${parts[1]} ${parts[0]}`;
+  }
+  s = s.replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (s === "shortsword") return "short sword";
+  if (s === "short bow") return "shortbow";
+  if (s === "long bow") return "longbow";
+  if (s === "composite short bow") return "composite shortbow";
+  if (s === "composite long bow") return "composite longbow";
+  if (s === "hand axe") return "handaxe";
+  if (s === "battle axe") return "battleaxe";
+  if (s === "great axe") return "greataxe";
+  if (s === "great sword") return "greatsword";
+  if (s === "war hammer") return "warhammer";
+  return s;
+}
+
+const PF1_SIMPLE = new Set(["gauntlet", "unarmed strike", "dagger", "punching dagger", "spiked gauntlet", "light mace", "sickle", "club", "heavy mace", "morningstar", "shortspear", "longspear", "quarterstaff", "spear", "blowgun", "heavy crossbow", "light crossbow", "dart", "javelin", "sling"]);
+const PF1_MARTIAL = new Set(["throwing axe", "light hammer", "handaxe", "kukri", "light pick", "sap", "light shield", "spiked armor", "light spiked shield", "starknife", "short sword", "battleaxe", "flail", "longsword", "heavy pick", "rapier", "scimitar", "heavy shield", "heavy spiked shield", "trident", "warhammer", "falchion", "glaive", "greataxe", "greatclub", "heavy flail", "greatsword", "guisarme", "halberd", "lance", "ranseur", "scythe", "longbow", "composite longbow", "shortbow", "composite shortbow"]);
+const PF1_EXOTIC = new Set(["kama", "nunchaku", "sai", "siangham", "bastard sword", "dwarven waraxe", "whip", "orc double axe", "spiked chain", "elven curve blade", "dire flail", "gnome hooked hammer", "two bladed sword", "dwarven urgrosh", "bolas", "hand crossbow", "repeating heavy crossbow", "repeating light crossbow", "net", "shuriken", "halfling sling staff"]);
+
+const PF1_CLASS_WEAPONS = {
+  barbarian: { simple: true, martial: true },
+  fighter: { simple: true, martial: true },
+  paladin: { simple: true, martial: true },
+  ranger: { simple: true, martial: true },
+  cavalier: { simple: true, martial: true },
+  gunslinger: { simple: true, martial: true },
+  bloodrager: { simple: true, martial: true },
+  slayer: { simple: true, martial: true },
+  swashbuckler: { simple: true, martial: true },
+  brawler: { simple: true, martial: true },
+  antipaladin: { simple: true, martial: true },
+  hunter: { simple: true, martial: true },
+  samurai: { simple: true, martial: true },
+  magus: { simple: true, martial: true },
+  skald: { simple: true, martial: true },
+  warpriest: { simple: true, martial: true },
+  cleric: { simple: true },
+  sorcerer: { simple: true },
+  oracle: { simple: true },
+  alchemist: { simple: true },
+  summoner: { simple: true },
+  witch: { simple: true },
+  arcanist: { simple: true },
+  psychic: { simple: true },
+  occultist: { simple: true },
+  spiritualist: { simple: true },
+  kineticist: { simple: true },
+  medium: { simple: true },
+  mesmerist: { simple: true },
+  shaman: { simple: true },
+  bard: { simple: true, list: ["longsword", "rapier", "sap", "short sword", "shortbow", "whip"] },
+  rogue: { simple: true, list: ["hand crossbow", "rapier", "sap", "shortbow", "short sword"] },
+  investigator: { simple: true, list: ["hand crossbow", "rapier", "sap", "shortbow", "short sword", "sword cane"] },
+  inquisitor: { simple: true, list: ["hand crossbow", "longbow", "repeating light crossbow", "repeating heavy crossbow", "shortbow"] },
+  druid: { list: ["club", "dagger", "dart", "quarterstaff", "scimitar", "scythe", "sickle", "shortspear", "sling", "spear"] },
+  monk: { list: ["club", "light crossbow", "heavy crossbow", "dagger", "handaxe", "javelin", "kama", "nunchaku", "quarterstaff", "sai", "short sword", "shortspear", "shuriken", "siangham", "sling", "spear"] },
+  wizard: { list: ["club", "dagger", "heavy crossbow", "light crossbow", "quarterstaff"] },
+};
+
+const PF1_RACE_WEAPONS = {
+  elf: ["longbow", "composite longbow", "longsword", "rapier", "shortbow", "composite shortbow"],
+  drow: ["hand crossbow", "rapier", "short sword"],
+  dwarf: ["battleaxe", "heavy pick", "warhammer"],
+  "half-orc": ["greataxe", "falchion"],
+  halfling: ["sling"],
+};
+const PF1_RACE_FAMILIAR_PREFIX = {
+  elf: "elven ",
+  dwarf: "dwarven ",
+  gnome: "gnome ",
+  "half-orc": "orc ",
+  halfling: "halfling ",
+};
+
+function pf1WeaponCategory(item) {
+  const meta = `${item?.subtype ?? ""} ${item?.properties ?? ""} ${item?.category ?? ""} ${item?.proficiency ?? ""}`.toLowerCase();
+  if (/\bexotic\b/.test(meta)) return "exotic";
+  if (/\bmartial\b/.test(meta)) return "martial";
+  if (/\bsimple\b|\bunarmed\b/.test(meta)) return "simple";
+  const name = normPf1Weapon(item?.name);
+  if (PF1_EXOTIC.has(name)) return "exotic";
+  if (PF1_MARTIAL.has(name)) return "martial";
+  if (PF1_SIMPLE.has(name)) return "simple";
+  return "";
+}
+
+function pf1FeatList(data) {
+  const out = [];
+  if (Array.isArray(data?.feats)) {
+    for (const f of data.feats) out.push(typeof f === "string" ? f : String(f?.name ?? ""));
+  } else if (data?.feats && typeof data.feats === "object") {
+    for (const f of Object.values(data.feats)) out.push(typeof f === "string" ? f : String(f?.name ?? ""));
+  }
+  return out.map((s) => s.trim()).filter(Boolean);
+}
+
+/** @param {any} data @param {any} item */
+export function pf1WeaponProficient(data, item) {
+  if (item?.proficient === true || item?.proficient === 1 || item?.prof === 1) return true;
+  if (item?.proficient === false || item?.proficient === 0 || item?.prof === 0) return false;
+  const rawClass = String(data?.class ?? data?.className ?? "").trim();
+  const classNames = rawClass
+    ? rawClass.split(/[/,]/).map((s) => s.replace(/\s*\d+\s*$/, "").replace(/\s*\(unchained\)\s*/i, "").trim().toLowerCase()).filter(Boolean)
+    : Array.isArray(data?.classes)
+      ? data.classes.map((c) => String(c?.name ?? "").replace(/\s*\(unchained\)\s*/i, "").trim().toLowerCase()).filter(Boolean)
+      : [];
+  if (classNames.length === 0) return true;
+  const name = normPf1Weapon(item?.name);
+  if (!name || name === "unarmed strike" || name === "gauntlet") return true;
+  let category = pf1WeaponCategory(item);
+  if (!category) return true;
+
+  let simple = false;
+  let martial = false;
+  const weapons = new Set();
+  let unknownClass = false;
+  for (const cn of classNames) {
+    const entry = PF1_CLASS_WEAPONS[cn];
+    if (!entry) {
+      unknownClass = true;
+      continue;
+    }
+    if (entry.simple) simple = true;
+    if (entry.martial) martial = true;
+    for (const w of entry.list ?? []) weapons.add(normPf1Weapon(w));
+  }
+  const raceRaw = String(data?.race ?? "").toLowerCase();
+  for (const [rKey, list] of Object.entries(PF1_RACE_WEAPONS)) {
+    if (raceRaw.includes(rKey)) for (const w of list) weapons.add(normPf1Weapon(w));
+  }
+  for (const [rKey, prefix] of Object.entries(PF1_RACE_FAMILIAR_PREFIX)) {
+    if (raceRaw.includes(rKey) && name.startsWith(prefix)) category = "martial";
+  }
+  for (const feat of pf1FeatList(data)) {
+    const s = feat.toLowerCase();
+    if (s.startsWith("simple weapon proficiency")) simple = true;
+    if (s === "martial weapon proficiency") martial = true;
+    const m = /^(?:martial|exotic) weapon proficiency\s*\(([^)]+)\)/.exec(s);
+    if (m) {
+      const target = normPf1Weapon(m[1]);
+      if (target) weapons.add(target);
+    }
+  }
+  if (weapons.has(name)) return true;
+  if (category === "simple" && (simple || unknownClass)) return true;
+  if (category === "martial" && (martial || unknownClass)) return true;
+  return false;
+}
+
+/** Adjust PF1 derived attacks with ranged DEX, Weapon Finesse, Weapon Focus/Spec, and -4 non-proficiency penalty. */
+/** @param {any} data */
+export function pf1AdjustAttacks(data) {
+  const attacks = data?.attacks;
+  const inv = data?.inventorylist;
+  if (!attacks || typeof attacks !== "object" || !inv || typeof inv !== "object") return;
+  const str = Number(data?.abilities?.str?.bonus ?? 0) || 0;
+  const dex = Number(data?.abilities?.dex?.bonus ?? 0) || 0;
+  const bab = Number(data?.bab ?? 0) || 0;
+  const sizeMod = Number(data?.sizeMod ?? 0) || 0;
+  const feats = pf1FeatList(data).map((f) => f.toLowerCase());
+  const hasFinesse = feats.some((f) => f.startsWith("weapon finesse"));
+
+  for (const [k, atk] of Object.entries(attacks)) {
+    const item = inv[k];
+    if (!item || !atk || typeof atk !== "object") continue;
+    const sub = `${item.subtype ?? ""} ${item.properties ?? ""}`.toLowerCase();
+    const ranged = /\branged\b/.test(sub) && !/\bmelee\b/.test(sub);
+    const light = /\blight\b/.test(sub) || /\b(rapier|whip|spiked chain|elven curve blade|dagger|short sword)\b/i.test(normPf1Weapon(item.name));
+    const ability = ranged ? dex : hasFinesse && light && dex > str ? dex : str;
+    const norm = normPf1Weapon(item.name);
+    const focus = feats.some((f) => f.startsWith("weapon focus") && normPf1Weapon(f.replace(/^weapon focus\s*/, "")) === norm) ? 1 : 0;
+    const spec = feats.some((f) => f.startsWith("weapon specialization") && normPf1Weapon(f.replace(/^weapon specialization\s*/, "")) === norm) ? 2 : 0;
+    const enh = Number(item.bonus ?? 0) || 0;
+    const proficient = pf1WeaponProficient(data, item);
+    atk.proficient = proficient;
+    atk.bonus = bab + ability + sizeMod + focus + enh + (proficient ? 0 : -4);
+    atk.damageBonus = (ranged ? (/crossbow|blowgun/i.test(norm) ? 0 : /composite/i.test(norm) ? Math.min(str, Number(item.strength ?? str) || str) : Math.min(0, str)) : str) + enh + spec;
+  }
+}
