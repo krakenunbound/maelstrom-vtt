@@ -176,14 +176,19 @@ try {
   await seat.waitForSelector('[data-coin-left="9300"]');
   assert(await isDone("equipment"), "200 gp, 107 spent: 93 gp left");
   await seat.screenshot({ path: path.join(tmpdir(), "kraken-adnd2e-wizard.png") });
-  await tab("proficiencies");
-  assert((await seat.getAttribute("[data-weapon-slots]", "data-weapon-slots")) === "0/4" && (await seat.getAttribute("[data-nwp-slots]", "data-nwp-slots")) === "0/3", "a fighter's 4 weapon and 3 nonweapon slots");
+  await tab("weapons");
+  assert((await seat.getAttribute("[data-weapon-slots]", "data-weapon-slots")) === "0/4", "a fighter's 4 weapon slots");
   for (const weapon of ["Long sword", "Short bow", "Dagger", "Spear"]) await seat.check(`[aria-label="Weapon proficiency ${weapon}"]`);
+  assert(await isDone("weapons"), "every weapon slot spent: the Weapons tab done");
+  await tab("nonweapon");
+  assert((await seat.getAttribute("[data-nwp-slots]", "data-nwp-slots")) === "0/3", "a fighter's 3 nonweapon slots");
   await seat.check('[aria-label="Nonweapon proficiency Endurance"]');
   await seat.check('[aria-label="Nonweapon proficiency Survival [2]"]');
   assert(!(await seat.$('[aria-label="Nonweapon proficiency Spellcraft"]')), "a wizard's proficiency is not a fighter's");
+  assert(await isDone("nonweapon"), "every nonweapon slot spent: the Nonweapon tab done");
+  await tab("languages");
   await seat.check('[aria-label="Language Orcish"]');
-  assert(await isDone("proficiencies"), "every slot spent: the Profs tab done");
+  assert(await isDone("languages"), "extra language picked: the Languages tab done");
   await tab("commit");
   await seat.fill('[aria-label="Character name"]', "Brannoc");
   // The player rolls the details (the race's tables, on the host's dice).

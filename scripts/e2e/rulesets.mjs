@@ -307,10 +307,10 @@ async function wizard2e(ctx, { race, cls, name, gear }) {
   await seat.click('[data-alignment="Lawful Good"]');
   await tab("equipment");
   await buy(ctx, gear);
-  await tab("proficiencies");
-  for (const kind of ["Weapon proficiency", "Nonweapon proficiency"]) {
+  for (const [tabName, kind] of [["weapons", "Weapon proficiency"], ["nonweapon", "Nonweapon proficiency"], ["languages", "Language"]]) {
+    await tab(tabName);
     for (let guard = 0; guard < 12; guard++) {
-      if ((await seat.getAttribute('[data-wizard-tab="proficiencies"]', "data-done")) === "1") break;
+      if ((await seat.getAttribute(`[data-wizard-tab="${tabName}"]`, "data-done")) === "1") break;
       const boxes = seat.locator(`input[aria-label^="${kind} "]:not(:checked):not([disabled])`);
       if (!(await boxes.count())) break;
       await boxes.first().click();

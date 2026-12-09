@@ -14,14 +14,16 @@ import { GM } from "../ui/gmTitle";
 // multi-class for demihumans, dual-class for humans), Kit (the books' kits
 // for this race and class, or none), Alignment (the class's), Equipment
 // (starting wealth by class group, a shop of what the class may use),
-// Profs (weapon slots, specialization, languages, nonweapon slots), Spells
-// (a caster's picks per spell level), Commit (name and details, then the
-// host builds the sheet). Every roll is the host's, in the chat.
+// Equipment (starting wealth by class group, a shop of what the class may use),
+// Weapons (weapon slots & specialization), Nonweapon (nonweapon proficiency slots),
+// Languages (racial & Intelligence bonus languages), Spells (a caster's picks
+// per spell level), Commit (name and details, then the host builds the sheet).
+// Every roll is the host's, in the chat.
 
 type Row = Record<string, unknown>;
-const PAGES = ["abilities", "race", "class", "kit", "alignment", "equipment", "proficiencies", "spells", "commit"] as const;
+const PAGES = ["abilities", "race", "class", "kit", "alignment", "equipment", "weapons", "nonweapon", "languages", "spells", "commit"] as const;
 type Page = (typeof PAGES)[number];
-const PAGE_LABEL: Record<Page, string> = { abilities: "Abilities", race: "Race", class: "Class", kit: "Kit", alignment: "Alignment", equipment: "Equipment", proficiencies: "Profs", spells: "Spells", commit: "Commit" };
+const PAGE_LABEL: Record<Page, string> = { abilities: "Abilities", race: "Race", class: "Class", kit: "Kit", alignment: "Alignment", equipment: "Equipment", weapons: "Weapons", nonweapon: "Nonweapon", languages: "Languages", spells: "Spells", commit: "Commit" };
 const SHORT: Record<string, string> = { strength: "STR", dexterity: "DEX", constitution: "CON", intelligence: "INT", wisdom: "WIS", charisma: "CHA" };
 const titled = (word: string) => (word ? word[0].toUpperCase() + word.slice(1) : word);
 const num = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -40,7 +42,9 @@ const LORE: Record<Page, string> = {
   kit: "A kit from your books, for your race and class, or No Kit.",
   alignment: "Choose your alignment: your class may limit it.",
   equipment: "Roll your starting wealth (by your class group) and buy your gear: the shop lists what your class may use and you can still afford.",
-  proficiencies: "Spend your weapon and nonweapon proficiency slots, and pick the languages your Intelligence allows.",
+  weapons: "Spend your weapon proficiency slots (single-class fighters may specialize in a weapon).",
+  nonweapon: "Spend your nonweapon proficiency slots from the General and class proficiency groups.",
+  languages: "Review your racial languages and choose any extra languages your Intelligence allows.",
   spells: "Choose the spells you start with: as many of each spell level as your class and level give.",
   commit: "Name your character and fill in the details (each can be rolled), then create the character.",
 };
@@ -80,7 +84,7 @@ function Lore({ session, title, top, below, image, args }: { session: Session; t
   );
 }
 // Each page's art, faint behind it (the extension's graphics).
-const PAGE_ART: Record<string, string> = { abilities: "abilities_art.png", race: "race_art.png", class: "class_art.png", kit: "kit_art.png", alignment: "alignment_art.png", equipment: "equipment_art.png", proficiencies: "proficiencies_art.png", spells: "class_art.png", commit: "commit_art.png" };
+const PAGE_ART: Record<string, string> = { abilities: "abilities_art.png", race: "race_art.png", class: "class_art.png", kit: "kit_art.png", alignment: "alignment_art.png", equipment: "equipment_art.png", weapons: "proficiencies_art.png", nonweapon: "proficiencies_art.png", languages: "proficiencies_art.png", spells: "class_art.png", commit: "commit_art.png" };
 
 type Kit = { name: string; book: string; data: Row };
 type CartRow = { name: string; cp: number; count: number };
@@ -389,13 +393,15 @@ export function Wizard2e({ session, onDone }: { session: Session; onDone: (id: s
     kit: Boolean(cls) && kitChosen,
     alignment: Boolean(alignment),
     equipment: gold !== null,
-    proficiencies: Boolean(cls) && weaponsUsed >= weaponSlots && nwpUsed >= nwpSlots,
+    weapons: Boolean(cls) && weaponsUsed >= weaponSlots,
+    nonweapon: Boolean(cls) && nwpUsed >= nwpSlots,
+    languages: Boolean(race) && (languageCount <= 0 || languages.length >= languageCount),
     spells: spellsDone,
     commit: allRolled && Boolean(race) && Boolean(cls) && Boolean(alignment),
   };
   const pages = PAGES.filter((item) => item !== "spells" || !cls || anySpells);
   useEffect(() => {
-    if (page === "spells" && cls && !anySpells) setPage("proficiencies");
+    if (page === "spells" && cls && !anySpells) setPage("languages");
   }, [page, cls, anySpells]);
   const warnings = [
     ...(allRolled ? [] : ["Roll all six ability scores."]),
@@ -982,9 +988,9 @@ export function Wizard2e({ session, onDone }: { session: Session; onDone: (id: s
               )
             ) : null}
 
-            {page === "proficiencies" ? (
+            {page === "weapons" ? (
               !cls ? (
-                needClass("your weapon and nonweapon proficiency slots")
+                needClass("your weapon proficiency slots")
               ) : (
                 <>
                   <Plate>Weapon Proficiencies</Plate>
@@ -1011,20 +1017,15 @@ export function Wizard2e({ session, onDone }: { session: Session; onDone: (id: s
                       </div>
                     ))}
                   </div>
-                  <Plate>Languages</Plate>
-                  <div className="ccw-panel">
-                    <p>Known (racial): {known.join(", ")}</p>
-                    <p>
-                      Extra languages (Intelligence): {languages.length} / {languageCount}
-                    </p>
-                    <div className="ccw-row">
-                      {(W.languageCatalog(race) as string[]).map((item) => (
-                        <label key={item}>
-                          <input type="checkbox" checked={languages.includes(item)} aria-label={`Language ${item}`} disabled={!languages.includes(item) && languages.length >= languageCount} onChange={() => toggleLanguage(item)} /> {item}
-                        </label>
-                      ))}
-                    </div>
-                  </div>
+                </>
+              )
+            ) : null}
+
+            {page === "nonweapon" ? (
+              !cls ? (
+                needClass("your nonweapon proficiency slots")
+              ) : (
+                <>
                   <Plate>Nonweapon Proficiencies</Plate>
                   <div className="ccw-panel">
                     <p data-nwp-slots={`${nwpUsed}/${nwpSlots}`}>
@@ -1040,6 +1041,29 @@ export function Wizard2e({ session, onDone }: { session: Session; onDone: (id: s
                         {reading === item.name && item.data ? <p className="ccw-reading">{plain(item.data.text) || "No text."}</p> : null}
                       </div>
                     ))}
+                  </div>
+                </>
+              )
+            ) : null}
+
+            {page === "languages" ? (
+              !race ? (
+                <p className="ccw-panel">Choose a race first so the wizard knows your starting languages.</p>
+              ) : (
+                <>
+                  <Plate>Languages</Plate>
+                  <div className="ccw-panel">
+                    <p>Known (racial): {known.join(", ")}</p>
+                    <p>
+                      Extra languages (Intelligence): {languages.length} / {languageCount}
+                    </p>
+                    <div className="ccw-row">
+                      {(W.languageCatalog(race) as string[]).map((item) => (
+                        <label key={item}>
+                          <input type="checkbox" checked={languages.includes(item)} aria-label={`Language ${item}`} disabled={!languages.includes(item) && languages.length >= languageCount} onChange={() => toggleLanguage(item)} /> {item}
+                        </label>
+                      ))}
+                    </div>
                   </div>
                 </>
               )
