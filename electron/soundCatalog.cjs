@@ -207,14 +207,14 @@ const EFFECTS = [
 // The generator speaks them with an ElevenLabs voice that fits.
 const VOICES = [
   ["Guard", "male middle aged gruff", ["Halt! Who goes there?", "State your business.", "Move along.", "The gate is closed at sundown.", "You there! Stop!", "Guards! To me!", "Alright, you may pass."]],
-  ["Innkeeper", "male middle aged warm", ["Welcome, travellers! Come in out of the cold.", "What'll it be?", "Room and board is two silver a night.", "Ale's fresh today.", "No fighting in my tavern!", "Safe travels, friends."]],
+  ["Innkeeper", "male middle aged warm", ["Welcome, travellers! Come in out of the cold.", "What'll it be?", "Room and board is two silver pieces a night.", "The ale is fresh today.", "No fighting in my tavern!", "Safe travels, friends."]],
   ["Barmaid", "female young friendly", ["What can I get you, love?", "Coming right up!", "Another round?", "You lot look like trouble.", "Mind your hands."]],
-  ["Merchant", "male middle aged smooth", ["Finest wares in the land!", "For you, a special price.", "That's my final offer.", "No refunds!", "A pleasure doing business.", "You drive a hard bargain."]],
+  ["Merchant", "male middle aged smooth", ["Finest wares in the land!", "For you, a special price.", "That's my final offer.", "No refunds!", "A pleasure doing business with you.", "You drive a hard bargain."]],
   ["Old Wizard", "male old wise", ["I have been expecting you.", "Magic always has a price.", "The answer lies within the old ruins.", "Be careful what you wish for.", "Hmm. Interesting.", "Leave me to my studies."]],
   ["Villain", "male deep menacing", ["You fools! You're too late!", "Kneel before me.", "You'll regret crossing me.", "Destroy them!", "Is that the best you can do?", "This isn't over!"]],
   ["Sorceress", "female sinister", ["How delightful. Visitors.", "Your souls will make fine trinkets.", "Did you really think you could stop me?", "Come closer, little ones."]],
   ["Goblin", "male high pitched raspy", ["Shinies! Give us the shinies!", "Kill them! Kill them!", "Run away! Run away!", "Hee hee hee!", "Mine! All mine!"]],
-  ["Orc", "male deep gravelly", ["Smash them!", "For the warchief!", "You die now!", "Weak little humans.", "Grrraagh!"]],
+  ["Orc", "male deep gravelly", ["Smash them!", "For the warchief!", "You die now!", "Weak little things you are.", "Grrraagh!"]],
   ["Townsfolk", "female nervous", ["Help! Somebody help!", "Thank the gods you're here!", "Monsters! In the woods!", "Please, save my child!", "Thank you, kind heroes."]],
   ["Priest", "male old calm", ["May the light protect you.", "Go in peace.", "The gods have blessed this place.", "Rest here, and be healed."]],
   ["Party", "male young confident", ["Yes.", "No.", "I can do that.", "Bye.", "Follow me!", "Watch out!", "Fall back!", "We've got company.", "Did you hear that?", "Let's get out of here!", "I need healing!", "On my mark."]],
