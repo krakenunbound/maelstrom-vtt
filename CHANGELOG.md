@@ -4,6 +4,16 @@ What changed in each release of Maelstrom VTT (called Kraken VTT until alpha.92)
 [Releases](https://github.com/krakenunbound/maelstrom-vtt/releases) page. The
 full log of the work is in [PLAN.md](PLAN.md).
 
+## 1.3.3: Color-Coded Combat Rolls, Weapon Grip & Drop, Dedicated Sidebar Hubs & System Performance Monitor
+
+Major tabletop UX upgrade across character sheets, the top-right sidebar, and system diagnostics:
+
+- **Color-Coded & Icon-Badged Roll Buttons Across All Rulesets (`Parts.tsx`, `SpellCasts.tsx`, `desktop.css`):** Roll buttons now have semantic colors, inline icons, and aligned column headers (`GRIP | WEAPON | INIT | ATTACK | DAMAGE`) tuned for both dark and Parchment/light themes — mustard-amber Initiative (`⚡`), crimson Attack (`⚔`), burnt-ember Damage (`✴`), sapphire Saving Throws, arcane-violet Spell Casts, and emerald Skills.
+- **On-Sheet Weapon Grip (`1H` / `2H` / `Off`) & 1-Click `Drop` / `Pick up` (`FieldView.tsx`, `cnc.tsx`, rulesets):** Cycle weapon grip directly on the Combat tab with live combat math across AD&D 2E (Bastard Sword 1H/2H dice & speed), D&D 3.5E & Pathfinder 1E (`1×`/`1.5×`/`0.5×` STR scaling), D&D 5E / Descending Darkness, Castles & Crusades, and Basic Fantasy, plus 1-click Drop (dims weapon and disables rolls) and Pick up.
+- **Reorganized Top-Right Sidebar & Dedicated Dice, Sound & System Hubs (`Desktop.tsx`, `Settings.tsx`, `SoundWindow.tsx`, `SystemWindow.tsx`):** Placed **Combat Tracker** and **Party Sheet** side by side; added dedicated top-right **Dice** (`d20`), **Sound** (`music`, now including Turn & Whisper Alert Chimes), and **System** (`activity`) buttons consolidating Folders & Content, Save & Backups, and Logs & Info.
+- **Zero-Overhead System Performance Monitor (`SystemWindow.tsx`, `electron/main.cjs`):** Live CPU, System RAM, Maelstrom Memory, NVIDIA GPU % / Temp / VRAM, and FPS cards with sparklines — samples only while the Performance tab is open (`0%` overhead when closed).
+- **High-Contrast Error & Info Toasts (`desktop.css`):** Fixed unreadable dark-on-dark error toasts on Dry Parchment and light themes (such as rolling initiative before joining the combat tracker).
+
 ## 1.3.2: Cursor-Safe Tooltips, Sound Refresh & Voice Polish, AD&D 2E Tabs & 3.5E/PF1 Weapon Proficiency
 
 Quality-of-life, ruleset, and audio fixes across the tabletop:
