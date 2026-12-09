@@ -5623,6 +5623,8 @@ label.set-row { cursor: pointer; }
   opacity: 0.85;
 }
 .sys-meta b { font-weight: 600; opacity: 0.75; }
+.sys-meta a { color: var(--brass, #d6aa5c); text-decoration: underline; text-underline-offset: 2px; }
+.sys-meta a:hover { filter: brightness(1.18); }
 
 /* Light / Parchment theme overrides for System Monitor */
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .sys-perf-bar {
@@ -5639,4 +5641,50 @@ label.set-row { cursor: pointer; }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .sys-meta {
   background: rgba(92, 66, 32, 0.05);
   border-color: rgba(112, 82, 42, 0.18);
+}
+
+/* Built-in Guides & Help cards + Book Reader code blocks */
+.sys-guides { display: flex; flex-direction: column; gap: 12px; }
+.sys-guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.sys-guide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.sys-guide-head { display: flex; align-items: flex-start; gap: 10px; }
+.sys-guide-head > svg { flex-shrink: 0; margin-top: 2px; color: var(--brass, #d6aa5c); }
+.sys-guide-head b { display: block; font-size: 13.5px; line-height: 1.25; }
+.sys-guide-head small { display: block; font-size: 11px; opacity: 0.72; margin-top: 2px; }
+.sys-guide-card p { margin: 0; font-size: 12px; line-height: 1.5; opacity: 0.88; flex: 1; }
+.sys-guide-card button { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .sys-guide-card {
+  background: rgba(255, 252, 244, 0.78);
+  border-color: rgba(112, 82, 42, 0.24);
+}
+.book-page pre {
+  margin: 0.65em 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow-x: auto;
+  font: 0.84em/1.45 ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+.book-page code {
+  font: 0.88em/1.4 ui-monospace, "Cascadia Code", Consolas, monospace;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.08em 0.32em;
+  border-radius: 4px;
+}
+.book-page pre code { background: none; padding: 0; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .book-page pre {
+  background: rgba(92, 66, 32, 0.08);
+  border-color: rgba(112, 82, 42, 0.22);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .book-page code {
+  background: rgba(92, 66, 32, 0.11);
 }

@@ -91,6 +91,18 @@ The tracker shows each game's own buttons. Some examples:
 
 See [Games](games.md) for how each one fights.
 
+## Color-coded rolls, weapon grip & dropping weapons
+
+On every character sheet's **Combat** tab (and spells/saves), roll buttons are color-coded with clear icons and aligned column headers (`GRIP | WEAPON | INIT | ATTACK | DAMAGE`):
+
+- **Initiative:** Warm amber with a lightning icon.
+- **Attack / Full Attack:** Crimson with a sword icon.
+- **Damage:** Burnt ember with an impact burst icon.
+- **Saving Throws:** Steel-sapphire with a shield icon.
+- **Spell Cast:** Arcane violet with a wand icon.
+
+Beside each weapon, click the **Grip** pill to cycle **1H → 2H → Off** with automatic ruleset math (such as Bastard Sword 1H/2H dice and weapon speed in AD&D 2E, or `1×`/`1.5×`/`0.5×` Strength damage in D&D 3.5E and Pathfinder 1E). Click the **Drop** button next to it to drop a weapon in combat (dimming the row and disabling rolls), and click **Pick up** right on the Combat tab to re-equip it.
+
 ## The party sheet's group roll
 
 On the party sheet, pick a check, save or skill, and **Roll** for everyone, or **Ask the players**: each rolls from a card in chat with their own sheet. You can roll for anyone who is away, and the card sums it up.

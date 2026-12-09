@@ -2,7 +2,7 @@ import { askConfirm, AskHost } from "./Ask";
 import { ShipsWindow } from "../ships/ShipsWindow";
 import { FoldersWindow } from "./FoldersWindow";
 import { CampaignWindow } from "./CampaignWindow";
-import { SystemWindow } from "./SystemWindow";
+import { DOC_USER_GUIDE_ID, SystemWindow } from "./SystemWindow";
 import { usePreviewed } from "./pickerPreview";
 import { BRAND } from "../../shared/brand.mjs";
 import { SessionLogWindow } from "../notes/SessionLog";
@@ -606,7 +606,15 @@ export function Desktop({
     if (session.imageShown && !gm) windows.open("images", "Pictures");
   }, [session.imageShown]);
 
-  // The agent opens, closes, pops out and docks windows as the GM's clicks do.
+  const [systemTabReq, setSystemTabReq] = useState<{ tab: "performance" | "guides"; seq: number } | null>(null);
+  const openGuides = () => {
+    if (gm) {
+      setSystemTabReq((prev) => ({ tab: "guides", seq: (prev?.seq ?? 0) + 1 }));
+      windows.open("system", "System");
+    } else {
+      windows.open("book", "Maelstrom VTT — User & GM Guide", DOC_USER_GUIDE_ID);
+    }
+  };
   const live = useRef({ windows, launchers, characters, records: session.records, mapTitle: scene ? sceneName || "Map" : "" });
   live.current = { windows, launchers, characters, records: session.records, mapTitle: scene ? sceneName || "Map" : "" };
   useEffect(
@@ -891,6 +899,16 @@ export function Desktop({
           >
             <Icon name="search" size={14} /> <kbd>Ctrl+K</kbd>
           </button>
+          <button
+            type="button"
+            className="ghost quick-search-trigger"
+            data-action="open-guides"
+            title={gm ? "Open Maelstrom VTT User Guide, DM Module Manual & Help" : "Open Maelstrom VTT User Guide"}
+            aria-label="Maelstrom Guides"
+            onClick={openGuides}
+          >
+            <Icon name="book" size={14} /> Guides
+          </button>
           {myTurn ? <span className="turn-flag">Your turn</span> : null}
           {/* The turn timer beside the flag: the time this turn has left (the GM's table option). */}
           {myTurn ? <TurnTimer timer={session.combat.timer} className="turn-timer-own" /> : null}
@@ -991,7 +1009,13 @@ export function Desktop({
               {item.kind === "combat" ? <CombatTracker session={session} /> : null}
               {item.kind === "players" ? <PlayersWindow session={session} onMenu={gm ? playerMenu.open : undefined} /> : null}
               {item.kind === "settings" ? <SettingsWindow session={session} /> : null}
-              {item.kind === "system" ? <SystemWindow session={session} /> : null}
+              {item.kind === "system" ? (
+                <SystemWindow
+                  session={session}
+                  tabRequest={systemTabReq}
+                  onOpenBook={(bookId, title) => windows.open("book", title, bookId)}
+                />
+              ) : null}
               {item.kind === "folders" && gm ? <FoldersWindow /> : null}
               {item.kind === "campaign" && gm ? <CampaignWindow campaignId={session.hostInfo?.campaignId ?? ""} leave={session.leave} /> : null}
               {item.kind === "dice" ? <DiceHubWindow session={session} /> : null}

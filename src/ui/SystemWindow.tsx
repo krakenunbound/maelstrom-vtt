@@ -6,7 +6,10 @@ import { CampaignWindow } from "./CampaignWindow";
 import { SystemDataFoldersPanel, SystemExportImportPanel, SystemGettingStartedPanel, SystemLicensesPanel } from "./Settings";
 import { GM } from "./gmTitle";
 
-type SystemTab = "performance" | "folders" | "backups" | "logs";
+type SystemTab = "performance" | "guides" | "folders" | "backups" | "logs";
+
+export const DOC_USER_GUIDE_ID = "Maelstrom VTT User and GM Guide";
+export const DOC_CREATOR_MANUAL_ID = "Maelstrom VTT Module and Creator Manual";
 
 type MetricSample = {
   ts: number;
@@ -338,12 +341,93 @@ function PerformancePanel() {
   );
 }
 
-export function SystemWindow({ session }: { session: Session }) {
+function GuidesPanel({ session, onOpenBook }: { session: Session; onOpenBook?: (id: string, title: string) => void }) {
   const gm = session.role === "dm";
-  const [tab, setTab] = useState<SystemTab>("performance");
+  const [opening, setOpening] = useState("");
+  const openManual = async (id: string, title: string) => {
+    setOpening(id);
+    try {
+      if (gm && !session.bookShelf.active.includes(id)) {
+        session.activateBook(id, true);
+      }
+      onOpenBook?.(id, title);
+    } finally {
+      setOpening("");
+    }
+  };
+  return (
+    <div className="sys-guides">
+      <p className="hint" style={{ marginTop: 0 }}>
+        Maelstrom&apos;s built-in manuals load automatically into <b>Books</b> for every ruleset, or open them right here in one click.
+      </p>
+      <div className="sys-guide-grid">
+        <div className="sys-guide-card">
+          <div className="sys-guide-head">
+            <Icon name="book" size={18} />
+            <div>
+              <b>Maelstrom VTT — User &amp; GM Guide</b>
+              <small>For GMs &amp; Players · 22 chapters</small>
+            </div>
+          </div>
+          <p>Quickstart, hosting &amp; Maelstrom Cloud, maps &amp; dynamic lighting, combat tracker, weapon grip/drop, character wizards, dice, sound, party sheet, bookkeeping, and shortcuts.</p>
+          <button type="button" className="primary" data-action="open-user-guide" disabled={opening === DOC_USER_GUIDE_ID} onClick={() => void openManual(DOC_USER_GUIDE_ID, "Maelstrom VTT — User & GM Guide")}>
+            <Icon name="book" size={14} /> {opening === DOC_USER_GUIDE_ID ? "Opening…" : "Open User & GM Guide"}
+          </button>
+        </div>
+
+        {gm ? (
+          <div className="sys-guide-card">
+            <div className="sys-guide-head">
+              <Icon name="package" size={18} />
+              <div>
+                <b>Module, Rulebook &amp; Creator Manual</b>
+                <small>GM &amp; Author Reference · 8 chapters</small>
+              </div>
+            </div>
+            <p>Step-by-step DM Manual for building &amp; exporting your own modules in-app (<b>Modules → Export</b>), editing Book pages, Map Studio, hand-authoring <code>.kpack</code> books, custom rulesets (<code>game.json</code>), and AI agent tools.</p>
+            <button type="button" className="primary" data-action="open-creator-manual" disabled={opening === DOC_CREATOR_MANUAL_ID} onClick={() => void openManual(DOC_CREATOR_MANUAL_ID, "Maelstrom VTT — Module, Rulebook & Creator Manual")}>
+              <Icon name="book" size={14} /> {opening === DOC_CREATOR_MANUAL_ID ? "Opening…" : "Open Creator Manual"}
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      {gm ? <SystemGettingStartedPanel /> : null}
+
+      <div className="sys-meta">
+        <span>
+          <b>Online Wiki:</b>{" "}
+          <a href="https://krakenunbound.github.io/maelstrom-vtt/" target="_blank" rel="noopener noreferrer">
+            krakenunbound.github.io/maelstrom-vtt
+          </a>
+        </span>
+        <span>
+          <b>DM Module Manual:</b>{" "}
+          <a href="https://krakenunbound.github.io/maelstrom-vtt/making-your-own-module.html" target="_blank" rel="noopener noreferrer">
+            Making your own module
+          </a>
+        </span>
+        <span>
+          <b>Creator Guides:</b>{" "}
+          <a href="https://krakenunbound.github.io/maelstrom-vtt/creator-guide.html" target="_blank" rel="noopener noreferrer">
+            Creator &amp; ruleset hub
+          </a>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function SystemWindow({ session, tabRequest, onOpenBook }: { session: Session; tabRequest?: { tab: SystemTab; seq: number } | null; onOpenBook?: (id: string, title: string) => void }) {
+  const gm = session.role === "dm";
+  const [tab, setTab] = useState<SystemTab>(tabRequest?.tab ?? "performance");
+  useEffect(() => {
+    if (tabRequest) setTab(tabRequest.tab);
+  }, [tabRequest]);
 
   const tabs: { id: SystemTab; label: string; gmOnly?: boolean }[] = [
     { id: "performance", label: "Performance" },
+    { id: "guides", label: "Guides & Help" },
     { id: "folders", label: "Folders & Content", gmOnly: true },
     { id: "backups", label: "Save & Backups", gmOnly: true },
     { id: "logs", label: "Logs & Info" },
@@ -362,6 +446,7 @@ export function SystemWindow({ session }: { session: Session }) {
       </div>
       <div className="settings-body">
         {active === "performance" ? <PerformancePanel /> : null}
+        {active === "guides" ? <GuidesPanel session={session} onOpenBook={onOpenBook} /> : null}
         {active === "folders" && gm ? (
           <>
             <FoldersWindow />

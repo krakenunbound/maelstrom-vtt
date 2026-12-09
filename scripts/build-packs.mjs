@@ -16,9 +16,9 @@ const packs = require("../electron/packs.cjs");
 
 const from = path.join(root, "games", "modules");
 const folder = packs.BUNDLED;
-// Preserve standalone bundled ruleset pack folders (e.g. D&D 3.5E and PFRPG SRDs)
+// Preserve standalone bundled ruleset pack folders (e.g. D&D 3.5E, PFRPG SRDs, and built-in Any docs)
 // while cleanly rebuilding every module folder from games/modules/.
-const KEEP = new Set(["D&D 3.5E", "PFRPG"]);
+const KEEP = new Set(["D&D 3.5E", "PFRPG", "Any"]);
 fs.mkdirSync(folder, { recursive: true });
 for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
   if (KEEP.has(entry.name)) continue;
@@ -29,6 +29,7 @@ for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
   const made = packs.makePack(path.join(from, entry.name), { read: readModule, describe, folder });
   console.log(`packed ${path.basename(made.file)}: ${made.records} records, ${made.pictures} pictures, ${(made.bytes / 1e6).toFixed(1)} MB (${made.ruleset})`);
 }
+await import("./build-doc-packs.mjs");
 for (const keep of KEEP) {
   const dir = path.join(folder, keep);
   if (!fs.existsSync(dir)) continue;

@@ -745,6 +745,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   const shelf = {
     active: new Set(ids(saved.books?.active)),
     shared: new Set(ids(saved.books?.shared)),
+    // Auto-loaded built-in guides the GM explicitly deactivated in this campaign.
+    dismissed: new Set(ids(saved.books?.dismissed)),
     // The reader each active book's records were read with (fgModule's converterVersion): another reader reads them again.
     readWith: saved.books?.readWith && typeof saved.books.readWith === "object" ? Object.fromEntries(Object.entries(saved.books.readWith).filter(([, value]) => typeof value === "string").slice(0, 400)) : {},
     images: Array.isArray(saved.books?.images)
@@ -804,6 +806,14 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // A player learns only the books shared with them (never which adventure the GM has loaded).
   const shelfView = (client) => ({ active: !client || client.role === "dm" ? [...shelf.active] : [...shelf.active].filter((id) => shelf.shared.has(id)), shared: [...shelf.shared].filter((id) => shelf.active.has(id)), images: shelf.images.filter((item) => seesImage(client, item)) });
   const fits = (info) => Boolean(info) && fitsRuleset(info, ruleset);
+  // Auto-load built-in documentation books (autoLoad: true) for every ruleset unless the GM deactivated them.
+  if (books) {
+    for (const item of books.list()) {
+      if (!item.autoLoad || !fits(item) || shelf.dismissed.has(item.id)) continue;
+      if (!shelf.active.has(item.id)) shelf.active.add(item.id);
+      if (item.players && !shelf.shared.has(item.id)) shelf.shared.add(item.id);
+    }
+  }
   // The GM reads the campaign's active books; a player, those the GM opened to them.
   const canRead = (client, book) => (client.role === "dm" ? fits(books?.info(book)) && shelf.active.has(books?.info(book)?.id ?? book) : shelf.active.has(book) && shelf.shared.has(book));
   // A seat's shelf: the GM's, every module that fits (with whether it is
@@ -2529,8 +2539,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (on && !shelf.active.has(info.id)) {
       const file = books?.file?.(info.id);
       if (file) await prepareModule(file);
+      shelf.dismissed.delete(info.id);
       shelf.active.add(info.id);
-      if (info.forPlayers) shelf.shared.add(info.id);
+      if (info.forPlayers || info.players) shelf.shared.add(info.id);
       bumpShelf();
       loadRecords(info);
       applyGameStores();
@@ -2541,6 +2552,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     } else if (!on) {
       shelf.active.delete(info.id);
       shelf.shared.delete(info.id);
+      if (info.autoLoad) shelf.dismissed.add(info.id);
       bumpShelf();
       for (const record of records.list({ source: info.name })) records.remove(record.id, GM_SEAT);
       applyGameStores();
@@ -6463,7 +6475,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         ...(includeRecords ? { records: records.toJSON() } : {}),
         dice: dice.toJSON(),
         sound: soundscape,
-        books: { ...shelfView(), readWith: shelf.readWith },
+        books: { ...shelfView(), readWith: shelf.readWith, dismissed: [...shelf.dismissed] },
         soundTriggers,
         torches: [...torchClocks.values()].map(({ key, lightName, totalMs, leftMs, warned }) => ({ key, lightName, totalMs, leftMs: Math.max(0, Math.round(leftMs)), warned: Boolean(warned) })),
         soundTriggersVersion: TRIGGERS_VERSION,

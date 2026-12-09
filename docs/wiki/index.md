@@ -53,10 +53,10 @@ D&D 5E and D&D 3.5E play straight out of the box from their bundled SRD books, a
 | [Joining a table (players)](players-joining.md) | [Targeting and effects](targeting-and-effects.md) | [Settings](settings.md) |
 | [Games](games.md) | [Records, books and packs](records-books-and-packs.md) | [Keyboard and mouse](keyboard-and-mouse.md) |
 | | [Story, notes and handouts](story-notes-and-handouts.md) | [AI agent tools](ai-agent-tools.md) |
-| **Creator & developer guides** | [Creator and ruleset guides](creator-guide.md) | [Building a ruleset pack](building-a-ruleset.md) |
-| | [Ruleset schema, formulas and combat API](ruleset-reference.md) | [Books, adventures and modules format](books-and-modules-guide.md) |
-| | [Dice, sound, art packs and theming](dice-sound-art-and-theming.md) | [Troubleshooting and FAQ](troubleshooting-and-faq.md) |
-| | | [Release notes](release-notes.md) |
+| **Creator & developer guides** | [Making your own module or rulebook (DM manual)](making-your-own-module.md) | [Creator and ruleset guides](creator-guide.md) |
+| | [Building a ruleset pack](building-a-ruleset.md) | [Ruleset schema, formulas and combat API](ruleset-reference.md) |
+| | [Books, adventures and modules format](books-and-modules-guide.md) | [Dice, sound, art packs and theming](dice-sound-art-and-theming.md) |
+| | [Troubleshooting and FAQ](troubleshooting-and-faq.md) | [Release notes](release-notes.md) |
 
 ## Licence
 

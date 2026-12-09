@@ -31,11 +31,11 @@ const ORDER = [
   "maps-and-scenes.md", "map-studio.md", "tokens-vision-and-lighting.md", "combat-tracker.md", "targeting-and-effects.md", "dice-and-chat.md",
   "character-sheets-and-wizards.md", "games.md", "records-books-and-packs.md", "story-notes-and-handouts.md", "bookkeeping-and-rest.md",
   "sound-and-music.md", "settings.md", "keyboard-and-mouse.md", "ai-agent-tools.md",
-  "creator-guide.md", "building-a-ruleset.md", "ruleset-reference.md", "books-and-modules-guide.md", "dice-sound-art-and-theming.md",
+  "making-your-own-module.md", "creator-guide.md", "building-a-ruleset.md", "ruleset-reference.md", "books-and-modules-guide.md", "dice-sound-art-and-theming.md",
   "troubleshooting-and-faq.md", "release-notes.md",
 ];
 const SECTION_BEFORE = {
-  "creator-guide.md": "Creator & developer guides",
+  "making-your-own-module.md": "Creator & developer guides",
   "troubleshooting-and-faq.md": "Help & releases",
 };
 const nav = [...new Set([...ORDER, ...[...pages.keys()].sort()])].filter((name) => pages.has(name));

@@ -109,6 +109,15 @@ A game's optional rules, each a switch or a choice, kept with the campaign. D&D 
 
 The folders of your Dungeondraft packs and your art packs (`.mod`). See [Map Studio](map-studio.md#the-art-it-uses).
 
+### System, Performance Monitor & Dedicated Hubs
+
+The top-right GM toolbar groups your core tools cleanly:
+
+- **Combat Tracker** and **Party Sheet** sit side by side in Row 1, followed by **Effects** and **Calendar**.
+- **Dice (`d20` icon):** Opens the dedicated **Dice & Tower** hub (`3D Dice & Packs`, `Table & Display Rules`, and `Dice Tower`).
+- **Sound (`music` icon):** Opens **Sound & Music** directly, including personal **Alert Chimes** (turn chime and whisper chime) under **Volume & Options**.
+- **System (`activity` icon):** Consolidates **Performance** (live CPU, System RAM, Maelstrom Memory, GPU % / Temp / VRAM, and FPS sparklines — samples only while open, with zero overhead when closed), **Guides & Help** (opens the built-in Maelstrom VTT manuals in one click), **Folders & Content**, **Save & Backups** (campaign snapshots plus Settings Export/Import), and **Logs & Info**.
+
 ## Your Maelstrom VTT folder
 
 Everything you add to Maelstrom lives in `Documents/Kraken VTT` (Settings > **Your Maelstrom folder** opens it), one folder for each kind of thing. (Maelstrom VTT was called Kraken VTT while it was young; the folder keeps that name for now, so nothing of yours moves.)

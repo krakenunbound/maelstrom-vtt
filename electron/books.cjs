@@ -224,7 +224,7 @@ function gameIn(file) {
 
 // What a module is, from its definition.xml (and whether it has a book); a
 // Kraken pack, from its own description.
-const DESCRIBED = 9;
+const DESCRIBED = 10;
 function describe(file) {
   if (packs.isPack(file)) {
     const manifest = packs.readManifest(file);
@@ -257,6 +257,8 @@ function describe(file) {
       ...(manifest.from?.kind === "foundry-module" && manifest.from.report ? { foundryReport: manifest.from.report } : {}),
       // Whether the players may read it, when the pack says (exported from a campaign).
       ...(typeof manifest.forPlayers === "boolean" ? { players: manifest.forPlayers } : {}),
+      // Built-in documentation books that auto-load in every ruleset unless deactivated by the GM.
+      ...(manifest.autoLoad ? { autoLoad: true } : {}),
       pack: true,
     };
   }
@@ -310,7 +312,7 @@ function packHasStory(file) {
 
 // FG's formatted text, as HTML Kraken shows: only these tags, text escaped,
 // and links turned into Kraken's own (a page, a picture, or plain text).
-const TAGS = { p: "p", b: "b", strong: "b", i: "i", em: "i", u: "u", h: "h3", list: "ul", li: "li", table: "table", tr: "tr", td: "td", th: "th", frame: "blockquote", linklist: "ul", listlink: "ul", sup: "sup", sub: "sub" };
+const TAGS = { p: "p", b: "b", strong: "b", i: "i", em: "i", u: "u", h: "h3", list: "ul", li: "li", table: "table", tr: "tr", td: "td", th: "th", frame: "blockquote", linklist: "ul", listlink: "ul", sup: "sup", sub: "sub", code: "code", pre: "pre" };
 const escape = (text) => String(text).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
 
 // A book's text that carries a superscript, subscript or line break as
