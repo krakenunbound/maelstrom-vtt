@@ -6,6 +6,7 @@
 // motion and the palette as attributes the CSS reads (data-reduce-motion,
 // data-color-safe). Code that picks colours or plays effects asks here.
 import { diceStore } from "../dice/diceStore";
+import { installSmartTooltips } from "./smartTooltip";
 
 export const TEXT_SIZE_MIN = 0.85;
 export const TEXT_SIZE_MAX = 1.5;
@@ -75,6 +76,7 @@ function apply() {
 
 if (typeof window !== "undefined") {
   apply();
+  installSmartTooltips();
   diceStore.subscribe(apply);
   window.matchMedia?.("(prefers-reduced-motion: reduce)").addEventListener?.("change", apply);
 }
