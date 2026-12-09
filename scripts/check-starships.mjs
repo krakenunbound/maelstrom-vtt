@@ -168,8 +168,42 @@ for (const ruleset of ["Traveller", "Apeira Astra"]) {
     refused = error.message;
   }
   assert(/gunner/.test(refused), `Bob is not the gunner: ${refused}`);
+  // Tactical Bubble SSD: 4-arc Shields -> Armour -> Structure -> Hull Breach, Bulkhead Seal, O2 leak, Fuel roll, Shield divert & Heat!
+  const ssdShip = await tool("kraken_starship", { action: "create", name: "ISS Bastion", design: "Free Trader" });
+  const ssdFoe = await tool("kraken_starship", { action: "create", name: "Corsair Fang", design: "Corsair" });
+  const fangGun = ssdFoe.weapons[0];
+  await tool("kraken_combat", { action: "add", recordId: ssdShip.id });
+  await tool("kraken_combat", { action: "add", recordId: ssdFoe.id });
+  view = (await tool("kraken_combat", { action: "view" })).entries;
+  const bastEntry = view.find((e) => e.name === "ISS Bastion");
+  const fangEntry = view.find((e) => e.name === "Corsair Fang");
+  // Direct SSD hit onto Fore arc (Free Trader: 8 shields, 4 armour, 6 structure) -> 14 dmg: 8 shields + 4 armour + 2 hull + Bridge breach!
+  await tool("kraken_starship", { action: "edit", id: ssdShip.id, changes: [{ path: "ssd.hit", value: { arc: "fore", damage: 14 } }] });
+  let bast = agent.records.get(ssdShip.id).data;
+  assert(bast.ssd.arcs.fore.shields.filled === bast.ssd.arcs.fore.shields.max && bast.ssd.arcs.fore.armour.filled === bast.ssd.arcs.fore.armour.max && bast.ssd.arcs.fore.structure.filled >= 2 && bast.ssd.compartments.bridge.breached === true, `SSD outside-in hit & breach: ${JSON.stringify(bast.ssd.arcs.fore)}`);
+  // Round tick with open Bridge breach drains 1 O2!
+  const o2Before = bast.ssd.oxygen.max - bast.ssd.oxygen.used;
+  await tool("kraken_starship", { action: "edit", id: ssdShip.id, changes: [{ path: "ssd.tick", value: true }] });
+  bast = agent.records.get(ssdShip.id).data;
+  assert(bast.ssd.oxygen.max - bast.ssd.oxygen.used === o2Before - 1, "open hull breach drains O2 each tick");
+  // Seal Bridge bulkhead -> stops O2 leak on next tick!
+  await tool("kraken_starship", { action: "edit", id: ssdShip.id, changes: [{ path: "ssd.sealBulkhead", value: { compartment: "bridge", sealed: true } }, { path: "ssd.tick", value: true }] });
+  bast = agent.records.get(ssdShip.id).data;
+  assert(bast.ssd.compartments.bridge.sealed === true && bast.ssd.oxygen.max - bast.ssd.oxygen.used === o2Before - 1, "sealing bulkhead halts O2 loss");
+  // Pilot rolls ship to present intact Starboard shields (-1 Fuel) and Engineer diverts 2 shield bubbles Aft -> Fore (+1 Heat)!
+  const fuelBefore = bast.ssd.fuel.max - bast.ssd.fuel.used;
+  await tool("kraken_starship", { action: "edit", id: ssdShip.id, changes: [{ path: "ssd.roll", value: { facing: "starboard", fuelCost: 1 } }, { path: "ssd.divert", value: { from: "aft", to: "fore", amount: 2 } }] });
+  bast = agent.records.get(ssdShip.id).data;
+  assert(bast.ssd.facing === "starboard" && bast.ssd.fuel.max - bast.ssd.fuel.used === fuelBefore - 1 && bast.ssd.arcs.aft.shields.filled === 2 && bast.ssd.arcs.fore.shields.filled === bast.ssd.arcs.fore.shields.max - 2 && bast.ssd.heat.used === 1, `roll & divert: ${JSON.stringify(bast.ssd)}`);
+  // Combat ship-attack with arc:"auto" hits Starboard (currently presented!), absorbs on Starboard shields, and adds weapon Heat to Fang!
+  force(6, 5, 3, 2, 2);
+  const ssdShot = (await tool("kraken_combat", { action: "ship-attack", id: fangEntry.id, weapon: fangGun, targetId: bastEntry.id, range: "Short", arc: "auto" })).shot;
+  bast = agent.records.get(ssdShip.id).data;
+  const fangNow = agent.records.get(ssdFoe.id).data;
+  assert(ssdShot.hit && ssdShot.ssd?.arc === "starboard" && ssdShot.ssd.shieldHit > 0 && bast.ssd.arcs.starboard.shields.filled > 0 && fangNow.ssd.heat.used >= 2, `arc combat hit & heat: ${JSON.stringify(ssdShot)} heat=${fangNow.ssd.heat.used}`);
+
   await tool("kraken_combat", { action: "end", removeNpcs: true });
   await server.close?.();
 }
-console.log("ok starships: hull points, range bands (and by squares on the map), every design's deck plans (a door to every room, sealed tanks, the lift aligned, an airlock to space), Kraken's six designs, criticals off armour, thrust and fire control; in Traveller and Apeira Astra: stations taken (a player's only with their own character), a missile rack added, ships on the tracker, initiative by pilot and Thrust, gunnery against 8 with the Effect, armour off the damage, out of range, a hull critical's more damage, a weapon critical, a miss with no gunner, destroyed at 0 hull");
+console.log("ok starships: hull points, range bands (and by squares on the map), every design's deck plans (a door to every room, sealed tanks, the lift aligned, an airlock to space), Kraken's six designs, criticals off armour, thrust and fire control; in Traveller and Apeira Astra: stations taken (a player's only with their own character), a missile rack added, ships on the tracker, initiative by pilot and Thrust, gunnery against 8 with the Effect, armour off the damage, out of range, a hull critical's more damage, a weapon critical, a miss with no gunner, destroyed at 0 hull, tactical SSD bubble arcs (Shields -> Armour -> Structure -> Breach), O2 leak & bulkhead sealing, fuel roll, shield divert, and weapon heat");
 process.exit(0);

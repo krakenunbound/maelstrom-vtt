@@ -232,19 +232,26 @@ function CampaignRecords({ session, type, label, search }: { session: Session; t
       {[...chapters].map(([chapter, list]) => (
         <div key={chapter}>
           {chapter ? <h5 className="records-category">{chapter}</h5> : null}
-          {list.map((record) => (
-            <div key={record.id} className="records-row" data-record-row={record.id} onContextMenu={(event) => menu.show(event, record)}>
-              <ShareMenu session={session} record={record} />
-              <button type="button" className="records-name" title={`Open ${record.name} (right-click: Duplicate, Delete)`} onClick={() => windows.open("record", record.name, record.id)} {...slotDrag({ kind: "record", record: record.id, label: record.name })}>
-                {record.name}
-              </button>
-              {type === "table" ? (
-                <button type="button" data-action="campaign-table-roll" title="Roll it (the result goes to chat)" onClick={() => void session.content("table-roll", { action: "roll", id: record.id })}>
-                  🎲 Roll
+          {list.map((record) => {
+            const drag = slotDrag({ kind: "record", record: record.id, label: record.name });
+            return (
+              <div key={record.id} className="records-row" data-record-row={record.id} onContextMenu={(event) => menu.show(event, record)}>
+                <span className="records-drag-icon" role="button" tabIndex={-1} title={`Drag ${record.name} anywhere or click to open`} onClick={() => windows.open("record", record.name, record.id)} {...drag}>
+                  <Icon name={type === "table" ? "table" : type === "battle" ? "encounter" : type === "treasureparcel" ? "coins" : type === "story" ? "scroll" : "bookmark"} size={13} />
+                </span>
+                <button type="button" className="records-name" title={`Open ${record.name} (right-click: Duplicate, Delete)`} onClick={() => windows.open("record", record.name, record.id)} {...drag}>
+                  <span className="records-title">{record.name}</span>
                 </button>
-              ) : null}
-            </div>
-          ))}
+                <span className="records-source" title="Campaign">Campaign</span>
+                <ShareMenu session={session} record={record} />
+                {type === "table" ? (
+                  <button type="button" data-action="campaign-table-roll" title="Roll it (the result goes to chat)" onClick={() => void session.content("table-roll", { action: "roll", id: record.id })}>
+                    🎲 Roll
+                  </button>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
       ))}
       {menu.element}
@@ -292,18 +299,31 @@ export function AdventureList({ session, kind, onStory }: { session: Session; ki
                 {[...groups].map(([category, list]) => (
                   <div key={category}>
                     {category ? <h5 className="records-category">{category}</h5> : null}
-                    {list.map((item) => (
+                    {list.map((item) => {
+                      const bookLabel = (book.title || book.name).replace(/^Pathfinder\s+RPG\s*-\s*/i, "").replace(/^Pathfinder\s+/i, "PF ");
+                      const itemIcon = kind === "table" ? "table" : kind === "battle" ? "encounter" : kind === "parcel" ? "coins" : kind === "story" ? "scroll" : kind === "npc" ? "skull" : "bookmark";
+                      return (
                       <div key={item.path} className="records-row library-row" data-library-item={item.name}>
+                        <span
+                          className="records-drag-icon"
+                          role="button"
+                          tabIndex={-1}
+                          title={`Open ${item.name}`}
+                          onClick={() => (kind === "story" ? onStory?.(item.path, item.name) : openRecord(book.id, item.path, item.name))}
+                        >
+                          <Icon name={itemIcon} size={13} />
+                        </span>
                         {kind === "story" ? (
                           <button type="button" className="records-name" data-action="library-story" title={`Read ${item.name}`} onClick={() => onStory?.(item.path, item.name)}>
-                            {item.name}
+                            <span className="records-title">{item.name}</span>
                           </button>
                         ) : (
                           <button type="button" className="records-name" data-action="library-open" title={`Open ${item.name}`} onClick={() => openRecord(book.id, item.path, item.name)}>
-                            {item.name}
-                            <small className="hint"> {item.npcs ?? item.summary ?? ""}</small>
+                            <span className="records-title">{item.name}</span>
+                            {item.npcs || item.summary ? <span className="records-meta">{item.npcs ?? item.summary}</span> : null}
                           </button>
                         )}
+                        <span className="records-source" title={book.title || book.name}>{bookLabel}</span>
                         {kind === "story" ? null : kind === "battle" && item.random ? (
                           // FG's random encounter: Generate makes an encounter of it, every count rolled now.
                           <button type="button" data-action="library-generate" title="Generate an encounter: every count rolled now ($PC the party's size), opened to run" onClick={() => void session.content<{ id: string; name: string }>("encounter", { action: "generate", path: item.path }).then((made) => windows.open("record", made.name, made.id)).catch(() => undefined)}>
@@ -327,7 +347,8 @@ export function AdventureList({ session, kind, onStory }: { session: Session; ki
                           </button>
                         )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ))}
               </section>

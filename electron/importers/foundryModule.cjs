@@ -446,6 +446,23 @@ function readFoundryModule(source) {
     const system = (manifest.relationships?.systems ?? [])[0]?.id ?? (manifest.packs ?? []).find((p) => p.system)?.system ?? "";
     const label = name;
     const fileExists = (rel) => fs.existsSync(path.join(folder, rel));
+    // Index the module's own files by basename so scenes still resolve when a creator moves a file into a subfolder.
+    const byBase = new Map();
+    const indexDir = (dir, relBase = "") => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === "packs" || entry.name.startsWith(".")) continue;
+        const r = relBase ? `${relBase}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) indexDir(path.join(dir, entry.name), r);
+        else {
+          const b = entry.name.toLowerCase();
+          if (!byBase.has(b)) byBase.set(b, r);
+          // Also match stem ignoring 70ppi vs 140ppi suffix when creator swapped webp resolution
+          const stem = b.replace(/-(?:70|140|300)ppi.*$/, "");
+          if (stem && !byBase.has(`stem:${stem}`)) byBase.set(`stem:${stem}`, r);
+        }
+      }
+    };
+    indexDir(folder);
     // A Foundry media path as the pack's own path (only the module's own files are carried).
     const media = (src) => {
       if (!src || typeof src !== "string") return "";
@@ -458,7 +475,11 @@ function readFoundryModule(source) {
       rel = rel.replace(/^\/+/, "");
       const prefix = `modules/${moduleId}/`;
       if (rel.startsWith(prefix)) rel = rel.slice(prefix.length);
-      return fileExists(rel) ? rel : "";
+      if (fileExists(rel)) return rel;
+      const base = path.posix.basename(rel).toLowerCase();
+      if (byBase.has(base)) return byBase.get(base);
+      const stem = base.replace(/-(?:70|140|300)ppi.*$/, "");
+      return byBase.get(`stem:${stem}`) ?? "";
     };
     const dnd5e = !system || system === "dnd5e";
     const ruleset = SYSTEM_RULESET[system] ?? (system || "Any");

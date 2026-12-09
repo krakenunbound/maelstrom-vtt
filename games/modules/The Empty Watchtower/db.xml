@@ -8,7 +8,7 @@
 			</e00aboutthisadventure>
 			<e01hollowmere>
 				<name type="string">01 Hollowmere</name>
-				<text type="formattedtext"><frame>Hollowmere is a village of thirty mossy roofs huddled around a muddy green, with the black ridge and its dark watchtower brooding above it. The reeve, a tired woman called Mother Hesk, meets you beside the stone well with a shawl pulled tight against the drizzle. &quot;Aldous lit that fire every night for thirty years,&quot; she says. &quot;Three nights now, nothing. And the dogs won't stop howling.&quot;</frame><p>Mother Hesk offers <b>40 gc</b> and the village's thanks for relighting the beacon and finding out what became of Aldous. A <b>Persuasion check (DC 12)</b> gets 20 gc more, or a sturdy pack-mule for the ridge road.</p><p><b>What the villagers know</b> (one rumour each for asking around the green or the taproom):</p><list><li>Aldous kept to himself and spent the whole winter reading <i>&quot;old soldiers' letters&quot;</i> up in the tower.</li><li>A shepherd saw grey <b>Ash Wolves</b> prowling the ridge track two nights ago, ribs showing through their pelts.</li><li>The tower is far older than Hollowmere — <i>&quot;soldiers built it for a king of Annweryn nobody remembers.&quot;</i></li><li>Old Tam, nursing sour ale by the stove, swears his grandmother told him a sworn knight is buried beneath the tower's cellar, <i>&quot;waiting for somebody to take his shift.&quot;</i></li></list><p>Before they set out, ask each player what their character carries for light and how many pine torches they packed. Write it down — and turn on Maelstrom's <b>Torch Timer (60 min)</b>!</p><linklist><link class="imagewindow" recordname="image.hollowmereandtheridge@The Empty Watchtower"><b>Handout: </b>Hollowmere and the Ridge</link></linklist></text>
+				<text type="formattedtext"><frame>Hollowmere is a village of thirty mossy roofs huddled around a muddy green, with the black ridge and its dark watchtower brooding above it. The reeve, a tired woman called Mother Hesk, meets you beside the stone well with a shawl pulled tight against the drizzle. &quot;Aldous lit that fire every night for thirty years,&quot; she says. &quot;Three nights now, nothing. And the dogs won't stop howling.&quot;</frame><p>Mother Hesk offers <b>40 gc</b> and the village's thanks for relighting the beacon and finding out what became of Aldous. A <b>Persuasion check (DC 12)</b> gets 20 gc more, or a sturdy pack-mule for the ridge road.</p><p><b>What the villagers know</b> (one rumour each for asking around the green or the taproom):</p><list><li>Aldous kept to himself and spent the whole winter reading <i>&quot;old soldiers' letters&quot;</i> up in the tower.</li><li>A shepherd saw grey <b>Ash Wolves</b> prowling the ridge track two nights ago, ribs showing through their pelts.</li><li>The tower is far older than Hollowmere — <i>&quot;soldiers built it for a king of Annweryn nobody remembers.&quot;</i></li><li>Old Tam, nursing sour ale by the stove, swears his grandmother told him a sworn knight is buried beneath the tower's cellar, <i>&quot;waiting for somebody to take his shift.&quot;</i></li></list><p>Before they set out, ask each player what their character carries for light and how many pine torches they packed. When dusk falls on the ridge and someone lights a torch (via <b>Inventory → Light a torch</b>, dragging a <b>Torch</b> effect onto their token, or choosing <b>Torch</b> on their token), Maelstrom consumes it from their pack and tracks each lit flame automatically!</p><linklist><link class="imagewindow" recordname="image.hollowmereandtheridge@The Empty Watchtower"><b>Handout: </b>Hollowmere and the Ridge</link></linklist></text>
 			</e01hollowmere>
 			<e02theridgeroad>
 				<name type="string">02 The Ridge Road</name>
@@ -159,6 +159,11 @@
 					<grid type="string">on</grid>
 					<gridsize type="string">100,100</gridsize>
 					<gridoffset type="string">0,0</gridoffset>
+					<uselighting type="string">on</uselighting>
+					<ambient>
+						<on type="string">on</on>
+						<ambientcolor type="string">#ff485268</ambientcolor>
+					</ambient>
 					<layers>
 						<layer>
 							<name type="string">The Watchtower Yard</name>
@@ -230,6 +235,7 @@
 					<grid type="string">on</grid>
 					<gridsize type="string">100,100</gridsize>
 					<gridoffset type="string">0,0</gridoffset>
+					<uselighting type="string">on</uselighting>
 					<layers>
 						<layer>
 							<name type="string">The Watchtower Upper Floor</name>
@@ -263,6 +269,7 @@
 					<grid type="string">on</grid>
 					<gridsize type="string">100,100</gridsize>
 					<gridoffset type="string">0,0</gridoffset>
+					<uselighting type="string">on</uselighting>
 					<layers>
 						<layer>
 							<name type="string">The Crypt of the Watch</name>
@@ -568,7 +575,7 @@
 					<id-00002>
 						<blocktype type="string">singletext</blocktype>
 						<order type="number">2</order>
-						<text type="formattedtext"><frame>Hollowmere is a village of thirty mossy roofs huddled around a muddy green, with the black ridge and its dark watchtower brooding above it. The reeve, a tired woman called Mother Hesk, meets you beside the stone well with a shawl pulled tight against the drizzle. &quot;Aldous lit that fire every night for thirty years,&quot; she says. &quot;Three nights now, nothing. And the dogs won't stop howling.&quot;</frame><p>Mother Hesk offers <b>40 gc</b> and the village's thanks for relighting the beacon and finding out what became of Aldous. A <b>Persuasion check (DC 12)</b> gets 20 gc more, or a sturdy pack-mule for the ridge road.</p><p><b>What the villagers know</b> (one rumour each for asking around the green or the taproom):</p><list><li>Aldous kept to himself and spent the whole winter reading <i>&quot;old soldiers' letters&quot;</i> up in the tower.</li><li>A shepherd saw grey <b>Ash Wolves</b> prowling the ridge track two nights ago, ribs showing through their pelts.</li><li>The tower is far older than Hollowmere — <i>&quot;soldiers built it for a king of Annweryn nobody remembers.&quot;</i></li><li>Old Tam, nursing sour ale by the stove, swears his grandmother told him a sworn knight is buried beneath the tower's cellar, <i>&quot;waiting for somebody to take his shift.&quot;</i></li></list><p>Before they set out, ask each player what their character carries for light and how many pine torches they packed. Write it down — and turn on Maelstrom's <b>Torch Timer (60 min)</b>!</p><linklist><link class="imagewindow" recordname="image.hollowmereandtheridge@The Empty Watchtower"><b>Handout: </b>Hollowmere and the Ridge</link></linklist></text>
+						<text type="formattedtext"><frame>Hollowmere is a village of thirty mossy roofs huddled around a muddy green, with the black ridge and its dark watchtower brooding above it. The reeve, a tired woman called Mother Hesk, meets you beside the stone well with a shawl pulled tight against the drizzle. &quot;Aldous lit that fire every night for thirty years,&quot; she says. &quot;Three nights now, nothing. And the dogs won't stop howling.&quot;</frame><p>Mother Hesk offers <b>40 gc</b> and the village's thanks for relighting the beacon and finding out what became of Aldous. A <b>Persuasion check (DC 12)</b> gets 20 gc more, or a sturdy pack-mule for the ridge road.</p><p><b>What the villagers know</b> (one rumour each for asking around the green or the taproom):</p><list><li>Aldous kept to himself and spent the whole winter reading <i>&quot;old soldiers' letters&quot;</i> up in the tower.</li><li>A shepherd saw grey <b>Ash Wolves</b> prowling the ridge track two nights ago, ribs showing through their pelts.</li><li>The tower is far older than Hollowmere — <i>&quot;soldiers built it for a king of Annweryn nobody remembers.&quot;</i></li><li>Old Tam, nursing sour ale by the stove, swears his grandmother told him a sworn knight is buried beneath the tower's cellar, <i>&quot;waiting for somebody to take his shift.&quot;</i></li></list><p>Before they set out, ask each player what their character carries for light and how many pine torches they packed. When dusk falls on the ridge and someone lights a torch (via <b>Inventory → Light a torch</b>, dragging a <b>Torch</b> effect onto their token, or choosing <b>Torch</b> on their token), Maelstrom consumes it from their pack and tracks each lit flame automatically!</p><linklist><link class="imagewindow" recordname="image.hollowmereandtheridge@The Empty Watchtower"><b>Handout: </b>Hollowmere and the Ridge</link></linklist></text>
 					</id-00002>
 				</blocks>
 			</p0002>

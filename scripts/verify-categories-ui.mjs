@@ -52,9 +52,10 @@ try {
   await page.waitForSelector("text=Hosting");
   for (const book of ["AD&D 2E Dungeon Master Guide", "AD&D 2E Monstrous Manual"]) await tool("kraken_books", { action: "activate", book });
 
-  // Items: grouped by type, a Type filter with counts.
+  // Items: switch to By Type view, verify Type filter with counts.
   await page.click('.sidebar [data-launch="records:item"]');
   await page.waitForSelector('[data-window="records"] [data-filter="type"]', { timeout: 120000 });
+  await page.click('[data-window="records"] [data-records-mode="type"]');
   const heads = await page.$$eval('[data-window="records"] [data-records-book] > h4', (nodes) => nodes.map((node) => node.textContent));
   assert(heads.includes("Weapons") && heads.includes("Armor & Shields") && heads.some((head) => /Magic Items|Potions/.test(head)), `items by type: ${heads}`);
   await page.screenshot({ path: shot("items") });
@@ -63,8 +64,10 @@ try {
   assert(only.join() === "Armor & Shields", `the Type filter: ${only}`);
   report.push(`Items: ${heads.length} types (${heads.slice(0, 6).join(", ")}...), filtered to Armor & Shields`);
 
-  // NPCs: by creature type.
+  // NPCs: switch to By Type view.
   await page.click('.sidebar [data-launch="records:npc"]');
+  await page.waitForSelector('[data-window="records"] [data-records-mode="type"]', { timeout: 60000 });
+  await page.click('[data-window="records"] [data-records-mode="type"]');
   await page.waitForFunction(() => [...document.querySelectorAll('[data-window="records"] [data-records-book] > h4')].some((node) => /Humanoids|Dragons|Undead/.test(node.textContent ?? "")), null, { timeout: 60000 });
   const creatures = await page.$$eval('[data-window="records"] [data-records-book] > h4', (nodes) => nodes.map((node) => node.textContent));
   await page.screenshot({ path: shot("npcs") });

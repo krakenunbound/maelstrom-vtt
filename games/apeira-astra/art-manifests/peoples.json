@@ -1,0 +1,197 @@
+{
+  "book": "Apeira Astra: Peoples of the Boundless Stars",
+  "jobs": [
+    {
+      "id": "cover-peoples",
+      "out": "games/apeira-astra/art/peoples/cover-peoples.webp",
+      "resolution": "Portrait | 896x1152",
+      "prompt": "Dramatic cinematic sci-fi RPG rulebook cover illustration titled \"PEOPLES OF THE BOUNDLESS STARS\" in crisp metallic gold serif lettering at the top and \"APEIRA ASTRA\" in clean small brass letters at the bottom. A sweeping ensemble of five distinct alien and human starfarers standing heroically on an orbital observation deck overlooking a swirling nebula and glowing ancient ring gate: a weathered human captain in worn flight gear, a tall silver-haired space elf navigator with luminous violet eyes, a sleek feline alien pilot with amber eyes and pointed ears, a slender silver-skinned grey-alien savant holding a holographic star chart, and a heavily armored ridge-browed alien warrior. Rich painterly hard-sci-fi realism, warm gold and deep teal starlight, crisp detail."
+    },
+    {
+      "id": "peoples-concourse",
+      "out": "games/apeira-astra/art/peoples/peoples-concourse.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic sci-fi concept art of a bustling multi-species starport diplomatic concourse aboard a massive rotating space station. Diverse alien travelers — tall space-elf scholars in cobalt robes, agile feline couriers, slender silver-skinned alien engineers, mossy forest-elder mystics, four-armed chitinous mechanics, armored warriors, and human free traders — walk beneath towering curved glass windows showing docked freighters and a distant ringed gas giant. Warm amber concourse lights contrasting with cool starlight, lived-in industrial realism."
+    },
+    {
+      "id": "human-male",
+      "out": "games/apeira-astra/art/peoples/human-male.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/human-male.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a seasoned human frontier starship captain in his late 30s, dark windblown hair, slight stubble, wearing a weathered charcoal and ochre flight jacket with brass patches over a tactical vac-undersuit, holding a glowing holographic dataslate inside a dimly lit starship bridge corridor. Gritty cinematic hard-sci-fi realism, warm tungsten and cool cyan cockpit glow."
+    },
+    {
+      "id": "human-female",
+      "out": "games/apeira-astra/art/peoples/human-female.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/human-female.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a confident human belter starship engineer woman in her early 30s, braided dark hair tucked behind a brass headset, smudges of grease on her cheek, wearing a rugged rust-orange and slate utility flightsuit with tool harness and mag-gloves aboard a bustling orbital repair bay. Cinematic hard-sci-fi painterly realism, dramatic warm and cool lighting."
+    },
+    {
+      "id": "human-world",
+      "out": "games/apeira-astra/art/peoples/human-world.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic sci-fi vista of Port Sable, a sprawling human frontier orbital shipyard and asteroid harbor built into a hollowed iron-rich asteroid in a sunlit debris belt. Cargo freighters and salvage tugs glide between illuminated docking gantries, rotating habitat rings, and warm amber navigation beacons against deep starry space."
+    },
+    {
+      "id": "aelari-male",
+      "out": "games/apeira-astra/art/peoples/aelari-male.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/aelari-male.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a tall, composed Aelari male space-elf astrogator with sharply pointed ears, sculpted aristocratic cheekbones, pale alabaster skin, long silver-white hair swept back cleanly, and calm luminous violet eyes. He wears a tailored midnight-blue and brushed-silver navigator coat with geometric astrolabe embroidery inside a crystalline starship observatory filled with floating golden star charts. Painterly cinematic hard-sci-fi realism."
+    },
+    {
+      "id": "aelari-female",
+      "out": "games/apeira-astra/art/peoples/aelari-female.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/aelari-female.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a poised Aelari female space-elf diplomat and star-philosopher with elegant pointed ears, porcelain skin, sleek platinum-blonde hair pinned with silver filigree, and serene glowing violet eyes. She wears a high-collared ivory and deep teal ceremonial flight mantle with fine metallic trim, standing before tall arched crystal windows overlooking sunlit white spires and twin moons. Painterly cinematic sci-fi realism."
+    },
+    {
+      "id": "aelari-world",
+      "out": "games/apeira-astra/art/peoples/aelari-world.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic sci-fi architectural vista of Vaelis Prime, the Aelari homeworld: soaring translucent quartz and white-marble spires rising above alpine mountain ridges and misty terraced gardens, graceful silver needle-shaped starships gliding silently between sky-bridges under a crisp twilight sky with two luminous moons."
+    },
+    {
+      "id": "vexari-male",
+      "out": "games/apeira-astra/art/peoples/vexari-male.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/vexari-male.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a slender Vexari male grey-alien hyper-engineer: smooth pearl-grey skin, elongated domed cranium, large glossy obsidian almond eyes reflecting holographic star glyphs, delicate small nose and mouth, wearing a sleek dark graphite and copper biomechanical exo-vest with floating cyan grav-rings around his slender four-fingered hands inside an ancient high-tech ring-gate control chamber. Realistic cinematic sci-fi lighting."
+    },
+    {
+      "id": "vexari-female",
+      "out": "games/apeira-astra/art/peoples/vexari-female.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/vexari-female.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a graceful Vexari female grey-alien xenoscientist: luminous silver-grey skin with faint iridescent markings along her temples, refined elongated skull, vast deep black expressive eyes, wearing an ornate woven-silver and sapphire collarless scholar robe with a hovering crystalline memory prism near her shoulder inside a serene bio-laboratory lit by pale blue starlight. Cinematic sci-fi realism."
+    },
+    {
+      "id": "vexari-world",
+      "out": "games/apeira-astra/art/peoples/vexari-world.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic sci-fi landscape of Orris-9, the ancient Vexari homeworld: floating silver geometric citadels hovering effortlessly over tranquil mirror-like mineral seas beneath a dying violet nebula, with a colossal glowing ancient orbital ring-gate arch suspended high in the atmosphere."
+    },
+    {
+      "id": "felari-male",
+      "out": "games/apeira-astra/art/peoples/felari-male.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/felari-male.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a charismatic Felari male feline alien scout: athletic humanoid build, subtle golden-tawny fur accents along his jaw and pointed tufted cat ears, sharp slitted amber eyes, windswept auburn mane-like hair, wearing a fitted leather-and-composite recon flight jacket with brass goggles pushed onto his forehead, standing in a sunlit starship hangar bay. Gritty cinematic sci-fi concept art."
+    },
+    {
+      "id": "felari-female",
+      "out": "games/apeira-astra/art/peoples/felari-female.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/felari-female.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of an agile Felari female catgirl starfighter pilot in her mid-20s: expressive humanoid face with sleek silver-tabby pointed cat ears, subtle feline nose and glowing emerald cat-eyes, long tousled dark silver hair, wearing a sleek dark teal and burnt-orange armored pilot flightsuit with glowing cockpit wrist-interface inside a sleek interceptor cockpit. High-detail cinematic sci-fi art."
+    },
+    {
+      "id": "felari-world",
+      "out": "games/apeira-astra/art/peoples/felari-world.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic sci-fi vista of Kethra, the Felari homeworld: sweeping golden savanna plains and towering sandstone mesas crowned by tiered solar-gold arcology towers connected by high-speed sky-rails, sleek delta-wing craft banking through warm sunset clouds."
+    },
+    {
+      "id": "sylvanox-male",
+      "out": "games/apeira-astra/art/peoples/sylvanox-male.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/sylvanox-male.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a serene Sylvanox male ancient forest-elder alien: gentle weathered humanoid face with bark-warm olive skin, wise luminous jade eyes, wild silver-and-emerald hair naturally woven with tiny living ferns, moss, and glowing golden blossoms, wearing layered woven-leaf and iridescent biopolymer robes inside a sunlit ancient forest glade where a shimmering translucent starship floats faintly cloaked in mist behind him. Cinematic sci-fi fantasy realism."
+    },
+    {
+      "id": "sylvanox-female",
+      "out": "games/apeira-astra/art/peoples/sylvanox-female.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/sylvanox-female.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a peaceful Sylvanox female healer-mystic: warm earthen skin dusted with faint bioluminescent pollen, kind golden-green eyes, voluminous mossy auburn hair braided with living ivy and tiny star-lilies, cradling a soft glowing emerald cellular-healing sphere between her palms in a mist-draped twilight forest sanctuary. Rich painterly sci-fi realism."
+    },
+    {
+      "id": "sylvanox-world",
+      "out": "games/apeira-astra/art/peoples/sylvanox-world.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic sci-fi landscape of Elowen's Canopy, the Sylvanox homeworld: colossal mile-high bioluminescent redwood trees cradling a breathtaking floating living-wood and crystal city suspended in sun-shafted emerald mist, partially shimmering with a translucent phase-cloak dome above pristine waterfalls."
+    },
+    {
+      "id": "korrath-male",
+      "out": "games/apeira-astra/art/peoples/korrath-male.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/korrath-male.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a formidable Korrath male alien clan warrior: broad-shouldered muscular build, deep bronze-crimson textured skin, pronounced sculpted bone-ridges across his brow, fierce glowing amber eyes, braided black hair with steel clasps, wearing heavy gunmetal and crimson-lacquered plate armor with a ceremonial curved alloy war-blade slung over his shoulder aboard a dimly lit battleship deck. Gritty cinematic sci-fi realism."
+    },
+    {
+      "id": "korrath-female",
+      "out": "games/apeira-astra/art/peoples/korrath-female.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/korrath-female.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a proud Korrath female alien ship commander: powerful athletic stature, warm ochre-bronze skin with regal sculpted forehead bone-crests, piercing golden eyes, thick braided dark hair pinned with hammered brass rings, wearing dark tactical armored command coat with crimson clan sash aboard an armored warship bridge with holographic tactical displays. Gritty cinematic sci-fi realism."
+    },
+    {
+      "id": "korrath-world",
+      "out": "games/apeira-astra/art/peoples/korrath-world.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic sci-fi vista of Korr-Vesh, the Korrath homeworld: monumental obsidian-and-steel clan fortresses carved directly into towering volcanic basalt cliffs above glowing magma rivers, heavy angular armored warships hovering through ash-streaked amber storm clouds."
+    },
+    {
+      "id": "syrini-male",
+      "out": "games/apeira-astra/art/peoples/syrini-male.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/syrini-male.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of an enigmatic Syrini male alien harmonic diplomat: serene slender humanoid with luminous cerulean-blue skin, graceful swept-back aquatic cranial crests and subtle pearlescent cheek-lines, deep glowing sapphire eyes, wearing a flowing indigo and gold-threaded envoy coat in a grand council chamber overlooking swirling ocean clouds. Cinematic sci-fi realism."
+    },
+    {
+      "id": "syrini-female",
+      "out": "games/apeira-astra/art/peoples/syrini-female.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/syrini-female.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a radiant Syrini female alien harmonic mystic and vocalist: ethereal cobalt-blue skin with delicate bioluminescent silver constellations along her cheekbones and elegant swept-back head-tendrils, luminous opalescent eyes, wearing an ornate pearl-and-sapphire ceremonial star-cloak inside an acoustically vaulted crystal amphitheater overlooking a glowing twilight sea. High-detail cinematic sci-fi art."
+    },
+    {
+      "id": "syrini-world",
+      "out": "games/apeira-astra/art/peoples/syrini-world.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic sci-fi vista of Thalassa, the Syrini ocean homeworld: graceful pearlescent shell-shaped coral-and-glass spire cities rising out of a vast glowing turquoise sea, ringed by floating acoustic energy towers and graceful hydrofoil skimmers beneath an aurora-lit dusk sky."
+    },
+    {
+      "id": "chitiri-male",
+      "out": "games/apeira-astra/art/peoples/chitiri-male.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/chitiri-male.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a Chitiri male four-armed insectoid alien master mechanic: sleek iridescent emerald-and-bronze segmented exoskeleton, expressive large faceted amber eyes, delicate sensory antennae, wearing a rugged canvas-and-steel zero-G engineering harness with two upper hands calibrating a glowing fusion coil and two lower hands holding precision micro-tools inside an asteroid shipyard. Detailed hard-sci-fi realism."
+    },
+    {
+      "id": "chitiri-female",
+      "out": "games/apeira-astra/art/peoples/chitiri-female.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/chitiri-female.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a Chitiri female four-armed insectoid alien star-artisan and gunnery officer: graceful iridescent teal-and-copper carapace with fine gold engraved hive-patterns, luminous multifaceted golden eyes, long delicate antennae, wearing a fitted tactical command vest with holographic targeting lenses across one eye inside a starship gunnery deck. High-detail hard-sci-fi concept art."
+    },
+    {
+      "id": "chitiri-world",
+      "out": "games/apeira-astra/art/peoples/chitiri-world.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic sci-fi landscape of K'thara, the Chitiri homeworld: colossal honeycomb-carved red sandstone mesa hives glowing with warm golden interior lights, intricate glass-domed botanical terraces and cargo cableways spanning deep desert canyons beneath twin suns."
+    },
+    {
+      "id": "synthetic-male",
+      "out": "games/apeira-astra/art/peoples/synthetic-male.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/synthetic-male.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a calm male Awakened Synthetic android navigator: near-human handsome face with pale metallic-sheen synthetic skin, faint hairline precision panel seams along his jaw and temple, luminous pale-gold optical eyes, short neat dark hair, wearing a crisp dark slate and brass Accord naval uniform jacket inside a starship data core chamber lit by cool cyan and amber light. Cinematic sci-fi realism."
+    },
+    {
+      "id": "synthetic-female",
+      "out": "games/apeira-astra/art/peoples/synthetic-female.webp",
+      "tokenOut": "games/apeira-astra/art/peoples/tokens/synthetic-female.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Waist-up sci-fi RPG character portrait of a striking female Awakened Synthetic cyber-frame explorer: sleek pearl-white ceramic and brushed-titanium articulated frame with a serene sculptural humanoid face, glowing turquoise optic eyes and delicate fiber-optic hair-strands, wearing a weathered terracotta frontier poncho draped over her armored chassis inside a sunlit starport hangar. Cinematic hard-sci-fi realism."
+    },
+    {
+      "id": "synthetic-world",
+      "out": "games/apeira-astra/art/peoples/synthetic-world.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic sci-fi vista of Charter-19 Foundry, the sovereign sanctuary of Awakened Synthetics: an immense sunlit orbital ring-habitat of gleaming brushed titanium, geometric glass gardens, and towering luminous quantum memory spires suspended in orbit around a ringed azure planet."
+    }
+  ]
+}

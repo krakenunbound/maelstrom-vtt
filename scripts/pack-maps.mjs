@@ -52,7 +52,10 @@ const packKey = String(records.find((record) => record.type === "image")?.id ?? 
 // A Universal VTT file: a file, or an entry inside a zip ("<zip>::<entry>").
 function readFile(source) {
   const [zip, entry] = String(source).split("::");
-  return entry ? execFileSync("unzip", ["-p", zip, entry], { maxBuffer: 2 ** 31 }) : readFileSync(zip);
+  if (!entry) return readFileSync(zip);
+  const hit = readEntries(zip, [entry])[entry];
+  if (!hit) throw new Error(`Entry not found in ${zip}: ${entry}`);
+  return Buffer.from(hit);
 }
 const readUvtt = (source) => JSON.parse(readFile(source).toString("utf8"));
 
@@ -225,6 +228,7 @@ async function makeMap(spec) {
         },
       },
       name,
+      fgPath: `image.${key}@${manifest.name}`,
       ...(plan.category ? { fgCategory: plan.category } : {}),
       madeFrom: path.basename(String(spec.uvtt).split("::").pop()),
     },

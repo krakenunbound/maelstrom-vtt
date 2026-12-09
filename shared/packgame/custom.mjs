@@ -5,6 +5,7 @@
 // advancement purely in JSON — zero Maelstrom engine code changes required.
 
 import { deletePath, evalExpr, getPath, interpolate, parseExpr, setPath, toBool, toNum } from "./expr.mjs";
+import { computePfrpgBuild, parseCostGp, PF1_SKILLS } from "../pfrpg/rules.mjs";
 
 const slug = (/** @type {unknown} */ v) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 const text = (/** @type {unknown} */ v) => (typeof v === "string" ? v.trim() : "");
@@ -185,7 +186,7 @@ export function readCustomGame(raw) {
     rolls,
     rollKinds: [...new Set([...list(raw.rollKinds).map(String), ...Object.keys(rolls)])].filter((k) => !["check", "save", "skill", "morale"].includes(k)),
     sheet,
-    wizard: raw.wizard && typeof raw.wizard === "object" ? structuredClone(raw.wizard) : undefined,
+    wizard: typeof raw.wizard === "string" && raw.wizard.trim() ? raw.wizard.trim() : raw.wizard && typeof raw.wizard === "object" ? structuredClone(raw.wizard) : undefined,
     build: obj(raw.build),
     drop: list(raw.drop),
     advancement: obj(raw.advancement),
@@ -434,19 +435,22 @@ export function customManifest(game) {
         }
       : {}),
   };
-  const wizard = game.wizard
-    ? {
-        ...game.wizard,
-        hook: game.wizard.hook || game.id,
-        title: game.wizard.title || `New ${game.name} character`,
-        aria: game.wizard.aria || `${game.name} character wizard`,
-        chat: game.wizard.chat || "[CHARGEN] ",
-        finish: {
-          title: game.wizard.finish?.title || "Complete required steps",
-          build: game.wizard.finish?.build || "packgame.customBuild",
-        },
-      }
-    : undefined;
+  const wizard =
+    typeof game.wizard === "string"
+      ? game.wizard
+      : game.wizard
+        ? {
+            ...game.wizard,
+            hook: game.wizard.hook || game.id,
+            title: game.wizard.title || `New ${game.name} character`,
+            aria: game.wizard.aria || `${game.name} character wizard`,
+            chat: game.wizard.chat || "[CHARGEN] ",
+            finish: {
+              title: game.wizard.finish?.title || "Complete required steps",
+              build: game.wizard.finish?.build || "packgame.customBuild",
+            },
+          }
+        : undefined;
   const defaultActions = {
     spells: "text",
     saves: { dc: "none" },
@@ -751,6 +755,144 @@ export function buildCustomCharacter(spec, lib, rollFn) {
   const data = structuredClone(game.defaults ?? {});
   data.ruleset = game.id;
   const name = text(spec?.name) || text(cfg.defaultName) || "Adventurer";
+
+  // Dedicated Pathfinder 1E (PFRPG) multi-level build pipeline (reads active book races, classes, feats, spells & gear).
+  if (cfg.mode === "pfrpg") {
+    const allRecs = list(lib.records);
+    const races = allRecs.filter((r) => r?.type === "race");
+    const classes = list(lib.classes).length ? list(lib.classes) : allRecs.filter((r) => r?.type === "class");
+    const featRecs = allRecs.filter((r) => r?.type === "feat");
+    const spellRecs = allRecs.filter((r) => r?.type === "spell");
+    const itemRecs = list(lib.items).length ? list(lib.items) : allRecs.filter((r) => r?.type === "item");
+
+    const raceRec = races.find((r) => String(r?.name ?? "").toLowerCase() === String(spec?.race ?? "").toLowerCase()) ?? null;
+    const classRec = classes.find((r) => String(r?.name ?? "").toLowerCase() === String(spec?.className ?? spec?.class ?? "").toLowerCase()) ?? null;
+    const calc = computePfrpgBuild(spec, raceRec, classRec);
+
+    data.race = calc.race.name;
+    data.className = calc.cls.name;
+    data.level = calc.level;
+    data.alignment = text(spec?.alignment) || data.alignment || "Neutral Good";
+    data.gender = text(spec?.gender) || "";
+    data.size = calc.race.size;
+    data.sizeMod = calc.race.sizeMod;
+    data.speed = calc.race.speed;
+    data.bab = calc.bab;
+    data.hp = { total: calc.hpTotal, wounds: 0 };
+    data.abilities = Object.fromEntries(Object.entries(calc.finalAbilities).map(([k, v]) => [k, { score: v.score }]));
+    data.saves = {
+      fort: { name: "Fortitude", stat: "con", base: calc.saves.fort.base, misc: 0 },
+      ref: { name: "Reflex", stat: "dex", base: calc.saves.ref.base, misc: 0 },
+      will: { name: "Will", stat: "wis", base: calc.saves.will.base, misc: 0 },
+    };
+
+    // Skills: auto-flag class skills from chosen class + apply allocated ranks
+    const skillInput = obj(spec?.skills);
+    /** @type {Record<string, any>} */
+    const skills = {};
+    for (const sk of PF1_SKILLS) {
+      const raw = skillInput[sk.key];
+      const ranks = typeof raw === "object" && raw !== null ? toNum(raw.ranks, 0) : toNum(raw, 0);
+      skills[sk.key] = {
+        name: sk.name,
+        stat: sk.stat,
+        ranks: Math.max(0, Math.min(calc.level, Math.round(ranks))),
+        classSkill: calc.cls.classSkills.has(sk.key) ? 1 : 0,
+        misc: 0,
+      };
+    }
+    data.skills = skills;
+
+    // Class features (up to chosen level) + Racial traits
+    /** @type {Record<string, any>} */
+    const features = {};
+    let fIdx = 1;
+    for (const tr of calc.race.traits) {
+      features[`id-${String(fIdx++).padStart(5, "0")}`] = { name: `${tr.name} (${calc.race.name})`, source: calc.race.name, text: tr.text };
+    }
+    for (const cf of calc.cls.featuresUpTo(calc.level)) {
+      features[`id-${String(fIdx++).padStart(5, "0")}`] = { name: `${cf.name} (Lv ${cf.level})`, source: calc.cls.name, text: cf.text };
+    }
+    data.features = features;
+
+    // Chosen Feats
+    /** @type {Record<string, any>} */
+    const feats = {};
+    let ftIdx = 1;
+    for (const featName of list(spec?.feats)) {
+      const found = featRecs.find((f) => String(f?.name ?? "").toLowerCase() === String(featName).toLowerCase());
+      feats[`id-${String(ftIdx++).padStart(5, "0")}`] = {
+        name: found?.name ?? String(featName),
+        type: String(found?.data?.type ?? "General"),
+        benefit: String(found?.data?.benefit ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300),
+      };
+    }
+    data.feats = feats;
+
+    // Chosen Spells
+    /** @type {Record<string, any>} */
+    const spells = {};
+    let spIdx = 1;
+    for (const spName of list(spec?.spells)) {
+      const found = spellRecs.find((s) => String(s?.name ?? "").toLowerCase() === String(spName).toLowerCase());
+      spells[`id-${String(spIdx++).padStart(5, "0")}`] = {
+        name: found?.name ?? String(spName),
+        level: String(found?.data?.level ?? ""),
+        school: String(found?.data?.school ?? ""),
+        castingtime: String(found?.data?.castingtime ?? ""),
+        range: String(found?.data?.range ?? ""),
+        shortdescription: String(found?.data?.shortdescription ?? "").replace(/<[^>]+>/g, " ").trim().slice(0, 260),
+      };
+    }
+    data.spells = spells;
+
+    // Equipment purchases + automatic armor/shield AC extraction
+    const buys = Array.isArray(spec?.buy) ? spec.buy : spec?.buy && typeof spec.buy === "object" ? Object.entries(spec.buy) : [];
+    /** @type {Record<string, any>} */
+    const inv = {};
+    let invIdx = 1;
+    let spentGp = 0;
+    let bestArmor = 0;
+    let bestShield = 0;
+    for (const [itemName, countIn] of buys) {
+      const count = Math.max(1, Math.round(toNum(countIn, 1)));
+      const found = itemRecs.find((it) => String(it?.name ?? "").toLowerCase() === String(itemName).toLowerCase());
+      const { fgPath: _p, ...copy } = obj(found?.data);
+      const isShield = /shield/i.test(String(copy.subtype ?? copy.slot ?? found?.name ?? ""));
+      const isArmor = /armor/i.test(String(copy.type ?? "")) && !isShield;
+      const acNum = toNum(copy.ac ?? copy.acBonus, 0);
+      if (isShield && acNum > bestShield) bestShield = acNum;
+      if (isArmor && acNum > bestArmor) bestArmor = acNum;
+      const unitGp = parseCostGp(copy.cost) ?? 0;
+      spentGp += unitGp * count;
+      const ready = Boolean(copy.damage || isArmor || isShield);
+      inv[`id-${String(invIdx++).padStart(5, "0")}`] = {
+        ...copy,
+        name: found?.name ?? String(itemName),
+        count,
+        carried: ready ? 2 : 1,
+        ...(isArmor && acNum ? { acBonus: acNum } : {}),
+        ...(isShield && acNum ? { shieldBonus: acNum } : {}),
+      };
+    }
+    data.inventorylist = inv;
+    data.ac = { ...(obj(data.ac)), armor: bestArmor, shield: bestShield };
+
+    const startGp = Number.isFinite(Number(spec?.gold)) ? Number(spec.gold) : calc.defaultGold;
+    const remGp = Math.max(0, Math.round((startGp - spentGp) * 100) / 100);
+    const gpWhole = Math.floor(remGp);
+    const spRem = Math.floor((remGp - gpWhole) * 10);
+    data.coins = {
+      "id-00001": { name: "PP", amount: 0 },
+      "id-00002": { name: "GP", amount: gpWhole },
+      "id-00003": { name: "SP", amount: spRem },
+      "id-00004": { name: "CP", amount: 0 },
+    };
+    if (text(spec?.notes)) data.notes = text(spec.notes);
+    if (typeof spec?.portrait === "string" && spec.portrait) data.portrait = spec.portrait;
+    if (typeof spec?.token === "string" && spec.token) data.token = spec.token;
+    return { name, data: deriveCustom(data, lib), problems: [] };
+  }
 
   // 1. Stats from wizard roll-stats (e.g. spec.abilities -> abilities.<key>.score)
   const statsSource = spec?.abilities ?? spec?.stats ?? spec?.characteristics;

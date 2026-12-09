@@ -1,0 +1,2140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root version="4.6" release="1">
+	<item>
+		<category name="Wayfarer Essentials">
+			<wayfarersmicrofiberwraptowel>
+				<name type="string">Wayfarer's Micro-Fiber Wrap (Towel)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Essential Survival Kit</subtype>
+				<tl type="number">11</tl>
+				<cost type="string">45 cr</cost>
+				<picture type="string">images/wayfarers/way-towel-seal.webp@Apeira Astra The Wayfarer's Guide</picture>
+				<description type="formattedtext"><p>The single most massively useful item an interstellar Wayfarer can carry: thermal-reactive microfiber wrap serving as cold-weather blanket, desert sun-hood, emergency ash filter, high-vis rescue beacon, and universal badge of a competent starfarer (<b>+1 DM</b> on first-impression Streetwise checks!).</p><linklist><link class="imagewindow" recordname="image.rule1staycalmpackamicrotowelcheckyoursea@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Wayfarer's Micro-Fiber Wrap</link></linklist></description>
+			</wayfarersmicrofiberwraptowel>
+		</category>
+	</item>
+	<image>
+		<category name="Cover">
+			<coverthewayfarersguide>
+				<name type="string">Cover — The Wayfarer's Guide</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Cover — The Wayfarer's Guide</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/cover-wayfarers.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</coverthewayfarersguide>
+		</category>
+		<category name="Solar Systems">
+			<goldenmainsequencesystem>
+				<name type="string">Golden Main-Sequence System</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Golden Main-Sequence System</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/sys-main-sequence.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</goldenmainsequencesystem>
+			<twinsunbinarysystem>
+				<name type="string">Twin-Sun Binary System</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Twin-Sun Binary System</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/sys-binary-stars.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</twinsunbinarysystem>
+			<crimsondwarfrimsystem>
+				<name type="string">Crimson Dwarf Rim System</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Crimson Dwarf Rim System</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/sys-red-dwarf.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</crimsondwarfrimsystem>
+			<sapphiregiantnurserynebula>
+				<name type="string">Sapphire Giant &amp; Nursery Nebula</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Sapphire Giant &amp; Nursery Nebula</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/sys-blue-nebula.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</sapphiregiantnurserynebula>
+			<deadpulsarringgateanchor>
+				<name type="string">Dead Pulsar &amp; Ring-Gate Anchor</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Dead Pulsar &amp; Ring-Gate Anchor</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/sys-pulsar-remnant.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</deadpulsarringgateanchor>
+			<darkspacerogueworld>
+				<name type="string">Dark-Space Rogue World</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Dark-Space Rogue World</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/sys-rogue-wanderer.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</darkspacerogueworld>
+		</category>
+		<category name="Planets &amp; Habitats">
+			<gardenparadiseworld>
+				<name type="string">Garden Paradise World</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Garden Paradise World</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/pln-garden.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</gardenparadiseworld>
+			<archipelagooceanworld>
+				<name type="string">Archipelago Ocean World</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Archipelago Ocean World</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/pln-ocean.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</archipelagooceanworld>
+			<twinsundesertmesaworld>
+				<name type="string">Twin-Sun Desert Mesa World</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Twin-Sun Desert Mesa World</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/pln-desert.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</twinsundesertmesaworld>
+			<volcanicforgeworld>
+				<name type="string">Volcanic Forge World</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Volcanic Forge World</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/pln-volcanic.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</volcanicforgeworld>
+			<subglacialicemoon>
+				<name type="string">Sub-Glacial Ice Moon</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Sub-Glacial Ice Moon</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/pln-ice-moon.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</subglacialicemoon>
+			<gasgiantfloatingcloudcity>
+				<name type="string">Gas Giant &amp; Floating Cloud City</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Gas Giant &amp; Floating Cloud City</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/pln-gas-cloudcity.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</gasgiantfloatingcloudcity>
+			<shatteredasteroidbelthollowedrockports>
+				<name type="string">Shattered Asteroid Belt &amp; Hollowed Rock Ports</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Shattered Asteroid Belt &amp; Hollowed Rock Ports</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/pln-shattered-belt.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</shatteredasteroidbelthollowedrockports>
+			<hivespireecumenopolis>
+				<name type="string">Hive-Spire Ecumenopolis</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Hive-Spire Ecumenopolis</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/pln-ecumenopolis.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</hivespireecumenopolis>
+			<bioluminescentcanopyworld>
+				<name type="string">Bioluminescent Canopy World</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Bioluminescent Canopy World</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/pln-jungle-canopy.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</bioluminescentcanopyworld>
+			<precursorhaloringworld>
+				<name type="string">Precursor Halo Ringworld</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Precursor Halo Ringworld</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/pln-ringworld.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</precursorhaloringworld>
+		</category>
+		<category name="Iconic Hubs">
+			<concordiadiplomaticringstation>
+				<name type="string">Concordia Diplomatic Ring Station</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Concordia Diplomatic Ring Station</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/hub-concordia.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</concordiadiplomaticringstation>
+			<aureliafloatingstarspire>
+				<name type="string">Aurelia Floating Star-Spire</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Aurelia Floating Star-Spire</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/hub-aurelia.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</aureliafloatingstarspire>
+			<neoveridiaverticalskymetropolis>
+				<name type="string">Neo-Veridia Vertical Sky-Metropolis</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Neo-Veridia Vertical Sky-Metropolis</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/hub-neoveridia.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</neoveridiaverticalskymetropolis>
+			<thecolonialexodusragtagfleet>
+				<name type="string">The Colonial Exodus Ragtag Fleet</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">The Colonial Exodus Ragtag Fleet</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/hub-exodus-fleet.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</thecolonialexodusragtagfleet>
+			<accordexplorerfleetspacedockacademy>
+				<name type="string">Accord Explorer Fleet Spacedock &amp; Academy</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Accord Explorer Fleet Spacedock &amp; Academy</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/hub-accord-fleet.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</accordexplorerfleetspacedockacademy>
+			<theorrisgatenexusvault>
+				<name type="string">The Orris Gate Nexus Vault</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">The Orris Gate Nexus Vault</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/hub-orris-nexus.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</theorrisgatenexusvault>
+			<cinderspindlefreeholdermarket>
+				<name type="string">Cinder-Spindle Freeholder Market</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Cinder-Spindle Freeholder Market</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/hub-cinder-bazaar.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</cinderspindlefreeholdermarket>
+			<theeventhorizoncantinalounge>
+				<name type="string">The Event Horizon Cantina &amp; Lounge</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">The Event Horizon Cantina &amp; Lounge</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/hub-vesper-cantina.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</theeventhorizoncantinalounge>
+		</category>
+		<category name="Wayfarer Guides">
+			<rule1staycalmpackamicrotowelcheckyoursea>
+				<name type="string">Rule #1: Stay Calm, Pack a Micro-Towel &amp; Check Your Seals</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Rule #1: Stay Calm, Pack a Micro-Towel &amp; Check Your Seals</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/way-towel-seal.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</rule1staycalmpackamicrotowelcheckyoursea>
+			<starportclasseslawlevelscustomsetiquette>
+				<name type="string">Starport Classes, Law Levels &amp; Customs Etiquette</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Starport Classes, Law Levels &amp; Customs Etiquette</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/way-customs-law.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</starportclasseslawlevelscustomsetiquette>
+			<firstcontactmultiracediplomaticetiquette>
+				<name type="string">First Contact &amp; Multi-Race Diplomatic Etiquette</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">First Contact &amp; Multi-Race Diplomatic Etiquette</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/way-first-contact.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</firstcontactmultiracediplomaticetiquette>
+			<subspacerelaysmailshipsinformationlag>
+				<name type="string">Subspace Relays, Mail-Ships &amp; Information Lag</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Subspace Relays, Mail-Ships &amp; Information Lag</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/way-comms-beacons.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</subspacerelaysmailshipsinformationlag>
+			<patronsguildsthefrontierrumourmill>
+				<name type="string">Patrons, Guilds &amp; The Frontier Rumour Mill</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Patrons, Guilds &amp; The Frontier Rumour Mill</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/way-bounties-patrons.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</patronsguildsthefrontierrumourmill>
+			<cosmichazardssolarstormsionsquallsdereli>
+				<name type="string">Cosmic Hazards: Solar Storms, Ion Squalls &amp; Derelicts</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Cosmic Hazards: Solar Storms, Ion Squalls &amp; Derelicts</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/way-nebula-hazards.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</cosmichazardssolarstormsionsquallsdereli>
+			<chartingyourownsectorgmworldbuildingwork>
+				<name type="string">Charting Your Own Sector (GM Worldbuilding Workshop)</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Charting Your Own Sector (GM Worldbuilding Workshop)</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/wayfarers/way-sector-gen.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</chartingyourownsectorgmworldbuildingwork>
+		</category>
+	</image>
+	<tables>
+		<category name="Sector &amp; World Generator">
+			<starsystemgenerator>
+				<name type="string">Star System Generator</name>
+				<description type="string">Roll 2d6 to determine the primary star and cosmic setting of a newly charted system.</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">2</torange>
+						<results>
+							<id-00001>
+								<result type="string">Dark-Space Rogue World — Sunless nomad drifting in black void with warm geothermal rifts and secret vaults.</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">3</fromrange>
+						<torange type="number">4</torange>
+						<results>
+							<id-00001>
+								<result type="string">Dead Pulsar &amp; Ring-Gate Anchor — Whirling neutron star flanked by ancient salvage and an Orbital Super-Ring.</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">5</fromrange>
+						<torange type="number">6</torange>
+						<results>
+							<id-00001>
+								<result type="string">Crimson Dwarf Rim System — Moody red sun with tidally locked twilight frontier colonies.</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">7</fromrange>
+						<torange type="number">8</torange>
+						<results>
+							<id-00001>
+								<result type="string">Golden Main-Sequence System — Stable yellow sun, rich habitable zone, and busy Accord starlanes.</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">9</fromrange>
+						<torange type="number">10</torange>
+						<results>
+							<id-00001>
+								<result type="string">Twin-Sun Binary System — Radiant amber &amp; white companion stars casting double shadows and solar flares.</result>
+							</id-00001>
+						</results>
+					</id-00005>
+					<id-00006>
+						<fromrange type="number">11</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Sapphire Giant &amp; Nursery Nebula — Blinding blue star inside iridescent sensor-blinding dust pillars!</result>
+							</id-00001>
+						</results>
+					</id-00006>
+				</tablerows>
+			</starsystemgenerator>
+			<planethabitatgenerator>
+				<name type="string">Planet &amp; Habitat Generator</name>
+				<description type="string">Roll 2d6 to determine the primary world or station awaiting the crew.</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">2</torange>
+						<results>
+							<id-00001>
+								<result type="string">Precursor Halo Ringworld — Impossibly vast artificial sky-ribbon with silent monolithic control spires!</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">3</fromrange>
+						<torange type="number">3</torange>
+						<results>
+							<id-00001>
+								<result type="string">Volcanic Forge World — Basalt ridges, lava rivers, and armoured orbital alloy smelters.</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">4</fromrange>
+						<torange type="number">4</torange>
+						<results>
+							<id-00001>
+								<result type="string">Sub-Glacial Ice Moon — Cracked azure ice shell hiding warm bioluminescent oceans beneath a ringed giant.</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">5</fromrange>
+						<torange type="number">5</torange>
+						<results>
+							<id-00001>
+								<result type="string">Shattered Asteroid Belt — Hollowed spinning rock ports, neon catwalks, and freeholder shipyards.</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">6</fromrange>
+						<torange type="number">6</torange>
+						<results>
+							<id-00001>
+								<result type="string">Twin-Sun Desert Mesa World — Red sandstone canyon markets, wind-traps, and sand-skimmers.</result>
+							</id-00001>
+						</results>
+					</id-00005>
+					<id-00006>
+						<fromrange type="number">7</fromrange>
+						<torange type="number">7</torange>
+						<results>
+							<id-00001>
+								<result type="string">Garden Paradise World — Breathable skies, turquoise waterfalls, and gleaming eco-arcologies.</result>
+							</id-00001>
+						</results>
+					</id-00006>
+					<id-00007>
+						<fromrange type="number">8</fromrange>
+						<torange type="number">8</torange>
+						<results>
+							<id-00001>
+								<result type="string">Archipelago Ocean World — Endless sapphire seas, floating hydro-spires, and deep-reef ruins.</result>
+							</id-00001>
+						</results>
+					</id-00007>
+					<id-00008>
+						<fromrange type="number">9</fromrange>
+						<torange type="number">9</torange>
+						<results>
+							<id-00001>
+								<result type="string">Gas Giant &amp; Floating Cloud City — Buoyant pearl-and-gold refinery platforms drifting through golden storms.</result>
+							</id-00001>
+						</results>
+					</id-00008>
+					<id-00009>
+						<fromrange type="number">10</fromrange>
+						<torange type="number">10</torange>
+						<results>
+							<id-00001>
+								<result type="string">Bioluminescent Canopy World — Mile-high glowing rainforests with timber-and-titanium skywalk towns.</result>
+							</id-00001>
+						</results>
+					</id-00009>
+					<id-00010>
+						<fromrange type="number">11</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Hive-Spire Ecumenopolis — Planet-spanning vertical megacity with flying hover-cabs and neon sky-bridges!</result>
+							</id-00001>
+						</results>
+					</id-00010>
+				</tablerows>
+			</planethabitatgenerator>
+			<starportclasslawlevel>
+				<name type="string">Starport Class &amp; Law Level</name>
+				<description type="string">Roll 2d6 when approaching an uncharted or frontier destination.</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">3</torange>
+						<results>
+							<id-00001>
+								<result type="string">Class E Beacon (Law 0) — Flat dirt and a solar transponder; zero fuel, zero law, total frontier freedom.</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">4</fromrange>
+						<torange type="number">5</torange>
+						<results>
+							<id-00001>
+								<result type="string">Class D Frontier Pad (Law 2) — Unrefined fuel tanks, dusty cantina, local marshal with a Reach Autopistol.</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">6</fromrange>
+						<torange type="number">8</torange>
+						<results>
+							<id-00001>
+								<result type="string">Class C Colony Port (Law 4) — Patch repairs, customs shed, small-arms legal with registration.</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">9</fromrange>
+						<torange type="number">10</torange>
+						<results>
+							<id-00001>
+								<result type="string">Class B Freeholder Yard (Law 5) — Refined fuel, refit drydocks, active bounty board &amp; broker guild.</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">11</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Class A Orbital Mega-Port (Law 7) — Full capital shipyards, luxury lounges, strict weapons bonding!</result>
+							</id-00001>
+						</results>
+					</id-00005>
+				</tablerows>
+			</starportclasslawlevel>
+			<localpowerhubaffiliation>
+				<name type="string">Local Power &amp; Hub Affiliation</name>
+				<description type="string">Roll 2d6 to determine who runs the local orbital docks or planetary authority.</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">3</torange>
+						<results>
+							<id-00001>
+								<result type="string">Pirate / Syndicate Free Port — Run by a charismatic corsair captain; credits talk and customs look away.</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">4</fromrange>
+						<torange type="number">5</torange>
+						<results>
+							<id-00001>
+								<result type="string">Corporate Mining / Trade Charter — Efficient, profit-obsessed, eager to hire discreet outside troubleshooters.</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">6</fromrange>
+						<torange type="number">8</torange>
+						<results>
+							<id-00001>
+								<result type="string">Accord Frontier Protectorate — Clean blue-and-silver Accord patrols, fair courts, active science beacons.</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">9</fromrange>
+						<torange type="number">10</torange>
+						<results>
+							<id-00001>
+								<result type="string">Concordia Neutral Council Enclave — Multi-species diplomatic hub teeming with envoys and quiet spies.</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">11</fromrange>
+						<torange type="number">11</torange>
+						<results>
+							<id-00001>
+								<result type="string">Ancient Expedition / Gate Team Outpost — Scientists guarding a newly awakened Orris Planetary Dial-Gate!</result>
+							</id-00001>
+						</results>
+					</id-00005>
+					<id-00006>
+						<fromrange type="number">12</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Nomadic Exodus Fleet Anchor — A mobile convoy of civilian ships resupplying under Battlestar escort!</result>
+							</id-00001>
+						</results>
+					</id-00006>
+				</tablerows>
+			</localpowerhubaffiliation>
+			<cantinarumoursadventurehooks>
+				<name type="string">Cantina Rumours &amp; Adventure Hooks</name>
+				<description type="string">Roll 2d6 whenever the crew buys a round at the Event Horizon Cantina or checks the local job board.</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">3</torange>
+						<results>
+							<id-00001>
+								<result type="string">Missing Medevac Cutter — A Mercy-Class hospital ship vanished near an ion squall carrying a VIP cryo-pod (30,000 cr reward).</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">4</fromrange>
+						<torange type="number">5</torange>
+						<results>
+							<id-00001>
+								<result type="string">Unlisted Orris Dial-Gate — A belt miner swears they spotted glowing cyan stone glyphs on a dead moon and wants escorts.</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">6</fromrange>
+						<torange type="number">7</torange>
+						<results>
+							<id-00001>
+								<result type="string">Urgent Speculative Run — A Cloud City refinery needs 40 tons of cryo-coolant delivered before a hurricane hits (+60% bonus!).</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">8</fromrange>
+						<torange type="number">9</torange>
+						<results>
+							<id-00001>
+								<result type="string">The Q-Ship Bounty — Accord authorities offer 45,000 cr + Salvage Prize rights for disabling a disguised Fang-Q raider.</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">10</fromrange>
+						<torange type="number">11</torange>
+						<results>
+							<id-00001>
+								<result type="string">Diplomatic Escort — An Aelari envoy needs quiet, off-manifest passage to Concordia Station with zero questions asked.</result>
+							</id-00001>
+						</results>
+					</id-00005>
+					<id-00006>
+						<fromrange type="number">12</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Ghost Signal From a Ringworld — A faint century-old Explorer Fleet distress code just pinged from uncharted space!</result>
+							</id-00001>
+						</results>
+					</id-00006>
+				</tablerows>
+			</cantinarumoursadventurehooks>
+			<wayfarersweirdlocalquirks>
+				<name type="string">Wayfarer's Weird Local Quirks</name>
+				<description type="string">Roll 2d6 to add unforgettable Hitchhiker's-Guide-style flavour to any port or planet!</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">3</torange>
+						<results>
+							<id-00001>
+								<result type="string">Overly Polite Shipboard AIs — Every airlock and vending machine locally insists on critiquing your posture and offering herbal tea.</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">4</fromrange>
+						<torange type="number">5</torange>
+						<results>
+							<id-00001>
+								<result type="string">Bizarre Local Bylaw — Whistling inside docking bays is fined 50 cr because it confuses the automated cargo-loader acoustic sensors.</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">6</fromrange>
+						<torange type="number">7</torange>
+						<results>
+							<id-00001>
+								<result type="string">Culinary Legend — The port's famous glowing purple noodle soup cures zero-G nausea instantly (and stains your tongue neon blue for 24 hours).</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">8</fromrange>
+						<torange type="number">9</torange>
+						<results>
+							<id-00001>
+								<result type="string">Gravity Quirk — Artificial gravity in the east promenade accidentally runs at 0.6G every alternate hour; locals play mid-air chess.</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">10</fromrange>
+						<torange type="number">11</torange>
+						<results>
+							<id-00001>
+								<result type="string">Harmless Sky Spectacle — Every sunset, luminous Drift-Jellies or shimmering aurora ribbons rain harmless static sparkles across the market.</result>
+							</id-00001>
+						</results>
+					</id-00005>
+					<id-00006>
+						<fromrange type="number">12</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Wayfarer's Discount — Anyone visibly carrying a clean Micro-Fiber Wrap gets free berthing and half-price drinks all week!</result>
+							</id-00001>
+						</results>
+					</id-00006>
+				</tablerows>
+			</wayfarersweirdlocalquirks>
+		</category>
+	</tables>
+	<reference>
+		<refmanualindex>
+			<chapters>
+				<chapter_000>
+					<name type="string">Stay Calm &amp; Check Your Seals</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Welcome, Wayfarer</name>
+							<refpages>
+								<page_000>
+									<name type="string">The Wayfarer's Guide to the Boundless Stars</name>
+									<keywords type="string">wayfarer guide galaxy worlds hubs concordia aurelia neo-veridia sector generator</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0001@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_000>
+							</refpages>
+						</sub_000>
+					</subchapters>
+				</chapter_000>
+				<chapter_001>
+					<name type="string">Solar System Archetypes</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Stars &amp; Cosmic Regions</name>
+							<refpages>
+								<page_000>
+									<name type="string">Golden Main-Sequence System</name>
+									<keywords type="string">golden main-sequence system class g / k solar system star</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0002@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Twin-Sun Binary System</name>
+									<keywords type="string">twin-sun binary system class f + m binary solar system star</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0003@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Crimson Dwarf Rim System</name>
+									<keywords type="string">crimson dwarf rim system class m red dwarf solar system star</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0004@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">Sapphire Giant &amp; Nursery Nebula</name>
+									<keywords type="string">sapphire giant &amp; nursery nebula class o / b hypergiant solar system star</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0005@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_003>
+								<page_004>
+									<name type="string">Dead Pulsar &amp; Ring-Gate Anchor</name>
+									<keywords type="string">dead pulsar &amp; ring-gate anchor neutron remnant solar system star</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0006@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_004>
+								<page_005>
+									<name type="string">Dark-Space Rogue World</name>
+									<keywords type="string">dark-space rogue world starless nomad solar system star</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0007@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_005>
+							</refpages>
+						</sub_000>
+					</subchapters>
+				</chapter_001>
+				<chapter_002>
+					<name type="string">Planets &amp; Habitats of the Reach</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Habitable &amp; Frontier Worlds</name>
+							<refpages>
+								<page_000>
+									<name type="string">Garden Paradise World</name>
+									<keywords type="string">garden paradise world planet world habitat biome</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0008@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Archipelago Ocean World</name>
+									<keywords type="string">archipelago ocean world planet world habitat biome</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0009@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Twin-Sun Desert Mesa World</name>
+									<keywords type="string">twin-sun desert mesa world planet world habitat biome</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0010@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">Volcanic Forge World</name>
+									<keywords type="string">volcanic forge world planet world habitat biome</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0011@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_003>
+								<page_004>
+									<name type="string">Sub-Glacial Ice Moon</name>
+									<keywords type="string">sub-glacial ice moon planet world habitat biome</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0012@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_004>
+							</refpages>
+						</sub_000>
+						<sub_001>
+							<name type="string">Exotic Worlds &amp; Megastructures</name>
+							<refpages>
+								<page_000>
+									<name type="string">Gas Giant &amp; Floating Cloud City</name>
+									<keywords type="string">gas giant &amp; floating cloud city planet world habitat biome</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0013@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Shattered Asteroid Belt &amp; Hollowed Rock Ports</name>
+									<keywords type="string">shattered asteroid belt &amp; hollowed rock ports planet world habitat biome</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0014@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Hive-Spire Ecumenopolis</name>
+									<keywords type="string">hive-spire ecumenopolis planet world habitat biome</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0015@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">Bioluminescent Canopy World</name>
+									<keywords type="string">bioluminescent canopy world planet world habitat biome</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0016@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_003>
+								<page_004>
+									<name type="string">Precursor Halo Ringworld</name>
+									<keywords type="string">precursor halo ringworld planet world habitat biome</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0017@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_004>
+							</refpages>
+						</sub_001>
+					</subchapters>
+				</chapter_002>
+				<chapter_003>
+					<name type="string">Iconic Hubs &amp; Factions</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Stations, Cities, Fleets &amp; Gate Vaults</name>
+							<refpages>
+								<page_000>
+									<name type="string">Concordia Diplomatic Ring Station</name>
+									<keywords type="string">concordia diplomatic ring station neutral neutral-space rotating cylinder (class a port) hub station fleet metropolis</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0018@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Aurelia Floating Star-Spire</name>
+									<keywords type="string">aurelia floating star-spire ancient oceanic city-ship &amp; expedition base hub station fleet metropolis</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0019@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Neo-Veridia Vertical Sky-Metropolis</name>
+									<keywords type="string">neo-veridia vertical sky-metropolis sunlit retro-futuristic mega-port (class a port) hub station fleet metropolis</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0020@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">The Colonial Exodus Ragtag Fleet</name>
+									<keywords type="string">the colonial exodus ragtag fleet mobile deep-space refugee convoy (72 vessels) hub station fleet metropolis</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0021@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_003>
+								<page_004>
+									<name type="string">Accord Explorer Fleet Spacedock &amp; Academy</name>
+									<keywords type="string">accord explorer fleet spacedock &amp; academy pearl-white orbital fleet hq (class a shipyard) hub station fleet metropolis</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0022@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_004>
+								<page_005>
+									<name type="string">The Orris Gate Nexus Vault</name>
+									<keywords type="string">the orris gate nexus vault subterranean mountain portal command (top secret) hub station fleet metropolis</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0023@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_005>
+								<page_006>
+									<name type="string">Cinder-Spindle Freeholder Market</name>
+									<keywords type="string">cinder-spindle freeholder market hollowed-asteroid free port (class b frontier yard) hub station fleet metropolis</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0024@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_006>
+								<page_007>
+									<name type="string">The Event Horizon Cantina &amp; Lounge</name>
+									<keywords type="string">the event horizon cantina &amp; lounge rim-edge orbital tavern &amp; broker hub hub station fleet metropolis</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0025@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_007>
+							</refpages>
+						</sub_000>
+					</subchapters>
+				</chapter_003>
+				<chapter_004>
+					<name type="string">Wayfarer's Survival &amp; GM Workshop</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Etiquette, Hazards &amp; Sector Building</name>
+							<refpages>
+								<page_000>
+									<name type="string">Rule #1: Stay Calm, Pack a Micro-Towel &amp; Check Your Seals</name>
+									<keywords type="string">towel wayfarer wrap survival seals decompression airlock etiquette</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0026@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Starport Classes, Law Levels &amp; Customs Etiquette</name>
+									<keywords type="string">starport class a b c d e law level customs bribery weapons</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0027@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">First Contact &amp; Multi-Race Diplomatic Etiquette</name>
+									<keywords type="string">first contact diplomacy alien customs etiquette aelari chitiri vexari</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0028@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">Subspace Relays, Mail-Ships &amp; Information Lag</name>
+									<keywords type="string">comms subspace relays mail beacons news lag skein warp</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0029@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_003>
+								<page_004>
+									<name type="string">Patrons, Guilds &amp; The Frontier Rumour Mill</name>
+									<keywords type="string">patrons contracts bounties rumors negotiation hazard pay</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0030@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_004>
+								<page_005>
+									<name type="string">Cosmic Hazards: Solar Storms, Ion Squalls &amp; Derelicts</name>
+									<keywords type="string">hazards solar storm ion squall radiation derelict space weather</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0031@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_005>
+								<page_006>
+									<name type="string">Charting Your Own Sector (GM Worldbuilding Workshop)</name>
+									<keywords type="string">sector generator worldbuilding planets stars gm workshop 2d6</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0032@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_006>
+							</refpages>
+						</sub_000>
+					</subchapters>
+				</chapter_004>
+				<chapter_005>
+					<name type="string">Sector Generator Tables &amp; Credits</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">GM Tables &amp; Credits</name>
+							<refpages>
+								<page_000>
+									<name type="string">Sector, World &amp; Hook Generator Tables</name>
+									<keywords type="string">tables generator star system planet starport faction rumor quirk</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0033@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Credits &amp; Original Work</name>
+									<keywords type="string">credits license copyright original apeira astra</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0034@Apeira Astra The Wayfarer's Guide</recordname></listlink>
+								</page_001>
+							</refpages>
+						</sub_000>
+					</subchapters>
+				</chapter_005>
+			</chapters>
+		</refmanualindex>
+		<refmanualdata>
+			<p0001>
+				<name type="string">The Wayfarer's Guide to the Boundless Stars</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Apeira Astra: The Wayfarer's Guide to the Boundless Stars</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Apeira Astra: The Wayfarer's Guide to the Boundless Stars</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/cover-wayfarers.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p>Space is unimaginably big, surprisingly noisy on open comms, and packed with people who would love to sell you an under-inspected Skein Drive. Fortunately, you now hold <i>Apeira Astra: The Wayfarer's Guide to the Boundless Stars</i>—featuring <b>32 bespoke illustrated cosmic vistas, worlds, iconic sci-fi hubs, and survival guides</b>, every single one ready to flash straight onto your players' screens!</p><h>Inside This Atlas</h><list><li><b>6 Solar System Archetypes:</b> From tranquil Golden Main-Sequence hubs to sensor-blinding Nursery Nebulae, Dead Pulsar Super-Ring anchors, and starless Rogue Worlds.</li><li><b>10 Planet &amp; Habitat Types:</b> Garden worlds, Archipelago Ocean cities, Desert Mesas, Volcanic Forges, Ice Moons, Floating Cloud Cities, Shattered Belts, Ecumenopolis sky-towers, Bioluminescent Canopies, and Precursor Halo Ringworlds.</li><li><b>8 Iconic Hubs of the Reach:</b> Drop your campaign straight into <b>Concordia Diplomatic Ring Station</b>, <b>Aurelia Floating Star-Spire</b>, <b>Neo-Veridia Sky-Metropolis</b>, <b>The Colonial Exodus Ragtag Fleet</b>, <b>Accord Explorer Fleet Spacedock</b>, <b>The Orris Gate Nexus Vault</b>, <b>Cinder-Spindle Bazaar</b>, or <b>The Event Horizon Cantina</b>!</li><li><b>6 Rollable 2d6 Sector &amp; Adventure Generator Tables:</b> Spin up a whole uncharted star system, planet, port, faction, job hook, and weird local quirk in under a minute!</li></list><linklist><link class="imagewindow" recordname="image.coverthewayfarersguide@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Cover — The Wayfarer's Guide</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0001>
+			<p0002>
+				<name type="string">Golden Main-Sequence System</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Golden Main-Sequence System (Class G / K)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Golden Main-Sequence System (Class G / K)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/sys-main-sequence.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Golden Main-Sequence System</h><table><tr decoration="underline"><td><b>Stellar Class</b></td><td><b>Navigational Hazard</b></td></tr><tr><td><b>Class G / K</b></td><td>Low (Calm Stellar Wind)</td></tr></table><p>Stable yellow-gold suns forming the densely populated heart of the Reach. Wide temperate belts support lush garden worlds, ring habitats, high-capacity Class A shipyards, and busy Accord trade corridors.</p><p><b>Astrogation &amp; Operations:</b> Standard fuel skimming at outer gas giants; <b>+1 DM</b> to Astrogation and Comms checks thanks to dense navigation beacon networks. Accord Patrol Cutters answer distress calls within <b>1d6 hours</b>.</p><linklist><link class="imagewindow" recordname="image.goldenmainsequencesystem@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Golden Main-Sequence System</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0002>
+			<p0003>
+				<name type="string">Twin-Sun Binary System</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Twin-Sun Binary System (Class F + M Binary)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Twin-Sun Binary System (Class F + M Binary)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/sys-binary-stars.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Twin-Sun Binary System</h><table><tr decoration="underline"><td><b>Stellar Class</b></td><td><b>Navigational Hazard</b></td></tr><tr><td><b>Class F + M Binary</b></td><td>Moderate (Double Gravity Wells &amp; Flares)</td></tr></table><p>Two suns dancing around a shared barycentre cast double shadows across crimson canyon worlds and weave luminous plasma bridges across the inner orbital plane—stunning on viewports and tricky on jump computers.</p><p><b>Astrogation &amp; Operations:</b> Plotting a Skein-Fold jump requires <b>Astrogation (Average 8+, -1 DM)</b> due to shifting gravity shadows. Periodic twin-star flares add <b>+1 SSD Heat</b> to ships operating unshielded inside Close solar orbit.</p><linklist><link class="imagewindow" recordname="image.twinsunbinarysystem@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Twin-Sun Binary System</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0003>
+			<p0004>
+				<name type="string">Crimson Dwarf Rim System</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Crimson Dwarf Rim System (Class M Red Dwarf)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Crimson Dwarf Rim System (Class M Red Dwarf)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/sys-red-dwarf.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Crimson Dwarf Rim System</h><table><tr decoration="underline"><td><b>Stellar Class</b></td><td><b>Navigational Hazard</b></td></tr><tr><td><b>Class M Red Dwarf</b></td><td>Moderate (Tidally Locked Twilight Belts)</td></tr></table><p>Dim crimson suns whose habitable planets orbit so close they become tidally locked—creating blazing sun-baked deserts on one hemisphere, glittering frozen glaciers on the far side, and thriving emerald twilight colonies along the perpetual sunset ring.</p><p><b>Astrogation &amp; Operations:</b> Stellar wind bursts disrupt long-range radio (<b>-1 DM to Sensors</b>). Frontier colonies along the terminator ring prize imported power cells and medical supplies (+25% trade margin!).</p><linklist><link class="imagewindow" recordname="image.crimsondwarfrimsystem@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Crimson Dwarf Rim System</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0004>
+			<p0005>
+				<name type="string">Sapphire Giant &amp; Nursery Nebula</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Sapphire Giant &amp; Nursery Nebula (Class O / B Hypergiant)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Sapphire Giant &amp; Nursery Nebula (Class O / B Hypergiant)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/sys-blue-nebula.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Sapphire Giant &amp; Nursery Nebula</h><table><tr decoration="underline"><td><b>Stellar Class</b></td><td><b>Navigational Hazard</b></td></tr><tr><td><b>Class O / B Hypergiant</b></td><td>High (Ionized Dust &amp; Blind Sensors)</td></tr></table><p>Blinding sapphire-white stars lighting up cathedral-sized pillars of jewel-toned dust and newborn proto-planets. Rich in exotic fuel isotopes and ancient wrecks—and the favourite hiding place of Fang Corsairs.</p><p><b>Astrogation &amp; Operations:</b> Nebular interference cuts passive sensor range in half (<b>-2 DM to Sensors</b> beyond Medium range), making ambushes deadly. Scooping rare ionized fuel grants <b>+2 free SSD Fuel bubbles</b>!</p><linklist><link class="imagewindow" recordname="image.sapphiregiantnurserynebula@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Sapphire Giant &amp; Nursery Nebula</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0005>
+			<p0006>
+				<name type="string">Dead Pulsar &amp; Ring-Gate Anchor</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Dead Pulsar &amp; Ring-Gate Anchor (Neutron Remnant)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Dead Pulsar &amp; Ring-Gate Anchor (Neutron Remnant)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/sys-pulsar-remnant.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Dead Pulsar &amp; Ring-Gate Anchor</h><table><tr decoration="underline"><td><b>Stellar Class</b></td><td><b>Navigational Hazard</b></td></tr><tr><td><b>Neutron Remnant</b></td><td>Extreme (Radiation Sweeps)</td></tr></table><p>A whirling white-violet stellar corpse slicing dark space with twin relativistic lighthouse beams. Precursor civilizations loved anchoring <b>Orris Orbital Super-Rings</b> near pulsars to harvest limitless rotational power.</p><p><b>Astrogation &amp; Operations:</b> Ships crossing the polar beam suffer <b>3D Radiation</b> straight through uncharged shields! Outside the beam cones, debris rings hide priceless TL 14–15 salvage and uncharted Super-Rings.</p><linklist><link class="imagewindow" recordname="image.deadpulsarringgateanchor@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Dead Pulsar &amp; Ring-Gate Anchor</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0006>
+			<p0007>
+				<name type="string">Dark-Space Rogue World</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Dark-Space Rogue World (Starless Nomad)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Dark-Space Rogue World (Starless Nomad)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/sys-rogue-wanderer.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Dark-Space Rogue World</h><table><tr decoration="underline"><td><b>Stellar Class</b></td><td><b>Navigational Hazard</b></td></tr><tr><td><b>Starless Nomad</b></td><td>High (Deep Cold &amp; Zero Resupply)</td></tr></table><p>A lonely sunless planet drifting silently through interstellar black, kept faintly warm only by churning radioactive magma rifts beneath an obsidian crust—home to secret research vaults, smuggler caches, and forgotten Precursor bunkers.</p><p><b>Astrogation &amp; Operations:</b> Nearly invisible on standard star charts (<b>Astrogation Formidable 12+</b> without exact coordinates). Zero solar power; ships rely entirely on internal fusion reactors and fuel reserves.</p><linklist><link class="imagewindow" recordname="image.darkspacerogueworld@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Dark-Space Rogue World</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0007>
+			<p0008>
+				<name type="string">Garden Paradise World</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Garden Paradise World (0.9G – 1.1G)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Garden Paradise World (0.9G – 1.1G)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/pln-garden.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Garden Paradise World</h><table><tr decoration="underline"><td><b>Atmosphere</b></td><td><b>Gravity</b></td></tr><tr><td>Standard Breathable (O₂/N₂)</td><td><b>0.9G – 1.1G</b></td></tr></table><p>Sunlit turquoise rivers, emerald valleys, breathable blue skies, and clean glass-and-stone eco-arcologies. Garden worlds anchor Accord diplomacy, agriculture, and university shipyards—making them wealthy, well-policed, and heavily taxed.</p><p><b>Typical Trade:</b> Exports fine food, pharmaceuticals &amp; luxury crafts; imports rare metals &amp; starship parts. <b>Wayfarer Note:</b> Keep your plasma rifles locked in the ship's arms locker—Garden Law Levels average <b>6–8</b>!</p><linklist><link class="imagewindow" recordname="image.gardenparadiseworld@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Garden Paradise World</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0008>
+			<p0009>
+				<name type="string">Archipelago Ocean World</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Archipelago Ocean World (1.0G)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Archipelago Ocean World (1.0G)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/pln-ocean.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Archipelago Ocean World</h><table><tr decoration="underline"><td><b>Atmosphere</b></td><td><b>Gravity</b></td></tr><tr><td>Standard Humid Breathable</td><td><b>1.0G</b></td></tr></table><p>Planet-wide sapphire seas broken only by coral atolls, floating white-and-cyan hydro-spire cities, and abyssal trench domes. Hydrofoils and submersible couriers replace wheeled rovers across endless sparkling waves.</p><p><b>Typical Trade:</b> Exports exotic seafood, bio-alchemical frost-kelp, and deuterium fuel. <b>Wayfarer Note:</b> Landing pads are floating ring-barges; watch for <b>Voltaic Tide-Rays</b> and sunken ruins!</p><linklist><link class="imagewindow" recordname="image.archipelagooceanworld@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Archipelago Ocean World</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0009>
+			<p0010>
+				<name type="string">Twin-Sun Desert Mesa World</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Twin-Sun Desert Mesa World (0.85G)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Twin-Sun Desert Mesa World (0.85G)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/pln-desert.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Twin-Sun Desert Mesa World</h><table><tr decoration="underline"><td><b>Atmosphere</b></td><td><b>Gravity</b></td></tr><tr><td>Dry Thin Breathable (Dust Filter Advised)</td><td><b>0.85G</b></td></tr></table><p>Towering red sandstone monoliths spanned by cable-hung markets, tall wind-catcher moisture towers, sand-skimmer convoys, and ancient wind-scoured Precursor vaults half-buried in ochre dunes.</p><p><b>Typical Trade:</b> Exports rare crystals, ancient relics &amp; rugged frontier mercenaries; imports water purifiers &amp; chilled rations. <b>Wayfarer Note:</b> Always carry twice the water your table planner suggests.</p><linklist><link class="imagewindow" recordname="image.twinsundesertmesaworld@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Twin-Sun Desert Mesa World</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0010>
+			<p0011>
+				<name type="string">Volcanic Forge World</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Volcanic Forge World (1.2G)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Volcanic Forge World (1.2G)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/pln-volcanic.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Volcanic Forge World</h><table><tr decoration="underline"><td><b>Atmosphere</b></td><td><b>Gravity</b></td></tr><tr><td>Tainted / Ash-Thick (Respirator Required)</td><td><b>1.2G</b></td></tr></table><p>Black basalt continents laced with incandescent magma rivers harnessed by armoured geothermal smelting towers. Frontier shipyards rely on Forge Worlds for titanium hull plating and railgun tungsten.</p><p><b>Typical Trade:</b> Exports refined hull armour, heavy alloys &amp; munitions; imports food, medical kits &amp; atmosphere scrubbers. <b>Wayfarer Note:</b> Mind the <b>Basalt Maw-Worms</b> near outlying ore mines!</p><linklist><link class="imagewindow" recordname="image.volcanicforgeworld@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Volcanic Forge World</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0011>
+			<p0012>
+				<name type="string">Sub-Glacial Ice Moon</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Sub-Glacial Ice Moon (0.3G – 0.5G)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Sub-Glacial Ice Moon (0.3G – 0.5G)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/pln-ice-moon.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Sub-Glacial Ice Moon</h><table><tr decoration="underline"><td><b>Atmosphere</b></td><td><b>Gravity</b></td></tr><tr><td>Trace / Vacuum Surface (Vac-Suit Required)</td><td><b>0.3G – 0.5G</b></td></tr></table><p>Cracked crystal-blue ice crusts orbiting ringed gas giants, scored by turquoise cryo-geysers. Beneath ten kilometres of frozen shield lie dark warm oceans teeming with bioluminescent frost-kelp and hydrothermal research bases.</p><p><b>Typical Trade:</b> Exports cheap refined hydrogen fuel &amp; cryo-biologics; imports heated hab-modules. <b>Wayfarer Note:</b> Low gravity doubles jumping distance—and triples how far a badly thrown wrench flies.</p><linklist><link class="imagewindow" recordname="image.subglacialicemoon@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Sub-Glacial Ice Moon</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0012>
+			<p0013>
+				<name type="string">Gas Giant &amp; Floating Cloud City</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Gas Giant &amp; Floating Cloud City (1.0G Buoyant Platforms)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Gas Giant &amp; Floating Cloud City (1.0G Buoyant Platforms)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/pln-gas-cloudcity.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Gas Giant &amp; Floating Cloud City</h><table><tr decoration="underline"><td><b>Atmosphere</b></td><td><b>Gravity</b></td></tr><tr><td>Crushing Hydrogen/Helium Outside (Pressurized Domes)</td><td><b>1.0G Buoyant Platforms</b></td></tr></table><p>Buoyant pearl-and-gold refinery platforms drifting gracefully amid golden-amber upper storm canyons while starships skim free hydrogen fuel straight from the clouds—and <b>Cloud-Sea Sky-Mantas</b> glide past the promenade windows.</p><p><b>Typical Trade:</b> Exports cheap fuel, exotic gases &amp; stealth polymers; imports everything solid. <b>Wayfarer Note:</b> Never drop your keys over the promenade rail—the nearest solid floor is 40,000 km down.</p><linklist><link class="imagewindow" recordname="image.gasgiantfloatingcloudcity@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Gas Giant &amp; Floating Cloud City</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0013>
+			<p0014>
+				<name type="string">Shattered Asteroid Belt &amp; Hollowed Rock Ports</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Shattered Asteroid Belt &amp; Hollowed Rock Ports (0.0G – 0.3G Spin)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Shattered Asteroid Belt &amp; Hollowed Rock Ports (0.0G – 0.3G Spin)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/pln-shattered-belt.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Shattered Asteroid Belt &amp; Hollowed Rock Ports</h><table><tr decoration="underline"><td><b>Atmosphere</b></td><td><b>Gravity</b></td></tr><tr><td>Vacuum (Spin-Habitat Tunnels)</td><td><b>0.0G – 0.3G Spin</b></td></tr></table><p>Thousands of tumbling nickel-iron boulders connected by neon-lit zero-G tether cables, hollowed mining taverns, and hidden salvage yards where nobody asks whose hull serial number you just ground off.</p><p><b>Typical Trade:</b> Exports raw metals, salvaged ship modules &amp; black-market gear; imports fresh food &amp; O₂. <b>Wayfarer Note:</b> Perfect place to hire a cheap welder—terrible place to leave your cargo bay unlocked.</p><linklist><link class="imagewindow" recordname="image.shatteredasteroidbelthollowedrockports@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Shattered Asteroid Belt &amp; Hollowed Rock Ports</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0014>
+			<p0015>
+				<name type="string">Hive-Spire Ecumenopolis</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Hive-Spire Ecumenopolis (1.0G)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Hive-Spire Ecumenopolis (1.0G)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/pln-ecumenopolis.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Hive-Spire Ecumenopolis</h><table><tr decoration="underline"><td><b>Atmosphere</b></td><td><b>Gravity</b></td></tr><tr><td>Filtered Urban Standard</td><td><b>1.0G</b></td></tr></table><p>A single unbroken metropolis carpeting an entire continent in multi-kilometre towers, luminous rivers of flying grav-traffic, sunlit penthouse sky-bridges, and rain-slicked neon undercity bazaars.</p><p><b>Typical Trade:</b> Exports advanced computers, AI cores, fashion &amp; starships; imports colossal volumes of grain &amp; water. <b>Wayfarer Note:</b> Anything legal or illegal in the Reach can be bought here—for the right Broker roll.</p><linklist><link class="imagewindow" recordname="image.hivespireecumenopolis@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Hive-Spire Ecumenopolis</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0015>
+			<p0016>
+				<name type="string">Bioluminescent Canopy World</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Bioluminescent Canopy World (0.95G)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Bioluminescent Canopy World (0.95G)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/pln-jungle-canopy.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Bioluminescent Canopy World</h><table><tr decoration="underline"><td><b>Atmosphere</b></td><td><b>Gravity</b></td></tr><tr><td>Dense Oxygen-Rich Breathable</td><td><b>0.95G</b></td></tr></table><p>Mile-tall glowing rainforest titans whose upper boughs hold entire timber-and-titanium skywalk settlements above misty predatory depths teeming with rare healing flora and <b>Thermals-Crest Canopy Wyverns</b>.</p><p><b>Typical Trade:</b> Exports medicinal Lumina-Lotus, Prism-Bark optical sap &amp; xenobiology data; imports laser tools &amp; dry-storage pods. <b>Wayfarer Note:</b> Never step off the skywalk without a harness and a flare!</p><linklist><link class="imagewindow" recordname="image.bioluminescentcanopyworld@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Bioluminescent Canopy World</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0016>
+			<p0017>
+				<name type="string">Precursor Halo Ringworld</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Precursor Halo Ringworld (1.0G Spin-Gravity)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Precursor Halo Ringworld (1.0G Spin-Gravity)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/pln-ringworld.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Precursor Halo Ringworld</h><table><tr decoration="underline"><td><b>Atmosphere</b></td><td><b>Gravity</b></td></tr><tr><td>Artificially Maintained Ideal</td><td><b>1.0G Spin-Gravity</b></td></tr></table><p>An impossibly ancient artificial band curving seamlessly up into the sky like a luminous silver bridge across the stars, cradling alpine lakes, silent monolithic control spires, and long-forgotten precursor mysteries.</p><p><b>Typical Trade:</b> Priceless TL 15 precursor artifacts &amp; uncharted archive keys (strictly regulated by the Accord!). <b>Wayfarer Note:</b> Do NOT poke glowing hexagonal console pillars unless your medic is standing right behind you.</p><linklist><link class="imagewindow" recordname="image.precursorhaloringworld@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Precursor Halo Ringworld</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0017>
+			<p0018>
+				<name type="string">Concordia Diplomatic Ring Station</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Concordia Diplomatic Ring Station</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Concordia Diplomatic Ring Station</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/hub-concordia.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Concordia Diplomatic Ring Station</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Population</b></td></tr><tr><td><b>Neutral Neutral-Space Rotating Cylinder (Class A Port)</b></td><td>250,000+ (All 9 Reach Races)</td></tr></table><p>An eight-kilometre gleaming blue-titanium rotating cylinder built in neutral space as the last best hope for peace across the Boundless Stars. Inside its spinning central garden drum, ambassadors from the Accord, Aelari Enclaves, Vexari Conclaves, and frontier republics negotiate treaties while shadow-brokers trade secrets in the dimly lit Down-Core levels.</p><p><b>Adventure Hooks:</b> Diplomatic hostage crises, mysterious cloaked vessels emerging from the nearby Hyperspace Rift Beacon, smuggling rings hiding in Grey Sector, and secret factions pulling strings behind Council votes!</p><linklist><link class="imagewindow" recordname="image.concordiadiplomaticringstation@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Concordia Diplomatic Ring Station</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0018>
+			<p0019>
+				<name type="string">Aurelia Floating Star-Spire</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Aurelia Floating Star-Spire</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Aurelia Floating Star-Spire</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/hub-aurelia.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Aurelia Floating Star-Spire</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Population</b></td></tr><tr><td><b>Ancient Oceanic City-Ship &amp; Expedition Base</b></td><td>1,200 Explorers, Scientists &amp; Marines</td></tr></table><p>A breathtaking snowflake-shaped crystalline city-ship resting on an endless turquoise ocean far beyond normal Skein lanes. Discovered dormant by Accord trailblazers, its towering silver-and-amber spires house a glowing central <b>Orris Planetary Dial-Gate</b>, hangar bays for compact gate-skiffs, shimmering energy shields, and miles of unexplored precursor labs.</p><p><b>Adventure Hooks:</b> Dialing uncharted frontier gates to gather power crystals, defending the ocean shield dome from predatory hive-raiders, and unlocking sealed precursor chambers deep beneath the lower piers!</p><linklist><link class="imagewindow" recordname="image.aureliafloatingstarspire@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Aurelia Floating Star-Spire</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0019>
+			<p0020>
+				<name type="string">Neo-Veridia Vertical Sky-Metropolis</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Neo-Veridia Vertical Sky-Metropolis</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Neo-Veridia Vertical Sky-Metropolis</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/hub-neoveridia.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Neo-Veridia Vertical Sky-Metropolis</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Population</b></td></tr><tr><td><b>Sunlit Retro-Futuristic Mega-Port (Class A Port)</b></td><td>14,000,000</td></tr></table><p>A dazzling mile-high vertical city of sun-bleached sandstone towers, neon holo-billboards, canyon-wide multi-level traffic lanes buzzing with bright yellow hover-cabs, flying noodle-kitchen barges hovering right outside apartment windows, and floating luxury opera yachts drifting toward orbit.</p><p><b>Adventure Hooks:</b> High-speed hover-cab chases through 400-story vertical canyons, smuggling ancient cosmic stones past eccentric weapons tycoons, and catching a mysterious diva's performance aboard an orbital cruise liner!</p><linklist><link class="imagewindow" recordname="image.neoveridiaverticalskymetropolis@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Neo-Veridia Vertical Sky-Metropolis</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0020>
+			<p0021>
+				<name type="string">The Colonial Exodus Ragtag Fleet</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">The Colonial Exodus Ragtag Fleet</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">The Colonial Exodus Ragtag Fleet</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/hub-exodus-fleet.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>The Colonial Exodus Ragtag Fleet</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Population</b></td></tr><tr><td><b>Mobile Deep-Space Refugee Convoy (72 Vessels)</b></td><td>48,000 Survivors</td></tr></table><p>A haunting, inspiring convoy of passenger liners, rotating farm-ring ships, fuel tankers, and battered freighters crawling across uncharted dark space under the iron shield of a scarred <b>Valkyrion-E Exodus Ark Battlestar</b>—always conserving Fuel, water, and O₂ while jumping one step ahead of relentless synthetic pursuers.</p><p><b>Adventure Hooks:</b> Desperate gas-giant fuel-skimming runs under ambush, hunting covert synthetic infiltrators hidden among civilian delegates, and chasing ancient star-maps toward a rumored lost homeworld!</p><linklist><link class="imagewindow" recordname="image.thecolonialexodusragtagfleet@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>The Colonial Exodus Ragtag Fleet</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0021>
+			<p0022>
+				<name type="string">Accord Explorer Fleet Spacedock &amp; Academy</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Accord Explorer Fleet Spacedock &amp; Academy</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Accord Explorer Fleet Spacedock &amp; Academy</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/hub-accord-fleet.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Accord Explorer Fleet Spacedock &amp; Academy</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Population</b></td></tr><tr><td><b>Pearl-White Orbital Fleet HQ (Class A Shipyard)</b></td><td>35,000 Officers, Cadets &amp; Engineers</td></tr></table><p>A majestic luminous pearl-white mushroom-domed spacedock orbiting the Accord's blue garden capital. Behind vast transparent bay doors sit sleek twin-nacelle <b>Aegis-Class Explorer Cruisers</b> preparing for five-year Slipstream Warp voyages of peaceful science, first contact, and mutual defence.</p><p><b>Adventure Hooks:</b> Graduating from the Academy into a first deep-space commission, testing experimental Slipstream Warp coils, responding to distress beacons from uncharted anomalies, and upholding the Accord Non-Interference Charter!</p><linklist><link class="imagewindow" recordname="image.accordexplorerfleetspacedockacademy@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Accord Explorer Fleet Spacedock &amp; Academy</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0022>
+			<p0023>
+				<name type="string">The Orris Gate Nexus Vault</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">The Orris Gate Nexus Vault</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">The Orris Gate Nexus Vault</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/hub-orris-nexus.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>The Orris Gate Nexus Vault</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Population</b></td></tr><tr><td><b>Subterranean Mountain Portal Command (Top Secret)</b></td><td>420 Specialists &amp; Recon Teams</td></tr></table><p>Carved twenty-eight levels beneath a granite mountain peak on a core Accord world, this hardened blast-door vault houses an active <b>Orris Planetary Dial-Gate</b> aimed down a steel boarding ramp. Four-person <b>Gate-Survey Teams</b> step daily through its shimmering silver event horizon to explore hundreds of frontier worlds in minutes!</p><p><b>Adventure Hooks:</b> Rapid-response off-world rescue missions when a team misses check-in, decoding newly discovered star-glyph addresses, sealing the titanium iris against incoming raider fire, and forging alliances with isolated colonies!</p><linklist><link class="imagewindow" recordname="image.theorrisgatenexusvault@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>The Orris Gate Nexus Vault</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0023>
+			<p0024>
+				<name type="string">Cinder-Spindle Freeholder Market</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Cinder-Spindle Freeholder Market</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Cinder-Spindle Freeholder Market</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/hub-cinder-bazaar.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Cinder-Spindle Freeholder Market</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Population</b></td></tr><tr><td><b>Hollowed-Asteroid Free Port (Class B Frontier Yard)</b></td><td>18,000 Miners, Salvagers &amp; Traders</td></tr></table><p>Carved inside a spinning four-kilometre nickel-iron asteroid along the Rim, Cinder-Spindle operates on one law: <i>pay your docking tab and leave your grenades outside the spice stalls</i>. Its zero-G catwalks, neon lanterns, and legendary Chitiri refit drydocks make it the #1 hangout for independent Free Trader crews!</p><p><b>Adventure Hooks:</b> Buying questionable salvaged ship upgrades, winning a battered <b>Meridian Free Trader</b> in a high-stakes card game, and negotiating freelance escorts with desperate belt-miners.</p><linklist><link class="imagewindow" recordname="image.cinderspindlefreeholdermarket@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Cinder-Spindle Freeholder Market</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0024>
+			<p0025>
+				<name type="string">The Event Horizon Cantina &amp; Lounge</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">The Event Horizon Cantina &amp; Lounge</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">The Event Horizon Cantina &amp; Lounge</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/hub-vesper-cantina.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>The Event Horizon Cantina &amp; Lounge</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Population</b></td></tr><tr><td><b>Rim-Edge Orbital Tavern &amp; Broker Hub</b></td><td>Varies (200–600 Patrons Nightly)</td></tr></table><p>Perched dramatically on the rim of a glowing violet micro-nebula, this iconic multi-species orbital tavern serves gravity-defying neon cocktails, fresh synth-jazz, and the most reliable black-market job board in four subsectors—all under a cheerful glowing sign reading <i>STAY CALM &amp; CHECK YOUR SEALS</i>.</p><p><b>Adventure Hooks:</b> Classic Session-1 patron meetups, barroom brawls where the gravity plating flickers out halfway through Round 2, and eccentric Wayfarers selling half-torn coordinates to lost Precursor Ringworlds!</p><linklist><link class="imagewindow" recordname="image.theeventhorizoncantinalounge@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>The Event Horizon Cantina &amp; Lounge</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0025>
+			<p0026>
+				<name type="string">Rule #1: Stay Calm, Pack a Micro-Towel &amp; Check Your Seals</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Rule #1: Stay Calm, Pack a Micro-Towel &amp; Check Your Seals</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Rule #1: Stay Calm, Pack a Micro-Towel &amp; Check Your Seals</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/way-towel-seal.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>The Golden Rule of the Boundless Stars</h><p>Printed in reassuringly large luminous amber letters across the cover of every Wayfarer's holo-slate are six words that have saved more starfarers than all the Battle-Dress ever forged: <b>STAY CALM &amp; CHECK YOUR SEALS.</b></p><p>And right underneath it is Rule #1B: <b>Always know where your Micro-Fiber Wayfarer's Wrap is.</b></p><p>Why does every seasoned Reach traveller keep a woven thermal-reactive microfiber wrap clipped to their vac-belt? - <b>Thermal Shield &amp; Blanket:</b> Retains body warmth across freezing ice-moon nights or doubles as a shade hood under twin desert suns. - <b>Emergency Seal &amp; Filter:</b> Soaked in water or foam-gel, it temporarily plugs hairline helmet cracks, filters volcanic ash, or signals rescue shuttles in high-visibility reflective neon! - <b>Universal Sign of Competence:</b> Any starport customs officer, Cinder-Spindle fence, or Aelari captain who sees a traveller carrying a well-kept Wayfarer's Wrap immediately assumes they also carry spare fuses, clean socks, and honest credits—granting <b>+1 DM</b> on first-impression Streetwise checks!</p><linklist><link class="imagewindow" recordname="image.rule1staycalmpackamicrotowelcheckyoursea@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Rule #1: Stay Calm, Pack a Micro-Towel &amp; Check Your Seals</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0026>
+			<p0027>
+				<name type="string">Starport Classes, Law Levels &amp; Customs Etiquette</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Starport Classes, Law Levels &amp; Customs Etiquette</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Starport Classes, Law Levels &amp; Customs Etiquette</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/way-customs-law.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Reading Any Starport at a Glance</h><p>Before lowering your boarding ramp, always pull the local <b>Starport Class</b> and <b>Law Level</b> from orbital traffic control:</p><table><tr decoration="underline"><td><b>Class</b></td><td><b>Facilities</b></td><td><b>Fuel &amp; Shipyards</b></td><td><b>Berthing Fee</b></td></tr><tr><td><b>Class A</b></td><td>Premier Hub (Concordia, Neo-Veridia)</td><td>Refined Fuel, Full Capital Shipyards &amp; Annual Overhaul</td><td>1,000 cr</td></tr><tr><td><b>Class B</b></td><td>Good Frontier Yard (Cinder-Spindle)</td><td>Refined Fuel, Non-Capital Repair &amp; Refits</td><td>500 cr</td></tr><tr><td><b>Class C</b></td><td>Routine Colony Port</td><td>Unrefined Fuel, Patch Repairs Only</td><td>200 cr</td></tr><tr><td><b>Class D</b></td><td>Frontier Landing Pad</td><td>Unrefined Fuel Only, No Shipyard</td><td>50 cr</td></tr><tr><td><b>Class E</b></td><td>Beacon &amp; Flat Dirt</td><td>None (Bring your own fuel scoops!)</td><td>Free</td></tr></table><h>Law Levels (0 = Wild Space · 9 = Total Control)</h><list><li><b>Law 0–2 (Free Frontier):</b> Open carry of pistols, rifles, and ship weapons; settle disputes yourself.</li><li><b>Law 3–5 (Accord Standard):</b> Sidearms permitted with licence; military auto-rifles, plasma guns, and grenades stay locked aboard ship!</li><li><b>Law 6–9 (Core / Diplomatic Hubs):</b> All weapons bonded at customs; unauthorised scanning or unlicensed smuggling draws immediate Vigil Patrol Cutter response.</li></list><linklist><link class="imagewindow" recordname="image.starportclasseslawlevelscustomsetiquette@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Starport Classes, Law Levels &amp; Customs Etiquette</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0027>
+			<p0028>
+				<name type="string">First Contact &amp; Multi-Race Diplomatic Etiquette</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">First Contact &amp; Multi-Race Diplomatic Etiquette</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">First Contact &amp; Multi-Race Diplomatic Etiquette</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/way-first-contact.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>How Not to Start an Interstellar Incident Before Breakfast</h><p>Across the Boundless Stars, nine major spacefaring races—and dozens of isolated rim worlds—share the same hyperlanes. Keep these quick Wayfarer reminders handy:</p><list><li><b>With Aelari Star-Weavers:</b> Pause two seconds after they finish speaking before replying; interrupting a thought is treated like slamming a door. Gifts of live music or star-charts earn warm respect.</li><li><b>With Chitiri Artisans:</b> Compliment the precision of their engineering or hull-seams, never the cheapness of the price. Clicking antennae rapidly means excitement, not hostility!</li><li><b>With Vexari Scholars:</b> Lead with clean data and honest caveats. Exaggerating sensor numbers is considered painfully childish.</li><li><b>With Uncontacted Worlds (Accord Protocol):</b> Never land a glowing cruiser in the town square unless the locals already broadcast orbital radio! Send a cloaked <b>Pathfinder-R</b> probe first, check local microbiology, and carry at least one linguist or AI Translator Module.</li></list><linklist><link class="imagewindow" recordname="image.firstcontactmultiracediplomaticetiquette@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>First Contact &amp; Multi-Race Diplomatic Etiquette</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0028>
+			<p0029>
+				<name type="string">Subspace Relays, Mail-Ships &amp; Information Lag</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Subspace Relays, Mail-Ships &amp; Information Lag</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Subspace Relays, Mail-Ships &amp; Information Lag</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/way-comms-beacons.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>How Fast Does News Travel Across the Reach?</h><p>The speed of information shapes every adventure—making frontier captains true decision-makers far from headquarters:</p><list><li><b>In-System Radio / Laser-Comms:</b> Travels at light-speed (seconds across planetary orbits, 20–60 minutes across a wide star system).</li><li><b>Skein-Fold Mail Couriers:</b> Along standard Skein starlanes, news moves only as fast as the fastest <b>Pathfinder Courier</b> jumping 2 parsecs per week—meaning a border crisis or bounty notice can take <b>2 to 4 weeks</b> to reach neighbouring hubs!</li><li><b>Subspace Relay Buoys:</b> Along major Accord corridors and <b>Slipstream Warp</b> lanes, anchored golden relay buoys bounce encrypted bursts at <b>1 parsec per day</b> (50 cr per text message, 500 cr for high-res holo-packets).</li><li><b>Orris Dial-Gate Telemetry:</b> Whenever an <b>Orris Ring Gate</b> locks open, standard radio passes instantaneously across the galaxy—making Gate Nexus outposts the fastest nerve centres in known space!</li></list><linklist><link class="imagewindow" recordname="image.subspacerelaysmailshipsinformationlag@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Subspace Relays, Mail-Ships &amp; Information Lag</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0029>
+			<p0030>
+				<name type="string">Patrons, Guilds &amp; The Frontier Rumour Mill</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Patrons, Guilds &amp; The Frontier Rumour Mill</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Patrons, Guilds &amp; The Frontier Rumour Mill</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/way-bounties-patrons.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Turning Cantina Whispers Into Paid Campaigns</h><p>Every memorable job starts with a veiled message, a stressed portmaster, or a patron sliding an encrypted data-wafer across a neon booth at the <b>Event Horizon Cantina</b>:</p><list><li>1. <b>Negotiating Hazard Pay:</b> Standard frontier courier or escort jobs pay <b>10,000–25,000 cr</b> plus expenses. A crew with <b>Broker</b> or <b>Persuade (Average 8+)</b> adds <b>+20% per point of Effect</b> (and insists on <b>25% upfront</b> for fuel and ammo!).</li><li>2. <b>Spotting the Catch:</b> Whenever a patron offers double market rate for a &quot;simple sealed-crate delivery,&quot; roll <b>Recon / Insight (Average 8+)</b>—on success, notice the hidden biometric lock, the forged Accord seal, or the two quiet bounty hunters watching the door.</li><li>3. <b>Reputation Follows Your Transponder:</b> Delivering cargo intact, rescuing stranded crews with zero gouging, or honouring salvage treaties earns <b>Reach Standing</b>—unlocking cheaper drydock rates, trusted patrons, and priority clearance at Class A hubs!</li></list><linklist><link class="imagewindow" recordname="image.patronsguildsthefrontierrumourmill@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Patrons, Guilds &amp; The Frontier Rumour Mill</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0030>
+			<p0031>
+				<name type="string">Cosmic Hazards: Solar Storms, Ion Squalls &amp; Derelicts</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Cosmic Hazards: Solar Storms, Ion Squalls &amp; Derelicts</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Cosmic Hazards: Solar Storms, Ion Squalls &amp; Derelicts</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/way-nebula-hazards.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>When Space Itself Tries to Ruin Your Schedule</h><p>Space combat isn't the only reason to keep an eye on your <b>Starship Tactical SSD</b>! Drop these hazards into voyages to give Pilots, Engineers, and Sensor Officers heroic moments:</p><list><li><b>Ion Squall:</b> Crackling nebular lightning batters shields every round (<b>2D Ion</b> against a random facing arc—drains Shields and adds <b>+1 SSD Heat</b> without damaging Armour). Pilot rolls <b>Pilot (8+)</b> to surf the calm eye!</li><li><b>Solar Flare / Radiation Belt:</b> Forces shields up (<b>Divert Shields</b> to Fore) or exposes unshielded compartments to radiation until the crew seals bulkheads or ducks behind an asteroid's shadow.</li><li><b>Micro-Meteorite Swarm:</b> Pelts the hull for <b>1D kinetic per round</b>; Engineer can patch armour bubbles on the fly while Gunners clear boulders with Beam Lasers.</li><li><b>Silent Derelict Hulk:</b> Cold reactors, zero O₂, flickering emergency strobes, and sealed bulkheads hiding either 150,000 cr of intact trade goods—or whatever killed the original crew!</li></list><linklist><link class="imagewindow" recordname="image.cosmichazardssolarstormsionsquallsdereli@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Cosmic Hazards: Solar Storms, Ion Squalls &amp; Derelicts</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0031>
+			<p0032>
+				<name type="string">Charting Your Own Sector (GM Worldbuilding Workshop)</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Charting Your Own Sector (GM Worldbuilding Workshop)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Charting Your Own Sector (GM Worldbuilding Workshop)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/wayfarers/way-sector-gen.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Build a Living Star System in 60 Seconds</h><p>Use the <b>6 rollable 2d6 generator tables</b> in this book whenever your crew jumps off the edge of the map or dials an unknown <b>Orris Ring Gate</b>:</p><list><li>1. <b>Roll Star System Type</b> (Main-Sequence, Binary, Red Dwarf, Blue Nebula, Pulsar, or Rogue World).</li><li>2. <b>Roll Primary Planet &amp; Biome</b> (Garden, Ocean, Desert Mesa, Volcanic Forge, Ice Moon, Cloud City, Asteroid Belt, Ecumenopolis, Jungle Canopy, or Precursor Ringworld).</li><li>3. <b>Roll Starport Class &amp; Law Level</b> (from bustling Class A mega-ports to lawless Class E dirt beacons).</li><li>4. <b>Roll Local Faction / Hub Vibe</b> (Accord outpost, Concordia enclave, Freeholder bazaar, Exodus convoy, or Secret Gate Vault).</li><li>5. <b>Roll Active Starport Rumour &amp; Adventure Hook</b> — drop the result straight into chat or whisper it to the crew's broker!</li><li>6. <b>Roll Wayfarer's Weird Local Quirk</b> — add a pinch of <i>Hitchhiker's Guide</i> charm (a local law banning whistling in zero-G, sentient vending machines, or clouds that rain harmless glowing jelly-sparks every Tuesday!).</li></list><linklist><link class="imagewindow" recordname="image.chartingyourownsectorgmworldbuildingwork@Apeira Astra The Wayfarer's Guide"><b>Show to Players: </b>Charting Your Own Sector (GM Worldbuilding Workshop)</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0032>
+			<p0033>
+				<name type="string">Sector, World &amp; Hook Generator Tables</name>
+				<text type="formattedtext"><p>Six rollable <b>2d6 tables</b> to generate complete uncharted star systems, habitable planets, starport classes, faction hubs, cantina adventure hooks, and unforgettable Wayfarer quirks!</p><linklist><link class="table" recordname="tables.starsystemgenerator@Apeira Astra The Wayfarer's Guide"><b>Rollable Table: </b>Star System Generator</link><link class="table" recordname="tables.planethabitatgenerator@Apeira Astra The Wayfarer's Guide"><b>Rollable Table: </b>Planet &amp; Habitat Generator</link><link class="table" recordname="tables.starportclasslawlevel@Apeira Astra The Wayfarer's Guide"><b>Rollable Table: </b>Starport Class &amp; Law Level</link><link class="table" recordname="tables.localpowerhubaffiliation@Apeira Astra The Wayfarer's Guide"><b>Rollable Table: </b>Local Power &amp; Hub Affiliation</link><link class="table" recordname="tables.cantinarumoursadventurehooks@Apeira Astra The Wayfarer's Guide"><b>Rollable Table: </b>Cantina Rumours &amp; Adventure Hooks</link><link class="table" recordname="tables.wayfarersweirdlocalquirks@Apeira Astra The Wayfarer's Guide"><b>Rollable Table: </b>Wayfarer's Weird Local Quirks</link></linklist></text>
+			</p0033>
+			<p0034>
+				<name type="string">Credits &amp; Original Work</name>
+				<text type="formattedtext"><p><b>Apeira Astra: The Wayfarer's Guide to the Boundless Stars</b></p><p><i>An Original Cosmic Atlas, Hub Gazetteer &amp; Sector Generator for Apeira Astra on Maelstrom VTT</i></p><list><li><b>Created &amp; Written by:</b> The Kraken</li><li><b>Rules System:</b> Apeira Astra (2d6 + Skill + Characteristic Modifier, Effect engine)</li><li><b>Artwork:</b> 32 bespoke hard-sci-fi cosmic, planetary, and hub illustrations rendered locally for Maelstrom VTT.</li></list><p>All worlds, stations, fleets, hubs, and text in this supplement are original works created for the <i>Apeira Astra</i> universe in Maelstrom VTT.</p></text>
+			</p0034>
+		</refmanualdata>
+	</reference>
+</root>

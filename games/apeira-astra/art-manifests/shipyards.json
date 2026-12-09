@@ -1,0 +1,275 @@
+{
+  "book": "Apeira Astra: Shipyards & Starlanes",
+  "jobs": [
+    {
+      "id": "cover-shipyards",
+      "out": "games/apeira-astra/art/shipyards/cover-shipyards.webp",
+      "resolution": "Portrait | 896x1152",
+      "prompt": "Dramatic cinematic sci-fi RPG sourcebook cover illustration titled \"SHIPYARDS & STARLANES\" in crisp metallic gold serif lettering at the top and \"APEIRA ASTRA\" in clean small brass letters at the bottom. Epic cinematic cover painting of an immense orbital shipyard drydock above a turquoise planet, glowing welding arcs illuminating a sleek silver-and-amber starship cruiser under construction, smaller shuttles gliding past, and a colossal glowing ancient orbital ring-gate hovering in distant starry space. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details no labels, no logos, no watermarks."
+    },
+    {
+      "id": "sys-ship-mortgage",
+      "out": "games/apeira-astra/art/shipyards/sys-ship-mortgage.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Atmospheric sci-fi starport finance guild office overlooking a bustling orbital docking bay through tall panoramic glass windows, a holographic blue wireframe starship rotating above a polished brass-and-slate contract desk, warm amber desk lamps contrasting with cold starlight outside. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "sys-salvage-charter",
+      "out": "games/apeira-astra/art/shipyards/sys-salvage-charter.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Dramatic sci-fi salvage yard floating in an asteroid debris field, a battered derelict freighter held in glowing yellow tractor beams while tiny vac-suited welders and cutting drones spark across its scorched titanium plating. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "sys-trade-ledger",
+      "out": "games/apeira-astra/art/shipyards/sys-trade-ledger.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Bustling high-tech starport cargo concourse inside an orbital ring station, towering stacks of magnetized titanium shipping containers, hovering cargo loaders, holographic freight manifests floating beside an open starship cargo ramp. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "drv-reaction",
+      "out": "games/apeira-astra/art/shipyards/drv-reaction.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Close-up sci-fi cutaway concept view of massive starship fusion reaction thruster bells roaring with blinding blue-white plasma exhaust plumes in deep vacuum, glowing radiator fins radiating cherry-red heat along reinforced titanium engine struts. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "drv-mdrive",
+      "out": "games/apeira-astra/art/shipyards/drv-mdrive.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Interior of a clean high-tech starship engineering deck showing a gravitic maneuver drive core, concentric rotating titanium rings suspending a hovering sphere of shimmering cyan gravimetric distortion light, glowing diagnostic consoles. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "drv-skein",
+      "out": "games/apeira-astra/art/shipyards/drv-skein.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "A starship entering a Skein-Fold jump in deep space, geometric woven threads of iridescent gold and violet fold-space energy enveloping the hull like a luminous cosmic tapestry as distant stars stretch into silver ribbons. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "drv-warp",
+      "out": "games/apeira-astra/art/shipyards/drv-warp.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "A sleek twin-nacelle explorer starship cruising inside a shimmering iridescent blue-teal Slipstream Warp bubble, long luminous azure warp coils streaking starlight smoothly around the hull through a violet nebula. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "drv-hyperspace",
+      "out": "games/apeira-astra/art/shipyards/drv-hyperspace.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "A massive angular cruiser plunging through a swirling amber-and-crimson Hyperspace Rift vortex torn open in dark space, crackling golden lightning framing a turbulent crimson-orange hyperspace dimension beyond the aperture. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "gate-orris-planetary",
+      "out": "games/apeira-astra/art/shipyards/gate-orris-planetary.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Monumental ancient circular stone-and-naquadah-inspired metallic planetary ring-gate standing on a mossy alien canyon pedestal, nine glowing cyan harmonic star-glyphs locked around the carved ring rim, a shimmering liquid-silver horizontal-ripple energy event horizon filling the center. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "gate-orris-supergate",
+      "out": "games/apeira-astra/art/shipyards/gate-orris-supergate.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Colossal starship-scale orbital Super-Ring gate suspended in deep space near a ringed gas giant, dozens of interlocked ancient metallic segments glowing with sapphire energy framing a massive swirling vortex as a tiny silver cruiser emerges through it. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "swpn-laser-turret",
+      "out": "games/apeira-astra/art/shipyards/swpn-laser-turret.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed sci-fi starship twin-barrel pulse laser turret mounted on sloped armoured hull plating in space, crystalline focusing lenses firing sharp emerald-cyan coherent laser beams past glowing heat-sink vanes. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "swpn-particle-barbette",
+      "out": "games/apeira-astra/art/shipyards/swpn-particle-barbette.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Heavy cylindrical starship particle beam barbette mounted along a warship's dorsal spine, copper accelerator coils crackling with violet-white Cherenkov arcs as a devastating ionizing beam erupts into dark space. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "swpn-railgun-bay",
+      "out": "games/apeira-astra/art/shipyards/swpn-railgun-bay.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Massive recessed starship electromagnetic railgun battery built into dark battleship hull armour, twin parallel tungsten accelerator rails blazing with orange plasma arcs as a hypervelocity slug streaks outward. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "swpn-torpedo-tubes",
+      "out": "games/apeira-astra/art/shipyards/swpn-torpedo-tubes.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Armoured dorsal missile and plasma torpedo launch cells opening along a starship hull in space, a salvo of sleek guided micro-torpedoes igniting bright cyan-gold booster trails across the starfield. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "swpn-flak-pds",
+      "out": "games/apeira-astra/art/shipyards/swpn-flak-pds.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Dramatic deep-space battle view of a capital warship's automated rotary flak turrets throwing up a dense glowing curtain of orange-gold airburst flak explosions intercepting incoming fighter craft and missiles. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "swpn-spinal-lance",
+      "out": "games/apeira-astra/art/shipyards/swpn-spinal-lance.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Sweeping dramatic angle down the armored prow of a dreadnought battleship as its colossal axial Spinal Nova Lance charges with blinding solar-white and cyan energy between split forward hull jaws. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-belt-hopper",
+      "out": "games/apeira-astra/art/shipyards/ship-belt-hopper.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-belt-hopper.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Compact utilitarian yellow-and-gunmetal solar-system asteroid miner spacecraft hovering beside a tumbling metallic asteroid, articulated salvage grapple arms, floodlights, external propellant spheres, and glowing blue fusion thruster bell. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-belt-hopper-racer",
+      "out": "games/apeira-astra/art/shipyards/ship-belt-hopper-racer.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-belt-hopper-racer.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Sleek stripped-down crimson-and-white high-speed solar-system racing runner spacecraft with oversized twin fusion drive cones, racing stripes, carbon-weave aerodynamic fairing, blazing across a sunlit planetary ring. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-shuttle-atlas",
+      "out": "games/apeira-astra/art/shipyards/ship-shuttle-atlas.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-shuttle-atlas.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Sturdy white-and-cobalt orbital passenger shuttlecraft with blunt ceramic heat-shield nose, stubby delta lifting wings, illuminated cabin portholes, descending gracefully through upper planetary clouds toward an orbital station. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-shuttle-dropship",
+      "out": "games/apeira-astra/art/shipyards/ship-shuttle-dropship.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-shuttle-dropship.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Heavily armoured olive-charcoal military marine assault dropship shuttle with angled stealth plating, twin chin-mounted pulse laser turrets, downward VTOL thruster pods roaring with blue plasma over a rocky alien ridge. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-trader-meridian",
+      "out": "games/apeira-astra/art/shipyards/ship-trader-meridian.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-trader-meridian.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Iconic 200-ton boxy hard-sci-fi Free Trader merchant starship cruising through an amber nebula, weathered cream-and-rust hull plating, ventral cargo bay doors, dorsal turret dome, and warm twin blue maneuver drive plumes. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-trader-smuggler",
+      "out": "games/apeira-astra/art/shipyards/ship-trader-smuggler.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-trader-smuggler.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Modified matte-obsidian stealth smuggler Free Trader starship lurking in the shadow of an icy moon, baffled low-signature engine vents, concealed dorsal turret hatches, subtle violet sensor-dampening panel lines. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-scout-pathfinder",
+      "out": "games/apeira-astra/art/shipyards/ship-scout-pathfinder.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-scout-pathfinder.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Sleek arrowhead wedge-shaped 100-ton silver-and-teal deep-space scout starship skimming above a turquoise ocean world, compact sensor dishes, clean aerodynamic lifting-body hull, bright cyan aft drive glow. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-scout-seeker",
+      "out": "games/apeira-astra/art/shipyards/ship-scout-seeker.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-scout-seeker.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Compact dark-indigo long-range reconnaissance scout starship with extended folding holographic sensor arrays and glowing cyan telemetry probes deploying near a glowing ancient orbital ring-gate. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-salvage-ironclad",
+      "out": "games/apeira-astra/art/shipyards/ship-salvage-ironclad.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-salvage-ironclad.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Heavy industrial 300-ton salvage tug starship painted hazard-orange and weathered steel, massive forward hydraulic claw mandibles, floodlight banks, dorsal cutting laser rig, towing a broken hull bulkhead through debris. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-yacht-solaris",
+      "out": "games/apeira-astra/art/shipyards/ship-yacht-solaris.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-yacht-solaris.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Luxurious pearl-white and brushed-gold 200-ton star yacht cruising gracefully past a ringed gas giant, sweeping curved hull lines, illuminated panoramic crystal observation lounge, smooth sapphire drive trails. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-patrol-vigil",
+      "out": "games/apeira-astra/art/shipyards/ship-patrol-vigil.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-patrol-vigil.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Crisp navy-blue and silver 400-ton Accord patrol cutter corvette on orbital watch, sleek faceted armour plates, glowing gold patrol stripe, three armed turret mounts, bright cyan beacon lights. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-patrol-interceptor",
+      "out": "games/apeira-astra/art/shipyards/ship-patrol-interceptor.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-patrol-interceptor.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Razor-sharp gunmetal-and-cobalt fast pursuit interceptor starship with four oversized quad-cluster high-thrust maneuver drives and a heavy dorsal particle barbette accelerating hard through an asteroid belt. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-medevac-mercy",
+      "out": "games/apeira-astra/art/shipyards/ship-medevac-mercy.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-medevac-mercy.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "High-visibility clinical white and rescue-amber 200-ton orbital medevac hospital cutter starship with glowing crimson-and-white emergency strobes, extendable rescue docking collar, hovering over a damaged ship. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-rescue-triage",
+      "out": "games/apeira-astra/art/shipyards/ship-rescue-triage.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-rescue-triage.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Rugged white-and-orange 300-ton deep-space emergency rescue tender starship with pressurized spherical fuel transfer tanks, extendable magnetic grappling booms, and bright rescue searchlights illuminating space debris. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-pirate-fang",
+      "out": "games/apeira-astra/art/shipyards/ship-pirate-fang.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-pirate-fang.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Menacing asymmetrical matte-black and crimson-scarred 400-ton pirate void corsair starship, bolted-on extra armour plates, predatory forward boarding claws, oversized dorsal particle cannon, prowling through red nebula dust. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-pirate-qship",
+      "out": "games/apeira-astra/art/shipyards/ship-pirate-qship.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-pirate-qship.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Deceptive battered rust-brown merchant freighter starship with its fake cargo hull plates hinged wide open in space, revealing gleaming hidden missile racks and a charged glowing particle cannon inside. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-pirate-skiff",
+      "out": "games/apeira-astra/art/shipyards/ship-pirate-skiff.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-pirate-skiff.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Fast jagged charcoal-and-red 60-ton pirate boarding skiff starship with a reinforced nose plasma hull-cutter ring and magnetic grapple spikes streaking toward a freighter's airlock. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-cruiser-aegis",
+      "out": "games/apeira-astra/art/shipyards/ship-cruiser-aegis.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-cruiser-aegis.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Majestic pearl-silver 1200-ton deep-space explorer cruiser featuring a graceful forward saucer-like command hull, sleek engineering spine, and twin sweeping dorsal blue-glowing Slipstream Warp nacelles gliding past a golden nebula. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-cruiser-strike",
+      "out": "games/apeira-astra/art/shipyards/ship-cruiser-strike.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-cruiser-strike.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Heavily up-armoured slate-steel 1200-ton frontier strike cruiser with reinforced angular prow shields, twin recessed railgun barbettes, low-slung armored warp nacelles, glowing amber battle-alert running lights. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-destroyer-halberd",
+      "out": "games/apeira-astra/art/shipyards/ship-destroyer-halberd.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-destroyer-halberd.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Angular dark-titanium 800-ton escort destroyer warship with a central rotating centrifuge gravity ring, twin forward heavy particle cannons, dense point-defence flak turrets, cruising in fleet formation. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-battleship-sovereign",
+      "out": "games/apeira-astra/art/shipyards/ship-battleship-sovereign.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-battleship-sovereign.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Colossal 3000-ton dreadnought battleship dominating deep space, multi-tiered armoured citadel superstructure, split prow housing a glowing Spinal Nova Lance, triple dorsal railgun bays, shimmering cyan deflector shield edge. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-battleship-siege",
+      "out": "games/apeira-astra/art/shipyards/ship-battleship-siege.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-battleship-siege.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Massive heavily plated charcoal-and-bronze 3000-ton orbital siege monitor warship in high orbit above a stormy world, colossal ventral bombardment mass-drivers and reinforced hexagonal thermal armour tiles. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-carrier-valkyrion",
+      "out": "games/apeira-astra/art/shipyards/ship-carrier-valkyrion.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-carrier-valkyrion.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Titanic 4000-ton ribbed dark-steel Battlestar-style fleet carrier warship with an iconic blunt tapered multi-layered armored command prow, twin massive flanking rectangular flight-deck launch pods, tiny glowing white interceptor fighters launching from catapult tubes amid orange flak fire. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "ship-carrier-colonial",
+      "out": "games/apeira-astra/art/shipyards/ship-carrier-colonial.webp",
+      "tokenOut": "games/apeira-astra/art/shipyards/tokens/ship-carrier-colonial.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Vast 4000-ton deep-space Exodus Ark fleet carrier flagship leading a convoy of smaller civilian transports across a starfield, ribbed dark battleship armour paired with luminous emerald glass hydroponic garden domes along its starboard flight pod. cinematic hard sci-fi starship illustration, rich painterly concept art, crisp hull paneling, glowing ion and warp nacelles, dramatic deep space nebula and starlight rim lighting, grounded realistic engineering details, no text, no labels, no logos, no watermarks."
+    }
+  ]
+}

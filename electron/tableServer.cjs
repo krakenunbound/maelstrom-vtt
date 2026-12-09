@@ -524,7 +524,7 @@ function savedOptions(value) {
     ...(Array.isArray(options.languages) && options.languages.length ? { languages: [...new Set(options.languages.map((name) => String(name ?? "").trim().slice(0, 40)).filter(Boolean))].slice(0, 60) } : {}),
   };
 }
-const THEMES = ["abyss", "ember", "arcane", "iron", "parchment", "wizards-desk", "dungeon", "gothic", "modern-light"];
+const THEMES = ["abyss", "ember", "arcane", "iron", "parchment", "wizards-desk", "dungeon", "gothic", "modern-light", "pathfinder-chronicle"];
 function bookkeepingOptions(value) {
   const raw = value && typeof value === "object" ? value : {};
   return { ammo: raw.ammo !== false, consumables: raw.consumables !== false, rations: raw.rations !== false, light: raw.light !== false, encumbrance: raw.encumbrance !== false, variant: raw.variant === true };
@@ -2339,9 +2339,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     // A trigger's sound goes with the line: every seat that sees it hears it (as its result shows).
     if (sounds && !entry.sound) {
       const found = soundFor(entry, triggersNow(), sounds);
-      const hidden = entry.secret || entry.self;
-      const combatLine = /^\[(ATTACK|DAMAGE|HEAL|INIT)\]/.test(String(entry.roll?.label ?? ""));
-      const allowed = !hidden || options.soundHidden === "all" || (options.soundHidden === "combat" && combatLine);
+      const hidden = Boolean(entry.secret || entry.self || entry.tower || /^\[(TOWER|BLIND)\]/i.test(String(entry.roll?.label ?? "")));
+      // Behind-the-screen / dice-tower rolls NEVER announce a Nat 20 crit or Nat 1 fumble cue.
+      const isCritOrFumble = Boolean(found && /\/(Critical Hit|Fumble)\b|\/(Crit|Fumble)\//i.test(found.id));
+      const combatLine = /^\[(ATTACK|DAMAGE|HEAL|INIT|SHIP ATTACK|SHIP DAMAGE)\]/.test(String(entry.roll?.label ?? ""));
+      const allowed = !hidden || (!isCritOrFumble && (options.soundHidden === "all" || (options.soundHidden === "combat" && combatLine)));
       const folder = found ? found.id.split("/").slice(0, -1).join("/") : "";
       const again = found && Date.now() - (lastSound.get(folder) ?? 0) < options.soundRepeat * 1000;
       if (found && allowed && !again) {
@@ -2380,7 +2382,26 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     }
     chat.push(entry);
     if (chat.length > MAX_CHAT) chat.shift();
-    for (const [ws, client] of clients) if (seesLine(client, entry)) send(ws, forPlayer(client, heard(client, { type: "chat", ...entry })));
+    // Secret / behind-the-screen / Dice Tower rolls: players who cannot see the result still see
+    // dark unmarked Shadow Dice tumble across the table (ZERO values, totals, or crit/fumble cues sent!).
+    const shadowSides =
+      entry.roll && entry.secret && !entry.self
+        ? (Array.isArray(entry.roll.terms) ? entry.roll.terms : [])
+            .filter((t) => t && t.kind === "dice")
+            .flatMap((t) => {
+              const count = Math.min(20, Math.max(0, Array.isArray(t.rolls) ? t.rolls.length : Number(t.count) || 0));
+              const sides = t.fate ? -1 : Number(t.sides) || 0;
+              return sides ? Array.from({ length: count }, () => sides) : [];
+            })
+            .slice(0, 20)
+        : [];
+    for (const [ws, client] of clients) {
+      if (seesLine(client, entry)) {
+        send(ws, forPlayer(client, heard(client, { type: "chat", ...entry })));
+      } else if (shadowSides.length > 0 && client.joined) {
+        send(ws, { type: "shadow-roll", sides: shadowSides, ...(entry.roll.throw ? { throw: entry.roll.throw } : {}) });
+      }
+    }
     onChange("table");
     return entry;
   }
@@ -3258,7 +3279,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (allowed && (record.type === "character" || record.type === "party" || libraryPicture) && art) {
         const data = record.data ?? {};
         const wanted = kind === "picture" ? [data.portrait, data.picture, data.token] : [data.token, data.portrait, data.picture];
-        const id = [...wanted, record.type === "character" ? artForCharacter(data) : null].find((item) => typeof item === "string" && art.has(item));
+        const hasBookPic = wanted.some((item) => typeof item === "string" && item.includes("@") && !item.startsWith("@"));
+        const id = [...wanted, !hasBookPic && record.type === "character" ? artForCharacter(data) : null].find((item) => typeof item === "string" && art.has(item));
         const still = id && /\.webm$/i.test(id) && art.has(id.replace(/\.webm$/i, ".png")) ? id.replace(/\.webm$/i, ".png") : id;
         const file = still ? art.file(still) : null;
         if (file) {
@@ -5299,7 +5321,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
               return combat.stabilize(String(msg.id), msg.recordId ? String(msg.recordId) : "", seat);
             case "ship-attack":
               // A ship's weapon fired by its gunner (or the GM) at a ship (Traveller, Apeira Astra).
-              return combat.shipAttack(String(msg.id), String(msg.weapon), msg.targetId ? String(msg.targetId) : "", text(msg.range, "Short"), seat, client.role === "dm" ? "" : client.name);
+              return combat.shipAttack(String(msg.id), String(msg.weapon), msg.targetId ? String(msg.targetId) : "", text(msg.range, "Short"), seat, client.role === "dm" ? "" : client.name, msg.arc ? String(msg.arc) : "");
             case "turn-undead":
               // 2E: a cleric (or paladin) turns the undead it targets.
               return combat.turnUndead(msg.id ? String(msg.id) : "", msg.recordId ? String(msg.recordId) : "", Array.isArray(msg.undead) ? msg.undead.map(String).slice(0, 50) : null, seat);

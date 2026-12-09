@@ -1,0 +1,297 @@
+{
+  "book": "Apeira Astra: The Reach Supply Catalogue",
+  "jobs": [
+    {
+      "id": "cover-supply",
+      "out": "games/apeira-astra/art/supply/cover-supply.webp",
+      "resolution": "Portrait | 896x1152",
+      "prompt": "Dramatic cinematic sci-fi RPG sourcebook cover illustration titled \"THE REACH SUPPLY CATALOGUE\" in crisp metallic gold serif lettering at the top and \"APEIRA ASTRA\" in clean small brass letters at the bottom. Inside a richly lit futuristic starship quartermaster armoury bay: sleek powered combat armor on an illuminated rack, glowing pulse rifles and gauss weapons mounted on dark titanium walls, a hovering recon drone, a medical auto-kit case, and a rugged orbital dropship visible through the hangar glass behind. Painterly hard-sci-fi realism, warm amber workshop lights and cool cyan hologram glow."
+    },
+    {
+      "id": "wpn-autopistol",
+      "out": "games/apeira-astra/art/supply/wpn-autopistol.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a rugged Reach Autopistol sidearm resting on a dark brushed-steel workbench: matte gunmetal slide, integrated amber ammo counter display, textured polymer grip, compact muzzle compensator, spare magazine beside it. Crisp technical concept art lighting, dramatic studio rim light, no text."
+    },
+    {
+      "id": "wpn-gauss-pistol",
+      "out": "games/apeira-astra/art/supply/wpn-gauss-pistol.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a sleek Gauss Flechette Pistol on a dark slate armory mat: exposed copper-and-titanium electromagnetic acceleration coils glowing softly cyan along a squared barrel, compact micro-needle magazine, ergonomic charcoal grip. High-detail industrial sci-fi concept art, no text."
+    },
+    {
+      "id": "wpn-gauss-rifle",
+      "out": "games/apeira-astra/art/supply/wpn-gauss-rifle.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a military Gauss Assault Rifle resting on a dark armored display rack: long slotted titanium barrel with faint blue magnetic rail glow, holographic optical sight, rugged olive-drab and gunmetal composite chassis, drum flechette magazine. Crisp cinematic product lighting, no text."
+    },
+    {
+      "id": "wpn-rail-sniper",
+      "out": "games/apeira-astra/art/supply/wpn-rail-sniper.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a long-barreled Frontier Rail-Sniper rifle mounted on a folding bipod on a dark steel deck: twin parallel electromagnetic tungsten rails with subtle electric-amber capacitor fins, multi-spectrum smart scope, weathered desert-tan and charcoal frame. Cinematic hard-sci-fi realism, no text."
+    },
+    {
+      "id": "wpn-aelari-laser",
+      "out": "games/apeira-astra/art/supply/wpn-aelari-laser.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of an elegant Aelari Pulse-Beam Laser Carbine resting on a dark indigo velvet and brushed-silver stand: graceful curved pearl-white and deep-cobalt casing, crystalline focusing prism emitter glowing luminous violet-cyan, sleek recessed power cell. High-detail sci-fi concept art, no text."
+    },
+    {
+      "id": "wpn-plasma-gun",
+      "out": "games/apeira-astra/art/supply/wpn-plasma-gun.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a heavy Plasma Breach-Gun on a scratched industrial workbench: chunky heat-shielded barrel with glowing molten-orange magnetic containment coils, pressurized hydrogen canister underneath, scorched titanium shroud, warning stripes. Gritty industrial sci-fi realism, no text."
+    },
+    {
+      "id": "wpn-arc-blade",
+      "out": "games/apeira-astra/art/supply/wpn-arc-blade.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a formidable Korrath Arc-Blade boarding cutlass resting diagonally across dark gunmetal plating: broad curved blackened-alloy blade crackling with a thin ionized crimson-amber plasma edge, heavy knuckle-guard hilt wrapped in ribbed grip with a glowing power cell in the pommel. Cinematic sci-fi art, no text."
+    },
+    {
+      "id": "wpn-rocket-launcher",
+      "out": "games/apeira-astra/art/supply/wpn-rocket-launcher.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a shoulder-fired Valkyrie Rocket Launcher resting beside two finned high-explosive warhead pods on an armory floor: olive-gunmetal composite launch tube, articulated smart targeting optics with green laser lens, padded shoulder brace, blast-deflector rear cone. Crisp hard-sci-fi realism, no text."
+    },
+    {
+      "id": "wpn-micro-missile",
+      "out": "games/apeira-astra/art/supply/wpn-micro-missile.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a compact Guided Micro-Missile Pod launcher with six hexagonal smart-missile tubes loaded with silver-and-red seeker tips, side-mounted holographic lock-on visor, matte slate military casing on a dark hangar crate. High-detail sci-fi hardware art, no text."
+    },
+    {
+      "id": "wpn-frag-plasma-grenades",
+      "out": "games/apeira-astra/art/supply/wpn-frag-plasma-grenades.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of two futuristic tactical grenades side by side on a dark steel tray: a segmented gunmetal fragmentation sphere with glowing red arming ring, and a sleek cylindrical plasma grenade with glowing molten-orange energy core window. Crisp studio sci-fi lighting, no text."
+    },
+    {
+      "id": "wpn-emp-stun-grenades",
+      "out": "games/apeira-astra/art/supply/wpn-emp-stun-grenades.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of two futuristic non-lethal and anti-robot grenades on dark armor plating: a cobalt-and-chrome EMP capacitor grenade crackling with faint blue static coils, beside a ribbed sonic stun canister with glowing amber LED status ring. Sharp cinematic hardware art, no text."
+    },
+    {
+      "id": "wpn-mines",
+      "out": "games/apeira-astra/art/supply/wpn-mines.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of two futuristic explosive mines on a dark steel bulkhead mat: a hexagonal magnetic hull-limpet mine with clamping prongs and pulsing crimson proximity sensor, beside a tripod-mounted directional fragmentation claymore mine with laser tripwire emitter. Gritty sci-fi realism, no text."
+    },
+    {
+      "id": "arm-recon-carapace",
+      "out": "games/apeira-astra/art/supply/arm-recon-carapace.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of Accord Recon Carapace tactical armor displayed on a sleek illuminated stand: matte charcoal and deep-teal contoured composite chestplate and shoulder pauldrons over flexible ballistic weave, streamlined helmet with glowing amber holographic HUD visor. Cinematic studio realism, no text."
+    },
+    {
+      "id": "arm-battle-dress",
+      "out": "games/apeira-astra/art/supply/arm-battle-dress.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of Heavy Boarding Battle-Dress powered exo-armor standing inside a dark starship armory alcove: thick beveled gunmetal and ochre ceramic armor plates, hydraulic servo-actuators along the limbs, sealed armored helmet with glowing cyan optic slit, backpack fusion micro-cell. Epic hard-sci-fi realism, no text."
+    },
+    {
+      "id": "arm-vac-suit",
+      "out": "games/apeira-astra/art/supply/arm-vac-suit.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a Deep-Void MK-IV Exploration Vac-Suit standing in an airlock bay: crisp white and burnt-orange multi-layer insulated pressure suit, gold-tinted panoramic bubble helmet with dual shoulder floodlights, compact RCS thruster pack, chest oxygen telemetry panel, magnetic boots. Cinematic realism, no text."
+    },
+    {
+      "id": "arm-energy-shield",
+      "out": "games/apeira-astra/art/supply/arm-energy-shield.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of an Aegis Personal Energy Shield belt-generator activated on a dark testing pedestal: brushed titanium emitter buckle projecting a translucent shimmering hexagonal cyan energy barrier dome with sparkling deflection ripples. Crisp high-tech sci-fi art, no text."
+    },
+    {
+      "id": "arm-riot-shield",
+      "out": "games/apeira-astra/art/supply/arm-riot-shield.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a heavy Korrath Kinetic Riot-Shield resting upright on a warship deck: angled gunmetal ballistic alloy frame reinforced with glowing amber hardlight wing extensions, transparent armored viewport slit, stun-capacitor studs along the rim. Gritty sci-fi concept art, no text."
+    },
+    {
+      "id": "mob-rocket-pack",
+      "out": "games/apeira-astra/art/supply/mob-rocket-pack.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a Stratos Jump-Jet Rocket Pack mounted on a hangar rack: twin vectored thruster nozzles glowing faint blue-amber from testing, sleek burnished-titanium fuel cylinders, articulated harness straps with wrist throttle controls, heat-shielded fins. Realistic sci-fi concept art, no text."
+    },
+    {
+      "id": "mob-antigrav-belt",
+      "out": "games/apeira-astra/art/supply/mob-antigrav-belt.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a sleek Vexari Anti-Gravity Grav-Belt hovering three inches above a dark laboratory table: interlocking silver-and-copper geometric gravitic nodes emitting a soft luminous cyan antigravity field shimmer beneath it. Clean futuristic sci-fi hardware art, no text."
+    },
+    {
+      "id": "mob-gravity-unit",
+      "out": "games/apeira-astra/art/supply/mob-gravity-unit.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a Deck-Anchor Portable Gravity Unit clamped to a zero-G derelict ship floor: heavy octagonal industrial steel cylinder with spinning copper-and-violet gravitic core rings visible behind armored louvers, glowing amber status strip, folding magnetic clamp feet. Detailed hard-sci-fi art, no text."
+    },
+    {
+      "id": "kit-medkit",
+      "out": "games/apeira-astra/art/supply/kit-medkit.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of an open Trauma Auto-Medkit hard-shell white-and-crimson case on a medbay table: neatly organized illuminated hypospray injectors, glowing emerald bio-foam sealant canisters, compact holographic vital-signs scanner wand, sterile nano-bandages. Crisp cinematic sci-fi realism, no text."
+    },
+    {
+      "id": "kit-engineer",
+      "out": "games/apeira-astra/art/supply/kit-engineer.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of an open Fusion Engineer's Kit rugged yellow-and-charcoal case on an engine room bench: compact plasma micro-welder, glowing holographic circuit diagnostic probe, copper skein-coil calibrator, insulated thermal gauntlets, precision laser calipers. Industrial hard-sci-fi concept art, no text."
+    },
+    {
+      "id": "kit-mechanic",
+      "out": "games/apeira-astra/art/supply/kit-mechanic.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a weathered Master Mechanic's Rig open steel toolbox on a shipyard deck: powered hydraulic torque-driver, magnetic zero-G fastener tray, micro-rivet gun, optical borescope, heavy spanners and spare servo joints under warm amber shop light. Gritty sci-fi realism, no text."
+    },
+    {
+      "id": "kit-alchemy",
+      "out": "games/apeira-astra/art/supply/kit-alchemy.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of an open Xenochem and Sci-Fi Alchemy Synthesis Kit: brushed titanium field laboratory case filled with glowing emerald, violet, and amber bioluminescent sample vials, a compact micro-centrifuge, holographic molecular analyzer screen, and precision chemical synthesizer pipettes. Rich cinematic sci-fi art, no text."
+    },
+    {
+      "id": "kit-exploration",
+      "out": "games/apeira-astra/art/supply/kit-exploration.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a Rimworld Exploration Kit arranged neatly on a frontier expedition crate: folded thermal weather-dome pack, compact solar water recycler, atmospheric probe spike, rugged yellow distress beacon, plasma firestarter, and carbon climbing pitons. Crisp sci-fi realism, no text."
+    },
+    {
+      "id": "kit-mining-laser",
+      "out": "games/apeira-astra/art/supply/kit-mining-laser.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a heavy two-handed Deep-Core Plasma Mining Laser and Rotary Rock Drill resting on asteroid ore rubble: industrial hazard-yellow and oil-stained steel housing, triple crystal focusing emitter glowing fierce orange-white, braided heavy power cable and heat fins. Gritty industrial sci-fi art, no text."
+    },
+    {
+      "id": "kit-ore-sled",
+      "out": "games/apeira-astra/art/supply/kit-ore-sled.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a rugged Grav-Ore Sled and Seismic Prospector hovering inside an asteroid mine tunnel: reinforced industrial flat-bed cargo pallet overflowing with glowing mineral crystals, twin blue antigrav thruster pads underneath, mounted seismic radar dish scanning the cavern walls. Hard-sci-fi realism, no text."
+    },
+    {
+      "id": "kit-scanner",
+      "out": "games/apeira-astra/art/supply/kit-scanner.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a handheld Holographic Multi-Scanner resting on a starship console: sleek matte-graphite ergonomic device projecting a crisp floating 3D cyan wireframe topographic and bio-sign hologram above its top lens array. High-detail futuristic hardware art, no text."
+    },
+    {
+      "id": "kit-phase-cloak",
+      "out": "games/apeira-astra/art/supply/kit-phase-cloak.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a Sylvanox Phase-Cloak Mantle draped over an illuminated glass display stand: woven iridescent emerald-and-silver biopolymer hooded cloak whose lower hem shimmers and turns partially transparent, bending the starlight behind it. Painterly sci-fi realism, no text."
+    },
+    {
+      "id": "tech-wrist-comp",
+      "out": "games/apeira-astra/art/supply/tech-wrist-comp.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a Tactical Wrist-Comp and Cyber-Decking Rig on a dark carbon-fiber desk: armored forearm gauntlet projecting a crisp curved cyan-and-amber holographic keyboard and network node interface, retractable fiber-optic jack cable beside it. Sleek cyberpunk hard-sci-fi art, no text."
+    },
+    {
+      "id": "tech-quantum-case",
+      "out": "games/apeira-astra/art/supply/tech-quantum-case.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of an open Quantum Field Mainframe armored briefcase on a starship navigation table: liquid-cooled sapphire-and-gold optical processor core glowing inside a precision machined titanium chassis, dual holographic star-chart screens folded up. Crisp cinematic sci-fi art, no text."
+    },
+    {
+      "id": "tech-ai-core",
+      "out": "games/apeira-astra/art/supply/tech-ai-core.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of an Oracle-Class Shipboard AI Core housed inside a gleaming armored glass and brushed-brass cylindrical containment vault: an intricate suspended spherical lattice of pulsing golden and turquoise optical neural filaments floating within cool blue cryogenic light. Cinematic sci-fi realism, no text."
+    },
+    {
+      "id": "tech-sprite-ai",
+      "out": "games/apeira-astra/art/supply/tech-sprite-ai.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed hard-sci-fi equipment catalog illustration of a Neural Companion AI Sprite module on a dark velvet pedestal: a palm-sized silver geometric earpiece and holo-projector emitting a miniature luminous turquoise geometric avian hologram avatar hovering gracefully in midair. Refined futuristic sci-fi concept art, no text."
+    },
+    {
+      "id": "bot-vesper-drone",
+      "out": "games/apeira-astra/art/supply/bot-vesper-drone.webp",
+      "tokenOut": "games/apeira-astra/art/supply/tokens/bot-vesper-drone.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Sci-fi RPG illustration of a Vesper Recon Hover-Drone floating alertly down a dimly lit starship corridor: compact matte-black and brushed-copper teardrop chassis with silent shrouded micro-grav ring, triple glowing cyan optical camera lenses, slender folding antenna array. Crisp cinematic hard-sci-fi realism, no text."
+    },
+    {
+      "id": "bot-mule-loader",
+      "out": "games/apeira-astra/art/supply/bot-mule-loader.webp",
+      "tokenOut": "games/apeira-astra/art/supply/tokens/bot-mule-loader.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Sci-fi RPG illustration of a heavy Mule-6 Industrial Cargo Loader Robot standing inside a bustling starport bay: weathered hazard-yellow and gunmetal stocky bipedal utility mech with powerful hydraulic lifting claws, roll-cage sensor head with amber spotlight, scratched safety markings. Gritty hard-sci-fi realism, no text."
+    },
+    {
+      "id": "bot-nightingale-medbot",
+      "out": "games/apeira-astra/art/supply/bot-nightingale-medbot.webp",
+      "tokenOut": "games/apeira-astra/art/supply/tokens/bot-nightingale-medbot.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Sci-fi RPG illustration of a Nightingale Auto-Medic Carebot hovering calmly inside a sleek starship medbay: smooth pearl-white and crimson-trimmed cylindrical torso with gentle glowing turquoise visor screen, four delicate articulated surgical and scanner arms, sterile med-compartment drawers. Crisp cinematic sci-fi art, no text."
+    },
+    {
+      "id": "bot-vanguard-sentry",
+      "out": "games/apeira-astra/art/supply/bot-vanguard-sentry.webp",
+      "tokenOut": "games/apeira-astra/art/supply/tokens/bot-vanguard-sentry.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Sci-fi RPG illustration of an Aegis Vanguard Security Combat Android standing guard in a metallic station corridor: formidable armored charcoal-and-slate humanoid chassis with glowing red-amber tactical visor sensor, integrated pulse carbine rifle and forearm kinetic shield generator. High-detail cinematic hard-sci-fi art, no text."
+    },
+    {
+      "id": "veh-nomad-rover",
+      "out": "games/apeira-astra/art/supply/veh-nomad-rover.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic hard-sci-fi concept art of a Nomad 6x6 Frontier All-Terrain Rover traversing a sunlit red-rock alien canyon beneath a ringed planet: rugged pressurized white-and-ochre armored six-wheeled exploration vehicle with panoramic tinted cockpit canopy, roof solar array, sensor mast, and dusty oversized articulated airless tires. Painterly sci-fi realism, no text."
+    },
+    {
+      "id": "veh-dart-speeder",
+      "out": "games/apeira-astra/art/supply/veh-dart-speeder.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic hard-sci-fi concept art of a sleek Dart Grav-Speeder Recon Bike banking low across golden alien savanna plains at sunset: razor-sharp brushed-titanium and crimson hovering straddle-cycle with glowing cyan antigrav repulsor fins kicking up a trail of dust. Dynamic high-detail sci-fi concept art, no text."
+    },
+    {
+      "id": "veh-bulwark-apc",
+      "out": "games/apeira-astra/art/supply/veh-bulwark-apc.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic hard-sci-fi concept art of a Bulwark Armoured Personnel Carrier parked on a rocky frontier outpost landing pad: heavy sloped gunmetal-and-olive eight-wheeled combat transport with remote twin autocannon turret on top, armored troop ramp, glowing amber headlights piercing twilight mist. Gritty hard-sci-fi realism, no text."
+    },
+    {
+      "id": "veh-titan-crawler",
+      "out": "games/apeira-astra/art/supply/veh-titan-crawler.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic hard-sci-fi concept art of a colossal Titan Heavy Mining Crawler rolling across a volcanic basalt plain beneath ash clouds: monumental industrial yellow-and-steel quad-tracked mobile ore refinery with glowing floodlights, giant rotary plasma excavator boom, and pressurized crew command cab. Epic industrial sci-fi art, no text."
+    },
+    {
+      "id": "veh-wavecutter-hydrofoil",
+      "out": "games/apeira-astra/art/supply/veh-wavecutter-hydrofoil.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic hard-sci-fi concept art of a sleek Thalassan Wavecutter Hydrofoil Skimmer slicing swiftly across a glowing turquoise alien ocean: graceful pearlescent-white and cobalt Syrini aerodynamic hull lifted on curved hydrofoil blades throwing luminous silver spray beneath pearlescent spire cities in the distance. Painterly sci-fi art, no text."
+    },
+    {
+      "id": "veh-nautilus-sub",
+      "out": "games/apeira-astra/art/supply/veh-nautilus-sub.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic hard-sci-fi concept art of a Nautilus-IX Abyssal Research Submersible gliding through a deep bioluminescent alien ocean trench: compact titanium-and-yellow reinforced pressure sphere with panoramic viewport glowing warm inside, twin articulated manipulator arms, powerful blue-white floodlights illuminating glowing alien coral. Cinematic realism, no text."
+    },
+    {
+      "id": "veh-pelican-hoverbarge",
+      "out": "games/apeira-astra/art/supply/veh-pelican-hoverbarge.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic hard-sci-fi concept art of a rugged Pelican Amphibious Hover-Barge skimming over misty coastal reefs onto an alien beach: broad industrial slate-and-orange cargo hovercraft with heavy inflated air-cushion skirt, twin shrouded turbine fans, stacked shipping containers and forward bridge deck. Hard-sci-fi realism, no text."
+    },
+    {
+      "id": "veh-kestrel-dropship",
+      "out": "games/apeira-astra/art/supply/veh-kestrel-dropship.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic hard-sci-fi concept art of a Kestrel-LPO Orbital Dropship descending through glowing upper-atmosphere clouds toward a rocky frontier world: rugged angular gunmetal and white thermal-tiled landing craft with four rotating VTOL thruster pods flaring bright blue, chin sensor pod, and heavy troop bay doors. Epic hard-sci-fi realism, no text."
+    },
+    {
+      "id": "veh-valkyrie-interceptor",
+      "out": "games/apeira-astra/art/supply/veh-valkyrie-interceptor.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic hard-sci-fi concept art of a Valkyrie Atmospheric Sky-Interceptor streaking along the curved blue boundary of low planetary orbit against starry space: razor-sleek dark-titanium and burnt-orange delta-wing aerospace fighter with glowing twin plasma afterburners and bubble cockpit canopy. High-detail sci-fi concept art, no text."
+    },
+    {
+      "id": "veh-gnat-workpod",
+      "out": "games/apeira-astra/art/supply/veh-gnat-workpod.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic hard-sci-fi concept art of a Gnat Orbital Work-Pod operating outside a giant rotating space station in low orbit: boxy industrial hazard-orange and steel zero-G utility pod with panoramic cockpit glass, twin heavy hydraulic manipulator arms welding a hull plate, RCS puffs glowing against deep stars and a sunlit planet below. Hard-sci-fi realism, no text."
+    }
+  ]
+}

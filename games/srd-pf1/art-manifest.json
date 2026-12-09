@@ -1,0 +1,482 @@
+{
+  "jobs": [
+    {
+      "id": "monster-basidirond",
+      "prefix": "SRD_PF1/monsters/basidirond",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A grotesque fungal swamp monster with an inverted bell-shaped spore cap, four lashing root tentacles, and glowing pale amber hallucinogenic spores drifting through a dark cavern. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/basidirond.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/basidirond_token.webp"
+    },
+    {
+      "id": "monster-boggard",
+      "prefix": "SRD_PF1/monsters/boggard",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A hulking humanoid toad warrior of the dark swamps wielding a spiked morningstar, warty dark olive skin, bulging golden eyes, standing in misty marsh water. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/boggard.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/boggard_token.webp"
+    },
+    {
+      "id": "monster-cave-fisher",
+      "prefix": "SRD_PF1/monsters/cave-fisher",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A giant armored subterranean arachnid-crustacean predator clinging to a stalactite ledge with massive serrated pincers and a glistening sticky filament dangling down. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/cave-fisher.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/cave-fisher_token.webp"
+    },
+    {
+      "id": "monster-crab-giant",
+      "prefix": "SRD_PF1/monsters/crab-giant",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A massive armored coastal monstrous crab with barnacle-crusted crimson carapace and huge snapping claws emerging from dark rocky tide pools. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/crab-giant.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/crab-giant_token.webp"
+    },
+    {
+      "id": "monster-cyclops",
+      "prefix": "SRD_PF1/monsters/cyclops",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A towering ragged one-eyed giant wielding a colossal greataxe among ancient shattered marble ruins at dusk, fierce expression. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/cyclops.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/cyclops_token.webp"
+    },
+    {
+      "id": "monster-dark-creeper",
+      "prefix": "SRD_PF1/monsters/dark-creeper",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A hunched, hooded subterranean humanoid cloaked in tattered black rags clutching a poisoned curved dagger in a shadowy dungeon tunnel. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/dark-creeper.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/dark-creeper_token.webp"
+    },
+    {
+      "id": "monster-dark-stalker",
+      "prefix": "SRD_PF1/monsters/dark-stalker",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A tall gaunt subterranean shadow assassin in dark leather cowl wielding twin smoking black short swords, eyes gleaming dimly in torchlit gloom. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/dark-stalker.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/dark-stalker_token.webp"
+    },
+    {
+      "id": "monster-demon-nabasu",
+      "prefix": "SRD_PF1/monsters/demon-nabasu",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A terrifying bat-winged gaunt abyssal demon with elongated fangs, clawed hands, and swirling necromantic violet mist hovering over a crypt. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/demon-nabasu.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/demon-nabasu_token.webp"
+    },
+    {
+      "id": "monster-dinosaur-ankylosaurus",
+      "prefix": "SRD_PF1/monsters/dinosaur-ankylosaurus",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A heavily armored prehistoric ankylosaurus with spiked bony plates and a massive tail club marching across a primeval misty fern valley. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/dinosaur-ankylosaurus.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/dinosaur-ankylosaurus_token.webp"
+    },
+    {
+      "id": "monster-dinosaur-brachiosaurus",
+      "prefix": "SRD_PF1/monsters/dinosaur-brachiosaurus",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A colossal long-necked prehistoric brachiosaurus towering above misty primeval treetops in warm golden dusk light. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/dinosaur-brachiosaurus.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/dinosaur-brachiosaurus_token.webp"
+    },
+    {
+      "id": "monster-dinosaur-pteranodon",
+      "prefix": "SRD_PF1/monsters/dinosaur-pteranodon",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A giant crested winged pteranodon soaring dramatically over jagged coastal sea cliffs under storm clouds. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/dinosaur-pteranodon.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/dinosaur-pteranodon_token.webp"
+    },
+    {
+      "id": "monster-dinosaur-stegosaurus",
+      "prefix": "SRD_PF1/monsters/dinosaur-stegosaurus",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A primeval armored stegosaurus with dramatic dorsal plates and spiked thagomizer tail in a sunlit prehistoric jungle clearing. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/dinosaur-stegosaurus.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/dinosaur-stegosaurus_token.webp"
+    },
+    {
+      "id": "monster-eel-electric",
+      "prefix": "SRD_PF1/monsters/eel-electric",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A huge sinuous dark river eel crackling with bright blue-white arcs of underwater lightning amidst submerged sunken roots. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/eel-electric.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/eel-electric_token.webp"
+    },
+    {
+      "id": "monster-eel-giant-moray",
+      "prefix": "SRD_PF1/monsters/eel-giant-moray",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A monstrous emerald-and-indigo moray eel lunging from a dark sunken coral crevice with double rows of needle fangs. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/eel-giant-moray.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/eel-giant-moray_token.webp"
+    },
+    {
+      "id": "monster-flytrap-giant",
+      "prefix": "SRD_PF1/monsters/flytrap-giant",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A towering carnivorous swamp plant with four snapping crimson-lined toothed jaws dripping nectar in a misty dark bog. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/flytrap-giant.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/flytrap-giant_token.webp"
+    },
+    {
+      "id": "monster-froghemoth",
+      "prefix": "SRD_PF1/monsters/froghemoth",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A colossal three-eyed amphibious swamp behemoth with four lashing tentacles and a gaping maw bursting out of murky black marsh water. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/froghemoth.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/froghemoth_token.webp"
+    },
+    {
+      "id": "monster-genie-marid",
+      "prefix": "SRD_PF1/monsters/genie-marid",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A regal, powerful water genie warrior with cerulean skin, flowing sea-foam robes, pearl-inlaid armor, and a gleaming trident rising from churning ocean waves. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/genie-marid.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/genie-marid_token.webp"
+    },
+    {
+      "id": "monster-genie-shaitan",
+      "prefix": "SRD_PF1/monsters/genie-shaitan",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A towering crystalline-armored earth genie with obsidian and gold-veined skin wielding a gleaming scimitar amidst glowing cavern gems. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/genie-shaitan.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/genie-shaitan_token.webp"
+    },
+    {
+      "id": "monster-ghost",
+      "prefix": "SRD_PF1/monsters/ghost",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A terrifying translucent spectral apparition of an ancient armored noble drifting through a candlelit ruined crypt with ghostly blue-silver aura. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/ghost.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/ghost_token.webp"
+    },
+    {
+      "id": "monster-goblin-dog",
+      "prefix": "SRD_PF1/monsters/goblin-dog",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A mangy, hairless, rat-faced feral canine with patchy gray skin, long jagged teeth, and vicious yellow eyes prowling a muddy encampment. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/goblin-dog.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/goblin-dog_token.webp"
+    },
+    {
+      "id": "monster-golem-ice",
+      "prefix": "SRD_PF1/monsters/golem-ice",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A hulking jagged humanoid construct sculpted from translucent glacier ice with freezing mist pouring from its chest and crystalline fists. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/golem-ice.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/golem-ice_token.webp"
+    },
+    {
+      "id": "monster-golem-wood",
+      "prefix": "SRD_PF1/monsters/golem-wood",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A massive articulated humanoid construct carved from gnarled ancient oak and bound with forged iron bands, glowing amber runes etched in its bark. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/golem-wood.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/golem-wood_token.webp"
+    },
+    {
+      "id": "monster-half-celestial",
+      "prefix": "SRD_PF1/monsters/half-celestial",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A radiant winged paladin-angelic champion with feathered ivory wings, burnished gold plate armor, and a glowing broadsword under dramatic shafts of light. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/half-celestial.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/half-celestial_token.webp"
+    },
+    {
+      "id": "monster-half-fiend",
+      "prefix": "SRD_PF1/monsters/half-fiend",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A menacing horned dark warrior with leathery bat wings, obsidian armor, glowing ember eyes, and a jagged greatsword in sulfurous smoke. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/half-fiend.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/half-fiend_token.webp"
+    },
+    {
+      "id": "monster-intellect-devourer",
+      "prefix": "SRD_PF1/monsters/intellect-devourer",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A horrifying subterranean aberration resembling a glistening exposed brain balanced atop four muscular clawed feline legs stalking a dark stone corridor. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/intellect-devourer.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/intellect-devourer_token.webp"
+    },
+    {
+      "id": "monster-iron-cobra",
+      "prefix": "SRD_PF1/monsters/iron-cobra",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A sleek articulated clockwork serpent forged of blackened iron plates with glowing crimson ruby eyes coiled on an ancient vault floor. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/iron-cobra.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/iron-cobra_token.webp"
+    },
+    {
+      "id": "monster-leech-giant",
+      "prefix": "SRD_PF1/monsters/leech-giant",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A repulsive oversized dark segmented swamp leech with a circular toothed sucker mouth slithering over wet mossy stones. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/leech-giant.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/leech-giant_token.webp"
+    },
+    {
+      "id": "monster-lich",
+      "prefix": "SRD_PF1/monsters/lich",
+      "resolution": "Square | 1024x1024",
+      "prompt": "An ancient skeletal archmage clad in tattered crimson-and-gold royal robes with a jeweled crown, cold emerald soul-fire burning in hollow eye sockets, clutching a runed phylactery. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/lich.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/lich_token.webp"
+    },
+    {
+      "id": "monster-linnorm-crag",
+      "prefix": "SRD_PF1/monsters/linnorm-crag",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A colossal serpentine wingless primeval dragon with horned leonine head, heavy rocky scales, and molten magma-orange breath coiled around mountain crags. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/linnorm-crag.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/linnorm-crag_token.webp"
+    },
+    {
+      "id": "monster-linnorm-ice",
+      "prefix": "SRD_PF1/monsters/linnorm-ice",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A monstrous serpentine glacial dragon with crystalline frost horns and freezing silver scales slithering across a frozen tundra cliff. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/linnorm-ice.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/linnorm-ice_token.webp"
+    },
+    {
+      "id": "monster-linnorm-tarn",
+      "prefix": "SRD_PF1/monsters/linnorm-tarn",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A terrifying two-headed serpentine swamp dragon with dark mossy emerald scales emerging from a misty black mountain lake. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/linnorm-tarn.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/linnorm-tarn_token.webp"
+    },
+    {
+      "id": "monster-mite",
+      "prefix": "SRD_PF1/monsters/mite",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A tiny bulbous-headed blue-gray subterranean fey gremlin with oversized ears, bulging eyes, and a jagged rusty dagger perched on a cavern mushroom. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/mite.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/mite_token.webp"
+    },
+    {
+      "id": "monster-morlock",
+      "prefix": "SRD_PF1/monsters/morlock",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A pale, blind, hunched subterranean humanoid crawling along damp cave walls with feral claws and glowing pale eyes in dim torchlight. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/morlock.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/morlock_token.webp"
+    },
+    {
+      "id": "monster-neothelid",
+      "prefix": "SRD_PF1/monsters/neothelid",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A gargantuan subterranean purple-gray worm aberration with four massive writhing facial tentacles bursting through ancient cavern stone. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/neothelid.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/neothelid_token.webp"
+    },
+    {
+      "id": "monster-phoenix",
+      "prefix": "SRD_PF1/monsters/phoenix",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A magnificent colossal bird of living crimson and golden flames soaring upward in a dramatic shower of embers against a dark stormy sky. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/phoenix.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/phoenix_token.webp"
+    },
+    {
+      "id": "monster-sea-serpent",
+      "prefix": "SRD_PF1/monsters/sea-serpent",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A gargantuan armored marine serpent dragon breaching violently through foaming dark storm waves beside jagged sea stacks. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/sea-serpent.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/sea-serpent_token.webp"
+    },
+    {
+      "id": "monster-shoggoth",
+      "prefix": "SRD_PF1/monsters/shoggoth",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A nightmarish colossal protoplasmic mass of iridescent black ooze studded with dozens of glowing alien eyes and shifting maws in an icy cyclopean cavern. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/shoggoth.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/shoggoth_token.webp"
+    },
+    {
+      "id": "monster-slug-giant",
+      "prefix": "SRD_PF1/monsters/slug-giant",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A huge slimy mottled subterranean giant slug with waving eye-stalks oozing glistening caustic slime across cavern flagstones. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/slug-giant.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/slug-giant_token.webp"
+    },
+    {
+      "id": "monster-swarm-crab",
+      "prefix": "SRD_PF1/monsters/swarm-crab",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Hundreds of skittering crimson-armored shore crabs surging like a living tide across dark wet coastal rocks. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/swarm-crab.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/swarm-crab_token.webp"
+    },
+    {
+      "id": "monster-swarm-leech",
+      "prefix": "SRD_PF1/monsters/swarm-leech",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A writhing dark mass of glistening black swamp leeches swarming through murky torchlit bog water. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/swarm-leech.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/swarm-leech_token.webp"
+    },
+    {
+      "id": "monster-tengu",
+      "prefix": "SRD_PF1/monsters/tengu",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A sleek crow-headed humanoid swordmaster in lacquered dark samurai-inspired leather armor drawing a finely forged katana on a misty rooftop. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/tengu.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/tengu_token.webp"
+    },
+    {
+      "id": "monster-vegepygmy",
+      "prefix": "SRD_PF1/monsters/vegepygmy",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A small wiry humanoid plant creature woven of dark moss, thorny vines, and fungal tendrils clutching a stone-tipped spear in a shadowed cavern. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/vegepygmy.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/vegepygmy_token.webp"
+    },
+    {
+      "id": "monster-yellow-musk-creeper",
+      "prefix": "SRD_PF1/monsters/yellow-musk-creeper",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A creeping wall of thick dark jungle vines blooming with vibrant glowing golden-yellow trumpet flowers releasing swirling pollen spores. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/yellow-musk-creeper.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/yellow-musk-creeper_token.webp"
+    },
+    {
+      "id": "monster-yeti",
+      "prefix": "SRD_PF1/monsters/yeti",
+      "resolution": "Square | 1024x1024",
+      "prompt": "A towering white-furred Himalayan mountain beast with fierce fangs and frost-rimed claws roaring amidst a howling alpine blizzard. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/monsters/yeti.webp",
+      "tokenOut": "games/srd-pf1/art/tokens/yeti_token.webp"
+    },
+    {
+      "id": "school-abjuration",
+      "prefix": "SRD_PF1/schools/school-abjuration",
+      "resolution": "Landscape | 1216x832",
+      "prompt": "An arcane mage raising a shimmering geometric golden-amber ward dome deflecting dark bolts of energy inside a stone sanctum. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/schools/school-abjuration.webp"
+    },
+    {
+      "id": "school-conjuration",
+      "prefix": "SRD_PF1/schools/school-conjuration",
+      "resolution": "Landscape | 1216x832",
+      "prompt": "A swirling dimensional portal of emerald and gold arcane rings opening in a stone hall as a glowing elemental spirit steps forth. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/schools/school-conjuration.webp"
+    },
+    {
+      "id": "school-divination",
+      "prefix": "SRD_PF1/schools/school-divination",
+      "resolution": "Landscape | 1216x832",
+      "prompt": "An antique brass astrolabe, glowing crystal scrying orb, and floating golden star-charts illuminated by candlelight on crimson velvet. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/schools/school-divination.webp"
+    },
+    {
+      "id": "school-enchantment",
+      "prefix": "SRD_PF1/schools/school-enchantment",
+      "resolution": "Landscape | 1216x832",
+      "prompt": "Golden luminous arcane threads and mesmerizing violet-gold filigree swirling gracefully around an ornate antique crown and silver harp. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/schools/school-enchantment.webp"
+    },
+    {
+      "id": "school-evocation",
+      "prefix": "SRD_PF1/schools/school-evocation",
+      "resolution": "Landscape | 1216x832",
+      "prompt": "A dramatic burst of roaring crimson fireball flames and crackling golden lightning arcing through a darkened stone dungeon chamber. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/schools/school-evocation.webp"
+    },
+    {
+      "id": "school-illusion",
+      "prefix": "SRD_PF1/schools/school-illusion",
+      "resolution": "Landscape | 1216x832",
+      "prompt": "A spectral shimmering mirage of a phantom dragon and mirrored prism light bending reality inside a misty candlelit gallery. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/schools/school-illusion.webp"
+    },
+    {
+      "id": "school-necromancy",
+      "prefix": "SRD_PF1/schools/school-necromancy",
+      "resolution": "Landscape | 1216x832",
+      "prompt": "An eerie ancient tomb altar wreathed in pale jade-green spectral mist, carved bone reliquary, and floating runic hourglass. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/schools/school-necromancy.webp"
+    },
+    {
+      "id": "school-transmutation",
+      "prefix": "SRD_PF1/schools/school-transmutation",
+      "resolution": "Landscape | 1216x832",
+      "prompt": "Alchemical gold-and-mercury liquid light transforming an iron sword into gleaming crystal and feathered wings in mid-air. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/schools/school-transmutation.webp"
+    },
+    {
+      "id": "prestige-arcane-archer",
+      "prefix": "SRD_PF1/prestige/prestige-arcane-archer",
+      "resolution": "Portrait | 832x1216",
+      "prompt": "An elven hooded archer drawing a recurve longbow with a glowing runes-inscribed fire arrow in a twilight forest. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/prestige/prestige-arcane-archer.webp"
+    },
+    {
+      "id": "prestige-arcane-trickster",
+      "prefix": "SRD_PF1/prestige/prestige-arcane-trickster",
+      "resolution": "Portrait | 832x1216",
+      "prompt": "A nimble cloaked rogue levitating a glowing jeweled key with translucent mage-hand wisps inside a shadowed treasure vault. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/prestige/prestige-arcane-trickster.webp"
+    },
+    {
+      "id": "prestige-assassin",
+      "prefix": "SRD_PF1/prestige/prestige-assassin",
+      "resolution": "Portrait | 832x1216",
+      "prompt": "A masked dark-cloaked fantasy assassin perched silently on a rain-slicked gargoyle ledge with a gleaming poisoned dagger. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/prestige/prestige-assassin.webp"
+    },
+    {
+      "id": "prestige-dragon-disciple",
+      "prefix": "SRD_PF1/prestige/prestige-dragon-disciple",
+      "resolution": "Portrait | 832x1216",
+      "prompt": "A fierce arcane warrior with shimmering crimson draconic scales, glowing golden eyes, and fiery breath rising in a mountain hall. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/prestige/prestige-dragon-disciple.webp"
+    },
+    {
+      "id": "prestige-duelist",
+      "prefix": "SRD_PF1/prestige/prestige-duelist",
+      "resolution": "Portrait | 832x1216",
+      "prompt": "A dashing unarmored rapier master in crimson velvet coat executing a lightning-fast parry beneath grand chandelier light. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/prestige/prestige-duelist.webp"
+    },
+    {
+      "id": "prestige-eldritch-knight",
+      "prefix": "SRD_PF1/prestige/prestige-eldritch-knight",
+      "resolution": "Portrait | 832x1216",
+      "prompt": "A battle-scarred armored spellblade channeling blazing golden arcane energy along a steel greatsword on a misty battlefield. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/prestige/prestige-eldritch-knight.webp"
+    },
+    {
+      "id": "prestige-loremaster",
+      "prefix": "SRD_PF1/prestige/prestige-loremaster",
+      "resolution": "Portrait | 832x1216",
+      "prompt": "A wise robed scholar holding an illuminated floating tome surrounded by towering candlelit bookshelves and brass scrolls. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/prestige/prestige-loremaster.webp"
+    },
+    {
+      "id": "prestige-mystic-theurge",
+      "prefix": "SRD_PF1/prestige/prestige-mystic-theurge",
+      "resolution": "Portrait | 832x1216",
+      "prompt": "A robed mystic balancing a radiant golden sun-symbol in one hand and swirling violet arcane runes in the other. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/prestige/prestige-mystic-theurge.webp"
+    },
+    {
+      "id": "prestige-chronicler",
+      "prefix": "SRD_PF1/prestige/prestige-chronicler",
+      "resolution": "Portrait | 832x1216",
+      "prompt": "A rugged fantasy explorer-scholar with leather satchel, brass compass, quill, and lantern standing before ancient jungle ruins. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/prestige/prestige-chronicler.webp"
+    },
+    {
+      "id": "prestige-shadowdancer",
+      "prefix": "SRD_PF1/prestige/prestige-shadowdancer",
+      "resolution": "Portrait | 832x1216",
+      "prompt": "A lithe dark-clad dancer stepping seamlessly out of swirling living shadows on a moonlit cobblestone courtyard. Dark atmospheric classic tabletop RPG oil painting, dramatic warm torchlight and moody shadows, rich painterly brushwork, no text, no watermarks, no borders, no UI.",
+      "out": "games/srd-pf1/art/prestige/prestige-shadowdancer.webp"
+    }
+  ]
+}

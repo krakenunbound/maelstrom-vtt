@@ -1208,6 +1208,31 @@ function plane(size: number) {
   return geometry;
 }
 
+let shadowMat: THREE.MeshPhysicalMaterial | null = null;
+// A dark, unmarked shadow silhouette die for secret / behind-the-screen / Dice Tower rolls:
+// players see the polyhedron tumble across the tabletop without any readable faces or pips.
+export function buildShadowDie(kind: ShapeKind) {
+  const { geometry } = model(kind);
+  if (!shadowMat) {
+    shadowMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color("#0b0f17"),
+      emissive: new THREE.Color("#141d2e"),
+      emissiveIntensity: 0.35,
+      roughness: 0.38,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.74,
+      depthWrite: true,
+    });
+  }
+  const group = new THREE.Group();
+  const shell = new THREE.Mesh(geometry, shadowMat);
+  shell.castShadow = true;
+  shell.receiveShadow = false;
+  group.add(shell);
+  return group;
+}
+
 // A die, with these labels on its faces (in the order of model(kind).faces).
 export function buildDie(kind: ShapeKind, set: DiceLook, values: string[]) {
   // A percentile roll uses the ordinary d10 colour for units and d100 for tens.

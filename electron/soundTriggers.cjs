@@ -43,12 +43,12 @@ function classify(line) {
   let results = ["any"];
   if (line.roll) kinds.push("roll");
   const tag = /^\[([A-Z ]+)\]/.exec(label)?.[1] ?? "";
-  if (tag === "ATTACK") {
+  if (tag === "ATTACK" || tag === "SHIP ATTACK") {
     kinds.push("attack");
     const face = natural(line.roll);
     if (face === 20) results = ["crit", "any"];
     else if (face === 1) results = ["fumble", "any"];
-  } else if (tag === "DAMAGE") kinds.push("damage");
+  } else if (tag === "DAMAGE" || tag === "SHIP DAMAGE") kinds.push("damage");
   else if (tag === "SAVE") {
     kinds.push("save");
     results = /\[SUCCESS/.test(label) ? ["success", "any"] : /\[FAILURE/.test(label) ? ["failure", "any"] : ["any"];

@@ -5560,5 +5560,221 @@
   "prompt": "a great feast hall, a roaring fire, many people murmuring and laughing, plates and goblets clinking, seamless loop, steady, no music, no voices, no sudden sounds",
   "loop": true,
   "at": "2026-12-01T20:05:16.629Z"
+ },
+ {
+  "group": "sfx/Windows/Plain/Open",
+  "file": "windows-plain-open-1.mp3",
+  "prompt": "a wooden window unlatching with a small click and opening with a gentle wooden creak and faint glass rattle, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:48.635Z"
+ },
+ {
+  "group": "sfx/Windows/Plain/Open",
+  "file": "windows-plain-open-2.mp3",
+  "prompt": "a wooden window unlatching with a small click and opening with a gentle wooden creak and faint glass rattle, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:48.638Z"
+ },
+ {
+  "group": "sfx/Windows/Plain/Open",
+  "file": "windows-plain-open-3.mp3",
+  "prompt": "a wooden window unlatching with a small click and opening with a gentle wooden creak and faint glass rattle, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:49.066Z"
+ },
+ {
+  "group": "sfx/Windows/Plain/Close",
+  "file": "windows-plain-close-1.mp3",
+  "prompt": "a wooden window closing shut with a light wooden thump, faint glass rattle, and latch click, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:50.150Z"
+ },
+ {
+  "group": "sfx/Windows/Plain/Close",
+  "file": "windows-plain-close-2.mp3",
+  "prompt": "a wooden window closing shut with a light wooden thump, faint glass rattle, and latch click, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:50.268Z"
+ },
+ {
+  "group": "sfx/Windows/Plain/Close",
+  "file": "windows-plain-close-3.mp3",
+  "prompt": "a wooden window closing shut with a light wooden thump, faint glass rattle, and latch click, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:50.749Z"
+ },
+ {
+  "group": "sfx/Windows/Hinged/Open",
+  "file": "windows-hinged-open-1.mp3",
+  "prompt": "a wooden casement hinged window unlatching with a small metal clasp click and swinging open on light creaky hinges with a gentle glass pane rattle, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:51.541Z"
+ },
+ {
+  "group": "sfx/Windows/Hinged/Open",
+  "file": "windows-hinged-open-2.mp3",
+  "prompt": "a wooden casement hinged window unlatching with a small metal clasp click and swinging open on light creaky hinges with a gentle glass pane rattle, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:51.871Z"
+ },
+ {
+  "group": "sfx/Windows/Hinged/Open",
+  "file": "windows-hinged-open-3.mp3",
+  "prompt": "a wooden casement hinged window unlatching with a small metal clasp click and swinging open on light creaky hinges with a gentle glass pane rattle, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:52.491Z"
+ },
+ {
+  "group": "sfx/Windows/Hinged/Close",
+  "file": "windows-hinged-close-1.mp3",
+  "prompt": "a wooden casement hinged window swinging shut with a crisp wooden thud, faint glass rattle, and small metal clasp latching shut, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:53.007Z"
+ },
+ {
+  "group": "sfx/Windows/Hinged/Close",
+  "file": "windows-hinged-close-3.mp3",
+  "prompt": "a wooden casement hinged window swinging shut with a crisp wooden thud, faint glass rattle, and small metal clasp latching shut, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:53.474Z"
+ },
+ {
+  "group": "sfx/Windows/Hinged/Close",
+  "file": "windows-hinged-close-2.mp3",
+  "prompt": "a wooden casement hinged window swinging shut with a crisp wooden thud, faint glass rattle, and small metal clasp latching shut, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:54.305Z"
+ },
+ {
+  "group": "sfx/Windows/Sliding/Open",
+  "file": "windows-sliding-open-1.mp3",
+  "prompt": "a wooden sash sliding window unlatching and sliding upward along wooden tracks with a woody scrape and faint glass rattle, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:54.667Z"
+ },
+ {
+  "group": "sfx/Windows/Sliding/Open",
+  "file": "windows-sliding-open-2.mp3",
+  "prompt": "a wooden sash sliding window unlatching and sliding upward along wooden tracks with a woody scrape and faint glass rattle, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:55.031Z"
+ },
+ {
+  "group": "sfx/Windows/Sliding/Open",
+  "file": "windows-sliding-open-3.mp3",
+  "prompt": "a wooden sash sliding window unlatching and sliding upward along wooden tracks with a woody scrape and faint glass rattle, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:55.298Z"
+ },
+ {
+  "group": "sfx/Windows/Sliding/Close",
+  "file": "windows-sliding-close-1.mp3",
+  "prompt": "a wooden sash sliding window sliding down wooden tracks and settling shut onto the wooden sill with a soft thump and latch click, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:56.323Z"
+ },
+ {
+  "group": "sfx/Windows/Sliding/Close",
+  "file": "windows-sliding-close-2.mp3",
+  "prompt": "a wooden sash sliding window sliding down wooden tracks and settling shut onto the wooden sill with a soft thump and latch click, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:56.883Z"
+ },
+ {
+  "group": "sfx/Windows/Sliding/Close",
+  "file": "windows-sliding-close-3.mp3",
+  "prompt": "a wooden sash sliding window sliding down wooden tracks and settling shut onto the wooden sill with a soft thump and latch click, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:57.049Z"
+ },
+ {
+  "group": "sfx/Windows/Shutters/Open",
+  "file": "windows-shutters-open-1.mp3",
+  "prompt": "exterior wooden window shutters unbolting and swinging wide open on iron hinges with a dry wooden creak and light knock against stone, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:57.627Z"
+ },
+ {
+  "group": "sfx/Windows/Shutters/Open",
+  "file": "windows-shutters-open-3.mp3",
+  "prompt": "exterior wooden window shutters unbolting and swinging wide open on iron hinges with a dry wooden creak and light knock against stone, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:58.206Z"
+ },
+ {
+  "group": "sfx/Windows/Shutters/Open",
+  "file": "windows-shutters-open-2.mp3",
+  "prompt": "exterior wooden window shutters unbolting and swinging wide open on iron hinges with a dry wooden creak and light knock against stone, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:58.213Z"
+ },
+ {
+  "group": "sfx/Windows/Shutters/Close",
+  "file": "windows-shutters-close-1.mp3",
+  "prompt": "wooden window shutters swinging closed together with a solid wooden clap and small iron latch dropping shut, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:59.423Z"
+ },
+ {
+  "group": "sfx/Windows/Shutters/Close",
+  "file": "windows-shutters-close-2.mp3",
+  "prompt": "wooden window shutters swinging closed together with a solid wooden clap and small iron latch dropping shut, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:52:59.880Z"
+ },
+ {
+  "group": "sfx/Windows/Shutters/Close",
+  "file": "windows-shutters-close-3.mp3",
+  "prompt": "wooden window shutters swinging closed together with a solid wooden clap and small iron latch dropping shut, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:53:00.141Z"
+ },
+ {
+  "group": "sfx/Doors/Locked",
+  "file": "doors-locked-1.mp3",
+  "prompt": "trying a locked medieval wooden door, iron door handle jiggling and rattling firmly against a heavy deadbolt, unable to open, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:55:50.354Z"
+ },
+ {
+  "group": "sfx/Doors/Locked",
+  "file": "doors-locked-2.mp3",
+  "prompt": "trying a locked medieval wooden door, iron door handle jiggling and rattling firmly against a heavy deadbolt, unable to open, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:55:50.525Z"
+ },
+ {
+  "group": "sfx/Doors/Locked",
+  "file": "doors-locked-3.mp3",
+  "prompt": "trying a locked medieval wooden door, iron door handle jiggling and rattling firmly against a heavy deadbolt, unable to open, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:55:51.199Z"
+ },
+ {
+  "group": "sfx/Doors/Unlock",
+  "file": "doors-unlock-1.mp3",
+  "prompt": "a heavy iron key turning in a medieval door lock and a solid deadbolt clicking cleanly unlocked, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:55:56.906Z"
+ },
+ {
+  "group": "sfx/Doors/Unlock",
+  "file": "doors-unlock-3.mp3",
+  "prompt": "a heavy iron key turning in a medieval door lock and a solid deadbolt clicking cleanly unlocked, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:55:56.996Z"
+ },
+ {
+  "group": "sfx/Doors/Unlock",
+  "file": "doors-unlock-2.mp3",
+  "prompt": "a heavy iron key turning in a medieval door lock and a solid deadbolt clicking cleanly unlocked, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:55:57.166Z"
+ },
+ {
+  "group": "sfx/Windows/Locked",
+  "file": "windows-locked-2.mp3",
+  "prompt": "trying a locked wooden window, wooden sash rattling and bumping firmly against a brass latch, unable to open, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:56:02.644Z"
+ },
+ {
+  "group": "sfx/Windows/Locked",
+  "file": "windows-locked-1.mp3",
+  "prompt": "trying a locked wooden window, wooden sash rattling and bumping firmly against a brass latch, unable to open, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:56:02.898Z"
+ },
+ {
+  "group": "sfx/Windows/Locked",
+  "file": "windows-locked-3.mp3",
+  "prompt": "trying a locked wooden window, wooden sash rattling and bumping firmly against a brass latch, unable to open, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:56:03.299Z"
+ },
+ {
+  "group": "sfx/Windows/Unlock",
+  "file": "windows-unlock-2.mp3",
+  "prompt": "a small brass window latch unfastening and clicking cleanly unlocked, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:56:09.003Z"
+ },
+ {
+  "group": "sfx/Windows/Unlock",
+  "file": "windows-unlock-1.mp3",
+  "prompt": "a small brass window latch unfastening and clicking cleanly unlocked, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:56:09.228Z"
+ },
+ {
+  "group": "sfx/Windows/Unlock",
+  "file": "windows-unlock-3.mp3",
+  "prompt": "a small brass window latch unfastening and clicking cleanly unlocked, no voice, fantasy sound effect",
+  "at": "2026-12-06T05:56:09.321Z"
  }
 ]

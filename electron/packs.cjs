@@ -291,6 +291,8 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
   const temporary = `${target}.part`;
   const files = sourceFiles(source);
   const kept = files.names.filter((item) => KEEP.test(item.name));
+  const hasClientXml = files.names.some((item) => /^client\.xml$/i.test(item.name));
+  const hasDbXml = files.names.some((item) => /^db\.xml$/i.test(item.name));
   const records = module.records.map(({ id, type, name, visibility, source: from, data }) => ({ id, type, name, visibility, source: from, data }));
   const manifest = {
     format: FORMAT,
@@ -301,6 +303,8 @@ function makePack(source, { read, describe, folder = packFolder(), onProgress = 
     ruleset: krakenRuleset(info.ruleset),
     // Where it is filed (shared/packs/organize.mjs worked it out from its category and title; edit to change).
     ...filing(info, about, records),
+    // A client.xml-only module is explicitly a players' book (auto-checks Players when activated).
+    ...(hasClientXml && !hasDbXml ? { forPlayers: true } : {}),
     // Its icon in the lists: the module's own thumbnail, else its cover.
     thumbnail: kept.find((item) => /^thumbnail\.(png|webp|jpe?g)$/i.test(item.name))?.name || about.cover || "",
     contents: contentsOf(records),

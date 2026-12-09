@@ -1,0 +1,23 @@
+{
+  "book": "Apeira Astra UI Theme Art",
+  "jobs": [
+    {
+      "id": "astra-wizard-backdrop",
+      "out": "src/assets/astra-wizard-backdrop.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Atmospheric dark hard-sci-fi starship bridge observation bay looking out through wide armored hexagonal glass windows at a luminous deep-teal and warm-gold nebula, distant orbital drydocks, and a faint glowing ancient ring gate. Moody dark slate-blue steel interior framing the edges, subtle cyan holographic star-chart glow, calm uncluttered dark center space ideal as a sleek UI header background. Painterly cinematic sci-fi concept art, no text, no people."
+    },
+    {
+      "id": "astra-sheet-backdrop",
+      "out": "src/assets/astra-sheet-backdrop.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Minimalist dark futuristic starship hull telemetry background texture: deep midnight-blue space vista with very faint distant stars, subtle brushed dark titanium bulkhead panel seams around the outer borders, faint glowing cyan and warm brass geometric astrolabe grid lines, very dark low-contrast center designed for crisp white text legibility on a sci-fi RPG character sheet. Clean refined UI backdrop, no text, no characters."
+    },
+    {
+      "id": "astra-lifepath-banner",
+      "out": "src/assets/astra-lifepath-banner.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Wide cinematic sci-fi starport flight-deck panorama aboard a massive orbital station: a sleek patrol cutter, a weathered free-trader freighter, and an agile scout ship docked beneath warm amber gantry floodlights overlooking a glowing blue planet horizon and starry void. Rich hard-sci-fi painterly realism, moody dark shadow vignette, no text."
+    }
+  ]
+}

@@ -12,6 +12,11 @@ import { CREW_HANDBOOK } from "../games/apeira-astra/crew-handbook.mjs";
 import { DOSSIER } from "../games/apeira-astra/dossier.mjs";
 import { SALVAGE_RIGHTS } from "../games/apeira-astra/salvage-rights.mjs";
 import { LAMP_IN_THE_ROCK } from "../games/apeira-astra/lamp-in-the-rock.mjs";
+import { PEOPLES_OF_THE_BOUNDLESS_STARS } from "../games/apeira-astra/peoples.mjs";
+import { REACH_SUPPLY_CATALOGUE } from "../games/apeira-astra/supply-catalogue.mjs";
+import { SHIPYARDS_AND_STARLANES } from "../games/apeira-astra/shipyards.mjs";
+import { XENOBIOLOGY_FLORA_FAUNA } from "../games/apeira-astra/xenobiology.mjs";
+import { WAYFARERS_GUIDE } from "../games/apeira-astra/wayfarers-guide.mjs";
 // The SRD 5.2.1 (CC BY 4.0) as D&D 5E's own books.
 import { PLAYERS_RULES } from "../games/srd-5e/players-rules.mjs";
 import { CREATURES_SPEC } from "../games/srd-5e/creatures.mjs";
@@ -38,7 +43,7 @@ import { BRINE_STREET } from "../games/forged-dark/brine-street.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "games", "modules");
-const modules = [PLAYERS_HANDBOOK, GM_GUIDE, BESTIARY, EMPTY_WATCHTOWER, CREW_HANDBOOK, DOSSIER, SALVAGE_RIGHTS, LAMP_IN_THE_ROCK, PLAYERS_RULES, CREATURES_SPEC, MAGIC_ITEMS_SPEC, CAIRN_PLAYERS_GUIDE, CAIRN_WARDENS_GUIDE, TROUBLE_IN_TWIN_LAKES, BF_PLAYERS, BF_GM, MILL_AT_HOBS_FORD, FATE_CORE, FATE_ACCELERATED, FATE_TOOLKIT, GULLS_END, ...IRONSWORN_BOOKS, ...STARFORGED_BOOKS, FORGED_PLAYERS, FORGED_GM, BRINE_STREET];
+const modules = [PLAYERS_HANDBOOK, GM_GUIDE, BESTIARY, EMPTY_WATCHTOWER, CREW_HANDBOOK, DOSSIER, SALVAGE_RIGHTS, LAMP_IN_THE_ROCK, PEOPLES_OF_THE_BOUNDLESS_STARS, REACH_SUPPLY_CATALOGUE, SHIPYARDS_AND_STARLANES, XENOBIOLOGY_FLORA_FAUNA, WAYFARERS_GUIDE, PLAYERS_RULES, CREATURES_SPEC, MAGIC_ITEMS_SPEC, CAIRN_PLAYERS_GUIDE, CAIRN_WARDENS_GUIDE, TROUBLE_IN_TWIN_LAKES, BF_PLAYERS, BF_GM, MILL_AT_HOBS_FORD, FATE_CORE, FATE_ACCELERATED, FATE_TOOLKIT, GULLS_END, ...IRONSWORN_BOOKS, ...STARFORGED_BOOKS, FORGED_PLAYERS, FORGED_GM, BRINE_STREET];
 // Each game's own item pictures (games/<game>/art/item, made by games/tools/item-art.mjs),
 // carried inside each of that game's books.
 const itemArtOf = (spec) => {

@@ -16,9 +16,9 @@ const packs = require("../electron/packs.cjs");
 
 const from = path.join(root, "games", "modules");
 const folder = packs.BUNDLED;
-// Preserve standalone bundled ruleset pack folders (e.g. D&D 3.5E SRD built by build-srd35-packs.mjs)
+// Preserve standalone bundled ruleset pack folders (e.g. D&D 3.5E and PFRPG SRDs)
 // while cleanly rebuilding every module folder from games/modules/.
-const KEEP = new Set(["D&D 3.5E"]);
+const KEEP = new Set(["D&D 3.5E", "PFRPG"]);
 fs.mkdirSync(folder, { recursive: true });
 for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
   if (KEEP.has(entry.name)) continue;

@@ -1386,7 +1386,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
   // their criticals) + the range's DM, against 8. A hit does the weapon's dice
   // + the Effect - the target's armour (less AP) to its hull; an Effect of 6+
   // that does damage is a critical hit (2d6: the system, one more severity).
-  async function shipAttack(shipId, weaponKey, targetId, range, seat, from) {
+  async function shipAttack(shipId, weaponKey, targetId, range, seat, from, arc = "") {
     await rsReady;
     const ships = require("./starships.cjs");
     const source = find(shipId);
@@ -1408,37 +1408,68 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       range = rs.bandForSquares(squares);
     }
     if (rs.rangeIndex(range) > rs.rangeIndex(weapon.range)) throw new Error(`${weapon.name} reaches ${weapon.range} at most.`);
+    const useSsd = Boolean(arc) && String(arc).toLowerCase() !== "classic";
+    const overheat = useSsd && data.ssd?.heat && data.ssd.heat.used >= data.ssd.heat.threshold ? -2 : 0;
     const crew = await ships.stationDm(table(), "gunner", weapon.gunner);
     const band = rs.RANGES[rs.rangeIndex(range)][0];
-    const dm = crew.dm + weapon.dm + data.fireControl + rs.rangeDm(band) + effectBonus(source, "ATK");
+    const dm = crew.dm + weapon.dm + data.fireControl + rs.rangeDm(band) + effectBonus(source, "ATK") + overheat;
     const rolled = table().act(`2d6${dm ? `${dm > 0 ? "+" : ""}${dm}` : ""}`, "attack");
     const effect = rolled.total - 8;
     const hit = effect >= 0;
     const name = from || crew.who?.name || ship.name;
-    table().postRoll(rolled, `[SHIP ATTACK] ${ship.name}: ${weapon.name} (${crew.who ? crew.label : "no gunner"}) [${band}${rs.rangeDm(band) ? ` ${rs.signed(rs.rangeDm(band))}` : ""}] [${hit ? "HIT" : "MISS"} ${rolled.total} vs 8, Effect ${rs.signed(effect)}] -> [at ${target.name}]`, name, Boolean(target.hidden), { result: hit ? "HIT" : "MISS", by: ship.name, against: 8, target: target.name });
+    // Track weapon firing heat on the shooter's SSD when tactical arc combat is active.
+    if (useSsd && typeof rs.weaponHeat === "function" && data.ssd?.heat) {
+      const heatCost = rs.weaponHeat(weapon.name);
+      const nextSsd = structuredClone(data.ssd);
+      nextSsd.heat.used = Math.min(nextSsd.heat.max, nextSsd.heat.used + heatCost);
+      table().records.update(ship.id, { data: rs.derive({ ...ship.data, ssd: nextSsd }) }, table().seat, { replace: true });
+    }
+    table().postRoll(rolled, `[SHIP ATTACK] ${ship.name}: ${weapon.name} (${crew.who ? crew.label : "no gunner"}) [${band}${rs.rangeDm(band) ? ` ${rs.signed(rs.rangeDm(band))}` : ""}${overheat ? ", OVERHEAT -2" : ""}] [${hit ? "HIT" : "MISS"} ${rolled.total} vs 8, Effect ${rs.signed(effect)}] -> [at ${target.name}]`, name, Boolean(target.hidden), { result: hit ? "HIT" : "MISS", by: ship.name, against: 8, target: target.name });
     if (!hit) {
       changed();
       return { hit: false, total: rolled.total, effect };
     }
-    const armour = Math.max(0, vitals(target).ac - weapon.ap);
-    const damage = table().roll(rs.diceOf(weapon.damage), `[SHIP DAMAGE] ${weapon.name} -> [at ${target.name}]`, name, Boolean(target.hidden), { by: ship.name });
-    const amount = Math.max(0, damage.total + effect - armour);
-    const { options: opts } = await options();
-    if (amount > 0) await applyWounds(target, amount, `[SHIP DAMAGE] ${weapon.name} (+${effect} Effect${armour ? `, -${armour} armour` : ""})`, opts);
-    else table().say(`[SHIP DAMAGE] ${weapon.name} -> ${target.name}: stopped by its armour`, "Combat", Boolean(target.hidden));
-    let critical = null;
     const struck = record(target);
-    if (effect >= 6 && amount > 0 && struck?.type === "starship" && health(target).status !== "Destroyed") {
+    const damage = table().roll(rs.diceOf(weapon.damage), `[SHIP DAMAGE] ${weapon.name} -> [at ${target.name}]`, name, Boolean(target.hidden), { by: ship.name });
+    const { options: opts } = await options();
+    let amount = 0;
+    let ssdReport = null;
+    if (useSsd && struck?.type === "starship" && typeof rs.applySsdHit === "function") {
+      const raw = Math.max(0, damage.total + effect);
+      const hitArc = String(arc).toLowerCase() === "auto" ? struck.data?.ssd?.facing ?? "fore" : String(arc).toLowerCase();
+      const res = rs.applySsdHit(struck.data, hitArc, raw, weapon.ap);
+      // Persist shields/armour/structure bubbles & any hull breach without double-counting hull damage (applyWounds updates hull).
+      const synced = rs.derive({ ...res.data, hull: { ...res.data.hull, damage: struck.data?.hull?.damage ?? 0 } });
+      table().records.update(struck.id, { data: synced }, table().seat, { replace: true });
+      amount = res.hullDamage;
+      ssdReport = { arc: res.arc, shieldHit: res.shieldHit, armourHit: res.armourHit, structureHit: res.structureHit, breachedCompartment: res.breachedCompartment, shieldDown: res.shieldDown };
+      const arcLabel = res.arc[0].toUpperCase() + res.arc.slice(1);
+      const parts = [];
+      if (res.shieldHit) parts.push(`${res.shieldHit} Shields`);
+      if (res.armourHit) parts.push(`${res.armourHit} Armour`);
+      if (res.hullDamage) parts.push(`${res.hullDamage} Hull`);
+      const compLabel = rs.SSD_COMPARTMENTS?.find((c) => c.key === res.breachedCompartment)?.label ?? res.breachedCompartment;
+      table().say(`[SSD IMPACT] ${target.name} (${arcLabel} arc): ${parts.join(", ") || "0 damage"}${res.shieldDown ? " — SHIELDS DOWN!" : ""}${res.breachedCompartment ? ` — HULL BREACH IN ${compLabel.toUpperCase()}!` : ""}`, "Combat", Boolean(target.hidden));
+      if (amount > 0) await applyWounds(target, amount, `[SHIP DAMAGE] ${weapon.name} (${arcLabel} arc, past shields & armour)`, opts);
+    } else {
+      const armour = Math.max(0, vitals(target).ac - weapon.ap);
+      amount = Math.max(0, damage.total + effect - armour);
+      if (amount > 0) await applyWounds(target, amount, `[SHIP DAMAGE] ${weapon.name} (+${effect} Effect${armour ? `, -${armour} armour` : ""})`, opts);
+      else table().say(`[SHIP DAMAGE] ${weapon.name} -> ${target.name}: stopped by its armour`, "Combat", Boolean(target.hidden));
+    }
+    let critical = null;
+    const struckNow = record(target);
+    if (effect >= 6 && amount > 0 && struckNow?.type === "starship" && health(target).status !== "Destroyed") {
       const where = table().dice.roll("2d6").total;
       const [, system, label] = rs.criticalFor(where);
-      const severity = Math.min(6, num(struck.data?.criticals?.[system], 0) + 1);
-      const update = { criticals: { ...(struck.data?.criticals ?? {}), [system]: severity } };
+      const severity = Math.min(6, num(struckNow.data?.criticals?.[system], 0) + 1);
+      const update = { criticals: { ...(struckNow.data?.criticals ?? {}), [system]: severity } };
       // A weapon critical: a weapon of the target's disabled (destroyed from severity 2).
       if (system === "weapon") {
-        const live = Object.entries(struck.data?.weapons ?? {}).filter(([, item]) => !item.disabled);
-        if (live.length) update.weapons = { ...struck.data.weapons, [live[0][0]]: { ...live[0][1], disabled: true } };
+        const live = Object.entries(struckNow.data?.weapons ?? {}).filter(([, item]) => !item.disabled);
+        if (live.length) update.weapons = { ...struckNow.data.weapons, [live[0][0]]: { ...live[0][1], disabled: true } };
       }
-      table().records.update(struck.id, { data: rs.derive({ ...struck.data, ...update }) }, table().seat, { replace: true });
+      table().records.update(struckNow.id, { data: rs.derive({ ...struckNow.data, ...update }) }, table().seat, { replace: true });
       critical = { roll: where, system, severity };
       table().say(`[CRITICAL HIT] ${target.name}: ${label} (2d6 = ${where}), severity ${severity}: ${rs.CRITICAL_WORDS[system](severity)}.`, "Combat", Boolean(target.hidden));
       // A hull critical: its severity in dice of more hull damage.
@@ -1449,7 +1480,7 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     }
     if (table().options?.().clearTargets === "action") source.targets = [];
     changed();
-    return { hit: true, total: rolled.total, effect, damage: amount, critical };
+    return { hit: true, total: rolled.total, effect, damage: amount, critical, ...(ssdReport ? { ssd: ssdReport } : {}) };
   }
 
   // The name players know a creature by while unidentified (its token's, FG's nonid_name), else "".
@@ -4151,6 +4182,20 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       state.resume = null;
       state.round += 1;
       table().say(`[ROUND ${state.round}]`, "Combat");
+      // Starship Tactical SSD round tick: open hull breaches drain O2; reactors cool down.
+      if (state.round > 1 && typeof rs?.tickSsdRound === "function") {
+        for (const entry of state.entries) {
+          const rec = record(entry);
+          if (rec?.type !== "starship" || health(entry).status === "Destroyed") continue;
+          const ticked = rs.tickSsdRound(rec.data);
+          if (ticked.openBreaches > 0 || ticked.cooled > 0) {
+            table().records.update(rec.id, { data: ticked.data }, table().seat, { replace: true });
+            if (ticked.openBreaches > 0) {
+              table().say(`[LIFE SUPPORT] ${rec.name}: ${ticked.openBreaches} unsealed hull breach${ticked.openBreaches > 1 ? "es" : ""} -> O2 ${ticked.oxygenLeft}/${ticked.data.ssd.oxygen.max}${ticked.oxygenLeft <= 0 ? " — OXYGEN DEPLETED!" : ""}.`, "Combat", Boolean(entry.hidden));
+            }
+          }
+        }
+      }
       // A new round: everyone may roll initiative again.
       for (const entry of state.entries) delete entry.initrolled;
       // FG's house rule: everyone rolls initiative again each round (the GM rolls for all).

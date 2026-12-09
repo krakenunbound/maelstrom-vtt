@@ -2,9 +2,9 @@ import { naturalCheered } from "../../shared/rulesets/naturals.mjs";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import type { ChatLine } from "../session/useSession";
-import { diceStore, FATE_FACES, FATE_SIDES, fullLook, rolling, SHAPED, tower, type DiceLook, type DiceThrow, type TowerDrop } from "./diceStore";
+import { diceStore, FATE_FACES, FATE_SIDES, fullLook, rolling, shadow, SHAPED, tower, type DiceLook, type DiceThrow, type ShadowRoll, type TowerDrop } from "./diceStore";
 import { createEffects } from "./effects";
-import { bottomFace, buildDie, model, pulseDice, tensLook, topFace, type ShapeKind } from "./models";
+import { bottomFace, buildDie, buildShadowDie, model, pulseDice, tensLook, topFace, type ShapeKind } from "./models";
 import { disposeStudio, sparkColors, studioScene } from "./gilded";
 import { TRAILS } from "./effects";
 import { dicePerf } from "./perf";
@@ -31,6 +31,8 @@ type Throwing = {
   played: number;
   start: number;
   landed: number;
+  secret?: boolean;
+  shadow?: boolean;
 };
 type Flight = { groups: THREE.Group[]; from: THREE.Vector3[]; to: THREE.Vector3; spin: THREE.Vector3[]; start: number; look: DiceLook; last: THREE.Vector3[] };
 
@@ -197,13 +199,13 @@ function createEngine(host: HTMLDivElement, light: boolean) {
         );
         quaternion.set(item.frames[offset + 3], item.frames[offset + 4], item.frames[offset + 5], item.frames[offset + 6]);
         group.quaternion.copy(quaternion.slerp(ahead2.set(item.frames[ahead + 3], item.frames[ahead + 4], item.frames[ahead + 5], item.frames[ahead + 6]), part));
-        if (!item.landed) trail(item.look, group, item.last[die]);
+        if (!item.landed && !item.shadow) trail(item.look, group, item.last[die]);
         pulseDice(group, now / 1000);
       });
       while (item.played < item.hits.length && item.hits[item.played].frame <= at) {
         const hit = item.hits[item.played++];
         playHit(hit.strength, hit.onDie, volume);
-        if (!light && trailsOn() && hit.strength >= 4.5 && item.look.effect !== "none" && item.look.effect !== "glow") {
+        if (!light && !item.shadow && trailsOn() && hit.strength >= 4.5 && item.look.effect !== "none" && item.look.effect !== "glow") {
           const hitGroup = item.groups[hit.die ?? 0];
           if (hitGroup) effects.impact(item.look.effect, hitGroup.position.x, hitGroup.position.y, hitGroup.position.z, hit.strength, sparkColors(item.look));
         }
@@ -213,19 +215,24 @@ function createEngine(host: HTMLDivElement, light: boolean) {
         host.dataset.landedAt = String(now);
         if (item.line) rolling.landed(item.line);
         // What the dice on the table show, read off them as they lie (checks read it).
-        host.dataset.landed = item.groups
-          .map((group, die) => {
-            const kind = item.dice[die].kind;
-            const labels = item.labels[die];
-            return kind === "d4" ? labels.find((_, face) => face !== bottomFace(kind, group.quaternion)) : labels[topFace(kind, group.quaternion)];
-          })
-          .join(" ");
-        // Themed trails settle as a ring of sparks, and the highest face bursts.
-        if (item.look.effect !== "none" && item.look.effect !== "glow" && trailsOn())
+        // Shadow dice have blank faces and never expose a number.
+        host.dataset.landed = item.shadow
+          ? "shadow"
+          : item.groups
+              .map((group, die) => {
+                const kind = item.dice[die].kind;
+                const labels = item.labels[die];
+                return kind === "d4" ? labels.find((_, face) => face !== bottomFace(kind, group.quaternion)) : labels[topFace(kind, group.quaternion)];
+              })
+              .join(" ");
+        const hiddenRoll = Boolean(item.shadow || item.secret);
+        // Themed trails settle as a ring of sparks, and the highest face bursts (open rolls only).
+        if (!item.shadow && item.look.effect !== "none" && item.look.effect !== "glow" && trailsOn())
           item.groups.forEach((group, die) => {
             const kind = item.dice[die].kind;
             const colors = sparkColors(item.look);
             effects.ring(item.look.effect, group.position.x, Math.max(0.02, group.position.y - 0.42), group.position.z, colors);
+            if (hiddenRoll) return;
             const labels = item.labels[die];
             const shown = kind === "d4" ? labels.find((_, face) => face !== bottomFace(kind, group.quaternion)) : labels[topFace(kind, group.quaternion)];
             const max = kind === "d100" || kind === "d100tens" ? null : String(Number(kind.slice(1)));
@@ -233,8 +240,8 @@ function createEngine(host: HTMLDivElement, light: boolean) {
           });
         // A natural 20 or a 1 on a d20 flares where it lies: only a d20 thrown alone (a
         // check, an attack, a save). Among other dice (20d20, a handful) a 1 means nothing.
-        // And only on a roll whose natural matters (a test of the game's: an attack, a save, a check; not initiative).
-        if (item.look.crit !== false && item.dice.length === 1 && naturalCheered(item.line?.roll?.label, NATURAL_TESTS))
+        // Only open rolls announce — secret / behind-the-screen / Dice Tower rolls stay silent.
+        if (!hiddenRoll && item.look.crit !== false && item.dice.length === 1 && naturalCheered(item.line?.roll?.label, NATURAL_TESTS))
           item.groups.forEach((group, die) => {
             if (item.dice[die].kind !== "d20") return;
             const shown = item.labels[die][topFace("d20", group.quaternion)];
@@ -328,7 +335,8 @@ function createEngine(host: HTMLDivElement, light: boolean) {
         if (now - item.landed < HOLD_MS) item.landed = now - HOLD_MS;
         onTable -= item.groups.length;
       }
-      throws.push({ line, look, last: groups.map(() => new THREE.Vector3(Infinity, 0, 0)), dice, labels, groups, frames: result.frames, count: result.count, hits: result.hits, played: 0, start: performance.now(), landed: 0 });
+      const secret = Boolean(line.secret || line.self || (line as { tower?: boolean }).tower || /^\[(TOWER|BLIND)\]/i.test(String(line.roll?.label ?? "")));
+      throws.push({ line, look, last: groups.map(() => new THREE.Vector3(Infinity, 0, 0)), dice, labels, groups, frames: result.frames, count: result.count, hits: result.hits, played: 0, start: performance.now(), landed: 0, secret });
       // For tests and the agent's eyes: how this throw went (how far the first
       // die rolled in its first half second, in table widths, and how long to rest).
       let path = 0;
@@ -338,6 +346,53 @@ function createEngine(host: HTMLDivElement, light: boolean) {
         path += Math.hypot(result.frames[at] - result.frames[before], result.frames[at + 2] - result.frames[before + 2]);
       }
       (window as unknown as { __krakenDice?: unknown }).__krakenDice = { thrown, table: { width, depth }, firstHalfSecond: path / width, seconds: result.count / 60 };
+      wake();
+    },
+    // Shadow dice: dark unmarked silhouettes rolled across the table when a hidden / GM / Dice Tower
+    // roll happens — players see dice tumble across the screen with zero clue what they landed on.
+    shadowThrow(roll: ShadowRoll) {
+      const dice: Die[] = roll.sides
+        .flatMap((sides): Die[] =>
+          sides === 100
+            ? [{ kind: "d100tens", label: "" }, { kind: "d100", label: "" }]
+            : sides === 66
+              ? [{ kind: "d6", label: "" }, { kind: "d6", label: "" }]
+              : sides === FATE_SIDES
+                ? [{ kind: "d6", label: "" }]
+                : sides === 2 || sides === 3
+                  ? [{ kind: "d6", label: "" }]
+                  : SHAPED.has(sides)
+                    ? [{ kind: `d${sides}` as ShapeKind, label: "" }]
+                    : [],
+        )
+        .slice(0, MAX_DICE);
+      if (dice.length === 0) return;
+      const thrown = roll.throw ?? defaultThrow();
+      const now = performance.now();
+      const already: OnTable[] = light
+        ? []
+        : throws.map((item) => {
+            const from = Math.max(0, Math.floor((now - item.start) / FRAME_MS));
+            const landsAt = item.landed || item.start + item.count * FRAME_MS;
+            return { kinds: item.dice.map((die) => die.kind), frames: item.frames, count: item.count, from, until: Math.max(0, Math.floor((landsAt + HOLD_MS + SHRINK_MS - now) / FRAME_MS)) };
+          });
+      const result = simulate(dice, thrown, width, depth, table(), already, { light });
+      const groups = dice.map((die) => {
+        const group = buildShadowDie(die.kind);
+        scene.add(group);
+        return group;
+      });
+      const labels = dice.map((die) => model(die.kind).shape.values.map(() => ""));
+      let onTable = throws.reduce((sum, item) => sum + item.groups.length, 0) + groups.length;
+      for (const item of throws) {
+        if (onTable <= maxOnTable) break;
+        if (!item.landed) continue;
+        const t = performance.now();
+        if (t - item.landed < HOLD_MS) item.landed = t - HOLD_MS;
+        onTable -= item.groups.length;
+      }
+      throws.push({ line: null, look: diceStore.settings().look, last: groups.map(() => new THREE.Vector3(Infinity, 0, 0)), dice, labels, groups, frames: result.frames, count: result.count, hits: result.hits, played: 0, start: performance.now(), landed: 0, secret: true, shadow: true });
+      host.dataset.shadowThrows = String((Number(host.dataset.shadowThrows) || 0) + 1);
       wake();
     },
     // Dice into the tower: they tumble over and drop in; nobody sees them land.
@@ -422,9 +477,14 @@ export default function DiceLayer({ holdSeconds, naturalTests }: { holdSeconds?:
       raise();
       engine.towerDrop(drop);
     });
+    const stopShadow = shadow.subscribe((roll) => {
+      raise();
+      engine.shadowThrow(roll);
+    });
     return () => {
       stopRolling();
       stopTower();
+      stopShadow();
       detach();
       engine.dispose();
     };

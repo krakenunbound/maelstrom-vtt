@@ -75,37 +75,6 @@ function formatPlayed(campaign: KrakenCampaign): string {
 }
 
 // Each campaign's own colour, from its name.
-function hueOf(name: string) {
-  let hash = 0;
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return hash % 360;
-}
-
-function Crest({ name }: { name: string }) {
-  const hue = hueOf(name);
-  const initials = name
-    .split(/\s+/)
-    .filter((word) => /^[a-z0-9]/i.test(word))
-    .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
-    .join("");
-  return (
-    <svg className="crest" viewBox="0 0 40 46" aria-hidden="true">
-      <defs>
-        <linearGradient id={`crest-${hue}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={`hsl(${hue} 45% 34%)`} />
-          <stop offset="1" stopColor={`hsl(${hue} 50% 14%)`} />
-        </linearGradient>
-      </defs>
-      <path d="M20 1 L38 7 V22 C38 33 30 40 20 45 C10 40 2 33 2 22 V7 Z" fill={`url(#crest-${hue})`} stroke="#d9b06a" strokeWidth="1.4" />
-      <path d="M20 5 L34 9.6 V22 C34 31 27.5 36.6 20 40.6 C12.5 36.6 6 31 6 22 V9.6 Z" fill="none" stroke="#d9b06a" strokeOpacity="0.35" strokeWidth="0.8" />
-      <text x="20" y="27" textAnchor="middle" className="crest-letters">
-        {initials || "K"}
-      </text>
-    </svg>
-  );
-}
-
 // Puts text on the clipboard: the page's own clipboard first, the app's
 // (Electron's) when the page may not write it. True when it got there.
 async function copyText(text: string) {
@@ -803,11 +772,11 @@ export function SetupScreen({
                     data-campaign={campaign.name}
                     onClick={() => setSelectedId(campaign.id === selectedId ? null : campaign.id)}
                   >
-                    <Crest name={campaign.name} />
+                    <RulesetEmblem name={campaign.ruleset} picture={rulesetLogos[emblemKey(campaign.ruleset)]} size={42} />
                     <span className="card-words">
                       <span className="card-name">{campaign.name}</span>
                       <span className="card-meta">
-                        <span className="ruleset-chip"><RulesetEmblem name={campaign.ruleset} picture={rulesetLogos[emblemKey(campaign.ruleset)]} size={16} />{campaign.ruleset}</span>
+                        <span className="ruleset-chip">{campaign.ruleset}</span>
                         <span className="card-played">{campaign.playedAt ? `played ${ago(campaign.playedAt)}` : "not played yet"}</span>
                       </span>
                     </span>
@@ -881,8 +850,7 @@ export function SetupScreen({
             {selected ? (
               <form ref={detailForm} key={selected.id} className="campaign-detail glass rise" data-form="play" onSubmit={(event) => void play(event, selected)}>
                 <div className="detail-head">
-                  <Crest name={selected.name} />
-                  <RulesetEmblem name={selected.ruleset} picture={rulesetLogos[emblemKey(selected.ruleset)]} size={40} />
+                  <RulesetEmblem name={selected.ruleset} picture={rulesetLogos[emblemKey(selected.ruleset)]} size={52} />
                   <div>
                     <h2>{selected.name}</h2>
                     <p>

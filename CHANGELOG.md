@@ -4,6 +4,16 @@ What changed in each release of Maelstrom VTT (called Kraken VTT until alpha.92)
 [Releases](https://github.com/krakenunbound/maelstrom-vtt/releases) page. The
 full log of the work is in [PLAN.md](PLAN.md).
 
+## 1.3.0: Bundled Pathfinder 1E SRD, Expanded Apeira Astra, Foundry & Map State Fixes
+
+Bundled illustrated Pathfinder 1st Edition SRD books and Character Wizard, five new Apeira Astra sourcebooks with Lifepath creation and Ship Tactical SSDs, and key reliability fixes for Foundry VTT imports, campaign map state syncing, and Book Reader layout.
+
+- **4 Bundled OGL v1.0a Pathfinder 1E SRD Books (`PFRPG`):** Shipped 4 illustrated Pathfinder 1st Edition SRD packs (*SRD PF1 Basic Rules*, *SRD PF1 Spells*, *SRD PF1 Magic Items*, and *SRD PF1 Bestiary* with 357/357 monster portraits, spell school plates, and prestige class art), paired with the new **Pathfinder 1E Character Wizard** and **Pathfinder Chronicle** theme.
+- **Expanded Apeira Astra & Ship Tactical SSD:** Added 5 new Apeira Astra sourcebooks (*Peoples of the Boundless Stars*, *Shipyards & Starlanes*, *The Reach Supply Catalogue*, *The Wayfarer's Guide*, and *Xenobiology: Flora & Fauna*), full multi-step Lifepath character creation, and an interactive **Ship Tactical SSD** display.
+- **Foundry VTT Importer Fix (`foundryModule.cjs`):** Added basename and resolution-stem fallback matching when resolving Foundry scene background paths, preventing scenes with moved subfolders or swapped PPI filenames from being silently dropped on import.
+- **Campaign Map State Wall/Light Reload Fix (`mapState.cjs`):** Opening a map before its `.kpack` has walls, lights, or regions no longer traps existing campaigns at `0 walls / Lights 0` after the pack is updated; newly added pack walls, doors, windows, lights, and regions now load automatically while explicit GM `Clear walls` actions remain preserved.
+- **Book Reader & Theme Polish (`desktop.css`):** Fixed floated images overlapping boxed read-aloud frames (`blockquote.frame { display: flow-root }`) and raised contrast on `DM only` / `Players` badges on light Parchment themes; added 3D ruleset crests and door/window sound polish.
+
 ## 1.2.0: Universal Drop-In Ruleset Packs, Creator & Developer Guide & Bundled SRD 3.5
 
 Maelstrom VTT is now truly ruleset-pack driven — any tabletop RPG can be authored declaratively in a drop-in `.kpack` with zero engine code edits — plus a complete Creator & Ruleset Developer Guide on the Wiki and 4 brand-new bundled OGL v1.0a D&D 3.5E SRD books.

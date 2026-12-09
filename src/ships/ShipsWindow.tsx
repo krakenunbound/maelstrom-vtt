@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { Session, TableRecord } from "../session/useSession";
 import { Field } from "../core/fields/Field";
-import { CRITICALS, CRITICAL_WORDS, DESIGNS, RANGES, WEAPONS, signed } from "../../shared/starships/rules.mjs";
+import { CRITICALS, CRITICAL_WORDS, DESIGNS, RANGES, SSD_ARCS, WEAPONS, defaultSsd, signed } from "../../shared/starships/rules.mjs";
 import { GM } from "../ui/gmTitle";
+import { ShipTacticalSSD, type SsdData } from "./ShipTacticalSSD";
 
 // Starships, in the 2d6 games (Traveller, Apeira Astra): the campaign's ships
 // down the left, the chosen one's sheet on the right. The GM makes a ship from
@@ -105,6 +106,7 @@ function ShipSheet({ session, ship, openMaps }: { session: Session; ship: TableR
   const crew = (data.crew ?? {}) as Record<string, string>;
   const criticals = (data.criticals ?? {}) as Record<string, number>;
   const [rangeChoice, setRange] = useState("");
+  const [arcChoice, setArcChoice] = useState("auto");
   const [targetId, setTargetId] = useState("");
   const [adding, setAdding] = useState("");
   const [problem, setProblem] = useState("");
@@ -129,18 +131,28 @@ function ShipSheet({ session, ship, openMaps }: { session: Session; ship: TableR
   const fire = (key: string) => {
     if (!entry || !target) return;
     setProblem("");
-    session.ct("ship-attack", { id: entry.id, weapon: key, targetId: target.id, range });
+    session.ct("ship-attack", { id: entry.id, weapon: key, targetId: target.id, range, arc: arcChoice });
   };
-  const stationSelect = (label: string, path: string, current: string) => (
-    <select className="cc-field" value={current} aria-label={label} disabled={!canSet(current)} data-station={path} onChange={(event) => edit([{ path, value: event.target.value }])}>
-      <option value="">(empty)</option>
-      {choices(current).map((who) => (
-        <option key={who.id} value={who.id}>
-          {who.name}
-        </option>
-      ))}
-    </select>
-  );
+  const holdsStation = (...stations: string[]) =>
+    gm || stations.some((st) => Boolean(crew[st]) && characters.find((who) => who.id === crew[st])?.owner === me);
+  const ssd = (data.ssd && typeof data.ssd === "object"
+    ? data.ssd
+    : defaultSsd({ tons: num(data.tons) || 100, tl: num(data.tl) || 12, armourBase: num(data.armour), jump: num(data.jump), hullMax: num(hull.max) || 40 })) as SsdData;
+  const stationSelect = (label: string, path: string, current: string) => {
+    const opts = choices(current);
+    const hiddenCrewed = Boolean(current) && !opts.some((who) => who.id === current);
+    return (
+      <select className="cc-field" value={current} aria-label={label} disabled={!canSet(current)} data-station={path} onChange={(event) => edit([{ path, value: event.target.value }])}>
+        <option value="">(empty)</option>
+        {hiddenCrewed ? <option value={current}>(crewed)</option> : null}
+        {opts.map((who) => (
+          <option key={who.id} value={who.id}>
+            {who.name}
+          </option>
+        ))}
+      </select>
+    );
+  };
   return (
     <article className="cc-panel ship-sheet" data-ship-sheet={ship.id}>
       <header className="cc-row">
@@ -210,6 +222,8 @@ function ShipSheet({ session, ship, openMaps }: { session: Session; ship: TableR
         </label>
       </section>
 
+      <ShipTacticalSSD ssd={ssd} gm={gm} canHelm={holdsStation("pilot", "captain")} canEngineer={holdsStation("engineer", "captain")} onEdit={edit} />
+
       <h4>Crew</h4>
       <div className="ship-stations">
         {STATIONS.map((station) => (
@@ -239,6 +253,15 @@ function ShipSheet({ session, ship, openMaps }: { session: Session; ship: TableR
                   {band} {dm ? signed(dm) : ""}
                 </option>
               ))}
+            </select>{" "}
+            <select className="cc-field" value={arcChoice} aria-label="Target arc" onChange={(event) => setArcChoice(event.target.value)}>
+              <option value="auto">Arc: Presented</option>
+              {(SSD_ARCS as { key: string; label: string }[]).map((arc) => (
+                <option key={arc.key} value={arc.key}>
+                  Arc: {arc.label}
+                </option>
+              ))}
+              <option value="classic">Classic (Hull only)</option>
             </select>
           </small>
         ) : (

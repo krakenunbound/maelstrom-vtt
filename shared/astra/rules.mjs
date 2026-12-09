@@ -131,9 +131,9 @@ export function derive(input) {
   );
   const stamina = data.characteristics.brawn.score + data.characteristics.reflex.score + data.characteristics.grit.score;
   data.hp = { total: stamina, wounds: Math.max(0, Math.round(num(input.hp?.wounds, 0))) };
-  // Armour: the best armour worn (protection), and what else adds (a helmet does not stack).
-  let protection = 0;
-  let wearing = "";
+  // Armour: the best armour worn (protection), or natural racial armour (e.g. Chitiri Chitin), plus misc.
+  let protection = Math.max(0, Math.round(num(input.naturalArmour, 0)));
+  let wearing = protection > 0 ? String(input.naturalArmourName || "Natural") : "";
   for (const [, item] of rows(data.inventorylist)) {
     if (!isArmour(item) || !equipped(item)) continue;
     const value = num(item.protection, num(item.ac, 0));
@@ -265,11 +265,15 @@ export function npcStats(data) {
 export function buildFromSpec(spec, lib) {
   const problems = [];
   const find = (list, name) => list.find((record) => String(record.name).toLowerCase() === String(name ?? "").toLowerCase()) ?? null;
-  const origin = find(lib.origins, spec.origin);
+  const originRecords = (lib.origins ?? []).filter((r) => !r.data?.isPeople);
+  const peopleRecords = (lib.origins ?? []).filter((r) => Boolean(r.data?.isPeople));
+  const origin = find(originRecords.length ? originRecords : lib.origins, spec.origin);
+  const people = spec.race || spec.people ? find(peopleRecords, spec.race ?? spec.people) : null;
   const major = find(lib.paths, spec.major);
   const minor = spec.minor ? find(lib.paths, spec.minor) : null;
   if (!major) throw new Error(`No Path ${spec.major} in the books (make the Apeira Astra Crew Handbook active).`);
   if (spec.origin && !origin) problems.push(`No origin ${spec.origin}.`);
+  if ((spec.race || spec.people) && peopleRecords.length && !people) problems.push(`No race ${spec.race ?? spec.people}.`);
   if (spec.minor && !minor) problems.push(`No Path ${spec.minor}.`);
   const skills = {};
   const raise = (key, to) => {
@@ -282,19 +286,28 @@ export function buildFromSpec(spec, lib) {
     skills[key] = { level: Math.min(3, skills[key] ? skills[key].level + 1 : 1) };
   };
   for (const [key, level] of Object.entries(skillList(origin?.data?.skills))) raise(key, level);
+  for (const [key, level] of Object.entries(skillList(people?.data?.skills))) raise(key, level);
   const signature = skillKey(major.data?.signature);
-  raise(signature, 1);
-  const pickFrom = (path, picks, count) => {
-    const allowed = Object.keys(skillList(path?.data?.skills));
-    const wanted = (picks ?? []).map(skillKey).filter((key) => SKILLS[key]);
-    for (const key of wanted.filter((key) => !allowed.includes(key))) problems.push(`${skillName(key)} is not a ${path.name} skill.`);
-    const chosen = wanted.filter((key) => allowed.includes(key)).slice(0, count);
-    for (const key of allowed) if (chosen.length < count && !chosen.includes(key) && !wanted.length) chosen.push(key);
-    for (const key of chosen) add(key);
-  };
-  pickFrom(major, spec.majorSkills, 4);
-  if (minor) pickFrom(minor, spec.minorSkills, 2);
-  const characteristics = Object.fromEntries(STATS.map((stat) => [stat, { score: num(spec.characteristics?.[stat], 7) }]));
+  if (spec.lifepathSkills && typeof spec.lifepathSkills === "object") {
+    for (const [rawKey, rawLvl] of Object.entries(spec.lifepathSkills)) {
+      const k = skillKey(rawKey);
+      if (SKILLS[k]) skills[k] = { level: Math.min(4, Math.max(0, Math.round(num(rawLvl, 0)))) };
+    }
+  } else {
+    raise(signature, 1);
+    const pickFrom = (path, picks, count) => {
+      const allowed = Object.keys(skillList(path?.data?.skills));
+      const wanted = (picks ?? []).map(skillKey).filter((key) => SKILLS[key]);
+      for (const key of wanted.filter((key) => !allowed.includes(key))) problems.push(`${skillName(key)} is not a ${path.name} skill.`);
+      const chosen = wanted.filter((key) => allowed.includes(key)).slice(0, count);
+      for (const key of allowed) if (chosen.length < count && !chosen.includes(key) && !wanted.length) chosen.push(key);
+      for (const key of chosen) add(key);
+    };
+    pickFrom(major, spec.majorSkills, 4);
+    if (minor) pickFrom(minor, spec.minorSkills, 2);
+  }
+  const mods = spec.modsApplied ? {} : (people?.data?.mods ?? {});
+  const characteristics = Object.fromEntries(STATS.map((stat) => [stat, { score: Math.min(15, Math.max(1, num(spec.characteristics?.[stat], 7) + num(mods[stat], 0))) }]));
   const inventorylist = {};
   let n = 1;
   for (const [name, count = 1] of spec.gear ?? []) {
@@ -319,8 +332,15 @@ export function buildFromSpec(spec, lib) {
   }
   const data = derive({
     origin: origin?.name ?? String(spec.origin ?? ""),
-    race: origin?.name ?? "",
-    paths: [major.name, ...(minor ? [minor.name] : [])],
+    race: people?.name ?? (origin?.name ?? ""),
+    ...(people ? { people: people.name, homeworld: String(spec.homeworld ?? people.data?.homeworld ?? ""), naturalArmour: num(people.data?.naturalArmour, 0), naturalArmourName: String(people.data?.naturalArmourName ?? ""), racialTraits: String(people.data?.traitSummary ?? "") } : {}),
+    ...(spec.portrait ? { portrait: String(spec.portrait), picture: String(spec.portrait) } : {}),
+    ...(spec.token ? { token: String(spec.token) } : {}),
+    ...(spec.age ? { age: Math.round(num(spec.age, 22)) } : {}),
+    ...(spec.rank ? { rank: String(spec.rank) } : {}),
+    ...(num(spec.shipShares, 0) > 0 ? { shipShares: Math.round(num(spec.shipShares, 0)) } : {}),
+    ...(spec.contacts ? { contacts: String(spec.contacts) } : {}),
+    paths: Array.isArray(spec.paths) && spec.paths.length ? spec.paths.map(String) : [major.name, ...(minor ? [minor.name] : [])],
     packages: { "id-00001": { name: major.name, packagetype: "Class", level: 1 } },
     characteristics,
     skills,

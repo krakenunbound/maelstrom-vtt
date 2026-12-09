@@ -1,0 +1,3054 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root version="4.6" release="1">
+	<item>
+		<category name="Harvested Xenobotanicals">
+			<kethranluminalotusspecimen>
+				<name type="string">Kethran Lumina-Lotus (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Alien Plants</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">350 cr</cost>
+				<picture type="string">images/xenobiology/flr-lumina-lotus.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> Garden Wetlands &amp; Mist Ponds · <b>Harvest Check:</b> Science / Survival (Routine 6+)</p><p>Floating translucent sapphire lotus glowing warmly from within with golden medicinal pollen filaments. Beloved by frontier medics and Sylvanox herbalists across the Reach.</p><p><b>Harvested Use (Lumina-Lotus Salve):</b> Pressing three fresh petals into a field poultice acts as a natural Trauma Stim, immediately restoring <b>1d6 Stamina</b> and granting <b>+1 DM</b> to poison recovery checks.</p><linklist><link class="imagewindow" recordname="image.kethranluminalotus@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Kethran Lumina-Lotus</link></linklist></description>
+			</kethranluminalotusspecimen>
+			<vacuumvoidmossspecimen>
+				<name type="string">Vacuum Void-Moss (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Alien Plants</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">500 cr</cost>
+				<picture type="string">images/xenobiology/flr-void-moss.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> Sunlit Asteroids &amp; Derelict Hulls · <b>Harvest Check:</b> Science / Vacc Suit (Average 8+)</p><p>Remarkable extremophile metallic-violet lichen that anchors directly onto shadowed asteroid ice and abandoned station bulkheads, photosynthesizing starlight to crack water-ice into gaseous oxygen.</p><p><b>Harvested Use (Void-Moss Breather Culture):</b> A living canister sealed inside a disabled compartment or shelter produces <b>1 extra unit of breathable O₂ per hour</b>—saving stranded crews from suffocation!</p><linklist><link class="imagewindow" recordname="image.vacuumvoidmoss@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Vacuum Void-Moss</link></linklist></description>
+			</vacuumvoidmossspecimen>
+			<virexambersnappodspecimen>
+				<name type="string">Virex Amber Snap-Pod (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Alien Plants</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">600 cr</cost>
+				<picture type="string">images/xenobiology/flr-snap-orchids.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> Humid Jungles &amp; River Canopies · <b>Harvest Check:</b> Survival / Science (Difficult 10+)</p><p>Carnivorous pitcher vine with ribbed crimson-and-amber jaws that snap shut on passing gliders and carelessly placed scout boots, secreting sweet-smelling paralytic acid.</p><p><b>Hazard:</b> Brushing an active pod triggers an attack (<b>+2 vs Reflex 8+</b>, <b>2d6 acid</b> + <b>Grit 8+</b> or slowed for 2 rounds). <b>Harvested Use (Snap-Pod Antitoxin):</b> Distilled sap yields a potent antitoxin (+2 DM vs organic venoms) or paralytic dart coating.</p><linklist><link class="imagewindow" recordname="image.virexambersnappod@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Virex Amber Snap-Pod</link></linklist></description>
+			</virexambersnappodspecimen>
+			<pyrereedstalksspecimen>
+				<name type="string">Pyre-Reed Stalks (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Alien Plants</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">220 cr</cost>
+				<picture type="string">images/xenobiology/flr-cinder-reed.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> Volcanic Basalt Plains &amp; Geothermal Vents · <b>Harvest Check:</b> Survival (Routine 6+)</p><p>Slender copper-sheened silicon-fiber reeds thriving right beside active magma vents. Their glassy hollow stems remain cool to the touch even in blistering 400 °C volcanic gales.</p><p><b>Harvested Use (Pyre-Reed Heat-Weave):</b> Woven reed bundles line vac-suits or camp shelters, granting <b>+4 Armour against fire, plasma splash, and extreme thermal hazards</b>.</p><linklist><link class="imagewindow" recordname="image.pyrereedstalks@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Pyre-Reed Stalks</link></linklist></description>
+			</pyrereedstalksspecimen>
+			<resonantwhisperfernspecimen>
+				<name type="string">Resonant Whisper-Fern (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Alien Plants</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">450 cr</cost>
+				<picture type="string">images/xenobiology/flr-whisper-fern.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> High-Magnetic Forests &amp; Precursor Ruins · <b>Harvest Check:</b> Science (Average 8+)</p><p>Silvery-teal fern whose geometric metallic leaf-veins chime softly whenever radio transmissions, cloaked drones, or psionic impulses pass within 30 metres.</p><p><b>Harvested Use (Potted Whisper-Fern):</b> Kept on a ship's bridge or camp perimeter, grants <b>+2 DM</b> to Recon/Sensors checks to detect stealth drones, hidden transmitters, or psionic intrusion.</p><linklist><link class="imagewindow" recordname="image.resonantwhisperfern@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Resonant Whisper-Fern</link></linklist></description>
+			</resonantwhisperfernspecimen>
+			<abyssalfrostkelpspecimen>
+				<name type="string">Abyssal Frost-Kelp (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Alien Plants</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">700 cr</cost>
+				<picture type="string">images/xenobiology/flr-frost-kelp.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> Sub-Glacial Ice-Moon Oceans · <b>Harvest Check:</b> Survival / Diver (Average 8+)</p><p>Luminous golden sea-ribbons growing upside-down from the underside of planetary ice sheets, storing natural biological antifreeze inside glowing crystalline buoyancy bulbs.</p><p><b>Harvested Use (Frost-Kelp Cryo-Gel):</b> Grants <b>+2 DM</b> to Medic checks reviving Low-Passage cryo-sleepers and protects exposed skin from cryogenic frostbite for 6 hours.</p><linklist><link class="imagewindow" recordname="image.abyssalfrostkelp@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Abyssal Frost-Kelp</link></linklist></description>
+			</abyssalfrostkelpspecimen>
+			<prismbarkcrystalbanyanspecimen>
+				<name type="string">Prism-Bark Crystal Banyan (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Alien Trees &amp; Megafauna Forests</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">1200 cr</cost>
+				<picture type="string">images/xenobiology/tre-crystal-banyan.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> Twilight Rainforests &amp; Tidally Locked Worlds · <b>Harvest Check:</b> Science / Recon (Average 8+)</p><p>Towering 60-metre forest giants whose braided translucent quartz-and-amber trunks pipe high-canopy starlight down to dark forest floors in shimmering rainbow shafts.</p><p><b>Harvested Use (Prism-Heart Crystal Sap):</b> Optical-grade solidified resin can replace a shattered laser focusing lens in the field (<b>Engineering Average 8+</b>) or fetch 1,200 cr per kilogram on Core worlds.</p><linklist><link class="imagewindow" recordname="image.prismbarkcrystalbanyan@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Prism-Bark Crystal Banyan</link></linklist></description>
+			</prismbarkcrystalbanyanspecimen>
+			<zephyrballoontreespecimen>
+				<name type="string">Zephyr Balloon-Tree (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Alien Trees &amp; Megafauna Forests</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">850 cr</cost>
+				<picture type="string">images/xenobiology/tre-float-canopy.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> Dense-Atmosphere Canyons &amp; Gas-Moon Valleys · <b>Harvest Check:</b> Athletics / Survival (Difficult 10+)</p><p>Giant turquoise gas-sac canopies bobbing half a kilometre above misty valleys, tethered to canyon walls by thick braided vine-trunks that double as natural sky-bridges for arboreal fauna.</p><p><b>Harvested Use (Zephyr Lift-Membrane):</b> Tough airtight bladder fabric patches torn vac-suits, inflates emergency high-altitude signal balloons, or cushions orbital drops.</p><linklist><link class="imagewindow" recordname="image.zephyrballoontree@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Zephyr Balloon-Tree</link></linklist></description>
+			</zephyrballoontreespecimen>
+			<ferroironbaobabspecimen>
+				<name type="string">Ferro-Iron Baobab (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Alien Trees &amp; Megafauna Forests</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">900 cr</cost>
+				<picture type="string">images/xenobiology/tre-iron-baobab.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> High-Gravity Red Mesas &amp; Iron-Rich Worlds · <b>Harvest Check:</b> Engineering / Mining (Average 8+)</p><p>Squat colossal trees evolving under 1.8G gravity that draw dissolved iron straight from volcanic soil, sheathing their trunks in dark-bronze metallic plates hard enough to deflect rifle fire.</p><p><b>Tactical Terrain:</b> Provides <b>Hard Cover (+8 Armour)</b> in firefights; hollow ancient baobabs often house entire frontier trading posts. <b>Harvested Bark:</b> Yields durable zero-cost makeshift armour plates.</p><linklist><link class="imagewindow" recordname="image.ferroironbaobab@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Ferro-Iron Baobab</link></linklist></description>
+			</ferroironbaobabspecimen>
+			<mycelialsporespirespecimen>
+				<name type="string">Mycelial Spore-Spire (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Alien Trees &amp; Megafauna Forests</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">650 cr</cost>
+				<picture type="string">images/xenobiology/tre-spore-spire.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> Humid Twilight Swamps &amp; Cavern Worlds · <b>Harvest Check:</b> Science / Survival (Difficult 10+)</p><p>Cathedral-tall tiered fungal towers crowned with glowing magenta-and-gold gill umbrellas. At moonrise, synchronized spires release shimmering curtains of mildly narcotic golden pollen.</p><p><b>Hazard:</b> Breathing raw spore clouds without a respirator requires <b>Grit (Average 8+)</b> or suffer <b>-2 DM</b> from vivid euphoria for 1 hour. <b>Harvested Spores:</b> Prized by Aelari perfumers and neuro-chemists.</p><linklist><link class="imagewindow" recordname="image.mycelialsporespire@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Mycelial Spore-Spire</link></linklist></description>
+			</mycelialsporespirespecimen>
+			<nullgravstarblossomspecimen>
+				<name type="string">Null-Grav Star-Blossom (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Exotic Flora &amp; Botanical Hazards</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">1100 cr</cost>
+				<picture type="string">images/xenobiology/exo-grav-blossom.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> Orbital Conservatories &amp; Zero-G Habitats · <b>Harvest Check:</b> Science (Average 8+)</p><p>Bred aboard Concordia and Aelari ring-gardens, this floating silver-ribbon orchid suspends luminous spheres of sweet nectar in microgravity around its glowing violet core.</p><p><b>Harvested Use (Star-Blossom Nectar):</b> Drinking a vial instantly cures zero-G disorientation and grants <b>+2 DM</b> on Zero-G / Vacc Suit agility rolls for 8 hours!</p><linklist><link class="imagewindow" recordname="image.nullgravstarblossom@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Null-Grav Star-Blossom</link></linklist></description>
+			</nullgravstarblossomspecimen>
+			<monothornbramblespecimen>
+				<name type="string">Mono-Thorn Bramble (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Exotic Flora &amp; Botanical Hazards</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">400 cr</cost>
+				<picture type="string">images/xenobiology/exo-razor-bramble.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> Arid Twin-Sun Deserts &amp; Frontier Badlands · <b>Harvest Check:</b> Survival (Difficult 10+)</p><p>Jet-black carbon-filament desert scrub bearing microscopic serrated obsidian spines evolved to snag migrating grazers—and notorious for slicing straight through standard pressure-suit leggings.</p><p><b>Hazard:</b> Crossing at full speed forces <b>Athletics / Reflex (Average 8+)</b> or suffer <b>2d6 slashing</b> and a <b>Vac-Suit Seal Tear</b>! <b>Harvested Spines:</b> Fashioned into AP-2 frontier survival blades.</p><linklist><link class="imagewindow" recordname="image.monothornbramble@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Mono-Thorn Bramble</link></linklist></description>
+			</monothornbramblespecimen>
+			<chameleonhulllichenspecimen>
+				<name type="string">Chameleon Hull-Lichen (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Exotic Flora &amp; Botanical Hazards</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">950 cr</cost>
+				<picture type="string">images/xenobiology/exo-mimic-lichen.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> Jungle Starports &amp; Derelict Crash Sites · <b>Harvest Check:</b> Recon / Science (Difficult 10+)</p><p>Intelligent-seeming chromatophore moss that copies the exact colour, rivet pattern, and thermal warmth of whatever metal or stone it grows across—turning whole crashed shuttles invisible overnight.</p><p><b>Harvested Use (Living Camo-Tarp):</b> Draped over a parked rover, cache, or sniper blind, imposes a <b>-3 DM</b> penalty on visual and thermal Recon checks to spot it!</p><linklist><link class="imagewindow" recordname="image.chameleonhulllichen@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Chameleon Hull-Lichen</link></linklist></description>
+			</chameleonhulllichenspecimen>
+			<orrisphaseorchidspecimen>
+				<name type="string">Orris Phase-Orchid (Specimen)</name>
+				<type type="string">Gear</type>
+				<subtype type="string">Exotic Flora &amp; Botanical Hazards</subtype>
+				<tl type="number">9</tl>
+				<cost type="string">2500 cr</cost>
+				<picture type="string">images/xenobiology/exo-chrono-bloom.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<description type="formattedtext"><p><b>Biome:</b> Ancient Orris Dial-Gate Pedestals · <b>Harvest Check:</b> Science (Formidable 12+)</p><p>Luminous golden orchid found exclusively within ten metres of active Precursor Orris Dial-Gates. Its petals subtly shimmer with temporal starlight and close backwards whenever a wormhole locks.</p><p><b>Harvested Use (Phase-Petal Catalyst):</b> Consuming or distilling a single petal lets a character <b>reroll one failed Astrogation, Science, or Initiative check</b> once per session (1 use per petal)!</p><linklist><link class="imagewindow" recordname="image.orrisphaseorchid@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Orris Phase-Orchid</link></linklist></description>
+			</orrisphaseorchidspecimen>
+		</category>
+	</item>
+	<npc>
+		<category name="Land Fauna">
+			<duneshadowsixlimbedstalker>
+				<name type="string">Dune-Shadow Six-Limbed Stalker</name>
+				<type type="string">Land Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">10</score>
+					</brawn>
+					<reflex>
+						<score type="number">12</score>
+					</reflex>
+					<grit>
+						<score type="number">9</score>
+					</grit>
+					<intellect>
+						<score type="number">4</score>
+					</intellect>
+					<training>
+						<score type="number">2</score>
+					</training>
+					<presence>
+						<score type="number">5</score>
+					</presence>
+				</characteristics>
+				<hp type="number">28</hp>
+				<armour type="number">4</armour>
+				<ac type="number">4</ac>
+				<skills type="string">Stealth 3, Athletics 2, Melee 2, Recon 2</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Obsidian Claw Rake</name>
+						<desc type="string">Melee +4 (2d6+3 slashing, AP 1). If attacking from stealth, gains a Boon (+1 extra die).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Pounce Pin</name>
+						<desc type="string">Athletics +4 vs target Reflex; on hit, target is knocked prone beneath its six limbs.</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Thermal Pit-Senses</name>
+						<desc type="string">Sees warm-blooded prey in pitch darkness and sandstorms up to 60 m.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Pack Flanker</name>
+						<desc type="string">Gains +1 DM to attacks for each allied Stalker within 5 m of the prey.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-land-stalker.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-land-stalker.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Arid Desert Mesas &amp; Red Canyons</p><p>Sleek matte-obsidian six-limbed desert ambush predator whose thermal slit-eyes lock onto travellers crossing canyon passes at twilight.</p><linklist><link class="imagewindow" recordname="image.duneshadowsixlimbedstalker@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Dune-Shadow Six-Limbed Stalker</link></linklist></text>
+			</duneshadowsixlimbedstalker>
+			<obsidianshellgoliath>
+				<name type="string">Obsidian Shell-Goliath</name>
+				<type type="string">Land Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">16</score>
+					</brawn>
+					<reflex>
+						<score type="number">5</score>
+					</reflex>
+					<grit>
+						<score type="number">15</score>
+					</grit>
+					<intellect>
+						<score type="number">3</score>
+					</intellect>
+					<training>
+						<score type="number">2</score>
+					</training>
+					<presence>
+						<score type="number">6</score>
+					</presence>
+				</characteristics>
+				<hp type="number">56</hp>
+				<armour type="number">9</armour>
+				<ac type="number">9</ac>
+				<skills type="string">Athletics 2, Melee 2, Survival 2</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Shovel-Tusk Sweep</name>
+						<desc type="string">Melee +4 (4d6+2 impact, knocks targets back 4 m and prone on Grit 8+ fail).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Thunder Trample</name>
+						<desc type="string">Moves up to 12 m in a straight line; every creature in path suffers 4d6+4 impact (Reflex 10+ halves).</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Armoured Titan</name>
+						<desc type="string">Heavy layered slate-and-ochre carapace grants Armour 9; ignores small-arms knockback.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Domesticated Beast of Burden</name>
+						<desc type="string">Calm unless provoked; frontier settlers harness Goliaths to haul 8-ton cargo sleds!</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-land-goliath.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-land-goliath.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> High-Gravity Plains &amp; Frontier Highlands</p><p>Monumental six-legged armoured herbivore standing four metres at the shoulder. Peaceful grazers by nature, unstoppable living bulldozers when spooked by gunshots.</p><linklist><link class="imagewindow" recordname="image.obsidianshellgoliath@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Obsidian Shell-Goliath</link></linklist></text>
+			</obsidianshellgoliath>
+			<kethrancanopystrider>
+				<name type="string">Kethran Canopy Strider</name>
+				<type type="string">Land Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">8</score>
+					</brawn>
+					<reflex>
+						<score type="number">12</score>
+					</reflex>
+					<grit>
+						<score type="number">8</score>
+					</grit>
+					<intellect>
+						<score type="number">5</score>
+					</intellect>
+					<training>
+						<score type="number">3</score>
+					</training>
+					<presence>
+						<score type="number">7</score>
+					</presence>
+				</characteristics>
+				<hp type="number">22</hp>
+				<armour type="number">2</armour>
+				<ac type="number">2</ac>
+				<skills type="string">Athletics 3, Recon 2, Melee 1, Stealth 2</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Talon Kick</name>
+						<desc type="string">Melee +3 (2d6+1 piercing) followed by a free 6 m leap or glide away.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Harmonic Alarm Call</name>
+						<desc type="string">Melodic chorus alerts all nearby Striders (and bonded Kethran rangers) within 300 m.</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Gliding Flanks</name>
+						<desc type="string">Can leap and glide up to 40 m between forest branches without taking fall damage.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Swift Mount</name>
+						<desc type="string">Tamed by Kethran scouts as fast, silent jungle mounts (sprints 18 m/round).</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-land-strider.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-land-strider.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Garden Rainforests &amp; Root-Bridges</p><p>Iridescent teal-and-gold feathered bipedal runner capable of sprinting across mossy roots and gliding effortlessly across jungle ravines.</p><linklist><link class="imagewindow" recordname="image.kethrancanopystrider@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Kethran Canopy Strider</link></linklist></text>
+			</kethrancanopystrider>
+			<basaltmawworm>
+				<name type="string">Basalt Maw-Worm</name>
+				<type type="string">Land Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">15</score>
+					</brawn>
+					<reflex>
+						<score type="number">7</score>
+					</reflex>
+					<grit>
+						<score type="number">14</score>
+					</grit>
+					<intellect>
+						<score type="number">2</score>
+					</intellect>
+					<training>
+						<score type="number">1</score>
+					</training>
+					<presence>
+						<score type="number">3</score>
+					</presence>
+				</characteristics>
+				<hp type="number">52</hp>
+				<armour type="number">8</armour>
+				<ac type="number">8</ac>
+				<skills type="string">Melee 3, Stealth 2 (Underground), Survival 3</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Magma-Heated Mandibles</name>
+						<desc type="string">Melee +5 (4d6+3 piercing + thermal, AP 2); on Effect 4+, grapples target!</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Seismic Eruption</name>
+						<desc type="string">Bursts out beneath a vehicle or squad: 3d6 impact in 4 m radius + Reflex 8+ or knocked prone.</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Tremorsense 80 m</name>
+						<desc type="string">Detects heavy footsteps, mining drills, and idling rovers through solid basalt.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Thermal Hide</name>
+						<desc type="string">Immune to fire and volcanic heat; vulnerable (+1d6) to cryogenic or cryo-foam attacks.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-land-burrower.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-land-burrower.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Volcanic Wastes &amp; Deep Mineral Basins</p><p>Ten-metre segmented subterranean terror wrapped in overlapping obsidian rings that hunts mining crawlers by their engine vibrations.</p><linklist><link class="imagewindow" recordname="image.basaltmawworm@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Basalt Maw-Worm</link></linklist></text>
+			</basaltmawworm>
+			<glacierwhitecrestursid>
+				<name type="string">Glacier White-Crest Ursid</name>
+				<type type="string">Land Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">14</score>
+					</brawn>
+					<reflex>
+						<score type="number">8</score>
+					</reflex>
+					<grit>
+						<score type="number">13</score>
+					</grit>
+					<intellect>
+						<score type="number">4</score>
+					</intellect>
+					<training>
+						<score type="number">2</score>
+					</training>
+					<presence>
+						<score type="number">6</score>
+					</presence>
+				</characteristics>
+				<hp type="number">44</hp>
+				<armour type="number">6</armour>
+				<ac type="number">6</ac>
+				<skills type="string">Melee 3, Athletics 2, Stealth 2 (Snow), Recon 2</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Rending Maul</name>
+						<desc type="string">Melee +5 (3d6+3 slashing); on Effect 3+, slashes vac-suit seals unless Armour 8+!</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Ice-Crest Charge</name>
+						<desc type="string">Charges up to 14 m, slamming into target for 3d6+4 impact.</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Six-Eyed Snow Camouflage</name>
+						<desc type="string">Pearlescent thermal fur hides its heat signature (-2 DM to infrared scanners in blizzards).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Cryo-Adapted</name>
+						<desc type="string">Completely immune to sub-zero cold and vacuum chill.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-land-frostbear.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-land-frostbear.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Ice-Moon Tundras &amp; Glacial Ridges</p><p>Massive six-eyed apex predator of frozen frontier moons, cloaked in radar-muting white thermal fur and ice-blue bony shoulder crests.</p><linklist><link class="imagewindow" recordname="image.glacierwhitecrestursid@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Glacier White-Crest Ursid</link></linklist></text>
+			</glacierwhitecrestursid>
+			<crystallinehivehound>
+				<name type="string">Crystalline Hive-Hound</name>
+				<type type="string">Land Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">9</score>
+					</brawn>
+					<reflex>
+						<score type="number">11</score>
+					</reflex>
+					<grit>
+						<score type="number">9</score>
+					</grit>
+					<intellect>
+						<score type="number">5</score>
+					</intellect>
+					<training>
+						<score type="number">2</score>
+					</training>
+					<presence>
+						<score type="number">4</score>
+					</presence>
+				</characteristics>
+				<hp type="number">24</hp>
+				<armour type="number">5</armour>
+				<ac type="number">5</ac>
+				<skills type="string">Melee 2, Recon 3, Athletics 2, Stealth 2</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Quartz Bite</name>
+						<desc type="string">Melee +4 (2d6+2 piercing, AP 1).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Ultrasonic Throat-Pulse</name>
+						<desc type="string">Cone 10 m: targets roll Grit (8+) or suffer 1d6 sonic shock and -2 DM next turn.</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Refractive Chitin</name>
+						<desc type="string">Smoky-quartz armour plates reflect +3 extra Armour specifically against Laser weapons!</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Hive Link</name>
+						<desc type="string">Cannot be surprised while another Hive-Hound is within 50 m.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-land-symbiote.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-land-symbiote.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Precursor Ruins &amp; Quartz Badlands</p><p>Faceted crystal-armoured pack scavenger that nests inside ancient ruins and disorients explorers with glowing cyan ultrasonic barks.</p><linklist><link class="imagewindow" recordname="image.crystallinehivehound@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Crystalline Hive-Hound</link></linklist></text>
+			</crystallinehivehound>
+		</category>
+		<category name="Sea &amp; Ocean Fauna">
+			<pelagicglowleviathan>
+				<name type="string">Pelagic Glow-Leviathan</name>
+				<type type="string">Sea &amp; Ocean Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">18</score>
+					</brawn>
+					<reflex>
+						<score type="number">6</score>
+					</reflex>
+					<grit>
+						<score type="number">16</score>
+					</grit>
+					<intellect>
+						<score type="number">7</score>
+					</intellect>
+					<training>
+						<score type="number">3</score>
+					</training>
+					<presence>
+						<score type="number">10</score>
+					</presence>
+				</characteristics>
+				<hp type="number">75</hp>
+				<armour type="number">6</armour>
+				<ac type="number">6</ac>
+				<skills type="string">Athletics 3, Recon 3, Survival 3</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Tail-Fluke Surge</name>
+						<desc type="string">Melee +4 (4d6 impact across 8 m wake; pushes boats and divers 10 m back).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Sonar Beacon Song</name>
+						<desc type="string">Deep harmonic pulse clears dark water navigation (+2 DM to submersible sensors for 1 hour).</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Gentle Giant</name>
+						<desc type="string">Peaceful filter-feeder; often escorts lost submersibles away from abyssal hazards if treated kindly.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Constellation Bioluminescence</name>
+						<desc type="string">Illuminates 60 m of pitch-black ocean in serene turquoise starlight.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-sea-leviathan.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-sea-leviathan.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Deep Ocean Worlds &amp; Abyssal Trenches</p><p>Bus-sized indigo ocean whale adorned with flowing constellations of turquoise light—revered by ocean-world pilots as living lighthouses.</p><linklist><link class="imagewindow" recordname="image.pelagicglowleviathan@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Pelagic Glow-Leviathan</link></linklist></text>
+			</pelagicglowleviathan>
+			<abyssalreeflasher>
+				<name type="string">Abyssal Reef-Lasher</name>
+				<type type="string">Sea &amp; Ocean Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">13</score>
+					</brawn>
+					<reflex>
+						<score type="number">10</score>
+					</reflex>
+					<grit>
+						<score type="number">12</score>
+					</grit>
+					<intellect>
+						<score type="number">6</score>
+					</intellect>
+					<training>
+						<score type="number">2</score>
+					</training>
+					<presence>
+						<score type="number">4</score>
+					</presence>
+				</characteristics>
+				<hp type="number">40</hp>
+				<armour type="number">4</armour>
+				<ac type="number">4</ac>
+				<skills type="string">Melee 3, Stealth 3 (Underwater), Athletics 3</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Shock-Barbed Tentacle</name>
+						<desc type="string">Melee +5 (Reach 6 m, 2d6+2 impact + 1d6 bio-electric shock; grapples on Effect 2+).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Crushing Beak</name>
+						<desc type="string">Against grappled target: 3d6+3 piercing (AP 2 — cracks dive helmets and sub viewports!).</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Bio-Electric Ink Cloud</name>
+						<desc type="string">Once per encounter, releases an ionized ink burst (6 m radius) blinding optics and jamming sonar for 2 rounds.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Eight Arms</name>
+						<desc type="string">May grapple up to two separate targets simultaneously.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-sea-kraken.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-sea-kraken.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Sunken Ruins &amp; Deep Hydro-Rigs</p><p>Cunning crimson-and-obsidian giant cephalopod haunting sunken precursor vaults and deep-sea mining rigs with crackling electric tentacles.</p><linklist><link class="imagewindow" recordname="image.abyssalreeflasher@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Abyssal Reef-Lasher</link></linklist></text>
+			</abyssalreeflasher>
+			<voltaictideray>
+				<name type="string">Voltaic Tide-Ray</name>
+				<type type="string">Sea &amp; Ocean Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">8</score>
+					</brawn>
+					<reflex>
+						<score type="number">12</score>
+					</reflex>
+					<grit>
+						<score type="number">8</score>
+					</grit>
+					<intellect>
+						<score type="number">4</score>
+					</intellect>
+					<training>
+						<score type="number">2</score>
+					</training>
+					<presence>
+						<score type="number">7</score>
+					</presence>
+				</characteristics>
+				<hp type="number">22</hp>
+				<armour type="number">2</armour>
+				<ac type="number">2</ac>
+				<skills type="string">Athletics 3, Stealth 2, Melee 2</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Electric Wing-Whip</name>
+						<desc type="string">Melee +4 (2d6 shock damage; disrupts unshielded electronics for 1 round).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Arc Discharge (Recharge 5+)</name>
+						<desc type="string">4 m underwater radius: 2d6+2 electric shock (Reflex 8+ halves).</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Graceful Swimmer</name>
+						<desc type="string">Glides at 16 m/round through reefs; harmless unless cornered or speared.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Bio-Capacitor Organs</name>
+						<desc type="string">Valued by frontier engineers as living emergency battery inspirations.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-sea-manta.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-sea-manta.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Sunlit Archipelago Lagoons &amp; Coral Reefs</p><p>Broad emerald-and-gold reef glider trailing sparks of golden bio-electricity through warm tropical ocean worlds.</p><linklist><link class="imagewindow" recordname="image.voltaictideray@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Voltaic Tide-Ray</link></linklist></text>
+			</voltaictideray>
+			<thermalventdreadcrab>
+				<name type="string">Thermal Vent Dread-Crab</name>
+				<type type="string">Sea &amp; Ocean Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">14</score>
+					</brawn>
+					<reflex>
+						<score type="number">6</score>
+					</reflex>
+					<grit>
+						<score type="number">14</score>
+					</grit>
+					<intellect>
+						<score type="number">3</score>
+					</intellect>
+					<training>
+						<score type="number">1</score>
+					</training>
+					<presence>
+						<score type="number">3</score>
+					</presence>
+				</characteristics>
+				<hp type="number">46</hp>
+				<armour type="number">10</armour>
+				<ac type="number">10</ac>
+				<skills type="string">Melee 3, Athletics 2, Survival 3</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Hydraulic Shearing Claw</name>
+						<desc type="string">Melee +5 (3d6+3 crushing, AP 3 — shears straight through hull steel and dive cages!).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Scalding Steam Jet</name>
+						<desc type="string">Line 8 m: 2d6+2 thermal damage + blinds sensors in boiling bubbles for 1 round.</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Basalt-Plated Carapace</name>
+						<desc type="string">Armour 10 resists crushing abyssal pressure and small-arms fire.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Mineral Hoarder</name>
+						<desc type="string">Nests around rare heavy-metal vent nodules worth thousands of credits to deep-sea salvagers.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-sea-shellback.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-sea-shellback.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Hydrothermal Black Smokers &amp; Boiling Seafloors</p><p>Vehicle-sized volcanic crustacean guarding superheated seafloor mineral chimneys with steam-venting hydraulic pincers.</p><linklist><link class="imagewindow" recordname="image.thermalventdreadcrab@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Thermal Vent Dread-Crab</link></linklist></text>
+			</thermalventdreadcrab>
+			<singingglassmedusa>
+				<name type="string">Singing Glass-Medusa</name>
+				<type type="string">Sea &amp; Ocean Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">5</score>
+					</brawn>
+					<reflex>
+						<score type="number">9</score>
+					</reflex>
+					<grit>
+						<score type="number">8</score>
+					</grit>
+					<intellect>
+						<score type="number">5</score>
+					</intellect>
+					<training>
+						<score type="number">2</score>
+					</training>
+					<presence>
+						<score type="number">9</score>
+					</presence>
+				</characteristics>
+				<hp type="number">20</hp>
+				<armour type="number">1</armour>
+				<ac type="number">1</ac>
+				<skills type="string">Stealth 3, Melee 2, Recon 2</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Harmonic Chime Trance</name>
+						<desc type="string">All divers within 15 m roll Intellect or Grit (8+) or drift mesmerized toward the bell for 1 round.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Glass-Filament Sting</name>
+						<desc type="string">Melee +3 (2d6 toxin; Grit 8+ or suffer -2 DM from numbness for 3 rounds).</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Crystal Transparency</name>
+						<desc type="string">Nearly invisible in clear water (-2 DM to visual Recon checks until its bell pulses!).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Resonant Acoustics</name>
+						<desc type="string">Its crystal bell hums clearly even through submersible hulls.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-sea-siren.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-sea-siren.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Abyssal Twilight Zones &amp; Submerged Caverns</p><p>Haunting translucent deep-ocean jellyfish pulsing with magenta-and-cyan harmonic rings that lure unwary divers into its glass-filament tendrils.</p><linklist><link class="imagewindow" recordname="image.singingglassmedusa@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Singing Glass-Medusa</link></linklist></text>
+			</singingglassmedusa>
+			<razorfinpackeel>
+				<name type="string">Razor-Fin Pack-Eel</name>
+				<type type="string">Sea &amp; Ocean Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">7</score>
+					</brawn>
+					<reflex>
+						<score type="number">13</score>
+					</reflex>
+					<grit>
+						<score type="number">7</score>
+					</grit>
+					<intellect>
+						<score type="number">3</score>
+					</intellect>
+					<training>
+						<score type="number">1</score>
+					</training>
+					<presence>
+						<score type="number">3</score>
+					</presence>
+				</characteristics>
+				<hp type="number">16</hp>
+				<armour type="number">2</armour>
+				<ac type="number">2</ac>
+				<skills type="string">Athletics 3, Melee 2, Stealth 2</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Frenzied Snap</name>
+						<desc type="string">Melee +4 (1d6+2 piercing; +1d6 extra if target is already wounded!).</desc>
+					</id-00001>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Schooling Swarm</name>
+						<desc type="string">Hunts in packs of 4–8; gains +1 DM to hit for every packmate attacking the same diver.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Blood-Scent</name>
+						<desc type="string">Detects torn dive suits or wounded swimmers from 200 m away.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-sea-eel.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-sea-eel.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Kelp Forests &amp; Sunken Wrecks</p><p>Darting cobalt-armoured reef predators with glowing yellow eyes and razor dorsal spines that turn sunken wrecks into lethal obstacle courses.</p><linklist><link class="imagewindow" recordname="image.razorfinpackeel@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Razor-Fin Pack-Eel</link></linklist></text>
+			</razorfinpackeel>
+		</category>
+		<category name="Air &amp; Void Fauna">
+			<cloudseaskymanta>
+				<name type="string">Cloud-Sea Sky-Manta</name>
+				<type type="string">Air &amp; Void Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">11</score>
+					</brawn>
+					<reflex>
+						<score type="number">11</score>
+					</reflex>
+					<grit>
+						<score type="number">10</score>
+					</grit>
+					<intellect>
+						<score type="number">5</score>
+					</intellect>
+					<training>
+						<score type="number">2</score>
+					</training>
+					<presence>
+						<score type="number">8</score>
+					</presence>
+				</characteristics>
+				<hp type="number">32</hp>
+				<armour type="number">2</armour>
+				<ac type="number">2</ac>
+				<skills type="string">Athletics 3 (Flight), Recon 2, Survival 3</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Wing-Buffet Draft</name>
+						<desc type="string">Melee +3 (2d6 impact + pushes flying/grav-belt targets 6 m sideways).</desc>
+					</id-00001>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Thermal Soarer</name>
+						<desc type="string">Flies effortlessly at 30 m/round riding golden gas-giant storm currents.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Cloud-Harvester Friend</name>
+						<desc type="string">Locals around gas-giant stations follow Sky-Manta flocks to spot safe updrafts and storm fronts.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-air-skyray.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-air-skyray.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Gas Giant Upper Atmospheres &amp; Cloud Cities</p><p>Opalescent twelve-metre atmospheric glider that sails endlessly across the sunlit upper cloud canyons of ringed gas giants.</p><linklist><link class="imagewindow" recordname="image.cloudseaskymanta@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Cloud-Sea Sky-Manta</link></linklist></text>
+			</cloudseaskymanta>
+			<stormtalonaerovore>
+				<name type="string">Storm-Talon Aerovore</name>
+				<type type="string">Air &amp; Void Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">10</score>
+					</brawn>
+					<reflex>
+						<score type="number">13</score>
+					</reflex>
+					<grit>
+						<score type="number">9</score>
+					</grit>
+					<intellect>
+						<score type="number">4</score>
+					</intellect>
+					<training>
+						<score type="number">2</score>
+					</training>
+					<presence>
+						<score type="number">5</score>
+					</presence>
+				</characteristics>
+				<hp type="number">26</hp>
+				<armour type="number">3</armour>
+				<ac type="number">3</ac>
+				<skills type="string">Athletics 3 (Flight), Melee 3, Recon 3</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Diving Talon Strike</name>
+						<desc type="string">Melee +5 (3d6+2 slashing when diving 15+ m; attempts free Grapple to hoist light prey!).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Hooked Beak Rend</name>
+						<desc type="string">Melee +4 (2d6+2 piercing).</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Four-Winged Agility</name>
+						<desc type="string">Can hover in gale-force crosswinds and bank sharply without losing speed.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Eagle Optics</name>
+						<desc type="string">Spots moving scouts on open mesas from 2 km aloft.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-air-raptor.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-air-raptor.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Wind-Carved Canyon Spires &amp; Mountain Worlds</p><p>Fierce four-winged crimson-and-charcoal cliff raptor with a metallic-black beak capable of plucking unwary scouts off mountain ledges.</p><linklist><link class="imagewindow" recordname="image.stormtalonaerovore@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Storm-Talon Aerovore</link></linklist></text>
+			</stormtalonaerovore>
+			<luminousdriftjelly>
+				<name type="string">Luminous Drift-Jelly</name>
+				<type type="string">Air &amp; Void Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">4</score>
+					</brawn>
+					<reflex>
+						<score type="number">7</score>
+					</reflex>
+					<grit>
+						<score type="number">7</score>
+					</grit>
+					<intellect>
+						<score type="number">2</score>
+					</intellect>
+					<training>
+						<score type="number">1</score>
+					</training>
+					<presence>
+						<score type="number">6</score>
+					</presence>
+				</characteristics>
+				<hp type="number">14</hp>
+				<armour type="number">1</armour>
+				<ac type="number">1</ac>
+				<skills type="string">Stealth 2, Survival 2</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Static Tendril Brush</name>
+						<desc type="string">Melee +2 (1d6 shock + harmless glowing bio-dust that marks target for 1 hour).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Hydrogen Flash-Pop (On Death)</name>
+						<desc type="string">If punctured by fire or laser, pops in a bright 3 m flare (1d6 thermal, Reflex 6+ avoids).</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Living Lantern</name>
+						<desc type="string">Buoyant hydrogen dome floats gently aloft, illuminating 20 m in warm amber-and-teal light.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Docile Drifter</name>
+						<desc type="string">Harmless unless punctured by weapons fire—a breathtaking hazard for laser gunfights at night!</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-air-lantern.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-air-lantern.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Twilight Rainforest Canopies &amp; Mist Valleys</p><p>Translucent buoyant sky-jellyfish rising in drifting constellations above alien forests at dusk like living paper lanterns.</p><linklist><link class="imagewindow" recordname="image.luminousdriftjelly@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Luminous Drift-Jelly</link></linklist></text>
+			</luminousdriftjelly>
+			<needlewinghiveswarm>
+				<name type="string">Needle-Wing Hive-Swarm</name>
+				<type type="string">Air &amp; Void Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">5</score>
+					</brawn>
+					<reflex>
+						<score type="number">13</score>
+					</reflex>
+					<grit>
+						<score type="number">8</score>
+					</grit>
+					<intellect>
+						<score type="number">2</score>
+					</intellect>
+					<training>
+						<score type="number">1</score>
+					</training>
+					<presence>
+						<score type="number">2</score>
+					</presence>
+				</characteristics>
+				<hp type="number">24</hp>
+				<armour type="number">2</armour>
+				<ac type="number">2</ac>
+				<skills type="string">Athletics 3 (Flight), Melee 2, Recon 2</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Piercing Swarm Cloud</name>
+						<desc type="string">Attacks all targets in a 4 m zone: Melee +4 (2d6 piercing; ignores soft cover, Armour applies normally).</desc>
+					</id-00001>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Swarm Body</name>
+						<desc type="string">Takes half damage from single-target pistols/rifles; takes double damage from grenades, plasma splash, or flamers!</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Metallic Carapace</name>
+						<desc type="string">Nests inside radar dishes and cooling vents, chewing through soft wiring.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-air-wasp.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-air-wasp.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Canyon Cliffs &amp; Abandoned Outpost Towers</p><p>Buzzing emerald-metallic cloud of fist-sized aerial insectoids notorious for colonizing abandoned relay towers and ambushing salvage crews.</p><linklist><link class="imagewindow" recordname="image.needlewinghiveswarm@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Needle-Wing Hive-Swarm</link></linklist></text>
+			</needlewinghiveswarm>
+			<thermalscrestcanopywyvern>
+				<name type="string">Thermals-Crest Canopy Wyvern</name>
+				<type type="string">Air &amp; Void Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">14</score>
+					</brawn>
+					<reflex>
+						<score type="number">11</score>
+					</reflex>
+					<grit>
+						<score type="number">12</score>
+					</grit>
+					<intellect>
+						<score type="number">5</score>
+					</intellect>
+					<training>
+						<score type="number">2</score>
+					</training>
+					<presence>
+						<score type="number">7</score>
+					</presence>
+				</characteristics>
+				<hp type="number">44</hp>
+				<armour type="number">6</armour>
+				<ac type="number">6</ac>
+				<skills type="string">Athletics 3 (Flight), Melee 3, Recon 3</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Apex Jaws &amp; Talons</name>
+						<desc type="string">Melee +5 (3d6+3 slashing/piercing, AP 1).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Sonic Crest Screech (Recharge 5+)</name>
+						<desc type="string">15 m cone: 2d6 sonic damage + Grit (8+) or staggered (-2 DM next turn).</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">Sky Sovereign</name>
+						<desc type="string">Flies 28 m/round; commands an entire valley hunting territory.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Trophy Apex</name>
+						<desc type="string">Often encountered guarding cliffside Orris Dial-Gates or pristine Crystal Banyan groves.</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-air-drake.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-air-drake.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Lush Garden Worlds &amp; Waterfall Plateaus</p><p>Bronze-and-jade winged apex reptile boasting a dramatic fanned acoustic head-crest whose echoing shrieks shake canopy waterfalls.</p><linklist><link class="imagewindow" recordname="image.thermalscrestcanopywyvern@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Thermals-Crest Canopy Wyvern</link></linklist></text>
+			</thermalscrestcanopywyvern>
+			<nebulastargrazer>
+				<name type="string">Nebula Star-Grazer</name>
+				<type type="string">Air &amp; Void Fauna</type>
+				<characteristics>
+					<brawn>
+						<score type="number">20</score>
+					</brawn>
+					<reflex>
+						<score type="number">8</score>
+					</reflex>
+					<grit>
+						<score type="number">18</score>
+					</grit>
+					<intellect>
+						<score type="number">8</score>
+					</intellect>
+					<training>
+						<score type="number">4</score>
+					</training>
+					<presence>
+						<score type="number">11</score>
+					</presence>
+				</characteristics>
+				<hp type="number">90</hp>
+				<armour type="number">12</armour>
+				<ac type="number">12</ac>
+				<skills type="string">Astrogation 3, Athletics 3 (Zero-G), Recon 3</skills>
+				<actions>
+					<id-00001>
+						<name type="string">Plasma-Siphon Wake</name>
+						<desc type="string">Space Scale: Deals 3D ion wash to any small craft within Close range (no hull damage, adds +2 SSD Heat!).</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Gravity-Sing Call</name>
+						<desc type="string">Broadcasts haunting low-frequency radio harmonics across an entire star system.</desc>
+					</id-00002>
+				</actions>
+				<traits>
+					<id-00001>
+						<name type="string">True Vacuum Lifeform</name>
+						<desc type="string">Swims silently through hard vacuum via magnetic solar-wind sails; feeds on ionized ring-ice and coronal plasma.</desc>
+					</id-00001>
+					<id-00002>
+						<name type="string">Starfarer's Omen</name>
+						<desc type="string">Accord law strictly protects Star-Grazers (50,000 cr fine for harming one); crews who track a migrating pod gain +2 DM to discover hidden mineral-rich ice rings!</desc>
+					</id-00002>
+				</traits>
+				<picture type="string">images/xenobiology/fna-air-voidwhale.webp@Apeira Astra Xenobiology Flora &amp; Fauna</picture>
+				<token type="string">tokens/xenobiology/fna-air-voidwhale.webp@Apeira Astra Xenobiology Flora &amp; Fauna</token>
+				<text type="formattedtext"><p><b>Biome:</b> Planetary Ice Rings &amp; Solar Coronae (Vacuum!)</p><p>Legendary 60-metre dark-sapphire vacuum leviathan swimming gracefully through golden planetary rings with luminous plasma-siphon fins trailing stardust.</p><linklist><link class="imagewindow" recordname="image.nebulastargrazer@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Nebula Star-Grazer</link></linklist></text>
+			</nebulastargrazer>
+		</category>
+	</npc>
+	<image>
+		<category name="Cover">
+			<coverxenobiologyflorafauna>
+				<name type="string">Cover — Xenobiology Flora &amp; Fauna</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Cover — Xenobiology Flora &amp; Fauna</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/cover-xenobiology.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</coverxenobiologyflorafauna>
+		</category>
+		<category name="Alien Plants">
+			<kethranluminalotus>
+				<name type="string">Kethran Lumina-Lotus</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Kethran Lumina-Lotus</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/flr-lumina-lotus.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</kethranluminalotus>
+			<vacuumvoidmoss>
+				<name type="string">Vacuum Void-Moss</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Vacuum Void-Moss</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/flr-void-moss.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</vacuumvoidmoss>
+			<virexambersnappod>
+				<name type="string">Virex Amber Snap-Pod</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Virex Amber Snap-Pod</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/flr-snap-orchids.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</virexambersnappod>
+			<pyrereedstalks>
+				<name type="string">Pyre-Reed Stalks</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Pyre-Reed Stalks</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/flr-cinder-reed.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</pyrereedstalks>
+			<resonantwhisperfern>
+				<name type="string">Resonant Whisper-Fern</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Resonant Whisper-Fern</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/flr-whisper-fern.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</resonantwhisperfern>
+			<abyssalfrostkelp>
+				<name type="string">Abyssal Frost-Kelp</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Abyssal Frost-Kelp</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/flr-frost-kelp.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</abyssalfrostkelp>
+		</category>
+		<category name="Alien Trees &amp; Megafauna Forests">
+			<prismbarkcrystalbanyan>
+				<name type="string">Prism-Bark Crystal Banyan</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Prism-Bark Crystal Banyan</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/tre-crystal-banyan.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</prismbarkcrystalbanyan>
+			<zephyrballoontree>
+				<name type="string">Zephyr Balloon-Tree</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Zephyr Balloon-Tree</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/tre-float-canopy.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</zephyrballoontree>
+			<ferroironbaobab>
+				<name type="string">Ferro-Iron Baobab</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Ferro-Iron Baobab</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/tre-iron-baobab.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</ferroironbaobab>
+			<mycelialsporespire>
+				<name type="string">Mycelial Spore-Spire</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Mycelial Spore-Spire</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/tre-spore-spire.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</mycelialsporespire>
+		</category>
+		<category name="Exotic Flora &amp; Botanical Hazards">
+			<nullgravstarblossom>
+				<name type="string">Null-Grav Star-Blossom</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Null-Grav Star-Blossom</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/exo-grav-blossom.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</nullgravstarblossom>
+			<monothornbramble>
+				<name type="string">Mono-Thorn Bramble</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Mono-Thorn Bramble</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/exo-razor-bramble.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</monothornbramble>
+			<chameleonhulllichen>
+				<name type="string">Chameleon Hull-Lichen</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Chameleon Hull-Lichen</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/exo-mimic-lichen.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</chameleonhulllichen>
+			<orrisphaseorchid>
+				<name type="string">Orris Phase-Orchid</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Orris Phase-Orchid</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/exo-chrono-bloom.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</orrisphaseorchid>
+		</category>
+		<category name="Land Fauna">
+			<duneshadowsixlimbedstalker>
+				<name type="string">Dune-Shadow Six-Limbed Stalker</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Dune-Shadow Six-Limbed Stalker</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-land-stalker.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</duneshadowsixlimbedstalker>
+			<obsidianshellgoliath>
+				<name type="string">Obsidian Shell-Goliath</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Obsidian Shell-Goliath</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-land-goliath.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</obsidianshellgoliath>
+			<kethrancanopystrider>
+				<name type="string">Kethran Canopy Strider</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Kethran Canopy Strider</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-land-strider.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</kethrancanopystrider>
+			<basaltmawworm>
+				<name type="string">Basalt Maw-Worm</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Basalt Maw-Worm</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-land-burrower.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</basaltmawworm>
+			<glacierwhitecrestursid>
+				<name type="string">Glacier White-Crest Ursid</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Glacier White-Crest Ursid</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-land-frostbear.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</glacierwhitecrestursid>
+			<crystallinehivehound>
+				<name type="string">Crystalline Hive-Hound</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Crystalline Hive-Hound</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-land-symbiote.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</crystallinehivehound>
+		</category>
+		<category name="Sea &amp; Ocean Fauna">
+			<pelagicglowleviathan>
+				<name type="string">Pelagic Glow-Leviathan</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Pelagic Glow-Leviathan</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-sea-leviathan.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</pelagicglowleviathan>
+			<abyssalreeflasher>
+				<name type="string">Abyssal Reef-Lasher</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Abyssal Reef-Lasher</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-sea-kraken.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</abyssalreeflasher>
+			<voltaictideray>
+				<name type="string">Voltaic Tide-Ray</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Voltaic Tide-Ray</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-sea-manta.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</voltaictideray>
+			<thermalventdreadcrab>
+				<name type="string">Thermal Vent Dread-Crab</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Thermal Vent Dread-Crab</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-sea-shellback.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</thermalventdreadcrab>
+			<singingglassmedusa>
+				<name type="string">Singing Glass-Medusa</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Singing Glass-Medusa</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-sea-siren.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</singingglassmedusa>
+			<razorfinpackeel>
+				<name type="string">Razor-Fin Pack-Eel</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Razor-Fin Pack-Eel</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-sea-eel.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</razorfinpackeel>
+		</category>
+		<category name="Air &amp; Void Fauna">
+			<cloudseaskymanta>
+				<name type="string">Cloud-Sea Sky-Manta</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Cloud-Sea Sky-Manta</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-air-skyray.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</cloudseaskymanta>
+			<stormtalonaerovore>
+				<name type="string">Storm-Talon Aerovore</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Storm-Talon Aerovore</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-air-raptor.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</stormtalonaerovore>
+			<luminousdriftjelly>
+				<name type="string">Luminous Drift-Jelly</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Luminous Drift-Jelly</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-air-lantern.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</luminousdriftjelly>
+			<needlewinghiveswarm>
+				<name type="string">Needle-Wing Hive-Swarm</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Needle-Wing Hive-Swarm</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-air-wasp.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</needlewinghiveswarm>
+			<thermalscrestcanopywyvern>
+				<name type="string">Thermals-Crest Canopy Wyvern</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Thermals-Crest Canopy Wyvern</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-air-drake.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</thermalscrestcanopywyvern>
+			<nebulastargrazer>
+				<name type="string">Nebula Star-Grazer</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Nebula Star-Grazer</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/xenobiology/fna-air-voidwhale.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</nebulastargrazer>
+		</category>
+	</image>
+	<tables>
+		<category name="Xenobiology">
+			<frontierfloraforagingfinds>
+				<name type="string">Frontier Flora Foraging Finds</name>
+				<description type="string">Roll 2d6 when scouting an uncharted biome for useful plants, trees, or hazards (add +1 per Survival/Science level).</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">2</torange>
+						<results>
+							<id-00001>
+								<result type="string">Botanical Ambush! — A thicket of Mono-Thorn Bramble or Virex Amber Snap-Pods blocks the trail.</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">3</fromrange>
+						<torange type="number">4</torange>
+						<results>
+							<id-00001>
+								<result type="string">Spore Drift — Wind shifts from a distant Mycelial Spore-Spire; roll Grit (8+) or suffer mild euphoria.</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">5</fromrange>
+						<torange type="number">6</torange>
+						<results>
+							<id-00001>
+								<result type="string">Common Useful Patch — Find 1d3 doses of Pyre-Reed Stalks or Kethran Lumina-Lotus.</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">7</fromrange>
+						<torange type="number">8</torange>
+						<results>
+							<id-00001>
+								<result type="string">Rich Grove — Discover Resonant Whisper-Ferns beneath towering Prism-Bark Crystal Banyans (1d3 × 400 cr harvest).</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">9</fromrange>
+						<torange type="number">10</torange>
+						<results>
+							<id-00001>
+								<result type="string">Rare Bio-Sample — Uncover Chameleon Hull-Lichen or Abyssal Frost-Kelp (900+ cr scientific bounty!).</result>
+							</id-00001>
+						</results>
+					</id-00005>
+					<id-00006>
+						<fromrange type="number">11</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Precursor Botanical Wonder — A blooming Orris Phase-Orchid thriving beside buried ancient stonework!</result>
+							</id-00001>
+						</results>
+					</id-00006>
+				</tablerows>
+			</frontierfloraforagingfinds>
+			<landbiomewildlifeencounters>
+				<name type="string">Land Biome Wildlife Encounters</name>
+				<description type="string">Roll 2d6 during overland planetary surveys on habitable or frontier worlds.</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">3</torange>
+						<results>
+							<id-00001>
+								<result type="string">Apex Ambush — A pack of 1d3 Dune-Shadow Stalkers or a Glacier White-Crest Ursid stalks the party's thermal trail.</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">4</fromrange>
+						<torange type="number">5</torange>
+						<results>
+							<id-00001>
+								<result type="string">Subterranean Tremor — Ground cracks beneath the rover as a Basalt Maw-Worm surges upward!</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">6</fromrange>
+						<torange type="number">7</torange>
+						<results>
+							<id-00001>
+								<result type="string">Crystalline Scavengers — 1d6 Crystalline Hive-Hounds barking ultrasonically over a derelict cargo pod.</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">8</fromrange>
+						<torange type="number">9</torange>
+						<results>
+							<id-00001>
+								<result type="string">Peaceful Herd — A slow procession of Obsidian Shell-Goliaths crossing the canyon road.</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">10</fromrange>
+						<torange type="number">11</torange>
+						<results>
+							<id-00001>
+								<result type="string">Swift Scouts — A flock of Kethran Canopy Striders gliding overhead, alerting the party to clean water ahead.</result>
+							</id-00001>
+						</results>
+					</id-00005>
+					<id-00006>
+						<fromrange type="number">12</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Uncharted Nesting Sanctuary — Peaceful clearing packed with rare flora and zero predators; ideal camp site.</result>
+							</id-00001>
+						</results>
+					</id-00006>
+				</tablerows>
+			</landbiomewildlifeencounters>
+			<oceaniceseaencounters>
+				<name type="string">Ocean &amp; Ice-Sea Encounters</name>
+				<description type="string">Roll 2d6 while diving, boating, or piloting submersibles on ocean and ice-moon worlds.</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">3</torange>
+						<results>
+							<id-00001>
+								<result type="string">Tentacles in the Wreck — An Abyssal Reef-Lasher guards a sunken starship vault or hydro-rig!</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">4</fromrange>
+						<torange type="number">5</torange>
+						<results>
+							<id-00001>
+								<result type="string">Frenzy in the Kelp — A school of 1d6 Razor-Fin Pack-Eels circles the hull.</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">6</fromrange>
+						<torange type="number">7</torange>
+						<results>
+							<id-00001>
+								<result type="string">Vent Guardians — A Thermal Vent Dread-Crab defends a cluster of precious black-smoker ore nodules.</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">8</fromrange>
+						<torange type="number">9</torange>
+						<results>
+							<id-00001>
+								<result type="string">Hypnotic Glow — Translucent Singing Glass-Medusae drift past the viewport, chiming eerily through the hull.</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">10</fromrange>
+						<torange type="number">11</torange>
+						<results>
+							<id-00001>
+								<result type="string">Electric Shoal — Voltaic Tide-Rays skim gracefully under the keel, lighting the reef in emerald-gold.</result>
+							</id-00001>
+						</results>
+					</id-00005>
+					<id-00006>
+						<fromrange type="number">12</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Lighthouse of the Deep — A gentle Pelagic Glow-Leviathan escorts the craft safely past an unseen trench hazard!</result>
+							</id-00001>
+						</results>
+					</id-00006>
+				</tablerows>
+			</oceaniceseaencounters>
+			<skycloudseadeepvoidencounters>
+				<name type="string">Sky, Cloud-Sea &amp; Deep-Void Encounters</name>
+				<description type="string">Roll 2d6 during atmospheric flight, cloud-city skimming, or planetary-ring prospecting.</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">3</torange>
+						<results>
+							<id-00001>
+								<result type="string">Sky Predator Dive — A Storm-Talon Aerovore or Thermals-Crest Canopy Wyvern dives from upper spires!</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">4</fromrange>
+						<torange type="number">5</torange>
+						<results>
+							<id-00001>
+								<result type="string">Intake Hazard — A Needle-Wing Hive-Swarm erupts from an abandoned relay tower toward the shuttle.</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">6</fromrange>
+						<torange type="number">8</torange>
+						<results>
+							<id-00001>
+								<result type="string">Lantern Drift — Dozens of Luminous Drift-Jellies float gently past the viewport at twilight.</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">9</fromrange>
+						<torange type="number">10</torange>
+						<results>
+							<id-00001>
+								<result type="string">Cloud-Sea Gliders — A majestic pod of Cloud-Sea Sky-Mantas rides a safe thermal highway ahead.</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">11</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Omen of the Rings — A breathtaking Nebula Star-Grazer glides silently past the bridge windows through the ice rings!</result>
+							</id-00001>
+						</results>
+					</id-00005>
+				</tablerows>
+			</skycloudseadeepvoidencounters>
+		</category>
+	</tables>
+	<reference>
+		<refmanualindex>
+			<chapters>
+				<chapter_000>
+					<name type="string">Xenobiologist's Foreword</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Field Survey Guide</name>
+							<refpages>
+								<page_000>
+									<name type="string">Xenobiology — Flora &amp; Fauna of the Reach</name>
+									<keywords type="string">xenobiology flora fauna plants trees exotic land sea air monsters</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0001@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_000>
+							</refpages>
+						</sub_000>
+					</subchapters>
+				</chapter_000>
+				<chapter_001>
+					<name type="string">Alien Flora &amp; Botanicals</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Alien Plants</name>
+							<refpages>
+								<page_000>
+									<name type="string">Kethran Lumina-Lotus</name>
+									<keywords type="string">kethran lumina-lotus alien plants garden wetlands &amp; mist ponds plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0002@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Vacuum Void-Moss</name>
+									<keywords type="string">vacuum void-moss alien plants sunlit asteroids &amp; derelict hulls plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0003@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Virex Amber Snap-Pod</name>
+									<keywords type="string">virex amber snap-pod alien plants humid jungles &amp; river canopies plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0004@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">Pyre-Reed Stalks</name>
+									<keywords type="string">pyre-reed stalks alien plants volcanic basalt plains &amp; geothermal vents plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0005@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_003>
+								<page_004>
+									<name type="string">Resonant Whisper-Fern</name>
+									<keywords type="string">resonant whisper-fern alien plants high-magnetic forests &amp; precursor ruins plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0006@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_004>
+								<page_005>
+									<name type="string">Abyssal Frost-Kelp</name>
+									<keywords type="string">abyssal frost-kelp alien plants sub-glacial ice-moon oceans plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0007@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_005>
+							</refpages>
+						</sub_000>
+						<sub_001>
+							<name type="string">Alien Trees &amp; Megafauna Forests</name>
+							<refpages>
+								<page_000>
+									<name type="string">Prism-Bark Crystal Banyan</name>
+									<keywords type="string">prism-bark crystal banyan alien trees &amp; megafauna forests twilight rainforests &amp; tidally locked worlds plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0008@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Zephyr Balloon-Tree</name>
+									<keywords type="string">zephyr balloon-tree alien trees &amp; megafauna forests dense-atmosphere canyons &amp; gas-moon valleys plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0009@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Ferro-Iron Baobab</name>
+									<keywords type="string">ferro-iron baobab alien trees &amp; megafauna forests high-gravity red mesas &amp; iron-rich worlds plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0010@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">Mycelial Spore-Spire</name>
+									<keywords type="string">mycelial spore-spire alien trees &amp; megafauna forests humid twilight swamps &amp; cavern worlds plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0011@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_003>
+							</refpages>
+						</sub_001>
+						<sub_002>
+							<name type="string">Exotic Flora &amp; Botanical Hazards</name>
+							<refpages>
+								<page_000>
+									<name type="string">Null-Grav Star-Blossom</name>
+									<keywords type="string">null-grav star-blossom exotic flora &amp; botanical hazards orbital conservatories &amp; zero-g habitats plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0012@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Mono-Thorn Bramble</name>
+									<keywords type="string">mono-thorn bramble exotic flora &amp; botanical hazards arid twin-sun deserts &amp; frontier badlands plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0013@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Chameleon Hull-Lichen</name>
+									<keywords type="string">chameleon hull-lichen exotic flora &amp; botanical hazards jungle starports &amp; derelict crash sites plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0014@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">Orris Phase-Orchid</name>
+									<keywords type="string">orris phase-orchid exotic flora &amp; botanical hazards ancient orris dial-gate pedestals plant tree flora xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0015@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_003>
+							</refpages>
+						</sub_002>
+					</subchapters>
+				</chapter_001>
+				<chapter_002>
+					<name type="string">Alien Fauna &amp; Apex Wildlife</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Land Fauna</name>
+							<refpages>
+								<page_000>
+									<name type="string">Dune-Shadow Six-Limbed Stalker</name>
+									<keywords type="string">dune-shadow six-limbed stalker land fauna arid desert mesas &amp; red canyons fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0016@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Obsidian Shell-Goliath</name>
+									<keywords type="string">obsidian shell-goliath land fauna high-gravity plains &amp; frontier highlands fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0017@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Kethran Canopy Strider</name>
+									<keywords type="string">kethran canopy strider land fauna garden rainforests &amp; root-bridges fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0018@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">Basalt Maw-Worm</name>
+									<keywords type="string">basalt maw-worm land fauna volcanic wastes &amp; deep mineral basins fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0019@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_003>
+								<page_004>
+									<name type="string">Glacier White-Crest Ursid</name>
+									<keywords type="string">glacier white-crest ursid land fauna ice-moon tundras &amp; glacial ridges fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0020@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_004>
+								<page_005>
+									<name type="string">Crystalline Hive-Hound</name>
+									<keywords type="string">crystalline hive-hound land fauna precursor ruins &amp; quartz badlands fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0021@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_005>
+							</refpages>
+						</sub_000>
+						<sub_001>
+							<name type="string">Sea &amp; Ocean Fauna</name>
+							<refpages>
+								<page_000>
+									<name type="string">Pelagic Glow-Leviathan</name>
+									<keywords type="string">pelagic glow-leviathan sea &amp; ocean fauna deep ocean worlds &amp; abyssal trenches fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0022@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Abyssal Reef-Lasher</name>
+									<keywords type="string">abyssal reef-lasher sea &amp; ocean fauna sunken ruins &amp; deep hydro-rigs fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0023@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Voltaic Tide-Ray</name>
+									<keywords type="string">voltaic tide-ray sea &amp; ocean fauna sunlit archipelago lagoons &amp; coral reefs fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0024@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">Thermal Vent Dread-Crab</name>
+									<keywords type="string">thermal vent dread-crab sea &amp; ocean fauna hydrothermal black smokers &amp; boiling seafloors fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0025@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_003>
+								<page_004>
+									<name type="string">Singing Glass-Medusa</name>
+									<keywords type="string">singing glass-medusa sea &amp; ocean fauna abyssal twilight zones &amp; submerged caverns fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0026@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_004>
+								<page_005>
+									<name type="string">Razor-Fin Pack-Eel</name>
+									<keywords type="string">razor-fin pack-eel sea &amp; ocean fauna kelp forests &amp; sunken wrecks fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0027@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_005>
+							</refpages>
+						</sub_001>
+						<sub_002>
+							<name type="string">Air &amp; Void Fauna</name>
+							<refpages>
+								<page_000>
+									<name type="string">Cloud-Sea Sky-Manta</name>
+									<keywords type="string">cloud-sea sky-manta air &amp; void fauna gas giant upper atmospheres &amp; cloud cities fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0028@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Storm-Talon Aerovore</name>
+									<keywords type="string">storm-talon aerovore air &amp; void fauna wind-carved canyon spires &amp; mountain worlds fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0029@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Luminous Drift-Jelly</name>
+									<keywords type="string">luminous drift-jelly air &amp; void fauna twilight rainforest canopies &amp; mist valleys fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0030@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">Needle-Wing Hive-Swarm</name>
+									<keywords type="string">needle-wing hive-swarm air &amp; void fauna canyon cliffs &amp; abandoned outpost towers fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0031@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_003>
+								<page_004>
+									<name type="string">Thermals-Crest Canopy Wyvern</name>
+									<keywords type="string">thermals-crest canopy wyvern air &amp; void fauna lush garden worlds &amp; waterfall plateaus fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0032@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_004>
+								<page_005>
+									<name type="string">Nebula Star-Grazer</name>
+									<keywords type="string">nebula star-grazer air &amp; void fauna planetary ice rings &amp; solar coronae (vacuum!) fauna creature monster alien</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0033@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_005>
+							</refpages>
+						</sub_002>
+					</subchapters>
+				</chapter_002>
+				<chapter_003>
+					<name type="string">Survey Tables &amp; Credits</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">GM Tables &amp; Credits</name>
+							<refpages>
+								<page_000>
+									<name type="string">Foraging &amp; Biome Encounter Tables</name>
+									<keywords type="string">tables foraging wildlife land sea air encounters xenobiology</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0034@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Credits &amp; Original Work</name>
+									<keywords type="string">credits license copyright original apeira astra</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0035@Apeira Astra Xenobiology Flora &amp; Fauna</recordname></listlink>
+								</page_001>
+							</refpages>
+						</sub_000>
+					</subchapters>
+				</chapter_003>
+			</chapters>
+		</refmanualindex>
+		<refmanualdata>
+			<p0001>
+				<name type="string">Xenobiology — Flora &amp; Fauna of the Reach</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Apeira Astra: Xenobiology — Flora &amp; Fauna of the Reach</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Apeira Astra: Xenobiology — Flora &amp; Fauna of the Reach</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/cover-xenobiology.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p><i>Apeira Astra: Xenobiology — Flora &amp; Fauna of the Reach</i> catalogs <b>32 illustrated living wonders and frontier hazards</b> across garden moons, volcanic plains, sub-glacial oceans, gas-giant clouds, and hard vacuum!</p><h>Everything Table-Ready</h><list><li><b>14 Illustrated Alien Plants, Trees &amp; Exotic Flora:</b> Every single specimen includes field-harvest rules, biome notes, and a drag-and-drop <b>Harvested Specimen Item</b> ready for inventories and trade holds.</li><li><b>18 Playable Land, Sea &amp; Air/Void Fauna:</b> Complete Apeira Astra <b>Combat Tracker NPCs</b> with stats, attacks, natural traits, and <b>circular map tokens</b>—from Dune-Shadow Stalkers and Abyssal Reef-Lashers to Cloud-Sea Sky-Mantas and vacuum-swimming <b>Nebula Star-Grazers</b>!</li><li><b>33 Shareable Handouts:</b> Every cover, plant, tree, and alien creature includes a <b>Show to Players</b> link and standalone <b>Image</b> record.</li></list><linklist><link class="imagewindow" recordname="image.coverxenobiologyflorafauna@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Cover — Xenobiology Flora &amp; Fauna</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0001>
+			<p0002>
+				<name type="string">Kethran Lumina-Lotus</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Kethran Lumina-Lotus (Garden Wetlands &amp; Mist Ponds)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Kethran Lumina-Lotus (Garden Wetlands &amp; Mist Ponds)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/flr-lumina-lotus.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Kethran Lumina-Lotus</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Alien Plants</b></td><td>Garden Wetlands &amp; Mist Ponds</td><td>Science / Survival (Routine 6+)</td><td><b>350 cr</b></td></tr></table><p>Floating translucent sapphire lotus glowing warmly from within with golden medicinal pollen filaments. Beloved by frontier medics and Sylvanox herbalists across the Reach.</p><p><b>Harvested Use (Lumina-Lotus Salve):</b> Pressing three fresh petals into a field poultice acts as a natural Trauma Stim, immediately restoring <b>1d6 Stamina</b> and granting <b>+1 DM</b> to poison recovery checks.</p><linklist><link class="item" recordname="item.kethranluminalotusspecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Kethran Lumina-Lotus (Specimen)</link><link class="imagewindow" recordname="image.kethranluminalotus@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Kethran Lumina-Lotus</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0002>
+			<p0003>
+				<name type="string">Vacuum Void-Moss</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Vacuum Void-Moss (Sunlit Asteroids &amp; Derelict Hulls)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Vacuum Void-Moss (Sunlit Asteroids &amp; Derelict Hulls)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/flr-void-moss.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Vacuum Void-Moss</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Alien Plants</b></td><td>Sunlit Asteroids &amp; Derelict Hulls</td><td>Science / Vacc Suit (Average 8+)</td><td><b>500 cr</b></td></tr></table><p>Remarkable extremophile metallic-violet lichen that anchors directly onto shadowed asteroid ice and abandoned station bulkheads, photosynthesizing starlight to crack water-ice into gaseous oxygen.</p><p><b>Harvested Use (Void-Moss Breather Culture):</b> A living canister sealed inside a disabled compartment or shelter produces <b>1 extra unit of breathable O₂ per hour</b>—saving stranded crews from suffocation!</p><linklist><link class="item" recordname="item.vacuumvoidmossspecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Vacuum Void-Moss (Specimen)</link><link class="imagewindow" recordname="image.vacuumvoidmoss@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Vacuum Void-Moss</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0003>
+			<p0004>
+				<name type="string">Virex Amber Snap-Pod</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Virex Amber Snap-Pod (Humid Jungles &amp; River Canopies)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Virex Amber Snap-Pod (Humid Jungles &amp; River Canopies)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/flr-snap-orchids.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Virex Amber Snap-Pod</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Alien Plants</b></td><td>Humid Jungles &amp; River Canopies</td><td>Survival / Science (Difficult 10+)</td><td><b>600 cr</b></td></tr></table><p>Carnivorous pitcher vine with ribbed crimson-and-amber jaws that snap shut on passing gliders and carelessly placed scout boots, secreting sweet-smelling paralytic acid.</p><p><b>Hazard:</b> Brushing an active pod triggers an attack (<b>+2 vs Reflex 8+</b>, <b>2d6 acid</b> + <b>Grit 8+</b> or slowed for 2 rounds). <b>Harvested Use (Snap-Pod Antitoxin):</b> Distilled sap yields a potent antitoxin (+2 DM vs organic venoms) or paralytic dart coating.</p><linklist><link class="item" recordname="item.virexambersnappodspecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Virex Amber Snap-Pod (Specimen)</link><link class="imagewindow" recordname="image.virexambersnappod@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Virex Amber Snap-Pod</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0004>
+			<p0005>
+				<name type="string">Pyre-Reed Stalks</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Pyre-Reed Stalks (Volcanic Basalt Plains &amp; Geothermal Vents)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Pyre-Reed Stalks (Volcanic Basalt Plains &amp; Geothermal Vents)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/flr-cinder-reed.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Pyre-Reed Stalks</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Alien Plants</b></td><td>Volcanic Basalt Plains &amp; Geothermal Vents</td><td>Survival (Routine 6+)</td><td><b>220 cr</b></td></tr></table><p>Slender copper-sheened silicon-fiber reeds thriving right beside active magma vents. Their glassy hollow stems remain cool to the touch even in blistering 400 °C volcanic gales.</p><p><b>Harvested Use (Pyre-Reed Heat-Weave):</b> Woven reed bundles line vac-suits or camp shelters, granting <b>+4 Armour against fire, plasma splash, and extreme thermal hazards</b>.</p><linklist><link class="item" recordname="item.pyrereedstalksspecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Pyre-Reed Stalks (Specimen)</link><link class="imagewindow" recordname="image.pyrereedstalks@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Pyre-Reed Stalks</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0005>
+			<p0006>
+				<name type="string">Resonant Whisper-Fern</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Resonant Whisper-Fern (High-Magnetic Forests &amp; Precursor Ruins)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Resonant Whisper-Fern (High-Magnetic Forests &amp; Precursor Ruins)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/flr-whisper-fern.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Resonant Whisper-Fern</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Alien Plants</b></td><td>High-Magnetic Forests &amp; Precursor Ruins</td><td>Science (Average 8+)</td><td><b>450 cr</b></td></tr></table><p>Silvery-teal fern whose geometric metallic leaf-veins chime softly whenever radio transmissions, cloaked drones, or psionic impulses pass within 30 metres.</p><p><b>Harvested Use (Potted Whisper-Fern):</b> Kept on a ship's bridge or camp perimeter, grants <b>+2 DM</b> to Recon/Sensors checks to detect stealth drones, hidden transmitters, or psionic intrusion.</p><linklist><link class="item" recordname="item.resonantwhisperfernspecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Resonant Whisper-Fern (Specimen)</link><link class="imagewindow" recordname="image.resonantwhisperfern@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Resonant Whisper-Fern</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0006>
+			<p0007>
+				<name type="string">Abyssal Frost-Kelp</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Abyssal Frost-Kelp (Sub-Glacial Ice-Moon Oceans)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Abyssal Frost-Kelp (Sub-Glacial Ice-Moon Oceans)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/flr-frost-kelp.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Abyssal Frost-Kelp</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Alien Plants</b></td><td>Sub-Glacial Ice-Moon Oceans</td><td>Survival / Diver (Average 8+)</td><td><b>700 cr</b></td></tr></table><p>Luminous golden sea-ribbons growing upside-down from the underside of planetary ice sheets, storing natural biological antifreeze inside glowing crystalline buoyancy bulbs.</p><p><b>Harvested Use (Frost-Kelp Cryo-Gel):</b> Grants <b>+2 DM</b> to Medic checks reviving Low-Passage cryo-sleepers and protects exposed skin from cryogenic frostbite for 6 hours.</p><linklist><link class="item" recordname="item.abyssalfrostkelpspecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Abyssal Frost-Kelp (Specimen)</link><link class="imagewindow" recordname="image.abyssalfrostkelp@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Abyssal Frost-Kelp</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0007>
+			<p0008>
+				<name type="string">Prism-Bark Crystal Banyan</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Prism-Bark Crystal Banyan (Twilight Rainforests &amp; Tidally Locked Worlds)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Prism-Bark Crystal Banyan (Twilight Rainforests &amp; Tidally Locked Worlds)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/tre-crystal-banyan.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Prism-Bark Crystal Banyan</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Alien Trees &amp; Megafauna Forests</b></td><td>Twilight Rainforests &amp; Tidally Locked Worlds</td><td>Science / Recon (Average 8+)</td><td><b>1,200 cr</b></td></tr></table><p>Towering 60-metre forest giants whose braided translucent quartz-and-amber trunks pipe high-canopy starlight down to dark forest floors in shimmering rainbow shafts.</p><p><b>Harvested Use (Prism-Heart Crystal Sap):</b> Optical-grade solidified resin can replace a shattered laser focusing lens in the field (<b>Engineering Average 8+</b>) or fetch 1,200 cr per kilogram on Core worlds.</p><linklist><link class="item" recordname="item.prismbarkcrystalbanyanspecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Prism-Bark Crystal Banyan (Specimen)</link><link class="imagewindow" recordname="image.prismbarkcrystalbanyan@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Prism-Bark Crystal Banyan</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0008>
+			<p0009>
+				<name type="string">Zephyr Balloon-Tree</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Zephyr Balloon-Tree (Dense-Atmosphere Canyons &amp; Gas-Moon Valleys)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Zephyr Balloon-Tree (Dense-Atmosphere Canyons &amp; Gas-Moon Valleys)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/tre-float-canopy.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Zephyr Balloon-Tree</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Alien Trees &amp; Megafauna Forests</b></td><td>Dense-Atmosphere Canyons &amp; Gas-Moon Valleys</td><td>Athletics / Survival (Difficult 10+)</td><td><b>850 cr</b></td></tr></table><p>Giant turquoise gas-sac canopies bobbing half a kilometre above misty valleys, tethered to canyon walls by thick braided vine-trunks that double as natural sky-bridges for arboreal fauna.</p><p><b>Harvested Use (Zephyr Lift-Membrane):</b> Tough airtight bladder fabric patches torn vac-suits, inflates emergency high-altitude signal balloons, or cushions orbital drops.</p><linklist><link class="item" recordname="item.zephyrballoontreespecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Zephyr Balloon-Tree (Specimen)</link><link class="imagewindow" recordname="image.zephyrballoontree@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Zephyr Balloon-Tree</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0009>
+			<p0010>
+				<name type="string">Ferro-Iron Baobab</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Ferro-Iron Baobab (High-Gravity Red Mesas &amp; Iron-Rich Worlds)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Ferro-Iron Baobab (High-Gravity Red Mesas &amp; Iron-Rich Worlds)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/tre-iron-baobab.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Ferro-Iron Baobab</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Alien Trees &amp; Megafauna Forests</b></td><td>High-Gravity Red Mesas &amp; Iron-Rich Worlds</td><td>Engineering / Mining (Average 8+)</td><td><b>900 cr</b></td></tr></table><p>Squat colossal trees evolving under 1.8G gravity that draw dissolved iron straight from volcanic soil, sheathing their trunks in dark-bronze metallic plates hard enough to deflect rifle fire.</p><p><b>Tactical Terrain:</b> Provides <b>Hard Cover (+8 Armour)</b> in firefights; hollow ancient baobabs often house entire frontier trading posts. <b>Harvested Bark:</b> Yields durable zero-cost makeshift armour plates.</p><linklist><link class="item" recordname="item.ferroironbaobabspecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Ferro-Iron Baobab (Specimen)</link><link class="imagewindow" recordname="image.ferroironbaobab@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Ferro-Iron Baobab</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0010>
+			<p0011>
+				<name type="string">Mycelial Spore-Spire</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Mycelial Spore-Spire (Humid Twilight Swamps &amp; Cavern Worlds)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Mycelial Spore-Spire (Humid Twilight Swamps &amp; Cavern Worlds)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/tre-spore-spire.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Mycelial Spore-Spire</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Alien Trees &amp; Megafauna Forests</b></td><td>Humid Twilight Swamps &amp; Cavern Worlds</td><td>Science / Survival (Difficult 10+)</td><td><b>650 cr</b></td></tr></table><p>Cathedral-tall tiered fungal towers crowned with glowing magenta-and-gold gill umbrellas. At moonrise, synchronized spires release shimmering curtains of mildly narcotic golden pollen.</p><p><b>Hazard:</b> Breathing raw spore clouds without a respirator requires <b>Grit (Average 8+)</b> or suffer <b>-2 DM</b> from vivid euphoria for 1 hour. <b>Harvested Spores:</b> Prized by Aelari perfumers and neuro-chemists.</p><linklist><link class="item" recordname="item.mycelialsporespirespecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Mycelial Spore-Spire (Specimen)</link><link class="imagewindow" recordname="image.mycelialsporespire@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Mycelial Spore-Spire</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0011>
+			<p0012>
+				<name type="string">Null-Grav Star-Blossom</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Null-Grav Star-Blossom (Orbital Conservatories &amp; Zero-G Habitats)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Null-Grav Star-Blossom (Orbital Conservatories &amp; Zero-G Habitats)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/exo-grav-blossom.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Null-Grav Star-Blossom</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Exotic Flora &amp; Botanical Hazards</b></td><td>Orbital Conservatories &amp; Zero-G Habitats</td><td>Science (Average 8+)</td><td><b>1,100 cr</b></td></tr></table><p>Bred aboard Concordia and Aelari ring-gardens, this floating silver-ribbon orchid suspends luminous spheres of sweet nectar in microgravity around its glowing violet core.</p><p><b>Harvested Use (Star-Blossom Nectar):</b> Drinking a vial instantly cures zero-G disorientation and grants <b>+2 DM</b> on Zero-G / Vacc Suit agility rolls for 8 hours!</p><linklist><link class="item" recordname="item.nullgravstarblossomspecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Null-Grav Star-Blossom (Specimen)</link><link class="imagewindow" recordname="image.nullgravstarblossom@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Null-Grav Star-Blossom</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0012>
+			<p0013>
+				<name type="string">Mono-Thorn Bramble</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Mono-Thorn Bramble (Arid Twin-Sun Deserts &amp; Frontier Badlands)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Mono-Thorn Bramble (Arid Twin-Sun Deserts &amp; Frontier Badlands)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/exo-razor-bramble.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Mono-Thorn Bramble</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Exotic Flora &amp; Botanical Hazards</b></td><td>Arid Twin-Sun Deserts &amp; Frontier Badlands</td><td>Survival (Difficult 10+)</td><td><b>400 cr</b></td></tr></table><p>Jet-black carbon-filament desert scrub bearing microscopic serrated obsidian spines evolved to snag migrating grazers—and notorious for slicing straight through standard pressure-suit leggings.</p><p><b>Hazard:</b> Crossing at full speed forces <b>Athletics / Reflex (Average 8+)</b> or suffer <b>2d6 slashing</b> and a <b>Vac-Suit Seal Tear</b>! <b>Harvested Spines:</b> Fashioned into AP-2 frontier survival blades.</p><linklist><link class="item" recordname="item.monothornbramblespecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Mono-Thorn Bramble (Specimen)</link><link class="imagewindow" recordname="image.monothornbramble@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Mono-Thorn Bramble</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0013>
+			<p0014>
+				<name type="string">Chameleon Hull-Lichen</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Chameleon Hull-Lichen (Jungle Starports &amp; Derelict Crash Sites)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Chameleon Hull-Lichen (Jungle Starports &amp; Derelict Crash Sites)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/exo-mimic-lichen.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Chameleon Hull-Lichen</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Exotic Flora &amp; Botanical Hazards</b></td><td>Jungle Starports &amp; Derelict Crash Sites</td><td>Recon / Science (Difficult 10+)</td><td><b>950 cr</b></td></tr></table><p>Intelligent-seeming chromatophore moss that copies the exact colour, rivet pattern, and thermal warmth of whatever metal or stone it grows across—turning whole crashed shuttles invisible overnight.</p><p><b>Harvested Use (Living Camo-Tarp):</b> Draped over a parked rover, cache, or sniper blind, imposes a <b>-3 DM</b> penalty on visual and thermal Recon checks to spot it!</p><linklist><link class="item" recordname="item.chameleonhulllichenspecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Chameleon Hull-Lichen (Specimen)</link><link class="imagewindow" recordname="image.chameleonhulllichen@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Chameleon Hull-Lichen</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0014>
+			<p0015>
+				<name type="string">Orris Phase-Orchid</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Orris Phase-Orchid (Ancient Orris Dial-Gate Pedestals)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Orris Phase-Orchid (Ancient Orris Dial-Gate Pedestals)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/exo-chrono-bloom.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Orris Phase-Orchid</h><table><tr decoration="underline"><td><b>Classification</b></td><td><b>Native Biome</b></td><td><b>Harvest Check</b></td><td><b>Specimen Value</b></td></tr><tr><td><b>Exotic Flora &amp; Botanical Hazards</b></td><td>Ancient Orris Dial-Gate Pedestals</td><td>Science (Formidable 12+)</td><td><b>2,500 cr</b></td></tr></table><p>Luminous golden orchid found exclusively within ten metres of active Precursor Orris Dial-Gates. Its petals subtly shimmer with temporal starlight and close backwards whenever a wormhole locks.</p><p><b>Harvested Use (Phase-Petal Catalyst):</b> Consuming or distilling a single petal lets a character <b>reroll one failed Astrogation, Science, or Initiative check</b> once per session (1 use per petal)!</p><linklist><link class="item" recordname="item.orrisphaseorchidspecimen@Apeira Astra Xenobiology Flora & Fauna"><b>Harvested Specimen: </b>Orris Phase-Orchid (Specimen)</link><link class="imagewindow" recordname="image.orrisphaseorchid@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Orris Phase-Orchid</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0015>
+			<p0016>
+				<name type="string">Dune-Shadow Six-Limbed Stalker</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Dune-Shadow Six-Limbed Stalker (Stamina 28 · Armour 4)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Dune-Shadow Six-Limbed Stalker (Stamina 28 · Armour 4)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-land-stalker.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Dune-Shadow Six-Limbed Stalker</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Arid Desert Mesas &amp; Red Canyons</td><td><b>28</b></td><td><b>4</b></td><td>Stealth 3, Athletics 2, Melee 2, Recon 2</td></tr></table><p>Sleek matte-obsidian six-limbed desert ambush predator whose thermal slit-eyes lock onto travellers crossing canyon passes at twilight.</p><h>Actions &amp; Natural Traits</h><list><li><b>Obsidian Claw Rake.</b> Melee +4 (2d6+3 slashing, AP 1). If attacking from stealth, gains a Boon (+1 extra die).</li><li><b>Pounce Pin.</b> Athletics +4 vs target Reflex; on hit, target is knocked prone beneath its six limbs.</li><li><b>Thermal Pit-Senses.</b> Sees warm-blooded prey in pitch darkness and sandstorms up to 60 m.</li><li><b>Pack Flanker.</b> Gains +1 DM to attacks for each allied Stalker within 5 m of the prey.</li></list><linklist><link class="npc" recordname="npc.duneshadowsixlimbedstalker@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Dune-Shadow Six-Limbed Stalker</link><link class="imagewindow" recordname="image.duneshadowsixlimbedstalker@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Dune-Shadow Six-Limbed Stalker</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0016>
+			<p0017>
+				<name type="string">Obsidian Shell-Goliath</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Obsidian Shell-Goliath (Stamina 56 · Armour 9)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Obsidian Shell-Goliath (Stamina 56 · Armour 9)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-land-goliath.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Obsidian Shell-Goliath</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>High-Gravity Plains &amp; Frontier Highlands</td><td><b>56</b></td><td><b>9</b></td><td>Athletics 2, Melee 2, Survival 2</td></tr></table><p>Monumental six-legged armoured herbivore standing four metres at the shoulder. Peaceful grazers by nature, unstoppable living bulldozers when spooked by gunshots.</p><h>Actions &amp; Natural Traits</h><list><li><b>Shovel-Tusk Sweep.</b> Melee +4 (4d6+2 impact, knocks targets back 4 m and prone on Grit 8+ fail).</li><li><b>Thunder Trample.</b> Moves up to 12 m in a straight line; every creature in path suffers 4d6+4 impact (Reflex 10+ halves).</li><li><b>Armoured Titan.</b> Heavy layered slate-and-ochre carapace grants Armour 9; ignores small-arms knockback.</li><li><b>Domesticated Beast of Burden.</b> Calm unless provoked; frontier settlers harness Goliaths to haul 8-ton cargo sleds!</li></list><linklist><link class="npc" recordname="npc.obsidianshellgoliath@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Obsidian Shell-Goliath</link><link class="imagewindow" recordname="image.obsidianshellgoliath@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Obsidian Shell-Goliath</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0017>
+			<p0018>
+				<name type="string">Kethran Canopy Strider</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Kethran Canopy Strider (Stamina 22 · Armour 2)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Kethran Canopy Strider (Stamina 22 · Armour 2)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-land-strider.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Kethran Canopy Strider</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Garden Rainforests &amp; Root-Bridges</td><td><b>22</b></td><td><b>2</b></td><td>Athletics 3, Recon 2, Melee 1, Stealth 2</td></tr></table><p>Iridescent teal-and-gold feathered bipedal runner capable of sprinting across mossy roots and gliding effortlessly across jungle ravines.</p><h>Actions &amp; Natural Traits</h><list><li><b>Talon Kick.</b> Melee +3 (2d6+1 piercing) followed by a free 6 m leap or glide away.</li><li><b>Harmonic Alarm Call.</b> Melodic chorus alerts all nearby Striders (and bonded Kethran rangers) within 300 m.</li><li><b>Gliding Flanks.</b> Can leap and glide up to 40 m between forest branches without taking fall damage.</li><li><b>Swift Mount.</b> Tamed by Kethran scouts as fast, silent jungle mounts (sprints 18 m/round).</li></list><linklist><link class="npc" recordname="npc.kethrancanopystrider@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Kethran Canopy Strider</link><link class="imagewindow" recordname="image.kethrancanopystrider@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Kethran Canopy Strider</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0018>
+			<p0019>
+				<name type="string">Basalt Maw-Worm</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Basalt Maw-Worm (Stamina 52 · Armour 8)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Basalt Maw-Worm (Stamina 52 · Armour 8)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-land-burrower.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Basalt Maw-Worm</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Volcanic Wastes &amp; Deep Mineral Basins</td><td><b>52</b></td><td><b>8</b></td><td>Melee 3, Stealth 2 (Underground), Survival 3</td></tr></table><p>Ten-metre segmented subterranean terror wrapped in overlapping obsidian rings that hunts mining crawlers by their engine vibrations.</p><h>Actions &amp; Natural Traits</h><list><li><b>Magma-Heated Mandibles.</b> Melee +5 (4d6+3 piercing + thermal, AP 2); on Effect 4+, grapples target!</li><li><b>Seismic Eruption.</b> Bursts out beneath a vehicle or squad: 3d6 impact in 4 m radius + Reflex 8+ or knocked prone.</li><li><b>Tremorsense 80 m.</b> Detects heavy footsteps, mining drills, and idling rovers through solid basalt.</li><li><b>Thermal Hide.</b> Immune to fire and volcanic heat; vulnerable (+1d6) to cryogenic or cryo-foam attacks.</li></list><linklist><link class="npc" recordname="npc.basaltmawworm@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Basalt Maw-Worm</link><link class="imagewindow" recordname="image.basaltmawworm@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Basalt Maw-Worm</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0019>
+			<p0020>
+				<name type="string">Glacier White-Crest Ursid</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Glacier White-Crest Ursid (Stamina 44 · Armour 6)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Glacier White-Crest Ursid (Stamina 44 · Armour 6)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-land-frostbear.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Glacier White-Crest Ursid</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Ice-Moon Tundras &amp; Glacial Ridges</td><td><b>44</b></td><td><b>6</b></td><td>Melee 3, Athletics 2, Stealth 2 (Snow), Recon 2</td></tr></table><p>Massive six-eyed apex predator of frozen frontier moons, cloaked in radar-muting white thermal fur and ice-blue bony shoulder crests.</p><h>Actions &amp; Natural Traits</h><list><li><b>Rending Maul.</b> Melee +5 (3d6+3 slashing); on Effect 3+, slashes vac-suit seals unless Armour 8+!</li><li><b>Ice-Crest Charge.</b> Charges up to 14 m, slamming into target for 3d6+4 impact.</li><li><b>Six-Eyed Snow Camouflage.</b> Pearlescent thermal fur hides its heat signature (-2 DM to infrared scanners in blizzards).</li><li><b>Cryo-Adapted.</b> Completely immune to sub-zero cold and vacuum chill.</li></list><linklist><link class="npc" recordname="npc.glacierwhitecrestursid@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Glacier White-Crest Ursid</link><link class="imagewindow" recordname="image.glacierwhitecrestursid@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Glacier White-Crest Ursid</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0020>
+			<p0021>
+				<name type="string">Crystalline Hive-Hound</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Crystalline Hive-Hound (Stamina 24 · Armour 5)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Crystalline Hive-Hound (Stamina 24 · Armour 5)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-land-symbiote.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Crystalline Hive-Hound</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Precursor Ruins &amp; Quartz Badlands</td><td><b>24</b></td><td><b>5</b></td><td>Melee 2, Recon 3, Athletics 2, Stealth 2</td></tr></table><p>Faceted crystal-armoured pack scavenger that nests inside ancient ruins and disorients explorers with glowing cyan ultrasonic barks.</p><h>Actions &amp; Natural Traits</h><list><li><b>Quartz Bite.</b> Melee +4 (2d6+2 piercing, AP 1).</li><li><b>Ultrasonic Throat-Pulse.</b> Cone 10 m: targets roll Grit (8+) or suffer 1d6 sonic shock and -2 DM next turn.</li><li><b>Refractive Chitin.</b> Smoky-quartz armour plates reflect +3 extra Armour specifically against Laser weapons!</li><li><b>Hive Link.</b> Cannot be surprised while another Hive-Hound is within 50 m.</li></list><linklist><link class="npc" recordname="npc.crystallinehivehound@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Crystalline Hive-Hound</link><link class="imagewindow" recordname="image.crystallinehivehound@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Crystalline Hive-Hound</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0021>
+			<p0022>
+				<name type="string">Pelagic Glow-Leviathan</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Pelagic Glow-Leviathan (Stamina 75 · Armour 6)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Pelagic Glow-Leviathan (Stamina 75 · Armour 6)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-sea-leviathan.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Pelagic Glow-Leviathan</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Deep Ocean Worlds &amp; Abyssal Trenches</td><td><b>75</b></td><td><b>6</b></td><td>Athletics 3, Recon 3, Survival 3</td></tr></table><p>Bus-sized indigo ocean whale adorned with flowing constellations of turquoise light—revered by ocean-world pilots as living lighthouses.</p><h>Actions &amp; Natural Traits</h><list><li><b>Tail-Fluke Surge.</b> Melee +4 (4d6 impact across 8 m wake; pushes boats and divers 10 m back).</li><li><b>Sonar Beacon Song.</b> Deep harmonic pulse clears dark water navigation (+2 DM to submersible sensors for 1 hour).</li><li><b>Gentle Giant.</b> Peaceful filter-feeder; often escorts lost submersibles away from abyssal hazards if treated kindly.</li><li><b>Constellation Bioluminescence.</b> Illuminates 60 m of pitch-black ocean in serene turquoise starlight.</li></list><linklist><link class="npc" recordname="npc.pelagicglowleviathan@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Pelagic Glow-Leviathan</link><link class="imagewindow" recordname="image.pelagicglowleviathan@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Pelagic Glow-Leviathan</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0022>
+			<p0023>
+				<name type="string">Abyssal Reef-Lasher</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Abyssal Reef-Lasher (Stamina 40 · Armour 4)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Abyssal Reef-Lasher (Stamina 40 · Armour 4)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-sea-kraken.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Abyssal Reef-Lasher</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Sunken Ruins &amp; Deep Hydro-Rigs</td><td><b>40</b></td><td><b>4</b></td><td>Melee 3, Stealth 3 (Underwater), Athletics 3</td></tr></table><p>Cunning crimson-and-obsidian giant cephalopod haunting sunken precursor vaults and deep-sea mining rigs with crackling electric tentacles.</p><h>Actions &amp; Natural Traits</h><list><li><b>Shock-Barbed Tentacle.</b> Melee +5 (Reach 6 m, 2d6+2 impact + 1d6 bio-electric shock; grapples on Effect 2+).</li><li><b>Crushing Beak.</b> Against grappled target: 3d6+3 piercing (AP 2 — cracks dive helmets and sub viewports!).</li><li><b>Bio-Electric Ink Cloud.</b> Once per encounter, releases an ionized ink burst (6 m radius) blinding optics and jamming sonar for 2 rounds.</li><li><b>Eight Arms.</b> May grapple up to two separate targets simultaneously.</li></list><linklist><link class="npc" recordname="npc.abyssalreeflasher@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Abyssal Reef-Lasher</link><link class="imagewindow" recordname="image.abyssalreeflasher@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Abyssal Reef-Lasher</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0023>
+			<p0024>
+				<name type="string">Voltaic Tide-Ray</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Voltaic Tide-Ray (Stamina 22 · Armour 2)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Voltaic Tide-Ray (Stamina 22 · Armour 2)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-sea-manta.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Voltaic Tide-Ray</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Sunlit Archipelago Lagoons &amp; Coral Reefs</td><td><b>22</b></td><td><b>2</b></td><td>Athletics 3, Stealth 2, Melee 2</td></tr></table><p>Broad emerald-and-gold reef glider trailing sparks of golden bio-electricity through warm tropical ocean worlds.</p><h>Actions &amp; Natural Traits</h><list><li><b>Electric Wing-Whip.</b> Melee +4 (2d6 shock damage; disrupts unshielded electronics for 1 round).</li><li><b>Arc Discharge (Recharge 5+).</b> 4 m underwater radius: 2d6+2 electric shock (Reflex 8+ halves).</li><li><b>Graceful Swimmer.</b> Glides at 16 m/round through reefs; harmless unless cornered or speared.</li><li><b>Bio-Capacitor Organs.</b> Valued by frontier engineers as living emergency battery inspirations.</li></list><linklist><link class="npc" recordname="npc.voltaictideray@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Voltaic Tide-Ray</link><link class="imagewindow" recordname="image.voltaictideray@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Voltaic Tide-Ray</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0024>
+			<p0025>
+				<name type="string">Thermal Vent Dread-Crab</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Thermal Vent Dread-Crab (Stamina 46 · Armour 10)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Thermal Vent Dread-Crab (Stamina 46 · Armour 10)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-sea-shellback.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Thermal Vent Dread-Crab</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Hydrothermal Black Smokers &amp; Boiling Seafloors</td><td><b>46</b></td><td><b>10</b></td><td>Melee 3, Athletics 2, Survival 3</td></tr></table><p>Vehicle-sized volcanic crustacean guarding superheated seafloor mineral chimneys with steam-venting hydraulic pincers.</p><h>Actions &amp; Natural Traits</h><list><li><b>Hydraulic Shearing Claw.</b> Melee +5 (3d6+3 crushing, AP 3 — shears straight through hull steel and dive cages!).</li><li><b>Scalding Steam Jet.</b> Line 8 m: 2d6+2 thermal damage + blinds sensors in boiling bubbles for 1 round.</li><li><b>Basalt-Plated Carapace.</b> Armour 10 resists crushing abyssal pressure and small-arms fire.</li><li><b>Mineral Hoarder.</b> Nests around rare heavy-metal vent nodules worth thousands of credits to deep-sea salvagers.</li></list><linklist><link class="npc" recordname="npc.thermalventdreadcrab@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Thermal Vent Dread-Crab</link><link class="imagewindow" recordname="image.thermalventdreadcrab@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Thermal Vent Dread-Crab</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0025>
+			<p0026>
+				<name type="string">Singing Glass-Medusa</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Singing Glass-Medusa (Stamina 20 · Armour 1)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Singing Glass-Medusa (Stamina 20 · Armour 1)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-sea-siren.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Singing Glass-Medusa</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Abyssal Twilight Zones &amp; Submerged Caverns</td><td><b>20</b></td><td><b>1</b></td><td>Stealth 3, Melee 2, Recon 2</td></tr></table><p>Haunting translucent deep-ocean jellyfish pulsing with magenta-and-cyan harmonic rings that lure unwary divers into its glass-filament tendrils.</p><h>Actions &amp; Natural Traits</h><list><li><b>Harmonic Chime Trance.</b> All divers within 15 m roll Intellect or Grit (8+) or drift mesmerized toward the bell for 1 round.</li><li><b>Glass-Filament Sting.</b> Melee +3 (2d6 toxin; Grit 8+ or suffer -2 DM from numbness for 3 rounds).</li><li><b>Crystal Transparency.</b> Nearly invisible in clear water (-2 DM to visual Recon checks until its bell pulses!).</li><li><b>Resonant Acoustics.</b> Its crystal bell hums clearly even through submersible hulls.</li></list><linklist><link class="npc" recordname="npc.singingglassmedusa@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Singing Glass-Medusa</link><link class="imagewindow" recordname="image.singingglassmedusa@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Singing Glass-Medusa</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0026>
+			<p0027>
+				<name type="string">Razor-Fin Pack-Eel</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Razor-Fin Pack-Eel (Stamina 16 · Armour 2)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Razor-Fin Pack-Eel (Stamina 16 · Armour 2)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-sea-eel.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Razor-Fin Pack-Eel</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Kelp Forests &amp; Sunken Wrecks</td><td><b>16</b></td><td><b>2</b></td><td>Athletics 3, Melee 2, Stealth 2</td></tr></table><p>Darting cobalt-armoured reef predators with glowing yellow eyes and razor dorsal spines that turn sunken wrecks into lethal obstacle courses.</p><h>Actions &amp; Natural Traits</h><list><li><b>Frenzied Snap.</b> Melee +4 (1d6+2 piercing; +1d6 extra if target is already wounded!).</li><li><b>Schooling Swarm.</b> Hunts in packs of 4–8; gains +1 DM to hit for every packmate attacking the same diver.</li><li><b>Blood-Scent.</b> Detects torn dive suits or wounded swimmers from 200 m away.</li></list><linklist><link class="npc" recordname="npc.razorfinpackeel@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Razor-Fin Pack-Eel</link><link class="imagewindow" recordname="image.razorfinpackeel@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Razor-Fin Pack-Eel</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0027>
+			<p0028>
+				<name type="string">Cloud-Sea Sky-Manta</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Cloud-Sea Sky-Manta (Stamina 32 · Armour 2)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Cloud-Sea Sky-Manta (Stamina 32 · Armour 2)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-air-skyray.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Cloud-Sea Sky-Manta</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Gas Giant Upper Atmospheres &amp; Cloud Cities</td><td><b>32</b></td><td><b>2</b></td><td>Athletics 3 (Flight), Recon 2, Survival 3</td></tr></table><p>Opalescent twelve-metre atmospheric glider that sails endlessly across the sunlit upper cloud canyons of ringed gas giants.</p><h>Actions &amp; Natural Traits</h><list><li><b>Wing-Buffet Draft.</b> Melee +3 (2d6 impact + pushes flying/grav-belt targets 6 m sideways).</li><li><b>Thermal Soarer.</b> Flies effortlessly at 30 m/round riding golden gas-giant storm currents.</li><li><b>Cloud-Harvester Friend.</b> Locals around gas-giant stations follow Sky-Manta flocks to spot safe updrafts and storm fronts.</li></list><linklist><link class="npc" recordname="npc.cloudseaskymanta@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Cloud-Sea Sky-Manta</link><link class="imagewindow" recordname="image.cloudseaskymanta@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Cloud-Sea Sky-Manta</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0028>
+			<p0029>
+				<name type="string">Storm-Talon Aerovore</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Storm-Talon Aerovore (Stamina 26 · Armour 3)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Storm-Talon Aerovore (Stamina 26 · Armour 3)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-air-raptor.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Storm-Talon Aerovore</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Wind-Carved Canyon Spires &amp; Mountain Worlds</td><td><b>26</b></td><td><b>3</b></td><td>Athletics 3 (Flight), Melee 3, Recon 3</td></tr></table><p>Fierce four-winged crimson-and-charcoal cliff raptor with a metallic-black beak capable of plucking unwary scouts off mountain ledges.</p><h>Actions &amp; Natural Traits</h><list><li><b>Diving Talon Strike.</b> Melee +5 (3d6+2 slashing when diving 15+ m; attempts free Grapple to hoist light prey!).</li><li><b>Hooked Beak Rend.</b> Melee +4 (2d6+2 piercing).</li><li><b>Four-Winged Agility.</b> Can hover in gale-force crosswinds and bank sharply without losing speed.</li><li><b>Eagle Optics.</b> Spots moving scouts on open mesas from 2 km aloft.</li></list><linklist><link class="npc" recordname="npc.stormtalonaerovore@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Storm-Talon Aerovore</link><link class="imagewindow" recordname="image.stormtalonaerovore@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Storm-Talon Aerovore</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0029>
+			<p0030>
+				<name type="string">Luminous Drift-Jelly</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Luminous Drift-Jelly (Stamina 14 · Armour 1)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Luminous Drift-Jelly (Stamina 14 · Armour 1)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-air-lantern.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Luminous Drift-Jelly</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Twilight Rainforest Canopies &amp; Mist Valleys</td><td><b>14</b></td><td><b>1</b></td><td>Stealth 2, Survival 2</td></tr></table><p>Translucent buoyant sky-jellyfish rising in drifting constellations above alien forests at dusk like living paper lanterns.</p><h>Actions &amp; Natural Traits</h><list><li><b>Static Tendril Brush.</b> Melee +2 (1d6 shock + harmless glowing bio-dust that marks target for 1 hour).</li><li><b>Hydrogen Flash-Pop (On Death).</b> If punctured by fire or laser, pops in a bright 3 m flare (1d6 thermal, Reflex 6+ avoids).</li><li><b>Living Lantern.</b> Buoyant hydrogen dome floats gently aloft, illuminating 20 m in warm amber-and-teal light.</li><li><b>Docile Drifter.</b> Harmless unless punctured by weapons fire—a breathtaking hazard for laser gunfights at night!</li></list><linklist><link class="npc" recordname="npc.luminousdriftjelly@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Luminous Drift-Jelly</link><link class="imagewindow" recordname="image.luminousdriftjelly@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Luminous Drift-Jelly</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0030>
+			<p0031>
+				<name type="string">Needle-Wing Hive-Swarm</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Needle-Wing Hive-Swarm (Stamina 24 · Armour 2)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Needle-Wing Hive-Swarm (Stamina 24 · Armour 2)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-air-wasp.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Needle-Wing Hive-Swarm</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Canyon Cliffs &amp; Abandoned Outpost Towers</td><td><b>24</b></td><td><b>2</b></td><td>Athletics 3 (Flight), Melee 2, Recon 2</td></tr></table><p>Buzzing emerald-metallic cloud of fist-sized aerial insectoids notorious for colonizing abandoned relay towers and ambushing salvage crews.</p><h>Actions &amp; Natural Traits</h><list><li><b>Piercing Swarm Cloud.</b> Attacks all targets in a 4 m zone: Melee +4 (2d6 piercing; ignores soft cover, Armour applies normally).</li><li><b>Swarm Body.</b> Takes half damage from single-target pistols/rifles; takes double damage from grenades, plasma splash, or flamers!</li><li><b>Metallic Carapace.</b> Nests inside radar dishes and cooling vents, chewing through soft wiring.</li></list><linklist><link class="npc" recordname="npc.needlewinghiveswarm@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Needle-Wing Hive-Swarm</link><link class="imagewindow" recordname="image.needlewinghiveswarm@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Needle-Wing Hive-Swarm</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0031>
+			<p0032>
+				<name type="string">Thermals-Crest Canopy Wyvern</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Thermals-Crest Canopy Wyvern (Stamina 44 · Armour 6)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Thermals-Crest Canopy Wyvern (Stamina 44 · Armour 6)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-air-drake.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Thermals-Crest Canopy Wyvern</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Lush Garden Worlds &amp; Waterfall Plateaus</td><td><b>44</b></td><td><b>6</b></td><td>Athletics 3 (Flight), Melee 3, Recon 3</td></tr></table><p>Bronze-and-jade winged apex reptile boasting a dramatic fanned acoustic head-crest whose echoing shrieks shake canopy waterfalls.</p><h>Actions &amp; Natural Traits</h><list><li><b>Apex Jaws &amp; Talons.</b> Melee +5 (3d6+3 slashing/piercing, AP 1).</li><li><b>Sonic Crest Screech (Recharge 5+).</b> 15 m cone: 2d6 sonic damage + Grit (8+) or staggered (-2 DM next turn).</li><li><b>Sky Sovereign.</b> Flies 28 m/round; commands an entire valley hunting territory.</li><li><b>Trophy Apex.</b> Often encountered guarding cliffside Orris Dial-Gates or pristine Crystal Banyan groves.</li></list><linklist><link class="npc" recordname="npc.thermalscrestcanopywyvern@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Thermals-Crest Canopy Wyvern</link><link class="imagewindow" recordname="image.thermalscrestcanopywyvern@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Thermals-Crest Canopy Wyvern</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0032>
+			<p0033>
+				<name type="string">Nebula Star-Grazer</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Nebula Star-Grazer (Stamina 90 · Armour 12)</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Nebula Star-Grazer (Stamina 90 · Armour 12)</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/xenobiology/fna-air-voidwhale.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><h>Nebula Star-Grazer</h><table><tr decoration="underline"><td><b>Habitat</b></td><td><b>Stamina</b></td><td><b>Armour</b></td><td><b>Skills</b></td></tr><tr><td>Planetary Ice Rings &amp; Solar Coronae (Vacuum!)</td><td><b>90</b></td><td><b>12</b></td><td>Astrogation 3, Athletics 3 (Zero-G), Recon 3</td></tr></table><p>Legendary 60-metre dark-sapphire vacuum leviathan swimming gracefully through golden planetary rings with luminous plasma-siphon fins trailing stardust.</p><h>Actions &amp; Natural Traits</h><list><li><b>Plasma-Siphon Wake.</b> Space Scale: Deals 3D ion wash to any small craft within Close range (no hull damage, adds +2 SSD Heat!).</li><li><b>Gravity-Sing Call.</b> Broadcasts haunting low-frequency radio harmonics across an entire star system.</li><li><b>True Vacuum Lifeform.</b> Swims silently through hard vacuum via magnetic solar-wind sails; feeds on ionized ring-ice and coronal plasma.</li><li><b>Starfarer's Omen.</b> Accord law strictly protects Star-Grazers (50,000 cr fine for harming one); crews who track a migrating pod gain +2 DM to discover hidden mineral-rich ice rings!</li></list><linklist><link class="npc" recordname="npc.nebulastargrazer@Apeira Astra Xenobiology Flora & Fauna"><b>Creature Stat Block: </b>Nebula Star-Grazer</link><link class="imagewindow" recordname="image.nebulastargrazer@Apeira Astra Xenobiology Flora & Fauna"><b>Show to Players: </b>Nebula Star-Grazer</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0033>
+			<p0034>
+				<name type="string">Foraging &amp; Biome Encounter Tables</name>
+				<text type="formattedtext"><p>Four rollable <b>2d6 xenobiology tables</b> for foraging alien herbs, populating overland surveys, running underwater dives, and staging dramatic sky and ring-field encounters!</p><linklist><link class="table" recordname="tables.frontierfloraforagingfinds@Apeira Astra Xenobiology Flora & Fauna"><b>Rollable Table: </b>Frontier Flora Foraging Finds</link><link class="table" recordname="tables.landbiomewildlifeencounters@Apeira Astra Xenobiology Flora & Fauna"><b>Rollable Table: </b>Land Biome Wildlife Encounters</link><link class="table" recordname="tables.oceaniceseaencounters@Apeira Astra Xenobiology Flora & Fauna"><b>Rollable Table: </b>Ocean &amp; Ice-Sea Encounters</link><link class="table" recordname="tables.skycloudseadeepvoidencounters@Apeira Astra Xenobiology Flora & Fauna"><b>Rollable Table: </b>Sky, Cloud-Sea &amp; Deep-Void Encounters</link></linklist></text>
+			</p0034>
+			<p0035>
+				<name type="string">Credits &amp; Original Work</name>
+				<text type="formattedtext"><p><b>Apeira Astra: Xenobiology — Flora &amp; Fauna of the Reach</b></p><p><i>An Original Alien Ecology, Botany &amp; Bestiary Supplement for Apeira Astra on Maelstrom VTT</i></p><list><li><b>Created &amp; Written by:</b> The Kraken</li><li><b>Rules System:</b> Apeira Astra (2d6 + Skill + Characteristic Modifier, Effect engine)</li><li><b>Artwork:</b> 33 bespoke xenobiology field-guide illustrations and 18 circular creature tokens rendered locally for Maelstrom VTT.</li></list><p>All flora, fauna, ecosystems, and text in this supplement are original works created for the <i>Apeira Astra</i> universe in Maelstrom VTT.</p></text>
+			</p0035>
+		</refmanualdata>
+	</reference>
+</root>

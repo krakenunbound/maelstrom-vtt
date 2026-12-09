@@ -19,11 +19,13 @@ const ITEM = [
   ["Adventuring Gear", /\b(gear|equipment|adventuring|containers?|light sources?|supplies)\b/i],
 ];
 const CREATURE = [
-  ["Traps & Hazards", /\b(traps?|hazards?)\b/i],
+  ["Monstrosities", /\b(monstrous humanoids?|monstrosit(y|ies)|magical beasts?|monsters?|lycanthropes?|shapechangers?)\b/i],
   ["Humanoids", /\b(humanoids?|human|demi-?human|elf|dwarf|halfling|gnome|orc|goblin)\b/i],
   ["Undead", /\bundead\b/i],
   ["Dragons", /\bdragons?\b/i],
-  ["Fiends", /\b(fiends?|demons?|devils?|daemons?|tanar'?ri|baatezu|outsider)\b/i],
+  ["Celestials", /\b(celestials?|angels?|archons?|azatas?|agathions?|aasimar)\b/i],
+  ["Fiends", /\b(fiends?|demons?|devils?|daemons?|tanar'?ri|baatezu|qlippoth|rakshasa|tiefling)\b/i],
+  ["Outsiders", /\boutsiders?\b/i],
   ["Giants", /\bgiants?\b/i],
   ["Beasts & Animals", /\b(beasts?|animals?|dinosaurs?|reptiles?|mammals?|birds?|fish|swarm)\b/i],
   ["Insects & Vermin", /\b(insects?|bugs?|vermin|spiders?|arachnids?)\b/i],
@@ -31,10 +33,9 @@ const CREATURE = [
   ["Constructs", /\b(constructs?|golems?)\b/i],
   ["Elementals", /\belementals?\b/i],
   ["Fey", /\b(fey|faerie|fairy)\b/i],
-  ["Celestials", /\bcelestials?\b/i],
   ["Oozes", /\b(oozes?|slimes?|jellies)\b/i],
   ["Plants & Fungi", /\b(plants?|fungus|fungi)\b/i],
-  ["Monstrosities", /\b(monstrosit(y|ies)|magical beasts?|monsters?|lycanthropes?|shapechangers?)\b/i],
+  ["Traps & Hazards", /\b(traps?|hazards?)\b/i],
 ];
 const IMAGE = [
   // A map by the word map only ("Dungeon Master Guide" is a book, not a map).
@@ -74,7 +75,8 @@ export function categoryOf(record) {
       // "Medium Humanoid (Human)": the creature type without its size.
       const plain = kind.replace(/^(fine|diminutive|tiny|small|medium|large|huge|gargantuan|colossal)\s+/i, "");
       const category = first(CREATURE, plain, record.name) || (plain ? "Other Creatures" : "Creatures");
-      const sub = /\(([^)]+)\)/.exec(plain)?.[1] ?? (plain.split(/[,;]/)[1] ?? "");
+      const rawSub = category === "Traps & Hazards" ? "" : (/\(([^)]+)\)/.exec(plain)?.[1] ?? (plain.split(/[,;]/)[1] ?? ""));
+      const sub = /perception\s*dc|disable\s*device/i.test(rawSub) ? "" : rawSub;
       return { category, sub: tidy(sub) };
     }
     case "spell":

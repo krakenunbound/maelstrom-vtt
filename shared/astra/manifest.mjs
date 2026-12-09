@@ -20,8 +20,12 @@ const sheet = {
   className: "sheet-5e sheet-astra",
   header: {
     identity: [
+      { path: "people", label: "Race", hook: "race", when: { has: "people" } },
+      { path: "homeworld", label: "Homeworld", when: { has: "homeworld" } },
       { path: "origin", label: "Origin" },
       { path: "paths", label: "Paths", hook: "paths", show: "{paths|join: / }" },
+      { path: "rank", label: "Rank", when: { has: "rank" } },
+      { path: "shipShares", label: "Ship Shares", when: { has: "shipShares" } },
     ],
   },
   top: [
@@ -170,8 +174,8 @@ export default {
   // What the sheet (and kraken_character_edit) may change: the host's whitelist (electron/astra.cjs). A skill dropped
   // stays the host's own.
   edit: {
-    text: ["playername", "notes", "appearance", "origin", "homeworld", "contacts", "ship"],
-    number: ["characteristics.(brawn|reflex|grit|intellect|training|presence).score", "skills.%.level", "hp.wounds", "exp", "ac.misc", "initiative.misc", "coins.*.amount", "inventorylist.*.(count|carried)"],
+    text: ["playername", "notes", "appearance", "origin", "people", "homeworld", "rank", "contacts", "ship"],
+    number: ["characteristics.(brawn|reflex|grit|intellect|training|presence).score", "skills.%.level", "hp.wounds", "exp", "ac.misc", "initiative.misc", "age", "shipShares", "coins.*.amount", "inventorylist.*.(count|carried)"],
     remove: ["inventorylist"],
   },
 };

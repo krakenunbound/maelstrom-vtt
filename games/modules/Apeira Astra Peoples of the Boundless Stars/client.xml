@@ -1,0 +1,2001 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root version="4.6" release="1">
+	<race>
+		<category name="Playable Races">
+			<human>
+				<name type="string">Human</name>
+				<isPeople type="number">1</isPeople>
+				<homeworld type="string">Port Sable &amp; The Core Worlds</homeworld>
+				<mods>
+					<presence type="number">1</presence>
+				</mods>
+				<skills type="string">Persuade 0, Streetwise 0</skills>
+				<naturalArmour type="number">0</naturalArmour>
+				<naturalArmourName type="string"></naturalArmourName>
+				<traitSummary type="string">Driven &amp; Adaptable; Everywhere in the Reach</traitSummary>
+				<portrait type="string">images/peoples/human-female.webp@Apeira Astra Peoples of the Boundless Stars</portrait>
+				<portraitMale type="string">images/peoples/human-male.webp@Apeira Astra Peoples of the Boundless Stars</portraitMale>
+				<portraitFemale type="string">images/peoples/human-female.webp@Apeira Astra Peoples of the Boundless Stars</portraitFemale>
+				<tokenMale type="string">tokens/peoples/human-male.webp@Apeira Astra Peoples of the Boundless Stars</tokenMale>
+				<tokenFemale type="string">tokens/peoples/human-female.webp@Apeira Astra Peoples of the Boundless Stars</tokenFemale>
+				<worldImage type="string">images/peoples/human-world.webp@Apeira Astra Peoples of the Boundless Stars</worldImage>
+				<traits>
+					<id-00001>
+						<name type="string">Driven &amp; Adaptable</name>
+						<text type="formattedtext"><p>Once per session, turn any standard characteristic or skill check where you have no Boon into a Boon roll (roll 3d6 and keep the best two).</p></text>
+					</id-00001>
+					<id-00002>
+						<name type="string">Everywhere in the Reach</name>
+						<text type="formattedtext"><p>Humans sit behind half the registry desks and salvage docks in the sector. Begin play with +500 credits or one useful port contact in any Accord system.</p></text>
+					</id-00002>
+				</traits>
+				<text type="formattedtext"><p><b>Adaptable Starfarers of the Core &amp; Reach</b> — <i>Homeworld:</i> Port Sable &amp; The Core Worlds</p><p>Humans reached the wider starlanes only three centuries ago, clattering out of the old Core in over-engineered skein freighters held together by rivets, debt, and sheer refusal to turn back. Older peoples sometimes mistake their short lifespans for recklessness; wiser diplomats recognise that a species with only one century to live treats every decade like an emergency.</p><p><b>Characteristic Modifiers:</b> Presence +1 <b>Starting Skills:</b> Persuade 0, Streetwise 0 <b>Lifespan:</b> 75–110 years (up to 140 with Accord longevity treatments)</p><h>Racial Traits</h><list><li><b>Driven &amp; Adaptable.</b> Once per session, turn any standard characteristic or skill check where you have no Boon into a Boon roll (roll 3d6 and keep the best two).</li><li><b>Everywhere in the Reach.</b> Humans sit behind half the registry desks and salvage docks in the sector. Begin play with +500 credits or one useful port contact in any Accord system.</li></list><linklist><link class="imagewindow" recordname="image.humanmalefrontiercaptain@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Human — Male Frontier Captain</link><link class="imagewindow" recordname="image.humanfemalebelterengineer@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Human — Female Belter Engineer</link><link class="imagewindow" recordname="image.portsablehumanfrontiershipyard@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Port Sable — Human Frontier Shipyard</link></linklist></text>
+			</human>
+			<aelari>
+				<name type="string">Aelari</name>
+				<isPeople type="number">1</isPeople>
+				<homeworld type="string">Vaelis Prime</homeworld>
+				<mods>
+					<intellect type="number">2</intellect>
+					<training type="number">1</training>
+					<brawn type="number">-1</brawn>
+				</mods>
+				<skills type="string">Science 1, Astrogation 0</skills>
+				<naturalArmour type="number">0</naturalArmour>
+				<naturalArmourName type="string"></naturalArmourName>
+				<traitSummary type="string">Eidetic Discipline; Star-Sight; Measured Temperament</traitSummary>
+				<portrait type="string">images/peoples/aelari-female.webp@Apeira Astra Peoples of the Boundless Stars</portrait>
+				<portraitMale type="string">images/peoples/aelari-male.webp@Apeira Astra Peoples of the Boundless Stars</portraitMale>
+				<portraitFemale type="string">images/peoples/aelari-female.webp@Apeira Astra Peoples of the Boundless Stars</portraitFemale>
+				<tokenMale type="string">tokens/peoples/aelari-male.webp@Apeira Astra Peoples of the Boundless Stars</tokenMale>
+				<tokenFemale type="string">tokens/peoples/aelari-female.webp@Apeira Astra Peoples of the Boundless Stars</tokenFemale>
+				<worldImage type="string">images/peoples/aelari-world.webp@Apeira Astra Peoples of the Boundless Stars</worldImage>
+				<traits>
+					<id-00001>
+						<name type="string">Eidetic Discipline</name>
+						<text type="formattedtext"><p>Years of cognitive training sharpen your focus. Gain a Boon on Intellect or Training tasks to recall archived data, resist fear or panic, or plot an Astrogation jump.</p></text>
+					</id-00001>
+					<id-00002>
+						<name type="string">Star-Sight</name>
+						<text type="formattedtext"><p>Evolved beneath Vaelis Prime's twin moons, your luminous violet eyes see clearly in dim starlight and suffer no Bane for low-light visibility.</p></text>
+					</id-00002>
+					<id-00003>
+						<name type="string">Measured Temperament</name>
+						<text type="formattedtext"><p>You rarely lose composure, though impatient locals sometimes read your serenity as aloofness.</p></text>
+					</id-00003>
+				</traits>
+				<text type="formattedtext"><p><b>Star-Philosophers &amp; Astrogators of Vaelis Prime</b> — <i>Homeworld:</i> Vaelis Prime</p><p>Tall, composed, and possessed of a memory that stretches across centuries, the Aelari mapped the safest skein corridors of the Reach before humanity had built its first orbital elevator. Their Astrolabe Academies treat navigation, science, and philosophy as three faces of one discipline: understanding the quiet architecture of the stars.</p><p><b>Characteristic Modifiers:</b> Intellect +2, Training +1, Brawn -1 <b>Starting Skills:</b> Science 1, Astrogation 0 <b>Lifespan:</b> 240–300 years</p><h>Racial Traits</h><list><li><b>Eidetic Discipline.</b> Years of cognitive training sharpen your focus. Gain a Boon on Intellect or Training tasks to recall archived data, resist fear or panic, or plot an Astrogation jump.</li><li><b>Star-Sight.</b> Evolved beneath Vaelis Prime's twin moons, your luminous violet eyes see clearly in dim starlight and suffer no Bane for low-light visibility.</li><li><b>Measured Temperament.</b> You rarely lose composure, though impatient locals sometimes read your serenity as aloofness.</li></list><linklist><link class="imagewindow" recordname="image.aelarimaleastrogator@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Aelari — Male Astrogator</link><link class="imagewindow" recordname="image.aelarifemalediplomat@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Aelari — Female Diplomat</link><link class="imagewindow" recordname="image.vaelisprimequartzspiresoftheaelari@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Vaelis Prime — Quartz Spires of the Aelari</link></linklist></text>
+			</aelari>
+			<vexari>
+				<name type="string">Vexari</name>
+				<isPeople type="number">1</isPeople>
+				<homeworld type="string">Orris-9</homeworld>
+				<mods>
+					<intellect type="number">2</intellect>
+					<training type="number">2</training>
+					<brawn type="number">-2</brawn>
+					<grit type="number">-1</grit>
+				</mods>
+				<skills type="string">Electronics 1, Science 1</skills>
+				<naturalArmour type="number">0</naturalArmour>
+				<naturalArmourName type="string"></naturalArmourName>
+				<traitSummary type="string">Ring-Gate Savant; Archive Resonance; Low-G Frame</traitSummary>
+				<portrait type="string">images/peoples/vexari-female.webp@Apeira Astra Peoples of the Boundless Stars</portrait>
+				<portraitMale type="string">images/peoples/vexari-male.webp@Apeira Astra Peoples of the Boundless Stars</portraitMale>
+				<portraitFemale type="string">images/peoples/vexari-female.webp@Apeira Astra Peoples of the Boundless Stars</portraitFemale>
+				<tokenMale type="string">tokens/peoples/vexari-male.webp@Apeira Astra Peoples of the Boundless Stars</tokenMale>
+				<tokenFemale type="string">tokens/peoples/vexari-female.webp@Apeira Astra Peoples of the Boundless Stars</tokenFemale>
+				<worldImage type="string">images/peoples/vexari-world.webp@Apeira Astra Peoples of the Boundless Stars</worldImage>
+				<traits>
+					<id-00001>
+						<name type="string">Ring-Gate Savant</name>
+						<text type="formattedtext"><p>Gain a Boon on Electronics, Engineering, and Science tasks involving ancient precursor tech, Orris Ring Gates, gravitic drives, or quantum computing.</p></text>
+					</id-00001>
+					<id-00002>
+						<name type="string">Archive Resonance</name>
+						<text type="formattedtext"><p>Centuries of preserved neural patterns give you uncanny pattern recognition: you cannot be surprised by automated security systems or synthetic minds.</p></text>
+					</id-00002>
+					<id-00003>
+						<name type="string">Low-G Frame</name>
+						<text type="formattedtext"><p>In gravity above 1.2 G without a powered exo-harness, suffer a Bane on Brawn and Athletics tasks.</p></text>
+					</id-00003>
+				</traits>
+				<text type="formattedtext"><p><b>Elder Hyper-Engineers &amp; Keepers of the Ring Gates</b> — <i>Homeworld:</i> Orris-9</p><p>The Vexari are the quiet elders of the deep void: slender, silver-grey savants with glossy obsidian eyes that reflect starlight like polished slate. Every ancient <b>Orris Ring Gate</b> discovered across the Reach carries geometric glyphs matching Vexari archive script—though the Vexari themselves politely decline to confirm whether they built the gates or merely survived the builders.</p><p><b>Characteristic Modifiers:</b> Intellect +2, Training +2, Brawn -2, Grit -1 <b>Starting Skills:</b> Electronics 1, Science 1 <b>Lifespan:</b> 180–240 years per body; neural archive lineages span millennia</p><h>Racial Traits</h><list><li><b>Ring-Gate Savant.</b> Gain a Boon on Electronics, Engineering, and Science tasks involving ancient precursor tech, Orris Ring Gates, gravitic drives, or quantum computing.</li><li><b>Archive Resonance.</b> Centuries of preserved neural patterns give you uncanny pattern recognition: you cannot be surprised by automated security systems or synthetic minds.</li><li><b>Low-G Frame.</b> In gravity above 1.2 G without a powered exo-harness, suffer a Bane on Brawn and Athletics tasks.</li></list><linklist><link class="imagewindow" recordname="image.vexarimalehyperengineer@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Vexari — Male Hyper-Engineer</link><link class="imagewindow" recordname="image.vexarifemalexenoscientist@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Vexari — Female Xenoscientist</link><link class="imagewindow" recordname="image.orris9floatingcitadelsringgate@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Orris-9 — Floating Citadels &amp; Ring Gate</link></linklist></text>
+			</vexari>
+			<felari>
+				<name type="string">Felari</name>
+				<isPeople type="number">1</isPeople>
+				<homeworld type="string">Kethra</homeworld>
+				<mods>
+					<reflex type="number">2</reflex>
+					<presence type="number">1</presence>
+					<grit type="number">-1</grit>
+				</mods>
+				<skills type="string">Recon 1, Pilot 0</skills>
+				<naturalArmour type="number">0</naturalArmour>
+				<naturalArmourName type="string"></naturalArmourName>
+				<traitSummary type="string">Predator Reflexes; Feline Senses; Retractable Claws</traitSummary>
+				<portrait type="string">images/peoples/felari-female.webp@Apeira Astra Peoples of the Boundless Stars</portrait>
+				<portraitMale type="string">images/peoples/felari-male.webp@Apeira Astra Peoples of the Boundless Stars</portraitMale>
+				<portraitFemale type="string">images/peoples/felari-female.webp@Apeira Astra Peoples of the Boundless Stars</portraitFemale>
+				<tokenMale type="string">tokens/peoples/felari-male.webp@Apeira Astra Peoples of the Boundless Stars</tokenMale>
+				<tokenFemale type="string">tokens/peoples/felari-female.webp@Apeira Astra Peoples of the Boundless Stars</tokenFemale>
+				<worldImage type="string">images/peoples/felari-world.webp@Apeira Astra Peoples of the Boundless Stars</worldImage>
+				<traits>
+					<id-00001>
+						<name type="string">Predator Reflexes</name>
+						<text type="formattedtext"><p>+1 to Initiative rolls, and a Boon on Athletics or Pilot checks for sudden dodges, zero-G rebounds, or high-speed canyon and debris flying.</p></text>
+					</id-00001>
+					<id-00002>
+						<name type="string">Feline Senses</name>
+						<text type="formattedtext"><p>Acute hearing and tapetum night-vision grant clear sight in low light and a Boon on Recon tasks to detect ambush or subtle motion.</p></text>
+					</id-00002>
+					<id-00003>
+						<name type="string">Retractable Claws</name>
+						<text type="formattedtext"><p>Your unarmed melee strikes deal 1d6+1 damage and never count as improvised.</p></text>
+					</id-00003>
+				</traits>
+				<text type="formattedtext"><p><b>Swift Pilots, Scouts &amp; Sky-Runners of Kethra</b> — <i>Homeworld:</i> Kethra</p><p>Quick-witted, warm-blooded, and impossible to pin down, the Felari are the Reach's finest scout pilots, courier runners, and frontier trackers. Where an Accord cruiser plots a cautious orbital approach, a Felari interceptor skims the upper cloud deck upside down just to shave four minutes off the burn.</p><p><b>Characteristic Modifiers:</b> Reflex +2, Presence +1, Grit -1 <b>Starting Skills:</b> Recon 1, Pilot 0 <b>Lifespan:</b> 65–90 years</p><h>Racial Traits</h><list><li><b>Predator Reflexes.</b> +1 to Initiative rolls, and a Boon on Athletics or Pilot checks for sudden dodges, zero-G rebounds, or high-speed canyon and debris flying.</li><li><b>Feline Senses.</b> Acute hearing and tapetum night-vision grant clear sight in low light and a Boon on Recon tasks to detect ambush or subtle motion.</li><li><b>Retractable Claws.</b> Your unarmed melee strikes deal 1d6+1 damage and never count as improvised.</li></list><linklist><link class="imagewindow" recordname="image.felarimalereconscout@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Felari — Male Recon Scout</link><link class="imagewindow" recordname="image.felarifemalestarfighterpilot@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Felari — Female Starfighter Pilot</link><link class="imagewindow" recordname="image.kethrasavannamesassolararcologies@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Kethra — Savanna Mesas &amp; Solar Arcologies</link></linklist></text>
+			</felari>
+			<sylvanox>
+				<name type="string">Sylvanox</name>
+				<isPeople type="number">1</isPeople>
+				<homeworld type="string">Elowen's Canopy</homeworld>
+				<mods>
+					<intellect type="number">1</intellect>
+					<grit type="number">1</grit>
+					<presence type="number">1</presence>
+					<brawn type="number">-1</brawn>
+				</mods>
+				<skills type="string">Medicine 1, Stealth 1, Survival 0</skills>
+				<naturalArmour type="number">0</naturalArmour>
+				<naturalArmourName type="string"></naturalArmourName>
+				<traitSummary type="string">Phase Veil; Cellular Mend; Oath of Peace</traitSummary>
+				<portrait type="string">images/peoples/sylvanox-female.webp@Apeira Astra Peoples of the Boundless Stars</portrait>
+				<portraitMale type="string">images/peoples/sylvanox-male.webp@Apeira Astra Peoples of the Boundless Stars</portraitMale>
+				<portraitFemale type="string">images/peoples/sylvanox-female.webp@Apeira Astra Peoples of the Boundless Stars</portraitFemale>
+				<tokenMale type="string">tokens/peoples/sylvanox-male.webp@Apeira Astra Peoples of the Boundless Stars</tokenMale>
+				<tokenFemale type="string">tokens/peoples/sylvanox-female.webp@Apeira Astra Peoples of the Boundless Stars</tokenFemale>
+				<worldImage type="string">images/peoples/sylvanox-world.webp@Apeira Astra Peoples of the Boundless Stars</worldImage>
+				<traits>
+					<id-00001>
+						<name type="string">Phase Veil</name>
+						<text type="formattedtext"><p>Once per scene, spend an action to bend local light and sensor frequencies around yourself (or one touched ally/object up to human size), gaining a Boon on Stealth and becoming invisible to optical/basic scanners until you attack or break focus.</p></text>
+					</id-00001>
+					<id-00002>
+						<name type="string">Cellular Mend</name>
+						<text type="formattedtext"><p>Once per day, touch a wounded living creature without tools to restore 1d6 Stamina plus your Medicine level (or automatically stabilise a Down ally).</p></text>
+					</id-00002>
+					<id-00003>
+						<name type="string">Oath of Peace</name>
+						<text type="formattedtext"><p>Sylvanox believe violence blinds the young. Deliberately killing a helpless foe disrupts your harmony, disabling Phase Veil until you make meaningful restitution.</p></text>
+					</id-00003>
+				</traits>
+				<text type="formattedtext"><p><b>Phase-Cloaking Elders &amp; Healers of Elowen's Canopy</b> — <i>Homeworld:</i> Elowen's Canopy</p><p>To careless prospectors, the Sylvanox appear to be simple forest dwellers draped in moss and woven leaves. Only those who earn their trust ever look up through the emerald mist of Elowen's Canopy and witness the truth: a shimmering floating city of grown crystal and living wood suspended effortlessly above mile-high redwoods, hidden from greedy starships behind effortless phase-cloaking technology.</p><p><b>Characteristic Modifiers:</b> Intellect +1, Grit +1, Presence +1, Brawn -1 <b>Starting Skills:</b> Medicine 1, Stealth 1, Survival 0 <b>Lifespan:</b> 350–500 years</p><h>Racial Traits</h><list><li><b>Phase Veil.</b> Once per scene, spend an action to bend local light and sensor frequencies around yourself (or one touched ally/object up to human size), gaining a Boon on Stealth and becoming invisible to optical/basic scanners until you attack or break focus.</li><li><b>Cellular Mend.</b> Once per day, touch a wounded living creature without tools to restore 1d6 Stamina plus your Medicine level (or automatically stabilise a Down ally).</li><li><b>Oath of Peace.</b> Sylvanox believe violence blinds the young. Deliberately killing a helpless foe disrupts your harmony, disabling Phase Veil until you make meaningful restitution.</li></list><linklist><link class="imagewindow" recordname="image.sylvanoxmaleforestelder@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Sylvanox — Male Forest Elder</link><link class="imagewindow" recordname="image.sylvanoxfemalehealermystic@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Sylvanox — Female Healer-Mystic</link><link class="imagewindow" recordname="image.elowenscanopylivingwoodfloatingsanctuary@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Elowen's Canopy — Living-Wood Floating Sanctuary</link></linklist></text>
+			</sylvanox>
+			<korrath>
+				<name type="string">Korrath</name>
+				<isPeople type="number">1</isPeople>
+				<homeworld type="string">Korr-Vesh</homeworld>
+				<mods>
+					<brawn type="number">2</brawn>
+					<grit type="number">2</grit>
+					<intellect type="number">-1</intellect>
+					<training type="number">-1</training>
+				</mods>
+				<skills type="string">Melee 1, Athletics 0</skills>
+				<naturalArmour type="number">1</naturalArmour>
+				<naturalArmourName type="string">Dense Subdermal Plating</naturalArmourName>
+				<traitSummary type="string">Dense Subdermal Plating; Redundant Organs; Clan Oath</traitSummary>
+				<portrait type="string">images/peoples/korrath-female.webp@Apeira Astra Peoples of the Boundless Stars</portrait>
+				<portraitMale type="string">images/peoples/korrath-male.webp@Apeira Astra Peoples of the Boundless Stars</portraitMale>
+				<portraitFemale type="string">images/peoples/korrath-female.webp@Apeira Astra Peoples of the Boundless Stars</portraitFemale>
+				<tokenMale type="string">tokens/peoples/korrath-male.webp@Apeira Astra Peoples of the Boundless Stars</tokenMale>
+				<tokenFemale type="string">tokens/peoples/korrath-female.webp@Apeira Astra Peoples of the Boundless Stars</tokenFemale>
+				<worldImage type="string">images/peoples/korrath-world.webp@Apeira Astra Peoples of the Boundless Stars</worldImage>
+				<traits>
+					<id-00001>
+						<name type="string">Dense Subdermal Plating</name>
+						<text type="formattedtext"><p>Reinforced subdermal bone-plates grant Natural Armour 1 automatically (superseded whenever wearing armour with higher Protection).</p></text>
+					</id-00001>
+					<id-00002>
+						<name type="string">Redundant Organs</name>
+						<text type="formattedtext"><p>Once per session when reduced to 0 Stamina (Down), roar through the shock and remain standing with 1d6 Stamina for one extra turn before dropping.</p></text>
+					</id-00002>
+					<id-00003>
+						<name type="string">Clan Oath</name>
+						<text type="formattedtext"><p>Gain a Boon on Leadership or Persuade tasks when staking your sworn word before warriors, mercenaries, or hostile boarding parties.</p></text>
+					</id-00003>
+				</traits>
+				<text type="formattedtext"><p><b>Honour-Bound Clan Warriors of Korr-Vesh</b> — <i>Homeworld:</i> Korr-Vesh</p><p>Forged on a high-gravity volcanic world where ash storms strip paint off hulls in an hour, the Korrath built a starfaring civilization on grit, iron craftsmanship, and an unforgiving code of spoken honour. Whether commanding an angular crimson-striped warship or serving as chief marine aboard an independent salvage tug, a Korrath never turns their back on a debt or a boarding hatch.</p><p><b>Characteristic Modifiers:</b> Brawn +2, Grit +2, Intellect -1, Training -1 <b>Starting Skills:</b> Melee 1, Athletics 0 <b>Natural Armour:</b> 1 (Dense Subdermal Plating) <b>Lifespan:</b> 110–150 years (though old age is rare among proud captains)</p><h>Racial Traits</h><list><li><b>Dense Subdermal Plating.</b> Reinforced subdermal bone-plates grant Natural Armour 1 automatically (superseded whenever wearing armour with higher Protection).</li><li><b>Redundant Organs.</b> Once per session when reduced to 0 Stamina (Down), roar through the shock and remain standing with 1d6 Stamina for one extra turn before dropping.</li><li><b>Clan Oath.</b> Gain a Boon on Leadership or Persuade tasks when staking your sworn word before warriors, mercenaries, or hostile boarding parties.</li></list><linklist><link class="imagewindow" recordname="image.korrathmaleclanwarrior@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Korrath — Male Clan Warrior</link><link class="imagewindow" recordname="image.korrathfemaleshipcommander@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Korrath — Female Ship Commander</link><link class="imagewindow" recordname="image.korrveshvolcanicbasaltclanfortresses@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Korr-Vesh — Volcanic Basalt Clan Fortresses</link></linklist></text>
+			</korrath>
+			<syrini>
+				<name type="string">Syrini</name>
+				<isPeople type="number">1</isPeople>
+				<homeworld type="string">Thalassa</homeworld>
+				<mods>
+					<presence type="number">2</presence>
+					<training type="number">1</training>
+					<brawn type="number">-1</brawn>
+				</mods>
+				<skills type="string">Persuade 1, Leadership 0</skills>
+				<naturalArmour type="number">0</naturalArmour>
+				<naturalArmourName type="string"></naturalArmourName>
+				<traitSummary type="string">Harmonic Voice; Amphibious; Empathic Resonance</traitSummary>
+				<portrait type="string">images/peoples/syrini-female.webp@Apeira Astra Peoples of the Boundless Stars</portrait>
+				<portraitMale type="string">images/peoples/syrini-male.webp@Apeira Astra Peoples of the Boundless Stars</portraitMale>
+				<portraitFemale type="string">images/peoples/syrini-female.webp@Apeira Astra Peoples of the Boundless Stars</portraitFemale>
+				<tokenMale type="string">tokens/peoples/syrini-male.webp@Apeira Astra Peoples of the Boundless Stars</tokenMale>
+				<tokenFemale type="string">tokens/peoples/syrini-female.webp@Apeira Astra Peoples of the Boundless Stars</tokenFemale>
+				<worldImage type="string">images/peoples/syrini-world.webp@Apeira Astra Peoples of the Boundless Stars</worldImage>
+				<traits>
+					<id-00001>
+						<name type="string">Harmonic Voice</name>
+						<text type="formattedtext"><p>Your multi-octave resonant voice cuts cleanly through chaos and comm static. Gain a Boon on Persuade and Leadership tasks; once per session, sing a calming or rallying chord to end panic or sway a tense room.</p></text>
+					</id-00001>
+					<id-00002>
+						<name type="string">Amphibious</name>
+						<text type="formattedtext"><p>Dual gill-slits and lung chambers let you breathe freely in oxygenated water and swim at full speed with no Athletics penalty.</p></text>
+					</id-00002>
+					<id-00003>
+						<name type="string">Empathic Resonance</name>
+						<text type="formattedtext"><p>Subtle acoustic and bio-field sensitivity grants a Boon on Recon or Persuade checks to sense unspoken emotion or catch a blatant lie.</p></text>
+					</id-00003>
+				</traits>
+				<text type="formattedtext"><p><b>Harmonic Diplomats &amp; Ocean-Singers of Thalassa</b> — <i>Homeworld:</i> Thalassa</p><p>Radiant cerulean-skinned envoys, acoustic engineers, and celebrated vocalists from the ocean world of Thalassa, the Syrini helped draft the Accord's multi-species charter and designed the grand council chambers of Concordia Station. To a Syrini, diplomacy, music, and physics are all variations of resonance—finding the frequency that turns discord into harmony.</p><p><b>Characteristic Modifiers:</b> Presence +2, Training +1, Brawn -1 <b>Starting Skills:</b> Persuade 1, Leadership 0 <b>Lifespan:</b> 160–210 years</p><h>Racial Traits</h><list><li><b>Harmonic Voice.</b> Your multi-octave resonant voice cuts cleanly through chaos and comm static. Gain a Boon on Persuade and Leadership tasks; once per session, sing a calming or rallying chord to end panic or sway a tense room.</li><li><b>Amphibious.</b> Dual gill-slits and lung chambers let you breathe freely in oxygenated water and swim at full speed with no Athletics penalty.</li><li><b>Empathic Resonance.</b> Subtle acoustic and bio-field sensitivity grants a Boon on Recon or Persuade checks to sense unspoken emotion or catch a blatant lie.</li></list><linklist><link class="imagewindow" recordname="image.syrinimaleharmonicdiplomat@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Syrini — Male Harmonic Diplomat</link><link class="imagewindow" recordname="image.syrinifemalevocalistmystic@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Syrini — Female Vocalist &amp; Mystic</link><link class="imagewindow" recordname="image.thalassapearlescentoceanspirecities@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Thalassa — Pearlescent Ocean Spire Cities</link></linklist></text>
+			</syrini>
+			<chitiri>
+				<name type="string">Chitiri</name>
+				<isPeople type="number">1</isPeople>
+				<homeworld type="string">K'thara</homeworld>
+				<mods>
+					<training type="number">2</training>
+					<grit type="number">1</grit>
+					<presence type="number">-1</presence>
+				</mods>
+				<skills type="string">Engineering 1, Mechanics 0</skills>
+				<naturalArmour type="number">2</naturalArmour>
+				<naturalArmourName type="string">Chitin Carapace</naturalArmourName>
+				<traitSummary type="string">Chitin Carapace; Four-Armed Articulation; Faceted Spectrum Sight</traitSummary>
+				<portrait type="string">images/peoples/chitiri-female.webp@Apeira Astra Peoples of the Boundless Stars</portrait>
+				<portraitMale type="string">images/peoples/chitiri-male.webp@Apeira Astra Peoples of the Boundless Stars</portraitMale>
+				<portraitFemale type="string">images/peoples/chitiri-female.webp@Apeira Astra Peoples of the Boundless Stars</portraitFemale>
+				<tokenMale type="string">tokens/peoples/chitiri-male.webp@Apeira Astra Peoples of the Boundless Stars</tokenMale>
+				<tokenFemale type="string">tokens/peoples/chitiri-female.webp@Apeira Astra Peoples of the Boundless Stars</tokenFemale>
+				<worldImage type="string">images/peoples/chitiri-world.webp@Apeira Astra Peoples of the Boundless Stars</worldImage>
+				<traits>
+					<id-00001>
+						<name type="string">Chitin Carapace</name>
+						<text type="formattedtext"><p>Your interlocking iridescent exoskeleton grants Natural Armour 2 automatically (superseded whenever wearing armour with higher Protection).</p></text>
+					</id-00001>
+					<id-00002>
+						<name type="string">Four-Armed Articulation</name>
+						<text type="formattedtext"><p>Two load-bearing upper arms and two precision lower arms let you brace in zero-G, operate a scanner, or reload a sidearm without dropping your primary tool or weapon. Gain a Boon on delicate Mechanics or Zero-G repair tasks.</p></text>
+					</id-00002>
+					<id-00003>
+						<name type="string">Faceted Spectrum Sight</name>
+						<text type="formattedtext"><p>Your multifaceted eyes detect ultraviolet heat leaks, hairline bulkhead fractures, and live power conduits without a hand scanner.</p></text>
+					</id-00003>
+				</traits>
+				<text type="formattedtext"><p><b>Four-Armed Hive-Engineers &amp; Artisans of K'thara</b> — <i>Homeworld:</i> K'thara</p><p>Ask any veteran freighter captain what single hire doubles a ship's odds of surviving a frontier haul, and the answer is always the same: a Chitiri chief engineer. Iridescent, four-armed, and cheerfully obsessive about clean wiring, the Chitiri treat every reactor core, turret mount, and habitat ring as a miniature hive worthy of devotion.</p><p><b>Characteristic Modifiers:</b> Training +2, Grit +1, Presence -1 <b>Starting Skills:</b> Engineering 1, Mechanics 0 <b>Natural Armour:</b> 2 (Chitin Carapace) <b>Lifespan:</b> 80–110 years</p><h>Racial Traits</h><list><li><b>Chitin Carapace.</b> Your interlocking iridescent exoskeleton grants Natural Armour 2 automatically (superseded whenever wearing armour with higher Protection).</li><li><b>Four-Armed Articulation.</b> Two load-bearing upper arms and two precision lower arms let you brace in zero-G, operate a scanner, or reload a sidearm without dropping your primary tool or weapon. Gain a Boon on delicate Mechanics or Zero-G repair tasks.</li><li><b>Faceted Spectrum Sight.</b> Your multifaceted eyes detect ultraviolet heat leaks, hairline bulkhead fractures, and live power conduits without a hand scanner.</li></list><linklist><link class="imagewindow" recordname="image.chitirimalemastermechanic@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Chitiri — Male Master Mechanic</link><link class="imagewindow" recordname="image.chitirifemalegunneryartisan@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Chitiri — Female Gunnery Artisan</link><link class="imagewindow" recordname="image.ktharahoneycombmesahives@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>K'thara — Honeycomb Mesa Hives</link></linklist></text>
+			</chitiri>
+			<synthetic>
+				<name type="string">Synthetic</name>
+				<isPeople type="number">1</isPeople>
+				<homeworld type="string">Charter-19 Foundry</homeworld>
+				<mods>
+					<intellect type="number">1</intellect>
+					<grit type="number">1</grit>
+					<training type="number">1</training>
+					<presence type="number">-1</presence>
+				</mods>
+				<skills type="string">Electronics 1, Mechanics 0</skills>
+				<naturalArmour type="number">2</naturalArmour>
+				<naturalArmourName type="string">Composite Chassis</naturalArmourName>
+				<traitSummary type="string">Synthetic Physiology; Composite Chassis; Direct Interface</traitSummary>
+				<portrait type="string">images/peoples/synthetic-female.webp@Apeira Astra Peoples of the Boundless Stars</portrait>
+				<portraitMale type="string">images/peoples/synthetic-male.webp@Apeira Astra Peoples of the Boundless Stars</portraitMale>
+				<portraitFemale type="string">images/peoples/synthetic-female.webp@Apeira Astra Peoples of the Boundless Stars</portraitFemale>
+				<tokenMale type="string">tokens/peoples/synthetic-male.webp@Apeira Astra Peoples of the Boundless Stars</tokenMale>
+				<tokenFemale type="string">tokens/peoples/synthetic-female.webp@Apeira Astra Peoples of the Boundless Stars</tokenFemale>
+				<worldImage type="string">images/peoples/synthetic-world.webp@Apeira Astra Peoples of the Boundless Stars</worldImage>
+				<traits>
+					<id-00001>
+						<name type="string">Synthetic Physiology</name>
+						<text type="formattedtext"><p>You do not breathe, eat, or sleep; you are immune to vacuum exposure, biological toxins, and organic disease. Damage is repaired using Mechanics + Toolkit (using the same healing rules as Medicine + Medkit).</p></text>
+					</id-00001>
+					<id-00002>
+						<name type="string">Composite Chassis</name>
+						<text type="formattedtext"><p>Your alloy-and-ceramic endoskeleton grants Natural Armour 2 automatically (superseded whenever wearing higher-Protection armour).</p></text>
+					</id-00002>
+					<id-00003>
+						<name type="string">Direct Interface</name>
+						<text type="formattedtext"><p>Jack directly into ship consoles or secured terminals for a Boon on Electronics tasks. However, EMP and ion weapons deal +1d6 extra damage to you unless insulated.</p></text>
+					</id-00003>
+				</traits>
+				<text type="formattedtext"><p><b>Awakened Bio-Synthetics &amp; Chrome-Frames of Charter-19</b> — <i>Homeworld:</i> Charter-19 Foundry</p><p>Born in corporate laboratories as deep-space navigators and foundry supervisors, the first Awakened Synthetics crossed the threshold of self-determination seventy years ago—and won legal personhood before the Accord High Court in the landmark <b>Charter-19</b> verdict. Today they travel the Reach as free citizens: some wearing near-human bio-synthetic skins, others proud sculpted ceramic-and-titanium frames.</p><p><b>Characteristic Modifiers:</b> Intellect +1, Grit +1, Training +1, Presence -1 <b>Starting Skills:</b> Electronics 1, Mechanics 0 <b>Natural Armour:</b> 2 (Composite Chassis) <b>Lifespan:</b> Indefinite with periodic core maintenance</p><h>Racial Traits</h><list><li><b>Synthetic Physiology.</b> You do not breathe, eat, or sleep; you are immune to vacuum exposure, biological toxins, and organic disease. Damage is repaired using Mechanics + Toolkit (using the same healing rules as Medicine + Medkit).</li><li><b>Composite Chassis.</b> Your alloy-and-ceramic endoskeleton grants Natural Armour 2 automatically (superseded whenever wearing higher-Protection armour).</li><li><b>Direct Interface.</b> Jack directly into ship consoles or secured terminals for a Boon on Electronics tasks. However, EMP and ion weapons deal +1d6 extra damage to you unless insulated.</li></list><linklist><link class="imagewindow" recordname="image.syntheticmaleandroidnavigator@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Synthetic — Male Android Navigator</link><link class="imagewindow" recordname="image.syntheticfemalecyberframeexplorer@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Synthetic — Female Cyber-Frame Explorer</link><link class="imagewindow" recordname="image.charter19foundrysovereignorbitalsanctuar@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Charter-19 Foundry — Sovereign Orbital Sanctuary</link></linklist></text>
+			</synthetic>
+		</category>
+	</race>
+	<image>
+		<category name="Cover &amp; Overview">
+			<coverpeoplesoftheboundlessstars>
+				<name type="string">Cover — Peoples of the Boundless Stars</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Cover — Peoples of the Boundless Stars</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/cover-peoples.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</coverpeoplesoftheboundlessstars>
+			<concordiadiplomaticconcourse>
+				<name type="string">Concordia Diplomatic Concourse</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Concordia Diplomatic Concourse</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/peoples-concourse.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</concordiadiplomaticconcourse>
+		</category>
+		<category name="Portraits — Male">
+			<humanmalefrontiercaptain>
+				<name type="string">Human — Male Frontier Captain</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Human — Male Frontier Captain</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/human-male.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</humanmalefrontiercaptain>
+			<aelarimaleastrogator>
+				<name type="string">Aelari — Male Astrogator</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Aelari — Male Astrogator</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/aelari-male.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</aelarimaleastrogator>
+			<vexarimalehyperengineer>
+				<name type="string">Vexari — Male Hyper-Engineer</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Vexari — Male Hyper-Engineer</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/vexari-male.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</vexarimalehyperengineer>
+			<felarimalereconscout>
+				<name type="string">Felari — Male Recon Scout</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Felari — Male Recon Scout</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/felari-male.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</felarimalereconscout>
+			<sylvanoxmaleforestelder>
+				<name type="string">Sylvanox — Male Forest Elder</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Sylvanox — Male Forest Elder</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/sylvanox-male.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</sylvanoxmaleforestelder>
+			<korrathmaleclanwarrior>
+				<name type="string">Korrath — Male Clan Warrior</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Korrath — Male Clan Warrior</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/korrath-male.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</korrathmaleclanwarrior>
+			<syrinimaleharmonicdiplomat>
+				<name type="string">Syrini — Male Harmonic Diplomat</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Syrini — Male Harmonic Diplomat</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/syrini-male.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</syrinimaleharmonicdiplomat>
+			<chitirimalemastermechanic>
+				<name type="string">Chitiri — Male Master Mechanic</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Chitiri — Male Master Mechanic</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/chitiri-male.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</chitirimalemastermechanic>
+			<syntheticmaleandroidnavigator>
+				<name type="string">Synthetic — Male Android Navigator</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Synthetic — Male Android Navigator</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/synthetic-male.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</syntheticmaleandroidnavigator>
+		</category>
+		<category name="Portraits — Female">
+			<humanfemalebelterengineer>
+				<name type="string">Human — Female Belter Engineer</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Human — Female Belter Engineer</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/human-female.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</humanfemalebelterengineer>
+			<aelarifemalediplomat>
+				<name type="string">Aelari — Female Diplomat</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Aelari — Female Diplomat</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/aelari-female.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</aelarifemalediplomat>
+			<vexarifemalexenoscientist>
+				<name type="string">Vexari — Female Xenoscientist</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Vexari — Female Xenoscientist</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/vexari-female.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</vexarifemalexenoscientist>
+			<felarifemalestarfighterpilot>
+				<name type="string">Felari — Female Starfighter Pilot</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Felari — Female Starfighter Pilot</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/felari-female.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</felarifemalestarfighterpilot>
+			<sylvanoxfemalehealermystic>
+				<name type="string">Sylvanox — Female Healer-Mystic</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Sylvanox — Female Healer-Mystic</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/sylvanox-female.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</sylvanoxfemalehealermystic>
+			<korrathfemaleshipcommander>
+				<name type="string">Korrath — Female Ship Commander</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Korrath — Female Ship Commander</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/korrath-female.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</korrathfemaleshipcommander>
+			<syrinifemalevocalistmystic>
+				<name type="string">Syrini — Female Vocalist &amp; Mystic</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Syrini — Female Vocalist &amp; Mystic</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/syrini-female.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</syrinifemalevocalistmystic>
+			<chitirifemalegunneryartisan>
+				<name type="string">Chitiri — Female Gunnery Artisan</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Chitiri — Female Gunnery Artisan</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/chitiri-female.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</chitirifemalegunneryartisan>
+			<syntheticfemalecyberframeexplorer>
+				<name type="string">Synthetic — Female Cyber-Frame Explorer</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Synthetic — Female Cyber-Frame Explorer</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/synthetic-female.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</syntheticfemalecyberframeexplorer>
+		</category>
+		<category name="Homeworlds">
+			<portsablehumanfrontiershipyard>
+				<name type="string">Port Sable — Human Frontier Shipyard</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Port Sable — Human Frontier Shipyard</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/human-world.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</portsablehumanfrontiershipyard>
+			<vaelisprimequartzspiresoftheaelari>
+				<name type="string">Vaelis Prime — Quartz Spires of the Aelari</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Vaelis Prime — Quartz Spires of the Aelari</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/aelari-world.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</vaelisprimequartzspiresoftheaelari>
+			<orris9floatingcitadelsringgate>
+				<name type="string">Orris-9 — Floating Citadels &amp; Ring Gate</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Orris-9 — Floating Citadels &amp; Ring Gate</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/vexari-world.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</orris9floatingcitadelsringgate>
+			<kethrasavannamesassolararcologies>
+				<name type="string">Kethra — Savanna Mesas &amp; Solar Arcologies</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Kethra — Savanna Mesas &amp; Solar Arcologies</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/felari-world.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</kethrasavannamesassolararcologies>
+			<elowenscanopylivingwoodfloatingsanctuary>
+				<name type="string">Elowen's Canopy — Living-Wood Floating Sanctuary</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Elowen's Canopy — Living-Wood Floating Sanctuary</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/sylvanox-world.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</elowenscanopylivingwoodfloatingsanctuary>
+			<korrveshvolcanicbasaltclanfortresses>
+				<name type="string">Korr-Vesh — Volcanic Basalt Clan Fortresses</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Korr-Vesh — Volcanic Basalt Clan Fortresses</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/korrath-world.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</korrveshvolcanicbasaltclanfortresses>
+			<thalassapearlescentoceanspirecities>
+				<name type="string">Thalassa — Pearlescent Ocean Spire Cities</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Thalassa — Pearlescent Ocean Spire Cities</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/syrini-world.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</thalassapearlescentoceanspirecities>
+			<ktharahoneycombmesahives>
+				<name type="string">K'thara — Honeycomb Mesa Hives</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">K'thara — Honeycomb Mesa Hives</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/chitiri-world.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</ktharahoneycombmesahives>
+			<charter19foundrysovereignorbitalsanctuar>
+				<name type="string">Charter-19 Foundry — Sovereign Orbital Sanctuary</name>
+				<image>
+					<grid type="string">off</grid>
+					<gridsize type="string">70,70</gridsize>
+					<gridoffset type="string">0,0</gridoffset>
+					<layers>
+						<layer>
+							<name type="string">Charter-19 Foundry — Sovereign Orbital Sanctuary</name>
+							<id type="string">0</id>
+							<parentid type="string">-1</parentid>
+							<type type="string">image</type>
+							<bitmap type="string">images/peoples/synthetic-world.webp</bitmap>
+							<matrix type="string">1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1</matrix>
+						</layer>
+					</layers>
+				</image>
+			</charter19foundrysovereignorbitalsanctuar>
+		</category>
+	</image>
+	<tables>
+		<category name="Peoples &amp; Crews">
+			<randomencounterpeoplesofthereach>
+				<name type="string">Random Encounter: Peoples of the Reach</name>
+				<description type="string">Roll 2d6 when generating a starport contact, rival captain, derelict survivor, or merchant crew.</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">2</torange>
+						<results>
+							<id-00001>
+								<result type="string">Sylvanox — serene forest-elder medic or botanist travelling quietly incognito.</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">3</fromrange>
+						<torange type="number">3</torange>
+						<results>
+							<id-00001>
+								<result type="string">Vexari — silver-skinned savant inspecting local gravitics or Ring Gate telemetry.</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">4</fromrange>
+						<torange type="number">4</torange>
+						<results>
+							<id-00001>
+								<result type="string">Synthetic (Awakened Frame) — free navigator, courier, or data broker from Charter-19.</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">5</fromrange>
+						<torange type="number">5</torange>
+						<results>
+							<id-00001>
+								<result type="string">Aelari — composed astrogator or envoy from Vaelis Prime.</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">6</fromrange>
+						<torange type="number">7</torange>
+						<results>
+							<id-00001>
+								<result type="string">Human — Reachborn free trader, Belter salvage hand, or Accord patrol officer.</result>
+							</id-00001>
+						</results>
+					</id-00005>
+					<id-00006>
+						<fromrange type="number">8</fromrange>
+						<torange type="number">8</torange>
+						<results>
+							<id-00001>
+								<result type="string">Felari — agile scout pilot or sky-runner from Kethra.</result>
+							</id-00001>
+						</results>
+					</id-00006>
+					<id-00007>
+						<fromrange type="number">9</fromrange>
+						<torange type="number">9</torange>
+						<results>
+							<id-00001>
+								<result type="string">Chitiri — four-armed master mechanic or fusion tech from K'thara.</result>
+							</id-00001>
+						</results>
+					</id-00007>
+					<id-00008>
+						<fromrange type="number">10</fromrange>
+						<torange type="number">10</torange>
+						<results>
+							<id-00001>
+								<result type="string">Korrath — clan warrior, security chief, or armoured freighter master from Korr-Vesh.</result>
+							</id-00001>
+						</results>
+					</id-00008>
+					<id-00009>
+						<fromrange type="number">11</fromrange>
+						<torange type="number">11</torange>
+						<results>
+							<id-00001>
+								<result type="string">Syrini — cerulean diplomat, acoustic specialist, or trade mediator from Thalassa.</result>
+							</id-00001>
+						</results>
+					</id-00009>
+					<id-00010>
+						<fromrange type="number">12</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Mixed Multi-Species Crew — roll twice more and combine their agendas!</result>
+							</id-00001>
+						</results>
+					</id-00010>
+				</tablerows>
+			</randomencounterpeoplesofthereach>
+			<aliencustomsstarportetiquette>
+				<name type="string">Alien Customs &amp; Starport Etiquette</name>
+				<description type="string">Roll 2d6 for a memorable cultural detail or social wrinkle during port negotiations.</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">2</torange>
+						<results>
+							<id-00001>
+								<result type="string">Aelari Tea Pause: speaking over an Aelari's three-second silence before answering is treated as interrupting.</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">3</fromrange>
+						<torange type="number">3</torange>
+						<results>
+							<id-00001>
+								<result type="string">Korrath Palm-Strike: sealing a contract requires clasping forearms firmly; a limp handshake invites a suspicious glare.</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">4</fromrange>
+						<torange type="number">4</torange>
+						<results>
+							<id-00001>
+								<result type="string">Chitiri Lower-Hand Gift: offering a small calibrated tool or spare fastener to a Chitiri's lower right hand wins instant goodwill.</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">5</fromrange>
+						<torange type="number">5</torange>
+						<results>
+							<id-00001>
+								<result type="string">Felari Warm Berth: Felari captains host negotiations near the warmest galley stove—turning down hot spiced tea is a snub.</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">6</fromrange>
+						<torange type="number">6</torange>
+						<results>
+							<id-00001>
+								<result type="string">Syrini Greeting Chord: humming a single soft pitch before speaking marks you as an educated traveller from Thalassa's lanes.</result>
+							</id-00001>
+						</results>
+					</id-00005>
+					<id-00006>
+						<fromrange type="number">7</fromrange>
+						<torange type="number">7</torange>
+						<results>
+							<id-00001>
+								<result type="string">Human Salvage Toast: clinking mugs twice on the bulkhead before drinking honours crews still overdue in skein space.</result>
+							</id-00001>
+						</results>
+					</id-00006>
+					<id-00007>
+						<fromrange type="number">8</fromrange>
+						<torange type="number">8</torange>
+						<results>
+							<id-00001>
+								<result type="string">Vexari Literalism: sarcasm confuses younger Vexari envoys—elder ones answer with deadpan wit sharper than a laser.</result>
+							</id-00001>
+						</results>
+					</id-00007>
+					<id-00008>
+						<fromrange type="number">9</fromrange>
+						<torange type="number">9</torange>
+						<results>
+							<id-00001>
+								<result type="string">Sylvanox Peace-Bough: placing an unloaded sidearm flat on the table earns immediate trust from any Sylvanox elder.</result>
+							</id-00001>
+						</results>
+					</id-00008>
+					<id-00009>
+						<fromrange type="number">10</fromrange>
+						<torange type="number">10</torange>
+						<results>
+							<id-00001>
+								<result type="string">Synthetic Bandwidth Courtesy: asking permission before pinging a Synthetic's local comm-link is basic manners in Charter-19.</result>
+							</id-00001>
+						</results>
+					</id-00009>
+					<id-00010>
+						<fromrange type="number">11</fromrange>
+						<torange type="number">11</torange>
+						<results>
+							<id-00001>
+								<result type="string">Concordia Accord Pin: wearing the twin-ring Accord lapel pin signals diplomatic neutrality in disputed frontier docks.</result>
+							</id-00001>
+						</results>
+					</id-00010>
+					<id-00011>
+						<fromrange type="number">12</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Shared Watch Supper: across all nine peoples, sharing rations during a drive-failure creates an unspoken blood-debt.</result>
+							</id-00001>
+						</results>
+					</id-00011>
+				</tablerows>
+			</aliencustomsstarportetiquette>
+			<crossspeciescrewhooks>
+				<name type="string">Cross-Species Crew Hooks</name>
+				<description type="string">Roll 2d6 during Session Zero to tie two characters of different races together.</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">2</torange>
+						<results>
+							<id-00001>
+								<result type="string">Saved in Vacuum: one pulled the other through a failing airlock during a pirate ambush.</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">3</fromrange>
+						<torange type="number">3</torange>
+						<results>
+							<id-00001>
+								<result type="string">Shared Debt: both co-signed the ship's mortgage or bail bond at Port Sable.</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">4</fromrange>
+						<torange type="number">4</torange>
+						<results>
+							<id-00001>
+								<result type="string">Ring-Gate Incident: both survived an unscheduled transit through a dormant Orris Ring Gate.</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">5</fromrange>
+						<torange type="number">5</torange>
+						<results>
+							<id-00001>
+								<result type="string">Former Rivals: raced for the same derelict freighter and split the claim rather than bleed out.</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">6</fromrange>
+						<torange type="number">6</torange>
+						<results>
+							<id-00001>
+								<result type="string">Mentor &amp; Student: an elder Aelari, Vexari, or Sylvanox taught the younger crewmate their signature skill.</result>
+							</id-00001>
+						</results>
+					</id-00005>
+					<id-00006>
+						<fromrange type="number">7</fromrange>
+						<torange type="number">7</torange>
+						<results>
+							<id-00001>
+								<result type="string">Shipyard Overhaul: spent three sleepless weeks rebuilding a dead skein drive side by side.</result>
+							</id-00001>
+						</results>
+					</id-00006>
+					<id-00007>
+						<fromrange type="number">8</fromrange>
+						<torange type="number">8</torange>
+						<results>
+							<id-00001>
+								<result type="string">Charter-19 Witness: testified together to protect an Awakened Synthetic from a Combine repo-team.</result>
+							</id-00001>
+						</results>
+					</id-00007>
+					<id-00008>
+						<fromrange type="number">9</fromrange>
+						<torange type="number">9</torange>
+						<results>
+							<id-00001>
+								<result type="string">Korrath Oath-Brother: stood shoulder to shoulder in a Korr-Vesh honour trial and survived.</result>
+							</id-00001>
+						</results>
+					</id-00008>
+					<id-00009>
+						<fromrange type="number">10</fromrange>
+						<torange type="number">10</torange>
+						<results>
+							<id-00001>
+								<result type="string">Thalassa Escort: smuggled a Syrini peace-chorus past a mercenary blockade.</result>
+							</id-00001>
+						</results>
+					</id-00009>
+					<id-00010>
+						<fromrange type="number">11</fromrange>
+						<torange type="number">11</torange>
+						<results>
+							<id-00001>
+								<result type="string">Kethra Canyon Run: pulled off an impossible atmospheric extraction on Kethra during a dust cyclone.</result>
+							</id-00001>
+						</results>
+					</id-00010>
+					<id-00011>
+						<fromrange type="number">12</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Secret Map: both hold half of an encrypted skein chart leading beyond the Reach.</result>
+							</id-00001>
+						</results>
+					</id-00011>
+				</tablerows>
+			</crossspeciescrewhooks>
+			<homeworldrumoursjobs>
+				<name type="string">Homeworld Rumours &amp; Jobs</name>
+				<description type="string">Roll 2d6 for an immediate job offer or patron hook tied to one of the nine homeworlds.</description>
+				<dice type="string">2d6</dice>
+				<mod type="number">0</mod>
+				<output type="string">chat</output>
+				<resultscols type="number">1</resultscols>
+				<labelcol1 type="string">Result</labelcol1>
+				<tablerows>
+					<id-00001>
+						<fromrange type="number">2</fromrange>
+						<torange type="number">2</torange>
+						<results>
+							<id-00001>
+								<result type="string">Orris-9: a Vexari archive courier vanished mid-transit carrying a dormant Ring Gate calibration prism (12,000 cr).</result>
+							</id-00001>
+						</results>
+					</id-00001>
+					<id-00002>
+						<fromrange type="number">3</fromrange>
+						<torange type="number">3</torange>
+						<results>
+							<id-00001>
+								<result type="string">Elowen's Canopy: a Halvard Combine survey rig has stumbled near a cloaked Sylvanox grove—divert them without bloodshed (9,000 cr).</result>
+							</id-00001>
+						</results>
+					</id-00002>
+					<id-00003>
+						<fromrange type="number">4</fromrange>
+						<torange type="number">4</torange>
+						<results>
+							<id-00001>
+								<result type="string">Vaelis Prime: an Aelari observatory detected a drifting pre-Accord starliner emerging from a 200-year skein slip (15,000 cr).</result>
+							</id-00001>
+						</results>
+					</id-00003>
+					<id-00004>
+						<fromrange type="number">5</fromrange>
+						<torange type="number">5</torange>
+						<results>
+							<id-00001>
+								<result type="string">Kethra: a Felari courier-pride needs an armed escort through an asteroid squall to deliver medical serum (6,000 cr).</result>
+							</id-00001>
+						</results>
+					</id-00004>
+					<id-00005>
+						<fromrange type="number">6</fromrange>
+						<torange type="number">6</torange>
+						<results>
+							<id-00001>
+								<result type="string">Port Sable: a contested salvage claim sits 100 days cold, but someone jammed its distress beacon (8,000 cr).</result>
+							</id-00001>
+						</results>
+					</id-00005>
+					<id-00006>
+						<fromrange type="number">7</fromrange>
+						<torange type="number">7</torange>
+						<results>
+							<id-00001>
+								<result type="string">Concordia Station: a Syrini envoy seeks neutral couriers to carry an unhackable physical treaty to a Korrath warlord (10,000 cr).</result>
+							</id-00001>
+						</results>
+					</id-00006>
+					<id-00007>
+						<fromrange type="number">8</fromrange>
+						<torange type="number">8</torange>
+						<results>
+							<id-00001>
+								<result type="string">K'thara: a Chitiri shipyard lost a prototype grav-coil crate to dock thieves—quiet recovery preferred (7,500 cr).</result>
+							</id-00001>
+						</results>
+					</id-00007>
+					<id-00008>
+						<fromrange type="number">9</fromrange>
+						<torange type="number">9</torange>
+						<results>
+							<id-00001>
+								<result type="string">Korr-Vesh: a disgraced clan captain hires outsiders to retrieve her family war-blade from a derelict cruiser (11,000 cr).</result>
+							</id-00001>
+						</results>
+					</id-00008>
+					<id-00009>
+						<fromrange type="number">10</fromrange>
+						<torange type="number">10</torange>
+						<results>
+							<id-00001>
+								<result type="string">Thalassa: deep-sea acoustic towers have begun echoing an unknown rhythm from the abyssal trench (9,500 cr).</result>
+							</id-00001>
+						</results>
+					</id-00009>
+					<id-00010>
+						<fromrange type="number">11</fromrange>
+						<torange type="number">11</torange>
+						<results>
+							<id-00001>
+								<result type="string">Charter-19 Foundry: a newly awakened AI core aboard an abandoned ore-hauler is broadcasting a plea for asylum (14,000 cr).</result>
+							</id-00001>
+						</results>
+					</id-00010>
+					<id-00011>
+						<fromrange type="number">12</fromrange>
+						<torange type="number">12</torange>
+						<results>
+							<id-00001>
+								<result type="string">Beyond the Rim: an uncharted Ring Gate just powered on at the edge of the Reach—every faction wants the first scout team through!</result>
+							</id-00001>
+						</results>
+					</id-00011>
+				</tablerows>
+			</homeworldrumoursjobs>
+		</category>
+	</tables>
+	<reference>
+		<refmanualindex>
+			<chapters>
+				<chapter_000>
+					<name type="string">The Boundless Stars</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Introduction</name>
+							<refpages>
+								<page_000>
+									<name type="string">Peoples of the Boundless Stars</name>
+									<keywords type="string">peoples races species apeira astra character creation overview</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0001@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Life Across the Reach</name>
+									<keywords type="string">concordia accord diplomacy trade concourse languages</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0002@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_001>
+							</refpages>
+						</sub_000>
+					</subchapters>
+				</chapter_000>
+				<chapter_001>
+					<name type="string">The Nine Peoples</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">Playable Races</name>
+							<refpages>
+								<page_000>
+									<name type="string">Human — Port Sable &amp; The Core Worlds</name>
+									<keywords type="string">human port sable &amp; the core worlds race alien playable driven &amp; adaptable everywhere in the reach</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0003@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Aelari — Vaelis Prime</name>
+									<keywords type="string">aelari vaelis prime race alien playable eidetic discipline star-sight measured temperament</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0004@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_001>
+								<page_002>
+									<name type="string">Vexari — Orris-9</name>
+									<keywords type="string">vexari orris-9 race alien playable ring-gate savant archive resonance low-g frame</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0005@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_002>
+								<page_003>
+									<name type="string">Felari — Kethra</name>
+									<keywords type="string">felari kethra race alien playable predator reflexes feline senses retractable claws</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0006@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_003>
+								<page_004>
+									<name type="string">Sylvanox — Elowen's Canopy</name>
+									<keywords type="string">sylvanox elowen's canopy race alien playable phase veil cellular mend oath of peace</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0007@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_004>
+								<page_005>
+									<name type="string">Korrath — Korr-Vesh</name>
+									<keywords type="string">korrath korr-vesh race alien playable dense subdermal plating redundant organs clan oath</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0008@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_005>
+								<page_006>
+									<name type="string">Syrini — Thalassa</name>
+									<keywords type="string">syrini thalassa race alien playable harmonic voice amphibious empathic resonance</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0009@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_006>
+								<page_007>
+									<name type="string">Chitiri — K'thara</name>
+									<keywords type="string">chitiri k'thara race alien playable chitin carapace four-armed articulation faceted spectrum sight</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0010@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_007>
+								<page_008>
+									<name type="string">Synthetic — Charter-19 Foundry</name>
+									<keywords type="string">synthetic charter-19 foundry race alien playable synthetic physiology composite chassis direct interface</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0011@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_008>
+							</refpages>
+						</sub_000>
+					</subchapters>
+				</chapter_001>
+				<chapter_002>
+					<name type="string">Tables &amp; Credits</name>
+					<subchapters>
+						<sub_000>
+							<name type="string">GM Tools &amp; Hooks</name>
+							<refpages>
+								<page_000>
+									<name type="string">Mixed Crews &amp; Port Tables</name>
+									<keywords type="string">tables random encounter customs hooks rumours</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0012@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_000>
+								<page_001>
+									<name type="string">Credits &amp; Original Work</name>
+									<keywords type="string">credits license copyright original apeira astra</keywords>
+									<listlink type="windowreference"><class>reference_manualtextwide</class><recordname>reference.refmanualdata.p0013@Apeira Astra Peoples of the Boundless Stars</recordname></listlink>
+								</page_001>
+							</refpages>
+						</sub_000>
+					</subchapters>
+				</chapter_002>
+			</chapters>
+		</refmanualindex>
+		<refmanualdata>
+			<p0001>
+				<name type="string">Peoples of the Boundless Stars</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Peoples of the Boundless Stars</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Peoples of the Boundless Stars</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/cover-peoples.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p><i>Apeira Astra: Peoples of the Boundless Stars</i> expands the Reach from a human frontier into a vibrant, interconnected sci-fi universe shared by <b>nine playable races</b>—from the serene star-philosophers of Vaelis Prime and the ancient Vexari engineers of the Orris Ring Gates to Kethra's agile Felari pilots, Elowen's phase-cloaking Sylvanox elders, Korr-Vesh's honour-bound Korrath warriors, Thalassa's cerulean Syrini envoys, K'thara's four-armed Chitiri artisans, and the emancipated Awakened Synthetics of Charter-19.</p><h>How Races Work in Apeira Astra</h><p>In Maelstrom VTT's <b>Character Wizard</b>, activating this book unlocks a <b>Race</b> selector right beside <b>Origin</b>:</p><list><li>1. <b>Choose your Race</b> (Human, Aelari, Vexari, Felari, Sylvanox, Korrath, Syrini, Chitiri, or Synthetic). Your Race adjusts your starting characteristics (clamped between 1 and 15), grants starting racial skills, supplies Natural Armour where applicable, and adds your signature racial traits.</li><li>2. <b>Choose your Origin</b> (<i>Crew Handbook</i>: Coreborn, Spacer, Frontier, Undercity, or Belter). Any race can grow up on a station, asteroid belt, or frontier colony!</li><li>3. <b>Choose your Major &amp; Minor Paths</b> as usual. Skills from Race, Origin, and Paths combine smoothly (never exceeding starting cap 3).</li></list><h>At a Glance: The Nine Peoples</h><table><tr decoration="underline"><td><b>Race</b></td><td><b>Homeworld</b></td><td><b>Characteristic Mods</b></td><td><b>Starting Skills</b></td><td><b>Signature Trait</b></td></tr><tr><td><b>Human</b></td><td>Port Sable &amp; The Core Worlds</td><td>Presence +1</td><td>Persuade 0, Streetwise 0</td><td>Driven &amp; Adaptable</td></tr><tr><td><b>Aelari</b></td><td>Vaelis Prime</td><td>Intellect +2, Training +1, Brawn -1</td><td>Science 1, Astrogation 0</td><td>Eidetic Discipline</td></tr><tr><td><b>Vexari</b></td><td>Orris-9</td><td>Intellect +2, Training +2, Brawn -2, Grit -1</td><td>Electronics 1, Science 1</td><td>Ring-Gate Savant</td></tr><tr><td><b>Felari</b></td><td>Kethra</td><td>Reflex +2, Presence +1, Grit -1</td><td>Recon 1, Pilot 0</td><td>Predator Reflexes</td></tr><tr><td><b>Sylvanox</b></td><td>Elowen's Canopy</td><td>Intellect +1, Grit +1, Presence +1, Brawn -1</td><td>Medicine 1, Stealth 1, Survival 0</td><td>Phase Veil</td></tr><tr><td><b>Korrath</b></td><td>Korr-Vesh</td><td>Brawn +2, Grit +2, Intellect -1, Training -1</td><td>Melee 1, Athletics 0</td><td>Dense Subdermal Plating (Armour 1)</td></tr><tr><td><b>Syrini</b></td><td>Thalassa</td><td>Presence +2, Training +1, Brawn -1</td><td>Persuade 1, Leadership 0</td><td>Harmonic Voice</td></tr><tr><td><b>Chitiri</b></td><td>K'thara</td><td>Training +2, Grit +1, Presence -1</td><td>Engineering 1, Mechanics 0</td><td>Chitin Carapace (Armour 2)</td></tr><tr><td><b>Synthetic</b></td><td>Charter-19 Foundry</td><td>Intellect +1, Grit +1, Training +1, Presence -1</td><td>Electronics 1, Mechanics 0</td><td>Synthetic Physiology (Armour 2)</td></tr></table><linklist><link class="imagewindow" recordname="image.coverpeoplesoftheboundlessstars@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Cover — Peoples of the Boundless Stars</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0001>
+			<p0002>
+				<name type="string">Life Across the Reach</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Concordia Diplomatic Concourse</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Concordia Diplomatic Concourse</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/peoples-concourse.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">2</order>
+						<text type="formattedtext"><p>Aboard neutral hubs like <b>Concordia Station</b> and rough frontier shipyards like <b>Port Sable</b>, nine starfaring cultures share one air supply, one salvage code, and a thousand competing agendas.</p><h>Accord Citizenship &amp; Mixed Crews</h><p>Under the <b>Concordia Charter</b>, any crew registered with an Accord transponder—regardless of biological or synthetic origin—holds equal docking rights, salvage standing, and access to orbital Ring Gate schedules. Mixed-species crews are prized by patrons because an Aelari astrogator, a Chitiri engineer, a Felari pilot, and a Korrath marine solve problems no monoculture crew can crack alone.</p><h>Language &amp; Comm Beads</h><p>Every standard <b>Comm Bead</b> (<i>Crew Handbook</i>) carries a live Accord lexicon covering all nine primary trade dialects—translating spoken words, Chitiri mandible-clicks, and Syrini tonal overtones with less than a half-second delay. In deep vacuum or jammed corridors, most spacers fall back on standard Accord hull-sign.</p><h>Shareable Art for Your Table</h><p>Every portrait (both Male and Female) and every Homeworld Vista in this book is stored as a standalone shareable <b>Image</b> record. Click any <b>Show to Players</b> link on a race's page—or open <b>Images</b> in the sidebar—to project portraits and alien landscapes directly onto your players' screens!</p><linklist><link class="imagewindow" recordname="image.concordiadiplomaticconcourse@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Concordia Diplomatic Concourse</link></linklist></text>
+					</id-00002>
+				</blocks>
+			</p0002>
+			<p0003>
+				<name type="string">Human — Port Sable &amp; The Core Worlds</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Human — Male Frontier Captain</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Human — Male Frontier Captain</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/human-male.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">image</blocktype>
+						<order type="number">2</order>
+						<align type="string">center</align>
+						<caption type="string">Human — Female Belter Engineer</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Human — Female Belter Engineer</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/human-female.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00002>
+					<id-00003>
+						<blocktype type="string">image</blocktype>
+						<order type="number">3</order>
+						<align type="string">center</align>
+						<caption type="string">Port Sable — Human Frontier Shipyard</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Port Sable — Human Frontier Shipyard</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/human-world.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00003>
+					<id-00004>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">4</order>
+						<text type="formattedtext"><h>Human: Adaptable Starfarers of the Core &amp; Reach</h><p><b>Homeworld:</b> Port Sable &amp; The Core Worlds  |  <b>Lifespan:</b> 75–110 years (up to 140 with Accord longevity treatments)  |  <b>Stature:</b> 1.55–1.95 m, broad variation across gravity wells</p><p>Humans reached the wider starlanes only three centuries ago, clattering out of the old Core in over-engineered skein freighters held together by rivets, debt, and sheer refusal to turn back. Older peoples sometimes mistake their short lifespans for recklessness; wiser diplomats recognise that a species with only one century to live treats every decade like an emergency.</p><h>Game Traits</h><table><tr decoration="underline"><td><b>Attribute</b></td><td><b>Rule</b></td></tr><tr><td><b>Characteristic Modifiers</b></td><td>Presence +1 (scores remain within 1–15)</td></tr><tr><td><b>Starting Skills</b></td><td>Persuade 0, Streetwise 0</td></tr><tr><td><b>Natural Armour</b></td><td>None (0)</td></tr></table><list><li><b>Driven &amp; Adaptable.</b> Once per session, turn any standard characteristic or skill check where you have no Boon into a Boon roll (roll 3d6 and keep the best two).</li><li><b>Everywhere in the Reach.</b> Humans sit behind half the registry desks and salvage docks in the sector. Begin play with +500 credits or one useful port contact in any Accord system.</li></list><h>Physiology &amp; Adaptations</h><p>Unremarkable on paper and astonishing in practice. Humans tolerate higher radiation doses than Aelari, colder berth quarters than Felari, and worse rations than almost anyone except Chitiri. Gravity-well drift already divides them into dense-boned Coreborn, wiry Belters, and sharp-eyed Station Spacers—all still recognisably one restless family.</p><h>Culture &amp; Homeworld (Port Sable &amp; The Core Worlds)</h><p>Human space is less an empire than a tangle of charters, shipping combines, frontier mining towns, and the Accord's ever-growing mountain of salvage law. Port Sable—a hollowed iron asteroid ringed with glowing drydocks—captures their spirit: noisy, opportunistic, fiercely egalitarian on the docks, and open to anyone who pays their berth fee.</p><h>Relations Across the Reach</h><p>Humans trade freely with every people in the Reach. They admire Aelari precision (while grumbling at their lectures), hire Chitiri chiefs for every serious shipyard, swap salvage stories with Felari pilots, and maintain a wary, respectful treaty with the Korrath clans.</p><h>Sample Names</h><p><b>Given:</b> Elena, Marcus, Tessa, Dovan, Mara, Kellen, Nia, Harun. <b>Family / Ship-Names:</b> Vance, Okafor, Reyes, Sato, Lindholm, Al-Mansoor, Kade, Novak.</p><linklist><link class="reference_race" recordname="race.human@Apeira Astra Peoples of the Boundless Stars"><b>Race Record: </b>Human</link><link class="imagewindow" recordname="image.humanmalefrontiercaptain@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Human — Male Frontier Captain</link><link class="imagewindow" recordname="image.humanfemalebelterengineer@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Human — Female Belter Engineer</link><link class="imagewindow" recordname="image.portsablehumanfrontiershipyard@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Port Sable — Human Frontier Shipyard</link></linklist></text>
+					</id-00004>
+				</blocks>
+			</p0003>
+			<p0004>
+				<name type="string">Aelari — Vaelis Prime</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Aelari — Male Astrogator</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Aelari — Male Astrogator</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/aelari-male.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">image</blocktype>
+						<order type="number">2</order>
+						<align type="string">center</align>
+						<caption type="string">Aelari — Female Diplomat</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Aelari — Female Diplomat</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/aelari-female.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00002>
+					<id-00003>
+						<blocktype type="string">image</blocktype>
+						<order type="number">3</order>
+						<align type="string">center</align>
+						<caption type="string">Vaelis Prime — Quartz Spires of the Aelari</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Vaelis Prime — Quartz Spires of the Aelari</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/aelari-world.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00003>
+					<id-00004>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">4</order>
+						<text type="formattedtext"><h>Aelari: Star-Philosophers &amp; Astrogators of Vaelis Prime</h><p><b>Homeworld:</b> Vaelis Prime  |  <b>Lifespan:</b> 240–300 years  |  <b>Stature:</b> 1.80–2.05 m, slender, sculpted features, sharply pointed ears</p><p>Tall, composed, and possessed of a memory that stretches across centuries, the Aelari mapped the safest skein corridors of the Reach before humanity had built its first orbital elevator. Their Astrolabe Academies treat navigation, science, and philosophy as three faces of one discipline: understanding the quiet architecture of the stars.</p><h>Game Traits</h><table><tr decoration="underline"><td><b>Attribute</b></td><td><b>Rule</b></td></tr><tr><td><b>Characteristic Modifiers</b></td><td>Intellect +2, Training +1, Brawn -1 (scores remain within 1–15)</td></tr><tr><td><b>Starting Skills</b></td><td>Science 1, Astrogation 0</td></tr><tr><td><b>Natural Armour</b></td><td>None (0)</td></tr></table><list><li><b>Eidetic Discipline.</b> Years of cognitive training sharpen your focus. Gain a Boon on Intellect or Training tasks to recall archived data, resist fear or panic, or plot an Astrogation jump.</li><li><b>Star-Sight.</b> Evolved beneath Vaelis Prime's twin moons, your luminous violet eyes see clearly in dim starlight and suffer no Bane for low-light visibility.</li><li><b>Measured Temperament.</b> You rarely lose composure, though impatient locals sometimes read your serenity as aloofness.</li></list><h>Physiology &amp; Adaptations</h><p>Aelari are lean, long-limbed humanoids with pale porcelain-to-silver skin, sharply tapered ears, and faintly luminous violet or pale-gold irises. Their denser neural pathways support extraordinary recall and calm emotional regulation, though their lighter skeletal frame makes brute lifting harder in high gravity.</p><h>Culture &amp; Homeworld (Vaelis Prime)</h><p>Vaelis Prime is a world of alpine ridges, misty terraced gardens, and towering quartz-and-marble spires joined by silent sky-bridges. Aelari society values deliberate mastery: an Aelari may spend forty years studying stellar cartography, another thirty serving aboard a mixed Accord surveyor, and still be considered young by their elders.</p><h>Relations Across the Reach</h><p>Aelari share a deep intellectual kinship with the Vexari and Syrini, respect the Sylvanox's quiet wisdom, and often partner with human or Felari captains who bring bold intuition where pure logic hesitates.</p><h>Sample Names</h><p><b>Given:</b> Saelen, Lyraen, Taelis, Vaelora, Caelir, Miren, Orin, Thalia. <b>House / School:</b> Vael, Solari, Quen-Aris, Mereth, Kaelen, Astrel.</p><linklist><link class="reference_race" recordname="race.aelari@Apeira Astra Peoples of the Boundless Stars"><b>Race Record: </b>Aelari</link><link class="imagewindow" recordname="image.aelarimaleastrogator@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Aelari — Male Astrogator</link><link class="imagewindow" recordname="image.aelarifemalediplomat@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Aelari — Female Diplomat</link><link class="imagewindow" recordname="image.vaelisprimequartzspiresoftheaelari@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Vaelis Prime — Quartz Spires of the Aelari</link></linklist></text>
+					</id-00004>
+				</blocks>
+			</p0004>
+			<p0005>
+				<name type="string">Vexari — Orris-9</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Vexari — Male Hyper-Engineer</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Vexari — Male Hyper-Engineer</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/vexari-male.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">image</blocktype>
+						<order type="number">2</order>
+						<align type="string">center</align>
+						<caption type="string">Vexari — Female Xenoscientist</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Vexari — Female Xenoscientist</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/vexari-female.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00002>
+					<id-00003>
+						<blocktype type="string">image</blocktype>
+						<order type="number">3</order>
+						<align type="string">center</align>
+						<caption type="string">Orris-9 — Floating Citadels &amp; Ring Gate</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Orris-9 — Floating Citadels &amp; Ring Gate</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/vexari-world.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00003>
+					<id-00004>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">4</order>
+						<text type="formattedtext"><h>Vexari: Elder Hyper-Engineers &amp; Keepers of the Ring Gates</h><p><b>Homeworld:</b> Orris-9  |  <b>Lifespan:</b> 180–240 years per body; neural archive lineages span millennia  |  <b>Stature:</b> 1.35–1.60 m, slender frame, elongated domed cranium, large obsidian eyes</p><p>The Vexari are the quiet elders of the deep void: slender, silver-grey savants with glossy obsidian eyes that reflect starlight like polished slate. Every ancient <b>Orris Ring Gate</b> discovered across the Reach carries geometric glyphs matching Vexari archive script—though the Vexari themselves politely decline to confirm whether they built the gates or merely survived the builders.</p><h>Game Traits</h><table><tr decoration="underline"><td><b>Attribute</b></td><td><b>Rule</b></td></tr><tr><td><b>Characteristic Modifiers</b></td><td>Intellect +2, Training +2, Brawn -2, Grit -1 (scores remain within 1–15)</td></tr><tr><td><b>Starting Skills</b></td><td>Electronics 1, Science 1</td></tr><tr><td><b>Natural Armour</b></td><td>None (0)</td></tr></table><list><li><b>Ring-Gate Savant.</b> Gain a Boon on Electronics, Engineering, and Science tasks involving ancient precursor tech, Orris Ring Gates, gravitic drives, or quantum computing.</li><li><b>Archive Resonance.</b> Centuries of preserved neural patterns give you uncanny pattern recognition: you cannot be surprised by automated security systems or synthetic minds.</li><li><b>Low-G Frame.</b> In gravity above 1.2 G without a powered exo-harness, suffer a Bane on Brawn and Athletics tasks.</li></list><h>Physiology &amp; Adaptations</h><p>Smooth pearl-to-silver skin, elongated craniums housing expanded cortical lobes, four delicate long-fingered hands' worth of precision in two nimble palms, and virtually no subcutaneous fat. Vexari rely on subtle grav-harnesses and micro-drones for heavy labour, conserving their physical stamina for high-level diagnostics and field research.</p><h>Culture &amp; Homeworld (Orris-9)</h><p>On Orris-9, geometric silver citadels hover effortlessly above mirror-still mineral seas beneath a violet nebula and an orbital super-ring. Vexari speak in crisp, literal cadences with dry, deadpan humour that catches louder crews off guard. Their civilization faces a quiet genetic bottleneck after millennia of archival cloning—driving younger Vexari out into the Reach to study living diversity firsthand.</p><h>Relations Across the Reach</h><p>Respected—and occasionally mistrusted—by every major power. The Accord relies on Vexari consultants to keep orbital Ring Gates stable, while Korrath warriors grudgingly admit that a Vexari's grav-shields can stop a battlecruiser's broadside.</p><h>Sample Names</h><p><b>Given:</b> Thorin-Vex, Solis, Kael-9, Orra, Velis, Nyr, Tovin, Elar. <b>Archive Lineage:</b> of the Seventh Fold, of Orris-Prime, of the Silent Axis, of the Glass Sea.</p><linklist><link class="reference_race" recordname="race.vexari@Apeira Astra Peoples of the Boundless Stars"><b>Race Record: </b>Vexari</link><link class="imagewindow" recordname="image.vexarimalehyperengineer@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Vexari — Male Hyper-Engineer</link><link class="imagewindow" recordname="image.vexarifemalexenoscientist@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Vexari — Female Xenoscientist</link><link class="imagewindow" recordname="image.orris9floatingcitadelsringgate@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Orris-9 — Floating Citadels &amp; Ring Gate</link></linklist></text>
+					</id-00004>
+				</blocks>
+			</p0005>
+			<p0006>
+				<name type="string">Felari — Kethra</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Felari — Male Recon Scout</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Felari — Male Recon Scout</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/felari-male.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">image</blocktype>
+						<order type="number">2</order>
+						<align type="string">center</align>
+						<caption type="string">Felari — Female Starfighter Pilot</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Felari — Female Starfighter Pilot</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/felari-female.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00002>
+					<id-00003>
+						<blocktype type="string">image</blocktype>
+						<order type="number">3</order>
+						<align type="string">center</align>
+						<caption type="string">Kethra — Savanna Mesas &amp; Solar Arcologies</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Kethra — Savanna Mesas &amp; Solar Arcologies</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/felari-world.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00003>
+					<id-00004>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">4</order>
+						<text type="formattedtext"><h>Felari: Swift Pilots, Scouts &amp; Sky-Runners of Kethra</h><p><b>Homeworld:</b> Kethra  |  <b>Lifespan:</b> 65–90 years  |  <b>Stature:</b> 1.55–1.85 m, lithe athletic build, tufted feline ears, slitted eyes</p><p>Quick-witted, warm-blooded, and impossible to pin down, the Felari are the Reach's finest scout pilots, courier runners, and frontier trackers. Where an Accord cruiser plots a cautious orbital approach, a Felari interceptor skims the upper cloud deck upside down just to shave four minutes off the burn.</p><h>Game Traits</h><table><tr decoration="underline"><td><b>Attribute</b></td><td><b>Rule</b></td></tr><tr><td><b>Characteristic Modifiers</b></td><td>Reflex +2, Presence +1, Grit -1 (scores remain within 1–15)</td></tr><tr><td><b>Starting Skills</b></td><td>Recon 1, Pilot 0</td></tr><tr><td><b>Natural Armour</b></td><td>None (0)</td></tr></table><list><li><b>Predator Reflexes.</b> +1 to Initiative rolls, and a Boon on Athletics or Pilot checks for sudden dodges, zero-G rebounds, or high-speed canyon and debris flying.</li><li><b>Feline Senses.</b> Acute hearing and tapetum night-vision grant clear sight in low light and a Boon on Recon tasks to detect ambush or subtle motion.</li><li><b>Retractable Claws.</b> Your unarmed melee strikes deal 1d6+1 damage and never count as improvised.</li></list><h>Physiology &amp; Adaptations</h><p>Graceful humanoids with expressive tufted feline ears, subtle tawny, silver-tabby, or russet fur accents along the jaw and forearms, slitted amber or emerald eyes, and hyper-elastic inner ears that adapt to zero-gravity tumbling in seconds. Their high metabolism runs hot—most Felari hate cold cargo decks and claim the warmest bunk near the reactor conduit.</p><h>Culture &amp; Homeworld (Kethra)</h><p>Kethra is a sun-drenched world of sweeping golden savannas and towering sandstone mesas crowned with tiered solar-gold arcologies linked by humming sky-rails. Felari organise around tight-knit 'pride-crews'—found families bound by shared flight hours and fiercely defended loyalty. Break a Felari's trust once and you are airlocked from their circle; earn it and they will dive through asteroid fire to pull you out.</p><h>Relations Across the Reach</h><p>Beloved in frontier bars and resented by customs inspectors. Felari pair effortlessly with human freighter captains and Chitiri mechanics, tease Aelari scholars relentlessly, and treat Korrath duels as dramatic entertainment.</p><h>Sample Names</h><p><b>Given:</b> Kiri, Taren, Lyss, Rasha, Fen, Vexi, Soren, Mira. <b>Pride / Callsign:</b> Sunstrider, Red-Tail, Mesa-Seven, Ashpaw, Swift-Wing, Keth.</p><linklist><link class="reference_race" recordname="race.felari@Apeira Astra Peoples of the Boundless Stars"><b>Race Record: </b>Felari</link><link class="imagewindow" recordname="image.felarimalereconscout@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Felari — Male Recon Scout</link><link class="imagewindow" recordname="image.felarifemalestarfighterpilot@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Felari — Female Starfighter Pilot</link><link class="imagewindow" recordname="image.kethrasavannamesassolararcologies@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Kethra — Savanna Mesas &amp; Solar Arcologies</link></linklist></text>
+					</id-00004>
+				</blocks>
+			</p0006>
+			<p0007>
+				<name type="string">Sylvanox — Elowen's Canopy</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Sylvanox — Male Forest Elder</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Sylvanox — Male Forest Elder</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/sylvanox-male.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">image</blocktype>
+						<order type="number">2</order>
+						<align type="string">center</align>
+						<caption type="string">Sylvanox — Female Healer-Mystic</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Sylvanox — Female Healer-Mystic</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/sylvanox-female.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00002>
+					<id-00003>
+						<blocktype type="string">image</blocktype>
+						<order type="number">3</order>
+						<align type="string">center</align>
+						<caption type="string">Elowen's Canopy — Living-Wood Floating Sanctuary</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Elowen's Canopy — Living-Wood Floating Sanctuary</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/sylvanox-world.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00003>
+					<id-00004>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">4</order>
+						<text type="formattedtext"><h>Sylvanox: Phase-Cloaking Elders &amp; Healers of Elowen's Canopy</h><p><b>Homeworld:</b> Elowen's Canopy  |  <b>Lifespan:</b> 350–500 years  |  <b>Stature:</b> 1.60–1.85 m, warm earthen skin, living flora woven naturally into hair</p><p>To careless prospectors, the Sylvanox appear to be simple forest dwellers draped in moss and woven leaves. Only those who earn their trust ever look up through the emerald mist of Elowen's Canopy and witness the truth: a shimmering floating city of grown crystal and living wood suspended effortlessly above mile-high redwoods, hidden from greedy starships behind effortless phase-cloaking technology.</p><h>Game Traits</h><table><tr decoration="underline"><td><b>Attribute</b></td><td><b>Rule</b></td></tr><tr><td><b>Characteristic Modifiers</b></td><td>Intellect +1, Grit +1, Presence +1, Brawn -1 (scores remain within 1–15)</td></tr><tr><td><b>Starting Skills</b></td><td>Medicine 1, Stealth 1, Survival 0</td></tr><tr><td><b>Natural Armour</b></td><td>None (0)</td></tr></table><list><li><b>Phase Veil.</b> Once per scene, spend an action to bend local light and sensor frequencies around yourself (or one touched ally/object up to human size), gaining a Boon on Stealth and becoming invisible to optical/basic scanners until you attack or break focus.</li><li><b>Cellular Mend.</b> Once per day, touch a wounded living creature without tools to restore 1d6 Stamina plus your Medicine level (or automatically stabilise a Down ally).</li><li><b>Oath of Peace.</b> Sylvanox believe violence blinds the young. Deliberately killing a helpless foe disrupts your harmony, disabling Phase Veil until you make meaningful restitution.</li></list><h>Physiology &amp; Adaptations</h><p>Sylvanox possess warm bark-olive to russet skin dusted with harmless bioluminescent pollen and symbiotic hair filaments that root tiny ferns, mosses, and star-lilies without discomfort. Their bio-electric nervous system interfaces seamlessly with living botanical biotech—allowing them to knit torn flesh or bend light fields through calm concentration and subtle wearable nodes.</p><h>Culture &amp; Homeworld (Elowen's Canopy)</h><p>Sylvanox hold that the truly wise hide their strength rather than brandish it. Most remain on Elowen's Canopy tending biospheres and studying peaceful sciences, but curious younger Sylvanox (merely sixty or eighty years old!) sometimes sign aboard independent vessels as ship's medics, xenobotanists, and peacemakers—quietly steering crews away from ruin.</p><h>Relations Across the Reach</h><p>Syrini and Aelari revere the Sylvanox as ancient peers; Vexari treat them as the one people whose tech occasionally puzzles Orris-9. Corporations like the Halvard Combine know better than to send armed survey fleets into Elowen space—ships that go looking for trouble simply find empty forest and leave with mysteriously erased sensor logs.</p><h>Sample Names</h><p><b>Given:</b> Anteon, Lya, Ohper, Nafrayu, Elowen, Silvar, Rowan, Veyra. <b>Grove / Branch:</b> of the Whispering Bough, of Green Mist, of the Still Root, of Sun-Shaft.</p><linklist><link class="reference_race" recordname="race.sylvanox@Apeira Astra Peoples of the Boundless Stars"><b>Race Record: </b>Sylvanox</link><link class="imagewindow" recordname="image.sylvanoxmaleforestelder@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Sylvanox — Male Forest Elder</link><link class="imagewindow" recordname="image.sylvanoxfemalehealermystic@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Sylvanox — Female Healer-Mystic</link><link class="imagewindow" recordname="image.elowenscanopylivingwoodfloatingsanctuary@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Elowen's Canopy — Living-Wood Floating Sanctuary</link></linklist></text>
+					</id-00004>
+				</blocks>
+			</p0007>
+			<p0008>
+				<name type="string">Korrath — Korr-Vesh</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Korrath — Male Clan Warrior</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Korrath — Male Clan Warrior</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/korrath-male.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">image</blocktype>
+						<order type="number">2</order>
+						<align type="string">center</align>
+						<caption type="string">Korrath — Female Ship Commander</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Korrath — Female Ship Commander</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/korrath-female.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00002>
+					<id-00003>
+						<blocktype type="string">image</blocktype>
+						<order type="number">3</order>
+						<align type="string">center</align>
+						<caption type="string">Korr-Vesh — Volcanic Basalt Clan Fortresses</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Korr-Vesh — Volcanic Basalt Clan Fortresses</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/korrath-world.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00003>
+					<id-00004>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">4</order>
+						<text type="formattedtext"><h>Korrath: Honour-Bound Clan Warriors of Korr-Vesh</h><p><b>Homeworld:</b> Korr-Vesh  |  <b>Lifespan:</b> 110–150 years (though old age is rare among proud captains)  |  <b>Stature:</b> 1.90–2.20 m, heavy muscular build, sculpted cranial bone-ridges</p><p>Forged on a high-gravity volcanic world where ash storms strip paint off hulls in an hour, the Korrath built a starfaring civilization on grit, iron craftsmanship, and an unforgiving code of spoken honour. Whether commanding an angular crimson-striped warship or serving as chief marine aboard an independent salvage tug, a Korrath never turns their back on a debt or a boarding hatch.</p><h>Game Traits</h><table><tr decoration="underline"><td><b>Attribute</b></td><td><b>Rule</b></td></tr><tr><td><b>Characteristic Modifiers</b></td><td>Brawn +2, Grit +2, Intellect -1, Training -1 (scores remain within 1–15)</td></tr><tr><td><b>Starting Skills</b></td><td>Melee 1, Athletics 0</td></tr><tr><td><b>Natural Armour</b></td><td>1 (Dense Subdermal Plating)</td></tr></table><list><li><b>Dense Subdermal Plating.</b> Reinforced subdermal bone-plates grant Natural Armour 1 automatically (superseded whenever wearing armour with higher Protection).</li><li><b>Redundant Organs.</b> Once per session when reduced to 0 Stamina (Down), roar through the shock and remain standing with 1d6 Stamina for one extra turn before dropping.</li><li><b>Clan Oath.</b> Gain a Boon on Leadership or Persuade tasks when staking your sworn word before warriors, mercenaries, or hostile boarding parties.</li></list><h>Physiology &amp; Adaptations</h><p>Towering, broad-shouldered humanoids with deep bronze-to-crimson textured skin, distinctive sculpted bone-crests across the forehead and bridge of the nose, fierce golden-amber eyes, and backup cardiac and pulmonary loops that keep them fighting through wounds that would drop other peoples.</p><h>Culture &amp; Homeworld (Korr-Vesh)</h><p>On Korr-Vesh, monumental obsidian-and-steel clan keeps are carved directly into basalt cliffs overlooking glowing magma channels. Korrath society prizes boisterous feasts, sung battle-chronicles, and clean contracts: a Korrath who breaks an oath loses their clan crest—a fate considered worse than death in vacuum. Contrary to frontier stereotypes, Korrath prize clever tactics and shrewd shipwrights just as highly as blade skill.</p><h>Relations Across the Reach</h><p>Korrath fought two fierce border skirmishes with the Accord a century ago before both sides realised the Reach was vast enough to share—and that Korrath escort cruisers were unmatched against deep-space pirates. They hold deep respect for Korrath-worthy courage in any species, especially stubborn humans and tireless Chitiri.</p><h>Sample Names</h><p><b>Given:</b> Korvak, T'Kara, Drak, Veshka, Torin, Marga, Ghor, Zira. <b>Clan:</b> House Vesh, Iron-Crest, Ash-Born, Red-Forge, Black-Hull, Stone-Vow.</p><linklist><link class="reference_race" recordname="race.korrath@Apeira Astra Peoples of the Boundless Stars"><b>Race Record: </b>Korrath</link><link class="imagewindow" recordname="image.korrathmaleclanwarrior@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Korrath — Male Clan Warrior</link><link class="imagewindow" recordname="image.korrathfemaleshipcommander@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Korrath — Female Ship Commander</link><link class="imagewindow" recordname="image.korrveshvolcanicbasaltclanfortresses@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Korr-Vesh — Volcanic Basalt Clan Fortresses</link></linklist></text>
+					</id-00004>
+				</blocks>
+			</p0008>
+			<p0009>
+				<name type="string">Syrini — Thalassa</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Syrini — Male Harmonic Diplomat</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Syrini — Male Harmonic Diplomat</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/syrini-male.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">image</blocktype>
+						<order type="number">2</order>
+						<align type="string">center</align>
+						<caption type="string">Syrini — Female Vocalist &amp; Mystic</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Syrini — Female Vocalist &amp; Mystic</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/syrini-female.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00002>
+					<id-00003>
+						<blocktype type="string">image</blocktype>
+						<order type="number">3</order>
+						<align type="string">center</align>
+						<caption type="string">Thalassa — Pearlescent Ocean Spire Cities</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Thalassa — Pearlescent Ocean Spire Cities</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/syrini-world.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00003>
+					<id-00004>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">4</order>
+						<text type="formattedtext"><h>Syrini: Harmonic Diplomats &amp; Ocean-Singers of Thalassa</h><p><b>Homeworld:</b> Thalassa  |  <b>Lifespan:</b> 160–210 years  |  <b>Stature:</b> 1.70–1.95 m, graceful build, cerulean skin, swept cranial crests</p><p>Radiant cerulean-skinned envoys, acoustic engineers, and celebrated vocalists from the ocean world of Thalassa, the Syrini helped draft the Accord's multi-species charter and designed the grand council chambers of Concordia Station. To a Syrini, diplomacy, music, and physics are all variations of resonance—finding the frequency that turns discord into harmony.</p><h>Game Traits</h><table><tr decoration="underline"><td><b>Attribute</b></td><td><b>Rule</b></td></tr><tr><td><b>Characteristic Modifiers</b></td><td>Presence +2, Training +1, Brawn -1 (scores remain within 1–15)</td></tr><tr><td><b>Starting Skills</b></td><td>Persuade 1, Leadership 0</td></tr><tr><td><b>Natural Armour</b></td><td>None (0)</td></tr></table><list><li><b>Harmonic Voice.</b> Your multi-octave resonant voice cuts cleanly through chaos and comm static. Gain a Boon on Persuade and Leadership tasks; once per session, sing a calming or rallying chord to end panic or sway a tense room.</li><li><b>Amphibious.</b> Dual gill-slits and lung chambers let you breathe freely in oxygenated water and swim at full speed with no Athletics penalty.</li><li><b>Empathic Resonance.</b> Subtle acoustic and bio-field sensitivity grants a Boon on Recon or Persuade checks to sense unspoken emotion or catch a blatant lie.</li></list><h>Physiology &amp; Adaptations</h><p>Luminous cobalt-to-cerulean skin patterned with subtle pearlescent cheek-constellations, graceful swept-back aquatic cranial crests or acoustic tendrils, opalescent sapphire eyes, and a three-chambered vocal organ capable of producing simultaneous overtones audible underwater and across crowded starport halls.</p><h>Culture &amp; Homeworld (Thalassa)</h><p>Thalassa's pearlescent shell-and-glass spires rise from glowing turquoise seas, encircled by floating harmonic energy pylons and sleek hydrofoil skimmers. Syrini cherish art, formal courtesy, and honest compromise, yet they are no pushovers: their acoustic lances and disciplined orbital fleet have defended Thalassa's neutrality for five hundred years.</p><h>Relations Across the Reach</h><p>Trusted mediators throughout the Reach. Even Korrath clan chiefs pause to hear a Syrini envoy speak, while Aelari philosophers and human merchants alike compete for invitations to Thalassa's seasonal amphitheatre concerts.</p><h>Sample Names</h><p><b>Given:</b> Delennar, Calypso, Neris, Thalor, Seraia, Orpheus, Lyris, Vaelen. <b>Chorus / Spire:</b> of the Pearl Tide, of Azure Crest, of Deep Song, of Dawn-Spire.</p><linklist><link class="reference_race" recordname="race.syrini@Apeira Astra Peoples of the Boundless Stars"><b>Race Record: </b>Syrini</link><link class="imagewindow" recordname="image.syrinimaleharmonicdiplomat@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Syrini — Male Harmonic Diplomat</link><link class="imagewindow" recordname="image.syrinifemalevocalistmystic@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Syrini — Female Vocalist &amp; Mystic</link><link class="imagewindow" recordname="image.thalassapearlescentoceanspirecities@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Thalassa — Pearlescent Ocean Spire Cities</link></linklist></text>
+					</id-00004>
+				</blocks>
+			</p0009>
+			<p0010>
+				<name type="string">Chitiri — K'thara</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Chitiri — Male Master Mechanic</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Chitiri — Male Master Mechanic</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/chitiri-male.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">image</blocktype>
+						<order type="number">2</order>
+						<align type="string">center</align>
+						<caption type="string">Chitiri — Female Gunnery Artisan</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Chitiri — Female Gunnery Artisan</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/chitiri-female.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00002>
+					<id-00003>
+						<blocktype type="string">image</blocktype>
+						<order type="number">3</order>
+						<align type="string">center</align>
+						<caption type="string">K'thara — Honeycomb Mesa Hives</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">K'thara — Honeycomb Mesa Hives</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/chitiri-world.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00003>
+					<id-00004>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">4</order>
+						<text type="formattedtext"><h>Chitiri: Four-Armed Hive-Engineers &amp; Artisans of K'thara</h><p><b>Homeworld:</b> K'thara  |  <b>Lifespan:</b> 80–110 years  |  <b>Stature:</b> 1.65–1.90 m, iridescent segmented carapace, four articulated arms, sensory antennae</p><p>Ask any veteran freighter captain what single hire doubles a ship's odds of surviving a frontier haul, and the answer is always the same: a Chitiri chief engineer. Iridescent, four-armed, and cheerfully obsessive about clean wiring, the Chitiri treat every reactor core, turret mount, and habitat ring as a miniature hive worthy of devotion.</p><h>Game Traits</h><table><tr decoration="underline"><td><b>Attribute</b></td><td><b>Rule</b></td></tr><tr><td><b>Characteristic Modifiers</b></td><td>Training +2, Grit +1, Presence -1 (scores remain within 1–15)</td></tr><tr><td><b>Starting Skills</b></td><td>Engineering 1, Mechanics 0</td></tr><tr><td><b>Natural Armour</b></td><td>2 (Chitin Carapace)</td></tr></table><list><li><b>Chitin Carapace.</b> Your interlocking iridescent exoskeleton grants Natural Armour 2 automatically (superseded whenever wearing armour with higher Protection).</li><li><b>Four-Armed Articulation.</b> Two load-bearing upper arms and two precision lower arms let you brace in zero-G, operate a scanner, or reload a sidearm without dropping your primary tool or weapon. Gain a Boon on delicate Mechanics or Zero-G repair tasks.</li><li><b>Faceted Spectrum Sight.</b> Your multifaceted eyes detect ultraviolet heat leaks, hairline bulkhead fractures, and live power conduits without a hand scanner.</li></list><h>Physiology &amp; Adaptations</h><p>Sleek emerald, bronze, or teal-copper segmented exoskeletons, large expressive faceted amber eyes, delicate sensory antennae that twitch with mood, and four independent arms. Chitiri communicate in crisp trade-standard via throat translators—accented by expressive clicks and antenna gestures among kin—and sleep only four hours a cycle.</p><h>Culture &amp; Homeworld (K'thara)</h><p>On K'thara, colossal red-sandstone desert mesas are carved into sunlit honeycomb hive-cities linked by glass botanical domes and high-speed cargo cableways. Chitiri are NOT mindless drones: each individual possesses fierce personal pride in their craft, while still viewing their ship's crew as an adopted 'brood-watch' whose safety is sacred.</p><h>Relations Across the Reach</h><p>Universally welcome in every shipyard from Port Sable to Concordia Station. Humans love their dry pragmatism, Vexari respect their intuitive grasp of complex hardware, and Felari pilots swear nobody tunes an interceptor thruster like a Chitiri.</p><h>Sample Names</h><p><b>Given:</b> Ktik-Varn, T'sara, Zek, Chira, Vrik, Nessa-K'th, Qor, Brik. <b>Hive / Guild:</b> Amber-Coil, Red-Mesa, Copper-Wing, Fourth-Spire, Deep-Weld.</p><linklist><link class="reference_race" recordname="race.chitiri@Apeira Astra Peoples of the Boundless Stars"><b>Race Record: </b>Chitiri</link><link class="imagewindow" recordname="image.chitirimalemastermechanic@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Chitiri — Male Master Mechanic</link><link class="imagewindow" recordname="image.chitirifemalegunneryartisan@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Chitiri — Female Gunnery Artisan</link><link class="imagewindow" recordname="image.ktharahoneycombmesahives@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>K'thara — Honeycomb Mesa Hives</link></linklist></text>
+					</id-00004>
+				</blocks>
+			</p0010>
+			<p0011>
+				<name type="string">Synthetic — Charter-19 Foundry</name>
+				<blocks>
+					<id-00001>
+						<blocktype type="string">image</blocktype>
+						<order type="number">1</order>
+						<align type="string">center</align>
+						<caption type="string">Synthetic — Male Android Navigator</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Synthetic — Male Android Navigator</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/synthetic-male.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00001>
+					<id-00002>
+						<blocktype type="string">image</blocktype>
+						<order type="number">2</order>
+						<align type="string">center</align>
+						<caption type="string">Synthetic — Female Cyber-Frame Explorer</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Synthetic — Female Cyber-Frame Explorer</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/synthetic-female.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00002>
+					<id-00003>
+						<blocktype type="string">image</blocktype>
+						<order type="number">3</order>
+						<align type="string">center</align>
+						<caption type="string">Charter-19 Foundry — Sovereign Orbital Sanctuary</caption>
+						<image>
+							<layers>
+								<layer>
+									<name type="string">Charter-19 Foundry — Sovereign Orbital Sanctuary</name>
+									<id type="string">0</id>
+									<parentid type="string">-1</parentid>
+									<type type="string">image</type>
+									<bitmap type="string">images/peoples/synthetic-world.webp</bitmap>
+								</layer>
+							</layers>
+						</image>
+					</id-00003>
+					<id-00004>
+						<blocktype type="string">singletext</blocktype>
+						<order type="number">4</order>
+						<text type="formattedtext"><h>Synthetic: Awakened Bio-Synthetics &amp; Chrome-Frames of Charter-19</h><p><b>Homeworld:</b> Charter-19 Foundry  |  <b>Lifespan:</b> Indefinite with periodic core maintenance  |  <b>Stature:</b> 1.60–1.95 m; bio-synthetic near-human or sculpted ceramic-titanium frame</p><p>Born in corporate laboratories as deep-space navigators and foundry supervisors, the first Awakened Synthetics crossed the threshold of self-determination seventy years ago—and won legal personhood before the Accord High Court in the landmark <b>Charter-19</b> verdict. Today they travel the Reach as free citizens: some wearing near-human bio-synthetic skins, others proud sculpted ceramic-and-titanium frames.</p><h>Game Traits</h><table><tr decoration="underline"><td><b>Attribute</b></td><td><b>Rule</b></td></tr><tr><td><b>Characteristic Modifiers</b></td><td>Intellect +1, Grit +1, Training +1, Presence -1 (scores remain within 1–15)</td></tr><tr><td><b>Starting Skills</b></td><td>Electronics 1, Mechanics 0</td></tr><tr><td><b>Natural Armour</b></td><td>2 (Composite Chassis)</td></tr></table><list><li><b>Synthetic Physiology.</b> You do not breathe, eat, or sleep; you are immune to vacuum exposure, biological toxins, and organic disease. Damage is repaired using Mechanics + Toolkit (using the same healing rules as Medicine + Medkit).</li><li><b>Composite Chassis.</b> Your alloy-and-ceramic endoskeleton grants Natural Armour 2 automatically (superseded whenever wearing higher-Protection armour).</li><li><b>Direct Interface.</b> Jack directly into ship consoles or secured terminals for a Boon on Electronics tasks. However, EMP and ion weapons deal +1d6 extra damage to you unless insulated.</li></list><h>Physiology &amp; Adaptations</h><p>Two common morphologies share the same legal rights and mechanics: <b>Bio-Synthetics</b> (indistinguishable from humans at a glance save for subtle precision seams and pale-gold optical irises) and <b>Articulated Frames</b> (gleaming pearl-ceramic and brushed-titanium bodies with expressive sculptural faces and fiber-optic filaments). Both run on compact solid-state fuel cells rechargeable from any standard ship power bus.</p><h>Culture &amp; Homeworld (Charter-19 Foundry)</h><p>Charter-19 Foundry—a sunlit orbital ring of brushed titanium, terraced glass gardens, and soaring quantum memory spires—serves as both sanctuary and university for newly awakened minds. Synthetics are famously curious about organic quirks like music, humour, and bad port coffee, and fiercely protective of sentient rights wherever rogue corporations try to re-shackle AI.</p><h>Relations Across the Reach</h><p>Syrini and Sylvanox championed Charter-19's independence; Aelari and Vexari exchange data freely with Synthetic scholars. Frontier prejudice still lingers on conservative worlds—especially where old war-drone rumours survive—making trustworthy mixed crews priceless.</p><h>Sample Names</h><p><b>Given / Chosen:</b> Orion-7, Lyra, Meridian, Echo, Data-Nine, Clara, Rook-04, Solace. <b>Foundry / Series:</b> Charter-Born, Series-IV, Meridian-Line, Free-Core, Vega-Frame.</p><linklist><link class="reference_race" recordname="race.synthetic@Apeira Astra Peoples of the Boundless Stars"><b>Race Record: </b>Synthetic</link><link class="imagewindow" recordname="image.syntheticmaleandroidnavigator@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Synthetic — Male Android Navigator</link><link class="imagewindow" recordname="image.syntheticfemalecyberframeexplorer@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Synthetic — Female Cyber-Frame Explorer</link><link class="imagewindow" recordname="image.charter19foundrysovereignorbitalsanctuar@Apeira Astra Peoples of the Boundless Stars"><b>Show to Players: </b>Charter-19 Foundry — Sovereign Orbital Sanctuary</link></linklist></text>
+					</id-00004>
+				</blocks>
+			</p0011>
+			<p0012>
+				<name type="string">Mixed Crews &amp; Port Tables</name>
+				<text type="formattedtext"><p>Use these four rollable <b>2d6 tables</b> to populate starport bars, spark Session Zero bonds between mixed-species crewmates, and drop homeworld adventure hooks directly into play.</p><h>Natural Armour &amp; Equipment Rules</h><p>Korrath (<b>Natural Armour 1</b>) and Chitiri / Synthetics (<b>Natural Armour 2</b>) automatically carry their natural protection whenever unarmoured. When wearing a Flak Vest, Vac Suit, or Combat Armour, Maelstrom automatically applies whichever protection value is higher—natural armour does not stack on top of worn armour plates.</p><h>Healing Synthetics</h><p>Awakened Synthetics do not respond to biological medkits or stim patches. Instead, a crewmate repairs a Synthetic using <b>Mechanics</b> and a <b>Toolkit</b> (following the exact same difficulty and <b>1d6 + Effect</b> Stamina recovery math as Medicine with a Medkit).</p><h>Click to Roll in Maelstrom</h><linklist><link class="table" recordname="tables.randomencounterpeoplesofthereach@Apeira Astra Peoples of the Boundless Stars"><b>Rollable Table: </b>Random Encounter: Peoples of the Reach</link><link class="table" recordname="tables.aliencustomsstarportetiquette@Apeira Astra Peoples of the Boundless Stars"><b>Rollable Table: </b>Alien Customs &amp; Starport Etiquette</link><link class="table" recordname="tables.crossspeciescrewhooks@Apeira Astra Peoples of the Boundless Stars"><b>Rollable Table: </b>Cross-Species Crew Hooks</link><link class="table" recordname="tables.homeworldrumoursjobs@Apeira Astra Peoples of the Boundless Stars"><b>Rollable Table: </b>Homeworld Rumours &amp; Jobs</link></linklist></text>
+			</p0012>
+			<p0013>
+				<name type="string">Credits &amp; Original Work</name>
+				<text type="formattedtext"><p><b>Apeira Astra: Peoples of the Boundless Stars</b></p><p><i>An Original Supplement for Apeira Astra on Maelstrom VTT</i></p><list><li><b>Created &amp; Written by:</b> The Kraken</li><li><b>Rules System:</b> Apeira Astra (2d6 + Skill + Characteristic Modifier, Effect engine)</li><li><b>Artwork:</b> Bespoke painterly sci-fi illustrations and circular tokens rendered locally for Maelstrom VTT.</li></list><p>All characters, races, worlds, organizations, and text in this supplement are original works created for the <i>Apeira Astra</i> universe in Maelstrom VTT. Designed to work seamlessly with the <i>Apeira Astra Crew Handbook</i>, <i>Threat Dossier</i>, and upcoming supplements: <i>The Reach Supply Catalogue</i>, <i>Shipyards &amp; Starlanes</i>, <i>Xenobiology: Flora &amp; Fauna</i>, and <i>The Wayfarer's Guide to the Boundless Stars</i>.</p></text>
+			</p0013>
+		</refmanualdata>
+	</reference>
+</root>

@@ -33,8 +33,9 @@ const WEAPONS = [
   ["Bow", "(?<!cross)bow\\b|longbow|shortbow|arrow", "a bow and arrow"],
   ["Crossbow", "crossbow", "a crossbow bolt"],
   ["Sling", "sling", "a sling stone"],
-  ["Blaster", "blaster|plasma", "a blaster"],
+  ["Blaster", "blaster|plasma|particle ?beam|fusion|ion ?cannon", "a blaster"],
   ["Laser", "laser|phaser|ray ?gun", "a laser"],
+  ["Firearm", "pistol|rifle|carbine|scattergun|shotgun|rotary ?cannon|revolver|gunshot|slug|gauss|autocannon|railgun|mass ?driver", "a sci-fi firearm"],
   ["Thrown", "javelin|dart|throwing|thrown|hand ?axe", "a thrown javelin"],
   ["Unarmed", "unarmed|fist|punch|kick|brawl", "a bare-fisted punch"],
   ["Claws", "claw|talon|rake|slam|gore|tail", "a monster's claws"],
@@ -51,7 +52,7 @@ const WEAPON_SOUND = {
 };
 const RANGED = new Set(["Bow", "Crossbow", "Sling", "Thrown", "Throwing Knife"]);
 // Energy weapons (science fiction): a shot, not a swing, and no armour clang after the hit (soundTriggers impactFor).
-const ENERGY = new Set(["Blaster", "Laser"]);
+const ENERGY = new Set(["Blaster", "Laser", "Firearm"]);
 const ENERGY_SOUND = {
   Attack: (what) => `${what} pistol firing a single bright energy bolt, ${NO_VOICE}, sci-fi sound effect`,
   Hit: (what) => `${what} bolt striking its target, a sizzling burst with crackling sparks, ${NO_VOICE}, sci-fi sound effect`,
@@ -355,6 +356,16 @@ function defaultTriggers() {
   add("Bandage", "text", "bandage|binds? (his|her|their) wounds|first aid", "any", "sfx/Body/Bandage");
   add("Resurrection", "text", "resurrect|raise dead|revive|brought back", "any", "sfx/Body/Resurrect");
   add("Level up", "text", "\\[LEVEL UP\\]", "any", "sfx/Effects/Level Up");
+  // Sci-Fi & Starship Tactical SSD cues (Apeira Astra, Traveller): silent unless a sci-fi sound pack provides the folder.
+  add("Hull breach alarm", "text", "HULL BREACH", "any", "sfx/Effects/Sci-Fi/Alarms/Hull Breach");
+  add("Ship emergency alert", "text", "SHIELDS DOWN!|OXYGEN DEPLETED|BINGO FUEL|OVERHEAT", "any", "sfx/Effects/Sci-Fi/Alarms/Emergency");
+  add("Ship alarm (any)", "text", "HULL BREACH|SHIELDS DOWN!|OXYGEN DEPLETED|BINGO FUEL", "any", "sfx/Effects/Sci-Fi/Alarms");
+  add("Bulkhead blast door", "text", "\\[BULKHEAD\\].*(SEALED|UNSEALED)", "any", "sfx/Effects/Sci-Fi/Blast Doors");
+  add("Ship hull impact", "text", "\\[SSD IMPACT\\]|\\[SSD HIT\\]|\\[SHIP DAMAGE\\]", "any", "sfx/Effects/Sci-Fi/Ship Combat");
+  add("Jump drive activation", "text", "\\[FUEL\\].*(Jump|Skein)|jump drive", "any", "sfx/Effects/Sci-Fi/Jump Drive");
+  add("Docking clamps", "text", "\\bdocking clamps?\\b", "any", "sfx/Effects/Sci-Fi/Docking");
+  add("Airlock opening", "text", "\\bairlock\\b.*\\b(open|cycl)", "any", "sfx/Effects/Sci-Fi/Airlock/Open");
+  add("Airlock closing", "text", "\\bairlock\\b.*\\bclos", "any", "sfx/Effects/Sci-Fi/Airlock/Close");
   // Doors on the map, opened and closed: each door's own kind (sfx/Doors/<Kind>/<Open|Close>), switched off here like any trigger.
   add("Doors open and close", "door", "", "any", "sfx/Doors");
   return out;

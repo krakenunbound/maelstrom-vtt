@@ -1,0 +1,460 @@
+{
+  "format": "maelstrom-game",
+  "version": 2,
+  "profile": "custom",
+  "id": "pfrpg",
+  "name": "PFRPG",
+  "gm": "GM",
+  "theme": "pathfinder-chronicle",
+  "blurb": "Pathfinder Roleplaying Game (1st Edition): d20 fantasy with BAB, CMB/CMD, Fortitude/Reflex/Will saves, class skills, feats, spells, and Golarion calendar.",
+  "calendar": "golarion",
+  "acceptFrom": ["D&D 3.5E", "3.5E", "d20"],
+  "wizard": "pfrpg.wizard",
+  "build": { "mode": "pfrpg" },
+  "dice": {
+    "tray": ["d20", "d12", "d10", "d8", "d6", "d4", "d100"],
+    "modifiers": {
+      "presets": ["plus2", "plus4", "minus2", "minus4"]
+    }
+  },
+  "naturalTests": ["ATTACK", "SAVE", "CHECK", "SKILL", "CMB"],
+  "coins": [
+    { "key": "PP", "name": "Platinum", "value": 1000 },
+    { "key": "GP", "name": "Gold", "value": 100 },
+    { "key": "SP", "name": "Silver", "value": 10 },
+    { "key": "CP", "name": "Copper", "value": 1 }
+  ],
+  "party": {
+    "currency": ["PP", "GP", "SP", "CP"],
+    "xp": "xp",
+    "groupCheck": false
+  },
+  "abilities": [
+    { "key": "str", "label": "Strength", "short": "STR" },
+    { "key": "dex", "label": "Dexterity", "short": "DEX" },
+    { "key": "con", "label": "Constitution", "short": "CON" },
+    { "key": "int", "label": "Intelligence", "short": "INT" },
+    { "key": "wis", "label": "Wisdom", "short": "WIS" },
+    { "key": "cha", "label": "Charisma", "short": "CHA" }
+  ],
+  "defaults": {
+    "race": "Human",
+    "className": "Fighter",
+    "alignment": "Neutral Good",
+    "level": 1,
+    "exp": 0,
+    "bab": 1,
+    "size": "Medium",
+    "sizeMod": 0,
+    "speed": "30 ft.",
+    "abilities": {
+      "str": { "score": 14 },
+      "dex": { "score": 12 },
+      "con": { "score": 14 },
+      "int": { "score": 10 },
+      "wis": { "score": 12 },
+      "cha": { "score": 10 }
+    },
+    "hp": { "total": 12, "wounds": 0 },
+    "ac": { "armor": 0, "shield": 0, "natural": 0, "deflection": 0, "misc": 0 },
+    "initiative": { "misc": 0 },
+    "saves": {
+      "fort": { "name": "Fortitude", "stat": "con", "base": 2, "misc": 0 },
+      "ref": { "name": "Reflex", "stat": "dex", "base": 0, "misc": 0 },
+      "will": { "name": "Will", "stat": "wis", "base": 0, "misc": 0 }
+    },
+    "skills": {
+      "acrobatics": { "name": "Acrobatics", "stat": "dex", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "appraise": { "name": "Appraise", "stat": "int", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "bluff": { "name": "Bluff", "stat": "cha", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "climb": { "name": "Climb", "stat": "str", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "craft": { "name": "Craft", "stat": "int", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "diplomacy": { "name": "Diplomacy", "stat": "cha", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "disabledevice": { "name": "Disable Device", "stat": "dex", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "disguise": { "name": "Disguise", "stat": "cha", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "escapeartist": { "name": "Escape Artist", "stat": "dex", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "fly": { "name": "Fly", "stat": "dex", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "handleanimal": { "name": "Handle Animal", "stat": "cha", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "heal": { "name": "Heal", "stat": "wis", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "intimidate": { "name": "Intimidate", "stat": "cha", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "karcana": { "name": "Knowledge (Arcana)", "stat": "int", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "kdungeoneering": { "name": "Knowledge (Dungeoneering)", "stat": "int", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "klocal": { "name": "Knowledge (Local)", "stat": "int", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "knature": { "name": "Knowledge (Nature)", "stat": "int", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "kplanes": { "name": "Knowledge (Planes)", "stat": "int", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "kreligion": { "name": "Knowledge (Religion)", "stat": "int", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "linguistics": { "name": "Linguistics", "stat": "int", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "perception": { "name": "Perception", "stat": "wis", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "perform": { "name": "Perform", "stat": "cha", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "profession": { "name": "Profession", "stat": "wis", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "ride": { "name": "Ride", "stat": "dex", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "sensemotive": { "name": "Sense Motive", "stat": "wis", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "sleightofhand": { "name": "Sleight of Hand", "stat": "dex", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "spellcraft": { "name": "Spellcraft", "stat": "int", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "stealth": { "name": "Stealth", "stat": "dex", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "survival": { "name": "Survival", "stat": "wis", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "swim": { "name": "Swim", "stat": "str", "ranks": 0, "classSkill": 0, "misc": 0 },
+      "umd": { "name": "Use Magic Device", "stat": "cha", "ranks": 0, "classSkill": 0, "misc": 0 }
+    },
+    "feats": {},
+    "features": {},
+    "spells": {},
+    "inventorylist": {},
+    "coins": {
+      "id-00001": { "name": "PP", "amount": 0 },
+      "id-00002": { "name": "GP", "amount": 100 },
+      "id-00003": { "name": "SP", "amount": 0 },
+      "id-00004": { "name": "CP", "amount": 0 }
+    },
+    "notes": ""
+  },
+  "derive": [
+    {
+      "forEach": "abilities",
+      "set": {
+        "bonus": "floor((row.score - 10) / 2)"
+      }
+    },
+    {
+      "set": "ac.armorEquipped",
+      "expr": "maxOf(inventorylist, 'acBonus', 'carried == 2')"
+    },
+    {
+      "set": "ac.shieldEquipped",
+      "expr": "maxOf(inventorylist, 'shieldBonus', 'carried == 2')"
+    },
+    {
+      "set": "ac.total",
+      "expr": "10 + abilities.dex.bonus + max(ac.armor, ac.armorEquipped) + max(ac.shield, ac.shieldEquipped) + ac.natural + ac.deflection + ac.misc + sizeMod"
+    },
+    {
+      "set": "ac.touch",
+      "expr": "10 + abilities.dex.bonus + ac.deflection + ac.misc + sizeMod"
+    },
+    {
+      "set": "ac.flatfooted",
+      "expr": "10 + max(ac.armor, ac.armorEquipped) + max(ac.shield, ac.shieldEquipped) + ac.natural + ac.deflection + ac.misc + sizeMod"
+    },
+    {
+      "set": "initiative.total",
+      "expr": "abilities.dex.bonus + initiative.misc"
+    },
+    {
+      "set": "cmb",
+      "expr": "bab + abilities.str.bonus - sizeMod"
+    },
+    {
+      "set": "cmd",
+      "expr": "10 + bab + abilities.str.bonus + abilities.dex.bonus - sizeMod"
+    },
+    {
+      "forEach": "saves",
+      "set": {
+        "total": "row.base + abilities[row.stat].bonus + row.misc"
+      }
+    },
+    {
+      "forEach": "skills",
+      "set": {
+        "total": "row.ranks + abilities[row.stat].bonus + (row.ranks > 0 && row.classSkill > 0 ? 3 : 0) + row.misc"
+      }
+    },
+    {
+      "buildList": "attacks",
+      "from": "inventorylist",
+      "where": "row.carried == 2 && has(row.damage)",
+      "map": {
+        "name": "row.name",
+        "bonus": "bab + abilities.str.bonus + sizeMod",
+        "damage": "row.damage",
+        "damageBonus": "abilities.str.bonus"
+      }
+    }
+  ],
+  "drop": [
+    {
+      "type": "feat",
+      "action": "append-map",
+      "into": "feats",
+      "fields": { "name": "source.name", "type": "coalesce(source.type, 'General')", "benefit": "coalesce(source.benefit, '')" },
+      "summary": "Added feat {source.name}."
+    },
+    {
+      "type": "spell",
+      "action": "append-map",
+      "into": "spells",
+      "fields": { "name": "source.name", "level": "coalesce(source.level, '')", "school": "coalesce(source.school, '')", "shortdescription": "coalesce(source.shortdescription, '')" },
+      "summary": "Added spell {source.name}."
+    }
+  ],
+  "rolls": {
+    "check": {
+      "die": "1d20",
+      "mode": "roll-over",
+      "modifier": "row.bonus + mod",
+      "target": "10",
+      "naturalSuccess": 20,
+      "naturalFail": 1,
+      "tag": "CHECK",
+      "label": "{upper(key)} check"
+    },
+    "save": {
+      "die": "1d20",
+      "mode": "roll-over",
+      "modifier": "saves[key].total + mod",
+      "target": "12",
+      "naturalSuccess": 20,
+      "naturalFail": 1,
+      "tag": "SAVE",
+      "label": "{saves[key].name} save"
+    },
+    "skill": {
+      "die": "1d20",
+      "mode": "roll-over",
+      "modifier": "row.total + mod",
+      "target": "15",
+      "naturalSuccess": 20,
+      "naturalFail": 1,
+      "tag": "SKILL",
+      "label": "{row.name}"
+    },
+    "cmb": {
+      "die": "1d20",
+      "mode": "roll-over",
+      "modifier": "cmb + mod",
+      "target": "10",
+      "naturalSuccess": 20,
+      "naturalFail": 1,
+      "tag": "CMB",
+      "label": "Combat Maneuver (CMB)"
+    }
+  },
+  "combat": {
+    "initiative": { "die": "1d20", "bonus": "initiative.total", "order": "high" },
+    "health": { "max": "hp.total", "woundsPath": "hp.wounds", "armor": "ac.total", "deadAt": 0, "dyingAt": 0 },
+    "attack": {
+      "die": "1d20",
+      "mode": "roll-over",
+      "modifier": "weapon.bonus + mod",
+      "target": "target.ac",
+      "naturalHit": 20,
+      "naturalMiss": 1
+    },
+    "damage": { "minDamage": 1, "armorSubtracts": false, "critMultiplier": 2 },
+    "saves": [
+      { "key": "fort", "label": "Fortitude" },
+      { "key": "ref", "label": "Reflex" },
+      { "key": "will", "label": "Will" }
+    ],
+    "npc": { "hp": "hp", "ac": "ac", "init": "init", "xp": "xp", "attacksPath": "attacks" }
+  },
+  "advancement": {
+    "mode": "xp",
+    "levelPath": "level",
+    "maxLevel": 20,
+    "hpDie": "1d8",
+    "onLevelUp": [
+      { "set": "hp.total", "expr": "hp.total + max(1, gain + abilities.con.bonus)" }
+    ],
+    "message": "Now level {level} {className} (HP {hp.total}, BAB +{bab})."
+  },
+  "sheet": {
+    "level": "arrange",
+    "className": "sheet-5e sheet-pfrpg",
+    "header": {
+      "identity": [
+        { "path": "race", "label": "Race" },
+        { "path": "className", "label": "Class" },
+        { "path": "level", "label": "Level", "kind": "number" },
+        { "path": "alignment", "label": "Alignment" },
+        { "path": "size", "label": "Size" },
+        { "path": "speed", "label": "Speed" }
+      ]
+    },
+    "top": [
+      {
+        "part": "strip",
+        "items": [
+          { "kind": "value", "label": "BAB", "path": "bab", "hook": "bab", "format": "signed", "title": "Base Attack Bonus" },
+          { "kind": "value", "label": "CMB", "path": "cmb", "hook": "cmb", "format": "signed", "title": "Combat Maneuver Bonus" },
+          { "kind": "value", "label": "CMD", "path": "cmd", "hook": "cmd", "title": "Combat Maneuver Defense" },
+          { "kind": "modifier", "key": "mod", "label": "Mod", "aria": "Roll modifier", "title": "Modifier for the next roll", "min": -20, "max": 20 }
+        ]
+      }
+    ],
+    "tabs": [
+      {
+        "id": "main",
+        "label": "Main",
+        "parts": [
+          {
+            "part": "row",
+            "className": "cc-main-grid five-main",
+            "parts": [
+              {
+                "part": "statBlock",
+                "label": "Abilities",
+                "hook": "ability",
+                "head": false,
+                "plain": true,
+                "rows": [
+                  { "key": "str", "label": "Strength" },
+                  { "key": "dex", "label": "Dexterity" },
+                  { "key": "con", "label": "Constitution" },
+                  { "key": "int", "label": "Intelligence" },
+                  { "key": "wis", "label": "Wisdom" },
+                  { "key": "cha", "label": "Charisma" }
+                ],
+                "columns": [
+                  { "label": "Score", "path": "abilities.{key}.score", "field": { "kind": "number", "label": "{key} score" } }
+                ],
+                "roll": { "action": { "roll": "check", "bonus": "mod" }, "hook": "roll-check", "label": "{abilities.{key}.bonus|signed}", "title": "Roll {key} ability check", "aria": "{key} check" }
+              },
+              {
+                "part": "derived",
+                "boxes": [
+                  { "label": "Armor Class", "show": "shield", "path": "ac.total", "hook": "ac", "title": "Total AC (Touch {ac.touch|10} / Flat-Footed {ac.flatfooted|10})", "fields": [{ "before": "Misc", "path": "ac.misc", "kind": "number", "label": "AC misc" }] },
+                  { "label": "Hit Points", "show": "remaining", "path": "hp.total", "minus": "hp.wounds", "quick": true, "hook": "hp", "danger": true, "fields": [{ "before": "Wounds", "path": "hp.wounds", "kind": "number", "label": "Wounds taken" }] },
+                  { "label": "Initiative", "show": "value", "path": "initiative.total", "hook": "init", "format": "signed", "title": "DEX mod + misc" },
+                  { "label": "Touch AC", "show": "value", "path": "ac.touch", "hook": "touch", "title": "Touch Armor Class" },
+                  { "label": "Flat-Footed", "show": "value", "path": "ac.flatfooted", "hook": "flatfooted", "title": "Flat-Footed Armor Class" }
+                ]
+              }
+            ]
+          },
+          {
+            "part": "statBlock",
+            "label": "Saving Throws",
+            "hook": "save",
+            "head": true,
+            "plain": true,
+            "rows": [
+              { "key": "fort", "label": "Fortitude" },
+              { "key": "ref", "label": "Reflex" },
+              { "key": "will", "label": "Will" }
+            ],
+            "columns": [
+              { "label": "Base", "path": "saves.{key}.base", "field": { "kind": "number", "label": "{key} base save" } },
+              { "label": "Misc", "path": "saves.{key}.misc", "field": { "kind": "number", "label": "{key} misc save" } }
+            ],
+            "roll": { "action": { "roll": "save", "bonus": "mod", "fight": true }, "hook": "roll-save", "label": "{saves.{key}.total|signed}", "title": "Roll {key} saving throw", "aria": "{key} save" }
+          }
+        ]
+      },
+      {
+        "id": "skills",
+        "label": "Skills",
+        "page": "panel",
+        "parts": [
+          {
+            "part": "skills",
+            "path": "skills",
+            "hook": "skill",
+            "field": { "path": "ranks", "kind": "number", "label": "{name} ranks" },
+            "name": "name",
+            "roll": { "action": { "roll": "skill", "bonus": "mod", "keyAs": "skill" }, "hook": "roll-skill", "label": "{total|signed}", "aria": "Roll {name}" }
+          }
+        ]
+      },
+      {
+        "id": "combat",
+        "label": "Combat",
+        "page": "panel",
+        "parts": [
+          {
+            "part": "derived",
+            "boxes": [
+              { "label": "Armor", "show": "value", "path": "ac.armor", "hook": "ac-armor", "fields": [{ "before": "Base", "path": "ac.armor", "kind": "number", "label": "Armor bonus" }] },
+              { "label": "Shield", "show": "value", "path": "ac.shield", "hook": "ac-shield", "fields": [{ "before": "Base", "path": "ac.shield", "kind": "number", "label": "Shield bonus" }] },
+              { "label": "Natural", "show": "value", "path": "ac.natural", "hook": "ac-natural", "fields": [{ "before": "Base", "path": "ac.natural", "kind": "number", "label": "Natural armor" }] },
+              { "label": "Deflection", "show": "value", "path": "ac.deflection", "hook": "ac-deflection", "fields": [{ "before": "Base", "path": "ac.deflection", "kind": "number", "label": "Deflection bonus" }] },
+              { "label": "BAB", "show": "value", "path": "bab", "hook": "combat-bab", "format": "signed", "fields": [{ "before": "Base", "path": "bab", "kind": "number", "label": "Base Attack Bonus" }] },
+              { "label": "CMB", "show": "value", "path": "cmb", "hook": "combat-cmb", "format": "signed" },
+              { "label": "CMD", "show": "value", "path": "cmd", "hook": "combat-cmd" }
+            ]
+          },
+          {
+            "part": "list",
+            "path": "attacks",
+            "hook": "attack",
+            "name": { "path": "name", "bold": true, "flat": true },
+            "rowActions": [
+              { "hook": "attack", "label": "{bonus|signed}", "action": { "ct": "attack", "key": "weapon" } },
+              { "hook": "damage", "label": "{damage}", "action": { "ct": "damage-roll", "key": "weapon" } }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "feats",
+        "label": "Feats & Traits",
+        "page": "panel",
+        "parts": [
+          {
+            "part": "list",
+            "path": "feats",
+            "hook": "feat",
+            "name": { "path": "name", "bold": true },
+            "remove": { "aria": "Remove {name}", "title": "Remove" }
+          },
+          {
+            "part": "list",
+            "path": "features",
+            "hook": "feature",
+            "name": { "path": "name", "bold": true },
+            "remove": { "aria": "Remove {name}", "title": "Remove" }
+          }
+        ]
+      },
+      {
+        "id": "spells",
+        "label": "Spells",
+        "page": "panel",
+        "parts": [
+          {
+            "part": "list",
+            "path": "spells",
+            "hook": "spell",
+            "name": { "path": "name", "bold": true },
+            "remove": { "aria": "Remove {name}", "title": "Remove" }
+          }
+        ]
+      },
+      {
+        "id": "inventory",
+        "label": "Gear",
+        "page": "panel",
+        "parts": [
+          {
+            "part": "list",
+            "path": "inventorylist",
+            "hook": "item",
+            "select": {
+              "path": "carried",
+              "kind": "select",
+              "number": true,
+              "label": "{name} status",
+              "options": [
+                { "value": "2", "label": "Equipped" },
+                { "value": "1", "label": "Carried" },
+                { "value": "0", "label": "Stowed" }
+              ]
+            },
+            "fields": [{ "path": "count", "kind": "number", "label": "{name} count", "default": 1 }],
+            "name": { "path": "name" },
+            "remove": { "aria": "Drop {name}", "title": "Drop" }
+          },
+          { "part": "coins", "path": "coins", "aria": "{name}", "upper": true }
+        ]
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "page": "panel",
+        "parts": [
+          { "part": "notes", "fields": [{ "path": "notes", "label": "Notes", "kind": "textarea", "bare": true }] }
+        ]
+      }
+    ]
+  }
+}

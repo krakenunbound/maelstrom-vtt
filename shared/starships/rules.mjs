@@ -107,6 +107,190 @@ export const DESIGNS = [
 export const designByName = (name) => DESIGNS.find((item) => item.class.toLowerCase() === String(name ?? "").toLowerCase()) ?? null;
 export const hullFor = (tons) => Math.max(1, Math.floor(num(tons, 100) / 2.5));
 
+// ---------------------------------------------------------------------------
+// Starship Tactical SSD (BattleTech-style interactive bubble sheet):
+// 4 directional arcs (Fore / Port / Starboard / Aft), each with concentric
+// Shields (outer), Armour Plating (middle), and Internal Structure (inner)
+// bubbles, plus Fuel, Reactor Heat, Oxygen, and Compartment Bulkhead Seals.
+// ---------------------------------------------------------------------------
+export const SSD_ARCS = [
+  { key: "fore", label: "Fore", compartment: "bridge" },
+  { key: "port", label: "Port", compartment: "crew" },
+  { key: "starboard", label: "Starboard", compartment: "cargo" },
+  { key: "aft", label: "Aft", compartment: "engineering" },
+];
+export const SSD_COMPARTMENTS = [
+  { key: "bridge", label: "Bridge", arc: "fore" },
+  { key: "crew", label: "Crew Deck", arc: "port" },
+  { key: "cargo", label: "Cargo Hold", arc: "starboard" },
+  { key: "medbay", label: "Medbay", arc: "port" },
+  { key: "airlock", label: "Airlock", arc: "starboard" },
+  { key: "engineering", label: "Engineering", arc: "aft" },
+];
+const ARC_KEYS = new Set(SSD_ARCS.map((a) => a.key));
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(num(n, lo))));
+
+export function weaponHeat(name) {
+  const s = String(name ?? "").toLowerCase();
+  if (/particle|plasma|fusion|ion|spinal/.test(s)) return 3;
+  if (/laser|railgun|beam|lance/.test(s)) return 2;
+  return 1;
+}
+
+export function defaultSsd({ tons = 100, tl = 12, armourBase = 2, jump = 1, hullMax = 40 } = {}) {
+  const t = Math.max(1, num(tons, 100));
+  const shieldMax = clamp(Math.round(3 + Math.sqrt(t / 14) + Math.max(0, num(tl, 12) - 11)), 3, 14);
+  const armourMax = clamp(Math.max(3, Math.round(num(armourBase, 2) * 2)), 3, 14);
+  const structMax = clamp(Math.round(Math.max(2, num(hullMax, 40) / 14)), 2, 12);
+  const fuelMax = clamp(10 + Math.max(0, num(jump, 0)) * 4 + (t >= 300 ? 4 : 0), 8, 24);
+  return {
+    facing: "fore",
+    arcs: Object.fromEntries(
+      SSD_ARCS.map(({ key }) => [
+        key,
+        {
+          shields: { max: shieldMax, filled: 0 },
+          armour: { max: armourMax, filled: 0 },
+          structure: { max: structMax, filled: 0 },
+        },
+      ]),
+    ),
+    fuel: { max: fuelMax, used: 0 },
+    heat: { max: 12, used: 0, threshold: 9 },
+    oxygen: { max: 12, used: 0 },
+    compartments: Object.fromEntries(SSD_COMPARTMENTS.map(({ key }) => [key, { breached: false, sealed: false }])),
+  };
+}
+
+function normalizeTrack(raw, fallbackMax, usedKey = "filled") {
+  const max = clamp(raw?.max ?? fallbackMax, 1, 30);
+  const val = clamp(raw?.[usedKey] ?? 0, 0, max);
+  return { max, [usedKey]: val };
+}
+
+export function normalizeSsd(raw, ship) {
+  const base = defaultSsd(ship);
+  const src = raw && typeof raw === "object" ? raw : {};
+  const facing = ARC_KEYS.has(String(src.facing ?? "").toLowerCase()) ? String(src.facing).toLowerCase() : base.facing;
+  const arcs = Object.fromEntries(
+    SSD_ARCS.map(({ key }) => {
+      const a = src.arcs?.[key] ?? {};
+      const b = base.arcs[key];
+      return [
+        key,
+        {
+          shields: normalizeTrack(a.shields, b.shields.max, "filled"),
+          armour: normalizeTrack(a.armour, b.armour.max, "filled"),
+          structure: normalizeTrack(a.structure, b.structure.max, "filled"),
+        },
+      ];
+    }),
+  );
+  const fuel = normalizeTrack(src.fuel, base.fuel.max, "used");
+  const heatRaw = normalizeTrack(src.heat, base.heat.max, "used");
+  const heat = { ...heatRaw, threshold: clamp(src.heat?.threshold ?? Math.max(1, Math.round(heatRaw.max * 0.75)), 1, heatRaw.max) };
+  const oxygen = normalizeTrack(src.oxygen, base.oxygen.max, "used");
+  const compartments = Object.fromEntries(
+    SSD_COMPARTMENTS.map(({ key }) => {
+      const c = src.compartments?.[key] ?? {};
+      return [key, { breached: Boolean(c.breached), sealed: Boolean(c.sealed) }];
+    }),
+  );
+  return { facing, arcs, fuel, heat, oxygen, compartments };
+}
+
+// Route an incoming hit into an arc's concentric bubbles:
+// Outer Shields -> Middle Armour Plating -> Inner Structure (+ Hull Breach).
+export function applySsdHit(input, arcKey, rawDamage, ap = 0) {
+  const data = derive(input);
+  const arc = ARC_KEYS.has(String(arcKey ?? "").toLowerCase()) ? String(arcKey).toLowerCase() : data.ssd.facing;
+  const ssd = structuredClone(data.ssd);
+  const sec = ssd.arcs[arc];
+  let rem = Math.max(0, Math.round(num(rawDamage, 0)));
+  const shieldLeft = Math.max(0, sec.shields.max - sec.shields.filled);
+  const shieldHit = Math.min(shieldLeft, rem);
+  sec.shields.filled += shieldHit;
+  rem -= shieldHit;
+
+  const armourLeft = Math.max(0, sec.armour.max - sec.armour.filled);
+  // AP cuts through remaining armour plating directly into structure.
+  const apPierce = rem > 0 ? Math.min(rem, Math.max(0, Math.round(num(ap, 0)))) : 0;
+  const armourCap = Math.max(0, armourLeft - apPierce);
+  const armourHit = Math.min(armourLeft, rem);
+  sec.armour.filled += armourHit;
+  // Damage past armour plating (or pierced by AP) strikes internal structure + hull.
+  const overflow = Math.max(0, rem - armourCap);
+  const structLeft = Math.max(0, sec.structure.max - sec.structure.filled);
+  const structureHit = Math.min(structLeft, overflow);
+  sec.structure.filled += structureHit;
+
+  let breachedCompartment = "";
+  if (overflow > 0) {
+    const meta = SSD_ARCS.find((a) => a.key === arc);
+    if (meta && ssd.compartments[meta.compartment] && !ssd.compartments[meta.compartment].breached) {
+      ssd.compartments[meta.compartment].breached = true;
+      breachedCompartment = meta.compartment;
+    }
+  }
+  const hullDamage = overflow;
+  const next = derive({ ...data, hull: { ...data.hull, damage: data.hull.damage + hullDamage }, ssd });
+  return {
+    data: next,
+    arc,
+    shieldHit,
+    armourHit,
+    structureHit,
+    hullDamage,
+    breachedCompartment,
+    shieldDown: sec.shields.filled >= sec.shields.max && shieldLeft > 0,
+  };
+}
+
+export function divertSsdShields(input, fromArc, toArc, amount = 2) {
+  const data = derive(input);
+  const from = String(fromArc ?? "").toLowerCase();
+  const to = String(toArc ?? "").toLowerCase();
+  if (!ARC_KEYS.has(from) || !ARC_KEYS.has(to) || from === to) throw new Error("Choose two different shield arcs.");
+  const ssd = structuredClone(data.ssd);
+  const available = ssd.arcs[from].shields.max - ssd.arcs[from].shields.filled;
+  const needed = ssd.arcs[to].shields.filled;
+  const moved = Math.min(Math.max(1, Math.round(num(amount, 2))), available, needed);
+  if (moved <= 0) throw new Error(available <= 0 ? `No shield power left on ${from}.` : `${to} shields are already full.`);
+  ssd.arcs[from].shields.filled += moved;
+  ssd.arcs[to].shields.filled -= moved;
+  ssd.heat.used = Math.min(ssd.heat.max, ssd.heat.used + 1);
+  return { data: derive({ ...data, ssd }), moved, from, to };
+}
+
+export function rollSsdFacing(input, newFacing, fuelCost = 1) {
+  const data = derive(input);
+  const facing = String(newFacing ?? "").toLowerCase();
+  if (!ARC_KEYS.has(facing)) throw new Error("Facing must be fore, port, starboard, or aft.");
+  const ssd = structuredClone(data.ssd);
+  const cost = Math.max(0, Math.round(num(fuelCost, 1)));
+  const fuelLeft = ssd.fuel.max - ssd.fuel.used;
+  if (cost > 0 && fuelLeft < cost) throw new Error("Not enough fuel for an attitude roll — refuel first!");
+  ssd.facing = facing;
+  ssd.fuel.used = Math.min(ssd.fuel.max, ssd.fuel.used + cost);
+  return { data: derive({ ...data, ssd }), facing, fuelUsed: cost, fuelLeft: ssd.fuel.max - ssd.fuel.used };
+}
+
+export function tickSsdRound(input) {
+  const data = derive(input);
+  const ssd = structuredClone(data.ssd);
+  const openBreaches = Object.values(ssd.compartments).filter((c) => c.breached && !c.sealed).length;
+  if (openBreaches > 0) ssd.oxygen.used = Math.min(ssd.oxygen.max, ssd.oxygen.used + openBreaches);
+  const cooled = Math.min(2, ssd.heat.used);
+  ssd.heat.used = Math.max(0, ssd.heat.used - cooled);
+  return {
+    data: derive({ ...data, ssd }),
+    openBreaches,
+    cooled,
+    oxygenLeft: ssd.oxygen.max - ssd.oxygen.used,
+    heatUsed: ssd.heat.used,
+  };
+}
+
 // A ship's numbers worked out from its base fields (criticals included).
 export function derive(input) {
   const data = { ...input, ruleset: RULESET };
@@ -130,6 +314,7 @@ export function derive(input) {
     }),
   );
   data.crew = Object.fromEntries(["pilot", "engineer", "sensors", "captain"].map((station) => [station, String(input.crew?.[station] ?? "")]));
+  data.ssd = normalizeSsd(input.ssd, { tons: data.tons, tl: num(input.tl, 12), armourBase: data.armourBase, jump: data.jump, hullMax: max });
   data.state = data.hull.damage >= data.hull.max ? "Destroyed" : data.hull.damage > 0 ? "Damaged" : "Intact";
   return data;
 }

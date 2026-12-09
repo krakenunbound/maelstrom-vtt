@@ -12,6 +12,7 @@ import { WizardAstra } from "../characters/WizardAstra";
 import { WizardFate } from "../characters/WizardFate";
 import { WizardIronsworn } from "../characters/WizardIronsworn";
 import { WizardForged } from "../characters/WizardForged";
+import { WizardPfrpg } from "../characters/WizardPfrpg";
 import { ScorePanel } from "../combat/ScorePanel";
 import { FateStrip } from "../ui/FateStrip";
 import { FateConflict } from "./fate";
@@ -44,6 +45,7 @@ export const WIZARDS: Record<string, ComponentType<WizardProps>> = {
   "fate.wizard": WizardFate,
   "ironsworn.wizard": WizardIronsworn,
   "forged.wizard": WizardForged,
+  "pfrpg.wizard": WizardPfrpg,
 };
 // Whole windows a game replaces (the tracker), desktop strips, the tracker's header controls and Settings rows.
 export const PANELS: Record<string, ComponentType<SessionProps>> = {

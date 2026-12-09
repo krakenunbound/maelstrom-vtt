@@ -1,0 +1,221 @@
+{
+  "book": "Apeira Astra: Xenobiology — Flora & Fauna of the Reach",
+  "jobs": [
+    {
+      "id": "cover-xenobiology",
+      "out": "games/apeira-astra/art/xenobiology/cover-xenobiology.webp",
+      "resolution": "Portrait | 896x1152",
+      "prompt": "Dramatic cinematic sci-fi RPG sourcebook cover illustration titled \"XENOBIOLOGY\" in crisp metallic gold serif lettering at the top and \"APEIRA ASTRA\" in clean small brass letters at the bottom. Breathtaking sci-fi xenobiology cover painting of an alien twilight valley with towering crystal-bark trees, glowing cyan lotus ponds, graceful bioluminescent sky-mantas gliding across waterfalls, and a massive ringed gas giant rising behind misty violet mountains. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism no labels, no logos, no watermarks."
+    },
+    {
+      "id": "flr-lumina-lotus",
+      "out": "games/apeira-astra/art/xenobiology/flr-lumina-lotus.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Close-up botanical field painting of a Kethran Lumina-Lotus floating on a dark misty alien pond, translucent sapphire petals glowing warmly from within with golden medicinal pollen filaments, soft bioluminescent ripples. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "flr-void-moss",
+      "out": "games/apeira-astra/art/xenobiology/flr-void-moss.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Hard sci-fi xenobotany painting of shimmering metallic-violet Vacuum Void-Moss growing across sunlit craters of a dark asteroid rock in deep space, tiny crystalline oxygen frost beads glistening against a starry black void. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "flr-snap-orchids",
+      "out": "games/apeira-astra/art/xenobiology/flr-snap-orchids.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Vivid botanical painting of a carnivorous alien Amber Snap-Pod pitcher vine hanging in a misty jungle, glossy crimson-and-amber ribbed jaws glistening with luminous emerald acidic nectar droplets. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "flr-cinder-reed",
+      "out": "games/apeira-astra/art/xenobiology/flr-cinder-reed.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Dramatic alien volcanic plain covered in tall slender metallic-copper Pyre-Reed stalks swaying beside glowing magma vents, glass-like silicon fronds glinting with orange embers against dark basalt. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "flr-whisper-fern",
+      "out": "games/apeira-astra/art/xenobiology/flr-whisper-fern.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Delicate iridescent silver-and-teal Resonant Whisper-Fern fronds unfurling on a mossy alien forest floor, faint harmonic blue light pulsing along geometric metallic veins in the leaves. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "flr-frost-kelp",
+      "out": "games/apeira-astra/art/xenobiology/flr-frost-kelp.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Sub-glacial underwater alien seascape illuminated by golden bioluminescent Frost-Kelp ribbons swaying beneath a translucent blue ice ceiling, shimmering frozen crystal bulbs clinging to each frond. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "tre-crystal-banyan",
+      "out": "games/apeira-astra/art/xenobiology/tre-crystal-banyan.webp",
+      "resolution": "Portrait | 896x1152",
+      "prompt": "Towering Prism-Bark Crystal Banyan alien tree in a twilight rainforest, massive braided translucent quartz-and-amber trunks refracting warm starlight into rainbow beams across mossy aerial roots. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "tre-float-canopy",
+      "out": "games/apeira-astra/art/xenobiology/tre-float-canopy.webp",
+      "resolution": "Portrait | 896x1152",
+      "prompt": "Surreal alien misty valley filled with giant Zephyr Balloon-Trees whose enormous iridescent turquoise gas-sac canopies float high in the clouds tethered by long braided vine-trunks to rocky cliffs below. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "tre-iron-baobab",
+      "out": "games/apeira-astra/art/xenobiology/tre-iron-baobab.webp",
+      "resolution": "Portrait | 896x1152",
+      "prompt": "Colossal Ferro-Iron Baobab monolith tree rising from a red high-gravity alien canyon, heavily plated dark-bronze metallic bark ridges, sweeping sparse emerald ironwood crown under a bright amber sun. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "tre-spore-spire",
+      "out": "games/apeira-astra/art/xenobiology/tre-spore-spire.webp",
+      "resolution": "Portrait | 896x1152",
+      "prompt": "Cathedral-tall alien Mycelial Spore-Spire fungal tower rising from a wet violet twilight swamp, tiered glowing gold-and-magenta gill umbrellas releasing softly shimmering clouds of drifting bioluminescent spores. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "exo-grav-blossom",
+      "out": "games/apeira-astra/art/xenobiology/exo-grav-blossom.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Exotic zero-gravity Null-Grav Star-Blossom orchid floating weightlessly inside a glass orbital conservatory chamber, silver-white ribbon petals and hovering glowing dew spheres orbiting a luminous violet stamen. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "exo-razor-bramble",
+      "out": "games/apeira-astra/art/xenobiology/exo-razor-bramble.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Menacing alien desert thicket of Mono-Thorn Bramble, sleek jet-black carbon-filament vines bristling with razor-sharp obsidian spines glinting under harsh twin-sun desert glare. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "exo-mimic-lichen",
+      "out": "games/apeira-astra/art/xenobiology/exo-mimic-lichen.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Close-up sci-fi botanical study of Chameleon Hull-Lichen creeping across riveted grey starship hull plating on an abandoned jungle outpost, its living fronds seamlessly shifting from emerald moss into brushed metal patterns. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "exo-chrono-bloom",
+      "out": "games/apeira-astra/art/xenobiology/exo-chrono-bloom.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Ethereal golden Orris Phase-Orchid blooming at the stone base of an ancient carved alien ring-gate, translucent amber-gold petals trailing faint shimmering motes of blue temporal starlight. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-land-stalker",
+      "out": "games/apeira-astra/art/xenobiology/fna-land-stalker.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-land-stalker.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Cinematic alien wildlife painting of a sleek six-limbed Dune-Shadow Stalker prowling across a twilight red desert mesa, matte-obsidian armored scales, glowing amber thermal-sensing slit eyes, whip-like balance tail. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-land-goliath",
+      "out": "games/apeira-astra/art/xenobiology/fna-land-goliath.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-land-goliath.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Monumental six-legged Obsidian Shell-Goliath alien herbivore walking across windswept alien highland plains, heavy layered slate-and-ochre armored carapace plates, broad shovel tusks, peaceful ancient eyes. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-land-strider",
+      "out": "games/apeira-astra/art/xenobiology/fna-land-strider.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-land-strider.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Graceful bipedal Kethran Canopy Strider sprinting across mossy alien forest roots, iridescent teal-and-gold crest feathers, folded gliding skin membranes along its ribs, alert golden eyes. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-land-burrower",
+      "out": "games/apeira-astra/art/xenobiology/fna-land-burrower.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-land-burrower.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Terrifying giant segmented Basalt Maw-Worm erupting from cracked volcanic ash on an alien desert world, overlapping obsidian armor rings, circular triple-hinged rocky mandibles glowing with inner magma heat. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-land-frostbear",
+      "out": "games/apeira-astra/art/xenobiology/fna-land-frostbear.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-land-frostbear.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Massive six-eyed Glacier White-Crest Ursid alien tundra apex predator standing on an ice ridge under green aurora skies, thick pearlescent white thermal fur, icy blue armored shoulder plates, misty breath. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-land-symbiote",
+      "out": "games/apeira-astra/art/xenobiology/fna-land-symbiote.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-land-symbiote.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Lean alien Crystalline Hive-Hound pack hunter crouched on rocky alien ruins, faceted smoky-quartz chitin plating, luminous cyan ultrasonic throat sac pulsing with warning light. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-sea-leviathan",
+      "out": "games/apeira-astra/art/xenobiology/fna-sea-leviathan.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-sea-leviathan.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Majestic underwater painting of a colossal Pelagic Glow-Leviathan gliding through deep sapphire alien ocean waters, smooth indigo skin adorned with flowing constellations of turquoise bioluminescent stripes and sweeping ribbon fins. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-sea-kraken",
+      "out": "games/apeira-astra/art/xenobiology/fna-sea-kraken.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-sea-kraken.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Menacing underwater alien Abyssal Reef-Lasher giant cephalopod emerging from sunken precursor coral ruins, mottled crimson-and-obsidian mantle, eight muscular tentacles lined with crackling blue bio-electric barbs. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-sea-manta",
+      "out": "games/apeira-astra/art/xenobiology/fna-sea-manta.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-sea-manta.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Vibrant underwater painting of an alien Voltaic Tide-Ray sweeping gracefully above sunlit turquoise alien coral reefs, emerald-and-gold patterned wings sparkling with delicate arcs of golden bio-electricity. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-sea-shellback",
+      "out": "games/apeira-astra/art/xenobiology/fna-sea-shellback.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-sea-shellback.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Heavy armored Thermal Vent Dread-Crab striding across glowing black-smoker hydrothermal chimneys on a dark alien seafloor, volcanic basalt-crusted shell, colossal hydraulic-looking crushing claws venting white steam. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-sea-siren",
+      "out": "games/apeira-astra/art/xenobiology/fna-sea-siren.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-sea-siren.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Haunting deep-sea painting of a translucent Singing Glass-Medusa alien jellyfish drifting in dark abyssal water, crystal-bell dome glowing with swirling magenta and cyan harmonic rings, trailing delicate glass-fiber filaments. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-sea-eel",
+      "out": "games/apeira-astra/art/xenobiology/fna-sea-eel.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-sea-eel.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Dynamic underwater painting of a darting school of alien Razor-Fin Pack-Eels weaving through sunken kelp arches, sleek iridescent cobalt armored scales, glowing yellow predator eyes, razor dorsal spines. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-air-skyray",
+      "out": "games/apeira-astra/art/xenobiology/fna-air-skyray.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-air-skyray.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Breathtaking high-altitude alien sky painting of a graceful Cloud-Sea Sky-Manta gliding effortlessly across sunlit golden-amber gas giant cloud canyons, translucent opalescent wing membranes and trailing ribbon tails. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-air-raptor",
+      "out": "games/apeira-astra/art/xenobiology/fna-air-raptor.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-air-raptor.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Dramatic alien aerial wildlife painting of a four-winged Storm-Talon Aerovore diving past misty canyon spires, fierce crimson-and-charcoal plumage, hooked metallic-black beak, outstretched grasping talons. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-air-lantern",
+      "out": "games/apeira-astra/art/xenobiology/fna-air-lantern.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-air-lantern.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Enchanting twilight sky painting of floating alien Luminous Drift-Jellies rising above a misty alien rainforest canopy, translucent amber-and-teal hydrogen gas domes glowing softly like living celestial lanterns. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-air-wasp",
+      "out": "games/apeira-astra/art/xenobiology/fna-air-wasp.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-air-wasp.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Detailed xenobiology illustration of a swirling swarm of metallic-emerald Needle-Wing Hive-Swarm aerial alien insectoids emerging from sculpted terracotta cliff nests, shimmering translucent wings and needle-sharp stingers. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-air-drake",
+      "out": "games/apeira-astra/art/xenobiology/fna-air-drake.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-air-drake.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Majestic alien Thermals-Crest Canopy Wyvern soaring over sunlit jungle waterfalls, sleek bronze-and-jade scaled wings, dramatic fanned acoustic head-crest, powerful tail rudder. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "fna-air-voidwhale",
+      "out": "games/apeira-astra/art/xenobiology/fna-air-voidwhale.webp",
+      "tokenOut": "games/apeira-astra/art/xenobiology/tokens/fna-air-voidwhale.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Awe-inspiring deep-space sci-fi painting of a colossal Nebula Star-Grazer void creature swimming silently through icy golden planetary rings in vacuum, iridescent dark-sapphire armored hide with glowing plasma-siphon fins trailing stardust. painterly sci-fi xenobiology field guide illustration, rich natural-history detail, vibrant alien bioluminescence, atmospheric alien ecosystem lighting, crisp anatomical realism, no text, no labels, no logos, no watermarks."
+    }
+  ]
+}

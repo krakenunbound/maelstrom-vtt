@@ -59,24 +59,29 @@ async function createShip(table, { name, design = "Free Trader", visibility = "a
         cost: String(d.cost ?? ""),
         notes: String(d.notes ?? d.text ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 4000),
         hull: { max: hullMax, damage: 0 },
+        ...(typeof d.portrait === "string" && d.portrait ? { portrait: d.portrait } : {}),
+        ...(typeof d.token === "string" && d.token ? { token: d.token } : {}),
       }),
     };
   }
-  // Its token: Kraken's picture of the design (games/tokens/Ships).
-  const art = typeof table.art === "function" ? (table.art("token") ?? []).find((item) => item.name.toLowerCase() === `ships ${String(design).toLowerCase()}`) : null;
+  // Its token: the book record's own art, else Kraken's picture of the design (games/tokens/Ships).
+  const art = !built.data.token && typeof table.art === "function" ? (table.art("token") ?? []).find((item) => item.name.toLowerCase() === `ships ${String(design).toLowerCase()}`) : null;
   const data = art ? { ...built.data, token: art.id } : built.data;
   return table.records.create({ type: "starship", name: built.name, visibility: ["gm", "all"].includes(visibility) ? visibility : "all", data }, table.seat);
 }
 
 // What the ship's sheet may change. The GM: everything here; a player: a
-// station or a weapon's gunner, for their own character (or leaving it).
+// station or a weapon's gunner, for their own character (or leaving it), plus
+// interactive SSD bridge actions for stations their character holds.
 const TEXT = new Set(["class", "notes", "cargo", "cost"]);
-const NUMBERS = [/^tons$/, /^tl$/, /^hull\.(max|damage)$/, /^armour$/, /^thrust$/, /^jump$/, /^sensors$/, /^computer$/, /^fuel$/, /^crewcount$/, /^criticals\.(sensors|power|fuel|weapon|armour|hull|mdrive|cargo|jdrive|crew|computer)$/, /^weapons\.[a-z0-9-]+\.(dm|ap)$/];
+const NUMBERS = [/^tons$/, /^tl$/, /^hull\.(max|damage)$/, /^armour$/, /^thrust$/, /^jump$/, /^sensors$/, /^computer$/, /^fuel$/, /^crewcount$/, /^criticals\.(sensors|power|fuel|weapon|armour|hull|mdrive|cargo|jdrive|crew|computer)$/, /^weapons\.[a-z0-9-]+\.(dm|ap)$/, /^ssd\.arcs\.(fore|port|starboard|aft)\.(shields|armour|structure)\.(max|filled)$/, /^ssd\.(fuel|heat|oxygen)\.(max|used)$/];
+const COMP_NAMES = { bridge: "Bridge", crew: "Crew Deck", cargo: "Cargo Hold", medbay: "Medbay", airlock: "Airlock", engineering: "Engineering" };
+const ARC_NAMES = { fore: "Fore", port: "Port", starboard: "Starboard", aft: "Aft" };
 async function editShip(table, record, changes, seat) {
   if (!isShip(record)) throw new Error("That is not a starship.");
   if (!Array.isArray(changes) || changes.length === 0) throw new Error("What changes?");
   const rules = await rulesShips();
-  const data = structuredClone(record.data);
+  let data = rules.derive(structuredClone(record.data));
   let name = record.name;
   const gm = seat.role === "dm";
   // A station taken by a player must be their own character (or left empty, if it was theirs).
@@ -84,6 +89,17 @@ async function editShip(table, record, changes, seat) {
     if (!id) return true;
     const who = table.records.get(String(id));
     return who?.type === "character" && (gm || who.owner === seat.name);
+  };
+  const holdsStation = (...stations) =>
+    gm ||
+    stations.some((st) => {
+      const id = data.crew?.[st];
+      if (!id) return false;
+      const who = table.records.get(String(id));
+      return who?.type === "character" && who.owner === seat.name;
+    });
+  const say = (text) => {
+    if (typeof table.say === "function") table.say(text, "Starship", record.visibility === "gm");
   };
   for (const change of changes.slice(0, 50)) {
     const key = String(change?.path ?? "");
@@ -98,10 +114,109 @@ async function editShip(table, record, changes, seat) {
       else data.weapons[gunner[1]].gunner = String(value ?? "");
       continue;
     }
+    // Interactive Tactical SSD bridge actions (crew-station aware!)
+    if (key === "ssd.roll") {
+      if (!holdsStation("pilot", "captain")) throw new Error("Only the Pilot, Captain, or GM may roll the ship's facing.");
+      const facing = typeof value === "string" ? value : value?.facing;
+      const fuelCost = typeof value === "object" && value?.fuelCost !== undefined ? value.fuelCost : 1;
+      const res = rules.rollSsdFacing(data, facing, fuelCost);
+      data = res.data;
+      const sec = data.ssd.arcs[res.facing];
+      const shLeft = sec.shields.max - sec.shields.filled;
+      say(`[HELM] ${name} rolls to present its ${ARC_NAMES[res.facing]} arc (Shields ${shLeft}/${sec.shields.max}${res.fuelUsed ? `, -${res.fuelUsed} Fuel -> ${res.fuelLeft}/${data.ssd.fuel.max}` : ""}).`);
+      continue;
+    }
+    if (key === "ssd.divert") {
+      if (!holdsStation("engineer", "captain")) throw new Error("Only the Engineer, Captain, or GM may divert shield power.");
+      const res = rules.divertSsdShields(data, value?.from, value?.to, value?.amount ?? 2);
+      data = res.data;
+      say(`[ENGINEERING] ${name} diverts ${res.moved} shield bubbles from ${ARC_NAMES[res.from]} to ${ARC_NAMES[res.to]} (+1 Heat -> ${data.ssd.heat.used}/${data.ssd.heat.max}).`);
+      continue;
+    }
+    if (key === "ssd.burnFuel") {
+      if (!holdsStation("pilot", "engineer", "captain")) throw new Error("Only the Pilot, Engineer, Captain, or GM may burn fuel.");
+      const amount = Math.max(1, Math.round(Number(value?.amount ?? value) || 1));
+      const reason = String(value?.reason ?? "Burn").slice(0, 60);
+      const before = data.ssd.fuel.max - data.ssd.fuel.used;
+      if (before < amount && !gm) throw new Error(`Not enough fuel (${before} left, need ${amount}) — refuel first!`);
+      data.ssd.fuel.used = Math.min(data.ssd.fuel.max, data.ssd.fuel.used + amount);
+      const left = data.ssd.fuel.max - data.ssd.fuel.used;
+      const warn = left === 0 ? " BINGO FUEL — DRIFTING!" : left <= Math.ceil(data.ssd.fuel.max * 0.25) ? " LOW FUEL WARNING!" : "";
+      say(`[FUEL] ${name}: ${reason} (-${amount} fuel -> ${left}/${data.ssd.fuel.max} remaining).${warn}`);
+      continue;
+    }
+    if (key === "ssd.refuel") {
+      if (!holdsStation("pilot", "engineer", "captain")) throw new Error("Only the Pilot, Engineer, Captain, or GM may refuel.");
+      const amount = value === "full" || value === undefined ? data.ssd.fuel.used : Math.max(1, Math.round(Number(value) || 0));
+      data.ssd.fuel.used = Math.max(0, data.ssd.fuel.used - amount);
+      say(`[FUEL] ${name} refuels (+${amount} -> ${data.ssd.fuel.max - data.ssd.fuel.used}/${data.ssd.fuel.max}).`);
+      continue;
+    }
+    if (key === "ssd.ventHeat") {
+      if (!holdsStation("engineer", "captain")) throw new Error("Only the Engineer, Captain, or GM may vent reactor heat.");
+      const amount = Math.max(1, Math.round(Number(value) || 3));
+      const cooled = Math.min(amount, data.ssd.heat.used);
+      data.ssd.heat.used = Math.max(0, data.ssd.heat.used - cooled);
+      say(`[HEAT] ${name} vents reactor heat (-${cooled} -> ${data.ssd.heat.used}/${data.ssd.heat.max}).`);
+      continue;
+    }
+    if (key === "ssd.sealBulkhead") {
+      if (!holdsStation("engineer", "captain", "pilot")) throw new Error("Only the Engineer, Pilot, Captain, or GM may cycle bulkheads.");
+      const comp = String(value?.compartment ?? value ?? "");
+      if (!data.ssd.compartments?.[comp]) throw new Error(`Unknown compartment ${comp}.`);
+      const nextSealed = typeof value === "object" && value?.sealed !== undefined ? Boolean(value.sealed) : !data.ssd.compartments[comp].sealed;
+      data.ssd.compartments[comp].sealed = nextSealed;
+      const label = COMP_NAMES[comp] ?? comp;
+      say(nextSealed
+        ? `[BULKHEAD] ${name}: ${label} bulkheads SEALED! O2 leak halted; section isolated (Vac Suit required inside).`
+        : `[BULKHEAD] ${name}: ${label} bulkheads UNSEALED${data.ssd.compartments[comp].breached ? " — WARNING: HULL BREACH STILL OPEN!" : " (repressurized)."}`);
+      continue;
+    }
+    if (key === "ssd.patchBreach") {
+      if (!holdsStation("engineer", "captain")) throw new Error("Only the Engineer, Captain, or GM may patch a hull breach.");
+      const comp = String(value ?? "");
+      if (!data.ssd.compartments?.[comp]) throw new Error(`Unknown compartment ${comp}.`);
+      data.ssd.compartments[comp].breached = false;
+      data.ssd.compartments[comp].sealed = false;
+      say(`[REPAIR] ${name}: ${COMP_NAMES[comp] ?? comp} hull breach patched and repressurized.`);
+      continue;
+    }
+    if (key === "ssd.hit") {
+      if (!gm) throw new Error("Only the GM applies direct SSD hits.");
+      const res = rules.applySsdHit(data, value?.arc ?? data.ssd.facing, Number(value?.damage) || 0, Number(value?.ap) || 0);
+      data = res.data;
+      const parts = [];
+      if (res.shieldHit) parts.push(`${res.shieldHit} Shields`);
+      if (res.armourHit) parts.push(`${res.armourHit} Armour`);
+      if (res.hullDamage) parts.push(`${res.hullDamage} Hull/Structure`);
+      say(`[SSD HIT] ${name} (${ARC_NAMES[res.arc]} arc): ${parts.join(", ") || "0 damage"}${res.shieldDown ? " — SHIELDS DOWN!" : ""}${res.breachedCompartment ? ` — HULL BREACH IN ${COMP_NAMES[res.breachedCompartment].toUpperCase()}!` : ""}`);
+      continue;
+    }
+    if (key === "ssd.tick") {
+      if (!gm) throw new Error("Only the GM advances SSD life-support/heat ticks manually.");
+      const res = rules.tickSsdRound(data);
+      data = res.data;
+      if (res.openBreaches > 0 || res.cooled > 0) {
+        const msg = [];
+        if (res.openBreaches > 0) msg.push(`${res.openBreaches} open breach${res.openBreaches > 1 ? "es" : ""} -> O2 ${res.oxygenLeft}/${data.ssd.oxygen.max}`);
+        if (res.cooled > 0) msg.push(`Heat cooled -${res.cooled} -> ${res.heatUsed}/${data.ssd.heat.max}`);
+        say(`[LIFE SUPPORT] ${name}: ${msg.join("; ")}${res.oxygenLeft <= 0 ? " — OXYGEN DEPLETED!" : ""}.`);
+      }
+      continue;
+    }
     if (!gm) throw new Error("Only the GM changes the ship itself.");
     if (key === "name") name = String(value ?? "").trim().slice(0, 120) || record.name;
     else if (TEXT.has(key)) data[key] = String(value ?? "").slice(0, 8000);
-    else if (key === "weapons.add") {
+    else if (key === "ssd.facing" && ARC_NAMES[String(value ?? "").toLowerCase()]) {
+      data.ssd.facing = String(value).toLowerCase();
+    } else if (/^ssd\.compartments\.(bridge|crew|cargo|medbay|airlock|engineering)\.(breached|sealed)$/.test(key)) {
+      const [, , comp, field] = key.split(".");
+      data.ssd.compartments[comp][field] = Boolean(value);
+    } else if (key === "ssd.repairAll") {
+      data.ssd = rules.defaultSsd({ tons: data.tons, tl: data.tl, armourBase: data.armourBase, jump: data.jump, hullMax: data.hull.max });
+      data.hull.damage = 0;
+      say(`[DRYDOCK] ${name}: shields, armour, structure, fuel, oxygen, and compartments restored to 100%.`);
+    } else if (key === "weapons.add") {
       const weapon = rules.makeWeapon(value?.name ?? value, value?.mount ?? "Turret");
       if (!weapon) throw new Error(`No ship weapon ${value?.name ?? value}: ${rules.WEAPONS.map((row) => row[0]).join(", ")}.`);
       const next = Object.keys(data.weapons ?? {}).length + 1;

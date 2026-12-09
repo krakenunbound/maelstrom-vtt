@@ -587,7 +587,11 @@ function savedMap(value) {
   for (const [sceneId, list] of Object.entries(value.drawings ?? {}).slice(0, 500)) {
     if (Array.isArray(list)) drawings[sceneId.slice(0, 80)] = list.map(cleanDrawing).filter(Boolean).slice(-MAX_DRAWINGS);
   }
-  return { tokens, doors, sight, locked, settings, lights, drawings, deathMarkers, walls, masks, labels, groups, fx, tiles, frames, entered, studio, explored, regions, sounds, templates };
+  const wallsCleared = {};
+  const lightsCleared = {};
+  for (const [sceneId, on] of Object.entries(value.wallsCleared ?? {}).slice(0, 500)) if (on) wallsCleared[sceneId.slice(0, 80)] = true;
+  for (const [sceneId, on] of Object.entries(value.lightsCleared ?? {}).slice(0, 500)) if (on) lightsCleared[sceneId.slice(0, 80)] = true;
+  return { tokens, doors, sight, locked, settings, lights, drawings, deathMarkers, walls, masks, labels, groups, fx, tiles, frames, entered, studio, explored, regions, sounds, templates, wallsCleared, lightsCleared };
 }
 // Explored areas kept per player and scene (geometry.mjs EXPLORED_CAP).
 const EXPLORED_KEPT = 400;
@@ -709,6 +713,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   const lastMerged = new Map();
   state.regions = state.regions ?? {};
   state.sounds = state.sounds ?? {};
+  state.wallsCleared = state.wallsCleared ?? {};
+  state.lightsCleared = state.lightsCleared ?? {};
   function soundsHere() {
     if (!scene) return [];
     state.sounds[scene.id] = state.sounds[scene.id] ?? [];
@@ -2139,7 +2145,10 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       // The map's movement lock the first time it opens (FG's Token Movement Lock); the GM's choice after.
       if (state.locked[next.id] === undefined && next.tokenLock) state.locked[next.id] = true;
       // The imported walls become the table's the first time; after that the table's own are kept.
-      if (!state.walls[next.id]) {
+      // If a map was opened earlier when its pack had no walls (saving an empty []), and the pack is
+      // later updated with walls, import them unless the GM explicitly cleared walls on this scene.
+      const importWallsNow = !state.walls[next.id] || (state.walls[next.id].length === 0 && !state.wallsCleared[next.id] && (next.walls?.length ?? 0) > 0);
+      if (importWallsNow) {
         state.walls[next.id] = (next.walls ?? []).map(importWall).filter(Boolean);
       } else {
         // Kept from a reading since put right (0.1.0-beta.1: a newer FG module's walls fell a whole picture off, its
@@ -2165,13 +2174,13 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       liveScene();
       // A bundle's regions the first time (Foundry's: a Pause Game behaviour is a trap,
       // Modify Movement Cost difficult terrain, Teleport Token a teleport).
-      if (!state.regions[next.id]) {
+      if (!state.regions[next.id] || (state.regions[next.id].length === 0 && (next.regions?.length ?? 0) > 0)) {
         state.regions[next.id] = (Array.isArray(next.regions) ? next.regions : [])
           .flatMap((region) => (Array.isArray(region.polygons) ? region.polygons : []).map((points, index) => cleanRegion({ id: `${region.id}-${index}`.slice(0, 64), kind: region.kind ?? (region.trap ? "trap" : null), name: region.name, note: region.note ?? "", points, cost: region.cost, to: region.to })))
           .filter(Boolean)
           .slice(0, MAX_REGIONS);
       }
-      if (!state.lights[next.id]) {
+      if (!state.lights[next.id] || (state.lights[next.id].length === 0 && !state.lightsCleared[next.id] && (next.lights?.length ?? 0) > 0)) {
         state.lights[next.id] = (next.lights ?? [])
           .map((light) => cleanLight({ id: light.id, x: light.x, y: light.y, bright: light.bright, dim: light.dim, color: light.color, on: !light.hidden, ...(light.animation ? { animation: light.animation, speed: light.speed } : {}) }))
           .filter(Boolean);
@@ -2895,6 +2904,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (!light) throw new Error("Where?");
       if (lightsHere().length >= 500) throw new Error("This scene has too many lights.");
       lightsHere().push(light);
+      delete state.lightsCleared[scene.id];
       changed({ keepVision: true });
       return light;
     },
@@ -2914,6 +2924,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const index = list.findIndex((light) => light.id === id);
       if (index < 0) throw new Error(`No light ${id}.`);
       list.splice(index, 1);
+      if (list.length === 0) state.lightsCleared[scene.id] = true;
       changed({ keepVision: true });
     },
     // Walls (the GM's map editor): drawn as chains of segments, changed, removed, undone.
@@ -3055,6 +3066,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
           made.push(wall);
         }
       }
+      if (made.length) delete state.wallsCleared[scene.id];
       changed();
       return made;
     },
@@ -3114,6 +3126,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (!list.some((wall) => wanted.has(wall.id))) throw new Error("No such wall.");
       remember("remove walls");
       state.walls[scene.id] = list.filter((wall) => !wanted.has(wall.id));
+      if (state.walls[scene.id].length === 0) state.wallsCleared[scene.id] = true;
       for (const id of wanted) delete doorsHere()[id];
       liveScene();
       changed();
@@ -3123,6 +3136,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (!scene) return;
       remember("clear walls");
       state.walls[scene.id] = [];
+      state.wallsCleared[scene.id] = true;
       state.doors[scene.id] = {};
       liveScene();
       changed();

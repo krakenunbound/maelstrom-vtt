@@ -1,0 +1,197 @@
+{
+  "book": "Apeira Astra: The Wayfarer's Guide to the Boundless Stars",
+  "jobs": [
+    {
+      "id": "cover-wayfarers",
+      "out": "games/apeira-astra/art/wayfarers/cover-wayfarers.webp",
+      "resolution": "Portrait | 896x1152",
+      "prompt": "Dramatic cinematic sci-fi RPG sourcebook cover illustration titled \"THE WAYFARER'S GUIDE\" in crisp metallic gold serif lettering at the top and \"APEIRA ASTRA\" in clean small brass letters at the bottom. Grand cinematic sci-fi atlas cover painting from inside an ornate golden-trimmed panoramic starport observatory dome overlooking a vast glowing spiral galaxy, a rotating silver orbital station and tiny passing starships silhouetted against turquoise and amber nebulae. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale no labels, no logos, no watermarks."
+    },
+    {
+      "id": "sys-main-sequence",
+      "out": "games/apeira-astra/art/wayfarers/sys-main-sequence.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Sweeping deep-space vista of a vibrant golden main-sequence star illuminating a lush blue-and-green garden planet, orbital ring habitats glittering along its terminator, and distant silver merchant ships gliding through golden sunbeams. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "sys-binary-stars",
+      "out": "games/apeira-astra/art/wayfarers/sys-binary-stars.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Dramatic cosmic panorama of twin binary stars—one radiant amber-orange giant and one brilliant white-blue companion—casting double shadows across a rugged crimson canyon planet and swirling orbital plasma bridges. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "sys-red-dwarf",
+      "out": "games/apeira-astra/art/wayfarers/sys-red-dwarf.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Moody atmospheric space vista of a glowing crimson red-dwarf star looming huge over a tidally locked alien planet whose narrow emerald twilight belt separates a scorched sun-baked hemisphere from a glittering frozen night side. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "sys-blue-nebula",
+      "out": "games/apeira-astra/art/wayfarers/sys-blue-nebula.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Breathtaking cosmic nursery nebula lit from within by a blazing sapphire blue-giant star, towering pillars of iridescent magenta, teal, and gold interstellar dust with a lone scout ship gliding past shimmering ionized clouds. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "sys-pulsar-remnant",
+      "out": "games/apeira-astra/art/wayfarers/sys-pulsar-remnant.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Haunting deep-space scene of a spinning white-violet neutron pulsar shooting twin relativistic energy beams through a dark debris field of ancient hulks while a massive glowing ancient ring-gate anchor floats nearby. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "sys-rogue-wanderer",
+      "out": "games/apeira-astra/art/wayfarers/sys-rogue-wanderer.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Eerie dark-space rogue planet drifting alone beneath a canopy of crisp distant galaxies with no local sun, its dark obsidian crust laced with warm glowing geothermal lava rifts and illuminated dome outposts. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "pln-garden",
+      "out": "games/apeira-astra/art/wayfarers/pln-garden.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Idyllic sunlit sci-fi garden paradise world seen from a high coastal cliff, gleaming white-and-glass eco-arcology domes nestled beside turquoise cascading waterfalls, terraced emerald valleys, and graceful silver shuttles crossing blue skies. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "pln-ocean",
+      "out": "games/apeira-astra/art/wayfarers/pln-ocean.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Vast sunlit alien ocean world stretching to the horizon, soaring white-and-cyan futuristic hydro-spire cities anchored above turquoise coral atolls, sleek hydrofoil vessels skimming sparkling sapphire waves. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "pln-desert",
+      "out": "games/apeira-astra/art/wayfarers/pln-desert.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Epic alien desert mesa world under twin afternoon suns, towering red sandstone monoliths connected by cable-suspended trader plazas, tall wind-catcher moisture towers, and sleek sand-skimmers kicking up ochre dust plumes. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "pln-volcanic",
+      "out": "games/apeira-astra/art/wayfarers/pln-volcanic.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Dramatic alien volcanic forge world with towering black basalt ridges, glowing orange rivers of molten lava winding beneath armored industrial geothermal smelting towers venting plumes of white steam into an ash-violet sky. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "pln-ice-moon",
+      "out": "games/apeira-astra/art/wayfarers/pln-ice-moon.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Frozen crystal-blue ice moon surface criss-crossed with glowing turquoise cryo-geyser fissures, heated amber research domes huddled beside a drill spire while a colossal golden ringed gas giant fills half the starry sky. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "pln-gas-cloudcity",
+      "out": "games/apeira-astra/art/wayfarers/pln-gas-cloudcity.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Majestic buoyant pearl-white and brushed-gold floating Cloud City suspended amid sunlit amber-and-rose gas giant cloud canyons, graceful landing decks extending over bottomless golden storms as slender shuttles approach. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "pln-shattered-belt",
+      "out": "games/apeira-astra/art/wayfarers/pln-shattered-belt.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Bustling frontier asteroid belt settlement built across tumbling metallic-grey boulders linked by illuminated zero-G tether cables, pressurized dome pubs glowing warm amber, and mining hoppers drifting among rocky cliffs. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "pln-ecumenopolis",
+      "out": "games/apeira-astra/art/wayfarers/pln-ecumenopolis.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Colossal planet-spanning sci-fi hive-spire ecumenopolis at dusk, endless tiers of monumental geometric skyscrapers rising through golden cloud decks, glowing rivers of flying hover-traffic weaving between towering sky-bridges. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "pln-jungle-canopy",
+      "out": "games/apeira-astra/art/wayfarers/pln-jungle-canopy.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Lush bioluminescent alien canopy world where warm timber-and-titanium treehouse outposts and suspended skywalks cling high among mile-tall glowing emerald-and-indigo rainforest giants above misty jungle depths. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "pln-ringworld",
+      "out": "games/apeira-astra/art/wayfarers/pln-ringworld.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Awe-inspiring view from the surface of an ancient artificial Halo Ringworld, lush green alpine valleys and sapphire lakes curving dramatically upward into a thin luminous silver band arching straight across the starry sky. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "hub-concordia",
+      "out": "games/apeira-astra/art/wayfarers/hub-concordia.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Iconic eight-kilometre rotating cylindrical diplomatic space station suspended in neutral starry space near a crimson-and-blue nebula, gleaming blue-titanium hull ribs, central rotating garden cylinder, massive forward docking bay lit with amber beacons and arriving alien shuttles. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "hub-aurelia",
+      "out": "games/apeira-astra/art/wayfarers/hub-aurelia.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Magnificent ancient snowflake-shaped floating crystalline city-ship resting on an endless turquoise alien ocean at golden sunset, towering illuminated silver-and-amber art-deco spires rising from the central star-tower, translucent blue energy shield shimmering faintly above. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "hub-neoveridia",
+      "out": "games/apeira-astra/art/wayfarers/hub-neoveridia.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Vibrant retro-futuristic vertical sky-metropolis Neo-Veridia in bright sunlit canyon-like megablock alleys, hundreds of colourful flying yellow hover-cabs zooming in multi-level lanes beside floating flying noodle-kitchen barges and towering sandstone-and-neon towers. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "hub-exodus-fleet",
+      "out": "games/apeira-astra/art/wayfarers/hub-exodus-fleet.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Poignant cinematic deep-space convoy of dozens of diverse civilian passenger liners, ring-shaped habitat cruisers, and fuel tankers cruising together through a cold starfield guarded by a scarred ribbed-steel fleet Battlestar flagship. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "hub-accord-fleet",
+      "out": "games/apeira-astra/art/wayfarers/hub-accord-fleet.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Graceful luminous pearl-white mushroom-shaped orbital fleet spacedock hanging above a blue garden world, transparent upper dome windows revealing two sleek twin-nacelle silver explorer cruisers docked cleanly inside bathed in cyan dock lights. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "hub-orris-nexus",
+      "out": "games/apeira-astra/art/wayfarers/hub-orris-nexus.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "High-tech underground mountain command chamber housing a towering ancient circular metallic planetary Dial-Gate on a steel ramp, nine glowing blue star-glyphs locked active with a shimmering liquid-silver wormhole vortex as four geared explorers prepare to step through. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "hub-cinder-bazaar",
+      "out": "games/apeira-astra/art/wayfarers/hub-cinder-bazaar.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Lively multi-species frontier bazaar carved inside a vast hollowed-out asteroid cavern, neon holo-lanterns strung across steel catwalks, bustling scrap-tech stalls, steam rising from alien spice kitchens beside a docked weathered freighter. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "hub-vesper-cantina",
+      "out": "games/apeira-astra/art/wayfarers/hub-vesper-cantina.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Atmospheric upscale-yet-gritty sci-fi orbital tavern lounge with huge curved viewport windows framing a swirling violet nebula, glowing neon cyan bar counter, diverse alien and human starfarers sharing drinks over holographic star-charts. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "way-towel-seal",
+      "out": "games/apeira-astra/art/wayfarers/way-towel-seal.webp",
+      "resolution": "Square | 1024x1024",
+      "prompt": "Charming warm painterly still-life of a seasoned spacefarer's survival locker inside a ship cabin: a neatly folded iridescent microfiber Wayfarer's Wrap towel, brass compass-astrolabe, polished vac-helmet, hot mug of starport tea, and an amber holographic guidebook. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "way-customs-law",
+      "out": "games/apeira-astra/art/wayfarers/way-customs-law.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Dramatic starport customs inspection bay on an orbital dock, crisp uniformed Accord customs officers with glowing handheld scanners examining open cargo crates beside an impatient independent ship captain leaning against their landing ramp. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "way-first-contact",
+      "out": "games/apeira-astra/art/wayfarers/way-first-contact.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Hopeful cinematic sci-fi first-contact scene inside a luminous glass diplomatic pavilion overlooking a violet alien forest, human and tall luminous alien diplomats exchanging glowing holographic star-maps beneath peaceful warm light. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "way-comms-beacons",
+      "out": "games/apeira-astra/art/wayfarers/way-comms-beacons.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Solitary towering golden-and-titanium subspace relay beacon buoy drifting in deep interstellar space, spinning parabolic dish arrays pulsing crisp cyan laser-telemetry beams across a dark starfield toward distant constellations. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "way-bounties-patrons",
+      "out": "games/apeira-astra/art/wayfarers/way-bounties-patrons.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Moody neon-lit corner booth in an orbital lounge where a shadowy velvet-cloaked patron slides a glowing encrypted data-wafer across a glass table toward an attentive crew of starfarers. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "way-nebula-hazards",
+      "out": "games/apeira-astra/art/wayfarers/way-nebula-hazards.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Small sturdy scout starship braving a ferocious deep-space ion storm inside a crackling magenta-and-gold solar nebula, translucent cyan deflector shields flaring brightly where lightning arcs strike the prow. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    },
+    {
+      "id": "way-sector-gen",
+      "out": "games/apeira-astra/art/wayfarers/way-sector-gen.webp",
+      "resolution": "Landscape | 1344x768",
+      "prompt": "Gorgeous glowing three-dimensional holographic hex-grid star-sector map floating above a starship bridge astrogation table, golden starlanes linking coloured planetary spheres, ring-gate markers, and nebula clouds. breathtaking cinematic hard sci-fi environment and cosmic vista painting, rich painterly concept art, vibrant starlight and atmospheric depth, awe-inspiring scale, no text, no labels, no logos, no watermarks."
+    }
+  ]
+}

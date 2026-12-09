@@ -8,6 +8,7 @@ import abyssWp from "../assets/theme-wallpapers/abyss.webp";
 import arcaneWp from "../assets/theme-wallpapers/arcane.webp";
 import ironWp from "../assets/theme-wallpapers/iron.webp";
 import modernLightWp from "../assets/theme-wallpapers/modern-light.webp";
+import pathfinderChronicleWp from "../assets/theme-wallpapers/pathfinder-chronicle.webp";
 import { rulesetThemeProfile } from "../../shared/rulesetThemes.mjs";
 import { PRESETS, type DiceLook } from "../dice/diceStore";
 import type { DicePackSet } from "../dice/dicePacks";
@@ -43,6 +44,7 @@ export const TABLE_THEMES: TableTheme[] = [
   { id: "arcane", label: "Arcane Tome", mode: "dark", blurb: "Starlit indigo & astral runes", accent: "#b58cf5", panel: "#17121f", edge: "#4a3570", wallpaper: arcaneWp, tileSize: 512, decal: "kraken/Arcane Circle.webp", towerStyle: "kraken/02 Wizard Spire.png", gmIcon: "kraken/08 Crystal Ball.png", diceSet: "Arcane Seal", diceFallback: "Arcane Seal" },
   { id: "iron", label: "Starship HUD", mode: "dark", blurb: "Brushed titanium & cyan telemetry · Sci-Fi", accent: "#58d5f7", panel: "#121820", edge: "#2a4559", wallpaper: ironWp, tileSize: 448, decal: "kraken/Traveller 2e/Free Trader.webp", towerStyle: "kraken/08 Jump Core.png", gmIcon: "kraken/14 Star Navigator.png", diceSet: "Galaxy Trails", diceFallback: "Starfall" },
   { id: "modern-light", label: "Modern Light", mode: "light", blurb: "Crisp daylight slate & ivory", accent: "#2b628c", panel: "#f4f6f9", edge: "#c3cdd9", wallpaper: modernLightWp, tileSize: 512, decal: "kraken/Floating Keep.webp", towerStyle: "kraken/05 Elven Birch.png", gmIcon: "kraken/12 Hourglass of Fate.png", diceSet: "Classic Ruby", diceFallback: "Classic Ruby" },
+  { id: "pathfinder-chronicle", label: "Chronicle & Compass", mode: "dark", blurb: "Crimson leather, antique brass & parchment · Pathfinder 1E", accent: "#e3b457", panel: "#211013", edge: "#6e3b38", wallpaper: pathfinderChronicleWp, tileSize: 512, decal: "kraken/D&D 3.5e/Iron Grimoire.webp", towerStyle: "kraken/02 Wizard Spire.png", gmIcon: "kraken/07 Quill and Scroll.png", diceSet: "Classic Ruby", diceFallback: "Gilded" },
 ];
 
 export function themeInfoOf(themeId: string): TableTheme {

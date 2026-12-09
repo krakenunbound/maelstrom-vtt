@@ -513,3 +513,18 @@ export const tower = {
     towerListeners.forEach((listener) => listener(drop));
   },
 };
+
+// A secret / behind-the-screen / Dice Tower roll seen by other seats as unmarked
+// dark Shadow Dice rolling across the screen (no numbers, pips, or crit/fumble cues).
+export type ShadowRoll = { sides: number[]; throw?: DiceThrow };
+const shadowListeners = new Set<(roll: ShadowRoll) => void>();
+export const shadow = {
+  subscribe(listener: (roll: ShadowRoll) => void) {
+    shadowListeners.add(listener);
+    return () => shadowListeners.delete(listener);
+  },
+  throw(roll: ShadowRoll) {
+    if (!settings.show || !roll.sides?.length) return;
+    shadowListeners.forEach((listener) => listener(roll));
+  },
+};

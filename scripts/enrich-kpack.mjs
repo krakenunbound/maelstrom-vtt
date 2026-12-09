@@ -115,13 +115,50 @@ const parseChapterNum = (token) => {
   return WORD_NUM[t] || (/^\d+$/.test(t) ? t : "");
 };
 
+// Clean Windows-1252 C1 control chars (U+0080-U+009F) and UTF-8-in-Latin-1 mojibake
+// left in community/legacy FG .mod XML files (e.g. â\x80\x9c, â\x80(tm), &quot;\x9d).
+const CP1252_C1 = {
+  0x80: "\u20ac", 0x82: "\u201a", 0x83: "\u0192", 0x84: "\u201e", 0x85: "\u2026",
+  0x86: "\u2020", 0x87: "\u2021", 0x88: "\u02c6", 0x89: "\u2030", 0x8a: "\u0160",
+  0x8b: "\u2039", 0x8c: "\u0152", 0x8e: "\u017d", 0x91: "\u2018", 0x92: "\u2019",
+  0x93: "\u201c", 0x94: "\u201d", 0x95: "\u2022", 0x96: "\u2013", 0x97: "\u2014",
+  0x98: "\u02dc", 0x99: "\u2122", 0x9a: "\u0161", 0x9b: "\u203a", 0x9c: "\u0153",
+  0x9e: "\u017e", 0x9f: "\u0178",
+};
+function cleanMojibakeAndC1(str) {
+  if (typeof str !== "string") return { text: str, changed: false };
+  if (!/[\x80-\x9f]|â\x80/.test(str)) return { text: str, changed: false };
+  let out = str;
+  // 1. Common UTF-8-as-Latin1 smart punctuation sequences
+  out = out
+    .replace(/â\x80\x9c/g, "\u201c")
+    .replace(/â\x80\x9d/g, "\u201d")
+    .replace(/â\x80\x99/g, "\u2019")
+    .replace(/â\x80\x98/g, "\u2018")
+    .replace(/â\x80\x93/g, "\u2013")
+    .replace(/â\x80\x94/g, "\u2014")
+    .replace(/â\x80\xa6/g, "\u2026")
+    .replace(/â\x80\(tm\)/gi, "\u2019")
+    .replace(/â\x80\u2122/g, "\u2019")
+    .replace(/â\x80\u0153/g, "\u201c")
+    .replace(/â\x80\u009d/g, "\u201d")
+    .replace(/(&quot;|")\x9d/g, "$1")
+    .replace(/\x9c(&quot;|")/g, "$1");
+  // 2. Remaining raw C1 bytes -> cp1252 equivalent (strip undefined C1 slots 0x81/0x8D/0x8F/0x90/0x9D)
+  out = out.replace(/[\x80-\x9f]/g, (ch) => CP1252_C1[ch.charCodeAt(0)] ?? "");
+  return { text: out, changed: out !== str };
+}
+
 // Strip Fantasy Grounds / SmiteWorks conversion credit blocks while preserving all original
 // publisher credits (TSR, Inc., Wizards of the Coast LLC, Open Gaming License, authors, artists).
 function scrubFgBranding(str) {
-  if (typeof str !== "string" || !/smite\s*works|fantasy\s*grounds|fantasygrounds\.com|\bfgu\b/i.test(str)) {
-    return { text: str, changed: false };
-  }
+  if (typeof str !== "string") return { text: str, changed: false };
   let out = str;
+  const c1 = cleanMojibakeAndC1(out);
+  out = c1.text;
+  if (!/smite\s*works|fantasy\s*grounds|fantasygrounds\.com|\bfgu\b|\bfg\s+notes?\b|maelstrom\s+vtt'(?!s)/i.test(out)) {
+    return { text: out, changed: out !== str };
+  }
   // 1. Remove any <table> containing "Fantasy Grounds Module" or "Smiteworks"
   out = out.replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, (tbl) =>
     /fantasy\s*grounds\s*module|smite\s*works/i.test(tbl) ? "" : tbl
@@ -133,12 +170,18 @@ function scrubFgBranding(str) {
   );
   // 3. Remove any remaining standalone <p> mentioning SmiteWorks, fantasygrounds.com, or "Fantasy Grounds conversion:" (even with nested <i>/<b> tags)
   out = out.replace(/<p\b[^>]*>(?:(?!(?:<\/p>|<p\b))[\s\S])*?(?:smite\s*works|fantasygrounds\.com|fantasy\s+grounds\s+conversion\s*:)(?:(?!(?:<\/p>|<p\b))[\s\S])*?<\/p>/gi, "");
-  // 4. Replace remaining prose mentions of Fantasy Grounds / FGU with Maelstrom VTT
+  // 4. Replace remaining prose mentions of Fantasy Grounds / FGU / FG Note(s) with Maelstrom VTT
   out = out.replace(/this\s+Fantasy\s+Grounds\s+(Player'?s?\s+Handbook|Dungeon\s+Master'?s?\s+Guide|Monster\s+Manual)\s+module/gi, "this $1 module");
   out = out.replace(/Fantasy\s+Grounds\s+Adapt(?:at)?ion/gi, "Maelstrom VTT Adaptation");
   out = out.replace(/Fantasy\s+Grounds\s+(?:Unity|II|Classic)/gi, "Maelstrom VTT");
+  out = out.replace(/Fantasy\s+Grounds'/gi, "Maelstrom VTT's");
+  out = out.replace(/Maelstrom\s+VTT'(?!s)/gi, "Maelstrom VTT's");
   out = out.replace(/Fantasy\s+Grounds/gi, "Maelstrom VTT");
   out = out.replace(/\bFGU\b/g, "Maelstrom VTT");
+  out = out.replace(/\bFG\s+NOTE\b/g, "VTT NOTE");
+  out = out.replace(/\bFG\s+Note\b/g, "VTT Note");
+  out = out.replace(/\bFG\s+note\b/g, "VTT note");
+  out = out.replace(/\bFG\s+notes\b/gi, "VTT notes");
   out = out.replace(/Smite\s*Works(?:\s+USA,?\s*LLC\.?)?/gi, "Maelstrom VTT");
   // Trim trailing empty <p/> left right after stripping a credits table
   out = out.replace(/(?:\s*<p\s*\/>\s*)+$/g, "");

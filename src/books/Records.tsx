@@ -177,7 +177,101 @@ function listLabel(id: string) {
 
 // Shared: with everyone, or with some of the players.
 const shared = (record: TableRecord) => record.visibility === "all" || (Array.isArray(record.visibility) && record.visibility.length > 0);
-const LIMIT = 400;
+const PAGE_SIZE = 50;
+
+// Icon shown on the left circular drag-link handle of every record row and open record page.
+function listIcon(id: string): string {
+  const base = id.split(":")[0];
+  switch (base) {
+    case "npc":
+      return "skull";
+    case "item":
+    case "itemtemplate":
+      return "bag";
+    case "spell":
+    case "spelldesc":
+      return "wand";
+    case "feat":
+    case "specialability":
+    case "fatestunt":
+      return "crown";
+    case "class":
+    case "class_specialization":
+    case "race":
+    case "race_subrace":
+    case "background":
+    case "skill":
+    case "siegepackage":
+    case "playbook":
+      return "character";
+    case "table":
+    case "tables":
+      return "table";
+    case "battle":
+    case "battlerandom":
+      return "encounter";
+    case "treasureparcel":
+      return "coins";
+    case "story":
+      return "scroll";
+    case "vehicle":
+      return "ship";
+    case "location":
+      return "map";
+    default:
+      return "bookmark";
+  }
+}
+
+// Concise secondary summary shown inline on each record row (CR + type, level + school, cost, hit die...).
+function recordMeta(record: TableRecord, category: string, sub: string): string {
+  const d = (record.data ?? {}) as Record<string, unknown>;
+  const clean = (v: unknown) => String(v ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  switch (record.type) {
+    case "npc": {
+      const cr = clean(d.cr);
+      const parts = [cr ? `CR ${cr}` : "", category && category !== "Creatures" ? (sub ? `${category} · ${sub}` : category) : ""].filter(Boolean);
+      return parts.join(" · ");
+    }
+    case "item": {
+      const cost = clean(d.cost);
+      const kind = sub && sub !== "Magic" ? sub : category && category !== "Other Items" ? category : "";
+      const parts = [kind, sub === "Magic" ? "Magic" : "", cost && cost !== "-" ? cost : ""].filter(Boolean);
+      return parts.join(" · ");
+    }
+    case "spell":
+    case "spelldesc": {
+      const parts = [category && category !== "Spells" ? category : "", sub].filter(Boolean);
+      return parts.join(" · ");
+    }
+    case "feat": {
+      const t = clean(d.type);
+      return t && t !== "-" ? t : "";
+    }
+    case "class": {
+      const hd = clean(d.hitdie);
+      const bab = clean(d.bab);
+      return [hd, bab ? `BAB ${bab}` : ""].filter(Boolean).join(" · ");
+    }
+    case "race": {
+      const size = clean(d.size);
+      const speed = clean(d.speed);
+      return [size, speed].filter(Boolean).join(" · ");
+    }
+    case "table":
+    case "tables": {
+      const dice = clean(d.dice);
+      return dice || "";
+    }
+    default:
+      return sub || "";
+  }
+}
+
+// Short readable book label for the right column of a record row (full title shown on hover).
+function shortBookLabel(source: string): string {
+  return source.replace(/^Pathfinder\s+RPG\s*-\s*/i, "").replace(/^Pathfinder\s+/i, "PF ");
+}
 
 // The lists the sidebar shows in a group (FG's Campaign and Character
 // categories): those this table has records for, in FG's order.
@@ -219,30 +313,35 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
   const [status, setStatus] = useState("");
   const [newName, setNewName] = useState("");
   const wanted = search.trim().toLowerCase();
-  // Grouped by type (Weapons, Armor & Shields...; Humanoids, Undead...; Level 1...) or by book; filtered by either.
-  const [groupChoice, setGroupBy] = useState<"type" | "book" | "group" | null>(null);
-  // FG's list groups: the GM's own categories, kept with the campaign (the table's options), any record in one.
-  const [groupWanted, setGroupWanted] = useState("");
+  // View / sort mode: clean A-Z ("letter") by default across all rulesets, with one-click By CR, By Level, By Type, By Book.
+  const [viewMode, setViewMode] = useState<"letter" | "type" | "cr" | "level" | "book" | "group">("letter");
+  // Unified top Group filter: "" = All, "uncat" = Uncategorized campaign records, "book:<name>", or "group:<name>".
+  const [groupFilter, setGroupFilter] = useState("");
+  const [manageGroups, setManageGroups] = useState(false);
   const [newGroup, setNewGroup] = useState("");
   const [typeWanted, setTypeWanted] = useState(startType);
-  const [bookWanted, setBookWanted] = useState("");
   // Spells: by school, and by the class that casts them.
   const [schoolWanted, setSchoolWanted] = useState("");
   const [classWanted, setClassWanted] = useState(startClass);
   const [fieldWanted, setFieldWanted] = useState<Record<string, string>>({});
+  const [page, setPage] = useState(1);
+
   // Another list: its own types and books, so the filters start again.
   useEffect(() => {
     setTypeWanted(startType);
-    setBookWanted("");
+    setGroupFilter("");
     setSchoolWanted("");
     setFieldWanted({});
     setClassWanted(startClass);
-    setGroupBy(null);
-  }, [list]);
+    setViewMode("letter");
+    setPage(1);
+  }, [list, startType, startClass]);
+
   const inList = useMemo(() => all.filter((record) => listOf(record) === list).map((record) => ({ record, ...categoryOf(record), book: record.source || "Campaign" })), [all, list]);
-  // Lists with types of their own (items, creatures, spells) start by type; the rest by book.
   const typed = inList.some((row) => ["item", "npc", "spell", "spelldesc"].includes(row.record.type));
   const spells = inList.some((row) => row.record.type === "spell" || row.record.type === "spelldesc");
+  const hasCr = list === "npc" && inList.some((row) => plainField("cr")((row.record.data ?? {}) as Record<string, unknown>) !== "");
+
   // Which classes cast a spell: as the campaign's game declares it (its manifest's spells.casters).
   const game = rulesetFor(session.ruleset ?? "");
   const spellClasses = (record: TableRecord) => spellCasters(game, record);
@@ -267,38 +366,85 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
     }
     session.setTableOptions({ groupNames: { ...(session.options.groupNames ?? {}), [list]: names }, recordGroups: nextGroups } as never);
   };
-  const groupBy = groupChoice === "group" && !groupNames.length ? (typed ? "type" : "book") : groupChoice ?? (typed ? "type" : "book");
+
+  const bookWanted = groupFilter.startsWith("book:") ? groupFilter.slice(5) : "";
+  const customGroupWanted = groupFilter.startsWith("group:") ? groupFilter.slice(6) : groupFilter === "uncat" ? "-" : "";
+
   const typeCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const row of inList) if (row.category && (!bookWanted || row.book === bookWanted)) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
-    return [...counts].sort((a, b) => categoryOrder(a[0], b[0]));
+    const countsMap = new Map<string, number>();
+    for (const row of inList) if (row.category && (!bookWanted || row.book === bookWanted)) countsMap.set(row.category, (countsMap.get(row.category) ?? 0) + 1);
+    return [...countsMap].sort((a, b) => categoryOrder(a[0], b[0]));
   }, [inList, bookWanted]);
   const bookNames = useMemo(() => [...new Set(inList.map((row) => row.book))].sort((a, b) => (a === "Campaign" ? -1 : b === "Campaign" ? 1 : a.localeCompare(b))), [inList]);
+
   // The record-field filters this list has (two values or more among its records).
   const fieldFilters = (FIELD_FILTERS[list] ?? [])
     .map((filter) => ({ filter, values: [...new Set(inList.map((row) => filter.value((row.record.data ?? {}) as Record<string, unknown>)).filter(Boolean))].sort(filter.order ?? ((a, b) => a.localeCompare(b))) }))
     .filter((item) => item.values.length > 1);
-  const picked = inList
-    .filter((row) => !groupWanted || (groupWanted === "-" ? !groupOf(row.record) : groupOf(row.record) === groupWanted))
-    .filter((row) => fieldFilters.every(({ filter }) => !fieldWanted[filter.key] || filter.value((row.record.data ?? {}) as Record<string, unknown>) === fieldWanted[filter.key]))
-    .filter((row) => (!wanted || row.record.name.toLowerCase().includes(wanted)) && (!sharedOnly || shared(row.record)) && (!typeWanted || row.category === typeWanted) && (!bookWanted || row.book === bookWanted))
-    .filter((row) => !spells || ((!schoolWanted || row.sub === schoolWanted) && (!classWanted || castsSpell(classWanted, row.record) || spellClasses(row.record).includes(classWanted)) && mine(row.record)))
-    .sort((a, b) => a.record.name.localeCompare(b.record.name));
-  const rows = picked.map((row) => row.record);
-  // By type: the type, then its kind within (Martial Melee, Magic; Human; Evocation). By book: the book, then the type.
-  const groups = new Map<string, Map<string, TableRecord[]>>();
-  for (const row of picked.slice(0, LIMIT)) {
-    const head = groupBy === "group" ? groupOf(row.record) || "Uncategorized" : groupBy === "type" ? row.category || row.book : row.book;
-    const sub = groupBy === "group" ? "" : groupBy === "type" ? (row.category ? row.sub : "") : row.category;
-    let inHead = groups.get(head);
-    if (!inHead) groups.set(head, (inHead = new Map<string, TableRecord[]>()));
-    let list = inHead.get(sub);
-    if (!list) inHead.set(sub, (list = []));
-    list.push(row.record);
-  }
-  for (const [head, subs] of groups) groups.set(head, new Map([...subs].sort((a, b) => (a[0] === "" ? -1 : b[0] === "" ? 1 : groupBy === "book" ? categoryOrder(a[0], b[0]) : a[0].localeCompare(b[0])))));
-  const books = [...groups.keys()].sort((a, b) => (groupBy === "type" ? categoryOrder(a, b) : a === "Campaign" ? -1 : b === "Campaign" ? 1 : a.localeCompare(b)));
+
+  const picked = useMemo(() => {
+    return inList
+      .filter((row) => !customGroupWanted || (customGroupWanted === "-" ? !groupOf(row.record) && !row.record.source : groupOf(row.record) === customGroupWanted))
+      .filter((row) => fieldFilters.every(({ filter }) => !fieldWanted[filter.key] || filter.value((row.record.data ?? {}) as Record<string, unknown>) === fieldWanted[filter.key]))
+      .filter((row) => (!wanted || row.record.name.toLowerCase().includes(wanted) || row.book.toLowerCase().includes(wanted)) && (!sharedOnly || shared(row.record)) && (!typeWanted || row.category === typeWanted) && (!bookWanted || row.book === bookWanted))
+      .filter((row) => !spells || ((!schoolWanted || row.sub === schoolWanted) && (!classWanted || castsSpell(classWanted, row.record) || spellClasses(row.record).includes(classWanted)) && mine(row.record)))
+      .sort((a, b) => {
+        if (viewMode === "cr") {
+          const ca = crValue(plainField("cr")((a.record.data ?? {}) as Record<string, unknown>));
+          const cb = crValue(plainField("cr")((b.record.data ?? {}) as Record<string, unknown>));
+          if (ca !== cb) return ca - cb;
+        } else if (viewMode === "level") {
+          const la = categoryOrder(a.category, b.category);
+          if (la !== 0) return la;
+        } else if (viewMode === "type") {
+          const ct = categoryOrder(a.category || a.book, b.category || b.book);
+          if (ct !== 0) return ct;
+        } else if (viewMode === "book") {
+          const cb = a.book === b.book ? 0 : a.book === "Campaign" ? -1 : b.book === "Campaign" ? 1 : a.book.localeCompare(b.book);
+          if (cb !== 0) return cb;
+        }
+        return a.record.name.localeCompare(b.record.name);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inList, customGroupWanted, fieldWanted, wanted, sharedOnly, typeWanted, bookWanted, spells, schoolWanted, classWanted, viewMode, recordGroups, groupNames]);
+
+  const totalPages = Math.max(1, Math.ceil(picked.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  useEffect(() => {
+    setPage(1);
+  }, [wanted, groupFilter, typeWanted, schoolWanted, classWanted, fieldWanted, sharedOnly, viewMode]);
+
+  const pageSlice = picked.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  // Build display sections from the current page slice.
+  const sections = useMemo(() => {
+    if (viewMode === "letter") {
+      return [{ head: "", items: pageSlice }];
+    }
+    const map = new Map<string, typeof pageSlice>();
+    for (const row of pageSlice) {
+      let head = "";
+      if (viewMode === "cr") {
+        const cr = plainField("cr")((row.record.data ?? {}) as Record<string, unknown>);
+        head = cr ? `CR ${cr}` : "No CR";
+      } else if (viewMode === "level" || viewMode === "type") {
+        head = row.category || row.book;
+      } else if (viewMode === "group") {
+        head = groupOf(row.record) || "Uncategorized";
+      } else {
+        head = row.book;
+      }
+      let bucket = map.get(head);
+      if (!bucket) map.set(head, (bucket = []));
+      bucket.push(row);
+    }
+    return [...map.entries()].map(([head, items]) => ({ head, items }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageSlice, viewMode, recordGroups, groupNames]);
+
   const recordMenu = useRecordMenu(session);
+  const iconName = listIcon(list);
+
   // A Foundry export made the campaign's record (a story, an item, an NPC, a 5E character), then opened.
   const importFoundry = (file: File) => {
     if (file.size > 8 * 1024 * 1024) {
@@ -327,170 +473,125 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
         ))}
       </nav>}
       <section className="records-main">
-        <div className="records-head">
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" aria-label="Search the list" />
-          {typeCounts.length > 1 ? (
-            <select aria-label="Type" data-filter="type" value={typeWanted} onChange={(event) => setTypeWanted(event.target.value)} title="Show one type">
-              <option value="">All types</option>
-              {typeCounts.map(([name, count]) => (
-                <option key={name} value={name}>
-                  {name} ({count})
-                </option>
-              ))}
-            </select>
-          ) : null}
-          {schoolNames.length > 1 ? (
-            <select aria-label="School" data-filter="school" value={schoolWanted} onChange={(event) => setSchoolWanted(event.target.value)} title="Show one school of magic">
-              <option value="">All schools</option>
-              {schoolNames.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          ) : null}
-          {classNames.length > 1 ? (
-            <select aria-label="Class" data-filter="class" value={classWanted} onChange={(event) => setClassWanted(event.target.value)} title="Show the spells one class casts">
-              <option value="">All classes</option>
-              {classNames.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          ) : null}
-          {fieldFilters.map(({ filter, values }) => (
-            <select key={filter.key} aria-label={filter.label} data-filter={filter.key} value={fieldWanted[filter.key] ?? ""} onChange={(event) => setFieldWanted((now) => ({ ...now, [filter.key]: event.target.value }))} title={`Show one ${filter.label.toLowerCase()}`}>
-              <option value="">{filter.all}</option>
-              {values.map((value) => (
-                <option key={value} value={value}>
-                  {filter.show ? filter.show(value) : value}
-                </option>
-              ))}
-            </select>
-          ))}
-          {bookNames.length > 1 ? (
-            <select aria-label="Book" data-filter="book" value={bookWanted} onChange={(event) => setBookWanted(event.target.value)} title="Show one book's">
-              <option value="">All books</option>
+        {/* TOP: Index mode buttons (By Letter, By CR/Level, By Type, By Book) + unified Group filter */}
+        <div className="records-top">
+          <div className="records-modes" role="toolbar" aria-label="Sort and group mode">
+            <button type="button" className={viewMode === "letter" ? "on" : "ghost"} aria-pressed={viewMode === "letter"} data-records-mode="letter" title="Clean alphabetical A–Z list" onClick={() => setViewMode("letter")}>
+              By Letter
+            </button>
+            {hasCr ? (
+              <button type="button" className={viewMode === "cr" ? "on" : "ghost"} aria-pressed={viewMode === "cr"} data-records-mode="cr" title="Sort and group by Challenge Rating" onClick={() => setViewMode("cr")}>
+                By CR
+              </button>
+            ) : null}
+            {spells ? (
+              <button type="button" className={viewMode === "level" ? "on" : "ghost"} aria-pressed={viewMode === "level"} data-records-mode="level" title="Sort and group by Spell Level" onClick={() => setViewMode("level")}>
+                By Level
+              </button>
+            ) : null}
+            {typed ? (
+              <button type="button" className={viewMode === "type" ? "on" : "ghost"} aria-pressed={viewMode === "type"} data-records-mode="type" data-action="records-group" title="Group by category / type" onClick={() => setViewMode(viewMode === "type" ? "letter" : "type")}>
+                By Type
+              </button>
+            ) : null}
+            {bookNames.length > 1 ? (
+              <button type="button" className={viewMode === "book" ? "on" : "ghost"} aria-pressed={viewMode === "book"} data-records-mode="book" title="Group by source book" onClick={() => setViewMode("book")}>
+                By Book
+              </button>
+            ) : null}
+            {groupNames.length > 0 ? (
+              <button type="button" className={viewMode === "group" ? "on" : "ghost"} aria-pressed={viewMode === "group"} data-action="records-by-group" title="Group by your custom groups" onClick={() => setViewMode(viewMode === "group" ? "letter" : "group")}>
+                By Group
+              </button>
+            ) : null}
+          </div>
+
+          <div className="records-group-bar">
+            <label className="records-group-label" htmlFor={`grp-${list}`}>
+              Group
+            </label>
+            <select id={`grp-${list}`} aria-label="Group" data-filter="book" value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)}>
+              <option value="">(All)</option>
+              <option value="uncat">(Uncategorized)</option>
               {bookNames.map((name) => (
-                <option key={name} value={name}>
+                <option key={`book:${name}`} value={`book:${name}`}>
                   {name}
                 </option>
               ))}
+              {groupNames.length > 0 ? (
+                <optgroup label="Custom Groups">
+                  {groupNames.map((name) => (
+                    <option key={`group:${name}`} value={`group:${name}`}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
             </select>
-          ) : null}
-          {groupNames.length ? (
-            <select aria-label="Group" data-filter="group" value={groupWanted} onChange={(event) => setGroupWanted(event.target.value)} title="Show one of your groups">
-              <option value="">All groups</option>
+            {gm && list ? (
+              <button type="button" className={manageGroups ? "on" : "ghost"} aria-pressed={manageGroups} title="Manage custom groups (add, delete, or drag records into groups)" aria-label="Manage groups" onClick={() => setManageGroups(!manageGroups)}>
+                <Icon name="pen" size={14} />
+              </button>
+            ) : null}
+          </div>
+
+          {gm && list && manageGroups ? (
+            <div className="records-groups cc-inline" aria-label="Groups">
               {groupNames.map((name) => (
-                <option key={name} value={name}>
+                <span
+                  key={name}
+                  className={customGroupWanted === name ? "records-group-chip on" : "records-group-chip"}
+                  data-group={name}
+                  title={`${name}: drop a record here to put it in; click to show only it`}
+                  onClick={() => setGroupFilter(customGroupWanted === name ? "" : `group:${name}`)}
+                  onDragOver={(event) => {
+                    if ([...event.dataTransfer.types].includes(SLOT_DRAG)) event.preventDefault();
+                  }}
+                  onDrop={(event) => {
+                    const link = linkFrom(event);
+                    if (link?.kind !== "record" || !link.record) return;
+                    event.preventDefault();
+                    setGroups(groupNames, { [link.record]: name });
+                  }}
+                >
                   {name}
-                </option>
+                  <button type="button" className="ghost" aria-label={`Remove the group ${name}`} title="Remove the group (its records become uncategorized)" onClick={(event) => {
+                    event.stopPropagation();
+                    if (customGroupWanted === name) setGroupFilter("");
+                    setGroups(groupNames.filter((item) => item !== name), Object.fromEntries(Object.entries(recordGroups).filter(([, group]) => group === name).map(([id]) => [id, null])));
+                  }}>
+                    ×
+                  </button>
+                </span>
               ))}
-              <option value="-">Uncategorized</option>
-            </select>
-          ) : null}
-          {groupNames.length ? (
-            <button type="button" className={groupBy === "group" ? "ghost on" : "ghost"} data-action="records-by-group" aria-pressed={groupBy === "group"} title="Grouped by your own groups" onClick={() => setGroupBy(groupBy === "group" ? null : "group")}>
-              By group
-            </button>
-          ) : null}
-          <button type="button" className="ghost" data-action="records-group" title={groupBy === "type" ? "Grouped by type: click to group by book" : "Grouped by book: click to group by type"} onClick={() => setGroupBy(groupBy === "type" ? "book" : "type")}>
-            {groupBy === "type" ? "By type" : "By book"}
-          </button>
-          {gm ? (
-            <button type="button" className={sharedOnly ? "on" : ""} aria-pressed={sharedOnly} data-action="records-shared-only" title="Filter by sharing mode" onClick={() => setSharedOnly(!sharedOnly)}>
-              {sharedOnly ? "Shared" : "All"}
-            </button>
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                const name = newGroup.trim().slice(0, 40);
+                if (name && !groupNames.includes(name)) setGroups([...groupNames, name]);
+                setNewGroup("");
+              }}>
+                <input value={newGroup} onChange={(event) => setNewGroup(event.target.value)} placeholder="New group" aria-label="New group" />
+                <button type="submit" disabled={!newGroup.trim()} data-action="records-new-group">
+                  + Group
+                </button>
+              </form>
+            </div>
           ) : null}
         </div>
-        {gm && list ? (
-          // FG's groups: chips to drop records on (or click to show), a new group, × to take one away.
-          <div className="records-groups cc-inline" aria-label="Groups">
-            {groupNames.map((name) => (
-              <span
-                key={name}
-                className={groupWanted === name ? "records-group-chip on" : "records-group-chip"}
-                data-group={name}
-                title={`${name}: drop a record here to put it in; click to show only it`}
-                onClick={() => setGroupWanted(groupWanted === name ? "" : name)}
-                onDragOver={(event) => {
-                  if ([...event.dataTransfer.types].includes(SLOT_DRAG)) event.preventDefault();
-                }}
-                onDrop={(event) => {
-                  const link = linkFrom(event);
-                  if (link?.kind !== "record" || !link.record) return;
-                  event.preventDefault();
-                  setGroups(groupNames, { [link.record]: name });
-                }}
-              >
-                {name}
-                <button type="button" className="ghost" aria-label={`Remove the group ${name}`} title="Remove the group (its records become uncategorized)" onClick={(event) => {
-                  event.stopPropagation();
-                  if (groupWanted === name) setGroupWanted("");
-                  setGroups(groupNames.filter((item) => item !== name), Object.fromEntries(Object.entries(recordGroups).filter(([, group]) => group === name).map(([id]) => [id, null])));
-                }}>
-                  ×
-                </button>
-              </span>
-            ))}
-            <form onSubmit={(event) => {
-              event.preventDefault();
-              const name = newGroup.trim().slice(0, 40);
-              if (name && !groupNames.includes(name)) setGroups([...groupNames, name]);
-              setNewGroup("");
-            }}>
-              <input value={newGroup} onChange={(event) => setNewGroup(event.target.value)} placeholder="New group" aria-label="New group" />
-              <button type="submit" disabled={!newGroup.trim()} data-action="records-new-group">
-                + Group
-              </button>
-            </form>
-          </div>
-        ) : null}
-        {gm ? <FoundryImportButton onFile={importFoundry} /> : null}
-        {gm && list === "npc" && rulesetFor(session.ruleset ?? "").id === "dnd5e" ? <NpcImport session={session} onMade={(record) => onOpen(record)} /> : null}
-        {gm && list === "item" && rulesetFor(session.ruleset ?? "").itemImport ? <ItemImport session={session} onMade={(record) => onOpen(record)} /> : null}
-        {gm && list === "race" && rulesetFor(session.ruleset ?? "").raceImport ? <RaceImport session={session} onMade={(record) => onOpen(record)} /> : null}
-        {gm && (list === "item" || list === "itemtemplate") && rulesetFor(session.ruleset ?? "").forge ? <ItemForge session={session} onMade={(record) => onOpen(record)} /> : null}
-        {gm && only ? (
-          // FG's + on a campaign list: a new record of the list's kind, opened to fill in.
-          <form
-            className="records-new cc-inline"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const name = newName.trim();
-              if (!name) return;
-              void session
-                .op({ op: "create", input: recordFor(only, name) })
-                .then((id) => {
-                  setNewName("");
-                  // A new record opens with its lock open, to fill in.
-                  if (id) openUnlocked.add(String(id));
-                  if (id) onOpen({ id: String(id), name, type: only } as TableRecord);
-                })
-                .catch((error) => setStatus(error instanceof Error ? error.message : "Could not make that."));
-            }}
-          >
-            <input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder={`New ${listLabel(only).replace(/s$/, "")}`} aria-label={`New ${listLabel(only).replace(/s$/, "")} name`} />
-            <button type="submit" data-action="record-new" title={`Make a new ${listLabel(only).replace(/s$/, "").toLowerCase()}`} disabled={!newName.trim()}>
-              <Icon name="plus" size={15} /> New
-            </button>
-          </form>
-        ) : null}
+
         {status ? (
           <p className="hint" role="status">
             {status}
           </p>
         ) : null}
+
+        {/* MAIN LIST: Draggable left icon | Name + inline info | Right book title + share/book icon */}
         <div
           className="records-list"
-          // FG's list drops: a book's record copied into the campaign; a text file of stat blocks, races or items
-          // imported as this list's.
           onDragOver={(event) => {
             if (gm && ((list && [...event.dataTransfer.types].includes(SLOT_DRAG)) || [...event.dataTransfer.types].includes("Files"))) event.preventDefault();
           }}
           onDrop={(event) => {
-            // A Foundry export (.json) dropped anywhere on the lists: made the campaign's record.
             const json = gm ? [...(event.dataTransfer.files ?? [])].find(isJsonFile) : undefined;
             if (json) {
               event.preventDefault();
@@ -526,33 +627,190 @@ export function RecordsWindow({ session, onOpen, only: asked }: { session: Sessi
             );
           }}
         >
-          {books.map((book) => (
-            <section key={book} data-records-book={book}>
-              <h4>{book}</h4>
-              {[...(groups.get(book) ?? [])].map(([category, items]) => (
-              <Fragment key={category}>
-              {category ? <h5 className="records-category">{category}</h5> : null}
-              {items.map((record) => (
-                <div key={record.id} className="records-row" data-record-row={record.id} onContextMenu={gm ? (event) => recordMenu.show(event, record) : undefined}>
-                  {gm ? <ShareMenu session={session} record={record} /> : null}
-                  <button type="button" className="records-name" title={gm ? `Open ${record.name} (right-click: ${record.source ? "Copy to campaign, Revert" : "Duplicate, Delete"})` : `Open ${record.name}`} onClick={() => onOpen(record)} {...slotDrag({ kind: "record", record: record.id, label: record.name })}>
-                    {record.name}
-                  </button>
-                  {/* FG's version column: the rules a record is written for (5E's 2014 or 2024). */}
-                  {typeof record.data.version === "string" && record.data.version ? (
-                    <span className="records-version" data-record-version={record.data.version} title={`Written for the ${record.data.version} rules`}>
-                      {record.data.version}
+          {sections.map(({ head, items }) => (
+            <section key={head || "all"} data-records-book={head || bookNames[0] || "All"}>
+              {head ? <h4>{head}</h4> : null}
+              {items.map((row) => {
+                const { record, category, sub, book } = row;
+                const drag = slotDrag({ kind: "record", record: record.id, label: record.name });
+                const meta = recordMeta(record, category, sub);
+                return (
+                  <div key={record.id} className="records-row" data-record-row={record.id} onContextMenu={gm ? (event) => recordMenu.show(event, record) : undefined}>
+                    <span
+                      className="records-drag-icon"
+                      role="button"
+                      tabIndex={-1}
+                      data-record-link={record.id}
+                      title={`Drag ${record.name} anywhere (quick slot, map, combat tracker, sheet, note, story) or click to open`}
+                      onClick={() => onOpen(record)}
+                      {...drag}
+                    >
+                      <Icon name={iconName} size={13} />
                     </span>
-                  ) : null}
-                </div>
-              ))}
-              </Fragment>
-              ))}
+                    <button
+                      type="button"
+                      className="records-name"
+                      title={gm ? `Open ${record.name} (right-click: ${record.source ? "Copy to campaign, Revert" : "Duplicate, Delete"})` : `Open ${record.name}`}
+                      onClick={() => onOpen(record)}
+                      {...drag}
+                    >
+                      <span className="records-title">{record.name}</span>
+                      {meta ? <span className="records-meta">{meta}</span> : null}
+                    </button>
+                    {typeof record.data.version === "string" && record.data.version ? (
+                      <span className="records-version" data-record-version={record.data.version} title={`Written for the ${record.data.version} rules`}>
+                        {record.data.version}
+                      </span>
+                    ) : null}
+                    <span className="records-source" title={book}>
+                      {shortBookLabel(book)}
+                    </span>
+                    {gm ? (
+                      <ShareMenu session={session} record={record} />
+                    ) : record.source ? (
+                      <span className="records-book-badge" title={`From ${book}`}>
+                        <Icon name="book" size={13} />
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })}
             </section>
           ))}
-          {rows.length > LIMIT ? <p className="hint">{rows.length - LIMIT} more: search to narrow the list.</p> : null}
-          {list && rows.length === 0 ? <p className="hint" data-records-empty>{sharedOnly ? "Nothing in this list is shared." : wanted ? "Nothing by that name." : spells && !gm && inList.length > 0 ? (myClasses.length ? "Your character's class casts none of these spells." : "Take a character first: you see the spells its class casts.") : gm ? "None in this campaign or its active books: make one with New, or make another book active (Modules)." : GM("The GM has shared nothing here yet.")}</p> : null}
+          {list && picked.length === 0 ? <p className="hint" data-records-empty>{sharedOnly ? "Nothing in this list is shared." : wanted ? "Nothing by that name." : spells && !gm && inList.length > 0 ? (myClasses.length ? "Your character's class casts none of these spells." : "Take a character first: you see the spells its class casts.") : gm ? "None in this campaign or its active books: make one with New, or make another book active (Modules)." : GM("The GM has shared nothing here yet.")}</p> : null}
           {recordMenu.element}
+        </div>
+
+        {/* PAGINATION BAR */}
+        {picked.length > 0 ? (
+          <div className="records-pager" aria-label="Pagination">
+            <span className="records-pager-count">
+              {totalPages > 1 ? `Page ${safePage} of ${totalPages} · ${picked.length} items` : `${picked.length} item${picked.length === 1 ? "" : "s"}`}
+            </span>
+            {totalPages > 1 ? (
+              <span className="records-pager-btns">
+                <button type="button" className="ghost" disabled={safePage <= 1} aria-label="First page" title="First page" onClick={() => setPage(1)}>
+                  «
+                </button>
+                <button type="button" className="ghost" disabled={safePage <= 1} aria-label="Previous page" title="Previous page" onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                  ‹
+                </button>
+                <button type="button" className="ghost" disabled={safePage >= totalPages} aria-label="Next page" title="Next page" onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+                  ›
+                </button>
+                <button type="button" className="ghost" disabled={safePage >= totalPages} aria-label="Last page" title="Last page" onClick={() => setPage(totalPages)}>
+                  »
+                </button>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* BOTTOM: Labeled Filter rows (CR, Type, School, Class...) + Search & Actions */}
+        <div className="records-foot">
+          <div className="records-filters">
+            {fieldFilters.map(({ filter, values }) => (
+              <label key={filter.key} className="records-filter-row">
+                <span className="records-filter-label">
+                  <Icon name="search" size={12} /> {filter.label}
+                </span>
+                <select aria-label={filter.label} data-filter={filter.key} value={fieldWanted[filter.key] ?? ""} onChange={(event) => setFieldWanted((now) => ({ ...now, [filter.key]: event.target.value }))} title={`Filter by ${filter.label}`}>
+                  <option value="">{filter.all}</option>
+                  {values.map((value) => (
+                    <option key={value} value={value}>
+                      {filter.show ? filter.show(value) : value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            {typeCounts.length > 1 ? (
+              <label className="records-filter-row">
+                <span className="records-filter-label">
+                  <Icon name="search" size={12} /> Type
+                </span>
+                <select aria-label="Type" data-filter="type" value={typeWanted} onChange={(event) => setTypeWanted(event.target.value)} title="Filter by type">
+                  <option value="">All types</option>
+                  {typeCounts.map(([name, count]) => (
+                    <option key={name} value={name}>
+                      {name} ({count})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            {schoolNames.length > 1 ? (
+              <label className="records-filter-row">
+                <span className="records-filter-label">
+                  <Icon name="search" size={12} /> School
+                </span>
+                <select aria-label="School" data-filter="school" value={schoolWanted} onChange={(event) => setSchoolWanted(event.target.value)} title="Filter by school of magic">
+                  <option value="">All schools</option>
+                  {schoolNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            {classNames.length > 1 ? (
+              <label className="records-filter-row">
+                <span className="records-filter-label">
+                  <Icon name="search" size={12} /> Class
+                </span>
+                <select aria-label="Class" data-filter="class" value={classWanted} onChange={(event) => setClassWanted(event.target.value)} title="Filter by spellcasting class">
+                  <option value="">All classes</option>
+                  {classNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+          </div>
+
+          <div className="records-search-bar">
+            <span className="records-search-wrap">
+              <Icon name="search" size={14} />
+              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or book…" aria-label="Search the list" />
+            </span>
+            {gm ? (
+              <button type="button" className={sharedOnly ? "on" : "ghost"} aria-pressed={sharedOnly} data-action="records-shared-only" title="Filter by sharing mode" onClick={() => setSharedOnly(!sharedOnly)}>
+                {sharedOnly ? "Shared" : "All"}
+              </button>
+            ) : null}
+            {gm ? <FoundryImportButton onFile={importFoundry} /> : null}
+          </div>
+
+          {gm && only ? (
+            <form
+              className="records-new cc-inline"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const name = newName.trim();
+                if (!name) return;
+                void session
+                  .op({ op: "create", input: recordFor(only, name) })
+                  .then((id) => {
+                    setNewName("");
+                    if (id) openUnlocked.add(String(id));
+                    if (id) onOpen({ id: String(id), name, type: only } as TableRecord);
+                  })
+                  .catch((error) => setStatus(error instanceof Error ? error.message : "Could not make that."));
+              }}
+            >
+              <input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder={`New ${listLabel(only).replace(/s$/, "")}`} aria-label={`New ${listLabel(only).replace(/s$/, "")} name`} />
+              <button type="submit" data-action="record-new" title={`Make a new ${listLabel(only).replace(/s$/, "").toLowerCase()}`} disabled={!newName.trim()}>
+                <Icon name="plus" size={15} /> New
+              </button>
+            </form>
+          ) : null}
+          {gm && list === "npc" && rulesetFor(session.ruleset ?? "").id === "dnd5e" ? <NpcImport session={session} onMade={(record) => onOpen(record)} /> : null}
+          {gm && list === "item" && rulesetFor(session.ruleset ?? "").itemImport ? <ItemImport session={session} onMade={(record) => onOpen(record)} /> : null}
+          {gm && list === "race" && rulesetFor(session.ruleset ?? "").raceImport ? <RaceImport session={session} onMade={(record) => onOpen(record)} /> : null}
+          {gm && (list === "item" || list === "itemtemplate") && rulesetFor(session.ruleset ?? "").forge ? <ItemForge session={session} onMade={(record) => onOpen(record)} /> : null}
         </div>
       </section>
     </div>
@@ -767,10 +1025,19 @@ export function RecordWindow({ session, id, record: given, book }: { session: Se
       ) : null}
       {pictureMenu.element}
       <header>
+        <span
+          className="records-drag-icon record-header-link"
+          title={`Drag ${record.name} anywhere (quick slot, map, combat tracker, sheet, note, story)`}
+          {...slotDrag({ kind: "record", record: record.id, label: record.name })}
+        >
+          <Icon name={listIcon(listOf(record))} size={14} />
+        </span>
         <h3 {...slotDrag({ kind: "record", record: record.id, label: record.name })}>{record.name}</h3>
+        <span className="record-source-pill" title={record.source || "Campaign"}>
+          <Icon name="book" size={12} /> {record.source ? shortBookLabel(record.source) : "Campaign"}
+        </span>
         <small className="hint">
           {listLabel(listOf(record))}
-          {record.source ? ` · ${record.source}` : ""}
           {typeof data.fgCategory === "string" ? ` · ${data.fgCategory}` : ""}
         </small>
         <span className="record-tools">

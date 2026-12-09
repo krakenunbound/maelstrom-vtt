@@ -5,18 +5,24 @@ The picture behind the table and every window. The GM chooses it in
 **Settings > Desktop Wallpaper**, with its **Position** (tile, fill, fit,
 stretch, center); every seat sees it.
 
-Maelstrom VTT ships one for each game, a **Tabletop** set (hex grids, a
-battle mat, a dungeon map, an old world map) and a **Sci-Fi** set (an amber
-hex grid, a star chart, starship deck plating). Any picture you put here is
-added to them.
+The picker includes game wallpapers, the **Tabletop** set, and collections for
+**Fantasy**, **Horror**, **Mutant**, **Sci-Fi**, **Steampunk** and **Superhero**.
+Each genre has two illustrated scenes and two repeating tiles. Pictures you
+put in this folder also appear in the picker.
+
+| Filename starts with | Position | How it looks |
+| --- | --- | --- |
+| Scene | Fill | A 1920 × 1080 landscape spans the desktop. Use Fit to keep the entire scene visible on a differently shaped screen. |
+| Tile | Tile | A 2048 × 2048 design repeats across the desktop at its original scale. |
 
 ## A wallpaper
 
 - **Game-table art:** a hex grid, a battle mat, a dungeon or world map, a
   star chart, a ship's deck. Not stock textures.
-- **Seamless:** the left edge meets the right, the top meets the bottom.
+- **Seamless tiles:** the left edge meets the right, the top meets the bottom.
   Check by putting four copies side by side, 2 x 2.
-- **2048 x 2048 pixels**, WebP, PNG or JPEG, at most 30 MB. When tiled, a
+- **File size and format:** WebP, PNG or JPEG, at most 30 MB. For tiles,
+  use **2048 x 2048 pixels**. When tiled, a
   picture 1500 pixels wide or more repeats at its own size; a smaller one
   is squeezed into 384 x 384 tiles (make small ones square).
 - **Dark and quiet:** average brightness under about 30%, low contrast, no

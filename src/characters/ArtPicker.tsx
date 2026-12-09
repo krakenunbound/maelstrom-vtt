@@ -15,7 +15,9 @@ export type ArtItem = { id: string; kind: "portrait" | "token"; group: string; n
 export function Picture({ session, id, alt = "", still = false }: { session: Session; id: string; alt?: string; still?: boolean }) {
   const video = id.toLowerCase().endsWith(".webm");
   const [noStill, setNoStill] = useState(false);
-  const url = session.artUrl(id);
+  const at = id.indexOf("@");
+  const isBookPic = at > 0 && !id.startsWith("@");
+  const url = isBookPic ? session.bookUrl("picture", id.slice(at + 1), id.slice(0, at)) : session.artUrl(id);
   if (!url) return null;
   if (video && still && !noStill) {
     const stillUrl = session.artUrl(id.replace(/\.webm$/i, ".png"));

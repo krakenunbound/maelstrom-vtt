@@ -34,7 +34,17 @@ export const RULESET_THEMES = {
     diceFallback: "Ancient Bone",
     chime: "turn-chime",
   },
-  // D&D 3.5E / Pathfinder 1e
+  // Pathfinder 1E (PFRPG) — Chronicle & Compass (crimson leather, antique gold & warm parchment)
+  pfrpg: {
+    theme: "pathfinder-chronicle",
+    decal: "kraken/D&D 3.5e/Iron Grimoire.webp",
+    towerStyle: "kraken/02 Wizard Spire.png",
+    gmIcon: "kraken/07 Quill and Scroll.png",
+    diceSet: "Classic Ruby",
+    diceFallback: "Gilded",
+    chime: "turn-chime",
+  },
+  // D&D 3.5E
   dnd35: {
     theme: "dungeon",
     decal: "kraken/D&D 3.5e/Dungeon Door.webp",
@@ -135,7 +145,8 @@ export function rulesetThemeKey(rulesetId = "", rulesetName = "") {
   if (isSciFiRuleset(id, name)) return "scifi";
   if (/becmi|basic|bx|b\/x|od&d|1974|1977|1981|old[- ]school/.test(name) || ["becmi", "packbecmi", "bfrpg"].includes(id)) return "becmi";
   if (/ad&d|2e/.test(name) || id === "adnd2e") return "adnd2e";
-  if (/3\.5|pathfinder 1/.test(name) || id === "dnd35") return "dnd35";
+  if (/\bpfrpg\b|pathfinder\s*1/i.test(name) || id === "packpfrpg" || id === "pfrpg") return "pfrpg";
+  if (/3\.5/.test(name) || id === "dnd35") return "dnd35";
   if (/5e|pathfinder 2/.test(name) || id === "dnd5e") return "dnd5e";
   if (/castles/.test(name) || id === "cnc") return "cnc";
   if (["coc", "packcoc", "forged", "cairn"].includes(id) || /forged|blades|cairn/.test(name)) return "horror";

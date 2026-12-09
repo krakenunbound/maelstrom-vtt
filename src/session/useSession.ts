@@ -6,7 +6,7 @@ import type { MapScene } from "../table/MapView";
 import { sound, type Soundscape } from "../sound/soundEngine";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { registerPackGame } from "../../shared/packgame/register.mjs";
-import { diceStore, rolling, throwIntent } from "../dice/diceStore";
+import { diceStore, rolling, shadow, throwIntent, type DiceThrow } from "../dice/diceStore";
 import { rulerStore } from "../table/Ruler";
 import { exploredStore } from "../table/explored";
 import { setItemUser } from "../effects/drops";
@@ -1021,6 +1021,10 @@ export function useSession() {
           if (msg.type === "modifiers" && msg.modifiers && typeof msg.modifiers === "object") setModifiers(msg.modifiers as ModifierStack);
           if (msg.type === "chat-cleared") {
             setChat([]);
+            return;
+          }
+          if (msg.type === "shadow-roll" && Array.isArray(msg.sides)) {
+            shadow.throw({ sides: msg.sides.map(Number).filter(Boolean), throw: msg.throw as DiceThrow | undefined });
             return;
           }
           if (msg.type === "chat") {
