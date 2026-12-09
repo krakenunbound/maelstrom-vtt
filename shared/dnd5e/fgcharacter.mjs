@@ -429,28 +429,65 @@ export function fromFoundry5eCharacter(actor, rules) {
   const feats = [];
   const features = [];
   const traits = [];
+  const hasMonk = classItems.some((c) => /monk/i.test(str(c.name)));
+  const hasBarb = classItems.some((c) => /barbarian/i.test(str(c.name)));
   for (const it of items.filter((r) => r.type === "feat")) {
     const d = itemSys(it);
     const ft = str(d.type?.value || d.requirements).toLowerCase();
-    if (ft === "feat") feats.push(str(it.name));
-    else if (ft === "race" || ft === "species") traits.push(str(it.name));
-    else features.push(str(it.name));
+    let name = str(it.name);
+    if (/^unarmored defense$/i.test(name)) {
+      if (hasMonk) name = "Unarmored Defense (Monk)";
+      else if (hasBarb) name = "Unarmored Defense (Barbarian)";
+    }
+    if (ft === "feat") feats.push(name);
+    else if (ft === "race" || ft === "species") traits.push(name);
+    else features.push(name);
   }
 
+  const monkLvl = classItems.reduce((s, c) => (/monk/i.test(str(c.name)) ? s + Math.max(1, num(itemSys(c).levels ?? itemSys(c).level, 1)) : s), 0);
+  const monkDie = monkLvl >= 17 ? "1d10" : monkLvl >= 11 ? "1d8" : monkLvl >= 5 ? "1d6" : "1d4";
+
+  const WEAPON_PROP_NAMES = {
+    amm: "ammunition", fin: "finesse", hvy: "heavy", lgt: "light", lod: "loading",
+    rch: "reach", spc: "special", thr: "thrown", two: "two-handed", ver: "versatile",
+    ada: "adamantine", fir: "firearm", mgc: "magical", ret: "returning", sil: "silvered",
+  };
+  const WEAPON_SUBTYPES = {
+    simpleM: "Simple Melee", simpleR: "Simple Ranged",
+    martialM: "Martial Melee", martialR: "Martial Ranged",
+    natural: "Natural", improv: "Improvised", siege: "Siege",
+  };
   const GEAR = new Set(["weapon", "equipment", "consumable", "tool", "loot", "backpack", "container"]);
   const inventorylist = {};
   let idx = 1;
   for (const it of items.filter((r) => GEAR.has(r.type))) {
     const d = itemSys(it);
     const isWep = it.type === "weapon";
-    const isArm = it.type === "equipment" && (num(d.armor?.value, 0) > 0 || ["light", "medium", "heavy", "shield"].includes(str(d.type?.value || d.armor?.type).toLowerCase()));
-    const rawDmg = d.damage?.parts?.[0]?.[0] ?? (d.damage?.base?.number && d.damage?.base?.denomination ? `${d.damage.base.number}d${d.damage.base.denomination}` : "");
-    const dmgType = str(d.damage?.parts?.[0]?.[1] ?? (Array.isArray(d.damage?.base?.types) ? d.damage.base.types[0] : ""));
-    const props = Array.isArray(d.properties) ? d.properties.join(", ") : d.properties && typeof d.properties === "object" ? Object.entries(d.properties).filter(([, v]) => v).map(([k]) => k).join(", ") : "";
+    const rawSub = str(d.type?.value || d.weaponType || d.armor?.type);
+    const isArm = it.type === "equipment" && (num(d.armor?.value, 0) > 0 || ["light", "medium", "heavy", "shield"].includes(rawSub.toLowerCase()));
+    const baseDmg = d.damage?.base;
+    let rawDmg = d.damage?.parts?.[0]?.[0] ?? "";
+    if (!rawDmg && baseDmg) {
+      if (baseDmg.custom?.enabled && str(baseDmg.custom.formula)) rawDmg = str(baseDmg.custom.formula);
+      else if (baseDmg.number && baseDmg.denomination) rawDmg = `${baseDmg.number}d${baseDmg.denomination}${str(baseDmg.bonus) ? (str(baseDmg.bonus).startsWith("-") || str(baseDmg.bonus).startsWith("+") ? str(baseDmg.bonus) : `+${str(baseDmg.bonus)}`) : ""}`;
+    }
+    rawDmg = str(rawDmg).replace(/@scale\.monk\.die\b/gi, monkDie);
+    const dmgType = str(d.damage?.parts?.[0]?.[1] ?? (Array.isArray(baseDmg?.types) ? baseDmg.types[0] : ""));
+    const rawProps = Array.isArray(d.properties) ? d.properties : d.properties && typeof d.properties === "object" ? Object.entries(d.properties).filter(([, v]) => v).map(([k]) => k) : [];
+    const propList = rawProps.map((p) => {
+      const low = String(p).toLowerCase();
+      const full = WEAPON_PROP_NAMES[low] ?? String(p);
+      if (full === "versatile" && d.damage?.versatile?.number && d.damage?.versatile?.denomination) {
+        return `versatile (${d.damage.versatile.number}d${d.damage.versatile.denomination})`;
+      }
+      return full;
+    });
+    const props = propList.join(", ");
+    const normSub = WEAPON_SUBTYPES[rawSub] ?? rawSub;
     inventorylist[id(idx++)] = {
       name: str(it.name),
-      type: isWep ? "Weapon" : isArm ? (str(d.type?.value || d.armor?.type).toLowerCase() === "shield" ? "Shield" : "Armor") : "Adventuring Gear",
-      subtype: str(d.type?.value || d.weaponType || d.armor?.type),
+      type: isWep ? "Weapon" : isArm ? "Armor" : "Adventuring Gear",
+      subtype: normSub,
       count: Math.max(1, num(d.quantity, 1)),
       weight: num(d.weight?.value ?? d.weight, 0),
       carried: d.equipped === true ? 2 : 1,
@@ -472,8 +509,11 @@ export function fromFoundry5eCharacter(actor, rules) {
   );
 
   const details = sys.details ?? {};
-  const raceItem = items.find((it) => it.type === "race" || it.type === "species");
-  const bgItem = items.find((it) => it.type === "background");
+  const isFoundryId = (v) => typeof v === "string" && /^[A-Za-z0-9]{16}$/.test(v);
+  const raceItem = (details.race ? items.find((it) => it._id && it._id === details.race) : null) ?? items.find((it) => it.type === "race" || it.type === "species");
+  const bgItem = (details.background ? items.find((it) => it._id && it._id === details.background) : null) ?? items.find((it) => it.type === "background");
+  const raceName = str(raceItem?.name || details.race?.name || (isFoundryId(details.race) ? "" : details.race));
+  const bgName = str(bgItem?.name || details.background?.name || (isFoundryId(details.background) ? "" : details.background));
   const hpMax = Math.max(1, num(sys.attributes?.hp?.max, num(sys.attributes?.hp?.value, 1)));
   const hpVal = num(sys.attributes?.hp?.value, hpMax);
 
@@ -481,9 +521,9 @@ export function fromFoundry5eCharacter(actor, rules) {
     ruleset: rules.rulesetId,
     name: str(actor.name) || "Imported character",
     level,
-    species: str(raceItem?.name || details.race?.name || details.race),
-    race: str(raceItem?.name || details.race?.name || details.race),
-    background: str(bgItem?.name || details.background?.name || details.background),
+    species: raceName,
+    race: raceName,
+    background: bgName,
     alignment: str(details.alignment),
     deity: str(details.faith || details.deity),
     gender: str(details.gender),

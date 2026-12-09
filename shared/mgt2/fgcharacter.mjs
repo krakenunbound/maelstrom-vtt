@@ -32,7 +32,7 @@ export function isFoundryMgt2Character(actor) {
   const sys = actor.system ?? actor.data;
   if (!sys || typeof sys !== "object") return false;
   const chars = sys.characteristics ?? sys.attributes;
-  return Boolean(chars && (chars.END || chars.end || chars.EDU || chars.edu || chars.SOC || chars.soc));
+  return Boolean(chars && (chars.END || chars.end || chars.endurance || chars.EDU || chars.edu || chars.education || chars.SOC || chars.soc || chars.socialStanding));
 }
 
 function inferWeaponSkill(item) {
@@ -164,13 +164,38 @@ export function fromFoundryMgt2Character(actor) {
   const items = Array.isArray(actor.items) ? actor.items : [];
   const itemSys = (it) => it.system ?? it.data ?? {};
   const rawChars = sys.characteristics ?? {};
+  const LONG_STAT = { str: "strength", dex: "dexterity", end: "endurance", int: "intelligence", edu: "education", soc: "socialStanding" };
   const getStat = (key) => {
-    const node = rawChars[key] ?? rawChars[key.toUpperCase()] ?? rawChars[key.slice(0, 1).toUpperCase() + key.slice(1)] ?? {};
+    const node = rawChars[key] ?? rawChars[key.toUpperCase()] ?? rawChars[key.slice(0, 1).toUpperCase() + key.slice(1)] ?? rawChars[LONG_STAT[key]] ?? {};
     return num(node.value ?? node.current ?? node.score, 7);
   };
   const characteristics = Object.fromEntries(STATS.map((s) => [s, { score: getStat(s) }]));
 
   const skills = {};
+  // Foundry mgt2e stores skills as an object map under system.skills (with nested specialities).
+  if (sys.skills && typeof sys.skills === "object" && !Array.isArray(sys.skills)) {
+    for (const [k, row] of Object.entries(sys.skills)) {
+      if (!row || typeof row !== "object") continue;
+      const baseName = text(row.label ?? row.name) || k.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+      const baseVal = num(row.value ?? row.level, -3);
+      if (row.trained === true || baseVal >= 0) {
+        const parsed = skillKey(baseName);
+        if (parsed.key) skills[parsed.key] = { name: baseName, level: Math.max(0, Math.min(6, Math.round(Math.max(0, baseVal)))) };
+      }
+      if (row.specialities && typeof row.specialities === "object") {
+        for (const [sk, srow] of Object.entries(row.specialities)) {
+          if (!srow || typeof srow !== "object") continue;
+          const sv = num(srow.value ?? srow.level, -3);
+          if (srow.trained === true || sv >= 0) {
+            const specName = text(srow.label ?? srow.name) || sk.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+            const full = `${baseName} (${specName})`;
+            const parsed = skillKey(full);
+            if (parsed.key) skills[parsed.key] = { name: full, level: Math.max(0, Math.min(6, Math.round(Math.max(0, sv)))) };
+          }
+        }
+      }
+    }
+  }
   const inventorylist = {};
   let idx = 1;
   const GEAR = new Set(["weapon", "armor", "armour", "equipment", "gear", "consumable", "computer", "augment", "tool", "junk"]);
@@ -183,15 +208,15 @@ export function fromFoundryMgt2Character(actor) {
     } else if (GEAR.has(it.type)) {
       const isWep = it.type === "weapon";
       const isArm = it.type === "armor" || it.type === "armour";
-      const equipped = d.equipped === "equipped" || d.equipped === true;
+      const equipped = d.equipped === "equipped" || d.equipped === true || d.status === "equipped";
       inventorylist[id(idx++)] = {
         name: text(it.name),
         type: isWep ? "Weapon" : isArm ? "Armour" : "Gear",
         count: Math.max(1, num(d.quantity, 1)),
         weight: num(d.weight ?? d.mass, 0),
         carried: equipped ? 2 : 1,
-        ...(isWep ? { damage: text(d.damage).replace(/d6/gi, "D") || "2D", skill: text(d.skill) || inferWeaponSkill({ name: it.name, subtype: d.weaponType }), range: text(d.range) || "Medium" } : {}),
-        ...(isArm ? { protection: num(d.armor ?? d.protection, 0) } : {}),
+        ...(isWep ? { damage: text(d.weapon?.damage ?? d.damage).replace(/d6/gi, "D") || "2D", skill: text(d.weapon?.skill ?? d.skill) || inferWeaponSkill({ name: it.name, subtype: d.weaponType }), range: text(d.weapon?.range ?? d.range) || "Medium" } : {}),
+        ...(isArm ? { protection: num(d.armour?.protection ?? d.armor ?? d.protection, 0) } : {}),
         description: stripHtml(d.description?.value ?? d.description ?? ""),
       };
     }
@@ -226,7 +251,7 @@ export function fromFoundryMgt2Character(actor) {
     });
   }
 
-  const cash = Math.max(0, Math.round(num(sys.finances?.cash ?? sys.credits ?? sys.cash, 0)));
+  const cash = Math.max(0, Math.round(num(sys.finance?.cash ?? sys.finances?.cash ?? sys.credits ?? sys.cash, 0)));
   const coins = cash > 0 ? { "id-00001": { name: "Cr", amount: cash } } : {};
 
   return derive({

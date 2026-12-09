@@ -76,63 +76,129 @@ function scoresFrom(object) {
   return scores;
 }
 
-// Foundry VTT: an actor's Export Data (any system; older ones keep "data").
+// Foundry VTT: an actor's Export Data (any system: official Castles & Crusades, SiegeCore, dnd5e, pf1, pf2e...).
 function readFoundry(actor) {
   const sheet = blankSheet("Foundry VTT");
   const system = actor.system ?? actor.data ?? {};
   const items = Array.isArray(actor.items) ? actor.items : [];
   const itemSystem = (item) => item.system ?? item.data ?? {};
+  const val = (node) => (node && typeof node === "object" && "value" in node ? node.value : node);
+  const isFoundryId = (v) => typeof v === "string" && /^[A-Za-z0-9]{16}$/.test(v);
+
   sheet.name = text(actor.name);
-  sheet.scores = scoresFrom(system.abilities ?? system.attributes?.abilities ?? system.stats);
-  const hp = system.attributes?.hp ?? system.hp ?? system.health;
+  const rawAbils = system.abilities ?? system.attributes?.abilities ?? (system.attributes?.strength ? system.attributes : null) ?? system.stats;
+  sheet.scores = scoresFrom(rawAbils);
+  if (rawAbils && typeof rawAbils === "object") {
+    for (const [k, row] of Object.entries(rawAbils)) {
+      const full = SHORT[k.toLowerCase().slice(0, 3)];
+      if (full && (row?.ccprimary === true || row?.prime === true || num(row?.prime) === 1)) sheet.primes.push(full);
+    }
+  }
+  const hp = system.hitPoints ?? system.attributes?.hp ?? system.hp ?? system.health;
   sheet.hp = num(hp?.max) ?? num(hp?.value);
+  sheet.bth = num(val(system.attackBonus)) ?? num(system.bth);
+  const mv = num(val(system.move)) ?? num(system.attributes?.movement?.walk);
+  sheet.speed = mv ? `${mv} ft.` : text(val(system.speed));
+
   const details = system.details ?? {};
-  sheet.race = text(details.race?.name ?? details.race) || text(details.ancestry?.name) || text(items.find((item) => ["race", "ancestry", "species"].includes(item.type))?.name);
-  for (const item of items.filter((row) => row.type === "class")) sheet.classes.push({ name: text(item.name), level: num(itemSystem(item).levels) ?? num(itemSystem(item).level?.value ?? itemSystem(item).level) ?? 1 });
-  if (sheet.classes.length === 0 && text(details.class)) sheet.classes.push({ name: text(details.class), level: num(details.level?.value ?? details.level) ?? 1 });
-  sheet.level = num(details.level?.value ?? details.level) ?? sheet.classes.reduce((sum, row) => sum + (row.level || 0), 0);
-  sheet.alignment = text(details.alignment);
-  sheet.deity = text(details.deity);
-  sheet.gender = text(details.gender);
-  sheet.age = text(details.age);
-  sheet.height = text(details.height);
-  sheet.weight = text(details.weight);
-  sheet.appearance = text(details.appearance);
-  sheet.notes = stripHtml(details.biography?.value ?? details.biography ?? system.biography ?? "");
-  sheet.exp = num(details.xp?.value ?? details.xp);
-  const currency = system.currency ?? system.coins ?? {};
-  for (const coin of ["pp", "gp", "ep", "sp", "cp"]) if (num(currency[coin]?.value ?? currency[coin])) sheet.coins[coin] = num(currency[coin]?.value ?? currency[coin]);
+  const raceItem = (details.race ? items.find((i) => i._id && i._id === details.race) : null) ?? items.find((i) => ["race", "ancestry", "species"].includes(i.type)) ?? items.find((i) => i.type === "package" && String(itemSystem(i).packagetype ?? "").toLowerCase() === "race");
+  sheet.race = text(raceItem?.name) || text(val(system.race)) || (isFoundryId(details.race) ? "" : text(details.race?.name ?? details.race)) || text(details.ancestry?.name);
+
+  for (const item of items.filter((row) => row.type === "class" || (row.type === "package" && String(itemSystem(row).packagetype ?? "").toLowerCase() === "class"))) {
+    const d = itemSystem(item);
+    const lvl = num(d.levels) ?? num(val(d.level)) ?? 1;
+    sheet.classes.push({ name: text(item.name), level: lvl });
+    if ((sheet.bth === null || sheet.bth === 0) && Array.isArray(d.levels)) {
+      const row = [...d.levels].filter((r) => (num(r?.level) ?? 0) <= lvl).sort((a, b) => (num(b?.level) ?? 0) - (num(a?.level) ?? 0))[0];
+      if (num(row?.bth) !== null) sheet.bth = Math.max(sheet.bth ?? 0, num(row.bth));
+    }
+  }
+  const topClass = text(val(system.class)) || text(details.class);
+  if (sheet.classes.length === 0 && topClass) {
+    sheet.classes.push({ name: topClass, level: num(val(system.level)) ?? num(val(details.level)) ?? 1 });
+  }
+  sheet.level = num(val(system.level)) ?? num(val(details.level)) ?? sheet.classes.reduce((sum, row) => sum + (row.level || 0), 0);
+  sheet.alignment = text(val(system.alignment)) || text(details.alignment);
+  sheet.deity = text(val(system.deity)) || text(val(system.religion)) || text(details.deity) || text(details.faith);
+  sheet.gender = text(val(system.sex)) || text(val(system.gender)) || text(details.gender);
+  sheet.age = text(val(system.age)) || text(details.age);
+  sheet.height = text(val(system.height)) || text(details.height);
+  sheet.weight = text(val(system.weight)) || text(details.weight);
+  sheet.appearance = stripHtml(val(system.appearance) ?? details.appearance ?? "");
+  sheet.notes = stripHtml(details.biography?.value ?? details.biography ?? system.biography ?? system.notes ?? "");
+  sheet.exp = num(val(system.xp)) ?? num(system.exp) ?? num(val(details.xp));
+
+  const currency = system.currency ?? system.money ?? system.coins ?? {};
+  for (const coin of ["pp", "gp", "ep", "sp", "cp"]) {
+    const amt = num(val(currency[coin]));
+    if (amt) sheet.coins[coin] = amt;
+  }
   const languages = system.traits?.languages;
-  for (const name of [...(Array.isArray(languages?.value) ? languages.value : languages?.value instanceof Object ? [...Object.values(languages.value)] : []), ...String(languages?.custom ?? "").split(/[;,]/)]) if (text(name)) sheet.languages.push(text(name).replace(/^./, (c) => c.toUpperCase()));
+  const langList = [
+    ...(Array.isArray(languages?.value) ? languages.value : languages?.value instanceof Object ? [...Object.values(languages.value)] : []),
+    ...String(languages?.custom ?? "").split(/[;,]/),
+    ...String(val(system.languages) ?? val(system.language) ?? "").split(/[;,]/),
+  ];
+  for (const name of langList) if (text(name)) sheet.languages.push(text(name).replace(/^./, (c) => c.toUpperCase()));
+
   const GEAR = new Set(["weapon", "equipment", "armor", "consumable", "tool", "loot", "backpack", "container", "treasure", "item", "gear", "shield"]);
   for (const item of items) {
     const data = itemSystem(item);
-    if (item.type === "spell") {
+    if (item.type === "spell" || item.type === "power") {
       const spName = text(item.name);
       if (spName) {
         sheet.spells.push(spName);
         sheet.spellEntries.push({
           name: spName,
-          level: num(data.level) ?? 0,
+          level: num(val(data.spellLevel)) ?? num(data.spell?.spelllevel) ?? num(data.level) ?? 0,
+          castingtime: text(val(data.cast) ?? data.castingtime),
+          range: text(val(data.range)),
+          duration: text(val(data.duration)),
+          components: text(val(data.component) ?? val(data.spellcomp) ?? data.components),
+          save: text(val(data.savevalue) ?? data.save),
+          sr: text(val(data.spellresist) ?? data.sr),
+          shortdescription: text(val(data.summary) ?? data.spell?.summary ?? data.shortdescription),
           description: typeof (data.description?.value ?? data.description) === "string" ? (data.description?.value ?? data.description) : "",
         });
       }
+    } else if (item.type === "ability" || item.type === "feature" || item.type === "feat") {
+      const abName = text(item.name || val(data.feature));
+      if (abName) {
+        const rawStat = text(data.stat ?? data.attribute).toLowerCase();
+        const stat = SHORT[rawStat.slice(0, 3)] ?? "";
+        sheet.abilities.push({
+          name: abName,
+          level: num(data.level) ?? 1,
+          stat,
+          source: text(data.sourcename || data.source || sheet.classes[0]?.name || ""),
+          type: /race|racial/i.test(text(data.packagetype || data.type?.value)) ? "Racial Trait" : "Class Ability",
+          text: typeof (data.description?.value ?? data.description) === "string" ? (data.description?.value ?? data.description) : "",
+        });
+      }
     } else if (GEAR.has(item.type)) {
-      const weight = num(data.weight?.value ?? data.weight);
-      const worn = data.equipped === true || data.equipped?.value === true || data.worn === true;
-      const rawDmg = text(data.damage?.parts?.[0]?.[0] ?? data.damage?.base?.formula ?? data.damage?.formula ?? (typeof data.damage === "string" ? data.damage : ""));
+      const weight = num(val(data.weight));
+      const ev = num(val(data.itemev) ?? data.ev);
+      const worn = val(data.equipped) === true || data.worn === true || text(val(data.carryState)).toLowerCase() === "equipped";
+      const baseDmg = data.damage?.base;
+      let rawDmg = text(data.damage?.parts?.[0]?.[0] ?? val(data.damage) ?? data.damage?.formula);
+      if (!rawDmg && baseDmg) {
+        if (baseDmg.custom?.enabled && text(baseDmg.custom.formula)) rawDmg = text(baseDmg.custom.formula);
+        else if (baseDmg.number && baseDmg.denomination) rawDmg = `${baseDmg.number}d${baseDmg.denomination}${text(baseDmg.bonus)}`;
+      }
       const dmg = rawDmg.replace(/\s*\+\s*@mod\b/gi, "").trim();
-      const rawAc = num(data.armor?.value ?? data.ac?.value ?? data.ac);
-      const isShield = item.type === "shield" || /shield/i.test(text(data.armor?.type ?? data.type?.value ?? item.name));
+      const rawAc = num(val(data.armorClass) ?? data.acbonus ?? data.armor?.value ?? val(data.ac));
+      const isShield = item.type === "shield" || /shield/i.test(text(val(data.slot) ?? data.subtype ?? data.armor?.type ?? data.type?.value ?? item.name));
       const acbonus = rawAc && rawAc > 10 ? rawAc - 10 : rawAc;
+      const isRanged = /ranged|rwak|R$/i.test(text(data.attacktype ?? data.actionType ?? data.type?.value ?? data.weaponType)) || (data.attackModes?.ranged && data.attackModes.ranged !== "none" && !data.attackModes.melee);
       sheet.items.push({
         name: text(item.name),
-        count: num(data.quantity?.value ?? data.quantity) ?? 1,
+        count: num(val(data.quantity)) ?? 1,
         weight,
         carried: worn ? 2 : 1,
-        ...(item.type === "weapon" ? { type: "Weapon", attacktype: /ranged|rwak/i.test(text(data.actionType ?? data.weaponType)) ? "ranged" : "melee" } : {}),
+        ...(item.type === "weapon" ? { type: "Weapon", attacktype: isRanged ? "ranged" : "melee" } : {}),
         ...(acbonus ? { type: "Armor", acbonus, ...(isShield ? { subtype: "shield" } : {}) } : {}),
         ...(dmg ? { damage: dmg } : {}),
+        ...(ev !== null ? { encumbrancevalue: ev } : {}),
         description: stripHtml(data.description?.value ?? data.description ?? ""),
       });
     }
