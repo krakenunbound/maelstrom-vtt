@@ -4,6 +4,15 @@ What changed in each release of Maelstrom VTT (called Kraken VTT until alpha.92)
 [Releases](https://github.com/krakenunbound/maelstrom-vtt/releases) page. The
 full log of the work is in [PLAN.md](PLAN.md).
 
+## 1.3.2: Cursor-Safe Tooltips, Sound Refresh & Voice Polish, AD&D 2E Tabs & 3.5E/PF1 Weapon Proficiency
+
+Quality-of-life, ruleset, and audio fixes across the tabletop:
+
+- **Cursor-Safe Themed Tooltips:** Replaced native OS browser tooltips that could hide beneath oversized OS cursors with themed tooltips positioned cleanly away from the pointer across all windows and controls.
+- **Sound Window Refresh & Voice One-Shot Polish (`soundEngine.ts`, `tableServer.cjs`, `sounds.cjs`, `SoundWindow.tsx`):** Fixed **Refresh** in the Sound window playing stale cached audio by clearing Web Audio/folder caches and serving `/sound/file` with `Cache-Control: no-store` and versioned URLs. Formatted NPC voice one-shot labels with proper capitalization, punctuation, and clean `#1`/`#2`/`Female`/`Male` take badges; paired with freshly re-voiced ElevenLabs NPC voice lines in the updated `Maelstrom-Sounds-SFX.kpack` sound pack.
+- **AD&D 2E Wizard Proficiencies Split (`CharacterWizard.tsx`):** Split the crowded AD&D 2E Character Wizard Proficiencies step into dedicated **Weapon**, **Nonweapon**, and **Languages** sub-tabs at the top so players no longer have to scroll past long weapon lists.
+- **D&D 3.5E & Pathfinder 1E Non-Proficiency Weapon Penalty:** Automatically applies the standard `-4` non-proficiency attack penalty when rolling attacks with non-proficient weapons in D&D 3.5E and Pathfinder 1E.
+
 ## 1.3.1: Start Screen Cloud Invite Link, Player Connect Chat Alerts & Modules UX
 
 Quality-of-life fixes for hosting live games over Maelstrom Cloud and navigating the Modules shelf.
