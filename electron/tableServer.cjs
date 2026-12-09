@@ -506,6 +506,18 @@ function savedOptions(value) {
     // The GM's theme for the whole table (Settings > Themes): "" (Maelstrom) or one of THEMES.
     // Explicitly preserve "" so choosing Maelstrom sticks across restarts instead of re-applying a ruleset default.
     ...(options.theme === "" || THEMES.includes(options.theme) ? { theme: options.theme } : {}),
+    // Optional GM custom palette overrides (Accent, Window Panel, Border) & saved custom theme id.
+    ...(options.themeColors && typeof options.themeColors === "object" && !Array.isArray(options.themeColors)
+      ? (() => {
+          const hex = (v) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v.trim()) ? v.trim().toLowerCase() : "");
+          const accent = hex(options.themeColors.accent);
+          const panel = hex(options.themeColors.panel);
+          const edge = hex(options.themeColors.edge);
+          const out = { ...(accent ? { accent } : {}), ...(panel ? { panel } : {}), ...(edge ? { edge } : {}) };
+          return Object.keys(out).length ? { themeColors: out } : {};
+        })()
+      : {}),
+    ...(typeof options.customThemeId === "string" && options.customThemeId.trim() ? { customThemeId: options.customThemeId.trim().slice(0, 64) } : {}),
     // The GM's own modifiers (FG's Modifiers window): named numbers beside every seat's modifier box.
     ...(Array.isArray(options.modifierPresets) && options.modifierPresets.length ? { modifierPresets: options.modifierPresets.map((item) => ({ label: String(item?.label ?? "").trim().slice(0, 24), value: Math.max(-99, Math.min(99, Math.round(Number(item?.value) || 0))) })).filter((item) => item.label && item.value).slice(0, 16) } : {}),
     // The GM's own coins (FG's Currency list), in place of the game's on the party sheet and parcels.

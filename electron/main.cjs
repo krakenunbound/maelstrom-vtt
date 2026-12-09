@@ -423,6 +423,30 @@ ipcMain.handle("content-pick-root", async () => {
 });
 // Settings > Open logs.
 ipcMain.handle("open-logs", async () => shellOp({ action: "open", path: await call("logs-folder") }));
+// Settings > Themes > Saved custom themes (stored in <Maelstrom Content Folder>/Themes/custom-themes.json).
+async function customThemesFile() {
+  const info = await call("content-folders");
+  const rootDir = info?.root || path.join(os.homedir(), "Documents", "Kraken VTT");
+  const dir = path.join(rootDir, "Themes");
+  fs.mkdirSync(dir, { recursive: true });
+  return path.join(dir, "custom-themes.json");
+}
+ipcMain.handle("custom-themes-list", async () => {
+  try {
+    const file = await customThemesFile();
+    if (!fs.existsSync(file)) return [];
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+});
+ipcMain.handle("custom-themes-save", async (_event, list) => {
+  const safe = Array.isArray(list) ? list.slice(0, 60) : [];
+  const file = await customThemesFile();
+  fs.writeFileSync(file, JSON.stringify(safe, null, 2), "utf8");
+  return safe;
+});
 // System window > Performance monitor (runs ONLY when queried while the System window is open; 0% idle cost).
 let lastCpuSample = null;
 let cachedGpuName = "";

@@ -190,6 +190,8 @@ export type KrakenApi = {
   contentRefresh?: () => Promise<{ root: string; folders: { kind: string; label: string; path: string; files: number }[] }>;
   contentOpen?: (kind: string) => Promise<string>;
   pickContentRoot?: () => Promise<{ root: string; folders: { kind: string; label: string; path: string; files: number }[] } | null>;
+  customThemesList?: () => Promise<unknown[]>;
+  customThemesSave?: (list: unknown[]) => Promise<unknown[]>;
   pickSounds: (kind: string, group: string) => Promise<KrakenSound[]>;
   addSound: (kind: string, group: string, name: string, bytes: Uint8Array) => Promise<KrakenSound>;
   // A module's sound kept for good, never added twice (the same name and size there already).

@@ -87,6 +87,8 @@ contextBridge.exposeInMainWorld("kraken", {
   contentRefresh: () => ipcRenderer.invoke("content-refresh"),
   contentOpen: (kind) => ipcRenderer.invoke("content-open", kind),
   pickContentRoot: () => ipcRenderer.invoke("content-pick-root"),
+  customThemesList: () => ipcRenderer.invoke("custom-themes-list"),
+  customThemesSave: (list) => ipcRenderer.invoke("custom-themes-save", list),
   pickSounds: (kind, group) => ipcRenderer.invoke("sound-pick", kind, group),
   addSound: (kind, group, name, bytes) => ipcRenderer.invoke("sound-add", kind, group, name, bytes),
   keepSound: (kind, group, name, bytes) => ipcRenderer.invoke("sound-keep", kind, group, name, bytes),

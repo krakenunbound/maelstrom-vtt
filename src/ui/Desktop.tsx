@@ -27,6 +27,7 @@ import { has, rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { Mark } from "./Emblem";
 import { DecalPicker, DiceHubWindow, SettingsWindow, TableDecal, ThemesWindow } from "./Settings";
 import { isLightTheme, themeInfoOf } from "./themes";
+import { applyThemeColorsToRoot, clearThemeColorsFromRoot } from "./customThemes";
 import { LevelUpDialog } from "../characters/LevelUpDialog";
 import { ApplyDialog } from "../characters/ApplyDialog";
 import { SoundWindow } from "../sound/SoundWindow";
@@ -716,16 +717,19 @@ export function Desktop({
   const wallpaperStyle = useWallpaperStyle(session);
   // The table theme (Settings > Look), or this seat's own override (Settings > You at the table).
   const theme = alerts.themeOverride === "default" ? "" : alerts.themeOverride || (session.options.theme ?? "");
+  const themeColors = alerts.themeOverride ? null : (session.options.themeColors ?? null);
   useEffect(() => {
     const root = document.documentElement;
     if (theme) root.dataset.theme = theme;
     else delete root.dataset.theme;
     root.style.colorScheme = isLightTheme(theme) ? "light" : "dark";
+    applyThemeColorsToRoot(root, themeColors);
     return () => {
       delete root.dataset.theme;
       root.style.colorScheme = "dark";
+      clearThemeColorsFromRoot(root);
     };
-  }, [theme]);
+  }, [theme, themeColors?.accent, themeColors?.panel, themeColors?.edge]);
   const turnRang = useRef("");
   // FG's Message of the Day: it opens on a player's screen as they join (once a sitting).
   const motdShown = useRef(false);

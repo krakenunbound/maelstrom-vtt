@@ -40,7 +40,7 @@ Opens the **Dice** window: your dice sets, colours, design, material, lettering,
 
 ### Look, chat languages, currency and modifiers
 
-- **Look**: the table's theme on every screen, changed at once: Maelstrom (brass), Abyss (sea), Ember, Arcane (violet), Iron (steel).
+- **Themes & Custom Saved Themes**: pick any full tabletop theme (Maelstrom, Dry Parchment, Wizard's Sanctum, Dungeon Stone, Gothic Horror, Hearth & Tavern, Kraken Ocean, Arcane Tome, Starship HUD, Modern Light, Chronicle & Compass), optionally tweak **Custom colors** (Accent, Panel, Border), customize your wallpaper, decal, GM icon, dice tower, 3D dice, seat color, and sheet style, then click **+ Save current setup as theme** to name and reuse your custom theme in any campaign (stored in `Themes/custom-themes.json` inside your Maelstrom folder).
 - **Chat languages**: your setting's own languages, beside the game's and those the characters know.
 - **Currency**: your world's coins, most valuable first, for the party sheet and treasure parcels. Empty: the game's own.
 - **Modifiers**: named numbers beside every player's modifier box, one a line (*Higher ground +1*).
