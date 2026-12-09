@@ -71,16 +71,22 @@ const results = [];
 try {
   const gm = await connect(port, { name: "GM", password: "pw", hostToken: info.hostToken });
   assert(gm.msg.you.role === "dm" && Array.isArray(gm.msg.bans), "the GM is seated, with the Ban list");
+  assert(!gm.msg.chat.some((line) => /has connected/.test(line.text ?? "")), "the GM joining does not announce a player connect");
 
   // --- The grace: a dropped player's seat waits; a rejoin takes it back without a flicker.
   const ann = await connect(port, { name: "Ann", password: "pw" });
   assert(ann.msg.type === "ok", `Ann sits: ${JSON.stringify(ann.msg)}`);
+  const annJoinLine = await nextOf(gm.ws, "chat", (msg) => msg.text === "Ann has connected.");
+  assert(annJoinLine.kind === "story", "player connect announced in chat");
+  assert(ann.msg.chat.filter((line) => line.text === "Ann has connected.").length === 1, "joining player sees their connect line once");
   drain(gm.ws);
   ann.ws.terminate();
   const lost = await nextOf(gm.ws, "players", (msg) => msg.players.some((seat) => seat.name === "Ann" && seat.lost));
   assert(names(lost) === "Ann(lost),GM", `a dropped seat waits, marked lost: ${names(lost)}`);
   const ann2 = await connect(port, { name: "Ann", password: "pw" });
   assert(ann2.msg.type === "ok" && ann2.msg.players.filter((seat) => seat.name === "Ann").length === 1 && !ann2.msg.players.some((seat) => seat.lost), `Ann sits again in her seat: ${JSON.stringify(ann2.msg.players)}`);
+  await wait(80);
+  assert(!gm.ws.inbox.some((msg) => msg.type === "chat" && msg.text === "Ann has connected."), "a silent rejoin within grace does not repeat the connect message");
   results.push("grace and rejoin");
 
   // The grace runs out: gone from the table.
@@ -119,14 +125,18 @@ try {
   results.push("GM window rejoin");
 
   // An account's token takes the place of the old seat (a reconnect before the host saw the drop).
+  drain(host);
   const dee = await connect(port, { name: "Dee", password: "pw", account: { password: "secret1" } });
   const token = dee.msg.you.accountToken;
   assert(token, "Dee's account token");
+  await nextOf(host, "chat", (msg) => msg.text === "Dee has connected.");
+  drain(host);
   const deeAgain = await connect(port, { name: "Dee", password: "pw", account: { token } });
   assert(deeAgain.msg.type === "ok", "Dee's token sits her again");
   const away = await nextOf(dee.ws, "kicked");
   assert(/signed in somewhere else/.test(away.reason), `the old seat is told: ${away.reason}`);
   await wait(100);
+  assert(!host.inbox.some((msg) => msg.type === "chat" && msg.text === "Dee has connected."), "a same-account seat takeover does not repeat the connect message");
   assert(!server.snapshot().players.some((seat) => seat.lost), "a replaced seat is not kept waiting");
   results.push("account token replaces the old seat");
 

@@ -3697,6 +3697,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         // A player's account (accounts.cjs): a name with one needs its password,
         // or the token this browser kept; a new name with a password makes one.
         // A name already at the table cannot sit twice.
+        let replaced = false;
         if (client.role === "player") {
           const refuse = (reason, extra = {}) => {
             send(ws, { type: "no", reason, ...extra });
@@ -3730,6 +3731,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             // Signed in again (a reload, another device): this seat takes the place of the old one.
             for (const [other, seat] of [...clients]) {
               if (seat.role !== "player" || !sameName(seat.name, client.name)) continue;
+              replaced = true;
               seat.leaving = true;
               send(other, { type: "kicked", reason: `${client.name} signed in somewhere else.` });
               other.close();
@@ -3754,6 +3756,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         client.assetToken = crypto.randomBytes(18).toString("hex");
         client.joined = true;
         clearTimeout(joinTimer);
+        // Announce a newly connected player in chat (skip silent reconnects within grace or same-account seat takeovers).
+        if (client.role === "player" && !kept && !replaced) {
+          addChat({ id: "table", from: "Table", text: `${client.name} has connected.`, at: Date.now(), kind: "story" });
+        }
         clients.set(ws, client);
         // Their explored areas (and the rest of the map) follow the welcome.
         sendMaps();
