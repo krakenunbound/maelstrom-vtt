@@ -15,6 +15,7 @@ export type KrakenCampaign = {
   upnp?: boolean;
   listed?: boolean;
   hasRecovery?: boolean;
+  cloudUrl?: string;
 };
 
 export type KrakenNetwork = {

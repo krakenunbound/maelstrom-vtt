@@ -155,7 +155,8 @@ function CopyAddress({ label, value, port }: { label: string; value: string; por
   const [state, setState] = useState<"" | "copied" | "failed">("");
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const link = port ? tableLink(value, port) : "";
+  const isUrl = /^https?:\/\//i.test(value);
+  const link = isUrl ? value : port ? tableLink(value, port) : "";
   const shown = link || value;
   const copy = async () => {
     const ok = await copyText(shown);
@@ -940,6 +941,13 @@ export function SetupScreen({
                     <CopyAddress key={address} label="IPv6" value={address} port={hostPort} />
                   ))}
                   <p className="addr-heading">On the internet</p>
+                  {cloudOn && selected.cloudUrl ? (
+                    <>
+                      <CopyAddress label="Cloud" value={selected.cloudUrl} />
+                      <p className="hint">Recommended — give players this Maelstrom Cloud link once you click Play (no port forwarding needed).</p>
+                    </>
+                  ) : null}
+                  <p className="addr-heading">Direct IP (requires router port forwarding)</p>
                   <CopyAddress label="IPv4" value={network.externalV4} port={hostPort} />
                   <CopyAddress label="IPv6" value={network.externalV6} port={hostPort} />
                   <p className="hint">Copy gives a link: paste it into Discord or an email, and a click opens the table in your players' browsers. On this computer: {tableLink("127.0.0.1", hostPort)}</p>

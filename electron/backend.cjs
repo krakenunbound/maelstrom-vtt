@@ -1226,7 +1226,12 @@ const calls = {
   network: () => networkSnapshot(),
   campaigns: () => {
     const recDir = path.join(path.dirname(campaignFile()), "recovery");
-    return campaigns.read(campaignFile()).map((item) => ({ ...item, hasRecovery: fs.existsSync(path.join(recDir, `${item.id}.json`)) }));
+    const cloudBase = (process.env.KRAKEN_LOBBY_URL || "https://maelstromvtt.com").replace(/\/+$/, "");
+    return campaigns.read(campaignFile()).map((item) => ({
+      ...item,
+      hasRecovery: fs.existsSync(path.join(recDir, `${item.id}.json`)),
+      cloudUrl: `${cloudBase}/t/${lobby.identity(preferences, savePreference, item.id).id}/`,
+    }));
   },
   "restore-recovery": (input) => {
     const id = String(input?.id ?? "").replace(/[^\w-]/g, "");
