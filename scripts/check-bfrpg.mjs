@@ -38,7 +38,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const { EDIT_PATHS } = require("../electron/bfrpg.cjs");
   const before = {
     text: ["playername", "alignment", "deity", "appearance", "notes", "background", "gender", "age", "height", "weight", "languages", "retainers", "specialabilities"].map((key) => `^${key}$`),
-    number: [/^abilities\.(strength|intelligence|wisdom|dexterity|constitution|charisma)\.score$/, /^saves\.(death|wands|paralysis|breath|spells)\.misc$/, /^thiefskills\.[a-z]+\.misc$/, /^hp\.(wounds|misc)$/, /^exp$/, /^ac\.misc$/, /^initiative\.misc$/, /^movemisc$/, /^loyalty$/, /^spellcasting\.used\.\d$/, /^coins\.id-\d+\.amount$/, /^inventorylist\.id-\d+\.(count|carried)$/].map((regex) => regex.source),
+    number: [/^abilities\.(strength|intelligence|wisdom|dexterity|constitution|charisma)\.score$/, /^saves\.(death|wands|paralysis|breath|spells)\.misc$/, /^thiefskills\.[a-z]+\.misc$/, /^hp\.(wounds|misc)$/, /^exp$/, /^ac\.misc$/, /^initiative\.misc$/, /^movemisc$/, /^loyalty$/, /^spellcasting\.used\.\d$/, /^coins\.id-\d+\.amount$/, /^inventorylist\.id-\d+\.(count|carried)$/, /^attacks\.id-\d+\.hands$/].map((regex) => regex.source),
     list: ["^spellbook$", "^prepared$"],
   };
   assert(EDIT_PATHS.remove.map((regex) => regex.source).join() === /^(inventorylist)\.id-\d+$/.source, `the rows the sheet may drop: ${EDIT_PATHS.remove.map((regex) => regex.source).join()}`);

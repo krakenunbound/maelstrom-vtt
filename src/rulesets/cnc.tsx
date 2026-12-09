@@ -72,31 +72,69 @@ export function CncClassPanel() {
 
 // The weapons in hand (worn or wielded, with damage): attack and damage at the targets, each draggable onto a creature.
 export function CncWeapons() {
-  const { data, record, session, editable, targets } = useSheet();
+  const { data, record, session, editable, targets, change } = useSheet();
   const inFight = session.combat.entries.some((entry) => entry.recordId === record.id);
   const weapons = rows(data.inventorylist).filter(([, item]) => num(item.carried) === 2 && String(item.damage ?? "").trim() !== "");
   return (
     <section className="cc-panel" aria-label="Weapons">
       <h4>Weapons</h4>
       <div className="cc-weapon head">
+        <small>Grip</small>
         <small>Weapon</small>
         <small>M/R</small>
-        <small>Roll to hit</small>
-        <small>Roll damage</small>
+        <small>Attack</small>
+        <small>Damage</small>
       </div>
       {weapons.length === 0 ? <p className="hint">No weapon in hand: wear or wield one on the Inventory tab.</p> : null}
       {weapons.map(([key, item]) => {
         const ranged = String(item.attacktype ?? "").toLowerCase() === "ranged" || RANGED.test(String(item.name));
         const bonus = num(at(data, `attack.${ranged ? "ranged" : "melee"}.total`)) + num(item.bthbonus);
+        const defaultHands = /two[- ]handed|great|halberd|pike|polearm|bow|crossbow|staff/i.test(String(item.name ?? "")) ? 2 : 1;
+        const grip = item.hands === undefined || item.hands === "" ? defaultHands : num(item.hands);
+        const dropped = grip === 0;
+        const rawDmg = String(item.damage ?? "").trim();
+        const dmgParts = rawDmg.includes("/") ? rawDmg.split("/").map((s) => s.trim()) : [rawDmg];
+        const dmgShown = grip === 2 && dmgParts[1] ? dmgParts[1] : dmgParts[0];
         return (
-          <div key={key} className="cc-weapon" data-weapon={key}>
-            <span>{String(item.name)}</span>
+          <div key={key} className={`cc-weapon${dropped ? " is-dropped" : ""}`} data-weapon={key}>
+            <span className={`cc-grip-group${dropped ? " is-dropped" : ""}`}>
+              <button
+                type="button"
+                className="cc-grip-btn"
+                data-grip={dropped ? "dropped" : String(grip)}
+                disabled={!editable}
+                aria-label={`${String(item.name)} grip: ${dropped ? "Dropped" : grip === 2 ? "2-Handed" : "1-Handed"}`}
+                title={dropped ? "Dropped — click to pick up (1-handed)" : grip === 2 ? "2-Handed — click to switch to 1-Handed" : "1-Handed — click to switch to 2-Handed"}
+                onClick={() => change(`inventorylist.${key}.hands`, dropped ? 1 : grip === 2 ? 1 : 2)}
+              >
+                <Icon name={dropped ? "hand-1" : grip === 2 ? "hand-2" : "hand-1"} size={14} />
+                <span>{dropped ? "Pick up" : grip === 2 ? "2H" : "1H"}</span>
+              </button>
+              {!dropped && editable ? (
+                <button
+                  type="button"
+                  className="cc-drop-btn"
+                  data-action="weapon-drop"
+                  aria-label={`Drop ${String(item.name)}`}
+                  title="Drop weapon (stays here dimmed so you can pick it back up in one click)"
+                  onClick={() => change(`inventorylist.${key}.hands`, 0)}
+                >
+                  <Icon name="hand-drop" size={13} />
+                </button>
+              ) : null}
+            </span>
+            <span className="cc-weapon-name">
+              {String(item.name)}
+              {dropped ? <> <small className="cc-dropped-tag">Dropped</small></> : null}
+            </span>
             <span>{ranged ? "R" : "M"}</span>
-            <button type="button" className="cc-roll" data-action="attack" disabled={!editable} onClick={() => session.ct("attack", { recordId: record.id, weapon: key })} draggable={editable} onDragStart={(event) => event.dataTransfer.setData(ACTION_DRAG, JSON.stringify({ kind: "attack", recordId: record.id, weapon: key }))} title={targets.length ? `Attack ${targets.join(", ")}` : "No target: Ctrl+click a token to target it"}>
-              Attack {signed(bonus)}
+            <button type="button" className="cc-roll" data-action="attack" data-roll-kind="attack" disabled={!editable || dropped} onClick={() => session.ct("attack", { recordId: record.id, weapon: key })} draggable={editable && !dropped} onDragStart={(event) => event.dataTransfer.setData(ACTION_DRAG, JSON.stringify({ kind: "attack", recordId: record.id, weapon: key }))} title={dropped ? "Dropped — click Pick up to use this weapon" : targets.length ? `Attack ${targets.join(", ")}` : "No target: Ctrl+click a token to target it"}>
+              <Icon name="sword" size={13} />
+              <span>{signed(bonus)}</span>
             </button>
-            <button type="button" className="cc-roll" data-action="damage" disabled={!editable} onClick={() => session.ct("damage-roll", { recordId: record.id, weapon: key })} draggable={editable} onDragStart={(event) => event.dataTransfer.setData(ACTION_DRAG, JSON.stringify({ kind: "damage", recordId: record.id, weapon: key }))} title={targets.length ? `Damage ${targets.join(", ")}` : "Roll damage"}>
-              Damage {String(item.damage)}
+            <button type="button" className="cc-roll" data-action="damage" data-roll-kind="damage" disabled={!editable || dropped} onClick={() => session.ct("damage-roll", { recordId: record.id, weapon: key })} draggable={editable && !dropped} onDragStart={(event) => event.dataTransfer.setData(ACTION_DRAG, JSON.stringify({ kind: "damage", recordId: record.id, weapon: key }))} title={dropped ? "Dropped — click Pick up to use this weapon" : targets.length ? `Damage ${targets.join(", ")}` : "Roll damage"}>
+              <Icon name="damage" size={13} />
+              <span>{dmgShown}</span>
             </button>
           </div>
         );

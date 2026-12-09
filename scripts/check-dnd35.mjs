@@ -31,7 +31,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const { EDIT_PATHS } = require("../electron/dnd35.cjs");
   const before = {
     text: ["playername", "alignment", "deity", "appearance", "notes", "senses", "background", "race", "gender", "age", "height", "weight", "languages"].map((key) => `^${key}$`),
-    number: [/^abilities\.(strength|dexterity|constitution|intelligence|wisdom|charisma)\.score$/, /^skills\.[a-z]+\.(ranks|misc)$/, /^saves\.(fortitude|reflex|will)\.misc$/, /^hp\.(total|wounds|nonlethal|temp)$/, /^exp$/, /^ac\.(natural|deflection|dodge|misc)$/, /^initiative\.misc$/, /^speed$/, /^stable$/, /^spellcasting\.used\.\d$/, /^coins\.id-\d+\.amount$/, /^inventorylist\.id-\d+\.(count|carried)$/].map((regex) => regex.source),
+    number: [/^abilities\.(strength|dexterity|constitution|intelligence|wisdom|charisma)\.score$/, /^skills\.[a-z]+\.(ranks|misc)$/, /^saves\.(fortitude|reflex|will)\.misc$/, /^hp\.(total|wounds|nonlethal|temp)$/, /^exp$/, /^ac\.(natural|deflection|dodge|misc)$/, /^initiative\.misc$/, /^speed$/, /^stable$/, /^spellcasting\.used\.\d$/, /^coins\.id-\d+\.amount$/, /^inventorylist\.id-\d+\.(count|carried)$/, /^attacks\.id-\d+\.hands$/].map((regex) => regex.source),
     // The lists were "feats" and "spells" by name.
     list: ["^feats$", "^spells$"],
   };

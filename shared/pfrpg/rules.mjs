@@ -628,8 +628,12 @@ export function pf1AdjustAttacks(data) {
     const spec = feats.some((f) => f.startsWith("weapon specialization") && normPf1Weapon(f.replace(/^weapon specialization\s*/, "")) === norm) ? 2 : 0;
     const enh = Number(item.bonus ?? 0) || 0;
     const proficient = pf1WeaponProficient(data, item);
+    const twoH = /\btwo[- ]handed\b/.test(sub);
+    const grip = atk.hands !== undefined ? Number(atk.hands) : twoH ? 2 : 1;
+    atk.hands = grip;
     atk.proficient = proficient;
     atk.bonus = bab + ability + sizeMod + focus + enh + (proficient ? 0 : -4);
-    atk.damageBonus = (ranged ? (/crossbow|blowgun/i.test(norm) ? 0 : /composite/i.test(norm) ? Math.min(str, Number(item.strength ?? str) || str) : Math.min(0, str)) : str) + enh + spec;
+    const meleeStr = grip === 2 && str > 0 && !light ? Math.floor(str * 1.5) : grip === 3 && str > 0 ? Math.floor(str * 0.5) : str;
+    atk.damageBonus = (ranged ? (/crossbow|blowgun/i.test(norm) ? 0 : /composite/i.test(norm) ? Math.min(str, Number(item.strength ?? str) || str) : Math.min(0, str)) : meleeStr) + enh + spec;
   }
 }

@@ -10,7 +10,7 @@ export type Path = string; // into record.data; "{key}" = the row's key
 export type Hook = string; // a data-action / data-* value kept verbatim for tests and agents
 export type Ref = `${string}.${string}`; // a level-3 component: "<ruleset>.<name>" from src/rulesets/index.tsx
 
-export type FieldKind = "text" | "number" | "textarea" | "select" | "check" | "readonly";
+export type FieldKind = "text" | "number" | "textarea" | "select" | "check" | "readonly" | "grip";
 // A text that may depend on the row or a sheet modifier ("{path}" filled in; "[...]" kept only when its values are there):
 // { by: "kind", map: { relic: "Use" }, else: "Cast" }; by "modifier:mode" reads a sheet modifier.
 // { if: Cond, then, else }: a text by a condition on the row or the record.
@@ -57,6 +57,7 @@ export interface FieldSpec {
   join?: { item: string; sep: string }; // shown: the path's rows, each as item, joined ("Fighter 3 / Thief 2")
   className?: string; // shown: more classes on its span ("mgt2-upp")
   locked?: "num"; // a number field that, for a viewer who may not type, is a number box (cc-num), not a field
+  allowDrop?: boolean; // grip field: also show a 1-click Drop / Pick up control right beside the hand toggle
 }
 
 export interface RollSpec {
@@ -217,6 +218,7 @@ export interface ListHead {
   select?: string;
   fields?: string[];
   name: string;
+  actions?: string[];
   end?: string;
 }
 export interface ListSmall {

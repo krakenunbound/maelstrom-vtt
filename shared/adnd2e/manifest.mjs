@@ -217,6 +217,8 @@ export default {
             path: "attacks",
             hook: "attack",
             className: "five-attacks",
+            fields: [{ path: "hands", kind: "grip", number: true, allowDrop: true, label: "{name} grip", title: "1-Handed, 2-Handed (Bastard Sword 2H dice & speed), Off-Hand, or Drop", options: [{ value: "1", label: "1-Handed" }, { value: "2", label: "2-Handed" }, { value: "3", label: "Off-Hand" }] }],
+            head: { fields: ["Grip"], name: "Weapon", actions: ["Init", "Attack", "Damage"] },
             name: { path: "name", bold: true, flat: true },
             smalls: [
               { place: "name", text: "(nonproficient)", title: "Not proficient", when: { is: { path: "proficient", values: ["false"] } } },
@@ -405,6 +407,7 @@ export default {
       "spellcasting.#.used.#",
       "coins.*.amount",
       "inventorylist.*.(count|carried)",
+      "attacks.*.hands",
     ],
     // The container an item is in (FG's location), set by dragging it onto a backpack on the sheet.
     string: ["inventorylist.*.location", "profs.checks.#+.stat"],

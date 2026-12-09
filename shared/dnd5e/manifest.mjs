@@ -219,7 +219,8 @@ export default {
             // FG's hands button: a versatile weapon in one hand or two (its larger die).
             // FG's two-weapon fighting: the off hand's attack adds no positive ability modifier to its damage (unless the
             // Two-Weapon Fighting style).
-            fields: [{ path: "hands", kind: "select", number: true, label: "{name} hands", title: "One hand, two (a versatile weapon's larger die), or the off hand (two-weapon fighting)", options: [{ value: "1", label: "1 hand" }, { value: "2", label: "2 hands" }, { value: "3", label: "Off hand" }] }],
+            fields: [{ path: "hands", kind: "grip", number: true, allowDrop: true, label: "{name} grip", title: "1-Handed, 2-Handed (versatile larger die), Off-Hand (two-weapon fighting), or Drop", options: [{ value: "1", label: "1-Handed" }, { value: "2", label: "2-Handed" }, { value: "3", label: "Off-Hand" }] }],
+            head: { fields: ["Grip"], name: "Weapon", actions: ["Attack", "Damage"] },
             rowActions: [
               { hook: "attack", label: "{bonus|signed}", title: "Attack roll", action: { ct: "attack", key: "weapon" } },
               { hook: "damage", label: ["{damage}", " ", "{dmgtype}"], title: "Damage roll", action: { ct: "damage-roll", key: "weapon" } },

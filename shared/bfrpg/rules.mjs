@@ -484,19 +484,24 @@ export function derive(input) {
   }
   data.savenotes = ["Poison: + Constitution bonus; illusions: + Intelligence; charm and mind control: + Wisdom (add it to the roll in Mod)."];
   // Attacks: each ready weapon (melee with Strength, missile with Dexterity; a thrown weapon both ways).
+  const handsWas = Object.fromEntries(rows(data.attacks).map(([k, a]) => [k, a?.hands]));
   const attacks = {};
   for (const [id, item] of worn) {
     if (!isWeapon(item)) continue;
     const magic = magicOf(item);
-    const dice = String(item.damage).replace(/\s+/g, "");
+    const rawDice = String(item.damage).replace(/\s+/g, "");
     const name = String(item.name);
+    const defaultHands = /two[- ]handed|great|pole|halberd|pike|longbow|shortbow|crossbow|staff/i.test(name) ? 2 : 1;
+    const grip = handsWas[id] !== undefined ? num(handsWas[id], defaultHands) : defaultHands;
+    const parts = rawDice.includes("/") ? rawDice.split("/") : [rawDice];
+    const dice = grip === 2 && parts[1] ? parts[1] : parts[0];
     if (item.missile) {
       // Bows and crossbows add no Strength to damage; a sling does.
       const str = /sling/i.test(name) ? bonus("strength") : 0;
-      attacks[id] = { name, item: id, type: "missile", bonus: data.attack.missile + magic, damage: `${dice}${str + magic ? signed(str + magic) : ""}`, range: item.range ?? "" };
+      attacks[id] = { name, item: id, hands: grip, type: "missile", bonus: data.attack.missile + magic, damage: `${dice}${str + magic ? signed(str + magic) : ""}`, range: item.range ?? "" };
     } else {
-      attacks[id] = { name, item: id, type: "melee", bonus: data.attack.melee + magic, damage: `${dice}${bonus("strength") + magic ? signed(bonus("strength") + magic) : ""}` };
-      if (item.thrown) attacks[`${id}-thrown`] = { name: `${name} (thrown)`, item: id, type: "missile", bonus: data.attack.missile + magic, damage: `${dice}${bonus("strength") + magic ? signed(bonus("strength") + magic) : ""}`, range: item.range ?? "" };
+      attacks[id] = { name, item: id, hands: grip, type: "melee", bonus: data.attack.melee + magic, damage: `${dice}${bonus("strength") + magic ? signed(bonus("strength") + magic) : ""}` };
+      if (item.thrown) attacks[`${id}-thrown`] = { name: `${name} (thrown)`, item: id, hands: grip, type: "missile", bonus: data.attack.missile + magic, damage: `${dice}${bonus("strength") + magic ? signed(bonus("strength") + magic) : ""}`, range: item.range ?? "" };
     }
   }
   data.attacks = attacks;

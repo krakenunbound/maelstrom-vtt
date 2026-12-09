@@ -5,6 +5,7 @@
 // spell's button also drags onto a creature, to cast at it alone.
 import { useSheet } from "../sheet/context";
 import { ACTION_DRAG } from "../../effects/drops";
+import { Icon } from "../../ui/icons";
 
 const plain = (html: unknown) => {
   const source = html && typeof html === "object" ? ((html as { __rich?: unknown }).__rich ?? "") : html;
@@ -44,21 +45,24 @@ export function SpellCasts() {
             ) : null}
             {editable && spell && spell.data.castinitiative !== undefined && spell.data.castinitiative !== "" ? (
               // A spell with a casting time in initiative (FG 2E's castinitiative): initiative cast with it (the caster is Casting until its turn).
-              <button type="button" className="d2e-init" data-action="spell-init" title={`Initiative casting ${name}: d10 + its casting time (${spell.data.castinitiative}); hit before it goes off, the spell is lost`} onClick={(event) => session.ct("init", { recordId: record.id, spell: name, ...(event.shiftKey ? { force: true } : {}) })}>
-                {String(spell.data.castinitiative)}
+              <button type="button" className="d2e-init" data-action="spell-init" data-roll-kind="init" title={`Initiative casting ${name}: d10 + its casting time (${spell.data.castinitiative}); hit before it goes off, the spell is lost`} onClick={(event) => session.ct("init", { recordId: record.id, spell: name, ...(event.shiftKey ? { force: true } : {}) })}>
+                <Icon name="bolt" size={13} />
+                <span>{String(spell.data.castinitiative)}</span>
               </button>
             ) : null}
             {editable ? (
               <button
                 type="button"
                 data-action="cast"
+                data-roll-kind="cast"
                 title={spell ? "Cast it at your targets (an area spell with none: place its template on the map)" : "Not in the active books: the host cannot cast it"}
                 disabled={!spell}
                 draggable
                 onDragStart={(event) => event.dataTransfer.setData(ACTION_DRAG, JSON.stringify({ kind: "cast", recordId: record.id, power: name }))}
                 onClick={() => session.ct("cast", { recordId: record.id, power: name })}
               >
-                Cast
+                <Icon name="wand" size={13} />
+                <span>Cast</span>
               </button>
             ) : null}
             {spell ? <p className="hint">{plain(spell.data.shortdescription || spell.data.description).slice(0, 220)}</p> : null}

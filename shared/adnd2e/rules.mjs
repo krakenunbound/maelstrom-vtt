@@ -646,11 +646,17 @@ export function armorClass(data) {
   // From behind: no shield and no Dexterity bonus (a penalty stays).
   return { armor, shield, magic, dex, misc, total, rear: armor - armorMagic + Math.max(0, dex) + misc, shieldless: armor - armorMagic + dex + misc };
 }
-export function weaponAttack(data, item, key) {
-  const { small, large } = weaponDamage(item);
-  if (!small) return null;
+export function weaponAttack(data, item, key, hands = null) {
+  const { small: rawSmall, large: rawLarge } = weaponDamage(item);
+  if (!rawSmall) return null;
   const known = weaponByName(item.name);
   const missile = /ranged|missile|bow|sling|crossbow|ammunition/i.test(`${item.subtype ?? ""}`) || Boolean(known?.[5]) || /bow|sling|crossbow|dart|javelin/i.test(String(item.name));
+  const defaultHands = /two[- ]handed|halberd|pike|polearm|greatsword|greataxe|longbow|shortbow|heavy crossbow|glaive|bardiche|guisarme|ranseur|voulge|quarterstaff|staff/i.test(String(item.name ?? "")) ? 2 : 1;
+  const grip = hands === null || hands === undefined ? defaultHands : num(hands, defaultHands);
+  // Bastard Sword in 2H: authentic AD&D 2E 2d4 / 2d8 (speed 8) vs 1d8 / 1d8 (speed 6) in 1H.
+  const isBastard = /bastard\s*sword/i.test(String(item.name ?? ""));
+  const small = isBastard && grip === 2 ? "2d4" : rawSmall;
+  const large = isBastard && grip === 2 ? "2d8" : rawLarge;
   const str = data.abilities.strength;
   const dex = data.abilities.dexterity;
   const magic = magicOf(item);
@@ -673,14 +679,17 @@ export function weaponAttack(data, item, key) {
   const tohit = (missile ? dex.missileadj : str.hitadj) + magic + racial + penalty + special + profHit + num(item.attackbonus, 0);
   const dmg = (missile && fired ? 0 : str.dmgadj) + magic + 2 * special + profDmg;
   const add = (dice) => (dice ? `${dice}${dmg ? signed(dmg) : ""}`.replace(/([+-]\d+)([+-]\d+)$/, (_, a, b) => signed(Number(a) + Number(b))) : "");
+  const speedBase = num(item.speedfactor, known?.[3] ?? 0);
+  const speed = isBastard && grip === 2 && speedBase === 6 ? 8 : speedBase;
   return {
-    name: String(item.name ?? known?.[0] ?? "Weapon"),
+    name: `${String(item.name ?? known?.[0] ?? "Weapon")}${grip === 3 ? " (off hand)" : ""}`,
     item: key,
+    hands: grip,
     thaco: data.thaco,
     tohit,
     damage: add(small),
     damagelarge: add(large),
-    speed: num(item.speedfactor, known?.[3] ?? 0),
+    speed,
     covers: covering.map((row) => row.name),
     type: missile ? "ranged" : "melee",
     dmgtype: known?.[4] ?? (/slash|pierc|bludg/i.exec(String(item.damage ?? ""))?.[0] ?? ""),
@@ -789,10 +798,11 @@ export function derive(input) {
   data.ac = armorClass(data);
   // The THAC0 matrix: the d20 roll that hits each Armor Class from -10 to 10 (THAC0 - AC).
   data.thacomatrix = Object.fromEntries(Array.from({ length: 21 }, (_, index) => [String(index), { ac: index - 10, need: data.thaco - (index - 10) }]));
+  const handsWas = Object.fromEntries(rows(data.attacks).map(([key, attack]) => [key, attack?.hands]));
   data.attacks = {};
   for (const [key, item] of rows(data.inventorylist)) {
     if (!isWeapon(item) || num(item.carried, 1) === 0) continue;
-    const attack = weaponAttack(data, item, key);
+    const attack = weaponAttack(data, item, key, handsWas[key]);
     if (attack) data.attacks[key] = attack;
   }
   // Each weapon proficiency names the weapons it covers (on the sheet beside it).

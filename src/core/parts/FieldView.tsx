@@ -1,4 +1,5 @@
 import type { FieldSpec } from "../../../shared/rulesets/types";
+import { Icon } from "../../ui/icons";
 import { Field } from "../fields/Field";
 import { at, fill, nodesOf, num, rows, textOf, useSheet, type Scope } from "../sheet/context";
 
@@ -37,6 +38,49 @@ export function FieldView({ spec, scope, base = "" }: { spec: FieldSpec; scope: 
       );
     case "check":
       return <input type="checkbox" checked={Boolean(num(value))} disabled={!typing} aria-label={label} title={title} onChange={(event) => save(spec.action ? event.target.checked : event.target.checked ? 1 : 0)} />;
+    case "grip": {
+      // Iconic weapon grip toggle (1H / 2H / Off-hand) + optional 1-click Drop / Pick up right on the Combat tab.
+      const choices = (spec.options ?? [
+        { value: "1", label: "1H" },
+        { value: "2", label: "2H" },
+      ]).map((opt) => ({ value: Number(opt.value), label: opt.label }));
+      const rawNum = raw === undefined || raw === null || raw === "" ? (choices[0]?.value ?? 1) : num(raw);
+      const dropped = Boolean(spec.allowDrop) && rawNum === 0;
+      const currentIdx = Math.max(0, choices.findIndex((c) => c.value === rawNum));
+      const active = choices[currentIdx] ?? { value: 1, label: "1H" };
+      const next = dropped ? (choices[0] ?? { value: 1, label: "1H" }) : (choices[(currentIdx + 1) % choices.length] ?? active);
+      const iconName = dropped ? "hand-1" : active.value === 2 ? "hand-2" : active.value === 3 ? "hand-off" : "hand-1";
+      const badge = dropped ? "Pick up" : active.value === 2 ? "2H" : active.value === 3 ? "Off" : "1H";
+      const fullLabel = dropped ? "Dropped — click to pick up (1-handed)" : `${active.label} — click to switch to ${next.label}`;
+      return (
+        <span className={`cc-grip-group${dropped ? " is-dropped" : ""}`}>
+          <button
+            type="button"
+            className="cc-grip-btn"
+            data-grip={dropped ? "dropped" : String(active.value)}
+            disabled={!typing}
+            aria-label={`${label}: ${dropped ? "Dropped" : active.label}`}
+            title={title ? `${fullLabel} (${title})` : fullLabel}
+            onClick={() => save(next.value)}
+          >
+            <Icon name={iconName} size={14} />
+            <span>{badge}</span>
+          </button>
+          {spec.allowDrop && !dropped && typing ? (
+            <button
+              type="button"
+              className="cc-drop-btn"
+              data-action="weapon-drop"
+              aria-label={`Drop ${label}`}
+              title="Drop weapon (stays here dimmed so you can pick it back up in one click)"
+              onClick={() => save(0)}
+            >
+              <Icon name="hand-drop" size={13} />
+            </button>
+          ) : null}
+        </span>
+      );
+    }
     default: {
       // Shown only (readonly, or no kind): the value, with its hook and its colour.
       const attrs: Record<string, string> = {};

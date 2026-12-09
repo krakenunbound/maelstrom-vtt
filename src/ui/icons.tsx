@@ -143,6 +143,14 @@ const PATHS: Record<string, string> = {
   // A globe (a website), and a screen with a play mark (videos).
   globe: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5Z",
   video: "M4.5 6h15A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5v-9A1.5 1.5 0 0 1 4.5 6ZM10 9.5v5l4.5-2.5Z",
+  // Semantic combat & system icons: initiative bolt, attack blade, weapon grip states, system monitor pulse.
+  bolt: "M13.5 2.5 5.5 13h6l-1 8.5L18.5 11h-6Z",
+  sword: "M14.5 3.5 20.5 3.5 20.5 9.5 10.5 19.5 4.5 13.5ZM4 20l3.5-3.5M6 12.5l5.5 5.5",
+  "hand-1": "M9 12.5V6a1.5 1.5 0 0 1 3 0v5.5M12 11.5V8a1.5 1.5 0 0 1 3 0v4.5M15 12V9a1.5 1.5 0 0 1 3 0v5.5a5.5 5.5 0 0 1-5.5 5.5H11a5 5 0 0 1-4.3-2.4L4.8 14a1.4 1.4 0 0 1 2.3-1.6L9 14.5",
+  "hand-2": "M7 11V6.5a1.2 1.2 0 0 1 2.4 0V11M9.4 11V5.5a1.2 1.2 0 0 1 2.4 0V11M11.8 11V7a1.2 1.2 0 0 1 2.4 0v5.5a4.5 4.5 0 0 1-4.5 4.5H8.5A4 4 0 0 1 5 13.5V11ZM14.5 14v-3.5a1.2 1.2 0 0 1 2.4 0V14M16.9 14v-2.5a1.2 1.2 0 0 1 2.4 0V16a4 4 0 0 1-4 4h-1.8",
+  "hand-off": "M15 12.5V6a1.5 1.5 0 0 0-3 0v5.5M12 11.5V8a1.5 1.5 0 0 0-3 0v4.5M9 12V9a1.5 1.5 0 0 0-3 0v5.5A5.5 5.5 0 0 0 11.5 20H13a5 5 0 0 0 4.3-2.4l1.9-3.6a1.4 1.4 0 0 0-2.3-1.6L15 14.5",
+  "hand-drop": "M12 4v10M8.5 10.5 12 14l3.5-3.5M5 18.5h14",
+  activity: "M3 12h4l2.5-7 4 14 2.5-7h5",
 };
 
 export function Icon({ name, size = 18, title }: { name: keyof typeof PATHS | string; size?: number; title?: string }) {

@@ -70,6 +70,7 @@ contextBridge.exposeInMainWorld("kraken", {
   // The start screen's campaign menu (rename, duplicate, export, delete, backups, restore, folder); Settings > Open logs.
   manageCampaign: (input) => ipcRenderer.invoke("campaign-manage", input),
   openLogs: () => ipcRenderer.invoke("open-logs"),
+  systemMetrics: () => ipcRenderer.invoke("system-metrics"),
   setSceneImage: (bytes, mime) => ipcRenderer.invoke("set-scene-image", bytes, mime),
   preloadSceneImage: (bytes, mime) => ipcRenderer.invoke("preload-scene-image", bytes, mime),
   ownPictureAdd: (name, bytes) => ipcRenderer.invoke("own-picture-add", name, bytes),

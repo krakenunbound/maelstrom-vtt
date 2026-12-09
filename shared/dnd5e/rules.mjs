@@ -263,6 +263,7 @@ export function packContents(item, library = []) {
 export function weaponAttack(data, item, { hands = 1, thrown = false } = {}) {
   const info = weaponInfo(item);
   if (!info.damage) return null;
+  const dropped = !thrown && num(hands, 1) === 0;
   // FG's hands: a versatile weapon in two hands rolls its larger die.
   const twoHanded = Boolean(info.versatile) && !thrown && num(hands, 1) === 2;
   // FG's off-hand attack (two-weapon fighting): its damage adds no positive ability modifier, unless the character
@@ -284,7 +285,7 @@ export function weaponAttack(data, item, { hands = 1, thrown = false } = {}) {
     damageBonus: dmg,
     dmgtype: info.damage.type,
     type: info.ranged || thrown ? "ranged" : "melee",
-    ...(info.versatile && !thrown ? { versatile: info.versatile, hands: offHand ? 3 : twoHanded ? 2 : 1 } : offHand ? { hands: 3 } : {}),
+    ...(dropped ? { hands: 0 } : info.versatile && !thrown ? { versatile: info.versatile, hands: offHand ? 3 : twoHanded ? 2 : 1 } : offHand ? { hands: 3 } : !thrown ? { hands: num(hands, 1) === 2 ? 2 : 1 } : {}),
     ...(thrown ? { thrown: true } : {}),
   };
 }

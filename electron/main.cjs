@@ -2,6 +2,7 @@ const { app, BrowserWindow, Menu, ipcMain, clipboard, dialog, shell, safeStorage
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { execFile } = require("child_process");
 const assistantModule = require("./assistant.cjs");
 
 // The window's process: it draws the GM's window and forwards everything else
@@ -422,6 +423,107 @@ ipcMain.handle("content-pick-root", async () => {
 });
 // Settings > Open logs.
 ipcMain.handle("open-logs", async () => shellOp({ action: "open", path: await call("logs-folder") }));
+// System window > Performance monitor (runs ONLY when queried while the System window is open; 0% idle cost).
+let lastCpuSample = null;
+let cachedGpuName = "";
+let nvidiaAvailable = process.platform === "win32" || process.platform === "linux";
+function sampleSystemCpu() {
+  const cpus = os.cpus() || [];
+  let idle = 0;
+  let total = 0;
+  for (const cpu of cpus) {
+    const t = cpu.times;
+    idle += t.idle;
+    total += t.user + t.nice + t.sys + t.irq + t.idle;
+  }
+  const prev = lastCpuSample;
+  lastCpuSample = { idle, total };
+  if (!prev || total <= prev.total) return { percent: 0, cores: cpus.length, model: cpus[0]?.model?.trim() ?? "" };
+  const dIdle = idle - prev.idle;
+  const dTotal = total - prev.total;
+  return { percent: Math.max(0, Math.min(100, Math.round((1 - dIdle / dTotal) * 100))), cores: cpus.length, model: cpus[0]?.model?.trim() ?? "" };
+}
+function queryNvidiaGpu() {
+  if (!nvidiaAvailable) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    execFile(
+      "nvidia-smi",
+      ["--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits"],
+      { timeout: 1800, windowsHide: true },
+      (err, stdout) => {
+        if (err || !stdout) {
+          if (err && err.code === "ENOENT") nvidiaAvailable = false;
+          resolve(null);
+          return;
+        }
+        const line = stdout.trim().split(/\r?\n/)[0] ?? "";
+        const parts = line.split(",").map((s) => s.trim());
+        if (parts.length < 4) {
+          resolve(null);
+          return;
+        }
+        resolve({
+          name: parts[0],
+          utilization: Number(parts[1]) || 0,
+          vramUsedMB: Number(parts[2]) || 0,
+          vramTotalMB: Number(parts[3]) || 0,
+          tempC: parts[4] !== undefined && parts[4] !== "" ? Number(parts[4]) : null,
+        });
+      },
+    );
+  });
+}
+ipcMain.handle("system-metrics", async () => {
+  const cpu = sampleSystemCpu();
+  const totalMem = os.totalmem();
+  const freeMem = os.freemem();
+  const usedMem = Math.max(0, totalMem - freeMem);
+  let appMemKB = 0;
+  let appCpu = 0;
+  try {
+    for (const proc of app.getAppMetrics()) {
+      appMemKB += proc.memory?.workingSetSize ?? 0;
+      appCpu += proc.cpu?.percentCPUUsage ?? 0;
+    }
+  } catch {
+    /* ignore */
+  }
+  const gpu = await queryNvidiaGpu();
+  if (!cachedGpuName) {
+    if (gpu?.name) cachedGpuName = gpu.name;
+    else {
+      try {
+        const info = await app.getGPUInfo("basic");
+        const dev = info?.gpuDevice?.find((d) => d.active) ?? info?.gpuDevice?.[0];
+        if (dev?.driverVendor || dev?.vendorId) cachedGpuName = dev.description || dev.driverVendor || `GPU ${dev.vendorId}`;
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+  return {
+    ts: Date.now(),
+    cpuPercent: cpu.percent,
+    cpuCores: cpu.cores,
+    cpuModel: cpu.model,
+    appCpuPercent: Math.round(appCpu * 10) / 10,
+    memUsedMB: Math.round(usedMem / (1024 * 1024)),
+    memTotalMB: Math.round(totalMem / (1024 * 1024)),
+    appMemMB: Math.round(appMemKB / 1024),
+    gpuName: gpu?.name || cachedGpuName || "",
+    gpuPercent: gpu ? gpu.utilization : null,
+    vramUsedMB: gpu ? gpu.vramUsedMB : null,
+    vramTotalMB: gpu ? gpu.vramTotalMB : null,
+    gpuTempC: gpu ? gpu.tempC : null,
+    platform: `${os.platform()} ${os.release()} (${os.arch()})`,
+    versions: {
+      app: app.getVersion(),
+      electron: process.versions.electron ?? "",
+      chrome: process.versions.chrome ?? "",
+      node: process.versions.node ?? "",
+    },
+  };
+});
 // The start screen's campaign menu; Export asks where the .zip goes first.
 ipcMain.handle("campaign-manage", async (_event, input) => {
   if (input?.action === "export" && !input.path) {

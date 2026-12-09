@@ -2,6 +2,7 @@ import { askConfirm, AskHost } from "./Ask";
 import { ShipsWindow } from "../ships/ShipsWindow";
 import { FoldersWindow } from "./FoldersWindow";
 import { CampaignWindow } from "./CampaignWindow";
+import { SystemWindow } from "./SystemWindow";
 import { usePreviewed } from "./pickerPreview";
 import { BRAND } from "../../shared/brand.mjs";
 import { SessionLogWindow } from "../notes/SessionLog";
@@ -24,9 +25,8 @@ import { manifestOf, PANELS } from "../rulesets";
 import { setActionRolls } from "./InlineRolls";
 import { has, rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { Mark } from "./Emblem";
-import { DecalPicker, SettingsWindow, TableDecal, ThemesWindow } from "./Settings";
+import { DecalPicker, DiceHubWindow, SettingsWindow, TableDecal, ThemesWindow } from "./Settings";
 import { isLightTheme, themeInfoOf } from "./themes";
-import { DiceWindow } from "../dice/DiceWindow";
 import { LevelUpDialog } from "../characters/LevelUpDialog";
 import { ApplyDialog } from "../characters/ApplyDialog";
 import { SoundWindow } from "../sound/SoundWindow";
@@ -398,30 +398,35 @@ export function Desktop({
   const partyTool: SidebarEntry = { kind: "party", label: "Party", icon: "party", title: "Party Sheet" };
   // And the Calendar, with the system's tools along the top.
   const calendarTool: SidebarEntry = { kind: "calendar", label: "Calendar", icon: "calendar", title: "Calendar" };
+  const diceTool: SidebarEntry = { kind: "dice", label: "Dice", icon: "d20", title: "Dice & Tower", hint: "3D dice skins, dice packs, dice tower, and table dice rules" };
+  const soundTool: SidebarEntry = { kind: "sound", label: gm ? "Sound" : "Audio", icon: "music", title: gm ? "Sound & Music" : "Audio & Volume", hint: gm ? "Voices, SFX, ambience, music, chat triggers, sound packs, and audio options" : "Audio volumes and alert chimes" };
+  const systemTool: SidebarEntry = { kind: "system", label: "System", icon: "activity", title: "System", hint: "Live CPU/RAM/GPU performance monitor, folders, backups, and logs" };
   const tools: SidebarEntry[] = gm
     ? [
         combatTool,
-        // Effects (conditions, buffs, lights, each dragged onto a creature), beside the combat tracker.
-        { kind: "effects", label: "Effects", icon: "flask", title: "Effects" },
         partyTool,
+        // Effects (conditions, buffs, lights, each dragged onto a creature).
+        { kind: "effects", label: "Effects", icon: "flask", title: "Effects" },
         calendarTool,
         { kind: "assistant", label: "Assistant", icon: "sparkle", title: "DM Assistant" },
         { kind: "studio", label: "Map Studio", icon: "pen", title: "Map Studio" },
         { kind: "players", label: "Players", icon: "players", title: "Players" },
         // The GM's record of the sitting (not a player's), with the GM's other tools.
         { kind: "sessionlog", label: "Session Log", icon: "scroll", title: "Session Log" },
-        // Maelstrom's folders: drop in books, sounds, maps and art, then Refresh, with the table still running.
-        { kind: "folders", label: "Folders", icon: "folder", title: "Folders", hint: "Add books, modules, sounds and art, and read them again without a restart" },
-        // Saving (it saves by itself; when it last did, Save now), backups by name and putting one back, export and import.
-        { kind: "campaign", label: "Save & Backups", icon: "save", title: "Save & Backups", hint: "Saved by itself as you play: save now, back up under a name, restore, export or import a campaign" },
+        diceTool,
+        soundTool,
         { kind: "settings", label: "Settings", icon: "settings", title: "Settings" },
+        systemTool,
       ]
     : [
         ...mapTool,
         combatTool,
         partyTool,
         calendarTool,
+        diceTool,
+        soundTool,
         { kind: "settings", label: "Settings", icon: "settings", title: "Settings" },
+        systemTool,
       ];
   // FG's Characters button opens Character Selection, for the GM (every character) and a player alike;
   // a card there opens its sheet in a window of its own (as does a portrait at the top).
@@ -434,7 +439,6 @@ export function Desktop({
       entries: [
         ...(gm ? [{ kind: "books" as const, payload: "activation", label: "Modules", icon: "package", title: "Modules", hint: "Make a book active for this campaign" }] : []),
         { kind: "books", label: "Books", icon: "book", title: "Books" },
-        { kind: "sound", label: gm ? "Sound Sets" : "Audio", icon: "music", title: gm ? "Sound" : "Audio & Volume" },
         ...(gm ? [{ kind: "assets" as const, label: "Assets", icon: "image", title: "Assets" }] : []),
       ],
     },
@@ -611,7 +615,7 @@ export function Desktop({
         if (command.kind !== "windows") return null;
         const { windows: manager, launchers: kinds, characters: sheets } = live.current;
         const list = () => manager.windows.map((item) => ({ key: item.key, kind: item.kind, title: item.title, poppedOut: item.popped, minimized: Boolean(item.minimized) }));
-        if (command.action === "list") return { open: list(), kinds: [...kinds.map((item) => entryId(item)), "sheet", "book", "images", "picture", "note", "themes", "decals", "wallpapers", "gmicons", "towers", "deathmarkers", "krits", "dice", "charselect", "cards"] };
+        if (command.action === "list") return { open: list(), kinds: [...kinds.map((item) => entryId(item)), "sheet", "book", "images", "picture", "note", "themes", "decals", "wallpapers", "gmicons", "towers", "deathmarkers", "krits", "dice", "system", "charselect", "cards"] };
         let key: string = command.window ?? "";
         if (command.window === "note") {
           const id = String(command.record ?? "");
@@ -987,9 +991,10 @@ export function Desktop({
               {item.kind === "combat" ? <CombatTracker session={session} /> : null}
               {item.kind === "players" ? <PlayersWindow session={session} onMenu={gm ? playerMenu.open : undefined} /> : null}
               {item.kind === "settings" ? <SettingsWindow session={session} /> : null}
+              {item.kind === "system" ? <SystemWindow session={session} /> : null}
               {item.kind === "folders" && gm ? <FoldersWindow /> : null}
               {item.kind === "campaign" && gm ? <CampaignWindow campaignId={session.hostInfo?.campaignId ?? ""} leave={session.leave} /> : null}
-              {item.kind === "dice" ? <DiceWindow session={session} /> : null}
+              {item.kind === "dice" ? <DiceHubWindow session={session} /> : null}
               {item.kind === "assistant" && gm ? <AssistantWindow /> : null}
               {item.kind === "sound" ? <SoundWindow session={session} /> : null}
               {item.kind === "books" ? <BooksWindow session={session} start={item.payload === "activation" ? "activation" : "books"} onOpenAdventure={gm ? onOpenAdventure : undefined} /> : null}

@@ -192,7 +192,6 @@ type SettingsTab =
   | "decal"
   | "wallpaper"
   | "gmicon"
-  | "tower"
   | "combat"
   | "tokens"
   | "krits"
@@ -200,9 +199,7 @@ type SettingsTab =
   | "bookkeeping"
   | "party"
   | "chat"
-  | "rules"
-  | "table"
-  | "licenses";
+  | "rules";
 
 type SettingsSearchItem = {
   id: string;
@@ -256,14 +253,14 @@ const STATIC_SETTINGS_INDEX: Omit<SettingsSearchItem, "tabLabel">[] = [
   { id: "typed-dice", tab: "dice", label: "Dice by type", hint: "Colour damage dice by damage type (fire, cold, necrotic) and creature type.", keywords: "fire cold damage color", setting: "typed-dice" },
   { id: "reveal-gm-rolls", tab: "dice", label: "Players see your rolls", hint: "Hide or show GM rolls and creature attacks, damage and saves.", keywords: "secret hidden gm dm rolls", setting: "reveal-gm-rolls" },
   { id: "results-to-players", tab: "dice", label: "Players see results", hint: "Whether hit/miss and save success are shown to players.", keywords: "hit miss save result", setting: "results-to-players" },
-  // Decal, Wallpaper, GM Icon, Tower
+  // Decal, Wallpaper, GM Icon (Dice Tower is inside the Dice hub)
   { id: "decal-pick", tab: "decal", label: "Background decal", hint: "Choose the emblem or picture on the table's background.", keywords: "logo emblem center", setting: "decal" },
   { id: "wallpaper-pick", tab: "wallpaper", label: "Desktop wallpaper", hint: "Choose the tabletop background texture or artwork.", keywords: "background texture image", setting: "wallpaper" },
   { id: "gmicon-pick", tab: "gmicon", label: "GM icon", hint: "Choose the GM's portrait icon shown in chat.", keywords: "dm avatar chat icon", setting: "gmicon" },
-  { id: "tower-external", tab: "tower", label: "Dice tower on the table", hint: "Float the dice tower on the tabletop or dock it in chat.", keywords: "secret hidden rolls float", setting: "tower-external" },
-  { id: "tower-reveal", tab: "tower", label: "Players see their own tower rolls", hint: "Let players see what they rolled into the dice tower.", keywords: "secret hidden dice tower", setting: "tower-reveal" },
-  { id: "tower-size", tab: "tower", label: "Dice tower size", hint: "Scale the tabletop dice tower larger or smaller (50%–250%).", keywords: "scale resize bigger smaller size dice tower", setting: "tower-size" },
-  { id: "tower-look", tab: "tower", label: "Dice tower appearance", hint: "Pick the painted style or custom image for the dice tower.", keywords: "skin art image", setting: "tower-options" },
+  { id: "tower-external", tab: "dice", label: "Dice tower on the table", hint: "Float the dice tower on the tabletop or dock it in chat.", keywords: "secret hidden rolls float", setting: "tower-external" },
+  { id: "tower-reveal", tab: "dice", label: "Players see their own tower rolls", hint: "Let players see what they rolled into the dice tower.", keywords: "secret hidden dice tower", setting: "tower-reveal" },
+  { id: "tower-size", tab: "dice", label: "Dice tower size", hint: "Scale the tabletop dice tower larger or smaller (50%–250%).", keywords: "scale resize bigger smaller size dice tower", setting: "tower-size" },
+  { id: "tower-look", tab: "dice", label: "Dice tower appearance", hint: "Pick the painted style or custom image for the dice tower.", keywords: "skin art image", setting: "tower-options" },
   // Combat
   { id: "clear-targets", tab: "combat", label: "Clear targets", hint: "When a creature's targets are cleared on the combat tracker.", keywords: "targeting attack turn", setting: "clear-targets" },
   { id: "remove-on-miss", tab: "combat", label: "Remove on miss", hint: "Remove missed targets after an attack.", keywords: "targeting attack", setting: "remove-on-miss" },
@@ -320,16 +317,6 @@ const STATIC_SETTINGS_INDEX: Omit<SettingsSearchItem, "tabLabel">[] = [
   { id: "gm-voice-active", tab: "chat", label: "Speak as the creature whose turn it is", hint: "Chat automatically speaks as the active NPC on its turn.", keywords: "voice speaker npc", setting: "gm-voice-active" },
   { id: "languages-list", tab: "chat", label: "Chat languages", hint: "Custom spoken languages for the chat language menu.", keywords: "elvish dwarvish fonts script", setting: "languages-list" },
   { id: "modifier-presets", tab: "chat", label: "Your modifiers", hint: "Custom quick modifier buttons beside the modifier box.", keywords: "bonus penalty cover bless", setting: "modifier-presets" },
-  // Table & Tools
-  { id: "getting-started-show", tab: "table", label: "Getting started checklist & tour", hint: "Reopen the setup checklist or take the table tour.", keywords: "tutorial onboarding guide", setting: "getting-started-show" },
-  { id: "kraken-folder", tab: "table", label: "Your Maelstrom folder", hint: "Open Documents/Kraken VTT for packs, dice, decals and wallpapers.", keywords: "packs directory files", setting: "kraken-folder" },
-  { id: "settings-export", tab: "table", label: "Export settings", hint: "Save table settings to a JSON file for another campaign.", keywords: "backup json save", setting: "settings-export" },
-  { id: "settings-import", tab: "table", label: "Import settings", hint: "Load a saved Maelstrom settings JSON file.", keywords: "restore json load", setting: "settings-import" },
-  { id: "open-logs", tab: "table", label: "Open logs", hint: "Open Maelstrom's log files for troubleshooting or bug reports.", keywords: "debug crash error", setting: "open-logs" },
-  { id: "studio-folders", tab: "table", label: "Map Studio art folders", hint: "Dungeondraft packs and art packs (.mod) for Map Studio.", keywords: "dungeondraft assets art", setting: "studio-folders" },
-  { id: "data-folders", tab: "table", label: "Fantasy Grounds & Foundry data folders", hint: "Point Maelstrom at your Fantasy Grounds or Foundry VTT data folders.", keywords: "fg foundry modules import", setting: "data-folders" },
-  // Licenses
-  { id: "licenses-tab", tab: "licenses", label: "Licenses & attributions", hint: "Maelstrom VTT license, SRD 5.2.1 CC-BY-4.0 and open game credits.", keywords: "srd cc-by ogl legal", setting: "licenses" },
 ];
 
 export function SettingsWindow({ session }: { session: Session }) {
@@ -348,13 +335,12 @@ export function SettingsWindow({ session }: { session: Session }) {
   const hasPlayerManifestPanels = !gm && manifestSettings.some((item) => "component" in item && !item.gm && Boolean(PANELS[item.component]));
 
   const tabs: { id: SettingsTab; setting?: string; label: string; title?: string; gmOnly?: boolean; show?: boolean }[] = [
-    { id: "you", label: "You", title: "Your colour, UI scale, chimes, turn alerts, bubbles and ability cards" },
+    { id: "you", label: "You", title: "Your colour, UI scale, turn alerts, bubbles and ability cards" },
     { id: "themes", label: "Themes", title: "Choose a full table theme (window borders, wallpapers, fonts and light or dark mode)" },
-    { id: "dice", label: "Dice", title: gm ? "Your 3D dice skins, sets and table dice rules" : "Your 3D dice skins, presets, colours and quality" },
+    { id: "dice", label: "Dice", title: gm ? "Your 3D dice skins, sets, dice tower and table dice rules" : "Your 3D dice skins, presets, colours and quality" },
     { id: "decal", label: "Background Decal", gmOnly: true },
     { id: "wallpaper", label: "Desktop Wallpaper", gmOnly: true },
     { id: "gmicon", label: GM("GM Icon"), gmOnly: true },
-    { id: "tower", setting: "tower-look", label: "Dice Tower", title: "Dice tower placement, visibility and appearance", gmOnly: true },
     { id: "combat", label: "Combat", title: "Combat tracker, targeting, initiative, NPC HP and wound display", gmOnly: true },
     { id: "tokens", label: "Tokens & Map", title: "Token health bars, effect badges, animated effects, fog of war, facing arrows and diagonals", gmOnly: true },
     { id: "krits", label: "Crits & Fumbles", title: "Critical hits and fumbles on a natural 20 or 1", gmOnly: true },
@@ -363,8 +349,6 @@ export function SettingsWindow({ session }: { session: Session }) {
     { id: "party", label: "Party", title: "Party sheet visibility, top portraits and campaign currency", gmOnly: true },
     { id: "chat", label: "Chat", title: "Creature voice, spoken languages and modifier presets", gmOnly: true },
     { id: "rules", label: "Game Options", title: "This game's options and house rules, and its character creation options", show: hasGameOptions || hasHouseRules || hasPlayerManifestPanels },
-    { id: "table", label: "Table & Tools", title: "Campaign folders, Map Studio art folders, Fantasy Grounds and Foundry data folders, export/import settings and logs", gmOnly: true },
-    { id: "licenses", label: "Licenses", title: "Maelstrom VTT license, SRD 5.2.1 CC-BY-4.0 attribution, and open-licensed game credits" },
   ];
   const visibleTabs = useMemo(
     () => tabs.filter((item) => (item.show !== undefined ? item.show : !item.gmOnly || gm)),
@@ -574,72 +558,11 @@ export function SettingsWindow({ session }: { session: Session }) {
 
         {activeTab === "themes" ? <ThemesWindow session={session} /> : null}
 
-        {activeTab === "dice" ? (
-          <>
-            <DiceWindow session={session} />
-            {gm ? (
-              <SettingsSection title="Table dice rules" setting="dice-table">
-                <DiceTraySetting session={session} />
-                <Toggle label="Allow players to enter manual dice" hint="Off: only you may type in physical dice results. On: players may turn on Type in my own dice in their own settings." checked={Boolean(session.options.allowPlayerManualDice)} onChange={(on) => session.setTableOptions({ allowPlayerManualDice: on })} setting="allow-player-manual-dice" />
-                <DiceHoldSetting session={session} />
-                <Toggle label="Dice roll in the chat only" hint="No dice across the table: every roll's result goes straight to the chat." setting="dice-in-chat" checked={Boolean((session.options as { diceInChat?: boolean }).diceInChat)} onChange={(on) => session.setTableOptions({ diceInChat: on } as never)} />
-                <Toggle label="Dice by type" hint="Damage dice in their damage type's colours (fire red, cold blue, necrotic black...), a creature's dice in its type's (undead, fiends, celestials...), over each person's own set." setting="typed-dice" checked={(session.options as { typedDice?: boolean }).typedDice !== false} onChange={(on) => session.setTableOptions({ typedDice: on } as never)} />
-                <Toggle label="Players see your rolls" hint="Off: your rolls, and your creatures' attacks, damage and saves, are yours alone." setting="reveal-gm-rolls" checked={(session.options as { revealGmRolls?: boolean }).revealGmRolls !== false} onChange={(on) => session.setTableOptions({ revealGmRolls: on } as never)} />
-                <SettingRow label="Players see results" hint="Whether an attack hit, a save succeeded: always, when an ally is involved, only between allies, or never. You always see them; a hidden target's are never shown.">
-                  <select value={(session.options as { resultsToPlayers?: string }).resultsToPlayers ?? "on"} onChange={(event) => session.setTableOptions({ resultsToPlayers: event.target.value } as never)} aria-label="Players see results" data-setting="results-to-players">
-                    <option value="on">Always</option>
-                    <option value="pc">When an ally is involved</option>
-                    <option value="pconly">Only between allies</option>
-                    <option value="off">Never</option>
-                  </select>
-                </SettingRow>
-              </SettingsSection>
-            ) : null}
-          </>
-        ) : null}
+        {activeTab === "dice" ? <DiceHubWindow session={session} embedded /> : null}
 
         {activeTab === "decal" && gm ? <DecalPicker key="decal" session={session} kind="decal" /> : null}
         {activeTab === "wallpaper" && gm ? <DecalPicker key="wallpaper" session={session} kind="wallpaper" /> : null}
         {activeTab === "gmicon" && gm ? <DecalPicker key="gmicon" session={session} kind="gmicon" /> : null}
-        {activeTab === "tower" && gm ? (
-          <>
-            <SettingsSection title="Dice tower options" setting="tower-options">
-              <Toggle
-                label="Dice tower on the table"
-                hint="It stands apart from the chat, for everyone; each person places it where they like (right-click to lock it). Off: it sits in the chat."
-                setting="tower-external"
-                checked={Boolean(session.options.towerExternal)}
-                onChange={(on) => {
-                  // Clear any per-screen override on the GM's own seat so toggling the table setting takes effect immediately.
-                  diceStore.update({ towerExternalLocal: null });
-                  session.setTableOptions({ towerExternal: on });
-                }}
-              />
-              <Toggle label="Players see their own tower rolls" hint="Off: only you see what goes into the dice tower." checked={Boolean(session.options.towerReveal)} onChange={(on) => session.setTableOptions({ towerReveal: on })} setting="tower-reveal" />
-              <SettingRow label="Dice tower size" hint="Make the tabletop dice tower larger or smaller (50%–250%).">
-                <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                  <input
-                    type="range"
-                    min={0.5}
-                    max={2.5}
-                    step={0.1}
-                    value={session.options.towerScale ?? 1}
-                    onChange={(event) => session.setTableOptions({ towerScale: Number(event.target.value) })}
-                    aria-label="Dice tower size"
-                    data-setting="tower-size"
-                  />
-                  <span style={{ minWidth: 42, textAlign: "right" }}>{Math.round((session.options.towerScale ?? 1) * 100)}%</span>
-                  {(session.options.towerScale ?? 1) !== 1 ? (
-                    <button type="button" className="ghost" onClick={() => session.setTableOptions({ towerScale: 1 })}>
-                      Reset
-                    </button>
-                  ) : null}
-                </div>
-              </SettingRow>
-            </SettingsSection>
-            <DecalPicker key="tower" session={session} kind="tower" />
-          </>
-        ) : null}
 
         {activeTab === "combat" && gm ? (
           <SettingsSection title="Combat" setting="combat">
@@ -789,87 +712,203 @@ export function SettingsWindow({ session }: { session: Session }) {
             })}
           </>
         ) : null}
-
-        {activeTab === "table" && gm ? (
-          <>
-            {/* The Getting started card (GettingStarted.tsx) and the tour, again. */}
-            <SettingsSection title="Getting started" setting="getting-started">
-              <div className="settings-tools-row">
-                <button type="button" className="settings-button" data-setting="getting-started-show" title="The Getting started card again, beside the sidebar: each step to set up a table, ticked as it is done" onClick={() => void agentCommands.run({ kind: "getting-started", action: "open" }).catch(() => undefined)}>
-                  Show the checklist again
-                </button>
-                <button type="button" className="settings-button" data-setting="getting-started-tour" title="A short tour of the table: the sidebar, the map, chat and dice, combat, the party and Settings" onClick={() => void agentCommands.run({ kind: "getting-started", action: "tour" }).catch(() => undefined)}>
-                  Take the tour
-                </button>
-              </div>
-            </SettingsSection>
-            <SettingsSection title="Campaign tools & files" setting="tools">
-              <div className="settings-tools-row">
-                {window.kraken?.openKrakenFolder ? (
-                  <button type="button" className="settings-button" data-setting="kraken-folder" title={GM("Open your Maelstrom VTT content & assets folder (books, dice packs, dice towers, GM icons, decals, wallpapers, art and sound packs)")} onClick={() => void window.kraken?.openKrakenFolder?.("")}>
-                    Your Maelstrom folder
-                  </button>
-                ) : null}
-                {window.kraken?.pickContentRoot ? <ChangeContentFolderButton /> : null}
-                {window.kraken?.contentRefresh ? (
-                  <RefreshAllFoldersButton />
-                ) : null}
-                <button
-                  type="button"
-                  className="settings-button"
-                  data-setting="settings-export"
-                  title="Save the table's settings (house rules, combat, tokens, chat, look) as a file, to load into another campaign"
-                  onClick={() => {
-                    const { paused: _paused, ...kept } = session.options as Record<string, unknown>;
-                    const file = new Blob([JSON.stringify({ maelstromSettings: 1, options: kept }, null, 2)], { type: "application/json" });
-                    const link = document.createElement("a");
-                    link.href = URL.createObjectURL(file);
-                    link.download = "maelstrom-settings.json";
-                    link.click();
-                    URL.revokeObjectURL(link.href);
-                  }}
-                >
-                  Export settings
-                </button>
-                <label className="settings-button" data-setting="settings-import" title="Load a settings file saved by Export settings (it replaces these settings)">
-                  Import settings
-                  <input
-                    type="file"
-                    accept=".json,application/json"
-                    hidden
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      event.target.value = "";
-                      if (!file) return;
-                      void file.text().then((words) => {
-                        try {
-                          const loaded = JSON.parse(words) as { maelstromSettings?: number; options?: Record<string, unknown> };
-                          if (loaded.maelstromSettings !== 1 || !loaded.options || typeof loaded.options !== "object") throw new Error("not a settings file");
-                          const { paused: _paused, ...options } = loaded.options;
-                          session.setTableOptions(options as never);
-                        } catch {
-                          void tellUser("That is not a Maelstrom settings file.");
-                        }
-                      });
-                    }}
-                  />
-                </label>
-                {window.kraken?.openLogs ? (
-                  <button type="button" className="settings-button" data-setting="open-logs" title="Maelstrom's logs: what went wrong in the table server and in this window (the newest three files of each), for a bug report" onClick={() => void window.kraken?.openLogs?.()}>
-                    Open logs
-                  </button>
-                ) : null}
-              </div>
-            </SettingsSection>
-            <StudioFoldersSetting />
-            <DataFoldersSetting />
-          </>
-        ) : null}
-
-        {activeTab === "licenses" ? <LicensesSection /> : null}
       </div>
     </div>
   );
+}
+
+// Dedicated Dice hub (opened from the top-right Dice d20 icon, and also shown in Settings > Dice):
+// 3D dice skins & packs, personal dice display, table dice rules, and dice tower controls in one place.
+export function DiceHubWindow({ session, embedded = false }: { session: Session; embedded?: boolean }) {
+  const gm = session.role === "dm";
+  const settings = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
+  const allowManual = gm || Boolean(session.options.allowPlayerManualDice);
+  const [sub, setSub] = useState<"skins" | "rules" | "tower">("skins");
+  return (
+    <div className={embedded ? "dice-hub embedded" : "settings-window dice-hub"} data-window={embedded ? undefined : "dice"}>
+      <div className="settings-tabs" role="tablist" aria-label="Dice options">
+        <button type="button" role="tab" aria-selected={sub === "skins"} className={sub === "skins" ? "active" : ""} onClick={() => setSub("skins")}>
+          3D Dice &amp; Packs
+        </button>
+        <button type="button" role="tab" aria-selected={sub === "rules"} className={sub === "rules" ? "active" : ""} onClick={() => setSub("rules")}>
+          {gm ? "Table & Display Rules" : "Display & Manual Dice"}
+        </button>
+        {gm ? (
+          <button type="button" role="tab" aria-selected={sub === "tower"} className={sub === "tower" ? "active" : ""} onClick={() => setSub("tower")}>
+            Dice Tower
+          </button>
+        ) : null}
+      </div>
+      <div className={embedded ? "" : "settings-body"}>
+        {sub === "skins" ? <DiceWindow session={session} /> : null}
+        {sub === "rules" ? (
+          <>
+            <SettingsSection title="Your screen's dice display" setting="dice-local">
+              <SettingRow label="3D dice on table (this screen)" hint="Follow the table setting, or switch 3D dice off on a slower device so rolls go straight to chat.">
+                <select
+                  value={settings.diceInChatLocal === true ? "chat" : settings.diceInChatLocal === false ? "3d" : ""}
+                  onChange={(event) => diceStore.update({ diceInChatLocal: event.target.value === "chat" ? true : event.target.value === "3d" ? false : null })}
+                  aria-label="3D dice override"
+                  data-setting="dice-in-chat-local"
+                >
+                  <option value="">Follow the table</option>
+                  <option value="3d">Show 3D dice</option>
+                  <option value="chat">Chat only (faster)</option>
+                </select>
+              </SettingRow>
+              <Toggle label="Dice trails" hint="Themed particle trails and bounce effects behind rolling 3D dice on this screen." setting="dice-trails" checked={settings.trails !== false} onChange={(on) => diceStore.update({ trails: on })} />
+              <SettingRow label="Dice tower (this screen)" hint="Follow the table setting, or choose whether your dice tower sits in the chat or floats on the table.">
+                <select
+                  value={settings.towerExternalLocal === true ? "external" : settings.towerExternalLocal === false ? "chat" : ""}
+                  onChange={(event) => diceStore.update({ towerExternalLocal: event.target.value === "external" ? true : event.target.value === "chat" ? false : null })}
+                  aria-label="Dice tower override"
+                  data-setting="tower-external-local"
+                >
+                  <option value="">Follow the table</option>
+                  <option value="chat">In the chat</option>
+                  <option value="external">Floating on the table</option>
+                </select>
+              </SettingRow>
+              {allowManual ? (
+                <Toggle label="Type in my own dice" hint="Roll your own dice at the table: a roll from the dice tray, the chat, a character sheet or the combat tracker asks for the faces they show." setting="manual-dice" checked={Boolean(settings.manualDice)} onChange={(on) => diceStore.update({ manualDice: on })} />
+              ) : null}
+            </SettingsSection>
+            {gm ? (
+              <SettingsSection title="Table dice rules" setting="dice-table">
+                <DiceTraySetting session={session} />
+                <Toggle label="Allow players to enter manual dice" hint="Off: only you may type in physical dice results. On: players may turn on Type in my own dice in their own settings." checked={Boolean(session.options.allowPlayerManualDice)} onChange={(on) => session.setTableOptions({ allowPlayerManualDice: on })} setting="allow-player-manual-dice" />
+                <DiceHoldSetting session={session} />
+                <Toggle label="Dice roll in the chat only" hint="No dice across the table: every roll's result goes straight to the chat." setting="dice-in-chat" checked={Boolean((session.options as { diceInChat?: boolean }).diceInChat)} onChange={(on) => session.setTableOptions({ diceInChat: on } as never)} />
+                <Toggle label="Dice by type" hint="Damage dice in their damage type's colours (fire red, cold blue, necrotic black...), a creature's dice in its type's (undead, fiends, celestials...), over each person's own set." setting="typed-dice" checked={(session.options as { typedDice?: boolean }).typedDice !== false} onChange={(on) => session.setTableOptions({ typedDice: on } as never)} />
+                <Toggle label="Players see your rolls" hint="Off: your rolls, and your creatures' attacks, damage and saves, are yours alone." setting="reveal-gm-rolls" checked={(session.options as { revealGmRolls?: boolean }).revealGmRolls !== false} onChange={(on) => session.setTableOptions({ revealGmRolls: on } as never)} />
+                <SettingRow label="Players see results" hint="Whether an attack hit, a save succeeded: always, when an ally is involved, only between allies, or never. You always see them; a hidden target's are never shown.">
+                  <select value={(session.options as { resultsToPlayers?: string }).resultsToPlayers ?? "on"} onChange={(event) => session.setTableOptions({ resultsToPlayers: event.target.value } as never)} aria-label="Players see results" data-setting="results-to-players">
+                    <option value="on">Always</option>
+                    <option value="pc">When an ally is involved</option>
+                    <option value="pconly">Only between allies</option>
+                    <option value="off">Never</option>
+                  </select>
+                </SettingRow>
+              </SettingsSection>
+            ) : null}
+          </>
+        ) : null}
+        {sub === "tower" && gm ? (
+          <>
+            <SettingsSection title="Dice tower options" setting="tower-options">
+              <Toggle
+                label="Dice tower on the table"
+                hint="It stands apart from the chat, for everyone; each person places it where they like (right-click to lock it). Off: it sits in the chat."
+                setting="tower-external"
+                checked={Boolean(session.options.towerExternal)}
+                onChange={(on) => {
+                  diceStore.update({ towerExternalLocal: null });
+                  session.setTableOptions({ towerExternal: on });
+                }}
+              />
+              <Toggle label="Players see their own tower rolls" hint="Off: only you see what goes into the dice tower." checked={Boolean(session.options.towerReveal)} onChange={(on) => session.setTableOptions({ towerReveal: on })} setting="tower-reveal" />
+              <SettingRow label="Dice tower size" hint="Make the tabletop dice tower larger or smaller (50%–250%).">
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <input type="range" min={0.5} max={2.5} step={0.1} value={session.options.towerScale ?? 1} onChange={(event) => session.setTableOptions({ towerScale: Number(event.target.value) })} aria-label="Dice tower size" data-setting="tower-size" />
+                  <span style={{ minWidth: 42, textAlign: "right" }}>{Math.round((session.options.towerScale ?? 1) * 100)}%</span>
+                  {(session.options.towerScale ?? 1) !== 1 ? (
+                    <button type="button" className="ghost" onClick={() => session.setTableOptions({ towerScale: 1 })}>
+                      Reset
+                    </button>
+                  ) : null}
+                </div>
+              </SettingRow>
+            </SettingsSection>
+            <DecalPicker key="tower" session={session} kind="tower" />
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+// Reusable System-level panels moved into the dedicated System window.
+export function SystemDataFoldersPanel() {
+  return (
+    <>
+      <SettingsSection title="Content root & refresh" setting="tools">
+        <div className="settings-tools-row">
+          {window.kraken?.pickContentRoot ? <ChangeContentFolderButton /> : null}
+          {window.kraken?.contentRefresh ? <RefreshAllFoldersButton /> : null}
+        </div>
+      </SettingsSection>
+      <StudioFoldersSetting />
+      <DataFoldersSetting />
+    </>
+  );
+}
+
+export function SystemExportImportPanel({ session }: { session: Session }) {
+  return (
+    <SettingsSection title="Export & import table settings" setting="settings-backup">
+      <div className="settings-tools-row">
+        <button
+          type="button"
+          className="settings-button"
+          data-setting="settings-export"
+          title="Save the table's settings (house rules, combat, tokens, chat, look) as a file, to load into another campaign"
+          onClick={() => {
+            const { paused: _paused, ...kept } = session.options as Record<string, unknown>;
+            const file = new Blob([JSON.stringify({ maelstromSettings: 1, options: kept }, null, 2)], { type: "application/json" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(file);
+            link.download = "maelstrom-settings.json";
+            link.click();
+            URL.revokeObjectURL(link.href);
+          }}
+        >
+          Export settings
+        </button>
+        <label className="settings-button" data-setting="settings-import" title="Load a settings file saved by Export settings (it replaces these settings)">
+          Import settings
+          <input
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              void file.text().then((words) => {
+                try {
+                  const loaded = JSON.parse(words) as { maelstromSettings?: number; options?: Record<string, unknown> };
+                  if (loaded.maelstromSettings !== 1 || !loaded.options || typeof loaded.options !== "object") throw new Error("not a settings file");
+                  const { paused: _paused, ...options } = loaded.options;
+                  session.setTableOptions(options as never);
+                } catch {
+                  void tellUser("That is not a Maelstrom settings file.");
+                }
+              });
+            }}
+          />
+        </label>
+      </div>
+    </SettingsSection>
+  );
+}
+
+export function SystemGettingStartedPanel() {
+  return (
+    <SettingsSection title="Getting started" setting="getting-started">
+      <div className="settings-tools-row">
+        <button type="button" className="settings-button" data-setting="getting-started-show" title="The Getting started card again, beside the sidebar: each step to set up a table, ticked as it is done" onClick={() => void agentCommands.run({ kind: "getting-started", action: "open" }).catch(() => undefined)}>
+          Show the checklist again
+        </button>
+        <button type="button" className="settings-button" data-setting="getting-started-tour" title="A short tour of the table: the sidebar, the map, chat and dice, combat, the party and Settings" onClick={() => void agentCommands.run({ kind: "getting-started", action: "tour" }).catch(() => undefined)}>
+          Take the tour
+        </button>
+      </div>
+    </SettingsSection>
+  );
+}
+
+export function SystemLicensesPanel() {
+  return <LicensesSection />;
 }
 
 // The game's options (FG's Options window, game by game: the manifest's house rules, C&C's SiegeCore options;

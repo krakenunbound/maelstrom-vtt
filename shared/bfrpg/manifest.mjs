@@ -135,6 +135,8 @@ export default {
             path: "attacks",
             hook: "attack",
             className: "five-attacks",
+            fields: [{ path: "hands", kind: "grip", number: true, allowDrop: true, label: "{name} grip", title: "1-Handed, 2-Handed, or Drop", options: [{ value: "1", label: "1-Handed" }, { value: "2", label: "2-Handed" }] }],
+            head: { fields: ["Grip"], name: "Weapon", actions: ["Attack", "Damage"] },
             name: { path: "name", bold: true, flat: true },
             details: [{ text: "{range}'", when: { has: "range" } }],
             hideEmpty: true,
@@ -247,6 +249,7 @@ export default {
       "spellcasting.used.#",
       "coins.*.amount",
       "inventorylist.*.(count|carried)",
+      "attacks.*.hands",
     ],
     // The container an item is in (FG's location), set by dragging it onto a backpack on the sheet.
     string: ["inventorylist.*.location"],

@@ -156,6 +156,30 @@ function StepButton({ spec, scope }: { spec: StepSpec; scope?: Scope }) {
   );
 }
 
+// Semantic roll category for color-coding and iconography across all ruleset sheets.
+type RollKind = "init" | "attack" | "full-attack" | "damage" | "save" | "skill" | "cast" | "";
+function rollKindOf(hook: string | undefined, action: unknown): RollKind {
+  const h = (hook ?? "").toLowerCase();
+  const ct = action && typeof action === "object" && "ct" in action ? String((action as { ct: unknown }).ct).toLowerCase() : "";
+  const r = action && typeof action === "object" && "roll" in action ? String((action as { roll: unknown }).roll).toLowerCase() : "";
+  if (h === "init" || h === "roll-init" || h === "spell-init" || ct === "init" || r === "init") return "init";
+  if (h === "full-attack") return "full-attack";
+  if (h === "attack" || ct === "attack") return "attack";
+  if (h === "damage" || ct === "damage-roll") return "damage";
+  if (h === "roll-save" || r === "save") return "save";
+  if (h === "cast" || ct === "cast") return "cast";
+  if (h === "roll-skill" || h === "roll-proficiency" || r === "skill" || r === "proficiency") return "skill";
+  return "";
+}
+function rollIconOf(kind: RollKind): string | null {
+  if (kind === "init") return "bolt";
+  if (kind === "attack" || kind === "full-attack") return "sword";
+  if (kind === "damage") return "damage";
+  if (kind === "save") return "shield";
+  if (kind === "cast") return "wand";
+  return null;
+}
+
 function RollButton({ roll, scope, className: base }: { roll: RollSpec; scope: Scope; className?: string }) {
   // cc-roll: a small die on the corner of every roll button that shows its number (docs/core-ui-design.md 8.1).
   const className = `${roll.className ?? base ?? ""} cc-roll`.trim();
@@ -164,6 +188,8 @@ function RollButton({ roll, scope, className: base }: { roll: RollSpec; scope: S
   // What goes as the roll's key: the row's key, or (send) a skill's name.
   const sent = roll.send ? textOf(roll.send, scope, sheet.modifiers) : key;
   const off = !sheet.editable || (roll.disabled ? holds(roll.disabled, scope, sheet) : false);
+  const kind = rollKindOf(roll.hook, roll.action);
+  const icon = roll.icon === "die" ? "d20" : kind === "save" ? "shield" : null;
   return (
     <button
       type="button"
@@ -171,13 +197,13 @@ function RollButton({ roll, scope, className: base }: { roll: RollSpec; scope: S
       disabled={off}
       title={roll.title ? textOf(roll.title, scope, sheet.modifiers) : undefined}
       aria-label={roll.aria ? textOf(roll.aria, scope, sheet.modifiers) : undefined}
+      data-roll-kind={kind || undefined}
       {...{ [`data-${roll.hook}`]: key }}
       onClick={() => sheet.editable && sheet.act(roll.action, { key: sent })}
     >
-      {roll.icon === "die" ? (
-        // A die beside what it rolls against (2E's check: the score now).
+      {icon ? (
         <>
-          <Icon name="d20" size={16} /> <span className="cc-roll-label">{nodesOf(roll.label, scope, sheet.modifiers)}</span>
+          <Icon name={icon} size={icon === "d20" ? 16 : 12} /> <span className="cc-roll-label">{nodesOf(roll.label, scope, sheet.modifiers)}</span>
         </>
       ) : (
         nodesOf(roll.label, scope, sheet.modifiers)
@@ -644,11 +670,27 @@ function DerivedBox({ box }: { box: BoxSpec }) {
         <span className="cc-inline cc-box-actions">
           {box.actions
             .filter((action) => holds(action.when, scope, sheet))
-            .map((action) => (
-              <button key={action.hook} type="button" className={action.className ?? "cc-roll-die"} data-action={action.hook} disabled={!sheet.editable} title={action.title ? textOf(action.title, scope, sheet.modifiers) : undefined} onClick={(event) => sheet.act(action.action, { shift: event.shiftKey })} {...actionDrag(action.action, sheet.record.id, "", sheet.editable)}>
-                {rollLabel(nodesOf(action.label, scope, sheet.modifiers))}
-              </button>
-            ))}
+            .map((action) => {
+              const kind = rollKindOf(action.hook, action.action);
+              const icon = rollIconOf(kind);
+              const content = rollLabel(nodesOf(action.label, scope, sheet.modifiers));
+              return (
+                <button
+                  key={action.hook}
+                  type="button"
+                  className={action.className ?? "cc-roll-die"}
+                  data-action={action.hook}
+                  data-roll-kind={kind || undefined}
+                  disabled={!sheet.editable}
+                  title={action.title ? textOf(action.title, scope, sheet.modifiers) : undefined}
+                  onClick={(event) => sheet.act(action.action, { shift: event.shiftKey })}
+                  {...actionDrag(action.action, sheet.record.id, "", sheet.editable)}
+                >
+                  {icon ? <Icon name={icon} size={13} /> : null}
+                  <span>{content}</span>
+                </button>
+              );
+            })}
         </span>
       ) : null}
     </div>
@@ -713,14 +755,23 @@ function List({ spec, formats }: { spec: Extract<Part, { part: "list" }>; format
           : {})}
       >
         {spec.head && items.length ? (
-          <li className="cc-list-head" aria-hidden="true">
+          <li className={`cc-list-head${spec.head.actions?.length ? " has-action-heads" : ""}`} aria-hidden="true">
             {spec.select ? <small className="h-select">{spec.head.select ?? ""}</small> : null}
             {(spec.fields ?? []).map((field, index) => (
-              <small key={field.path} className="h-field">
+              <small key={field.path} className={`h-field${field.kind === "grip" ? " h-grip" : ""}`}>
                 {spec.head?.fields?.[index] ?? ""}
               </small>
             ))}
             <small className="h-name">{spec.head.name}</small>
+            {spec.head.actions?.length ? (
+              <span className="h-actions">
+                {spec.head.actions.map((label) => (
+                  <small key={label} className="h-action">
+                    {label}
+                  </small>
+                ))}
+              </span>
+            ) : null}
             {spec.head.end ? <small className="h-end">{spec.head.end}</small> : null}
           </li>
         ) : null}
@@ -792,8 +843,9 @@ function List({ spec, formats }: { spec: Extract<Part, { part: "list" }>; format
                   : {}),
               }
             : {};
+          const droppedWeapon = spec.path === "attacks" && item.hands !== undefined && num(item.hands) === 0;
           return (
-            <li key={key} {...(spec.hook ? { [`data-${spec.hook}`]: key } : {})} {...bag} {...(inside ? { style: { "--depth": Math.max(1, depthOf.get(key)?.depth ?? 1) } as React.CSSProperties, "data-depth": Math.max(1, depthOf.get(key)?.depth ?? 1) } : {})} className={[container ? "is-container" : "", over === key ? "drop-over" : "", inside ? "in-container" : ""].filter(Boolean).join(" ") || undefined} {...(container ? { "data-container": name } : {})}>
+            <li key={key} {...(spec.hook ? { [`data-${spec.hook}`]: key } : {})} {...bag} {...(inside ? { style: { "--depth": Math.max(1, depthOf.get(key)?.depth ?? 1) } as React.CSSProperties, "data-depth": Math.max(1, depthOf.get(key)?.depth ?? 1) } : {})} className={[container ? "is-container" : "", over === key ? "drop-over" : "", inside ? "in-container" : "", droppedWeapon ? "is-dropped" : ""].filter(Boolean).join(" ") || undefined} {...(container ? { "data-container": name } : {})}>
               {spec.select ? <FieldView spec={spec.select} scope={scope} base={`${spec.path}.${key}`} /> : null}
               {(spec.fields ?? [])
                 .filter((field) => holds(field.when, own, sheet))
@@ -806,18 +858,36 @@ function List({ spec, formats }: { spec: Extract<Part, { part: "list" }>; format
                   <FieldView spec={spec.check} scope={scope} base={`${spec.path}.${key}`} /> {words}
                 </label>
               ) : spec.name.flat ? (
-                words
+                <span className="cc-row-name">{words}</span>
               ) : (
-                <span title={title}>{words}</span>
+                <span className="cc-row-name" title={title}>{words}</span>
               )}
+              {droppedWeapon ? <small className="cc-dropped-tag">Dropped</small> : null}
               {smalls("name")}
-              {(spec.rowActions ?? [])
-                .filter((action) => holds(action.when, scope, sheet))
-                .map((action) => (
-                  <button key={action.hook} type="button" className={action.className} data-action={action.hook} disabled={!editable} title={action.title ? textOf(action.title, scope, modifiers) : undefined} onClick={(event) => sheet.act(action.action, { key, shift: event.shiftKey })} {...actionDrag(action.action, sheet.record.id, key, editable)}>
-                    {rollLabel(nodesOf(action.label, scope, modifiers))}
-                  </button>
-                ))}
+              <span className="cc-row-actions">
+                {(spec.rowActions ?? [])
+                  .filter((action) => holds(action.when, scope, sheet))
+                  .map((action) => {
+                    const kind = rollKindOf(action.hook, action.action);
+                    const icon = rollIconOf(kind);
+                    return (
+                      <button
+                        key={action.hook}
+                        type="button"
+                        className={action.className}
+                        data-action={action.hook}
+                        data-roll-kind={kind || undefined}
+                        disabled={!editable || droppedWeapon}
+                        title={droppedWeapon ? "Dropped — click Pick up to use this weapon again" : action.title ? textOf(action.title, scope, modifiers) : undefined}
+                        onClick={(event) => sheet.act(action.action, { key, shift: event.shiftKey })}
+                        {...actionDrag(action.action, sheet.record.id, key, editable && !droppedWeapon)}
+                      >
+                        {icon ? <Icon name={icon} size={13} /> : null}
+                        <span>{rollLabel(nodesOf(action.label, scope, modifiers))}</span>
+                      </button>
+                    );
+                  })}
+              </span>
               {smalls("end")}
               {inside ? (
                 <span className="in-bag" data-in-container={inside} title={`In the ${inside}`}>

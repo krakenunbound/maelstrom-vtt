@@ -14,7 +14,7 @@ import { getUiScale } from "./chatCommands";
 // the edge of the main window, or sent out with its pop-out button, becomes a
 // window of its own that can go on another monitor.
 
-export type WindowKind = "folders" | "campaign" | "assets" | "studio" | "imagelist" | "assistant" | "characters" | "party" | "combat" | "players" | "sheet" | "settings" | "themes" | "decals" | "wallpapers" | "gmicons" | "towers" | "deathmarkers" | "calendar" | "effects" | "clocks" | "motd" | "krits" | "library" | "dice" | "sound" | "books" | "book" | "images" | "picture" | "notes" | "note" | "charselect" | "records" | "record" | "adventure" | "story" | "map" | "cards" | "ships" | "bookrecord" | "oracles" | "delve" | "sessionlog" | "readaloud";
+export type WindowKind = "folders" | "campaign" | "system" | "assets" | "studio" | "imagelist" | "assistant" | "characters" | "party" | "combat" | "players" | "sheet" | "settings" | "themes" | "decals" | "wallpapers" | "gmicons" | "towers" | "deathmarkers" | "calendar" | "effects" | "clocks" | "motd" | "krits" | "library" | "dice" | "sound" | "books" | "book" | "images" | "picture" | "notes" | "note" | "charselect" | "records" | "record" | "adventure" | "story" | "map" | "cards" | "ships" | "bookrecord" | "oracles" | "delve" | "sessionlog" | "readaloud";
 type Placement = { x: number; y: number; w: number; h: number; out?: ScreenPlace | null; pinned?: boolean; onTop?: boolean };
 // minimized: tucked away to the tray (still open: its state kept), brought back from the tray or its sidebar button.
 export type OpenWindow = { key: string; kind: WindowKind; title: string; payload?: string; z: number; popped: boolean; minimized?: boolean } & Placement;
@@ -29,6 +29,7 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   players: { x: 300, y: 120, w: 480, h: 360 },
   folders: { x: 320, y: 110, w: 460, h: 520 },
   campaign: { x: 340, y: 100, w: 460, h: 620 },
+  system: { x: 250, y: 64, w: 700, h: 660 },
   // Compact, comfortable default for the tabbed Settings hub (never near full screen).
   settings: { x: 240, y: 64, w: 720, h: 700 },
   themes: { x: 240, y: 70, w: 620, h: 580 },

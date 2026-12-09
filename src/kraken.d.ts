@@ -142,6 +142,23 @@ export type KrakenApi = {
   tableProbe?: (tables: { address: string; port: number }[]) => Promise<boolean[]>;
   manageCampaign?: (input: { action: "status" | "save" | "rename" | "duplicate" | "export" | "import" | "delete" | "backups" | "backup" | "restore" | "folder"; id?: string; name?: string; backup?: string; label?: string; bytes?: Uint8Array; open?: boolean }) => Promise<unknown>;
   openLogs?: () => Promise<unknown>;
+  systemMetrics?: () => Promise<{
+    ts: number;
+    cpuPercent: number;
+    cpuCores: number;
+    cpuModel: string;
+    appCpuPercent: number;
+    memUsedMB: number;
+    memTotalMB: number;
+    appMemMB: number;
+    gpuName: string;
+    gpuPercent: number | null;
+    vramUsedMB: number | null;
+    vramTotalMB: number | null;
+    gpuTempC: number | null;
+    platform: string;
+    versions: { app: string; electron: string; chrome: string; node: string };
+  }>;
   stopHost: () => Promise<void>;
   setSceneImage: (bytes: ArrayBuffer, mime: string) => Promise<void>;
   preloadSceneImage: (bytes: ArrayBuffer, mime: string) => Promise<number>;

@@ -376,10 +376,12 @@ export function armorClass(data) {
 }
 
 // A weapon's attack for a character: its bonuses (iteratives), damage, critical.
-export function weaponAttack(data, item) {
+export function weaponAttack(data, item, hands = null) {
   const damage = parseDamage(item.damage);
   if (!damage) return null;
   const kind = weaponKind(item);
+  const defaultHands = kind.twoHanded ? 2 : 1;
+  const grip = hands === null || hands === undefined ? defaultHands : num(hands, defaultHands);
   const str = num(data.abilities?.strength?.bonus, 0);
   const dex = num(data.abilities?.dexterity?.bonus, 0);
   const size = sizeOf(data.size).ac;
@@ -391,13 +393,15 @@ export function weaponAttack(data, item) {
   const nonProf = proficient ? 0 : -4;
   const first = num(data.bab, 0) + ability + size + focus + enhancement + nonProf;
   const bonuses = iteratives(num(data.bab, 0)).map((bab) => bab - num(data.bab, 0) + first);
-  // Strength to damage: a bonus x1.5 two-handed (a penalty as it is); a bow its penalty only (a composite
+  // Strength to damage: a bonus x1.5 two-handed, x0.5 off-hand (a penalty as it is); a bow its penalty only (a composite
   // bow its bonus too, to its rating); a crossbow none; a sling and thrown weapons all of it.
   const name = String(item.name ?? "");
-  const strDamage = kind.ranged && !kind.thrown && !/sling/i.test(name) ? (/crossbow/i.test(name) ? 0 : /composite/i.test(name) ? Math.min(str, num(item.strength, 0) || str) : Math.min(0, str)) : kind.twoHanded && str > 0 ? Math.floor(str * 1.5) : str;
+  const meleeStr = grip === 2 && str > 0 && !kind.light ? Math.floor(str * 1.5) : grip === 3 && str > 0 ? Math.floor(str * 0.5) : str;
+  const strDamage = kind.ranged && !kind.thrown && !/sling/i.test(name) ? (/crossbow/i.test(name) ? 0 : /composite/i.test(name) ? Math.min(str, num(item.strength, 0) || str) : Math.min(0, str)) : meleeStr;
   const plus = damage.bonus + strDamage + enhancement + (hasFeat(data, `Weapon Specialization (${item.name}`) ? 2 : 0);
   return {
-    name: String(item.name ?? "Weapon"),
+    name: `${String(item.name ?? "Weapon")}${grip === 3 ? " (off hand)" : ""}`,
+    hands: grip,
     bonuses,
     damage: `${damage.count}d${damage.die}${plus ? signed(plus) : ""}`,
     crit: parseCritical(item.critical),
@@ -492,10 +496,11 @@ export function derive(input) {
       return [key, { name, ability: stat, ranks, misc, classskill: classSkills.has(key), trained: Boolean(trained), acp, total: usable ? Math.floor(ranks) + ability + misc + acp : null }];
     }),
   );
+  const handsWas = Object.fromEntries(rows(data.attacks).map(([key, attack]) => [key, attack?.hands]));
   data.attacks = {};
   for (const [key, item] of rows(data.inventorylist)) {
     if (!isWeapon(item) || num(item.carried, 1) === 0) continue;
-    const attack = weaponAttack(data, item);
+    const attack = weaponAttack(data, item, handsWas[key]);
     if (attack) data.attacks[key] = { ...attack, item: key };
   }
   if (Object.keys(data.attacks).length === 0) {

@@ -3,6 +3,7 @@ import type { Session, SoundItem, SoundLibrary, SoundTrigger } from "../session/
 import { Icon } from "../ui/icons";
 import { SettingsSection, Toggle } from "../ui/SettingsParts";
 import { KINDS, sound, type SoundKind } from "./soundEngine";
+import { diceStore } from "../dice/diceStore";
 import { mediaPlayerStore } from "./MediaPlayer";
 import { GM } from "../ui/gmTitle";
 import { PackMaker } from "./PackMaker";
@@ -20,11 +21,12 @@ const TABS: { id: Tab; name: string; gm: boolean }[] = [
   { id: "triggers", name: "Chat triggers", gm: true },
   { id: "packs", name: "Packs", gm: true },
   { id: "pack", name: "Make a pack", gm: true },
-  { id: "volume", name: "Volume", gm: false },
+  { id: "volume", name: "Volume & Options", gm: false },
 ];
 
 export function VolumePanel() {
   const volumes = useSyncExternalStore(sound.subscribe, sound.volumes);
+  const alerts = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
   const row = (key: "master" | SoundKind, name: string) => (
     <label key={key} className="sound-volume">
       <span>{name}</span>
@@ -38,6 +40,10 @@ export function VolumePanel() {
         {row("master", "Everything")}
         {KINDS.map((kind) => row(kind.id, kind.name))}
         <Toggle label="Mute this screen" hint="No sound here at all; the table still hears theirs." checked={volumes.muted} onChange={(muted) => sound.setVolumes({ muted })} />
+      </SettingsSection>
+      <SettingsSection title="Alert chimes" note="Personal notification sounds on this screen.">
+        <Toggle label="Chime on your turn" hint="A soft chime when your turn comes round in combat." setting="turn-sound" checked={alerts.turnSound !== false} onChange={(on) => diceStore.update({ turnSound: on })} />
+        <Toggle label="Chime on a whisper" hint="A soft chime when someone whispers to you." setting="whisper-sound" checked={alerts.whisperSound !== false} onChange={(on) => diceStore.update({ whisperSound: on })} />
       </SettingsSection>
     </div>
   );

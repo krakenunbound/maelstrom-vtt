@@ -246,7 +246,7 @@ export default {
   // scripts/check-manifests.mjs; the host keeps its own. Items and languages are added by name and dropped (null).
   edit: {
     text: ["playername", "gender", "age", "height", "weight", "size", "alignment", "deity", "origin", "appearance", "notes", "specialdefenses", "specialmovement", "senses", "speed", "inventorylist.*.location"],
-    number: ["attributes.(strength|dexterity|constitution|intelligence|wisdom|charisma).(score|prime)", "hp.(wounds|temp|nonlethal)", "exp", "initiative.misc", "attack.(melee|ranged|grapple|pummel|overbear|touch).misc", "ac.(misc|natural|deflection|size)", "sr.(item|misc)", "coins.*.amount", "inventorylist.*.(count|carried)"],
+    number: ["attributes.(strength|dexterity|constitution|intelligence|wisdom|charisma).(score|prime)", "hp.(wounds|temp|nonlethal)", "exp", "initiative.misc", "attack.(melee|ranged|grapple|pummel|overbear|touch).misc", "ac.(misc|natural|deflection|size)", "sr.(item|misc)", "coins.*.amount", "inventorylist.*.(count|carried|hands)"],
     remove: ["inventorylist", "languagelist"],
   },
 };
