@@ -1290,7 +1290,7 @@ function MapViewInner({
                         <PinMedallion kind={kind} r={r} shared={gm && Boolean(label.public)} />
                       </g>
                       {label.text ? (
-                        <text x={label.x + r * 1.3} y={label.y - r * 1.55} textAnchor="start" dominantBaseline="central" fontFamily={`"${label.font}", Cinzel, sans-serif`} fontSize={words} fill={label.color} stroke={label.outline.width > 0 ? label.outline.color : "none"} strokeWidth={label.outline.width * words * 0.04} paintOrder="stroke" strokeLinejoin="round">
+                        <text x={label.x + r * 1.3} y={label.y - r * 1.55} textAnchor="start" dominantBaseline="central" fontFamily={`"${label.font}", Cinzel, sans-serif`} fontSize={words} fill={label.color} stroke={label.outline.width > 0 ? label.outline.color : "rgba(12, 10, 8, 0.92)"} strokeWidth={(label.outline.width > 0 ? label.outline.width : 4) * words * 0.04} paintOrder="stroke" strokeLinejoin="round">
                           {label.text}
                         </text>
                       ) : null}
