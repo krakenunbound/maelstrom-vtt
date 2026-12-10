@@ -529,25 +529,23 @@ function holidayStartDay(calendar, year, holiday) {
   if (!Number.isFinite(startInMonth) || startInMonth < 1 || startInMonth > months[monthIndex].days) return null;
   return dayNumber(calendar, year, dayOfYear(calendar, year, monthIndex, startInMonth));
 }
+export function holidayCoversDay(calendar, year, dayOfYearIndex, holiday) {
+  const today = dayNumber(calendar, year, dayOfYearIndex);
+  const dur = Math.max(1, Number(holiday.days) || 1);
+  const startThis = holidayStartDay(calendar, year, holiday);
+  if (startThis !== null && today >= startThis && today < startThis + dur) return true;
+  if (dur > 1 && dayOfYearIndex < dur) {
+    const startPrev = holidayStartDay(calendar, year - 1, holiday);
+    if (startPrev !== null && today >= startPrev && today < startPrev + dur) return true;
+  }
+  return false;
+}
 /** @param {{ name: string; month: number; monthName?: string; day: number; days?: number }[]} list */
 export function holidaysOn(calendar, year, dayOfYearIndex, list = calendar.holidays ?? []) {
   if (!list.length) return [];
-  const today = dayNumber(calendar, year, dayOfYearIndex);
   const out = [];
   for (const holiday of list) {
-    const dur = Math.max(1, Number(holiday.days) || 1);
-    const startThis = holidayStartDay(calendar, year, holiday);
-    if (startThis !== null && today >= startThis && today < startThis + dur) {
-      out.push(String(holiday.name));
-      continue;
-    }
-    // Check previous year for multi-day holidays that cross a year boundary (e.g. Dec 31 -> Jan 2).
-    if (dur > 1 && dayOfYearIndex < dur) {
-      const startPrev = holidayStartDay(calendar, year - 1, holiday);
-      if (startPrev !== null && today >= startPrev && today < startPrev + dur) {
-        out.push(String(holiday.name));
-      }
-    }
+    if (holidayCoversDay(calendar, year, dayOfYearIndex, holiday)) out.push(String(holiday.name));
   }
   return out;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DecalItem, Session } from "../session/useSession";
 import { WEATHER_TYPES, type WeatherType } from "../table/weatherTypes";
 import { Icon } from "../ui/icons";
@@ -27,16 +27,18 @@ export function TheaterWindow({
   const [customCastName, setCustomCastName] = useState("");
   const [customCastTitle, setCustomCastTitle] = useState("");
 
+  const { decalList, soundList, contentAt, role } = session;
   useEffect(() => {
+    if (role !== "dm") return;
     let live = true;
-    session.decalList("wallpaper").then((list) => { if (live) setWallpapers(list); }).catch(() => undefined);
-    session.soundList().then((lib) => {
+    decalList("wallpaper").then((list) => { if (live) setWallpapers(list); }).catch(() => undefined);
+    soundList().then((lib) => {
       if (!live) return;
       setMusicList(lib.sounds.filter((s) => s.kind === "music").map((s) => ({ id: s.id, name: s.name, group: s.group })));
       setAmbienceList(lib.sounds.filter((s) => s.kind === "ambience").map((s) => ({ id: s.id, name: s.name })));
     }).catch(() => undefined);
     return () => { live = false; };
-  }, [session]);
+  }, [decalList, soundList, contentAt, role]);
 
   useEffect(() => {
     if (selectedId && theater.acts.some((a) => a.id === selectedId)) return;
@@ -44,6 +46,73 @@ export function TheaterWindow({
   }, [selectedId, theater.acts, theater.activeActId]);
 
   const act = useMemo(() => theater.acts.find((a) => a.id === selectedId) ?? null, [theater.acts, selectedId]);
+
+  // Focused local text drafts for Act Title, Subtitle, and Read-Aloud so host trimming
+  // between keystrokes never deletes spaces or breaks IME composition.
+  const [nameDraft, setNameDraft] = useState("");
+  const [subtitleDraft, setSubtitleDraft] = useState("");
+  const [readAloudDraft, setReadAloudDraft] = useState("");
+  const focusedFieldRef = useRef<"name" | "subtitle" | "readAloud" | null>(null);
+  const draftStateRef = useRef<{ actId: string; name: string; subtitle: string; readAloud: string; dirty: Set<string>; hostName: string; hostSubtitle: string; hostReadAloud: string }>({
+    actId: "",
+    name: "",
+    subtitle: "",
+    readAloud: "",
+    dirty: new Set(),
+    hostName: "",
+    hostSubtitle: "",
+    hostReadAloud: "",
+  });
+  const theaterCmdRef = useRef(session.theaterCommand);
+  theaterCmdRef.current = session.theaterCommand;
+
+  const flushDrafts = (targetActId?: string) => {
+    const cur = draftStateRef.current;
+    const id = targetActId ?? cur.actId;
+    if (!id || cur.dirty.size === 0) return;
+    const patch: Partial<TheaterAct> = {};
+    if (cur.dirty.has("name") && cur.name.trim() !== cur.hostName) patch.name = cur.name;
+    if (cur.dirty.has("subtitle") && cur.subtitle.trim() !== cur.hostSubtitle) patch.subtitle = cur.subtitle;
+    if (cur.dirty.has("readAloud") && cur.readAloud.trim() !== cur.hostReadAloud) patch.readAloud = cur.readAloud;
+    cur.dirty.clear();
+    if (Object.keys(patch).length > 0) theaterCmdRef.current({ action: "update", id, patch });
+  };
+
+  useEffect(() => {
+    const prevId = draftStateRef.current.actId;
+    if (prevId && prevId !== (act?.id ?? "")) flushDrafts(prevId);
+    const nextId = act?.id ?? "";
+    const cur = draftStateRef.current;
+    const switched = prevId !== nextId;
+    cur.actId = nextId;
+    cur.hostName = act?.name ?? "";
+    cur.hostSubtitle = act?.subtitle ?? "";
+    cur.hostReadAloud = act?.readAloud ?? "";
+    if (switched) {
+      cur.dirty.clear();
+      cur.name = cur.hostName;
+      cur.subtitle = cur.hostSubtitle;
+      cur.readAloud = cur.hostReadAloud;
+      setNameDraft(cur.hostName);
+      setSubtitleDraft(cur.hostSubtitle);
+      setReadAloudDraft(cur.hostReadAloud);
+    } else {
+      if (focusedFieldRef.current !== "name" && !cur.dirty.has("name")) {
+        cur.name = cur.hostName;
+        setNameDraft(cur.hostName);
+      }
+      if (focusedFieldRef.current !== "subtitle" && !cur.dirty.has("subtitle")) {
+        cur.subtitle = cur.hostSubtitle;
+        setSubtitleDraft(cur.hostSubtitle);
+      }
+      if (focusedFieldRef.current !== "readAloud" && !cur.dirty.has("readAloud")) {
+        cur.readAloud = cur.hostReadAloud;
+        setReadAloudDraft(cur.hostReadAloud);
+      }
+    }
+  }, [act?.id, act?.name, act?.subtitle, act?.readAloud]);
+
+  useEffect(() => () => flushDrafts(), []);
 
   const imageRecords = useMemo(
     () => Object.values(session.records).filter((r) => r.type === "image").sort((a, b) => a.name.localeCompare(b.name)),
@@ -281,11 +350,53 @@ export function TheaterWindow({
               <div className="theater-grid-2">
                 <label className="theater-field">
                   <span>Act Title</span>
-                  <input value={act.name} data-field="act-name" onChange={(e) => patchAct({ name: e.target.value })} />
+                  <input
+                    value={nameDraft}
+                    data-field="act-name"
+                    onFocus={() => { focusedFieldRef.current = "name"; }}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNameDraft(val);
+                      draftStateRef.current.name = val;
+                      draftStateRef.current.dirty.add("name");
+                    }}
+                    onBlur={() => {
+                      if (focusedFieldRef.current === "name") focusedFieldRef.current = null;
+                      flushDrafts();
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        flushDrafts();
+                        e.currentTarget.blur();
+                      }
+                    }}
+                  />
                 </label>
                 <label className="theater-field">
                   <span>Location / Subtitle</span>
-                  <input value={act.subtitle} placeholder="e.g. Yggsburgh — The Outs Inn · Rainy Dusk" onChange={(e) => patchAct({ subtitle: e.target.value })} />
+                  <input
+                    value={subtitleDraft}
+                    placeholder="e.g. Yggsburgh — The Outs Inn · Rainy Dusk"
+                    onFocus={() => { focusedFieldRef.current = "subtitle"; }}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSubtitleDraft(val);
+                      draftStateRef.current.subtitle = val;
+                      draftStateRef.current.dirty.add("subtitle");
+                    }}
+                    onBlur={() => {
+                      if (focusedFieldRef.current === "subtitle") focusedFieldRef.current = null;
+                      flushDrafts();
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        flushDrafts();
+                        e.currentTarget.blur();
+                      }
+                    }}
+                  />
                 </label>
               </div>
               <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
@@ -294,11 +405,26 @@ export function TheaterWindow({
               </label>
               <label className="theater-field">
                 <span>Read-Aloud Text (optional)</span>
-                <textarea rows={2} value={act.readAloud} placeholder="Boxed narration text to send to the table..." onChange={(e) => patchAct({ readAloud: e.target.value })} />
+                <textarea
+                  rows={2}
+                  value={readAloudDraft}
+                  placeholder="Boxed narration text to send to the table..."
+                  onFocus={() => { focusedFieldRef.current = "readAloud"; }}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setReadAloudDraft(val);
+                    draftStateRef.current.readAloud = val;
+                    draftStateRef.current.dirty.add("readAloud");
+                  }}
+                  onBlur={() => {
+                    if (focusedFieldRef.current === "readAloud") focusedFieldRef.current = null;
+                    flushDrafts();
+                  }}
+                />
               </label>
-              {act.readAloud.trim() ? (
+              {readAloudDraft.trim() ? (
                 <div>
-                  <button type="button" className="ghost" data-action="theater-read-aloud" onClick={() => session.sendReadAloud(act.readAloud, act.name)}>
+                  <button type="button" className="ghost" data-action="theater-read-aloud" onClick={() => { flushDrafts(); session.sendReadAloud(readAloudDraft, nameDraft || act.name); }}>
                     Send Read-Aloud to Table
                   </button>
                 </div>

@@ -419,8 +419,8 @@ function flushCampaign() {
   const state = { ...base, ...persisted, view: hosted.state.view ?? base.view ?? null, savedAt: Date.now() };
   hosted.pending = state;
   try {
-    campaigns.writeState(campaignFile(), hosted.id, state, { records: hosted.recordsDirty });
-    hosted.state = state;
+    const meta = campaigns.writeState(campaignFile(), hosted.id, state, { records: hosted.recordsDirty });
+    hosted.state = meta ? { ...state, ...meta } : state;
     hosted.pending = null;
     hosted.dirty = false;
     hosted.recordsDirty = false;
@@ -1507,11 +1507,11 @@ const calls = {
     fs.mkdirSync(folder, { recursive: true });
     return folder;
   },
-  "set-scene-image": (bytes, mime) => {
+  "set-scene-image": (bytes, mime, stage = false) => {
     if (!table) throw new Error("Not hosting.");
     const buffer = bytesOf(bytes);
     if (buffer.length > 80 * 1024 * 1024) throw new Error("Map image is too large.");
-    table.setImage(buffer, typeof mime === "string" ? mime : "");
+    return table.setImage(buffer, typeof mime === "string" ? mime : "", { stage: stage === true });
   },
   // Preload for players: the next map's picture to every player's browser now (tableServer preloadImage).
   "preload-scene-image": (bytes, mime) => {

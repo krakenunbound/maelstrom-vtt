@@ -13,6 +13,7 @@ import http from "node:http";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -125,7 +126,7 @@ process.env.KRAKEN_E2E = "1";
 const dir = mkdtempSync(path.join(tmpdir(), "kraken-qr-"));
 const links = ["http://203.0.113.7:47300/#pw=dragon%20fire", "http://192.168.1.44:47433/", `http://203.0.113.7:47300/#pw=${"long-password-".repeat(5)}`];
 const dump = path.join(dir, "dump.ts");
-writeFileSync(dump, `import { qrModules } from ${JSON.stringify(path.resolve("src/ui/qr.ts"))};\nconsole.log(JSON.stringify(${JSON.stringify(links)}.map((text) => ({ text, rows: qrModules(text)!.map((row) => row.map((dark) => (dark ? "1" : "0")).join("")) }))));\n`);
+writeFileSync(dump, `import { qrModules } from ${JSON.stringify(pathToFileURL(path.resolve("src/ui/qr.ts")).href)};\nconsole.log(JSON.stringify(${JSON.stringify(links)}.map((text) => ({ text, rows: qrModules(text)!.map((row) => row.map((dark) => (dark ? "1" : "0")).join("")) }))));\n`);
 const dumped = spawnSync(process.execPath, [path.resolve("node_modules/tsx/dist/cli.mjs"), dump], { encoding: "utf8" });
 assert(dumped.status === 0, `the QR encoder runs: ${dumped.stderr}`);
 const decoder = path.join(dir, "decode.py");

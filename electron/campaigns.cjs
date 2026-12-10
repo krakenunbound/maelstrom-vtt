@@ -33,38 +33,47 @@ function asCampaign(value) {
   };
 }
 
-// A saved file, read safely: missing is nothing (null); damaged (a crash or a
-// power cut mid-write) falls back to the copy kept before the last save; if
-// that is damaged too, it is an error, never an empty campaign that the next
-// save would write over the real one.
-function readJson(target) {
+const isPlainObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const isCampaignsDoc = (value) => isPlainObject(value) && Array.isArray(value.campaigns);
+const isStateDoc = (value) => isPlainObject(value) && (!("records" in value) || Array.isArray(value.records));
+const isRecordsDoc = (value) => Array.isArray(value);
+const hashText = (text) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
+
+// A saved file, read safely: missing is nothing (null); damaged or wrong-shaped
+// (a crash, power cut, or malformed JSON) falls back to the copy kept before the
+// last save; if all existing copies are damaged, it is an error, never an empty
+// campaign that the next save would write over the real one.
+function readJson(target, valid = () => true) {
   const backup = `${target}.bak`;
+  let sawAny = false;
   for (const candidate of [target, backup]) {
     let text;
     try {
       text = fs.readFileSync(candidate, "utf8");
+      sawAny = true;
     } catch (error) {
       if (error && error.code === "ENOENT") continue;
       throw new Error(`Kraken could not read ${path.basename(candidate)} (${error?.code ?? error}); close whatever has it open and try again.`);
     }
     try {
-      return JSON.parse(text);
+      const parsed = JSON.parse(text);
+      if (valid(parsed)) return parsed;
     } catch {
-      /* damaged: the copy from before the last save */
+      /* damaged: fall back to the copy from before the last save */
     }
   }
-  if (fs.existsSync(target) || fs.existsSync(backup)) throw new Error(`${target} is damaged and has no good copy; nothing was changed.`);
+  if (sawAny || fs.existsSync(target) || fs.existsSync(backup)) throw new Error(`${target} is damaged and has no good copy; nothing was changed.`);
   return null;
 }
 
 function read(file) {
-  const parsed = readJson(file);
+  const parsed = readJson(file, isCampaignsDoc);
   const rows = Array.isArray(parsed?.campaigns) ? parsed.campaigns : [];
   return rows.map(asCampaign).filter(Boolean);
 }
 
 function write(file, campaigns) {
-  writeAtomic(file, JSON.stringify({ campaigns }));
+  writeAtomic(file, JSON.stringify({ campaigns }), { valid: isCampaignsDoc });
 }
 
 // A campaign's own maps live in a folder named after it (Documents/Maelstrom VTT/Campaigns/<name>): two campaigns
@@ -140,9 +149,19 @@ function exists(file, id) {
   return read(file).some((campaign) => campaign.id === String(id ?? ""));
 }
 
+function fileIsValidJson(target, valid) {
+  if (!valid) return true;
+  try {
+    return Boolean(valid(JSON.parse(fs.readFileSync(target, "utf8"))));
+  } catch {
+    return false;
+  }
+}
+
 // Written whole to a temporary file and flushed to the disk, then swapped in;
-// the last good file stays beside it as <name>.bak until the next save.
-function writeAtomic(target, data, { backup = true } = {}) {
+// the last good file stays beside it as <name>.bak until the next save (never
+// rotating a malformed target over a valid .bak).
+function writeAtomic(target, data, { backup = true, valid = null } = {}) {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   const temp = `${target}.tmp`;
   const handle = fs.openSync(temp, "w");
@@ -152,27 +171,122 @@ function writeAtomic(target, data, { backup = true } = {}) {
   } finally {
     fs.closeSync(handle);
   }
-  if (backup && fs.existsSync(target)) fs.renameSync(target, `${target}.bak`);
+  if (backup && fs.existsSync(target)) {
+    const bak = `${target}.bak`;
+    const shouldRotate = !valid || fileIsValidJson(target, valid) || !fs.existsSync(bak) || !fileIsValidJson(bak, valid);
+    if (shouldRotate) fs.renameSync(target, bak);
+  }
   fs.renameSync(temp, target);
 }
 
+function readCandidate(filePath, valid) {
+  let text;
+  try {
+    text = fs.readFileSync(filePath, "utf8");
+  } catch (error) {
+    if (error && error.code === "ENOENT") return { exists: false, ok: false };
+    throw new Error(`Kraken could not read ${path.basename(filePath)} (${error?.code ?? error}); close whatever has it open and try again.`);
+  }
+  try {
+    const parsed = JSON.parse(text);
+    if (valid(parsed)) return { exists: true, ok: true, value: parsed, hash: hashText(text) };
+  } catch {
+    /* malformed */
+  }
+  return { exists: true, ok: false };
+}
+
 // Records live in records.json, apart from state.json, so that imported books
-// are only rewritten when records change, not on every chat line.
+// are only rewritten when records change, not on every chat line. Paired
+// generations stage new records first and commit via state.json's atomic rename
+// so an interrupted save never mixes one generation's state with another's records.
 function readState(file, id) {
   const dir = folder(file, id);
   // A new campaign has no state yet; older saves kept records inside state.json.
-  const parsed = readJson(path.join(dir, "state.json"));
-  const state = parsed && typeof parsed === "object" ? parsed : {};
-  const records = readJson(path.join(dir, "records.json"));
-  if (Array.isArray(records)) state.records = records;
+  const parsed = readJson(path.join(dir, "state.json"), isStateDoc);
+  const state = parsed ? { ...parsed } : {};
+  const stagedName = typeof state._recordsFile === "string" && /^records\.g\d+\.json$/.test(state._recordsFile) ? state._recordsFile : "";
+  const wantHash = typeof state._recordsHash === "string" ? state._recordsHash : "";
+  const candidates = [];
+  if (stagedName) candidates.push(path.join(dir, stagedName));
+  candidates.push(path.join(dir, "records.json"), path.join(dir, "records.json.bak"));
+
+  const seen = [];
+  let sawPrimaryOrBak = false;
+  for (const candidate of candidates) {
+    const res = readCandidate(candidate, isRecordsDoc);
+    if (res.exists && (candidate.endsWith("records.json") || candidate.endsWith("records.json.bak"))) sawPrimaryOrBak = true;
+    if (res.ok) seen.push({ candidate, ...res });
+  }
+  if (seen.length) {
+    const matched = wantHash ? seen.find((item) => item.hash === wantHash) : null;
+    state.records = (matched ?? seen[0]).value;
+  } else if (sawPrimaryOrBak || (stagedName && fs.existsSync(path.join(dir, stagedName)))) {
+    throw new Error(`${path.join(dir, "records.json")} is damaged and has no good copy; nothing was changed.`);
+  }
   return state;
+}
+
+function cleanStagedRecords(dir, keep = "") {
+  try {
+    for (const entry of fs.readdirSync(dir)) {
+      if (entry !== keep && /^records\.g\d+\.json(\.tmp)?$/.test(entry)) fs.rmSync(path.join(dir, entry), { force: true });
+    }
+  } catch {
+    /* ignore cleanup errors */
+  }
 }
 
 function writeState(file, id, state, { records = true } = {}) {
   const dir = folder(file, id);
-  const { records: rows, ...rest } = state;
-  if (records && Array.isArray(rows)) writeAtomic(path.join(dir, "records.json"), JSON.stringify(rows));
-  writeAtomic(path.join(dir, "state.json"), JSON.stringify(rest));
+  fs.mkdirSync(dir, { recursive: true });
+  const { records: rows, _recordsFile: _oldStaged, ...rest } = state;
+  const statePath = path.join(dir, "state.json");
+  const recordsPath = path.join(dir, "records.json");
+  const writingRecords = Boolean(records && Array.isArray(rows));
+  let prevGen = Number.isInteger(rest._gen) ? rest._gen : 0;
+  let recordsHash = typeof rest._recordsHash === "string" ? rest._recordsHash : "";
+  if (!prevGen || (!writingRecords && !recordsHash)) {
+    const existing = readCandidate(statePath, isStateDoc);
+    if (existing.ok) {
+      if (!prevGen && Number.isInteger(existing.value._gen)) prevGen = existing.value._gen;
+      if (!writingRecords && !recordsHash && typeof existing.value._recordsHash === "string") recordsHash = existing.value._recordsHash;
+    }
+  }
+  const gen = prevGen + 1;
+
+  let stagedName = "";
+  if (writingRecords) {
+    const recordsJson = JSON.stringify(rows);
+    recordsHash = hashText(recordsJson);
+    stagedName = `records.g${gen}.json`;
+    // 1. Stage new records into a generation-scoped file without touching records.json yet.
+    writeAtomic(path.join(dir, stagedName), recordsJson, { backup: false });
+  }
+
+  // 2. Atomically publish state.json pointing at the committed records hash (and staged file if written).
+  //    If interrupted before this rename, state.json and records.json both remain at the previous generation.
+  //    If interrupted after this rename, readState resolves records.g<gen>.json matching _recordsHash.
+  const nextState = {
+    ...rest,
+    _gen: gen,
+    ...(recordsHash ? { _recordsHash: recordsHash } : {}),
+    ...(stagedName ? { _recordsFile: stagedName } : {}),
+  };
+  writeAtomic(statePath, JSON.stringify(nextState), { backup: true, valid: isStateDoc });
+
+  // 3. Promote staged records.g<gen>.json into records.json (rotating only a valid prior records.json to .bak).
+  if (stagedName) {
+    const stagedPath = path.join(dir, stagedName);
+    const bakPath = `${recordsPath}.bak`;
+    if (fs.existsSync(recordsPath)) {
+      const shouldRotate = fileIsValidJson(recordsPath, isRecordsDoc) || !fs.existsSync(bakPath) || !fileIsValidJson(bakPath, isRecordsDoc);
+      if (shouldRotate) fs.renameSync(recordsPath, bakPath);
+    }
+    fs.renameSync(stagedPath, recordsPath);
+    cleanStagedRecords(dir);
+  }
+  return { _gen: gen, ...(recordsHash ? { _recordsHash: recordsHash } : {}) };
 }
 
 function readBundle(file, id) {
@@ -226,7 +340,7 @@ function copyFolder(from, to, skip = () => false) {
     else if (entry.isFile()) fs.copyFileSync(source, target);
   }
 }
-const scratch = (name) => name === "backups" || name === "hosting.lock" || /\.(tmp|bak)$/.test(name);
+const scratch = (name) => name === "backups" || name === "hosting.lock" || /\.(tmp|bak)$/.test(name) || /^records\.g\d+\.json$/.test(name);
 
 // A copy under a new name: its table, records, adventure and Map Studio pictures.
 function duplicate(file, input) {
@@ -433,6 +547,7 @@ function restore(file, input) {
   backup(file, { id: found.id, reason: "before-restore", keep: chosen.id, also: input?.also });
   const dir = path.join(backupsFolder(file, found.id), chosen.id);
   const target = folder(file, found.id);
+  cleanStagedRecords(target);
   for (const name of BACKUP_FILES) {
     const from = path.join(dir, name);
     const to = path.join(target, name);

@@ -916,11 +916,26 @@ export function hasTwilightVision(senses) {
   return /twilight vision|low-light vision/i.test(String(senses ?? ""));
 }
 
-// Whether a light's bright light reaches point (inside its bright radius and line of sight).
+// Shared beam predicate: inside radius, directional beam cone (if angle < 360), and line-of-sight polygon.
+function inLightBeam(x, y, light, radius) {
+  if (!(radius > 0)) return false;
+  const dx = x - light.x;
+  const dy = y - light.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist > radius) return false;
+  if (dist > 1e-6 && light.angle != null && light.angle < 360) {
+    const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const rot = Number(light.rotation) || 0;
+    const diff = Math.abs((((deg - rot) % 360) + 540) % 360 - 180);
+    if (diff > light.angle / 2) return false;
+  }
+  return !light.polygon || pointInPolygon(x, y, light.polygon);
+}
+
+// Whether a light's bright light reaches point (inside its bright radius, beam cone, and line of sight).
 export function brightlyLit(x, y, lights) {
   for (const light of lights) {
-    if (light.brightPx <= 0 || Math.hypot(x - light.x, y - light.y) > light.brightPx) continue;
-    if (!light.polygon || pointInPolygon(x, y, light.polygon)) return true;
+    if (inLightBeam(x, y, light, light.brightPx)) return true;
   }
   return false;
 }
@@ -928,17 +943,7 @@ export function brightlyLit(x, y, lights) {
 // Whether any light reaches point: inside its dim radius, directional beam cone (if any), and its own line of sight.
 export function lit(x, y, lights) {
   for (const light of lights) {
-    const dx = x - light.x;
-    const dy = y - light.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist > light.dimPx) continue;
-    if (dist > 1e-6 && light.angle != null && light.angle < 360) {
-      const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
-      const rot = Number(light.rotation) || 0;
-      const diff = Math.abs((((deg - rot) % 360) + 540) % 360 - 180);
-      if (diff > light.angle / 2) continue;
-    }
-    if (!light.polygon || pointInPolygon(x, y, light.polygon)) return true;
+    if (inLightBeam(x, y, light, light.dimPx)) return true;
   }
   return false;
 }

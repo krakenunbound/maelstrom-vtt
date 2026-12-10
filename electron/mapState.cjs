@@ -3438,21 +3438,27 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (seat.role !== "dm") throw new Error("Only the GM can put text on the map.");
       if (!scene) throw new Error("No scene is open.");
       if (labelsHere().length >= 2000) throw new Error("This scene has too much text.");
+      // Validate lock and label shape BEFORE creating a group or consuming a number
+      // so a refused placement leaves nextNumber untouched (issued numbers are still never reused).
+      const targetGroupName = input.numbering ? (text(input.group, "").slice(0, 40) || "Numbers") : text(input.group, "").slice(0, 40);
+      const existingGroup = targetGroupName ? groupsHere().find((group) => group.name === targetGroupName) ?? null : null;
+      if (existingGroup?.locked) throw new Error(`The group ${existingGroup.name} is locked.`);
       let words = input.text;
       let number = null;
-      // The numbering tool: the group's next number (never reused unless renumbered, as FG).
       if (input.numbering) {
-        const group = groupOf(text(input.group, "") || "Numbers");
-        input = { ...input, group: group.name };
-        number = group.nextNumber;
-        group.nextNumber += 1;
-        words = `${group.prefix}${number}`;
+        const preview = existingGroup ?? cleanGroup({ name: targetGroupName });
+        input = { ...input, group: preview.name };
+        number = preview.nextNumber;
+        words = `${preview.prefix}${number}`;
       }
       const label = cleanLabel({ ...input, text: words, number, id: undefined });
       if (!label) throw new Error("Text needs words and a place.");
-      if (label.group) groupOf(label.group);
       if (label.group && groupsHere().find((group) => group.name === label.group)?.locked) throw new Error(`The group ${label.group} is locked.`);
       remember("add text");
+      if (label.group) {
+        const group = groupOf(label.group);
+        if (input.numbering) group.nextNumber = number + 1;
+      }
       labelsHere().push(label);
       changed({ keepVision: true });
       return label;

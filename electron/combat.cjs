@@ -4150,7 +4150,8 @@ function createCombat({ saved, table, onChange = () => undefined }) {
       }
       if (nextIndex >= 0) {
         const upcoming = list[nextIndex];
-        passInitiative(from, rank(upcoming.initresult));
+        // Entering Round 1 from Round 0 starts combat without expiring pre-combat 1-round effects.
+        if (state.round > 0) passInitiative(from, rank(upcoming.initresult));
         state.active = upcoming.id;
         state.resume = null;
         if (state.round === 0) {

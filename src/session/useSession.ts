@@ -1419,10 +1419,13 @@ export function useSession() {
 
     const commit = publishCommitRef.current.then(async () => {
       if (isStale()) return;
+      let stagedImageHash: string | undefined;
       if (window.kraken) {
         if (sceneImage) {
           try {
-            await window.kraken.setSceneImage(sceneImage.bytes, sceneImage.mime);
+            const hash = await window.kraken.setSceneImage(sceneImage.bytes, sceneImage.mime, true);
+            if (isStale()) return;
+            stagedImageHash = typeof hash === "string" ? hash : "";
           } catch (caught) {
             throw new Error(plainError(caught, "Could not share the map image."));
           }
@@ -1431,16 +1434,18 @@ export function useSession() {
           try {
             // The image window's tokens join the table's pictures; they do not replace them.
             await window.kraken.setTokenArt(art, options.prep === true);
+            if (isStale()) return;
           } catch {
             /* Token pictures are optional: players then see initials. */
           }
         }
       }
-      if (socketRef.current !== socket || socket.readyState !== WebSocket.OPEN) return;
+      if (isStale() || socketRef.current !== socket || socket.readyState !== WebSocket.OPEN) return;
       socket.send(
         JSON.stringify({
           type: "scene",
           ...(options.prep ? { prep: true } : {}),
+          ...(stagedImageHash !== undefined ? { imageHash: stagedImageHash } : {}),
           scene: {
             ...(tiles.length ? { tiles } : {}),
             id: scene.id,

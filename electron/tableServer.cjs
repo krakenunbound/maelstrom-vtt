@@ -731,10 +731,21 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   let relaySecret = "";
   let image = null;
   let imageVersion = 0;
+  // Staged map pictures uploaded ahead of the matching "scene" WS commit so live artwork
+  // never changes before the scene metadata, walls, and tokens switch atomically.
+  const stagedImages = new Map();
   // A map's picture sent ahead (the GM's Preload for players): kept under its content's hash, so the address the
   // players fetch now is the one the map gives when it is shown, already in their browser's cache.
   let preloaded = null;
   const hashOf = (bytes) => crypto.createHash("sha1").update(bytes).digest("hex").slice(0, 16);
+  const rememberStagedImage = (entry) => {
+    stagedImages.set(entry.hash, entry);
+    while (stagedImages.size > 4) {
+      const oldest = stagedImages.keys().next().value;
+      if (oldest === undefined) break;
+      stagedImages.delete(oldest);
+    }
+  };
   let scene = null;
   // The table map the GM stopped sharing (FG's Share off): the players are sent no map while it is.
   // The maps held back from the players (Share off), each by its scene id (an older save kept one).
@@ -2905,10 +2916,13 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       const asker = token.length > 0 ? [...clients.values()].find((client) => client.assetToken === token) : null;
       // A player is never sent the picture of a map the GM has not shared with them (Share off, or shared with others).
       // A picture the GM preloaded is asked for by its hash (v); else the table's own.
+      // Never serve a different scene's bytes when the caller requested a specific content hash.
       const wantedHash = url.searchParams.get("v") || "";
+      const isContentHash = /^[a-f0-9]{16}$/.test(wantedHash);
       const pre = preloaded && wantedHash === preloaded.hash && (!image || image.hash !== wantedHash) ? preloaded : null;
+      const live = image && (!isContentHash || image.hash === wantedHash) ? image : null;
       const allowed = Boolean(asker) && (asker.role === "dm" || Boolean(pre) || !hiddenFor(asker));
-      const served = pre ?? image;
+      const served = pre ?? live;
       if (!allowed || !served) {
         res.writeHead(404, { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" });
         res.end();
@@ -5662,6 +5676,24 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           previewing = true;
           previewAs = "";
         }
+        // Atomically promote staged scene artwork together with the scene metadata/walls/tokens commit.
+        if (typeof msg.imageHash === "string") {
+          if (msg.imageHash.length === 0) {
+            image = null;
+            imageVersion += 1;
+          } else {
+            const promoted =
+              stagedImages.get(msg.imageHash) ||
+              (preloaded && preloaded.hash === msg.imageHash ? preloaded : null) ||
+              (image && image.hash === msg.imageHash ? image : null);
+            if (promoted) {
+              stagedImages.delete(msg.imageHash);
+              image = promoted;
+              if (preloaded && preloaded.hash === image.hash) preloaded = null;
+              imageVersion += 1;
+            }
+          }
+        }
         scene = next;
         // A scene with its own sound starts it (the soundscape goes on otherwise).
         if (opened && sceneSounds.has(next.id)) setSoundscape(freshScape(sceneSounds.get(next.id)));
@@ -6527,17 +6559,27 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         });
       }));
     },
-    setImage(bytes, mime) {
-      if (!bytes || bytes.length === 0) image = null;
-      else {
-        // A picture, or an animated map (a .webm or .mp4 video).
-        const type = typeof mime === "string" && (mime.startsWith("image/") || mime === "video/webm" || mime === "video/mp4") ? mime : "application/octet-stream";
-        const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
-        image = { bytes: buf, mime: type };
-        image.hash = hashOf(image.bytes);
-        if (preloaded && preloaded.hash === image.hash) preloaded = null;
+    setImage(bytes, mime, { stage = false } = {}) {
+      if (!bytes || bytes.length === 0) {
+        if (!stage) {
+          image = null;
+          imageVersion += 1;
+        }
+        return "";
       }
+      // A picture, or an animated map (a .webm or .mp4 video).
+      const type = typeof mime === "string" && (mime.startsWith("image/") || mime === "video/webm" || mime === "video/mp4") ? mime : "application/octet-stream";
+      const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
+      const entry = { bytes: buf, mime: type, hash: hashOf(buf) };
+      if (stage) {
+        rememberStagedImage(entry);
+        return entry.hash;
+      }
+      image = entry;
+      stagedImages.delete(entry.hash);
+      if (preloaded && preloaded.hash === image.hash) preloaded = null;
       imageVersion += 1;
+      return image.hash;
     },
     // Preload for players (Foundry's Preload Scene): the next map's picture fetched by every player's browser now,
     // at the address it will have when the GM shows it. Returns how many players were asked.

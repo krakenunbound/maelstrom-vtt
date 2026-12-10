@@ -160,7 +160,7 @@ export type KrakenApi = {
     versions: { app: string; electron: string; chrome: string; node: string };
   }>;
   stopHost: () => Promise<void>;
-  setSceneImage: (bytes: ArrayBuffer, mime: string) => Promise<void>;
+  setSceneImage: (bytes: ArrayBuffer, mime: string, stage?: boolean) => Promise<string | void>;
   preloadSceneImage: (bytes: ArrayBuffer, mime: string) => Promise<number>;
   ownPictureAdd: (name: string, bytes: ArrayBuffer) => Promise<{ file: string; id: string | null; name: string }>;
   campaignAssetAdd: (kind: "tokens" | "portraits", name: string, bytes: ArrayBuffer) => Promise<{ kind: string; file: string; id: string }>;

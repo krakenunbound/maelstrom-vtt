@@ -71,7 +71,7 @@ contextBridge.exposeInMainWorld("kraken", {
   manageCampaign: (input) => ipcRenderer.invoke("campaign-manage", input),
   openLogs: () => ipcRenderer.invoke("open-logs"),
   systemMetrics: () => ipcRenderer.invoke("system-metrics"),
-  setSceneImage: (bytes, mime) => ipcRenderer.invoke("set-scene-image", bytes, mime),
+  setSceneImage: (bytes, mime, stage) => ipcRenderer.invoke("set-scene-image", bytes, mime, stage),
   preloadSceneImage: (bytes, mime) => ipcRenderer.invoke("preload-scene-image", bytes, mime),
   ownPictureAdd: (name, bytes) => ipcRenderer.invoke("own-picture-add", name, bytes),
   campaignAssetAdd: (kind, name, bytes) => ipcRenderer.invoke("campaign-asset-add", kind, name, bytes),
