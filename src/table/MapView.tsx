@@ -42,7 +42,7 @@ import { MapSoundMarkers, MapSoundsPanel } from "./MapSounds";
 import { DoorMenu } from "./DoorMenu";
 import { MapVideo, isVideoScene } from "./MapVideo";
 import { GM } from "../ui/gmTitle";
-import { PinDefs, PinMedallion, PIN_LOOKS, pinKind } from "./MapPin";
+import { PinDefs, PinMedallion, pinKind } from "./MapPin";
 import { reducedMotion, sideColor } from "../ui/accessibility";
 import { EncounterPlacer } from "./EncounterPlacer";
 import { HEX_POINTS, tokenShapeClass, type TokenShape } from "./tokenShape";
@@ -605,6 +605,7 @@ function MapViewInner({
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
   // A pin or label the GM is dragging (FG): where it is now, until let go.
   const [labelDrag, setLabelDrag] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [hoveredPin, setHoveredPin] = useState<string | null>(null);
   const labelDragged = useRef(false);
   const [paintStyle, setPaintStyle] = useState<PaintStyle>({ color: "#c0392b", width: 6, alpha: 1, fill: null, fillAlpha: 0.4, group: "" });
   const [selectedFx, setSelectedFx] = useState<string | null>(null);
@@ -1278,22 +1279,15 @@ function MapViewInner({
                 const anchor = label.anchor === "left" ? "start" : label.anchor === "right" ? "end" : "middle";
                 const baseline = label.anchor === "top" ? "hanging" : label.anchor === "bottom" ? "auto" : "central";
                 const icon = { pin: "📍", trap: "⚠", door: "🚪", chest: "🧰" }[label.icon as "pin"] ?? "";
-                // A pin (a link, or the pin icon): its medallion with its tip on the spot, its words beside it.
+                // A pin (a link, or the pin icon): silent medallion on the map; its label appears only on hover or drag.
                 if (label.link || label.icon === "pin") {
                   const kind = pinKind(label.link, records);
                   const r = size * 0.3 * pinScale;
-                  const words = fontSize * pinScale;
                   return (
-                    <g key={label.id} className={["map-pin", grabbable ? "grabbable" : "", labelDrag?.id === label.id ? "lifted" : ""].filter(Boolean).join(" ")} transform={`rotate(${label.rotation} ${label.x} ${label.y})`} opacity={label.hidden ? 0.45 : 1} data-label={label.id} data-label-text={label.text} data-pin-kind={kind} style={label.link || grabbable ? { pointerEvents: "auto", cursor: grabbable ? (labelDrag?.id === label.id ? "grabbing" : "grab") : "pointer" } : undefined} onPointerDown={label.link || grabbable ? (event) => (grabbable ? grabLabel(event, shownLabel) : event.stopPropagation()) : undefined} onClick={label.link ? () => !labelDragged.current && openPin(label.link as { kind: string; id: string }, label.text) : undefined} filter={label.shadow.blur > 0 || label.shadow.offset > 0 ? `url(#shadow-${label.id})` : undefined}>
-                      <title>{`${PIN_LOOKS[kind].label}: ${label.text}${gm ? (label.public ? " (the players see it)" : " (GM only)") : ""}`}</title>
+                    <g key={label.id} className={["map-pin", grabbable ? "grabbable" : "", labelDrag?.id === label.id ? "lifted" : ""].filter(Boolean).join(" ")} transform={`rotate(${label.rotation} ${label.x} ${label.y})`} opacity={label.hidden ? 0.45 : 1} data-label={label.id} data-label-text={label.text} data-pin-kind={kind} style={label.link || grabbable ? { pointerEvents: "auto", cursor: grabbable ? (labelDrag?.id === label.id ? "grabbing" : "grab") : "pointer" } : undefined} onPointerEnter={() => setHoveredPin(label.id)} onPointerLeave={() => setHoveredPin((cur) => (cur === label.id ? null : cur))} onPointerDown={label.link || grabbable ? (event) => (grabbable ? grabLabel(event, shownLabel) : event.stopPropagation()) : undefined} onClick={label.link ? () => !labelDragged.current && openPin(label.link as { kind: string; id: string }, label.text) : undefined} filter={label.shadow.blur > 0 || label.shadow.offset > 0 ? `url(#shadow-${label.id})` : undefined}>
                       <g transform={`translate(${label.x} ${label.y})`}>
                         <PinMedallion kind={kind} r={r} shared={gm && Boolean(label.public)} />
                       </g>
-                      {label.text ? (
-                        <text x={label.x + r * 1.3} y={label.y - r * 1.55} textAnchor="start" dominantBaseline="central" fontFamily={`"${label.font}", Cinzel, sans-serif`} fontSize={words} fill={label.color} stroke={label.outline.width > 0 ? label.outline.color : "rgba(12, 10, 8, 0.92)"} strokeWidth={(label.outline.width > 0 ? label.outline.width : 4) * words * 0.04} paintOrder="stroke" strokeLinejoin="round">
-                          {label.text}
-                        </text>
-                      ) : null}
                       {gm && editorOpen && selectedLabel === label.id ? <circle cx={label.x} cy={label.y - r * 1.55} r={r * 1.4} fill="none" stroke="#ff9f1a" strokeWidth={3 / camera.scale} /> : null}
                     </g>
                   );
@@ -1308,6 +1302,23 @@ function MapViewInner({
                   </g>
                 );
               })}
+            {(() => {
+              const activeId = labelDrag?.id ?? hoveredPin;
+              if (!activeId || !pinsShown) return null;
+              const shown = list.find((l) => l.id === activeId && (l.link || l.icon === "pin") && l.text);
+              if (!shown) return null;
+              const label = labelDrag && labelDrag.id === shown.id ? { ...shown, x: labelDrag.x, y: labelDrag.y } : shown;
+              const r = size * 0.3 * pinScale;
+              const words = Math.max(label.size * size * 0.8 * pinScale, 14 / camera.scale);
+              const flipLeft = label.x > scene.width * 0.72;
+              const tx = flipLeft ? label.x - r * 1.45 : label.x + r * 1.45;
+              const ty = label.y - r * 1.55;
+              return (
+                <text key={`hover-${label.id}`} className="map-pin-hover-label" x={tx} y={ty} textAnchor={flipLeft ? "end" : "start"} dominantBaseline="central" fontFamily={`"${label.font}", Cinzel, sans-serif`} fontSize={words} fill="#f8f2e4" stroke="rgba(12, 10, 8, 0.94)" strokeWidth={words * 0.22} paintOrder="stroke" strokeLinejoin="round" style={{ pointerEvents: "none" }}>
+                  {label.text}
+                </text>
+              );
+            })()}
           </svg>
     ) : null;
   function tileLayer(level: "below" | "above" | "unlit") {
