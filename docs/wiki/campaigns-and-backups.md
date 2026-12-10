@@ -44,7 +44,7 @@ The newest ten are kept. **Backups and restore** lists them by date:
 - **Restore** puts one back. What was there before is kept as a backup too, so a restore can be undone.
 - **Back up now** makes one straight away.
 
-For extra safety, also keep a copy of your `Documents/Kraken VTT` folder, which holds your packs, dice and pictures (see [Settings](settings.md#your-maelstrom-vtt-folder)).
+For extra safety, also keep a copy of your `Documents/Maelstrom VTT` folder, which holds your packs, dice and pictures (see [Settings](settings.md#your-maelstrom-vtt-folder)).
 
 ## Logs
 

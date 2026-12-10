@@ -1,4 +1,4 @@
-// Sound packs (Documents/Kraken VTT/Sound Packs): scripts/build-sound-packs.mjs makes one from a folder; the sound
+// Sound packs (Documents/Maelstrom VTT/Sound Packs): scripts/build-sound-packs.mjs makes one from a folder; the sound
 // library reads it in place with the ids loose files would have (the GM's own win over a pack's, a pack's over the
 // app's); the table serves a pack's sound whole and by range; a weapon's blow that lands carries the impact of the
 // target's armour (plate, chain, leather, cloth, a creature's hide), a spell's does not; a sprung trap is heard by

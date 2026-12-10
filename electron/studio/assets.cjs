@@ -517,7 +517,7 @@ function validateProject(p) {
     o.polygons = effectPolygons(o);
     for (const k of ["x", "y"]) number(o, k);
     for (const k of ["width", "height"]) number(o, k, 1, 1, 100000);
-    // Rain's drop size (Map Studio, its Foundry rain and Kraken VTT; FG has none).
+    // Rain's drop size (Map Studio, its Foundry rain and Maelstrom VTT; FG has none).
     if (o.dropSize !== undefined && o.dropSize !== null && o.type === "rain") number(o, "dropSize", 1, 0.25, 3);
     else delete o.dropSize;
     // Water and ocean: a liquid tint (an empty one is none) and surface bubbles.
@@ -727,7 +727,7 @@ async function catalog() {
     ...(config.fgDataFolder ? listMods(path.join(config.fgDataFolder, "modules")).map((file) => [file, "fg"]) : []),
     // Folders of art packs the GM pointed Map Studio at (Kraken's Settings): any picture pack, sidecars or not.
     ...(Array.isArray(config.packFolders) ? config.packFolders : []).flatMap((folder) => listMods(folder).map((file) => [file, "folder"])),
-    // Maelstrom's art packs (Documents/Kraken VTT/Art Packs) that carry map art ("mapArt": true).
+    // Maelstrom's art packs (Documents/Maelstrom VTT/Art Packs) that carry map art ("mapArt": true).
     ...mapArtPacks(config.artPacksDir).map((file) => [file, "folder"]),
   ];
   const seen = new Set();

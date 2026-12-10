@@ -385,12 +385,12 @@ export function BooksWindow({ session, onOpenAdventure, start = "books" }: { ses
           </div>
           <div className="books-top-actions">
             {tab === "activation" && window.kraken?.openKrakenFolder ? (
-              <button type="button" className="ghost" data-action="books-packs-folder" title="Open Documents/Kraken VTT/Packs to drop .kpack books into" onClick={() => void window.kraken?.openKrakenFolder?.("packs")}>
+              <button type="button" className="ghost" data-action="books-packs-folder" title="Open Documents/Maelstrom VTT/Packs to drop .kpack books into" onClick={() => void window.kraken?.openKrakenFolder?.("packs")}>
                 <Icon name="open" size={15} /> Packs folder
               </button>
             ) : null}
             {tab === "activation" ? (
-              <button type="button" className="ghost" data-action="books-refresh" disabled={refreshing} title="Re-read Documents/Kraken VTT/Packs for newly added books without restarting" onClick={() => void refreshBooks()}>
+              <button type="button" className="ghost" data-action="books-refresh" disabled={refreshing} title="Re-read Documents/Maelstrom VTT/Packs for newly added books without restarting" onClick={() => void refreshBooks()}>
                 {refreshing ? "Refreshing…" : "Refresh"}
               </button>
             ) : null}

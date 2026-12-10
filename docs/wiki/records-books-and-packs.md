@@ -23,8 +23,8 @@ The categories fold away, and the arrow at the bottom collapses the sidebar to i
 
 ## Books and modules
 
-- **Maelstrom's own games' books** are always on the shelf for their campaigns, and the SRD 5.2.1 books for a D&D 5E campaign.
-- **Your Fantasy Grounds modules:** Maelstrom reads them in place from your Fantasy Grounds data folder's `modules` folder. Nothing is copied. Maelstrom finds that folder by itself (Fantasy Grounds' own Data folder setting, else its usual place); if yours is elsewhere, choose it in **Settings > Table & Tools > Other programs' data folders**. A campaign's game decides which modules fit it.
+- **Maelstrom's own books & `.kpack` files:** Maelstrom's bundled games, SRDs (5E, 3.5E, Pathfinder 1E), and any `.kpack` books you drop into `Documents/Maelstrom VTT/Packs` are ready on the shelf automatically — no other VTT required.
+- **Optional — coming from Fantasy Grounds:** If you already own **unencrypted** Fantasy Grounds `.mod` files (such as custom modules), Maelstrom can optionally read them in place from your Fantasy Grounds `modules` folder without copying anything (or convert them into standalone `.kpack` books on the **Packs** tab). If Fantasy Grounds keeps its data in a custom location, choose it in **Settings > Table & Tools > Other programs' data folders**. Encrypted vault `.dat` files cannot be read. A campaign's game decides which books fit it.
 - **Make a book active** in **Modules** to bring its records (NPCs, items, encounters, maps, story) into the campaign. A book that is not active is off limits: its pages, pictures, maps and records open only once it is.
 - **Books** lists only the active books, to read. A player sees only the ones you open to them; a players' book can be shared with the players.
 - Every list (Items, NPCs, Spells and the rest) shows every active book's records under the book's name.
@@ -65,9 +65,9 @@ Links work as in Fantasy Grounds: a page, a picture, or a record the book holds 
 A Maelstrom pack (`.kpack`) is one book in one file: a rulebook, a bestiary, an adventure, a map or token pack. It is Maelstrom's equivalent of a Fantasy Grounds `.mod` or a Foundry compendium pack.
 
 - **Make packs** in **Modules**, on the **Packs** tab: **Make pack** for one book, or **Make N packs** for all of them. Each pack holds the book's pages, records, maps with walls and doors, and pictures.
-- **Where they go:** `Documents/Kraken VTT/Packs` (on Linux, `~/Documents/Kraken VTT/Packs`). Set `KRAKEN_PACKS` for another folder. **Open folder** on the Packs tab opens it.
+- **Where they go:** `Documents/Maelstrom VTT/Packs` (on Linux, `~/Documents/Maelstrom VTT/Packs`). Set `KRAKEN_PACKS` for another folder. **Open folder** on the Packs tab opens it.
 - **Names:** one file per book, straight in that folder, named after the module's file (`B2 The Keep on the Borderlands (AD&D 2E).mod` makes `B2 The Keep on the Borderlands (AD&D 2E).kpack`). Renaming a pack's file is harmless: Maelstrom also knows it by the book's name inside.
-- **On another computer:** install Maelstrom and start it once (it makes the folder), then copy the `.kpack` files into it. The books open there with no Fantasy Grounds at all.
+- **On another computer:** install Maelstrom and start it once (it makes the folder), then copy your `.kpack` files into `Documents/Maelstrom VTT/Packs`. Everything opens standalone on any computer.
 - **Pack or module:** Maelstrom reads the pack in place of the module, unless the module is newer or the pack was made by an older Maelstrom. Choose **Make again** after you change a module.
 - **Maelstrom's own games' books** are packs too, and come with Maelstrom. A pack of your own with the same name is read instead.
 

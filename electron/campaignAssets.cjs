@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 
 // The campaign's own tokens and portraits (the Assets window's This campaign, as FG's campaign assets folder):
-// files in Documents/Kraken VTT/Campaigns/<campaign>/Assets/tokens and /portraits, beside its Maps (which hold its
+// files in Documents/Maelstrom VTT/Campaigns/<campaign>/Assets/tokens and /portraits, beside its Maps (which hold its
 // own images). The campaign's named folder goes with it everywhere (export, import, rename, duplicate, delete).
 // In the art library under the id prefix @campaign/: the GM's pickers list them; a player is served one only when
 // the table uses it (tableServer.cjs campaignArtUsed).

@@ -4,7 +4,7 @@
  *   {preset: 'night'|'dawn'|'sunlight'|'dusk'|'moonlight'|'custom', color: '#rrggbb', alpha: 0..1,
  *    shadows: bool, shadowColor: '#rrggbb', shadowAlpha: 0..1, angle: 0..359 (sun direction), length: 0..20 squares}
  * Exported to FG as the image's <ambient> (the presets are CoreRPG's own), to Foundry as the
- * scene's darkness, and read by Kraken VTT from either.
+ * scene's darkness, and read by Maelstrom VTT from either.
  *
  * A light is FG's image light:
  *   {id, x, y, color, strength: 1..100 (%, FG's colour alpha), bright, dim (ft),

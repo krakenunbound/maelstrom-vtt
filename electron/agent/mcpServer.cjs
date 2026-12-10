@@ -53,9 +53,9 @@ async function handle(message, ctx, version) {
       result: {
         protocolVersion: typeof params?.protocolVersion === "string" ? params.protocolVersion : PROTOCOL,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "kraken-vtt", title: "Kraken VTT", version },
+        serverInfo: { name: "kraken-vtt", title: "Maelstrom VTT", version },
         instructions:
-          "Kraken VTT: you are the GM's assistant with full control of the table. Call kraken_status first. " +
+          "Maelstrom VTT: you are the GM's assistant with full control of the table. Call kraken_status first. " +
           "Records (characters, NPCs, items, notes) are JSON the ruleset defines; read one before writing another of the same type. " +
           "Rolls go to the table's chat. Ask before disconnecting players or deleting records the GM made.",
       },

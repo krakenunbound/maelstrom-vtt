@@ -76,7 +76,7 @@ progress, and do not ask "shall I continue?".
   `python -I`, which ignores user site-packages (`pip install --user`, pip's
   fallback on Windows) and `PYTHONPATH`: install PyMuPDF where `python -I -c
   "import fitz"` finds it.
-- The GM's packs folder is `Documents/Kraken VTT/Packs/<game>/`
+- The GM's packs folder is `Documents/Maelstrom VTT/Packs/<game>/`
   (`KRAKEN_PACKS` moves it).
 - Record shapes come from installed packs of the book's game
   (`sample_record.mjs`, section 5.3). If the GM's folder has none for the
@@ -712,7 +712,7 @@ $env:KRAKEN_HOME = "<test folder>\home"; $env:KRAKEN_PACKS = "<test folder>\home
 ```
 
 `KRAKEN_HOME` makes the copy use the test folder in place of
-`Documents/Kraken VTT` (its campaigns and folders); `KRAKEN_PACKS` makes it
+`Documents/Maelstrom VTT` (its campaigns and folders); `KRAKEN_PACKS` makes it
 read the test packs (without it, the app reads the GM's real packs folder);
 `--user-data-dir` gives it its own settings. Create a campaign of the book's game, tick the pack under
 **Library > Modules**, then work through this list and write each line's
@@ -836,7 +836,7 @@ Phase D's list covers them; say in `playtest.md` what you found.
 ### 12.3 The hand-over
 
 When the gate prints `DONE`, copy the pack from the test home into
-`Documents/Kraken VTT/Packs/<game>/` (in Maelstrom: **Folders**, then
+`Documents/Maelstrom VTT/Packs/<game>/` (in Maelstrom: **Folders**, then
 Refresh), and hand over, and nothing less:
 
 - the pack's file, where it now is;

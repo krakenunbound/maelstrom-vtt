@@ -30,7 +30,7 @@ Give your agent this file and say what you want. For example:
   colours, iron and ember red. Put it up on my table."*
 
 You get one or two PNG files in your Dice Towers folder
-(`Documents/Kraken VTT/Dice Towers`; the folder keeps Maelstrom VTT's old name
+(`Documents/Maelstrom VTT/Dice Towers`; the folder keeps Maelstrom VTT's old name
 until a later release moves it). Choose the look in **Settings > Dice Tower**,
 or right-click the tower on the table and pick **Change its look…**.
 
@@ -167,8 +167,8 @@ its windows and door lit.
 
 ## 6. Naming and the folder
 
-- **The folder**: `Documents/Kraken VTT/Dice Towers` (`KRAKEN_HOME/Dice Towers`
-  when that is set). The folder name stays `Kraken VTT` for now. MVTT makes it,
+- **The folder**: `Documents/Maelstrom VTT/Dice Towers` (`KRAKEN_HOME/Dice Towers`
+  when that is set). The folder name stays `Maelstrom VTT` for now. MVTT makes it,
   with a README, the first time it runs.
 - **The listed name** is the file name without its extension, with `_` and `-`
   turned into spaces and a leading number and space removed:
@@ -256,7 +256,7 @@ picture.
 - [ ] Lit twin (if any): `<same name> lit.<same extension>`, lower-case `lit`,
       same size, same outline, only the light changed.
 - [ ] The tower's own name does not end in ` lit`.
-- [ ] Both files in `Documents/Kraken VTT/Dice Towers` (or a game's subfolder).
+- [ ] Both files in `Documents/Maelstrom VTT/Dice Towers` (or a game's subfolder).
 - [ ] If MVTT is running: `list` shows it (not its twin), `style` puts it up,
       `on`/`off` and a screenshot look right; the GM's settings put back.
 - [ ] Handed over: paths, id, how to choose it, that it shows only on the
@@ -274,7 +274,7 @@ The user asks for "a sea witch's tower, lit at night".
    alpha back: `Sea Witch Tower lit.png`.
 4. Proof sheet at 104 x 130 on black and on parchment: the door reads, no
    halo.
-5. Copy both into `Documents/Kraken VTT/Dice Towers`.
+5. Copy both into `Documents/Maelstrom VTT/Dice Towers`.
 6. `kraken_tower` `list`: `{ "id": "lib/Sea Witch Tower.png", "name": "Sea
    Witch Tower", "group": "Maelstrom assets" }`, no twin listed. `style` with
    that id; `kraken_table_options` `towerExternal: true`; `on`; screenshot:

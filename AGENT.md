@@ -1,6 +1,6 @@
-# Kraken VTT and AI agents
+# Maelstrom VTT and AI agents
 
-Kraken VTT is built for an AI agent from the ground up, not with one added afterwards. Everything a GM can do in the app, a local agent can do too, through the MCP server built into the app. The in-app DM assistant (plan step 6) will call the same tools.
+Maelstrom VTT is built for an AI agent from the ground up, not with one added afterwards. Everything a GM can do in the app, a local agent can do too, through the MCP server built into the app. The in-app DM assistant (plan step 6) will call the same tools.
 
 ## The rule
 
@@ -109,7 +109,7 @@ doesn't get it (it could reach the tools withheld from the assistant).
 | Chat damage cards (x0, x1/2, x1, x2, heal per creature) and chat rolls dropped on a creature (damage by type, healing, an attack against its AC, an effect line) | `kraken_combat` apply-card, apply-roll |
 | Settings: token effects (animated, icons, off), what players may add from the Effects list, damage applied at once or from the card | `kraken_table_options` tokenEffects, playerEffects, playerEffectsOn, autoApply |
 | The dice tower: its look for everyone (Kraken's six drawn, the tower pictures, a picture imported); on the GM's screen, lock it, fix it at x,y, move it, turn it on or off (its right-click menu) | `kraken_tower` |
-| Dice packs (Documents/Kraken VTT/Dice): list them with their sets and problems, check a pack being made, the folder; a pack's set by name | `kraken_dice_packs`; `kraken_dice_settings` preset |
+| Dice packs (Documents/Maelstrom VTT/Dice): list them with their sets and problems, check a pack being made, the folder; a pack's set by name | `kraken_dice_packs`; `kraken_dice_settings` preset |
 | Ping the map; Pull players to my view (the map's players button, Shift+ping) | `kraken_ping` (pull, squares) |
 | The ruler (right-drag, waypoints; seen by every seat on the map, in the measurer's colour), by the diagonal rule (campaign: `kraken_table_options` diagonal; a scene's own: `kraken_scene_settings` diagonal) | `kraken_ruler` (squares, show) |
 | Settings > Tokens and measuring: what players see of health (bar, dot, on hover, off) and names; a token's unidentified name, its senses line, its elevation (Alt+wheel) | `kraken_table_options` healthNpc, healthPc, names, diagonal; `kraken_token_update` unidentified, senses, elevation |

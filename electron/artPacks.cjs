@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { inflateRawSync } = require("zlib");
 
-// Maelstrom's art packs (Documents/Kraken VTT/Art Packs): the character and creature art that used to come inside the
+// Maelstrom's art packs (Documents/Maelstrom VTT/Art Packs): the character and creature art that used to come inside the
 // installer, now optional downloads (the installer's Art packs page, or the start screen's), one pack a kind:
 // Monsters, Fantasy characters, Sci-fi characters, Horror and modern characters. Each is a zip (.kpack) read in place:
 //   kraken-pack.json      { format: "kraken-pack", kind: "art-pack", name, title, pairs, creatures }

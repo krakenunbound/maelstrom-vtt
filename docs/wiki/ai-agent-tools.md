@@ -39,7 +39,7 @@ Each game has its own tools too: `kraken_ironsworn`, `kraken_cairn`, `kraken_fat
 - "Build a 3rd-level dwarf fighter for Ann."
 - "Put the goblin encounter on this map and roll initiative."
 - "Give the party 200 gold and the potions from the parcel."
-- "Make a dice pack" or "a wallpaper": each folder in `Documents/Kraken VTT` has an `AGENTS.md` that tells an agent how.
+- "Make a dice pack" or "a wallpaper": each folder in `Documents/Maelstrom VTT` has an `AGENTS.md` that tells an agent how.
 
 ## Code mode
 

@@ -1,4 +1,4 @@
-# Feature parity: Kraken VTT against Fantasy Grounds and Foundry
+# Feature parity: Maelstrom VTT against Fantasy Grounds and Foundry
 
 Kraken must not be second to any VTT. This is the standing checklist: every
 feature Fantasy Grounds (CoreRPG and its rulesets) or Foundry VTT (v14 core,

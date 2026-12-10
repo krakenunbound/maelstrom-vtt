@@ -6,8 +6,8 @@ import { GM } from "../ui/gmTitle";
 
 // The Sound window's Make a pack (electron/soundPackMaker.cjs; its agent tool is kraken_sound_pack_maker): every
 // folder Maelstrom listens for, by section, each a place to drop sounds (on its row, or in its folder on disk,
-// Documents/Kraken VTT/Sound Packs/Make a pack, which its + opens in Explorer); a folder of the GM's own under music,
-// ambience, voices or effects; then a name and Create pack, and one .kpack lands in Documents/Kraken VTT/Sound Packs,
+// Documents/Maelstrom VTT/Sound Packs/Make a pack, which its + opens in Explorer); a folder of the GM's own under music,
+// ambience, voices or effects; then a name and Create pack, and one .kpack lands in Documents/Maelstrom VTT/Sound Packs,
 // laid out as Maelstrom's own packs are, so its sounds play from the chat triggers, doors and the Sound window at once.
 
 const OWN_PREFIX: Record<string, string> = { music: "music", ambience: "ambience", effects: "sfx/Effects", voices: "oneshots", triggers: "sfx" };
@@ -314,7 +314,7 @@ export function PackMaker({ onMade }: { onMade: () => void }) {
                         <span className={inside.length ? "sound-count has" : "sound-count"} data-count={inside.length}>
                           {inside.length}
                         </span>
-                        <button type="button" className="ghost" data-action="pack-add" title={`Open ${leaf(item.folder)}'s folder (Documents/Kraken VTT/Sound Packs/Make a pack/${item.folder}) to drop sounds into`} aria-label={`Open the folder for ${item.folder}`} disabled={busy} onClick={() => void openFolder(item.folder)}>
+                        <button type="button" className="ghost" data-action="pack-add" title={`Open ${leaf(item.folder)}'s folder (Documents/Maelstrom VTT/Sound Packs/Make a pack/${item.folder}) to drop sounds into`} aria-label={`Open the folder for ${item.folder}`} disabled={busy} onClick={() => void openFolder(item.folder)}>
                           <Icon name="plus" size={16} />
                         </button>
                       </div>

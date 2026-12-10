@@ -13,7 +13,7 @@ Maelstrom VTT separates the **Core Tabletop Engine** from **Game Rulesets**:
   - How the Combat Tracker calculates initiative, attacks, damage, armor subtraction, characteristic damage cascades, saves, morale, and NPC stats
   - How the Character Wizard builds a new character and how dragging items/skills/spells onto a sheet behaves
 
-When the GM drops a ruleset `.kpack` into `Documents/Kraken VTT/Packs/` and starts a campaign:
+When the GM drops a ruleset `.kpack` into `Documents/Maelstrom VTT/Packs/` and starts a campaign:
 1. The host discovers `game.json` / `ruleset.json` and validates every formula.
 2. The game appears automatically on the **New Campaign** screen.
 3. Whenever a player joins from any web browser, the host sends the ruleset definition in the welcome handshake so the player's browser renders the exact same sheet, dice tray, wizard, and modifier bar with **zero installation on the player's side**.
@@ -314,11 +314,11 @@ Demonstrates dynamic pool sizing (`{max(1, row.dots + mod)}d6`), `pool-highest` 
    ```bash
    npm run kpack:make -- "./my-ruleset-folder" --out "./dist-packs"
    ```
-   *(Omit `--out` to install directly into `Documents/Kraken VTT/Packs/<Ruleset>/`.)*
+   *(Omit `--out` to install directly into `Documents/Maelstrom VTT/Packs/<Ruleset>/`.)*
 3. Check any `.kpack` at any time:
    ```bash
    npm run kpack:check -- "./dist-packs/My Game/My Game Core.kpack"
    npm run pack-lists -- "./dist-packs/My Game/My Game Core.kpack"
    ```
    `kpack:check` parses `game.json`, compiles every expression in `derive`/`rolls`/`combat`/`drop`/`advancement`, verifies the manifest and auto-generated edit whitelist, and catches typos before you ever open the VTT.
-4. Drop the `.kpack` into `Documents/Kraken VTT/Packs/<Game Name>/` and click **Folders → Refresh** (or restart MVTT).
+4. Drop the `.kpack` into `Documents/Maelstrom VTT/Packs/<Game Name>/` and click **Folders → Refresh** (or restart MVTT).

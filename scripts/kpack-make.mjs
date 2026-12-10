@@ -9,7 +9,7 @@
 //
 // Fills in what can be counted (records, pictures, contents, hasBook, hasStory, made), works out kind, group and
 // order when they are not given (shared/packs/organize.mjs), makes a 256 px thumbnail from the cover (or the first
-// picture) when there is none, then writes <packs folder>/<ruleset>/<name>.kpack (Documents/Kraken VTT/Packs by
+// picture) when there is none, then writes <packs folder>/<ruleset>/<name>.kpack (Documents/Maelstrom VTT/Packs by
 // default) and checks it with kpack-check. Maelstrom's Folders > Refresh then shows it, with the table still up.
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -22,7 +22,7 @@ import { organize } from "../shared/packs/organize.mjs";
 const args = process.argv.slice(2);
 const folder = args.find((arg) => !arg.startsWith("--"));
 const outAt = args.indexOf("--out");
-const packs = outAt >= 0 ? args[outAt + 1] : process.env.KRAKEN_PACKS || path.join(homedir(), "Documents", "Kraken VTT", "Packs");
+const packs = outAt >= 0 ? args[outAt + 1] : process.env.KRAKEN_PACKS || path.join(homedir(), "Documents", "Maelstrom VTT", "Packs");
 if (!folder || !existsSync(path.join(folder, "kraken-pack.json"))) {
   console.log("Usage: node scripts/kpack-make.mjs <folder with kraken-pack.json, records.json and its pictures> [--out <packs folder>]");
   process.exit(2);

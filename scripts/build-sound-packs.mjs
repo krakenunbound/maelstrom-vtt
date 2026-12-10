@@ -1,4 +1,4 @@
-// Builds a Maelstrom sound pack (electron/sounds.cjs reads it in place from Documents/Kraken VTT/Sound Packs) from a
+// Builds a Maelstrom sound pack (electron/sounds.cjs reads it in place from Documents/Maelstrom VTT/Sound Packs) from a
 // folder laid out as the app listens for: <kind>/<group>/<file>, kinds sfx, ambience, music, oneshots
 // (sfx/Weapons/Sword/Hit/swing-1.mp3, ambience/Cave/drip.ogg). docs/sound-folders.md lists the folders.
 //   node scripts/build-sound-packs.mjs <source folder> <out folder> [--name "My Weapons"] [--id my-weapons] [--blurb "..."] [--author "..."] [--official]

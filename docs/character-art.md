@@ -128,7 +128,7 @@ villain) can have its own portrait and token: put them in the art folders
 named after it, `%APPDATA%\kraken-vtt\assets\portraits\Creatures\<Name>_Portrait.webp`
 and `tokens\Creatures\<Name>_Token.webp` (the full name, parentheses too:
 `Sprackle (Lesser)`). Maelstrom uses them before anything else. The GM's
-`Documents/Kraken VTT/Tokens` and `Portraits` folders work too (a file named
+`Documents/Maelstrom VTT/Tokens` and `Portraits` folders work too (a file named
 for the creature, `<Name>.webp`, `<Name>_Token.webp` or `<Name> 01.webp`), and
 a picture there with the creature's exact name wins over the Monsters pack's
 picture of the same name. `skills/art-pack/SKILL.md` is the guide for making such art.
@@ -188,7 +188,7 @@ The installer does not carry the art. `node scripts/build-art-packs.mjs
 Modern Characters; `shared/art/packs.mjs` lists them), uploaded to the
 `art-packs` release on GitHub. The installer's Art packs page, the start
 screen's Art packs and `kraken_art_packs` download them into
-`Documents/Kraken VTT/Art Packs`, where `electron/artPacks.cjs` reads them in
+`Documents/Maelstrom VTT/Art Packs`, where `electron/artPacks.cjs` reads them in
 place (`kraken-pack.json` with `"kind": "art-pack"`, `characters/manifest.json`
 and the pictures, `creatures/portraits` and `creatures/tokens`). Run from the
 repository, the app reads `games/characters` and `games/creatures` as loose

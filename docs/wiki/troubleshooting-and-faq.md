@@ -34,11 +34,13 @@ Maelstrom looks for updates once at startup, and offers them only on the start s
 
 A book that is not active is off limits: its pages, pictures, maps and records open only once it is. Make it active in **Modules**.
 
-## My Fantasy Grounds modules don't show
+## Importing or reading unencrypted Fantasy Grounds modules (optional)
 
-- Maelstrom reads them from your Fantasy Grounds data folder's `modules` folder. **Settings > Table & Tools > Other programs' data folders** shows which folder that is and where it came from; choose another there if Fantasy Grounds keeps its data elsewhere.
-- A campaign's game decides which modules fit it. A 5E module shows in a D&D 5E campaign, not in a Cairn one.
-- To use your books on a computer without Fantasy Grounds, make them into Maelstrom packs (see [Records, books and packs](records-books-and-packs.md#maelstrom-packs)).
+Maelstrom VTT does **not** require Fantasy Grounds — it runs completely standalone using its built-in games and `.kpack` books. If you are coming from Fantasy Grounds and want Maelstrom to read your existing **unencrypted** `.mod` files (such as custom or unencrypted campaign modules):
+
+- Maelstrom can optionally read unencrypted `.mod` files straight from your Fantasy Grounds data folder's `modules` folder. **Settings > Table & Tools > Other programs' data folders** shows which folder it found (if any); point it at your folder there if Fantasy Grounds stores its data elsewhere. Encrypted/vault `.dat` store files cannot be read by Maelstrom.
+- A campaign's game decides which books fit it. A 5E module shows in a D&D 5E campaign, not in a Cairn one.
+- To convert any unencrypted `.mod` into a standalone Maelstrom `.kpack` file (so you never need Fantasy Grounds installed), use **Modules > Packs** (see [Records, books and packs](records-books-and-packs.md#maelstrom-packs)).
 
 ## I changed a module and Maelstrom shows the old one
 

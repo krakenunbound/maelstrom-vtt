@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// stdio MCP server for Kraken VTT: forwards each JSON-RPC line to the running
+// stdio MCP server for Maelstrom VTT: forwards each JSON-RPC line to the running
 // app's agent bridge (~/.kraken-vtt/agent.json) and prints the answer.
 // Register it with an MCP client as: node <this file>
 const fs = require("fs");
@@ -27,7 +27,7 @@ async function forward(message) {
   const info = bridge();
   const id = message?.id ?? null;
   if (!info) {
-    if (id !== null) write({ jsonrpc: "2.0", id, error: { code: -32000, message: "Kraken VTT is not running (no agent.json). Start the app." } });
+    if (id !== null) write({ jsonrpc: "2.0", id, error: { code: -32000, message: "Maelstrom VTT is not running (no agent.json). Start the app." } });
     return;
   }
   try {
@@ -41,7 +41,7 @@ async function forward(message) {
     if (text) write(JSON.parse(text));
   } catch (error) {
     if (id !== null) {
-      write({ jsonrpc: "2.0", id, error: { code: -32000, message: `Kraken VTT did not answer: ${error instanceof Error ? error.message : error}. Is the app running?` } });
+      write({ jsonrpc: "2.0", id, error: { code: -32000, message: `Maelstrom VTT did not answer: ${error instanceof Error ? error.message : error}. Is the app running?` } });
     }
   }
 }

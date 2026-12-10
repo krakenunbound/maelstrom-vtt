@@ -5,7 +5,7 @@ const { createSoundLibrary, SOUND_KINDS } = require("./sounds.cjs");
 // The GM's sound pack maker (the Sound window's Make a pack, kraken_sound_pack_maker): sounds dropped into the
 // folders Maelstrom listens for (soundCatalog's soundFolders, so a chat trigger, a door or a trap finds them), or
 // into a folder of the GM's own under music, ambience, voices or sound effects; then a name, and one .kpack in
-// Documents/Kraken VTT/Sound Packs, laid out as Maelstrom's own packs are (scripts/build-sound-set.mjs).
+// Documents/Maelstrom VTT/Sound Packs, laid out as Maelstrom's own packs are (scripts/build-sound-set.mjs).
 // The draft is a folder the GM can see (Sound Packs/Make a pack, one folder per category: sounds dropped there in
 // Explorer count, as do those dropped on the window). Making the pack leaves the folder as it is (a sound moved
 // there may be the GM's only copy); Start again empties it.

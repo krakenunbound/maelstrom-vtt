@@ -146,7 +146,7 @@ No rules: maps, tokens, chat and dice for any game. It reads the books of games 
 
 ## Make your own game (drop-in ruleset packs)
 
-Maelstrom also plays **any tabletop RPG you teach it through a drop-in `.kpack`** carrying a `game.json` (or `ruleset.json`). Define your character sheet, derived formulas, dice tray, modifier keys, roll resolution (roll-over, roll-under, dice pools, Boon/Bane, Effect margins), combat tracker, damage cascades, wizard, drag-and-drop rules, and even `acceptFrom` cross-compatible adventures — then drop the `.kpack` into `Documents/Kraken VTT/Packs/` with zero code changes in Maelstrom.
+Maelstrom also plays **any tabletop RPG you teach it through a drop-in `.kpack`** carrying a `game.json` (or `ruleset.json`). Define your character sheet, derived formulas, dice tray, modifier keys, roll resolution (roll-over, roll-under, dice pools, Boon/Bane, Effect margins), combat tracker, damage cascades, wizard, drag-and-drop rules, and even `acceptFrom` cross-compatible adventures — then drop the `.kpack` into `Documents/Maelstrom VTT/Packs/` with zero code changes in Maelstrom.
 
 See the [Creator and ruleset guides](creator-guide.md) and [Building a ruleset pack](building-a-ruleset.md) for worked templates and an AI authoring prompt.
 

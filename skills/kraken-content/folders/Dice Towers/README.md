@@ -2,7 +2,7 @@
 # Dice towers
 
 Pictures of dice towers for the table. The GM chooses how the tower looks,
-and every seat sees that look. (This folder is still under `Kraken VTT`,
+and every seat sees that look. (This folder is still under `Maelstrom VTT`,
 Maelstrom VTT's old name, until a later release moves it.)
 
 To choose one, open **Settings > Dice Tower**, or right-click the tower on the

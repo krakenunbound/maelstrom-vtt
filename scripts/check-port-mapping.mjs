@@ -61,7 +61,7 @@ process.env.KRAKEN_E2E = "1";
   const opened = await openPort(47377);
   assert(opened.ok && opened.method === "UPnP" && opened.external === "203.0.113.7", `UPnP maps the port: ${JSON.stringify(opened)}`);
   const add = gateway.calls.find((call) => call.action === "AddPortMapping");
-  assert(add && add.port === "47377" && add.client === "127.0.0.1" && add.lease === "3600" && add.description === "Kraken VTT", `the mapping asked for: ${JSON.stringify(add)}`);
+  assert(add && add.port === "47377" && add.client === "127.0.0.1" && add.lease === "3600" && add.description === "Maelstrom VTT", `the mapping asked for: ${JSON.stringify(add)}`);
   await opened.remove();
   assert(gateway.calls.some((call) => call.action === "DeletePortMapping" && call.port === "47377"), "the mapping is removed when hosting stops");
   gateway.server.close();

@@ -236,7 +236,7 @@ window.KrakenShell = (() => {
   $('#closeMapBtn').onclick = closeCurrent;
   if ($('#viewCloseBtn')) $('#viewCloseBtn').onclick = closeCurrent;
   // Inside Maelstrom, Open asks Maelstrom: its own dialog starts in the campaign's maps folder
-  // (Documents/Kraken VTT/Campaigns/<campaign>/Maps), where a web page's file picker would start
+  // (Documents/Maelstrom VTT/Campaigns/<campaign>/Maps), where a web page's file picker would start
   // wherever it last was. On its own (no Maelstrom), the page's picker.
   // A picture of the GM's, inside Maelstrom with a campaign hosted: it becomes one of the
   // campaign's own maps (in Campaign > Images, one master, as FG's) and Map Studio works on

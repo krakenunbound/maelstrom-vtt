@@ -32,13 +32,13 @@ github.com/Solomoriah/bfrpg).
 - Equipment records carry Kraken's fields (a weapon's damage from its
   ammunition, missile and thrown flags, armour class numbers); a few plain
   magic weapons and armour ("Longsword +1") are listed as records.
-- *The Mill at Hob's Ford* is an original adventure written for Kraken VTT
+- *The Mill at Hob's Ford* is an original adventure written for Maelstrom VTT
   for this game; as an adaptation of the game it is under the same licence.
 
 ## What the share-alike covers
 
 Only the files in this folder (`games/basic-fantasy/`), the data and books
-built from them, and `games/tools/bfrpg-extract.mjs`'s output. Kraken VTT's
+built from them, and `games/tools/bfrpg-extract.mjs`'s output. Maelstrom VTT's
 own code (including its Basic Fantasy rules engine in `shared/bfrpg/`, the
 sheet and wizard) stays under Kraken's own licence (see the repository's
 `LICENSE`); the game mechanics it implements are not text from the book.

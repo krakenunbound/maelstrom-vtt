@@ -1,4 +1,4 @@
-# Kraken VTT: one core UI that every ruleset slides into
+# Maelstrom VTT: one core UI that every ruleset slides into
 
 Research and design, then the plan of record. Section 7 says what has been built so far and where it differs from this design.
 
@@ -878,7 +878,7 @@ The core "inherit" sheet (CoreRPG's category lists) is **not** in this plan, bec
 1. **How free should a ruleset's look be?** Should every game share one sheet style, with only the layout changing (FG CoreRPG-themed), or should each game keep its own colours and frames (FG 2E has its own graphics)? The design supports both through `className`. This decides how much CSS stays per game.
 2. **Should the GM be able to change layouts?** For example, move a part, or add a field on the "inherit" sheet. CoreRPG lets a player add attribute categories. Doing this for every game is a later feature.
 3. **Manifest format:** plain `.mjs` objects (proposed: typed through `types.d.ts`, shared by host and client, comments allowed), or JSON (loadable from a user folder, so a future third-party ruleset could ship as data plus a small JS file)?
-4. **Third-party rulesets.** Should Kraken one day load a ruleset from `Documents/Kraken VTT/Rulesets` (like FG `.pak` and Foundry systems)? If so, the custom parts need a plugin boundary. That affects the Ref naming now, but not the work.
+4. **Third-party rulesets.** Should Kraken one day load a ruleset from `Documents/Maelstrom VTT/Rulesets` (like FG `.pak` and Foundry systems)? If so, the custom parts need a plugin boundary. That affects the Ref naming now, but not the work.
 5. **Order.** The plan goes simplest first (Cairn, BF, the d20 family, then C&C), so C&C, the parity game, changes late. Do you want C&C earlier because it is played most?
 6. **Wizards.** Should the d20 wizards move onto the frame page by page (proposed), or stay as they are until the sheets are done?
 7. **Experience naming.** Should "XP" in the party sheet follow each game's word (Growth, Milestones, XP triggers, Legacy), as the manifest's `labels` allow, or should the core keep one word with the game's term as a tooltip?
@@ -888,7 +888,7 @@ The core "inherit" sheet (CoreRPG's category lists) is **not** in this plan, bec
 1. A game may keep its own look (colours, paper, frame art), as FG's 2E sheet does, while using the core frame and parts; the parchment D&D / Descending Darkness look stays.
 2. Layouts are the ruleset's to decide (as in FG); no GM or player layout editing for now.
 3. The manifest is a `.mjs` file (shared/<id>/manifest.mjs).
-4. Third-party rulesets loaded from Documents/Kraken VTT: later; the format leaves room.
+4. Third-party rulesets loaded from Documents/Maelstrom VTT: later; the format leaves room.
 5. Castles & Crusades moves late, onto a core proven on simpler games first.
 6. The wizards move after the sheets.
 7. Advancement uses each game's own word (Growth, Milestones, Legacy, Marks); Worldbuilding moves to the generic core sheet.

@@ -214,7 +214,7 @@ export function ArtPicker({
             <input type="file" accept="image/png,image/webp,image/jpeg,image/gif,video/webm,.webm" data-action="art-own" hidden onChange={(event) => void addOwn(event.target.files?.[0])} />
           </label>
           {session.role === "dm" && window.kraken?.openKrakenFolder ? (
-            <button type="button" className="ghost" data-action="art-folder" title={`Open Documents/Kraken VTT/${kind === "portrait" ? "Portraits" : "Tokens"} to drop your own ${kind}s into`} onClick={() => void window.kraken?.openKrakenFolder?.(kind === "portrait" ? "portraits" : "tokens")}>
+            <button type="button" className="ghost" data-action="art-folder" title={`Open Documents/Maelstrom VTT/${kind === "portrait" ? "Portraits" : "Tokens"} to drop your own ${kind}s into`} onClick={() => void window.kraken?.openKrakenFolder?.(kind === "portrait" ? "portraits" : "tokens")}>
               Folder
             </button>
           ) : null}

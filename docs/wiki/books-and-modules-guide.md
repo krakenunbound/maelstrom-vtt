@@ -173,5 +173,5 @@ Maelstrom styles record links with distinct jewel-toned icons so GMs and players
 ## 3.5 Licensing & Sharing Guidelines
 
 - **Your own original work** and **open-licensed rules** (CC0, CC-BY, OGL v1.0a, ORC, Cepheus Engine SRD) can be shared freely — always include the required license notice and copyright attribution page inside your `.kpack`.
-- **Personal conversions** of commercial PDFs or modules you own are for your personal `Documents/Kraken VTT/Packs/` library only — never redistribute copyrighted commercial text or art.
+- **Personal conversions** of commercial PDFs or modules you own are for your personal `Documents/Maelstrom VTT/Packs/` library only — never redistribute copyrighted commercial text or art.
 - For PDF conversion and adventure authoring workflows, see `skills/pdf-to-kpack/SKILL.md` and `skills/adventure-authoring/SKILL.md`.

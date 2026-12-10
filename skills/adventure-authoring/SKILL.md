@@ -160,7 +160,7 @@ ring). The files travel in the pack. Many records may share one file.
    ```
 
    It writes `<out>/<ruleset>/<name>.kpack` and runs `kpack:check`. Without
-   `--out` it writes into the GM's `Documents/Kraken VTT/Packs/<ruleset>/`:
+   `--out` it writes into the GM's `Documents/Maelstrom VTT/Packs/<ruleset>/`:
    do that only when the user wants it installed. Then **Folders > Refresh** in
    Maelstrom shows it, with the table still up.
 6. **Check it** (section 8), **play it** (section 9).

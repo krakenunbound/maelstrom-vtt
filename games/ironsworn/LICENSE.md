@@ -2,7 +2,7 @@
 
 This work is based on Ironsworn, Ironsworn: Delve and Ironsworn: Starforged, created by Shawn Tomkin, and licensed for our use under the Creative Commons Attribution 4.0 International license (https://creativecommons.org/licenses/by/4.0/).
 
-This is an unofficial adaptation made for Kraken VTT, compatible with Ironsworn and Ironsworn: Starforged. It is not an official Tomkin Press product, and is not affiliated with or endorsed by Shawn Tomkin or Tomkin Press. It uses no Tomkin Press art, icons or trade dress.
+This is an unofficial adaptation made for Maelstrom VTT, compatible with Ironsworn and Ironsworn: Starforged. It is not an official Tomkin Press product, and is not affiliated with or endorsed by Shawn Tomkin or Tomkin Press. It uses no Tomkin Press art, icons or trade dress.
 
 ## Data: Datasworn
 
@@ -24,9 +24,9 @@ The *Sundered Isles*, *Lodestar* and giveaway packages are not used.
 
 - `data/`: the filtered Datasworn JSON (CC BY 4.0 content only), as `tools/filter-datasworn.mjs` writes it, and its report.
 - `datasworn.mjs`: turns that data into Kraken records (moves, assets, oracles as Fantasy Grounds tables, Delve's themes and domains, Starforged's sample foes) and pages.
-- `rules-text.mjs`: Kraken VTT's **own** short rules chapters (how to play, written for this adaptation; not the rulebooks' text), and the front-page attribution.
+- `rules-text.mjs`: Maelstrom VTT's **own** short rules chapters (how to play, written for this adaptation; not the rulebooks' text), and the front-page attribution.
 - `books.mjs`: the six books (Ironsworn Reference, Ironsworn Foes and Sites, The Cinder Barrow; Starforged Reference, Starforged Foes, The Silent Hulk), built into `games/modules` by `npm run build-games`.
-- `maps/` and `art/`: the two starter scenarios' maps, drawn by Kraken VTT's map maker (`games/tools/mapgen.py`).
+- `maps/` and `art/`: the two starter scenarios' maps, drawn by Maelstrom VTT's map maker (`games/tools/mapgen.py`).
 
 ## Changes made
 
@@ -34,4 +34,4 @@ Datasworn's Markdown was turned into Fantasy Grounds formatted text: links betwe
 
 ## Kraken's own parts
 
-The rules chapters, the Ironsworn foes in *Ironsworn Foes and Sites* (Ironsworn's own foes are CC BY-NC-SA and are not used), the two starter scenarios (*The Cinder Barrow*, *The Silent Hulk*) and their maps are Kraken VTT's own, and may be shared under CC BY 4.0 with this folder. Kraken VTT's code (PolyForm Shield, see the repository's LICENSE), including the engine in `shared/ironsworn/rules.mjs` and `electron/ironsworn.cjs`, implements the games' mechanics and contains none of their text.
+The rules chapters, the Ironsworn foes in *Ironsworn Foes and Sites* (Ironsworn's own foes are CC BY-NC-SA and are not used), the two starter scenarios (*The Cinder Barrow*, *The Silent Hulk*) and their maps are Maelstrom VTT's own, and may be shared under CC BY 4.0 with this folder. Maelstrom VTT's code (PolyForm Shield, see the repository's LICENSE), including the engine in `shared/ironsworn/rules.mjs` and `electron/ironsworn.cjs`, implements the games' mechanics and contains none of their text.

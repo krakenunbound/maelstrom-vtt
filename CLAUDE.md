@@ -35,7 +35,7 @@ the pack; packs already made are mended with `npm run repair-foundry-packs`.
 ## Making a dice pack
 
 [skills/dice-set/SKILL.md](skills/dice-set/SKILL.md) is the one guide (the app copies it into
-Documents/Kraken VTT/Dice as DICE-SET-SKILL.md with its tool dice_pack.py). A dice
+Documents/Maelstrom VTT/Dice as DICE-SET-SKILL.md with its tool dice_pack.py). A dice
 pack is one .kpack; `node scripts/check-dice-skill.mjs` keeps the skill true to the code.
 
 ## Browser support

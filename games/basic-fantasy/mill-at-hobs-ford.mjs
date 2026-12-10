@@ -1,5 +1,5 @@
 // The Mill at Hob's Ford: a first adventure for Basic Fantasy, written for
-// Kraken VTT (an original adventure; as an adaptation of the Basic Fantasy
+// Maelstrom VTT (an original adventure; as an adaptation of the Basic Fantasy
 // Role-Playing Game it is CC BY-SA 4.0 too: see LICENSE.md). Three to six
 // characters of 1st level. Story entries, encounters linked to the Game
 // Master's Guide's monsters, two maps with walls and doors, treasure parcels

@@ -66,7 +66,7 @@ All of it applies to the same master image wherever it's opened. Lock it again t
 - It has six drawn looks and several painted towers. This one is the Kraken Lighthouse, lit while it's on.
 - Hold dice over it and it comes alive.
 
-**The dice** here are picture dice from a **dice pack**: a folder holding `dice.json` and its textures. Drop one in `Documents/Kraken VTT/Dice` and everyone at the table can use it.
+**The dice** here are picture dice from a **dice pack**: a folder holding `dice.json` and its textures. Drop one in `Documents/Maelstrom VTT/Dice` and everyone at the table can use it.
 
 ### The Dice window
 ![The Dice window: sets, a dice pack, the 3D preview](docs/screenshots/dice-window.jpg)
@@ -114,7 +114,7 @@ A player sees their own characters and those the GM released. They open a releas
 
 ### The desktop: a hex grid on black
 ![The hex grid wallpaper, the Maelstrom decal and the dice tower](docs/screenshots/desktop-hex.jpg)
-Game-table wallpapers: hex grids, a battle mat, a dungeon map, an old world map, and a sci-fi set. They're big and seamless, so the repeat hardly shows. Your own go in `Documents/Kraken VTT`, beside your dice packs, dice towers, GM icons and decals. Each folder has a guide for you, and one for an AI agent.
+Game-table wallpapers: hex grids, a battle mat, a dungeon map, an old world map, and a sci-fi set. They're big and seamless, so the repeat hardly shows. Your own go in `Documents/Maelstrom VTT`, beside your dice packs, dice towers, GM icons and decals. Each folder has a guide for you, and one for an AI agent.
 
 ### Map Studio
 ![Map Studio, Maelstrom's map maker](docs/screenshots/map-studio.jpg)
@@ -221,7 +221,7 @@ Six start screens, fantasy, science fiction and horror, one at random each time.
   notes for each game, a message of the day, read-aloud boxes, whispers from
   a portrait, players' own portraits (pictures or WebM video), and twelve
   quick slots on F1 to F12.
-- **Make it yours.** `Documents/Kraken VTT` has a folder for each thing you
+- **Make it yours.** `Documents/Maelstrom VTT` has a folder for each thing you
   can add: dice packs, dice towers, GM icons, background decals, wallpapers
   and books. Each holds a README on what goes in it and how to make one, for
   you or for an AI agent.
@@ -277,7 +277,7 @@ npm run build
 npm start
 ```
 
-Or double-click **`Kraken VTT.bat`**: it installs packages the first time,
+Or double-click **`Maelstrom VTT.bat`**: it installs packages the first time,
 rebuilds when the code has changed, and opens the app. `npm run exe` builds the
 Windows installer and `npm run linux` the Linux AppImage and `.deb` (build
 them on Linux, or in WSL). More in [docs/development.md](docs/development.md).

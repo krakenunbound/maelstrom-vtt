@@ -1,4 +1,4 @@
-// Dice packs (Documents/Kraken VTT/Dice on the GM's computer): more dice
+// Dice packs (Documents/Maelstrom VTT/Dice on the GM's computer): more dice
 // sets for every seat, read from the host when a seat joins. A set may wear
 // pictures (the "picture" design): those come from the host too, under this
 // seat's own token. electron/dicePacks.cjs reads the packs.
@@ -48,7 +48,7 @@ export const dicePacks = {
     conn = { base, token };
     return fetchPacks(base, token, false);
   },
-  // Re-scan Documents/Kraken VTT/Dice live on the host (force=true for GM click, false for player broadcast)
+  // Re-scan Documents/Maelstrom VTT/Dice live on the host (force=true for GM click, false for player broadcast)
   // and bust cached pack images so newly added or edited .kpack files appear immediately without restarting.
   refresh(force = true) {
     if (!conn.base || !conn.token) return Promise.resolve(packs);

@@ -62,14 +62,14 @@ The list under the chat sets the mode for every roll you make until you change i
 
 - **Lock it where it stands**, or **Fix it at** x,y.
 - Turn it on or off.
-- **Change its look…** for everyone: six drawn towers, the Kraken Lighthouse, painted towers, or your own picture in `Documents/Kraken VTT/Dice Towers`.
+- **Change its look…** for everyone: six drawn towers, the Kraken Lighthouse, painted towers, or your own picture in `Documents/Maelstrom VTT/Dice Towers`.
 - **Dock it in the chat.**
 
 ![A dice tower (the Kraken Lighthouse) and picture dice from a dice pack](../screenshots/dice-tower.jpg)
 
 ### Dice packs
 
-Drop a dice pack (a folder or `.zip` with `dice.json`) in `Documents/Kraken VTT/Dice` and its sets appear in everyone's Dice window, as a group of their own. The README in that folder gives the format, with an example pack to copy.
+Drop a dice pack (a folder or `.zip` with `dice.json`) in `Documents/Maelstrom VTT/Dice` and its sets appear in everyone's Dice window, as a group of their own. The README in that folder gives the format, with an example pack to copy.
 
 ## Talking
 

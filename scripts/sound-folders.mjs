@@ -15,7 +15,7 @@ const text = [
   "<!-- Made by scripts/sound-folders.mjs from electron/soundCatalog.cjs: edit those, then run it. -->",
   "# Sound folders",
   "",
-  "The folders Maelstrom listens for. A sound pack (`Documents/Kraken VTT/Sound Packs`) holds some of them;",
+  "The folders Maelstrom listens for. A sound pack (`Documents/Maelstrom VTT/Sound Packs`) holds some of them;",
   "each folder plays one of its sounds at random, so five files in a folder are five variations. **Make** is",
   "how many to aim for. A folder with nothing in it is silent and the next rule that fits plays instead (an axe",
   "with no `Hit` sounds falls back to any melee hit). How to make, encode, build, install and test a pack:",

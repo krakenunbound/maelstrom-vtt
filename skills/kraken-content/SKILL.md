@@ -1,20 +1,20 @@
 ---
 name: kraken-content
-description: The map of everything a GM or an AI agent can make for Maelstrom VTT (MVTT, formerly Kraken VTT) - dice, dice towers, sounds, tokens, portraits, art packs, background decals, wallpapers, GM icons, maps, books and adventures from PDFs, Fantasy Grounds or Foundry, rulesets - with the folder each goes in and the skill that teaches it. Use first when a user asks an agent to make or add any content for MVTT, or asks where something goes; then follow the skill it points to.
+description: The map of everything a GM or an AI agent can make for Maelstrom VTT (MVTT, formerly Maelstrom VTT) - dice, dice towers, sounds, tokens, portraits, art packs, background decals, wallpapers, GM icons, maps, books and adventures from PDFs, Fantasy Grounds or Foundry, rulesets - with the folder each goes in and the skill that teaches it. Use first when a user asks an agent to make or add any content for MVTT, or asks where something goes; then follow the skill it points to.
 ---
 <!-- kraken-vtt guide: Kraken writes this file and keeps it up to date. Edit a copy, not this one. -->
 
 # Making things for Maelstrom VTT
 
 Maelstrom VTT (MVTT) is a virtual tabletop. The GM runs it on their
-computer; players join in a browser. It was called Kraken VTT, and some
+computer; players join in a browser. It was called Maelstrom VTT, and some
 names still say Kraken: the GM's folder, MVTT's data folder (`kraken-vtt`)
 and the agent tools (`kraken_*`).
 
 Everything a GM adds lives in one folder, a subfolder for each kind:
 
-- Windows: `C:\Users\<you>\Documents\Kraken VTT`
-- Linux: `~/Documents/Kraken VTT`
+- Windows: `C:\Users\<you>\Documents\Maelstrom VTT`
+- Linux: `~/Documents/Maelstrom VTT`
 
 Each subfolder has a `README.md` that says what goes in it. MVTT copies
 this guide into that folder as `AGENTS.md`.
@@ -26,7 +26,7 @@ Each skill is a file in MVTT's source,
 **Read the skill before making the thing.** Only the dice skill is also
 copied onto the GM's computer (`Dice/DICE-SET-SKILL.md`).
 
-| Content | Folder in `Documents/Kraken VTT` | Skill |
+| Content | Folder in `Documents/Maelstrom VTT` | Skill |
 |---|---|---|
 | Dice packs (`.kpack`): dice sets for every seat | `Dice` | [`dice-set`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/dice-set/SKILL.md) |
 | Dice tower pictures (and their lit twins) | `Dice Towers` | [`dice-tower`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/dice-tower/SKILL.md) |

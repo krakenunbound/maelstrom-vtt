@@ -15,7 +15,7 @@ const { unzipSync, zipSync, strFromU8, strToU8 } = require("fflate");
 
 const SRC_DIR = "C:\\Users\\The Kraken\\Documents\\Maelstrom VTT\\Packs\\D&D 3.5E";
 const BK_DIR = path.join(SRC_DIR, ".enrich-backup");
-const OUT_DIR = path.resolve("F:\\Kraken VTT Web\\games\\packs\\D&D 3.5E");
+const OUT_DIR = path.resolve("F:\\Maelstrom VTT Web\\games\\packs\\D&D 3.5E");
 const BRAIN_DIR = "C:\\Users\\The Kraken\\.gemini\\antigravity\\brain\\2ede2ac4-263a-46a7-8aef-aed74ad8182b";
 
 const COVERS = {

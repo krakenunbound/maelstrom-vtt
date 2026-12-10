@@ -3240,7 +3240,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       });
       return;
     }
-    // Dice packs (Documents/Kraken VTT/Dice): their sets and pictures, for every seat (each picks its own dice).
+    // Dice packs (Documents/Maelstrom VTT/Dice): their sets and pictures, for every seat (each picks its own dice).
     if (req.method === "GET" && (url.pathname === "/dice/packs" || url.pathname === "/dice/file")) {
       const token = url.searchParams.get("token") || "";
       const clientEntry = token ? [...clients.entries()].find(([, item]) => item.assetToken === token) : null;

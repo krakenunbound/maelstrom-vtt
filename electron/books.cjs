@@ -516,7 +516,7 @@ function proseOf(data) {
 const byOrder = (object) => Object.values(object && typeof object === "object" ? object : {}).sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
 
 // also: more folders of modules (the books Kraken ships, content/modules).
-// packsFolder: the GM's Kraken packs (Documents/Kraken VTT/Packs).
+// packsFolder: the GM's Kraken packs (Documents/Maelstrom VTT/Packs).
 // modulesShown false: the modules in \`folder\` (Fantasy Grounds' modules folder) are not books on the shelf, only
 // files to make packs from (files()); the shelf is the packs and the books Maelstrom ships.
 function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modulesShown = true }) {

@@ -4,7 +4,7 @@ Beyond rulesets and books, Maelstrom VTT supports drop-in cosmetic and audio pac
 
 ---
 
-## 4.1 Dice Packs (`Documents/Kraken VTT/Dice/*.kpack`)
+## 4.1 Dice Packs (`Documents/Maelstrom VTT/Dice/*.kpack`)
 
 A dice pack is a single `.kpack` zip containing a manifest and PBR textures for Maelstrom's 3D Three.js dice renderer.
 
@@ -18,13 +18,13 @@ Obsidian Gold.kpack
 - Built and validated with the dice pack builder (`skills/dice-set/SKILL.md` and its `dice_pack.py` helper).
 - Supports per-die textures (d4, d6, d8, d10, d12, d20, d100, dF), custom ink colors, glow/emissive accents, and high-contrast numbers readable on both dark and light tabletops.
 
-## 4.2 Dice Towers (`Documents/Kraken VTT/Dice Towers/`)
+## 4.2 Dice Towers (`Documents/Maelstrom VTT/Dice Towers/`)
 
 - Drop transparent `.png` or `.webp` artwork directly into `Dice Towers/`.
 - Recommended size: 256×256 to 512×512 px with clean alpha transparency around the silhouette.
 - Players drop dice onto the tower for secret GM-only rolls. See `skills/dice-tower/SKILL.md`.
 
-## 4.3 Sound Packs (`Documents/Kraken VTT/Sound Packs/*.kpack`)
+## 4.3 Sound Packs (`Documents/Maelstrom VTT/Sound Packs/*.kpack`)
 
 A sound pack bundles sound effects (sword clashes, laser fire, spells, doors), looping ambience (tavern, starship bridge, storm), and music tracks:
 

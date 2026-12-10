@@ -1,4 +1,4 @@
-/* Map Studio inside Kraken VTT: an image Kraken opened here (?kraken=<token>)
+/* Map Studio inside Maelstrom VTT: an image Kraken opened here (?kraken=<token>)
  * is loaded from its master (its picture, walls, doors, lights and weather),
  * and Save to Kraken writes the work back into that master: walls, lights and
  * weather, and, when art was painted, the rendered map as the image's picture.

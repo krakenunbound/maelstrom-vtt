@@ -426,7 +426,7 @@ ipcMain.handle("open-logs", async () => shellOp({ action: "open", path: await ca
 // Settings > Themes > Saved custom themes (stored in <Maelstrom Content Folder>/Themes/custom-themes.json).
 async function customThemesFile() {
   const info = await call("content-folders");
-  const rootDir = info?.root || path.join(os.homedir(), "Documents", "Kraken VTT");
+  const rootDir = info?.root || path.join(os.homedir(), "Documents", "Maelstrom VTT");
   const dir = path.join(rootDir, "Themes");
   fs.mkdirSync(dir, { recursive: true });
   return path.join(dir, "custom-themes.json");

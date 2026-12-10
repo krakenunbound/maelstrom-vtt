@@ -10,7 +10,7 @@ Maelstrom VTT (MVTT). If another note says something different, this file wins,
 and the code wins over this file.
 
 Run every command from the repository root (two folders above this file). The
-app was called Kraken VTT, so its folder is still `Documents/Kraken VTT`, its
+app was called Maelstrom VTT, so its folder is still `Documents/Maelstrom VTT`, its
 agent tools are `kraken_*` and its environment variables `KRAKEN_*`.
 
 Contents: 1 The rules · 2 What belongs to the GM · 3 Where Foundry keeps
@@ -41,7 +41,7 @@ and what does not · 7 Route B: map bundles · 8 Route C: one exported document 
 - **Not the GM's to convert:** anything you would have to download for them,
   borrow, or fetch from the web. Ask when unsure.
 - A pack of bought content is the GM's own copy. It stays in
-  `Documents/Kraken VTT/Packs`. **Never commit a pack, a module, or its art,
+  `Documents/Maelstrom VTT/Packs`. **Never commit a pack, a module, or its art,
   text or maps to this repository, and never share them.**
 - Never write to Foundry's folders. MVTT reads Foundry's packs read-only
   (`electron/importers/leveldb.cjs`).
@@ -116,7 +116,7 @@ items, tables). Press **Make pack**. The row says `Pack made` when done.
 3. `kraken_packs` `{ "action": "list" }` until it is no longer making; its
    `made` list gives the pack's records and pictures, `failed` any error.
 
-The pack is written to `Documents/Kraken VTT/Packs/<game>/<module title>.kpack`
+The pack is written to `Documents/Maelstrom VTT/Packs/<game>/<module title>.kpack`
 (`makeFoundryPack` in `foundryModule.cjs`, `makePack` in `electron/packs.cjs`).
 Its category is Adventures when it has journals, else Maps.
 

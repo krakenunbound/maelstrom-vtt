@@ -23,7 +23,7 @@ const { unzipSync, inflateSync, strFromU8, strToU8, Zip, ZipPassThrough, ZipDefl
 //   <pictures>         the book's pictures, maps and tokens, at the paths the
 //                      records name ("images/map-1.webp", "tokens/ogre.webp").
 //
-// Packs live in one folder (Documents/Kraken VTT/Packs, or KRAKEN_PACKS):
+// Packs live in one folder (Documents/Maelstrom VTT/Packs, or KRAKEN_PACKS):
 // copy it to another computer and every book comes along. Kraken reads a pack
 // wherever it reads a book (the Books window, activation into a campaign, the
 // Library, maps with walls); when a book is both a pack and an FG module, the

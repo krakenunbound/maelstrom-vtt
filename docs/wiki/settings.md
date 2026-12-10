@@ -1,6 +1,6 @@
 # Settings
 
-Settings (the cog, or `/settings`) holds everyone's own preferences and the GM's table options. Players see only the parts that are theirs. This page goes through each part, and describes the `Documents/Kraken VTT` folder where everything you add to Maelstrom lives.
+Settings (the cog, or `/settings`) holds everyone's own preferences and the GM's table options. Players see only the parts that are theirs. This page goes through each part, and describes the `Documents/Maelstrom VTT` folder where everything you add to Maelstrom lives.
 
 ## For everyone
 
@@ -35,7 +35,7 @@ Opens the **Dice** window: your dice sets, colours, design, material, lettering,
 | **GM Icon** | Your picture beside what you say in chat. |
 | **Critical Hits & Fumbles** | The critical hit and fumble tables' window. |
 | **Death Markers** | The set each creature type leaves where it dies. |
-| **Maelstrom VTT Folder** | Opens `Documents/Kraken VTT`. |
+| **Maelstrom VTT Folder** | Opens `Documents/Maelstrom VTT`. |
 | **Open logs** | Maelstrom's logs, for a bug report. |
 
 ### Look, chat languages, currency and modifiers
@@ -120,7 +120,7 @@ The top-right GM toolbar groups your core tools cleanly:
 
 ## Your Maelstrom VTT folder
 
-Everything you add to Maelstrom lives in `Documents/Kraken VTT` (Settings > **Your Maelstrom folder** opens it), one folder for each kind of thing. (Maelstrom VTT was called Kraken VTT while it was young; the folder keeps that name for now, so nothing of yours moves.)
+Everything you add to Maelstrom lives in `Documents/Maelstrom VTT` (Settings > **Your Maelstrom folder** opens it), one folder for each kind of thing. (Maelstrom VTT was called Maelstrom VTT while it was young; the folder keeps that name for now, so nothing of yours moves.)
 
 | Folder | What goes in it |
 |---|---|

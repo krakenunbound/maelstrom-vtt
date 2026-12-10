@@ -7,9 +7,9 @@
 
 A pack is one book in one file: a rulebook, a bestiary, an adventure, a map
 or token pack. It is Maelstrom's equivalent of a Fantasy Grounds `.mod` or a
-Foundry compendium pack. Maelstrom was called Kraken VTT until alpha.92, so
+Foundry compendium pack. Maelstrom was called Maelstrom VTT until alpha.92, so
 the format, its folder and its tools still say "Kraken" (`kraken-pack.json`,
-`Documents/Kraken VTT/Packs`, `kraken_packs`).
+`Documents/Maelstrom VTT/Packs`, `kraken_packs`).
 
 Maelstrom's own games ship their books only as packs, so nothing about a
 book is built into the app's code. A GM's own books come from their Fantasy
@@ -22,8 +22,8 @@ Put `.kpack` files in the **packs folder**:
 
 | System | Folder |
 |---|---|
-| Windows | `C:\Users\<you>\Documents\Kraken VTT\Packs` |
-| Linux | `~/Documents/Kraken VTT/Packs` |
+| Windows | `C:\Users\<you>\Documents\Maelstrom VTT\Packs` |
+| Linux | `~/Documents/Maelstrom VTT/Packs` |
 
 Set `KRAKEN_PACKS` to use another folder. Maelstrom creates the folder, with
 its `README.md`, when it starts. It holds a folder per game (`AD&D 2E`, `D&D 5E`,

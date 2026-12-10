@@ -193,13 +193,13 @@ any other way).
   fit it.
 - **Kraken packs:** in **Modules**, the **Packs** tab makes each of your
   Fantasy Grounds books into Kraken's own file (`.kpack`: its pages, records,
-  maps with walls and doors, pictures), kept in `Documents/Kraken VTT/Packs`
+  maps with walls and doors, pictures), kept in `Documents/Maelstrom VTT/Packs`
   (set `KRAKEN_PACKS` for another folder). Copy that folder to another
   computer and the books open there with no Fantasy Grounds at all. Kraken
   reads the pack in place of the module unless the module is newer; *Make
   again* after you change a module. Packs are your own books: keep them to
   yourself. On a new computer, install Kraken, create that folder, and copy
-  the `.kpack` files into it (on Linux, `~/Documents/Kraken VTT/Packs`).
+  the `.kpack` files into it (on Linux, `~/Documents/Maelstrom VTT/Packs`).
   Kraken's own games' books are packs too. They come with Kraken. The format
   is in [kpack-format.md](kpack-format.md).
 - In **Modules**, make a book active to bring its records (NPCs, items,
@@ -245,7 +245,7 @@ any other way).
   record the book holds (a creature, spell, item, class, race, feat, table,
   encounter) opens in its own window. A table shows as a table, an
   equipment list as its sections, and a web link opens in your browser.
-- Your own background decals go in `Documents/Kraken VTT/Background Decals`;
+- Your own background decals go in `Documents/Maelstrom VTT/Background Decals`;
   in a folder named for a game (`D&D 3.5e`), they show under its filter.
 - **New** (on the NPCs, Items and other lists, as Fantasy Grounds' +) makes
   a record and opens it. A Traveller NPC opens on its own sheet: its six
@@ -513,10 +513,10 @@ dice tumble inside. Click it to turn it on or off, or drop dice on it.
 Right-click it for its menu, beside it: **Lock it where it stands**,
 **Fix it at** x,y, turn it on or off, **Change its look…** (for everyone: six
 drawn towers, the Kraken Lighthouse, painted towers, or your own picture in
-Documents/Kraken VTT/Dice Towers) and **Dock it in the chat**. Unticked, it is
+Documents/Maelstrom VTT/Dice Towers) and **Dock it in the chat**. Unticked, it is
 docked in the chat.
 **Dice packs:** drop a pack (a folder or .zip with `dice.json`) in
-Documents/Kraken VTT/Dice and its sets appear in everyone's Dice window, as a
+Documents/Maelstrom VTT/Dice and its sets appear in everyone's Dice window, as a
 group of their own. The README in that folder gives the format, with an
 example pack to copy.
 **Dice in your hand**, as in Fantasy Grounds: right-click a die and pick how
@@ -541,10 +541,10 @@ assistant window. The assistant works with a cloud provider's key, or with a
 local model (Ollama, LM Studio) at an address on your computer or network,
 with no key. See [AGENT.md](../AGENT.md).
 
-## Your Kraken VTT folder
+## Your Maelstrom VTT folder
 
-Everything you add to Kraken lives in `Documents/Kraken VTT` (Settings >
-Kraken VTT Folder opens it), one folder for each kind of thing:
+Everything you add to Kraken lives in `Documents/Maelstrom VTT` (Settings >
+Maelstrom VTT Folder opens it), one folder for each kind of thing:
 
 | Folder | What goes in it |
 |---|---|

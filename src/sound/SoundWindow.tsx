@@ -579,15 +579,15 @@ function Packs({ library, reload, refreshing }: { library: SoundLibrary; reload:
     <div className="sound-packs" data-sound-packs>
       <div className="sound-add">
         {window.kraken?.openKrakenFolder ? (
-          <button type="button" className="ghost" data-action="sound-packs-folder" title="Open Documents/Kraken VTT/Sound Packs to drop .kpack sound packs into" onClick={() => void window.kraken?.openKrakenFolder?.("soundpacks")}>
+          <button type="button" className="ghost" data-action="sound-packs-folder" title="Open Documents/Maelstrom VTT/Sound Packs to drop .kpack sound packs into" onClick={() => void window.kraken?.openKrakenFolder?.("soundpacks")}>
             Sound packs folder
           </button>
         ) : null}
-        <button type="button" className="ghost" data-action="sound-packs-refresh" disabled={refreshing} title="Re-read Documents/Kraken VTT/Sound Packs for newly added packs" onClick={() => void reload(true)}>
+        <button type="button" className="ghost" data-action="sound-packs-refresh" disabled={refreshing} title="Re-read Documents/Maelstrom VTT/Sound Packs for newly added packs" onClick={() => void reload(true)}>
           {refreshing ? "Refreshing…" : "Refresh"}
         </button>
       </div>
-      {!packs.length ? <p className="hint">No sound packs yet: drop .kpack sound packs into Documents/Kraken VTT/Sound Packs, then click Refresh.</p> : null}
+      {!packs.length ? <p className="hint">No sound packs yet: drop .kpack sound packs into Documents/Maelstrom VTT/Sound Packs, then click Refresh.</p> : null}
       {packs.map((pack) => (
         <section key={pack.file} className="sound-pack" data-sound-pack={pack.name ?? pack.file}>
           <h4>
@@ -647,7 +647,7 @@ export function SoundWindow({ session }: { session: Session }) {
         <div className="sound-empty">
           <b>No sounds yet</b>
           <p>
-            Download Maelstrom's optional Sound Packs (Music, Ambience, Sound Effects, and Chat Triggers) from the Start screen, drop any <code>.kpack</code> sound packs into <code>Documents/Kraken VTT/Sound Packs</code>, or add your own audio files below.
+            Download Maelstrom's optional Sound Packs (Music, Ambience, Sound Effects, and Chat Triggers) from the Start screen, drop any <code>.kpack</code> sound packs into <code>Documents/Maelstrom VTT/Sound Packs</code>, or add your own audio files below.
           </p>
         </div>
       ) : null}

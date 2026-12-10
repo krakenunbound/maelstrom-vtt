@@ -22,7 +22,7 @@ dice · 8 Choosing the look · 9 The steps · 10 Mistakes made before ·
 
 You do not need to read the rest of this file. Give your AI agent (one that can
 run Python and make or draw pictures) this file, `DICE-SET-SKILL.md`, from your
-Dice folder (`Documents/Kraken VTT/Dice`; the **Dice packs folder** button in
+Dice folder (`Documents/Maelstrom VTT/Dice`; the **Dice packs folder** button in
 the Dice window opens it), and say what you want. For example:
 
 - *"Follow DICE-SET-SKILL.md and make me a dice pack of undead dice: bone,
@@ -41,13 +41,13 @@ and host it again: the sets are in the **Dice** window for you and every
 player. To share the pack with another Maelstrom VTT GM, send them the
 `.kpack`; they drop it in their own Dice folder (section 11).
 
-The folder is still called `Kraken VTT` (Maelstrom VTT's old name); it keeps
+The folder is still called `Maelstrom VTT` (Maelstrom VTT's old name); it keeps
 that name until a later release moves it.
 
 ## 1. What you make
 
 **One file: `<Pack Name>.kpack`.** It holds every set in the pack and their
-pictures. The user drops it in their Dice folder (`Documents/Kraken VTT/Dice`)
+pictures. The user drops it in their Dice folder (`Documents/Maelstrom VTT/Dice`)
 and every seat at their table can choose its sets in the **Dice** window; they
 can send the same file to a friend, who does the same. A folder of pictures is
 not a pack: Maelstrom wants the `.kpack`, which the tool in section 12 makes
@@ -286,7 +286,7 @@ set should shine.
    errors says `NOT READY`.
 7. **Pack**: `python dice_pack.py make "<work folder>"`. It checks again,
    refuses while errors remain, and writes `<Pack Name>.kpack` into the Dice
-   folder when it finds it (`Documents/Kraken VTT/Dice`, or `KRAKEN_HOME/Dice`),
+   folder when it finds it (`Documents/Maelstrom VTT/Dice`, or `KRAKEN_HOME/Dice`),
    else into the current folder; `--out "<folder>"` chooses.
 8. **Hand over**: the `.kpack`'s path; the proof picture (show it); one line per
    set (its name and look); any warning you chose to keep and why; and how to
@@ -310,7 +310,7 @@ set should shine.
 
 ## 11. Installing and sharing
 
-**Install.** Put the `.kpack` in the Dice folder: `Documents/Kraken VTT/Dice`
+**Install.** Put the `.kpack` in the Dice folder: `Documents/Maelstrom VTT/Dice`
 (or `KRAKEN_HOME/Dice` when that is set; `make` writes it there itself when it
 finds the folder). In Maelstrom, the **Dice packs folder** button in the Dice
 window (the GM's, in the app) opens it. Copy the file in with the file
@@ -698,7 +698,7 @@ def make(folder, out_dir):
 
 
 def dice_folder():
-    home = Path(os.environ.get("KRAKEN_HOME") or Path.home() / "Documents" / "Kraken VTT")
+    home = Path(os.environ.get("KRAKEN_HOME") or Path.home() / "Documents" / "Maelstrom VTT")
     return home / "Dice"
 
 

@@ -88,12 +88,12 @@ window.KrakenWeather = (() => {
     if (!TYPES[type]) throw Error('Unknown effect type.');
     const out = {...e, id: String(e.id || uid()), type, settings: K().effectSettings(type, e.settings)};
     out.name = String(e.name || TYPES[type][0]).slice(0, 60);
-    // drift: the way it moves, in degrees (0 east, 90 south). Map Maker and Kraken VTT;
+    // drift: the way it moves, in degrees (0 east, 90 south). Map Maker and Maelstrom VTT;
     // FG and Foundry have no direction for these (rain leans with its own Wind setting).
     if (type === 'rain' || e.drift === undefined || e.drift === null) delete out.drift;
     else out.drift = ((Math.round(num(e.drift)) % 360) + 360) % 360;
     // dropSize: rain's drops (and their rings), 0.25 to 3 times; Map Maker, its Foundry rain
-    // and Kraken VTT. FG's rain has no such setting.
+    // and Maelstrom VTT. FG's rain has no such setting.
     const size = Number(e.dropSize);
     if (type !== 'rain' || e.dropSize == null || !Number.isFinite(size) || size === 1) delete out.dropSize;
     else out.dropSize = Math.round(Math.min(3, Math.max(0.25, size)) * 20) / 20;

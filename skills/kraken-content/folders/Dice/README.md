@@ -6,7 +6,7 @@ Maelstrom VTT. Every seat at your table can then choose them: you, and your
 players in their browsers (they install nothing; your computer sends them the
 sets). They appear in the **Dice** window under **Dice sets**, in the group the
 pack names (such as `Classes`), or in a group named after the pack. (This
-folder is still under `Kraken VTT`, Maelstrom VTT's old name, until a later
+folder is still under `Maelstrom VTT`, Maelstrom VTT's old name, until a later
 release moves it.)
 
 Each seat reads the list of packs when it joins the table: to see a new pack,

@@ -11,7 +11,7 @@ const os = require("os");
 const SSDP = { address: "239.255.255.250", port: 1900 };
 const SEARCH_TARGETS = ["urn:schemas-upnp-org:device:InternetGatewayDevice:1", "urn:schemas-upnp-org:device:InternetGatewayDevice:2", "urn:schemas-upnp-org:service:WANIPConnection:1"];
 const SERVICES = ["urn:schemas-upnp-org:service:WANIPConnection:2", "urn:schemas-upnp-org:service:WANIPConnection:1", "urn:schemas-upnp-org:service:WANPPPConnection:1"];
-const DESCRIPTION = "Kraken VTT";
+const DESCRIPTION = "Maelstrom VTT";
 const LEASE_SECONDS = 3600;
 
 // The LOCATION headers of the gateways that answer an SSDP search (a few seconds at most).

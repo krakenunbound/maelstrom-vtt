@@ -5,7 +5,7 @@ description: Make tokens, character portraits and map-making art for Maelstrom V
 
 # Making art for Maelstrom VTT: tokens, portraits and map art
 
-Maelstrom VTT (MVTT, formerly Kraken VTT) is a virtual tabletop. The GM runs
+Maelstrom VTT (MVTT, formerly Maelstrom VTT) is a virtual tabletop. The GM runs
 it on their computer; players join in a browser. This guide says how to make
 pictures for it and where each kind goes, so that MVTT finds them by itself.
 
@@ -15,11 +15,11 @@ Everything here was read from MVTT's code (`electron/artLibrary.cjs`,
 `studio/web/library-sort.js`). Where this guide and older notes disagree,
 this guide is the one that matches the code.
 
-The GM's folder is still named **Kraken VTT** (the app was renamed, the
+The GM's folder is still named **Maelstrom VTT** (the app was renamed, the
 folder was not):
 
-- Windows: `C:\Users\<you>\Documents\Kraken VTT`
-- Linux: `~/Documents/Kraken VTT`
+- Windows: `C:\Users\<you>\Documents\Maelstrom VTT`
+- Linux: `~/Documents/Maelstrom VTT`
 
 MVTT's own data folder (used once below) is `%APPDATA%\kraken-vtt` on
 Windows and `~/.config/kraken-vtt` on Linux.
@@ -28,12 +28,12 @@ Windows and `~/.config/kraken-vtt` on Linux.
 
 | You are making | Put it in | Who sees it | How MVTT uses it |
 |---|---|---|---|
-| Tokens for any campaign | `Documents/Kraken VTT/Tokens/` (subfolders allowed) | Every campaign's token pickers, under **My tokens** | Picked by hand; found by a creature's name; a folder can be a random set |
-| The party's token (banner, flag) | `Documents/Kraken VTT/Tokens/Party/` | The Party sheet's token picker, under **My tokens · Party** | Picked by hand |
-| Portraits for any campaign | `Documents/Kraken VTT/Portraits/` (subfolders allowed) | Every campaign's portrait pickers, under **My portraits** | Picked by hand; found by a creature's name; a Race subfolder is a fallback for new characters |
-| Tokens or portraits for one campaign | The Assets window, **This campaign** (files land in `Documents/Kraken VTT/Campaigns/<campaign>/Assets/tokens` or `/portraits`) | That campaign only; it travels with the campaign's export | Picked by hand |
-| A shareable set of character pairs and creature art | One `.kpack` in `Documents/Kraken VTT/Art Packs/` | Every campaign; character pairs only in the games they serve | New characters get a pair by Race, class and gender at random; creatures get theirs by name |
-| Floors, walls, doors, props and light sources for maps | One `.mod` in a folder listed in **Settings > Map Studio art > Art packs**, or inside an art pack (`.kpack` with `"mapArt": true`) in `Documents/Kraken VTT/Art Packs/` | Map Studio's art library | Painted onto maps in Map Studio |
+| Tokens for any campaign | `Documents/Maelstrom VTT/Tokens/` (subfolders allowed) | Every campaign's token pickers, under **My tokens** | Picked by hand; found by a creature's name; a folder can be a random set |
+| The party's token (banner, flag) | `Documents/Maelstrom VTT/Tokens/Party/` | The Party sheet's token picker, under **My tokens · Party** | Picked by hand |
+| Portraits for any campaign | `Documents/Maelstrom VTT/Portraits/` (subfolders allowed) | Every campaign's portrait pickers, under **My portraits** | Picked by hand; found by a creature's name; a Race subfolder is a fallback for new characters |
+| Tokens or portraits for one campaign | The Assets window, **This campaign** (files land in `Documents/Maelstrom VTT/Campaigns/<campaign>/Assets/tokens` or `/portraits`) | That campaign only; it travels with the campaign's export | Picked by hand |
+| A shareable set of character pairs and creature art | One `.kpack` in `Documents/Maelstrom VTT/Art Packs/` | Every campaign; character pairs only in the games they serve | New characters get a pair by Race, class and gender at random; creatures get theirs by name |
+| Floors, walls, doors, props and light sources for maps | One `.mod` in a folder listed in **Settings > Map Studio art > Art packs**, or inside an art pack (`.kpack` with `"mapArt": true`) in `Documents/Maelstrom VTT/Art Packs/` | Map Studio's art library | Painted onto maps in Map Studio |
 
 Rules of thumb:
 
@@ -183,7 +183,7 @@ own and share it as one file.
 
 ### Where it goes and how it is shared
 
-1. The GM puts the `.kpack` in `Documents/Kraken VTT/Art Packs/`.
+1. The GM puts the `.kpack` in `Documents/Maelstrom VTT/Art Packs/`.
 2. MVTT reads that folder with the art library (every 30 seconds, or at once
    on **Folders > Refresh**). Taking the file out takes its pictures away.
 3. To share it, send the one file. Copying the Art Packs folder to another
@@ -304,7 +304,7 @@ Map Studio, MVTT's map maker, paints maps from art packs. Its library reads:
   Grounds is installed);
 - `.mod` files in every folder listed in **Settings > Map Studio art > Art
   packs** (`kraken_studio` `action: "settings"`, `packFolders`);
-- art packs (`.kpack`) in `Documents/Kraken VTT/Art Packs/` whose
+- art packs (`.kpack`) in `Documents/Maelstrom VTT/Art Packs/` whose
   `kraken-pack.json` has `"mapArt": true` (see "Map art in an art pack"
   below);
 - Dungeondraft packs (`.dungeondraft_pack`) in the folders listed there under
@@ -313,7 +313,7 @@ Map Studio, MVTT's map maker, paints maps from art packs. Its library reads:
   (one square is 100 pixels for those).
 
 To add the GM's own map art, make a `.mod` and put it in a folder of its own
-(for example `Documents/Kraken VTT/Map Art`, made by hand; MVTT does not make
+(for example `Documents/Maelstrom VTT/Map Art`, made by hand; MVTT does not make
 this folder), then add that folder in **Settings > Map Studio art**. Or put
 the same `images/` folder in an art pack (below), to share map art and
 character art as one file. Map Studio reads its packs when it opens, when
@@ -465,7 +465,7 @@ All map art: top-down, no perspective, no text, no grid lines drawn in.
 
 The Assets window's **This campaign** keeps tokens and portraits that belong
 to one campaign. They are saved in
-`Documents/Kraken VTT/Campaigns/<campaign name>/Assets/tokens` and
+`Documents/Maelstrom VTT/Campaigns/<campaign name>/Assets/tokens` and
 `/portraits`, listed in the pickers as **This campaign**, and go with the
 campaign when it is exported. Players are sent one only when the table uses
 it.
@@ -530,7 +530,7 @@ console.log(art.creature("Bog Hag", "1", "token"));
 A swamp set for one GM, laid out for every place it can go:
 
 ```text
-Documents/Kraken VTT/
+Documents/Maelstrom VTT/
 ├── Tokens/
 │   ├── Party/Heron Banner.webp
 │   ├── Creatures/Mire Wight.webp            found by any creature named Mire Wight

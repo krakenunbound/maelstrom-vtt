@@ -5,7 +5,7 @@ description: Make a background decal for Maelstrom VTT (MVTT) - the emblem in th
 
 # Background decals for Maelstrom VTT
 
-Maelstrom VTT (MVTT, formerly Kraken VTT) is a virtual tabletop. The GM runs
+Maelstrom VTT (MVTT, formerly Maelstrom VTT) is a virtual tabletop. The GM runs
 it on their computer; players join in a browser. This guide was read from
 MVTT's code (`electron/decals.cjs`, `src/ui/Settings.tsx`,
 `src/desktop.css`).
@@ -46,9 +46,9 @@ MVTT's code (`electron/decals.cjs`, `src/ui/Settings.tsx`,
 
 ## 3. Where it goes
 
-- `Documents/Kraken VTT/Background Decals/` (Windows:
-  `C:\Users\<you>\Documents\Kraken VTT\Background Decals`; Linux:
-  `~/Documents/Kraken VTT/Background Decals`). The folder name says Kraken
+- `Documents/Maelstrom VTT/Background Decals/` (Windows:
+  `C:\Users\<you>\Documents\Maelstrom VTT\Background Decals`; Linux:
+  `~/Documents/Maelstrom VTT/Background Decals`). The folder name says Kraken
   still; that is right.
 - **Game subfolders:** a picture in a subfolder is in that game's set: it
   gets its own chip in the picker, and `kraken_decal` `search` finds it by
@@ -101,7 +101,7 @@ tool's description.
 ## 6. Example
 
 ```text
-Documents/Kraken VTT/Background Decals/
+Documents/Maelstrom VTT/Background Decals/
 ├── 01 Storm Crest.webp          1024 x 1024, transparent, listed first
 ├── Iron Compass.webp
 └── Castles & Crusades/

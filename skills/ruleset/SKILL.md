@@ -110,7 +110,7 @@ Decide:
 6. **Every other pack of the game** (bestiary, adventures) has
    `"ruleset": "<the game's name>"` in `kraken-pack.json` and no `game.json`.
 7. **Make it**: `npm run kpack:make -- "<folder>" --out "<a test folder>"`.
-   Without `--out` it writes into the GM's real `Documents/Kraken VTT/Packs`;
+   Without `--out` it writes into the GM's real `Documents/Maelstrom VTT/Packs`;
    do that only when the user asks for the pack to be installed.
 8. **Check it**: `npm run kpack:check -- "<pack.kpack>"` and
    `npm run pack-lists -- "<pack.kpack>"`.

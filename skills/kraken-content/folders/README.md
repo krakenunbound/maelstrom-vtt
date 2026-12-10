@@ -1,7 +1,7 @@
 <!-- kraken-vtt guide: Kraken writes this file and keeps it up to date. Edit a copy, not this one. -->
 # Maelstrom VTT
 
-This folder holds what you add to Maelstrom VTT (it keeps its old name, Kraken VTT, for now). Each kind of thing has its own
+This folder holds what you add to Maelstrom VTT (it keeps its old name, Maelstrom VTT, for now). Each kind of thing has its own
 folder, and each folder has a README saying what goes in it and how to make
 one.
 

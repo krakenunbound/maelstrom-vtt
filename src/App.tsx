@@ -42,7 +42,7 @@ function oneOf<T extends string>(what: string, value: string | undefined, items:
 }
 
 function diceSettings(patch: DiceSettingsPatch) {
-  // Kraken's presets, then the dice packs' sets (Documents/Kraken VTT/Dice).
+  // Kraken's presets, then the dice packs' sets (Documents/Maelstrom VTT/Dice).
   const sets = [...PRESETS, ...dicePacks.list().flatMap((pack) => pack.sets)];
   const found = patch.preset ? sets.find((item) => item.name.toLowerCase() === String(patch.preset).toLowerCase()) : null;
   if (patch.preset && !found) throw new Error(`No dice preset "${patch.preset}". Presets: ${sets.map((item) => item.name).join(", ")}.`);

@@ -71,7 +71,7 @@ export function FoldersWindow() {
   return (
     <div className="folders-window" data-window="folders">
       <div className="folders-bar">
-        <button type="button" className="ghost" data-action="folders-root" title="Open Maelstrom's folder (Documents/Kraken VTT)" onClick={() => void api.contentOpen?.("")}>
+        <button type="button" className="ghost" data-action="folders-root" title="Open Maelstrom's folder (Documents/Maelstrom VTT)" onClick={() => void api.contentOpen?.("")}>
           <Icon name="folder" size={16} /> Open all
         </button>
         <button type="button" data-action="folders-refresh" disabled={busy} title="Read every folder again: new books, sounds, art and dice, with the table still running" onClick={() => void refresh()}>

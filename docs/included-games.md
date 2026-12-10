@@ -365,7 +365,7 @@ Counting-house map with its walls and doors.
 
 This work is based on Blades in the Dark (found at http://www.bladesinthedark.com/), product of One Seven Design, developed and authored by John Harper, and licensed for our use under the Creative Commons Attribution 3.0 Unported license (http://creativecommons.org/licenses/by/3.0/).
 
-Kraken VTT is not affiliated with or endorsed by One Seven Design. The SRD's
+Maelstrom VTT is not affiliated with or endorsed by One Seven Design. The SRD's
 text and Kraken's additions to it (Brackwater, the playbooks, crews, items,
 people and the score) are shared under CC BY 3.0 in `games/forged-dark` (see
 its LICENSE.md); no logo or art from the book is included.

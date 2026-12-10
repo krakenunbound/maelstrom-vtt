@@ -339,7 +339,7 @@ def make(folder, out_dir):
 
 
 def dice_folder():
-    home = Path(os.environ.get("KRAKEN_HOME") or Path.home() / "Documents" / "Kraken VTT")
+    home = Path(os.environ.get("KRAKEN_HOME") or Path.home() / "Documents" / "Maelstrom VTT")
     return home / "Dice"
 
 

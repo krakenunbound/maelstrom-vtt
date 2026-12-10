@@ -39,7 +39,7 @@ if (!packFile || !pdfFile || !work) {
 function knownGames(except) {
   const source = readFileSync(path.join(repo, "scripts", "kpack-check.mjs"), "utf8");
   const games = JSON.parse(/const RULESETS = (\[[^\]]*\])/.exec(source)[1]).filter((name) => name !== "Any");
-  const packs = process.env.KRAKEN_PACKS ?? path.join(process.env.USERPROFILE ?? process.env.HOME ?? "", "Documents", "Kraken VTT", "Packs");
+  const packs = process.env.KRAKEN_PACKS ?? path.join(process.env.USERPROFILE ?? process.env.HOME ?? "", "Documents", "Maelstrom VTT", "Packs");
   const walk = (dir, depth) => (depth > 2 || !existsSync(dir) ? [] : readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() && !entry.name.startsWith(".") ? walk(path.join(dir, entry.name), depth + 1) : /\.kpack$/i.test(entry.name) ? [path.join(dir, entry.name)] : [])));
   for (const file of walk(packs, 0)) {
     if (except && path.resolve(file) === path.resolve(except)) continue;

@@ -19,11 +19,11 @@ Instead of editing Maelstrom's source code for every tabletop game, creators (an
 | **1. Ruleset Guide** | [01-ruleset-guide.md](01-ruleset-guide.md) | Core philosophy, `.kpack` anatomy, `game.json` / `ruleset.json`, `acceptFrom` cross-compatible adventures, 3 complete worked rulesets (2d6 Sci-Fi, Modern d20, Dice Pool), and the AI-assisted authoring workflow. |
 | **2. Schema, Formulas, Rolls & Combat Reference** | [02-schema-and-formula-reference.md](02-schema-and-formula-reference.md) | Complete field-by-field API reference for `game.json` v2, safe formula engine functions, all 18 declarative Sheet Parts, Dice & Roll modes, Combat Tracker & damage cascades, Character Wizard parts, Drag-and-Drop rules, and Advancement. |
 | **3. Books, Adventures & Modules** | [03-books-and-modules.md](03-books-and-modules.md) | `kraken-pack.json` v3, `records.json` record schemas, Book Reader chapters & block types, formatted text XML tags, color-coded `<link>` classes, cross-book links (`@Book Name`), encounters, and licensing. |
-| **4. Dice, Sound, Art, Assets & Theming** | [04-dice-sound-art-and-theming.md](04-dice-sound-art-and-theming.md) | Every content folder under `Documents/Kraken VTT/`, Dice Packs, Dice Towers, Sound Packs, Art Packs / Tokens / Portraits, Background Decals, Wallpapers, GM Icons, UI & Theme standards, and CLI verification commands. |
+| **4. Dice, Sound, Art, Assets & Theming** | [04-dice-sound-art-and-theming.md](04-dice-sound-art-and-theming.md) | Every content folder under `Documents/Maelstrom VTT/`, Dice Packs, Dice Towers, Sound Packs, Art Packs / Tokens / Portraits, Background Decals, Wallpapers, GM Icons, UI & Theme standards, and CLI verification commands. |
 
 ---
 
-## Where Content Lives (`Documents/Kraken VTT/`)
+## Where Content Lives (`Documents/Maelstrom VTT/`)
 
 | Folder | What You Drop Here | Format |
 |---|---|---|
@@ -64,4 +64,4 @@ Then package and validate it with:
   npm run kpack:check -- "<pack.kpack>"
 ```
 
-Drop the validated `.kpack` into `Documents/Kraken VTT/Packs/<Game Name>/`, refresh folders in Maelstrom VTT, and start a campaign immediately.
+Drop the validated `.kpack` into `Documents/Maelstrom VTT/Packs/<Game Name>/`, refresh folders in Maelstrom VTT, and start a campaign immediately.

@@ -4,7 +4,7 @@ Maelstrom runs on the GM's Windows or Linux PC; players install nothing. This pa
 
 ## Windows
 
-1. Download `Kraken.VTT.Setup.exe` from [Releases](https://github.com/krakenunbound/maelstrom-vtt/releases).
+1. Download `Maelstrom-VTT-Setup.exe` from [Releases](https://github.com/krakenunbound/maelstrom-vtt/releases).
 2. Run it. Maelstrom is not code-signed, so Windows SmartScreen may stop it: choose **More info**, then **Run anyway**.
 3. The installer adds the Windows firewall rule for the table's port for you.
 
@@ -37,7 +37,7 @@ npm run build
 npm start
 ```
 
-On Windows you can double-click **`Kraken VTT.bat`** instead: it installs packages the first time, rebuilds when the code has changed, and opens the app. Running from source, Windows asks about the firewall once, the first time you host.
+On Windows you can double-click **`Maelstrom VTT.bat`** instead: it installs packages the first time, rebuilds when the code has changed, and opens the app. Running from source, Windows asks about the firewall once, the first time you host.
 
 ## Updates
 
@@ -55,12 +55,12 @@ Nothing about updates appears during a game, and Maelstrom never downloads or in
 | Campaigns, settings, logs | `%APPDATA%\kraken-vtt` | `~/.config/kraken-vtt` |
 | Your sounds | `%APPDATA%\kraken-vtt\assets\sounds` | `~/.config/kraken-vtt/assets/sounds` |
 | Your ruleset pictures | `%APPDATA%\kraken-vtt\assets\rulesets` | `~/.config/kraken-vtt/assets/rulesets` |
-| Your packs, dice, towers, icons, decals, wallpapers | `Documents\Kraken VTT` | `~/Documents/Kraken VTT` |
+| Your packs, dice, towers, icons, decals, wallpapers | `Documents\Maelstrom VTT` | `~/Documents/Maelstrom VTT` |
 
-The `Documents/Kraken VTT` folder is described in [Settings](settings.md#your-maelstrom-vtt-folder). Back it up, and your campaigns, to keep what you made.
+The `Documents/Maelstrom VTT` folder is described in [Settings](settings.md#your-maelstrom-vtt-folder). Back it up, and your campaigns, to keep what you made.
 
 ## Moving to a new computer
 
 1. Install Maelstrom on the new computer.
-2. Copy your `Documents/Kraken VTT` folder across, including `Packs` with your `.kpack` books. Your books then open with no Fantasy Grounds installed.
+2. Copy your `Documents/Maelstrom VTT` folder across, including `Packs` with your `.kpack` books, plus any Dice, Sound, Art, and Wallpaper packs. Everything opens standalone right away.
 3. Take your campaigns with you: a campaign card's **Export .zip** makes one file of the whole campaign, and **Open folder** shows where it is kept (see [Campaigns and backups](campaigns-and-backups.md)).

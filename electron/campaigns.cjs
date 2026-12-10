@@ -67,7 +67,7 @@ function write(file, campaigns) {
   writeAtomic(file, JSON.stringify({ campaigns }));
 }
 
-// A campaign's own maps live in a folder named after it (Documents/Kraken VTT/Campaigns/<name>): two campaigns
+// A campaign's own maps live in a folder named after it (Documents/Maelstrom VTT/Campaigns/<name>): two campaigns
 // whose names give the same folder (Windows does not tell case apart) would share their maps, so names are unique.
 const folderKey = (name) => String(name ?? "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/[. ]+$/, "").trim().toLowerCase();
 function mustBeFree(campaigns, name, exceptId = "") {
@@ -273,7 +273,7 @@ function exportZip(file, input) {
   };
   add(folder(file, found.id), "campaign/");
   add(picturesFolder(file, found.id), "studio/");
-  // Its own maps (Documents/Kraken VTT/Campaigns/<name>), which its image records name by file.
+  // Its own maps (Documents/Maelstrom VTT/Campaigns/<name>), which its image records name by file.
   if (input?.maps) add(String(input.maps), "maps/");
   const bytes = Buffer.from(zipSync(entries, { level: 6 }));
   const target = String(input?.path ?? "");

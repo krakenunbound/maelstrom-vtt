@@ -11,7 +11,7 @@ if (!game) {
   console.error('Usage: node skills/pdf-to-kpack/scripts/sample_record.mjs "<game>" [type] [how many]');
   process.exit(2);
 }
-const packs = process.env.KRAKEN_PACKS ?? path.join(process.env.USERPROFILE ?? process.env.HOME ?? "", "Documents", "Kraken VTT", "Packs");
+const packs = process.env.KRAKEN_PACKS ?? path.join(process.env.USERPROFILE ?? process.env.HOME ?? "", "Documents", "Maelstrom VTT", "Packs");
 const walk = (dir, depth) => (depth > 2 || !existsSync(dir) ? [] : readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() && !entry.name.startsWith(".") ? walk(path.join(dir, entry.name), depth + 1) : /\.kpack$/i.test(entry.name) ? [path.join(dir, entry.name)] : [])));
 const counts = {};
 let shown = 0;

@@ -170,7 +170,7 @@ export function CampaignWindow({ campaignId, leave }: { campaignId: string; leav
       <section className="campaign-files" aria-label="Export and import">
         <h3>Export and import</h3>
         <div className="campaign-file-row">
-          <button type="button" className="ghost" data-action="campaign-export" disabled={busy} title="The whole campaign as one .zip in Documents/Kraken VTT/Exports (to keep, or to take to another computer)" onClick={() => void exportZip()}>
+          <button type="button" className="ghost" data-action="campaign-export" disabled={busy} title="The whole campaign as one .zip in Documents/Maelstrom VTT/Exports (to keep, or to take to another computer)" onClick={() => void exportZip()}>
             <Icon name="export" size={16} /> Export .zip
           </button>
           <button type="button" className="ghost" data-action="campaign-import" disabled={busy} title="A campaign exported as a .zip, added to My Campaigns as a new campaign" onClick={() => fileInput.current?.click()}>

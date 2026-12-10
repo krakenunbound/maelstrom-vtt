@@ -6,7 +6,7 @@ description: Make and set up battle maps in Maelstrom VTT (MVTT). Build a map in
 
 # Maps in Maelstrom VTT
 
-Maelstrom VTT (MVTT, formerly Kraken VTT) has two places where a map is made
+Maelstrom VTT (MVTT, formerly Maelstrom VTT) has two places where a map is made
 playable. Both write into the same thing: the map's **master** in the
 campaign (its picture, grid, walls, doors, windows, lights, weather, regions
 and placed sounds), used wherever the map is shown.
@@ -19,7 +19,7 @@ and placed sounds), used wherever the map is shown.
 | Best for | Painting a new map from art; dressing a map | Making an existing picture playable; changes during play |
 
 Tools are still named `kraken_*` and the GM's folder is still
-`Documents/Kraken VTT`. Every agent tool runs through Maelstrom's MCP server
+`Documents/Maelstrom VTT`. Every agent tool runs through Maelstrom's MCP server
 (`kraken`) and needs a hosted campaign (`kraken_status`; else
 `kraken_campaign_create`, then `kraken_host`).
 
@@ -115,7 +115,7 @@ pack takes minutes), and `library` with its `pack` then finds its art.
 The GM's own map-art packs are in the library from the start, sorted like
 the shipped ones: `.mod` packs in the folders listed in Settings > Map
 Studio art (`kraken_studio` `settings` `packFolders`), and art packs in
-`Documents/Kraken VTT/Art Packs` whose `kraken-pack.json` has
+`Documents/Maelstrom VTT/Art Packs` whose `kraken-pack.json` has
 `"mapArt": true` (`skills/art-pack/SKILL.md` section 5). Their folders
 named after kinds (Furniture, Effects & lights...) are their kinds, a
 `Walls` folder holds wall strips (with `_end` caps) and `Paths` paths. A

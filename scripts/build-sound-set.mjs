@@ -1,4 +1,4 @@
-// Builds Maelstrom's four split sound packs (electron/sounds.cjs reads them in place from Documents/Kraken VTT/Sound Packs):
+// Builds Maelstrom's four split sound packs (electron/sounds.cjs reads them in place from Documents/Maelstrom VTT/Sound Packs):
 //   Maelstrom-Sounds-Music.kpack          music/*
 //   Maelstrom-Sounds-Ambience.kpack       ambience/*
 //   Maelstrom-Sounds-SFX.kpack            sfx/Effects/*, sfx/Doors/*, oneshots/*

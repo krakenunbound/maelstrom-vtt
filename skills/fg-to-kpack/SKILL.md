@@ -11,7 +11,7 @@ or document says something different about converting an FG book, this file
 wins, and the code wins over this file.
 
 Run every command from the repository root (two folders above this file).
-The app was called Kraken VTT, so its folder is still `Documents/Kraken VTT`,
+The app was called Maelstrom VTT, so its folder is still `Documents/Maelstrom VTT`,
 its agent tools are `kraken_*` and its environment variables `KRAKEN_*`.
 
 Contents: 1 The one rule · 2 What belongs to the GM · 3 Where FG keeps things ·
@@ -52,7 +52,7 @@ Convert only books the GM has on their own computer, in their own FG install.
   another person, or fetch from the web. If you are not sure whether a module
   is the GM's, ask.
 - A pack of a bought book is the GM's own copy. It stays in their
-  `Documents/Kraken VTT/Packs` folder. **Never commit a pack, a module, or any
+  `Documents/Maelstrom VTT/Packs` folder. **Never commit a pack, a module, or any
   of their pictures, text or maps to this repository, and never share them.**
 - Never decrypt or unzip a vault `.dat` file. Encrypted books are read through
   FG itself (section 6).
@@ -109,7 +109,7 @@ GM.
 | Turns an FG map record into a scene (walls, doors, lights, pins, weather) | `electron/importers/fgMaps.cjs` (`imageScene`, `fgModuleBundle`) |
 | Encrypted store books, through a running FG | `scripts/fg-bridge-export/` |
 
-The pack goes to `Documents/Kraken VTT/Packs/<game>/<module file name>.kpack`
+The pack goes to `Documents/Maelstrom VTT/Packs/<game>/<module file name>.kpack`
 (for example `Packs/D&D 5E/DD Ghosts of Saltmarsh.kpack`). `KRAKEN_PACKS`
 overrides the packs folder. The pack format is in `docs/kpack-format.md`; FG
 history and the reading order (pack versus module) in
@@ -148,7 +148,7 @@ or an older one. The row says `Pack made` when it is done.
 moved, or the GM keeps modules elsewhere):
 
 ```bash
-node scripts/fg-bridge-export/make_pack.cjs "<path>/<Book>.mod" "<Documents>/Kraken VTT/Packs"
+node scripts/fg-bridge-export/make_pack.cjs "<path>/<Book>.mod" "<Documents>/Maelstrom VTT/Packs"
 ```
 
 This is MVTT's own pack maker (`makePack` with `readModule`). It prints the

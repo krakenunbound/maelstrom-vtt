@@ -4,7 +4,7 @@ const { zipEntries } = require("./decals.cjs");
 const zlib = require("zlib");
 
 // Dice packs: more dice sets for every seat, made by the GM (or an AI agent
-// for them) and dropped in Documents/Kraken VTT/Dice. A pack is a .kpack: a
+// for them) and dropped in Documents/Maelstrom VTT/Dice. A pack is a .kpack: a
 // zip holding kraken-pack.json ({ "format": "kraken-pack", "kind":
 // "dice-pack", "name", ... }), dice.json and the pictures its sets wear (PNG,
 // WebP or JPEG). Older packs, a folder or a .zip of one with dice.json, are

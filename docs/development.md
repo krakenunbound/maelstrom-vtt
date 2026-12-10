@@ -9,11 +9,11 @@ npm install
 npm run build      # typecheck and build the interface into dist/
 npm start          # open the app on the last build
 npm run dev        # the interface alone in a browser, with hot reload
-npm run exe        # the Windows installer (Kraken VTT Setup.exe)
+npm run exe        # the Windows installer (Maelstrom-VTT-Setup.exe)
 npm run linux      # the Linux AppImage and .deb (on Linux or in WSL)
 ```
 
-`Kraken VTT.bat` (Windows) does install, build-when-changed and start in one.
+`Maelstrom VTT.bat` (Windows) does install, build-when-changed and start in one.
 
 To build the Linux packages from Windows, copy the source into a WSL
 distribution's own file system (not `/mnt/c`), then `npm ci` and

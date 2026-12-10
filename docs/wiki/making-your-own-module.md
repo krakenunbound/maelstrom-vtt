@@ -56,8 +56,8 @@ If you want to customize an existing book or add house-rule chapters to a campai
 
 Every file you add to Maelstrom lives in one content folder (open it anytime via **System → Folders & Content → Open Maelstrom folder**):
 
-- **Windows:** `Documents\Kraken VTT\` (or wherever you moved it via *Change Maelstrom folder…*)
-- **Linux:** `~/Documents/Kraken VTT/`
+- **Windows:** `Documents\Maelstrom VTT\` (or wherever you moved it via *Change Maelstrom folder…*)
+- **Linux:** `~/Documents/Maelstrom VTT/`
 
 | Content Type | Subfolder | Format |
 |---|---|---|

@@ -14,7 +14,7 @@ MVTT listens for), `electron/soundTriggers.cjs` (what plays them),
 `scripts/build-sound-packs.mjs` (the build script). If an older doc disagrees,
 this file and the code win.
 
-MVTT was called Kraken VTT. The GM's folder is still `Documents/Kraken VTT`,
+MVTT was called Maelstrom VTT. The GM's folder is still `Documents/Maelstrom VTT`,
 the app's data folder is still `kraken-vtt`, and the agent tools are still named
 `kraken_*`.
 
@@ -31,7 +31,7 @@ sound wins · 7 Building the pack · 8 Installing it · 9 What MVTT does with it
 - audio files at `<kind>/<folder>/<file>`, for example
   `sfx/Weapons/Sword/Hit/sword-hit-1.mp3` or `ambience/Cave/cave-drips.ogg`.
 
-The GM drops the file into `Documents/Kraken VTT/Sound Packs`. MVTT reads it
+The GM drops the file into `Documents/Maelstrom VTT/Sound Packs`. MVTT reads it
 where it lies. Nothing is unpacked. Its sounds appear in the **Sound** window
 and play from the chat, the map and the GM's buttons.
 
@@ -265,7 +265,7 @@ MVTT reads three places, in this order. A sound with the **same id** in a later
 place replaces the earlier one:
 
 1. the app's own sounds (the table's own, section 4);
-2. the sound packs in `Documents/Kraken VTT/Sound Packs`, in file-name order
+2. the sound packs in `Documents/Maelstrom VTT/Sound Packs`, in file-name order
    (two packs with the same id: the file name that sorts last wins);
 3. the GM's own loose sounds in the app's data folder, `assets/sounds`
    (Windows `%APPDATA%\kraken-vtt\assets\sounds`, Linux
@@ -284,7 +284,7 @@ the app's file names; to add to them, use new names.
    listens for, by section: Music, Ambience, Sound effects, Chat triggers,
    Voices.
 2. Drop sound files on a folder, or press its **+** to open that folder on disk
-   (`Documents/Kraken VTT/Sound Packs/Make a pack/<folder>`) and drop them in
+   (`Documents/Maelstrom VTT/Sound Packs/Make a pack/<folder>`) and drop them in
    there. A folder of your own may be made under `music/`, `ambience/`,
    `oneshots/` or `sfx/Effects/`; under **Chat triggers**, a new creature's
    (`Monsters/<Name>/Attack`, `Hurt` or `Death`; `Animals` the same) or a new
@@ -292,7 +292,7 @@ the app's file names; to add to them, use new names.
    folder is refused.
 3. Fill in **Pack name**, **Made by**, **What is in it** (the blurb) and
    **Credits** (section 2).
-4. Press **Create pack**. It writes `<Name>.kpack` into `Documents/Kraken VTT/Sound Packs`
+4. Press **Create pack**. It writes `<Name>.kpack` into `Documents/Maelstrom VTT/Sound Packs`
    and the sounds play at once. It refuses MVTT's own pack names and asks
    before replacing a pack of the same name.
 5. The draft folder stays as it is, to change and make again. **Start again**
@@ -340,7 +340,7 @@ checkout of the MVTT repository:
 
 ## 8. Installing it
 
-1. Copy `<Name>.kpack` into `Documents/Kraken VTT/Sound Packs`. Only that
+1. Copy `<Name>.kpack` into `Documents/Maelstrom VTT/Sound Packs`. Only that
    folder's top level is read: not subfolders, and not the `Make a pack` draft
    folder. Or drop the file on **Sound packs (.kpack)** in the **Folders**
    window, which copies it there.
@@ -459,7 +459,7 @@ Build, check, install:
 
     node scripts/build-sound-packs.mjs "<work>/haunted-keep" "<work>/out" --name "Haunted Keep" --id haunted-keep --author "<you>" --blurb "Rusty doors, a banshee, whispers, a loop, a theme and a steward."
     node list-pack.cjs "<repo folder>" "<work>/out"
-    copy "<work>/out/Maelstrom-Sounds-Haunted-Keep.kpack" into Documents/Kraken VTT/Sound Packs
+    copy "<work>/out/Maelstrom-Sounds-Haunted-Keep.kpack" into Documents/Maelstrom VTT/Sound Packs
 
 What then happens in MVTT: a door set to **Rusty** in the map editor creaks
 with one of the two openings; a creature called "Banshee 2" wails when it

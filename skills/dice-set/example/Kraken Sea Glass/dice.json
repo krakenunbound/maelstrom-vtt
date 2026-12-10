@@ -2,7 +2,7 @@
   "kraken": "dice-pack",
   "version": 1,
   "name": "Kraken Sea Glass",
-  "author": "Kraken VTT",
+  "author": "Maelstrom VTT",
   "description": "An example dice pack: two picture sets and two painted ones. Copy this folder, rename it, and make it your own.",
   "sets": [
     {

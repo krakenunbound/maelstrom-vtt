@@ -2,7 +2,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
-// Kraken's folders, where the GM can see them: Documents/Kraken VTT, one
+// Maelstrom's folders, where the GM can see them: Documents/Maelstrom VTT, one
 // folder for each kind of thing a GM (or an AI agent working for them) adds
 // to Kraken: books (Packs), dice packs, dice towers, GM icons, background
 // decals and desktop wallpapers. Each has a README.md saying what goes in it

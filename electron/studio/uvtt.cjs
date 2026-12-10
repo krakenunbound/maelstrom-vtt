@@ -173,7 +173,7 @@ async function importDungeondraftMap(data, filename, assets, { source = "", fold
   if (!(Number(world.width) > 0 && Number(world.height) > 0 && world.levels && typeof world.levels === "object")) fail("This file is missing its Dungeondraft map levels.");
   const dimensions = `${world.width}x${world.height}`;
   const home = os.homedir();
-  const roots = [...folders, path.join(home, "Downloads"), path.join(home, "Desktop"), path.join(home, "Documents", "Kraken VTT")];
+  const roots = [...folders, path.join(home, "Downloads"), path.join(home, "Desktop"), path.join(home, "Documents", "Maelstrom VTT"), path.join(home, "Documents", "Kraken VTT")];
   const explicit = source && path.isAbsolute(source) && fs.existsSync(source) && path.basename(source).toLowerCase() === path.basename(filename).toLowerCase() && fs.readFileSync(source).equals(bytes) ? source : null;
   const file = explicit ?? findProject(roots, path.basename(filename), bytes);
   const companions = file ? exportsBeside(file, stem.toLowerCase()) : [];

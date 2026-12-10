@@ -5,7 +5,7 @@ level gained, your turn coming, and surprise (two stabs synthesized with ffmpeg)
 (src/dice/sound.ts).
 
 Everything else (weapons, armour impacts, spells, creatures, bodies, traps and effects, ambience, music, voices)
-comes from sound packs in `Documents/Kraken VTT/Sound Packs`: `docs/sound-folders.md` lists every folder the app
+comes from sound packs in `Documents/Maelstrom VTT/Sound Packs`: `docs/sound-folders.md` lists every folder the app
 listens for, and `scripts/build-sound-packs.mjs` makes a pack from a folder laid out that way. The first test set
 is `sound-packs/Placeholder` (made with ElevenLabs and YuE2; not shipped).
 

@@ -280,7 +280,7 @@ export type RollMode = "public" | "gm" | "blind" | "self";
 export type ChatSend = { kind?: ChatKind; mood?: string; to?: string[]; as?: string; link?: QuickSlot; share?: boolean; lang?: string };
 // The table's own options, set by the GM (electron/tableServer.cjs savedOptions).
 export type SoundTrigger = { id: string; name: string; on: string; match: string; result: string; sound: string; enabled: boolean; pack?: string };
-// A sound pack read (Documents/Kraken VTT/Sound Packs): its manifest, its sounds, its credits and how many triggers it carries.
+// A sound pack read (Documents/Maelstrom VTT/Sound Packs): its manifest, its sounds, its credits and how many triggers it carries.
 export type SoundPackInfo = { file: string; id?: string; name?: string; title?: string; author?: string; blurb?: string; sounds: number; credits?: string; triggers?: number };
 // Books (FG's Library): what the GM has shared, and the pictures shown to the players.
 export type ShownImage = { id: string; book: string; file: string; name: string; at: number; to?: string[] };
@@ -811,7 +811,7 @@ export function useSession() {
             assetRef.current = you.assetToken ?? "";
             // Sounds come from the host, for this seat.
             sound.setSource((id) => `${originRef.current}/sound/file?token=${assetRef.current}&id=${encodeURIComponent(id)}`);
-            // The GM's dice packs (Documents/Kraken VTT/Dice): more sets for this seat to choose from.
+            // The GM's dice packs (Documents/Maelstrom VTT/Dice): more sets for this seat to choose from.
             void dicePacks.connect(originRef.current, assetRef.current);
             // The games the GM's packs define (shared/packgame), registered before the campaign's game is set: a
             // campaign of one finds its manifest.

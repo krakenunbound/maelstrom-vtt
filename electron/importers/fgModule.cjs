@@ -214,7 +214,7 @@ function rootRecords(root) {
 }
 
 // Resolve "C&C Player's Handbook" to its file: a Kraken pack of that name
-// (Documents/Kraken VTT/Packs), the GM's FG module (<FG data>/modules), or a
+// (Documents/Maelstrom VTT/Packs), the GM's FG module (<FG data>/modules), or a
 // book Kraken ships (games/modules). A pack is read unless the FG module it
 // was made from is newer.
 function moduleFile(given) {

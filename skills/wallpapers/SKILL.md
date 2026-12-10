@@ -5,7 +5,7 @@ description: Make a desktop wallpaper for Maelstrom VTT (MVTT) - the picture beh
 
 # Desktop wallpapers for Maelstrom VTT
 
-Maelstrom VTT (MVTT, formerly Kraken VTT) is a virtual tabletop. The GM runs
+Maelstrom VTT (MVTT, formerly Maelstrom VTT) is a virtual tabletop. The GM runs
 it on their computer; players join in a browser. This guide was read from
 MVTT's code (`electron/decals.cjs`, `src/ui/Desktop.tsx`
 `useWallpaperStyle`, `src/ui/Settings.tsx`).
@@ -58,9 +58,9 @@ how it meets the screen:
 
 ## 3. Where it goes
 
-- `Documents/Kraken VTT/Wallpapers/` (Windows:
-  `C:\Users\<you>\Documents\Kraken VTT\Wallpapers`; Linux:
-  `~/Documents/Kraken VTT/Wallpapers`). The folder still says Kraken; that
+- `Documents/Maelstrom VTT/Wallpapers/` (Windows:
+  `C:\Users\<you>\Documents\Maelstrom VTT\Wallpapers`; Linux:
+  `~/Documents/Maelstrom VTT/Wallpapers`). The folder still says Kraken; that
   is right.
 - A subfolder (one level) makes a set with its own chip in the picker.
   Named for a game (`D&D 5E`, `Castles & Crusades`, `Traveller`...; case,
@@ -118,7 +118,7 @@ tool's description.
 ## 6. Example
 
 ```text
-Documents/Kraken VTT/Wallpapers/
+Documents/Maelstrom VTT/Wallpapers/
 ├── 01 Battle Mat - Charcoal.webp   2048 x 2048, square grid, mean brightness 0.10
 ├── 02 Hex Grid - Moss.webp         2048 x 2040, hex grid repeating exactly
 └── Traveller/

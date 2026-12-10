@@ -54,7 +54,7 @@ export function SoundPacksNotice() {
         </div>
       ) : (
         <fieldset className="art-pack-list">
-          <legend>Download into Documents/Kraken VTT/Sound Packs</legend>
+          <legend>Download into Documents/Maelstrom VTT/Sound Packs</legend>
           {state.packs.map((pack) => (
             <label key={pack.id} className="art-pack-row" data-sound-pack={pack.id}>
               <input type="checkbox" checked={pack.installed || wanted.includes(pack.id)} disabled={pack.installed} onChange={(event) => toggle(pack.id, event.target.checked)} />
@@ -72,11 +72,11 @@ export function SoundPacksNotice() {
               Select none
             </button>
             {api.openKrakenFolder ? (
-              <button type="button" className="ghost" data-action="sound-packs-folder" title="Open Documents/Kraken VTT/Sound Packs" onClick={() => void api.openKrakenFolder?.("soundpacks")}>
+              <button type="button" className="ghost" data-action="sound-packs-folder" title="Open Documents/Maelstrom VTT/Sound Packs" onClick={() => void api.openKrakenFolder?.("soundpacks")}>
                 Open folder
               </button>
             ) : null}
-            <button type="button" className="ghost" data-action="sound-packs-refresh" title="Re-read Documents/Kraken VTT/Sound Packs" onClick={read}>
+            <button type="button" className="ghost" data-action="sound-packs-refresh" title="Re-read Documents/Maelstrom VTT/Sound Packs" onClick={read}>
               Refresh
             </button>
             <button type="button" className="play-button" data-action="sound-packs-download" disabled={!wanted.length} onClick={download}>

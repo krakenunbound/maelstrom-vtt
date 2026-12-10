@@ -5,7 +5,7 @@ description: Make a GM icon for Maelstrom VTT (MVTT) - the small picture beside 
 
 # GM icons for Maelstrom VTT
 
-Maelstrom VTT (MVTT, formerly Kraken VTT) is a virtual tabletop. Read from
+Maelstrom VTT (MVTT, formerly Maelstrom VTT) is a virtual tabletop. Read from
 MVTT's code (`electron/decals.cjs`, `src/ui/ChatDock.tsx`,
 `src/desktop.css`).
 
@@ -31,9 +31,9 @@ MVTT's code (`electron/decals.cjs`, `src/ui/ChatDock.tsx`,
 
 ## Where it goes
 
-- `Documents/Kraken VTT/GM Icons/` (Windows:
-  `C:\Users\<you>\Documents\Kraken VTT\GM Icons`; Linux:
-  `~/Documents/Kraken VTT/GM Icons`).
+- `Documents/Maelstrom VTT/GM Icons/` (Windows:
+  `C:\Users\<you>\Documents\Maelstrom VTT\GM Icons`; Linux:
+  `~/Documents/Maelstrom VTT/GM Icons`).
 - The file name is the label; a leading number only orders
   (`14 Lantern Bearer.png` is "Lantern Bearer").
 - A subfolder (one level) makes a set of its own in the picker.

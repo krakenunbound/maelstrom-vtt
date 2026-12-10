@@ -11,11 +11,11 @@ A creator — or an AI assistant reading your game's rules — packages a game's
 | [Building a ruleset pack](building-a-ruleset.md) | Core philosophy, `.kpack` anatomy, `game.json` / `ruleset.json`, `acceptFrom` cross-compatible adventures, three complete starter templates (2d6 sci-fi, modern d20, dice pool), and packaging commands. |
 | [Ruleset schema, formulas and combat API](ruleset-reference.md) | Complete field-by-field reference for `game.json` v2, safe formula engine functions, `derive` pipeline, dice syntax & `rolls`, all 18 declarative sheet parts, auto-edit whitelist, combat cascades, wizards, drag-and-drop, and advancement. |
 | [Books, adventures and modules format](books-and-modules-guide.md) | `kraken-pack.json` v3, `records.json` record schemas, Book Reader chapters & blocks, formatted text XML tags, color-coded `<link>` classes, cross-book `@Book Name` links, and licensing. |
-| [Dice, sound, art packs and theming](dice-sound-art-and-theming.md) | Every folder under `Documents/Kraken VTT/`, custom 3D Dice Packs, Dice Towers, Sound Packs, Art Packs, Tokens, Portraits, Decals, Wallpapers, GM Icons, Light/Dark theme rules, and CLI verification gates. |
+| [Dice, sound, art packs and theming](dice-sound-art-and-theming.md) | Every folder under `Documents/Maelstrom VTT/`, custom 3D Dice Packs, Dice Towers, Sound Packs, Art Packs, Tokens, Portraits, Decals, Wallpapers, GM Icons, Light/Dark theme rules, and CLI verification gates. |
 
 ## Where custom content lives
 
-All personal and community content sits inside `Documents/Kraken VTT/` (one subfolder per asset kind):
+All personal and community content sits inside `Documents/Maelstrom VTT/` (one subfolder per asset kind):
 
 | Folder | What you drop here | Format |
 |---|---|---|
@@ -54,4 +54,4 @@ Then package and validate it with:
   npm run kpack:check -- "<pack.kpack>"
 ```
 
-Drop the validated `.kpack` into `Documents/Kraken VTT/Packs/<Game Name>/`, refresh folders in Maelstrom VTT, and start playing immediately.
+Drop the validated `.kpack` into `Documents/Maelstrom VTT/Packs/<Game Name>/`, refresh folders in Maelstrom VTT, and start playing immediately.

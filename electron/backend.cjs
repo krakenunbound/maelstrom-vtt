@@ -118,7 +118,7 @@ let gmIconLibrary = null;
 let soundLibrary = null;
 let bookShelf = null;
 // The GM's books: the FG modules on this computer, read in place, and the
-// GM's Kraken packs (Documents/Kraken VTT/Packs), which need no FG at all.
+// GM's Kraken packs (Documents/Maelstrom VTT/Packs), which need no FG at all.
 // A test's own shelf of modules (KRAKEN_BOOKS) has its own packs folder too, never the GM's.
 if (!process.env.KRAKEN_PACKS && process.env.KRAKEN_BOOKS) process.env.KRAKEN_PACKS = path.join(USER_DATA, "packs");
 function books() {
@@ -285,7 +285,7 @@ function sounds() {
   if (!soundLibrary) soundLibrary = createSoundLibrary({ folder: path.join(USER_DATA, "assets", "sounds"), builtin: path.join(APP_DIR, "sounds"), packs: require("./kfolders.cjs").folderOf("soundpacks") });
   return soundLibrary;
 }
-// Kraken's folders in Documents/Kraken VTT (kfolders.cjs), made with their
+// Kraken's folders in Documents/Maelstrom VTT (kfolders.cjs), made with their
 // guides before any library reads them; what the app's data folder held before is copied in.
 const kraken = (() => {
   const folders = require("./kfolders.cjs");
@@ -308,7 +308,7 @@ function towers() {
   }
   return towerLibrary;
 }
-// Dice packs: more dice sets for every seat, from Documents/Kraken VTT/Dice.
+// Dice packs: more dice sets for every seat, from Documents/Maelstrom VTT/Dice.
 let dicePackLibrary = null;
 function dicePacks() {
   if (!dicePackLibrary) dicePackLibrary = require("./dicePacks.cjs").createDicePacks({ folder: kraken.folderOf("dice"), lookOf: require("./tableServer.cjs").diceLook });
@@ -354,7 +354,7 @@ function krakenArtRoots() {
     { dir: path.join(APP_DIR, "games", "tokens"), kind: "token", group: "Maelstrom", prefix: "kraken-games/tokens/" },
     { dir: path.join(creatureArtDir(), "portraits"), kind: "portrait", group: "Creatures", prefix: "creatures/portraits/" },
     { dir: path.join(creatureArtDir(), "tokens"), kind: "token", group: "Creatures", prefix: "creatures/tokens/" },
-    // The GM's own, in Documents/Kraken VTT (Tokens, Tokens/Party, Portraits): every campaign's pickers.
+    // The GM's own, in Documents/Maelstrom VTT (Tokens, Tokens/Party, Portraits): every campaign's pickers.
     { dir: kraken.folderOf("tokens"), kind: "token", group: "My tokens", prefix: "mine/tokens/" },
     { dir: kraken.folderOf("portraits"), kind: "portrait", group: "My portraits", prefix: "mine/portraits/" },
   ];
@@ -647,7 +647,7 @@ async function studioUrl() {
       // The GM's Dungeondraft asset folders: settings.json in the studio folder ({ "dungeondraftFolders": [...] }).
       ddFolders: studioSettings().dungeondraftFolders,
       packFolders: studioSettings().packFolders,
-      // Maelstrom's art packs (Documents/Kraken VTT/Art Packs): those that carry map art join the library.
+      // Maelstrom's art packs (Documents/Maelstrom VTT/Art Packs): those that carry map art join the library.
       artPacksDir: kraken.folderOf("artpacks"),
     };
     options.kraken = { open: studioOpen, save: studioSave, pick: studioPick, adopt: studioAdopt, floor: studioFloor, sounds: () => sounds().list("ambience") };
@@ -684,9 +684,9 @@ async function studioOpenImage({ sceneId, name, picture }) {
   return { url: `${url}/?kraken=${token}` };
 }
 // Where Map Studio's Open dialogs start: the hosted campaign's own maps folder,
-// Documents/Kraken VTT/Campaigns/<campaign>/Maps (made when first asked for);
-// with no campaign hosted, Documents/Kraken VTT/Maps.
-// Documents/Kraken VTT/Campaigns/<name> ("" when the name has no usable letters).
+// Documents/Maelstrom VTT/Campaigns/<campaign>/Maps (made when first asked for);
+// with no campaign hosted, Documents/Maelstrom VTT/Maps.
+// Documents/Maelstrom VTT/Campaigns/<name> ("" when the name has no usable letters).
 function campaignNamedFolder(campaignName) {
   const name = String(campaignName ?? "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/[. ]+$/, "").trim().slice(0, 80);
   return name ? path.join(kraken.root(), "Campaigns", name) : "";
@@ -705,8 +705,8 @@ function campaignMapsFolder() {
   fs.mkdirSync(folder, { recursive: true });
   return folder;
 }
-// The campaign's own tokens and portraits (campaignAssets.cjs): Documents/Kraken VTT/Campaigns/<campaign>/Assets,
-// beside its Maps; with no campaign, Documents/Kraken VTT/Assets.
+// The campaign's own tokens and portraits (campaignAssets.cjs): Documents/Maelstrom VTT/Campaigns/<campaign>/Assets,
+// beside its Maps; with no campaign, Documents/Maelstrom VTT/Assets.
 let hostArt = null;
 function campaignAssetsFolder(campaignId = hosted?.id) {
   const found = campaignId ? campaigns.read(campaignFile()).find((item) => item.id === campaignId) : null;
@@ -947,7 +947,7 @@ function contentAdd(kind, files) {
   return { added, refused };
 }
 // Everything read again: the books and packs, sounds, art, decals, dice; the table hears of it, nobody is sent away.
-// Maelstrom's art packs (shared/art/packs.mjs): which are in Documents/Kraken VTT/Art Packs, and downloads of more
+// Maelstrom's art packs (shared/art/packs.mjs): which are in Documents/Maelstrom VTT/Art Packs, and downloads of more
 // (the start screen's Art packs, kraken_art_packs), one at a time, each to a .part file named when whole.
 const artDownload = { queue: [], current: null, percent: 0, done: [], failed: [] };
 function artPackState() {
@@ -1036,7 +1036,7 @@ function downloadArtPacks(ids) {
   return artPackState();
 }
 
-// Maelstrom's sound packs (shared/sound/packs.mjs): which are in Documents/Kraken VTT/Sound Packs, and downloads of
+// Maelstrom's sound packs (shared/sound/packs.mjs): which are in Documents/Maelstrom VTT/Sound Packs, and downloads of
 // more (the start screen's Sound packs, kraken_sound_packs), one at a time, each to a .part file named when whole.
 const soundDownload = { queue: [], current: null, percent: 0, done: [], failed: [] };
 // The GM's sound pack maker (the Sound window's Make a pack, kraken_sound_pack_maker): its draft in the app's data.
@@ -1157,7 +1157,7 @@ async function manageCampaign(input) {
     hosted.recordsDirty = true;
     if (!flushCampaign()) throw new Error("The campaign could not be saved to the disk first, so the copy would be out of date. Check the drive, then try again.");
   }
-  // The campaign's own maps live in Documents/Kraken VTT/Campaigns/<its name>/Maps: they go with it.
+  // The campaign's own maps live in Documents/Maelstrom VTT/Campaigns/<its name>/Maps: they go with it.
   const before = campaigns.read(file).find((item) => item.id === id);
   // Two campaigns named alike from before names were kept unique share that folder: it is then copied, never moved or trashed.
   const sharesFolder = Boolean(before) && campaigns.read(file).some((item) => item.id !== id && campaigns.folderKey(item.name) === campaigns.folderKey(before.name));
@@ -1192,7 +1192,7 @@ async function manageCampaign(input) {
   if (action === "delete") {
     if (!campaigns.exists(file, id)) throw new Error("That campaign is missing.");
     // To the recycle bin first (the window's process does it), never gone for good; off the list only once it is there.
-    // Its own maps' folder (Documents/Kraken VTT/Campaigns/<name>) goes too, so a new campaign of that name starts empty.
+    // Its own maps' folder (Documents/Maelstrom VTT/Campaigns/<name>) goes too, so a new campaign of that name starts empty.
     const folders = [campaigns.folder(file, id), campaigns.picturesFolder(file, id), before && !sharesFolder ? campaignNamedFolder(before.name) : ""].filter((dir) => dir && fs.existsSync(dir));
     await ask("shell", { action: "trash", paths: folders });
     const { removed } = campaigns.remove(file, { id });
@@ -1494,7 +1494,7 @@ const calls = {
     soundLibrary = null;
     return contentRefresh();
   },
-  // A folder of Documents/Kraken VTT (kfolders.cjs), to open: "" is the top.
+  // A folder of Documents/Maelstrom VTT (kfolders.cjs), to open: "" is the top.
   "kraken-folder": (kind) => {
     // One of Kraken's own folders by its kind, never a path the page names (it would be made and opened).
     if (kind && !Object.hasOwn(kraken.FOLDERS, String(kind))) throw new Error(`No Kraken folder for ${String(kind).slice(0, 40)}.`);

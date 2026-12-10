@@ -1,5 +1,5 @@
 // The Lighthouse at Gull's End: a short starter scenario for Fate Core and
-// Fate Accelerated, written for Kraken VTT (original text, names and maps;
+// Fate Accelerated, written for Maelstrom VTT (original text, names and maps;
 // the rules it plays by are Fate's, CC BY 3.0, credited on its first page).
 // Story entries with the scene's aspects, two conflicts (nameless and
 // supporting NPCs, and a main NPC), two battle maps with their zones drawn

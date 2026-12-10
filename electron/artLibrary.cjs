@@ -40,7 +40,7 @@ function characterItems(characters) {
   } catch {
     manifest = null;
   }
-  // The art packs' character art (Documents/Kraken VTT/Art Packs), beside or instead of the folder.
+  // The art packs' character art (Documents/Maelstrom VTT/Art Packs), beside or instead of the folder.
   const packed = characters.packs ? require("./artPacks.cjs").characterArt(characters.packs) : { pairs: [], notLikeRace: {} };
   if (!manifest && !packed.pairs.length) return [];
   const { servesGame } = require("../shared/characters/art.mjs");

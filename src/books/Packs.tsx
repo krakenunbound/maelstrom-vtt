@@ -4,7 +4,7 @@ import { Icon } from "../ui/icons";
 
 // Kraken packs (the Books window's Packs tab, the GM's own app): the GM's FG
 // books made into Kraken's own files (.kpack), one per book, in one folder
-// (Documents/Kraken VTT/Packs). Copy that folder to any computer with Kraken
+// (Documents/Maelstrom VTT/Packs). Copy that folder to any computer with Kraken
 // and the books open there with no Fantasy Grounds and no .mod files. A pack
 // is made from the FG module once; "Make again" after the module changes.
 export function PacksPanel({ ruleset }: { ruleset: string }) {

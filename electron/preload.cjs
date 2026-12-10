@@ -79,7 +79,7 @@ contextBridge.exposeInMainWorld("kraken", {
   pickDecal: (kind) => ipcRenderer.invoke("decal-pick", kind),
   addDecal: (name, bytes, kind) => ipcRenderer.invoke("decal-add", name, bytes, kind),
   openDecalFolder: (kind) => ipcRenderer.invoke("decal-folder", kind),
-  // Documents/Kraken VTT, or one of its folders (dice, towers, gmicons, decals, wallpapers, packs).
+  // Documents/Maelstrom VTT, or one of its folders (dice, towers, gmicons, decals, wallpapers, packs).
   openKrakenFolder: (kind) => ipcRenderer.invoke("kraken-folder", kind),
   // The GM's Folders window: the folders, files dropped into one, everything read again, a folder opened.
   contentFolders: () => ipcRenderer.invoke("content-folders"),

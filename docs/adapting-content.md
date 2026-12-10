@@ -8,7 +8,7 @@ one named in each section before you start.
 
 Maelstrom reads both Fantasy Grounds and Foundry VTT content. Its own formats
 are the **pack** (`.kpack`, a book in one file) and the folders in
-`Documents/Kraken VTT`. The app was called Kraken VTT until alpha.92, so files,
+`Documents/Maelstrom VTT`. The app was called Maelstrom VTT until alpha.92, so files,
 folders, tools and environment variables still say "Kraken".
 
 **Ground rules for any conversion**
@@ -25,19 +25,19 @@ folders, tools and environment variables still say "Kraken".
 
 | What | Where | Read by |
 |---|---|---|
-| Books and packs (`.kpack`) | `Documents/Kraken VTT/Packs/<game>/` | Modules and Books windows |
+| Books and packs (`.kpack`) | `Documents/Maelstrom VTT/Packs/<game>/` | Modules and Books windows |
 | FG modules (`.mod`) | FG's own `modules` folder (read in place) | Modules, Make pack |
-| Dice packs | `Documents/Kraken VTT/Dice/` | Settings > Dice, every seat |
-| Dice tower pictures | `Documents/Kraken VTT/Dice Towers/` | Settings > Dice Tower |
-| GM icons | `Documents/Kraken VTT/GM Icons/` | Settings > GM Icon |
-| Background decals | `Documents/Kraken VTT/Background Decals/` | Settings > Background Decal |
-| Desktop wallpapers | `Documents/Kraken VTT/Wallpapers/` | Settings > Desktop Wallpaper |
+| Dice packs | `Documents/Maelstrom VTT/Dice/` | Settings > Dice, every seat |
+| Dice tower pictures | `Documents/Maelstrom VTT/Dice Towers/` | Settings > Dice Tower |
+| GM icons | `Documents/Maelstrom VTT/GM Icons/` | Settings > GM Icon |
+| Background decals | `Documents/Maelstrom VTT/Background Decals/` | Settings > Background Decal |
+| Desktop wallpapers | `Documents/Maelstrom VTT/Wallpapers/` | Settings > Desktop Wallpaper |
 | Sounds and music | `%APPDATA%/kraken-vtt/assets/sounds/<music, ambience, sfx, oneshots>/<folder>/` (Linux: `~/.config/kraken-vtt/...`) | the Sound window |
-| Sound packs | `Documents/Kraken VTT/Sound Packs/*.kpack` (made with `scripts/build-sound-packs.mjs`; the folders are in [sound-folders.md](sound-folders.md)) | they play in chat; the Sound window |
+| Sound packs | `Documents/Maelstrom VTT/Sound Packs/*.kpack` (made with `scripts/build-sound-packs.mjs`; the folders are in [sound-folders.md](sound-folders.md)) | they play in chat; the Sound window |
 | Map bundles, pictures, Universal VTT maps | opened with **Open map** (kept with the campaign) | the map window |
 | A game's rules (a ruleset) | the repository: `shared/<id>/`, `electron/<id>.cjs`, `src/rulesets/<id>.tsx` | the whole app |
 
-Each folder in `Documents/Kraken VTT` has a `README.md` with its exact format
+Each folder in `Documents/Maelstrom VTT` has a `README.md` with its exact format
 and an agent's checklist (written by Maelstrom from
 `skills/kraken-content/folders/`). The `kraken-content` skill
 (`skills/kraken-content/SKILL.md`) is the short version of this table.

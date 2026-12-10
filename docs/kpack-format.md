@@ -11,15 +11,15 @@ This document is the contract. It is written for people and for AI agents
 alike. To convert a PDF into a pack, follow [skills/pdf-to-kpack/SKILL.md](../skills/pdf-to-kpack/SKILL.md):
 it is the procedure, and its gate (`npm run kpack:verify`) says when it is done.
 
-Maelstrom was called Kraken VTT until alpha.92, so the format's files and the
-folder still say "Kraken" (`kraken-pack.json`, `Documents/Kraken VTT`).
+Maelstrom was called Maelstrom VTT until alpha.92, so the format's files and the
+folder still say "Kraken" (`kraken-pack.json`, `Documents/Maelstrom VTT`).
 
 ## 1. Where packs go
 
 Packs live in the **packs folder**, one folder per game:
 
 ```text
-Documents/Kraken VTT/Packs/
+Documents/Maelstrom VTT/Packs/
   AD&D 2E/            B2 The Keep on the Borderlands (AD&D 2E).kpack, ...
   D&D 5E/
   Castles & Crusades/
@@ -247,7 +247,7 @@ npm run kpack:make -- "my-book"
 
 It counts the records and pictures, fills in `contents`, `hasBook` and
 `hasStory`, works out `kind` and `group` when not given, makes the
-`thumbnail.webp`, writes `Documents/Kraken VTT/Packs/<ruleset>/<name>.kpack`,
+`thumbnail.webp`, writes `Documents/Maelstrom VTT/Packs/<ruleset>/<name>.kpack`,
 and checks it. Then **Folders > Refresh** in Maelstrom shows it.
 
 `npm run kpack:check -- "path/to/Book.kpack"` checks any pack: errors stop it

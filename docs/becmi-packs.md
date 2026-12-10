@@ -15,7 +15,7 @@ levels to 36 and the Immortals beyond. It is not AD&D and not Basic Fantasy:
 never file these books under either.
 
 Maelstrom ships none of these books. Convert only books the GM owns, for the
-GM's own games; the packs live in `Documents/Kraken VTT/Packs/D&D BECMI/` and
+GM's own games; the packs live in `Documents/Maelstrom VTT/Packs/D&D BECMI/` and
 are never committed or shared.
 
 ## 1. The manifest
@@ -40,7 +40,7 @@ turning table, the coins) and correct the copy if the book says otherwise.
 Only Set 1 carries it; the other sets and every adventure say
 `"ruleset": "D&D BECMI"` and add their records.
 
-Once Set 1 (with its game.json) is in `Documents/Kraken VTT/Packs/D&D BECMI/`,
+Once Set 1 (with its game.json) is in `Documents/Maelstrom VTT/Packs/D&D BECMI/`,
 **Folders > Refresh** (or a restart) and **D&D BECMI** is on the campaign
 screen.
 
@@ -664,7 +664,7 @@ pictures are views, not battle maps.
 
 ## 13. The B and X adventures, installed and checked on 2026-11-24
 
-Codex's second batch (27 packs; 24 installed in `Documents/Kraken VTT/Packs`):
+Codex's second batch (27 packs; 24 installed in `Documents/Maelstrom VTT/Packs`):
 
 - **D&D BECMI** (on Set 1): B1-9 In Search of Adventure, B2, B3 (Orange
   Cover), B4, B5, B6 and The Goblin's Lair.

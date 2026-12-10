@@ -12,7 +12,7 @@ const path = require("path");
 // only ever looked up in the index.
 // builtin: the table's own sounds shipped with the app (dice moments: crits,
 // fumbles, initiative, saves, surprise, turns, levels), in the same layout.
-// packs: the sound packs' folder (Documents/Kraken VTT/Sound Packs): each
+// packs: the sound packs' folder (Documents/Maelstrom VTT/Sound Packs): each
 // .kpack (kind "sound-pack") holds <kind>/<group>/<file> entries, read in
 // place, with the same ids a loose file there would have. A pack's sound wins
 // over the app's, and a sound of the GM's with the same path wins over both.

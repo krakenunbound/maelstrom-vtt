@@ -4,12 +4,12 @@ Each folder here is one guide (a `SKILL.md`), written so an AI agent can follow 
 by step, and readable by a GM. Each says what to make, the exact format and folder
 Maelstrom VTT (MVTT) reads, how to check it, and when it is done.
 
-The GM's own content lives in `Documents/Kraken VTT` (the folder keeps the old name for
+The GM's own content lives in `Documents/Maelstrom VTT` (the folder keeps the old name for
 now), one subfolder per kind. The agent tools are still named `kraken_*`.
 
 | I want to... | Guide | Where it goes |
 |---|---|---|
-| Know what can be made and where it goes | [kraken-content](kraken-content/SKILL.md) | `Documents/Kraken VTT` |
+| Know what can be made and where it goes | [kraken-content](kraken-content/SKILL.md) | `Documents/Maelstrom VTT` |
 | Make a dice pack to share | [dice-set](dice-set/SKILL.md) | `Dice` (one `.kpack`) |
 | Make a dice tower picture | [dice-tower](dice-tower/SKILL.md) | `Dice Towers` |
 | Make a sound pack (effects, ambience, music) | [sound-pack](sound-pack/SKILL.md) | `Sound Packs` (one `.kpack`) |

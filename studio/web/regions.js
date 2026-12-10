@@ -6,7 +6,7 @@
  * trap (the token that springs it is held there and the GM is warned), pit (a trap you fall into),
  * difficult (difficult terrain: moving costs more). Exported to Foundry as
  * regions with behaviours, to Fantasy Grounds as a GM-only pin and note, and
- * read by Kraken VTT from either. */
+ * read by Maelstrom VTT from either. */
 window.KrakenRegions = (() => {
   'use strict';
   const S = () => window.KrakenStudio, $ = s => document.querySelector(s);
