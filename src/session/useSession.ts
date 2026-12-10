@@ -784,6 +784,7 @@ export function useSession() {
     (url: string, join: JoinMessage, label: string, origin: string) => {
       intentional.current = false;
       const gen = ++generation.current;
+      rolling.reset();
       originRef.current = origin;
       return new Promise<void>((resolve, reject) => {
         const socket = new WebSocket(url);
@@ -915,7 +916,7 @@ export function useSession() {
             const seq = ++mapSeq;
             if (rolling.busy() && posSig === lastMapPosSig) {
               rolling.whenSettled(() => {
-                if (seq !== mapSeq) return;
+                if (generation.current !== gen || seq !== mapSeq) return;
                 applyMap(nextMap);
                 if (heardHere) sound.setPlaced(sounds);
               });
@@ -935,7 +936,10 @@ export function useSession() {
           if (msg.type === "krits" && msg.settings) setKrits(msg.settings as Record<string, string>);
           if (msg.type === "party" && msg.party) {
             const nextParty = msg.party as import("../party/PartySheet").PartyView;
-            rolling.whenSettled(() => setParty(nextParty));
+            rolling.whenSettled(() => {
+              if (generation.current !== gen) return;
+              setParty(nextParty);
+            });
           }
           if (msg.type === "combat" && msg.combat) {
             const nextCombat = withClock(msg.combat as CombatView);
@@ -957,7 +961,7 @@ export function useSession() {
                 };
               });
               rolling.whenLastRollLanded(() => {
-                if (seq !== combatSeq) return;
+                if (generation.current !== gen || seq !== combatSeq) return;
                 setCombat(nextCombat);
               });
             } else {
@@ -1001,6 +1005,7 @@ export function useSession() {
             const tokenId = msg.tokenId;
             const amount = Number(msg.amount);
             rolling.whenSettled(() => {
+              if (generation.current !== gen) return;
               const float = { id: ++pingCounter.current, tokenId, amount };
               setFloats((current) => [...current, float].slice(-24));
               window.setTimeout(() => setFloats((current) => current.filter((item) => item.id !== float.id)), 1800);
@@ -1091,6 +1096,7 @@ export function useSession() {
             if (isFollowupOutcome) {
               // Wait for THIS roll to land (not future rolls on later turns) so combat lines stay in order.
               rolling.whenLastRollLanded(() => {
+                if (generation.current !== gen) return;
                 sound.lineArrived(line);
                 setChat((current) => [...current, line].slice(-1000));
               });

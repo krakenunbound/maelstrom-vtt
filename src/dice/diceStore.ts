@@ -325,6 +325,7 @@ export const diceStore = {
   adopt: (saved: unknown) => (saved && typeof saved === "object" ? adopt(saved as Record<string, unknown>) : undefined),
   disconnect() {
     sink = null;
+    rolling.reset();
   },
 };
 
@@ -394,10 +395,21 @@ const pending = new Set<string>();
 const queue: ChatLine[] = [];
 const settledQueue: (() => void)[] = [];
 const lineCallbacks = new Map<string, (() => void)[]>();
+const fallbackTimers = new Set<ReturnType<typeof setTimeout>>();
 let lastPendingKey = "";
+let rollEpoch = 0;
 const pendingListeners = new Set<() => void>();
 let layers = 0;
 let version = 0;
+const scheduleFallback = (fn: () => void, ms: number) => {
+  const epoch = rollEpoch;
+  const handle = setTimeout(() => {
+    fallbackTimers.delete(handle);
+    if (rollEpoch !== epoch) return;
+    fn();
+  }, ms);
+  fallbackTimers.add(handle);
+};
 // force: run what waits even with dice still in the air (it waited long enough: a window in the background throttles
 // the dice, and a busy table keeps throwing; the table's state must not fall behind).
 const flushSettled = (force = false) => {
@@ -426,13 +438,27 @@ export const rolling = {
   has: (line: ChatLine) => pending.has(lineKey(line)),
   // Any dice still in the air (a damage roll landing while its wound line has already come).
   busy: () => pending.size > 0,
+  // Drop all queued roll callbacks and fallback timers when leaving or switching tables
+  // so an old campaign's dice never leak state into the next table (MVT-20261206-170).
+  reset() {
+    rollEpoch += 1;
+    for (const handle of fallbackTimers) clearTimeout(handle);
+    fallbackTimers.clear();
+    pending.clear();
+    queue.length = 0;
+    settledQueue.length = 0;
+    lineCallbacks.clear();
+    lastPendingKey = "";
+    version += 1;
+    pendingListeners.forEach((listener) => listener());
+  },
   // Run now if no 3D dice are rolling; otherwise run in FIFO order the moment ALL active throws naturally stop.
   // Safety fallback at 12 seconds (matching arrived's cap) so a backgrounded window never hangs forever.
   whenSettled(fn: () => void) {
     if (pending.size === 0) fn();
     else {
       settledQueue.push(fn);
-      window.setTimeout(() => flushSettled(true), 12000);
+      scheduleFallback(() => flushSettled(true), 12000);
     }
   },
   // Run now if this specific chat line's 3D dice have already stopped (or 3D dice are off);
@@ -466,7 +492,7 @@ export const rolling = {
     lastPendingKey = key;
     queue.push(line);
     // Whatever happens to the dice, the result is not held back for long.
-    window.setTimeout(() => rolling.landed(line), 12000);
+    scheduleFallback(() => rolling.landed(line), 12000);
     pendingChanged();
   },
   landed(line: ChatLine) {
