@@ -3501,7 +3501,7 @@ function MapViewInner({
       ) : null}
 
       {(() => {
-        if (map.sceneId !== scene.id || (!gm && vision !== null && vision.length === 0 && exploredPolygons.length === 0)) return null;
+        if (map.sceneId !== scene.id || (vision !== null && vision.length === 0)) return null;
         const activeFx = (map.fx ?? []).filter((layer) => layer.shown && (!layer.group || (map.groups ?? []).find((group) => group.name === layer.group)?.shown !== false));
         const hasSceneWeather = map.settings.weather.type !== "none";
         if (activeFx.length === 0 && !hasSceneWeather) return null;
@@ -3519,10 +3519,26 @@ function MapViewInner({
         const clipW = Math.max(0, clipR - clipL);
         const clipH = Math.max(0, clipB - clipT);
         if (clipW <= 0 || clipH <= 0) return null;
+        // When LOS vision is active (player view or Play Test / Vision Preview), clip weather
+        // strictly to the player's live vision polygons so rain/snow/lightning never renders over Fog of War.
+        let visionClip: string | undefined;
+        if (vision !== null) {
+          const parts: string[] = [];
+          for (const poly of vision) {
+            if (!poly || poly.length < 6) continue;
+            let d = `M${(camera.x + poly[0] * camera.scale).toFixed(1)} ${(camera.y + poly[1] * camera.scale).toFixed(1)}`;
+            for (let i = 2; i + 1 < poly.length; i += 2) {
+              d += ` L${(camera.x + poly[i] * camera.scale).toFixed(1)} ${(camera.y + poly[i + 1] * camera.scale).toFixed(1)}`;
+            }
+            parts.push(d + " Z");
+          }
+          if (!parts.length) return null;
+          visionClip = `path("${parts.join(" ")}")`;
+        }
         const weatherRect = { left: clipL, top: clipT, width: clipW, height: clipH };
         const localCam = { x: camera.x - clipL, y: camera.y - clipT, scale: camera.scale };
         return (
-          <>
+          <div className="weather-vision-clip" style={{ position: "absolute", inset: 0, zIndex: 7, pointerEvents: "none", ...(visionClip ? { clipPath: visionClip } : {}) }}>
             {activeFx.map((layer) => {
               const image = fxMasks.get(layer.id);
               const masked = image ? fxMaskStyle(image, frame.worldWidth, frame.worldHeight, localCam) : undefined;
@@ -3537,7 +3553,7 @@ function MapViewInner({
                 <Weather type={map.settings.weather.type} intensity={map.settings.weather.intensity} direction={map.settings.weather.direction} camera={localCam} rect={weatherRect} />
               </Suspense>
             ) : null}
-          </>
+          </div>
         );
       })()}
 
