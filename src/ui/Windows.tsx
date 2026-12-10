@@ -32,8 +32,8 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   system: { x: 250, y: 64, w: 700, h: 660 },
   // Opens right of Chat and below the top-center Stage banner so neither is covered by default.
   theater: { x: 404, y: 108, w: 900, h: 680 },
-  // Compact, comfortable default for the tabbed Settings hub (never near full screen).
-  settings: { x: 240, y: 64, w: 720, h: 700 },
+  // Compact, comfortable default for the tabbed Settings hub (right of Chat, never near full screen).
+  settings: { x: 404, y: 64, w: 720, h: 700 },
   themes: { x: 240, y: 70, w: 620, h: 580 },
   decals: { x: 220, y: 70, w: 720, h: 600 },
   wallpapers: { x: 240, y: 80, w: 720, h: 600 },
@@ -41,7 +41,7 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   gmicons: { x: 260, y: 90, w: 640, h: 520 },
   towers: { x: 280, y: 100, w: 640, h: 520 },
   deathmarkers: { x: 300, y: 80, w: 680, h: 720 },
-  calendar: { x: 240, y: 60, w: 980, h: 640 },
+  calendar: { x: 404, y: 60, w: 980, h: 640 },
   effects: { x: 260, y: 80, w: 640, h: 640 },
   clocks: { x: 300, y: 70, w: 720, h: 520 },
   motd: { x: 380, y: 120, w: 520, h: 480 },
@@ -58,12 +58,13 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   story: { x: 480, y: 90, w: 560, h: 640 },
   record: { x: 420, y: 90, w: 520, h: 600 },
   bookrecord: { x: 460, y: 110, w: 520, h: 600 },
-  imagelist: { x: 220, y: 70, w: 640, h: 680 },
+  imagelist: { x: 404, y: 70, w: 640, h: 680 },
   studio: { x: 30, y: 40, w: 1500, h: 900 },
   assets: { x: 160, y: 60, w: 980, h: 700 },
-  library: { x: 240, y: 80, w: 620, h: 640 },
-  sound: { x: 240, y: 70, w: 620, h: 640 },
-  books: { x: 200, y: 64, w: 470, h: 640 },
+  library: { x: 404, y: 80, w: 620, h: 640 },
+  sound: { x: 404, y: 70, w: 620, h: 640 },
+  // Wide and tall enough to show the first row of module covers and their Active/Players checkboxes without clipping.
+  books: { x: 404, y: 64, w: 620, h: 740 },
   book: { x: 150, y: 44, w: 1120, h: 780 },
   bookpage: { x: 480, y: 90, w: 620, h: 660 },
   images: { x: 190, y: 56, w: 960, h: 720 },
