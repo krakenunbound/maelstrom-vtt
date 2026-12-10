@@ -8,6 +8,29 @@ import { createPortal } from "react-dom";
 export type ScreenPlace = { sx: number; sy: number; w: number; h: number };
 
 let serial = 0;
+const activePopOuts = new Set<Window>();
+
+/** Live list of currently open popped-out child windows (Books, Sheets, Maps, Chat, etc.). */
+export function openPopOuts(): Window[] {
+  const list: Window[] = [];
+  for (const w of activePopOuts) {
+    if (w.closed) activePopOuts.delete(w);
+    else list.push(w);
+  }
+  return list;
+}
+
+/** Screen-space top-left (in OS DIPs) of a window's web viewport, accounting for native titlebar/borders and Electron zoomFactor. */
+export function clientOrigin(w: Window, zoom = 1): { x: number; y: number } {
+  const clientDipW = w.innerWidth * zoom;
+  const clientDipH = w.innerHeight * zoom;
+  const borderX = Math.max(0, Math.round((w.outerWidth - clientDipW) / 2));
+  const chromeY = Math.max(0, Math.round(w.outerHeight - clientDipH));
+  // Windows adds a bottom shadow border equal to borderX; frameless popouts have topY = 0 (chromeY === borderX),
+  // while native-chrome windows have topY = titlebar height (chromeY - borderX).
+  const topY = Math.max(0, chromeY - borderX);
+  return { x: w.screenX + borderX, y: w.screenY + topY };
+}
 
 function copyStyles(from: Document, to: Document) {
   const clone = (node: Node) => {
@@ -100,6 +123,7 @@ export function PopOutWindow({
     syncRoot();
     const rootObs = new MutationObserver(syncRoot);
     rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
+    activePopOuts.add(child);
     const container = doc.createElement("div");
     container.className = "popout-root";
     doc.body.appendChild(container);
@@ -148,6 +172,7 @@ export function PopOutWindow({
     // Closing the window is for whoever opened it (see closePopOuts).
     return () => {
       closing = true;
+      activePopOuts.delete(child);
       window.clearInterval(watch);
       if (resizeTimer !== null) window.clearTimeout(resizeTimer);
       observer.disconnect();

@@ -12,6 +12,8 @@ import { dicePerf } from "./perf";
 import { playHit } from "./sound";
 import { playNatural } from "./critSound";
 import { reducedMotion } from "../ui/accessibility";
+import { getUiScale } from "../ui/chatCommands";
+import { clientOrigin, openPopOuts } from "../ui/PopOut";
 import { defaultThrow, diceOf, labelsFor, MAX_DICE, simulate, type Die, type Hit, type OnTable } from "./throw";
 
 // 3D dice thrown across the whole table, as FG's. The host has already
@@ -142,6 +144,141 @@ function createEngine(host: HTMLDivElement, light: boolean) {
 
   const throws: Throwing[] = [];
   const flights: Flight[] = [];
+  // Mirror the live WebGL dice canvas onto every open popped-out Electron/browser child window
+  // (e.g., popped-out Books, Sheets, Maps, Chat) so dice roll seamlessly ON TOP OF them too,
+  // never behind a popped-out OS window.
+  type Mirror = { wrap: HTMLDivElement; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; dirty: boolean };
+  const mirrors = new Map<Window, Mirror>();
+  const ensureMirror = (child: Window): Mirror | null => {
+    const existing = mirrors.get(child);
+    if (existing && existing.wrap.isConnected) return existing;
+    try {
+      const doc = child.document;
+      if (!doc?.body) return null;
+      const wrap = doc.createElement("div");
+      wrap.className = "dice-layer dice-layer-mirror";
+      wrap.setAttribute("aria-hidden", "true");
+      wrap.setAttribute("popover", "manual");
+      wrap.style.cssText = "position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;pointer-events:none;z-index:2147483647;overflow:hidden;";
+      const canvas = doc.createElement("canvas");
+      canvas.style.cssText = "width:100%;height:100%;display:block;pointer-events:none;";
+      wrap.appendChild(canvas);
+      doc.body.appendChild(wrap);
+      try {
+        if (typeof wrap.showPopover === "function" && !wrap.matches(":popover-open")) wrap.showPopover();
+      } catch {
+        /* fallback z-index: 2147483647 */
+      }
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        wrap.remove();
+        return null;
+      }
+      const created: Mirror = { wrap, canvas, ctx, dirty: false };
+      mirrors.set(child, created);
+      return created;
+    } catch {
+      return null;
+    }
+  };
+  const raisePopOutMirrors = () => {
+    for (const child of openPopOuts()) {
+      const m = ensureMirror(child);
+      if (!m) continue;
+      try {
+        if (typeof m.wrap.showPopover === "function") {
+          if (m.wrap.matches(":popover-open")) m.wrap.hidePopover();
+          m.wrap.showPopover();
+        }
+      } catch {
+        /* z-index fallback */
+      }
+    }
+  };
+  const mirrorToPopOuts = () => {
+    const popouts = openPopOuts();
+    for (const [child, m] of mirrors) {
+      if (child.closed || !popouts.includes(child)) {
+        try {
+          m.wrap.remove();
+        } catch {
+          /* already closed */
+        }
+        mirrors.delete(child);
+      }
+    }
+    if (!popouts.length) return;
+    const src = renderer.domElement;
+    const mainW = Math.max(1, window.innerWidth);
+    const mainH = Math.max(1, window.innerHeight);
+    if (src.width <= 0 || src.height <= 0) return;
+    const scaleX = src.width / mainW;
+    const scaleY = src.height / mainH;
+    const zoom = window.kraken ? getUiScale() : 1;
+    const mainOrigin = clientOrigin(window, zoom);
+    for (const child of popouts) {
+      const m = ensureMirror(child);
+      if (!m) continue;
+      try {
+        const cw = Math.max(1, child.innerWidth);
+        const ch = Math.max(1, child.innerHeight);
+        const childOrigin = clientOrigin(child, zoom);
+        const dpr = light ? 1 : Math.min(child.devicePixelRatio || 1, 2);
+        const bw = Math.max(1, Math.round(cw * dpr));
+        const bh = Math.max(1, Math.round(ch * dpr));
+        if (m.canvas.width !== bw || m.canvas.height !== bh) {
+          m.canvas.width = bw;
+          m.canvas.height = bh;
+        }
+        const dx = (childOrigin.x - mainOrigin.x) / zoom;
+        const dy = (childOrigin.y - mainOrigin.y) / zoom;
+        const srcLeft = Math.max(0, dx);
+        const srcTop = Math.max(0, dy);
+        const srcRight = Math.min(mainW, dx + cw);
+        const srcBottom = Math.min(mainH, dy + ch);
+        m.ctx.clearRect(0, 0, bw, bh);
+        if (srcRight > srcLeft && srcBottom > srcTop) {
+          const ow = srcRight - srcLeft;
+          const oh = srcBottom - srcTop;
+          const dstLeft = srcLeft - dx;
+          const dstTop = srcTop - dy;
+          m.ctx.drawImage(src, srcLeft * scaleX, srcTop * scaleY, ow * scaleX, oh * scaleY, dstLeft * dpr, dstTop * dpr, ow * dpr, oh * dpr);
+          m.dirty = true;
+        } else {
+          m.dirty = false;
+        }
+      } catch {
+        /* child closing */
+      }
+    }
+  };
+  const clearPopOutMirrors = () => {
+    for (const [child, m] of mirrors) {
+      if (child.closed) {
+        mirrors.delete(child);
+        continue;
+      }
+      if (m.dirty) {
+        try {
+          m.ctx.clearRect(0, 0, m.canvas.width, m.canvas.height);
+        } catch {
+          /* ignore */
+        }
+        m.dirty = false;
+      }
+    }
+  };
+  const disposePopOutMirrors = () => {
+    for (const [, m] of mirrors) {
+      try {
+        m.wrap.remove();
+      } catch {
+        /* ignore */
+      }
+    }
+    mirrors.clear();
+  };
+
   let frame = 0;
   let lastTick = performance.now();
   let trailTick = 0;
@@ -280,6 +417,7 @@ function createEngine(host: HTMLDivElement, light: boolean) {
     }
     const sparks = effects.update(dt);
     renderer.render(scene, camera);
+    mirrorToPopOuts();
     if (pendingDowngrade && !throws.some((item) => !item.landed)) {
       pendingDowngrade = false;
       if (dicePerf.mode() === "auto") {
@@ -289,9 +427,13 @@ function createEngine(host: HTMLDivElement, light: boolean) {
       }
     }
     frame = throws.length || flights.length || sparks ? requestAnimationFrame(tick) : 0;
-    if (!frame) renderer.clear();
+    if (!frame) {
+      renderer.clear();
+      clearPopOutMirrors();
+    }
   };
   const wake = () => {
+    raisePopOutMirrors();
     if (!frame) {
       lastTick = performance.now();
       frame = requestAnimationFrame(tick);
@@ -432,6 +574,7 @@ function createEngine(host: HTMLDivElement, light: boolean) {
       renderer.forceContextLoss();
       pmrem?.dispose();
       renderer.domElement.remove();
+      disposePopOutMirrors();
     },
   };
 }
