@@ -679,7 +679,23 @@ function streamFile(file, res, range) {
   stream.pipe(res);
 }
 
-function serveWeb(url, res, root) {
+function acceptsGzip(header) {
+  if (typeof header !== "string" || !header) return false;
+  for (const raw of header.split(",")) {
+    const parts = raw.trim().toLowerCase().split(";");
+    const name = parts[0]?.trim();
+    if (name !== "gzip" && name !== "x-gzip") continue;
+    let q = 1;
+    for (let i = 1; i < parts.length; i += 1) {
+      const m = /^q\s*=\s*([0-9.]+)$/.exec(parts[i].trim());
+      if (m) q = Number(m[1]);
+    }
+    if (Number.isFinite(q) && q > 0) return true;
+  }
+  return false;
+}
+
+function serveWeb(req, url, res, root) {
   let wanted;
   try {
     wanted = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
@@ -688,21 +704,37 @@ function serveWeb(url, res, root) {
   }
   const file = path.normalize(path.join(root, wanted));
   if (!file.startsWith(root + path.sep) && file !== path.join(root, "index.html")) return false;
-  let bytes;
-  try {
-    bytes = fs.readFileSync(file);
-  } catch {
-    return false;
-  }
   const ext = path.extname(file).toLowerCase();
-  res.writeHead(200, {
+  const compressible = ext === ".js" || ext === ".css";
+  let bytes = null;
+  let encoded = "";
+  if (compressible && acceptsGzip(req?.headers?.["accept-encoding"])) {
+    try {
+      bytes = fs.readFileSync(`${file}.gz`);
+      encoded = "gzip";
+    } catch {
+      bytes = null;
+    }
+  }
+  if (!bytes) {
+    try {
+      bytes = fs.readFileSync(file);
+    } catch {
+      return false;
+    }
+  }
+  const headers = {
     "Content-Type": WEB_TYPES[ext] ?? "application/octet-stream",
     "Content-Length": bytes.length,
     // Built assets carry a content hash in their names; the page itself does not.
     "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=31536000, immutable",
     "X-Content-Type-Options": "nosniff",
-  });
-  res.end(bytes);
+  };
+  if (compressible) headers.Vary = "Accept-Encoding";
+  if (encoded) headers["Content-Encoding"] = encoded;
+  res.writeHead(200, headers);
+  if (req?.method === "HEAD") res.end();
+  else res.end(bytes);
   return true;
 }
 
@@ -3416,7 +3448,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       sendMedia(req, res, { bytes: art.bytes }, art.mime, "private, max-age=3600");
       return;
     }
-    if (req.method === "GET" && serveWeb(url, res, webRoot)) return;
+    if ((req.method === "GET" || req.method === "HEAD") && serveWeb(req, url, res, webRoot)) return;
     res.writeHead(404, { "Access-Control-Allow-Origin": "*" });
     res.end();
   };
@@ -4007,37 +4039,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (msg.type === "theater") {
         if (client.role !== "dm") return send(ws, { type: "error", reason: "Only the GM directs the Stage." });
         try {
-          if (msg.action === "create") theater.create(msg.act);
-          else if (msg.action === "update") theater.update(String(msg.id ?? ""), msg.patch);
-          else if (msg.action === "delete") theater.remove(String(msg.id ?? ""));
-          else if (msg.action === "duplicate") theater.duplicate(String(msg.id ?? ""));
-          else if (msg.action === "live") {
-            const act = theater.setLive(String(msg.id ?? ""));
-            if (act && !act.keepAudio && (act.music || (act.ambience && act.ambience.length > 0))) {
-              const nextScape = {
-                ambience: act.ambience?.length ? act.ambience.map((a) => ({ id: a.id, volume: a.volume })) : soundscape.ambience,
-                ambiencePaused: false,
-                music: act.music
-                  ? {
-                      id: act.music.id,
-                      group: act.music.group || null,
-                      volume: act.music.volume,
-                      loop: true,
-                      startedAt: Date.now(),
-                      order: act.music.order === "shuffle" ? "shuffle" : "order",
-                      repeat: act.music.repeat !== "off",
-                      played: [],
-                    }
-                  : soundscape.music,
-              };
-              setSoundscape(nextScape);
-            }
-          } else if (msg.action === "stop") theater.setLive(null);
-          else if (msg.action === "toggle-cast") theater.toggleCast(String(msg.actId ?? ""), String(msg.castId ?? ""), msg.visible);
-          else if (msg.action === "speak-cast") theater.speakCast(String(msg.actId ?? ""), String(msg.castId ?? ""));
-          else if (msg.action === "settings") theater.updateSettings(msg.settings);
-          else throw new Error("Unknown theater action.");
-          sendTheater();
+          applyTheaterAction(msg);
         } catch (error) {
           send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not update Stage." });
         }
@@ -5796,9 +5798,55 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     return null;
   }
 
+  const applyTheaterAction = (msg) => {
+    const action = String(msg?.action ?? "");
+    if (action === "view") return theater.viewFor({ role: "dm", name: "Agent" });
+    if (action === "create") theater.create(msg.act);
+    else if (action === "update") theater.update(String(msg.id ?? ""), msg.patch);
+    else if (action === "delete") theater.remove(String(msg.id ?? ""));
+    else if (action === "duplicate") theater.duplicate(String(msg.id ?? ""));
+    else if (action === "live") {
+      const act = theater.setLive(String(msg.id ?? ""));
+      if (act && !act.keepAudio && (act.music || (act.ambience && act.ambience.length > 0))) {
+        const nextScape = {
+          ambience: act.ambience?.length ? act.ambience.map((a) => ({ id: a.id, volume: a.volume })) : soundscape.ambience,
+          ambiencePaused: false,
+          music: act.music
+            ? {
+                id: act.music.id,
+                group: act.music.group || null,
+                volume: act.music.volume,
+                loop: true,
+                startedAt: Date.now(),
+                order: act.music.order === "shuffle" ? "shuffle" : "order",
+                repeat: act.music.repeat !== "off",
+                played: [],
+              }
+            : soundscape.music,
+        };
+        setSoundscape(nextScape);
+      }
+    } else if (action === "stop") theater.setLive(null);
+    else if (action === "toggle-cast") theater.toggleCast(String(msg.actId ?? ""), String(msg.castId ?? ""), msg.visible);
+    else if (action === "speak-cast") theater.speakCast(String(msg.actId ?? ""), String(msg.castId ?? ""));
+    else if (action === "settings") theater.updateSettings(msg.settings);
+    else throw new Error("Unknown theater action.");
+    sendTheater();
+    return theater.viewFor({ role: "dm", name: "Agent" });
+  };
+
   const agentHandle = {
     torches: () => [...torchClocks.values()],
     torchAction: (tokenId, action) => torchAction(tokenId, action),
+    theaterAction: (input) => applyTheaterAction(input),
+    emitCombatVfxTest(vfx) {
+      const currentScene = map.scene?.();
+      if (!currentScene) throw new Error("No scene is open.");
+      if (!vfx || typeof vfx !== "object") throw new Error("Provide a vfx payload.");
+      const payload = { ...vfx, sceneId: currentScene.id, at: Date.now() };
+      emitCombatVfx(payload);
+      return payload;
+    },
     // Whether a book is active here, and a refusal when it is not (its maps, pictures and records are off limits).
     activeBookId,
     requireActiveBook,

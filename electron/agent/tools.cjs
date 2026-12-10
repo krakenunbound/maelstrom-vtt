@@ -2474,8 +2474,9 @@ const TOOLS = [
     description:
       "FX layers on the scene (FG's FX tab): several at once, each rain, storm, snow, blizzard, fog, clouds, sandstorm, embers, ash, leaves or water, with FG's sliders amount, intensity, speed (0..1) and direction (degrees the wind blows toward), and a mask it fills (mode inside: only there, as water in a river) or leaves clear (outside: everywhere but there, as rain not under a roof). action list; add (type, name, amount, intensity, speed, direction, mask {use, mode, polygons: [[x1, y1, ...], ...]} or maskRect {x, y, width, height}, group, players false for the GM's eyes only); update (id and fields); remove (id); paint (id, area: one more painted area for its mask, as the FX tab's tools: {polygon: [x1, y1, ...]} a shape, {rect: {x, y, width, height}}, or {stroke: {width, points: [x1, y1, ...]}} a brush stroke; the areas add up, the mask turns on; soft: the edge's fade in map pixels); erase-area (id, area: the index of a painted area, shapes first then strokes, or \"last\"). A river or lake: type water, painted with the brush along it.",
     inputSchema: object({
-      action: { type: "string", enum: ["list", "add", "update", "remove", "paint", "erase-area"] },
+      action: { type: "string", enum: ["list", "add", "update", "remove", "paint", "erase-area", "test"] },
       id: string("FX layer id"),
+      vfx: { type: "object", description: "test: Combat Map VFX preview payload ({ kind, x, y, ... })" },
       type: { type: "string", enum: ["rain", "storm", "snow", "blizzard", "fog", "clouds", "sandstorm", "embers", "ash", "leaves", "water"] },
       name: string("A name for the list"),
       amount: number("0..1"),
@@ -2493,7 +2494,8 @@ const TOOLS = [
     }, ["action"]),
     run(args, ctx) {
       const { map, seat } = needTable(ctx);
-      const { action, id, maskRect, maskMode, area, soft, ...fields } = args;
+      const { action, id, maskRect, maskMode, area, soft, vfx, ...fields } = args;
+      if (action === "test") return out(ctx.table().agent.emitCombatVfxTest(vfx));
       if (action === "paint" || action === "erase-area") {
         const layer = map.fx().find((item) => item.id === id);
         if (!layer) throw new Error(`No effect ${id}.`);
@@ -2524,6 +2526,28 @@ const TOOLS = [
       if (action === "update") return out(map.updateFx(id, fields, seat));
       map.removeFx(id, seat);
       return out({ removed: id });
+    },
+  },
+  {
+    name: "kraken_theater",
+    description:
+      "Scene Stage / Theater of the Mind director (GM only): manage reusable Acts, go live or stop, toggle cast portrait visibility or active speaker, and adjust stage settings. action view (default), create (act), update (id, patch), delete (id), duplicate (id), live (id), stop, toggle-cast (actId, castId, visible), speak-cast (actId, castId), settings (settings).",
+    inputSchema: object(
+      {
+        action: { type: "string", enum: ["view", "create", "update", "delete", "duplicate", "live", "stop", "toggle-cast", "speak-cast", "settings"] },
+        id: string("Act id"),
+        actId: string("Act id for cast actions"),
+        castId: string("Cast member id"),
+        visible: { type: "boolean", description: "toggle-cast: whether the portrait is shown to players" },
+        act: { type: "object", description: "create: initial Act fields" },
+        patch: { type: "object", description: "update: fields to update on the Act" },
+        settings: { type: "object", description: "settings: stage settings object" },
+      },
+      ["action"],
+    ),
+    run(args, ctx) {
+      needTable(ctx);
+      return out(ctx.table().agent.theaterAction(args));
     },
   },
   {

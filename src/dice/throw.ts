@@ -211,10 +211,53 @@ export function simulate(
   );
 
   const limit = light ? 210 : 6 * 60;
+  const extraSettle = light ? 90 : 180;
+  const maxFrames = limit + extraSettle;
   const gentleSettleStart = light ? 85 : 195;
   const substeps = light ? 2 : 4;
   const stepDt = light ? 1 / 120 : STEP;
-  const frames = new Float32Array(limit * bodies.length * 7);
+  const frames = new Float32Array(maxFrames * bodies.length * 7);
+  const recordFrame = (idx: number) => {
+    bodies.forEach((body, index) => {
+      const at = (idx * bodies.length + index) * 7;
+      frames[at] = body.position.x;
+      frames[at + 1] = body.position.y;
+      frames[at + 2] = body.position.z;
+      frames[at + 3] = body.quaternion.x;
+      frames[at + 4] = body.quaternion.y;
+      frames[at + 5] = body.quaternion.z;
+      frames[at + 6] = body.quaternion.w;
+    });
+  };
+  const kickPerched = (perched: CANNON.Body[], attempt = 0) => {
+    const under = [...bodies, ...others.filter((other) => other.body.position.y > gone / 2).map((other) => other.body)];
+    const pushSpeed = 4 + attempt * 1.4;
+    perched.forEach((body) => {
+      // It slides off the die it rests on, away from that die's middle.
+      const below = under.filter((other) => other !== body).sort((a, b) => a.position.distanceTo(body.position) - b.position.distanceTo(body.position))[0];
+      let dx = below ? body.position.x - below.position.x : 1;
+      let dz = below ? body.position.z - below.position.z : 0;
+      const length = Math.hypot(dx, dz);
+      if (length < 0.05) {
+        const angle = Math.random() * Math.PI * 2;
+        [dx, dz] = [Math.cos(angle), Math.sin(angle)];
+      } else [dx, dz] = [dx / length, dz / length];
+      // ...and toward open table, so a die beside a rail is not pushed into it.
+      const cx = (area.left + area.right) / 2 - body.position.x;
+      const cz = (area.top + area.bottom) / 2 - body.position.z;
+      const toMiddle = Math.hypot(cx, cz) || 1;
+      dx += (cx / toMiddle) * 0.8;
+      dz += (cz / toMiddle) * 0.8;
+      const both = Math.hypot(dx, dz) || 1;
+      [dx, dz] = [dx / both, dz / both];
+      body.linearDamping = 0.45;
+      body.angularDamping = 0.6;
+      body.velocity.set(dx * pushSpeed, 1.5, dz * pushSpeed);
+      body.angularVelocity.set((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8);
+      body.wakeUp();
+    });
+  };
+
   let count = 0;
   for (; count < limit; count++) {
     frame = count;
@@ -241,53 +284,52 @@ export function simulate(
     });
     if (others.length) placeOthers(count);
     for (let step = 0; step < substeps; step++) world.step(stepDt);
-    bodies.forEach((body, index) => {
-      const at = (count * bodies.length + index) * 7;
-      frames[at] = body.position.x;
-      frames[at + 1] = body.position.y;
-      frames[at + 2] = body.position.z;
-      frames[at + 3] = body.quaternion.x;
-      frames[at + 4] = body.quaternion.y;
-      frames[at + 5] = body.quaternion.z;
-      frames[at + 6] = body.quaternion.w;
-    });
+    recordFrame(count);
     if (count > 20 && bodies.every((body) => body.sleepState === CANNON.Body.SLEEPING)) {
       // A die left lying on another (of this throw or one already there) is
       // knocked off it, so every die is read flat on the table.
       const perched = bodies.filter((body) => body.position.y > 1);
-      const under = [...bodies, ...others.filter((other) => other.body.position.y > gone / 2).map((other) => other.body)];
-      if (perched.length === 0 || count > limit - 40) {
+      if (perched.length === 0) {
         count += 1;
         break;
       }
-      perched.forEach((body) => {
-        // It slides off the die it rests on, away from that die's middle.
-        const below = under.filter((other) => other !== body).sort((a, b) => a.position.distanceTo(body.position) - b.position.distanceTo(body.position))[0];
-        let dx = below ? body.position.x - below.position.x : 1;
-        let dz = below ? body.position.z - below.position.z : 0;
-        const length = Math.hypot(dx, dz);
-        if (length < 0.05) {
-          const angle = Math.random() * Math.PI * 2;
-          [dx, dz] = [Math.cos(angle), Math.sin(angle)];
-        } else [dx, dz] = [dx / length, dz / length];
-        // ...and toward open table, so a die beside a rail is not pushed into it.
-        const cx = (area.left + area.right) / 2 - body.position.x;
-        const cz = (area.top + area.bottom) / 2 - body.position.z;
-        const toMiddle = Math.hypot(cx, cz) || 1;
-        dx += (cx / toMiddle) * 0.8;
-        dz += (cz / toMiddle) * 0.8;
-        const both = Math.hypot(dx, dz) || 1;
-        [dx, dz] = [dx / both, dz / both];
-        body.linearDamping = 0.45;
-        body.angularDamping = 0.6;
-        body.velocity.set(dx * 4, 1.5, dz * 4);
-        body.angularVelocity.set((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8);
-        body.wakeUp();
-      });
+      if (count > limit - 40) {
+        count += 1;
+        break;
+      }
+      kickPerched(perched, 0);
     }
   }
+
+  // Bounded settling pass: if any die is still perched above the floor (y > 1) when the main loop ends,
+  // slide it off its support and let it settle flat before finalizing face orientation.
+  let settleKicks = 0;
+  while (count < maxFrames && bodies.some((body) => body.position.y > 1 || (settleKicks > 0 && body.sleepState !== CANNON.Body.SLEEPING))) {
+    const perched = bodies.filter((body) => body.position.y > 1);
+    const settledEnough = bodies.every(
+      (body) => body.sleepState === CANNON.Body.SLEEPING || (body.velocity.lengthSquared() < 0.25 && body.angularVelocity.lengthSquared() < 0.25),
+    );
+    if (perched.length > 0 && settledEnough && settleKicks < 6) {
+      kickPerched(perched, settleKicks);
+      settleKicks += 1;
+    }
+    frame = count;
+    bodies.forEach((body) => {
+      if (body.sleepState === CANNON.Body.SLEEPING) return;
+      body.linearDamping = Math.max(body.linearDamping, 0.35);
+      body.angularDamping = Math.max(body.angularDamping, 0.45);
+      const spin = body.angularVelocity.length();
+      if (spin > 65) body.angularVelocity.scale(65 / spin, body.angularVelocity);
+    });
+    if (others.length) placeOthers(count);
+    for (let step = 0; step < substeps; step++) world.step(stepDt);
+    recordFrame(count);
+    count += 1;
+    if (bodies.every((body) => body.position.y <= 1 && body.sleepState === CANNON.Body.SLEEPING)) break;
+  }
+
   const rest = bodies.map((body) => new THREE.Quaternion(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w));
-  return { frames, count: Math.min(count, limit), hits, rest };
+  return { frames, count: Math.min(count, maxFrames), hits, rest };
 }
 
 // The labels a die is made with so that its own number is on the face it rests on.

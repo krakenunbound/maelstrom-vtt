@@ -248,3 +248,23 @@ TypeScript (`tsc --noEmit`) and a fresh Vite build (457 modules, 6.32 s) passed.
 | Platforms, distribution and ancillary UI | Built production renderer, inspected current Windows archive. Documented platforms are Windows/Linux hosts and Chrome/Edge/Brave/Firefox players. Chrome was exercised. | Native installer/updater, Linux, other browsers/mobile, standalone Godot reference and long multi-window lifecycle. |
 
 The next high-value comparisons are direct versus relayed cold joins, a textured map on hardware with fog and weather at two pixel ratios, and seat-specific visibility/reconnect under constrained networking.
+
+
+---
+
+## Optimization Update — December 10, 2026 (Waves 1 & 2, Antigravity)
+
+Implemented the approved Wave 1 and Wave 2 optimizations from the December 10 Astra Extra High prioritization while keeping deferred items untouched (`#2` WS compression/deltas, `#4` dice scheduling, `#7` threaded saves, `#8` Undo wall-copy refactor, `#9` Weather in-place uniforms, `#10` sound decoded-buffer LRU budget). Prior entries above remain preserved verbatim.
+
+### Completed Optimizations
+
+| Priority Item | Status | Implementation | Measured Verification |
+|---|---|---|---|
+| **#1 · Open Stage (Catalog Fetch Loop)** | **Completed** (Wave 1 · `435ddcd2`) | Replaced `[session]` effect dependency in `src/theater/TheaterWindow.tsx` with `[decalList, soundList, contentAt, role]` so GM Stage loads both catalogs once on open and refreshes only on `content-refresh`. | Eliminates continuous idle catalog polling; `npm run build` clean. |
+| **#3 · Combat Hazard VFX GPU Uploads** | **Completed** (Wave 2) | Updated `ParticlePool` in `src/table/CombatVfxLayer.tsx` to mark attributes `THREE.DynamicDrawUsage`, upload only active prefixes via `clearUpdateRanges()` / `addUpdateRange(0, write * itemSize)`, and explicitly drop `setDrawRange(0, 0)` on the frame the last particle expires before skipping 0-byte GPU uploads. | `PASS opt3-buffer-update-range-and-empty-draw-count` verifies active-prefix `updateRanges` and `drawRange.count === 0` with zero buffer upload on empty transition frame; `npm run build` clean. |
+| **#5 · Precompressed JS/CSS Delivery** | **Completed** (Wave 2) | Added `maelstrom-precompress-assets` Vite build plugin in `vite.config.ts` emitting level-9 `.gz` sidecars beside built JS/CSS assets (≥ 4 KB), and updated `serveWeb()` in `electron/tableServer.cjs` to negotiate `Accept-Encoding` (honoring `q=0`), set `Content-Encoding: gzip`, `Vary: Accept-Encoding`, exact `Content-Length`, identity fallback, and `HEAD` support (transparently relayed through `electron/relayClient.cjs`). | Main `index-*.js` + `index-*.css` transfer dropped from **3,098.7 KB → 899.1 KB (-71.0%)**; gunzipped responses verified byte-for-byte **SHA-256 identical** to build artifacts alongside identity, `gzip;q=0`, and `HEAD` checks (`PASS opt5-precompressed-js-css`). |
+| **#6 · Fast LAN-Only Host Startup** | **Completed** (Wave 2) | Updated `start-host` in `electron/backend.cjs` to bypass `await networkSnapshot()` when `options.cloud` is disabled, using synchronous `eachAddress()` instead while keeping public IP discovery for Internet/Cloud hosting and the Setup network-details screen. | Synchronous `eachAddress()` completes in **6.14 ms** (no 2.5 s WAN/offline ipify stall on LAN-only host start; `PASS opt6-lan-host-fast-path`). |
+| **#8 (Correctness Slice Only)** | **Completed** (Wave 1 · `435ddcd2`) | Fixed locked-group label validation order in `electron/mapState.cjs` (`addLabel`, bug `233`) so refused placements consume no numbers while preserving non-reuse of issued numbers. Full Undo wall-copy refactor remains deferred as agreed. | `PASS 233-locked-label-numbering`. |
+
+### Deferred Items (Unchanged per Plan)
+- **#2** (WS per-message compression / delta frames), **#4** (dice physics scheduling), **#7** (threaded/worker campaign saves), **#8** (Undo wall-copy scoping), **#9** (Weather renderer in-place uniforms), and **#10** (Sound decoded-buffer LRU budget).

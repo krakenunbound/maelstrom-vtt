@@ -97,6 +97,8 @@ const MESSAGES = {
   label: "kraken_label",
   "map-group": "kraken_map_group",
   fx: "kraken_fx",
+  "combat-vfx-test": "kraken_fx",
+  theater: "kraken_theater",
   tile: "kraken_tile",
   ping: "kraken_ping",
   ruler: "kraken_ruler",
@@ -179,7 +181,7 @@ const STUDIO = {
   closeSave: "save", closeDiscard: "tabs", saveKrakenBtn: "kraken", pictureCreate: "open", "start:picture": "open",
   waterRailBtn: "water", pathEditPoints: "path", pathSortOver: "wall", pathSortUnder: "wall", fgOpenBtn: "fgopen", atlasBadge: "floors", ddPackBtn: "ddpacks", fillTerrainBtn: "floor", wsPlayBtn: "render",
   // rail modes
-  "mode:view": "map", "mode:layers": "layer", "mode:paint": "place", "mode:fx": "weather", "mode:los": "wall", "mode:regions": "region", "mode:sounds": "sound",
+  "mode:view": "map", "mode:layers": "layer", "mode:paint": "place", "mode:fx": "weather", "mode:hazards": "hazard", "mode:los": "wall", "mode:regions": "region", "mode:sounds": "sound",
   "mode:lighting": "light", "mode:play": "render", "mode:grid": "grid", "mode:rooms": "room", "start:fg": "fgopen",
   // start cards
   "start:generate": "generate", "start:blank": "new", "start:project": "projects", "start:file": "open",

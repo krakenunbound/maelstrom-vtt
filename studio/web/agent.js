@@ -454,11 +454,36 @@ window.KrakenStudioAgent = (() => {
         ...(volume !== undefined ? {volume: num(volume, 'volume')} : {}), ...(on === false ? {on: false} : {})});
       return soundView(s);
     },
+    // Animated dungeon hazard / VFX prop (the Hazards tool): placed in squares, synced into project.vfxProps.
+    hazard({kind = 'fire-wheel', at, to, name, radius, angle, speed, spokes, cycle, cycleSeconds, phase, palette, active, players}) {
+      const c = pt(at, 'at');
+      const end = Array.isArray(to) ? pt(to, 'to') : null;
+      const g = Number(S().project.grid) || 70;
+      const made = window.KrakenHazards.add({
+        kind,
+        x: c.x,
+        y: c.y,
+        ...(end ? {x2: end.x, y2: end.y} : {}),
+        ...(name !== undefined ? {name} : {}),
+        ...(radius !== undefined ? {radius: num(radius, 'radius') * g} : {}),
+        ...(angle !== undefined ? {angle: num(angle, 'angle')} : {}),
+        ...(speed !== undefined ? {speed: num(speed, 'speed')} : {}),
+        ...(spokes !== undefined ? {spokes: num(spokes, 'spokes')} : {}),
+        ...(cycle !== undefined ? {cycle: Boolean(cycle)} : {}),
+        ...(cycleSeconds !== undefined ? {cycleSeconds: num(cycleSeconds, 'cycleSeconds')} : {}),
+        ...(phase !== undefined ? {phase: num(phase, 'phase')} : {}),
+        ...(palette !== undefined ? {palette} : {}),
+        ...(active !== undefined ? {active: Boolean(active)} : {}),
+        ...(players !== undefined ? {players: Boolean(players)} : {}),
+      });
+      if (!made) throw Error('Could not add hazard.');
+      return {hazard: made.id, kind: made.kind, name: made.name, palette: made.palette, active: made.active, players: made.players};
+    },
     // Change anything by id: art (at, size, rotation, opacity, layer, name, hidden), a light's settings,
-    // a wall's type or flags (open, locked...), an effect's settings, a region's name or note.
+    // a wall's type or flags (open, locked...), an effect's settings, a region's name or note, or a hazard's fields.
     async update({id, ...f}) {
       const p = S().project;
-      const key = ['objects', 'walls', 'lights', 'effects', 'regions', 'sounds'].find(k => (p[k] || []).some(o => o.id === id));
+      const key = ['objects', 'walls', 'lights', 'effects', 'regions', 'sounds', 'vfxProps'].find(k => (p[k] || []).some(o => o.id === id));
       if (!key) throw Error(`Nothing on the map has id ${id}.`);
       const index = p[key].findIndex(v => v.id === id);
       const current = p[key][index];
@@ -540,6 +565,16 @@ window.KrakenStudioAgent = (() => {
         const normalized = window.KrakenSounds.normalize({...current, ...patch});
         S().snapshot();
         p.sounds[index] = normalized;
+      } else if (key === 'vfxProps') {
+        const g = Number(p.grid) || 70;
+        const patch = {};
+        for (const k of ['name', 'kind', 'angle', 'speed', 'spokes', 'cycle', 'cycleSeconds', 'phase', 'palette', 'active', 'players']) if (f[k] !== undefined) patch[k] = f[k];
+        if (f.radius !== undefined) patch.radius = num(f.radius, 'radius') * g;
+        if (f.at) Object.assign(patch, pt(f.at));
+        if (Array.isArray(f.to)) { const end = pt(f.to, 'to'); patch.x2 = end.x; patch.y2 = end.y; }
+        const normalized = window.KrakenHazards.normalize({...current, ...patch, id});
+        S().snapshot();
+        p.vfxProps[index] = normalized;
       } else {
         const patch = {...f};
         if (patch.points) patch.points = pts(patch.points, 'points').flatMap(v => [v.x, v.y]);
@@ -558,7 +593,7 @@ window.KrakenStudioAgent = (() => {
       for (const w of p.walls) if (w.groupId && groups.has(w.groupId)) gone.add(w.id);
       for (const o of p.objects) if (o.doorId && gone.has(o.doorId)) gone.add(o.id);
       let n = 0;
-      for (const k of ['objects', 'walls', 'lights', 'effects', 'regions', 'sounds']) if (p[k]) { const before = p[k].length; p[k] = p[k].filter(o => !gone.has(o.id)); n += before - p[k].length; }
+      for (const k of ['objects', 'walls', 'lights', 'effects', 'regions', 'sounds', 'vfxProps']) if (p[k]) { const before = p[k].length; p[k] = p[k].filter(o => !gone.has(o.id)); n += before - p[k].length; }
       done();
       return {removed: n};
     },

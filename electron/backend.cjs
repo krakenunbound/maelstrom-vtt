@@ -1330,7 +1330,8 @@ const calls = {
       if (hosted) hosted.port = info.port;
       // The GM may leave while the network is read or the router asked (stopTable): nothing is opened for a table gone.
       const gone = () => Object.assign(new Error("Hosting was stopped while the table opened."), { superseded: true });
-      const net = await networkSnapshot();
+      // LAN-only hosting returns as soon as the listener is ready; skip external IP discovery unless Internet/cloud is enabled.
+      const net = options?.cloud ? await networkSnapshot() : { ...eachAddress(), externalV4: "", externalV6: "" };
       if (table !== next) throw gone();
       // Internet play: connect through Maelstrom Cloud Relay first (outbound HTTPS/WSS — zero port forwarding or UPnP needed!).
       // Falls back to UPnP direct port mapping only if the cloud relay could not be reached.

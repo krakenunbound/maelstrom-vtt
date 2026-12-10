@@ -97,13 +97,20 @@ class ParticlePool {
   posArr = new Float32Array(MAX_PARTICLES_PER_KIND * 3);
   sizeArr = new Float32Array(MAX_PARTICLES_PER_KIND);
   colArr = new Float32Array(MAX_PARTICLES_PER_KIND * 4);
+  posAttr: THREE.BufferAttribute;
+  sizeAttr: THREE.BufferAttribute;
+  colAttr: THREE.BufferAttribute;
+  lastDrawCount = 0;
 
   constructor(kind: GpuParticle["kind"], tex: THREE.Texture, renderOrder: number) {
     this.kind = kind;
     this.geo = new THREE.BufferGeometry();
-    this.geo.setAttribute("position", new THREE.BufferAttribute(this.posArr, 3));
-    this.geo.setAttribute("aSize", new THREE.BufferAttribute(this.sizeArr, 1));
-    this.geo.setAttribute("aColor", new THREE.BufferAttribute(this.colArr, 4));
+    this.posAttr = new THREE.BufferAttribute(this.posArr, 3).setUsage(THREE.DynamicDrawUsage);
+    this.sizeAttr = new THREE.BufferAttribute(this.sizeArr, 1).setUsage(THREE.DynamicDrawUsage);
+    this.colAttr = new THREE.BufferAttribute(this.colArr, 4).setUsage(THREE.DynamicDrawUsage);
+    this.geo.setAttribute("position", this.posAttr);
+    this.geo.setAttribute("aSize", this.sizeAttr);
+    this.geo.setAttribute("aColor", this.colAttr);
     this.geo.setDrawRange(0, 0);
     this.mat = new THREE.ShaderMaterial({
       vertexShader: PARTICLE_VERT,
@@ -126,6 +133,13 @@ class ParticlePool {
 
   update(dt: number, pxScale: number): number {
     this.mat.uniforms.uScale.value = pxScale;
+    if (this.items.length === 0) {
+      if (this.lastDrawCount !== 0) {
+        this.geo.setDrawRange(0, 0);
+        this.lastDrawCount = 0;
+      }
+      return 0;
+    }
     let write = 0;
     for (let i = this.items.length - 1; i >= 0; i--) {
       const p = this.items[i];
@@ -162,9 +176,18 @@ class ParticlePool {
       write++;
     }
     this.geo.setDrawRange(0, write);
-    (this.geo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
-    (this.geo.attributes.aSize as THREE.BufferAttribute).needsUpdate = true;
-    (this.geo.attributes.aColor as THREE.BufferAttribute).needsUpdate = true;
+    this.lastDrawCount = write;
+    if (write > 0) {
+      this.posAttr.clearUpdateRanges();
+      this.posAttr.addUpdateRange(0, write * 3);
+      this.posAttr.needsUpdate = true;
+      this.sizeAttr.clearUpdateRanges();
+      this.sizeAttr.addUpdateRange(0, write);
+      this.sizeAttr.needsUpdate = true;
+      this.colAttr.clearUpdateRanges();
+      this.colAttr.addUpdateRange(0, write * 4);
+      this.colAttr.needsUpdate = true;
+    }
     return write;
   }
 

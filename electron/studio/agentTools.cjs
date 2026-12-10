@@ -13,7 +13,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const ACTIONS = ["library", "ddpacks", "ddpack", "new", "generate", "floor", "paint", "scatter", "stamp", "water", "room", "opening", "reshape", "mount", "path", "floors", "fgmaps", "fgopen", "rehearse", "sightline", "place", "wall", "door", "light", "ambient", "weather", "region", "sound", "update", "remove", "undo", "redo", "map", "check", "render", "save", "projects", "open", "tabs", "grid", "layer", "export", "kraken"];
+const ACTIONS = ["library", "ddpacks", "ddpack", "new", "generate", "floor", "paint", "scatter", "stamp", "water", "room", "opening", "reshape", "mount", "path", "floors", "fgmaps", "fgopen", "rehearse", "sightline", "place", "wall", "door", "light", "ambient", "weather", "hazard", "region", "sound", "update", "remove", "undo", "redo", "map", "check", "render", "save", "projects", "open", "tabs", "grid", "layer", "export", "kraken"];
 
 const point = { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2, description: "[x, y] in squares" };
 const points = (description) => ({ type: "array", items: point, description });
@@ -45,6 +45,7 @@ const DESCRIPTION = [
   "light (at, preset candle|lamp|torch|lantern|bullseye|spell|darkness|campfire|glow|custom, color, bright, dim (feet), strength, falloff, dimFalloff, animation flicker|pulse, speed, inverse, on; or items);",
   "ambient (preset night|dawn|sunlight|dusk|moonlight|custom|none, color, alpha, shadows, angle, length: time of day; Save to Maelstrom makes it the scene's darkness when it has changed, none gives the scene its own darkness back);",
   "weather (type rain|snow|blizzard|myst|clouds|water|ocean, settings (FG's: e.g. RainIntensity 0-1), areas: [{rect} | {polygon} | {hide: true, ...}] where it shows; none = the whole map);",
+  "hazard (kind fire-wheel|flame-jet|spike-trap|tesla-arc|saw-blade|portal|brazier|steam-vent|geyser|rune-circle, at [x, y] in squares, to (for tesla-arc), radius in squares, angle, speed, spokes, cycle, cycleSeconds, phase, palette, active, players, name: animated dungeon hazard / VFX prop);",
   "region (kind trap|pit|difficult|teleport, rect or points, name, note, cost; a teleport's to: another region's name; a trap's or pit's trap: {damage (dice), damageType, save {attribute, dc}, half, effect {label, duration in rounds}, auto roll|apply: what the table does by itself when it springs});",
   "sound (at, sound: an ambience loop from the table's sound library (its id, e.g. ambience/Cave/drips.ogg, or its name; kraken_sound list kind ambience lists them), radius in feet (default 30), volume 0-1 (default 0.8), name, on: a sound looping at that point, heard by players whose tokens are within its radius, muffled through walls; Save to Kraken puts it in the scene's placed sounds);",
   "update (id, and at, size, scale, rotation, opacity, layer, name, hidden for art; light fields; type, points, open, locked for walls; settings for weather; name, note for regions; sound, radius, volume, name, on for sounds);",
@@ -174,7 +175,13 @@ const inputSchema = {
     tint: { type: "string", description: "stamp, water: #rrggbb" },
     // water
     shape: { type: "string", enum: ["brush", "poly", "rectangle", "ellipse", "hexagon", "polygon"], description: "water: brush or poly; room: rectangle, ellipse, hexagon or polygon" },
-    radius: { type: "number", description: "water: brush radius in squares; sound: its reach in feet" },
+    radius: { type: "number", description: "water: brush radius in squares; sound: its reach in feet; hazard: size in squares" },
+    spokes: { type: "number", description: "hazard: spoke count (2-8)" },
+    cycle: { type: "boolean", description: "hazard: periodic active/idle cycle" },
+    cycleSeconds: { type: "number", description: "hazard: cycle period in seconds" },
+    phase: { type: "number", description: "hazard: cycle phase offset (0-1)" },
+    palette: { type: "string", description: "hazard: fire|lightning|cold|acid|poison|arcane|necrotic|radiant|steel|steam" },
+    players: { type: "boolean", description: "hazard: whether players see the hazard" },
     sound: { type: "string", description: "sound, update: an ambience loop from the table's sound library, by id (ambience/Cave/drips.ogg) or name" },
     volume: { type: "number", description: "sound: 0-1" },
     erase: { type: "boolean", description: "water: carve water away" },
