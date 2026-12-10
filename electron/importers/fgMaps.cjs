@@ -364,6 +364,7 @@ function imageScene(record, moduleName, sceneId, label = moduleName, names = new
       background: { src: file },
       walls,
       lights,
+      ...(Array.isArray(record.data?.regions) && record.data.regions.length ? { regions: record.data.regions } : {}),
       tokens: [],
       notes: [],
       darkness: sceneDarkness,
