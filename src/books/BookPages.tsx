@@ -15,12 +15,14 @@ import { READ_FRAMES, ReadAloudButton } from "./readAloud";
 
 const SOUND_DRAG = "text/kraken-sound";
 export type PagePicture = { book: string; file: string; name: string };
-type Shared = {
+export type Shared = {
   session: Session;
   book: string;
   gm: boolean;
   pictures: { name: string; file: string }[];
   openPicture: (picture: PagePicture) => void;
+  openPage?: (page: string, name: string) => void;
+  openInBook?: (page: string) => void;
   pictureMenu: (event: React.MouseEvent, picture: PagePicture) => void;
   shareButton: (picture: PagePicture) => ReactNode;
   inlineSounds: (page: string, block: number) => ReactNode;
@@ -127,7 +129,7 @@ function BookDivider() {
   );
 }
 
-function BookPageView({ shared, pageRef, onLoaded }: { shared: Shared; pageRef: BookPageRef; onLoaded: () => void }) {
+export function BookPageView({ shared, pageRef, onLoaded, onName }: { shared: Shared; pageRef: BookPageRef; onLoaded?: () => void; onName?: (name: string) => void }) {
   const { session, book, gm } = shared;
   const [page, setPage] = useState<BookPage | null>(null);
   const [error, setError] = useState("");
@@ -140,12 +142,14 @@ function BookPageView({ shared, pageRef, onLoaded }: { shared: Shared; pageRef: 
       .then((found) => {
         if (!wanted) return;
         setPage(found);
-        requestAnimationFrame(onLoaded);
+        if (found.name) onName?.(found.name);
+        if (onLoaded) requestAnimationFrame(onLoaded);
       })
       .catch((reason: Error) => wanted && setError(reason.message));
     return () => {
       wanted = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [book, pageRef.id, stamp, session.bookFetch]);
   if (error && !page) return <section className="book-page-sheet" data-book-page={pageRef.id}><p className="hint">{error}</p></section>;
   if (!page) return <section className="book-page-sheet loading" data-book-page={pageRef.id}><h2>{pageRef.name}</h2></section>;
@@ -181,33 +185,61 @@ function BookPageView({ shared, pageRef, onLoaded }: { shared: Shared; pageRef: 
   return (
     <section className={editing ? "book-page-sheet unlocked" : "book-page-sheet"} data-book-page={page.id} data-edited={page.edited ? "true" : undefined}>
       <header className="book-page-head">
-        <span className="book-page-anchor" title={`${page.name}: drag this page anywhere (a quick slot, a note, the story, a map)`} {...slotDrag({ kind: "book", book, page: page.id, label: page.name })}>
+        <button
+          type="button"
+          className="book-page-anchor"
+          data-action={shared.openPage ? "page-popout" : "page-open-book"}
+          title={
+            shared.openPage
+              ? `${page.name}: click to pop out in its own window, or drag onto a map, quick slot, or note`
+              : shared.openInBook
+                ? `${page.name}: click to open in the full book, or drag onto a map, quick slot, or note`
+                : `${page.name}: drag this page anywhere (a quick slot, a note, the story, a map)`
+          }
+          aria-label={shared.openPage ? `Pop out ${page.name} in its own window` : shared.openInBook ? `Open ${page.name} in the full book` : page.name}
+          onClick={() => (shared.openPage ? shared.openPage(page.id, page.name) : shared.openInBook?.(page.id))}
+          {...slotDrag({ kind: "book", book, page: page.id, label: page.name })}
+        >
           <Icon name="bookmark" size={16} />
-        </span>
+        </button>
         {editing ? (
           <input className="book-page-title" aria-label="The page's title" defaultValue={page.name} onBlur={(event) => event.target.value.trim() && event.target.value !== page.name && void keep(page.blocks, event.target.value.trim())} onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && (event.target as HTMLInputElement).blur()} />
         ) : (
           <h2>{page.name}</h2>
         )}
-        {gm ? (
-          <span className="book-page-tools">
-            {page.edited ? (
-              <button
-                type="button"
-                className="book-tool"
-                data-action="page-revert"
-                title="Back to the book's own page (your changes to it go)"
-                aria-label="Back to the book's own page"
-                onClick={() => void askConfirm(`Put "${page.name}" back as the book has it? Your changes to this page go.`, { ok: "Put it back", danger: true }).then((ok) => { if (ok) void session.editBookPage({ book, page: page.id, action: "revert" }); })}
-              >
-                <Icon name="undo" size={14} />
-              </button>
-            ) : null}
-            <button type="button" className={editing ? "book-tool on" : "book-tool"} data-action="page-lock" aria-pressed={editing} title={editing ? "Unlocked: change this page. Click to lock it." : "Locked. Click to unlock this page and change it."} aria-label={editing ? "Lock this page" : "Unlock this page"} onClick={() => setUnlocked(!unlocked)}>
-              <Icon name={editing ? "unlock" : "lock"} size={14} />
+        <span className="book-page-tools">
+          {shared.openInBook ? (
+            <button
+              type="button"
+              className="book-tool"
+              data-action="page-in-book"
+              title="Open this page in the full book"
+              aria-label="Open this page in the full book"
+              onClick={() => shared.openInBook?.(page.id)}
+            >
+              <Icon name="book" size={14} />
             </button>
-          </span>
-        ) : null}
+          ) : null}
+          {gm ? (
+            <>
+              {page.edited ? (
+                <button
+                  type="button"
+                  className="book-tool"
+                  data-action="page-revert"
+                  title="Back to the book's own page (your changes to it go)"
+                  aria-label="Back to the book's own page"
+                  onClick={() => void askConfirm(`Put "${page.name}" back as the book has it? Your changes to this page go.`, { ok: "Put it back", danger: true }).then((ok) => { if (ok) void session.editBookPage({ book, page: page.id, action: "revert" }); })}
+                >
+                  <Icon name="undo" size={14} />
+                </button>
+              ) : null}
+              <button type="button" className={editing ? "book-tool on" : "book-tool"} data-action="page-lock" aria-pressed={editing} title={editing ? "Unlocked: change this page. Click to lock it." : "Locked. Click to unlock this page and change it."} aria-label={editing ? "Lock this page" : "Unlock this page"} onClick={() => setUnlocked(!unlocked)}>
+                <Icon name={editing ? "unlock" : "lock"} size={14} />
+              </button>
+            </>
+          ) : null}
+        </span>
       </header>
       {page.edited ? null : shared.inlineSounds(page.id, -1)}
       {editing ? <Inserter onPick={(block) => insert(0, block)} first /> : null}

@@ -44,7 +44,7 @@ import { ClocksStrip, ClocksWindow } from "../notes/ClocksWindow";
 import { MotdWindow } from "../notes/MotdWindow";
 import { ReadAloudBubble, ReadAloudWindow, useAnyMapShown } from "../books/ReadAloudBubble";
 import { readAloud } from "../books/readAloud";
-import { BooksWindow, BookWindow, ImagesWindow, PictureWindow } from "../books/Books";
+import { BooksWindow, BookWindow, BookPageWindow, ImagesWindow, PictureWindow } from "../books/Books";
 import { ImagesList } from "../books/ImagesList";
 import { AssetsWindow } from "../books/AssetsWindow";
 import { StudioWindow } from "../studio/StudioWindow";
@@ -512,6 +512,7 @@ export function Desktop({
     if (item.kind === "bookrecord") return { kind: "record", record: id, label };
     if (item.kind === "picture" && id.includes("|")) return { kind: "picture", book: id.split("|")[0], file: id.split("|").slice(1).join("|"), label };
     if (item.kind === "book") return { kind: "book", book: id, label };
+    if (item.kind === "bookpage" && id.includes("|")) return { kind: "book", book: id.split("|")[0], page: id.split("|").slice(1).join("|"), label };
     return null;
   };
   const launch = (entry: SidebarEntry) => (entry.openOnly ? windows.open(entry.kind, entry.title, entry.payload) : windows.toggle(entry.kind, entry.title, entry.payload));
@@ -1027,6 +1028,7 @@ export function Desktop({
               {item.kind === "sound" ? <SoundWindow session={session} /> : null}
               {item.kind === "books" ? <BooksWindow session={session} start={item.payload === "activation" ? "activation" : "books"} onOpenAdventure={gm ? onOpenAdventure : undefined} /> : null}
               {item.kind === "book" && item.payload ? <BookWindow session={session} book={item.payload} /> : null}
+              {item.kind === "bookpage" && item.payload ? <BookPageWindow session={session} payload={item.payload} /> : null}
               {item.kind === "images" ? <ImagesWindow session={session} /> : null}
               {item.kind === "picture" && item.payload ? <PictureWindow session={session} payload={item.payload} /> : null}
               {item.kind === "notes" ? <NotesWindow session={session} /> : null}

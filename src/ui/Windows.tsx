@@ -14,7 +14,7 @@ import { getUiScale } from "./chatCommands";
 // the edge of the main window, or sent out with its pop-out button, becomes a
 // window of its own that can go on another monitor.
 
-export type WindowKind = "folders" | "campaign" | "system" | "assets" | "studio" | "imagelist" | "assistant" | "characters" | "party" | "combat" | "players" | "sheet" | "settings" | "themes" | "decals" | "wallpapers" | "gmicons" | "towers" | "deathmarkers" | "calendar" | "effects" | "clocks" | "motd" | "krits" | "library" | "dice" | "sound" | "books" | "book" | "images" | "picture" | "notes" | "note" | "charselect" | "records" | "record" | "adventure" | "story" | "map" | "cards" | "ships" | "bookrecord" | "oracles" | "delve" | "sessionlog" | "readaloud";
+export type WindowKind = "folders" | "campaign" | "system" | "assets" | "studio" | "imagelist" | "assistant" | "characters" | "party" | "combat" | "players" | "sheet" | "settings" | "themes" | "decals" | "wallpapers" | "gmicons" | "towers" | "deathmarkers" | "calendar" | "effects" | "clocks" | "motd" | "krits" | "library" | "dice" | "sound" | "books" | "book" | "bookpage" | "images" | "picture" | "notes" | "note" | "charselect" | "records" | "record" | "adventure" | "story" | "map" | "cards" | "ships" | "bookrecord" | "oracles" | "delve" | "sessionlog" | "readaloud";
 type Placement = { x: number; y: number; w: number; h: number; out?: ScreenPlace | null; pinned?: boolean; onTop?: boolean };
 // minimized: tucked away to the tray (still open: its state kept), brought back from the tray or its sidebar button.
 export type OpenWindow = { key: string; kind: WindowKind; title: string; payload?: string; z: number; popped: boolean; minimized?: boolean } & Placement;
@@ -63,6 +63,7 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   sound: { x: 240, y: 70, w: 620, h: 640 },
   books: { x: 200, y: 64, w: 470, h: 640 },
   book: { x: 150, y: 44, w: 1120, h: 780 },
+  bookpage: { x: 480, y: 90, w: 620, h: 660 },
   images: { x: 190, y: 56, w: 960, h: 720 },
   picture: { x: 560, y: 70, w: 720, h: 600 },
   notes: { x: 260, y: 80, w: 420, h: 480 },
@@ -749,7 +750,7 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
 
 // Each kind's icon on its chip in the tray.
 const TRAY_ICON: Partial<Record<WindowKind, Parameters<typeof Icon>[0]["name"]>> = {
-  map: "map", studio: "pen", book: "book", books: "book", bookrecord: "book", story: "book", adventure: "book", record: "book", records: "book",
+  map: "map", studio: "pen", book: "book", bookpage: "book", books: "book", bookrecord: "book", story: "book", adventure: "book", record: "book", records: "book",
   sheet: "character", characters: "character", charselect: "character", party: "party", players: "players", combat: "combat",
   settings: "settings", folders: "folder", sound: "music", assistant: "sparkle", calendar: "calendar", notes: "chat", note: "chat", effects: "flask",
   clocks: "hourglass", dice: "d20", towers: "tower", readaloud: "chat", library: "map", imagelist: "map", images: "map", picture: "map", sessionlog: "book",

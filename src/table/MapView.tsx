@@ -497,7 +497,8 @@ function MapViewInner({
       return;
     }
     if (click.do === "book") {
-      bookWindows.openBook(click.book, text || click.book, click.page);
+      if (click.page) bookWindows.openPage(click.book, click.page, text);
+      else bookWindows.openBook(click.book, text || click.book);
       return;
     }
     if (click.do === "picture") {
@@ -526,8 +527,10 @@ function MapViewInner({
       return;
     }
     const page = /^reference\.refmanualdata\.([^.]+)$/.exec(record)?.[1];
-    if (page) bookWindows.openBook(module, module, page);
-    else if (/^battle\./.test(record)) {
+    if (page) bookWindows.openPage(module, page, text);
+    else if (/^encounter\./.test(record)) {
+      if (gm) windows.open("story", text || "Story", `${record}@${module}`);
+    } else if (/^battle\./.test(record)) {
       const library = actions.libraryAction;
       if (gm && library) void askConfirm("Put this encounter on the combat tracker (its tokens on this map, hidden)?", { ok: "Put it on" }).then((ok) => {
  if (ok) void library("battle", { path: `${record}@${module}` });

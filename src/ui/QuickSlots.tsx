@@ -66,9 +66,12 @@ function macroFrom(event: React.DragEvent): QuickSlot | null {
 // sheet, a note; a sound plays (for the table, from the GM; here, for a player).
 export function useOpenLink(session: Session) {
   const windows = useWindows();
-  const { openBook, openPicture } = useBookWindows();
+  const { openBook, openPage, openPicture } = useBookWindows();
   return (link: QuickSlot) => {
-    if (link.kind === "book") openBook(link.book, link.label, link.page);
+    if (link.kind === "book") {
+      if (link.page) openPage(link.book, link.page, link.label);
+      else openBook(link.book, link.label);
+    }
     else if (link.kind === "picture") {
       // A book map dragged without an image file path (e.g. a scene name) opens as that book's interactive map.
       if (session.role === "dm" && link.book && link.file && !/\.[a-z0-9]{2,5}$/i.test(link.file)) {
