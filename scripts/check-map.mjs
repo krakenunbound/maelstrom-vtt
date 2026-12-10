@@ -163,7 +163,8 @@ try {
   await tool("kraken_door", { id: "door", state: "closed" });
   await tool("kraken_door", { id: "door", state: "locked" });
   ann.ws.send(JSON.stringify({ type: "door", id: "door" }));
-  await latest(ann, "error", (m) => m.reason.includes("locked"), "locked door refused");
+  await latest(ann, "chat", (m) => m.door?.id === "door" && m.door?.action === "locked", "locked door rattle");
+  assert(server.agent.map.viewFor({ role: "dm", name: "GM" }, "").doors.find((d) => d.id === "door").state === 2, "locked door stays locked");
 
   // The GM is not stopped by walls; the agent can move a token the way its player would.
   const orcMap = (await tool("kraken_map", {})).tokens.find((t) => t.name === "Orc");

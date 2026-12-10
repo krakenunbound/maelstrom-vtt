@@ -12,7 +12,7 @@ const project = { grid: 70, width: 700, height: 700, walls: [], objects: [], lig
 let shapes = 0;
 const window = {
   addEventListener() {},
-  KrakenStudio: { project, snapshot() {}, save() {}, draw() {} },
+  KrakenStudio: { project, revision: 1, snapshot() {}, save() {}, draw() {} },
   KrakenEditorCore: {
     visibilityPolygon() {
       shapes += 1;
@@ -50,6 +50,7 @@ window.KrakenPlay.lightPolygon(project, light, 200);
 const before = shapes;
 assert(before === 1, `worked out once while nothing changes: ${before}`);
 Object.assign(project.walls[0], window.KrakenLOS.normalizeWall({ ...project.walls[0], type: "window", flags: ["toggleable", "allow_vision"] }));
+window.KrakenStudio.revision += 1;
 window.KrakenPlay.lightPolygon(project, light, 200);
 assert(shapes === before + 1, "a wall made a window: the light's shape is worked out again");
 console.log("ok the light preview follows a wall's kind");

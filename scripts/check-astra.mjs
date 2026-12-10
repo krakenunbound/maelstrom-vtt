@@ -109,8 +109,8 @@ done.push("Marks: award to six (no seventh); one trick per Mark from the major o
 // --- The sheet's edit whitelist: built from the manifest, the same as the hand-written lists it replaced ---------
 {
   const { EDIT_PATHS } = require("../electron/astra.cjs");
-  const text = ["playername", "notes", "appearance", "origin", "homeworld", "contacts", "ship"].map((key) => `^${key}$`);
-  const number = [/^characteristics\.(brawn|reflex|grit|intellect|training|presence)\.score$/, /^skills\.[a-z]+\.level$/, /^hp\.wounds$/, /^exp$/, /^ac\.misc$/, /^initiative\.misc$/, /^coins\.id-\d+\.amount$/, /^inventorylist\.id-\d+\.(count|carried)$/].map((regex) => regex.source);
+  const text = ["playername", "notes", "appearance", "origin", "people", "homeworld", "rank", "contacts", "ship"].map((key) => `^${key}$`);
+  const number = [/^characteristics\.(brawn|reflex|grit|intellect|training|presence)\.score$/, /^skills\.[a-z]+\.level$/, /^hp\.wounds$/, /^exp$/, /^ac\.misc$/, /^initiative\.misc$/, /^age$/, /^shipShares$/, /^coins\.id-\d+\.amount$/, /^inventorylist\.id-\d+\.(count|carried)$/].map((regex) => regex.source);
   assert(EDIT_PATHS.text.map((regex) => regex.source).join(" ") === text.join(" "), `the text whitelist from the manifest is the old set: ${EDIT_PATHS.text.map((regex) => regex.source).join(" ")}`);
   assert(EDIT_PATHS.number.map((regex) => regex.source).join(" ") === number.join(" "), `the number whitelist from the manifest is the old one: ${EDIT_PATHS.number.map((regex) => regex.source).join(" ")}`);
   assert(EDIT_PATHS.remove.map((regex) => regex.source).join() === /^(inventorylist)\.id-\d+$/.source, `the rows the sheet may drop: ${EDIT_PATHS.remove.map((regex) => regex.source).join()}`);

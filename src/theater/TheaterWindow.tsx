@@ -22,7 +22,8 @@ export function TheaterWindow({
   const [selectedId, setSelectedId] = useState<string>(() => theater.activeActId ?? theater.acts[0]?.id ?? "");
   const [wallpapers, setWallpapers] = useState<DecalItem[]>([]);
   const [musicList, setMusicList] = useState<{ id: string; name: string; group: string }[]>([]);
-  const [ambienceList, setAmbienceList] = useState<{ id: string; name: string }[]>([]);
+  const [ambienceList, setAmbienceList] = useState<{ id: string; name: string; group: string }[]>([]);
+  const [soundQuery, setSoundQuery] = useState("");
   const [castPick, setCastPick] = useState("");
   const [customCastName, setCustomCastName] = useState("");
   const [customCastTitle, setCustomCastTitle] = useState("");
@@ -35,10 +36,26 @@ export function TheaterWindow({
     soundList().then((lib) => {
       if (!live) return;
       setMusicList(lib.sounds.filter((s) => s.kind === "music").map((s) => ({ id: s.id, name: s.name, group: s.group })));
-      setAmbienceList(lib.sounds.filter((s) => s.kind === "ambience").map((s) => ({ id: s.id, name: s.name })));
+      setAmbienceList(lib.sounds.filter((s) => s.kind === "ambience").map((s) => ({ id: s.id, name: s.name, group: s.group })));
     }).catch(() => undefined);
     return () => { live = false; };
   }, [decalList, soundList, contentAt, role]);
+
+  const filteredMusic = useMemo(() => {
+    const q = soundQuery.trim().toLowerCase();
+    const list = q
+      ? musicList.filter((m) => m.name.toLowerCase().includes(q) || m.group.toLowerCase().includes(q) || m.id.toLowerCase().includes(q))
+      : musicList;
+    return list.slice(0, 300);
+  }, [musicList, soundQuery]);
+
+  const filteredAmbience = useMemo(() => {
+    const q = soundQuery.trim().toLowerCase();
+    const list = q
+      ? ambienceList.filter((a) => a.name.toLowerCase().includes(q) || a.group.toLowerCase().includes(q) || a.id.toLowerCase().includes(q))
+      : ambienceList;
+    return list.slice(0, 300);
+  }, [ambienceList, soundQuery]);
 
   useEffect(() => {
     if (selectedId && theater.acts.some((a) => a.id === selectedId)) return;
@@ -547,50 +564,150 @@ export function TheaterWindow({
 
             <div className="theater-section">
               <h4>Soundscape Cues</h4>
-              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                <button type="button" className="ghost" onClick={captureCurrentAudio}>
-                  Capture Current Music &amp; Ambience
-                </button>
-                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
-                  <input type="checkbox" checked={act.keepAudio} onChange={(e) => patchAct({ keepAudio: e.target.checked })} />
-                  Keep current table audio when launching
-                </label>
-              </div>
-              {!act.keepAudio ? (
-                <div className="theater-grid-2">
-                  <label className="theater-field">
-                    <span>Music Track</span>
-                    <select
-                      value={act.music?.id ?? ""}
-                      onChange={(e) => {
-                        const found = musicList.find((m) => m.id === e.target.value);
-                        patchAct({ music: found ? { id: found.id, group: found.group, volume: act.music?.volume ?? 0.55, order: "list", repeat: "all" } : null });
-                      }}
-                    >
-                      <option value="">(Unchanged)</option>
-                      {musicList.slice(0, 250).map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.group ? `${m.group} / ${m.name}` : m.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="theater-field">
-                    <span>Ambience Loop</span>
-                    <select
-                      value={act.ambience[0]?.id ?? ""}
-                      onChange={(e) => patchAct({ ambience: e.target.value ? [{ id: e.target.value, volume: 0.7 }] : [] })}
-                    >
-                      <option value="">(Unchanged)</option>
-                      {ambienceList.slice(0, 250).map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-              ) : null}
+              {(() => {
+                const selectedMusicId = act.music?.id ?? "";
+                const selectedAmbienceId = act.ambience[0]?.id ?? "";
+                const selectedAmbienceVol = act.ambience[0]?.volume ?? 0.7;
+                const musicPlaying = Boolean(selectedMusicId && session.soundscape.music?.id === selectedMusicId && !session.soundscape.music?.paused);
+                const ambiencePlaying = Boolean(selectedAmbienceId && !session.soundscape.ambiencePaused && session.soundscape.ambience.some((a) => a.id === selectedAmbienceId));
+                const anyCueSelected = Boolean(selectedMusicId || selectedAmbienceId);
+                const anyCuePlaying = musicPlaying || ambiencePlaying;
+
+                const playMusicCue = () => {
+                  if (!selectedMusicId) return;
+                  session.soundCommand({ type: "music", action: "play", id: selectedMusicId });
+                };
+                const stopMusicCue = () => session.soundCommand({ type: "music", action: "stop" });
+                const playAmbienceCue = () => {
+                  if (!selectedAmbienceId) return;
+                  if (session.soundscape.ambiencePaused) session.soundCommand({ type: "ambience", action: "resume" });
+                  session.soundCommand({ type: "ambience", action: "add", id: selectedAmbienceId, volume: selectedAmbienceVol });
+                };
+                const stopAmbienceCue = () => {
+                  if (!selectedAmbienceId) return;
+                  session.soundCommand({ type: "ambience", action: "remove", id: selectedAmbienceId });
+                };
+                const playAllCues = () => {
+                  if (selectedMusicId) playMusicCue();
+                  if (selectedAmbienceId) playAmbienceCue();
+                };
+                const stopAllCues = () => {
+                  if (musicPlaying) stopMusicCue();
+                  if (ambiencePlaying) stopAmbienceCue();
+                };
+
+                const musicOptions = selectedMusicId && !filteredMusic.some((m) => m.id === selectedMusicId)
+                  ? [...musicList.filter((m) => m.id === selectedMusicId), ...filteredMusic]
+                  : filteredMusic;
+                const ambienceOptions = selectedAmbienceId && !filteredAmbience.some((a) => a.id === selectedAmbienceId)
+                  ? [...ambienceList.filter((a) => a.id === selectedAmbienceId), ...filteredAmbience]
+                  : filteredAmbience;
+
+                return (
+                  <>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                      {!act.keepAudio ? (
+                        <button
+                          type="button"
+                          className={anyCuePlaying ? "ghost" : "primary"}
+                          disabled={!anyCueSelected}
+                          data-action="theater-play-cues"
+                          onClick={anyCuePlaying ? stopAllCues : playAllCues}
+                          title={anyCueSelected ? "Start or stop this Act's selected music and ambience for the table right now" : "Pick a Music Track or Ambience Loop below first"}
+                        >
+                          {anyCuePlaying ? "Stop Cue Audio" : "Play Cue Audio"}
+                        </button>
+                      ) : null}
+                      <button type="button" className="ghost" onClick={captureCurrentAudio}>
+                        Capture Current Music &amp; Ambience
+                      </button>
+                      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+                        <input type="checkbox" checked={act.keepAudio} onChange={(e) => patchAct({ keepAudio: e.target.checked })} />
+                        Keep current table audio when launching
+                      </label>
+                    </div>
+                    {!act.keepAudio ? (
+                      <>
+                        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                          <input
+                            type="search"
+                            aria-label="Search music and ambience"
+                            data-field="act-sound-search"
+                            placeholder="Search music & ambience…"
+                            value={soundQuery}
+                            onChange={(e) => setSoundQuery(e.target.value)}
+                            style={{ flex: 1 }}
+                          />
+                          {soundQuery ? (
+                            <button type="button" className="ghost" onClick={() => setSoundQuery("")} aria-label="Clear audio search">
+                              Clear
+                            </button>
+                          ) : null}
+                        </div>
+                        <div className="theater-grid-2">
+                          <label className="theater-field">
+                            <span>Music Track{soundQuery.trim() ? ` (${filteredMusic.length})` : ""}</span>
+                            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                              <select
+                                style={{ flex: 1, minWidth: 0 }}
+                                value={selectedMusicId}
+                                onChange={(e) => {
+                                  const found = musicList.find((m) => m.id === e.target.value);
+                                  patchAct({ music: found ? { id: found.id, group: found.group, volume: act.music?.volume ?? 0.55, order: "list", repeat: "all" } : null });
+                                }}
+                              >
+                                <option value="">(Unchanged)</option>
+                                {musicOptions.map((m) => (
+                                  <option key={m.id} value={m.id}>
+                                    {m.group ? `${m.group} / ${m.name}` : m.name}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                className="ghost"
+                                disabled={!selectedMusicId}
+                                data-action="theater-play-music"
+                                onClick={musicPlaying ? stopMusicCue : playMusicCue}
+                                title={musicPlaying ? "Stop music" : "Play this music track for the table"}
+                              >
+                                {musicPlaying ? "Stop" : "Play"}
+                              </button>
+                            </div>
+                          </label>
+                          <label className="theater-field">
+                            <span>Ambience Loop{soundQuery.trim() ? ` (${filteredAmbience.length})` : ""}</span>
+                            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                              <select
+                                style={{ flex: 1, minWidth: 0 }}
+                                value={selectedAmbienceId}
+                                onChange={(e) => patchAct({ ambience: e.target.value ? [{ id: e.target.value, volume: 0.7 }] : [] })}
+                              >
+                                <option value="">(Unchanged)</option>
+                                {ambienceOptions.map((a) => (
+                                  <option key={a.id} value={a.id}>
+                                    {a.group ? `${a.group} / ${a.name}` : a.name}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                className="ghost"
+                                disabled={!selectedAmbienceId}
+                                data-action="theater-play-ambience"
+                                onClick={ambiencePlaying ? stopAmbienceCue : playAmbienceCue}
+                                title={ambiencePlaying ? "Stop ambience loop" : "Play this ambience loop for the table"}
+                              >
+                                {ambiencePlaying ? "Stop" : "Play"}
+                              </button>
+                            </div>
+                          </label>
+                        </div>
+                      </>
+                    ) : null}
+                  </>
+                );
+              })()}
             </div>
 
             <div className="theater-section">

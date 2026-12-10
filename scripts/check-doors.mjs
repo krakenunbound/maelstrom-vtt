@@ -58,13 +58,8 @@ assert(sees(450, 150), "through the open door the far room is seen");
 // The GM closes and locks it as one.
 map.setDoor("fg-7-0", 2, gm);
 assert(map.viewFor(gm, "").doors.filter((item) => item.group === "fg-7").every((item) => item.state === 2), "the GM locked all of it");
-let refused = "";
-try {
-  map.setDoor("fg-7-1", 1, player);
-} catch (error) {
-  refused = error.message;
-}
-assert(/locked/.test(refused), `a player cannot open it locked: ${refused}`);
+const result = map.setDoor("fg-7-1", 1, player);
+assert(result === 2 && map.viewFor(gm, "").doors.filter((item) => item.group === "fg-7").every((item) => item.state === 2), `a player cannot open it locked: state=${result}`);
 // A lone door line is a door of its own.
 assert(map.viewFor(gm, "").doors.every((item) => item.group), "every door has its group");
 

@@ -268,3 +268,18 @@ Implemented the approved Wave 1 and Wave 2 optimizations from the December 10 As
 
 ### Deferred Items (Unchanged per Plan)
 - **#2** (WS per-message compression / delta frames), **#4** (dice physics scheduling), **#7** (threaded/worker campaign saves), **#8** (Undo wall-copy scoping), **#9** (Weather renderer in-place uniforms), and **#10** (Sound decoded-buffer LRU budget).
+
+
+---
+
+## Phase 3 Optimization & Live GUI Update — December 10, 2026 (Antigravity)
+
+Completed Wave 3 optimizations (**Opt `#9`** and **Opt `#10`**) and verified Waves 1–3 end-to-end in the live visible Electron desktop GUI and a connected player browser. Prior entries above remain preserved verbatim.
+
+| Priority Item | Status | Implementation | Verification |
+|---|---|---|---|
+| **#9 · Drag a weather slider** | **Completed** (Phase 3) | Updated `src/table/Weather.tsx` so the WebGL renderer/context effect depends strictly on `[active, type]`; live slider props (`intensity`, `direction`, `amount`, `speed`) read via `paramsRef`, haze/water drift integrates incrementally (`driftAcc`, `flowAcc`, `warpTimeAcc`) for smooth slider drags without snapping, and particle buffers grow only on demand with `setDrawRange()` + active-prefix `addUpdateRange()`. | `PASS opt9-weather-inplace-uniforms-structure` + live GUI test ramping Thunderstorm intensity `65%` → `95%` smoothly with zero flicker/context loss. |
+| **#10 · Play many different effects** | **Completed** (Phase 3) | Replaced unbounded decoded `AudioBuffer` cache in `src/sound/soundEngine.ts` with a byte-accounted **128 MB LRU cache** (`audioBufferBytes = length * channels * 4`) that protects active one-shots, looping ambience, placed map sounds, and in-flight decodes, evicting oldest inactive buffers once finished and exposing `cacheStats()` / `setCacheLimit()`. | `PASS opt10-sound-lru-cache` (12 distinct 2 s 48 kHz clips under 1.5 MB test cap: 9 evictions, 3 retained, 0 decodes on hot replay, clean re-decode on evicted replay in `0.02 ms`, active voice protected at 0-byte limit until `onended`, `leaveTable()` resets to 0 bytes). |
+
+### Still Deferred (Per Plan)
+- **#2** (WS compression/deltas), **#4** (dice physics scheduling), **#7** (threaded/worker campaign saves), and **#8** (Undo wall-copy scoping).

@@ -60,7 +60,64 @@ function versionedUrl(id: string) {
   if (!base || !cacheVersion) return base;
   return `${base}${base.includes("?") ? "&" : "?"}v=${cacheVersion}`;
 }
-const buffers = new Map<string, Promise<AudioBuffer>>();
+// Bounded LRU cache for decoded Web Audio PCM buffers (Opt #10).
+// Protects active/looping/placed voices and in-flight decodes from eviction.
+type BufferEntry = { promise: Promise<AudioBuffer>; bytes: number; ready: boolean };
+const DEFAULT_BUFFER_CACHE_BYTES = 128 * 1024 * 1024;
+let maxBufferCacheBytes = DEFAULT_BUFFER_CACHE_BYTES;
+let cachedBufferBytes = 0;
+let bufferEvictions = 0;
+const buffers = new Map<string, BufferEntry>();
+const audioBufferBytes = (decoded: AudioBuffer) => Math.max(0, decoded.length * Math.max(1, decoded.numberOfChannels) * 4);
+const touchBuffer = (id: string, entry: BufferEntry) => {
+  buffers.delete(id);
+  buffers.set(id, entry);
+};
+const dropBuffer = (id: string) => {
+  const existing = buffers.get(id);
+  if (!existing) return;
+  if (existing.ready) cachedBufferBytes = Math.max(0, cachedBufferBytes - existing.bytes);
+  buffers.delete(id);
+};
+const clearBuffers = () => {
+  buffers.clear();
+  cachedBufferBytes = 0;
+};
+const isProtectedBuffer = (id: string) => {
+  if (ambience.has(id) || wantedAmbience.has(id) || ambienceLoading.has(id)) return true;
+  for (const activeId of playing.values()) if (activeId === id) return true;
+  for (const item of placed.values()) if (item.sound === id) return true;
+  for (const item of placedWanted.values()) if (item.sound === id) return true;
+  for (const pending of pendingPlays) if (!pending.cancelled && pending.id === id) return true;
+  return false;
+};
+const evictBuffers = () => {
+  if (cachedBufferBytes <= maxBufferCacheBytes) return;
+  for (const [id, entry] of [...buffers.entries()]) {
+    if (cachedBufferBytes <= maxBufferCacheBytes) break;
+    if (!entry.ready || isProtectedBuffer(id)) continue;
+    dropBuffer(id);
+    bufferEvictions += 1;
+  }
+};
+const storeBuffer = (id: string, promise: Promise<AudioBuffer>) => {
+  dropBuffer(id);
+  const entry: BufferEntry = { promise, bytes: 0, ready: false };
+  buffers.set(id, entry);
+  promise.then(
+    (decoded) => {
+      if (buffers.get(id) !== entry) return;
+      entry.bytes = audioBufferBytes(decoded);
+      entry.ready = true;
+      cachedBufferBytes += entry.bytes;
+      evictBuffers();
+    },
+    () => {
+      if (buffers.get(id) === entry) dropBuffer(id);
+    },
+  );
+  return promise;
+};
 const ambience = new Map<string, { source: AudioBufferSourceNode | MediaElementAudioSourceNode; element?: HTMLAudioElement; gain: GainNode }>();
 let wantedAmbience = new Map<string, number>();
 const ambienceLoading = new Set<string>();
@@ -160,31 +217,32 @@ function buffer(id: string) {
         if (resolved && resolved !== id) {
           folderIds.add(id);
           const cached = buffers.get(resolved);
-          if (cached) return cached;
+          if (cached) {
+            touchBuffer(resolved, cached);
+            return cached.promise;
+          }
           const decoded = response.arrayBuffer().then((bytes) => ctx.decodeAudioData(bytes));
-          buffers.set(resolved, decoded);
-          decoded.catch(() => buffers.delete(resolved));
-          return decoded;
+          return storeBuffer(resolved, decoded);
         }
         return response.arrayBuffer().then((bytes) => ctx.decodeAudioData(bytes));
       });
   }
-  let pending = buffers.get(id);
-  if (!pending) {
-    const ctx = graph();
-    if (!ctx) return Promise.reject(new Error("No sound here."));
-    pending = fetch(versionedUrl(id), { cache: "no-store" })
-      .then((response) => {
-        if (!response.ok) throw new Error("Sound not found.");
-        const resolved = response.headers.get("x-sound-id");
-        if (resolved && resolved !== id) folderIds.add(id);
-        return response.arrayBuffer();
-      })
-      .then((bytes) => ctx.decodeAudioData(bytes));
-    buffers.set(id, pending);
-    pending.catch(() => buffers.delete(id));
+  const existing = buffers.get(id);
+  if (existing) {
+    touchBuffer(id, existing);
+    return existing.promise;
   }
-  return pending;
+  const ctx = graph();
+  if (!ctx) return Promise.reject(new Error("No sound here."));
+  const pending = fetch(versionedUrl(id), { cache: "no-store" })
+    .then((response) => {
+      if (!response.ok) throw new Error("Sound not found.");
+      const resolved = response.headers.get("x-sound-id");
+      if (resolved && resolved !== id) folderIds.add(id);
+      return response.arrayBuffer();
+    })
+    .then((bytes) => ctx.decodeAudioData(bytes));
+  return storeBuffer(id, pending);
 }
 
 // Sounds placed on the map (the host says which this seat hears and how loud):
@@ -248,8 +306,15 @@ export const sound = {
   // Drop decoded audio buffers and bust browser HTTP caches after a sound pack or folder refresh.
   refresh(version = Date.now()) {
     cacheVersion = version;
-    buffers.clear();
+    clearBuffers();
     folderIds.clear();
+  },
+  cacheStats() {
+    return { entries: buffers.size, bytes: cachedBufferBytes, maxBytes: maxBufferCacheBytes, evictions: bufferEvictions };
+  },
+  setCacheLimit(bytes: number) {
+    maxBufferCacheBytes = Math.max(0, Math.floor(bytes));
+    evictBuffers();
   },
   // Play a sound on this screen: ambience and music loop continuously;
   // oneshots (voices), sfx, and chat triggers always play once and never loop.
@@ -273,6 +338,7 @@ export const sound = {
       playing.set(source, id);
       source.onended = () => {
         playing.delete(source);
+        evictBuffers();
         playingChanged();
       };
       source.start();
@@ -315,6 +381,7 @@ export const sound = {
       }
       playing.delete(source);
     }
+    evictBuffers();
     playingChanged();
   },
   // The table left: immediately and synchronously stop every music track, ambience loop, placed loop, and
@@ -326,7 +393,7 @@ export const sound = {
     pendingPlays.clear();
     wantedAmbience.clear();
     ambienceLoading.clear();
-    buffers.clear();
+    clearBuffers();
     folderIds.clear();
     placedWanted.clear();
     ambiencePausedState = false;
@@ -389,6 +456,7 @@ export const sound = {
       }
     }
     playing.clear();
+    evictBuffers();
     playingChanged();
   },
   // What the GM has playing under the game: loops fade in and out, music changes track.

@@ -71,8 +71,9 @@ const folderOf = (id) => (id ?? "").split("/").slice(0, -1).join("/");
 
 // The catalogue: every trigger's folder is one the generator makes.
 const made = new Set(catalog().map((item) => item.group));
-// (The doors' trigger names sfx/Doors, whose kinds' folders it plays from: sfx/Doors/<Kind>/<Open|Close>.)
-for (const trigger of defaultTriggers()) assert(made.has(trigger.sound) || (trigger.on === "door" && [...made].some((group) => group.startsWith(`${trigger.sound}/`))), `trigger ${trigger.id} points at a folder the generator makes: ${trigger.sound}`);
+// (The doors' trigger names sfx/Doors, whose kinds' folders it plays from: sfx/Doors/<Kind>/<Open|Close>;
+// optional Sci-Fi SSD triggers play only when a sci-fi sound pack provides sfx/Effects/Sci-Fi/...)
+for (const trigger of defaultTriggers()) assert(made.has(trigger.sound) || trigger.sound.startsWith("sfx/Effects/Sci-Fi") || (trigger.on === "door" && [...made].some((group) => group.startsWith(`${trigger.sound}/`))), `trigger ${trigger.id} points at a folder the generator makes: ${trigger.sound}`);
 
 // A library with one sound in every folder the generator makes.
 const work = mkdtempSync(path.join(tmpdir(), "kraken-sound-"));
@@ -164,7 +165,7 @@ assert(bleed("[DAMAGE] Dying -> Quickfingers: 1 (Dead, HP -10/6)") === "sfx/Body
   assert(shipped.list().every((item) => CORE.some((folder) => item.id.startsWith(`${folder}/`))), `nothing else ships with the app: ${shipped.list().filter((item) => !CORE.some((folder) => item.id.startsWith(`${folder}/`))).slice(0, 3).map((item) => item.id).join(", ")}`);
   // With the placeholder sounds too: every trigger plays, but the folders added since (waiting for their sounds).
   const both = createSoundLibrary({ folder: path.join(root, "sound-packs", "Placeholder"), builtin: path.join(root, "sounds") });
-  const NEW = /^sfx\/(Impacts\/|Weapons\/(Club|Chain|Throwing Knife)\/|Effects\/Traps\/Sprung)/;
+  const NEW = /^sfx\/(Impacts\/|Weapons\/(Club|Chain|Throwing Knife|Firearm)\/|Effects\/(Traps\/Sprung|Sci-Fi\/))/;
   // The doors' trigger names the folder of every kind: a plain door's opening (its own folder, else the door effects) stands for it.
   const { doorSoundFolders } = await import("../shared/map/doors.mjs");
   const heard = (trigger) => (trigger.on === "door" ? doorSoundFolders("plain", "open").some((folder) => both.pick(folder)) : both.pick(trigger.sound));

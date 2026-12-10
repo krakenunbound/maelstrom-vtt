@@ -27,6 +27,9 @@ const HAZE_SHADER = `
   uniform vec2 uResolution;
   uniform vec3 uCamera;
   uniform float uTime;
+  uniform float uWarpTime;
+  uniform vec2 uDrift;
+  uniform vec2 uFlow;
   uniform vec2 uWind;
   uniform vec4 uColor;
   uniform float uIntensity;
@@ -59,7 +62,7 @@ const HAZE_SHADER = `
       // A water surface (a river, a lake where the GM painted it): deep
       // blue-green, slow ripples drifting with the Direction, light playing
       // on it. Intensity: how much of the map shows through.
-      vec2 flow = uWind * uTime * 0.05;
+      vec2 flow = uFlow;
       float waves = fbm(world / 240.0 - flow + fbm(world / 400.0 + uTime * 0.02));
       vec3 deep = vec3(0.07, 0.25, 0.34);
       vec3 shallow = vec3(0.20, 0.50, 0.58);
@@ -67,9 +70,9 @@ const HAZE_SHADER = `
       gl_FragColor = vec4(colour, 0.38 + 0.42 * uIntensity);
       return;
     }
-    vec2 drift = uWind * uTime * (0.04 + 0.22 * uSpeed);
+    vec2 drift = uDrift;
     vec2 p = world / 420.0 - drift;
-    float warp = fbm(p * 0.75 + uTime * (0.015 + 0.04 * uSpeed));
+    float warp = fbm(p * 0.75 + uWarpTime);
     float n = fbm(p + warp * 0.9);
     float cover = mix(0.62, 0.28, clamp(uAmount, 0.0, 1.0));
     float density = smoothstep(cover, min(0.95, cover + 0.42), n) * uIntensity;
@@ -98,6 +101,10 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
   const host = useRef<HTMLDivElement>(null);
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
+  // Live slider parameters read inside the animation loop so dragging intensity, direction,
+  // amount, or speed updates uniforms and draw range in place without recreating WebGL contexts.
+  const paramsRef = useRef({ intensity, direction, amount, speed });
+  paramsRef.current = { intensity, direction, amount, speed };
 
   const active = type !== "none" && (!rect || (rect.width > 0 && rect.height > 0));
   useEffect(() => {
@@ -128,17 +135,24 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
       hazeUniforms.uResolution.value.set(width * renderer.getPixelRatio(), height * renderer.getPixelRatio());
     };
 
-    const angle = (direction * Math.PI) / 180;
-    const wind = new THREE.Vector2(Math.cos(angle), Math.sin(angle));
+    const init = paramsRef.current;
+    const initAngle = (init.direction * Math.PI) / 180;
+    const wind = new THREE.Vector2(Math.cos(initAngle), Math.sin(initAngle));
+    const driftAcc = new THREE.Vector2(0, 0);
+    const flowAcc = new THREE.Vector2(0, 0);
+    let warpTimeAcc = 0;
     const hazeUniforms = {
       uResolution: { value: new THREE.Vector2(1, 1) },
       uCamera: { value: new THREE.Vector3(0, 0, 1) },
       uTime: { value: 0 },
-      uWind: { value: wind.clone() },
+      uWarpTime: { value: 0 },
+      uDrift: { value: driftAcc },
+      uFlow: { value: flowAcc },
+      uWind: { value: wind },
       uColor: { value: new THREE.Vector4(...(kind.haze ?? [0, 0, 0, 0])) },
-      uIntensity: { value: 0.35 + intensity * 0.65 },
-      uAmount: { value: Math.max(0.05, amount) },
-      uSpeed: { value: Math.max(0.05, speed) },
+      uIntensity: { value: 0.35 + init.intensity * 0.65 },
+      uAmount: { value: Math.max(0.05, init.amount) },
+      uSpeed: { value: Math.max(0.05, init.speed) },
       uCaustic: { value: kind.caustic ? 1 : 0 },
     };
     const disposables: { dispose: () => void }[] = [];
@@ -161,26 +175,36 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
     resize();
 
     // Particles: positions in screen pixels, each with its own speed and sway.
-    // FG's Amount scales how many; Speed from a quarter to twice as fast.
-    const count = Math.round(kind.count * (0.25 + intensity * 0.75) * Math.max(0.05, amount));
-    const pace = 0.25 + speed * 1.75 * (0.5 / 0.5875);
-    const positions = new Float32Array(count * (kind.streak ? 6 : 3));
-    const seeds = new Float32Array(count * 3);
-    for (let index = 0; index < count; index += 1) {
-      seeds[index * 3] = Math.random() * width;
-      seeds[index * 3 + 1] = Math.random() * height;
-      seeds[index * 3 + 2] = 0.6 + Math.random() * 0.8;
-    }
+    // Pre-allocate to the kind's baseline capacity and grow only if sliders exceed it,
+    // updating drawRange and active buffer prefix in place so sliders never tear down WebGL.
+    const countFor = (intVal: number, amtVal: number) => (kind.count > 0 ? Math.round(kind.count * (0.25 + intVal * 0.75) * Math.max(0.05, amtVal)) : 0);
+    const floatsPerParticle = kind.streak ? 6 : 3;
+    const vertsPerParticle = kind.streak ? 2 : 1;
+    let capacity = kind.count > 0 ? Math.max(kind.count, countFor(init.intensity, init.amount)) : 0;
+    let positions = new Float32Array(capacity * floatsPerParticle);
+    let seeds = new Float32Array(capacity * 3);
+    const seedRange = (from: number, to: number) => {
+      for (let index = from; index < to; index += 1) {
+        seeds[index * 3] = Math.random() * width;
+        seeds[index * 3 + 1] = Math.random() * height;
+        seeds[index * 3 + 2] = 0.6 + Math.random() * 0.8;
+      }
+    };
+    seedRange(0, capacity);
+
     let particles: THREE.Object3D | null = null;
+    let lineMaterial: THREE.LineBasicMaterial | null = null;
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    let posAttr = new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute("position", posAttr);
+    geometry.setDrawRange(0, 0);
     disposables.push(geometry);
-    if (count > 0) {
+    if (kind.count > 0) {
       const color = new THREE.Color(kind.color);
       if (kind.streak) {
-        const material = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.35 + intensity * 0.3 });
-        particles = new THREE.LineSegments(geometry, material);
-        disposables.push(material);
+        lineMaterial = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.35 + init.intensity * 0.3 });
+        particles = new THREE.LineSegments(geometry, lineMaterial);
+        disposables.push(lineMaterial);
       } else {
         const material = new THREE.ShaderMaterial({
           uniforms: { uColor: { value: color }, uSize: { value: kind.size * renderer.getPixelRatio() }, uLeaf: { value: kind.spin ? 1 : 0 } },
@@ -203,6 +227,22 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
       scene.add(particles);
     }
 
+    const ensureCapacity = (needed: number) => {
+      if (needed <= capacity) return;
+      const nextCap = Math.max(needed, Math.ceil(capacity * 1.5));
+      const nextPositions = new Float32Array(nextCap * floatsPerParticle);
+      const nextSeeds = new Float32Array(nextCap * 3);
+      nextPositions.set(positions);
+      nextSeeds.set(seeds);
+      const prevCap = capacity;
+      capacity = nextCap;
+      positions = nextPositions;
+      seeds = nextSeeds;
+      seedRange(prevCap, capacity);
+      posAttr = new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage);
+      geometry.setAttribute("position", posAttr);
+    };
+
     const Observer = (element.ownerDocument.defaultView as (Window & typeof globalThis) | null)?.ResizeObserver ?? ResizeObserver;
     const observer = new Observer(resize);
     // Its frames come from the window it is in (a popped-out map's own).
@@ -224,12 +264,31 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       const t = (now - start) / 1000;
+      const p = paramsRef.current;
+      const curAngle = (p.direction * Math.PI) / 180;
+      wind.set(Math.cos(curAngle), Math.sin(curAngle));
+      const curSpeed = Math.max(0.05, p.speed);
+      driftAcc.x += wind.x * dt * (0.04 + 0.22 * curSpeed);
+      driftAcc.y += wind.y * dt * (0.04 + 0.22 * curSpeed);
+      flowAcc.x += wind.x * dt * 0.05;
+      flowAcc.y += wind.y * dt * 0.05;
+      warpTimeAcc += dt * (0.015 + 0.04 * curSpeed);
+
       const cam = cameraRef.current;
       const dpr = renderer.getPixelRatio();
       hazeUniforms.uTime.value = t;
+      hazeUniforms.uWarpTime.value = warpTimeAcc;
       hazeUniforms.uCamera.value.set(cam.x * dpr, cam.y * dpr, cam.scale * dpr);
+      hazeUniforms.uIntensity.value = 0.35 + p.intensity * 0.65;
+      hazeUniforms.uAmount.value = Math.max(0.05, p.amount);
+      hazeUniforms.uSpeed.value = curSpeed;
+
       // Falling things drift with the wind; rain and sand are driven hard by it.
-      if (count > 0) {
+      if (kind.count > 0) {
+        const count = countFor(p.intensity, p.amount);
+        ensureCapacity(count);
+        if (lineMaterial) lineMaterial.opacity = 0.35 + p.intensity * 0.3;
+        const pace = 0.25 + p.speed * 1.75 * (0.5 / 0.5875);
         const drift = kind.streak ? 0.45 : 0.25;
         const speedPace = kind.speed * pace;
         const wxDrift = wind.x * speedPace * drift;
@@ -261,10 +320,15 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
             positions[i3 + 2] = 0;
           }
         }
-        geometry.attributes.position.needsUpdate = true;
+        geometry.setDrawRange(0, count * vertsPerParticle);
+        if (count > 0) {
+          posAttr.clearUpdateRanges();
+          posAttr.addUpdateRange(0, count * floatsPerParticle);
+          posAttr.needsUpdate = true;
+        }
       }
       if (kind.flash) {
-        if (flash <= 0 && Math.random() < dt * 0.08 * (0.5 + intensity)) flash = 0.35;
+        if (flash <= 0 && Math.random() < dt * 0.08 * (0.5 + p.intensity)) flash = 0.35;
         flash = Math.max(0, flash - dt);
         if (flash > 0) {
           flashLit = true;
@@ -286,7 +350,7 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
       renderer.forceContextLoss();
       renderer.domElement.remove();
     };
-  }, [active, type, intensity, direction, amount, speed]);
+  }, [active, type]);
 
   if (!active) return null;
   const boxStyle: CSSProperties | undefined = rect

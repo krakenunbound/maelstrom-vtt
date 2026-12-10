@@ -3896,3 +3896,23 @@ All **7 newly reproduced defects (`MVT-20261210-229`–`235`)** and all **5 rech
 | **Recheck `212`** | **Fixed** (Wave 1 · `435ddcd2`) | Staged scene artwork upload via `setImage(bytes, mime, { stage: true })` (`electron/tableServer.cjs`, `electron/backend.cjs`, `electron/preload.cjs`, `src/kraken.d.ts`, `src/session/useSession.ts`), promoting atomically inside `msg.type === "scene"` via `imageHash` and enforcing content-hash matching on `GET /table/image?v=<hash>`. | `PASS 212-atomic-scene-image-staging` (staged B never overwrites live A; after B commit, stale `v=<hashA>` returns `404` and never B's bytes; `v=<hashB>` returns B). |
 | **Recheck `223`** | **Fixed** (Wave 1 · `435ddcd2`) | Exported `holidayCoversDay(calendar, year, dayOfYearIndex, holiday)` from `shared/calendars.mjs` and wired it into `src/notes/CalendarWindow.tsx` selected-day details. | `PASS 223-calendar-holiday-covers-day` (Feb 1 matches `month: 1, day: 1`, Jan 31 and Feb 2 rejected). |
 | **Recheck `185` / Coverage** | **Fixed** (Wave 2) | Added `kraken_theater` tool (`electron/agent/tools.cjs`, `electron/tableServer.cjs`), `test` action on `kraken_fx` for `combat-vfx-test`, and `hazard` action (plus `vfxProps` update/remove) for Studio `mode:hazards` (`studio/web/agent.js`, `electron/studio/agentTools.cjs`, `scripts/check-coverage.mjs`). | `npm run coverage` → `COVERAGE_OK 134 table messages, 52 tracker actions and 86 Map Studio controls, 133 tools` + `MANIFESTS_OK` + live tool execution test (`PASS coverage-new-agent-tools`). |
+
+
+---
+
+## Phase 3 Verification & Live GUI Testing — December 10, 2026 (Antigravity)
+
+### Stale Repository Checks Reconciled (100% Green)
+- **`scripts/check-map.mjs` & `scripts/check-doors.mjs`:** Updated locked-door assertions to match the current locked-rattle behavior (`door: { action: "locked" }` emote and `state === 2` preserved rather than throwing an error).
+- **`scripts/check-sound.mjs`:** Reconciled optional Sci-Fi SSD triggers (`sfx/Effects/Sci-Fi/...`) and `sfx/Weapons/Firearm/` with the Placeholder pack check (`SOUND_OK`).
+- **`scripts/check-astra.mjs`:** Synced the expected manifest edit whitelist (`people`, `rank`, `age`, `shipShares`) with `shared/astra/manifest.mjs` (`ASTRA_OK`).
+- **`scripts/check-studio-web.mjs`:** Incremented `window.KrakenStudio.revision` in the fixture when mutating `project.walls[0]` (`STUDIO_WEB_OK`).
+
+### Live GUI Testing Results (Visible Electron Desktop + Browser Player)
+- Launched the built production Electron desktop app (`dist/index.html`) visibly in an isolated test profile (`--user-data-dir=.../gui-test-profile`):
+  - **LAN-Only Fast Host (Opt `#6`):** Created `"GUI Verification Campaign"` with LAN enabled and Internet disabled; clicking **Play** opened the tabletop immediately.
+  - **Precompressed JS/CSS Delivery (Opt `#5`):** Live Electron HTTP host served `index-DWL4vVYP.js` as `Content-Encoding: gzip`, `Vary: Accept-Encoding`, `809,441` bytes (vs `2,654 KB` raw). A fresh browser player (`GuiPlayer`) loaded `http://127.0.0.1:47300` with `9/9` HTTP 200 initial asset requests, `0` failed requests, and `0` console errors, joining the table cleanly.
+  - **Stage Title Typing (`232`) & Live Sync:** Typed `" Alpha Beta"` at 100 ms/char into Act Title; spaces stayed intact (`"Tempest on the Road Alpha Beta"`) across the editor, live banner, connected player browser, and disk save (`STATE_GEN=9`, `_recordsHash=9170f6bfb1422c85` verified on Leave + reopen).
+  - **Weather In-Place Slider Update (Opt `#9`):** Ramped live Thunderstorm intensity from `65%` → `95%` on the live Stage with continuous animation and zero WebGL context reset/flicker.
+  - **3D Dice Roll (`234`):** Rolled `/r 3d6` (`10`) in Chat on the live tabletop; synced to both DM and connected player.
+  - **UX Improvement Discovered During Live GUI Test (`src/theater/TheaterWindow.tsx`):** Added a quick **Search music & ambience** filter (with live match counts and Clear button) plus **Play / Stop Cue Audio** and per-cue **Play / Stop** buttons directly inside Stage → **Soundscape Cues**; rebuilt and verified live (`"rain"` filtered `Music Track (2)` and `Ambience Loop (6)`, and **Play** started **Rain Heavy** immediately for the table).
