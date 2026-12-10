@@ -48,7 +48,10 @@ import { BooksWindow, BookWindow, BookPageWindow, ImagesWindow, PictureWindow } 
 import { ImagesList } from "../books/ImagesList";
 import { AssetsWindow } from "../books/AssetsWindow";
 import { StudioWindow } from "../studio/StudioWindow";
-import { mapWindow, studioOpener } from "../table/imageWindow";
+import { mapWindow, imageWindow, studioOpener } from "../table/imageWindow";
+import { TheaterStage } from "../theater/TheaterStage";
+import { TheaterWindow } from "../theater/TheaterWindow";
+import type { TheaterAct } from "../theater/theaterData";
 import { Icon } from "./icons";
 import { sound } from "../sound/soundEngine";
 import { FloatingWindow, useWindows, WindowTray, type OpenWindow } from "./Windows";
@@ -468,6 +471,7 @@ export function Desktop({
       entries: gm
         ? [
             { kind: "adventure", payload: "battle", label: "Encounters", icon: "encounter", title: "Encounters", hint: "Every active adventure's encounters" },
+            { kind: "theater", label: "Stage", icon: "crown", title: "Stage & Theater of the Mind", hint: "Pre-built Theater of the Mind Acts, cast spotlights & optional Campaign Landing Scene" },
             { kind: "imagelist", label: "Images", icon: "image", title: "Images" },
             { kind: "library", label: "Adventures", icon: "map", title: "Library" },
             listEntry("item", "Items", "bag"),
@@ -609,6 +613,49 @@ export function Desktop({
   }, [session.imageShown]);
 
   const [systemTabReq, setSystemTabReq] = useState<{ tab: "performance" | "guides"; seq: number } | null>(null);
+  const [theaterPreviewId, setTheaterPreviewId] = useState<string | null>(null);
+  // Non-destructive auto-tuck: when Theater Stage goes live, optionally tuck ONLY docked (non-popped)
+  // tactical map windows into the tray, and pop them right back where they were when Stage ends.
+  // Never disrupts player sheets, chat, party sheet, books, calendar, or multi-monitor popouts!
+  const tuckedMapKeysRef = useRef<string[]>([]);
+  const lastTheaterActiveRef = useRef<string | null>(null);
+  useEffect(() => {
+    const activeId = session.theater.activeActId;
+    const prevId = lastTheaterActiveRef.current;
+    lastTheaterActiveRef.current = activeId;
+    const pref = dice.stageAutoHideMapLocal;
+    const shouldTuck = pref === "no" ? false : pref === "yes" ? true : session.theater.autoMinimizeMap !== false;
+    if (activeId && !prevId && shouldTuck) {
+      const toTuck = windows.windows.filter((w) => w.kind === "map" && !w.popped && !w.minimized);
+      if (toTuck.length > 0) {
+        tuckedMapKeysRef.current = toTuck.map((w) => w.key);
+        for (const w of toTuck) windows.minimize(w.key);
+      }
+    } else if (!activeId && prevId && tuckedMapKeysRef.current.length > 0) {
+      const restore = tuckedMapKeysRef.current;
+      tuckedMapKeysRef.current = [];
+      for (const key of restore) {
+        const w = windows.windows.find((item) => item.key === key);
+        if (w?.minimized) windows.open(w.kind, w.title, w.payload);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session.theater.activeActId, session.theater.autoMinimizeMap, dice.stageAutoHideMapLocal]);
+
+  const dropToBattleMap = (act: TheaterAct) => {
+    setTheaterPreviewId(null);
+    session.theaterCommand({ action: "stop" });
+    if (act.linkedMap?.id) {
+      const rec = session.records[act.linkedMap.id];
+      const data = (rec?.data ?? {}) as { file?: string; book?: string; own?: boolean };
+      if (rec && (data.file || rec.source)) {
+        void imageWindow.open?.({ book: data.book || rec.source || "", name: rec.name, file: data.file, own: Boolean(data.own || !rec.source) });
+        return;
+      }
+    }
+    if (scene) mapWindow.front?.();
+    else if (gm) windows.open("imagelist", "Images");
+  };
   const openGuides = () => {
     if (gm) {
       setSystemTabReq((prev) => ({ tab: "guides", seq: (prev?.seq ?? 0) + 1 }));
@@ -959,8 +1006,16 @@ export function Desktop({
         <div className="desktop-surface" style={wallpaperStyle}>
           <div className="desktop-empty">
             <TableDecal session={session} />
-            {scene ? null : gm ? emptyGM : <p className="desktop-hint">{GM("The GM has not opened a map yet.")}</p>}
+            {scene || session.theater.activeActId || theaterPreviewId || (session.theater.landingEnabled && session.theater.landingActId) ? null : gm ? emptyGM : <p className="desktop-hint">{GM("The GM has not opened a map yet.")}</p>}
           </div>
+          <TheaterStage
+            session={session}
+            hasMapOpen={Boolean(scene && windows.windows.some((w) => w.kind === "map" && !w.minimized))}
+            previewActId={theaterPreviewId}
+            onClearPreview={() => setTheaterPreviewId(null)}
+            onOpenDirector={() => windows.open("theater", "Stage & Theater of the Mind")}
+            onDropToBattleMap={dropToBattleMap}
+          />
         </div>
 
         <Sidebar tools={tools} groups={groups} isOpen={entryOpen} onLaunch={launch} />
@@ -1019,6 +1074,14 @@ export function Desktop({
                   session={session}
                   tabRequest={systemTabReq}
                   onOpenBook={(bookId, title) => windows.open("book", title, bookId)}
+                />
+              ) : null}
+              {item.kind === "theater" && gm ? (
+                <TheaterWindow
+                  session={session}
+                  previewActId={theaterPreviewId}
+                  onPreviewAct={setTheaterPreviewId}
+                  onDropToBattleMap={dropToBattleMap}
                 />
               ) : null}
               {item.kind === "folders" && gm ? <FoldersWindow /> : null}

@@ -26,6 +26,16 @@ import { agentCommands } from "./agentCommands";
 import { TABLE_THEMES, resolveThemeDice, rulesetThemeFor, themeInfoOf } from "./themes";
 import { loadCustomThemes, persistCustomThemes, type CustomTheme, type ThemeColors } from "./customThemes";
 import { LicensesSection } from "./Licenses";
+import {
+  COMBAT_VFX_CATEGORIES,
+  DEFAULT_TABLE_COMBAT_VFX,
+  combatVfxPrefs,
+  combatVfxTestBus,
+  type LocalStageFxMode,
+  type LocalVfxMode,
+  type LocalVfxQuality,
+} from "../table/combatVfxPrefs";
+import { useWindows } from "./Windows";
 
 // Settings, as FG's settings cog: a button for each thing to set. Everyone
 // sets their own dice; the GM also sets what the whole table sees.
@@ -73,6 +83,8 @@ function AccessibilitySettings() {
 
 function YouAtTheTable({ session }: { session: Session }) {
   const settings = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
+  const vfxLocal = useSyncExternalStore(combatVfxPrefs.subscribe, combatVfxPrefs.get);
+  const vfxStatus = combatVfxPrefs.statusSummary(session.options.combatVfx);
   const gm = session.role === "dm";
   const allowManual = gm || Boolean(session.options.allowPlayerManualDice);
   return (
@@ -114,6 +126,79 @@ function YouAtTheTable({ session }: { session: Session }) {
           <option value="full">Animated</option>
           <option value="icons">Icons only</option>
           <option value="off">Off</option>
+        </select>
+      </SettingRow>
+      <SettingRow label="Combat map VFX (this device)" hint="Auto-detects slow or software-rendered laptops and pauses heavy map animations automatically. Choosing any option manually locks your choice permanently across future sessions.">
+        <select value={vfxLocal.mode} onChange={(event) => combatVfxPrefs.setMode(event.target.value as LocalVfxMode)} aria-label="Combat map VFX on this device" data-setting="combat-vfx-local">
+          <option value="auto">Auto (Smart hardware detect)</option>
+          <option value="follow">Follow table (Always allow)</option>
+          <option value="custom">Custom (Pick my categories)</option>
+          <option value="off">Off on this device</option>
+        </select>
+      </SettingRow>
+      <div className={`vfx-status-note${vfxStatus.active ? " active" : ""}`} data-vfx-local-status>
+        <span>{vfxStatus.text}</span>
+        <span style={{ display: "inline-flex", gap: 6, flexShrink: 0 }}>
+          {vfxLocal.manualOverride ? (
+            <button type="button" className="ghost" data-action="vfx-reset-auto" onClick={() => combatVfxPrefs.resetAuto()}>
+              Reset to Auto
+            </button>
+          ) : null}
+          <button type="button" className="ghost" data-action="vfx-local-test" title="Preview a spell burst on your open map (only visible on your screen)" onClick={() => combatVfxTestBus.fire("fireball")}>
+            Test locally
+          </button>
+        </span>
+      </div>
+      {vfxLocal.mode !== "off" ? (
+        <SettingRow label="Combat VFX quality (this device)" hint="Light reduces particle count for older laptops; Auto matches your GPU.">
+          <select value={vfxLocal.quality} onChange={(event) => combatVfxPrefs.setQuality(event.target.value as LocalVfxQuality)} aria-label="Combat VFX quality" data-setting="combat-vfx-quality">
+            <option value="auto">Auto</option>
+            <option value="full">Full</option>
+            <option value="light">Light (faster)</option>
+          </select>
+        </SettingRow>
+      ) : null}
+      {vfxLocal.mode === "custom" ? (
+        <div className="vfx-category-grid" data-vfx-local-categories>
+          {COMBAT_VFX_CATEGORIES.map((cat) => (
+            <label key={cat.id} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }} title={cat.hint}>
+              <input
+                type="checkbox"
+                checked={vfxLocal.categories[cat.id] !== false}
+                data-local-vfx-cat={cat.id}
+                onChange={(e) => combatVfxPrefs.setCategory(cat.id, e.target.checked)}
+              />
+              {cat.label}
+            </label>
+          ))}
+        </div>
+      ) : null}
+      <SettingRow label="Theater Stage (this screen)" hint="Show the GM's Theater of the Mind backdrop, dim it for crisp window contrast, or hide it completely on your screen. Never alters your open windows.">
+        <select value={settings.stageDisplayLocal ?? ""} onChange={(event) => diceStore.update({ stageDisplayLocal: event.target.value as "" | "show" | "dim" | "hide" })} aria-label="Theater stage display" data-setting="stage-display-local">
+          <option value="">Show stage</option>
+          <option value="dim">Dim stage (extra window contrast)</option>
+          <option value="hide">Hide stage on my screen</option>
+        </select>
+      </SettingRow>
+      <SettingRow label="Stage weather (this device)" hint="Auto pauses weather shaders on low-spec devices; manual choice sticks across sessions.">
+        <select value={vfxLocal.stageWeather} onChange={(event) => combatVfxPrefs.setStageWeather(event.target.value as LocalStageFxMode)} aria-label="Stage weather" data-setting="stage-weather-local">
+          <option value="auto">Auto (Smart hardware detect)</option>
+          <option value="on">Always on</option>
+          <option value="off">Off on this device</option>
+        </select>
+      </SettingRow>
+      <SettingRow label="Stage motion / pan (this device)" hint="Gentle Ken Burns slow drift on Theater backdrops.">
+        <select value={vfxLocal.stageMotion} onChange={(event) => combatVfxPrefs.setStageMotion(event.target.value as LocalStageFxMode)} aria-label="Stage motion" data-setting="stage-motion-local">
+          <option value="auto">Auto (Smart hardware detect)</option>
+          <option value="on">Always on</option>
+          <option value="off">Still backdrop</option>
+        </select>
+      </SettingRow>
+      <SettingRow label="Auto-tuck battle map in Theater Mode" hint="When the GM launches a Theater Act, tuck your docked map window into the tray and restore it when Theater Mode ends (popped-out monitor maps are never touched).">
+        <select value={settings.stageAutoHideMapLocal ?? ""} onChange={(event) => diceStore.update({ stageAutoHideMapLocal: event.target.value as "" | "yes" | "no" })} aria-label="Auto-tuck map in Theater Mode" data-setting="stage-auto-tuck-local">
+          <option value="">Follow the GM's setting</option>
+          <option value="yes">Yes — tuck docked map into tray</option>
+          <option value="no">No — keep my map window open</option>
         </select>
       </SettingRow>
       <SettingRow label="Dice tower (this screen)" hint="Follow the table setting, or choose whether your dice tower sits in the chat or floats on the table.">
@@ -220,6 +305,8 @@ const STATIC_SETTINGS_INDEX: Omit<SettingsSearchItem, "tabLabel">[] = [
   { id: "dice-in-chat-local", tab: "you", label: "3D dice on table (this screen)", hint: "Follow the table setting, or switch 3D dice off on a slower device.", keywords: "3d dice performance chat faster", setting: "dice-in-chat-local" },
   { id: "dice-trails", tab: "you", label: "Dice trails", hint: "Themed particle trails and bounce effects behind rolling 3D dice.", keywords: "particles bounce effects", setting: "dice-trails" },
   { id: "token-effects-local", tab: "you", label: "Token effects (this screen)", hint: "Follow the table setting, or reduce animated token effects on your screen.", keywords: "animations icons", setting: "token-effects-local" },
+  { id: "combat-vfx-local", tab: "you", label: "Combat map VFX (this device)", hint: "Smart hardware auto-detection and personal overrides for spell and attack animations on the map.", keywords: "vfx spell attack projectile fireball laptop performance auto", setting: "combat-vfx-local" },
+  { id: "stage-display-local", tab: "you", label: "Theater Stage (this screen)", hint: "Show, dim, or hide the Theater of the Mind backdrop on your own screen.", keywords: "theater stage totm backdrop landing scene", setting: "stage-display-local" },
   { id: "tower-external-local", tab: "you", label: "Dice tower (this screen)", hint: "Choose whether your dice tower sits in the chat or floats on the table.", keywords: "floating chat", setting: "tower-external-local" },
   { id: "turn-sound", tab: "you", label: "Chime on your turn", hint: "A soft chime when your turn comes round in combat.", keywords: "audio alert sound notification", setting: "turn-sound" },
   { id: "whisper-sound", tab: "you", label: "Chime on a whisper", hint: "A soft chime when someone whispers to you.", keywords: "audio pm message notification", setting: "whisper-sound" },
@@ -280,7 +367,9 @@ const STATIC_SETTINGS_INDEX: Omit<SettingsSearchItem, "tabLabel">[] = [
   { id: "skip-hidden", tab: "combat", label: "Skip hidden creatures", hint: "Hidden creatures do not get a turn in the tracker.", keywords: "invisible secret", setting: "skip-hidden" },
   { id: "turn-timer", tab: "combat", label: "Turn timer", hint: "Countdown timer for each turn in combat.", keywords: "clock seconds sandglass", setting: "turn-timer" },
   { id: "auto-apply", tab: "combat", label: "Apply damage", hint: "Apply damage and healing immediately or from the chat card button.", keywords: "healing hp chat card", setting: "auto-apply" },
+  { id: "combat-vfx-mode", tab: "combat", label: "Combat & spell map VFX", hint: "Off by default. Enable all or specific attack, projectile, spell, healing, miss and crit map animations.", keywords: "vfx animations fireball arrow slash lightning spell attack", setting: "combat-vfx-mode" },
   // Tokens & Map
+  { id: "theater-landing-enabled", tab: "tokens", label: "Campaign Landing Scene", hint: "Off by default. Show a Stage Act behind the desktop when no battle map is open.", keywords: "landing page scene stage theater welcome", setting: "theater-landing-enabled" },
   { id: "token-fog", tab: "tokens", label: "Fog of war", hint: "Remember explored areas dim on the map, or show only live sight.", keywords: "explored vision los map", setting: "token-fog" },
   { id: "token-effects", tab: "tokens", label: "Token effects", hint: "Animated effects on tokens (flames, frost, glow), icons only, or off.", keywords: "conditions fire frost aura", setting: "token-effects" },
   { id: "health-npc", tab: "tokens", label: "Creatures' health", hint: "Show bars, dots, numbers, or nothing on NPC tokens.", keywords: "hp bar dot monster", setting: "health-npc" },
@@ -321,6 +410,7 @@ const STATIC_SETTINGS_INDEX: Omit<SettingsSearchItem, "tabLabel">[] = [
 ];
 
 export function SettingsWindow({ session }: { session: Session }) {
+  const windows = useWindows();
   const gm = session.role === "dm";
   const [tab, setTab] = useState<SettingsTab>("you");
   const [search, setSearch] = useState("");
@@ -645,6 +735,70 @@ export function SettingsWindow({ session }: { session: Session }) {
             </SettingRow>
           </SettingsSection>
         ) : null}
+        {activeTab === "combat" && gm ? (() => {
+          const vfx = {
+            ...DEFAULT_TABLE_COMBAT_VFX,
+            ...(session.options.combatVfx ?? {}),
+            categories: { ...DEFAULT_TABLE_COMBAT_VFX.categories, ...(session.options.combatVfx?.categories ?? {}) },
+          };
+          const updateVfx = (patch: Partial<typeof vfx>) =>
+            session.setTableOptions({ combatVfx: { ...vfx, ...patch, categories: { ...vfx.categories, ...(patch.categories ?? {}) } } });
+          return (
+            <SettingsSection title="Combat & spell map VFX" setting="combat-vfx-section">
+              <SettingRow label="Map combat animations" hint="Off by default for a pure tabletop feel. Turn on all effects or pick individual categories. Every player can still disable or auto-throttle them on their own machine.">
+                <select value={vfx.mode} onChange={(e) => updateVfx({ mode: e.target.value as "off" | "all" | "custom" })} aria-label="Map combat animations" data-setting="combat-vfx-mode">
+                  <option value="off">Off (Classic tabletop)</option>
+                  <option value="all">Enable all effects</option>
+                  <option value="custom">Custom (Pick specific effects)</option>
+                </select>
+              </SettingRow>
+              {vfx.mode !== "off" ? (
+                <SettingRow label="Effect intensity" hint="How bold or subtle map animations appear across the table.">
+                  <select value={vfx.intensity} onChange={(e) => updateVfx({ intensity: e.target.value as "subtle" | "standard" | "cinematic" })} aria-label="Effect intensity" data-setting="combat-vfx-intensity">
+                    <option value="subtle">Subtle (lightweight tabletop accents)</option>
+                    <option value="standard">Standard</option>
+                    <option value="cinematic">Cinematic</option>
+                  </select>
+                </SettingRow>
+              ) : null}
+              {vfx.mode === "custom" ? (
+                <div className="vfx-category-grid" data-gm-vfx-categories>
+                  {COMBAT_VFX_CATEGORIES.map((cat) => (
+                    <Toggle
+                      key={cat.id}
+                      label={cat.label}
+                      hint={cat.hint}
+                      checked={vfx.categories[cat.id] !== false}
+                      setting={`combat-vfx-cat-${cat.id}`}
+                      onChange={(on) => updateVfx({ categories: { ...vfx.categories, [cat.id]: on } })}
+                    />
+                  ))}
+                </div>
+              ) : null}
+              <SettingRow label="Preview on open map" hint="Fire a sample animation right now on the active map window (local preview on your screen).">
+                <div className="vfx-test-bar">
+                  {(
+                    [
+                      ["melee", "Slash"],
+                      ["ranged", "Arrow"],
+                      ["fireball", "Fireball"],
+                      ["lightning", "Lightning"],
+                      ["cold", "Frost Cone"],
+                      ["missile", "Magic Missile"],
+                      ["healing", "Heal"],
+                      ["miss", "Miss"],
+                      ["crit", "Crit"],
+                    ] as const
+                  ).map(([kind, label]) => (
+                    <button key={kind} type="button" className="ghost" data-vfx-test={kind} onClick={() => combatVfxTestBus.fire(kind)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </SettingRow>
+            </SettingsSection>
+          );
+        })() : null}
 
         {activeTab === "tokens" && gm ? (
           <>
@@ -662,6 +816,49 @@ export function SettingsWindow({ session }: { session: Session }) {
                   <option value="off">Off</option>
                 </select>
               </SettingRow>
+            </SettingsSection>
+            <SettingsSection title="Theater Stage & Campaign Landing Scene" setting="theater-settings-section">
+              <Toggle
+                label="Campaign Landing Scene"
+                hint="Off by default. When enabled and no battle map is open, displays your chosen Stage Act behind the tabletop. Never locks or hides player windows, character sheets, notes, books, or party sheet."
+                checked={session.theater.landingEnabled}
+                setting="theater-landing-enabled"
+                onChange={(on) => session.theaterCommand({ action: "settings", settings: { landingEnabled: on } })}
+              />
+              <SettingRow label="Landing Scene Act" hint="Choose which pre-built Stage Act shows when Campaign Landing Scene is enabled.">
+                <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  <select
+                    value={session.theater.landingActId ?? ""}
+                    aria-label="Landing Scene Act"
+                    data-setting="theater-landing-act"
+                    onChange={(e) => session.theaterCommand({ action: "settings", settings: { landingActId: e.target.value || null } })}
+                  >
+                    <option value="">— None selected —</option>
+                    {session.theater.acts.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" className="ghost" onClick={() => windows.open("theater", "Stage & Theater of the Mind")}>
+                    Open Stage Director
+                  </button>
+                </div>
+              </SettingRow>
+              <Toggle
+                label="Auto-tuck battle map when Stage goes live"
+                hint="Tucks docked battle map windows into the tray when Theater Mode goes live and restores them when Stage ends (popped-out monitor windows are untouched; players can override locally)."
+                checked={session.theater.autoMinimizeMap}
+                setting="theater-auto-tuck-gm"
+                onChange={(on) => session.theaterCommand({ action: "settings", settings: { autoMinimizeMap: on } })}
+              />
+              <Toggle
+                label="Show cast portraits on stage"
+                hint="Displays visible NPC/character portrait cards along the lower stage during Theater of the Mind scenes."
+                checked={session.theater.showCast}
+                setting="theater-show-cast-gm"
+                onChange={(on) => session.theaterCommand({ action: "settings", settings: { showCast: on } })}
+              />
             </SettingsSection>
             <TokenOptionsSection session={session} />
           </>

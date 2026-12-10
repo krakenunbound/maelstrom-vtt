@@ -283,7 +283,7 @@
       S.pickAssetFromObject?.(S.selected);
       return;
     }
-    const toolMap = {s: 'view', b: 'paint', r: 'rooms', w: 'los', l: 'lighting', e: 'fx', t: 'regions', g: 'grid'};
+    const toolMap = {s: 'view', b: 'paint', r: 'rooms', w: 'los', l: 'lighting', e: 'fx', x: 'hazards', t: 'regions', g: 'grid'};
     const nextMode = toolMap[e.key.toLowerCase()];
     if (nextMode) {
       e.preventDefault();
@@ -405,7 +405,7 @@
     const p = S.project, notes = [];
     if (p.atlas) notes.push('Multi-floor project: active view is ' + window.KrakenAtlasModel.sceneName(p) + '. Check "Export all floors & encounter states" to bundle every floor and stair link.');
     const live = (p.effects || []).filter(effect => effect.visible !== false && effect.polygons?.length !== 0);
-    const counts = [[p.objects.length, 'artwork'], [p.walls.length, 'walls'], [p.lights.length, 'lights'], [live.length, 'effects'], [(p.regions || []).length, 'regions'], [(p.sounds || []).length, 'sounds']];
+    const counts = [[p.objects.length, 'artwork'], [p.walls.length, 'walls'], [p.lights.length, 'lights'], [live.length, 'effects'], [(p.vfxProps || []).length, 'hazards'], [(p.regions || []).length, 'regions'], [(p.sounds || []).length, 'sounds']];
     $('#exportSummary').textContent = `${p.name} · ${p.width} × ${p.height} px` + counts.filter(([n]) => n).map(([n, label]) => ` · ${n} ${label}`).join('');
     if (p.gridY && p.gridY !== p.grid) notes.push('Fantasy Grounds keeps non-square cell dimensions; Foundry and Universal VTT use square cells.');
     if (p.objects.some(o => o.roof)) notes.push('Enable "Separate art layers" to keep roof cutaways editable in Foundry and Maelstrom.');

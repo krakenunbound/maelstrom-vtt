@@ -27,6 +27,8 @@ function editCharacter(table, record, changes, seat) {
 }
 const { createMapState, playerColor } = require("./mapState.cjs");
 const { createPrefsStore } = require("./prefs.cjs");
+const { createTheaterStore } = require("./theater.cjs");
+const { cleanCombatVfxOptions, vfxForChat, vfxForTemplate, vfxForSeat } = require("./combatVfx.cjs");
 const party = require("./party.cjs");
 const { createCombat } = require("./combat.cjs");
 const { modulePicture, importModule, prepareModule } = require("./importers/fgModule.cjs");
@@ -396,6 +398,9 @@ function savedOptions(value) {
     typedDice: options.typedDice !== false,
     // Conditions and effects on tokens: animated, icons only, or not drawn (every seat).
     tokenEffects: ["full", "icons", "off"].includes(options.tokenEffects) ? options.tokenEffects : "full",
+    // Automated combat & spell VFX on the battle map: OFF by default (classic tabletop first).
+    // GM chooses Off / All / Custom categories + intensity; players can still override or auto-disable locally.
+    combatVfx: cleanCombatVfxOptions(options.combatVfx),
     // What players may put on their own characters from the Effects list: nothing, lights, lights and conditions, or everything.
     playerEffects: ["none", "lights", "conditions", "all"].includes(options.playerEffects) ? options.playerEffects : "conditions",
     // On whom: their own character only, or any player's character (party, the default); never the GM's creatures.
@@ -1191,7 +1196,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (next.motd !== undefined) next.motd = { text: String(next.motd?.text ?? "").slice(0, 8000), links: (Array.isArray(next.motd?.links) ? next.motd.links : []).map(cleanSlot).filter(Boolean).slice(0, 40) };
     const wasPaused = options.paused;
     const wasBooks = options.bookkeeping;
-    options = savedOptions({ ...options, ...next, ...(next.bookkeeping && typeof next.bookkeeping === "object" ? { bookkeeping: { ...options.bookkeeping, ...next.bookkeeping } } : {}), ...(next.wizard35 && typeof next.wizard35 === "object" ? { wizard35: { ...options.wizard35, ...next.wizard35 } } : {}), ...(next.wizard2e && typeof next.wizard2e === "object" ? { wizard2e: { ...options.wizard2e, ...next.wizard2e } } : {}) });
+    options = savedOptions({ ...options, ...next, ...(next.bookkeeping && typeof next.bookkeeping === "object" ? { bookkeeping: { ...options.bookkeeping, ...next.bookkeeping } } : {}), ...(next.combatVfx && typeof next.combatVfx === "object" ? { combatVfx: { ...options.combatVfx, ...next.combatVfx, categories: { ...(options.combatVfx?.categories ?? {}), ...(next.combatVfx.categories ?? {}) } } } : {}), ...(next.wizard35 && typeof next.wizard35 === "object" ? { wizard35: { ...options.wizard35, ...next.wizard35 } } : {}), ...(next.wizard2e && typeof next.wizard2e === "object" ? { wizard2e: { ...options.wizard2e, ...next.wizard2e } } : {}) });
     broadcast({ type: "options", options: optionsOut() });
     if (options.paused !== wasPaused) addChat({ id: "table", from: "Table", text: options.paused ? "The GM has paused the game." : "The game goes on.", at: Date.now(), kind: "story" });
     onChange("table");
@@ -1551,6 +1556,20 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     },
     say: (line, from, secret) => agentHandle.say(line, from, secret),
   });
+  // Theater of the Mind / Scene Stage (theater.cjs): pre-built reusable Acts & optional Landing Scene (OFF by default).
+  const theater = createTheaterStore(saved.theater);
+  function sendTheater() {
+    onChange("table");
+    for (const [ws, client] of clients) if (client.joined) send(ws, { type: "theater", theater: theater.viewFor(seatOf(client)) });
+  }
+  function emitCombatVfx(vfx) {
+    if (!vfx) return;
+    for (const [ws, client] of clients) {
+      if (!client.joined) continue;
+      const view = vfxForSeat(vfx, seatOf(client));
+      if (view) send(ws, { type: "combat-vfx", vfx: view });
+    }
+  }
   // What a player is sent with every unidentified item called by its unidentified name (a weapon's
   // attack on the tracker, a line in chat): the GM's seat gets it as it is (records.cjs hideNames).
   // A creature whose token has a "players call it" name (FG's unidentified name) is called that too, in
@@ -2422,6 +2441,20 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         send(ws, forPlayer(client, heard(client, { type: "chat", ...entry })));
       } else if (shadowSides.length > 0 && client.joined) {
         send(ws, { type: "shadow-roll", sides: shadowSides, ...(entry.roll.throw ? { throw: entry.roll.throw } : {}) });
+      }
+    }
+    if (options.combatVfx?.mode && options.combatVfx.mode !== "off") {
+      const currentScene = map.scene?.();
+      if (currentScene) {
+        const vfx = vfxForChat(entry, {
+          options,
+          tokens: map.tokens(),
+          combatEntries: combat.entries(),
+          templates: map.templates?.() ?? [],
+          sceneId: currentScene.id,
+          gridSize: currentScene.grid?.size ?? 70,
+        });
+        if (vfx) emitCombatVfx(vfx);
       }
     }
     onChange("table");
@@ -3800,6 +3833,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           combat: combatFor(client),
           calendar: calendar.view(seatOf(client)),
           clocks: clocks.view(seatOf(client)),
+          theater: theater.viewFor(seatOf(client)),
           chat: forPlayer(client, chatFor(client)),
           options: optionsOut(),
           torches: torchListFor(client),
@@ -3953,6 +3987,55 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (msg.type === "read-aloud") {
         if (client.role !== "dm") return send(ws, { type: "error", reason: "Only the GM reads aloud." });
         readAloud(text(msg.text, ""), text(msg.title, ""), client);
+        return;
+      }
+      // Theater of the Mind / Scene Stage controls (GM only): manage reusable Acts, go live/stop, toggle cast, settings.
+      if (msg.type === "theater") {
+        if (client.role !== "dm") return send(ws, { type: "error", reason: "Only the GM directs the Stage." });
+        try {
+          if (msg.action === "create") theater.create(msg.act);
+          else if (msg.action === "update") theater.update(String(msg.id ?? ""), msg.patch);
+          else if (msg.action === "delete") theater.remove(String(msg.id ?? ""));
+          else if (msg.action === "duplicate") theater.duplicate(String(msg.id ?? ""));
+          else if (msg.action === "live") {
+            const act = theater.setLive(String(msg.id ?? ""));
+            if (act && !act.keepAudio && (act.music || (act.ambience && act.ambience.length > 0))) {
+              const nextScape = {
+                ambience: act.ambience?.length ? act.ambience.map((a) => ({ id: a.id, volume: a.volume })) : soundscape.ambience,
+                ambiencePaused: false,
+                music: act.music
+                  ? {
+                      id: act.music.id,
+                      group: act.music.group || null,
+                      volume: act.music.volume,
+                      loop: true,
+                      startedAt: Date.now(),
+                      order: act.music.order === "shuffle" ? "shuffle" : "order",
+                      repeat: act.music.repeat !== "off",
+                      played: [],
+                    }
+                  : soundscape.music,
+              };
+              setSoundscape(nextScape);
+            }
+          } else if (msg.action === "stop") theater.setLive(null);
+          else if (msg.action === "toggle-cast") theater.toggleCast(String(msg.actId ?? ""), String(msg.castId ?? ""), msg.visible);
+          else if (msg.action === "speak-cast") theater.speakCast(String(msg.actId ?? ""), String(msg.castId ?? ""));
+          else if (msg.action === "settings") theater.updateSettings(msg.settings);
+          else throw new Error("Unknown theater action.");
+          sendTheater();
+        } catch (error) {
+          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not update Stage." });
+        }
+        return;
+      }
+      // GM test preview for Combat Map VFX across the active map.
+      if (msg.type === "combat-vfx-test") {
+        if (client.role !== "dm") return;
+        const currentScene = map.scene?.();
+        if (!currentScene) return;
+        const vfx = msg.vfx && typeof msg.vfx === "object" ? { ...msg.vfx, sceneId: currentScene.id, at: Date.now() } : null;
+        if (vfx) emitCombatVfx(vfx);
         return;
       }
 
@@ -5046,6 +5129,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             if (msg.action === "add") working.addFx(msg.fx ?? {}, seat);
             else if (msg.action === "update") working.updateFx(String(msg.id ?? ""), msg.patch ?? {}, seat);
             else if (msg.action === "remove") working.removeFx(String(msg.id ?? ""), seat);
+            else if (msg.action === "prop-add") working.addVfxProp(msg.prop ?? {}, seat);
+            else if (msg.action === "prop-update") working.updateVfxProp(String(msg.id ?? ""), msg.patch ?? {}, seat);
+            else if (msg.action === "prop-remove") working.removeVfxProp(String(msg.id ?? ""), seat);
             else throw new Error("What should the effect do?");
           } else if (msg.type === "tile") {
             if (msg.action === "add") working.addTile(msg.tile ?? {}, seat);
@@ -5101,6 +5187,13 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           if (msg.action === "place") {
             const color = client.role === "dm" ? (prefs.get("@gm").color ?? "#ff9e3d") : tokenColorOf(client.name);
             const template = map.placeTemplate({ ...(msg.template ?? {}), turn: false }, { ...seat, color });
+            if (options.combatVfx?.mode && options.combatVfx.mode !== "off") {
+              const currentScene = map.scene?.();
+              if (currentScene) {
+                const vfx = vfxForTemplate(template, { options, tokens: map.tokens(), sceneId: currentScene.id, gridSize: currentScene.grid?.size ?? 70 });
+                if (vfx) emitCombatVfx(vfx);
+              }
+            }
             if (msg.target && combat.entries().length) {
               const mine = (entry) => combat.viewFor(seat).entries.find((item) => item.id === entry.id)?.mine;
               const entries = combat.entries();
@@ -6485,6 +6578,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         combat: combat.persisted(),
         calendar: calendar.persisted(),
         clocks: clocks.persisted(),
+        theater: theater.persisted(),
         ...(includeRecords ? { records: records.toJSON() } : {}),
         dice: dice.toJSON(),
         sound: soundscape,

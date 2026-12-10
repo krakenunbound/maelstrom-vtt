@@ -475,6 +475,64 @@ function cleanFx(raw) {
   };
 }
 
+// Placeable animated map hazards & environmental VFX props (rotating fire-spoke hubs,
+// wall flame jets, floor/wall spike traps, electric arc posts, spinning saw blades,
+// arcane portals, braziers, steam/poison vents, lava/acid geysers, magic rune circles).
+const VFX_PROP_KINDS = new Set([
+  "fire-wheel",
+  "flame-jet",
+  "spike-trap",
+  "tesla-arc",
+  "saw-blade",
+  "portal",
+  "brazier",
+  "steam-vent",
+  "geyser",
+  "rune-circle",
+]);
+const VFX_PROP_PALETTES = new Set(["fire", "cold", "lightning", "acid", "poison", "necrotic", "radiant", "arcane", "steel", "steam"]);
+const DEFAULT_PROP_PALETTE = {
+  "fire-wheel": "fire",
+  "flame-jet": "fire",
+  "spike-trap": "steel",
+  "tesla-arc": "lightning",
+  "saw-blade": "steel",
+  portal: "arcane",
+  brazier: "fire",
+  "steam-vent": "steam",
+  geyser: "fire",
+  "rune-circle": "arcane",
+};
+
+function cleanVfxProp(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const kind = VFX_PROP_KINDS.has(raw.kind) ? raw.kind : "fire-wheel";
+  const x = Math.round(num(raw.x, 400));
+  const y = Math.round(num(raw.y, 400));
+  const radius = Math.round(Math.min(1800, Math.max(24, num(raw.radius, 140))));
+  const hasEnd = Number.isFinite(Number(raw.x2)) && Number.isFinite(Number(raw.y2));
+  const x2 = hasEnd ? Math.round(Number(raw.x2)) : x + Math.round(radius * 1.5);
+  const y2 = hasEnd ? Math.round(Number(raw.y2)) : y;
+  return {
+    id: text(raw.id, "").slice(0, 40) || `vfxp-${crypto.randomBytes(5).toString("hex")}`,
+    name: text(raw.name, "").slice(0, 50),
+    kind,
+    x,
+    y,
+    ...(kind === "tesla-arc" ? { x2, y2 } : {}),
+    radius,
+    angle: ((Math.round(num(raw.angle, 0)) % 360) + 360) % 360,
+    speed: Math.round(Math.min(3, Math.max(0.1, num(raw.speed, 1))) * 100) / 100,
+    spokes: Math.round(Math.min(8, Math.max(2, num(raw.spokes, 4)))),
+    cycle: Boolean(raw.cycle),
+    cycleSeconds: Math.round(Math.min(20, Math.max(1.2, num(raw.cycleSeconds, 4))) * 10) / 10,
+    phase: Math.round(Math.min(1, Math.max(0, num(raw.phase, 0))) * 100) / 100,
+    palette: VFX_PROP_PALETTES.has(raw.palette) ? raw.palette : DEFAULT_PROP_PALETTE[kind] || "fire",
+    active: raw.active !== false,
+    players: raw.players !== false,
+  };
+}
+
 // An image layer (FG's image layers, Foundry's tiles): a picture from the
 // tile library (lib/<file>) placed on the map, in scene pixels from its
 // top-left corner, turned about its centre. level below: under the tokens
@@ -526,6 +584,7 @@ function savedMap(value) {
   const labels = {};
   const groups = {};
   const fx = {};
+  const vfxProps = {};
   const tiles = {};
   const templates = {};
   const frames = value && typeof value === "object" && value.frames && typeof value.frames === "object" ? Object.fromEntries(Object.entries(value.frames).slice(0, 500)) : {};
@@ -541,7 +600,7 @@ function savedMap(value) {
   const explored = {};
   const regions = {};
   const sounds = {};
-  if (!value || typeof value !== "object") return { tokens, doors, sight, locked, settings, lights, drawings, deathMarkers, walls, masks, labels, groups, fx, tiles, frames, entered, studio, explored, regions, sounds, templates };
+  if (!value || typeof value !== "object") return { tokens, doors, sight, locked, settings, lights, drawings, deathMarkers, walls, masks, labels, groups, fx, vfxProps, tiles, frames, entered, studio, explored, regions, sounds, templates };
   for (const [sceneId, list] of Object.entries(value.sounds ?? {}).slice(0, 500)) if (Array.isArray(list)) sounds[sceneId.slice(0, 80)] = list.map(cleanMapSound).filter(Boolean).slice(0, MAX_MAP_SOUNDS);
   for (const [sceneId, list] of Object.entries(value.regions ?? {}).slice(0, 500)) if (Array.isArray(list)) regions[sceneId.slice(0, 80)] = list.map(cleanRegion).filter(Boolean).slice(0, MAX_REGIONS);
   for (const [sceneId, row] of Object.entries(value.explored ?? {}).slice(0, 500)) {
@@ -560,6 +619,7 @@ function savedMap(value) {
   for (const [sceneId, list] of Object.entries(value.entered ?? {}).slice(0, 500)) if (Array.isArray(list)) entered[sceneId.slice(0, 80)] = list.map((id) => text(id, "").slice(0, 160)).filter(Boolean).slice(0, 1000);
   for (const [sceneId, list] of Object.entries(value.tiles ?? {}).slice(0, 500)) if (Array.isArray(list)) tiles[sceneId.slice(0, 80)] = list.map(cleanTile).filter(Boolean).slice(0, MAX_TILES);
   for (const [sceneId, list] of Object.entries(value.fx ?? {}).slice(0, 500)) if (Array.isArray(list)) fx[sceneId.slice(0, 80)] = list.map(cleanFx).filter(Boolean).slice(0, 20);
+  for (const [sceneId, list] of Object.entries(value.vfxProps ?? {}).slice(0, 500)) if (Array.isArray(list)) vfxProps[sceneId.slice(0, 80)] = list.map(cleanVfxProp).filter(Boolean).slice(0, 80);
   for (const [sceneId, list] of Object.entries(value.labels ?? {}).slice(0, 500)) if (Array.isArray(list)) labels[sceneId.slice(0, 80)] = list.map(cleanLabel).filter(Boolean).slice(0, 2000);
   for (const [sceneId, list] of Object.entries(value.groups ?? {}).slice(0, 500)) if (Array.isArray(list)) groups[sceneId.slice(0, 80)] = list.map(cleanGroup).filter(Boolean).slice(0, 100);
   for (const [sceneId, mask] of Object.entries(value.masks ?? {}).slice(0, 500)) masks[sceneId.slice(0, 80)] = cleanMask(mask);
@@ -591,7 +651,7 @@ function savedMap(value) {
   const lightsCleared = {};
   for (const [sceneId, on] of Object.entries(value.wallsCleared ?? {}).slice(0, 500)) if (on) wallsCleared[sceneId.slice(0, 80)] = true;
   for (const [sceneId, on] of Object.entries(value.lightsCleared ?? {}).slice(0, 500)) if (on) lightsCleared[sceneId.slice(0, 80)] = true;
-  return { tokens, doors, sight, locked, settings, lights, drawings, deathMarkers, walls, masks, labels, groups, fx, tiles, frames, entered, studio, explored, regions, sounds, templates, wallsCleared, lightsCleared };
+  return { tokens, doors, sight, locked, settings, lights, drawings, deathMarkers, walls, masks, labels, groups, fx, vfxProps, tiles, frames, entered, studio, explored, regions, sounds, templates, wallsCleared, lightsCleared };
 }
 // Explored areas kept per player and scene (geometry.mjs EXPLORED_CAP).
 const EXPLORED_KEPT = 400;
@@ -713,6 +773,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   const lastMerged = new Map();
   state.regions = state.regions ?? {};
   state.sounds = state.sounds ?? {};
+  state.vfxProps = state.vfxProps ?? {};
   state.wallsCleared = state.wallsCleared ?? {};
   state.lightsCleared = state.lightsCleared ?? {};
   function soundsHere() {
@@ -785,6 +846,11 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     if (!scene) return [];
     state.fx[scene.id] = state.fx[scene.id] ?? [];
     return state.fx[scene.id];
+  }
+  function vfxPropsHere() {
+    if (!scene) return [];
+    state.vfxProps[scene.id] = state.vfxProps[scene.id] ?? [];
+    return state.vfxProps[scene.id];
   }
   function tilesHere() {
     if (!scene) return [];
@@ -1784,7 +1850,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         ? { color: scene.ambient.color, darkness: scene.ambient.darkness, areas: settingsHere().darkness == null ? scene.ambient.areas ?? [] : [] }
         : null;
     const interiorsOut = interiors.map((z) => ({ id: z.id, points: z.points, darkness: z.darkness ?? 0.92 }));
-    const shared = { sceneId: scene.id, sight: sightOn(), locked, darkness: dark, ambient: ambientNow, interiors: interiorsOut, settings: { grid: settings.grid, weather: settings.weather, darkness: settings.darkness, clockLight: settings.clockLight, diagonal: settings.diagonal, diagonalRule: diagonalNow(), playerDrawing: playerDrawingNow() }, drawings: drawingsHere(), deathMarkers: deathMarkersHere(), mask: mask.on || mask.shapes.length ? mask : null, groups, fx: fxHere(), templates: templatesFor(seat) };
+    const shared = { sceneId: scene.id, sight: sightOn(), locked, darkness: dark, ambient: ambientNow, interiors: interiorsOut, settings: { grid: settings.grid, weather: settings.weather, darkness: settings.darkness, clockLight: settings.clockLight, diagonal: settings.diagonal, diagonalRule: diagonalNow(), playerDrawing: playerDrawingNow() }, drawings: drawingsHere(), deathMarkers: deathMarkersHere(), mask: mask.on || mask.shapes.length ? mask : null, groups, fx: fxHere(), vfxProps: vfxPropsHere(), templates: templatesFor(seat) };
     const lightOut = (list) => list.map(({ id, x, y, brightPx, dimPx, brightFt, color, polygon, animation, speed, angle, rotation, falloff, dimFalloff, bounceCut }) => ({ id, x, y, brightPx, dimPx, ...(brightFt !== undefined ? { brightFt } : {}), color, polygon, ...(animation ? { animation, speed } : {}), ...(angle != null ? { angle, rotation: rotation ?? 0 } : {}), ...(falloff != null ? { falloff } : {}), ...(dimFalloff != null ? { dimFalloff } : {}), ...(bounceCut != null ? { bounceCut } : {}) }));
     if (seat.role === "dm") {
       return {
@@ -1975,6 +2041,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       drawings: blackedOut ? [] : drawingsHere().filter((line) => groupLets(line.group, seat) && (line.by === seat.name || !drawnUnderMask(line))),
       deathMarkers: blackedOut ? [] : deathMarkersHere().filter((marker) => pointInView(marker.x, marker.y)),
       fx: blackedOut ? [] : fxHere().filter((layer) => layer.players && layer.shown && groupLets(layer.group, seat)),
+      vfxProps: blackedOut ? [] : vfxPropsHere().filter((prop) => prop.players),
       labels: blackedOut
         ? []
         : labelsHere()
@@ -2936,13 +3003,13 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     studioView(of = null) {
       // A map's master by its scene (one of the campaign's own maps), open anywhere or not; grid: the whole
       // grid as the GM set it (Map Studio opens with it: the table's grid is the truth).
-      if (of && of.id !== scene?.id) return { scene: of, grid: fullGrid(of), walls: state.walls[of.id] ?? [], lights: state.lights[of.id] ?? [], fx: state.fx[of.id] ?? [], regions: state.regions[of.id] ?? [], sounds: state.sounds[of.id] ?? [], studio: state.studio[of.id] ?? null };
+      if (of && of.id !== scene?.id) return { scene: of, grid: fullGrid(of), walls: state.walls[of.id] ?? [], lights: state.lights[of.id] ?? [], fx: state.fx[of.id] ?? [], vfxProps: state.vfxProps[of.id] ?? [], regions: state.regions[of.id] ?? [], sounds: state.sounds[of.id] ?? [], studio: state.studio[of.id] ?? null };
       if (!scene) return null;
-      return { scene, grid: fullGrid(scene), walls: wallsHere(), lights: lightsHere(), fx: fxHere(), regions: regionsHere(), sounds: soundsHere(), studio: state.studio[scene.id] ?? null };
+      return { scene, grid: fullGrid(scene), walls: wallsHere(), lights: lightsHere(), fx: fxHere(), vfxProps: vfxPropsHere(), regions: regionsHere(), sounds: soundsHere(), studio: state.studio[scene.id] ?? null };
     },
     // picture: the painted picture; false: Map Studio paints nothing now (the base picture again); null: unchanged.
     // grid: the square size and offset Map Studio lined up with the picture.
-    fromStudio({ walls = [], lights = [], fx = [], regions = null, sounds = null, project = null, picture = null, of = null, grid = null, darkness = null }) {
+    fromStudio({ walls = [], lights = [], fx = [], vfxProps = null, regions = null, sounds = null, project = null, picture = null, of = null, grid = null, darkness = null }) {
       // Into the open scene, or (of) a map's master that is not open now: the same master wherever it is shown.
       const open = scene;
       const target = of ?? scene;
@@ -3015,8 +3082,10 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       // (soundsSeen) on a map that has had none of Map Studio's (soundsKept) is none to say: the table's stay.
       const soundsNow = Array.isArray(sounds) && (sounds.length > 0 || before.soundsKept || project?.soundsSeen === true);
       if (soundsNow) state.sounds[target.id] = sounds.map(cleanMapSound).filter(Boolean).slice(0, MAX_MAP_SOUNDS);
-      // regionsKept: the table has Map Studio's regions now (none left there is none, not an older project's); soundsKept the same for sounds.
-      state.studio[target.id] = { project, picture: picture === false ? null : picture ?? before.picture ?? null, saved: Date.now(), ...(Array.isArray(regions) || before.regionsKept ? { regionsKept: true } : {}), ...(soundsNow || before.soundsKept ? { soundsKept: true } : {}) };
+      const vfxPropsNow = Array.isArray(vfxProps) && (vfxProps.length > 0 || before.vfxPropsKept || project?.vfxPropsSeen === true);
+      if (vfxPropsNow) state.vfxProps[target.id] = vfxProps.map(cleanVfxProp).filter(Boolean).slice(0, 80);
+      // regionsKept: the table has Map Studio's regions now (none left there is none, not an older project's); soundsKept/vfxPropsKept the same.
+      state.studio[target.id] = { project, picture: picture === false ? null : picture ?? before.picture ?? null, saved: Date.now(), ...(Array.isArray(regions) || before.regionsKept ? { regionsKept: true } : {}), ...(soundsNow || before.soundsKept ? { soundsKept: true } : {}), ...(vfxPropsNow || before.vfxPropsKept ? { vfxPropsKept: true } : {}) };
       // Map Studio's grid (Grid & map size: size, height, offset, measure and look), where it differs from the map's.
       const size = Number(grid?.size);
       if (grid && Number.isFinite(size) && size >= 10 && size <= 1000) {
@@ -3037,7 +3106,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       }
       if (open && open.id === target.id) liveScene();
       changed();
-      return { walls: state.walls[target.id].length, lights: state.lights[target.id].length, fx: state.fx[target.id].length, regions: (state.regions[target.id] ?? []).length, sounds: (state.sounds[target.id] ?? []).length, ...(darknessNow !== undefined ? { darkness: darknessNow } : {}) };
+      return { walls: state.walls[target.id].length, lights: state.lights[target.id].length, fx: state.fx[target.id].length, vfxProps: (state.vfxProps[target.id] ?? []).length, regions: (state.regions[target.id] ?? []).length, sounds: (state.sounds[target.id] ?? []).length, ...(darknessNow !== undefined ? { darkness: darknessNow } : {}) };
     },
     // A map's grid as the GM set it in the Grid tab (for one not open now: Map Studio working on its master).
     gridOf(sceneId) {
@@ -3277,6 +3346,33 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const list = fxHere();
       const index = list.findIndex((layer) => layer.id === id);
       if (index < 0) throw new Error(`No effect ${id}.`);
+      list.splice(index, 1);
+      changed({ keepVision: true });
+    },
+    vfxProps: () => vfxPropsHere(),
+    addVfxProp(input, seat) {
+      if (seat.role !== "dm") throw new Error("Only the GM can place animated map hazards.");
+      if (!scene) throw new Error("No scene is open.");
+      if (vfxPropsHere().length >= 80) throw new Error("Maximum of 80 animated hazards on this scene.");
+      const prop = cleanVfxProp({ ...input, id: undefined });
+      vfxPropsHere().push(prop);
+      changed({ keepVision: true });
+      return prop;
+    },
+    updateVfxProp(id, patch, seat) {
+      if (seat.role !== "dm") throw new Error("Only the GM can change animated map hazards.");
+      const list = vfxPropsHere();
+      const index = list.findIndex((item) => item.id === id);
+      if (index < 0) throw new Error(`No hazard ${id}.`);
+      list[index] = cleanVfxProp({ ...list[index], ...patch, id });
+      changed({ keepVision: true });
+      return list[index];
+    },
+    removeVfxProp(id, seat) {
+      if (seat.role !== "dm") throw new Error("Only the GM can remove animated map hazards.");
+      const list = vfxPropsHere();
+      const index = list.findIndex((item) => item.id === id);
+      if (index < 0) throw new Error(`No hazard ${id}.`);
       list.splice(index, 1);
       changed({ keepVision: true });
     },

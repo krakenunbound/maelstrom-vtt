@@ -65,6 +65,9 @@ function cleanPrefs(input, before, lookOf) {
   if (["", "full", "icons", "off"].includes(input.tokenEffectsLocal)) out.tokenEffectsLocal = input.tokenEffectsLocal;
   if (typeof input.diceInChatLocal === "boolean" || input.diceInChatLocal === null) out.diceInChatLocal = input.diceInChatLocal;
   if (typeof input.towerExternalLocal === "boolean" || input.towerExternalLocal === null) out.towerExternalLocal = input.towerExternalLocal;
+  // Theater Stage personal overrides: show, dim, or hide on this seat; auto-tuck map window override.
+  if (["", "show", "dim", "hide"].includes(input.stageDisplayLocal)) out.stageDisplayLocal = input.stageDisplayLocal;
+  if (["", "yes", "no"].includes(input.stageAutoHideMapLocal)) out.stageAutoHideMapLocal = input.stageAutoHideMapLocal;
   if (input.volume !== undefined) out.volume = clamp(input.volume, 0, 1, 0.7);
   if (input.tray !== undefined) out.tray = clamp(input.tray, 0.6, 1.6, 1);
   if (input.roll !== undefined) out.roll = clamp(input.roll, 0.5, 2.5, 1);

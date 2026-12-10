@@ -12,6 +12,8 @@ import { exploredStore } from "../table/explored";
 import { setItemUser } from "../effects/drops";
 import { GM } from "../ui/gmTitle";
 import { speakingAs } from "../ui/ChatDock";
+import { EMPTY_THEATER, type TheaterState } from "../theater/theaterData";
+import type { CombatVfxEvent, TableCombatVfxOptions } from "../table/combatVfxPrefs";
 
 // afk: away (/afk); idle: no input for a while; hand: a raised hand; lost: the connection dropped, a reconnect awaited.
 export type Seat = { id: string; name: string; role: "dm" | "player"; afk?: boolean; idle?: boolean; hand?: boolean; lost?: boolean };
@@ -130,6 +132,38 @@ export type MapDoor = { id: string; group?: string; x1: number; y1: number; x2: 
 // A wall in the GM's map editor (FG's kinds with Foundry's senses).
 export type WallKind = "wall" | "terrain" | "door" | "secret" | "toggle" | "window" | "illusion" | "invisible" | "ethereal" | "shadow" | "custom";
 export type EditWall = { id: string; x1: number; y1: number; x2: number; y2: number; kind: WallKind; sight: number; light: number; sound: number; move: number; dir: number; door: number; ds: number; toggle: "none" | "gm" | "players"; threshold: number | null; hidden: boolean; group?: string; doorKind?: string };
+export type MapVfxPropKind =
+  | "fire-wheel"
+  | "flame-jet"
+  | "spike-trap"
+  | "tesla-arc"
+  | "saw-blade"
+  | "portal"
+  | "brazier"
+  | "steam-vent"
+  | "geyser"
+  | "rune-circle";
+
+export type MapVfxProp = {
+  id: string;
+  name: string;
+  kind: MapVfxPropKind;
+  x: number;
+  y: number;
+  x2?: number;
+  y2?: number;
+  radius: number;
+  angle: number;
+  speed: number;
+  spokes: number;
+  cycle: boolean;
+  cycleSeconds: number;
+  phase: number;
+  palette: string;
+  active: boolean;
+  players: boolean;
+};
+
 export type TableMap = {
   sceneId: string | null;
   // The GM's: the image open privately in the image window (its scene id), whether a play test runs,
@@ -173,6 +207,7 @@ export type TableMap = {
   labels?: MapLabel[];
   groups?: MapGroup[];
   fx?: MapFx[];
+  vfxProps?: MapVfxProp[];
   tiles?: MapTile[];
   // Difficult terrain (Map Studio's regions): what measuring through it costs.
   terrain?: import("../table/Ruler").TerrainArea[];
@@ -332,7 +367,7 @@ export type SoundLibrary = { sounds: SoundItem[]; groups: { id: string; count: n
 export type BookkeepingOptions = { ammo: boolean; consumables: boolean; rations: boolean; light: boolean; encumbrance: boolean; variant: boolean };
 export type TorchTimerItem = { tokenId: string; name: string; light: string; totalMs: number; leftMs: number };
 export type TorchesState = { items: TorchTimerItem[]; paused: boolean; syncedAt: number };
-export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; torchTimer?: number; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; tokenShape?: "circle" | "square" | "hex" | "none"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; towerScale?: number; allowPlayerManualDice?: boolean; diceTray?: "all" | string[]; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; themeColors?: { accent?: string; panel?: string; edge?: string } | null; customThemeId?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; wizardCc?: WizardCcOptions; wizard5e?: Wizard5eOptions; wizardBf?: WizardBfOptions; xpMode?: "bank" | "immediate"; rules?: Record<string, string | boolean> };
+export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; torchTimer?: number; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; tokenShape?: "circle" | "square" | "hex" | "none"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; towerScale?: number; allowPlayerManualDice?: boolean; diceTray?: "all" | string[]; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; combatVfx?: TableCombatVfxOptions; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; themeColors?: { accent?: string; panel?: string; edge?: string } | null; customThemeId?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; wizardCc?: WizardCcOptions; wizard5e?: Wizard5eOptions; wizardBf?: WizardBfOptions; xpMode?: "bank" | "immediate"; rules?: Record<string, string | boolean> };
 // The D&D 3.5E character wizard's options (the GM's, as FG's KrakenCharWizard35E).
 export type Wizard35Options = { methods: number[]; rollLock: boolean; lowReroll: boolean; vault: boolean };
 // The AD&D 2E character wizard's options (the GM's): ability rolls once only, the PHB methods allowed, gold above 1st level.
@@ -586,6 +621,8 @@ export function useSession() {
   // The campaign's calendar: today, the time, and the notes this seat may read.
   const [calendar, setCalendar] = useState<CalendarView | null>(null);
   const [clocks, setClocks] = useState<ClocksView>({ clocks: [], score: { phase: "free", position: "risky", effect: "standard", target: "", targetTier: 0, plan: "", detail: "", engagement: null } });
+  const [theater, setTheater] = useState<TheaterState>(EMPTY_THEATER);
+  const [combatVfx, setCombatVfx] = useState<CombatVfxEvent[]>([]);
   const [torches, setTorches] = useState<TorchesState>({ items: [], paused: false, syncedAt: Date.now() });
   const [readAloudNow, setReadAloudNow] = useState<ReadAloud | null>(null);
   // The read-alouds of this sitting, oldest first (the Read aloud window lists them).
@@ -839,6 +876,8 @@ export function useSession() {
             if (msg.combat) setCombat(withClock(msg.combat as CombatView));
             if (msg.calendar) setCalendar(msg.calendar as CalendarView);
             if (msg.clocks) setClocks(msg.clocks as ClocksView);
+            if (msg.theater) setTheater(msg.theater as TheaterState);
+            setCombatVfx([]);
             // A new table: no read-aloud left over from the last.
             setReadAloudNow(null);
             if (msg.options) setOptions(msg.options as TableOptions);
@@ -927,6 +966,12 @@ export function useSession() {
           }
           if (msg.type === "calendar" && msg.calendar) setCalendar(msg.calendar as CalendarView);
           if (msg.type === "clocks" && msg.clocks) setClocks(msg.clocks as ClocksView);
+          if (msg.type === "theater" && msg.theater) setTheater(msg.theater as TheaterState);
+          if (msg.type === "combat-vfx" && msg.vfx && typeof msg.vfx === "object") {
+            const ev = msg.vfx as CombatVfxEvent;
+            setCombatVfx((list) => [...list.slice(-30), ev]);
+            window.setTimeout(() => setCombatVfx((list) => list.filter((item) => item.id !== ev.id)), 6000);
+          }
           if (msg.type === "read-aloud" && typeof msg.text === "string") {
             const item = { text: msg.text, title: String(msg.title ?? ""), at: Date.now() };
             setReadAloudNow(item);
@@ -1969,6 +2014,10 @@ export function useSession() {
     calendarOp,
     clocks,
     clocksOp,
+    theater,
+    theaterCommand: (payload: Record<string, unknown>) => send({ type: "theater", ...payload }),
+    combatVfx,
+    sendCombatVfxTest: (vfx: Partial<CombatVfxEvent>) => send({ type: "combat-vfx-test", vfx }),
     forgedAction,
     readAloudNow,
     readAloudLog,

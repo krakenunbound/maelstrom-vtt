@@ -23,6 +23,8 @@ import { SceneGraphics, SceneLegend, type OverlayToken } from "./SceneOverlay";
 import { SceneSettings, type SceneSettingsPatch } from "./SceneSettings";
 import { coveredSquares, outline, place as placeArea, toPixels } from "../../shared/actions/areas.mjs";
 import { TokenBadges as EffectBadges, TokenFx, tokenFxClasses, type FxKey } from "./TokenFx";
+import type { CombatVfxEvent, TableCombatVfxOptions } from "./combatVfxPrefs";
+const CombatVfxLayer = lazy(() => import("./CombatVfxLayer"));
 import { BuffBar } from "../effects/BuffBar";
 import { carriesCreatureDrop, dropOnCreature, SET_FACTION_DRAG } from "../effects/drops";
 import type { Session } from "../session/useSession";
@@ -388,8 +390,12 @@ function MapViewInner({
   onReadAloudDone = () => undefined,
   viewPull = null,
   calendar = null,
+  combatVfx = [],
+  combatVfxOptions,
 }: {
   calendar?: CalendarView | null;
+  combatVfx?: CombatVfxEvent[];
+  combatVfxOptions?: Partial<TableCombatVfxOptions>;
   // The GM pulled the players' maps here (a player's screen glides to it).
   viewPull?: import("../session/useSession").ViewPull | null;
   // The GM's read-aloud, as a speech bubble over the map.
@@ -609,6 +615,8 @@ function MapViewInner({
   const labelDragged = useRef(false);
   const [paintStyle, setPaintStyle] = useState<PaintStyle>({ color: "#c0392b", width: 6, alpha: 1, fill: null, fillAlpha: 0.4, group: "" });
   const [selectedFx, setSelectedFx] = useState<string | null>(null);
+  const [selectedVfxProp, setSelectedVfxProp] = useState<string | null>(null);
+  const vfxPropDrag = useRef<{ id: string; end: 1 | 2; startX: number; startY: number; origX: number; origY: number } | null>(null);
   // The FX tab's brush: how wide it paints an effect's area, in map pixels.
   const [fxBrush, setFxBrush] = useState(90);
   // Image layers: the one selected in the Images tab, and a move or resize under way.
@@ -3390,6 +3398,107 @@ function MapViewInner({
         ) : null}
       </div>
 
+      <Suspense fallback={null}>
+        <CombatVfxLayer
+          camera={camera}
+          sceneId={scene.id}
+          gridSize={size}
+          gridDistance={scene.grid.distance || 5}
+          events={combatVfx}
+          mapVfxProps={map.sceneId === scene.id ? (map.vfxProps ?? []) : []}
+          tableOptions={combatVfxOptions}
+          sampleOrigin={tokens[0] ? { x: tokens[0].x, y: tokens[0].y } : { x: frame.worldWidth * 0.38, y: frame.worldHeight * 0.5 }}
+          sampleTarget={tokens[1] ? { x: tokens[1].x, y: tokens[1].y } : tokens[0] ? { x: tokens[0].x + size * 3, y: tokens[0].y } : { x: frame.worldWidth * 0.62, y: frame.worldHeight * 0.5 }}
+        />
+      </Suspense>
+      {gm && editorOpen && editTab === "fx" && (map.vfxProps?.length ?? 0) > 0 ? (
+        <svg
+          className="overlay vfx-prop-handles"
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 14 }}
+          aria-label="Animated hazard handles"
+        >
+          {(map.vfxProps ?? []).map((prop) => {
+            const x1 = camera.x + prop.x * camera.scale;
+            const y1 = camera.y + prop.y * camera.scale;
+            const x2 = prop.x2 !== undefined ? camera.x + prop.x2 * camera.scale : null;
+            const y2 = prop.y2 !== undefined ? camera.y + prop.y2 * camera.scale : null;
+            const sel = prop.id === selectedVfxProp;
+            const startDrag = (end: 1 | 2) => (ev: React.PointerEvent) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              setSelectedVfxProp(prop.id);
+              const origX = end === 1 ? prop.x : (prop.x2 ?? prop.x);
+              const origY = end === 1 ? prop.y : (prop.y2 ?? prop.y);
+              vfxPropDrag.current = { id: prop.id, end, startX: ev.clientX, startY: ev.clientY, origX, origY };
+              const onMove = (me: PointerEvent) => {
+                const d = vfxPropDrag.current;
+                if (!d) return;
+                const nx = Math.round(d.origX + (me.clientX - d.startX) / Math.max(0.05, camera.scale));
+                const ny = Math.round(d.origY + (me.clientY - d.startY) / Math.max(0.05, camera.scale));
+                actions.fx?.("prop-update", { id: d.id, patch: d.end === 1 ? { x: nx, y: ny } : { x2: nx, y2: ny } });
+              };
+              const onUp = () => {
+                vfxPropDrag.current = null;
+                window.removeEventListener("pointermove", onMove);
+                window.removeEventListener("pointerup", onUp);
+              };
+              window.addEventListener("pointermove", onMove);
+              window.addEventListener("pointerup", onUp);
+            };
+            return (
+              <g key={prop.id}>
+                {x2 !== null && y2 !== null ? (
+                  <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={sel ? "#f0c96e" : "#6be0ff"} strokeWidth={1.8} strokeDasharray="5 4" opacity={0.85} />
+                ) : null}
+                <circle
+                  cx={x1}
+                  cy={y1}
+                  r={sel ? 11 : 9}
+                  fill={sel ? "#f0c96e" : "rgba(20,24,34,0.88)"}
+                  stroke="#f0c96e"
+                  strokeWidth={2.2}
+                  style={{ pointerEvents: "auto", cursor: "grab" }}
+                  data-vfx-handle={prop.id}
+                  onPointerDown={startDrag(1)}
+                >
+                  <title>{`${prop.name || prop.kind} (drag to move)`}</title>
+                </circle>
+                {sel ? (
+                  <text
+                    x={x1 + 15}
+                    y={y1 + 4}
+                    fill="#f8e8b8"
+                    stroke="rgba(10,12,18,0.92)"
+                    strokeWidth={3.5}
+                    paintOrder="stroke"
+                    fontSize={12}
+                    fontWeight={600}
+                    style={{ pointerEvents: "none", userSelect: "none" }}
+                  >
+                    {prop.name || prop.kind}
+                  </text>
+                ) : null}
+                {x2 !== null && y2 !== null ? (
+                  <circle
+                    cx={x2}
+                    cy={y2}
+                    r={sel ? 10 : 8}
+                    fill={sel ? "#6be0ff" : "rgba(20,24,34,0.88)"}
+                    stroke="#6be0ff"
+                    strokeWidth={2.2}
+                    style={{ pointerEvents: "auto", cursor: "grab" }}
+                    data-vfx-handle-end={prop.id}
+                    onPointerDown={startDrag(2)}
+                  >
+                    <title>{`${prop.name || prop.kind} — Post 2 (drag to move)`}</title>
+                  </circle>
+                ) : null}
+              </g>
+            );
+          })}
+        </svg>
+      ) : null}
+
       {(() => {
         if (map.sceneId !== scene.id || (!gm && vision !== null && vision.length === 0 && exploredPolygons.length === 0)) return null;
         const activeFx = (map.fx ?? []).filter((layer) => layer.shown && (!layer.group || (map.groups ?? []).find((group) => group.name === layer.group)?.shown !== false));
@@ -4050,6 +4159,8 @@ function MapViewInner({
           setPaintStyle={setPaintStyle}
           selectedFx={selectedFx}
           setSelectedFx={setSelectedFx}
+          selectedVfxProp={selectedVfxProp}
+          setSelectedVfxProp={setSelectedVfxProp}
           fxBrush={fxBrush}
           setFxBrush={setFxBrush}
           selectedTile={selectedTile}

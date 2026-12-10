@@ -6,7 +6,7 @@ window.KrakenShell = (() => {
   let tabs = [], active = -1, persistTimer = null, nextId = 1;
   const esc = s => String(s).replace(/[&<>"']/g, m => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[m]);
 
-  const isEmpty = p => !p.atlas && !p.rehearsals?.length && !p.objects.length && !p.walls.length && !p.lights.length && !p.effects.length && !p.regions?.length && !p.sounds?.length;
+  const isEmpty = p => !p.atlas && !p.rehearsals?.length && !p.objects.length && !p.walls.length && !p.lights.length && !p.effects.length && !p.regions?.length && !p.sounds?.length && !p.vfxProps?.length;
   const current = () => tabs[active];
 
   function sync() {

@@ -216,7 +216,7 @@ const sessions = new Map();
 // A project for the editor from the image's master: Map Studio's own when it
 // saved one (its walls, lights and weather the master's now), else made new.
 function projectFor({ view, pictureId, size, name }) {
-  const { scene, walls, lights, fx, studio, regions = [], sounds = [] } = view;
+  const { scene, walls, lights, fx, vfxProps = [], studio, regions = [], sounds = [] } = view;
   const origin = originOf(scene);
   const grid = Number(scene.grid?.size) || 70;
   const kept = studio?.project && typeof studio.project === "object" ? JSON.parse(JSON.stringify(studio.project)) : null;
@@ -259,6 +259,7 @@ function projectFor({ view, pictureId, size, name }) {
   // The sounds placed on the table's map, the same way (the GM may have placed one there since).
   // soundsSeen: this project holds the table's sounds, so none left in it is none (a sound deleted in Map Studio goes).
   if (sounds.length || !kept || studio?.soundsKept) Object.assign(project, { sounds: studioSounds(sounds, origin), soundsSeen: true });
+  if (vfxProps.length || !kept || studio?.vfxPropsKept) Object.assign(project, { vfxProps: studioVfxProps(vfxProps, origin), vfxPropsSeen: true });
   // Map Studio's own weather is richer (brush masks, FG's every setting): kept
   // while Kraken's FX are what it saved; else Kraken's FX as Map Studio's.
   // (Weather Map Studio cannot hold is left out of the comparison: the table keeps it.)
@@ -275,9 +276,10 @@ function masterFrom(project, scene) {
   // sounds: null when the project has no list; an empty one counts only where the table had Map Studio's sounds
   // (soundsKept) or the project held the table's (soundsSeen): mapState.cjs fromStudio.
   const sounds = Array.isArray(project.sounds) ? krakenSounds(project.sounds, origin) : null;
+  const vfxProps = Array.isArray(project.vfxProps) ? krakenVfxProps(project.vfxProps, origin) : null;
   // Map Studio's time of day (its Lights panel's outdoor light) as the scene's darkness; null with none set.
   const darkness = project.ambient ? require("./assets.cjs").darkness(project) : null;
-  return { walls: krakenWalls(project.walls, origin), lights: krakenLights(project.lights, origin), fx: krakenFx(project.effects, origin), regions: krakenRegions(project.regions, origin), sounds, darkness };
+  return { walls: krakenWalls(project.walls, origin), lights: krakenLights(project.lights, origin), fx: krakenFx(project.effects, origin), vfxProps, regions: krakenRegions(project.regions, origin), sounds, darkness };
 }
 
 // --- regions ------------------------------------------------------------------
@@ -327,6 +329,32 @@ const soundOf = (s, dx, dy) => ({
 const krakenSounds = (sounds, origin) => (Array.isArray(sounds) ? sounds : []).map((s) => soundOf(s, origin.x, origin.y));
 const studioSounds = (sounds, origin) => (sounds ?? []).map((s) => soundOf(s, -origin.x, -origin.y));
 
+// --- animated hazards & VFX props --------------------------------------------
+// Map Studio's Hazards & Props (studio/web/hazards.js) share the exact shape of
+// Maelstrom's mapState.cjs cleanVfxProp; only x/y (and dual-post x2/y2) shift by origin.
+const vfxPropOf = (p, dx, dy) => ({
+  id: String(p.id ?? uid("vfxp")).slice(0, 40),
+  name: String(p.name ?? "").slice(0, 50),
+  kind: String(p.kind ?? "fire-wheel"),
+  x: Math.round(Number(p.x) + dx),
+  y: Math.round(Number(p.y) + dy),
+  ...(p.kind === "tesla-arc" && Number.isFinite(Number(p.x2)) && Number.isFinite(Number(p.y2))
+    ? { x2: Math.round(Number(p.x2) + dx), y2: Math.round(Number(p.y2) + dy) }
+    : {}),
+  radius: Math.round(Number(p.radius) || 140),
+  angle: Number(p.angle) || 0,
+  speed: Number(p.speed) || 1,
+  spokes: Number(p.spokes) || 4,
+  cycle: Boolean(p.cycle),
+  cycleSeconds: Number(p.cycleSeconds) || 4,
+  phase: Number(p.phase) || 0,
+  palette: String(p.palette || "fire"),
+  active: p.active !== false,
+  players: p.players !== false,
+});
+const krakenVfxProps = (props, origin) => (Array.isArray(props) ? props : []).map((p) => vfxPropOf(p, origin.x, origin.y));
+const studioVfxProps = (props, origin) => (props ?? []).map((p) => vfxPropOf(p, -origin.x, -origin.y));
+
 // Whether the project paints anything beyond the image's own picture (so its
 // picture must be saved): objects other than the picture, or the picture moved.
 function paintsArt(project) {
@@ -342,4 +370,4 @@ function openSession(info) {
 }
 const session = (token) => sessions.get(String(token ?? "")) ?? null;
 
-module.exports = { openSession, session, projectFor, masterFrom, paintsArt, studioWalls, krakenWalls, studioLights, krakenLights, studioEffects, krakenFx, krakenRegions, studioRegions, krakenSounds, studioSounds, originOf };
+module.exports = { openSession, session, projectFor, masterFrom, paintsArt, studioWalls, krakenWalls, studioLights, krakenLights, studioEffects, krakenFx, krakenRegions, studioRegions, krakenSounds, studioSounds, krakenVfxProps, studioVfxProps, originOf };

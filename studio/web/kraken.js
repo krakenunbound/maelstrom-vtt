@@ -64,7 +64,7 @@
         button.dataset.saved = String(Date.now());
         if (quiet) return;
         if (data.floors > 1) S().toast(`Saved to Maelstrom: ${data.floors} floors and encounter states, each its own map in Campaign > Images, joined by their stairs.`);
-        else S().toast(`Saved to Maelstrom: ${data.walls} wall segments, ${data.lights} lights, ${data.fx} weather layers${data.sounds ? `, ${data.sounds} sounds` : ''}${data.picture ? ', and the painted map' : ''}${data.darkness != null ? `, darkness ${data.darkness}` : ''}.`);
+        else S().toast(`Saved to Maelstrom: ${data.walls} wall segments, ${data.lights} lights, ${data.fx} weather layers${data.vfxProps ? `, ${data.vfxProps} hazards` : ''}${data.sounds ? `, ${data.sounds} sounds` : ''}${data.picture ? ', and the painted map' : ''}${data.darkness != null ? `, darkness ${data.darkness}` : ''}.`);
       } catch (e) {
         S().toast('Save to Maelstrom failed: ' + e.message, true);
       } finally {
