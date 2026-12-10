@@ -30,7 +30,8 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   folders: { x: 320, y: 110, w: 460, h: 520 },
   campaign: { x: 340, y: 100, w: 460, h: 620 },
   system: { x: 250, y: 64, w: 700, h: 660 },
-  theater: { x: 180, y: 58, w: 900, h: 680 },
+  // Opens right of Chat and below the top-center Stage banner so neither is covered by default.
+  theater: { x: 404, y: 108, w: 900, h: 680 },
   // Compact, comfortable default for the tabbed Settings hub (never near full screen).
   settings: { x: 240, y: 64, w: 720, h: 700 },
   themes: { x: 240, y: 70, w: 620, h: 580 },
@@ -50,8 +51,8 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   ships: { x: 140, y: 40, w: 960, h: 780 },
   oracles: { x: 260, y: 70, w: 560, h: 680 },
   delve: { x: 300, y: 80, w: 560, h: 620 },
-  // Beside the Party Sheet (characters are dragged from here onto it), not over it.
-  charselect: { x: 960, y: 70, w: 560, h: 420 },
+  // Beside the Party Sheet (characters are dragged from here onto it) and below the live Stage banner.
+  charselect: { x: 960, y: 112, w: 560, h: 420 },
   records: { x: 240, y: 65, w: 560, h: 660 },
   adventure: { x: 300, y: 80, w: 420, h: 620 },
   story: { x: 480, y: 90, w: 560, h: 640 },
