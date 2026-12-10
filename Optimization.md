@@ -283,3 +283,11 @@ Completed Wave 3 optimizations (**Opt `#9`** and **Opt `#10`**) and verified Wav
 
 ### Still Deferred (Per Plan)
 - **#2** (WS compression/deltas), **#4** (dice physics scheduling), **#7** (threaded/worker campaign saves), and **#8** (Undo wall-copy scoping).
+
+
+---
+
+## Phase 4 Relay & Session Verification — December 10, 2026 (Antigravity)
+
+- **Opt `#5` Cloud Relay End-to-End Parity:** Verified `electron/relayClient.cjs` streams precompressed `.gz` JS/CSS chunks (`192 KB` base64 framing) with `Content-Encoding: gzip`, `Vary: Accept-Encoding`, exact `Content-Length`, identity fallback, and `HEAD` support, matching `dist/assets/` byte-for-byte SHA-256 (`STAGE4C_RELAY_VERIFIED_OK`).
+- **Session Lifecycle Hardening (`170`):** `rolling.reset()` now clears pending queues and cancels 12-second fallback timers cleanly on `disconnect()` / campaign switch (`dbc04527`), preventing timer and callback retention across sessions.

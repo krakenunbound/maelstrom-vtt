@@ -3916,3 +3916,15 @@ All **7 newly reproduced defects (`MVT-20261210-229`–`235`)** and all **5 rech
   - **Weather In-Place Slider Update (Opt `#9`):** Ramped live Thunderstorm intensity from `65%` → `95%` on the live Stage with continuous animation and zero WebGL context reset/flicker.
   - **3D Dice Roll (`234`):** Rolled `/r 3d6` (`10`) in Chat on the live tabletop; synced to both DM and connected player.
   - **UX Improvement Discovered During Live GUI Test (`src/theater/TheaterWindow.tsx`):** Added a quick **Search music & ambience** filter (with live match counts and Clear button) plus **Play / Stop Cue Audio** and per-cue **Play / Stop** buttons directly inside Stage → **Soundscape Cues**; rebuilt and verified live (`"rain"` filtered `Music Track (2)` and `Ambience Loop (6)`, and **Play** started **Rain Heavy** immediately for the table).
+
+
+---
+
+## Phase 4 Verification & Hardening — December 10, 2026 (Antigravity)
+
+- **`MVT-20261206-170` · Fixed (`dbc04527`):** Confirmed and fixed the unverified delayed 3D-dice callback race across campaign switches. Added `rolling.reset()` (clearing `pending`, `queue`, `settledQueue`, `lineCallbacks`, `lastPendingKey`, and cancelling tracked 12 s fallback timers via `rollEpoch`) called from `diceStore.disconnect()` and `connect()`, and added `generation.current !== gen` guards to all 5 deferred `rolling.whenSettled` / `rolling.whenLastRollLanded` callbacks (`map`, `party`, `combat`, `float`, and followup `chat`) in `src/dice/diceStore.ts` and `src/session/useSession.ts`. Verified via `PASS 170-dice-disconnect-race`, `npm run build`, and `npm run dice` (54/54 settled).
+- **Default Window Positioning Polish (`da2b24ae`):** Updated default coordinates in `src/ui/Windows.tsx` for `theater` (`x: 404, y: 108`) and `charselect` (`x: 960, y: 112`) so Stage opens right of Chat and both windows stay clear of the top-center live Stage banner by default.
+- **Cloud Relay Proxy Verification (Stage 4C):** Verified `electron/relayClient.cjs` end-to-end against a loopback TableRelay harness wired to `createTableServer({ webRoot: "dist" })`:
+  - `PASS relay-precompressed-js-css-sha256` (gzip, identity, and `HEAD` through 192 KB base64 chunked relay stream match `dist/assets/` byte-for-byte SHA-256 with `Content-Encoding: gzip` and `Vary: Accept-Encoding`).
+  - `PASS relay-ws-join-and-hosttoken-strip` (relayed client supplying `hostToken` cannot claim DM role).
+  - `PASS relay-staged-scene-image-parity` (staged scene artwork `212` behaves atomically over the relay).
