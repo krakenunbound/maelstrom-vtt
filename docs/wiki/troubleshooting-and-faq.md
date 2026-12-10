@@ -71,13 +71,13 @@ Yes. Choose **Worldbuilding**: maps, tokens, chat and dice for any game. It also
 
 ## Is there a Mac version?
 
-Not yet. Maelstrom runs on Windows and Linux (x64).
+Not yet — Maelstrom currently builds for Windows and Linux (x64). **The Kraken** does not own a Mac and therefore cannot develop or test a macOS build directly. Because the full source code is open on [GitHub](https://github.com/krakenunbound/maelstrom-vtt), anyone with a Mac is welcome to clone the repository and get it running on macOS — and if you do, we'd love for you to share a fork or pull request on GitHub so we can fold Mac support into the main repository for everyone. (Mac players can already join any hosted table from Safari, Chrome, or Firefox with nothing to install.)
 
-## Reporting problems
+## Reporting problems & getting help
 
-Open an issue on [GitHub](https://github.com/krakenunbound/maelstrom-vtt/issues) with:
-
-- what you did, what you expected, and what happened;
-- a screenshot if you can;
-- for a problem a player sees, which browser they used;
-- Maelstrom's logs (**Settings > Open logs**).
+- **For the fastest help**, join the [Maelstrom VTT Discord](https://discord.gg/8jj4v8UdXr) — it's the best place to ask questions, troubleshoot live, or share screenshots.
+- **To file a bug report**, open an issue on [GitHub](https://github.com/krakenunbound/maelstrom-vtt/issues) with:
+  - what you did, what you expected, and what happened;
+  - a screenshot if you can;
+  - for a problem a player sees, which browser they used;
+  - Maelstrom's logs (**Settings > Open logs**).
