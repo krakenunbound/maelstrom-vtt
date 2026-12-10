@@ -902,7 +902,13 @@ export function ChatDock({ session }: { session: Session }) {
   const holding = Boolean(ghost);
   useEffect(() => {
     const element = ghostEl.current;
-    if (holding && element && typeof element.showPopover === "function" && !element.matches(":popover-open")) element.showPopover();
+    if (!holding || !element || typeof element.showPopover !== "function") return;
+    try {
+      if (element.matches(":popover-open")) element.hidePopover();
+      element.showPopover();
+    } catch {
+      // Fallback: .dice-ghost sits at z-index 2147483646.
+    }
   }, [holding]);
   const dragged = useRef(false);
   const towerButton = useRef<HTMLButtonElement>(null);

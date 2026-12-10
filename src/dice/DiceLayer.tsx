@@ -1,5 +1,6 @@
 import { naturalCheered } from "../../shared/rulesets/naturals.mjs";
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import * as THREE from "three";
 import type { ChatLine } from "../session/useSession";
 import { diceStore, FATE_FACES, FATE_SIDES, fullLook, rolling, shadow, SHAPED, tower, type DiceLook, type DiceThrow, type ShadowRoll, type TowerDrop } from "./diceStore";
@@ -450,21 +451,57 @@ export default function DiceLayer({ holdSeconds, naturalTests }: { holdSeconds?:
     const element = host.current;
     if (!element) return;
     // Shown before the engine measures it (a popover not yet shown has no size).
-    if (typeof element.showPopover === "function" && !element.matches(":popover-open")) element.showPopover();
+    try {
+      if (typeof element.showPopover === "function" && !element.matches(":popover-open")) element.showPopover();
+    } catch {
+      // Fallback: .dice-layer is portaled to document.body at z-index 2147483647.
+    }
     let engine: ReturnType<typeof createEngine>;
     try {
       engine = createEngine(element, quality === "light");
     } catch {
       return; // No WebGL: results show at once, as without 3D dice.
     }
-    // Over everything: the browser's top layer, which no window, panel or menu can cover (raised again at each
-    // roll, above anything put there since). Without it, the layer's z-index keeps it over the windows.
+    // Over everything: the browser's top layer, which no window, panel, menu, tooltip, or modal dialog
+    // can ever cover. Re-raised on every roll AND whenever any other popover or modal <dialog> enters
+    // the top layer so dice can never slip underneath anything.
+    let raising = false;
     const raise = () => {
-      if (typeof element.showPopover !== "function") return;
-      if (element.matches(":popover-open")) element.hidePopover();
-      element.showPopover();
+      if (raising || !element.isConnected || typeof element.showPopover !== "function") return;
+      raising = true;
+      try {
+        if (element.matches(":popover-open")) element.hidePopover();
+        element.showPopover();
+      } catch {
+        // Fallback: .dice-layer stays portaled to document.body at z-index 2147483647.
+      } finally {
+        raising = false;
+      }
     };
     raise();
+    const onAnyToggle = (event: Event) => {
+      if (raising || event.target === element) return;
+      const state = (event as ToggleEvent).newState;
+      if (state === "open" || !element.matches(":popover-open")) raise();
+    };
+    const onDialogOpen = new MutationObserver((records) => {
+      if (raising) return;
+      for (const rec of records) {
+        if (rec.target instanceof HTMLDialogElement && rec.target.open) {
+          raise();
+          return;
+        }
+      }
+    });
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "visible" && element.isConnected && typeof element.showPopover === "function" && !element.matches(":popover-open")) {
+        raise();
+      }
+    };
+    document.addEventListener("toggle", onAnyToggle, true);
+    onDialogOpen.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
     const detach = rolling.attach();
     const drain = () => {
       const lines = rolling.take();
@@ -482,6 +519,10 @@ export default function DiceLayer({ holdSeconds, naturalTests }: { holdSeconds?:
       engine.shadowThrow(roll);
     });
     return () => {
+      document.removeEventListener("toggle", onAnyToggle, true);
+      onDialogOpen.disconnect();
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
       stopRolling();
       stopTower();
       stopShadow();
@@ -489,5 +530,6 @@ export default function DiceLayer({ holdSeconds, naturalTests }: { holdSeconds?:
       engine.dispose();
     };
   }, [quality]);
-  return <div className="dice-layer" ref={host} aria-hidden="true" {...({ popover: "manual" } as object)} />;
+  const layer = <div className="dice-layer" ref={host} aria-hidden="true" {...({ popover: "manual" } as object)} />;
+  return typeof document !== "undefined" ? createPortal(layer, document.body) : layer;
 }
