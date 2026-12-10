@@ -80,9 +80,10 @@ export type SceneRegion = {
   name: string;
   trap: boolean;
   polygons: number[][];
-  // What it does at the table (Foundry's behaviours): a trap (Pause Game), a pit,
+  // What it does at the table (Foundry's behaviours or .kpack regions): a trap (Pause Game), a pit,
   // difficult terrain (Modify Movement Cost) or a teleport (Teleport Token).
   kind?: "trap" | "pit" | "difficult" | "teleport" | null;
+  note?: string;
   cost?: number;
   // A teleport's destination (a Foundry module's stairs to another floor's map, as its pack keeps them).
   to?: { sceneId: string; x: number; y: number };
@@ -360,6 +361,12 @@ export function readRegions(value: unknown): SceneRegion[] {
     if (!region) return [];
     const name = asString(region.name, "Region");
     const polygons: number[][] = [];
+    if (Array.isArray(region.polygons)) {
+      for (const poly of region.polygons) {
+        const points = Array.isArray(poly) ? poly.filter((item): item is number => typeof item === "number") : [];
+        if (points.length >= 6) polygons.push(points);
+      }
+    }
     if (Array.isArray(region.shapes)) {
       for (const shape of region.shapes) {
         const record = asRecord(shape);
@@ -374,12 +381,16 @@ export function readRegions(value: unknown): SceneRegion[] {
         }
       }
     }
-    // Its behaviours say what it does; else its name.
+    // Its explicit kind (.kpack) or behaviours (Foundry) say what it does; else its name.
+    const rawKind = asString(region.kind, "");
+    const explicitKind = rawKind === "trap" || rawKind === "pit" || rawKind === "difficult" || rawKind === "teleport" ? rawKind : null;
     const types = (Array.isArray(region.behaviors) ? region.behaviors : []).map((behavior) => asString(asRecord(behavior)?.type, "")).filter(Boolean);
-    const kind = types.includes("teleportToken") ? "teleport" : types.includes("pauseGame") ? (/pit/i.test(name) ? "pit" : "trap") : types.includes("modifyMovementCost") || /difficult/i.test(name) ? "difficult" : /pit/i.test(name) ? "pit" : isTrap(name) ? "trap" : null;
-    const to = asRecord(asRecord(asRecord(region.flags)?.kraken)?.to);
+    const kind = explicitKind ?? (types.includes("teleportToken") ? "teleport" : types.includes("pauseGame") ? (/pit/i.test(name) ? "pit" : "trap") : types.includes("modifyMovementCost") || /difficult/i.test(name) ? "difficult" : /pit/i.test(name) ? "pit" : isTrap(name) ? "trap" : null);
+    const to = asRecord(region.to) ?? asRecord(asRecord(asRecord(region.flags)?.kraken)?.to);
     const destination = to && typeof to.sceneId === "string" ? { to: { sceneId: to.sceneId, x: asNumber(to.x, 0), y: asNumber(to.y, 0) } } : {};
-    return [{ id: asString(region._id, `region-${index}`), name, trap: kind === "trap" || kind === "pit" || isTrap(name), polygons, kind, ...destination }];
+    const note = typeof region.note === "string" && region.note ? { note: region.note } : {};
+    const cost = typeof region.cost === "number" && Number.isFinite(region.cost) ? { cost: region.cost } : {};
+    return [{ id: asString(region._id ?? region.id, `region-${index}`), name, trap: Boolean(region.trap) || kind === "trap" || kind === "pit" || isTrap(name), polygons, kind, ...note, ...cost, ...destination }];
   });
 }
 
