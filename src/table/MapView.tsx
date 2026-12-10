@@ -1,4 +1,4 @@
-import { askConfirm, askText } from "../ui/Ask";
+import { askText } from "../ui/Ask";
 import { Icon } from "../ui/icons";
 import { cssRect, cssX, cssY } from "../ui/pageZoom";
 import { tilesInView, watchTiles, type MapTile as PictureTile, type TileSet } from "./mapTiles";
@@ -489,7 +489,7 @@ function MapViewInner({
   function openPin(link: { kind: string; id: string }, text = "") {
     const click = pinClick(link, gm);
     if (click.do === "record") {
-      windows.open("record", text || "Record", click.id);
+      windows.open(click.id.includes("|") ? "bookrecord" : "record", text || "Record", click.id);
       return;
     }
     if (click.do === "note") {
@@ -530,11 +530,6 @@ function MapViewInner({
     if (page) bookWindows.openPage(module, page, text);
     else if (/^encounter\./.test(record)) {
       if (gm) windows.open("story", text || "Story", `${record}@${module}`);
-    } else if (/^battle\./.test(record)) {
-      const library = actions.libraryAction;
-      if (gm && library) void askConfirm("Put this encounter on the combat tracker (its tokens on this map, hidden)?", { ok: "Put it on" }).then((ok) => {
- if (ok) void library("battle", { path: `${record}@${module}` });
-});
     } else if (/^image\./.test(record)) {
       void actions.bookFetch?.<{ name: string; data: { image?: { bitmap?: string; layers?: { layer?: unknown } } } }>("record", { book: module, path: `${record}@${module}` })
         .then((found) => {
