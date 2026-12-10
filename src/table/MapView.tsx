@@ -3406,6 +3406,7 @@ function MapViewInner({
           gridDistance={scene.grid.distance || 5}
           events={combatVfx}
           mapVfxProps={map.sceneId === scene.id ? (map.vfxProps ?? []) : []}
+          vision={vision}
           tableOptions={combatVfxOptions}
           sampleOrigin={tokens[0] ? { x: tokens[0].x, y: tokens[0].y } : { x: frame.worldWidth * 0.38, y: frame.worldHeight * 0.5 }}
           sampleTarget={tokens[1] ? { x: tokens[1].x, y: tokens[1].y } : tokens[0] ? { x: tokens[0].x + size * 3, y: tokens[0].y } : { x: frame.worldWidth * 0.62, y: frame.worldHeight * 0.5 }}

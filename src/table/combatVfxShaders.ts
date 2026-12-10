@@ -103,6 +103,7 @@ uniform vec3 uDark;
 ${GLSL_NOISE}
 
 void main() {
+  if (vUv.x < 0.0 || vUv.x > 1.0 || vUv.y < 0.0 || vUv.y > 1.0) discard;
   vec2 p = vUv * 2.0 - 1.0;
   float r = length(p);
   float ang = atan(p.y, p.x);
@@ -283,6 +284,7 @@ uniform vec3 uDark;
 ${GLSL_NOISE}
 
 void main() {
+  if (vUv.x < 0.0 || vUv.x > 1.0 || vUv.y < 0.0 || vUv.y > 1.0) discard;
   vec2 p = vUv * 2.0 - 1.0;
   float r = length(p);
   float ang = atan(p.y, p.x);
@@ -317,6 +319,7 @@ uniform vec3 uOuter;
 uniform vec3 uDark;
 
 void main() {
+  if (vUv.x < 0.0 || vUv.x > 1.0 || vUv.y < 0.0 || vUv.y > 1.0) discard;
   vec2 p = vUv * 2.0 - 1.0;
   float r = length(p);
   float ang = atan(p.y, p.x);
@@ -347,6 +350,7 @@ export const FIRE_WHEEL_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
 uniform float uTime;
+uniform float uAngle;
 uniform float uSpokes;
 uniform float uActive;
 uniform vec3 uCore;
@@ -359,7 +363,7 @@ void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float r = length(p);
   if (r > 1.0) discard;
-  float ang = atan(p.y, p.x);
+  float ang = atan(p.y, p.x) - uAngle;
 
   // Forged iron & glowing molten central hub
   float hubRim = smoothstep(0.22, 0.16, r);
@@ -413,6 +417,7 @@ uniform vec3 uDark;
 ${GLSL_NOISE}
 
 void main() {
+  if (vUv.x < 0.0 || vUv.x > 1.0 || vUv.y < 0.0 || vUv.y > 1.0) discard;
   float x = vUv.x;
   float y = (vUv.y - 0.5) * 2.0;
 
@@ -501,6 +506,7 @@ export const SAW_BLADE_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
 uniform float uTime;
+uniform float uAngle;
 uniform vec3 uCore;
 uniform vec3 uMid;
 uniform vec3 uOuter;
@@ -510,7 +516,7 @@ void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float r = length(p);
   if (r > 0.98) discard;
-  float ang = atan(p.y, p.x);
+  float ang = atan(p.y, p.x) - uAngle;
 
   // 14 sharp asymmetrical saw teeth around perimeter
   float teeth = fract((ang / 6.2831853) * 14.0);
@@ -567,6 +573,28 @@ void main() {
   float alpha = clamp((vortex * 0.88 + rim * 0.95) * smoothstep(1.0, 0.86, r), 0.0, 1.0);
   if (alpha < 0.006) discard;
   gl_FragColor = vec4(col, alpha);
+}
+`;
+
+// Rotating textured rune ring clipped inside a stationary wall-visibility polygon.
+export const RUNE_TEX_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uMap;
+uniform vec3 uColor;
+uniform float uOpacity;
+uniform float uAngle;
+
+void main() {
+  vec2 d = vUv - 0.5;
+  float c = cos(-uAngle);
+  float s = sin(-uAngle);
+  vec2 ruv = vec2(d.x * c - d.y * s, d.x * s + d.y * c) + 0.5;
+  if (ruv.x < 0.0 || ruv.x > 1.0 || ruv.y < 0.0 || ruv.y > 1.0) discard;
+  vec4 tex = texture2D(uMap, ruv);
+  float a = tex.a * uOpacity;
+  if (a < 0.006) discard;
+  gl_FragColor = vec4(tex.rgb * uColor, a);
 }
 `;
 

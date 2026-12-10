@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import {
   combatVfxPrefs,
@@ -16,6 +16,7 @@ import {
   HEAL_FRAG,
   PORTAL_FRAG,
   QUAD_VERT,
+  RUNE_TEX_FRAG,
   SAW_BLADE_FRAG,
   SCORCH_FRAG,
   SLASH_FRAG,
@@ -58,8 +59,42 @@ type GpuParticle = {
   swirl?: number;
   cx?: number;
   cy?: number;
+  clip?: number[];
   kind: "spark" | "smoke" | "star" | "shard";
 };
+
+function pointInPoly(x: number, y: number, poly: number[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
+    const xi = poly[i];
+    const yi = poly[i + 1];
+    const xj = poly[j];
+    const yj = poly[j + 1];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function rayClipDist(ox: number, oy: number, angle: number, maxDist: number, clip?: number[]): number {
+  if (!clip || clip.length < 6) return maxDist;
+  const rx = Math.cos(angle);
+  const ry = Math.sin(angle);
+  let best = maxDist;
+  for (let i = 0, j = clip.length - 2; i < clip.length; j = i, i += 2) {
+    const cx = clip[j];
+    const cy = clip[j + 1];
+    const sx = clip[i] - cx;
+    const sy = clip[i + 1] - cy;
+    const denom = rx * sy - ry * sx;
+    if (Math.abs(denom) < 1e-8) continue;
+    const qx = cx - ox;
+    const qy = cy - oy;
+    const t = (qx * sy - qy * sx) / denom;
+    const u = (qx * ry - qy * rx) / denom;
+    if (t >= 0 && t < best && u >= -1e-4 && u <= 1 + 1e-4) best = t;
+  }
+  return best;
+}
 
 const MAX_PARTICLES_PER_KIND = 500;
 
@@ -163,6 +198,10 @@ class ParticlePool {
       }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      if (p.clip && !pointInPoly(p.x, p.y, p.clip)) {
+        this.items.splice(i, 1);
+        continue;
+      }
       const frac = p.age / p.life;
       const fade = frac < 0.12 ? frac / 0.12 : 1 - (frac - 0.12) / 0.88;
       this.posArr[write * 3] = p.x;
@@ -241,6 +280,71 @@ function makeShaderQuad(
   return mesh;
 }
 
+// Build a shader mesh clipped to a star-shaped world LOS polygon around (ox, oy).
+// When clip is present, builds a single-draw-call triangle fan in world space with
+// exact quad-local UVs so spinning or directional hazards stop razor-sharp at walls.
+function makeClippedMesh(
+  frag: string,
+  uniforms: Record<string, THREE.IUniform>,
+  w: number,
+  h: number,
+  cx: number,
+  cy: number,
+  rot: number,
+  ox: number,
+  oy: number,
+  clip: number[] | undefined,
+  renderOrder: number,
+  blending: THREE.Blending = THREE.NormalBlending,
+): THREE.Mesh {
+  if (!clip || clip.length < 6) {
+    const mesh = makeShaderQuad(frag, uniforms, w, h, renderOrder, blending);
+    mesh.position.set(cx, cy, 0);
+    mesh.rotation.z = rot;
+    return mesh;
+  }
+  const n = clip.length >> 1;
+  const positions = new Float32Array((n + 1) * 3);
+  const uvs = new Float32Array((n + 1) * 2);
+  const indices: number[] = [];
+  const cosR = Math.cos(rot);
+  const sinR = Math.sin(rot);
+  const writeVertex = (idx: number, wx: number, wy: number) => {
+    positions[idx * 3] = wx;
+    positions[idx * 3 + 1] = wy;
+    positions[idx * 3 + 2] = 0;
+    const dx = wx - cx;
+    const dy = wy - cy;
+    const lx = dx * cosR + dy * sinR;
+    const ly = -dx * sinR + dy * cosR;
+    uvs[idx * 2] = lx / w + 0.5;
+    uvs[idx * 2 + 1] = ly / h + 0.5;
+  };
+  writeVertex(0, ox, oy);
+  for (let k = 0; k < n; k++) {
+    writeVertex(k + 1, clip[k * 2], clip[k * 2 + 1]);
+    indices.push(0, k + 1, ((k + 1) % n) + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: QUAD_VERT,
+    fragmentShader: frag,
+    uniforms,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = renderOrder;
+  return mesh;
+}
+
 function spawnRadialBurst(
   ctx: EngineCtx,
   x: number,
@@ -250,15 +354,19 @@ function spawnRadialBurst(
   pal: VfxPalette,
   kind: GpuParticle["kind"] = "spark",
   sizeMul = 1,
+  clip?: number[],
 ) {
   const pool = ctx.pools[kind];
   for (let i = 0; i < count; i++) {
     const a = Math.random() * Math.PI * 2;
     const spd = speed * (0.28 + Math.random() * 0.95);
     const pick = i % 4 === 0 ? pal.core : i % 4 === 1 ? pal.mid : i % 4 === 2 ? pal.outer : pal.dark;
+    const px = x + (Math.random() - 0.5) * 6;
+    const py = y + (Math.random() - 0.5) * 6;
+    if (clip && !pointInPoly(px, py, clip)) continue;
     pool.spawn({
-      x: x + (Math.random() - 0.5) * 6,
-      y: y + (Math.random() - 0.5) * 6,
+      x: px,
+      y: py,
       vx: Math.cos(a) * spd,
       vy: Math.sin(a) * spd,
       size: (kind === "smoke" ? 26 + Math.random() * 28 : 8 + Math.random() * 14) * sizeMul,
@@ -271,6 +379,7 @@ function spawnRadialBurst(
       alpha: kind === "smoke" ? 0.48 : 0.95,
       drag: kind === "smoke" ? 0.94 : 0.91,
       gravity: kind === "smoke" ? -18 : 0,
+      clip,
       kind,
     });
   }
@@ -286,7 +395,9 @@ function spawnDirectionalSparks(
   speed: number,
   pal: VfxPalette,
   kind: GpuParticle["kind"] = "spark",
+  clip?: number[],
 ) {
+  if (clip && !pointInPoly(x, y, clip)) return;
   const pool = ctx.pools[kind];
   for (let i = 0; i < count; i++) {
     const a = dirAngle + (Math.random() - 0.5) * spreadRad;
@@ -307,6 +418,7 @@ function spawnDirectionalSparks(
       alpha: 0.96,
       drag: 0.9,
       gravity: 0,
+      clip,
       kind,
     });
   }
@@ -1205,10 +1317,12 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
   let update: PersistentHazard["update"] = () => undefined;
 
   if (prop.kind === "fire-wheel") {
-    const mesh = makeShaderQuad(
+    let spinAngle = angRad;
+    const mesh = makeClippedMesh(
       FIRE_WHEEL_FRAG,
       {
         uTime: { value: 0 },
+        uAngle: { value: spinAngle },
         uSpokes: { value: Math.max(2, prop.spokes || 4) },
         uActive: { value: prop.active ? 1 : 0 },
         uCore: { value: rgbOf(pal.core) },
@@ -1218,12 +1332,16 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
       },
       rad * 2,
       rad * 2,
+      prop.x,
+      prop.y,
+      0,
+      prop.x,
+      prop.y,
+      prop.clip,
       5,
     );
     track(mesh.geometry);
     track(mesh.material as THREE.Material);
-    mesh.position.set(prop.x, prop.y, 0);
-    mesh.rotation.z = angRad;
     group.add(mesh);
     update = (nowSec, dt, calm, eCtx) => {
       const { active } = hazardCycleEnvelope(prop, nowSec);
@@ -1231,22 +1349,27 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
       u.uTime.value = calm ? 0.5 : nowSec * (prop.speed || 1);
       u.uActive.value = active;
       if (!calm && active > 0.1) {
-        mesh.rotation.z += dt * (prop.speed || 1) * 1.15;
+        spinAngle += dt * (prop.speed || 1) * 1.15;
+        u.uAngle.value = spinAngle;
         particleAcc += dt;
         if (particleAcc > (eCtx.quality === "light" ? 0.18 : 0.08)) {
           particleAcc = 0;
           const spokes = Math.max(2, prop.spokes || 4);
           const idx = Math.floor(Math.random() * spokes);
-          const a = mesh.rotation.z + (idx * Math.PI * 2) / spokes;
-          const r = rad * (0.45 + Math.random() * 0.45);
-          spawnRadialBurst(eCtx, prop.x + Math.cos(a) * r, prop.y + Math.sin(a) * r, 2, rad * 0.55, pal, "spark", 0.7);
+          const a = spinAngle + (idx * Math.PI * 2) / spokes;
+          const maxR = rayClipDist(prop.x, prop.y, a, rad, prop.clip);
+          if (maxR > 18) {
+            const r = Math.min(maxR - 4, rad * (0.45 + Math.random() * 0.45));
+            spawnRadialBurst(eCtx, prop.x + Math.cos(a) * r, prop.y + Math.sin(a) * r, 2, rad * 0.55, pal, "spark", 0.7, prop.clip);
+          }
         }
       }
     };
   } else if (prop.kind === "flame-jet" || prop.kind === "steam-vent") {
     const jetLen = rad * 2.1;
     const jetW = rad * 0.95;
-    const mesh = makeShaderQuad(
+    // Offset quad so nozzle sits exactly at (prop.x, prop.y) and fires along angRad!
+    const mesh = makeClippedMesh(
       FLAME_JET_FRAG,
       {
         uTime: { value: 0 },
@@ -1259,13 +1382,16 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
       },
       jetLen,
       jetW,
+      prop.x + Math.cos(angRad) * (jetLen * 0.45),
+      prop.y + Math.sin(angRad) * (jetLen * 0.45),
+      angRad,
+      prop.x,
+      prop.y,
+      prop.clip,
       5,
     );
     track(mesh.geometry);
     track(mesh.material as THREE.Material);
-    // Offset quad so nozzle sits exactly at (prop.x, prop.y) and fires along angRad!
-    mesh.position.set(prop.x + Math.cos(angRad) * (jetLen * 0.45), prop.y + Math.sin(angRad) * (jetLen * 0.45), 0);
-    mesh.rotation.z = angRad;
     group.add(mesh);
     update = (nowSec, dt, calm, eCtx) => {
       const { active, telegraph } = hazardCycleEnvelope(prop, nowSec);
@@ -1278,12 +1404,16 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
         if (particleAcc > (eCtx.quality === "light" ? 0.16 : 0.07)) {
           particleAcc = 0;
           const pKind = prop.kind === "steam-vent" ? "smoke" : "spark";
-          spawnDirectionalSparks(eCtx, prop.x + Math.cos(angRad) * 14, prop.y + Math.sin(angRad) * 14, angRad, 0.42, 2, jetLen * 1.15, pal, pKind);
+          const maxJet = rayClipDist(prop.x, prop.y, angRad, jetLen, prop.clip);
+          if (maxJet > 16) {
+            const off = Math.min(14, maxJet * 0.4);
+            spawnDirectionalSparks(eCtx, prop.x + Math.cos(angRad) * off, prop.y + Math.sin(angRad) * off, angRad, 0.42, 2, jetLen * 1.15, pal, pKind, prop.clip);
+          }
         }
       }
     };
   } else if (prop.kind === "spike-trap") {
-    const mesh = makeShaderQuad(
+    const mesh = makeClippedMesh(
       SPIKE_TRAP_FRAG,
       {
         uExtend: { value: prop.active ? 1 : 0 },
@@ -1294,12 +1424,16 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
       },
       rad * 1.45,
       rad * 1.45,
+      prop.x,
+      prop.y,
+      angRad,
+      prop.x,
+      prop.y,
+      prop.clip,
       4,
     );
     track(mesh.geometry);
     track(mesh.material as THREE.Material);
-    mesh.position.set(prop.x, prop.y, 0);
-    mesh.rotation.z = angRad;
     group.add(mesh);
     update = (nowSec) => {
       const { active } = hazardCycleEnvelope(prop, nowSec);
@@ -1308,10 +1442,12 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
       (mesh.material as THREE.ShaderMaterial).uniforms.uExtend.value = sharp;
     };
   } else if (prop.kind === "saw-blade") {
-    const mesh = makeShaderQuad(
+    let spinAngle = 0;
+    const mesh = makeClippedMesh(
       SAW_BLADE_FRAG,
       {
         uTime: { value: 0 },
+        uAngle: { value: 0 },
         uCore: { value: rgbOf(pal.core) },
         uMid: { value: rgbOf(pal.mid) },
         uOuter: { value: rgbOf(pal.outer) },
@@ -1319,24 +1455,34 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
       },
       rad * 1.7,
       rad * 1.7,
+      prop.x,
+      prop.y,
+      0,
+      prop.x,
+      prop.y,
+      prop.clip,
       5,
     );
     track(mesh.geometry);
     track(mesh.material as THREE.Material);
-    mesh.position.set(prop.x, prop.y, 0);
     group.add(mesh);
     update = (nowSec, dt, calm, eCtx) => {
       const { active } = hazardCycleEnvelope(prop, nowSec);
       mesh.visible = prop.active;
       if (!calm && active > 0.1) {
-        mesh.rotation.z += dt * (prop.speed || 1) * 7.5 * active;
+        spinAngle += dt * (prop.speed || 1) * 7.5 * active;
+        (mesh.material as THREE.ShaderMaterial).uniforms.uAngle.value = spinAngle;
         particleAcc += dt;
         if (particleAcc > (eCtx.quality === "light" ? 0.22 : 0.1)) {
           particleAcc = 0;
           const a = Math.random() * Math.PI * 2;
-          const px = prop.x + Math.cos(a) * rad * 0.72;
-          const py = prop.y + Math.sin(a) * rad * 0.72;
-          spawnDirectionalSparks(eCtx, px, py, a + Math.PI * 0.5, 0.5, 2, rad * 1.8, paletteFor("miss"), "spark");
+          const maxR = rayClipDist(prop.x, prop.y, a, rad * 0.72, prop.clip);
+          if (maxR > 12) {
+            const r = Math.min(maxR - 2, rad * 0.72);
+            const px = prop.x + Math.cos(a) * r;
+            const py = prop.y + Math.sin(a) * r;
+            spawnDirectionalSparks(eCtx, px, py, a + Math.PI * 0.5, 0.5, 2, rad * 1.8, paletteFor("miss"), "spark", prop.clip);
+          }
         }
       }
     };
@@ -1414,12 +1560,13 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
         arcGroup.add(fm);
       }
     };
-    rebuildArcs(ctx.quality);
+    if (!prop.arcBlocked) rebuildArcs(ctx.quality);
     let lastArcTick = 0;
     update = (nowSec, dt, calm, eCtx) => {
       const { active } = hazardCycleEnvelope(prop, nowSec);
-      arcGroup.visible = active > 0.05;
-      if (active > 0.05) {
+      const showArc = active > 0.05 && !prop.arcBlocked;
+      arcGroup.visible = showArc;
+      if (showArc) {
         mainMat.uniforms.uTime.value = calm ? 0 : nowSec * (prop.speed || 1);
         branchMat.uniforms.uTime.value = calm ? 0 : nowSec * (prop.speed || 1);
         if (!calm) {
@@ -1439,7 +1586,8 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
     };
     disposables.push({ dispose: clearArcs });
   } else if (prop.kind === "portal") {
-    const mesh = makeShaderQuad(
+    let runeAngle = 0;
+    const mesh = makeClippedMesh(
       PORTAL_FRAG,
       {
         uTime: { value: 0 },
@@ -1450,16 +1598,36 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
       },
       rad * 2,
       rad * 2,
+      prop.x,
+      prop.y,
+      0,
+      prop.x,
+      prop.y,
+      prop.clip,
       4,
     );
     track(mesh.geometry);
     track(mesh.material as THREE.Material);
-    mesh.position.set(prop.x, prop.y, 0);
-    const runeGeo = track(new THREE.PlaneGeometry(rad * 1.95, rad * 1.95));
-    const runeMat = track(new THREE.MeshBasicMaterial({ map: ctx.textures.rune, color: new THREE.Color(pal.core[0], pal.core[1], pal.core[2]), transparent: true, opacity: 0.65, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
-    const runeMesh = new THREE.Mesh(runeGeo, runeMat);
-    runeMesh.position.set(prop.x, prop.y, 0);
-    runeMesh.renderOrder = 5;
+    const runeMesh = makeClippedMesh(
+      RUNE_TEX_FRAG,
+      {
+        uMap: { value: ctx.textures.rune },
+        uColor: { value: rgbOf(pal.core) },
+        uOpacity: { value: 0.65 },
+        uAngle: { value: 0 },
+      },
+      rad * 1.95,
+      rad * 1.95,
+      prop.x,
+      prop.y,
+      0,
+      prop.x,
+      prop.y,
+      prop.clip,
+      5,
+    );
+    track(runeMesh.geometry);
+    track(runeMesh.material as THREE.Material);
     group.add(mesh, runeMesh);
     update = (nowSec, dt, calm, eCtx) => {
       const { active } = hazardCycleEnvelope(prop, nowSec);
@@ -1467,38 +1635,43 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
       if (active > 0.05) {
         (mesh.material as THREE.ShaderMaterial).uniforms.uTime.value = calm ? 0.5 : nowSec * (prop.speed || 1);
         if (!calm) {
-          runeMesh.rotation.z -= dt * (prop.speed || 1) * 0.75;
+          runeAngle -= dt * (prop.speed || 1) * 0.75;
+          (runeMesh.material as THREE.ShaderMaterial).uniforms.uAngle.value = runeAngle;
           particleAcc += dt;
           if (particleAcc > (eCtx.quality === "light" ? 0.25 : 0.12)) {
             particleAcc = 0;
             const a = Math.random() * Math.PI * 2;
-            const r = rad * (0.4 + Math.random() * 0.45);
-            eCtx.pools.star.spawn({
-              x: prop.x + Math.cos(a) * r,
-              y: prop.y + Math.sin(a) * r,
-              vx: -Math.cos(a) * rad * 0.35,
-              vy: -Math.sin(a) * rad * 0.35,
-              size: 8 + Math.random() * 8,
-              grow: -0.4,
-              life: 0.85,
-              age: 0,
-              r: pal.core[0],
-              g: pal.core[1],
-              b: pal.core[2],
-              alpha: 0.9,
-              drag: 0.97,
-              gravity: 0,
-              swirl: 2.2 * (prop.speed || 1),
-              cx: prop.x,
-              cy: prop.y,
-              kind: "star",
-            });
+            const maxR = rayClipDist(prop.x, prop.y, a, rad * 0.85, prop.clip);
+            if (maxR > 16) {
+              const r = Math.min(maxR - 4, rad * (0.4 + Math.random() * 0.45));
+              eCtx.pools.star.spawn({
+                x: prop.x + Math.cos(a) * r,
+                y: prop.y + Math.sin(a) * r,
+                vx: -Math.cos(a) * rad * 0.35,
+                vy: -Math.sin(a) * rad * 0.35,
+                size: 8 + Math.random() * 8,
+                grow: -0.4,
+                life: 0.85,
+                age: 0,
+                r: pal.core[0],
+                g: pal.core[1],
+                b: pal.core[2],
+                alpha: 0.9,
+                drag: 0.97,
+                gravity: 0,
+                swirl: 2.2 * (prop.speed || 1),
+                cx: prop.x,
+                cy: prop.y,
+                clip: prop.clip,
+                kind: "star",
+              });
+            }
           }
         }
       }
     };
   } else if (prop.kind === "brazier" || prop.kind === "geyser") {
-    const mesh = makeShaderQuad(
+    const mesh = makeClippedMesh(
       BLAST_FRAG,
       {
         uProgress: { value: 0.35 },
@@ -1513,11 +1686,16 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
       },
       rad * 1.6,
       rad * 1.6,
+      prop.x,
+      prop.y,
+      0,
+      prop.x,
+      prop.y,
+      prop.clip,
       5,
     );
     track(mesh.geometry);
     track(mesh.material as THREE.Material);
-    mesh.position.set(prop.x, prop.y, 0);
     group.add(mesh);
     update = (nowSec, dt, calm, eCtx) => {
       const { active } = hazardCycleEnvelope(prop, nowSec);
@@ -1531,19 +1709,35 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
           particleAcc += dt;
           if (particleAcc > (eCtx.quality === "light" ? 0.24 : 0.1)) {
             particleAcc = 0;
-            spawnRadialBurst(eCtx, prop.x, prop.y, 2, rad * 0.75, pal, "spark", 0.72);
-            if (Math.random() < 0.45) spawnRadialBurst(eCtx, prop.x, prop.y, 1, rad * 0.4, pal, "smoke", 0.65);
+            spawnRadialBurst(eCtx, prop.x, prop.y, 2, rad * 0.75, pal, "spark", 0.72, prop.clip);
+            if (Math.random() < 0.45) spawnRadialBurst(eCtx, prop.x, prop.y, 1, rad * 0.4, pal, "smoke", 0.65, prop.clip);
           }
         }
       }
     };
   } else if (prop.kind === "rune-circle") {
-    const runeGeo = track(new THREE.PlaneGeometry(rad * 2, rad * 2));
-    const runeMat = track(new THREE.MeshBasicMaterial({ map: ctx.textures.rune, color: new THREE.Color(pal.mid[0], pal.mid[1], pal.mid[2]), transparent: true, opacity: 0.85, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
-    const runeMesh = new THREE.Mesh(runeGeo, runeMat);
-    runeMesh.position.set(prop.x, prop.y, 0);
-    runeMesh.renderOrder = 4;
-    const auraMesh = makeShaderQuad(
+    let runeAngle = 0;
+    const runeMesh = makeClippedMesh(
+      RUNE_TEX_FRAG,
+      {
+        uMap: { value: ctx.textures.rune },
+        uColor: { value: rgbOf(pal.mid) },
+        uOpacity: { value: 0.85 },
+        uAngle: { value: 0 },
+      },
+      rad * 2,
+      rad * 2,
+      prop.x,
+      prop.y,
+      0,
+      prop.x,
+      prop.y,
+      prop.clip,
+      4,
+    );
+    track(runeMesh.geometry);
+    track(runeMesh.material as THREE.Material);
+    const auraMesh = makeClippedMesh(
       HEAL_FRAG,
       {
         uProgress: { value: 0.42 },
@@ -1555,19 +1749,28 @@ function buildPersistentHazard(prop: MapVfxProp, ctx: EngineCtx): PersistentHaza
       },
       rad * 2.1,
       rad * 2.1,
+      prop.x,
+      prop.y,
+      0,
+      prop.x,
+      prop.y,
+      prop.clip,
       3,
     );
     track(auraMesh.geometry);
     track(auraMesh.material as THREE.Material);
-    auraMesh.position.set(prop.x, prop.y, 0);
     group.add(auraMesh, runeMesh);
     update = (nowSec, dt, calm) => {
       const { active } = hazardCycleEnvelope(prop, nowSec);
       group.visible = active > 0.05;
       if (active > 0.05) {
         (auraMesh.material as THREE.ShaderMaterial).uniforms.uTime.value = calm ? 0.5 : nowSec * (prop.speed || 1);
-        runeMat.opacity = 0.68 + Math.sin(nowSec * 2.5) * 0.18;
-        if (!calm) runeMesh.rotation.z += dt * (prop.speed || 1) * 0.45;
+        const ru = (runeMesh.material as THREE.ShaderMaterial).uniforms;
+        ru.uOpacity.value = 0.68 + Math.sin(nowSec * 2.5) * 0.18;
+        if (!calm) {
+          runeAngle += dt * (prop.speed || 1) * 0.45;
+          ru.uAngle.value = runeAngle;
+        }
       }
     };
   }
@@ -1591,6 +1794,7 @@ export function CombatVfxLayer({
   gridDistance,
   events,
   mapVfxProps = [],
+  vision = null,
   tableOptions,
   sampleOrigin,
   sampleTarget,
@@ -1601,6 +1805,7 @@ export function CombatVfxLayer({
   gridDistance: number;
   events: CombatVfxEvent[];
   mapVfxProps?: MapVfxProp[];
+  vision?: number[][] | null;
   tableOptions?: Partial<TableCombatVfxOptions>;
   sampleOrigin: { x: number; y: number };
   sampleTarget: { x: number; y: number };
@@ -1608,12 +1813,61 @@ export function CombatVfxLayer({
   const hostRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
+  const visionRef = useRef<number[][] | null>(vision ?? null);
+  visionRef.current = vision ?? null;
+  const lastClipCssRef = useRef<string>("");
+  const lastHiddenRef = useRef<boolean>(false);
   const propsRef = useRef({ tableOptions, gridSize, gridDistance, sceneId, sampleOrigin, sampleTarget });
   propsRef.current = { tableOptions, gridSize, gridDistance, sceneId, sampleOrigin, sampleTarget };
   const seenRef = useRef<Set<string>>(new Set());
   const enqueueRef = useRef<((ev: CombatVfxEvent) => void) | null>(null);
   const syncPropsRef = useRef<((list: MapVfxProp[]) => void) | null>(null);
   const prefsSnap = useSyncExternalStore(combatVfxPrefs.subscribe, combatVfxPrefs.get);
+
+  // Clip the player WebGL overlay to their live LOS vision polygons so hazards,
+  // spells, and sparks never render on top of Fog of War or behind walls.
+  const syncVisionClip = () => {
+    const host = hostRef.current;
+    if (!host) return;
+    const vis = visionRef.current;
+    if (vis == null) {
+      if (lastHiddenRef.current) {
+        host.style.visibility = "";
+        lastHiddenRef.current = false;
+      }
+      if (lastClipCssRef.current !== "") {
+        host.style.clipPath = "";
+        lastClipCssRef.current = "";
+      }
+      return;
+    }
+    if (vis.length === 0) {
+      if (!lastHiddenRef.current) {
+        host.style.visibility = "hidden";
+        lastHiddenRef.current = true;
+      }
+      return;
+    }
+    if (lastHiddenRef.current) {
+      host.style.visibility = "";
+      lastHiddenRef.current = false;
+    }
+    const cam = cameraRef.current;
+    const parts: string[] = [];
+    for (const poly of vis) {
+      if (!poly || poly.length < 6) continue;
+      let d = `M${(cam.x + poly[0] * cam.scale).toFixed(1)} ${(cam.y + poly[1] * cam.scale).toFixed(1)}`;
+      for (let i = 2; i + 1 < poly.length; i += 2) {
+        d += ` L${(cam.x + poly[i] * cam.scale).toFixed(1)} ${(cam.y + poly[i + 1] * cam.scale).toFixed(1)}`;
+      }
+      parts.push(d + " Z");
+    }
+    const css = parts.length ? `path("${parts.join(" ")}")` : "";
+    if (css !== lastClipCssRef.current) {
+      host.style.clipPath = css;
+      lastClipCssRef.current = css;
+    }
+  };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -1669,6 +1923,7 @@ export function CombatVfxLayer({
       view.top = -cam.y / scale;
       view.bottom = (vpH - cam.y) / scale;
       view.updateProjectionMatrix();
+      syncVisionClip();
       return scale;
     };
 
@@ -1799,6 +2054,11 @@ export function CombatVfxLayer({
       renderer.domElement.remove();
     };
   }, []);
+
+  // Keep player LOS clip-path locked to camera & vision even between WebGL animation ticks.
+  useLayoutEffect(() => {
+    syncVisionClip();
+  }, [vision, camera]);
 
   // Sync persistent animated map hazards & environmental VFX props
   useEffect(() => {

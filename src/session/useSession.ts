@@ -162,6 +162,10 @@ export type MapVfxProp = {
   palette: string;
   active: boolean;
   players: boolean;
+  // Host-computed LOS/wall clip polygon [x0, y0, ...] (so hazards stop cleanly at walls & closed doors).
+  clip?: number[];
+  // For tesla-arc: true when a solid wall or closed door breaks the line between the two coils.
+  arcBlocked?: boolean;
 };
 
 export type TableMap = {

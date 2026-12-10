@@ -1850,7 +1850,36 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         ? { color: scene.ambient.color, darkness: scene.ambient.darkness, areas: settingsHere().darkness == null ? scene.ambient.areas ?? [] : [] }
         : null;
     const interiorsOut = interiors.map((z) => ({ id: z.id, points: z.points, darkness: z.darkness ?? 0.92 }));
-    const shared = { sceneId: scene.id, sight: sightOn(), locked, darkness: dark, ambient: ambientNow, interiors: interiorsOut, settings: { grid: settings.grid, weather: settings.weather, darkness: settings.darkness, clockLight: settings.clockLight, diagonal: settings.diagonal, diagonalRule: diagonalNow(), playerDrawing: playerDrawingNow() }, drawings: drawingsHere(), deathMarkers: deathMarkersHere(), mask: mask.on || mask.shapes.length ? mask : null, groups, fx: fxHere(), vfxProps: vfxPropsHere(), templates: templatesFor(seat) };
+    const walls = wallsHere();
+    // Clip persistent animated hazards against solid walls & closed doors (sense "move":
+    // walls, closed doors/shutters/windows, terrain & Walls of Force stop fire/steam/blades;
+    // opening a door or window immediately lets the hazard shoot through).
+    const vfxPropsOut = (() => {
+      const list = vfxPropsHere();
+      if (!list.length || !walls.length) return list;
+      return list.map((prop) => {
+        if (prop.kind === "tesla-arc") {
+          const hit = geometry.firstBlock(walls, doors, { x: prop.x, y: prop.y }, { x: prop.x2, y: prop.y2 });
+          const arcBlocked = hit !== null && hit > 1e-4 && hit < 1 - 1e-4;
+          return arcBlocked ? { ...prop, arcBlocked: true } : prop;
+        }
+        const rad = Math.max(24, Number(prop.radius) || 140);
+        const reach =
+          prop.kind === "flame-jet" || prop.kind === "steam-vent"
+            ? Math.ceil(rad * 2.15)
+            : prop.kind === "fire-wheel" || prop.kind === "portal" || prop.kind === "rune-circle"
+              ? Math.ceil(rad * 1.12)
+              : Math.ceil(rad * 0.95);
+        const key = `V|${scene.id}|${prop.x}|${prop.y}|${reach}`;
+        let clip = visionCache.get(key);
+        if (!clip) {
+          clip = geometry.sceneSight(scene, { x: prop.x, y: prop.y }, doors, 0, "move", reach, null);
+          visionCache.set(key, clip);
+        }
+        return clip.length >= 6 ? { ...prop, clip } : prop;
+      });
+    })();
+    const shared = { sceneId: scene.id, sight: sightOn(), locked, darkness: dark, ambient: ambientNow, interiors: interiorsOut, settings: { grid: settings.grid, weather: settings.weather, darkness: settings.darkness, clockLight: settings.clockLight, diagonal: settings.diagonal, diagonalRule: diagonalNow(), playerDrawing: playerDrawingNow() }, drawings: drawingsHere(), deathMarkers: deathMarkersHere(), mask: mask.on || mask.shapes.length ? mask : null, groups, fx: fxHere(), vfxProps: vfxPropsOut, templates: templatesFor(seat) };
     const lightOut = (list) => list.map(({ id, x, y, brightPx, dimPx, brightFt, color, polygon, animation, speed, angle, rotation, falloff, dimFalloff, bounceCut }) => ({ id, x, y, brightPx, dimPx, ...(brightFt !== undefined ? { brightFt } : {}), color, polygon, ...(animation ? { animation, speed } : {}), ...(angle != null ? { angle, rotation: rotation ?? 0 } : {}), ...(falloff != null ? { falloff } : {}), ...(dimFalloff != null ? { dimFalloff } : {}), ...(bounceCut != null ? { bounceCut } : {}) }));
     if (seat.role === "dm") {
       return {
@@ -2041,7 +2070,20 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       drawings: blackedOut ? [] : drawingsHere().filter((line) => groupLets(line.group, seat) && (line.by === seat.name || !drawnUnderMask(line))),
       deathMarkers: blackedOut ? [] : deathMarkersHere().filter((marker) => pointInView(marker.x, marker.y)),
       fx: blackedOut ? [] : fxHere().filter((layer) => layer.players && layer.shown && groupLets(layer.group, seat)),
-      vfxProps: blackedOut ? [] : vfxPropsHere().filter((prop) => prop.players),
+      vfxProps: blackedOut
+        ? []
+        : vfxPropsOut.filter((prop) => {
+            if (!prop.players) return false;
+            const originMasked = masked(prop.x, prop.y);
+            if (originMasked && !(prop.kind === "tesla-arc" && !masked(prop.x2, prop.y2))) return false;
+            if (!vision) return true;
+            if (geometry.seen(prop.x, prop.y, vision)) return true;
+            if (prop.kind === "tesla-arc" && geometry.seen(prop.x2, prop.y2, vision)) return true;
+            if (prop.clip && prop.clip.length >= 6) {
+              return mine.some((token) => geometry.pointInPolygon(token.x, token.y, prop.clip)) || vision.some((polygon) => geometry.polygonsOverlap(prop.clip, polygon));
+            }
+            return geometry.seen(prop.x, prop.y, vision, Math.max(24, Number(prop.radius) || 140));
+          }),
       labels: blackedOut
         ? []
         : labelsHere()
