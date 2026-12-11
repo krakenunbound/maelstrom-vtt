@@ -342,7 +342,14 @@ export function setMethod(b, id, opts) {
 export function canLowReroll(b, opts, stat) {
   return wizardOptions(opts).lowReroll && currentMethod(b, opts) === 1 && b.rolled === true && !b.lowRerolled?.[stat] && num(b.abilities[stat], 10) < 8;
 }
-export const swapScores = (b, from, to) => (from === to ? b : { ...b, abilities: { ...b.abilities, [from]: b.abilities[to], [to]: b.abilities[from] } });
+export const swapScores = (b, from, to) =>
+  from === to
+    ? b
+    : {
+        ...b,
+        abilities: { ...b.abilities, [from]: b.abilities[to], [to]: b.abilities[from] },
+        ...(b.lowRerolled ? { lowRerolled: { ...b.lowRerolled, [from]: Boolean(b.lowRerolled[to]), [to]: Boolean(b.lowRerolled[from]) } } : {}),
+      };
 
 export const raceOf = (b, lib) => (b.race ? findByName(lib.races, b.race) ?? null : null);
 export const raceKey = (b) => raceKeyOf(b.race ?? "");

@@ -6,6 +6,7 @@ import { Field } from "../core/fields/Field";
 import { at, num, rows, signed, useSheet, type Row } from "../core/sheet/context";
 import { Icon } from "../ui/icons";
 import { packedOrder } from "../../shared/bookkeeping/bookkeeping.mjs";
+import { isSupportAbility } from "../../shared/siege/combine.mjs";
 
 // Castles & Crusades' own parts, where no core part fits (docs/core-ui-design.md 4.4, level 3): the Class box with
 // its Class & Level button, that panel, the weapons in hand, the class and race abilities, the inventory with its
@@ -161,7 +162,7 @@ export function CncAbilities() {
       </div>
       {packagesOf(data).flatMap(([packageKey, pkg]) =>
         rows(pkg.abilities)
-          .filter(([, ability]) => num(ability.level || 1) <= Math.max(1, num(pkg.level) || level || 1))
+          .filter(([, ability]) => num(ability.level || 1) <= Math.max(1, num(pkg.level) || level || 1) && (!pkg.ccsupport || isSupportAbility(String(pkg.ccsupport), String(ability.name ?? ""))))
           .map(([key, ability]) => {
             const stat = String(ability.stat ?? "").toLowerCase() as Stat;
             const rollable = STATS.includes(stat);
@@ -184,6 +185,30 @@ export function CncAbilities() {
               </div>
             );
           }),
+      )}
+      {Object.entries((data.ccplus as Record<string, Row>) ?? {}).flatMap(([plusKey, plus]) =>
+        rows(plus?.abilities).map(([key, ability]) => {
+          const stat = String(ability.stat ?? "").toLowerCase() as Stat;
+          const rollable = STATS.includes(stat);
+          const bonus = rollable ? num(at(data, `attributes.${stat}.bonus`)) : 0;
+          return (
+            <div key={`ccplus-${plusKey}-${key}`} className="cc-ability" data-ability={String(ability.name)}>
+              <span className="cc-num">0</span>
+              <span className="cc-from">{`${String(plus.name ?? plusKey)} (plus)`}</span>
+              <span className="cc-ability-name" title={plain(ability.text).slice(0, 600)}>
+                {String(ability.name)}
+              </span>
+              {rollable ? (
+                <button type="button" className="cc-bonus cc-roll" disabled={!editable} title={`Roll ${String(ability.name)} (${stat} check, 0 level) against CL ${cl}`} aria-label={`Roll ${String(ability.name)}`} onClick={() => session.siegeCheck(record.id, stat, cl, false, { label: String(ability.name), addLevel: false })}>
+                  {signed(bonus)}
+                </button>
+              ) : (
+                <span className="cc-num">—</span>
+              )}
+              <span>{rollable ? SHORT[stat] : "-"}</span>
+            </div>
+          );
+        }),
       )}
       <p className="hint">The bonus rolls the ability's check (its attribute, and its level when it adds) against the CL above.</p>
     </section>

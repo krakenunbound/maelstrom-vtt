@@ -447,7 +447,7 @@ export function derive(input) {
   const caster = CASTERS[skillKey(className)];
   // Multiclass (SRD 5.2.1): every casting class's DC and attack; slots from the full casters' levels and half the
   // half casters' (rounded up) together, on the full caster's table; Pact Magic its own slots.
-  const casting = classRows.map(([, pkg]) => ({ name: String(pkg.name ?? ""), level: Math.max(1, Math.round(num(pkg.level, 1))), caster: CASTERS[skillKey(String(pkg.name ?? ""))] })).filter((row) => row.caster);
+  const casting = classRows.map(([, pkg]) => ({ name: String(pkg.name ?? ""), level: Math.max(1, Math.round(num(pkg.level, 1))), legacy: Boolean(pkg.legacy), caster: CASTERS[skillKey(String(pkg.name ?? ""))] })).filter((row) => row.caster);
   if (classRows.length > 1 && casting.length) {
     const first = casting[0];
     const of = (row) => ({ name: row.name, stat: row.caster.stat, dc: 8 + data.prof + data.abilities[row.caster.stat].bonus, attack: data.prof + data.abilities[row.caster.stat].bonus });
@@ -460,9 +460,9 @@ export function derive(input) {
       return [key, { max, ...(extra ? { extra } : {}), used: Math.max(0, Math.min(max, Math.round(num(old?.[key]?.used, 0)))) }];
     }));
     let fresh = {};
-    if (spellcasters.length === 1) fresh = slotsFor(spellcasters[0].name, spellcasters[0].level);
+    if (spellcasters.length === 1) fresh = slotsFor(spellcasters[0].name, spellcasters[0].level, { legacy: spellcasters[0].legacy });
     else if (spellcasters.length > 1) {
-      const casterLevel = spellcasters.reduce((sum, row) => sum + (row.caster.kind === "half" ? Math.ceil(row.level / 2) : row.level), 0);
+      const casterLevel = spellcasters.reduce((sum, row) => sum + (row.caster.kind === "half" ? (row.legacy ? Math.floor(row.level / 2) : Math.ceil(row.level / 2)) : row.level), 0);
       fresh = Object.fromEntries((FULL[Math.min(20, casterLevel) - 1] ?? []).map((count, index) => [`l${index + 1}`, { max: count, used: 0 }]));
     } else if (pact) fresh = slotsFor(pact.name, pact.level);
     data.slots = keep(fresh, data.slots);
@@ -723,12 +723,11 @@ export function buildFromSpec(spec, lib, rulesetId = RULESET) {
   for (const feat of feats) if (lib.feats && !find(lib.feats, feat)) problems.push(`No feat ${feat}.`);
   // Languages: a 2024 species's Common and those chosen; tools.
   const languages = [...new Set([...(kin?.languages.base ?? []), ...(bg?.languages.base ?? []), ...listed(spec.languages).map(String)].filter(Boolean))];
-  const tools = [...new Set([...(bg?.tools.base ?? []), ...listed(spec.tools).map(String)].filter(Boolean))];
+  const tools = [...new Set([...(bg?.tools.base ?? []), ...(klass?.toolsList?.base ?? []), ...listed(spec.tools).map(String)].filter(Boolean))];
   const die = hitDie(cls);
   const con = mod(abilities.constitution.score);
   const perLevel = toughnessOf(species) || toughnessOf(ancestry);
-  const toughness = perLevel * level;
-  const hp = die + con + (level - 1) * (Math.floor(die / 2) + 1 + con) + toughness;
+  const hp = Math.max(1, die + con + perLevel) + (level - 1) * Math.max(1, Math.floor(die / 2) + 1 + con + perLevel);
   // Senses and speed as the species' traits give them (speciesInfo: a 2014 Dwarf's 25 feet, its darkvision's 60).
   const senses = kin?.darkvision ? `Darkvision ${kin.darkvision} ft` : "";
   const warnings = listed(spec.warnings).map(String).filter(Boolean);
@@ -831,7 +830,7 @@ export function levelUp(input, rolled, choice = {}) {
     const n = classes.length ? Math.max(...rows(data.packages).map(([key]) => Number(key.replace(/\D/g, "")) || 0)) + 1 : 1;
     // The first class's levels stay as they were (one package or more, the level is their sum from now on).
     const firstKey = classes[0]?.[0];
-    next.packages = { ...data.packages, ...(firstKey ? { [firstKey]: { ...classes[0][1], level: Math.max(1, Math.round(num(classes[0][1].level, data.level))) } } : {}), [`id-${String(n).padStart(5, "0")}`]: { name: String(choice.className), packagetype: "Class", level: 1, hitdie: die } };
+    next.packages = { ...data.packages, ...(firstKey ? { [firstKey]: { ...classes[0][1], level: Math.max(1, Math.round(num(classes[0][1].level, data.level))) } } : {}), [`id-${String(n).padStart(5, "0")}`]: { name: String(choice.className), packagetype: "Class", level: 1, hitdie: die, ...(choice.legacy ? { legacy: true } : {}) } };
   } else if (pkg) next.packages = { ...data.packages, [pkg[0]]: { ...pkg[1], level: (classes.length > 1 ? Math.max(1, Math.round(num(pkg[1].level, 1))) : data.level) + 1 } };
   next.hitdice = { ...(data.hitdice ?? {}), die: classes.length > 1 || fresh ? data.hitdice?.die ?? die : die, total: data.level + 1, used: num(data.hitdice?.used, 0) };
   return { data: derive(next), gain, die, className: fresh ? String(choice.className) : String(pkg?.[1]?.name ?? "") };

@@ -245,6 +245,8 @@ export function applyChoices(input, source, lib, choices = {}, { wealth = 0 } = 
     data.proficiencies = { ...(data.proficiencies ?? {}), martial: martialClass(source) };
     data.proficiencylist.armor = joinParts([klass.armor, String(data.proficiencylist.armor ?? "")], true);
     data.proficiencylist.weapons = joinParts([klass.weapons, String(data.proficiencylist.weapons ?? "")], false);
+    const classTools = [...(klass.toolsList?.base ?? []), ...picked(plan, choices, "toolprof")];
+    if (classTools.length) data.proficiencylist.tools = joinParts([...classTools, String(data.proficiencylist.tools ?? "")], false);
     data.features = addWords(data.features, klass.features.map((feature) => `${feature.name} (${feature.subclass || source.name} ${feature.level})`));
     data.feats = addWords(data.feats, picked(plan, choices, "feat"));
     if (subclass) data.subclass = subclass.name;

@@ -519,7 +519,7 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
       setHp((current) => (current.length ? [maxL1, ...current.slice(1)] : [maxL1]));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [maxFirstHp, className, level, con, comboDie, unsupported]);
+  }, [maxFirstHp, className, raceName, level, con, comboDie, unsupported]);
 
   async function rollHitPoints() {
     if (!cls) return say("Choose a class first.");

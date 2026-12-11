@@ -157,6 +157,7 @@ export function Wizard2e({ session, onDone }: { session: Session; onDone: (id: s
   const entries = W.classEntries(build) as { name: string; level: number; active: boolean }[];
   const target = W.targetLevel(build);
   const adjust = (RACES[raceKey(race) as keyof typeof RACES]?.adjust ?? {}) as Record<string, number>;
+  const final = (stat: string) => (abilities[stat] ? abilities[stat] + num(adjust[stat]) : null);
   const allRolled = W.hasAllAbilities(abilities);
   const say = (text: string) => setNote(text);
 
@@ -326,7 +327,7 @@ export function Wizard2e({ session, onDone }: { session: Session; onDone: (id: s
   const weaponList = cls ? (W.weaponCatalog(shop.filter((item) => item.cat === "Weapons").map((item) => item.name), build) as string[]) : [];
   const nwpList = cls ? (W.nwpCatalog(library.skills, build) as { name: string; data: Row | null }[]) : [];
   const nwpUsed = nwps.reduce((sum, item) => sum + W.nwpCost(item), 0);
-  const languageCount = W.languageCount(abilities.intelligence);
+  const languageCount = W.languageCount(final("intelligence") ?? abilities.intelligence);
   const known = W.raceLanguages(race) as string[];
   function toggleWeapon(weapon: string) {
     if (weapons.includes(weapon)) {
@@ -355,7 +356,7 @@ export function Wizard2e({ session, onDone }: { session: Session; onDone: (id: s
   const caster = casters[Math.min(casterIndex, Math.max(0, casters.length - 1))] ?? null;
   const topSpell = (c: typeof caster) => W.maxSpellLevel(c);
   const anySpells = casters.some((c) => topSpell(c) > 0);
-  const slotsAt = (c: typeof caster, n: number) => W.spellSlots(c, n, abilities.wisdom);
+  const slotsAt = (c: typeof caster, n: number) => W.spellSlots(c, n, final("wisdom") ?? abilities.wisdom);
   const usedAt = (c: typeof caster, n: number) => spells.filter((spell) => spell.level === n && spell.caster === c?.key).length;
   const spellList = caster ? (W.spellCatalog(library.spells, caster) as { name: string; level: number; school: string; data: Row }[]) : [];
   const schools = [...new Set(spellList.flatMap((spell) => spell.school.split(/[,/]/).map((part) => part.trim()).filter(Boolean)))].sort();
@@ -466,7 +467,6 @@ export function Wizard2e({ session, onDone }: { session: Session; onDone: (id: s
   }
 
   const next = pages[Math.min(pages.length - 1, pages.indexOf(page) + 1)];
-  const final = (stat: string) => (abilities[stat] ? abilities[stat] + num(adjust[stat]) : null);
   const needClass = (what: string) => <p className="ccw-panel">Choose a class first - {what} depend on it.</p>;
 
   return (
@@ -1090,7 +1090,7 @@ export function Wizard2e({ session, onDone }: { session: Session; onDone: (id: s
                         </select>
                       </label>
                     ) : null}
-                    <p>{W.spellGuidance(caster, abilities.wisdom)}</p>
+                    <p>{W.spellGuidance(caster, final("wisdom") ?? abilities.wisdom)}</p>
                     <p>
                       Spells per level (used / available):{" "}
                       {Array.from({ length: topSpell(caster) }, (_, i) => i + 1).map((n) => (

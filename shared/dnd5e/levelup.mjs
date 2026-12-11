@@ -35,12 +35,14 @@ export function levelUpPlan(data, lib, packageKey = "") {
   // FG's wizard on a level up: the class's new cantrips and spells (its table's counts at this level less the last),
   // from its own list, up to the highest spell level its slots reach now; none the character has already.
   const legacy = !is2024(cls);
-  const before = spellCounts(cls.name, classLevel - 1, { legacy });
-  const after = spellCounts(cls.name, classLevel, { legacy });
+  const casterStat = { bard: "charisma", cleric: "wisdom", druid: "wisdom", paladin: "charisma", ranger: "wisdom", sorcerer: "charisma", warlock: "charisma", wizard: "intelligence", artificer: "intelligence" }[String(cls.name ?? "").toLowerCase()];
+  const abilityMod = casterStat && data?.abilities?.[casterStat]?.bonus !== undefined ? num(data.abilities[casterStat].bonus, 0) : null;
+  const before = spellCounts(cls.name, classLevel - 1, { legacy, abilityMod });
+  const after = spellCounts(cls.name, classLevel, { legacy, abilityMod });
   const fresh = classLevel === 1 ? { cantrips: after.cantrips, prepared: after.prepared } : { cantrips: Math.max(0, after.cantrips - before.cantrips), prepared: Math.max(0, after.prepared - before.prepared) };
   const highest = Math.max(0, ...Object.keys(slotsFor(cls.name, classLevel, { legacy })).map((key) => Number(key.slice(1))));
   const learned = new Set((Array.isArray(data.spells) ? data.spells : []).map((name) => String(name).toLowerCase()));
-  const options = classSpells(lib.spells ?? [], cls.name, highest).filter((spell) => !learned.has(String(spell.name).toLowerCase())).map((spell) => ({ name: String(spell.name), level: Math.round(num(spell.data?.level, 0)) }));
+  const options = classSpells(lib.spells ?? [], cls.name, highest, subclass?.name ?? "").filter((spell) => !learned.has(String(spell.name).toLowerCase())).map((spell) => ({ name: String(spell.name), level: Math.round(num(spell.data?.level, 0)) }));
   return {
     className: String(cls.name),
     key: owned ? owned[0] : null,

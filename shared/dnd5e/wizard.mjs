@@ -343,12 +343,13 @@ export function wealthRoll(text) {
 // The class at a level (manager_charwizard_class.lua): proficiencies, the
 // features it has by then (its subclass's too) and the decisions they ask.
 const FEAT_FEATURES_2024 = { epicboon: "Epic Boon", versatile: "Origin", fightingstyle: "Fighting Style", additionalfightingstyle: "Fighting Style" };
-export function classInfo(cls, level = 1, subclass) {
+export function classInfo(cls, level = 1, subclass, items = []) {
   if (!cls) return null;
   const version = is2024(cls);
   const prof = cls.data?.proficiencies ?? {};
   const text = (node) => String(node?.text ?? "").trim();
   const skills = parseSkillsField(text(prof.skills), version);
+  const toolsList = parseToolsField(text(prof.tools), version, items);
   const out = {
     name: cls.name,
     is2024: version,
@@ -356,6 +357,7 @@ export function classInfo(cls, level = 1, subclass) {
     armor: text(prof.armor),
     weapons: text(prof.weapons),
     tools: text(prof.tools),
+    toolsList,
     skills,
     features: [],
     decisions: [],
@@ -363,6 +365,7 @@ export function classInfo(cls, level = 1, subclass) {
     wealthRoll: STARTING_WEALTH_2014[String(cls.name).toLowerCase()] ?? "",
   };
   if (skills.picks > 0) out.decisions.push(...picksOf("class:proficiencies", "skill", skills.picks, skills.options));
+  if (toolsList.picks > 0) out.decisions.push(...picksOf("class:proficiencies", "toolprof", toolsList.picks, toolsList.options));
   const subName = subclass?.name ?? "";
   const all = [...rows(cls.data?.features).map((feature) => ({ ...feature, subclass: String(feature.specialization ?? "").trim() })), ...rows(subclass?.data?.features).map((feature) => ({ ...feature, subclass: subName }))];
   const seen = new Set();

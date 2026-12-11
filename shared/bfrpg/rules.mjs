@@ -369,7 +369,7 @@ export function npcStats(data = {}) {
 export const isWeapon = (item) => /weapon/i.test(String(item?.type ?? "")) && Boolean(String(item?.damage ?? "").trim());
 export const isShield = (item) => /armor|armour/i.test(String(item?.type ?? "")) && /shield/i.test(`${item?.subtype ?? ""} ${item?.name ?? ""}`);
 export const isArmor = (item) => /armor|armour/i.test(String(item?.type ?? "")) && !isShield(item) && num(item?.ac, 0) > 11;
-const magicOf = (item) => num(/\+(\d)\b/.exec(String(item?.name ?? ""))?.[1], 0) + num(item?.bonus, 0);
+const magicOf = (item) => num(item?.bonus, 0) || num(/\+(\d)\b/.exec(String(item?.name ?? ""))?.[1], 0);
 const BLUNT = /warhammer|mace|maul|club|cudgel|quarterstaff|staff|sling|bullet|stone/i;
 // What a class (and race) may use, and why not.
 export function weaponProblem(item, cls, race) {

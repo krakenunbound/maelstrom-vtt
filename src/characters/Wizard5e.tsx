@@ -114,7 +114,7 @@ function LegacyKitView({ kit, picks, onPicks, what }: { kit: LegacyKit; picks: K
 
 type Species = { name: string; is2024: boolean; size: string; speed: number; darkvision: number; languages: { base: string[]; picks?: number }; skills: { base: string[] }; spells?: string[]; traits: Row[]; decisions: Decision[]; increases: Record<string, number> };
 type Background = { name: string; is2024: boolean; abilities: string[]; decisions: Decision[]; skills: { base: string[] }; tools: { base: string[] }; languages: { base: string[] }; feat: string; kits: Kit[]; gold: number; features: string[] };
-type ClassInfo = { name: string; is2024: boolean; saves: string[]; armor: string; weapons: string; tools: string; skills: { base: string[] }; features: { id: string; name: string; level: number; text: string; subclass: string }[]; decisions: Decision[]; kits: Kit[]; wealthRoll: string };
+type ClassInfo = { name: string; is2024: boolean; saves: string[]; armor: string; weapons: string; tools: string; toolsList?: { base: string[]; picks: number; options: string[] }; skills: { base: string[] }; features: { id: string; name: string; level: number; text: string; subclass: string }[]; decisions: Decision[]; kits: Kit[]; wealthRoll: string };
 
 const SHORT: Record<string, string> = { strength: "STR", dexterity: "DEX", constitution: "CON", intelligence: "INT", wisdom: "WIS", charisma: "CHA" };
 const ART_BASE = "rulesets/dnd35/wizard";
@@ -701,9 +701,9 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                   )
                 ) : null}
                 <div className="ccw-panel w5-summary-bar">
-                  {Object.keys(speciesAsi).length ? (
+                  {Object.entries(speciesAsi).some(([, n]) => n !== 0) ? (
                     <span>
-                      <b>Ability Bonuses:</b> {Object.entries(speciesAsi).map(([stat, n]) => `${SHORT[stat]} ${signed(n)}`).join(", ")}
+                      <b>Ability Bonuses:</b> {Object.entries(speciesAsi).filter(([, n]) => n !== 0).map(([stat, n]) => `${SHORT[stat]} ${signed(n)}`).join(", ")}
                     </span>
                   ) : null}
                   <span>
@@ -1459,13 +1459,13 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                 <b>Feats:</b> {[bg?.feat, ...chosen("feat")].filter(Boolean).join(", ") || "—"}
               </p>
               <p>
-                <b>Proficiencies:</b> {[klass?.armor ? `Armor: ${klass.armor}` : "", klass?.weapons ? `Weapons: ${klass.weapons}` : "", [...(bg?.tools.base ?? []), ...chosen("toolprof")].length ? `Tools: ${[...(bg?.tools.base ?? []), ...chosen("toolprof")].join(", ")}` : ""].filter(Boolean).join("; ") || "—"}
+                <b>Proficiencies:</b> {[klass?.armor ? `Armor: ${klass.armor}` : "", klass?.weapons ? `Weapons: ${klass.weapons}` : "", [...new Set([...(bg?.tools.base ?? []), ...(klass?.toolsList?.base ?? []), ...chosen("toolprof")])].length ? `Tools: ${[...new Set([...(bg?.tools.base ?? []), ...(klass?.toolsList?.base ?? []), ...chosen("toolprof")])].join(", ")}` : ""].filter(Boolean).join("; ") || "—"}
               </p>
               <p>
                 <b>Features:</b> {(klass?.features ?? []).map((feature) => feature.name).join(", ") || "—"}
               </p>
               <p>
-                <b>Equipment:</b> {inventory.map(([itemName, count]) => (count > 1 ? `${count} ${itemName}` : itemName)).join(", ") || "—"} · {coins.filter((coin) => totals[coin]).map((coin) => `${totals[coin]} ${coin}`).join(", ") || `0 ${main}`}
+                <b>Equipment:</b> {inventory.map(([itemName, count]) => (count > 1 ? `${count} ${itemName}` : itemName)).join(", ") || "—"} · {coins.filter((coin) => (gearSpent > 0 ? left[coin] : totals[coin])).map((coin) => `${gearSpent > 0 ? left[coin] : totals[coin]} ${coin}`).join(", ") || `0 ${main}`}
               </p>
             </div>
           </>
