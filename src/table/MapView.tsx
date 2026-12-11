@@ -2995,7 +2995,9 @@ function MapViewInner({
             {doorShapes(map.doors).map((door) => {
               const open = door.state === 1;
               const locked = door.state === 2;
-              const icon = Math.max(size * 0.012, 0.8 / camera.scale);
+              // Screen-consistent door/window hover glyph (~15x25px / 20x20px on screen) so large grid cells
+              // or deep zoom never supersize the icon or engulf the room in a giant hover stroke.
+              const icon = 0.85 / camera.scale;
               return (
                 <g
                   key={door.id}
@@ -3022,9 +3024,9 @@ function MapViewInner({
                 >
                   <title>{`${locked ? (gm ? `Locked ${door.kind === "window" ? "window" : "door"}. Right-click to unlock.` : `Locked ${door.kind === "window" ? "window" : "door"}`) : open ? `Open ${door.kind === "window" ? "window" : "door"}. Click to close.` : `Closed ${door.kind === "window" ? "window" : "door"}. Click to open.`}${gm && door.secret ? (door.found ? " Found: the players see it." : " Secret: the players do not see it.") : ""}${gm ? " Right-click for lock & sounds" + (door.secret ? " or to mark it found." : ".") : ""}`}</title>
                   {door.closed ? (
-                    <polygon className="door-shape" points={door.points.join(" ")} strokeWidth={open ? 0 : Math.max(size * 0.14, 6 / camera.scale)} />
+                    <polygon className="door-shape" points={door.points.join(" ")} strokeWidth={open ? 0 : 4 / camera.scale} />
                   ) : (
-                    <polyline className="door-shape line" points={door.points.join(" ")} strokeWidth={Math.max(size * 0.35, 14 / camera.scale)} />
+                    <polyline className="door-shape line" points={door.points.join(" ")} strokeWidth={14 / camera.scale} />
                   )}
                   <g className="door-icon" data-door-icon={door.kind === "window" ? "window" : "door"} transform={`translate(${door.cx} ${door.cy}) scale(${icon})`}>
                     {door.kind === "window" ? (

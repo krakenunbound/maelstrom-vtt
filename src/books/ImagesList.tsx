@@ -4,6 +4,25 @@ import type { BookInfo, Session } from "../session/useSession";
 import { imageWindow } from "../table/imageWindow";
 import { Icon } from "../ui/icons";
 
+type CampaignImageCategory = "Maps" | "Handouts" | "Images";
+type ImportKind = CampaignImageCategory | "NPC" | "Portraits" | "Tokens";
+const CAMPAIGN_CATEGORIES: CampaignImageCategory[] = ["Maps", "Handouts", "Images"];
+const IMPORT_LABELS: Record<ImportKind, string> = {
+  Maps: "Map",
+  Handouts: "Handout",
+  Images: "Image",
+  NPC: "NPC (Portrait + Token)",
+  Portraits: "Portrait",
+  Tokens: "Token",
+};
+function campaignCategoryOf(data: { book?: string; file?: string; own?: boolean; category?: string }): CampaignImageCategory {
+  if (data.category === "Maps" || data.category === "Handouts" || data.category === "Images") return data.category;
+  return !data.own && data.book ? "Maps" : "Images";
+}
+function cleanName(filename: string): string {
+  return filename.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "Untitled";
+}
+
 // FG's Images & Maps (the sidebar's Campaign > Images): every picture of
 // every active book, maps and handouts, each under its book. A click opens it
 // in the image window: the same master wherever it is opened (its walls,
@@ -12,18 +31,53 @@ export function ImagesList({ session }: { session: Session }) {
   const [books, setBooks] = useState<BookInfo[] | null>(null);
   const [search, setSearch] = useState("");
   const [mapsOnly, setMapsOnly] = useState(false);
+  const [importAs, setImportAs] = useState<ImportKind>("Maps");
   const [status, setStatus] = useState("");
   const [dropping, setDropping] = useState(false);
-  // Pictures of the GM's (handouts): kept by the campaign, listed under This campaign, ready to share.
-  const addPictures = async (files: File[]) => {
-    const pictures = files.filter((file) => /\.(png|jpe?g|webp)$/i.test(file.name));
-    if (!pictures.length) return setStatus("A PNG, JPEG or WebP picture, please.");
+  // Campaign imports: import a picture as a Map, Handout, Image, NPC (creates NPC + portrait + token),
+  // Portrait, or Token so each lands in the right category instead of dumping everything into Images.
+  const addPictures = async (files: File[], asKind: ImportKind = importAs) => {
+    const allowVideo = asKind === "Portraits" || asKind === "Tokens";
+    const matcher = allowVideo ? /\.(png|jpe?g|webp|webm)$/i : /\.(png|jpe?g|webp)$/i;
+    const pictures = files.filter((file) => matcher.test(file.name));
+    if (!pictures.length) return setStatus(allowVideo ? "A PNG, JPEG, WebP or WebM file, please." : "A PNG, JPEG or WebP picture, please.");
+    const kraken = window.kraken;
+    if (!kraken?.ownPictureAdd || !kraken.campaignAssetAdd) return setStatus("Campaign imports are available in the Maelstrom VTT desktop app.");
     try {
-      for (const file of pictures) await window.kraken?.ownPictureAdd(file.name, await file.arrayBuffer());
-      setStatus(pictures.length === 1 ? `${pictures[0].name} is kept with the campaign: share it with its button.` : `${pictures.length} pictures kept with the campaign.`);
+      for (const file of pictures) {
+        const bytes = await file.arrayBuffer();
+        if (asKind === "Maps" || asKind === "Handouts" || asKind === "Images") {
+          await kraken.ownPictureAdd(file.name, bytes, asKind);
+        } else if (asKind === "Portraits" || asKind === "Tokens") {
+          await kraken.campaignAssetAdd(asKind === "Tokens" ? "tokens" : "portraits", file.name, bytes);
+        } else if (asKind === "NPC") {
+          const portrait = await kraken.campaignAssetAdd("portraits", file.name, bytes);
+          const token = await kraken.campaignAssetAdd("tokens", file.name, bytes);
+          await session.op({
+            op: "create",
+            input: {
+              type: "npc",
+              name: cleanName(file.name),
+              visibility: "gm",
+              data: { portrait: portrait.id, token: token.id, picture: portrait.id },
+            },
+          });
+        }
+      }
+      if (asKind === "NPC") {
+        setStatus(pictures.length === 1 ? `${cleanName(pictures[0].name)} imported as an NPC (see Campaign > NPCs) with portrait and token.` : `${pictures.length} NPCs imported (see Campaign > NPCs) with portraits and tokens.`);
+      } else if (asKind === "Portraits" || asKind === "Tokens") {
+        setStatus(pictures.length === 1 ? `${pictures[0].name} saved to This campaign > ${asKind} (available in Assets and art pickers).` : `${pictures.length} files saved to This campaign > ${asKind}.`);
+      } else {
+        const label = IMPORT_LABELS[asKind].toLowerCase();
+        setStatus(pictures.length === 1 ? `${pictures[0].name} imported as a ${label} under This campaign > ${asKind}.` : `${pictures.length} files imported under This campaign > ${asKind}.`);
+      }
     } catch (caught) {
-      setStatus(caught instanceof Error ? caught.message : "That picture could not be added.");
+      setStatus(caught instanceof Error ? caught.message : "That file could not be imported.");
     }
+  };
+  const setRecordCategory = (record: { id: string; data: Record<string, unknown> }, next: CampaignImageCategory) => {
+    void session.op({ op: "update", id: record.id, patch: { data: { ...record.data, category: next } } });
   };
   const shelfKey = `${session.bookShelf.active.join("|")}@${session.contentAt}`;
   useEffect(() => {
@@ -37,24 +91,34 @@ export function ImagesList({ session }: { session: Session }) {
     for (const book of books ?? []) session.libraryAction("list", { module: book.name, kind: "image", search });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [books, search]);
-  // The campaign's images: a picture of an active book made a map (Assets' Make it a map),
-  // and the campaign's own maps (a picture of the GM's, made a map in Map Studio).
-  const campaignImages = Object.values(session.records)
-    .filter((record) => record.type === "image" && typeof (record.data as { file?: unknown })?.file === "string")
-    .map((record) => record as typeof record & { data: { book: string; file: string; own?: boolean } })
-    .filter((record) => (!search || record.name.toLowerCase().includes(search.toLowerCase())) && (record.data.own || (books ?? []).some((book) => book.id === record.data.book)))
-    .sort((a, b) => a.name.localeCompare(b.name));
   // Every picture of the active books, each with its kind (Maps, Portraits, Handouts, Illustrations, Tokens,
   // Pictures: shared/records/categorize.mjs) and its book's own category; filtered, then grouped by kind or by book.
   const [typeWanted, setTypeWanted] = useState("");
   const [bookWanted, setBookWanted] = useState("");
   const [groupBy, setGroupBy] = useState<"type" | "book">("type");
+  // The campaign's own pictures & maps (Campaign > Images), categorized as Maps, Handouts, or Images.
+  const allCampaignImages = Object.values(session.records)
+    .filter((record) => record.type === "image" && typeof (record.data as { file?: unknown })?.file === "string")
+    .map((record) => {
+      const typed = record as typeof record & { data: { book: string; file: string; own?: boolean; category?: string } };
+      return { record: typed, category: campaignCategoryOf(typed.data) };
+    })
+    .filter(({ record }) => (!search || record.name.toLowerCase().includes(search.toLowerCase())) && (record.data.own || (books ?? []).some((book) => book.id === record.data.book)))
+    .sort((a, b) => a.record.name.localeCompare(b.record.name));
+  const visibleCampaignImages = allCampaignImages.filter(({ category }) => (!mapsOnly || category === "Maps") && (!typeWanted || category === typeWanted));
+  const campaignGroups = CAMPAIGN_CATEGORIES.map((cat) => [cat, visibleCampaignImages.filter((item) => item.category === cat)] as const).filter(([, list]) => list.length > 0);
   type Item = NonNullable<(typeof session.library)[string]>[number];
   const everything = (books ?? []).flatMap((book) =>
     (session.library[`${book.name}|image`] ?? []).map((item: Item) => ({ item, book, ...categoryOf({ type: "image", name: item.name, data: { fgCategory: item.category ?? "", image: item.map ? { grid: "on" } : {} } } as never) })),
   );
   const shownItems = everything.filter((row) => (!mapsOnly || row.item.map) && (!bookWanted || row.book.id === bookWanted));
-  const typeCounts = [...shownItems.reduce((counts, row) => counts.set(row.category, (counts.get(row.category) ?? 0) + 1), new Map<string, number>())].sort((a, b) => categoryOrder(a[0], b[0]));
+  const countMap = shownItems.reduce((counts, row) => counts.set(row.category, (counts.get(row.category) ?? 0) + 1), new Map<string, number>());
+  for (const item of allCampaignImages) {
+    if (mapsOnly && item.category !== "Maps") continue;
+    if (bookWanted) continue;
+    countMap.set(item.category, (countMap.get(item.category) ?? 0) + 1);
+  }
+  const typeCounts = [...countMap].sort((a, b) => categoryOrder(a[0], b[0]));
   const picked = shownItems.filter((row) => !typeWanted || row.category === typeWanted);
   type Row = (typeof picked)[number];
   const sections: { key: string; title: string; book?: string; type?: string; groups: [string, Row[]][] }[] = [];
@@ -144,41 +208,92 @@ export function ImagesList({ session }: { session: Session }) {
             <h4>
               This campaign
               {window.kraken ? (
-                <label className="ghost icon-only images-add" title="Add a picture from this computer (a handout to share): PNG, JPEG or WebP. Or drop one here">
-                  <Icon name="import" size={15} />
-                  <input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden data-action="images-add" onChange={(event) => void addPictures([...(event.target.files ?? [])])} />
-                </label>
+                <span className="images-import-bar">
+                  <select
+                    className="images-import-as"
+                    aria-label="Import as"
+                    data-import-as
+                    value={importAs}
+                    title="Choose what dropped or imported files become (Map, Handout, Image, NPC, Portrait, or Token)"
+                    onChange={(event) => setImportAs(event.target.value as ImportKind)}
+                  >
+                    {(Object.keys(IMPORT_LABELS) as ImportKind[]).map((kind) => (
+                      <option key={kind} value={kind}>
+                        Import as: {IMPORT_LABELS[kind]}
+                      </option>
+                    ))}
+                  </select>
+                  <label className="ghost images-add-btn" title={`Import files from this computer as ${IMPORT_LABELS[importAs]} (or drop files here)`}>
+                    <Icon name="import" size={14} />
+                    <span>Import</span>
+                    <input
+                      type="file"
+                      accept={importAs === "Portraits" || importAs === "Tokens" ? "image/png,image/jpeg,image/webp,video/webm" : "image/png,image/jpeg,image/webp"}
+                      multiple
+                      hidden
+                      data-action="images-add"
+                      onChange={(event) => {
+                        const files = [...(event.target.files ?? [])];
+                        event.target.value = "";
+                        void addPictures(files);
+                      }}
+                    />
+                  </label>
+                </span>
               ) : null}
             </h4>
-            {campaignImages.length ? (
-              <div className="library-maps">
-                {campaignImages.map((record) => {
-                  const shown = record.data.own ? session.bookShelf.images.find((item) => item.book === "@own" && item.file === record.data.file) : undefined;
-                  return (
-                    <div key={record.id} className="library-map-own">
-                      <button type="button" className="library-map" data-image={record.name} data-image-record={record.id} title={`Open ${record.name}`} onClick={() => void openRecord(record)}>
-                        <img src={record.data.own ? session.ownPictureUrl(record.data.file) : session.bookUrl("picture", record.data.book, record.data.file)} alt="" loading="lazy" />
-                        <span>{record.name}</span>
-                      </button>
-                      {record.data.own ? (
-                        <button
-                          type="button"
-                          className="ghost icon-only"
-                          data-action="images-share-own"
-                          aria-pressed={Boolean(shown)}
-                          aria-label={shown ? `Stop sharing ${record.name}` : `Share ${record.name} with the players`}
-                          title={shown ? "Shared: the players have it as a tab. Click to stop sharing" : "Share with the players (a tab on their screens)"}
-                          onClick={() => (shown ? session.hideImage(shown.id) : session.showImage("@own", record.data.file, record.name))}
-                        >
-                          <Icon name={shown ? "eye-off" : "share"} size={15} />
-                        </button>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
+            {campaignGroups.length ? (
+              campaignGroups.map(([cat, list]) => (
+                <div key={cat} data-campaign-category={cat}>
+                  <h5>{cat}</h5>
+                  <div className="library-maps">
+                    {list.map(({ record, category }) => {
+                      const shown = record.data.own ? session.bookShelf.images.find((item) => item.book === "@own" && item.file === record.data.file) : undefined;
+                      return (
+                        <div key={record.id} className="library-map-own">
+                          <button type="button" className="library-map" data-image={record.name} data-image-record={record.id} title={`Open ${record.name}`} onClick={() => void openRecord(record)}>
+                            <img src={record.data.own ? session.ownPictureUrl(record.data.file) : session.bookUrl("picture", record.data.book, record.data.file)} alt="" loading="lazy" />
+                            <span>{record.name}</span>
+                          </button>
+                          {record.data.own ? (
+                            <select
+                              className="library-map-kind"
+                              aria-label={`Category for ${record.name}`}
+                              data-image-kind={record.id}
+                              value={category}
+                              title="Change category (Map, Handout, or Image)"
+                              onChange={(event) => setRecordCategory(record, event.target.value as CampaignImageCategory)}
+                            >
+                              <option value="Maps">Map</option>
+                              <option value="Handouts">Handout</option>
+                              <option value="Images">Image</option>
+                            </select>
+                          ) : null}
+                          {record.data.own ? (
+                            <button
+                              type="button"
+                              className="ghost icon-only"
+                              data-action="images-share-own"
+                              aria-pressed={Boolean(shown)}
+                              aria-label={shown ? `Stop sharing ${record.name}` : `Share ${record.name} with the players`}
+                              title={shown ? "Shared: the players have it as a tab. Click to stop sharing" : "Share with the players (a tab on their screens)"}
+                              onClick={() => (shown ? session.hideImage(shown.id) : session.showImage("@own", record.data.file, record.name))}
+                            >
+                              <Icon name={shown ? "eye-off" : "share"} size={15} />
+                            </button>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
             ) : (
-              <p className="hint">Drop a picture here to keep it with the campaign and share it as a handout.</p>
+              <p className="hint">
+                {allCampaignImages.length
+                  ? "No campaign files match the current filter."
+                  : `Drop files here or click Import to add them as ${IMPORT_LABELS[importAs]}.`}
+              </p>
             )}
           </section>
           {books && books.length === 0 ? <p className="hint empty-state"><b>No book is active</b>Make one active in Modules.</p> : null}

@@ -279,7 +279,7 @@ export function App() {
           if (!file || !book) throw new Error("Give the book and the picture's file (kraken_books contents lists a book's assets).");
           const name = command.name || file.split("/").pop()?.replace(/\.[a-z0-9]+$/i, "") || "Map";
           const known = Object.values(current.records).find((record) => record.type === "image" && (record.data as { file?: string; book?: string })?.file === file && (record.data as { book?: string })?.book === book);
-          const id = known?.id ?? (await current.op({ op: "create", input: { type: "image", name, visibility: "gm", data: { book, file } } }));
+          const id = known?.id ?? (await current.op({ op: "create", input: { type: "image", name, visibility: "gm", data: { book, file, category: "Maps" } } }));
           const opened = await live.current.openImage({ book, file, name });
           return { record: id, ...opened };
         }

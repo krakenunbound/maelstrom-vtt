@@ -3232,7 +3232,13 @@ textarea.cc-field.tall { min-height: 220px; }
 .library-map-own > .icon-only[aria-pressed="true"] { color: #d2a15a; outline: 1px solid #d2a15a; }
 .images-drop { border-radius: 8px; transition: background-color 0.15s; }
 .images-drop.on { outline: 2px dashed var(--brass); background: color-mix(in oklab, var(--brass) 12%, transparent); }
-.images-drop > h4 { display: flex; align-items: center; gap: 8px; }
+.images-drop > h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.images-import-bar { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
+.images-import-as { font-size: 0.8rem; padding: 2px 6px; border-radius: 5px; }
+.images-add-btn { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 5px; cursor: pointer; font-size: 0.8rem; border: 1px solid rgba(214, 170, 92, 0.35); color: var(--ink); }
+.images-add-btn:hover { border-color: var(--brass); color: var(--brass); }
+.library-map-kind { position: absolute; top: 8px; left: 8px; max-width: 92px; padding: 1px 4px; font-size: 0.72rem; border-radius: 5px; border: 1px solid rgba(214, 170, 92, 0.35); background: rgba(12, 16, 22, 0.85); color: #e8d9b5; }
+.library-map-kind:hover, .library-map-kind:focus { border-color: var(--brass); }
 .images-add { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; cursor: pointer; color: var(--muted); }
 .images-add:hover { color: var(--brass); }
 .library-map > span > small { font-size: 0.76rem; }

@@ -731,7 +731,7 @@ function campaignAssetList(kind) {
       result.images = table.agent.records
         .list({ type: "image" })
         .filter((record) => record.data?.own && typeof record.data?.file === "string")
-        .map((record) => ({ id: record.id, name: record.name, file: record.data.file, show: { book: "@own", file: record.data.file } }));
+        .map((record) => ({ id: record.id, name: record.name, file: record.data.file, category: record.data.category || "Images", show: { book: "@own", file: record.data.file } }));
     } else {
       const which2 = which.endsWith("s") ? which : `${which}s`;
       result[which2] = campaignAssets.list(campaignAssetsFolder(), which2).map(({ file, id, name, video }) => ({ id, name, file, video }));
@@ -754,7 +754,14 @@ async function studioPick(kind) {
 // Kraken, and its saves as it goes), so it is the same map wherever it is opened.
 // A picture of the GM's kept by the campaign: its file in the campaign's Maps folder and a record in Images (the
 // same picture keeps its file). A handout dropped on Images, or a map Map Studio opened.
-function ownPictureAdd({ name, bytes }) {
+function normalizePictureCategory(value) {
+  const s = String(value ?? "").trim().toLowerCase();
+  if (s === "map" || s === "maps") return "Maps";
+  if (s === "handout" || s === "handouts") return "Handouts";
+  if (s === "image" || s === "images" || s === "picture" || s === "pictures") return "Images";
+  return "";
+}
+function ownPictureAdd({ name, bytes, category = "" }) {
   if (!table || !hosted) throw new Error("Not hosting.");
   const folder = campaignMapsFolder();
   const base = path.basename(String(name || "Map.png")).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_");
@@ -769,14 +776,21 @@ function ownPictureAdd({ name, bytes }) {
   for (let n = 2; (fs.existsSync(path.join(folder, file)) && !fs.readFileSync(path.join(folder, file)).equals(bytes)) || taken(file); n++) file = `${stem} (${n})${ext}`;
   if (!fs.existsSync(path.join(folder, file))) fs.writeFileSync(path.join(folder, file), bytes);
   const records = table.agent.records;
+  const normCategory = normalizePictureCategory(category);
   const known = records.list({ type: "image" }).find((record) => record.data?.own && record.data?.file === file);
   const title = stem.replace(/[_-]+/g, " ").trim() || "Map";
-  const record = known ?? records.create({ type: "image", name: title, visibility: "gm", data: { own: true, file } }, table.agent.seat);
+  let record = known;
+  if (record && normCategory && record.data?.category !== normCategory) {
+    record = records.update(record.id, { data: { ...record.data, category: normCategory } }, table.agent.seat) ?? record;
+  }
+  if (!record) {
+    record = records.create({ type: "image", name: title, visibility: "gm", data: { own: true, file, ...(normCategory ? { category: normCategory } : {}) } }, table.agent.seat);
+  }
   return { file, record, sceneOf };
 }
 async function studioAdopt({ name, bytes }) {
   if (!table || !hosted) return null;
-  const { file, record, sceneOf } = ownPictureAdd({ name, bytes });
+  const { file, record, sceneOf } = ownPictureAdd({ name, bytes, category: "Maps" });
   // Map Studio works on the map's master by its scene (as the table's /table/own-map names it):
   // nothing else opens (the image window shows it when the GM opens it from Images).
   const meta = await require("sharp")(bytes, { limitInputPixels: 200_000_000 }).metadata();
@@ -1521,13 +1535,13 @@ const calls = {
     if (buffer.length > 80 * 1024 * 1024) throw new Error("Map image is too large.");
     return table.preloadImage(buffer, typeof mime === "string" ? mime : "");
   },
-  // A picture of the GM's added to Images (a handout to share): its file kept by the campaign, and its record.
-  "own-picture-add": (name, bytes) => {
+  // A picture of the GM's added to Images (map, handout, or image): its file kept by the campaign, and its record.
+  "own-picture-add": (name, bytes, category) => {
     const buffer = bytesOf(bytes);
     if (!buffer.length || buffer.length > 80 * 1024 * 1024) throw new Error("That picture is empty or too large.");
     if (!/\.(png|jpe?g|webp)$/i.test(String(name ?? ""))) throw new Error("A PNG, JPEG or WebP picture, please.");
-    const made = ownPictureAdd({ name: String(name), bytes: buffer });
-    return { file: made.file, id: made.record?.id ?? null, name: made.record?.name ?? made.file };
+    const made = ownPictureAdd({ name: String(name), bytes: buffer, category });
+    return { file: made.file, id: made.record?.id ?? null, name: made.record?.name ?? made.file, category: made.record?.data?.category ?? "Images" };
   },
   // A token or portrait of the GM's dropped on its kind in Assets > This campaign: kept by the campaign.
   "campaign-asset-add": (kind, name, bytes) => campaignAssetAdd(String(kind ?? ""), String(name ?? ""), bytesOf(bytes)),
@@ -1583,21 +1597,22 @@ const agentContext = {
   openLogs: () => ask("shell", { action: "open", path: (fs.mkdirSync(backendLog.folder, { recursive: true }), backendLog.folder) }),
   ui: (command, timeout) => ask("ui", command, timeout ?? 60000),
   // A picture of the GM's kept by the campaign (kraken_books picture-add), as one dropped on Images.
-  ownPictureAdd: (name, bytes) => {
-    const made = ownPictureAdd({ name, bytes });
-    return { file: made.file, id: made.record?.id ?? null, name: made.record?.name ?? made.file, show: { book: "@own", file: made.file } };
+  ownPictureAdd: (name, bytes, category) => {
+    const made = ownPictureAdd({ name, bytes, category });
+    return { file: made.file, id: made.record?.id ?? null, name: made.record?.name ?? made.file, category: made.record?.data?.category ?? "Images", show: { book: "@own", file: made.file } };
   },
-  // The campaign's own assets (kraken_campaign_assets): tokens and portraits as art ids, images as its own pictures.
+  // The campaign's own assets (kraken_campaign_assets): tokens and portraits as art ids, maps/handouts/images as its own pictures.
   campaignAssets: {
     list: (kind) => campaignAssetList(kind),
     add: (kind, name, bytes) => {
       const which = String(kind ?? "").toLowerCase();
-      if (which === "images" || which === "image") {
+      if (which === "images" || which === "image" || which === "maps" || which === "map" || which === "handouts" || which === "handout") {
         // As a picture dropped on Images: a PNG, JPEG or WebP, 80 MB at most.
         if (!/\.(png|jpe?g|webp)$/i.test(String(name ?? ""))) throw new Error("An image is a PNG, JPEG or WebP picture.");
         if (!bytes?.length || bytes.length > 80 * 1024 * 1024) throw new Error("That picture is empty or too large.");
-        const made = ownPictureAdd({ name, bytes });
-        return { kind: "images", file: made.file, id: made.record?.id ?? null, show: { book: "@own", file: made.file } };
+        const norm = normalizePictureCategory(which) || "Images";
+        const made = ownPictureAdd({ name, bytes, category: norm });
+        return { kind: norm.toLowerCase(), file: made.file, id: made.record?.id ?? null, category: norm, show: { book: "@own", file: made.file } };
       }
       return campaignAssetAdd(which, name, bytes);
     },
