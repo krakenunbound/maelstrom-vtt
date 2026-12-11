@@ -87,18 +87,24 @@ try {
   assert(ann2.msg.type === "ok" && ann2.msg.players.filter((seat) => seat.name === "Ann").length === 1 && !ann2.msg.players.some((seat) => seat.lost), `Ann sits again in her seat: ${JSON.stringify(ann2.msg.players)}`);
   await wait(80);
   assert(!gm.ws.inbox.some((msg) => msg.type === "chat" && msg.text === "Ann has connected."), "a silent rejoin within grace does not repeat the connect message");
+  assert(!gm.ws.inbox.some((msg) => msg.type === "chat" && msg.text === "Ann has disconnected."), "a silent rejoin within grace does not announce a disconnect");
   results.push("grace and rejoin");
 
-  // The grace runs out: gone from the table.
+  // The grace runs out: gone from the table, disconnect announced in chat.
+  drain(gm.ws);
   ann2.ws.terminate();
-  await wait(1100);
+  const annLeftLine = await nextOf(gm.ws, "chat", (msg) => msg.text === "Ann has disconnected.", 2000);
+  assert(annLeftLine.kind === "story", "dropped player disconnect announced in chat after grace");
   assert(!server.snapshot().players.some((seat) => seat.name === "Ann"), "after the grace a dropped player has left");
   results.push("grace runs out");
 
-  // Left on purpose (the page's Leave: close 4000): no seat kept.
+  // Left on purpose (the page's Leave: close 4000): no seat kept, disconnect announced immediately.
   const bob = await connect(port, { name: "Bob", password: "pw" });
+  await nextOf(gm.ws, "chat", (msg) => msg.text === "Bob has connected.");
+  drain(gm.ws);
   bob.ws.close(4000, "leave");
-  await wait(150);
+  const bobLeftLine = await nextOf(gm.ws, "chat", (msg) => msg.text === "Bob has disconnected.", 1000);
+  assert(bobLeftLine.kind === "story", "intentional leave announces disconnect in chat");
   assert(!server.snapshot().players.some((seat) => seat.name === "Bob"), "a player who leaves on purpose has no seat kept");
   results.push("leave frees the seat");
 
@@ -137,6 +143,7 @@ try {
   assert(/signed in somewhere else/.test(away.reason), `the old seat is told: ${away.reason}`);
   await wait(100);
   assert(!host.inbox.some((msg) => msg.type === "chat" && msg.text === "Dee has connected."), "a same-account seat takeover does not repeat the connect message");
+  assert(!host.inbox.some((msg) => msg.type === "chat" && msg.text === "Dee has disconnected."), "a same-account seat takeover does not announce a disconnect");
   assert(!server.snapshot().players.some((seat) => seat.lost), "a replaced seat is not kept waiting");
   results.push("account token replaces the old seat");
 

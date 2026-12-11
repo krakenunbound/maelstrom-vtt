@@ -3616,6 +3616,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const client = clients.get(ws);
     if (!client) return;
     clients.delete(ws);
+    if (client.joined && client.role === "player" && !client.leaving) {
+      addChat({ id: "table", from: "Table", text: `${client.name} has disconnected.`, at: Date.now(), kind: "story" });
+    }
     broadcast({ type: "players", players: playerList() });
     if (client.role === "player") sendRoster();
   }
@@ -3633,6 +3636,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const timer = setTimeout(() => {
       if (lingering.get(key)?.client !== client) return;
       lingering.delete(key);
+      if (client.joined && client.role === "player" && !client.leaving) {
+        addChat({ id: "table", from: "Table", text: `${client.name} has disconnected.`, at: Date.now(), kind: "story" });
+      }
       broadcast({ type: "players", players: playerList() });
       sendRoster();
     }, GRACE_MS);
