@@ -309,11 +309,11 @@ function daysPer(row) {
   return days ? Number(days[1]) : bundleOf(row);
 }
 export function foodLeft(row) {
-  if (row?.uses !== undefined) return Math.max(0, num(row.uses, 0));
+  if (row?.uses !== undefined && row?.uses !== "" && row?.uses !== null) return Math.max(0, num(row.uses, 0));
   return Math.max(0, num(row?.count, 1)) * daysPer(row);
 }
 // Water in a row: its charges (days' drink a skin holds, filled), the skin full when never drunk from.
-export const waterLeft = (decl, row) => (row?.charges !== undefined ? Math.max(0, num(row.charges, 0)) : Math.max(0, num(row?.count, 1)) * num(decl?.rations?.water?.days, 1));
+export const waterLeft = (decl, row) => (row?.charges !== undefined && row?.charges !== "" && row?.charges !== null ? Math.max(0, num(row.charges, 0)) : Math.max(0, num(row?.count, 1)) * num(decl?.rations?.water?.days, 1));
 export function supplies(decl, data) {
   const spec = decl?.rations;
   if (!spec) return null;
@@ -340,7 +340,7 @@ export function eatDay(decl, data, { food = true, water = true } = {}) {
   if (food && spec) {
     const [key, row] = stacks(data, spec.food.match, { left: foodLeft })[0] ?? [];
     if (key) {
-      if (row.uses !== undefined) list[key] = { ...row, uses: num(row.uses, 0) - 1 };
+      if (row.uses !== undefined && row.uses !== "" && row.uses !== null) list[key] = { ...row, uses: num(row.uses, 0) - 1 };
       else if (daysPer(row) > 1) list[key] = { ...row, uses: foodLeft(row) - 1 };
       else list[key] = { ...row, count: Math.max(0, num(row.count, 1) - 1) };
       ate = true;

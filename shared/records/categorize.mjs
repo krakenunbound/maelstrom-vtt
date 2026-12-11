@@ -65,7 +65,7 @@ export function categoryOf(record) {
     case "item": {
       const type = text(data.type);
       const sub = text(data.subtype);
-      const magic = /magic/i.test(sub) || Boolean(data.isMagic) || /magic|wondrous/i.test(type);
+      const magic = /magic/i.test(sub) || Boolean(data.isMagic || data.ismagic) || /magic|wondrous/i.test(type);
       // The item's own type first ("Weapon / Magic" is a weapon), then its subtype, then its name.
       const category = first(ITEM.filter(([name]) => name !== "Magic Items"), type) || first(ITEM, sub, type) || (magic ? "Magic Items" : "") || first(ITEM, record.name) || "Other Items";
       return { category, sub: magic && category !== "Magic Items" ? "Magic" : /^magic$/i.test(sub) ? "" : tidy(sub), magic };

@@ -96,10 +96,10 @@ function parse(formula) {
         if (n < 1 || n > count) throw new Error(`Could not read "${formula}".`);
         keep = { mode: part[1] === "k" ? "kh" : part[1] === "d" ? "dl" : part[1], n };
       } else if (word.startsWith("xo")) {
-        explode = { op: part[3] || ">=", n: part[4] ? Number(part[4]) : sides, once: true };
+        explode = { op: part[3] || ">=", n: part[4] ? Number(part[4]) : fate ? 1 : sides, once: true };
       } else if (word[0] === "!" || word[0] === "x") {
-        explode = { op: part[5] || ">=", n: part[6] ? Number(part[6]) : sides };
-        if (!fate && always(explode, sides)) throw new Error("Those dice would explode for ever.");
+        explode = { op: part[5] || ">=", n: part[6] ? Number(part[6]) : fate ? 1 : sides };
+        if ((!fate && always(explode, sides)) || (fate && (explode.op === ">=" ? explode.n <= -1 : explode.op === ">" ? explode.n < -1 : explode.op === "<=" ? explode.n >= 1 : explode.op === "<" ? explode.n > 1 : false))) throw new Error("Those dice would explode for ever.");
       } else if (word.startsWith("rr")) {
         const op = part[7] || "<=";
         reroll = { op, n: Number(part[8]), again: true };

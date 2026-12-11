@@ -115,17 +115,21 @@ function createCalendar({ saved, ruleset = "", onChange = () => undefined, onTim
     // Time passes (or goes back): days, hours, minutes; midnight turns the day.
     advance({ days = 0, hours = 0, minutes = 0 } = {}, seat) {
       mustGM(seat);
-      let total = state.hour * 60 + state.minute + int(hours, 0) * 60 + int(minutes, 0);
-      let byDays = int(days, 0) + Math.floor(total / 1440);
+      const clamp = (v, lim) => Math.max(-lim, Math.min(lim, int(v, 0)));
+      const dDelta = clamp(days, 3650000);
+      const hDelta = clamp(hours, 87600000);
+      const mDelta = clamp(minutes, 525600000);
+      let total = state.hour * 60 + state.minute + hDelta * 60 + mDelta;
+      const byDays = dDelta + Math.floor(total / 1440);
       total = ((total % 1440) + 1440) % 1440;
       state.hour = Math.floor(total / 60);
       state.minute = total % 60;
       const moved = addDays(calendar(), state.year, state.day, byDays);
-      state.year = moved.year;
-      state.day = moved.day;
+      state.year = yearOf(moved.year, state.year);
+      state.day = Math.max(0, Math.min(daysIn(calendar(), state.year) - 1, moved.day));
       changed();
       // Game time passed: torches burn down, spells run out (tableServer).
-      const passed = int(days, 0) * 1440 + int(hours, 0) * 60 + int(minutes, 0);
+      const passed = dDelta * 1440 + hDelta * 60 + mDelta;
       if (passed > 0) onTime(passed);
       return view(seat);
     },
@@ -154,6 +158,7 @@ function createCalendar({ saved, ruleset = "", onChange = () => undefined, onTim
       if (seat.role !== "dm" && note.by !== seat.name) throw new Error("You can only change your own notes.");
       const next = cleanNote({ ...note, ...(patch ?? {}), id: note.id, by: note.by, color: note.color });
       if (!next) throw new Error("A note needs words.");
+      if (next.day >= daysIn(calendar(), next.year)) throw new Error("That year has no such day.");
       Object.assign(note, next);
       changed();
       return note;

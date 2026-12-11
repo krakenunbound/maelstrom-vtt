@@ -152,7 +152,7 @@ function createModifiers({ saved, keysFor, kindsFor, onChange }) {
       if (item.damage) {
         if (item.damage === "crit" && /\[CRITICAL/i.test(label)) continue;
         damage = item.damage;
-        if (item.damage === "crit") next = next.replace(/(^|[+-])(\d*)d(\d+)/gi, (_all, sign, count, sides) => `${sign}${(count === "" ? 1 : Number(count)) * 2}d${sides}`);
+        if (item.damage === "crit") next = next.replace(/(^|[+-]\s*)(\d*)d(\d+)/gi, (_all, sign, count, sides) => `${sign}${(count === "" ? 1 : Number(count)) * 2}d${sides}`);
       }
       if (item.add) bonus += item.add;
       mods.push({ label: item.label, ...(item.add ? { value: item.add } : {}), key: item.id });

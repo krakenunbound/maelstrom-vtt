@@ -172,8 +172,8 @@ export const CALENDARS = [
     weekRestarts: true,
     moons: [
       { name: "Zarantyr", cycle: 28, fullMoon: [998, 0, 14] },
-      { name: "Olarune", cycle: 28, fullMoon: [998, 1, 14] },
-      { name: "Barrakas", cycle: 28, fullMoon: [998, 7, 14] },
+      { name: "Olarune", cycle: 36, fullMoon: [998, 1, 10] },
+      { name: "Barrakas", cycle: 40, fullMoon: [998, 7, 20] },
     ],
     months: ["Zarantyr", "Olarune", "Therendor", "Eyre", "Dravago", "Nymm", "Lharvion", "Barrakas", "Rhaan", "Sypheros", "Aryth", "Vult"].map((name) => month(name, 28)),
     holidays: [
@@ -292,7 +292,9 @@ export const CALENDARS = [
     era: "SR",
     year: 1418,
     week: ["Sterday", "Sunday", "Monday", "Trewsday", "Hevensday", "Mersday", "Highday"],
-    weekRestarts: true,
+    // Shire Reform: Mid-year's Day and Overlithe stand outside the week, so the remaining 364 days
+    // (52 exact 7-day weeks) run continuously without skipping weekdays and repeat every year.
+    skipWeekdays: ["Mid-year's Day", "Overlithe"],
     moons: [{ name: "Isil", cycle: 29.530589, newMoon: [1418, 0, 1] }],
     months: [
       month("2 Yule", 1, { festival: true }),
@@ -396,7 +398,7 @@ const SETTINGS = [
   ["warhammer", /warhammer|reikland|altdorf|old world/i],
   ["shire", /middle-?earth|\bshire\b|eriador|gondor/i],
   ["barovia", /ravenloft|barovia|strahd/i],
-  ["athas", /dark sun|\bathas\b|tyr\b/i],
+  ["athas", /dark sun|\bathas\b|\btyr\b/i],
 ];
 export function settingCalendar(book = {}) {
   if (CALENDARS.some((item) => item.id === book.calendar)) return book.calendar;
@@ -479,6 +481,18 @@ function daysBefore(calendar, year) {
 // The day of the week a day falls on (an index into calendar.week).
 export function weekday(calendar, year, day) {
   if (calendar.imperial) return day === 0 ? -1 : (day - 1) % 7;
+  if (calendar.skipWeekdays?.length) {
+    const months = monthsOf(calendar, year);
+    let left = day;
+    let counted = 0;
+    for (const m of months) {
+      const skipped = calendar.skipWeekdays.includes(m.name);
+      if (left < m.days) return skipped ? -1 : (counted + left) % calendar.week.length;
+      left -= m.days;
+      if (!skipped) counted += m.days;
+    }
+    return -1;
+  }
   if (calendar.weekRestarts) return (monthDay(calendar, year, day).day - 1) % calendar.week.length;
   // Days counted from year 0, so the week runs on across the years.
   const total = day + (calendar.weekOffset ?? 0) + daysBefore(calendar, year);
@@ -488,13 +502,34 @@ export function weekday(calendar, year, day) {
 
 // Moving a date on (or back) by days, keeping it a real day of a real year.
 export function addDays(calendar, year, day, by) {
-  let y = year;
-  let d = day + by;
+  const MAX_YEAR = 1000000;
+  let y = Math.max(-MAX_YEAR, Math.min(MAX_YEAR, Math.trunc(Number(year) || 0)));
+  let d = Math.trunc(Number(day) || 0) + Math.trunc(Number(by) || 0);
+  // Jump whole 400-year cycles in O(1) so huge deltas never stall the host.
+  const per400 = calendar.leap
+    ? (() => {
+        if (!daysOf400.has(calendar)) {
+          let sum = 0;
+          for (let i = 0; i < 400; i++) sum += daysIn(calendar, i);
+          daysOf400.set(calendar, sum);
+        }
+        return daysOf400.get(calendar);
+      })()
+    : daysIn(calendar, 0) * 400;
+  if (per400 > 0 && Math.abs(d) >= per400) {
+    const chunks = Math.trunc(d / per400);
+    y += chunks * 400;
+    d -= chunks * per400;
+    if (y > MAX_YEAR) return { year: MAX_YEAR, day: daysIn(calendar, MAX_YEAR) - 1 };
+    if (y < -MAX_YEAR) return { year: -MAX_YEAR, day: 0 };
+  }
   while (d < 0) {
+    if (y <= -MAX_YEAR) return { year: -MAX_YEAR, day: 0 };
     y -= 1;
     d += daysIn(calendar, y);
   }
   while (d >= daysIn(calendar, y)) {
+    if (y >= MAX_YEAR) return { year: MAX_YEAR, day: daysIn(calendar, MAX_YEAR) - 1 };
     d -= daysIn(calendar, y);
     y += 1;
   }

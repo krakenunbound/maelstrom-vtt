@@ -3056,14 +3056,16 @@ function createCombat({ saved, table, onChange = () => undefined }) {
     if (delta > 0) {
       // Healing taken back is its wounds again, not damage (no waking, no concentration save, no system shock).
       const unheal = row.taken < 0 && !fateOn() && !cairnOn() && !ironOn() ? Math.min(delta, -row.taken) : 0;
+      let unhealed = 0;
       if (unheal > 0) {
         // Its wounds stop at its hit points (it may have been hurt again since).
         const now = vitals(target);
         const back = Math.max(0, Math.min(num(now.hp, 0) > 0 ? num(now.hp, 0) : Infinity, now.wounds + unheal) - now.wounds);
+        unhealed = back;
         setVitals(target, now.wounds + back);
         table().say(`[HEAL] ${card.name} (from its card) -> ${target.name}: ${back} taken back`, "Combat", Boolean(target.hidden));
       }
-      taken = row.taken + unheal;
+      taken = row.taken + unhealed;
       if (delta > unheal) {
         const tempWas = vitals(target).temp;
         taken += await woundsLanded(target, delta - unheal, `[DAMAGE] ${card.name} (from its card)`, {});
