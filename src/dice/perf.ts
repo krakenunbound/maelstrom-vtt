@@ -19,7 +19,11 @@ const STORAGE_KEY = "kraken-dice-quality";
 const SESSION_SLOW_KEY = "kraken-dice-auto-light";
 
 const MOBILE_UA_RE = /\b(iPad|iPhone|iPod|Android|Mobile|Tablet|Silk)\b/i;
-const SLOW_GPU_RE = /\b(SwiftShader|llvmpipe|Software|Microsoft Basic|PowerVR|Mali-4\d\d|Mali-T[678]\d\d|Adreno \(TM\) [345]\d\d|Apple A(?:7|8|9|10|11|12)\b|Intel\(R\) HD Graphics [2345]\d{2}\b)\b/i;
+// Software rasterizers, mobile GPUs, and older/entry integrated laptop GPUs that stall on multi-pass
+// WebGL transmission/PMREM shaders. Newer integrated GPUs (e.g. UHD 7xx / Iris Xe) are judged objectively
+// by the live render-cost and frame-time watchdogs rather than a blanket downgrade.
+const SLOW_GPU_RE =
+  /\b(SwiftShader|llvmpipe|Software|Microsoft Basic|ANGLE \(Microsoft|PowerVR|Mali-4\d\d|Mali-T[678]\d\d|Adreno \(TM\) [345]\d\d|Apple A(?:7|8|9|10|11|12)\b|Intel\(R\) HD Graphics [23456]\d{2,3}\b|Intel\(R\) UHD Graphics 6\d{2}\b|AMD Radeon\(TM\) R[2345]\b)\b/i;
 
 export function detectLightDevice(hints?: DeviceHints): boolean {
   const nav = typeof navigator !== "undefined" ? (navigator as Navigator & { deviceMemory?: number }) : null;
@@ -40,7 +44,9 @@ export function detectLightDevice(hints?: DeviceHints): boolean {
   if (isIpadOS || MOBILE_UA_RE.test(ua)) return true;
 
   if (touchPoints > 0 && ((cores > 0 && cores <= 4) || (memory > 0 && memory <= 4))) return true;
+  // Entry-level non-touch laptops (<= 4 logical cores with <= 4 GB RAM, or <= 2 GB RAM) also drop to Light.
   if (memory > 0 && memory <= 2) return true;
+  if (cores > 0 && cores <= 4 && memory > 0 && memory <= 4) return true;
 
   return false;
 }
@@ -66,6 +72,8 @@ function readSessionSlow(): boolean {
 let currentMode: DiceQuality = readMode();
 let detectedLight: boolean = detectLightDevice();
 let runtimeSlow: boolean = readSessionSlow();
+let renderSamples = 0;
+let slowRenderStreak = 0;
 const listeners = new Set<() => void>();
 
 function notify() {
@@ -84,6 +92,8 @@ export const dicePerf = {
   setMode(next: DiceQuality) {
     if (next === currentMode) return;
     currentMode = next;
+    renderSamples = 0;
+    slowRenderStreak = 0;
     if (next === "full") {
       runtimeSlow = false;
       try {
@@ -111,6 +121,16 @@ export const dicePerf = {
     } catch {
       // Extension unavailable or blocked.
     }
+  },
+  // Live GPU render-cost watchdog: ignore the first 2 cold shader-compile thumbnails,
+  // then if 4 consecutive GPU render+readback calls take >= 180 ms in Auto mode, drop to Light.
+  reportRenderCost(ms: number) {
+    if (currentMode !== "auto" || runtimeSlow || detectedLight) return;
+    renderSamples += 1;
+    if (renderSamples <= 2) return;
+    if (ms >= 180) slowRenderStreak += 1;
+    else slowRenderStreak = 0;
+    if (slowRenderStreak >= 4) this.reportSlow();
   },
   reportSlow() {
     if (currentMode !== "auto" || runtimeSlow) return;

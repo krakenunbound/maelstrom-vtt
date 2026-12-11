@@ -4,7 +4,7 @@ import { BRAND } from "../../shared/brand.mjs";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ChatLine, DamageCard, RollResult, Session } from "../session/useSession";
 import { dicePacks } from "../dice/dicePacks";
-import { characterDice, D66_SIDES, DICE_LOOK_DRAG, diceStore, FATE_SIDES, fateFace, rolling, setThrow, tower as towerDrops, type DiceLook, altHeld } from "../dice/diceStore";
+import { characterDice, D66_SIDES, DICE_LOOK_DRAG, diceStore, FATE_SIDES, fateFace, PRESETS, rolling, setThrow, tower as towerDrops, type DiceLook, altHeld } from "../dice/diceStore";
 import { ladder } from "../../shared/fate/rules.mjs";
 import { commandsFor, getUiScale, runChat, type Command } from "./chatCommands";
 import { slotDrag } from "./QuickSlots";
@@ -109,23 +109,50 @@ const CUSTOM = [2, 3, 16, 30];
 // FG's modifier box: quick values on a right-click.
 const QUICK = [10, 5, 4, 3, 2, 1, -1, -2, -3, -4, -5, -10];
 
-// The tray's dice drawn in 3D in this seat's set (three.js loads for it).
+// The tray's dice drawn in 3D in this seat's set (three.js loads for it), plus gentle
+// idle background pre-warming of dice set thumbnails so the Dice picker opens smoothly.
 function useTrayArt(look: DiceLook) {
   const [art, setArt] = useState<Record<number, string>>({});
   const packRev = useSyncExternalStore(dicePacks.subscribe, dicePacks.version);
+  const packs = useSyncExternalStore(dicePacks.subscribe, dicePacks.list);
   const key = `${packRev}|${JSON.stringify(look)}`;
   useEffect(() => {
-    let live = true;
+    const controller = new AbortController();
     import("../dice/trayArt")
-      .then(({ renderTray }) => renderTray(look))
-      .then((pictures) => live && setArt(pictures))
-      .catch(() => live && setArt({}));
-    return () => {
-      live = false;
-    };
+      .then(({ peekTray, renderTray }) => {
+        const cached = peekTray(look);
+        if (Object.keys(cached).length > 0 && !controller.signal.aborted) setArt(cached);
+        return renderTray(look, {
+          signal: controller.signal,
+          onProgress: (partial) => !controller.signal.aborted && setArt(partial),
+        });
+      })
+      .then((pictures) => !controller.signal.aborted && setArt(pictures))
+      .catch(() => !controller.signal.aborted && setArt({}));
+    return () => controller.abort();
     // The look is compared by value.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+  // Gentle background pre-warmer: waits until the table is settled and renders 1 die per idle tick
+  // (pausing during rolls, hidden tabs, or open Dice picker) so opening Dice feels instant.
+  const warmKey = `${packRev}|${packs.map((pack) => `${pack.id}:${pack.sets.length}`).join(",")}`;
+  useEffect(() => {
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    const looks: DiceLook[] = [...PRESETS, ...packs.flatMap((pack) => pack.sets)].map(({ name: _name, family: _family, ...item }: { name?: string; family?: string } & DiceLook) => ({
+      ...item,
+      pips: Boolean(item.pips),
+    }));
+    void import("../dice/trayArt").then(({ warmDiceArt }) => {
+      if (cancelled) return;
+      stop = warmDiceArt(looks, { initialDelayMs: 4500 });
+    });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [warmKey]);
   return art;
 }
 

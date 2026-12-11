@@ -117,12 +117,31 @@ console.log(`ok ${throws} throws: every die shows the host's number (${still} se
 // Per-device Light mode: detects iPads/mobile/slow GPUs while keeping desktops on Full,
 // and simulates lighter throws that still land on the host's exact face.
 {
-  const { detectLightDevice } = await import("../src/dice/perf");
+  const { detectLightDevice, dicePerf } = await import("../src/dice/perf");
   assert(!detectLightDevice({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", maxTouchPoints: 0, hardwareConcurrency: 12, isElectron: true }), "Electron desktop stays Full");
   assert(!detectLightDevice({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 0, hardwareConcurrency: 8, isElectron: false }), "macOS desktop browser stays Full");
   assert(detectLightDevice({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 5, hardwareConcurrency: 4, isElectron: false }), "iPadOS Safari auto-selects Light");
   assert(detectLightDevice({ userAgent: "Mozilla/5.0 (iPad; CPU OS 12_5 like Mac OS X)", maxTouchPoints: 5, hardwareConcurrency: 2, isElectron: false }), "older iPad auto-selects Light");
   assert(detectLightDevice({ userAgent: "Mozilla/5.0 (Windows NT 10.0)", renderer: "Google SwiftShader", isElectron: true }), "software renderer auto-selects Light");
+  assert(detectLightDevice({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", renderer: "ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0)", isElectron: false }), "Intel UHD laptop GPU auto-selects Light");
+  assert(detectLightDevice({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", maxTouchPoints: 0, hardwareConcurrency: 4, deviceMemory: 4, isElectron: false }), "entry 4-core/4GB laptop browser auto-selects Light");
+  assert(!detectLightDevice({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", renderer: "ANGLE (NVIDIA, NVIDIA GeForce RTX 3090 Direct3D11)", hardwareConcurrency: 16, deviceMemory: 8, isElectron: false }), "discrete RTX GPU stays Full");
+  // Live render-cost watchdog: first 2 cold shader compiles are ignored; 4 consecutive >=180ms GPU renders drop Auto -> Light.
+  dicePerf.setMode("full");
+  dicePerf.setMode("auto");
+  dicePerf.reportRenderCost(280);
+  dicePerf.reportRenderCost(210);
+  assert(dicePerf.effective() === "full", "cold shader-compile warmup keeps Auto at Full");
+  dicePerf.reportRenderCost(25);
+  assert(dicePerf.effective() === "full", "fast thumbnail keeps Auto at Full");
+  dicePerf.reportRenderCost(190);
+  dicePerf.reportRenderCost(205);
+  dicePerf.reportRenderCost(210);
+  assert(dicePerf.effective() === "full", "three slow thumbnails do not trigger prematurely");
+  dicePerf.reportRenderCost(220);
+  assert(dicePerf.effective() === "light", "four consecutive >=180ms GPU renders auto-switch to Light");
+  dicePerf.setMode("full");
+  assert(dicePerf.effective() === "full", "explicit Full restores Full quality");
 
   const polyhedral = [
     { kind: "d4", label: "3" },

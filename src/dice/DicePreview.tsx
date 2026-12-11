@@ -1,17 +1,19 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { DiceLook } from "./diceStore";
 import { createEffects } from "./effects";
 import { sparkColors } from "./gilded";
+import { dicePerf } from "./perf";
 import { reducedMotion } from "../ui/accessibility";
 import { buildDie, model, pulseDice, type ShapeKind } from "./models";
 
 // The dice settings' preview: a die (a d20 unless another is picked) in the chosen look, tumbling on a small
 // loop so its effect trails behind it; now and then it lands on a 20 and
-// flares, as a natural 20 does on the table.
+// flares, as a natural 20 does on the table. Respects dicePerf so laptops/tablets stay smooth.
 export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; kind?: ShapeKind }) {
   const host = useRef<HTMLDivElement>(null);
+  const quality = useSyncExternalStore(dicePerf.subscribe, dicePerf.effective);
   const lookRef = useRef(look);
   const rebuild = useRef<() => void>(() => undefined);
   lookRef.current = look;
@@ -21,23 +23,38 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
   useEffect(() => {
     const element = host.current;
     if (!element) return;
+    const light = quality === "light";
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !light, powerPreference: light ? "default" : "high-performance" });
     } catch {
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    if (!light && dicePerf.mode() === "auto") dicePerf.inspectRenderer(renderer.getContext());
+    renderer.setPixelRatio(light ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = light ? 1.15 : 1.05;
+    if ("transmissionResolutionScale" in renderer) {
+      (renderer as THREE.WebGLRenderer & { transmissionResolutionScale: number }).transmissionResolutionScale = light ? 0.25 : 0.5;
+    }
     element.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const room = new RoomEnvironment();
-    const lighting = pmrem.fromScene(room, 0.04);
-    room.dispose();
-    scene.environment = lighting.texture;
-    scene.add(new THREE.HemisphereLight("#f7e8cf", "#20232a", 1.4));
-    const key = new THREE.DirectionalLight("#ffe6bd", 2.2);
+    let pmrem: THREE.PMREMGenerator | null = null;
+    let lighting: THREE.WebGLRenderTarget | null = null;
+    if (!light) {
+      pmrem = new THREE.PMREMGenerator(renderer);
+      const room = new RoomEnvironment();
+      lighting = pmrem.fromScene(room, 0.04);
+      room.dispose();
+      scene.environment = lighting.texture;
+      scene.add(new THREE.HemisphereLight("#f7e8cf", "#20232a", 1.4));
+    } else {
+      scene.add(new THREE.HemisphereLight("#fff3dc", "#2a2f3a", 1.8));
+      const rim = new THREE.DirectionalLight("#c9dcff", 1.0);
+      rim.position.set(-3, 2, -2);
+      scene.add(rim);
+    }
+    const key = new THREE.DirectionalLight("#ffe6bd", light ? 2.5 : 2.2);
     key.position.set(2, 5, 3);
     scene.add(key);
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
@@ -69,15 +86,30 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
     let hasLast = false;
     let frame = 0;
     let previous = performance.now();
+    let lastDraw = 0;
+    let slowFrames = 0;
     let flaredAt = 0;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       if (element.ownerDocument.hidden) {
         previous = now;
+        slowFrames = 0;
         return;
       }
-      const dt = Math.min(0.05, (now - previous) / 1000);
+      // Cap preview at ~30fps in Light mode to save laptop GPU/battery.
+      if (light && now - lastDraw < 32) return;
+      const rawMs = now - previous;
+      lastDraw = now;
+      const dt = Math.min(0.05, rawMs / 1000);
       previous = now;
+      if (!light && dicePerf.mode() === "auto") {
+        if (rawMs > 55 && rawMs < 500) slowFrames += 1;
+        else slowFrames = 0;
+        if (slowFrames >= 8) {
+          dicePerf.reportSlow();
+          return;
+        }
+      }
       const t = now / 1000;
       if (die) {
         die.position.set(Math.cos(t * 1.4) * 0.75, 0.15 + Math.abs(Math.sin(t * 2.8)) * 0.25, Math.sin(t * 1.4) * 0.45);
@@ -104,13 +136,13 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
       cancelAnimationFrame(frame);
       observer.disconnect();
       effects.dispose();
-      lighting.dispose();
+      lighting?.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
-      pmrem.dispose();
+      pmrem?.dispose();
       renderer.domElement.remove();
     };
-  }, []);
+  }, [quality]);
 
   useEffect(() => {
     rebuild.current();

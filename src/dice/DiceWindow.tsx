@@ -27,28 +27,36 @@ const lookOf = ({ name: _name, family: _family, ...look }: { name: string; famil
 type Shown = { name: string; family?: string } & DiceLook;
 const nameIn = (all: Shown[], look: DiceLook) => all.find((preset) => sameLook(look, preset))?.name ?? null;
 
-// 3D pictures of dice (the tray's renderer), drawn when the window opens.
-function usePictures<T>(load: () => Promise<T>, key: string, empty: T, delay = 0) {
+// 3D pictures of dice (the tray's renderer), streamed progressively so the Dice window opens
+// immediately and never stalls the browser main thread on laptops or large pack collections.
+function usePictures<T>(
+  load: (signal: AbortSignal, onProgress: (next: T) => void) => Promise<T>,
+  key: string,
+  empty: T,
+  delay = 0,
+) {
   const [pictures, setPictures] = useState<T>(empty);
   const loaded = useRef(false);
   useEffect(() => {
-    let live = true;
+    const controller = new AbortController();
     const run = () => {
       loaded.current = true;
-      void load()
-        .then((result) => live && setPictures(result))
+      void load(controller.signal, (partial) => {
+        if (!controller.signal.aborted) setPictures(partial);
+      })
+        .then((result) => {
+          if (!controller.signal.aborted) setPictures(result);
+        })
         .catch(() => undefined);
     };
     if (!delay || !loaded.current) {
       run();
-      return () => {
-        live = false;
-      };
+      return () => controller.abort();
     }
     const timer = window.setTimeout(run, delay);
     return () => {
-      live = false;
       window.clearTimeout(timer);
+      controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
@@ -163,8 +171,32 @@ export function DiceWindow({ session }: { session: Session }) {
     return current ? current.family || current.name : null;
   });
   const [group, setGroup] = useState(groups.find((item) => item.sets.includes(nameOf(look) ?? ""))?.name ?? "All");
-  const tray = usePictures(() => import("./trayArt").then(({ renderTray }) => renderTray(look)), `${packRev}|${JSON.stringify(look)}`, {} as Record<number, string>, 120);
-  const sets = usePictures(() => import("./trayArt").then(({ renderSets }) => renderSets(all.map(lookOf))), `sets|${packRev}|${packs.map((pack) => `${pack.id}:${pack.sets.length}`).join(",")}`, [] as string[]);
+  const allLooks = all.map(lookOf);
+  // Prioritize the currently visible group's sets first so thumbnails on screen appear immediately.
+  const priorityIndices = all
+    .map((_, index) => index)
+    .filter((index) => group === "All" || groupOf[index] === group);
+  const tray = usePictures(
+    (signal, onProgress) =>
+      import("./trayArt").then(({ peekTray, renderTray }) => {
+        const cached = peekTray(look);
+        if (Object.keys(cached).length > 0) onProgress(cached);
+        return renderTray(look, { signal, onProgress });
+      }),
+    `${packRev}|${JSON.stringify(look)}`,
+    {} as Record<number, string>,
+    120,
+  );
+  const sets = usePictures(
+    (signal, onProgress) =>
+      import("./trayArt").then(({ peekSets, renderSets }) => {
+        const cached = peekSets(allLooks);
+        if (cached.some(Boolean)) onProgress(cached);
+        return renderSets(allLooks, { signal, onProgress, priorityIndices });
+      }),
+    `sets|${packRev}|${group}|${packs.map((pack) => `${pack.id}:${pack.sets.length}`).join(",")}`,
+    [] as string[],
+  );
   const name = nameOf(look);
   const shown = all.map((preset, index) => ({ preset, picture: sets[index], index })).filter(({ index }) => group === "All" || groupOf[index] === group);
   // Sets of one family (a pack's "family": a class such as Paladin) gather under one tile; a set without one is its own.
@@ -414,10 +446,10 @@ export function DiceWindow({ session }: { session: Session }) {
             <p className="hint">
               {qualityMode === "auto"
                 ? effectiveQuality === "light"
-                  ? "This device uses Light mode automatically (no shadows, faster physics) for smoother rolls. Only affects this screen."
-                  : "Full shadows and reflections on this screen. Automatically drops to Light on slower tablets and devices."
+                  ? "This device uses Light mode automatically (no shadows, faster thumbnails & physics) for smooth performance. Only affects this screen."
+                  : "Full shadows and reflections on this screen. Automatically drops to Light on slower laptops, tablets, and devices."
                 : qualityMode === "light"
-                  ? "Light mode on this screen only: crisp 3D dice without shadows or reflections, for older tablets and phones."
+                  ? "Light mode on this screen only: crisp 3D dice without shadows or reflections, for laptops, tablets, and phones."
                   : "Full shadows, reflections, and physics on this screen."}
             </p>
           </>
