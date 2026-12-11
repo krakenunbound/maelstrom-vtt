@@ -775,6 +775,23 @@ export function useSession() {
     setBookPageStamps({});
     setBookContentsStamps({});
     setSoundscape({ ambience: [], music: null });
+    setCalendar(null);
+    setClocks({ clocks: [], score: { phase: "free", position: "risky", effect: "standard", target: "", targetTier: 0, plan: "", detail: "", engagement: null } });
+    setTheater(EMPTY_THEATER);
+    setCombatVfx([]);
+    setTorches({ items: [], paused: false, syncedAt: Date.now() });
+    setBookShelf({ active: [], shared: [], images: [] });
+    setQuickSlotsState(Array(48).fill(null));
+    setModifiers({ slots: [], keys: [], total: 0 });
+    setOptions({ towerReveal: false, decal: "kraken", wallpaper: "", gmIcon: "", soundHidden: "combat", soundRepeat: 1 });
+    setBell(null);
+    setHandRaised(null);
+    setNotice(null);
+    setMapShareName("");
+    setRuleset("");
+    assetRef.current = "";
+    originRef.current = "";
+    accountToken.current = "";
     diceStore.disconnect();
     // Left for good (or sent back to Join): the table's music, ambience and placed sounds stop, and its
     // read-aloud passages go with it (a reconnect to the same table keeps them: it never comes here).

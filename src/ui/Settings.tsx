@@ -1997,11 +1997,17 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
   // The wallpaper's position (as Windows'), set at once like the pictures.
   const [fit, setFit] = useState<WallpaperFit>(session.options.wallpaperFit ?? "tile");
   const opened = useRef({ id: current, fit: session.options.wallpaperFit ?? "tile" });
+  useEffect(() => {
+    setChosen(current);
+  }, [current]);
+  useEffect(() => {
+    setFit(session.options.wallpaperFit ?? "tile");
+  }, [session.options.wallpaperFit]);
   const choose = (id: string) => {
     setChosen(id);
     if (wallpaper && id) {
-      // Panoramic Scene wallpapers look best Fill-ing the screen; seamless Tile wallpapers repeat cleanly.
-      const nextFit: WallpaperFit = /(?:^|\/)Scene[\s_-]/i.test(id) ? "fill" : /(?:^|\/)Tile[\s_-]/i.test(id) ? "tile" : fit;
+      // Panoramic Scene wallpapers (with or without leading numbering) fill the screen; standard tiled wallpapers return to Tile.
+      const nextFit: WallpaperFit = /(?:^|\/)(?:\d+[\s_-]+)?Scene[\s_-]/i.test(id) ? "fill" : "tile";
       if (nextFit !== fit) setFit(nextFit);
       apply(id, nextFit);
     } else {
@@ -2013,12 +2019,12 @@ export function DecalPicker({ session, kind = "decal", onClose }: { session: Ses
       // Kept: the preview stays until the table's own setting has come back, so nothing flickers to the old one.
       const clear = () => {
         pickerPreview.clear(previewKey);
-        pickerPreview.clear("wallpaperFit");
+        if (wallpaper) pickerPreview.clear("wallpaperFit");
       };
       if (kept.current) window.setTimeout(clear, 1500);
       else clear();
     },
-    [previewKey],
+    [previewKey, wallpaper],
   );
   const kraken = window.kraken;
   const ruleset = useCampaignRuleset(session);

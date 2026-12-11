@@ -71,9 +71,12 @@ export function dropOnCreature(data: DataTransfer, to: DropTarget, send: Senders
     return true;
   }
   if (action) {
+    // Only fire targeted drops onto creatures currently on the Combat Tracker so dropping onto a
+    // non-CT token or party row never clears existing targets or wastes a spell slot untargeted.
+    if (!targetEntry) return false;
     // FG's drop of an action on a creature (PC sheet, Cards button, or Monster CT attack/spell):
     // that creature becomes the only target, then the action rolls automatically.
-    const source = action.entryId ?? (action.recordId ? send.entryOfRecord?.(action.recordId) : undefined);
+    const source = action.entryId || (action.recordId ? send.entryOfRecord?.(action.recordId) : undefined);
     if (source) {
       send.ct("clear-targets", { id: source });
       send.ct("target", { sourceId: source, ...target, on: true });
@@ -92,6 +95,7 @@ export function dropOnCreature(data: DataTransfer, to: DropTarget, send: Senders
       return true;
     }
     if (card.kind === "spell" && !card.spent) {
+      if (!targetEntry) return false;
       const source = card.entryId || send.entryOfRecord?.(card.recordId);
       if (source) {
         send.ct("clear-targets", { id: source });
@@ -102,6 +106,7 @@ export function dropOnCreature(data: DataTransfer, to: DropTarget, send: Senders
       return true;
     }
     if (card.kind === "weapon" && card.weapon) {
+      if (!targetEntry) return false;
       const source = card.entryId || send.entryOfRecord?.(card.recordId);
       if (source) {
         send.ct("clear-targets", { id: source });

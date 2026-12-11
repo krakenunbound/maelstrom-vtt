@@ -66,12 +66,14 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
       { id: "win-themes", label: "Themes", kind: "themes", title: "Themes" },
       { id: "win-settings", label: "Settings", kind: "settings", title: "Settings" },
       { id: "win-log", label: "Session Log", kind: "sessionlog", title: "Session Log", gmOnly: true },
+      { id: "win-stage", label: "Stage & Theater of the Mind", kind: "theater", title: "Stage & Theater of the Mind", gmOnly: true },
       { id: "win-effects", label: "Effects", kind: "effects", title: "Effects" },
       { id: "win-studio", label: "Map Studio", kind: "studio", title: "Map Studio", gmOnly: true },
       { id: "win-campaign", label: "Campaign Setup", kind: "campaign", title: "Campaign", gmOnly: true },
     ];
     for (const win of quickWindows) {
       if (win.gmOnly && !gm) continue;
+      if (win.id === "win-effects" && !gm && session.options.playerEffects === "none") continue;
       list.push({ id: win.id, label: win.label, category: "Window", open: () => windows.open(win.kind, win.title) });
     }
     const books = gm ? session.bookShelf.active : session.bookShelf.shared;
@@ -95,7 +97,7 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
       });
     }
     return list;
-  }, [session.records, session.bookShelf.active, session.bookShelf.shared, gm, windows, bookWindows]);
+  }, [session.records, session.bookShelf.active, session.bookShelf.shared, session.options.playerEffects, gm, windows, bookWindows]);
 
   const filtered = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
