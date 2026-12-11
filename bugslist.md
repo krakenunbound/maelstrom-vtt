@@ -3928,3 +3928,24 @@ All **7 newly reproduced defects (`MVT-20261210-229`–`235`)** and all **5 rech
   - `PASS relay-precompressed-js-css-sha256` (gzip, identity, and `HEAD` through 192 KB base64 chunked relay stream match `dist/assets/` byte-for-byte SHA-256 with `Content-Encoding: gzip` and `Vary: Accept-Encoding`).
   - `PASS relay-ws-join-and-hosttoken-strip` (relayed client supplying `hostToken` cannot claim DM role).
   - `PASS relay-staged-scene-image-parity` (staged scene artwork `212` behaves atomically over the relay).
+
+
+
+---
+
+## Phase 5 Live GUI Testing & Proactive LOS/Fog-of-War Fixes — December 10, 2026 (Antigravity)
+
+Live real-user tabletop testing in the visible Electron desktop app (**Descending Darkness** — *"Watchtower Live Play"* / **The Watchtower Yard**) caught and resolved three visual/spatial defects plus default window placement polish:
+
+- **Animated Map Hazards Piercing LOS Walls & Closed Doors · Fixed (`ad8bca4b`):**
+  - **Root cause:** `CombatVfxLayer.tsx` rendered persistent animated map hazards (`fire-wheel`, `flame-jet`, `steam-vent`, `brazier`, `geyser`, `saw-blade`, `spike-trap`, `portal`, `rune-circle`, `tesla-arc`) as unclipped `PlaneGeometry` quads / ribbons, causing fire spokes, flame jets, sparks, and arcs to pass straight through solid stone LOS walls and closed doors; in addition, `viewFor()` sent all `players: true` hazards regardless of player vision and `<CombatVfxLayer>` sat above `<FogOfWar>` unclipped.
+  - **Fix:**
+    - `electron/mapState.cjs`: Computes host-authoritative wall/door clip polygons (`clip`, cached in `visionCache` with `sense: "move"`, automatically invalidated on wall/door edits) for all radial/directional hazards and `arcBlocked` for wall/door-interrupted `tesla-arc` coils; filters player `vfxProps` by `vision` / `polygonsOverlap` and GM `mask` so unseen-room traps never leak to players.
+    - `src/table/combatVfxShaders.ts` & `src/table/CombatVfxLayer.tsx`: Added `uAngle` shader rotation to `FIRE_WHEEL_FRAG`, `SAW_BLADE_FRAG`, and `RUNE_TEX_FRAG` plus `[0, 1]` UV bounds discard on hazard shaders so single-draw-call triangle-fan meshes (`makeClippedMesh`) stay locked razor-sharp to walls while fire/blades/runes spin smoothly inside; added particle wall-collision pruning (`pointInPoly` + `rayClipDist`) so sparks extinguish on wall impact; clipped the player `<CombatVfxLayer>` overlay to live `vision` polygons via CSS `clipPath` (`MapView.tsx`).
+  - **Verification:** `HAZARD_LOS_CLIP_PASS` (Fire Wheel stops at stone wall, Flame Jet & Tesla Arc stop at closed door and resume immediately when door opens, player behind closed wall receives zero hidden room hazards), `npm run map`, `npm run map-play`, `npm run coverage`, `npm run dice`, and live Electron desktop screenshots confirming **Fire Wheel 1** stops razor-sharp at the Watchtower stone wall in both GM view and Play Test.
+- **Weather FX Rendering Over Unexplored Fog of War · Fixed (`9040f9d5`, proactive live-GUI catch):**
+  - **Root cause:** During **Play Test** (Player Vision) on *The Watchtower Yard*, `<Weather>` rendered on top of `<FogOfWar>` with only map-rectangle bounds, causing Rain/Snow/Lightning to render across the entire unexplored pitch-black Fog of War outside the player's room.
+  - **Fix:** Wrapped `<Weather>` layers in `src/table/MapView.tsx` inside a viewport-aligned `.weather-vision-clip` container (`zIndex: 7`) clipped to live `vision` polygons when `vision !== null` (and skipped rendering when `vision.length === 0`).
+  - **Verification:** Re-ran live **Play Test** on *The Watchtower Yard* — unexplored Fog of War is now 100% solid pitch black with Rain & Fire Wheel 1 strictly confined to the player's visible room.
+- **Default Window Layout Polish (`9a677c2c`):** Repositioned default `books` (`Modules`, widened/tallened to `620×740` at `x: 404` so first-row book covers and `Active`/`Players` checkboxes are immediately visible without clipping), `imagelist`, `calendar`, `library`, `sound`, and `settings` in `src/ui/Windows.tsx` right of Chat (`x: 404`). Verified live in Electron (`Settings` opens cleanly right of Chat).
+- **Additional Live GUI Checks Verified:** Calendar (`223` — added `"Frost Feast"` holiday on `1st Deepdark`), Weather live sliders (`Opt #9` — Rain Speed `30→60→90`, Intensity `85`, Direction `300°`), Mid-3D-Roll Leave (`170`/`229` — `/r 3d6` + immediate Leave saved `state.json` cleanly at `GEN=12`), and Quick Search (`Ctrl+K` — `"watchtower"` matched `BOOK The Empty Watchtower`).

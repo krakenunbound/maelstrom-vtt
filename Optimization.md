@@ -291,3 +291,12 @@ Completed Wave 3 optimizations (**Opt `#9`** and **Opt `#10`**) and verified Wav
 
 - **Opt `#5` Cloud Relay End-to-End Parity:** Verified `electron/relayClient.cjs` streams precompressed `.gz` JS/CSS chunks (`192 KB` base64 framing) with `Content-Encoding: gzip`, `Vary: Accept-Encoding`, exact `Content-Length`, identity fallback, and `HEAD` support, matching `dist/assets/` byte-for-byte SHA-256 (`STAGE4C_RELAY_VERIFIED_OK`).
 - **Session Lifecycle Hardening (`170`):** `rolling.reset()` now clears pending queues and cancels 12-second fallback timers cleanly on `disconnect()` / campaign switch (`dbc04527`), preventing timer and callback retention across sessions.
+
+
+
+---
+
+## Phase 5 Wall-Clipped Hazards & Fog-of-War Rendering Notes — December 10, 2026 (Antigravity)
+
+- **Zero-Extra-Draw-Call Wall Clipping (`ad8bca4b`):** Host-side hazard clip polygons in `electron/mapState.cjs` reuse `visionCache` (O(1) cache hits across token moves, invalidated only on wall/door/grid edits), and client-side `makeClippedMesh()` in `src/table/CombatVfxLayer.tsx` renders each clipped hazard as a single indexed triangle-fan draw call (same draw call count as an unclipped quad) with in-shader `uAngle` rotation so spinning hazards never rebuild geometry per frame.
+- **Fog-of-War Weather & VFX Culling (`ad8bca4b`, `9040f9d5`):** When player `vision` is active, `<CombatVfxLayer>` and `<Weather>` clip directly to live `vision` polygons (skipping `<Weather>` mounts completely when `vision.length === 0`), and host `viewFor()` omits out-of-sight hazards from player payloads altogether.
