@@ -637,14 +637,108 @@ nav.sidebar.sidebar-state-1 { width: 58px; }
 .window-body .party-sheet { padding: 12px 14px; }
 .window-body .dock-characters { padding: 12px; }
 
-.window-resize {
+html.window-dragging, html.window-dragging * { user-select: none !important; -webkit-user-select: none !important; }
+
+/* Generous, easy-to-grab corner and edge resize handles sitting cleanly above inner scrollbars. */
+.window-resize,
+.window-resize-se {
   position: absolute;
   right: 0;
   bottom: 0;
-  width: 16px;
-  height: 16px;
+  width: 28px;
+  height: 28px;
+  z-index: 12;
   cursor: nwse-resize;
-  background: linear-gradient(135deg, transparent 55%, var(--panel-edge) 55%, var(--panel-edge) 65%, transparent 65%, transparent 75%, var(--panel-edge) 75%, var(--panel-edge) 85%, transparent 85%);
+  touch-action: none;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  border-bottom-right-radius: 10px;
+  background: linear-gradient(
+    135deg,
+    transparent 50%,
+    color-mix(in srgb, var(--brass, var(--panel-edge)) 72%, transparent) 50%,
+    color-mix(in srgb, var(--brass, var(--panel-edge)) 72%, transparent) 58%,
+    transparent 58%,
+    transparent 67%,
+    color-mix(in srgb, var(--brass, var(--panel-edge)) 92%, transparent) 67%,
+    color-mix(in srgb, var(--brass, var(--panel-edge)) 92%, transparent) 75%,
+    transparent 75%
+  );
+  transition: background-color 0.12s ease, opacity 0.12s ease;
+}
+:root[data-theme="parchment"] .window-resize,
+:root[data-theme="parchment"] .window-resize-se {
+  background: linear-gradient(
+    135deg,
+    transparent 50%,
+    rgba(246, 236, 212, 0.82) 50%,
+    rgba(246, 236, 212, 0.82) 58%,
+    transparent 58%,
+    transparent 67%,
+    rgba(246, 236, 212, 0.94) 67%,
+    rgba(246, 236, 212, 0.94) 75%,
+    transparent 75%
+  );
+}
+.window-resize:hover,
+.window-resize-se:hover {
+  background-color: color-mix(in srgb, var(--brass, #d6aa5c) 22%, transparent);
+}
+:root[data-theme="parchment"] .window-resize:hover,
+:root[data-theme="parchment"] .window-resize-se:hover {
+  background-color: rgba(246, 236, 212, 0.28);
+}
+.window-resize-corner {
+  position: absolute;
+  z-index: 12;
+  touch-action: none;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  transition: background-color 0.12s ease;
+}
+.window-resize-sw {
+  left: 0;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  cursor: nesw-resize;
+  border-bottom-left-radius: 10px;
+}
+.window-resize-ne {
+  right: 0;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
+  border-top-right-radius: 10px;
+}
+.window-resize-nw {
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+  border-top-left-radius: 10px;
+}
+.window-resize-corner:hover {
+  background-color: color-mix(in srgb, var(--brass, #d6aa5c) 22%, transparent);
+}
+.window-resize-edge {
+  position: absolute;
+  z-index: 11;
+  touch-action: none;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.window-resize-e { top: 14px; bottom: 28px; right: 0; width: 8px; cursor: ew-resize; }
+.window-resize-w { top: 14px; bottom: 26px; left: 0; width: 8px; cursor: ew-resize; }
+.window-resize-s { left: 26px; right: 28px; bottom: 0; height: 8px; cursor: ns-resize; }
+.window.popped > .window-resize-se,
+.chat-dock.popped > .window-resize-se { border-bottom-right-radius: 0; }
+.window.popped > .window-resize-sw,
+.chat-dock.popped > .window-resize-sw { border-bottom-left-radius: 0; }
+@media (pointer: coarse) {
+  .window-resize, .window-resize-se, .window-resize-sw { width: 36px; height: 36px; }
 }
 
 .players-window { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -890,7 +984,7 @@ span.ct-init { display: inline-block; }
 .session-log-lines li.roll span { color: var(--brass); }
 .session-log-lines li.story span { font-style: italic; }
 .chat-popout:hover { color: var(--text); border-color: var(--brass-dim); background: var(--btn-bg); }
-.chat-dock.popped { position: static; width: auto; height: 100%; resize: none; border: 0; border-radius: 0; box-shadow: none; }
+.chat-dock.popped { position: relative; width: auto; height: 100%; resize: none; border: 0; border-radius: 0; box-shadow: none; }
 
 /* --- 3D dice ---------------------------------------------------------------- */
 .dice-layer { position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; }

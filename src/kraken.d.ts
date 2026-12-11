@@ -178,6 +178,18 @@ export type KrakenApi = {
   popOutMaximize?: (name: string) => Promise<boolean>;
   popOutClose?: (name: string) => Promise<boolean>;
   popOutBounds?: (name: string) => Promise<{ sx: number; sy: number; w: number; h: number } | null>;
+  popOutResizeStart?: (name: string) => Promise<{
+    bounds: { x: number; y: number; width: number; height: number };
+    cursor: { x: number; y: number };
+    workArea: { x: number; y: number; width: number; height: number };
+  } | null>;
+  popOutResizeStep?: (payload: {
+    name: string;
+    dir: "se" | "sw" | "ne" | "nw" | "e" | "s" | "w";
+    startBounds: { x: number; y: number; width: number; height: number };
+    startCursor: { x: number; y: number };
+    workArea: { x: number; y: number; width: number; height: number };
+  }) => void;
   fullScreen?: () => Promise<boolean>;
   saveView: (id: string, view: KrakenView | null) => Promise<void>;
   pickDecal: (kind?: "decal" | "wallpaper" | "gmicon" | "tile" | "tower") => Promise<KrakenDecal | null>;

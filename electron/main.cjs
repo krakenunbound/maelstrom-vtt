@@ -215,6 +215,58 @@ ipcMain.handle("popout-bounds", (_event, name) => {
   const [w, h] = child.getContentSize();
   return { sx, sy, w, h };
 });
+// Smooth, zoom/DPI-immune corner & edge resizing for frameless pop-out windows.
+ipcMain.handle("popout-resize-start", (_event, name) => {
+  const child = popOutWindows.get(String(name ?? ""));
+  if (!child || child.isDestroyed() || child.isMinimized() || child.isMaximized() || !child.isResizable()) return null;
+  const { screen } = require("electron");
+  const bounds = child.getBounds();
+  const cursor = screen.getCursorScreenPoint();
+  const workArea = screen.getDisplayMatching(bounds).workArea;
+  return { bounds, cursor, workArea };
+});
+ipcMain.on("popout-resize-step", (_event, payload) => {
+  if (!payload || typeof payload !== "object") return;
+  const child = popOutWindows.get(String(payload.name ?? ""));
+  if (!child || child.isDestroyed() || child.isMinimized() || child.isMaximized() || !child.isResizable()) return;
+  const { dir, startBounds, startCursor, workArea } = payload;
+  if (!startBounds || !startCursor || !workArea) return;
+  const { screen } = require("electron");
+  const cur = screen.getCursorScreenPoint();
+  const dx = cur.x - startCursor.x;
+  const dy = cur.y - startCursor.y;
+  const MIN_W = 320;
+  const MIN_H = 220;
+  let x = startBounds.x;
+  let y = startBounds.y;
+  let width = startBounds.width;
+  let height = startBounds.height;
+
+  if (dir === "se" || dir === "ne" || dir === "e") {
+    const maxW = Math.max(MIN_W, workArea.x + workArea.width - x);
+    width = Math.round(Math.min(maxW, Math.max(MIN_W, startBounds.width + dx)));
+  } else if (dir === "sw" || dir === "nw" || dir === "w") {
+    const right = startBounds.x + startBounds.width;
+    const nextX = Math.round(Math.min(right - MIN_W, Math.max(workArea.x, startBounds.x + dx)));
+    x = nextX;
+    width = Math.round(right - nextX);
+  }
+
+  if (dir === "se" || dir === "sw" || dir === "s") {
+    const maxH = Math.max(MIN_H, workArea.y + workArea.height - y);
+    height = Math.round(Math.min(maxH, Math.max(MIN_H, startBounds.height + dy)));
+  } else if (dir === "ne" || dir === "nw") {
+    const bottom = startBounds.y + startBounds.height;
+    const nextY = Math.round(Math.min(bottom - MIN_H, Math.max(workArea.y, startBounds.y + dy)));
+    y = nextY;
+    height = Math.round(bottom - nextY);
+  }
+
+  const prev = child.getBounds();
+  if (x !== prev.x || y !== prev.y || width !== prev.width || height !== prev.height) {
+    child.setBounds({ x, y, width, height }, false);
+  }
+});
 
 // A file picked in the app's own dialog, for the backend (Map Studio's Open, starting in
 // the campaign's maps folder): its path, or null when the GM cancels.

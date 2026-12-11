@@ -36,7 +36,7 @@ import "@fontsource/noto-sans-gothic/gothic-400.css";
 import "@fontsource/noto-sans-coptic/coptic-400.css";
 import "@fontsource/noto-sans-old-italic/old-italic-400.css";
 import "@fontsource/noto-sans-old-turkic/old-turkic-400.css";
-import { markDocking, openPopOut, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";
+import { markDocking, openPopOut, PopOutResizeHandles, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";
 import "../effects/effects.css";
 import { cssRect, cssX, cssY, pageZoom } from "./pageZoom";
 import { GM } from "./gmTitle";
@@ -1353,19 +1353,62 @@ export function ChatDock({ session }: { session: Session }) {
   const stretch = (event: React.PointerEvent) => {
     if (event.button !== 0 || !dock.current || chatOpts.pinned) return;
     event.preventDefault();
+    event.stopPropagation();
     stretchCleanup.current?.();
+    const captureEl = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    const pointerId = event.pointerId;
+    try {
+      captureEl?.setPointerCapture?.(pointerId);
+    } catch {
+      // Synthetic pointer events may not support capture.
+    }
+    document.documentElement.classList.add("window-dragging");
     // In CSS pixels (a player's UI scale zooms the page).
     const start = { x: cssX(event.clientX), y: cssY(event.clientY), w: dock.current.offsetWidth, h: dock.current.offsetHeight };
     const room = cssRect(dock.current.parentElement);
+    let rafId = 0;
+    let pending: { w: number; h: number } | null = null;
+    const flush = () => {
+      rafId = 0;
+      if (!pending) return;
+      const next = pending;
+      pending = null;
+      setSize(next);
+    };
     const move = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== pointerId) return;
+      if (moveEvent.pointerType === "mouse" && (moveEvent.buttons & 1) === 0) {
+        up();
+        return;
+      }
       const w = Math.round(Math.min((room?.width ?? window.innerWidth / pageZoom()) - 24, Math.max(280, start.w + cssX(moveEvent.clientX) - start.x)));
       const h = Math.round(Math.min((room?.height ?? window.innerHeight / pageZoom()) - 24, Math.max(220, start.h - (cssY(moveEvent.clientY) - start.y))));
-      setSize({ w, h });
+      pending = { w, h };
+      if (!rafId) rafId = window.requestAnimationFrame(flush);
+    };
+    const onPointerEnd = (endEvent: PointerEvent) => {
+      if (endEvent.pointerId !== pointerId) return;
+      up();
     };
     const cleanup = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (pending) {
+        setSize(pending);
+        pending = null;
+      }
+      try {
+        if (captureEl?.hasPointerCapture?.(pointerId)) captureEl.releasePointerCapture(pointerId);
+      } catch {
+        // Already released.
+      }
+      document.documentElement.classList.remove("window-dragging");
       window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointerup", onPointerEnd);
+      window.removeEventListener("pointercancel", onPointerEnd);
+      window.removeEventListener("blur", up);
       if (stretchCleanup.current === cleanup) stretchCleanup.current = null;
     };
     const up = () => {
@@ -1381,8 +1424,9 @@ export function ChatDock({ session }: { session: Session }) {
     };
     stretchCleanup.current = cleanup;
     window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
+    window.addEventListener("pointerup", onPointerEnd);
+    window.addEventListener("pointercancel", onPointerEnd);
+    window.addEventListener("blur", up);
   };
   const resetSize = () => {
     if (chatOpts.pinned) return;
@@ -1856,6 +1900,7 @@ export function ChatDock({ session }: { session: Session }) {
           </button>
         </div>
       ) : null}
+      {out && window.kraken ? <PopOutResizeHandles child={out} disabled={Boolean(chatOpts.pinned)} /> : null}
     </section>
   );
 

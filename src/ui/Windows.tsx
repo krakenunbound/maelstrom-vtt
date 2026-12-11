@@ -4,7 +4,7 @@ import type { QuickSlot } from "../session/useSession";
 import { slotDrag } from "./QuickSlots";
 import { BRAND } from "../../shared/brand.mjs";
 import { Icon } from "./icons";
-import { markDocking, openPopOut, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";
+import { markDocking, openPopOut, PopOutResizeHandles, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";
 import { cssRect, cssX, cssY, pageZoom } from "./pageZoom";
 import { getUiScale } from "./chatCommands";
 
@@ -453,9 +453,66 @@ function fitToScreen(place: Placement): Placement {
 // corner. Dragged past the edge of the main window it pops out, and keeps
 // following the pointer until it is let go.
 // The anchor a record's window carries (FG's link icon): dragged anywhere that takes a link.
+type ResizeDir = "se" | "sw" | "ne" | "nw" | "e" | "s" | "w";
+
+function resizeBounds() {
+  const zoom = typeof window === "undefined" ? 1 : pageZoom();
+  const winW = typeof window === "undefined" ? 1400 : window.innerWidth / zoom;
+  const winH = typeof window === "undefined" ? 900 : window.innerHeight / zoom;
+  const surface = typeof document !== "undefined" ? cssRect(document.querySelector(".desktop-surface")) : null;
+  const minX = surface && surface.width > 200 ? Math.max(4, Math.round(surface.left + 4)) : 4;
+  const maxRight = surface && surface.width > 200 ? Math.round(surface.right - 4) : Math.round(winW - 6);
+  const minY = surface && surface.height > 200 ? Math.max(44, Math.round(surface.top + 4)) : 44;
+  const maxBottom = Math.max(minY + 240, Math.round(winH - 12));
+  return { minX, maxRight, minY, maxBottom, maxW: Math.max(320, maxRight - minX), maxH: Math.max(220, maxBottom - minY) };
+}
+
+function clampResize(place: Placement, dir: ResizeDir, dx: number, dy: number): Partial<Placement> {
+  const MIN_W = 320;
+  const MIN_H = 220;
+  const bounds = resizeBounds();
+  let x = place.x;
+  let y = place.y;
+  let w = place.w;
+  let h = place.h;
+
+  if (dir === "se" || dir === "ne" || dir === "e") {
+    const maxWFromX = Math.max(MIN_W, Math.min(bounds.maxW, bounds.maxRight - x));
+    w = Math.round(Math.min(maxWFromX, Math.max(MIN_W, place.w + dx)));
+  } else if (dir === "sw" || dir === "nw" || dir === "w") {
+    const right = place.x + place.w;
+    const minLeft = Math.max(bounds.minX, right - bounds.maxW);
+    const nextX = Math.round(Math.min(right - MIN_W, Math.max(minLeft, place.x + dx)));
+    x = nextX;
+    w = Math.round(right - nextX);
+  }
+
+  if (dir === "se" || dir === "sw" || dir === "s") {
+    const maxHFromY = Math.max(MIN_H, Math.min(bounds.maxH, bounds.maxBottom - y));
+    h = Math.round(Math.min(maxHFromY, Math.max(MIN_H, place.h + dy)));
+  } else if (dir === "ne" || dir === "nw") {
+    const bottom = place.y + place.h;
+    const minTop = Math.max(bounds.minY, bottom - bounds.maxH);
+    const nextY = Math.round(Math.min(bottom - MIN_H, Math.max(minTop, place.y + dy)));
+    y = nextY;
+    h = Math.round(bottom - nextY);
+  }
+
+  return { x, y, w, h };
+}
+
 export function FloatingWindow({ item, children, link }: { item: OpenWindow; children: ReactNode; link?: QuickSlot | null }) {
   const { focus, move, close, popOut, dockBack, popup, minimize, togglePin, toggleOnTop } = useWindows();
-  const drag = useRef<{ mode: "move" | "size"; startX: number; startY: number; grabX: number; grabY: number; place: Placement } | null>(null);
+  const drag = useRef<{
+    mode: "move" | "size";
+    dir?: ResizeDir;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    grabX: number;
+    grabY: number;
+    place: Placement;
+  } | null>(null);
   const dragCleanup = useRef<(() => void) | null>(null);
   useEffect(() => () => dragCleanup.current?.(), []);
   const live = useRef({ item, move, popOut, popup });
@@ -478,6 +535,8 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
     // The main window resized: the window fitted from where it was put (kept), not from where a smaller screen
     // squeezed it, and that squeeze is not kept (a window opened before the app is maximized comes back to its place).
     const onResize = () => {
+      // Never fight an active user move/resize drag (prevents snap-back strobing loops).
+      if (drag.current) return;
       const now = live.current.item;
       // Multi-instance windows (notes, records, sheets) share one remembered(kind) slot, so keep each window's live position on resize.
       const base = now.key !== now.kind && now.payload !== "activation" ? now : remembered(now.kind, now.payload);
@@ -502,7 +561,7 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
     slot.addEventListener("pointerdown", press);
     return () => slot.removeEventListener("pointerdown", press);
   }, [slot, item.popped]);
-  const begin = (mode: "move" | "size") => (event: React.PointerEvent | PointerEvent) => {
+  const begin = (mode: "move" | "size", dir: ResizeDir = "se") => (event: React.PointerEvent | PointerEvent) => {
     if (event.button !== 0) return;
     if (mode === "move" && (event.target as HTMLElement).closest("button")) return;
     if (live.current.item.pinned) {
@@ -510,15 +569,55 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       return;
     }
     event.preventDefault();
+    if (mode === "size") event.stopPropagation();
     focus(item.key);
     dragCleanup.current?.();
-    drag.current = { mode, startX: event.clientX, startY: event.clientY, grabX: event.clientX - item.x, grabY: event.clientY - item.y, place: { x: item.x, y: item.y, w: item.w, h: item.h } };
+    const captureEl = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    const pointerId = event.pointerId;
+    try {
+      captureEl?.setPointerCapture?.(pointerId);
+    } catch {
+      // Synthetic or cross-origin pointer events may not support capture.
+    }
+    const nowItem = live.current.item;
+    drag.current = {
+      mode,
+      dir,
+      pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      grabX: event.clientX - nowItem.x,
+      grabY: event.clientY - nowItem.y,
+      place: { x: nowItem.x, y: nowItem.y, w: nowItem.w, h: nowItem.h },
+    };
+    document.documentElement.classList.add("window-dragging");
+    let rafId = 0;
+    let pendingPatch: Partial<Placement> | null = null;
+    const flushPatch = () => {
+      rafId = 0;
+      const patch = pendingPatch;
+      pendingPatch = null;
+      if (!patch || !drag.current) return;
+      live.current.move(live.current.item.key, patch, false);
+    };
+    const schedulePatch = (patch: Partial<Placement>) => {
+      pendingPatch = patch;
+      if (!rafId) rafId = window.requestAnimationFrame(flushPatch);
+    };
     const during = (moveEvent: PointerEvent) => {
       const current = drag.current;
-      if (!current) return;
-      const { item: now, move: moveTo, popOut: out, popup: child } = live.current;
+      if (!current || moveEvent.pointerId !== current.pointerId) return;
+      // Guard against dropped pointerup (cursor left viewport, hit taskbar, or trackpad lift):
+      // if the primary mouse button is no longer pressed, end the drag immediately so it can never run away.
+      if (moveEvent.pointerType === "mouse" && (moveEvent.buttons & 1) === 0) {
+        finish();
+        return;
+      }
+      const { item: now, popOut: out, popup: child } = live.current;
       if (current.mode === "size") {
-        moveTo(now.key, { w: Math.max(320, current.place.w + cssX(moveEvent.clientX - current.startX)), h: Math.max(220, current.place.h + cssY(moveEvent.clientY - current.startY)) }, false);
+        const dx = cssX(moveEvent.clientX - current.startX);
+        const dy = cssY(moveEvent.clientY - current.startY);
+        schedulePatch(clampResize(current.place, current.dir ?? "se", dx, dy));
         return;
       }
       if (now.popped) {
@@ -529,17 +628,40 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       const scale = window.kraken ? getUiScale() : 1;
       if (outside && out(now.key, { sx: moveEvent.screenX - current.grabX, sy: moveEvent.screenY - current.grabY, w: Math.round(now.w * scale), h: Math.max(200, Math.round((now.h - TITLE) * scale)) })) return;
       // Not held inside the main window: only the title bar has to stay in reach.
-      moveTo(now.key, {
+      schedulePatch({
         // The pointer's travel and the screen in CSS pixels (a player's UI scale zooms the page).
-        x: Math.min(Math.max(80 - now.w, current.place.x + cssX(moveEvent.clientX - current.startX)), window.innerWidth / pageZoom() - 80),
-        y: Math.min(Math.max(0, current.place.y + cssY(moveEvent.clientY - current.startY)), window.innerHeight / pageZoom() - 40),
-      }, false);
+        x: Math.round(Math.min(Math.max(80 - now.w, current.place.x + cssX(moveEvent.clientX - current.startX)), window.innerWidth / pageZoom() - 80)),
+        y: Math.round(Math.min(Math.max(0, current.place.y + cssY(moveEvent.clientY - current.startY)), window.innerHeight / pageZoom() - 40)),
+      });
+    };
+    const onPointerEnd = (endEvent: PointerEvent) => {
+      if (drag.current && endEvent.pointerId !== drag.current.pointerId) return;
+      finish();
+    };
+    const onVisibility = () => {
+      if (document.hidden) finish();
     };
     const cleanup = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (pendingPatch && drag.current) {
+        live.current.move(live.current.item.key, pendingPatch, false);
+        pendingPatch = null;
+      }
+      try {
+        if (captureEl?.hasPointerCapture?.(pointerId)) captureEl.releasePointerCapture(pointerId);
+      } catch {
+        // Already released or unmounted.
+      }
+      document.documentElement.classList.remove("window-dragging");
       drag.current = null;
       window.removeEventListener("pointermove", during);
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", finish);
+      window.removeEventListener("pointerup", onPointerEnd);
+      window.removeEventListener("pointercancel", onPointerEnd);
+      window.removeEventListener("blur", finish);
+      document.removeEventListener("visibilitychange", onVisibility);
       if (dragCleanup.current === cleanup) dragCleanup.current = null;
     };
     const finish = () => {
@@ -552,8 +674,10 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
     };
     dragCleanup.current = cleanup;
     window.addEventListener("pointermove", during);
-    window.addEventListener("pointerup", finish);
-    window.addEventListener("pointercancel", finish);
+    window.addEventListener("pointerup", onPointerEnd);
+    window.addEventListener("pointercancel", onPointerEnd);
+    window.addEventListener("blur", finish);
+    document.addEventListener("visibilitychange", onVisibility);
   };
   beginRef.current = begin("move");
 
@@ -684,6 +808,7 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
           <div className="window-body">
             <WindowSlot.Provider value={slot}>{children}</WindowSlot.Provider>
           </div>
+          {frameless ? <PopOutResizeHandles child={child} disabled={Boolean(item.pinned)} /> : null}
         </section>
       </PopOutWindow>
     );
@@ -774,7 +899,17 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       <div className="window-body" ref={body}>
         <WindowSlot.Provider value={slot}>{children}</WindowSlot.Provider>
       </div>
-      {item.pinned ? null : <div className="window-resize" onPointerDown={begin("size")} aria-hidden="true" />}
+      {item.pinned ? null : (
+        <>
+          <div className="window-resize-edge window-resize-e" onPointerDown={begin("size", "e")} aria-hidden="true" />
+          <div className="window-resize-edge window-resize-s" onPointerDown={begin("size", "s")} aria-hidden="true" />
+          <div className="window-resize-edge window-resize-w" onPointerDown={begin("size", "w")} aria-hidden="true" />
+          <div className="window-resize window-resize-se" onPointerDown={begin("size", "se")} aria-hidden="true" />
+          <div className="window-resize-corner window-resize-sw" onPointerDown={begin("size", "sw")} aria-hidden="true" />
+          <div className="window-resize-corner window-resize-ne" onPointerDown={begin("size", "ne")} aria-hidden="true" />
+          <div className="window-resize-corner window-resize-nw" onPointerDown={begin("size", "nw")} aria-hidden="true" />
+        </>
+      )}
     </section>
   );
 }

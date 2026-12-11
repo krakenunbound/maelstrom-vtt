@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 // A real window of the operating system, outside the main one, so a panel can
@@ -208,4 +208,136 @@ export function PopOutWindow({
 // in the page into a place on the screen (accounting for UI scale / Electron zoomFactor).
 export function screenOffset(zoom = 1) {
   return clientOrigin(window, zoom);
+}
+
+type PopOutResizeDir = "se" | "sw" | "e" | "s" | "w";
+
+/**
+ * Generous, easy-to-grab corner and edge resize handles for frameless Electron pop-out windows.
+ * Resizes in OS DIP space via main-process `screen.getCursorScreenPoint()` so UI scale, DPI,
+ * and window-origin shifts can never cause strobing or runaway fullscreen loops.
+ */
+export function PopOutResizeHandles({ child, disabled }: { child: Window; disabled?: boolean }) {
+  const cleanupRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => cleanupRef.current?.(), []);
+
+  if (disabled || !window.kraken?.popOutResizeStart || !window.kraken?.popOutResizeStep) return null;
+
+  const begin = (dir: PopOutResizeDir) => (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || child.closed) return;
+    const startApi = window.kraken?.popOutResizeStart;
+    const stepApi = window.kraken?.popOutResizeStep;
+    if (!startApi || !stepApi) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    cleanupRef.current?.();
+
+    const captureEl = event.currentTarget;
+    const pointerId = event.pointerId;
+    try {
+      captureEl.setPointerCapture(pointerId);
+    } catch {
+      /* synthetic or cross-window pointer events may not support capture */
+    }
+
+    let active = true;
+    let rafId = 0;
+    let session: {
+      bounds: { x: number; y: number; width: number; height: number };
+      cursor: { x: number; y: number };
+      workArea: { x: number; y: number; width: number; height: number };
+    } | null = null;
+
+    child.document.documentElement.classList.add("window-dragging");
+
+    const flush = () => {
+      rafId = 0;
+      if (!active || !session || child.closed) return;
+      stepApi({
+        name: child.name,
+        dir,
+        startBounds: session.bounds,
+        startCursor: session.cursor,
+        workArea: session.workArea,
+      });
+    };
+
+    const schedule = () => {
+      if (!active || !session || rafId) return;
+      rafId = child.requestAnimationFrame(flush);
+    };
+
+    const onMove = (moveEvent: PointerEvent) => {
+      if (!active || moveEvent.pointerId !== pointerId) return;
+      if (moveEvent.pointerType === "mouse" && (moveEvent.buttons & 1) === 0) {
+        finish();
+        return;
+      }
+      schedule();
+    };
+
+    const onEnd = (endEvent: PointerEvent) => {
+      if (endEvent.pointerId !== pointerId) return;
+      finish();
+    };
+
+    const onVisibility = () => {
+      if (child.document.hidden) finish();
+    };
+
+    const finish = () => {
+      if (!active) return;
+      active = false;
+      if (rafId) {
+        child.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      try {
+        if (captureEl.hasPointerCapture(pointerId)) captureEl.releasePointerCapture(pointerId);
+      } catch {
+        /* already released */
+      }
+      try {
+        child.document.documentElement.classList.remove("window-dragging");
+      } catch {
+        /* child already closed */
+      }
+      child.removeEventListener("pointermove", onMove);
+      child.removeEventListener("pointerup", onEnd);
+      child.removeEventListener("pointercancel", onEnd);
+      child.removeEventListener("blur", finish);
+      child.document.removeEventListener("visibilitychange", onVisibility);
+      if (cleanupRef.current === finish) cleanupRef.current = null;
+    };
+
+    cleanupRef.current = finish;
+    child.addEventListener("pointermove", onMove);
+    child.addEventListener("pointerup", onEnd);
+    child.addEventListener("pointercancel", onEnd);
+    child.addEventListener("blur", finish);
+    child.document.addEventListener("visibilitychange", onVisibility);
+
+    void startApi(child.name)
+      .then((info) => {
+        if (!active) return;
+        if (!info) {
+          finish();
+          return;
+        }
+        session = info;
+        schedule();
+      })
+      .catch(() => finish());
+  };
+
+  return (
+    <>
+      <div className="window-resize-edge window-resize-e" onPointerDown={begin("e")} aria-hidden="true" />
+      <div className="window-resize-edge window-resize-s" onPointerDown={begin("s")} aria-hidden="true" />
+      <div className="window-resize-edge window-resize-w" onPointerDown={begin("w")} aria-hidden="true" />
+      <div className="window-resize window-resize-se" onPointerDown={begin("se")} aria-hidden="true" />
+      <div className="window-resize-corner window-resize-sw" onPointerDown={begin("sw")} aria-hidden="true" />
+    </>
+  );
 }
