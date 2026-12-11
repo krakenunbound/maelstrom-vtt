@@ -537,9 +537,16 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       return 0;
     }
   };
-  const gameFolders = (dir) => {
+  const gameFolders = (dir, depth = 1) => {
     try {
-      return fs.readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => timeOf(path.join(dir, entry.name)));
+      const out = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name === "Wizards") continue;
+        const sub = path.join(dir, entry.name);
+        out.push(timeOf(sub));
+        if (depth < 2) out.push(...gameFolders(sub, depth + 1));
+      }
+      return out;
     } catch {
       return [];
     }
@@ -587,7 +594,11 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
         for (const entry of found) {
           if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name === "Wizards") continue;
           const sub = path.join(dir, entry.name);
-          for (const inner of fs.readdirSync(sub, { withFileTypes: true })) if (inner.isFile() && /\.kpack$/i.test(inner.name)) entries.push({ entry: inner, dir: sub });
+          try {
+            for (const inner of fs.readdirSync(sub, { withFileTypes: true })) if (inner.isFile() && /\.kpack$/i.test(inner.name)) entries.push({ entry: inner, dir: sub });
+          } catch {
+            /* an unreadable subfolder is left out */
+          }
           if (depth < 2) walk(sub, depth + 1);
         }
       };
@@ -640,7 +651,18 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
         if (pack.pack && !module.pack) books.set(info.name, packs.preferPack(pack.file, module.file) === pack.file ? pack : module);
       }
     }
-    known = new Map([...books.values()].map((info) => [info.id, info]));
+    known = new Map();
+    for (const info of books.values()) {
+      let id = info.id;
+      if (known.has(id)) {
+        const folderTag = path.basename(path.dirname(info.file));
+        let candidate = `${folderTag}/${id}`;
+        let suffix = 2;
+        while (known.has(candidate)) candidate = `${folderTag}/${id}#${suffix++}`;
+        id = candidate;
+      }
+      known.set(id, id === info.id ? info : { ...info, id });
+    }
     return known;
   }
 

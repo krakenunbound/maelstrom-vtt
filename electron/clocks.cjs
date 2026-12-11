@@ -104,10 +104,10 @@ function createClocks({ saved, onChange = () => undefined, say = () => undefined
     if (full) {
       events.push({ full: clock.id });
       const rival = clock.rival ? state.clocks.find((item) => item.id === clock.rival) : null;
-      if (rival && rival.filled < rival.segments) say(`[CLOCK] ${clock.name} finished before ${rival.name}.`, by || "Clocks", !clock.shown);
+      if (rival && rival.filled < rival.segments) say(`[CLOCK] ${clock.name} finished before ${rival.name}.`, by || "Clocks", !(clock.shown && rival.shown));
       for (const next of state.clocks.filter((item) => item.after === clock.id)) {
         events.push({ unlocked: next.id });
-        say(`[CLOCK] ${next.name} is open now (${next.segments} segments).`, by || "Clocks", !next.shown);
+        say(`[CLOCK] ${next.name} is open now (${next.segments} segments).`, by || "Clocks", !(clock.shown && next.shown));
       }
     }
     changed();

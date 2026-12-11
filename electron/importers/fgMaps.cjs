@@ -105,7 +105,7 @@ function foundryImageScene(record, moduleName, sceneId, label, sceneOf = () => n
     const found = modulePicture(src, moduleName);
     if (found) extraFiles[src] = found.bytes;
   }
-  const grid = Number(given.grid?.size) || 100;
+  const grid = Number(typeof given.grid === "number" ? given.grid : given.grid?.size) || 100;
   const pins = (given.notes ?? [])
     .filter((note) => note.krakenLink)
     .map((note) => ({

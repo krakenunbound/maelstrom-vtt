@@ -224,7 +224,10 @@ async function editForged(table, record, changes, seat) {
     else if (NUMBERS.some((pattern) => pattern.test(key))) {
       const n = Math.round(Number(value));
       if (!Number.isFinite(n) || Math.abs(n) > 1e6) throw new Error(`${key} needs a number.`);
-      if (/^actions\./.test(key) && (n < 0 || n > rules.actionCap(Boolean(data.crewBonus?.mastery)))) throw new Error(`An action rating is 0 to ${rules.actionCap(Boolean(data.crewBonus?.mastery))}.`);
+      if (/^actions\./.test(key)) {
+        if (seat.role !== "dm") throw new Error("Only the GM can edit action ratings directly; use Advance.");
+        if (n < 0 || n > rules.actionCap(Boolean(data.crewBonus?.mastery))) throw new Error(`An action rating is 0 to ${rules.actionCap(Boolean(data.crewBonus?.mastery))}.`);
+      }
       setPath(data, key, n);
     } else if (EDIT_PATHS.remove.some((pattern) => pattern.test(key)) && value === null) delete data[key.split(".")[0]]?.[key.split(".")[1]];
     else if (key === "fatal" && !value) delete data.fatal;

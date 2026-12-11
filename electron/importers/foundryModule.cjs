@@ -120,7 +120,7 @@ const ABILITY = { str: "strength", dex: "dexterity", con: "constitution", int: "
 const SIZE = { tiny: "Tiny", sm: "Small", med: "Medium", lg: "Large", huge: "Huge", grg: "Gargantuan" };
 const SKILL = { acr: "Acrobatics", ani: "Animal Handling", arc: "Arcana", ath: "Athletics", dec: "Deception", his: "History", ins: "Insight", itm: "Intimidation", inv: "Investigation", med: "Medicine", nat: "Nature", prc: "Perception", prf: "Performance", per: "Persuasion", rel: "Religion", slt: "Sleight of Hand", ste: "Stealth", sur: "Survival" };
 const crText = (cr) => (cr === 0.125 ? "1/8" : cr === 0.25 ? "1/4" : cr === 0.5 ? "1/2" : cr == null ? "" : String(cr));
-const CR_XP = { 0: 10, 0.125: 25, 0.25: 50, 0.5: 100, 1: 200, 2: 450, 3: 700, 4: 1100, 5: 1800, 6: 2300, 7: 2900, 8: 3900, 9: 5000, 10: 5900, 11: 7200, 12: 8400, 13: 10000, 14: 11500, 15: 13000, 16: 15000, 17: 18000, 18: 20000, 19: 22000, 20: 25000 };
+const CR_XP = { 0: 10, 0.125: 25, 0.25: 50, 0.5: 100, 1: 200, 2: 450, 3: 700, 4: 1100, 5: 1800, 6: 2300, 7: 2900, 8: 3900, 9: 5000, 10: 5900, 11: 7200, 12: 8400, 13: 10000, 14: 11500, 15: 13000, 16: 15000, 17: 18000, 18: 20000, 19: 22000, 20: 25000, 21: 33000, 22: 41000, 23: 50000, 24: 62000, 25: 75000, 26: 90000, 27: 105000, 28: 120000, 29: 135000, 30: 155000 };
 const mod = (score) => Math.floor((Number(score) - 10) / 2);
 const signed = (n) => (n >= 0 ? `+${n}` : String(n));
 const list = (v) => (Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : v == null ? [] : [v]);
@@ -742,11 +742,12 @@ function readFoundryModule(source) {
           drawings: (s.drawings ?? []).filter(onFloor),
           tokens: (s.tokens ?? []).filter(onFloor).map((token) => ({ ...token, texture: { ...(token.texture ?? {}), src: media(token.texture?.src) }, krakenRecord: token.actorId && pathOf.get(`Actor.${token.actorId}`)?.startsWith("npc.") ? `${pathOf.get(`Actor.${token.actorId}`)}@${label}` : null })),
         };
-        const gridSize = Number(s.grid?.size) || 100;
+        const gridSize = Number(typeof s.grid === "number" ? s.grid : s.grid?.size) || 100;
+        const gridType = Number(typeof s.grid === "number" ? (s.gridType ?? 1) : (s.grid?.type ?? s.gridType ?? 1));
         add("image", `image.${foundryScene._id}`, foundryScene.name, {
           name: foundryScene.name,
           fgCategory: "Maps",
-          image: { grid: Number(s.grid?.type ?? 1) ? "on" : "off", gridsize: `${gridSize},${gridSize}`, layers: { layer: [{ name: foundryScene.name, id: "0", parentid: "-1", type: "image", bitmap: src }] } },
+          image: { grid: gridType ? "on" : "off", gridsize: `${gridSize},${gridSize}`, layers: { layer: [{ name: foundryScene.name, id: "0", parentid: "-1", type: "image", bitmap: src }] } },
           foundryScene,
         });
       });

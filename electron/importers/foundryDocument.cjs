@@ -246,7 +246,14 @@ function characterSpec(doc) {
     coins,
     spells: actor.items.filter((item) => item.type === "spell").map((item) => clip(item.name)),
     // Foundry's skills (1 proficient, 2 expertise, 0.5 half) and hit points, laid on the built sheet.
-    skillProfs: Object.fromEntries(Object.entries(s.skills ?? {}).filter(([key]) => SKILL[key]).map(([key, row]) => [SKILL[key], Math.round(num(row?.value, 0))])),
+    skillProfs: Object.fromEntries(
+      Object.entries(s.skills ?? {})
+        .filter(([key]) => SKILL[key])
+        .map(([key, row]) => {
+          const val = num(row?.value, 0);
+          return [SKILL[key], val === 0.5 ? 0.5 : Math.round(val)];
+        }),
+    ),
     hpMax: Math.round(num(s.attributes?.hp?.max, 0)),
     alignment: clip(s.details?.alignment ?? "", 40),
     notes: plainOf(formatted(s.details?.biography?.value ?? "")).slice(0, 8000),
