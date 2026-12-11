@@ -171,11 +171,12 @@ export function DiceWindow({ session }: { session: Session }) {
     return current ? current.family || current.name : null;
   });
   const [group, setGroup] = useState(groups.find((item) => item.sets.includes(nameOf(look) ?? ""))?.name ?? "All");
-  const allLooks = all.map(lookOf);
-  // Prioritize the currently visible group's sets first so thumbnails on screen appear immediately.
-  const priorityIndices = all
+  const visibleIndices = all
     .map((_, index) => index)
     .filter((index) => group === "All" || groupOf[index] === group);
+  const visibleLooks = visibleIndices.map((index) => lookOf(all[index]));
+  // Give the spinning 3D DicePreview a clean head start on mount so it compiles and hits smooth
+  // framerate first before tray/set thumbnail slices begin streaming in.
   const tray = usePictures(
     (signal, onProgress) =>
       import("./trayArt").then(({ peekTray, renderTray }) => {
@@ -185,20 +186,32 @@ export function DiceWindow({ session }: { session: Session }) {
       }),
     `${packRev}|${JSON.stringify(look)}`,
     {} as Record<number, string>,
-    120,
+    140,
   );
-  const sets = usePictures(
+  // Render ONLY the currently visible group's sets (e.g., 5 sets on Relics instead of all 93)
+  // so off-screen tabs never steal GPU time from the active 3D preview. Cached hits paint on frame 0;
+  // uncached renders wait 220 ms so DicePreview compiles and locks onto smooth framerate first.
+  const visibleSets = usePictures(
     (signal, onProgress) =>
-      import("./trayArt").then(({ peekSets, renderSets }) => {
-        const cached = peekSets(allLooks);
+      import("./trayArt").then(async ({ peekSets, renderSets }) => {
+        const cached = peekSets(visibleLooks);
         if (cached.some(Boolean)) onProgress(cached);
-        return renderSets(allLooks, { signal, onProgress, priorityIndices });
+        if (cached.every(Boolean)) return cached;
+        await new Promise<void>((resolve) => {
+          const id = window.setTimeout(resolve, 220);
+          signal.addEventListener("abort", () => {
+            window.clearTimeout(id);
+            resolve();
+          }, { once: true });
+        });
+        if (signal.aborted) return cached;
+        return renderSets(visibleLooks, { signal, onProgress });
       }),
     `sets|${packRev}|${group}|${packs.map((pack) => `${pack.id}:${pack.sets.length}`).join(",")}`,
     [] as string[],
   );
   const name = nameOf(look);
-  const shown = all.map((preset, index) => ({ preset, picture: sets[index], index })).filter(({ index }) => group === "All" || groupOf[index] === group);
+  const shown = visibleIndices.map((index, pos) => ({ preset: all[index], picture: visibleSets[pos], index }));
   // Sets of one family (a pack's "family": a class such as Paladin) gather under one tile; a set without one is its own.
   type Item = (typeof shown)[number];
   const families: { name: string; items: Item[] }[] = [];

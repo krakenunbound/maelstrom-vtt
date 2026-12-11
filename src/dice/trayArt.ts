@@ -13,11 +13,10 @@ import { dicePerf } from "./perf";
 const SIZE_FULL = 128;
 const SIZE_LIGHT = 96;
 const STUDIO_IDLE_MS = 5000;
-const FRAME_BUDGET_FULL_MS = 10;
-const FRAME_BUDGET_LIGHT_MS = 6;
-const PRELOAD_CHUNK = 6;
-const PROGRESS_EVERY = 4;
-const PROGRESS_INTERVAL_MS = 65;
+// Render strictly one thumbnail at a time with a breather between dice (like old-school
+// progressive image loading) so the live 3D DicePreview and browser UI stay silky smooth.
+const SLICE_GAP_FULL_MS = 45;
+const SLICE_GAP_LIGHT_MS = 85;
 
 const KINDS: Record<number, { kind: ShapeKind; face: string }> = {
   3: { kind: "d6", face: "3" },
@@ -247,14 +246,45 @@ function renderOne(studio: Studio, look: DiceLook, sides: number, key: string): 
   return dataUrl;
 }
 
-function nextFrame(): Promise<void> {
+function nextSlice(gapMs: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
+    if (signal?.aborted) return resolve();
+    let timer: number | null = null;
+    let raf: number | null = null;
+    const done = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+      if (raf !== null && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(raf);
+        raf = null;
+      }
+      signal?.removeEventListener("abort", done);
+      resolve();
+    };
+    signal?.addEventListener("abort", done, { once: true });
     if (typeof document !== "undefined" && document.hidden) {
-      window.setTimeout(resolve, 48);
+      timer = window.setTimeout(done, Math.max(64, gapMs));
+    } else if (gapMs > 0) {
+      timer = window.setTimeout(() => {
+        timer = null;
+        if (typeof requestAnimationFrame === "function") {
+          raf = requestAnimationFrame(() => {
+            raf = null;
+            done();
+          });
+        } else {
+          done();
+        }
+      }, gapMs);
     } else if (typeof requestAnimationFrame === "function") {
-      requestAnimationFrame(() => resolve());
+      raf = requestAnimationFrame(() => {
+        raf = null;
+        done();
+      });
     } else {
-      setTimeout(resolve, 16);
+      timer = window.setTimeout(done, 16);
     }
   });
 }
@@ -336,29 +366,14 @@ export async function renderTray(look: DiceLook, opts?: RenderTrayOptions): Prom
     await dicePacks.preload([look]);
     if (signal?.aborted) return out;
     await runSerialized(async () => {
-      let lastEmit = performance.now();
-      let renderedSinceEmit = 0;
-      let i = 0;
-      while (i < missing.length && !signal?.aborted) {
+      for (let i = 0; i < missing.length && !signal?.aborted; i++) {
         const studio = ensureStudio();
-        const budget = studio.light ? FRAME_BUDGET_LIGHT_MS : FRAME_BUDGET_FULL_MS;
-        const sliceStart = performance.now();
-        while (i < missing.length && !signal?.aborted) {
-          const sides = missing[i++];
-          const key = keyOf(look, sides);
-          const hit = getCache(key);
-          out[sides] = hit ?? renderOne(studio, look, sides, key);
-          renderedSinceEmit += 1;
-          if (performance.now() - sliceStart >= budget) break;
-          // If quality auto-downgraded mid-slice, break so next slice switches to the light studio.
-          if ((dicePerf.effective() === "light") !== studio.light) break;
-        }
-        if (opts?.onProgress && (renderedSinceEmit >= 3 || performance.now() - lastEmit >= PROGRESS_INTERVAL_MS || i >= missing.length)) {
-          renderedSinceEmit = 0;
-          lastEmit = performance.now();
-          opts.onProgress({ ...out });
-        }
-        if (i < missing.length && !signal?.aborted) await nextFrame();
+        const sides = missing[i];
+        const key = keyOf(look, sides);
+        const hit = getCache(key);
+        out[sides] = hit ?? renderOne(studio, look, sides, key);
+        opts?.onProgress?.({ ...out });
+        if (i + 1 < missing.length && !signal?.aborted) await nextSlice(studio.light ? 36 : 20, signal);
       }
     });
   } finally {
@@ -399,38 +414,23 @@ export async function renderSets(looks: DiceLook[], opts?: RenderSetsOptions): P
 
   foregroundActive += 1;
   try {
-    let cursor = 0;
-    let lastEmit = performance.now();
-    let renderedSinceEmit = 0;
-    while (cursor < queue.length && !signal?.aborted) {
-      // Preload textures only for the next small chunk so visible sets start drawing right away.
-      const chunkEnd = Math.min(queue.length, cursor + PRELOAD_CHUNK);
-      const chunkLooks = queue.slice(cursor, chunkEnd).map((item) => item.look);
-      await dicePacks.preload(chunkLooks);
+    for (let cursor = 0; cursor < queue.length && !signal?.aborted; cursor++) {
+      const job = queue[cursor];
+      // Preload textures for just this one die before drawing it.
+      await dicePacks.preload([job.look]);
       if (signal?.aborted) break;
 
+      let gapMs = SLICE_GAP_FULL_MS;
       await runSerialized(async () => {
-        while (cursor < chunkEnd && !signal?.aborted) {
-          const studio = ensureStudio();
-          const budget = studio.light ? FRAME_BUDGET_LIGHT_MS : FRAME_BUDGET_FULL_MS;
-          const sliceStart = performance.now();
-          while (cursor < chunkEnd && !signal?.aborted) {
-            const job = queue[cursor++];
-            const hit = getCache(job.key);
-            const url = hit ?? renderOne(studio, job.look, 20, job.key);
-            for (const idx of job.indices) out[idx] = url;
-            renderedSinceEmit += 1;
-            if (performance.now() - sliceStart >= budget) break;
-            if ((dicePerf.effective() === "light") !== studio.light) break;
-          }
-          if (opts?.onProgress && (renderedSinceEmit >= PROGRESS_EVERY || performance.now() - lastEmit >= PROGRESS_INTERVAL_MS || cursor >= queue.length)) {
-            renderedSinceEmit = 0;
-            lastEmit = performance.now();
-            opts.onProgress([...out]);
-          }
-          if (cursor < queue.length && !signal?.aborted) await nextFrame();
-        }
+        if (signal?.aborted) return;
+        const studio = ensureStudio();
+        gapMs = studio.light ? SLICE_GAP_LIGHT_MS : SLICE_GAP_FULL_MS;
+        const hit = getCache(job.key);
+        const url = hit ?? renderOne(studio, job.look, 20, job.key);
+        for (const idx of job.indices) out[idx] = url;
+        opts?.onProgress?.([...out]);
       });
+      if (cursor + 1 < queue.length && !signal?.aborted) await nextSlice(gapMs, signal);
     }
   } finally {
     foregroundActive = Math.max(0, foregroundActive - 1);
