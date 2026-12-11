@@ -511,6 +511,11 @@ function savedOptions(value) {
     // The GM's theme for the whole table (Settings > Themes): "" (Maelstrom) or one of THEMES.
     // Explicitly preserve "" so choosing Maelstrom sticks across restarts instead of re-applying a ruleset default.
     ...(options.theme === "" || THEMES.includes(options.theme) ? { theme: options.theme } : {}),
+    // Optional GM window border/corner ornament style ("" = theme default).
+    ...(typeof options.frameStyle === "string" &&
+    ["", "flourish", "celtic", "gothic", "scrollwork", "woodcut", "clasp", "rivets", "runic", "nautical", "artdeco", "hud", "clean"].includes(options.frameStyle)
+      ? { frameStyle: options.frameStyle }
+      : {}),
     // Optional GM custom palette overrides (Accent, Window Panel, Border, Text, Muted Text) & saved custom theme id.
     ...(options.themeColors && typeof options.themeColors === "object" && !Array.isArray(options.themeColors)
       ? (() => {

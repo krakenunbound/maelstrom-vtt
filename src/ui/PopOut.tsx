@@ -94,6 +94,7 @@ export function openPopOut(title: string, place: ScreenPlace): Window | null {
   if (icon) doc.head.appendChild(doc.importNode(icon, true));
   doc.documentElement.style.colorScheme = document.documentElement.style.colorScheme || "dark";
   if (document.documentElement.dataset.theme) doc.documentElement.dataset.theme = document.documentElement.dataset.theme;
+  if (document.documentElement.dataset.frame) doc.documentElement.dataset.frame = document.documentElement.dataset.frame;
   if (document.documentElement.style.zoom) doc.documentElement.style.zoom = document.documentElement.style.zoom;
   if (document.documentElement.style.fontSize) doc.documentElement.style.fontSize = document.documentElement.style.fontSize;
   if (document.documentElement.dataset.reduceMotion) doc.documentElement.dataset.reduceMotion = document.documentElement.dataset.reduceMotion;
@@ -124,7 +125,7 @@ export function PopOutWindow({
     const observer = copyStyles(document, doc);
     // Keep theme, color-scheme, UI scale, and accessibility attributes synced live to popped-out windows.
     const syncRoot = () => {
-      for (const attr of ["theme", "reduceMotion", "colorSafe"] as const) {
+      for (const attr of ["theme", "frame", "reduceMotion", "colorSafe"] as const) {
         const val = document.documentElement.dataset[attr];
         if (val) doc.documentElement.dataset[attr] = val;
         else delete doc.documentElement.dataset[attr];
@@ -140,7 +141,7 @@ export function PopOutWindow({
     };
     syncRoot();
     const rootObs = new MutationObserver(syncRoot);
-    rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-reduce-motion", "data-color-safe", "style"] });
+    rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-frame", "data-reduce-motion", "data-color-safe", "style"] });
     activePopOuts.add(child);
     const container = doc.createElement("div");
     container.className = "popout-root";

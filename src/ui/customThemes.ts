@@ -14,6 +14,7 @@ export type CustomTheme = {
   name: string;
   blurb?: string;
   baseTheme: string;
+  frameStyle?: string;
   themeColors?: ThemeColors | null;
   wallpaper: string;
   wallpaperFit?: WallpaperFit;

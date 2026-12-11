@@ -25,6 +25,7 @@ import { GM } from "./gmTitle";
 import { agentCommands } from "./agentCommands";
 import { TABLE_THEMES, resolveThemeDice, rulesetThemeFor, themeInfoOf } from "./themes";
 import { loadCustomThemes, persistCustomThemes, type CustomTheme, type ThemeColors } from "./customThemes";
+import { FRAME_STYLES, frameStyleInfoOf } from "./frameStyles";
 import { LicensesSection } from "./Licenses";
 import {
   COMBAT_VFX_CATEGORIES,
@@ -1210,6 +1211,7 @@ export function ThemesWindow({ session }: { session: Session }) {
   const [saveNote, setSaveNote] = useState("");
   const [confirmMatch, setConfirmMatch] = useState(false);
   const tableTheme = session.options.theme ?? "";
+  const tableFrame = session.options.frameStyle ?? "";
   const tableColors: ThemeColors = session.options.themeColors ?? {};
   const activeCustomId = session.options.customThemeId ?? "";
   const override = settings.themeOverride ?? "";
@@ -1262,7 +1264,7 @@ export function ThemesWindow({ session }: { session: Session }) {
     if (gm) {
       // A full tabletop theme switches the chrome, wallpaper, matching decal, matching painted dice tower, GM icon, and (when enabled) matching dice.
       // Any of those can still be customized individually afterwards in their own tabs.
-      session.setTableOptions({ theme: id, themeColors: null, customThemeId: "", wallpaper: "", decal: info.decal, towerStyle: info.towerStyle, gmIcon: info.gmIcon });
+      session.setTableOptions({ theme: id, frameStyle: "", themeColors: null, customThemeId: "", wallpaper: "", decal: info.decal, towerStyle: info.towerStyle, gmIcon: info.gmIcon });
       // Clearing a stale local override makes the GM immediately see the table theme they just picked.
       if (override) diceStore.update({ themeOverride: "" });
     } else {
@@ -1275,6 +1277,7 @@ export function ThemesWindow({ session }: { session: Session }) {
     if (gm) {
       session.setTableOptions({
         theme: rulesetTheme.theme,
+        frameStyle: "",
         themeColors: null,
         customThemeId: "",
         wallpaper: "",
@@ -1294,6 +1297,7 @@ export function ThemesWindow({ session }: { session: Session }) {
     name: name.trim(),
     ...(blurb.trim() ? { blurb: blurb.trim() } : {}),
     baseTheme: tableTheme,
+    ...(tableFrame ? { frameStyle: tableFrame } : {}),
     themeColors: tableColors.accent || tableColors.panel || tableColors.edge || tableColors.text || tableColors.muted ? { ...tableColors } : null,
     wallpaper: session.options.wallpaper ?? "",
     wallpaperFit: session.options.wallpaperFit ?? "tile",
@@ -1327,6 +1331,7 @@ export function ThemesWindow({ session }: { session: Session }) {
     if (gm) {
       session.setTableOptions({
         theme: ct.baseTheme ?? "",
+        frameStyle: ct.frameStyle ?? "",
         themeColors: ct.themeColors ?? null,
         customThemeId: ct.id,
         wallpaper: ct.wallpaper ?? "",
@@ -1374,7 +1379,7 @@ export function ThemesWindow({ session }: { session: Session }) {
 
   const matchedDice = resolveThemeDice(rulesetTheme.diceSet, rulesetTheme.diceFallback, packSets);
   const hasCustomColors = Boolean(tableColors.accent || tableColors.panel || tableColors.edge || tableColors.text || tableColors.muted);
-  const hasCustomSetup = hasCustomColors || Boolean(session.options.wallpaper);
+  const hasCustomSetup = hasCustomColors || Boolean(tableFrame) || Boolean(session.options.wallpaper);
   const niceLeaf = (p?: string) => (p ? p.split("/").pop()?.replace(/\.[^.]+$/, "") ?? p : "");
 
   const requestRulesetMatch = () => {
@@ -1452,6 +1457,43 @@ export function ThemesWindow({ session }: { session: Session }) {
         ) : null}
 
         {gm ? (
+          <div className="theme-frame-section" data-theme-frames>
+            <div className="theme-frame-head">
+              <span className="theme-colors-title">Window border style</span>
+              <small className="hint" style={{ margin: 0 }}>
+                {tableFrame ? frameStyleInfoOf(tableFrame).blurb : `Using ${tableInfo.label}'s default frame`}
+              </small>
+            </div>
+            <div className="theme-frame-grid" role="radiogroup" aria-label="Window border style">
+              {FRAME_STYLES.map((frame) => {
+                const picked = tableFrame === frame.id;
+                return (
+                  <button
+                    key={frame.id || "default"}
+                    type="button"
+                    role="radio"
+                    aria-checked={picked}
+                    className={`theme-frame-card${picked ? " is-active" : ""}`}
+                    data-frame-pick={frame.id || "default"}
+                    title={frame.blurb}
+                    onClick={() => session.setTableOptions({ frameStyle: frame.id })}
+                  >
+                    <span className="theme-frame-swatch" aria-hidden="true">
+                      {frame.cornerSvg ? (
+                        <span className="theme-frame-svg" dangerouslySetInnerHTML={{ __html: frame.cornerSvg }} />
+                      ) : (
+                        <span className="theme-frame-auto">Auto</span>
+                      )}
+                    </span>
+                    <span className="theme-frame-label">{frame.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {gm ? (
           <div className="theme-save-bar">
             <button
               type="button"
@@ -1502,7 +1544,7 @@ export function ThemesWindow({ session }: { session: Session }) {
               </label>
             </div>
             <p className="hint" style={{ margin: 0 }}>
-              Captures your active base theme, custom colors (including font colors), desktop wallpaper &amp; fit, background decal, GM icon, dice tower, 3D dice look, seat color, and character sheet style — available in every campaign.
+              Captures your active base theme, window border style, custom colors (including font colors), desktop wallpaper &amp; fit, background decal, GM icon, dice tower, 3D dice look, seat color, and character sheet style — available in every campaign.
             </p>
             <div className="theme-save-buttons">
               <button type="submit" className="primary" data-action="theme-save-confirm" disabled={!saveName.trim()}>
@@ -1526,6 +1568,7 @@ export function ThemesWindow({ session }: { session: Session }) {
                 const swatchPanel = ct.themeColors?.panel || base.panel;
                 const swatchEdge = ct.themeColors?.edge || base.edge;
                 const summary = [
+                  ct.frameStyle ? `Frame: ${frameStyleInfoOf(ct.frameStyle).label}` : "",
                   ct.wallpaper ? `Wall: ${niceLeaf(ct.wallpaper)}` : "",
                   ct.decal ? `Decal: ${niceLeaf(ct.decal)}` : "",
                   ct.gmIcon ? `Icon: ${niceLeaf(ct.gmIcon)}` : "",
