@@ -1362,14 +1362,15 @@ function inclusionMeshes(kind: ShapeKind, inclusion: DiceInclusion, body: string
   let found = inclusionCache.get(key);
   if (!found) {
     const r = innerRadius(kind);
-    const rand = incRng(kind.length * 911 + inclusion.charCodeAt(0) * 131 + parseInt(accent.slice(1), 16));
+    const safeAccent = accent || "#4cc8ff";
+    const rand = incRng(kind.length * 911 + inclusion.charCodeAt(0) * 131 + (parseInt(safeAccent.slice(1), 16) || 0));
     const list: THREE.Mesh[] = [];
-    const main = new THREE.Color(accent || "#4cc8ff");
+    const main = new THREE.Color(safeAccent);
     const tint = new THREE.Color(body || "#1a2840");
 
     if (inclusion === "crystal") {
       const geo = crystalGeometry(model(kind).shape, body);
-      const coreMat = inclusionMaterial(accent, 0.85);
+      const coreMat = inclusionMaterial(safeAccent, 0.85);
       coreMat.userData.pulse = { base: 0.85, amount: 0.24 };
       const heartMat = inclusionMaterial("#f5fbff", 1.35);
       heartMat.vertexColors = false;

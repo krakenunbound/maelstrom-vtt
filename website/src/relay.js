@@ -221,6 +221,12 @@ export class TableRelay extends DurableObject {
         playerWs.send(t === "ws-bin" ? b64ToBytes(msg.b64) : String(msg.data ?? ""));
       } catch {
         this.players.delete(msg.id);
+        try {
+          playerWs.close(1011, "Send failed");
+        } catch {
+          /* ignore */
+        }
+        this.sendHost({ t: "ws-close", id: msg.id, code: 1011, reason: "Send failed" });
       }
       return;
     }
@@ -287,6 +293,10 @@ export class TableRelay extends DurableObject {
 
     // 2a. Player WebSocket upgrade
     if (request.headers.get("upgrade")?.toLowerCase() === "websocket") {
+      const origin = request.headers.get("origin");
+      if (origin && origin !== url.origin) {
+        return new Response("Forbidden origin.", { status: 403 });
+      }
       if (this.players.size >= MAX_PLAYERS) {
         return new Response("This table is full.", { status: 503 });
       }

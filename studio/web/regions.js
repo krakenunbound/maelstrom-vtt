@@ -223,7 +223,7 @@ window.KrakenRegions = (() => {
       ctx.setLineDash([]);
       const xs = r.points.filter((_, i) => i % 2 === 0), ys = r.points.filter((_, i) => i % 2);
       ctx.font = `${Math.max(11, 13 / zoom)}px sans-serif`; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3 / zoom;
-      const label = (r.kind === 'difficult' ? '' : r.kind === 'teleport' ? '⇢ ' : '⚠ ') + r.name + (r.kind === 'teleport' && typeof r.to === 'string' && r.to ? ` → ${r.to}` : '');
+      const label = (r.kind === 'difficult' ? '' : r.kind === 'teleport' ? '⇢ ' : r.kind === 'interior' ? '🏠 ' : '⚠ ') + r.name + (r.kind === 'teleport' && typeof r.to === 'string' && r.to ? ` → ${r.to}` : '');
       ctx.strokeText(label, Math.min(...xs) + 6 / zoom, Math.min(...ys) + 16 / zoom); ctx.fillText(label, Math.min(...xs) + 6 / zoom, Math.min(...ys) + 16 / zoom);
     }
     const color = KINDS[kind][1];

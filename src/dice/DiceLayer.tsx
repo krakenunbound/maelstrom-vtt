@@ -64,6 +64,22 @@ function createEngine(host: HTMLDivElement, light: boolean) {
   host.dataset.diceQuality = light ? "light" : "full";
   if (!light && dicePerf.mode() === "auto") dicePerf.inspectRenderer(renderer.getContext());
   host.appendChild(renderer.domElement);
+  let contextLost = false;
+  const onContextLost = (event: Event) => {
+    event.preventDefault();
+    contextLost = true;
+    for (const item of throws) {
+      if (item.line && !item.landed) {
+        item.landed = performance.now();
+        rolling.landed(item.line);
+      }
+    }
+  };
+  const onContextRestored = () => {
+    contextLost = false;
+  };
+  renderer.domElement.addEventListener("webglcontextlost", onContextLost);
+  renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
   const scene = new THREE.Scene();
   let pmrem: THREE.PMREMGenerator | null = null;
   let lighting: THREE.WebGLRenderTarget | null = null;
@@ -443,7 +459,7 @@ function createEngine(host: HTMLDivElement, light: boolean) {
   return {
     throwLine(line: ChatLine) {
       const dice = diceOf(line);
-      if (dice.length === 0) {
+      if (dice.length === 0 || contextLost) {
         rolling.landed(line);
         return;
       }
@@ -570,6 +586,8 @@ function createEngine(host: HTMLDivElement, light: boolean) {
       lighting?.dispose();
       catcher?.geometry.dispose();
       catcher?.material.dispose();
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);
       renderer.dispose();
       renderer.forceContextLoss();
       pmrem?.dispose();

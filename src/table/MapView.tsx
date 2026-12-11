@@ -820,6 +820,9 @@ function MapViewInner({
   const doorStates = useMemo(() => Object.fromEntries((sameMap ? map.doors : []).map((door) => [door.id, door.state])), [sameMap, map.doors]);
   const vision = !gm ? (map.sceneId === scene.id ? map.vision : []) : null;
   const mine = tokens.filter((token) => token.mine);
+  const hasPlayerSight = mine.length > 0 || tokens.some((token) => Boolean((token as { party?: boolean }).party)) || (vision !== null && vision.length > 0);
+  const panCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => panCleanup.current?.(), []);
 
   // Areas a player has seen stay dimly shown after their tokens move on: the
   // host keeps them (saved with the campaign) and sends this seat its own.
@@ -1929,6 +1932,7 @@ function MapViewInner({
         // Middle-mouse drag pans the map from any tool (standard VTT / FG pan).
         if (event.button === 1) {
           event.preventDefault();
+          panCleanup.current?.();
           const view = event.currentTarget.ownerDocument.defaultView ?? window;
           const startPan = { id: event.pointerId, x: cssX(event.clientX), y: cssY(event.clientY) };
           pan.current = startPan;
@@ -1941,14 +1945,19 @@ function MapViewInner({
             pan.current.y = cssY(moveEv.clientY);
             setCamera((cam) => ({ ...cam, x: cam.x + dx, y: cam.y + dy }));
           };
+          const cleanup = () => {
+            view.removeEventListener("pointermove", onMove);
+            view.removeEventListener("pointerup", onEnd);
+            view.removeEventListener("pointercancel", onEnd);
+            if (panCleanup.current === cleanup) panCleanup.current = null;
+          };
           const onEnd = (endEv: PointerEvent) => {
             if (pan.current && pan.current.id !== endEv.pointerId) return;
             pan.current = null;
             setPanning(false);
-            view.removeEventListener("pointermove", onMove);
-            view.removeEventListener("pointerup", onEnd);
-            view.removeEventListener("pointercancel", onEnd);
+            cleanup();
           };
+          panCleanup.current = cleanup;
           view.addEventListener("pointermove", onMove);
           view.addEventListener("pointerup", onEnd);
           view.addEventListener("pointercancel", onEnd);
@@ -2179,6 +2188,7 @@ function MapViewInner({
           return;
         }
         event.preventDefault();
+        panCleanup.current?.();
         capture(event.currentTarget, event.pointerId);
         const panView = event.currentTarget.ownerDocument.defaultView ?? window;
         pan.current = { id: event.pointerId, x: cssX(event.clientX), y: cssY(event.clientY) };
@@ -2193,14 +2203,19 @@ function MapViewInner({
           cur.y = cssY(moveEv.clientY);
           setCamera((cam) => ({ ...cam, x: cam.x + dx, y: cam.y + dy }));
         };
+        const cleanupPan = () => {
+          panView.removeEventListener("pointermove", onPanMove);
+          panView.removeEventListener("pointerup", onPanEnd);
+          panView.removeEventListener("pointercancel", onPanEnd);
+          if (panCleanup.current === cleanupPan) panCleanup.current = null;
+        };
         const onPanEnd = (endEv: PointerEvent) => {
           if (pan.current && pan.current.id !== endEv.pointerId) return;
           pan.current = null;
           setPanning(false);
-          panView.removeEventListener("pointermove", onPanMove);
-          panView.removeEventListener("pointerup", onPanEnd);
-          panView.removeEventListener("pointercancel", onPanEnd);
+          cleanupPan();
         };
+        panCleanup.current = cleanupPan;
         panView.addEventListener("pointermove", onPanMove);
         panView.addEventListener("pointerup", onPanEnd);
         panView.addEventListener("pointercancel", onPanEnd);
@@ -2955,7 +2970,7 @@ function MapViewInner({
             closes all of it. Players see the doors they can see; the GM every
             one, when the walls are not being edited (Line of Sight). */}
         {/* The GM looking as a player (the vision preview, a play test) sees and uses the doors the characters see. */}
-        {(gm ? !linesShown : mine.length > 0 || !map.sight || gmSeat) ? (
+        {(gm ? !linesShown : hasPlayerSight || !map.sight || gmSeat) ? (
           <svg className={gm ? "overlay doors" : "overlay doors seen"} width={frame.worldWidth} height={frame.worldHeight} viewBox={`0 0 ${frame.worldWidth} ${frame.worldHeight}`}>
             {doorShapes(map.doors).map((door) => {
               const open = door.state === 1;
@@ -4121,7 +4136,7 @@ function MapViewInner({
           Bright light spoils your {map.spoiled.length > 1 ? "tokens'" : ""} darkvision: you see only what the light shows.
         </p>
       ) : null}
-      {!gm && !gmSeat && map.sight && mine.length === 0 ? (
+      {!gm && !gmSeat && map.sight && !hasPlayerSight ? (
         <p className="map-chip map-blackout-hint" role="status">
           {placeable.length > 0 ? "Your token is not on this map yet. Open Tokens (top left) to place it, or wait for the GM." : GM("Waiting for the GM to place your token on the map.")}
         </p>

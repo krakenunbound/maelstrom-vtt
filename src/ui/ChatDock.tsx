@@ -472,7 +472,7 @@ function formulaOf(dice: number[]) {
 const TOWER_PLACE = "kraken-tower-place";
 type TowerPlace = { x: number; y: number; locked: boolean };
 // In CSS pixels: a player's UI scale (the page's zoom) makes the screen that many CSS pixels wider.
-const towerFits = (x: number, y: number) => ({ x: Math.round(Math.min(window.innerWidth / pageZoom() - 80, Math.max(0, x))), y: Math.round(Math.min(window.innerHeight / pageZoom() - 100, Math.max(0, y))) });
+const towerFits = (x: number, y: number, w = 80, h = 100) => ({ x: Math.round(Math.min(Math.max(0, window.innerWidth / pageZoom() - w), Math.max(0, x))), y: Math.round(Math.min(Math.max(0, window.innerHeight / pageZoom() - h), Math.max(0, y))) });
 // FG's dice tower: text dropped on it goes to the GM as a whisper (a note passed under the table).
 const towerTextDrop = (session: Session) => ({
   onDragOver: (event: React.DragEvent) => {
@@ -518,6 +518,13 @@ function ExternalTower({ session, on, drop, title, towerRef, onToggle }: { sessi
   const picture = towerLook(style) ? "" : session.decalUrl(style, "tower");
   const litPicture = picture ? session.decalUrl(style.replace(/(\.[a-z0-9]+)$/i, " lit$1"), "tower") : "";
   const towerSize = Math.round((picture ? 104 : 80) * towerScale);
+  const towerHeight = Math.round(towerSize * 1.25);
+  useEffect(() => {
+    setPlaceState((current) => {
+      const fitted = towerFits(current.x, current.y, towerSize, towerHeight);
+      return fitted.x === current.x && fitted.y === current.y ? current : { ...current, ...fitted };
+    });
+  }, [towerSize, towerHeight]);
   const placeRef = useRef(place);
   const setPlace = (next: TowerPlace) => {
     placeRef.current = next;
@@ -578,7 +585,7 @@ function ExternalTower({ session, on, drop, title, towerRef, onToggle }: { sessi
       if (!moved && Math.hypot(cssX(next.clientX) - start.x, cssY(next.clientY) - start.y) < 5) return;
       moved = true;
       setDragging(true);
-      last = { ...towerFits(start.left + cssX(next.clientX) - start.x, start.top + cssY(next.clientY) - start.y), locked: false };
+      last = { ...towerFits(start.left + cssX(next.clientX) - start.x, start.top + cssY(next.clientY) - start.y, towerSize, towerHeight), locked: false };
       setPlaceState(last);
     };
     const cleanup = () => {
@@ -606,7 +613,7 @@ function ExternalTower({ session, on, drop, title, towerRef, onToggle }: { sessi
     event.preventDefault();
     setAt({ x: String(place.x), y: String(place.y) });
     // Beside it: to its right, or to its left near the screen's right edge.
-    const right = place.x + 96;
+    const right = place.x + towerSize + 12;
     setMenu({ x: right + 230 > window.innerWidth / pageZoom() ? Math.max(4, place.x - 236) : right, y: Math.min(window.innerHeight / pageZoom() - 270, Math.max(4, place.y)) });
   };
   const fixAt = () => {
@@ -1747,7 +1754,7 @@ export function ChatDock({ session }: { session: Session }) {
             {trayDie(sides, traySize)}
           </button>
         ))}
-        <ModifierBox session={session} onMenu={(x, y) => setMenu({ x, y, sides: null })} />
+        <ModifierBox session={session} onMenu={(x, y) => setMenu({ x: cssX(x), y: cssY(y), sides: null })} />
         {external ? null : (
           <button type="button" ref={towerButton} className={["tower", tower ? "on" : "", ghost?.overTower ? "drop" : ""].filter(Boolean).join(" ")} aria-pressed={tower} title={towerTitle} onClick={() => setTower(!tower)} {...(session.role === "dm" ? {} : towerTextDrop(session))}>
             <Icon name="tower" size={20} />

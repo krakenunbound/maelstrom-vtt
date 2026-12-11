@@ -21,7 +21,7 @@ export type OpenWindow = { key: string; kind: WindowKind; title: string; payload
 
 const DEFAULTS: Record<WindowKind, Placement> = {
   assistant: { x: 860, y: 60, w: 460, h: 700 },
-  characters: { x: 120, y: 50, w: 940, h: 800 },
+  characters: { x: 404, y: 50, w: 940, h: 800 },
   sheet: { x: 160, y: 50, w: 860, h: 820 },
   party: { x: 180, y: 56, w: 760, h: 770 },
   // At the table's left edge, over the chat: the map's window opens to its right (firstPlace).
@@ -445,6 +445,8 @@ function fitToScreen(place: Placement): Placement {
 export function FloatingWindow({ item, children, link }: { item: OpenWindow; children: ReactNode; link?: QuickSlot | null }) {
   const { focus, move, close, popOut, dockBack, popup, minimize, togglePin, toggleOnTop } = useWindows();
   const drag = useRef<{ mode: "move" | "size"; startX: number; startY: number; grabX: number; grabY: number; place: Placement } | null>(null);
+  const dragCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => dragCleanup.current?.(), []);
   const live = useRef({ item, move, popOut, popup });
   live.current = { item, move, popOut, popup };
 
@@ -466,8 +468,9 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
     // squeezed it, and that squeeze is not kept (a window opened before the app is maximized comes back to its place).
     const onResize = () => {
       const now = live.current.item;
-      const put = remembered(now.kind, now.payload);
-      move(now.key, fitToScreen({ ...now, x: put.x, y: put.y, w: put.w, h: put.h }), false);
+      // Multi-instance windows (notes, records, sheets) share one remembered(kind) slot, so keep each window's live position on resize.
+      const base = now.key !== now.kind && now.payload !== "activation" ? now : remembered(now.kind, now.payload);
+      move(now.key, fitToScreen({ ...now, x: base.x, y: base.y, w: base.w, h: base.h }), false);
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -497,6 +500,7 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
     }
     event.preventDefault();
     focus(item.key);
+    dragCleanup.current?.();
     drag.current = { mode, startX: event.clientX, startY: event.clientY, grabX: event.clientX - item.x, grabY: event.clientY - item.y, place: { x: item.x, y: item.y, w: item.w, h: item.h } };
     const during = (moveEvent: PointerEvent) => {
       const current = drag.current;
@@ -520,17 +524,22 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
         y: Math.min(Math.max(0, current.place.y + cssY(moveEvent.clientY - current.startY)), window.innerHeight / pageZoom() - 40),
       }, false);
     };
-    const finish = () => {
-      const was = drag.current;
+    const cleanup = () => {
       drag.current = null;
       window.removeEventListener("pointermove", during);
       window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointercancel", finish);
+      if (dragCleanup.current === cleanup) dragCleanup.current = null;
+    };
+    const finish = () => {
+      const was = drag.current;
+      cleanup();
       if (was && !live.current.item.popped) {
         const now = live.current.item;
         remember(now.kind, now, now.payload);
       }
     };
+    dragCleanup.current = cleanup;
     window.addEventListener("pointermove", during);
     window.addEventListener("pointerup", finish);
     window.addEventListener("pointercancel", finish);

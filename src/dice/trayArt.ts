@@ -110,7 +110,11 @@ function render(jobs: { look: DiceLook; sides: number }[]): string[] {
         scene.add(die);
         renderer.render(scene, camera);
         const dataUrl = canvas.toDataURL("image/png");
-        putCache(job.key, dataUrl);
+        const neededIds = [
+          ...(job.look.theme === "picture" ? [job.look.texture, job.look.glowTexture] : []),
+          ...(job.look.emblem && job.look.emblem.includes("/") ? [job.look.emblem] : []),
+        ].filter((id): id is string => Boolean(id));
+        if (neededIds.every((id) => Boolean(dicePacks.loaded(id)))) putCache(job.key, dataUrl);
         results.set(job.key, dataUrl);
         scene.remove(die);
       }

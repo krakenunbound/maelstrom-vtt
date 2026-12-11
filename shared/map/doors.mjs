@@ -158,8 +158,8 @@ export function cleanDoorSounds(value) {
 
 // The sound folders to try, in order, for a door or window opened, closed, tried while locked, or unlocked.
 export function doorSoundFolders(kind, action, secret = false, own = null, isWindow = false) {
-  if (action === "locked") return isWindow ? [WINDOW_LOCK_SOUNDS.locked.folder, DOOR_LOCK_SOUNDS.locked.folder] : [DOOR_LOCK_SOUNDS.locked.folder];
-  if (action === "unlock") return isWindow ? [WINDOW_LOCK_SOUNDS.unlock.folder, DOOR_LOCK_SOUNDS.unlock.folder] : [DOOR_LOCK_SOUNDS.unlock.folder];
+  if (action === "locked") return [...new Set(isWindow ? [WINDOW_LOCK_SOUNDS.locked.folder, DOOR_LOCK_SOUNDS.locked.folder, "sfx/Effects/Doors/Locked"] : [DOOR_LOCK_SOUNDS.locked.folder, "sfx/Effects/Doors/Locked"])];
+  if (action === "unlock") return [...new Set(isWindow ? [WINDOW_LOCK_SOUNDS.unlock.folder, DOOR_LOCK_SOUNDS.unlock.folder, "sfx/Effects/Lock Pick"] : [DOOR_LOCK_SOUNDS.unlock.folder, "sfx/Effects/Lock Pick"])];
   const which = action === "close" ? "close" : "open";
   const word = which === "close" ? "Close" : "Open";
   const out = [];

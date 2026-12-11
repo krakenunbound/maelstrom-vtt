@@ -308,6 +308,8 @@ export function QuickSlots({ session }: { session: Session }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [place === null]);
   // Drag the grip: the bar comes off the dock and goes where it is put.
+  const dragCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => dragCleanup.current?.(), []);
   const grab = (event: React.PointerEvent) => {
     const element = bar.current;
     if (!element || event.button !== 0) return;
@@ -317,6 +319,7 @@ export function QuickSlots({ session }: { session: Session }) {
       return;
     }
     event.preventDefault();
+    dragCleanup.current?.();
     // Where it is on screen (docked, it is centred by a transform that offsetLeft leaves out), so it stays under the pointer.
     // In CSS pixels (a player's UI scale zooms the page).
     const box = cssRect(element), parent = cssRect(element.offsetParent) ?? { left: 0, top: 0 };
@@ -326,13 +329,20 @@ export function QuickSlots({ session }: { session: Session }) {
       moved = clamp(start.left + cssX(next.clientX) - start.x, start.top + cssY(next.clientY) - start.y);
       setPlace(moved);
     };
-    const up = () => {
+    const cleanup = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      if (dragCleanup.current === cleanup) dragCleanup.current = null;
+    };
+    const up = () => {
+      cleanup();
       if (moved) keepPlace(moved);
     };
+    dragCleanup.current = cleanup;
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
   const dock = (side: DockSide = style.dock) => {
     setPlace(null);

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { DiceLook } from "./diceStore";
 import { createEffects } from "./effects";
+import { sparkColors } from "./gilded";
 import { reducedMotion } from "../ui/accessibility";
 import { buildDie, model, pulseDice, type ShapeKind } from "./models";
 
@@ -65,6 +66,7 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
     observer.observe(element);
 
     const last = new THREE.Vector3();
+    let hasLast = false;
     let frame = 0;
     let previous = performance.now();
     let flaredAt = 0;
@@ -81,8 +83,14 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
         die.position.set(Math.cos(t * 1.4) * 0.75, 0.15 + Math.abs(Math.sin(t * 2.8)) * 0.25, Math.sin(t * 1.4) * 0.45);
         die.rotation.set(t * 1.9, t * 1.3, t * 0.7);
         pulseDice(die, t);
-        effects.emit(lookRef.current.effect, die.position.x, die.position.y, die.position.z, die.position.distanceTo(last) * 1.6);
+        if (hasLast) {
+          const dx = die.position.x - last.x;
+          const dy = die.position.y - last.y;
+          const dz = die.position.z - last.z;
+          effects.emit(lookRef.current.effect, die.position.x, die.position.y, die.position.z, Math.hypot(dx, dy, dz) * 1.6, sparkColors(lookRef.current), { x: dx, y: dy, z: dz });
+        }
         last.copy(die.position);
+        hasLast = true;
         if (lookRef.current.crit !== false && now - flaredAt > 6000 && !reducedMotion()) {
           flaredAt = now;
           effects.flare("high", die.position.x, die.position.y - 0.2, die.position.z);

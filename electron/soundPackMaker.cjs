@@ -34,7 +34,7 @@ const plain = (text) => String(text ?? "").replace(/\.kpack$/i, "").replace(/^ma
 const SECTIONS = [
   { id: "music", title: "Music", test: (folder) => folder.startsWith("music/") },
   { id: "ambience", title: "Ambience", test: (folder) => folder.startsWith("ambience/") },
-  { id: "effects", title: "Sound effects", test: (folder) => /^sfx\/(Effects|Doors)\//.test(folder) },
+  { id: "effects", title: "Sound effects", test: (folder) => /^sfx\/(Effects|Doors|Windows)\//.test(folder) },
   { id: "triggers", title: "Chat triggers", test: (folder) => folder.startsWith("sfx/") },
   { id: "voices", title: "Voices", test: (folder) => folder.startsWith("oneshots/") },
 ];

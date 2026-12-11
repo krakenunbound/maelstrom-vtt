@@ -240,10 +240,11 @@ export function TrapsSprung({ held, act }: { held: HeldToken[] | undefined; act?
 }
 
 export function RegionShapes({ regions, width, height, scale, reveal }: Overlay & { regions: MapRegion[] | undefined; reveal?: (id: string, on: boolean) => void }) {
-  if (!regions?.length) return null;
+  const shown = regions?.filter((region) => region.kind !== "interior");
+  if (!shown?.length) return null;
   return (
-    <svg className="overlay regions" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" data-regions={regions.length}>
-      {regions.map((region) => {
+    <svg className="overlay regions" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" data-regions={shown.length}>
+      {shown.map((region) => {
         const color = REGION_COLOR[region.kind] ?? "#e53935";
         const xs = region.points.filter((_, index) => index % 2 === 0);
         const ys = region.points.filter((_, index) => index % 2 === 1);

@@ -791,7 +791,7 @@ export function WizardAstra({ session, onDone }: { session: Session; onDone: (id
           <div className="cc-row">
             <span className="hint">Fast build: pick Race, Origin, Major Path (4 skills), Minor Path (2 skills), and gear.</span>
             <span className="me-spacer" />
-            <button type="button" data-action="wizard-finish" disabled={busy || majorSkills.length !== 4 || (minor !== major && minorSkills.length !== 2)} title="Four skills from the major Path, two from the minor" onClick={() => void finishQuick()}>
+            <button type="button" data-action="wizard-finish" disabled={busy || left < 0 || majorSkills.length !== 4 || (minor !== major && minorSkills.length !== 2)} title="Four skills from the major Path, two from the minor" onClick={() => void finishQuick()}>
               Finish
             </button>
           </div>
@@ -819,7 +819,7 @@ export function WizardAstra({ session, onDone }: { session: Session; onDone: (id
             </label>
             <label>
               Major Path
-              <select value={major} aria-label="Major Path" onChange={(event) => (setMajor(event.target.value), setMajorSkills([]))}>
+              <select value={major} aria-label="Major Path" onChange={(event) => (setMajor(event.target.value), setMajorSkills([]), setCart({}))}>
                 {paths.map((item) => (
                   <option key={item.id}>{item.name}</option>
                 ))}

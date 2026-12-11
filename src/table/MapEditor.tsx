@@ -1120,7 +1120,7 @@ function FxTab(props: Props) {
   const vfxProps = map.vfxProps ?? [];
   const layer = layers.find((item) => item.id === selectedFx) ?? null;
   const activeProp: MapVfxProp | null = vfxProps.find((item) => item.id === selectedVfxProp) ?? vfxProps[0] ?? null;
-  const interiorZones = (map.regions ?? []).filter((r) => r.kind === "interior" && r.points.length >= 6);
+  const interiorZones = (map.regions ?? []).filter((r) => r.kind === "interior" && r.on !== false && r.points.length >= 6);
   const [prevCount, setPrevCount] = useState(layers.length);
   const [prevPropCount, setPrevPropCount] = useState(vfxProps.length);
   // Auto-select the newly created FX layer whenever + adds one (so changing FX Type edits the new layer, not FX 1!).
@@ -1389,6 +1389,7 @@ function FxTab(props: Props) {
                         use: true,
                         mode: "outside",
                         polygons: interiorZones.map((z) => z.points),
+                        strokes: [],
                       },
                     })
                   }

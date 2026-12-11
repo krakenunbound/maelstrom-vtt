@@ -768,7 +768,7 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
           <>
             <Plate action={klass ? <button type="button" className="ccw-change" data-action="change-class" onClick={() => pickClass(null)}>Change Class</button> : null}>{klass ? `${klass.name.toUpperCase()}${subclassName ? ` (${subclassName})` : ""}` : "CLASSES"}</Plate>
             {!klass ? (
-              <Choose records={classes} kind="class" onPick={(record) => pickClass(record)} blocked={(record) => (allowedClasses && !allowedClasses.includes(record.name.toLowerCase()) ? `not for a ${speciesName}` : null)} />
+              <Choose records={classes} kind="class" onPick={(record) => pickClass(record)} blocked={(record) => (allowedClasses && !allowedClasses.includes(record.name.toLowerCase()) ? `not for ${/^[aeiou]/i.test(speciesName) ? "an" : "a"} ${speciesName}` : null)} />
             ) : (
               <>
                 <div className="ccw-row ccw-panel">
@@ -780,7 +780,7 @@ export function Wizard5e({ session, onDone }: { session: Session; onDone: (id: s
                   <button type="button" aria-label="Class level up" data-action="level-up" disabled={level >= profile.maxLevel} onClick={() => setLevel(level + 1)}>
                     ►
                   </button>
-                  {allowedClasses && !allowedClasses.includes(className.toLowerCase()) ? <span className="ccw-warn">A {speciesName} cannot be a {className}.</span> : null}
+                  {allowedClasses && !allowedClasses.includes(className.toLowerCase()) ? <span className="ccw-warn">{/^[aeiou]/i.test(speciesName) ? "An" : "A"} {speciesName} cannot be {/^[aeiou]/i.test(className) ? "an" : "a"} {className}.</span> : null}
                 </div>
                 <div className="ccw-panel w5-features">
                   <Feature

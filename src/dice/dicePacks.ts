@@ -14,20 +14,23 @@ export type DicePack = { id: string; name: string; author: string; description: 
 let packs: DicePack[] = [];
 let conn = { base: "", token: "" };
 let rev = 0;
+let fetchSeq = 0;
 let urlOf: (id: string) => string = () => "";
 const listeners = new Set<() => void>();
 const images = new Map<string, Promise<HTMLImageElement>>();
 const loadedImages = new Map<string, HTMLImageElement>();
 
 function fetchPacks(base: string, token: string, force: boolean) {
-  rev += 1;
-  const version = rev;
-  urlOf = (id) => (token ? `${base}/dice/file?token=${token}&id=${encodeURIComponent(id)}&v=${version}` : "");
-  images.clear();
-  loadedImages.clear();
+  const seq = ++fetchSeq;
   return fetch(`${base}/dice/packs?token=${token}${force ? "&refresh=1" : ""}`, { cache: "no-store" })
-    .then((response) => (response.ok ? (response.json() as Promise<DicePack[]>) : []))
+    .then((response) => (response.ok ? (response.json() as Promise<DicePack[]>) : null))
     .then((list) => {
+      if (seq !== fetchSeq || list === null) return packs;
+      rev += 1;
+      const version = rev;
+      urlOf = (id) => (token ? `${base}/dice/file?token=${token}&id=${encodeURIComponent(id)}&v=${version}` : "");
+      images.clear();
+      loadedImages.clear();
       // Whole looks, as Kraken's own sets are: what a set leaves out is the default (not the last set's).
       packs = (Array.isArray(list) ? list : []).map((pack) => ({ ...pack, sets: pack.sets.map(({ name, ...look }) => ({ name, ...fullLook(look), pips: Boolean(look.pips) })) }));
       for (const listener of listeners) listener();
