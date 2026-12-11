@@ -818,14 +818,14 @@ export const NEEDS_LIGHT = 0.5;
 // CoreRPG's token light presets (VisionManager), bright and dim in squares.
 // Colours are warmer than CoreRPG's near-white so flame reads as flame.
 export const LIGHT_PRESETS = {
-  candle: { name: "Candle", bright: 1, dim: 2, color: "#FFC46B", animation: "flicker", speed: 0.6 },
-  lamp: { name: "Lamp", bright: 3, dim: 9, color: "#FFB45C", animation: "flicker", speed: 0.35 },
-  torch: { name: "Torch", bright: 4, dim: 8, color: "#FF9E3D", animation: "torch", speed: 0.45 },
-  campfire: { name: "Campfire", bright: 4, dim: 8, color: "#FFB36B", animation: "torch", speed: 0.5 },
-  lantern: { name: "Lantern", bright: 6, dim: 12, color: "#FFD08A" },
-  bullseye: { name: "Bullseye lantern", bright: 12, dim: 24, color: "#FFD898", angle: 60 },
-  lighthouse: { name: "Lighthouse beam", bright: 16, dim: 28, color: "#FFF4CC", angle: 35, animation: "sweep", speed: 0.35 },
-  light: { name: "Light spell", bright: 4, dim: 8, color: "#F2F5FF" },
+  candle: { name: "Candle", bright: 1, dim: 2, color: "#FFBD63", intensity: 40, falloff: 75, dimFalloff: 80, animation: "flicker", speed: 0.6 },
+  lamp: { name: "Lamp", bright: 3, dim: 9, color: "#FFB054", intensity: 55, falloff: 65, dimFalloff: 75, animation: "flicker", speed: 0.35 },
+  torch: { name: "Torch", bright: 4, dim: 8, color: "#FF9B3D", intensity: 62, falloff: 60, dimFalloff: 65, animation: "torch", speed: 0.45 },
+  campfire: { name: "Campfire", bright: 4, dim: 8, color: "#FFA856", intensity: 70, falloff: 55, dimFalloff: 65, animation: "torch", speed: 0.5 },
+  lantern: { name: "Lantern", bright: 6, dim: 12, color: "#FFCA7A", intensity: 76, falloff: 45, dimFalloff: 60 },
+  bullseye: { name: "Bullseye lantern", bright: 12, dim: 24, color: "#FFD690", intensity: 84, falloff: 35, dimFalloff: 55, angle: 60 },
+  lighthouse: { name: "Lighthouse beam", bright: 16, dim: 28, color: "#FFF2C8", intensity: 95, falloff: 25, dimFalloff: 50, angle: 35, animation: "sweep", speed: 0.35 },
+  light: { name: "Light spell", bright: 4, dim: 8, color: "#EBF0FF", intensity: 80, falloff: 35, dimFalloff: 55 },
 };
 
 // How far a character sees in complete darkness, in feet, from its senses line: Darkvision and C&C's Deepvision

@@ -68,9 +68,9 @@ export const Lighting = memo(function Lighting({
   const areas = ambient?.areas ?? [];
   const areaCut = darkness > 0 ? Math.min(1, Math.max(0, 1 - (ambient?.darkness ?? darkness) / darkness)) : 0;
   const shade = Math.min(0.96, felt * (gm ? 0.5 : 0.96));
-  // Warm the lit area clearly even on a bright map, and stronger as darkness deepens (or when shining into dark interiors).
+  // Subtle natural warm tinting (screen blend): stays realistic in daylight and deepens gently in dark rooms without washing out floor textures.
   const maxDark = hasInteriors ? Math.max(darkness, ...interiors.map((z) => z.darkness)) : darkness;
-  const baseGlow = 0.22 + 0.24 * maxDark;
+  const baseGlow = 0.08 + 0.16 * maxDark;
   const animOf = (light: MapLight) => {
     if (!light.animation) return {};
     if (light.animation === "sweep") {
@@ -107,20 +107,36 @@ export const Lighting = memo(function Lighting({
       <defs>
         {lights.map((light, index) => {
           const brightStop = twilight ? 0.9 : light.dimPx > 0 ? Math.min(1, light.brightPx / light.dimPx) : 1;
-          // Differentiate source intensity physically: candles/glowsticks are very dim & intimate;
-          // torches are warm standard firelight; lanterns/flashlights/daylight are crisp and very bright.
+          // Realistic physical scaling: candles are soft and intimate, torches are warm dungeon firelight,
+          // lanterns and spells are crisper; Brightness, Bright falloff, and Dim falloff shape BOTH the
+          // darkness cutout AND the visible warm glow so every slider produces immediate visual feedback.
           const ft = light.brightFt ?? 20;
           const isDimSource = ft <= 5;
           const isBrightSource = ft >= 30;
           const isSunBeam = light.id.startsWith("sun:");
           const isBounce = light.id.startsWith("sunb:");
-          const coreCut = isBounce ? Math.min(0.95, Math.max(0.15, light.bounceCut ?? 0.82)) : isDimSource ? 0.76 : 1;
-          const fb = Math.min(1, Math.max(0, (light.falloff ?? 25) / 100));
-          const fd = Math.min(1, Math.max(0, (light.dimFalloff ?? 50) / 100));
-          const brightHold = Math.max(0, brightStop * (1 - fb));
-          const dimStep = isBounce ? coreCut * 0.74 : isDimSource ? 0.36 : isBrightSource ? 0.64 : 0.56;
-          const dimMid = Math.min(0.98, brightStop + (1 - brightStop) * (1 - fd));
-          const glow = Math.min(0.68, baseGlow * (isBounce ? 0.08 : isSunBeam ? 0.45 : isDimSource ? 0.55 : isBrightSource ? 1.28 : 1));
+          const defaultIntensity = isBounce ? 82 : isSunBeam ? 90 : isDimSource ? 40 : isBrightSource ? 78 : 62;
+          const power = Math.min(1, Math.max(0, (light.intensity ?? defaultIntensity) / 100));
+          const fb = Math.min(1, Math.max(0, (light.falloff ?? (isDimSource ? 75 : isBrightSource ? 45 : 60)) / 100));
+          const fd = Math.min(1, Math.max(0, (light.dimFalloff ?? (isDimSource ? 80 : isBrightSource ? 58 : 65)) / 100));
+          const coreCut = isBounce
+            ? Math.min(0.95, Math.max(0.15, light.bounceCut ?? 0.82))
+            : isSunBeam
+              ? 0.95
+              : Math.min(1, power * (0.35 + 0.65 * Math.pow(power, 0.5)) * (isDimSource ? 0.9 : 1.08));
+          const bStop = Math.min(0.99, brightStop);
+          const brightHold = Math.max(0, Math.min(bStop - 0.02, brightStop * (1 - fb) * 0.85));
+          // Higher Bright falloff drops brightness steeply before reaching brightStop (visible in both darkness and glow).
+          const brightEdgeRatio = Math.max(0.16, 0.86 - 0.64 * fb);
+          const dimStep = isBounce ? coreCut * 0.72 : coreCut * brightEdgeRatio;
+          // Higher Dim falloff pulls the dim fade-out tighter toward brightStop instead of lingering to the outer rim.
+          const hasDimRing = brightStop < 0.98;
+          const dimMid = Math.min(0.98, Math.max(bStop + 0.01, brightStop + (1 - brightStop) * (0.82 - 0.68 * fd)));
+          const dimMidRatio = Math.max(0.08, 0.78 - 0.62 * fd);
+          const glow = Math.min(0.36, baseGlow * (isBounce ? 0.14 : isSunBeam ? 0.65 : power * 1.15));
+          const glowHold = glow * (1 - 0.22 * fb);
+          const glowBrightEdge = glow * Math.max(0.1, 0.8 - 0.66 * fb);
+          const glowDimMid = glowBrightEdge * Math.max(0.06, 0.76 - 0.64 * fd);
           return (
             <g key={light.id}>
               <clipPath id={`light-reach-${index}`}>
@@ -130,23 +146,35 @@ export const Lighting = memo(function Lighting({
                 {brightStop <= 0 ? (
                   <>
                     <stop offset="0" stopColor="#000" stopOpacity={coreCut} />
-                    <stop offset={dimMid} stopColor="#000" stopOpacity={coreCut * 0.65} />
+                    <stop offset={dimMid} stopColor="#000" stopOpacity={coreCut * dimMidRatio} />
                     <stop offset="1" stopColor="#000" stopOpacity="0" />
                   </>
                 ) : (
                   <>
                     <stop offset="0" stopColor="#000" stopOpacity={coreCut} />
-                    <stop offset={brightHold} stopColor="#000" stopOpacity={coreCut} />
-                    <stop offset={Math.min(0.99, brightStop)} stopColor="#000" stopOpacity={dimStep} />
-                    <stop offset={dimMid} stopColor="#000" stopOpacity={dimStep * 0.65} />
+                    {brightHold > 0.01 ? <stop offset={brightHold} stopColor="#000" stopOpacity={coreCut * (1 - 0.12 * fb)} /> : null}
+                    <stop offset={bStop} stopColor="#000" stopOpacity={dimStep} />
+                    {hasDimRing ? <stop offset={dimMid} stopColor="#000" stopOpacity={dimStep * dimMidRatio} /> : null}
                     <stop offset="1" stopColor="#000" stopOpacity="0" />
                   </>
                 )}
               </radialGradient>
               <radialGradient id={`light-glow-${index}`} cx={light.x} cy={light.y} r={light.dimPx} gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor={light.color} stopOpacity={glow} />
-                <stop offset={brightStop} stopColor={light.color} stopOpacity={glow * (isBrightSource ? 0.55 : isDimSource ? 0.35 : 0.45)} />
-                <stop offset="1" stopColor={light.color} stopOpacity="0" />
+                {brightStop <= 0 ? (
+                  <>
+                    <stop offset="0" stopColor={light.color} stopOpacity={glow} />
+                    <stop offset={dimMid} stopColor={light.color} stopOpacity={glow * dimMidRatio} />
+                    <stop offset="1" stopColor={light.color} stopOpacity="0" />
+                  </>
+                ) : (
+                  <>
+                    <stop offset="0" stopColor={light.color} stopOpacity={glow} />
+                    {brightHold > 0.01 ? <stop offset={brightHold} stopColor={light.color} stopOpacity={glowHold} /> : null}
+                    <stop offset={bStop} stopColor={light.color} stopOpacity={glowBrightEdge} />
+                    {hasDimRing ? <stop offset={dimMid} stopColor={light.color} stopOpacity={glowDimMid} /> : null}
+                    <stop offset="1" stopColor={light.color} stopOpacity="0" />
+                  </>
+                )}
               </radialGradient>
             </g>
           );
@@ -261,10 +289,10 @@ export const Lighting = memo(function Lighting({
               <g clipPath={`url(#light-reach-${index})`}>
                 {lightShape(light, `url(#light-glow-${index})`)}
                 {darkness < 0.35 && !isSun && light.animation !== "sweep" && light.brightPx > 0 ? (
-                  <circle cx={light.x} cy={light.y} r={light.brightPx} fill="none" stroke={light.color} strokeOpacity={0.32} strokeWidth={2} />
+                  <circle cx={light.x} cy={light.y} r={light.brightPx} fill="none" stroke={light.color} strokeOpacity={0.14} strokeWidth={1.5} />
                 ) : null}
                 {darkness < 0.35 && !isSun && light.animation !== "sweep" && light.dimPx > light.brightPx ? (
-                  <circle cx={light.x} cy={light.y} r={light.dimPx} fill="none" stroke={light.color} strokeOpacity={0.2} strokeWidth={1.5} strokeDasharray="8 6" />
+                  <circle cx={light.x} cy={light.y} r={light.dimPx} fill="none" stroke={light.color} strokeOpacity={0.09} strokeWidth={1.25} strokeDasharray="8 6" />
                 ) : null}
               </g>
             </g>

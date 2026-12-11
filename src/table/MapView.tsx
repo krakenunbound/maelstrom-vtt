@@ -774,33 +774,52 @@ function MapViewInner({
   const gridSettings = map.sceneId === scene.id ? map.settings.grid : { show: true, alpha: null, color: null };
   const gridStroke = colorWithAlpha(gridSettings.color ?? scene.grid.color, gridSettings.alpha ?? scene.grid.alpha);
   const kindOfGrid = gridKind(scene);
-  const drawSquare = kindOfGrid === "square" && scene.grid.size > 0 && gridSettings.show;
-  const offX = ((Number(scene.grid.offsetX) || 0) % scene.grid.size + scene.grid.size) % scene.grid.size;
-  const offY = ((Number(scene.grid.offsetY) || 0) % sizeY + sizeY) % sizeY;
-  const vertical = drawSquare ? gridStops(scene.width, scene.grid.size).map((x) => x + offX).filter((x) => x <= scene.width) : [];
-  const horizontal = drawSquare ? gridStops(scene.height, sizeY).map((y) => y + offY).filter((y) => y <= scene.height) : [];
+  // Live proportional grid preview while dragging the Draw Grid tool: linked cells stay strict 1:1
+  // squares (scaling uniformly as you drag) and the entire map grid updates in real time.
+  const gridPreview = useMemo(() => {
+    if (!gridDrag) return null;
+    const rawW = Math.abs(gridDrag.at.x - gridDrag.start.x);
+    const rawH = Math.abs(gridDrag.at.y - gridDrag.start.y);
+    const side = Math.max(rawW, rawH);
+    const w = gridLinked ? side : rawW;
+    const h = gridLinked ? side : rawH;
+    const end = gridLinked
+      ? { x: gridDrag.start.x + (gridDrag.at.x >= gridDrag.start.x ? side : -side), y: gridDrag.start.y + (gridDrag.at.y >= gridDrag.start.y ? side : -side) }
+      : gridDrag.at;
+    const drawn = gridFromSquare(gridDrag.start, end, { x: frame.padX, y: frame.padY }, gridLinked);
+    return { x: Math.min(gridDrag.start.x, end.x), y: Math.min(gridDrag.start.y, end.y), w, h, end, drawn };
+  }, [gridDrag, gridLinked, frame.padX, frame.padY]);
+  const gridSceneView = gridPreview?.drawn ? withGrid(scene, gridPreview.drawn) : scene;
+  const liveGridSize = gridSceneView.grid.size > 0 ? gridSceneView.grid.size : 100;
+  const liveGridSizeY = gridSizeY(gridSceneView);
+  const showGridNow = gridSettings.show || Boolean(gridPreview?.drawn);
+  const drawSquare = kindOfGrid === "square" && liveGridSize > 0 && showGridNow;
+  const offX = ((Number(gridSceneView.grid.offsetX) || 0) % liveGridSize + liveGridSize) % liveGridSize;
+  const offY = ((Number(gridSceneView.grid.offsetY) || 0) % liveGridSizeY + liveGridSizeY) % liveGridSizeY;
+  const vertical = drawSquare ? gridStops(scene.width, liveGridSize).map((x) => x + offX).filter((x) => x <= scene.width) : [];
+  const horizontal = drawSquare ? gridStops(scene.height, liveGridSizeY).map((y) => y + offY).filter((y) => y <= scene.height) : [];
   const gridDash = gridSettings.style === "dashed" ? `${6 / camera.scale} ${4 / camera.scale}` : gridSettings.style === "dotted" ? `${1 / camera.scale} ${4 / camera.scale}` : undefined;
   // Hex grids: one path of every hex over the scene (FG's hex rows and columns).
   const hexPath = useMemo(() => {
-    if (!gridSettings.show || (kindOfGrid !== "hexrow" && kindOfGrid !== "hexcol")) return "";
+    if (!showGridNow || (kindOfGrid !== "hexrow" && kindOfGrid !== "hexcol")) return "";
     const origin = { x: frame.padX, y: frame.padY };
-    const a = hexOf(scene, origin.x, origin.y);
-    const b = hexOf(scene, origin.x + scene.width, origin.y + scene.height);
+    const a = hexOf(gridSceneView, origin.x, origin.y);
+    const b = hexOf(gridSceneView, origin.x + scene.width, origin.y + scene.height);
     const parts: string[] = [];
     const span = Math.abs(b.q - a.q) + Math.abs(b.r - a.r) + 4;
     if (span > 400) return "";
     for (let q = Math.min(a.q, b.q) - span; q <= Math.max(a.q, b.q) + span; q += 1) {
       for (let r = Math.min(a.r, b.r) - span; r <= Math.max(a.r, b.r) + span; r += 1) {
-        const corners = hexCorners(scene, q, r);
+        const corners = hexCorners(gridSceneView, q, r);
         const cx = (corners[0] + corners[6]) / 2;
         const cy = (corners[1] + corners[7]) / 2;
-        if (cx < origin.x - scene.grid.size || cy < origin.y - scene.grid.size || cx > origin.x + scene.width + scene.grid.size || cy > origin.y + scene.height + scene.grid.size) continue;
+        if (cx < origin.x - liveGridSize || cy < origin.y - liveGridSize || cx > origin.x + scene.width + liveGridSize || cy > origin.y + scene.height + liveGridSize) continue;
         parts.push(`M${corners.slice(0, 2).join(",")}L${corners.slice(2).join(" ")}Z`);
       }
     }
     return parts.join("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kindOfGrid, gridSettings.show, scene.grid.size, scene.grid.offsetX, scene.grid.offsetY, scene.width, scene.height, frame.padX, frame.padY]);
+  }, [kindOfGrid, showGridNow, liveGridSize, gridSceneView.grid.offsetX, gridSceneView.grid.offsetY, scene.width, scene.height, frame.padX, frame.padY]);
   // The walls the GM sees: the table's own (editable) ONLY when the server map matches this scene, else this scene's own walls.
   const sameMap = map.sceneId === scene.id;
   const mapWalls = sameMap ? map.walls : undefined;
@@ -2344,7 +2363,8 @@ function MapViewInner({
       onPointerUp={(event) => {
         if (gridDrag && gridDrag.pointerId === event.pointerId) {
           setGridDrag(null);
-          const drawn = gridFromSquare(gridDrag.start, gridDrag.at, { x: frame.padX, y: frame.padY }, gridLinked);
+          const end = gridPreview?.end ?? gridDrag.at;
+          const drawn = gridFromSquare(gridDrag.start, end, { x: frame.padX, y: frame.padY }, gridLinked);
           if (!drawn) {
             setHint("Drag from one corner of a square in the picture to the opposite corner.");
             return;
@@ -2745,10 +2765,10 @@ function MapViewInner({
             style={{ left: frame.padX, top: frame.padY }}
           >
             {vertical.map((x) => (
-              <line key={`v${x}`} x1={x} y1={0} x2={x} y2={scene.height} stroke={gridStroke} strokeWidth={strokeWidth * (gridSettings.thickness ?? 1)} strokeDasharray={gridDash} />
+              <line key={`v${x}`} x1={x} y1={0} x2={x} y2={scene.height} stroke={gridPreview?.drawn ? "rgba(255, 200, 96, 0.72)" : gridStroke} strokeWidth={strokeWidth * (gridSettings.thickness ?? 1)} strokeDasharray={gridDash} />
             ))}
             {horizontal.map((y) => (
-              <line key={`h${y}`} x1={0} y1={y} x2={scene.width} y2={y} stroke={gridStroke} strokeWidth={strokeWidth * (gridSettings.thickness ?? 1)} strokeDasharray={gridDash} />
+              <line key={`h${y}`} x1={0} y1={y} x2={scene.width} y2={y} stroke={gridPreview?.drawn ? "rgba(255, 200, 96, 0.72)" : gridStroke} strokeWidth={strokeWidth * (gridSettings.thickness ?? 1)} strokeDasharray={gridDash} />
             ))}
           </svg>
         ) : null}
@@ -2759,7 +2779,7 @@ function MapViewInner({
                 <rect x={frame.padX} y={frame.padY} width={scene.width} height={scene.height} />
               </clipPath>
             </defs>
-            <path d={hexPath} fill="none" stroke={gridStroke} strokeWidth={strokeWidth * (gridSettings.thickness ?? 1)} strokeDasharray={gridDash} clipPath="url(#hex-clip)" />
+            <path d={hexPath} fill="none" stroke={gridPreview?.drawn ? "rgba(255, 200, 96, 0.72)" : gridStroke} strokeWidth={strokeWidth * (gridSettings.thickness ?? 1)} strokeDasharray={gridDash} clipPath="url(#hex-clip)" />
           </svg>
         ) : null}
         <SceneGraphics
@@ -2888,12 +2908,12 @@ function MapViewInner({
                     });
                 })()
               : null}
-            {gridDrag ? (
-              // The square being drawn, and its size.
+            {gridPreview ? (
+              // The proportional cell being drawn (1:1 square when linked) over the live full-map grid preview.
               <g className="grid-draw" data-grid-draw>
-                <rect x={Math.min(gridDrag.start.x, gridDrag.at.x)} y={Math.min(gridDrag.start.y, gridDrag.at.y)} width={Math.abs(gridDrag.at.x - gridDrag.start.x)} height={Math.abs(gridDrag.at.y - gridDrag.start.y)} fill="rgba(255, 210, 120, 0.15)" stroke="#ffb02e" strokeWidth={2 / camera.scale} strokeDasharray={`${6 / camera.scale} ${4 / camera.scale}`} />
-                <text x={Math.max(gridDrag.start.x, gridDrag.at.x) + 6 / camera.scale} y={Math.min(gridDrag.start.y, gridDrag.at.y) + 14 / camera.scale} fontSize={14 / camera.scale} fill="#ffb02e" stroke="#000" strokeWidth={3 / camera.scale} paintOrder="stroke">
-                  {Math.round(Math.abs(gridDrag.at.x - gridDrag.start.x))} × {Math.round(Math.abs(gridDrag.at.y - gridDrag.start.y))}
+                <rect x={gridPreview.x} y={gridPreview.y} width={gridPreview.w} height={gridPreview.h} fill="rgba(255, 210, 120, 0.18)" stroke="#ffb02e" strokeWidth={2.5 / camera.scale} strokeDasharray={`${6 / camera.scale} ${4 / camera.scale}`} />
+                <text x={gridPreview.x + gridPreview.w + 6 / camera.scale} y={gridPreview.y + 14 / camera.scale} fontSize={14 / camera.scale} fill="#ffb02e" stroke="#000" strokeWidth={3 / camera.scale} paintOrder="stroke">
+                  {gridLinked ? `${Math.round(gridPreview.w)} × ${Math.round(gridPreview.w)} px` : `${Math.round(gridPreview.w)} × ${Math.round(gridPreview.h)} px`}
                 </text>
               </g>
             ) : null}

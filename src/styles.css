@@ -1208,7 +1208,7 @@ dialog.art-picker::backdrop { background: rgba(0, 0, 0, 0.6); }
 
 /* Light and darkness: a glow, never an outline. Under tokens, over the map. */
 .overlay.lighting { z-index: 2; }
-.overlay.lighting .light-glow { mix-blend-mode: overlay; }
+.overlay.lighting .light-glow { mix-blend-mode: screen; }
 
 /* The GM's light handles: a clickable lightbulb on the map (play mode: one click turns a torch on/off; Lights tab: drag to move). */
 .light-handle {

@@ -195,7 +195,10 @@ function cleanCarried(raw) {
   const preset = text(raw.preset, "").slice(0, 32);
   const animation = text(raw.animation, "").slice(0, 24);
   const speed = raw.speed == null ? null : Math.min(3, Math.max(0.1, num(raw.speed, 0.5)));
-  return { name: text(raw.name, "Light").slice(0, 40), bright, dim, color: text(raw.color, "#FFF3E1").slice(0, 16), ...(angle < 360 ? { angle } : {}), ...(preset ? { preset } : {}), ...(animation && animation !== "none" ? { animation, ...(speed != null ? { speed } : {}) } : {}) };
+  const intensity = raw.intensity == null ? null : Math.min(100, Math.max(0, Math.round(num(raw.intensity, 62))));
+  const falloff = raw.falloff == null ? null : Math.min(100, Math.max(0, Math.round(num(raw.falloff, 60))));
+  const dimFalloff = raw.dimFalloff == null ? null : Math.min(100, Math.max(0, Math.round(num(raw.dimFalloff, 65))));
+  return { name: text(raw.name, "Light").slice(0, 40), bright, dim, color: text(raw.color, "#FFF3E1").slice(0, 16), ...(angle < 360 ? { angle } : {}), ...(preset ? { preset } : {}), ...(intensity != null ? { intensity } : {}), ...(falloff != null ? { falloff } : {}), ...(dimFalloff != null ? { dimFalloff } : {}), ...(animation && animation !== "none" ? { animation, ...(speed != null ? { speed } : {}) } : {}) };
 }
 
 // A light on the scene (Foundry's ambient light), radii in scene units.
@@ -207,8 +210,9 @@ function cleanLight(raw) {
   const bright = Math.min(1000, Math.max(0, num(raw.bright, 0)));
   const name = text(raw.name, "").slice(0, 60);
   const preset = text(raw.preset, "").slice(0, 32);
-  const falloff = raw.falloff == null ? 25 : Math.min(100, Math.max(0, Math.round(num(raw.falloff, 25))));
-  const dimFalloff = raw.dimFalloff == null ? 50 : Math.min(100, Math.max(0, Math.round(num(raw.dimFalloff, 50))));
+  const intensity = raw.intensity == null ? 62 : Math.min(100, Math.max(0, Math.round(num(raw.intensity, 62))));
+  const falloff = raw.falloff == null ? 60 : Math.min(100, Math.max(0, Math.round(num(raw.falloff, 60))));
+  const dimFalloff = raw.dimFalloff == null ? 65 : Math.min(100, Math.max(0, Math.round(num(raw.dimFalloff, 65))));
   return {
     id: text(raw.id, "").slice(0, 80) || `l-${crypto.randomBytes(6).toString("hex")}`,
     ...(name ? { name } : {}),
@@ -217,6 +221,7 @@ function cleanLight(raw) {
     y,
     bright,
     dim: Math.min(2000, Math.max(bright, num(raw.dim, bright))),
+    intensity,
     falloff,
     dimFalloff,
     color: text(raw.color, "#FFB347").slice(0, 16),
@@ -753,7 +758,17 @@ function presetLight(name, profiles = []) {
   const preset = geometry.LIGHT_PRESETS[key];
   if (!preset) return null;
   const base = cleanCarried({ name: preset.name, bright: preset.bright * 5, dim: preset.dim * 5, color: preset.color, ...(preset.angle && preset.angle < 360 ? { angle: preset.angle } : {}) });
-  return base ? { ...base, preset: key, ...(preset.animation ? { animation: preset.animation } : {}), ...(preset.speed != null ? { speed: preset.speed } : {}) } : null;
+  return base
+    ? {
+        ...base,
+        preset: key,
+        ...(preset.intensity != null ? { intensity: preset.intensity } : {}),
+        ...(preset.falloff != null ? { falloff: preset.falloff } : {}),
+        ...(preset.dimFalloff != null ? { dimFalloff: preset.dimFalloff } : {}),
+        ...(preset.animation ? { animation: preset.animation } : {}),
+        ...(preset.speed != null ? { speed: preset.speed } : {}),
+      }
+    : null;
 }
 
 // Walls an image may hold from Map Studio (FG maps run to many thousands of segments).
@@ -1068,6 +1083,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         color,
         hidden,
         polygon,
+        ...(shape.intensity != null ? { intensity: shape.intensity } : {}),
         ...(shape.falloff != null ? { falloff: shape.falloff } : {}),
         ...(shape.dimFalloff != null ? { dimFalloff: shape.dimFalloff } : {}),
         ...(shape.bounceCut != null ? { bounceCut: shape.bounceCut } : {}),
@@ -1079,7 +1095,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // A hidden token's light is marked hidden: it reaches the GM only.
     const coneOf = (token, angle) => (angle && angle < 360 ? { angle, rotation: (token.facing ?? 0) - 90 } : {});
     const flameAnim = (name) => (/torch|candle|lamp|lantern|campfire|brazier|fire|flare/i.test(String(name ?? "")) ? { animation: "torch", speed: 0.5 } : {});
-    for (const token of tokensHere()) if (token.light) add(`token:${token.id}`, token.x, token.y, token.light.bright, token.light.dim, token.light.color, token.hidden, { ...flameAnim(token.light.name), ...(token.light.animation && token.light.animation !== "none" ? { animation: token.light.animation, speed: token.light.speed } : {}), ...coneOf(token, token.light.angle) });
+    for (const token of tokensHere()) if (token.light) add(`token:${token.id}`, token.x, token.y, token.light.bright, token.light.dim, token.light.color, token.hidden, { ...flameAnim(token.light.name), ...(token.light.intensity != null ? { intensity: token.light.intensity } : {}), ...(token.light.falloff != null ? { falloff: token.light.falloff } : {}), ...(token.light.dimFalloff != null ? { dimFalloff: token.light.dimFalloff } : {}), ...(token.light.animation && token.light.animation !== "none" ? { animation: token.light.animation, speed: token.light.speed } : {}), ...coneOf(token, token.light.angle) });
     // Lights its effects shed (a torch, the Light spell, a directional flashlight or bullseye lantern): centred on the token, moving & rotating with it.
     const animated = (light) => ({ animation: light.animation === "flicker" ? "torch" : light.animation === "pulse" ? "pulse" : "none", speed: 0.5 });
     if (effectsLib) {
@@ -1884,7 +1900,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       });
     })();
     const shared = { sceneId: scene.id, sight: sightOn(), locked, darkness: dark, ambient: ambientNow, interiors: interiorsOut, settings: { grid: settings.grid, weather: settings.weather, darkness: settings.darkness, clockLight: settings.clockLight, diagonal: settings.diagonal, diagonalRule: diagonalNow(), playerDrawing: playerDrawingNow() }, drawings: drawingsHere(), deathMarkers: deathMarkersHere(), mask: mask.on || mask.shapes.length ? mask : null, groups, fx: fxHere(), vfxProps: vfxPropsOut, templates: templatesFor(seat) };
-    const lightOut = (list) => list.map(({ id, x, y, brightPx, dimPx, brightFt, color, polygon, animation, speed, angle, rotation, falloff, dimFalloff, bounceCut }) => ({ id, x, y, brightPx, dimPx, ...(brightFt !== undefined ? { brightFt } : {}), color, polygon, ...(animation ? { animation, speed } : {}), ...(angle != null ? { angle, rotation: rotation ?? 0 } : {}), ...(falloff != null ? { falloff } : {}), ...(dimFalloff != null ? { dimFalloff } : {}), ...(bounceCut != null ? { bounceCut } : {}) }));
+    const lightOut = (list) => list.map(({ id, x, y, brightPx, dimPx, brightFt, color, polygon, animation, speed, angle, rotation, intensity, falloff, dimFalloff, bounceCut }) => ({ id, x, y, brightPx, dimPx, ...(brightFt !== undefined ? { brightFt } : {}), color, polygon, ...(animation ? { animation, speed } : {}), ...(angle != null ? { angle, rotation: rotation ?? 0 } : {}), ...(intensity != null ? { intensity } : {}), ...(falloff != null ? { falloff } : {}), ...(dimFalloff != null ? { dimFalloff } : {}), ...(bounceCut != null ? { bounceCut } : {}) }));
     if (seat.role === "dm") {
       return {
         ...shared,

@@ -111,11 +111,11 @@ export type MapTemplate = { id: string; shape: "circle" | "cone" | "line" | "squ
 // The host asks this screen to place a spell's template (an area spell cast with no targets).
 export type TemplateAsk = { power: string; slot?: number; recordId: string | null; id: string | null; name: string; area: { shape: MapTemplate["shape"]; size: number; width?: number; origin: "point" | "self"; attach?: boolean; spread?: number; label?: string }; casterTokenId: string; color: string };
 // A light shining now, with its own line of sight (pixels).
-export type MapLight = { id: string; x: number; y: number; brightPx: number; dimPx: number; brightFt?: number; color: string; polygon: number[] | null; animation?: string; speed?: number; angle?: number; rotation?: number; falloff?: number; dimFalloff?: number; bounceCut?: number };
+export type MapLight = { id: string; x: number; y: number; brightPx: number; dimPx: number; brightFt?: number; color: string; polygon: number[] | null; animation?: string; speed?: number; angle?: number; rotation?: number; intensity?: number; falloff?: number; dimFalloff?: number; bounceCut?: number };
 // A player's token seeing in the dark (darkvision), pixels.
 export type MapSeeing = { x: number; y: number; radiusPx: number; polygon: number[] | null; colour?: boolean };
 // A light placed on the scene, as the GM edits it (radii in feet).
-export type SceneLightRecord = { id: string; name?: string; preset?: string; x: number; y: number; bright: number; dim: number; falloff?: number; dimFalloff?: number; color: string; on: boolean; hidden: boolean; angle?: number; rotation?: number; animation?: string; speed?: number; darkness?: boolean };
+export type SceneLightRecord = { id: string; name?: string; preset?: string; x: number; y: number; bright: number; dim: number; intensity?: number; falloff?: number; dimFalloff?: number; color: string; on: boolean; hidden: boolean; angle?: number; rotation?: number; animation?: string; speed?: number; darkness?: boolean };
 export type MapSettings = {
   darkness: number | null;
   grid: { show: boolean; alpha: number | null; color: string | null; type?: "square" | "hexrow" | "hexcol" | "none" | null; size?: number | null; sizeY?: number | null; offsetX?: number | null; offsetY?: number | null; distance?: number | null; units?: string | null; style?: string; thickness?: number };

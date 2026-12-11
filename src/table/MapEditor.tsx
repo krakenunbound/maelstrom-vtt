@@ -530,7 +530,7 @@ export function MapEditor(props: Props) {
                       value={light.preset ?? ""}
                       onChange={(event) => {
                         const key = event.target.value as keyof typeof LIGHT_PRESETS;
-                        const p = LIGHT_PRESETS[key] as { name: string; bright: number; dim: number; color: string; angle?: number; animation?: string; speed?: number } | undefined;
+                        const p = LIGHT_PRESETS[key] as { name: string; bright: number; dim: number; color: string; intensity?: number; falloff?: number; dimFalloff?: number; angle?: number; animation?: string; speed?: number } | undefined;
                         if (!p) return;
                         actions.updateLight(light.id, {
                           preset: key,
@@ -538,6 +538,9 @@ export function MapEditor(props: Props) {
                           bright: p.bright * 5,
                           dim: p.dim * 5,
                           color: p.color,
+                          intensity: p.intensity ?? 62,
+                          falloff: p.falloff ?? 60,
+                          dimFalloff: p.dimFalloff ?? 65,
                           angle: p.angle ?? 360,
                           animation: p.animation ?? "none",
                           speed: p.speed ?? 0.5,
@@ -601,14 +604,19 @@ export function MapEditor(props: Props) {
                   </label>
                 </div>
                 <label className="me-slider">
+                  Brightness
+                  <input type="range" min={0} max={100} step={5} value={light.intensity ?? 62} onChange={(event) => actions.updateLight(light.id, { intensity: Number(event.target.value) })} aria-label="Light brightness" />
+                  <span>{light.intensity ?? 62}%</span>
+                </label>
+                <label className="me-slider">
                   Bright falloff
-                  <input type="range" min={0} max={100} step={5} value={light.falloff ?? 25} onChange={(event) => actions.updateLight(light.id, { falloff: Number(event.target.value) })} aria-label="Bright falloff" />
-                  <span>{light.falloff ?? 25}%</span>
+                  <input type="range" min={0} max={100} step={5} value={light.falloff ?? 60} onChange={(event) => actions.updateLight(light.id, { falloff: Number(event.target.value) })} aria-label="Bright falloff" />
+                  <span>{light.falloff ?? 60}%</span>
                 </label>
                 <label className="me-slider">
                   Dim falloff
-                  <input type="range" min={0} max={100} step={5} value={light.dimFalloff ?? 50} onChange={(event) => actions.updateLight(light.id, { dimFalloff: Number(event.target.value) })} aria-label="Dim falloff" />
-                  <span>{light.dimFalloff ?? 50}%</span>
+                  <input type="range" min={0} max={100} step={5} value={light.dimFalloff ?? 65} onChange={(event) => actions.updateLight(light.id, { dimFalloff: Number(event.target.value) })} aria-label="Dim falloff" />
+                  <span>{light.dimFalloff ?? 65}%</span>
                 </label>
                 {light.animation && light.animation !== "none" ? (
                   <label className="me-slider">
