@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Session, TableRecord } from "../session/useSession";
 import { applyKind, applyPlan, openChoices } from "../../shared/dnd5e/apply.mjs";
-import { isD20 } from "../../shared/dnd5e/rules.mjs";
+import { isD20, profileFor } from "../../shared/dnd5e/rules.mjs";
 import { entryText } from "../../shared/dnd5e/kits2014.mjs";
 import { levelUpWith } from "./LevelUpDialog";
 import { tellUser } from "../ui/Ask";
@@ -34,7 +34,8 @@ export function dropOnSheet(session: Session, record: TableRecord, recordId: str
   if (source.type === "class" && classes.length) {
     // The sheet's Classes: one level more in it, or a level in a new class (multiclass), when a level is due.
     const ready = session.role === "dm" || (num(data.expnext) > 0 && num(data.exp) >= num(data.expnext));
-    if (num(data.level) >= 20) return void tellUser(`${record.name} is already level 20.`);
+    const maxLevel = profileFor(data as never).maxLevel;
+    if (num(data.level) >= maxLevel) return void tellUser(`${record.name} is already level ${maxLevel}.`);
     if (!ready) return void tellUser(`${record.name} needs more experience before a level in ${source.name}.`);
     return levelUpWith(session, record.id, source.name);
   }

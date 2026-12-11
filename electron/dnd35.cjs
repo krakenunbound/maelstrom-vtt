@@ -146,10 +146,10 @@ const hooks = {
       const rules = await rules35();
       list[engine.nextId(list)] = { ...structuredClone(source.data), name: source.name, count: 1, carried: rules.isWeapon(source.data) || rules.isArmor(source.data) || rules.isShield(source.data) ? 2 : 1 };
       added = "item";
-    } else if (source.type === "feat" || source.type === "spell") {
+    } else if (source.type === "feat" || source.type === "spell" || source.type === "spelldesc") {
       const key = source.type === "feat" ? "feats" : "spells";
       data[key] = [...new Set([...(Array.isArray(data[key]) ? data[key] : []), source.name])];
-      added = source.type;
+      added = source.type === "feat" ? "feat" : "spell";
     } else throw new Error("A 3.5E sheet takes items, feats and spells; race and class come with the Character Wizard and level up.");
     const updated = table.records.update(record.id, { data: (await rules35()).derive(data) }, table.seat, { replace: true });
     table.say(`${record.name} gets ${source.name}.`, who, record.visibility === "gm");

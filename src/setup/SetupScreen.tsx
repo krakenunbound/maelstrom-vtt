@@ -315,7 +315,9 @@ export function SetupScreen({
   const [invitePassword] = useState(() => {
     if (!inBrowser) return "";
     // Kept for this tab (a reload, or the join screen again after a drop, still has it).
-    const key = `kraken-invite:${window.location.host}`;
+    // Include any Cloud Relay /t/<id> prefix so two tables on the same relay host never share a password slot.
+    const relayPath = /^\/t\/[^/]+/.exec(window.location.pathname)?.[0] ?? "";
+    const key = `kraken-invite:${window.location.host}${relayPath}`;
     const found = /(?:^#|&)pw=([^&]*)/.exec(window.location.hash);
     if (!found) {
       try {

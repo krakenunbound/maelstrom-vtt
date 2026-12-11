@@ -1,7 +1,7 @@
 import { levelUpWith } from "../characters/LevelUpDialog";
 import { spellRows } from "../../shared/dnd5e/spellrows.mjs";
 import { useState } from "react";
-import { classLine, signed, spellSlug } from "../../shared/dnd5e/rules.mjs";
+import { classLine, profileFor, signed, spellSlug } from "../../shared/dnd5e/rules.mjs";
 import { num, rows, useSheet, type Row } from "../core/sheet/context";
 import { ACTION_DRAG } from "../effects/drops";
 import { GM } from "../ui/gmTitle";
@@ -369,7 +369,7 @@ export function Dnd5eClasses() {
   const pools = (Array.isArray((data.hitdice as Row | undefined)?.pools) ? (data.hitdice as Row).pools : []) as Row[];
   const gm = session.role === "dm";
   const ready = gm || (num(data.expnext) > 0 && num(data.exp) >= num(data.expnext));
-  const room = num(data.level) < 20;
+  const room = num(data.level) < profileFor(data as never).maxLevel;
   const owned = new Set(classes.map(([, item]) => String(item.name).toLowerCase()));
   const others = [...new Set(Object.values(session.records).filter((item) => item.type === "class").map((item) => item.name))].filter((name) => !owned.has(name.toLowerCase())).sort();
   const [pick, setPick] = useState("");

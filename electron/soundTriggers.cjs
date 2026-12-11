@@ -95,7 +95,8 @@ function creatureFolder(who, library) {
     if (!match) continue;
     const name = match[2].toLowerCase();
     // The name, or its plural ("orcs", "wolves").
-    const plain = name.replace(/[^a-z ]/g, "");
+    const plain = name.replace(/[^a-z ]/g, "").trim();
+    if (!plain) continue;
     const pattern = new RegExp(`\\b(${plain}(s|es)?|${plain.replace(/f$/, "v")}es)\\b`);
     const at = words.search(pattern);
     if (at >= 0 && (!best || at > best.at || (at === best.at && name.length > best.name.length))) best = { at, name, folder: `sfx/${match[1]}/${match[2]}` };

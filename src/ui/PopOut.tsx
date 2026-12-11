@@ -88,6 +88,9 @@ export function openPopOut(title: string, place: ScreenPlace): Window | null {
   doc.documentElement.style.colorScheme = document.documentElement.style.colorScheme || "dark";
   if (document.documentElement.dataset.theme) doc.documentElement.dataset.theme = document.documentElement.dataset.theme;
   if (document.documentElement.style.zoom) doc.documentElement.style.zoom = document.documentElement.style.zoom;
+  if (document.documentElement.style.fontSize) doc.documentElement.style.fontSize = document.documentElement.style.fontSize;
+  if (document.documentElement.dataset.reduceMotion) doc.documentElement.dataset.reduceMotion = document.documentElement.dataset.reduceMotion;
+  if (document.documentElement.dataset.colorSafe) doc.documentElement.dataset.colorSafe = document.documentElement.dataset.colorSafe;
   doc.body.className = "popout-body";
   return child;
 }
@@ -112,17 +115,20 @@ export function PopOutWindow({
   useEffect(() => {
     const doc = child.document;
     const observer = copyStyles(document, doc);
-    // Keep theme, color-scheme, and UI scale synced live from the main window to popped-out windows.
+    // Keep theme, color-scheme, UI scale, and accessibility attributes synced live to popped-out windows.
     const syncRoot = () => {
-      const theme = document.documentElement.dataset.theme;
-      if (theme) doc.documentElement.dataset.theme = theme;
-      else delete doc.documentElement.dataset.theme;
+      for (const attr of ["theme", "reduceMotion", "colorSafe"] as const) {
+        const val = document.documentElement.dataset[attr];
+        if (val) doc.documentElement.dataset[attr] = val;
+        else delete doc.documentElement.dataset[attr];
+      }
       doc.documentElement.style.colorScheme = document.documentElement.style.colorScheme || "dark";
       doc.documentElement.style.zoom = document.documentElement.style.zoom || "";
+      doc.documentElement.style.fontSize = document.documentElement.style.fontSize || "";
     };
     syncRoot();
     const rootObs = new MutationObserver(syncRoot);
-    rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
+    rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-reduce-motion", "data-color-safe", "style"] });
     activePopOuts.add(child);
     const container = doc.createElement("div");
     container.className = "popout-root";

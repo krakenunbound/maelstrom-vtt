@@ -127,11 +127,21 @@ export const Lighting = memo(function Lighting({
                 {light.polygon ? <polygon points={points(light.polygon)} /> : <rect width={width} height={height} />}
               </clipPath>
               <radialGradient id={`light-cut-${index}`} cx={light.x} cy={light.y} r={light.dimPx} gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor="#000" stopOpacity={coreCut} />
-                <stop offset={brightHold} stopColor="#000" stopOpacity={coreCut} />
-                <stop offset={Math.min(0.99, brightStop)} stopColor="#000" stopOpacity={dimStep} />
-                <stop offset={dimMid} stopColor="#000" stopOpacity={dimStep * 0.65} />
-                <stop offset="1" stopColor="#000" stopOpacity="0" />
+                {brightStop <= 0 ? (
+                  <>
+                    <stop offset="0" stopColor="#000" stopOpacity={coreCut} />
+                    <stop offset={dimMid} stopColor="#000" stopOpacity={coreCut * 0.65} />
+                    <stop offset="1" stopColor="#000" stopOpacity="0" />
+                  </>
+                ) : (
+                  <>
+                    <stop offset="0" stopColor="#000" stopOpacity={coreCut} />
+                    <stop offset={brightHold} stopColor="#000" stopOpacity={coreCut} />
+                    <stop offset={Math.min(0.99, brightStop)} stopColor="#000" stopOpacity={dimStep} />
+                    <stop offset={dimMid} stopColor="#000" stopOpacity={dimStep * 0.65} />
+                    <stop offset="1" stopColor="#000" stopOpacity="0" />
+                  </>
+                )}
               </radialGradient>
               <radialGradient id={`light-glow-${index}`} cx={light.x} cy={light.y} r={light.dimPx} gradientUnits="userSpaceOnUse">
                 <stop offset="0" stopColor={light.color} stopOpacity={glow} />

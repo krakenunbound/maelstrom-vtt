@@ -132,8 +132,9 @@ function testRoll(kind: "check" | "save" | "skill", rest: string, context: Comma
   const me = session.players.find((seat) => seat.id === session.selfId)?.name ?? "";
   const mine = Object.values(session.records).filter((record) => record.type === "character" && me !== "" && record.owner === me);
   if (!mine.length) return session.note("You have no character to roll for.");
+  const chosen = (context.speakAs ? mine.find((record) => record.name === context.speakAs) : null) ?? mine[0];
   const label = `${found.name} ${found.kind === "save" ? "save" : "check"}`;
-  session.siegeCheck(mine[0].id, found.kind === "skill" ? "" : found.value, dc, false, { kind: found.kind, ...(found.kind === "skill" ? { skill: found.value } : {}), dc, label });
+  session.siegeCheck(chosen.id, found.kind === "skill" ? "" : found.value, dc, false, { kind: found.kind, ...(found.kind === "skill" ? { skill: found.value } : {}), dc, label });
 }
 
 export const COMMANDS: Command[] = [

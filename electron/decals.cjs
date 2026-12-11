@@ -227,15 +227,17 @@ function createDecalLibrary({ folder, builtin = "", fgData = "", own = ["kraken"
         }
         return { id: `lib/${target}`, name: prettyName(target.slice(13)), group: "Maelstrom assets" };
       }
-      const existing = filesIn(folder).find((file) => {
-        try {
-          const full = path.join(folder, file);
-          if (fs.statSync(full).size !== data.length) return false;
-          return crypto.createHash("sha1").update(fs.readFileSync(full)).digest("hex") === hash;
-        } catch {
-          return false;
-        }
-      });
+      const existing = replace
+        ? null
+        : filesIn(folder).find((file) => {
+            try {
+              const full = path.join(folder, file);
+              if (fs.statSync(full).size !== data.length) return false;
+              return crypto.createHash("sha1").update(fs.readFileSync(full)).digest("hex") === hash;
+            } catch {
+              return false;
+            }
+          });
       const base = path.basename(String(name)).replace(/[^\w .()&'-]+/g, "_").slice(-120) || `decal${path.extname(String(name))}`;
       let target = existing ?? base;
       for (let n = 2; !existing && !replace && fs.existsSync(path.join(folder, target)); n++) target = `${path.basename(base, path.extname(base))} (${n})${path.extname(base)}`;

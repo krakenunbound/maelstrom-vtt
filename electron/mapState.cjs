@@ -192,7 +192,10 @@ function cleanCarried(raw) {
   if (dim <= 0) return null;
   const rawAngle = num(raw.angle, 360);
   const angle = rawAngle > 0 && rawAngle < 360 ? Math.min(360, Math.max(10, Math.round(rawAngle))) : 360;
-  return { name: text(raw.name, "Light").slice(0, 40), bright, dim, color: text(raw.color, "#FFF3E1").slice(0, 16), ...(angle < 360 ? { angle } : {}) };
+  const preset = text(raw.preset, "").slice(0, 32);
+  const animation = text(raw.animation, "").slice(0, 24);
+  const speed = raw.speed == null ? null : Math.min(3, Math.max(0.1, num(raw.speed, 0.5)));
+  return { name: text(raw.name, "Light").slice(0, 40), bright, dim, color: text(raw.color, "#FFF3E1").slice(0, 16), ...(angle < 360 ? { angle } : {}), ...(preset ? { preset } : {}), ...(animation && animation !== "none" ? { animation, ...(speed != null ? { speed } : {}) } : {}) };
 }
 
 // A light on the scene (Foundry's ambient light), radii in scene units.
@@ -1076,7 +1079,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // A hidden token's light is marked hidden: it reaches the GM only.
     const coneOf = (token, angle) => (angle && angle < 360 ? { angle, rotation: (token.facing ?? 0) - 90 } : {});
     const flameAnim = (name) => (/torch|candle|lamp|lantern|campfire|brazier|fire|flare/i.test(String(name ?? "")) ? { animation: "torch", speed: 0.5 } : {});
-    for (const token of tokensHere()) if (token.light) add(`token:${token.id}`, token.x, token.y, token.light.bright, token.light.dim, token.light.color, token.hidden, { ...flameAnim(token.light.name), ...coneOf(token, token.light.angle) });
+    for (const token of tokensHere()) if (token.light) add(`token:${token.id}`, token.x, token.y, token.light.bright, token.light.dim, token.light.color, token.hidden, { ...flameAnim(token.light.name), ...(token.light.animation && token.light.animation !== "none" ? { animation: token.light.animation, speed: token.light.speed } : {}), ...coneOf(token, token.light.angle) });
     // Lights its effects shed (a torch, the Light spell, a directional flashlight or bullseye lantern): centred on the token, moving & rotating with it.
     const animated = (light) => ({ animation: light.animation === "flicker" ? "torch" : light.animation === "pulse" ? "pulse" : "none", speed: 0.5 });
     if (effectsLib) {

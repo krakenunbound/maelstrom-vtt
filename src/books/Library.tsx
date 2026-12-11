@@ -377,9 +377,9 @@ export function StoryWindow({ session, path: opened }: { session: Session; path:
   useEffect(() => markInlineRolls(storyText.current), [entry?.html]);
   const windows = useWindows();
   const [status, setStatus] = useState("");
-  // The window's title follows the entry it shows.
+  // The window's title follows the entry it shows (including when stepping back to the opened entry).
   useEffect(() => {
-    if (entry?.name && path !== opened) windows.open("story", entry.name, opened);
+    if (entry?.name) windows.setTitle(`story:${opened}`, entry.name);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entry?.name]);
   // Its links, as a book page's: a page (here or in another book), a picture or map, a record (the battle, the treasure).

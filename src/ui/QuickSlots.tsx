@@ -150,8 +150,12 @@ export const SLOTS_PER_PAGE = 12;
 export const SLOT_PAGES = 4;
 const PAGE_KEY = "kraken-quickslots-page";
 function readPage() {
-  const value = Number(window.localStorage.getItem(PAGE_KEY));
-  return Number.isInteger(value) && value >= 0 && value < SLOT_PAGES ? value : 0;
+  try {
+    const value = Number(window.localStorage.getItem(PAGE_KEY));
+    return Number.isInteger(value) && value >= 0 && value < SLOT_PAGES ? value : 0;
+  } catch {
+    return 0;
+  }
 }
 
 const STYLE_KEY = "kraken-quickslots-style";
@@ -456,8 +460,8 @@ export function QuickSlots({ session }: { session: Session }) {
         </div>
       ) : null}
       {menu ? (
-        <div ref={menuRef} {...({ popover: "manual" } as object)} className="quick-slot-menu tray-menu" role="menu" aria-label={`Quick slot F${menu.index + 1}`} style={{ left: menu.x, top: menu.y }}>
-          <span className="quick-slot-menu-head">{menuSlot ? menuSlot.label : `Quick slot F${menu.index + 1}`}</span>
+        <div ref={menuRef} {...({ popover: "manual" } as object)} className="quick-slot-menu tray-menu" role="menu" aria-label={`Quick slot F${(menu.index % SLOTS_PER_PAGE) + 1}`} style={{ left: menu.x, top: menu.y }}>
+          <span className="quick-slot-menu-head">{menuSlot ? menuSlot.label : `Quick slot F${(menu.index % SLOTS_PER_PAGE) + 1}`}</span>
           {menu.edit ? (
             <form
               className="quick-slot-rename quick-slot-edit"

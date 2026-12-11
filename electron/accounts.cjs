@@ -134,10 +134,14 @@ function createAccountStore(file) {
     signOut(name, token) {
       const account = accounts.get(key(name));
       if (!account || !token) return false;
-      const before = account.tokens.length;
-      account.tokens = account.tokens.filter((item) => !same(item.hash, sha(token)));
-      if (account.tokens.length !== before) save();
-      return account.tokens.length !== before;
+      const before = account.tokens;
+      const next = before.filter((item) => !same(item.hash, sha(token)));
+      if (next.length === before.length) return false;
+      saved(
+        () => (account.tokens = next),
+        () => (account.tokens = before),
+      );
+      return true;
     },
     // The GM sets a new password (a player who forgot theirs); every browser is signed out.
     setPassword(name, password) {
