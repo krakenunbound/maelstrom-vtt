@@ -597,7 +597,8 @@ function MapViewInner({
   };
   // A box drawn by dragging (press, drag, let go), and walls or a corner being dragged.
   const boxDrag = useRef<{ pointerId: number; x: number; y: number } | null>(null);
-  const [wallDrag, setWallDrag] = useState<{ pointerId: number; mode: "walls" | "corner"; ids: string[]; start: Point; at: Point; moved: boolean } | null>(null);
+  const [wallDrag, setWallDrag] = useState<{ pointerId: number; mode: "walls" | "corner"; ids: string[]; start: Point; at: Point; moved: boolean; snap?: boolean } | null>(null);
+  const [wallBox, setWallBox] = useState<{ pointerId: number; start: Point; at: Point; add: boolean } | null>(null);
   const [pointSnap, setPointSnap] = useState(true);
   const [selectedWalls, setSelectedWalls] = useState<string[]>([]);
   const [selectedLight, setSelectedLight] = useState<string | null>(null);
@@ -1034,6 +1035,13 @@ function MapViewInner({
       }
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
+      if (gm && mod && editorOpen && editTab === "walls" && pointerOver.current && key === "a") {
+        event.preventDefault();
+        const allIds = (map.walls ?? []).map((wall) => wall.id);
+        setEditTool("select");
+        setSelectedWalls(allIds);
+        return;
+      }
       // The GM's select all, copy and paste of tokens (Foundry's), while the pointer is over the map
       // (so Ctrl+A in the chat still selects its words). Paste puts the copies at the pointer, as laid out.
       if (gm && mod && !editorOpen && pointerOver.current && ["a", "c", "v"].includes(key)) {
@@ -1069,6 +1077,13 @@ function MapViewInner({
       const step =
         { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key] ??
         { Numpad7: [-1, -1], Numpad8: [0, -1], Numpad9: [1, -1], Numpad4: [-1, 0], Numpad6: [1, 0], Numpad1: [-1, 1], Numpad2: [0, 1], Numpad3: [1, 1] }[event.code];
+      // Map Editor → Walls: arrow keys nudge selected walls (1 px, Shift = 10 px) for pixel-perfect re-alignment.
+      if (step && gm && editorOpen && editTab === "walls" && selectedWalls.length > 0 && actions.wall && !mod) {
+        event.preventDefault();
+        const px = event.shiftKey ? 10 : 1;
+        actions.wall("move", { ids: selectedWalls, dx: step[0] * px, dy: step[1] * px });
+        return;
+      }
       // Nothing of this seat's selected: the keys pan the map (Foundry's Pan).
       if (step && (!token || !canMove(token))) {
         if (mod) return;
@@ -1095,7 +1110,7 @@ function MapViewInner({
     const view = viewport.current?.ownerDocument.defaultView ?? window;
     view.addEventListener("keydown", onKey);
     return () => view.removeEventListener("keydown", onKey);
-  }, [tokens, selected, picked, gm, gmSeat, size, sizeY, actions, editorOpen]);
+  }, [tokens, selected, picked, gm, gmSeat, size, sizeY, actions, editorOpen, editTab, selectedWalls, map.walls]);
 
   const focusRef = useRef({ tokens, lookAt });
   focusRef.current = { tokens, lookAt };
@@ -1539,21 +1554,51 @@ function MapViewInner({
   }
   // Where a drag puts the walls: a corner snaps (to other walls' ends, or the
   // grid when it is on); walls moved keep their shape, their first end snapped.
-  function movedWalls(drag: { mode: "walls" | "corner"; ids: string[]; start: Point; at: Point }) {
+  function movedWalls(drag: { mode: "walls" | "corner"; ids: string[]; start: Point; at: Point; snap?: boolean }) {
+    const allowSnap = drag.snap !== false;
     if (drag.mode === "corner") {
       const leaveOut = (map.walls ?? []).filter((wall) => (Math.abs(wall.x1 - drag.start.x) < 0.6 && Math.abs(wall.y1 - drag.start.y) < 0.6) || (Math.abs(wall.x2 - drag.start.x) < 0.6 && Math.abs(wall.y2 - drag.start.y) < 0.6)).map((wall) => wall.id);
-      const to = snapPoint(drag.at, true, leaveOut);
+      const to = snapPoint(drag.at, allowSnap, leaveOut);
       return { dx: to.x - drag.start.x, dy: to.y - drag.start.y, to };
     }
     const first = (map.walls ?? []).find((wall) => drag.ids.includes(wall.id));
     let dx = drag.at.x - drag.start.x;
     let dy = drag.at.y - drag.start.y;
-    if (first) {
+    if (first && allowSnap) {
       const landed = snapPoint({ x: first.x1 + dx, y: first.y1 + dy }, true, drag.ids);
       dx = landed.x - first.x1;
       dy = landed.y - first.y1;
     }
     return { dx: Math.round(dx * 10) / 10, dy: Math.round(dy * 10) / 10, to: drag.at };
+  }
+  // Exact segment-vs-AABB intersection so dragging a marquee box selects every wall inside or crossing the box.
+  function wallHitsBox(wall: EditWall, left: number, top: number, right: number, bottom: number): boolean {
+    const inside = (x: number, y: number) => x >= left && x <= right && y >= top && y <= bottom;
+    if (inside(wall.x1, wall.y1) || inside(wall.x2, wall.y2)) return true;
+    const dx = wall.x2 - wall.x1;
+    const dy = wall.y2 - wall.y1;
+    let t0 = 0;
+    let t1 = 1;
+    for (const [p, q] of [
+      [-dx, wall.x1 - left],
+      [dx, right - wall.x1],
+      [-dy, wall.y1 - top],
+      [dy, bottom - wall.y1],
+    ]) {
+      if (p === 0) {
+        if (q < 0) return false;
+      } else {
+        const r = q / p;
+        if (p < 0) {
+          if (r > t1) return false;
+          if (r > t0) t0 = r;
+        } else {
+          if (r < t0) return false;
+          if (r < t1) t1 = r;
+        }
+      }
+    }
+    return t0 <= t1;
   }
   // A door drawn as a box or shape is one door (FG's): its sides share a group.
   function doorGroupFor(kind: string): { group?: string } {
@@ -1674,6 +1719,7 @@ function MapViewInner({
     setPending([]);
     setHover(null);
     setWallDrag(null);
+    setWallBox(null);
     setSelectedWalls([]);
     setSelectedLight(null);
     setSelectedLabel(null);
@@ -1922,6 +1968,7 @@ function MapViewInner({
         if (tplDrag?.pointerId === pid) setTplDrag(null);
         if (tplMove?.pointerId === pid) setTplMove(null);
         if (wallDrag?.pointerId === pid) setWallDrag(null);
+        if (wallBox?.pointerId === pid) setWallBox(null);
         if (gridDrag?.pointerId === pid) setGridDrag(null);
         if (resizing?.pointerId === pid) setResizing(null);
         if (boxDrag.current?.pointerId === pid) boxDrag.current = null;
@@ -2150,19 +2197,44 @@ function MapViewInner({
           if (!raw) return;
           const point = snapPoint(raw, !event.shiftKey);
           if (editTool === "select") {
+            const id = wallAt(raw);
+            // When multiple distinct walls/groups are selected (e.g. Select All or marquee box), clicking any
+            // selected wall drags the entire selection together instead of tearing one vertex loose.
+            // A single wall or single grouped door box still lets corner handles resize individual corners.
+            const selectedGroups = new Set(
+              (map.walls ?? [])
+                .filter((wall) => selectedWalls.includes(wall.id))
+                .map((wall) => wall.group ?? /^(fg-.+)-\d+$/.exec(wall.id)?.[1] ?? wall.id),
+            );
+            if (id && selectedGroups.size > 1 && selectedWalls.includes(id) && !event.shiftKey) {
+              capture(event.currentTarget, event.pointerId);
+              setWallDrag({ pointerId: event.pointerId, mode: "walls", ids: selectedWalls, start: raw, at: raw, moved: false, snap: !event.shiftKey });
+              return;
+            }
             // A corner (a wall end) dragged moves every wall end there; a wall dragged moves the picked walls.
             const corner = event.shiftKey ? null : cornerAt(raw);
             if (corner) {
               capture(event.currentTarget, event.pointerId);
-              setWallDrag({ pointerId: event.pointerId, mode: "corner", ids: [], start: corner, at: corner, moved: false });
+              setWallDrag({ pointerId: event.pointerId, mode: "corner", ids: [], start: corner, at: corner, moved: false, snap: true });
               return;
             }
-            const id = wallAt(raw);
-            const next = id ? (event.shiftKey ? (selectedWalls.includes(id) ? selectedWalls.filter((item) => item !== id) : [...selectedWalls, id]) : selectedWalls.includes(id) ? selectedWalls : withDoorSides([id])) : event.shiftKey ? selectedWalls : [];
-            setSelectedWalls(next);
-            if (id && !event.shiftKey && next.includes(id)) {
+            if (id) {
+              const next = event.shiftKey
+                ? selectedWalls.includes(id)
+                  ? selectedWalls.filter((item) => item !== id)
+                  : withDoorSides([...selectedWalls, id])
+                : selectedWalls.includes(id)
+                  ? selectedWalls
+                  : withDoorSides([id]);
+              setSelectedWalls(next);
+              if (!event.shiftKey && next.includes(id)) {
+                capture(event.currentTarget, event.pointerId);
+                setWallDrag({ pointerId: event.pointerId, mode: "walls", ids: next, start: raw, at: raw, moved: false, snap: true });
+              }
+            } else {
+              // Dragging on empty space in Select mode draws a marquee selection box to pick multiple walls at once.
               capture(event.currentTarget, event.pointerId);
-              setWallDrag({ pointerId: event.pointerId, mode: "walls", ids: next, start: raw, at: raw, moved: false });
+              setWallBox({ pointerId: event.pointerId, start: raw, at: raw, add: event.shiftKey });
             }
           } else if (editTool === "light") {
             actions.placeLight({ x: Math.round(raw.x), y: Math.round(raw.y), preset: lightPreset, ...(lightStartOff ? { on: false } : {}) });
@@ -2310,9 +2382,14 @@ function MapViewInner({
           }
           return;
         }
+        if (wallBox && wallBox.pointerId === event.pointerId) {
+          const point = worldAt(cssX(event.clientX), cssY(event.clientY));
+          if (point) setWallBox((cur) => (cur ? { ...cur, at: point } : null));
+          return;
+        }
         if (wallDrag && wallDrag.pointerId === event.pointerId) {
           const point = worldAt(cssX(event.clientX), cssY(event.clientY));
-          if (point) setWallDrag({ ...wallDrag, at: point, moved: wallDrag.moved || Math.hypot(point.x - wallDrag.start.x, point.y - wallDrag.start.y) > 4 / camera.scale });
+          if (point) setWallDrag({ ...wallDrag, at: point, snap: !event.shiftKey, moved: wallDrag.moved || Math.hypot(point.x - wallDrag.start.x, point.y - wallDrag.start.y) > 4 / camera.scale });
           return;
         }
         if (gm && editorOpen && (pending.length >= 2 || (editTab === "walls" && (editTool === "line" || editTool === "rect" || editTool === "poly")) || ((editTab === "lights" || editTab === "regions") && (editTool === "rect" || editTool === "poly")) || ((editTab === "fx" || editTab === "mask") && (editTool === "free" || editTool === "rect" || editTool === "poly")))) {
@@ -2404,6 +2481,22 @@ function MapViewInner({
               setHover(null);
             }
           }
+          return;
+        }
+        if (wallBox && wallBox.pointerId === event.pointerId) {
+          const dragged = wallBox;
+          setWallBox(null);
+          if (Math.hypot(dragged.at.x - dragged.start.x, dragged.at.y - dragged.start.y) * camera.scale < 5) {
+            if (!dragged.add) setSelectedWalls([]);
+            return;
+          }
+          const left = Math.min(dragged.start.x, dragged.at.x);
+          const right = Math.max(dragged.start.x, dragged.at.x);
+          const top = Math.min(dragged.start.y, dragged.at.y);
+          const bottom = Math.max(dragged.start.y, dragged.at.y);
+          const inside = (map.walls ?? []).filter((wall) => wallHitsBox(wall, left, top, right, bottom)).map((wall) => wall.id);
+          const grouped = withDoorSides(inside);
+          setSelectedWalls((current) => (dragged.add ? [...new Set([...current, ...grouped])] : grouped));
           return;
         }
         if (wallDrag && wallDrag.pointerId === event.pointerId) {
@@ -2893,6 +2986,20 @@ function MapViewInner({
                     );
                   })
               : null}
+            {wallBox ? (
+              <rect
+                className="wall-marquee"
+                data-wall-marquee
+                x={Math.min(wallBox.start.x, wallBox.at.x)}
+                y={Math.min(wallBox.start.y, wallBox.at.y)}
+                width={Math.abs(wallBox.at.x - wallBox.start.x)}
+                height={Math.abs(wallBox.at.y - wallBox.start.y)}
+                fill="rgba(255, 159, 26, 0.14)"
+                stroke="#ff9f1a"
+                strokeWidth={2 / camera.scale}
+                strokeDasharray={`${6 / camera.scale} ${4 / camera.scale}`}
+              />
+            ) : null}
             {wallDrag && wallDrag.moved
               ? (() => {
                   // The walls as they will land.

@@ -120,10 +120,19 @@ type Props = {
 export function MapEditor(props: Props) {
   const { map, tab, setTab, tool, setTool, kind, setKind, selected, setSelected, actions } = props;
   const [advanced, setAdvanced] = useState(false);
+  const [nudgeStep, setNudgeStep] = useState<1 | 5 | 10>(5);
+  const [shiftExtras, setShiftExtras] = useState(true);
   const walls = map.walls ?? [];
   const chosen = walls.filter((wall) => selected.includes(wall.id));
   const one = chosen[0] ?? null;
   const changeWalls = (patch: Partial<EditWall> & { kind?: WallKind }) => chosen.length && actions.wall("update", { ids: chosen.map((wall) => wall.id), patch });
+  const nudgeWallsOrOverlay = (dx: number, dy: number) => {
+    if (chosen.length > 0) {
+      actions.wall("move", { ids: chosen.map((wall) => wall.id), dx, dy });
+    } else {
+      actions.wall("shift-overlay", { dx, dy, walls: true, lights: shiftExtras, regions: shiftExtras, labels: shiftExtras });
+    }
+  };
   const light = props.selectedLight ? map.sceneLights.find((item) => item.id === props.selectedLight) ?? null : null;
   const grid = map.settings.grid;
   const setGrid = (patch: NonNullable<SceneSettingsPatch["grid"]>) => actions.updateSettings({ grid: patch });
@@ -175,12 +184,46 @@ export function MapEditor(props: Props) {
       {tab === "walls" ? (
         <>
           <div className="me-tools">
-            {toolButton("select", "⬚", "Select walls (click, Shift+click adds); Delete removes them")}
+            <button
+              type="button"
+              className={tool === "select" ? "me-tool me-tool-label on" : "me-tool me-tool-label"}
+              aria-pressed={tool === "select"}
+              title="Select & move walls: click a wall, drag a box to select many, or click Select all; drag or press Arrow keys to move"
+              aria-label="Select walls (click, drag box, Shift adds); Delete removes them"
+              data-edit-tool="select"
+              onClick={() => setTool(tool === "select" ? null : "select")}
+            >
+              ⬚ Select
+            </button>
+            <button
+              type="button"
+              className="me-tool me-tool-label"
+              data-action="wall-select-all"
+              disabled={walls.length === 0}
+              title="Select every wall and door on this map so you can drag or nudge them together (Ctrl+A)"
+              onClick={() => {
+                setTool("select");
+                setSelected(walls.map((wall) => wall.id));
+              }}
+            >
+              All
+            </button>
+            {chosen.length > 0 ? (
+              <button
+                type="button"
+                className="me-tool me-tool-label"
+                data-action="wall-select-none"
+                title="Clear wall selection (Esc)"
+                onClick={() => setSelected([])}
+              >
+                None
+              </button>
+            ) : null}
             {toolButton("line", "╱", "Draw walls: click point to point; double-click or Enter ends, Esc cancels")}
             {toolButton("rect", "▭", "Draw a rectangle of walls: click two corners")}
             {toolButton("poly", "⬠", "Draw a closed shape: click its corners, double-click to close")}
             <span className="me-spacer" />
-            <button type="button" className="me-tool" title="Undo the last wall edit" aria-label="Undo" data-action="map-undo" onClick={actions.mapUndo}>
+            <button type="button" className="me-tool" title="Undo the last wall or overlay edit" aria-label="Undo" data-action="map-undo" onClick={actions.mapUndo}>
               ↶
             </button>
           </div>
@@ -215,6 +258,57 @@ export function MapEditor(props: Props) {
                 <input type="checkbox" checked={props.pointSnap} onChange={(event) => props.setPointSnap(event.target.checked)} /> Point snap
               </label>
             </div>
+            {walls.length > 0 || (map.sceneLights?.length ?? 0) > 0 || (map.regions?.length ?? 0) > 0 || (map.labels?.length ?? 0) > 0 ? (
+              <div className="me-align-box" data-wall-align>
+                <div className="me-align-head">
+                  <b>{chosen.length ? `Nudge ${chosen.length === 1 ? "1 wall" : `${chosen.length} selected walls`}` : "Align / Shift LOS"}</b>
+                  <span className="me-step-group" role="group" aria-label="Nudge step in pixels">
+                    {([1, 5, 10] as const).map((px) => (
+                      <button key={px} type="button" className={nudgeStep === px ? "me-step on" : "me-step"} data-align-step={px} onClick={() => setNudgeStep(px)}>
+                        {px}px
+                      </button>
+                    ))}
+                  </span>
+                </div>
+                <div className="me-row me-nudge-pad">
+                  <div className="me-nudge-cross" role="group" aria-label={chosen.length ? "Nudge selected walls" : "Shift map LOS and overlays"}>
+                    {(
+                      [
+                        ["up", "▲", 0, -1, "Move up"],
+                        ["left", "◀", -1, 0, "Move left"],
+                        ["right", "▶", 1, 0, "Move right"],
+                        ["down", "▼", 0, 1, "Move down"],
+                      ] as const
+                    ).map(([where, glyph, ux, uy, label]) => (
+                      <button
+                        key={where}
+                        type="button"
+                        className={`me-nudge-${where}`}
+                        title={`${label} by ${nudgeStep} px (Shift: ${nudgeStep === 1 ? 10 : nudgeStep * 4} px)`}
+                        aria-label={label}
+                        data-wall-nudge={where}
+                        onClick={(event) => {
+                          const mult = event.shiftKey ? (nudgeStep === 1 ? 10 : nudgeStep * 4) : nudgeStep;
+                          nudgeWallsOrOverlay(ux * mult, uy * mult);
+                        }}
+                      >
+                        {glyph}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="me-align-opts">
+                    {chosen.length === 0 ? (
+                      <label title="Also move lights, trap/terrain regions, and map pins together with walls and doors">
+                        <input type="checkbox" checked={shiftExtras} data-shift-extras onChange={(event) => setShiftExtras(event.target.checked)} /> Lights, regions &amp; pins
+                      </label>
+                    ) : (
+                      <span className="hint">Drag any selected wall on the map, or press Arrow keys.</span>
+                    )}
+                    <span className="hint">{chosen.length === 0 ? "Shifts all walls & doors together. Undo reverts." : "Shift+Arrow moves 10 px."}</span>
+                  </div>
+                </div>
+              </div>
+            ) : null}
             {chosen.length ? (
               <div className="me-selection" data-selected-walls={chosen.length}>
                 <p>

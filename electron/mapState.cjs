@@ -951,6 +951,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       doors: { ...doorsHere() },
       mask: JSON.parse(JSON.stringify(maskHere())),
       labels: JSON.parse(JSON.stringify(labelsHere())),
+      lights: JSON.parse(JSON.stringify(lightsHere())),
+      regions: JSON.parse(JSON.stringify(regionsHere())),
       groups: JSON.parse(JSON.stringify(groupsHere())),
       tiles: JSON.parse(JSON.stringify(tilesHere())),
       drawingGroups: drawingsHere().map((item) => [item.id, item.group]),
@@ -3228,6 +3230,62 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       changed();
       return list.filter((wall) => wanted.has(wall.id));
     },
+    // Shift all walls and optionally lights, regions, and map labels/pins together to re-align an offset map overlay.
+    shiftOverlay(dx, dy, options, seat) {
+      if (seat.role !== "dm") throw new Error("Only the GM can shift map overlays.");
+      if (!scene) throw new Error("No scene is open.");
+      const shift = [Number(dx), Number(dy)];
+      if (!shift.every(Number.isFinite) || Math.max(Math.abs(shift[0]), Math.abs(shift[1])) > 1e6) throw new Error("Shift by dx, dy in scene pixels.");
+      if (shift[0] === 0 && shift[1] === 0) return { moved: 0 };
+      const opts = options && typeof options === "object" ? options : {};
+      const doWalls = opts.walls !== false;
+      const doLights = Boolean(opts.lights);
+      const doRegions = Boolean(opts.regions);
+      const doLabels = Boolean(opts.labels);
+      const walls = wallsHere();
+      const lights = lightsHere();
+      const regions = regionsHere();
+      const labels = labelsHere();
+      let moved = 0;
+      if (doWalls) moved += walls.length;
+      if (doLights) moved += lights.length;
+      if (doRegions) moved += regions.length;
+      if (doLabels) moved += labels.length;
+      if (moved === 0) return { moved: 0 };
+      remember("shift map overlay");
+      const [sx, sy] = shift;
+      if (doWalls && walls.length) {
+        for (let i = 0; i < walls.length; i++) {
+          const w = walls[i];
+          walls[i] = cleanWall({ ...w, x1: w.x1 + sx, y1: w.y1 + sy, x2: w.x2 + sx, y2: w.y2 + sy });
+        }
+      }
+      if (doLights && lights.length) {
+        for (let i = 0; i < lights.length; i++) {
+          const l = lights[i];
+          const cleaned = cleanLight({ ...l, x: l.x + sx, y: l.y + sy });
+          if (cleaned) lights[i] = cleaned;
+        }
+      }
+      if (doRegions && regions.length) {
+        for (let i = 0; i < regions.length; i++) {
+          const r = regions[i];
+          const nextPts = Array.isArray(r.points) ? r.points.map((v, idx) => (idx % 2 === 0 ? v + sx : v + sy)) : [];
+          const cleaned = cleanRegion({ ...r, points: nextPts });
+          if (cleaned) regions[i] = cleaned;
+        }
+      }
+      if (doLabels && labels.length) {
+        for (let i = 0; i < labels.length; i++) {
+          const lb = labels[i];
+          const cleaned = cleanLabel({ ...lb, x: lb.x + sx, y: lb.y + sy });
+          if (cleaned) labels[i] = cleaned;
+        }
+      }
+      liveScene();
+      changed();
+      return { moved };
+    },
     // A corner dragged: every wall end at (x, y) (of the given walls, or of any)
     // goes to (toX, toY), so the walls meeting there stay joined.
     movePoint(from, to, ids, seat) {
@@ -3631,6 +3689,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       }
       if (last.mask) state.masks[scene.id] = cleanMask(last.mask);
       if (last.labels) state.labels[scene.id] = last.labels.map(cleanLabel).filter(Boolean);
+      if (last.lights) state.lights[scene.id] = last.lights.map(cleanLight).filter(Boolean);
+      if (last.regions) state.regions[scene.id] = last.regions.map(cleanRegion).filter(Boolean);
       if (last.groups) state.groups[scene.id] = last.groups.map(cleanGroup).filter(Boolean);
       if (last.tiles) state.tiles[scene.id] = last.tiles.map(cleanTile).filter(Boolean);
       // Paint and effects go back to the groups they were in by stable ID (even if updated/re-cleaned since).
