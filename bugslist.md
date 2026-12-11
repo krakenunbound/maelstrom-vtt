@@ -4030,3 +4030,21 @@ Resolved **8 open High findings (`MVT-20261206-163`, `169`, `171`, `182`, `183` 
 - **`MVT-20261206-187` · Fixed:** Rejected non-DM map mutations (`token-*`, `door`, `draw`, etc.) and `template` actions when `hiddenFor(client)` is true, and gated live-map token checks inside `campaignArtUsed()` by `!hiddenFor(client)` in `electron/tableServer.cjs`. Verified via `STAGE9_UNIT_ALL_PASS`.
 - **Default Tool-Window Layout Polish (`src/ui/Windows.tsx`):** Repositioned `dice`, `effects`, `players`, `party`, `sheet`, `folders`, `campaign`, `system`, `themes`, `decals`, `wallpapers`, `gmicons`, `towers`, `deathmarkers`, `clocks`, `motd`, `sessionlog`, `krits`, `oracles`, `delve`, `records`, `adventure`, and `notes` defaults to `x: 404` right of Chat. Verified live in Electron (**Dice & Tower**, **Sound & Music**, **Players**, **Effects**, and **Character Wizard** all open cleanly clear of Chat).
 - **Verification Summary:** `STAGE9_UNIT_ALL_PASS`, `npm run build` (`tsc --noEmit` + Vite), `MAP_OK`, `MAP_PLAY_OK`, `COVERAGE_OK`, `MANIFESTS_OK`, `DICE_OK`, `COMBAT_OK`, and live Electron GUI verification (*Watchtower Live Play*).
+
+
+
+
+---
+
+## Live-Play Grid Drawing & Realistic Lighting / Falloff Fixes — December 10, 2026 (Antigravity)
+
+Resolved three user-reported map-editing defects caught during live dungeon building and verified interactively in the visible Electron desktop app:
+
+- **Proportional Live Full-Map Grid Drawing (`src/table/MapView.tsx`):**
+  - **Root cause:** Dragging with the `⌖` Draw Grid tool previously rendered only a single unconstrained dashed rectangle (distorting aspect ratio while dragging and hiding the full grid until mouse-up, when `gridFromSquare` snapped the result).
+  - **Fix:** Added a `gridPreview` calculation constrained to strict 1:1 squares when Width × Height are linked (`side = Math.max(rawW, rawH)`), substituted `withGrid(scene, gridPreview.drawn)` live into both square grid lines (`vertical`/`horizontal`) and `hexPath` so the entire map's grid scales and aligns in real time as you drag (highlighted in amber even if grid display was off), and committed the exact previewed `end` coordinates on pointer-up for 1:1 WYSIWYG alignment.
+  - **Verification:** `GRID_AND_LIGHTS_PASS` + live Electron foreground drag (`60×25` diagonal on *The Watchtower Yard*) stayed locked 1:1 and committed `Grid set: 211 px squares.` (`Width = 211`, `Height = 211`).
+- **Realistic Light Preset Defaults & Working Bright/Dim Falloff + Brightness Controls (`shared/map/geometry.mjs`, `electron/mapState.cjs`, `src/session/useSession.ts`, `src/table/MapEditor.tsx`, `src/table/Lighting.tsx`, `src/styles.css`):**
+  - **Root cause:** (1) `#light-glow-${index}` in `Lighting.tsx` completely ignored `falloff` and `dimFalloff` (so dragging either slider on daylight/low-darkness maps changed zero pixels), and `#light-cut-${index}` kept `coreCut = 1` and `dimStep = 0.56` fixed regardless of falloff; (2) `.light-glow` used `mix-blend-mode: overlay` with high opacity (`baseGlow` up to `0.68`) and flat `25%` falloff, making candles and torches look like harsh neon floodlights.
+  - **Fix:** Added per-preset realistic `intensity`, `falloff`, and `dimFalloff` defaults in `LIGHT_PRESETS` (preserving D&D/CoreRPG `bright`/`dim` square radii: Candle `40% / 75% / 80%`, Lamp `55% / 65% / 75%`, Torch `62% / 60% / 65%`, Campfire `70% / 55% / 65%`, Lantern `76% / 45% / 60%`, Bullseye `84% / 35% / 55%`, Light spell `80% / 35% / 55%`, Lighthouse `95% / 25% / 50%`); persisted and forwarded `intensity`/`falloff`/`dimFalloff` through `cleanLight`, `cleanCarried`, `presetLight`, `lightSources`, and `viewFor`; added a **Brightness** slider alongside **Bright falloff** and **Dim falloff** in `MapEditor.tsx`; switched `.light-glow` to subtle `mix-blend-mode: screen` (`baseGlow = 0.08 + 0.16 * maxDark`); and wired `intensity`, `falloff`, and `dimFalloff` into 5-stop monotonically ordered gradients on **both** `#light-cut` and `#light-glow`.
+  - **Verification:** `GRID_AND_LIGHTS_PASS`, `npm run build`, `MAP_OK`, `MAP_PLAY_OK`, and side-by-side live Electron screenshots on *The Watchtower Yard* (`Brightness 60%` + `Falloff 0%/0%` vs `Falloff 100%/100%` vs `Brightness 25%`) confirming realistic firelight defaults and dramatic live slider response.
