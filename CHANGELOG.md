@@ -4,6 +4,10 @@ What changed in each release of Maelstrom VTT (called Kraken VTT until alpha.92)
 [Releases](https://github.com/krakenunbound/maelstrom-vtt/releases) page. The
 full log of the work is in [PLAN.md](PLAN.md).
 
+## Next
+
+- **Select and move anything on the map (Map Editor).** Two tools at the top of the map editor, on every tab: **Select** (the arrow) picks one thing with a click, and **Box select** picks everything in a box you drag. Walls, doors and windows, lights such as torches, traps, pits, difficult terrain and other regions, pins and text, and effects' painted areas can all be picked. Drag anything picked to move it all; the map picture and the tokens stay where they are. Shift+click adds or takes away, the arrow keys (or the small arrows by the count) nudge by 1 px (Shift: 10 px), Esc lets go, and one Undo puts a move back. A click picks small things first (a light, a pin, a wall), then the smallest region or effect area under it, so a trap inside a courtyard is picked rather than the courtyard. A box takes every wall it touches, and lights, pins and areas that are wholly inside it. AI agents use `kraken_map_move`.
+
 ## 1.3.3: Color-Coded Combat Rolls, Weapon Grip & Drop, Dedicated Sidebar Hubs & System Performance Monitor
 
 Major tabletop UX upgrade across character sheets, the top-right sidebar, and system diagnostics:

@@ -14,7 +14,7 @@ import { GM } from "../ui/gmTitle";
 // kraken_map_undo).
 
 export type EditTab = "walls" | "lights" | "mask" | "text" | "grid" | "paint" | "fx" | "images" | "regions";
-export type EditTool = "select" | "line" | "rect" | "poly" | "light" | "cell" | "text" | "number" | "free" | "ellipse" | "grid" | null;
+export type EditTool = "select" | "pick" | "marquee" | "line" | "rect" | "poly" | "light" | "cell" | "text" | "number" | "free" | "ellipse" | "grid" | null;
 export type RegionDraft = { kind: "trap" | "pit" | "difficult" | "teleport"; name: string; note: string; damage: string; damageType: string; saveAttr: string; saveDc: string; cost: number; to: string };
 
 // What the Paint tab draws next.
@@ -113,6 +113,10 @@ type Props = {
     removeLight: (id: string) => void;
   };
   onClose: () => void;
+  // The Select and Box tools (any tab): how many things are picked, letting go of them, and moving them.
+  picked?: number;
+  clearPicks?: () => void;
+  nudgePicks?: (dx: number, dy: number) => void;
   // The scene's count of walls, doors, windows, lights, creatures and traps (shown under Walls).
   summary?: ReactNode;
 };
@@ -171,7 +175,8 @@ export function MapEditor(props: Props) {
             title={title}
             data-edit-tab={id}
             onClick={() => {
-              if (tab !== id) setTool(null);
+              // The Select and Box tools stay on from tab to tab; a tab's own tools do not.
+              if (tab !== id && tool !== "pick" && tool !== "marquee") setTool(null);
               setTab(id);
             }}
           >
@@ -180,6 +185,7 @@ export function MapEditor(props: Props) {
           </button>
         ))}
       </nav>
+      <PickBar {...props} />
 
       {tab === "walls" ? (
         <>
@@ -1781,6 +1787,51 @@ function ImagesTab(props: Props) {
         ))}
       </div>
     </>
+  );
+}
+
+// Select (click one thing) and Box (drag a box round many), on every tab: walls, doors, windows,
+// lights, traps and other regions, pins and text, and effects' painted areas. Drag anything picked to
+// move all of it; arrow keys or these arrows nudge it. The map picture stays where it is.
+function PickBar(props: Props) {
+  const { tool, setTool } = props;
+  const picked = props.picked ?? 0;
+  const pick = (id: "pick" | "marquee", icon: string, label: string, title: string) => (
+    <button type="button" className={tool === id ? "me-tool on" : "me-tool"} aria-pressed={tool === id} aria-label={label} title={title} data-edit-tool={id} onClick={() => setTool(tool === id ? null : id)}>
+      <span aria-hidden="true">{icon}</span>
+    </button>
+  );
+  return (
+    <div className="me-tools me-pick-bar" role="toolbar" aria-label="Select and move" {...({ focusgroup: "toolbar" } as Record<string, string>)}>
+      <div role="group" aria-label="Select tools" className="me-pick-tools">
+        {pick("pick", "➚", "Select", "Select: click a wall, door, light, trap, region, pin or effect area to pick it, and drag it to move it. Shift+click adds or takes away. The map picture stays put.")}
+        {pick("marquee", "⬚", "Box select", "Box select: drag a box round everything to pick it all; then drag anything picked to move it all. Shift adds to what is picked.")}
+      </div>
+      {picked > 0 && (tool === "pick" || tool === "marquee") ? (
+        <>
+          <span className="hint" data-picked-count={picked}>
+            {picked} picked
+          </span>
+          <div role="group" aria-label="Nudge what is picked" className="me-pick-nudge">
+            {(
+              [
+                ["◀", -1, 0, "Nudge left"],
+                ["▲", 0, -1, "Nudge up"],
+                ["▼", 0, 1, "Nudge down"],
+                ["▶", 1, 0, "Nudge right"],
+              ] as const
+            ).map(([glyph, ux, uy, label]) => (
+              <button key={label} type="button" className="me-tool" aria-label={label} title={`${label} 1 px (Shift: 10 px). Arrow keys too.`} data-pick-nudge={label} onClick={(event) => props.nudgePicks?.(ux * (event.shiftKey ? 10 : 1), uy * (event.shiftKey ? 10 : 1))}>
+                <span aria-hidden="true">{glyph}</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="me-tool" aria-label="Let go of what is picked" title="Let go of what is picked (Esc)" data-action="pick-none" onClick={() => props.clearPicks?.()}>
+            <span aria-hidden="true">✕</span>
+          </button>
+        </>
+      ) : null}
+    </div>
   );
 }
 

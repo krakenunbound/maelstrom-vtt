@@ -5162,6 +5162,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             else if (msg.action === "move") working.moveWalls(ids, num(msg.dx, NaN), num(msg.dy, NaN), seat);
             else if (msg.action === "shift-overlay")
               working.shiftOverlay(num(msg.dx, NaN), num(msg.dy, NaN), { walls: msg.walls !== false, lights: Boolean(msg.lights), regions: Boolean(msg.regions), labels: Boolean(msg.labels) }, seat);
+            else if (msg.action === "move-items") working.moveItems({ walls: msg.walls, lights: msg.lights, regions: msg.regions, labels: msg.labels, fx: msg.fx }, num(msg.dx, NaN), num(msg.dy, NaN), seat);
             else if (msg.action === "move-point") working.movePoint(msg.from, msg.to, ids, seat);
             else if (msg.action === "split") working.splitWall(ids[0], num(msg.x, NaN), num(msg.y, NaN), seat);
             else if (msg.action === "clear") working.clearWalls(seat);

@@ -2559,6 +2559,27 @@ const TOOLS = [
     },
   },
   {
+    name: "kraken_map_move",
+    description:
+      "Move things drawn on the scene together, as the map editor's Select tool drags them: any mix of walls (doors and windows too), lights, regions (traps, pits, difficult terrain, teleports, interiors), pins and text (labels), and effects' painted areas (an effect with nothing painted covers the whole map and does not move). The map picture and tokens stay where they are. ids from kraken_map, kraken_wall, kraken_light, kraken_region, kraken_label and kraken_fx. dx, dy in scene pixels. One undo step (kraken_map_undo).",
+    inputSchema: object(
+      {
+        walls: { type: "array", items: { type: "string" }, description: "Wall ids" },
+        lights: { type: "array", items: { type: "string" }, description: "Light ids" },
+        regions: { type: "array", items: { type: "string" }, description: "Region ids" },
+        labels: { type: "array", items: { type: "string" }, description: "Pin and text ids" },
+        fx: { type: "array", items: { type: "string" }, description: "Effect ids" },
+        dx: number("Scene pixels right (negative: left)"),
+        dy: number("Scene pixels down (negative: up)"),
+      },
+      ["dx", "dy"],
+    ),
+    run(args, ctx) {
+      const { map, seat } = needTable(ctx);
+      return out(map.moveItems({ walls: args.walls, lights: args.lights, regions: args.regions, labels: args.labels, fx: args.fx }, args.dx, args.dy, seat));
+    },
+  },
+  {
     name: "kraken_token_remove",
     description: "Take a token off the scene.",
     inputSchema: object({ id: string("Token id") }, ["id"]),

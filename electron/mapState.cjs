@@ -957,6 +957,8 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       tiles: JSON.parse(JSON.stringify(tilesHere())),
       drawingGroups: drawingsHere().map((item) => [item.id, item.group]),
       fxGroups: fxHere().map((item) => [item.id, item.group]),
+      // Effects' painted areas, so moving an effect's area undoes too.
+      fxMasks: fxHere().map((item) => [item.id, JSON.parse(JSON.stringify(item.mask ?? null))]),
     });
     if (ring.length > 50) ring.shift();
     undoRing.set(scene.id, ring);
@@ -3230,6 +3232,46 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       changed();
       return list.filter((wall) => wanted.has(wall.id));
     },
+    // The map editor's Select tool: any mix of walls, lights, regions, pins and text, and effects'
+    // painted areas moved together by dx, dy (scene pixels), as one undo step. The map picture stays.
+    // picks: { walls, lights, regions, labels, fx } (arrays of ids; any may be left out).
+    moveItems(picks, dx, dy, seat) {
+      if (seat.role !== "dm") throw new Error("Only the GM can move things on the map.");
+      if (!scene) throw new Error("No scene is open.");
+      const [sx, sy] = [Number(dx), Number(dy)];
+      if (![sx, sy].every(Number.isFinite) || Math.max(Math.abs(sx), Math.abs(sy)) > 1e6) throw new Error("Move by dx, dy in scene pixels.");
+      const want = (key) => new Set(Array.isArray(picks?.[key]) ? picks[key].map(String).slice(0, 5000) : []);
+      const ids = { walls: want("walls"), lights: want("lights"), regions: want("regions"), labels: want("labels"), fx: want("fx") };
+      const walls = wallsHere().filter((item) => ids.walls.has(item.id));
+      const lights = lightsHere().filter((item) => ids.lights.has(item.id));
+      const regions = regionsHere().filter((item) => ids.regions.has(item.id));
+      const labels = labelsHere().filter((item) => ids.labels.has(item.id));
+      // An effect with nothing painted covers the whole map: there is nothing of it to move.
+      const fx = fxHere().filter((item) => ids.fx.has(item.id) && (item.mask?.polygons?.length || item.mask?.strokes?.length));
+      const moved = { walls: walls.length, lights: lights.length, regions: regions.length, labels: labels.length, fx: fx.length };
+      const total = Object.values(moved).reduce((sum, n) => sum + n, 0);
+      if (total === 0) throw new Error("Nothing to move: pick walls, lights, regions, pins or effects on this scene.");
+      if (sx === 0 && sy === 0) return { moved };
+      remember("move selection");
+      const shiftPoints = (points) => points.map((value, index) => (index % 2 === 0 ? value + sx : value + sy));
+      const replace = (list, item, next) => {
+        if (next) list[list.indexOf(item)] = next;
+      };
+      const wallList = wallsHere();
+      for (const wall of walls) replace(wallList, wall, cleanWall({ ...wall, x1: wall.x1 + sx, y1: wall.y1 + sy, x2: wall.x2 + sx, y2: wall.y2 + sy }));
+      const lightList = lightsHere();
+      for (const light of lights) replace(lightList, light, cleanLight({ ...light, x: light.x + sx, y: light.y + sy }));
+      const regionList = regionsHere();
+      for (const region of regions) replace(regionList, region, cleanRegion({ ...region, points: shiftPoints(region.points ?? []) }));
+      const labelList = labelsHere();
+      for (const label of labels) replace(labelList, label, cleanLabel({ ...label, x: label.x + sx, y: label.y + sy }));
+      const fxList = fxHere();
+      for (const layer of fx)
+        replace(fxList, layer, cleanFx({ ...layer, mask: { ...layer.mask, polygons: (layer.mask.polygons ?? []).map(shiftPoints), strokes: (layer.mask.strokes ?? []).map((stroke) => ({ ...stroke, points: shiftPoints(stroke.points) })) } }));
+      liveScene();
+      changed();
+      return { moved };
+    },
     // Shift all walls and optionally lights, regions, and map labels/pins together to re-align an offset map overlay.
     shiftOverlay(dx, dy, options, seat) {
       if (seat.role !== "dm") throw new Error("Only the GM can shift map overlays.");
@@ -3708,6 +3750,15 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         for (const item of fxHere()) {
           if (!byId.has(item.id)) continue;
           item.group = byId.get(item.id) ?? "";
+        }
+      }
+      if (last.fxMasks) {
+        const byId = new Map(last.fxMasks);
+        const list = fxHere();
+        for (let i = 0; i < list.length; i++) {
+          if (!byId.has(list[i].id) || !byId.get(list[i].id)) continue;
+          const cleaned = cleanFx({ ...list[i], mask: byId.get(list[i].id) });
+          if (cleaned) list[i] = cleaned;
         }
       }
       liveScene();

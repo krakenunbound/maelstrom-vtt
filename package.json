@@ -114,6 +114,7 @@
     "combine": "node scripts/check-combine.mjs",
     "combine-fg": "node scripts/check-combine-fg.mjs",
     "walls": "node scripts/check-walls.mjs",
+    "map-select": "node scripts/check-map-select.mjs",
     "tiles": "tsx scripts/check-tiles.mjs",
     "dnd5e": "node scripts/check-dnd5e.mjs",
     "dnd5e-apply": "node scripts/check-dnd5e-apply.mjs",

@@ -1227,6 +1227,8 @@ dialog.art-picker::backdrop { background: rgba(0, 0, 0, 0.6); }
 }
 .light-handle svg { width: 100%; height: 100%; display: block; pointer-events: none; }
 .light-handle.editing { cursor: grab; }
+/* The map editor's Select and Box tools pick lights from the map itself. */
+.light-handle.picking { pointer-events: none; }
 .light-handle.selected {
   border-color: #ffe07d;
   box-shadow: 0 0 0 2px rgba(255, 224, 125, 0.65), 0 0 14px rgba(255, 190, 72, 0.75);
