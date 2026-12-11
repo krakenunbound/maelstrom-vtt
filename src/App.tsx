@@ -408,6 +408,9 @@ export function App() {
     if (!session.connected) {
       restored.current = "";
       revoke();
+      revokePrep();
+      setPrep(null);
+      setMapHeld("");
       setPack(null);
       setCandidates([]);
     }
@@ -573,7 +576,7 @@ export function App() {
     // Opened afresh: fitted and centred in its window, not where it was last left (or on the lair it was opened for).
     forgetView(chosen.id);
     focus();
-    setPrep({ scene: chosen, bytes, book: image.book, ...(image.own ? { own: true, file: image.file } : {}) });
+    setPrep({ scene: chosen, bytes, book: image.book, ...(image.own ? { own: true, file: image.file } : image.file ? { file: image.file } : {}) });
     await session.publish(chosen, { prep: true });
     // Already the image shown (in a window minimized, or behind others): to the front again.
     mapWindow.front?.();
@@ -612,7 +615,7 @@ export function App() {
   useEffect(() => {
     return window.kraken?.onStudioSaved?.((saved) => {
       const open = live.current.prepNow;
-      if (open && open.scene.id === saved.sceneId && saved.picture) void live.current.openImage(open.own ? { book: "", own: true, file: open.file, name: open.scene.name } : { book: open.book, name: open.scene.name }).catch(() => undefined);
+      if (open && open.scene.id === saved.sceneId && saved.picture) void live.current.openImage(open.own ? { book: "", own: true, file: open.file, name: open.scene.name } : { book: open.book, ...(open.file ? { file: open.file } : {}), name: open.scene.name }).catch(() => undefined);
     });
   }, []);
   // A map opened on purpose: no longer held closed, and its window to the front once the scene is set.
@@ -639,13 +642,28 @@ export function App() {
     revokePrep();
     return { onTable: shown.name };
   }
-  // The agent's preload (kraken_scenes preload): a scene of the open adventure by name or id.
+  // The agent's preload (kraken_scenes preload): a scene of an open adventure by name or id
+  // without switching or publishing that adventure to the table yet.
   async function preloadNamed(adventure: string | undefined, sceneName: string) {
-    if (adventure) scenes(adventure);
-    const wanted = sceneName.toLowerCase();
-    const target = pack?.scenes.find((item) => item.id === sceneName || item.name.toLowerCase() === wanted);
-    if (!target) throw new Error(`No scene "${sceneName}" in ${pack?.name ?? "the open adventure"}.`);
-    return { preloaded: target.name, players: await preloadScene(target) };
+    const tempUrls: string[] = [];
+    try {
+      let sourcePack = pack;
+      if (adventure) {
+        const wantedAdv = adventure.toLowerCase();
+        const norm = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+        const wantedNorm = norm(adventure);
+        let index = candidates.findIndex((candidate) => candidate.name.toLowerCase() === wantedAdv);
+        if (index < 0 && wantedNorm) index = candidates.findIndex((candidate) => norm(candidate.name) === wantedNorm);
+        if (index < 0) throw new Error(`No adventure "${adventure}" is open. Open: ${candidates.map((candidate) => candidate.name).join(", ") || "none"}.`);
+        sourcePack = index === adventureIndex && pack ? pack : toTable(candidates[index].load(), tempUrls);
+      }
+      const wanted = sceneName.toLowerCase();
+      const target = sourcePack?.scenes.find((item) => item.id === sceneName || item.name.toLowerCase() === wanted);
+      if (!target) throw new Error(`No scene "${sceneName}" in ${sourcePack?.name ?? "the open adventure"}.`);
+      return { preloaded: target.name, players: await preloadScene(target) };
+    } finally {
+      for (const url of tempUrls) URL.revokeObjectURL(url);
+    }
   }
   const live = useRef({ openBytes, scenes, preloadNamed, openImage, closeImage, playImage, openInStudio, makeQuickMap, prepNow: prep });
   live.current = { openBytes, scenes, preloadNamed, openImage, closeImage, playImage, openInStudio, makeQuickMap, prepNow: prep };
@@ -893,8 +911,8 @@ export function App() {
           sceneBar={sceneBar}
           mapLink={
             dm && prep
-              ? prep.own && prep.file
-                ? { kind: "picture", book: "", file: prep.file, label: prep.scene.name }
+              ? prep.file
+                ? { kind: "picture", book: prep.own ? "" : prep.book, file: prep.file, label: prep.scene.name }
                 : prep.book
                   ? { kind: "scene", adventure: prep.book, scene: prep.scene.id, label: prep.scene.name }
                   : null

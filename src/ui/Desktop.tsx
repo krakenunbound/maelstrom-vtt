@@ -1392,17 +1392,11 @@ function useReopenWindows(session: Session, manager: ReturnType<typeof useWindow
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  const lastRecordNames = useRef(new Map<string, string>());
   useEffect(() => {
-    const seen = lastRecordNames.current;
     for (const item of manager.windows) {
       if ((item.kind !== "note" && item.kind !== "record" && item.kind !== "sheet") || !item.payload) continue;
       const live = session.records[item.payload]?.name;
-      if (!live) continue;
-      if (seen.get(item.payload) !== live) {
-        seen.set(item.payload, live);
-        if (live !== item.title) manager.setTitle(item.key, live);
-      }
+      if (live && live !== item.title) manager.setTitle(item.key, live);
     }
   }, [manager.windows, manager.setTitle, session.records]);
   const reopenSnapshot = useMemo(

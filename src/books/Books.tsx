@@ -785,7 +785,21 @@ export function BookWindow({ session, book }: { session: Session; book: string }
     setContents((current) => (current ? { ...current, chapters, edited: true } : current));
     return session.editBookContents({ book, action: "set", chapters }).catch((reason: Error) => setError(reason.message));
   };
-  // A link from another book asks for a page here.
+  // A link from another book asks for a page here (including when this book is popped out in its own window).
+  const goToRef = useRef(goTo);
+  goToRef.current = goTo;
+  useEffect(() => {
+    const onJump = (targetBook: string, page: string) => {
+      if (targetBook !== book) return;
+      startAt.delete(book);
+      goToRef.current(page);
+      setView("book");
+    };
+    jumpListeners.add(onJump);
+    return () => {
+      jumpListeners.delete(onJump);
+    };
+  }, [book]);
   useEffect(() => {
     const wanted = startAt.get(book);
     if (wanted) {

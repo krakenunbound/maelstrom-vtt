@@ -233,11 +233,11 @@ export function WindowProvider({ children }: { children: ReactNode }) {
           return;
         }
         popups.current.delete(key);
-        setWindows((current) => current.map((item) => (item.key === key ? { ...item, title, popped: false, out: null, minimized: false, z: AT_BACK.includes(item.kind) ? item.z : ++top.current } : item)));
+        setWindows((current) => current.map((item) => (item.key === key ? { ...item, title, popped: false, out: null, minimized: false, z: AT_BACK.includes(item.kind) && !item.onTop ? item.z : ++top.current } : item)));
         return;
       }
       if (existing) {
-        setWindows((current) => current.map((item) => (item.key === key ? { ...item, title, minimized: false, z: AT_BACK.includes(item.kind) ? item.z : ++top.current } : item)));
+        setWindows((current) => current.map((item) => (item.key === key ? { ...item, title, minimized: false, z: AT_BACK.includes(item.kind) && !item.onTop ? item.z : ++top.current } : item)));
         return;
       }
       // Opened here, not in a state update, so the browser sees the click that asked for it.
@@ -264,15 +264,16 @@ export function WindowProvider({ children }: { children: ReactNode }) {
     setWindows((current) => current.map((item) => (item.key === key && !item.popped ? { ...item, minimized: true } : item)));
   }, []);
   const restore = useCallback((key: string) => {
-    setWindows((current) => current.map((item) => (item.key === key ? { ...item, minimized: false, z: AT_BACK.includes(item.kind) ? item.z : ++top.current } : item)));
+    setWindows((current) => current.map((item) => (item.key === key ? { ...item, minimized: false, z: AT_BACK.includes(item.kind) && !item.onTop ? item.z : ++top.current } : item)));
   }, []);
 
   const toggle = useCallback(
     (kind: WindowKind, title: string, payload?: string, from?: string) => {
       const key = payload ? `${kind}:${payload}` : kind;
       const existing = windows.find((item) => item.key === key);
+      const effZ = (item: OpenWindow) => (item.onTop ? 1000 : 100) + item.z;
       // On top: in front of every window but the one whose button this is (a click on it raised that one).
-      const highest = Math.max(0, ...windows.filter((item) => item.key !== from && !item.minimized && !item.popped).map((item) => item.z));
+      const highest = Math.max(0, ...windows.filter((item) => item.key !== from && !item.minimized && !item.popped).map(effZ));
       // Tucked away: its button brings it back, in front.
       if (existing?.minimized) {
         restore(key);
@@ -288,7 +289,7 @@ export function WindowProvider({ children }: { children: ReactNode }) {
         else close(key);
         return;
       }
-      if (existing && (existing.z === top.current || existing.z === highest || AT_BACK.includes(existing.kind))) {
+      if (existing && (effZ(existing) >= highest || (AT_BACK.includes(existing.kind) && !existing.onTop))) {
         close(key);
         return;
       }
@@ -681,7 +682,14 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: (item.onTop ? 1000 : 100) + item.z, ...(item.minimized ? { display: "none" } : {}) }}
       onPointerDown={() => focus(item.key)}
     >
-      <header className="window-title" onPointerDown={begin("move")} onDoubleClick={() => { if (!item.pinned) move(item.key, fitToScreen(firstPlace(item.kind))); }}>
+      <header
+        className="window-title"
+        onPointerDown={begin("move")}
+        onDoubleClick={(event) => {
+          if ((event.target as HTMLElement).closest(CONTROLS)) return;
+          if (!item.pinned) move(item.key, fitToScreen(firstPlace(item.kind)));
+        }}
+      >
         {link ? (
           <img
             className="window-anchor"

@@ -1424,7 +1424,19 @@ export function ChatDock({ session }: { session: Session }) {
       style={dockStyle}
     >
       {out || chatOpts.pinned ? null : <span className="chat-grip" role="separator" aria-label="Stretch the chat" title="Drag to stretch the chat; double-click for its usual size" onPointerDown={stretch} onDoubleClick={resetSize} />}
-      <header className="chat-bar" onPointerDown={dragChat} onDoubleClick={out ? undefined : resetPos} title={out ? "Chat" : chatOpts.pinned ? "Chat (pinned in place)" : "Drag to move Chat anywhere; double-click to return to bottom-left"}>
+      <header
+        className="chat-bar"
+        onPointerDown={dragChat}
+        onDoubleClick={
+          out
+            ? undefined
+            : (event) => {
+                if ((event.target as HTMLElement).closest("button")) return;
+                resetPos();
+              }
+        }
+        title={out ? "Chat" : chatOpts.pinned ? "Chat (pinned in place)" : "Drag to move Chat anywhere; double-click to return to bottom-left"}
+      >
         <span>Chat</span>
         <button
           type="button"
