@@ -4,7 +4,7 @@ What changed in each release of Maelstrom VTT (called Kraken VTT until alpha.92)
 [Releases](https://github.com/krakenunbound/maelstrom-vtt/releases) page. The
 full log of the work is in [PLAN.md](PLAN.md).
 
-## Next
+## 1.3.8: Select and Move Anything on the Map
 
 - **Select and move anything on the map (Map Editor).** Two tools at the top of the map editor, on every tab: **Select** (the arrow) picks one thing with a click, and **Box select** picks everything in a box you drag. Walls, doors and windows, lights such as torches, traps, pits, difficult terrain and other regions, pins and text, and effects' painted areas can all be picked. Drag anything picked to move it all; the map picture and the tokens stay where they are. Shift+click adds or takes away, the arrow keys (or the small arrows by the count) nudge by 1 px (Shift: 10 px), Esc lets go, and one Undo puts a move back. A click picks the open tab's own kind first (a trap on the Regions tab even with a pin or wall inside it, a light on Lights, a wall on Walls, a pin or text on Text, an effect area on FX), else small things first (a light, a pin, a wall), then the smallest region or effect area under it, so a trap inside a courtyard is picked rather than the courtyard. A moved or removed region no longer leaves the imported map's own copy of it drawn behind. A box takes every wall it touches, and lights, pins and areas that are wholly inside it. AI agents use `kraken_map_move`.
 
