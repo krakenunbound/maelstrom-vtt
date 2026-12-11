@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { CUSTOM_THEME_PROPS } from "./customThemes";
 
 // A real window of the operating system, outside the main one, so a panel can
 // sit on another monitor. Its content is rendered here (a portal), so it shares
@@ -131,6 +132,11 @@ export function PopOutWindow({
       doc.documentElement.style.colorScheme = document.documentElement.style.colorScheme || "dark";
       doc.documentElement.style.zoom = document.documentElement.style.zoom || "";
       doc.documentElement.style.fontSize = document.documentElement.style.fontSize || "";
+      for (const prop of CUSTOM_THEME_PROPS) {
+        const val = document.documentElement.style.getPropertyValue(prop);
+        if (val) doc.documentElement.style.setProperty(prop, val);
+        else doc.documentElement.style.removeProperty(prop);
+      }
     };
     syncRoot();
     const rootObs = new MutationObserver(syncRoot);

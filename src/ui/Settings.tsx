@@ -1208,6 +1208,7 @@ export function ThemesWindow({ session }: { session: Session }) {
   const [saveName, setSaveName] = useState("");
   const [saveBlurb, setSaveBlurb] = useState("");
   const [saveNote, setSaveNote] = useState("");
+  const [confirmMatch, setConfirmMatch] = useState(false);
   const tableTheme = session.options.theme ?? "";
   const tableColors: ThemeColors = session.options.themeColors ?? {};
   const activeCustomId = session.options.customThemeId ?? "";
@@ -1293,7 +1294,7 @@ export function ThemesWindow({ session }: { session: Session }) {
     name: name.trim(),
     ...(blurb.trim() ? { blurb: blurb.trim() } : {}),
     baseTheme: tableTheme,
-    themeColors: tableColors.accent || tableColors.panel || tableColors.edge ? { ...tableColors } : null,
+    themeColors: tableColors.accent || tableColors.panel || tableColors.edge || tableColors.text || tableColors.muted ? { ...tableColors } : null,
     wallpaper: session.options.wallpaper ?? "",
     wallpaperFit: session.options.wallpaperFit ?? "tile",
     decal: session.options.decal ?? "",
@@ -1372,24 +1373,30 @@ export function ThemesWindow({ session }: { session: Session }) {
   };
 
   const matchedDice = resolveThemeDice(rulesetTheme.diceSet, rulesetTheme.diceFallback, packSets);
-  const hasCustomColors = Boolean(tableColors.accent || tableColors.panel || tableColors.edge);
+  const hasCustomColors = Boolean(tableColors.accent || tableColors.panel || tableColors.edge || tableColors.text || tableColors.muted);
+  const hasCustomSetup = hasCustomColors || Boolean(session.options.wallpaper);
   const niceLeaf = (p?: string) => (p ? p.split("/").pop()?.replace(/\.[^.]+$/, "") ?? p : "");
+
+  const requestRulesetMatch = () => {
+    if (gm && hasCustomSetup && !confirmMatch) {
+      setConfirmMatch(true);
+      return;
+    }
+    setConfirmMatch(false);
+    pickRulesetMatch();
+  };
 
   return (
     <div className="settings-window themes-window" data-setting="theme">
       <div className="theme-picker-stack">
         <p className="hint" style={{ margin: 0 }}>
           {gm
-            ? "Full tabletop theme: updates window borders, desktop wallpaper, decal, dice tower, GM icon, dice, right menu, quick slots and top portraits live. Customize any piece individually, then save your setup as your own reusable theme."
+            ? "Full tabletop theme: updates window borders, font colors, desktop wallpaper, decal, dice tower, GM icon, dice, right menu, quick slots and top portraits live. Customize any piece individually, then save your setup as your own reusable theme."
             : `The table is currently using ${tableInfo.label}. Follow the table, or pick any theme below just for your screen.`}
         </p>
-        <div className="theme-header-actions">
-          {gm ? (
-            <button type="button" className="theme-match-btn" data-theme-match onClick={pickRulesetMatch}>
-              Match {session.ruleset || game.names?.[0] || "this game"}: {rulesetTheme.label}
-              {matchedDice ? ` · ${matchedDice.name} dice` : ""}
-            </button>
-          ) : (
+
+        {!gm ? (
+          <div className="theme-header-actions">
             <button
               type="button"
               className={`theme-match-btn${following ? " on" : ""}`}
@@ -1402,8 +1409,50 @@ export function ThemesWindow({ session }: { session: Session }) {
             >
               {following ? `Following table: ${tableInfo.label}` : `Follow table (${tableInfo.label})`}
             </button>
-          )}
-          {gm ? (
+            <label className="theme-dice-toggle">
+              <input type="checkbox" checked={applyDice} onChange={(e) => setApplyDice(e.target.checked)} />
+              <span>Also switch dice</span>
+            </label>
+          </div>
+        ) : null}
+
+        {gm ? (
+          <div className="theme-custom-colors" data-theme-colors>
+            <span className="theme-colors-title">Custom colors</span>
+            <label className="theme-color-chip" title="Accent & highlight color (gold/brass trim, active tabs, headings)">
+              <input type="color" value={tableColors.accent || tableInfo.accent} onChange={(e) => setColorOverride("accent", e.target.value)} aria-label="Accent color" />
+              <span>Accent</span>
+            </label>
+            <label className="theme-color-chip" title="Window background panel color">
+              <input type="color" value={tableColors.panel || tableInfo.panel} onChange={(e) => setColorOverride("panel", e.target.value)} aria-label="Panel color" />
+              <span>Panel</span>
+            </label>
+            <label className="theme-color-chip" title="Window frame & border line color">
+              <input type="color" value={tableColors.edge || tableInfo.edge} onChange={(e) => setColorOverride("edge", e.target.value)} aria-label="Border color" />
+              <span>Border</span>
+            </label>
+            <label className="theme-color-chip" title="Main font & text color across windows, chat and buttons">
+              <input type="color" value={tableColors.text || tableInfo.text} onChange={(e) => setColorOverride("text", e.target.value)} aria-label="Font color" />
+              <span>Text</span>
+            </label>
+            <label className="theme-color-chip" title="Secondary font color for hints, labels and subtitles">
+              <input type="color" value={tableColors.muted || tableInfo.muted} onChange={(e) => setColorOverride("muted", e.target.value)} aria-label="Muted font color" />
+              <span>Muted text</span>
+            </label>
+            {hasCustomColors ? (
+              <button type="button" className="ghost theme-color-reset" data-action="theme-colors-reset" onClick={clearColorOverrides}>
+                Reset colors
+              </button>
+            ) : (
+              <small className="hint" style={{ margin: 0 }}>
+                Optional overrides over {tableInfo.label}
+              </small>
+            )}
+          </div>
+        ) : null}
+
+        {gm ? (
+          <div className="theme-save-bar">
             <button
               type="button"
               className="theme-save-trigger"
@@ -1415,13 +1464,9 @@ export function ThemesWindow({ session }: { session: Session }) {
             >
               + Save current setup as theme
             </button>
-          ) : null}
-          <label className="theme-dice-toggle">
-            <input type="checkbox" checked={applyDice} onChange={(e) => setApplyDice(e.target.checked)} />
-            <span>Also switch dice</span>
-          </label>
-          {saveNote ? <span className="theme-save-toast">{saveNote}</span> : null}
-        </div>
+            {saveNote ? <span className="theme-save-toast">{saveNote}</span> : null}
+          </div>
+        ) : null}
 
         {gm && savingOpen ? (
           <form
@@ -1457,7 +1502,7 @@ export function ThemesWindow({ session }: { session: Session }) {
               </label>
             </div>
             <p className="hint" style={{ margin: 0 }}>
-              Captures your active base theme, custom colors, desktop wallpaper &amp; fit, background decal, GM icon, dice tower, 3D dice look, seat color, and character sheet style — available in every campaign.
+              Captures your active base theme, custom colors (including font colors), desktop wallpaper &amp; fit, background decal, GM icon, dice tower, 3D dice look, seat color, and character sheet style — available in every campaign.
             </p>
             <div className="theme-save-buttons">
               <button type="submit" className="primary" data-action="theme-save-confirm" disabled={!saveName.trim()}>
@@ -1468,33 +1513,6 @@ export function ThemesWindow({ session }: { session: Session }) {
               </button>
             </div>
           </form>
-        ) : null}
-
-        {gm ? (
-          <div className="theme-custom-colors" data-theme-colors>
-            <span className="theme-colors-title">Custom colors</span>
-            <label className="theme-color-chip" title="Accent & highlight color (gold/brass trim, active tabs, headings)">
-              <input type="color" value={tableColors.accent || tableInfo.accent} onChange={(e) => setColorOverride("accent", e.target.value)} aria-label="Accent color" />
-              <span>Accent</span>
-            </label>
-            <label className="theme-color-chip" title="Window background panel color">
-              <input type="color" value={tableColors.panel || tableInfo.panel} onChange={(e) => setColorOverride("panel", e.target.value)} aria-label="Panel color" />
-              <span>Panel</span>
-            </label>
-            <label className="theme-color-chip" title="Window frame & border line color">
-              <input type="color" value={tableColors.edge || tableInfo.edge} onChange={(e) => setColorOverride("edge", e.target.value)} aria-label="Border color" />
-              <span>Border</span>
-            </label>
-            {hasCustomColors ? (
-              <button type="button" className="ghost theme-color-reset" data-action="theme-colors-reset" onClick={clearColorOverrides}>
-                Reset colors
-              </button>
-            ) : (
-              <small className="hint" style={{ margin: 0 }}>
-                Optional tint over {tableInfo.label}
-              </small>
-            )}
-          </div>
         ) : null}
 
         {customThemes.length > 0 ? (
@@ -1554,6 +1572,40 @@ export function ThemesWindow({ session }: { session: Session }) {
             </div>
           </>
         ) : null}
+
+        <div className="theme-builtin-head">
+          <h3 className="theme-section-title">Built-in themes</h3>
+          {gm ? (
+            <div className="theme-builtin-tools">
+              <label className="theme-dice-toggle">
+                <input type="checkbox" checked={applyDice} onChange={(e) => setApplyDice(e.target.checked)} />
+                <span>Also switch dice</span>
+              </label>
+              {confirmMatch ? (
+                <span className="theme-match-confirm">
+                  <span>Replace current custom setup?</span>
+                  <button type="button" className="danger" data-theme-match-confirm onClick={requestRulesetMatch}>
+                    Yes, reset
+                  </button>
+                  <button type="button" className="ghost" onClick={() => setConfirmMatch(false)}>
+                    Cancel
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="ghost theme-match-btn"
+                  data-theme-match
+                  title="Switch the table back to the recommended built-in theme and dice for this game"
+                  onClick={requestRulesetMatch}
+                >
+                  Reset to {session.ruleset || game.names?.[0] || "game"} preset ({rulesetTheme.label}
+                  {matchedDice ? ` · ${matchedDice.name} dice` : ""})
+                </button>
+              )}
+            </div>
+          ) : null}
+        </div>
 
         <div className="theme-cards" role="radiogroup" aria-label="Theme">
           {TABLE_THEMES.map((theme) => {

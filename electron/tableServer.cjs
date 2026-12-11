@@ -511,14 +511,22 @@ function savedOptions(value) {
     // The GM's theme for the whole table (Settings > Themes): "" (Maelstrom) or one of THEMES.
     // Explicitly preserve "" so choosing Maelstrom sticks across restarts instead of re-applying a ruleset default.
     ...(options.theme === "" || THEMES.includes(options.theme) ? { theme: options.theme } : {}),
-    // Optional GM custom palette overrides (Accent, Window Panel, Border) & saved custom theme id.
+    // Optional GM custom palette overrides (Accent, Window Panel, Border, Text, Muted Text) & saved custom theme id.
     ...(options.themeColors && typeof options.themeColors === "object" && !Array.isArray(options.themeColors)
       ? (() => {
           const hex = (v) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v.trim()) ? v.trim().toLowerCase() : "");
           const accent = hex(options.themeColors.accent);
           const panel = hex(options.themeColors.panel);
           const edge = hex(options.themeColors.edge);
-          const out = { ...(accent ? { accent } : {}), ...(panel ? { panel } : {}), ...(edge ? { edge } : {}) };
+          const text = hex(options.themeColors.text);
+          const muted = hex(options.themeColors.muted);
+          const out = {
+            ...(accent ? { accent } : {}),
+            ...(panel ? { panel } : {}),
+            ...(edge ? { edge } : {}),
+            ...(text ? { text } : {}),
+            ...(muted ? { muted } : {}),
+          };
           return Object.keys(out).length ? { themeColors: out } : {};
         })()
       : {}),

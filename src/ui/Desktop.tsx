@@ -777,7 +777,7 @@ export function Desktop({
       root.style.colorScheme = "dark";
       clearThemeColorsFromRoot(root);
     };
-  }, [theme, themeColors?.accent, themeColors?.panel, themeColors?.edge]);
+  }, [theme, themeColors?.accent, themeColors?.panel, themeColors?.edge, themeColors?.text, themeColors?.muted]);
   const turnRang = useRef("");
   // FG's Message of the Day: it opens on a player's screen as they join (once a sitting).
   const motdShown = useRef(false);

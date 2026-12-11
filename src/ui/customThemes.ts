@@ -5,6 +5,8 @@ export type ThemeColors = {
   accent?: string;
   panel?: string;
   edge?: string;
+  text?: string;
+  muted?: string;
 };
 
 export type CustomTheme = {
@@ -88,10 +90,10 @@ function shiftHex(hex: string, delta: number): string {
   return `#${rgb.map((c) => clamp(c + delta).toString(16).padStart(2, "0")).join("")}`;
 }
 
-const CUSTOM_PROPS = ["--brass", "--brass-dim", "--brass-soft", "--panel", "--panel-2", "--bar", "--btn-bg", "--panel-edge", "--line"] as const;
+export const CUSTOM_THEME_PROPS = ["--brass", "--brass-dim", "--brass-soft", "--panel", "--panel-2", "--bar", "--btn-bg", "--panel-edge", "--line", "--text", "--muted"] as const;
 
 export function clearThemeColorsFromRoot(root: HTMLElement) {
-  for (const prop of CUSTOM_PROPS) root.style.removeProperty(prop);
+  for (const prop of CUSTOM_THEME_PROPS) root.style.removeProperty(prop);
 }
 
 export function applyThemeColorsToRoot(root: HTMLElement, colors?: ThemeColors | null) {
@@ -115,5 +117,14 @@ export function applyThemeColorsToRoot(root: HTMLElement, colors?: ThemeColors |
   if (colors.edge && parseHex(colors.edge)) {
     root.style.setProperty("--panel-edge", colors.edge);
     root.style.setProperty("--line", colors.edge);
+  }
+  if (colors.text && parseHex(colors.text)) {
+    root.style.setProperty("--text", colors.text);
+    if (!colors.muted || !parseHex(colors.muted)) {
+      root.style.setProperty("--muted", `color-mix(in srgb, ${colors.text} 68%, transparent)`);
+    }
+  }
+  if (colors.muted && parseHex(colors.muted)) {
+    root.style.setProperty("--muted", colors.muted);
   }
 }
