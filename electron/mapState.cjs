@@ -957,8 +957,9 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       tiles: JSON.parse(JSON.stringify(tilesHere())),
       drawingGroups: drawingsHere().map((item) => [item.id, item.group]),
       fxGroups: fxHere().map((item) => [item.id, item.group]),
-      // Effects' painted areas, so moving an effect's area undoes too.
-      fxMasks: fxHere().map((item) => [item.id, JSON.parse(JSON.stringify(item.mask ?? null))]),
+      // Effects' painted areas, only for a Select move (painting an effect is not an undo step,
+      // so restoring them after any other edit would take that painting away).
+      ...(label === "move selection" ? { fxMasks: fxHere().map((item) => [item.id, JSON.parse(JSON.stringify(item.mask ?? null))]) } : {}),
     });
     if (ring.length > 50) ring.shift();
     undoRing.set(scene.id, ring);

@@ -1831,6 +1831,11 @@ function PickBar(props: Props) {
           </button>
         </>
       ) : null}
+      {tool === "pick" || tool === "marquee" ? (
+        <button type="button" className="me-tool" aria-label="Undo" title="Undo the last move (Ctrl+Z)" data-action="pick-undo" onClick={props.actions.mapUndo}>
+          <span aria-hidden="true">↶</span>
+        </button>
+      ) : null}
     </div>
   );
 }

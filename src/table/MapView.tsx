@@ -1421,7 +1421,8 @@ function MapViewInner({
     // "unlit": the tiles no darkness dims (FG's layers that ignore lights), drawn above the lighting.
     const list = (map.sceneId === scene.id ? map.tiles ?? [] : []).filter((tile) => (level === "unlit" ? Boolean(tile.unlit) && tile.level !== "above" : tile.level === level && !(level === "below" && tile.unlit)) && (!tile.group || (map.groups ?? []).find((group) => group.name === tile.group)?.shown !== false));
     if (!list.length) return null;
-    const editing = gm && editorOpen && editTab === "images";
+    // Image layers stay put under the Select and Box tools: the click goes to what is drawn on the map.
+    const editing = gm && editorOpen && editTab === "images" && !picking;
     const watchers = tokens.filter((token) => (gm ? token.id === selected : token.mine));
     return list.map((shown) => {
       const tile = tileDraft && tileDraft.id === shown.id ? tileDraft : shown;
@@ -3109,7 +3110,7 @@ function MapViewInner({
           showCreatures={false}
           doorStates={doorStates}
           onToggleDoor={(wallId) => actions.setDoor(wallId)}
-          doorsInert={Boolean(gm && editorOpen && editTab === "walls" && editTool)}
+          doorsInert={Boolean((gm && editorOpen && editTab === "walls" && editTool) || picking)}
         />
         {labelLayer((map.labels ?? []).filter((label) => label.lit), "lit")}
         {map.sceneId === scene.id ? (
@@ -3486,7 +3487,7 @@ function MapViewInner({
               onPointerDown={(event) => {
                 if (event.button === 2) return;
                 // Laying a template (by hand, or a spell's): the press is the map's, even on a token.
-                if (event.button === 0 && (tool === "template" || templateAsk || (gm && editorOpen && editTool && (editTab === "fx" || editTab === "mask" || editTab === "paint" || editTab === "lights" || editTab === "regions")))) return;
+                if (event.button === 0 && (tool === "template" || templateAsk || picking || (gm && editorOpen && editTool && (editTab === "fx" || editTab === "mask" || editTab === "paint" || editTab === "lights" || editTab === "regions")))) return;
                 event.stopPropagation();
                 setMenu(null);
                 // Ctrl+click targets (FG): with your character, or for the GM the creature whose turn it is.

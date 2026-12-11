@@ -69,6 +69,14 @@ assert(back.labels.find((label) => label.id === pin.id).x === 150, "undo: the pi
 assert(back.fx.find((layer) => layer.id === pond.id).mask.polygons[0][0] === 400 && back.fx.find((layer) => layer.id === pond.id).mask.strokes[0].points[0] === 400, "undo: the effect's area is back");
 console.log("ok one undo puts it all back");
 
+// Painting an effect is not an undo step: undoing a later wall leaves the painting alone.
+map.addWalls({ points: [700, 700, 800, 700] }, gm);
+map.updateFx(pond.id, { mask: { use: true, mode: "inside", polygons: [[600, 600, 650, 600, 650, 650]], strokes: [] } }, gm);
+map.undo(gm);
+const painted = map.viewFor(gm, "").fx.find((layer) => layer.id === pond.id);
+assert(painted.mask.polygons.length === 1 && painted.mask.polygons[0][0] === 600, `undoing a wall leaves an effect's new painting: ${JSON.stringify(painted.mask)}`);
+console.log("ok undo after a wall leaves effect painting alone");
+
 // Refusals: a player, nothing picked, bad numbers.
 refused(() => map.moveItems({ walls: [wallA.id] }, 5, 5, ann), /GM/, "a player cannot move the map's things");
 refused(() => map.moveItems({ walls: ["nope"] }, 5, 5, gm), /Nothing to move/, "nothing picked is refused");
