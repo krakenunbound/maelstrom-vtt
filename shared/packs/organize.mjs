@@ -78,8 +78,10 @@ export function organize(item, all = []) {
   }
 
   let group = typeof item.group === "string" && item.group.trim() ? item.group.trim() : "";
-  if (!group && kind === "rules") group = LINES.find(([test]) => test.test(title))?.[1] ?? "";
+  // Playtest editions stay in their own category/group instead of mixing into Core Rules.
+  if (!group && kind === "rules" && !/\bplaytest\b/i.test(words)) group = LINES.find(([test]) => test.test(title))?.[1] ?? "";
   if (!group && category && !PLAIN.test(category)) group = SAME_GROUP.find(([test]) => test.test(category))?.[1] ?? category;
+  if (!group && kind === "rules" && /\bplaytest\b/i.test(words)) group = "Playtest";
   if (!group && kind === "adventure" && code) group = `${code[1]} series`;
   // A setting under its world's name.
   if (!group && kind === "setting") group = WORLDS.find(([test]) => test.test(words))?.[1] ?? "";
