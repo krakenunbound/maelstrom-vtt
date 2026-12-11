@@ -179,6 +179,8 @@ function packIndex(folder = packFolder()) {
       }
       byName.set(known.manifest.name, file);
       byName.set(entry.slice(0, -EXTENSION.length), file);
+      const base = path.basename(entry, EXTENSION);
+      if (!byName.has(base)) byName.set(base, file);
     } catch {
       /* not a pack Kraken can read */
     }

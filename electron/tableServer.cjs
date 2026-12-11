@@ -1686,7 +1686,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (!who) who = text(seat.name, "GM").slice(0, 24);
     // Heard only while the Sound window's door trigger is on. The door/window's own sound (the GM's right-click) comes first,
     // then a door trigger pointed at another folder, then the door/window's kind's.
-    const isWindow = wall.kind === "window";
+    const isWindow = wall.kind === "window" || (wall.door === 1 && wall.sight === 0 && wall.move > 0);
     const trigger = soundTriggers.find((item) => item.on === "door" && item.enabled !== false);
     const mine = doorKinds.cleanDoorSounds(own)?.[action];
     const folders = !trigger ? [] : trigger.sound && trigger.sound !== "sfx/Doors" ? [...(mine ? [mine] : []), trigger.sound] : doorKinds.doorSoundFolders(kind, action, wall.door === 2, own, isWindow);
@@ -1983,9 +1983,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   function torchListFor(client) {
     if (effectiveTorchTimerMin() <= 0) return [];
     const dm = client?.role === "dm";
+    const mapWithheld = !dm && hiddenFor(client);
     const list = [];
     for (const item of torchClocks.values()) {
-      if (!dm && item.hidden) continue;
+      if (!dm && (item.hidden || (item.fromMap && mapWithheld))) continue;
       list.push({ tokenId: item.key, name: item.name, light: item.lightName, totalMs: item.totalMs, leftMs: Math.max(0, Math.round(item.leftMs)) });
     }
     list.sort((a, b) => a.leftMs - b.leftMs);
@@ -2010,7 +2011,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     }
     const sources = [];
     const seenTokens = new Set();
-    const allMapTokens = [...map.tokens(), ...(prep.scene() && prep.scene().id !== map.scene()?.id ? prep.tokens() : [])];
+    // Only live table-map tokens tick and appear in the torch clock (private GM prep maps stay frozen and hidden).
+    const allMapTokens = map.tokens();
     for (const token of allMapTokens) {
       if (seenTokens.has(token.id)) continue;
       seenTokens.add(token.id);
@@ -2025,6 +2027,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             name: token.name || "Token",
             lightName,
             hidden: Boolean(token.hidden),
+            fromMap: true,
           });
         }
       }
@@ -2041,6 +2044,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           name: token.name || "Token",
           lightName,
           hidden: Boolean(token.hidden || eff.gmOnly),
+          fromMap: true,
         });
       }
     }
@@ -2089,6 +2093,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         existing.recordId = src.recordId || existing.recordId;
         existing.name = src.name || existing.name;
         existing.hidden = src.hidden;
+        existing.fromMap = Boolean(src.fromMap);
         if (!options.paused && dt > 0) {
           existing.leftMs -= dt;
           const warnAt = Math.min(10 * 60 * 1000, existing.totalMs * 0.25);
@@ -2324,7 +2329,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // still (its .png beside it) goes with it.
   // A token's own picture (one picked at random from its record's folder) shows to everyone who sees the token.
   const campaignArtUsed = (client, wanted) =>
-    map.tokens().some((token) => token.artId === wanted && !token.hidden) ||
+    (!hiddenFor(client) && map.tokens().some((token) => token.artId === wanted && !token.hidden)) ||
     records.list().some((record) => {
       const data = record.data ?? {};
       const pictures = [data.token, data.portrait, data.picture];
@@ -2333,7 +2338,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (named && (record.type === "character" || record.type === "party")) return true;
       if (!named && record.type === "character" && artForCharacter(data) !== id) return false;
       // A creature's kind's picture shows on its tokens: only one with a token on the map is asked.
-      if (!named && record.type !== "character" && !(map.tokens().some((item) => item.recordId === record.id) && ["token", "portrait"].some((kind) => art?.creature?.(record, record.id, kind) === id))) return false;
+      if (!named && record.type !== "character" && !(!hiddenFor(client) && map.tokens().some((item) => item.recordId === record.id && !item.hidden) && ["token", "portrait"].some((kind) => art?.creature?.(record, record.id, kind) === id))) return false;
       return seesRecordArt(client, record);
     });
   function speakerRecord(entry, gmSide) {
@@ -4923,6 +4928,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       // The map: tokens, doors, line of sight and pings (mapState.cjs decides
       // who may do what).
       if (["token-place", "token-move", "token-remove", "token-update", "door", "sight", "lock", "scene-settings", "light-place", "light-update", "light-remove", "draw", "draw-update", "draw-erase", "draw-clear", "death-marker", "wall", "map-undo", "mask", "label", "map-group", "fx", "tile", "explored-reset", "token-undo", "move-approve", "map-sound", "trap", "map-region", "door-found", "door-kind", "door-sounds"].includes(msg.type)) {
+        if (client.role !== "dm" && hiddenFor(client)) {
+          send(ws, { type: "error", reason: "No map is open." });
+          return;
+        }
         const working = mapOf(client);
         // Testing: the GM's moves of the test token are a player's (walls, locks).
         const testToken = (id) => testing && client.role === "dm" && working.tokens().some((token) => token.id === id && token.owner === TEST_SEAT.name);
@@ -5022,10 +5031,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
                 // Non-DM seats may only change lights on tokens they control.
                 if (seat.role !== "dm" && !working.canControl(tokenId, seat)) throw new Error("Only the GM can change tokens.");
                 const entry = combat.entries().find((item) => item.tokenId === token.id || (token.recordId && item.recordId === token.recordId));
-                const isPureLightEffect = (eff) => {
-                  const parts = String(eff?.label ?? "").split(";").map((part) => part.trim()).filter(Boolean);
-                  return parts.some((part) => /^LIGHT\s*:/i.test(part)) && parts.every((part) => /^LIGHT\s*:/i.test(part) || !/^[A-Z]+\s*:/i.test(part));
-                };
+                // Check player effect permission BEFORE removing existing light state or mutating facing.
+                if (seat.role !== "dm") {
+                  const owner = entry ? combat.owner(entry) : token.owner || (token.recordId ? records.get(token.recordId)?.owner ?? "" : "");
+                  api.mayTouch({ owner }, seat, "light");
+                }
+                const isPureLightEffect = (eff) => api.kindOf(eff?.label) === "light";
                 // Clear any existing token.light and any existing LIGHT: effects so there's one unified light on the character.
                 const removeOldLights = () => {
                   if (token.light) working.update(tokenId, { light: null }, seat);
@@ -5036,7 +5047,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
                   }
                   if (entry) {
                     for (const eff of [...(entry.effects ?? [])]) {
-                      if (canStrip(eff)) combat.removeEffect(entry.id, eff.id, seat.role === "dm" ? { role: "dm", name: "GM" } : seat);
+                      if (!canStrip(eff)) continue;
+                      if (seat.role === "dm") combat.removeEffect(entry.id, eff.id, { role: "dm", name: "GM" });
+                      else api.remove({ to: { entryId: entry.id }, effectId: eff.id }, seat);
                     }
                   }
                 };
@@ -5198,6 +5211,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       // colour; target: true makes the creatures inside the targets of the one
       // who places it (the selected creature's, a player's own, the GM's whose turn it is).
       if (msg.type === "template") {
+        if (client.role !== "dm" && hiddenFor(client)) {
+          send(ws, { type: "error", reason: "No map is open." });
+          return;
+        }
         const seat = seatOf(client);
         try {
           if (msg.action === "place") {

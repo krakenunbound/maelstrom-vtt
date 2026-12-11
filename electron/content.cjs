@@ -175,11 +175,34 @@ function findTable(table, link, seat = null) {
   const player = seat && seat.role !== "dm";
   const campaign = table.records.list(player ? { seat } : {}).filter((record) => isTable(record.data));
   // A book's table linked as an older copy of it kept it ("tables.x@DD Dungeon Masters Guide", where the book now has
-  // "reference.tables.x"): the same table.
+  // "reference.tables.x"): the same table. Match exact id/fgPath and book-qualified links before unqualified fallbacks.
   const bare = (value) => String(value ?? "").replace(/@.*$/, "").replace(/^reference\./, "");
-  const matchOf = (record) => (want && (record.id === want || record.data?.fgPath === want || bare(record.data?.fgPath) === bare(want))) || (name && record.name.toLowerCase() === name);
+  const bookOf = (value) => {
+    const at = String(value ?? "").indexOf("@");
+    return at >= 0 ? String(value).slice(at + 1).trim().toLowerCase() : "";
+  };
+  const wantBook = bookOf(want);
+  const wantBare = bare(want);
+  const exactOf = (record) => Boolean(want && (record.id === want || record.data?.fgPath === want));
+  const qualifiedOf = (record) => {
+    if (!want || !wantBook) return false;
+    if (bare(record.data?.fgPath) !== wantBare) return false;
+    const recBook = bookOf(record.data?.fgPath) || String(record.source ?? "").trim().toLowerCase();
+    return Boolean(recBook && (recBook === wantBook || recBook.includes(wantBook) || wantBook.includes(recBook)));
+  };
+  const fallbackOf = (record) => (want && !wantBook && bare(record.data?.fgPath) === wantBare) || (name && record.name.toLowerCase() === name);
+  const bareAnyOf = (record) => Boolean(want && wantBook && bare(record.data?.fgPath) === wantBare);
+  const books = table.bookTables?.(player ? { shared: true } : undefined) ?? [];
   // A player: the campaign's tables shared with them, then those of the books shared with them (a handbook's).
-  const found = campaign.find(matchOf) ?? (table.bookTables?.(player ? { shared: true } : undefined) ?? []).find(matchOf);
+  const found =
+    campaign.find(exactOf) ??
+    books.find(exactOf) ??
+    campaign.find(qualifiedOf) ??
+    books.find(qualifiedOf) ??
+    campaign.find(fallbackOf) ??
+    books.find(fallbackOf) ??
+    campaign.find(bareAnyOf) ??
+    books.find(bareAnyOf);
   return found ? { name: found.name, data: found.data, id: found.id } : null;
 }
 // The table asked for: a record (id), a book's (path), or by name; a player only one they can see.

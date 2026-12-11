@@ -290,7 +290,12 @@ export function Wizard({ session, onDone }: { session: Session; onDone: (id: str
   const [page, setPage] = useState<Page>("abilities");
   const [method, setMethod] = useState<Method>(() => (allowedMethods.some((m) => m.id === "3d6") ? "3d6" : allowedMethods[0].id));
   const [rolledOnce, setRolledOnce] = useState(false);
-  const [base, setBase] = useState<Partial<Record<Stat, number>>>({});
+  const [base, setBase] = useState<Partial<Record<Stat, number>>>(() => {
+    const initial = allowedMethods.some((m) => m.id === "3d6") ? "3d6" : allowedMethods[0].id;
+    if (initial === "array") return Object.fromEntries((STATS as readonly Stat[]).map((stat, i) => [stat, STANDARD_ARRAY[i]])) as Partial<Record<Stat, number>>;
+    if (initial === "pointbuy") return Object.fromEntries((STATS as readonly Stat[]).map((stat) => [stat, 8])) as Partial<Record<Stat, number>>;
+    return {};
+  });
   const selectMethod = (next: Method) => {
     if (wizardOpts.rollLock && rolledOnce) return say("Ability rolls are locked by the Castle Keeper.");
     setMethod(next);

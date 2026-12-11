@@ -106,7 +106,7 @@ export function WizardBf({ session, onDone }: { session: Session; onDone: (id: s
   const maxFirstHp = Boolean(wizardBfOpts.maxHpFirstLevel);
   useEffect(() => {
     if (maxFirstHp) setHpRoll(die);
-  }, [maxFirstHp, die]);
+  }, [maxFirstHp, die, cls]);
   const rollAbilities = async () => {
     if (methodRow.manual) return;
     if (wizardBfOpts.rollLock && rolledOnce) return;
@@ -225,7 +225,12 @@ export function WizardBf({ session, onDone }: { session: Session; onDone: (id: s
         </label>
         <label>
           3. Class
-          <select value={cls} aria-label="Class" onChange={(event) => (setCls(event.target.value), setHpRoll(0), setCart({}))}>
+          <select value={cls} aria-label="Class" onChange={(event) => {
+            const nextCls = event.target.value;
+            setCls(nextCls);
+            setHpRoll(maxFirstHp ? (R.hitDie(nextCls, race) as number) : 0);
+            setCart({});
+          }}>
             {(R.CLASS_ORDER as string[]).map((key) => {
               const why = R.classProblems(key, race, rolled ? scores : Object.fromEntries(STATS.map((stat) => [stat, 18]))) as string[];
               return (

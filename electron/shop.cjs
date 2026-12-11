@@ -106,7 +106,9 @@ async function sell(table, shop, args, from) {
   const key = String(args.key ?? "");
   const row = character.data?.inventorylist?.[key];
   if (!row || typeof row !== "object") throw new Error(`${character.name} has no such item.`);
-  const has = Math.max(1, Math.round(Number(row.count) || 1));
+  const rawCount = row.count === undefined || row.count === "" || row.count === null ? 1 : Math.round(Number(row.count));
+  if (!(rawCount > 0)) throw new Error(`${character.name} has no ${itemName(row)} left to sell.`);
+  const has = rawCount;
   const count = Math.min(has, countOf(args.count));
   const base = priceOf(row.cost, money.credits);
   if (base === null) throw new Error(`${itemName(row)} has no price to sell at.`);

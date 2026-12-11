@@ -112,6 +112,8 @@ function createEffects(table) {
       return Promise.all([ready, table.bookkeeping?.ready].filter(Boolean));
     },
     list,
+    kindOf,
+    mayTouch,
     // Puts an effect on: preset (an Effects list id: "torch", "prone", "custom:<record>"), or
     // effect ({ label, duration, icon, gmOnly }: a custom one typed in).
     apply({ to, preset, effect, duration, gmOnly } = {}, seat) {

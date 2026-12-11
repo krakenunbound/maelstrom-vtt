@@ -307,7 +307,8 @@ function createBookkeeping(table) {
     const started = num(clock?.hour, 0) * 60 + num(clock?.minute, 0) - Math.max(0, minutes);
     const most = Number.isFinite(minutes) ? (started < 0 ? Math.ceil(-started / 1440) : 0) : 366;
     const ended = [];
-    let at = { year: Math.floor(now / 1000), day: now % 1000 };
+    const startYear = Math.floor(now / 1000);
+    let at = { year: startYear, day: now - startYear * 1000 };
     while (ended.length < most) {
       at = addDays(calendar, at.year, at.day, -1);
       const key = at.year * 1000 + at.day;

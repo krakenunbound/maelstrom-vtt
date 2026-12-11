@@ -109,8 +109,8 @@ export function resultsAt(data, total, column = 0) {
   return cells.map(result);
 }
 
-/** Is a bracketed tag dice to roll ("2d6", "1d4+1", "3")? @param {string} tag */
-const isDice = (tag) => /^[\s\d+\-*/()dD%]+$/.test(tag) && /\d/.test(tag) && !/[+\-*/]\s*$/.test(tag);
+/** Is a bracketed tag dice to roll ("2d6", "1d4+1", "3")? Exclude plain fractions like "1/2". @param {string} tag */
+const isDice = (tag) => /^[\s\d+\-*/()dD%]+$/.test(tag) && /\d/.test(tag) && !/[+\-*/]\s*$/.test(tag) && (/[dD%]/.test(tag) || !/\//.test(tag));
 
 /**
  * Rolls a table and whatever its results lead to.
@@ -159,7 +159,12 @@ function rollOne(data, name, options, budget, depth, dice, column) {
       if (isDice(formulaIn)) {
         if (budget.rolls >= MAX_ROLLS) return whole;
         budget.rolls += 1;
-        const value = options.roll(formulaIn.replace(/\s+/g, "")).total;
+        let value;
+        try {
+          value = options.roll(formulaIn.replace(/\s+/g, "")).total;
+        } catch {
+          return whole;
+        }
         if (repeat) {
           times.push(value);
           return `[${value}x]`;

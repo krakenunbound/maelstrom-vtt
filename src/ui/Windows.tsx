@@ -4,7 +4,7 @@ import type { QuickSlot } from "../session/useSession";
 import { slotDrag } from "./QuickSlots";
 import { BRAND } from "../../shared/brand.mjs";
 import { Icon } from "./icons";
-import { openPopOut, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";
+import { markDocking, openPopOut, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";
 import { cssRect, cssX, cssY, pageZoom } from "./pageZoom";
 import { getUiScale } from "./chatCommands";
 
@@ -22,39 +22,39 @@ export type OpenWindow = { key: string; kind: WindowKind; title: string; payload
 const DEFAULTS: Record<WindowKind, Placement> = {
   assistant: { x: 860, y: 60, w: 460, h: 700 },
   characters: { x: 404, y: 50, w: 940, h: 800 },
-  sheet: { x: 160, y: 50, w: 860, h: 820 },
-  party: { x: 180, y: 56, w: 760, h: 770 },
+  sheet: { x: 404, y: 50, w: 860, h: 820 },
+  party: { x: 404, y: 56, w: 760, h: 770 },
   // At the table's left edge, over the chat: the map's window opens to its right (firstPlace).
   combat: { x: 8, y: 50, w: 640, h: 560 },
-  players: { x: 300, y: 120, w: 480, h: 360 },
-  folders: { x: 320, y: 110, w: 460, h: 520 },
-  campaign: { x: 340, y: 100, w: 460, h: 620 },
-  system: { x: 250, y: 64, w: 700, h: 660 },
+  players: { x: 404, y: 100, w: 480, h: 360 },
+  folders: { x: 404, y: 90, w: 460, h: 520 },
+  campaign: { x: 404, y: 80, w: 460, h: 620 },
+  system: { x: 404, y: 64, w: 700, h: 660 },
   // Opens right of Chat and below the top-center Stage banner so neither is covered by default.
   theater: { x: 404, y: 108, w: 900, h: 680 },
   // Compact, comfortable default for the tabbed Settings hub (right of Chat, never near full screen).
   settings: { x: 404, y: 64, w: 720, h: 700 },
-  themes: { x: 240, y: 70, w: 620, h: 580 },
-  decals: { x: 220, y: 70, w: 720, h: 600 },
-  wallpapers: { x: 240, y: 80, w: 720, h: 600 },
-  dice: { x: 220, y: 56, w: 600, h: 780 },
-  gmicons: { x: 260, y: 90, w: 640, h: 520 },
-  towers: { x: 280, y: 100, w: 640, h: 520 },
-  deathmarkers: { x: 300, y: 80, w: 680, h: 720 },
+  themes: { x: 404, y: 70, w: 620, h: 580 },
+  decals: { x: 404, y: 70, w: 720, h: 600 },
+  wallpapers: { x: 404, y: 80, w: 720, h: 600 },
+  dice: { x: 404, y: 56, w: 600, h: 780 },
+  gmicons: { x: 404, y: 90, w: 640, h: 520 },
+  towers: { x: 404, y: 100, w: 640, h: 520 },
+  deathmarkers: { x: 404, y: 80, w: 680, h: 720 },
   calendar: { x: 404, y: 60, w: 980, h: 640 },
-  effects: { x: 260, y: 80, w: 640, h: 640 },
-  clocks: { x: 300, y: 70, w: 720, h: 520 },
-  motd: { x: 380, y: 120, w: 520, h: 480 },
+  effects: { x: 404, y: 80, w: 640, h: 640 },
+  clocks: { x: 404, y: 70, w: 720, h: 520 },
+  motd: { x: 404, y: 120, w: 520, h: 480 },
   readaloud: { x: 420, y: 70, w: 560, h: 420 },
-  sessionlog: { x: 300, y: 90, w: 640, h: 640 },
-  krits: { x: 300, y: 110, w: 600, h: 440 },
+  sessionlog: { x: 404, y: 90, w: 640, h: 640 },
+  krits: { x: 404, y: 110, w: 600, h: 440 },
   ships: { x: 140, y: 40, w: 960, h: 780 },
-  oracles: { x: 260, y: 70, w: 560, h: 680 },
-  delve: { x: 300, y: 80, w: 560, h: 620 },
+  oracles: { x: 404, y: 70, w: 560, h: 680 },
+  delve: { x: 404, y: 80, w: 560, h: 620 },
   // Beside the Party Sheet (characters are dragged from here onto it) and below the live Stage banner.
   charselect: { x: 960, y: 112, w: 560, h: 420 },
-  records: { x: 240, y: 65, w: 560, h: 660 },
-  adventure: { x: 300, y: 80, w: 420, h: 620 },
+  records: { x: 404, y: 65, w: 560, h: 660 },
+  adventure: { x: 404, y: 80, w: 420, h: 620 },
   story: { x: 480, y: 90, w: 560, h: 640 },
   record: { x: 420, y: 90, w: 520, h: 600 },
   bookrecord: { x: 460, y: 110, w: 520, h: 600 },
@@ -69,7 +69,7 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   bookpage: { x: 480, y: 90, w: 620, h: 660 },
   images: { x: 190, y: 56, w: 960, h: 720 },
   picture: { x: 560, y: 70, w: 720, h: 600 },
-  notes: { x: 260, y: 80, w: 420, h: 480 },
+  notes: { x: 404, y: 80, w: 420, h: 480 },
   note: { x: 700, y: 70, w: 420, h: 620 },
   // Ability cards: wide and low, a hand along the bottom of the table.
   cards: { x: 240, y: 250, w: 1000, h: 560 },
@@ -321,8 +321,8 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       // Once: a drag past the edge asks on every move until the window's state catches up.
       const open = popups.current.get(key);
       if (item.popped || (open && !open.closed)) return true;
-      const offset = screenOffset();
-      const scale = window.kraken ? getUiScale() : 1;
+      const scale = window.kraken ? getUiScale() : pageZoom();
+      const offset = screenOffset(scale);
       const out = at ?? { sx: Math.round(offset.x + item.x * scale), sy: Math.round(offset.y + item.y * scale), w: Math.round(item.w * scale), h: Math.max(200, Math.round((item.h - TITLE) * scale)) };
       const child = openPopOut(item.title, out);
       if (!child) return false;
@@ -337,10 +337,20 @@ export function WindowProvider({ children }: { children: ReactNode }) {
   const dockBack = useCallback((key: string) => {
     const child = popups.current.get(key);
     popups.current.delete(key);
-    const offset = screenOffset();
-    // Back in the main window, near where it was on the screen.
-    const at = child && !child.closed ? { x: child.screenX - offset.x, y: child.screenY - offset.y, w: child.innerWidth, h: child.innerHeight + TITLE } : null;
-    child?.close();
+    const scale = window.kraken ? getUiScale() : pageZoom();
+    const offset = screenOffset(scale);
+    // Back in the main window, converting OS DIPs back into CSS pixels.
+    const at =
+      child && !child.closed
+        ? {
+            x: Math.round((child.screenX - offset.x) / scale),
+            y: Math.round((child.screenY - offset.y) / scale),
+            w: Math.round(window.kraken ? child.innerWidth : child.innerWidth / scale),
+            h: Math.round((window.kraken ? child.innerHeight : child.innerHeight / scale) + TITLE),
+          }
+        : null;
+    // Mark as docking BEFORE closing so child's pagehide never fires onClosed() and deletes the window.
+    markDocking(child);
     setWindows((current) =>
       current.map((item) => {
         if (item.key !== key) return item;
@@ -350,6 +360,7 @@ export function WindowProvider({ children }: { children: ReactNode }) {
         return next;
       }),
     );
+    child?.close();
   }, []);
 
   const setTitle = useCallback((key: string, title: string) => {

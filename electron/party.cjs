@@ -368,6 +368,8 @@ async function giveCoin(table, member, coin, each, engine) {
 async function stashPut(table, character, key, edit, by) {
   const row = character.data?.inventorylist?.[key];
   if (!row || typeof row !== "object") throw new Error("That item is not in their gear any more.");
+  const rawCount = row.count === undefined || row.count === "" || row.count === null ? 1 : Math.round(Number(row.count));
+  if (!(rawCount > 0)) throw new Error(`${character.name} has no ${itemName(row)} left.`);
   const item = Object.fromEntries(Object.entries(row).filter(([field]) => !["carried", "location"].includes(field)));
   await edit([{ path: `inventorylist.${key}`, value: null }]);
   const party = partyRecord(table);
@@ -375,7 +377,7 @@ async function stashPut(table, character, key, edit, by) {
   let n = Object.keys(stash).length + 1;
   while (stash[`id-${String(n).padStart(5, "0")}`]) n += 1;
   const id = `id-${String(n).padStart(5, "0")}`;
-  const count = Math.max(1, Number(row.count) || 1);
+  const count = rawCount;
   table.records.update(PARTY_ID, { data: { stash: { [id]: { name: String(row.name ?? "Item"), count, from: character.name, item } } } }, table.seat);
   table.say(`[PARTY] ${by} puts ${itemName(row)}${count > 1 ? ` (${count})` : ""} in the party stash.`, by);
   return { id };

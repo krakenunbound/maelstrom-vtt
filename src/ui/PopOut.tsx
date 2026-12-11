@@ -9,6 +9,12 @@ export type ScreenPlace = { sx: number; sy: number; w: number; h: number };
 
 let serial = 0;
 const activePopOuts = new Set<Window>();
+const dockingPopOuts = new WeakSet<Window>();
+
+/** Mark a pop-out window as intentionally docking back so its closing pagehide never deletes the window. */
+export function markDocking(w: Window | null | undefined) {
+  if (w) dockingPopOuts.add(w);
+}
 
 /** Live list of currently open popped-out child windows (Books, Sheets, Maps, Chat, etc.). */
 export function openPopOuts(): Window[] {
@@ -172,7 +178,7 @@ export function PopOutWindow({
     };
     child.addEventListener("resize", onResize);
     const onGone = () => {
-      if (!closing) handlers.current.onClosed();
+      if (!closing && !dockingPopOuts.has(child)) handlers.current.onClosed();
     };
     child.addEventListener("pagehide", onGone);
     // Closing the window is for whoever opened it (see closePopOuts).
@@ -199,7 +205,7 @@ export function PopOutWindow({
 }
 
 // Opening a pop-out: the main window's offset on the screen, to turn a place
-// in the page into a place on the screen.
-export function screenOffset() {
-  return { x: window.screenX + Math.max(0, (window.outerWidth - window.innerWidth) / 2), y: window.screenY + Math.max(0, window.outerHeight - window.innerHeight) };
+// in the page into a place on the screen (accounting for UI scale / Electron zoomFactor).
+export function screenOffset(zoom = 1) {
+  return clientOrigin(window, zoom);
 }

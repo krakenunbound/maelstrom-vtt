@@ -36,7 +36,7 @@ import "@fontsource/noto-sans-gothic/gothic-400.css";
 import "@fontsource/noto-sans-coptic/coptic-400.css";
 import "@fontsource/noto-sans-old-italic/old-italic-400.css";
 import "@fontsource/noto-sans-old-turkic/old-turkic-400.css";
-import { openPopOut, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";
+import { markDocking, openPopOut, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";
 import "../effects/effects.css";
 import { cssRect, cssX, cssY, pageZoom } from "./pageZoom";
 import { GM } from "./gmTitle";
@@ -991,8 +991,8 @@ export function ChatDock({ session }: { session: Session }) {
   }, [out, chatOpts.onTop, chatOpts.pinned]);
   const popOut = () => {
     const rect = dock.current?.getBoundingClientRect();
-    const offset = screenOffset();
-    const scale = window.kraken ? getUiScale() : 1;
+    const scale = window.kraken ? getUiScale() : pageZoom();
+    const offset = screenOffset(scale);
     const place = {
       sx: Math.round(offset.x + (rect?.left ?? 12) * scale),
       sy: Math.round(offset.y + (rect?.top ?? 200) * scale),
@@ -1005,9 +1005,10 @@ export function ChatDock({ session }: { session: Session }) {
     setOut(child);
   };
   const bringBack = () => {
-    out?.close();
+    markDocking(out);
     rememberChat(null);
     setOut(null);
+    out?.close();
   };
 
   const poolFormula = () => formulaOf(pool);

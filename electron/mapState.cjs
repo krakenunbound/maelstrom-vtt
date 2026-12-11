@@ -1828,6 +1828,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   // What a seat is shown of the map now. The GM sees everything. A player
   // with tokens on a line-of-sight scene sees what those tokens see; a player
   // with none sees the whole map, as in FG.
+  const isWindowWall = (wall) => wall.kind === "window" || (wall.door === 1 && wall.sight === 0 && wall.move > 0);
   function viewFor(seat, assetToken) {
     if (!scene) return { sceneId: null, tokens: [], doors: [], vision: null, sight: false, locked: false, darkness: 0, lights: [], seeing: [], settings: cleanSettings({}), sceneLights: [] };
     const locked = Boolean(state.locked[scene.id]);
@@ -1842,7 +1843,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     // Doors, and windows and toggle walls players may open (FG's toggleable).
     const doorList = wallsHere()
       .filter((wall) => wall.door > 0 || wall.toggle === "players" || wall.toggle === "gm")
-      .map((wall) => ({ id: wall.id, group: doorGroup(wall), x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2, secret: wall.door === 2 || wall.toggle === "gm", found: Boolean(wall.found), kind: wall.kind === "window" || (wall.door === 1 && wall.sight === 0 && wall.move > 0) ? "window" : wall.door > 0 ? "door" : wall.kind, state: wall.id in doors ? doors[wall.id] : wall.ds, ...(wall.doorKind ? { doorKind: wall.doorKind } : {}), ...(wall.doorSounds ? { doorSounds: wall.doorSounds } : {}) }));
+      .map((wall) => ({ id: wall.id, group: doorGroup(wall), x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2, secret: wall.door === 2 || wall.toggle === "gm", found: Boolean(wall.found), kind: isWindowWall(wall) ? "window" : wall.door > 0 ? "door" : wall.kind, state: wall.id in doors ? doors[wall.id] : wall.ds, ...(wall.doorKind ? { doorKind: wall.doorKind } : {}), ...(wall.doorSounds ? { doorSounds: wall.doorSounds } : {}) }));
     const mask = maskHere();
     const groups = groupsHere();
     // FG's ambient light: its tint always; its areas (where it falls, the rest at the scene's darkness) unless the GM
@@ -2810,7 +2811,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (!scene) throw new Error("No scene is open.");
       const wall = wallsHere().find((item) => item.id === wallId && (item.door > 0 || item.kind === "window"));
       if (!wall) throw new Error(`No door ${wallId}.`);
-      const isWindow = wall.kind === "window";
+      const isWindow = isWindowWall(wall);
       const allowed = isWindow ? doorKinds.WINDOW_KINDS : doorKinds.DOOR_KINDS;
       const raw = String(kind ?? "").trim().toLowerCase();
       const wanted = raw && allowed.some((item) => item.kind === raw) ? raw : "";

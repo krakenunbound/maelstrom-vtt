@@ -176,7 +176,9 @@ const hooks = {
     const list = (data.inventorylist = data.inventorylist ?? {});
     const { fgPath: _path, ...copy } = source.data ?? {};
     const rules = await rulesAstra();
-    const key = `id-${String(Object.keys(list).length + 1).padStart(5, "0")}`;
+    let n = Object.keys(list).length + 1;
+    while (list[`id-${String(n).padStart(5, "0")}`]) n += 1;
+    const key = `id-${String(n).padStart(5, "0")}`;
     list[key] = { ...copy, name: source.name, count: 1, carried: rules.isArmour(copy) || rules.isWeapon(copy) ? 2 : 1 };
     const updated = table.records.update(record.id, { data: rules.derive(data) }, table.seat, { replace: true });
     const summary = `${record.name} gets ${source.name}.`;
