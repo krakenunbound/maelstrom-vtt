@@ -1659,40 +1659,57 @@ function MapViewInner({
   // A door's sides go together: picking one picks the whole door.
   // --- the Select and Box tools -------------------------------------------------
   const picking = Boolean(gm && editorOpen && (editTool === "pick" || editTool === "marquee"));
-  // What is under a point, small things first: a light, a pin or text, a wall, then the smallest
-  // region or effect area that holds it (so a trap inside a courtyard is picked, not the courtyard).
+  // What is under a point. The open tab's own kind comes first (a trap on the Regions tab even with a
+  // pin or a wall inside it; a light on Lights; a wall on Walls; a pin or text on Text); then small
+  // things (a light, a pin or text, a wall); then the smallest region or effect area that holds it
+  // (so a trap inside a courtyard is picked, not the courtyard).
   function itemAt(point: Point): { kind: PickKind; id: string } | null {
     const reach = 12 / camera.scale;
-    let best: { kind: PickKind; id: string } | null = null;
-    let bestDistance = reach;
-    for (const light of map.sceneLights ?? []) {
-      const distance = Math.hypot(light.x - point.x, light.y - point.y);
-      if (distance < bestDistance) [best, bestDistance] = [{ kind: "lights", id: light.id }, distance];
+    const finders: Record<"lights" | "labels" | "walls" | "areas", () => { kind: PickKind; id: string } | null> = {
+      lights: () => {
+        let best: { kind: PickKind; id: string } | null = null;
+        let bestDistance = reach;
+        for (const light of map.sceneLights ?? []) {
+          const distance = Math.hypot(light.x - point.x, light.y - point.y);
+          if (distance < bestDistance) [best, bestDistance] = [{ kind: "lights", id: light.id }, distance];
+        }
+        return best;
+      },
+      labels: () => {
+        const label = (map.labels ?? []).find((item) => Math.hypot(item.x - point.x, item.y - point.y) < Math.max(size * item.size * 0.6, reach));
+        return label ? { kind: "labels", id: label.id } : null;
+      },
+      walls: () => {
+        const wall = wallAt(point);
+        return wall ? { kind: "walls", id: wall } : null;
+      },
+      areas: () => areaAt(point, reach),
+    };
+    const first = ({ regions: "areas", fx: "areas", lights: "lights", walls: "walls", text: "labels" } as Record<string, keyof typeof finders>)[editTab];
+    const order: (keyof typeof finders)[] = [...(first ? [first] : []), ...(["lights", "labels", "walls", "areas"] as const).filter((kind) => kind !== first)];
+    for (const kind of order) {
+      const found = finders[kind]();
+      if (found) return found;
     }
-    if (best) return best;
-    const label = (map.labels ?? []).find((item) => Math.hypot(item.x - point.x, item.y - point.y) < Math.max(size * item.size * 0.6, reach));
-    if (label) return { kind: "labels", id: label.id };
-    const wall = wallAt(point);
-    if (wall) return { kind: "walls", id: wall };
-    let area: { kind: PickKind; id: string; size: number } | null = null;
-    for (const region of map.regions ?? []) {
-      if (!insidePolygon(point, region.points)) continue;
-      const size = polygonArea(region.points);
-      if (!area || size < area.size) area = { kind: "regions", id: region.id, size };
+    return null;
+  }
+  // The smallest region, else the smallest effect area, holding a point (effects first on the FX tab).
+  function areaAt(point: Point, reach: number): { kind: PickKind; id: string } | null {
+    let region: { id: string; area: number } | null = null;
+    for (const item of map.regions ?? []) {
+      if (!insidePolygon(point, item.points)) continue;
+      const area = polygonArea(item.points);
+      if (!region || area < region.area) region = { id: item.id, area };
     }
-    if (area) return { kind: area.kind, id: area.id };
+    let effect: { id: string; area: number } | null = null;
     for (const layer of map.fx ?? []) {
       const polygon = (layer.mask?.polygons ?? []).find((points) => insidePolygon(point, points));
-      if (polygon) {
-        const size = polygonArea(polygon);
-        if (!area || size < area.size) area = { kind: "fx", id: layer.id, size };
-        continue;
-      }
-      if ((layer.mask?.strokes ?? []).some((stroke) => nearPolyline(point, stroke.points, stroke.width / 2 + reach))) {
-        if (!area) area = { kind: "fx", id: layer.id, size: Infinity };
-      }
+      const area = polygon ? polygonArea(polygon) : (layer.mask?.strokes ?? []).some((stroke) => nearPolyline(point, stroke.points, stroke.width / 2 + reach)) ? Infinity : null;
+      if (area !== null && (!effect || area < effect.area)) effect = { id: layer.id, area };
     }
-    return area ? { kind: area.kind, id: area.id } : null;
+    const regionHit = region ? { kind: "regions" as const, id: region.id } : null;
+    const effectHit = effect ? { kind: "fx" as const, id: effect.id } : null;
+    return editTab === "fx" ? effectHit ?? regionHit : regionHit ?? effectHit;
   }
   // A box picks every wall it touches, and lights, pins, text and areas wholly inside it.
   function picksInBox(left: number, top: number, right: number, bottom: number): Picks {
@@ -3103,7 +3120,10 @@ function MapViewInner({
           lights={[]}
           tokens={[]}
           markers={gm ? scene.markers : []}
-          regions={gm ? scene.regions : []}
+          // The map file's own regions, only until the table has its copy of them (seeded from these on
+          // first open): after that the table's regions are drawn (RegionShapes), moved and removed, and
+          // drawing the file's too left a stale box where a moved region had been.
+          regions={gm && !(map.sceneId === scene.id && Array.isArray(map.regions)) ? scene.regions : []}
           scale={camera.scale}
           showWalls={linesShown}
           showLights={false}
