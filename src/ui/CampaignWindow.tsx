@@ -3,15 +3,12 @@ import { Icon } from "./icons";
 import { GM } from "./gmTitle";
 import { askConfirm, tellUser } from "./Ask";
 
-// The GM's Save & Backups window (the disk button along the top): the campaign is saved by itself as it changes,
-// and here the GM sees when it last was, saves now, backs it up under a name of their own ("Before the dragon"),
-// puts a backup back (the table closes for it), exports it as a .zip and imports one. The newest ten automatic
-// backups are kept (one each time it is hosted, one an hour while it is played); the GM's own are never removed.
+// Save now, manage backups and transfer campaigns. The host owns the schedule.
 type Backup = { id: string; at: number; reason: string; bytes: number; label?: string };
 
 const KIND: Record<string, string> = {
   play: "When this sitting began",
-  hourly: "Every hour",
+  hourly: "Scheduled",
   "before-restore": "Before a restore",
   manual: "Your backup",
 };
@@ -22,6 +19,7 @@ const size = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed
 export function CampaignWindow({ campaignId, leave }: { campaignId: string; leave: (force?: boolean) => void }) {
   const api = window.kraken;
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [error, setError] = useState("");
   const [unsaved, setUnsaved] = useState(false);
   const [backups, setBackups] = useState<Backup[]>([]);
   const [label, setLabel] = useState("");
@@ -34,10 +32,11 @@ export function CampaignWindow({ campaignId, leave }: { campaignId: string; leav
 
   const load = useCallback(async () => {
     if (!manage || !campaignId) return;
-    const status = (await manage({ action: "status", id: campaignId }).catch(() => null)) as { savedAt: number | null; unsaved: boolean } | null;
+    const status = (await manage({ action: "status", id: campaignId }).catch(() => null)) as { savedAt: number | null; unsaved: boolean; error?: string } | null;
     if (status) {
       setSavedAt(status.savedAt);
       setUnsaved(status.unsaved);
+      setError(status.error ?? "");
     }
     const list = (await manage({ action: "backups", id: campaignId }).catch(() => null)) as { backups: Backup[] } | null;
     if (list) setBackups(list.backups);
@@ -67,12 +66,14 @@ export function CampaignWindow({ campaignId, leave }: { campaignId: string; leav
 
   if (!manage) return <p className="hint">{GM("Saving and backups are in the GM's Maelstrom app.")}</p>;
   const ago = savedAt ? Math.round((Date.now() - savedAt) / 60000) : null;
-  const savedText = savedAt ? (ago === 0 ? "Saved just now" : `Saved ${ago} minute${ago === 1 ? "" : "s"} ago`) : "Saved when anything changes";
+  const savedText = savedAt ? (ago === 0 ? "Saved just now" : `Saved ${ago} minute${ago === 1 ? "" : "s"} ago`) : "No save yet";
 
   const save = () =>
     act(async () => {
       const done = (await manage({ action: "save", id: campaignId })) as { savedAt: number };
       setSavedAt(done.savedAt);
+      setUnsaved(false);
+      setError("");
       return `Saved at ${new Date(done.savedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}.`;
     });
   const backUp = () =>
@@ -117,9 +118,10 @@ export function CampaignWindow({ campaignId, leave }: { campaignId: string; leav
     <div className="campaign-window" data-window="campaign">
       <section className="campaign-save" aria-label="Saving">
         <p className="campaign-saved" data-saved={savedAt ?? ""}>
-          <Icon name="save" size={18} /> {unsaved ? "Saving…" : savedText}
+          <Icon name="save" size={18} /> {savedText}{unsaved ? " / Changes pending" : ""}
         </p>
-        <p className="hint">Maelstrom saves the campaign by itself a moment after anything changes, and when you leave. Host it again later and the table is just as you left it.</p>
+        {error && <p role="alert">{error}</p>}
+        <p className="hint">Character edits save immediately. Other changes follow Settings &gt; Campaign. Save now or leave normally to save all pending changes.</p>
         <button type="button" data-action="campaign-save" disabled={busy} onClick={() => void save()}>
           <Icon name="save" size={16} /> Save now
         </button>
@@ -163,7 +165,7 @@ export function CampaignWindow({ campaignId, leave }: { campaignId: string; leav
             ))}
           </ul>
         ) : (
-          <p className="hint">None yet: one is made each time you host, and every hour while you play.</p>
+          <p className="hint">Backups run when you host and on schedule after changes.</p>
         )}
       </section>
 

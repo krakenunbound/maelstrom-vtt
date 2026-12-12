@@ -70,6 +70,11 @@ contextBridge.exposeInMainWorld("kraken", {
   lobbyJoin: (id) => ipcRenderer.invoke("lobby-join", id),
   tableProbe: (tables) => ipcRenderer.invoke("table-probe", tables),
   // The start screen's campaign menu (rename, duplicate, export, delete, backups, restore, folder); Settings > Open logs.
+  onSaveHealth: (receive) => {
+    const listener = (_event, payload) => receive(payload);
+    ipcRenderer.on("campaign-save-health", listener);
+    return () => ipcRenderer.removeListener("campaign-save-health", listener);
+  },
   manageCampaign: (input) => ipcRenderer.invoke("campaign-manage", input),
   openLogs: () => ipcRenderer.invoke("open-logs"),
   systemMetrics: () => ipcRenderer.invoke("system-metrics"),

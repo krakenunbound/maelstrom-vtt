@@ -32,17 +32,33 @@ Click the **⋯** on a campaign's card, or right-click the card:
 
 The menu does not work on the campaign you are playing: leave the table first.
 
+## Saving and recovery
+
+Open **Settings > Campaign > Saving & Recovery** as the GM. The schedule belongs to this campaign. Changes reach the other players during play even when their next disk save is still pending.
+
+| Change | Default saving time |
+|---|---|
+| Character edits, inventory transfers, creating or deleting records, campaign settings | As the host finishes the action |
+| Editing an existing story, note or book page | After 5 seconds without typing, or after 30 seconds of continuous edits |
+| Combat tracker, damage and spells applied through the tracker | Within 2 minutes |
+| Editing walls, lights, labels or map artwork | Within 2 minutes |
+| Moving tokens, doors, chat and roll history | Within 10 minutes |
+| Animations and pointer movement | No campaign save |
+
+These intervals are upper targets while saving works. Related changes can save together earlier. Changing a sheet by hand, for example, can also save pending combat damage. A crash can take you back to the last successful save in each category.
+
+**System > Save & Backups** shows the last successful write and whether changes are pending. Use **Save now** or enter `/save` before an important scene. Leaving normally also saves outstanding changes. If the GM sees a save warning, check disk space and folder access, then use **Save now**. Keep the table open until saving succeeds.
+
+The host writes small updates to a journal in the campaign folder. When you host again, Maelstrom reads complete transactions and ignores an unfinished final write. It normally merges changes into the main files after an hour of activity, at a manual save or on exit. Keep the entire campaign folder together when moving it. **Export .zip** is the easiest way to make a portable copy.
+
 ## Backups
 
-Maelstrom backs a campaign up by itself:
+Maelstrom takes a backup when you press **Play**. By default it also takes one every hour if the campaign has changed. An idle table needs no repeated campaign saves or backups.
 
-- each time you press **Play**, and
-- every hour while you host.
+**Settings > Campaign** controls the intervals and the number of automatic backups kept. The default is ten. **Backups and restore** lists them by date.
 
-The newest ten are kept. **Backups and restore** lists them by date:
-
-- **Restore** puts one back. What was there before is kept as a backup too, so a restore can be undone.
-- **Back up now** makes one straight away.
+- **Restore** keeps the current campaign as a backup before putting the selected one back.
+- **Back up now** makes a manual backup. Automatic cleanup leaves manual backups alone.
 
 For extra safety, also keep a copy of your `Documents/Maelstrom VTT` folder, which holds your packs, dice and pictures (see [Settings](settings.md#your-maelstrom-vtt-folder)).
 

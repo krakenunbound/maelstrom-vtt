@@ -1,5 +1,7 @@
 const { out, string, number, object } = require("./toolSupport.cjs");
 
+const { saveChoices } = require("../../shared/save-policy.mjs");
+
 const TOOLS = [
   {
     name: "kraken_status",
@@ -25,13 +27,14 @@ const TOOLS = [
   {
     name: "kraken_campaigns",
     description:
-      "List the GM's campaigns (id, name, ruleset, last played); with action, the start screen's campaign menu: rename (name), duplicate (a copy with its table, records, adventure and Map Studio pictures; name optional), export (one .zip; path, default Documents/Maelstrom VTT/Exports/<name>.zip), delete (to the recycle bin, never gone for good; not the campaign being played), backups (the rolling backups: one each Play and every hour while hosting, the newest ten automatic ones kept; the GM's own never removed; each with its label), backup (one now; label: a name for it, as Before the dragon), restore (backup: a backup's id; what is there now is backed up first; not while it is played), folder (its folder, opened on the GM's screen), status (the campaign being played: when it was last saved, and whether a change waits), save (it, now), import (path: a campaign .zip made by export, added as a new campaign; no id). As the table's Save & Backups window.",
+      "List the GM's campaigns (id, name, ruleset, last played); with action, the start screen's campaign menu: rename (name), duplicate (a copy with its table, records, adventure and Map Studio pictures; name optional), export (one .zip; path, default Documents/Maelstrom VTT/Exports/<name>.zip), delete (to the recycle bin, never gone for good; not the campaign being played), backups (the rolling backups: one each Play and after changes on the configured schedule, ten automatic ones kept by default; the GM's own never removed; each with its label), backup (one now; label: a name for it, as Before the dragon), restore (backup: a backup's id; what is there now is backed up first; not while it is played), folder (its folder, opened on the GM's screen), status (the campaign being played: when it was last saved, and whether a change waits, saving intervals, journal bytes and errors), saving (update the hosted campaign's Saving & Recovery settings, in minutes except retention), save (it, now), import (path: a campaign .zip made by export, added as a new campaign; no id). As the table's Save & Backups window.",
     inputSchema: object({
-      action: { type: "string", enum: ["list", "status", "save", "rename", "duplicate", "export", "import", "delete", "backups", "backup", "restore", "folder"] },
+      action: { type: "string", enum: ["list", "status", "saving", "save", "rename", "duplicate", "export", "import", "delete", "backups", "backup", "restore", "folder"] },
       id: string("Campaign id"),
       name: string("rename: the new name; duplicate: the copy's name"),
       path: string("export: where the .zip goes; import: the .zip to bring in"),
       label: string("backup: a name for it"),
+      saving: object(Object.fromEntries(Object.entries(saveChoices).map(([key, values]) => [key, { type: "integer", enum: values, description: key === "retention" ? "Automatic backup count" : key + " interval in minutes" }]))),
       backup: string("restore: the backup's id (from action backups)"),
     }),
     async run(args, ctx) {
@@ -42,7 +45,7 @@ const TOOLS = [
         return out(await ctx.campaigns.manage({ action, bytes: require("node:fs").readFileSync(String(args.path)) }));
       }
       if (!args.id) throw new Error("Which campaign? Give id (kraken_campaigns).");
-      return out(await ctx.campaigns.manage({ action, id: args.id, name: args.name, path: args.path, backup: args.backup, label: args.label }));
+      return out(await ctx.campaigns.manage({ action, id: args.id, name: args.name, path: args.path, backup: args.backup, label: args.label, saving: args.saving }));
     },
   },
   {

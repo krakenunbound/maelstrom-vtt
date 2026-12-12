@@ -832,9 +832,9 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   // the walls, doors, grid and each viewer's or light's own place and reach
   // (all in their keys), so edits that touch none of the first three (a token
   // moved, a slider dragged) keep them: keepVision.
-  function changed({ keepVision = false } = {}) {
+  function changed({ keepVision = false, editor = false } = {}) {
     if (!keepVision || visionCache.size > 4000) visionCache.clear();
-    onChange();
+    onChange(editor ? "editor" : "table");
   }
 
   // How a diagonal counts here: the scene's rule, else the campaign's (FG's HRDD).
@@ -2042,7 +2042,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (!placed) throw new Error("Give a sound and where (x, y).");
       if (soundsHere().length >= MAX_MAP_SOUNDS) throw new Error("This scene has too many sounds.");
       soundsHere().push(placed);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return placed;
     },
     updateMapSound(id, patch, seat) {
@@ -2053,7 +2053,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const next = cleanMapSound({ ...list[index], ...patch, id });
       if (!next) throw new Error("That is not a sound.");
       list[index] = next;
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return next;
     },
     removeMapSound(id, seat) {
@@ -2062,7 +2062,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const index = list.findIndex((item) => item.id === id);
       if (index < 0) throw new Error(`No sound ${id} on this map.`);
       list.splice(index, 1);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
     },
     soundsFor: (player) => soundsHeard(tokensHere().filter((token) => !token.hidden && token.owner === player)),
     // Regions (Map Studio's Traps & regions, Foundry's): the GM's list, add, change, remove.
@@ -2074,7 +2074,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (!region) throw new Error("A region needs a kind (trap, pit, difficult, teleport) and three corners or more.");
       if (regionsHere().length >= MAX_REGIONS) throw new Error("This scene has too many regions.");
       regionsHere().push(region);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return region;
     },
     updateRegion(id, patch, seat) {
@@ -2085,7 +2085,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const next = cleanRegion({ ...list[index], ...patch, id });
       if (!next) throw new Error("That is not a region.");
       list[index] = next;
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return next;
     },
     removeRegion(id, seat) {
@@ -2096,7 +2096,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       list.splice(index, 1);
       // Whoever it held goes free.
       for (const token of tokensHere()) if (token.held?.region === id) delete token.held;
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
     },
     // A token a trap holds: the rolls made for it (save, damage), and let go (the GM, or the trap's automation).
     heldToken(tokenId) {
@@ -2283,7 +2283,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         list[index] = cleanWall({ ...rest, ...(wanted ? { doorKind: wanted } : {}) });
         sides += 1;
       });
-      changed();
+      changed({ editor: true });
       return { id: wallId, kind: wanted, sides };
     },
     // The GM's own open and close sounds for a door or window (a library sound id or folder each; "" its kind's): every side of it.
@@ -2304,7 +2304,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         list[index] = cleanWall({ ...rest, ...(next ? { doorSounds: next } : {}) });
         sides += 1;
       });
-      changed();
+      changed({ editor: true });
       return { id: wallId, sounds: next ?? { open: "", close: "" }, sides };
     },
     darkness,
@@ -2397,7 +2397,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       }
       list.push(line);
       if (list.length > MAX_DRAWINGS) list.splice(0, list.length - MAX_DRAWINGS);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       // FG's pointer: a shape everyone sees for a moment, then gone (a drawing that fades).
       if (input?.fade) {
         const sceneId = scene.id;
@@ -2406,7 +2406,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
           const at = Array.isArray(drawings) ? drawings.findIndex((item) => item.id === line.id) : -1;
           if (at >= 0) {
             drawings.splice(at, 1);
-            changed({ keepVision: true });
+            changed({ keepVision: true, editor: true });
           }
         }, POINTER_MS).unref?.();
       }
@@ -2422,7 +2422,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const next = cleanDrawing({ ...line, points });
       if (!next) throw new Error("A shape needs two points.");
       line.points = next.points;
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return line;
     },
     erase(id, seat) {
@@ -2431,7 +2431,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (at < 0) throw new Error("That line is gone.");
       if (seat.role !== "dm" && list[at].by !== seat.name) throw new Error("You can only rub out your own lines.");
       list.splice(at, 1);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
     },
     // Death markers: one left where a creature died (the table's hook), the GM's to place, remove or clear.
     deathMarkers: () => deathMarkersHere(),
@@ -2458,13 +2458,13 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (seat.role !== "dm") throw new Error("Only the GM clears death markers.");
       if (!scene) return;
       state.deathMarkers[scene.id] = [];
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
     },
     clearDrawings(seat, who = null) {
       if (seat.role !== "dm") throw new Error("Only the GM can clear the drawings.");
       if (!scene) return;
       state.drawings[scene.id] = who === null ? [] : drawingsHere().filter((line) => line.by !== who);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
     },
     placeLight(input, seat) {
       if (seat.role !== "dm") throw new Error("Only the GM can place lights.");
@@ -2475,7 +2475,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (lightsHere().length >= 500) throw new Error("This scene has too many lights.");
       lightsHere().push(light);
       delete state.lightsCleared[scene.id];
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return light;
     },
     updateLight(id, patch, seat) {
@@ -2485,7 +2485,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (index < 0) throw new Error(`No light ${id}.`);
       list[index] = cleanLight({ ...list[index], ...patch, id });
       // A light's polygon is cached by its place, reach and cone: a slider keeps the rest.
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return list[index];
     },
     removeLight(id, seat) {
@@ -2495,7 +2495,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (index < 0) throw new Error(`No light ${id}.`);
       list.splice(index, 1);
       if (list.length === 0) state.lightsCleared[scene.id] = true;
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
     },
     // Walls (the GM's map editor): drawn as chains of segments, changed, removed, undone.
     walls: () => wallsHere(),
@@ -2608,7 +2608,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         }
       }
       if (open && open.id === target.id) liveScene();
-      changed();
+      changed({ editor: true });
       return { walls: state.walls[target.id].length, lights: state.lights[target.id].length, fx: state.fx[target.id].length, vfxProps: (state.vfxProps[target.id] ?? []).length, regions: (state.regions[target.id] ?? []).length, sounds: (state.sounds[target.id] ?? []).length, ...(darknessNow !== undefined ? { darkness: darknessNow } : {}) };
     },
     // A map's grid as the GM set it in the Grid tab (for one not open now: Map Studio working on its master).
@@ -2639,7 +2639,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         }
       }
       if (made.length) delete state.wallsCleared[scene.id];
-      changed();
+      changed({ editor: true });
       return made;
     },
     updateWalls(ids, patch, seat) {
@@ -2652,7 +2652,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       // A new kind brings its senses unless they are given too.
       const fromKind = patch.kind && geometry?.WALL_KINDS?.[patch.kind] ? { ...geometry.WALL_KINDS[patch.kind], toggle: geometry.WALL_KINDS[patch.kind].toggle ?? "none" } : {};
       for (const wall of found) list[list.indexOf(wall)] = cleanWall({ ...wall, ...fromKind, ...patch, id: wall.id });
-      changed();
+      changed({ editor: true });
       return list.filter((wall) => wanted.has(wall.id));
     },
     // Walls dragged: every one of them moved by dx, dy (scene pixels).
@@ -2666,7 +2666,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (found.length === 0) throw new Error("No such wall.");
       remember("move walls");
       for (const wall of found) list[list.indexOf(wall)] = cleanWall({ ...wall, x1: wall.x1 + shift[0], y1: wall.y1 + shift[1], x2: wall.x2 + shift[0], y2: wall.y2 + shift[1] });
-      changed();
+      changed({ editor: true });
       return list.filter((wall) => wanted.has(wall.id));
     },
     // The map editor's Select tool: any mix of walls, lights, regions, pins and text, and effects'
@@ -2706,7 +2706,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       for (const layer of fx)
         replace(fxList, layer, cleanFx({ ...layer, mask: { ...layer.mask, polygons: (layer.mask.polygons ?? []).map(shiftPoints), strokes: (layer.mask.strokes ?? []).map((stroke) => ({ ...stroke, points: shiftPoints(stroke.points) })) } }));
       liveScene();
-      changed();
+      changed({ editor: true });
       return { moved };
     },
     // Shift all walls and optionally lights, regions, and map labels/pins together to re-align an offset map overlay.
@@ -2762,7 +2762,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         }
       }
       liveScene();
-      changed();
+      changed({ editor: true });
       return { moved };
     },
     // A corner dragged: every wall end at (x, y) (of the given walls, or of any)
@@ -2784,7 +2784,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         const clean = cleanWall(next);
         if (clean) list[list.indexOf(wall)] = clean;
       }
-      changed();
+      changed({ editor: true });
       return touched.map((wall) => list.find((item) => item.id === wall.id)).filter(Boolean);
     },
     removeWalls(ids, seat) {
@@ -2797,7 +2797,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (state.walls[scene.id].length === 0) state.wallsCleared[scene.id] = true;
       for (const id of wanted) delete doorsHere()[id];
       liveScene();
-      changed();
+      changed({ editor: true });
     },
     clearWalls(seat) {
       if (seat.role !== "dm") throw new Error("Only the GM can clear the walls.");
@@ -2807,7 +2807,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       state.wallsCleared[scene.id] = true;
       state.doors[scene.id] = {};
       liveScene();
-      changed();
+      changed({ editor: true });
     },
     // Splits a wall at a point (FG's razor).
     splitWall(id, x, y, seat) {
@@ -2820,7 +2820,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const second = cleanWall({ ...wall, id: undefined, x1: x, y1: y });
       if (!first || !second) throw new Error("Split it somewhere along the wall.");
       list.splice(list.indexOf(wall), 1, first, second);
-      changed();
+      changed({ editor: true });
       return [first, second];
     },
     // Foundry's Close all doors: every door and window shut (locks kept).
@@ -2927,7 +2927,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const layer = cleanFx({ ...input, id: undefined });
       if (layer.group) groupOf(layer.group);
       fxHere().push(layer);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return layer;
     },
     updateFx(id, patch, seat) {
@@ -2937,7 +2937,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (index < 0) throw new Error(`No effect ${id}.`);
       list[index] = cleanFx({ ...list[index], ...patch, mask: { ...list[index].mask, ...(patch.mask ?? {}) }, id });
       if (list[index].group) groupOf(list[index].group);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return list[index];
     },
     removeFx(id, seat) {
@@ -2946,7 +2946,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const index = list.findIndex((layer) => layer.id === id);
       if (index < 0) throw new Error(`No effect ${id}.`);
       list.splice(index, 1);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
     },
     vfxProps: () => vfxPropsHere(),
     addVfxProp(input, seat) {
@@ -2955,7 +2955,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (vfxPropsHere().length >= 80) throw new Error("Maximum of 80 animated hazards on this scene.");
       const prop = cleanVfxProp({ ...input, id: undefined });
       vfxPropsHere().push(prop);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return prop;
     },
     updateVfxProp(id, patch, seat) {
@@ -2964,7 +2964,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const index = list.findIndex((item) => item.id === id);
       if (index < 0) throw new Error(`No hazard ${id}.`);
       list[index] = cleanVfxProp({ ...list[index], ...patch, id });
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return list[index];
     },
     removeVfxProp(id, seat) {
@@ -2973,7 +2973,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const index = list.findIndex((item) => item.id === id);
       if (index < 0) throw new Error(`No hazard ${id}.`);
       list.splice(index, 1);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
     },
     // Image layers (FG's image layers, Foundry's tiles): add, change, order, remove.
     tiles: () => tilesHere(),
@@ -2988,7 +2988,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (tile.group) groupOf(tile.group);
       remember("add image layer");
       tilesHere().push(tile);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return tile;
     },
     updateTile(id, patch, seat) {
@@ -3003,7 +3003,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const next = cleanTile({ ...tile, ...patch, id }) ?? tile;
       list[list.indexOf(tile)] = next;
       if (next.group) groupOf(next.group);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return next;
     },
     // FG's layer order: up, down, to the top, to the bottom (or to an index).
@@ -3018,7 +3018,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       remember("order image layers");
       list.splice(from, 1);
       list.splice(to, 0, tile);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return list.map((item) => item.id);
     },
     removeTile(id, seat) {
@@ -3028,7 +3028,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (tile.locked || groupLocked(tile.group)) throw new Error(`The image layer ${tile.name || id} is locked.`);
       remember("remove image layer");
       list.splice(list.indexOf(tile), 1);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
     },
     // Text on the map (FG's Text tab): labels, numbers and pins, in groups.
     labels: () => labelsHere(),
@@ -3059,7 +3059,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         if (input.numbering) group.nextNumber = number + 1;
       }
       labelsHere().push(label);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return label;
     },
     updateLabel(id, patch, seat) {
@@ -3071,7 +3071,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       remember("change text");
       list[index] = cleanLabel({ ...list[index], ...patch, id }) ?? list[index];
       if (list[index].group) groupOf(list[index].group);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return list[index];
     },
     removeLabel(id, seat) {
@@ -3081,7 +3081,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (index < 0) throw new Error(`No text ${id}.`);
       remember("remove text");
       list.splice(index, 1);
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
     },
     // Renumbers a group from 1 (or start), in the order the numbers were placed.
     renumber(groupName, seat, start = 1) {
@@ -3095,7 +3095,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         n += 1;
       }
       group.nextNumber = n;
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return group;
     },
     // A layer group (FG's folder): shown, players, locked, prefix; renamed or removed (its things leave it).
@@ -3113,7 +3113,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       if (next.name !== group.name) for (const line of drawingsHere()) if (line.group === group.name) line.group = next.name;
       if (next.name !== group.name) for (const layer of fxHere()) if (layer.group === group.name) layer.group = next.name;
       list[list.indexOf(group)] = next;
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return next;
     },
     removeGroup(name, seat) {
@@ -3125,7 +3125,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       for (const tile of tilesHere()) if (tile.group === name) tile.group = "";
       for (const line of drawingsHere()) if (line.group === name) delete line.group;
       for (const layer of fxHere()) if (layer.group === name) layer.group = "";
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
     },
     // The mask (FG's Mask tab): on (Add Global Mask), off (Remove Global Mask),
     // a shape that reveals or hides again, clear, a shape removed.
@@ -3146,7 +3146,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         if (mask.shapes.length > 1000) mask.shapes.shift();
         mask.on = true;
       } else throw new Error("What should the mask do?");
-      changed({ keepVision: true });
+      changed({ keepVision: true, editor: true });
       return mask;
     },
     undo(seat) {
@@ -3199,7 +3199,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         }
       }
       liveScene();
-      changed();
+      changed({ editor: true });
       return last.label;
     },
     persisted: () => JSON.parse(JSON.stringify(state)),

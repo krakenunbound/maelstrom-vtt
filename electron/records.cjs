@@ -374,7 +374,7 @@ function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = 
     },
 
     // patch: { name?, owner?, visibility?, data? } — data deep-merges unless replace is true.
-    update(id, patch, seat, { replace = false } = {}) {
+    update(id, patch, seat, { replace = false, combat = false } = {}) {
       const before = must(id);
       if (!canEdit(before, seat)) throw new Error("You cannot change that record.");
       const next = { ...before };
@@ -404,7 +404,7 @@ function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = 
       next.updatedAt = Date.now();
       records.set(next.id, next);
       indexUpsert(next, before);
-      emit({ kind: "upsert", record: next, before });
+      emit({ kind: "upsert", record: next, before, combat });
       return next;
     },
 

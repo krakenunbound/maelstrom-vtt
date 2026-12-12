@@ -26,6 +26,10 @@ Opens the **Dice** window: your dice sets, colours, design, material, lettering,
 
 ## For the GM
 
+### Campaign
+
+**Saving & Recovery** sets the combat, map editor and table save intervals for this campaign. It also controls how often to merge saved changes into the main files, when to take automatic backups and how many to keep. See [Campaigns and backups](campaigns-and-backups.md#saving-and-recovery) for the defaults, crash recovery and **Save now**.
+
 ### The buttons along the top
 
 | Button | Opens |

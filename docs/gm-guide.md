@@ -33,10 +33,8 @@ On the start screen choose **My Campaigns**.
   **Backups and restore**, **Open folder**, and **Delete** (after you confirm,
   to the recycle bin, where you can get it back). Not the campaign you are
   playing: leave the table first.
-- **Backups:** Kraken keeps a copy of a campaign each time you press Play and
-  every hour while you host; the newest ten stay. **Backups and restore**
-  lists them by date; **Restore** puts one back (what was there is kept as a
-  backup too, so a restore can be undone). **Back up now** makes one.
+- **Saving and recovery** in Settings > Campaign controls how often the host saves changes. Character edits save immediately. Combat and map editing default to two minutes, general table activity to ten. Use **Save now** in System > Save & Backups or type `/save` before a big scene.
+- **Backups** are made when you press Play and by default every hour after changes. The newest ten automatic copies stay. You can adjust both values. **Restore** keeps a copy of the current campaign first. **Back up now** makes a manual copy.
 - **Logs:** when something goes wrong, Settings > **Open logs** opens the
   folder of Kraken's logs (the table server's and the window's), for a bug
   report.

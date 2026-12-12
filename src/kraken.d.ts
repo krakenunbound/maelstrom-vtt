@@ -140,7 +140,8 @@ export type KrakenApi = {
   lobbyStatus?: (ids: string[]) => Promise<{ ok: boolean; error?: string; games?: (LobbyGame & { online: boolean; reachable: boolean })[] }>;
   lobbyJoin?: (id: string) => Promise<{ ok: boolean; error?: string; address?: string; port?: number }>;
   tableProbe?: (tables: { address: string; port: number }[]) => Promise<boolean[]>;
-  manageCampaign?: (input: { action: "status" | "save" | "rename" | "duplicate" | "export" | "import" | "delete" | "backups" | "backup" | "restore" | "folder"; id?: string; name?: string; backup?: string; label?: string; bytes?: Uint8Array; open?: boolean }) => Promise<unknown>;
+  onSaveHealth?: (receive: (message: { id: string; error: string }) => void) => () => void;
+  manageCampaign?: (input: { saving?: Record<string, number>; action: "status" | "saving" | "save" | "rename" | "duplicate" | "export" | "import" | "delete" | "backups" | "backup" | "restore" | "folder"; id?: string; name?: string; backup?: string; label?: string; bytes?: Uint8Array; open?: boolean }) => Promise<unknown>;
   openLogs?: () => Promise<unknown>;
   systemMetrics?: () => Promise<{
     ts: number;

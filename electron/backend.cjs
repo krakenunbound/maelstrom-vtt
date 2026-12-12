@@ -404,85 +404,34 @@ function decals() {
 const libraryOf = (kind) => (kind === "wallpaper" ? wallpapers() : kind === "gmicon" ? gmIcons() : kind === "tile" ? tiles() : kind === "tower" ? towers() : decals());
 
 // --- The campaign being hosted --------------------------------------------------
-// Its table (view, chat, tokens and doors) is saved to disk when something
-// changes (after a short pause), every 30 seconds while dirty, when the DM
-// leaves, and when the app quits.
-const SAVE_EVERY_MS = 30000;
-const SAVE_AFTER_CHANGE_MS = 2000;
+const { createSaver } = require("./saving/saver.cjs");
 let hosted = null;
-
-// True when what is in memory is on the disk; false when the write failed (it is still dirty, so it is tried again).
 function flushCampaign() {
-  if (!hosted || !hosted.dirty) return true;
-  const base = hosted.pending ?? hosted.state;
-  const persisted = table ? table.persisted({ includeRecords: hosted.recordsDirty }) : {};
-  const state = { ...base, ...persisted, view: hosted.state.view ?? base.view ?? null, savedAt: Date.now() };
-  hosted.pending = state;
-  try {
-    const meta = campaigns.writeState(campaignFile(), hosted.id, state, { records: hosted.recordsDirty });
-    hosted.state = meta ? { ...state, ...meta } : state;
-    hosted.pending = null;
-    hosted.dirty = false;
-    hosted.recordsDirty = false;
-    return true;
-  } catch (error) {
-    console.error("could not save campaign", error);
-    // What could not be saved is kept whole in recovery/<campaign id>.json beside the campaigns (the newest
-    // failed save), so leaving or quitting loses nothing; it is put back by copying it over the campaign's state.json.
-    try {
-      const dir = path.join(path.dirname(campaignFile()), "recovery");
-      fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(path.join(dir, `${hosted.id}.json`), JSON.stringify(state));
-      console.error("the unsaved campaign was written to", path.join(dir, `${hosted.id}.json`));
-    } catch (again) {
-      console.error("could not write the recovery copy either", again);
-    }
-    return false;
-  }
+  return hosted?.saver.checkpoint(true) ?? true;
 }
-function markDirty(kind) {
+function markDirty(kind, event) {
   if (!hosted) return;
-  // A GM icon just chosen goes with the GM into every campaign.
-  const icon = table?.agent?.options?.().gmIcon;
-  if (typeof icon === "string" && icon !== preferences().gmIcon) savePreference("gmIcon", icon);
-  hosted.dirty = true;
-  if (kind === "records") hosted.recordsDirty = true;
-  // FG's /save: now, not after the usual pause.
-  if (kind === "save") {
-    hosted.recordsDirty = true;
-    clearTimeout(hosted.soon);
-    return flushCampaign();
+  if (kind === "options") {
+    const icon = table?.agent?.options?.().gmIcon;
+    if (typeof icon === "string" && icon !== preferences().gmIcon) savePreference("gmIcon", icon);
   }
-  clearTimeout(hosted.soon);
-  hosted.soon = setTimeout(flushCampaign, SAVE_AFTER_CHANGE_MS);
+  return hosted.saver.change(kind, event);
 }
 function closeCampaign() {
   if (!hosted) return;
-  // Leaving or quitting: a failed save leaves its recovery copy (flushCampaign).
-  flushCampaign();
+  hosted.saver.close();
   try {
     if (hosted.lock && Number(fs.readFileSync(hosted.lock, "utf8").split(" ")[0]) === process.pid) fs.rmSync(hosted.lock, { force: true });
   } catch {
     /* already gone */
   }
-  clearInterval(hosted.timer);
-  clearInterval(hosted.backups);
-  clearTimeout(hosted.soon);
   hosted = null;
 }
-// Rolling backups of the hosted campaign: one as it is played, then one an hour (the newest ten kept).
-const BACKUP_EVERY_MS = Math.max(1000, Number(process.env.KRAKEN_BACKUP_EVERY_MS) || 3600_000);
-function backupCampaign(id, reason) {
+function backupCampaign(id, reason, retention) {
   try {
-    if (hosted && hosted.id === id) {
-      hosted.dirty = true;
-      hosted.recordsDirty = true;
-      // A backup of the old disk state would look current: none is made when the save failed.
-      if (!flushCampaign()) return null;
-    }
-    return campaigns.backup(campaignFile(), { id, reason, also: campaignOwnFolders(id) });
+    return campaigns.backup(campaignFile(), { id, reason, retention, also: campaignOwnFolders(id) });
   } catch (error) {
-    console.error("could not back up the campaign", error);
+    console.error("Could not back up the campaign", error);
     return null;
   }
 }
@@ -513,19 +462,27 @@ function openCampaign(id) {
   }
   fs.mkdirSync(path.dirname(lock), { recursive: true });
   fs.writeFileSync(lock, `${process.pid} ${Math.round(Date.now() - require("os").uptime() * 1000)}`);
-  let state;
   try {
-    state = campaigns.readState(campaignFile(), id);
+    const file = campaignFile();
+    const state = campaigns.readState(file, id);
+    const saver = createSaver({
+      file, id, state, table: () => table,
+      notify: error => emit("campaign-save-health", { id, error }),
+      backup: retention => backupCampaign(id, "hourly", retention),
+    });
+    // Resolve torn appends and any interrupted record promotion before
+    // letting a new session append or make its starting backup.
+    if (campaigns.needsCheckpoint(file, id, state) && !saver.checkpoint(true)) {
+      saver.dispose();
+      throw new Error("Could not finish recovery. Check disk space and campaign folder permissions before hosting.");
+    }
+    hosted = { id, saver, lock, get state() { return saver.state; } };
+    if (!backupCampaign(id, "play", saver.status().saving.retention)) saver.backupFailed();
+    return saver.state;
   } catch (error) {
     fs.rmSync(lock, { force: true });
     throw error;
   }
-  hosted = { id, state, pending: null, dirty: false, recordsDirty: false, soon: null, timer: null, lock };
-  hosted.timer = setInterval(flushCampaign, SAVE_EVERY_MS);
-  // A copy as it was before this sitting, then every hour while it is hosted.
-  backupCampaign(id, "play");
-  hosted.backups = setInterval(() => backupCampaign(id, "hourly"), BACKUP_EVERY_MS);
-  return hosted.state;
 }
 // A campaign's ruleset is chosen before it is hosted (it decides its books).
 function setCampaignRuleset(input) {
@@ -537,15 +494,12 @@ function requireHosted(id) {
   return hosted;
 }
 async function stopTable() {
-  // Save first: table.persisted() needs the server that is about to stop.
-  if (hosted) {
-    hosted.dirty = true;
-    hosted.recordsDirty = true;
-    flushCampaign();
-  }
-  const current = table;
+  // stop() archives the chat synchronously. Capture that session metadata
+  // before releasing the host and waiting for the sockets to close.
+  const stopping = table?.stop();
+  hosted?.saver.close();
   table = null;
-  if (current) await current.stop();
+  await stopping;
   closeCampaign();
   invite = null;
   // Off the Find a game list at once.
@@ -1163,19 +1117,16 @@ async function manageCampaign(input) {
     return campaigns.importZip(file, { bytes: input.bytes, mapsFolder: (name) => campaignNamedFolder(name) });
   }
   // Saved when (the table's Save & Backups window): the campaign being played's last save, and whether a change waits.
-  if (action === "status") return { playing: Boolean(playing), savedAt: playing ? (hosted.state.savedAt ?? null) : null, unsaved: Boolean(playing && hosted.dirty) };
+  if (action === "status") return playing ? hosted.saver.status() : { playing: false, savedAt: null, unsaved: false };
+  if (action === "saving") return requireHosted(id).saver.configure(input.saving);
   // FG's /save, from the window's Save button: now, and said when.
   if (action === "save") {
     if (!playing) throw new Error("That campaign is not being played: it was saved when it was left.");
-    hosted.dirty = true;
-    hosted.recordsDirty = true;
-    if (!flushCampaign()) throw new Error("Not saved: the campaign could not be written to the disk. Check the drive, then try again (a recovery copy was kept).");
+    if (!flushCampaign()) throw new Error("Not saved: the campaign could not be written to the disk. Check the drive, then try again.");
     return { savedAt: hosted.state.savedAt };
   }
   if (playing && (action === "delete" || action === "restore")) throw new Error("Leave the table first: that campaign is being played.");
   if (playing && (action === "duplicate" || action === "export")) {
-    hosted.dirty = true;
-    hosted.recordsDirty = true;
     if (!flushCampaign()) throw new Error("The campaign could not be saved to the disk first, so the copy would be out of date. Check the drive, then try again.");
   }
   // The campaign's own maps live in Documents/Maelstrom VTT/Campaigns/<its name>/Maps: they go with it.
@@ -1223,11 +1174,9 @@ async function manageCampaign(input) {
   // Asked for by the GM: no backup made is said, with why (the automatic ones stay quiet).
   if (action === "backup") {
     if (playing) {
-      hosted.dirty = true;
-      hosted.recordsDirty = true;
       if (!flushCampaign()) throw new Error("No backup made: the campaign could not be saved to the disk first. Check the drive, then try again.");
     }
-    const made = campaigns.backup(file, { id, reason: "manual", label: input.label, also: campaignOwnFolders(id) });
+    const made = campaigns.backup(file, { id, reason: "manual", retention: playing ? hosted.saver.status().saving.retention : undefined, label: input.label, also: campaignOwnFolders(id) });
     if (!made) throw new Error("No backup made: this campaign has nothing saved yet (host it once).");
     return { backup: made };
   }

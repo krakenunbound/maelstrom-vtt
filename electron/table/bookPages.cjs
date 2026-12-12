@@ -66,7 +66,7 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
       }
     } else throw new Error("set or revert.");
     for (const [ws, client] of clients) if (client.joined && canRead(client, book)) send(ws, { type: "book-page-edited", book, page });
-    onChange("table");
+    onChange("bookText");
     return { book, page, edited: bookEdits.has(key) };
   }
   // A changed page as a seat reads it: its words as HTML in its book, links to what the seat may not see left out.
@@ -187,7 +187,7 @@ function createBookPages({ saved, onChange, books, clients, shelf, canRead, clea
         send(ws, { type: "book-contents-edited", book });
         for (const page of renamed) send(ws, { type: "book-page-edited", book, page: page.id });
       }
-    onChange("table");
+    onChange("bookText");
     return { book, edited: bookContents.has(book), pages: after.map((page) => ({ id: page.id, name: page.name })) };
   }
 

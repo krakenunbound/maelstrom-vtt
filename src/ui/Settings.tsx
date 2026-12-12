@@ -1,3 +1,4 @@
+import { SavingSettings } from "./settings/SavingSettings";
 import { useEffect, useMemo, useState, useRef } from "react";
 import type { Session } from "../session/useSession";
 import { SettingRow, SettingsSection, Toggle } from "./SettingsParts";
@@ -51,6 +52,7 @@ export function SettingsWindow({ session }: { session: Session }) {
     { id: "krits", label: "Crits & Fumbles", title: "Critical hits and fumbles on a natural 20 or 1", gmOnly: true },
     { id: "deathmarkers", setting: "death-markers", label: "Death Markers", title: "Markers left on the map when creatures die", gmOnly: true },
     { id: "bookkeeping", label: "Bookkeeping", title: "Ammunition, consumables, rations, torches and encumbrance", show: hasBookkeeping },
+    { id: "campaign", label: "Campaign", title: "Saving & Recovery", gmOnly: true },
     { id: "party", label: "Party", title: "Party sheet visibility, top portraits and campaign currency", gmOnly: true },
     { id: "chat", label: "Chat", title: "Creature voice, spoken languages and modifier presets", gmOnly: true },
     { id: "rules", label: "Game Options", title: "This game's options and house rules, and its character creation options", show: hasGameOptions || hasHouseRules || hasPlayerManifestPanels },
@@ -481,6 +483,7 @@ export function SettingsWindow({ session }: { session: Session }) {
         {activeTab === "deathmarkers" && gm ? <DeathMarkersWindow session={session} /> : null}
         {activeTab === "bookkeeping" && gm ? <BookkeepingSettings session={session} /> : null}
 
+        {activeTab === "campaign" && gm ? <SavingSettings id={session.hostInfo?.campaignId ?? ""} /> : null}
         {activeTab === "party" && gm ? (
           <>
             <SettingsSection title="Party & portraits" setting="party">

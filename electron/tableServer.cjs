@@ -98,8 +98,8 @@ function playerOp(msg, records, ruleset = "", table) {
 
 // saved: { chat, map, records, dice } from an earlier session. map holds each
 // scene's tokens and doors (mapState.cjs).
-// onChange(kind) fires whenever something to save changes: kind is "records"
-// for record changes and "table" for chat, the map and dice.
+// onChange(kind, event) tells the host which deadline applies. Only changed
+// records travel to the journal, and only the host writes campaign files.
 function createTableServer({ saved = {}, archive = null, onChange = () => undefined, webRoot = WEB_ROOT, art = null, decals = null, wallpapers = null, gmIcons = null, towers = null, dicePacks = null, tiles = null, sounds = null, books = null, ruleset = "", accounts = null, prefs: prefsStore = null, studioPicture = null, ownMaps = null, playerArt = null } = {}) {
   // Each person's own settings (prefs.cjs): their colour and dice. Kept by the app for every campaign; in memory without a file.
   const prefs = prefsStore ?? createPrefsStore(null, diceLook);
@@ -380,7 +380,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     options = savedOptions({ ...options, ...next, ...(next.bookkeeping && typeof next.bookkeeping === "object" ? { bookkeeping: { ...options.bookkeeping, ...next.bookkeeping } } : {}), ...(next.combatVfx && typeof next.combatVfx === "object" ? { combatVfx: { ...options.combatVfx, ...next.combatVfx, categories: { ...(options.combatVfx?.categories ?? {}), ...(next.combatVfx.categories ?? {}) } } } : {}), ...(next.wizard35 && typeof next.wizard35 === "object" ? { wizard35: { ...options.wizard35, ...next.wizard35 } } : {}), ...(next.wizard2e && typeof next.wizard2e === "object" ? { wizard2e: { ...options.wizard2e, ...next.wizard2e } } : {}), ...(next.wizardCc && typeof next.wizardCc === "object" ? { wizardCc: { ...options.wizardCc, ...next.wizardCc } } : {}), ...(next.wizard5e && typeof next.wizard5e === "object" ? { wizard5e: { ...options.wizard5e, ...next.wizard5e } } : {}), ...(next.wizardBf && typeof next.wizardBf === "object" ? { wizardBf: { ...options.wizardBf, ...next.wizardBf } } : {}) });
     broadcast({ type: "options", options: optionsOut() });
     if (options.paused !== wasPaused) addChat({ id: "table", from: "Table", text: options.paused ? "The GM has paused the game." : "The game goes on.", at: Date.now(), kind: "story" });
-    onChange("table");
+    onChange("options");
     // What tokens show (names, health) and how distance counts are in each seat's map.
     if (["diagonal", "healthNpc", "healthPc", "healthGm", "names", "effectsGm", "effectsNpc", "effectsPc", "partyVision", "woundCategories", "healthColors"].some((key) => key in next)) sendMaps();
     // What players see on the party sheet (FG's PSMN, PSIN): every seat's view again.
@@ -446,7 +446,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   };
   const records = createRecordStore({
     saved: saved.records,
-    onChange: () => onChange("records"),
+    onChange: change => onChange("records", change),
     alsoSeen: (record) => Boolean(record.source) && record.type !== "npc" && sharedBookNames().has(record.source),
     nameTaken: isSeatOrAccountName,
   });
@@ -566,8 +566,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   const map = createMapState({
     saved: saved.map,
     records,
-    onChange: () => {
-      onChange("table");
+    onChange: kind => {
+      onChange(kind === "editor" ? "editor" : "table");
       sendMaps();
     },
     hasArt: (id) => tokenArt.has(id),
@@ -609,8 +609,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     saved: null,
     records,
     sharedWith: map,
-    onChange: () => {
-      onChange("table");
+    onChange: kind => {
+      onChange(kind === "editor" ? "editor" : "table");
       sendMaps();
     },
     hasArt: (id) => tokenArt.has(id),
@@ -656,10 +656,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // The combat tracker: each seat is sent its own view (combat.cjs viewFor).
   const combat = createCombat({
     saved: saved.combat,
-    table: () => agentHandle,
+    table: () => combatTable,
     onChange: () => {
       leaveDeathMarkers();
-      onChange("table");
+      onChange("combat");
       sendCombat();
       sendMaps();
     },
@@ -1462,7 +1462,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       sharedSent = sharedNow;
       for (const [ws, client] of clients) if (client.joined) send(ws, { type: "records", records: records.list({ seat: seatOf(client) }).map((record) => recordFor(record, seatOf(client))) });
     }
-    onChange("table");
+    onChange("books");
   }
   function bookFor(book) {
     const info = books?.info(book);
@@ -3062,7 +3062,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (msg.type === "save") {
         if (client.role !== "dm") return;
         // Only "saved" when it is on the disk (onChange returns false when the write failed).
-        if (onChange("save") === false) send(ws, { type: "error", reason: "The campaign could not be saved to the disk. Check the drive has space and nothing has the campaign's files open, then save again. Until then a copy of the unsaved campaign is kept in the recovery folder beside your campaigns." });
+        if (onChange("save") === false) send(ws, { type: "error", reason: "The campaign could not be saved to the disk. Check the drive has space and nothing has the campaign's files open, then save again. Changes are still pending." });
         else send(ws, { type: "notice", text: "Campaign saved." });
         return;
       }
@@ -4392,6 +4392,16 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     square: (col, row) => (scene ? { ...map.squareCenter(col, row, 1), size: map.squareSize() } : null),
   };
 
+  // Use the same store, validation and permissions for every game's combat
+  // hooks. A manual edit of the very same field still saves immediately.
+  const combatTable = Object.create(agentHandle);
+  combatTable.records = {
+    ...records,
+    update(id, patch, seat, options) {
+      return records.update(id, patch, seat, { ...options, combat: true });
+    },
+  };
+
   function playSound(idOrGroup, volume) {
     const picked = sounds?.pick(idOrGroup);
     if (!picked) throw new Error(`No sound "${idOrGroup}".`);
@@ -4745,6 +4755,16 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         tokenArt.set(item.id.slice(0, 80), { bytes: Buffer.from(item.bytes), mime });
       }
       sendMaps();
+    },
+    // A short save deadline should not walk every record or map.
+    saveSection(kind) {
+      if (kind === "combat") return combat.persisted();
+      if (kind === "map") return map.persisted();
+      if (kind === "options") return options;
+      if (kind === "bookEdits") return Object.fromEntries(bookEdits);
+      if (kind === "bookContents") return Object.fromEntries(bookContents);
+      if (kind === "books") return { ...shelfView(), readWith: shelf.readWith, dismissed: [...shelf.dismissed] };
+      throw new Error("Unknown campaign section");
     },
     persisted({ includeRecords = true } = {}) {
       return {

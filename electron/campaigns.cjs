@@ -1,4 +1,5 @@
 const fs = require("fs");
+const journal = require("./saving/journal.cjs");
 const crypto = require("crypto");
 const path = require("path");
 
@@ -203,7 +204,13 @@ function readCandidate(filePath, valid) {
 // The host spreads this onto the next save. JSON never persists it.
 // Preserve the files we recovered from until a fresh pair is safe.
 const recovery = Symbol("campaign recovery");
+function needsCheckpoint(file, id, state) {
+  return !state._gen || Boolean(state[recovery]) || fs.existsSync(path.join(folder(file, id), journal.name));
+}
 function readState(file, id) {
+  return journal.recover(folder(file, id), readSnapshot(file, id));
+}
+function readSnapshot(file, id) {
   const dir = folder(file, id);
   const seen = new Map();
   function read(name, valid) {
@@ -260,7 +267,7 @@ function writeState(file, id, state, { records = true } = {}) {
   const { records: rows, _recordsFile: _oldStaged, [recovery]: recovered, ...rest } = state;
   const statePath = path.join(dir, "state.json");
   const recordsPath = path.join(dir, "records.json");
-  const writingRecords = Boolean((records || recovered) && Array.isArray(rows));
+  const writingRecords = Boolean((records || recovered || state[journal.replayed]?.records) && Array.isArray(rows));
   let prevGen = Number.isInteger(rest._gen) ? rest._gen : 0;
   let recordsHash = typeof rest._recordsHash === "string" ? rest._recordsHash : "";
   if (!prevGen || (!writingRecords && !recordsHash)) {
@@ -304,6 +311,10 @@ function writeState(file, id, state, { records = true } = {}) {
     fs.renameSync(stagedPath, recordsPath);
     cleanStagedRecords(dir);
   }
+  // This is the only commit point that may retire a journal. The new
+  // generation already includes its rows even if cleanup is interrupted.
+  fs.rmSync(path.join(dir, journal.name), { force: true });
+  delete state[journal.replayed];
   if (recovered) delete state[recovery];
   return { _gen: gen, ...(recordsHash ? { _recordsHash: recordsHash } : {}) };
 }
@@ -463,7 +474,7 @@ function importZip(file, input) {
 // Rolling backups: a copy of the campaign's files (its adventure linked, not copied, while it is the same file),
 // in <campaign>/backups/<time>-<why>/; the newest ten are kept.
 const KEEP_BACKUPS = 10;
-const BACKUP_FILES = ["state.json", "records.json", "bundle.zip"];
+const BACKUP_FILES = ["state.json", "records.json", "bundle.zip", journal.name];
 function backupsFolder(file, id) {
   return path.join(folder(file, id), "backups");
 }
@@ -551,10 +562,16 @@ function backup(file, input) {
     };
     walk(source, path.join(dir, "own", name));
   }
-  // The newest ten automatic ones are kept (and one being restored from); older ones are this feature's own folders,
-  // removed. The GM's own (Back up now) are never removed by the automatic ones.
-  const keep = String(input?.keep ?? "");
-  for (const old of backups(file, { id: found.id }).filter((item) => item.id !== keep && item.reason !== "manual").slice(KEEP_BACKUPS)) fs.rmSync(path.join(backupsFolder(file, found.id), old.id), { recursive: true, force: true });
+  // Only a scheduled or starting backup applies the hosted campaign's
+  // retention policy. An offline manual copy or restore must never prune
+  // a campaign configured to keep more than the default number of copies.
+  if (reason === "play" || reason === "hourly") {
+    const count = Number.isInteger(input?.retention) && input.retention >= 1 ? input.retention : KEEP_BACKUPS;
+    const automatic = backups(file, { id: found.id }).filter(item => item.reason !== "manual");
+    for (const old of automatic.slice(count)) {
+      fs.rmSync(path.join(backupsFolder(file, found.id), old.id), { recursive: true, force: true });
+    }
+  }
   return backups(file, { id: found.id }).find((item) => item.id === `${at}-${reason}`) ?? null;
 }
 // A backup put back: what is there now is backed up first ("before-restore"), so a restore can be undone.
@@ -563,7 +580,7 @@ function restore(file, input) {
   const chosen = backups(file, { id: found.id }).find((item) => item.id === String(input?.backup ?? ""));
   if (!chosen) throw new Error("No such backup.");
   // The chosen backup is kept while the before-restore one is made (it may be the oldest of ten).
-  backup(file, { id: found.id, reason: "before-restore", keep: chosen.id, also: input?.also });
+  backup(file, { id: found.id, reason: "before-restore", also: input?.also });
   const dir = path.join(backupsFolder(file, found.id), chosen.id);
   const target = folder(file, found.id);
   cleanStagedRecords(target);
@@ -599,4 +616,4 @@ function restore(file, input) {
   return { restored: chosen, campaign: found.name };
 }
 
-module.exports = { folderKey, read, create, touch, setRuleset, exists, readState, writeState, readBundle, writeBundle, removeBundle, folder, picturesFolder, copyFolder, rename, duplicate, remove, exportZip, importZip, backups, backup, restore };
+module.exports = { needsCheckpoint, folderKey, read, create, touch, setRuleset, exists, readState, writeState, readBundle, writeBundle, removeBundle, folder, picturesFolder, copyFolder, rename, duplicate, remove, exportZip, importZip, backups, backup, restore };

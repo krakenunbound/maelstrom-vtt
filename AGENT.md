@@ -14,6 +14,10 @@ Maelstrom VTT is built for an AI agent from the ground up, not with one added af
    - `npm run coverage` also runs `scripts/check-manifests.mjs`, which fails if a manifest names a message with no tool or a tool that does not exist.
    - Where a sheet is laid out by its manifest (Cairn so far), the manifest lists every field and its record path, and every button's `data-action`. An agent can read the paths there, then change them with `kraken_character_edit`, or press the buttons through the game's tool (`kraken_cairn`). The tools and hooks did not change.
 
+## Campaign saving
+
+Use `kraken_campaigns` with the hosted campaign `id`. The `status` action reports `savedAt`, `unsaved`, `pending`, `error`, `journalBytes` and `saving`. Use `save` for Save now. Use `saving` with a partial `saving` object to change intervals in minutes or the automatic backup count. The same values as Settings > Campaign apply. For example, `{"action":"saving","id":"<campaign id>","saving":{"table":10,"combat":2,"editor":2,"consolidate":60,"backup":60,"retention":10}}` restores the defaults. Keep the campaign open after a write failure and verify status after retrying.
+
 ## Bringing content and games
 
 [docs/adapting-content.md](docs/adapting-content.md) is the agent's guide to bringing anything to Maelstrom: dice packs (and their particle effects), dice towers, GM icons, decals, wallpapers, sounds, books as packs (from FG modules or PDFs), Foundry map sets and Universal VTT maps, and a new game's ruleset from its core rulebook. [docs/kpack-format.md](docs/kpack-format.md) is the pack format. A PDF is converted only by [skills/pdf-to-kpack/SKILL.md](skills/pdf-to-kpack/SKILL.md), and is done only when `npm run kpack:verify` prints DONE.

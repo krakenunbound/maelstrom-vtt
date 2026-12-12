@@ -1,3 +1,4 @@
+import { SaveWarning } from "./settings/SavingSettings";
 import { AskHost } from "./Ask";
 import { ShipsWindow } from "../ships/ShipsWindow";
 import { FoldersWindow } from "./FoldersWindow";
@@ -780,6 +781,7 @@ export function Desktop({
       ) : null}
 
       <div className="desktop">
+        {gm && session.hostInfo?.campaignId ? <SaveWarning id={session.hostInfo.campaignId} /> : null}
         <div className="desktop-surface" style={wallpaperStyle}>
           <div className="desktop-empty">
             <TableDecal session={session} />

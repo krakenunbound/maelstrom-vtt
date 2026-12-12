@@ -10,6 +10,7 @@ export type SettingsTab =
   | "krits"
   | "deathmarkers"
   | "bookkeeping"
+  | "campaign"
   | "party"
   | "chat"
   | "rules";
@@ -124,6 +125,7 @@ export const STATIC_SETTINGS_INDEX: Omit<SettingsSearchItem, "tabLabel">[] = [
   { id: "torch-timer", tab: "bookkeeping", label: "Torch burn timer", hint: "Count down burning torches, lanterns and candles in real time.", keywords: "light flame minutes", setting: "torch-timer" },
   { id: "bookkeeping-variant", tab: "bookkeeping", label: "Variant encumbrance", hint: "Stricter encumbered and heavily encumbered thresholds.", keywords: "weight load", setting: "bookkeeping-variant" },
   // Party
+  { id: "saving", tab: "campaign", label: "Saving & Recovery", hint: "Combat, map editor, table and backup intervals", keywords: "autosave journal crash retention storage", setting: "saving" },
   { id: "party-details", tab: "party", label: "Players see the party's details", hint: "Show party members' abilities, HP, AC and senses on the Party Sheet.", keywords: "sheet stats hp ac", setting: "party-details" },
   { id: "party-carried", tab: "party", label: "Players see what the party carries", hint: "Show everyone's items and coins on the Party Sheet.", keywords: "inventory loot gold", setting: "party-carried" },
   { id: "party-by-initiative", tab: "party", label: "Party portraits in initiative order", hint: "Reorder top portraits into turn order during combat.", keywords: "top bar portraits", setting: "party-by-initiative" },

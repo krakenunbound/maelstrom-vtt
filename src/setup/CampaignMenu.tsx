@@ -8,7 +8,7 @@ import "./campaign-menu.css";
 // kraken_campaigns, through the same backend calls.
 type Backup = { id: string; at: number; reason: string; files: string[]; bytes: number };
 type Dialog = "rename" | "delete" | "backups" | null;
-const REASONS: Record<string, string> = { play: "As it was played", hourly: "Hourly", manual: "Backed up by hand", "before-restore": "Before a restore" };
+const REASONS: Record<string, string> = { play: "As it was played", hourly: "Scheduled", manual: "Backed up by hand", "before-restore": "Before a restore" };
 
 export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpenChange, anchor }: { campaign: KrakenCampaign; onChanged: (select?: string) => void; onEdit?: () => void; onError: (message: string) => void; open: boolean; onOpenChange: (open: boolean) => void; anchor: { x: number; y: number } | null }) {
   const menu = useRef<HTMLDivElement>(null);
@@ -180,7 +180,7 @@ export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpe
           ) : (
             <div>
               <h2 id={`campaign-dialog-${campaign.id}`}>Backups of {campaign.name}</h2>
-              <p className="hint">A copy is kept each time you press Play and every hour while you host; the newest ten stay. Restoring keeps what is there now as a backup too.</p>
+              <p className="hint">A copy is kept when you press Play and on schedule after changes. Settings &gt; Campaign controls the interval and number kept. Restoring first backs up the current campaign.</p>
               {note ? <p className="hint" role="status">{note}</p> : null}
               {backups === null ? (
                 <p className="hint">Looking…</p>
