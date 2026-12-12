@@ -6,9 +6,8 @@ import { dicePacks } from "./dicePacks";
 import { dicePerf } from "./perf";
 
 // The dice in the chat's tray and Dice picker: real 3D dice in each look, lit and turned to show
-// their highest number, drawn progressively on one shared, auto-disposing offscreen WebGL context
-// with strict per-frame time slicing so opening the Dice window never blocks the main thread or
-// triggers Chrome's "Page Unresponsive" prompt on laptops or tablets.
+// their highest number. Stock looks use snapshots from this same renderer. Custom dice
+// render progressively on one shared, auto-disposing offscreen WebGL context.
 
 const SIZE_FULL = 128;
 const SIZE_LIGHT = 96;
@@ -62,10 +61,24 @@ function canonicalLook(look: DiceLook): Record<string, unknown> {
   }
   return out;
 }
-function keyOf(look: DiceLook, sides: number): string {
-  return `${sides}|${JSON.stringify(canonicalLook(look))}`;
+export function keyOf(look: DiceLook, sides: number): string {
+  return `${sides}|${JSON.stringify(canonicalLook({ ...look, pips: Boolean(look.pips) }))}`;
 }
+// Load only the active quality, once per page. No WebGL context or procedural
+// textures are needed for the default tray or any of the built-in picker tiles.
+type Quality = "light" | "full";
+const sheets: Partial<Record<Quality, Record<string, string>>> = {};
+const loading: Partial<Record<Quality, Promise<void>>> = {};
+function loadStock() {
+  const quality = dicePerf.effective();
+  return loading[quality] ??= (quality === "light" ? import("./thumbnails/light.json") : import("./thumbnails/full.json"))
+    .then((module) => { sheets[quality] = module.default; })
+    .catch(() => { /* A missing chunk falls back to the regular renderer. */ });
+}
+
 function getCache(key: string): string | undefined {
+  const stock = sheets[dicePerf.effective()]?.[key];
+  if (stock) return stock;
   const value = cache.get(key);
   if (value !== undefined) {
     // True LRU: promote hit to most-recently-used so active entries are never evicted mid-batch.
@@ -84,17 +97,17 @@ function putCache(key: string, value: string) {
   }
 }
 
-let webpSupported: boolean | null = null;
-function supportsWebp(): boolean {
-  if (webpSupported !== null) return webpSupported;
-  try {
-    const c = document.createElement("canvas");
-    c.width = c.height = 2;
-    webpSupported = c.toDataURL("image/webp").startsWith("data:image/webp");
-  } catch {
-    webpSupported = false;
-  }
-  return webpSupported;
+// Encoding is asynchronous. The browser falls back to PNG if WebP is unavailable.
+function snapshot(canvas: HTMLCanvasElement, quality: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) return reject(new Error("Dice snapshot failed."));
+      const reader = new FileReader();
+      reader.onerror = () => reject(reader.error);
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsDataURL(blob);
+    }, "image/webp", quality);
+  });
 }
 
 type Studio = {
@@ -214,7 +227,8 @@ function ensureStudio(): Studio {
   return sharedStudio;
 }
 
-function renderOne(studio: Studio, look: DiceLook, sides: number, key: string): string {
+async function renderOne(studio: Studio, look: DiceLook, sides: number, key: string): Promise<string> {
+  const version = dicePacks.version();
   const { kind, face } = KINDS[sides] ?? KINDS[20];
   const { shape, faces } = model(kind);
   const values =
@@ -231,18 +245,28 @@ function renderOne(studio: Studio, look: DiceLook, sides: number, key: string): 
   shell.computeBoundingSphere();
   die.scale.setScalar((kind === "d6" ? 1.12 : sides === 4 ? 1.08 : 1.18) / Math.max(0.2, shell.boundingSphere?.radius ?? 1));
   studio.scene.add(die);
-  // Time strictly the WebGL render + readback (not one-time CPU procedural texture painting in buildDie).
+  // A cold shader compile can outlive the idle timeout on an older laptop.
+  if (studioDisposeTimer !== null) window.clearTimeout(studioDisposeTimer);
+  studioDisposeTimer = null;
+  // Keep the Auto watchdog on the live path, excluding procedural texture creation.
   const gpuStart = performance.now();
-  studio.renderer.render(studio.scene, studio.camera);
-  const dataUrl = supportsWebp() ? studio.canvas.toDataURL("image/webp", studio.light ? 0.82 : 0.9) : studio.canvas.toDataURL("image/png");
-  const elapsed = performance.now() - gpuStart;
-  studio.scene.remove(die);
-  dicePerf.reportRenderCost(elapsed);
+  let dataUrl: string;
+  try {
+    if (studio.renderer.extensions.has("KHR_parallel_shader_compile")) {
+      await studio.renderer.compileAsync(studio.scene, studio.camera);
+    }
+    studio.renderer.render(studio.scene, studio.camera);
+    dataUrl = await snapshot(studio.canvas, studio.light ? 0.82 : 0.9);
+    if (!document.hidden) dicePerf.reportRenderCost(performance.now() - gpuStart);
+  } finally {
+    studio.scene.remove(die);
+    scheduleStudioDispose();
+  }
   const neededIds = [
     ...(look.theme === "picture" ? [look.texture, look.glowTexture] : []),
     ...(look.emblem && look.emblem.includes("/") ? [look.emblem] : []),
   ].filter((id): id is string => Boolean(id));
-  if (neededIds.every((id) => Boolean(dicePacks.loaded(id)))) putCache(key, dataUrl);
+  if (version === dicePacks.version() && neededIds.every((id) => Boolean(dicePacks.loaded(id)))) putCache(key, dataUrl);
   return dataUrl;
 }
 
@@ -358,7 +382,9 @@ export function peekSets(looks: DiceLook[]): string[] {
 // The tray's dice in this look, rendered progressively across frames (never blocking the main thread).
 export async function renderTray(look: DiceLook, opts?: RenderTrayOptions): Promise<Record<number, string>> {
   const signal = opts?.signal;
+  await loadStock();
   const out = peekTray(look);
+  if (Object.keys(out).length && !signal?.aborted) opts?.onProgress?.({ ...out });
   const missing = TRAY_SIDES.filter((sides) => !out[sides]);
   if (missing.length === 0 || signal?.aborted) return out;
   foregroundActive += 1;
@@ -371,7 +397,7 @@ export async function renderTray(look: DiceLook, opts?: RenderTrayOptions): Prom
         const sides = missing[i];
         const key = keyOf(look, sides);
         const hit = getCache(key);
-        out[sides] = hit ?? renderOne(studio, look, sides, key);
+        out[sides] = hit ?? await renderOne(studio, look, sides, key);
         opts?.onProgress?.({ ...out });
         if (i + 1 < missing.length && !signal?.aborted) await nextSlice(studio.light ? 36 : 20, signal);
       }
@@ -387,7 +413,9 @@ export async function renderTray(look: DiceLook, opts?: RenderTrayOptions): Prom
 // textures in small chunks, yields every frame within a strict time budget, and streams results.
 export async function renderSets(looks: DiceLook[], opts?: RenderSetsOptions): Promise<string[]> {
   const signal = opts?.signal;
+  await loadStock();
   const out = peekSets(looks);
+  if (out.some(Boolean) && !signal?.aborted) opts?.onProgress?.([...out]);
   // Build deduplicated ordered work queue: priority indices first, then remaining sets in order.
   const orderedIndices: number[] = [];
   const seenIndex = new Set<number>();
@@ -426,7 +454,7 @@ export async function renderSets(looks: DiceLook[], opts?: RenderSetsOptions): P
         const studio = ensureStudio();
         gapMs = studio.light ? SLICE_GAP_LIGHT_MS : SLICE_GAP_FULL_MS;
         const hit = getCache(job.key);
-        const url = hit ?? renderOne(studio, job.look, 20, job.key);
+        const url = hit ?? await renderOne(studio, job.look, 20, job.key);
         for (const idx of job.indices) out[idx] = url;
         opts?.onProgress?.([...out]);
       });
@@ -447,6 +475,8 @@ export function warmDiceArt(looks: DiceLook[], opts?: { initialDelayMs?: number 
   const { signal } = controller;
   const delay = opts?.initialDelayMs ?? 4500;
   void (async () => {
+    await loadStock();
+    if (signal.aborted || looks.every((look) => getCache(keyOf(look, 20)))) return;
     await waitIdle(delay, signal);
     const seenKeys = new Set<string>();
     let warmed = 0;
@@ -469,10 +499,10 @@ export function warmDiceArt(looks: DiceLook[], opts?: { initialDelayMs?: number 
         await dicePacks.preload([look]);
         if (signal.aborted) return;
         await runSerialized(async () => {
-          if (signal.aborted || foregroundActive > 0 || rolling.busy()) return;
+          if (signal.aborted || document.hidden || foregroundActive > 0 || rolling.busy()) return;
           if (getCache(key)) return;
           const studio = ensureStudio();
-          renderOne(studio, look, 20, key);
+          await renderOne(studio, look, 20, key);
         });
         warmed += 1;
       } catch {

@@ -63,11 +63,31 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
     const effects = createEffects(scene);
 
     let die: THREE.Group | null = null;
+    let ready = false;
+    let builtLook: DiceLook | null = null;
+    let builtKind: ShapeKind | null = null;
+    const compiling = new Set<Promise<unknown>>();
     rebuild.current = () => {
+      if (builtLook === lookRef.current && builtKind === kindRef.current) return;
+      builtLook = lookRef.current;
+      builtKind = kindRef.current;
       if (die) scene.remove(die);
       die = buildDie(kindRef.current, lookRef.current, model(kindRef.current).shape.values);
       die.scale.setScalar(1.25);
       scene.add(die);
+      // Let Chrome finish new shaders in parallel before the first draw. An
+      // older set finishing late must never start drawing the newer set early.
+      ready = !renderer.extensions.has("KHR_parallel_shader_compile");
+      if (!ready) {
+        const current = die;
+        const job = renderer.compileAsync(scene, camera);
+        compiling.add(job);
+        const finish = () => {
+          compiling.delete(job);
+          if (current === die) ready = true;
+        };
+        job.then(finish, finish);
+      }
     };
     rebuild.current();
 
@@ -91,7 +111,7 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
     let flaredAt = 0;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
-      if (element.ownerDocument.hidden) {
+      if (!ready || element.ownerDocument.hidden) {
         previous = now;
         slowFrames = 0;
         return;
@@ -135,12 +155,19 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
-      effects.dispose();
-      lighting?.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      pmrem?.dispose();
+      die = null;
+      rebuild.current = () => undefined;
       renderer.domElement.remove();
+      // Three polls each program until ready. Keep its context valid while it does so.
+      const dispose = () => {
+        effects.dispose();
+        lighting?.dispose();
+        renderer.dispose();
+        renderer.forceContextLoss();
+        pmrem?.dispose();
+      };
+      if (compiling.size) void Promise.allSettled(compiling).then(dispose);
+      else dispose();
     };
   }, [quality]);
 

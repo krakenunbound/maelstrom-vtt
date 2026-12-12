@@ -677,7 +677,12 @@ const hooks = {
   isRecord: isIronsworn,
   isCampaign: isIronswornRuleset,
   combat: {
-    tracker: "ironsworn",
+    restoreEntry(raw, { num }) {
+      return {
+        iron: raw.iron && typeof raw.iron === "object" ? { rank: ["troublesome", "dangerous", "formidable", "extreme", "epic"].includes(raw.iron.rank) ? raw.iron.rank : "dangerous", ticks: Math.min(40, Math.max(0, Math.round(num(raw.iron.ticks, 0)))), defeated: Boolean(raw.iron.defeated) } : null,
+      };
+    },
+    create: (services) => require("./combat/ironsworn.cjs").create(services),
     skips: (entry, { status }) => status() === "Defeated",
   },
   // A stat rolled on its own (an action roll: d6 + stat + bonus against two d10).

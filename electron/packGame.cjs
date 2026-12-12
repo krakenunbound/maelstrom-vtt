@@ -226,7 +226,8 @@ const hooks = {
   isRecord: isPg,
   isCampaign: isPgRuleset,
   combat: {
-    tracker: "pack",
+    readsSpellText: (actions) => actions?.spells === "text",
+    create: (services) => require("./combat/oldSchool.cjs").create(services, gameNamed),
     // Dead at its definition's number (0 for the old games; an investigator at -1; custom from combat.health).
     thresholds(linked, vitals, name) {
       const game = gameNamed(name);

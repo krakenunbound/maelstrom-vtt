@@ -472,7 +472,9 @@ const hooks = {
   isRecord: isMgt2,
   isCampaign: isMgt2Ruleset,
   combat: {
-    tracker: "traveller",
+    restoreEntry: require("./combat/twoSix.cjs").restoreEntry,
+    resetEntry(entry) { entry.effectOn = null; },
+    create: (services) => require("./combat/twoSix.cjs").create(services, true),
     thresholds: () => ({ dead: 0, dying: 0 }),
     // Endurance and one more at 0, Unconscious (all three: Dead, at 0 as above).
     status(status, entry, { wounds, physical, bodyState }) {

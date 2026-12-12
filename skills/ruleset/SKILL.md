@@ -85,8 +85,8 @@ Decide:
 - `electron/packGame.cjs` is the host side: `buildPg` (wizard and
   `kraken_build_character`), `checkPg` (saves, checks, skills, loyalty),
   `levelUpPg`, `editPg` (the sheet's edits, whitelisted by the manifest's
-  `edit`). `electron/combat.cjs` plays the tracker for it (`pgGame()`,
-  `investigator()`).
+  `edit`). Its combat factory in `electron/combat/oldSchool.cjs` reads
+  the registered book game and selects the functions for its profile.
 - `scripts/kpack-make.mjs` puts a `game.json` from the folder into the zip and
   refuses it when `game.name` is not the pack's `ruleset`.
   `scripts/kpack-check.mjs` checks the same.
@@ -281,18 +281,11 @@ and add the new game at each place:
    dispatches on `isXRuleset(ruleset)`.
 4. `electron/agent/tools.cjs`: `kraken_build_character` and the level-up
    tool dispatch the same way.
-5. `electron/combat.cjs`: the game's `hooks.combat` gives `tracker` (which
-   of the tracker's built-in rule sets it plays with: `"5e"`, `"3.5e"`,
-   `"2e"`, `"basic"`, `"pack"`, `"astra"`, `"traveller"`, `"cairn"`,
-   `"fate"`, `"ironsworn"`, `"forged"`; none is C&C's), and its own
-   `thresholds` (dying and dead), `status` (the states' names), `skips` (who
-   loses a turn), `bleeds` and `noInitiative`. A game that plays like an
-   existing tracker adds only these hooks. A game with a new kind of combat
-   still adds code to `createCombat`: its initiative, attacks, damage,
-   weapons, saves, casting, applying damage, turn-start dying rolls, NPC
-   stats on add and the tracker's projection, each behind a `tracker()`
-   predicate like `dbf()` or `cairnOn()` (4.7.1 says why these did not move),
-   and its engine loaded at the top as the others are (`rbfReady`).
+5. Register the combat factory on the game's host hooks as described in
+   [combat rulesets](../../docs/combat-rulesets.md). Reuse compatible mechanics
+   or supply a module under electron/combat/. Keep the shared tracker independent
+   of game names and tracker IDs. Run the custom-game regression and the
+   relevant game and player tests.
 6. `electron/party.cjs`: `awardXP` (games without experience throw a clear
    message; bonuses such as a prime requisite's are applied here) and the
    member summary.
@@ -592,11 +585,8 @@ GM's own campaign):
   Maelstrom, so no plan of one is `shipped`.
 - `src/ui/themes.ts` `suggestedThemeForRuleset` names ids (`cc`, `becmi`,
   `coc`) that are not real manifest ids (`cnc`, `packbecmi`).
-- `combat.cjs` keeps each tracker's own code (initiative, attacks, damage,
-  saves, casting, dying rolls, the projection) behind `tracker()` predicates;
-  only `siege.cjs`, the dying and dead thresholds, the states' names, turn
-  skipping and "no initiative" are hooks (`docs/core-ui-design.md` 4.7.1).
-  `party.cjs`, `tools.cjs` and `tableServer.cjs` still branch by name.
+- Combat now delegates to the game's combat factory. The party, agent tools
+  and character-building paths still have some game-specific branching.
 
 When you find a rule the core lacks for content you are adapting, build it in
 the core (or the engine) rather than only reporting it.

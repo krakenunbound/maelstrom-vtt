@@ -200,31 +200,48 @@ function readCandidate(filePath, valid) {
 // are only rewritten when records change, not on every chat line. Paired
 // generations stage new records first and commit via state.json's atomic rename
 // so an interrupted save never mixes one generation's state with another's records.
+// The host spreads this onto the next save. JSON never persists it.
+// Preserve the files we recovered from until a fresh pair is safe.
+const recovery = Symbol("campaign recovery");
 function readState(file, id) {
   const dir = folder(file, id);
-  // A new campaign has no state yet; older saves kept records inside state.json.
-  const parsed = readJson(path.join(dir, "state.json"), isStateDoc);
-  const state = parsed ? { ...parsed } : {};
-  const stagedName = typeof state._recordsFile === "string" && /^records\.g\d+\.json$/.test(state._recordsFile) ? state._recordsFile : "";
-  const wantHash = typeof state._recordsHash === "string" ? state._recordsHash : "";
-  const candidates = [];
-  if (stagedName) candidates.push(path.join(dir, stagedName));
-  candidates.push(path.join(dir, "records.json"), path.join(dir, "records.json.bak"));
-
-  const seen = [];
-  let sawPrimaryOrBak = false;
-  for (const candidate of candidates) {
-    const res = readCandidate(candidate, isRecordsDoc);
-    if (res.exists && (candidate.endsWith("records.json") || candidate.endsWith("records.json.bak"))) sawPrimaryOrBak = true;
-    if (res.ok) seen.push({ candidate, ...res });
+  const seen = new Map();
+  function read(name, valid) {
+    if (!seen.has(name)) seen.set(name, readCandidate(path.join(dir, name), valid));
+    return seen.get(name);
   }
-  if (seen.length) {
-    const matched = wantHash ? seen.find((item) => item.hash === wantHash) : null;
-    state.records = (matched ?? seen[0]).value;
-  } else if (sawPrimaryOrBak || (stagedName && fs.existsSync(path.join(dir, stagedName)))) {
-    throw new Error(`${path.join(dir, "records.json")} is damaged and has no good copy; nothing was changed.`);
+  const primary = read("state.json", isStateDoc);
+  let damagedRecords = false;
+  for (const name of ["state.json", "state.json.bak"]) {
+    const doc = read(name, isStateDoc);
+    // No state at all is normal for a new campaign or a legacy records-only save.
+    const empty = name === "state.json.bak" && !primary.exists && !doc.exists;
+    if (!doc.ok && !empty) continue;
+    const state = doc.value ?? {};
+    const hash = state._recordsHash;
+    const backup = !empty && name === "state.json.bak";
+    const staged = typeof state._recordsFile === "string" && /^records\.g\d+\.json$/.test(state._recordsFile) ? state._recordsFile : "";
+    // An older inline snapshot is already complete.
+    if (!hash && Array.isArray(state.records)) {
+      if (backup) state[recovery] = { backup, generation: primary.value?._gen };
+      return state;
+    }
+    const candidates = [...(staged ? [staged] : []), "records.json", "records.json.bak"];
+    let sawFile = false;
+    for (const candidate of candidates) {
+      const records = read(candidate, isRecordsDoc);
+      sawFile ||= records.exists;
+      if (!records.ok || (hash && records.hash !== hash)) continue;
+      if (backup || candidate !== "records.json") {
+        state[recovery] = { backup, candidate, generation: primary.value?._gen };
+      }
+      return { ...state, records: records.value };
+    }
+    if (!hash && !staged && !sawFile) return state;
+    damagedRecords = true;
   }
-  return state;
+  const fileName = damagedRecords ? "records.json" : "state.json";
+  throw new Error(path.join(dir, fileName) + " is damaged and has no good copy matching a saved campaign; nothing was changed.");
 }
 
 function cleanStagedRecords(dir, keep = "") {
@@ -240,10 +257,10 @@ function cleanStagedRecords(dir, keep = "") {
 function writeState(file, id, state, { records = true } = {}) {
   const dir = folder(file, id);
   fs.mkdirSync(dir, { recursive: true });
-  const { records: rows, _recordsFile: _oldStaged, ...rest } = state;
+  const { records: rows, _recordsFile: _oldStaged, [recovery]: recovered, ...rest } = state;
   const statePath = path.join(dir, "state.json");
   const recordsPath = path.join(dir, "records.json");
-  const writingRecords = Boolean(records && Array.isArray(rows));
+  const writingRecords = Boolean((records || recovered) && Array.isArray(rows));
   let prevGen = Number.isInteger(rest._gen) ? rest._gen : 0;
   let recordsHash = typeof rest._recordsHash === "string" ? rest._recordsHash : "";
   if (!prevGen || (!writingRecords && !recordsHash)) {
@@ -253,7 +270,8 @@ function writeState(file, id, state, { records = true } = {}) {
       if (!writingRecords && !recordsHash && typeof existing.value._recordsHash === "string") recordsHash = existing.value._recordsHash;
     }
   }
-  const gen = prevGen + 1;
+  // Do not reuse an interrupted generation's staging path.
+  const gen = Math.max(prevGen, Number.isInteger(recovered?.generation) ? recovered.generation : 0) + 1;
 
   let stagedName = "";
   if (writingRecords) {
@@ -273,19 +291,20 @@ function writeState(file, id, state, { records = true } = {}) {
     ...(recordsHash ? { _recordsHash: recordsHash } : {}),
     ...(stagedName ? { _recordsFile: stagedName } : {}),
   };
-  writeAtomic(statePath, JSON.stringify(nextState), { backup: true, valid: isStateDoc });
+  writeAtomic(statePath, JSON.stringify(nextState), { backup: !recovered?.backup, valid: isStateDoc });
 
   // 3. Promote staged records.g<gen>.json into records.json (rotating only a valid prior records.json to .bak).
   if (stagedName) {
     const stagedPath = path.join(dir, stagedName);
     const bakPath = `${recordsPath}.bak`;
-    if (fs.existsSync(recordsPath)) {
+    if (recovered?.candidate !== "records.json.bak" && fs.existsSync(recordsPath)) {
       const shouldRotate = fileIsValidJson(recordsPath, isRecordsDoc) || !fs.existsSync(bakPath) || !fileIsValidJson(bakPath, isRecordsDoc);
       if (shouldRotate) fs.renameSync(recordsPath, bakPath);
     }
     fs.renameSync(stagedPath, recordsPath);
     cleanStagedRecords(dir);
   }
+  if (recovered) delete state[recovery];
   return { _gen: gen, ...(recordsHash ? { _recordsHash: recordsHash } : {}) };
 }
 

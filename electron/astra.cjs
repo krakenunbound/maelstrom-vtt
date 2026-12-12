@@ -154,7 +154,9 @@ const hooks = {
   isRecord: isAstra,
   isCampaign: (name) => String(name ?? "") === RULESET_NAME,
   combat: {
-    tracker: "astra",
+    restoreEntry: require("./combat/twoSix.cjs").restoreEntry,
+    resetEntry(entry) { entry.effectOn = null; },
+    create: (services) => require("./combat/twoSix.cjs").create(services, false),
     // A creature is out at 0; a character is Down at 0 and dead at minus its Grit.
     thresholds(linked) {
       if (linked?.type !== "character") return { dead: 0, dying: 0 };

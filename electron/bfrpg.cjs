@@ -115,7 +115,8 @@ const hooks = {
   isRecord: isBf,
   isCampaign: isBfRuleset,
   combat: {
-    tracker: "basic",
+    readsSpellText: (actions) => actions?.spells === "text",
+    create: (services) => require("./combat/oldSchool.cjs").create(services),
     // At 0 hit points, dead (characters too: the book's rule; its optional ones are the GM's).
     thresholds: () => ({ dead: 0, dying: 0 }),
   },

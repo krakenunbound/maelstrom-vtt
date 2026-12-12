@@ -27,4 +27,19 @@ const forRecord = (record) => all().find((game) => game.isRecord(record)) ?? nul
 // The hooks of the game a campaign plays, by the campaign's ruleset name, or null (the core's).
 const forCampaign = (name) => all().find((game) => game.isCampaign(name)) ?? null;
 
-module.exports = { forRecord, forCampaign };
+// Legacy campaigns without a registered game use the original C&C rules.
+// A registered game supplies its own combat factory. Never infer mechanics from its name.
+const legacyCombat = { create: (services) => require("./combat/siege.cjs").create(services) };
+const combatFor = (name) => forCampaign(name)?.combat ?? legacyCombat;
+
+// Saves are decoded before the table is available. Restore only the explicitly
+// whitelisted game fields, once per shared decoder, preserving the legacy wire format.
+let decoders;
+function restoreCombatFields(raw, helpers) {
+  decoders ??= new Set(all().map((game) => game.combat?.restoreEntry).filter(Boolean));
+  const fields = {};
+  for (const decode of decoders) Object.assign(fields, decode(raw, helpers));
+  return fields;
+}
+
+module.exports = { forRecord, forCampaign, combatFor, restoreCombatFields };

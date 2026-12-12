@@ -207,7 +207,7 @@ const hooks = {
   isCampaign: isD20Ruleset,
   // combat.cjs: the tracker it plays with; Descending Darkness bleeds out at 0 Health instead of death saves.
   combat: {
-    tracker: "5e",
+    create: (services) => require("./combat/dnd5e.cjs").create(services),
     bleeds: (name) => String(name ?? "") === "Descending Darkness",
     // A creature dies at 0; a character is Dying at 0, dead three failed death saves on or when the damage past 0 reaches its maximum.
     thresholds: (linked, vitals) => (linked?.type !== "character" ? { dead: 0, dying: 0 } : { dead: -vitals().hp, dying: 0 }),

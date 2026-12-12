@@ -4,6 +4,7 @@
 // duplicate copies the Map Studio pictures too; delete hands back the folders
 // for the recycle bin; a log rotates at 1 MB keeping three files.
 import { createRequire } from "node:module";
+import { throws } from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -16,6 +17,50 @@ function assert(condition, message) {
 }
 const dir = mkdtempSync(path.join(tmpdir(), "kraken-campaign-files-"));
 const file = path.join(dir, "campaigns.json");
+// A round and its sheets are one committed snapshot. Never combine different saves.
+{
+  const { id } = campaigns.create(file, { name: "Paired records", ruleset: "D&D 5E" });
+  const folder = campaigns.folder(file, id);
+  const live = path.join(folder, "records.json");
+  const statePath = path.join(folder, "state.json");
+  const save = (round, wounds) => campaigns.writeState(file, id, {
+    combat: { round }, records: [{ id: "hero", data: { hp: { total: 10, wounds } } }],
+  });
+  function check(round, remaining) {
+    const state = campaigns.readState(file, id);
+    const hp = state.records[0].data.hp;
+    assert(state.combat.round === round && hp.total - hp.wounds === remaining, "round and HP recovered together");
+    return state;
+  }
+  save(1, 0);
+  save(2, 3);
+  check(2, 7);
+  // Simulate an interruption between state publication and record promotion.
+  renameSync(live, path.join(folder, JSON.parse(readFileSync(statePath, "utf8"))._recordsFile));
+  writeFileSync(live, readFileSync(live + ".bak"));
+  const staged = check(2, 7);
+  campaigns.writeState(file, id, { ...staged, chat: [] }, { records: false });
+  check(2, 7);
+  save(3, 3);
+  check(3, 7);
+  save(4, 5);
+  for (const damaged of ["[", "[]", '[{"id":"unrelated"}]']) {
+    writeFileSync(live, damaged);
+    check(3, 7);
+  }
+  const recovered = check(3, 7);
+  campaigns.writeState(file, id, { ...recovered });
+  check(3, 7);
+  // The automatic save must leave a matching backup, even when the bad file parsed.
+  rmSync(live);
+  check(3, 7);
+  rmSync(live + ".bak");
+  const before = readFileSync(statePath, "utf8");
+  throws(() => campaigns.readState(file, id), /records.json.*damaged/);
+  assert(before === readFileSync(statePath, "utf8"), "no write on failed recovery");
+  campaigns.writeState(file, id, { records: [] });
+  assert(campaigns.readState(file, id).records.length === 0, "an intentionally empty list is valid");
+}
 const made = campaigns.create(file, { name: "Hommlet", ruleset: "Worldbuilding" });
 campaigns.writeState(file, made.id, { chat: [], records: [{ id: "a", name: "Elmo" }] });
 campaigns.writeBundle(file, made.id, Buffer.from("adventure one"));

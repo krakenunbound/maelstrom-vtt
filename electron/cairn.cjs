@@ -321,7 +321,15 @@ const hooks = {
   isRecord: isCairn,
   isCampaign: isCairnRuleset,
   combat: {
-    tracker: "cairn",
+    restoreEntry(raw, { num }) {
+      return {
+        strLoss: Math.max(0, Math.round(num(raw.strLoss, 0))),
+        critical: ["dead", "routed"].includes(raw.critical) ? raw.critical : "",
+        lostTurn: Math.max(0, Math.round(num(raw.lostTurn, 0))),
+      };
+    },
+    resetEntry(entry) { entry.lostTurn = 0; },
+    create: (services) => require("./combat/cairn.cjs").create(services),
     // The dead, those with Critical Damage, the routed and the fleeing do not act; a PC who failed the first round's DEX save loses that turn.
     skips: (entry, { status, round }) => ["Dead", "Dying", "Stable", "Routed", "Fleeing"].includes(status()) || (entry.lostTurn > 0 && round <= entry.lostTurn),
   },

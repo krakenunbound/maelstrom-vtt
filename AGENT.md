@@ -9,6 +9,7 @@ Maelstrom VTT is built for an AI agent from the ground up, not with one added af
 3. **Names follow the interface.** A tool's description uses the words on the screen and on the GM's sheet (FG's words where FG has them).
 4. **`npm run coverage` enforces it.** It reads every message the table server answers and every combat tracker action, and fails if one has no tool. `npm run agent-ui` drives the interface tools against the real app.
 5. **A game is described by its manifest** (`shared/<id>/manifest.mjs`, docs/core-ui-design.md):
+   - Combat mechanics belong in the game's host hooks. See [docs/combat-rulesets.md](docs/combat-rulesets.md) before changing combat. Keep game names, tracker IDs and game-specific switches out of the shared tracker. Run the combat and coverage checks after changes.
    - Each manifest names the host message and the agent tool behind the game's buttons: `host.message` and `host.tool`.
    - `npm run coverage` also runs `scripts/check-manifests.mjs`, which fails if a manifest names a message with no tool or a tool that does not exist.
    - Where a sheet is laid out by its manifest (Cairn so far), the manifest lists every field and its record path, and every button's `data-action`. An agent can read the paths there, then change them with `kraken_character_edit`, or press the buttons through the game's tool (`kraken_cairn`). The tools and hooks did not change.

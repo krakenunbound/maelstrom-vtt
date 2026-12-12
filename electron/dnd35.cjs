@@ -121,7 +121,8 @@ const hooks = {
   isRecord: is35,
   isCampaign: is35Ruleset,
   combat: {
-    tracker: "3.5e",
+    readsSpellText: (actions) => actions?.spells === "text",
+    create: (services) => require("./combat/dnd35.cjs").create(services),
     // Dying at -1 to -9, dead at -10, everyone alike.
     thresholds: () => ({ dead: -10, dying: -1 }),
     // At exactly 0 Disabled (one move or standard action a round); dying but steadied, Stable.

@@ -513,7 +513,14 @@ function openCampaign(id) {
   }
   fs.mkdirSync(path.dirname(lock), { recursive: true });
   fs.writeFileSync(lock, `${process.pid} ${Math.round(Date.now() - require("os").uptime() * 1000)}`);
-  hosted = { id, state: campaigns.readState(campaignFile(), id), pending: null, dirty: false, recordsDirty: false, soon: null, timer: null, lock };
+  let state;
+  try {
+    state = campaigns.readState(campaignFile(), id);
+  } catch (error) {
+    fs.rmSync(lock, { force: true });
+    throw error;
+  }
+  hosted = { id, state, pending: null, dirty: false, recordsDirty: false, soon: null, timer: null, lock };
   hosted.timer = setInterval(flushCampaign, SAVE_EVERY_MS);
   // A copy as it was before this sitting, then every hour while it is hosted.
   backupCampaign(id, "play");
