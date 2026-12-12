@@ -18,8 +18,8 @@ class Picker:
         self.worker = None
         root.title("Maelstrom · PDF extraction")
         root.configure(bg="#f6f8f6")
-        root.geometry("690x500")
-        root.minsize(620, 490)
+        root.geometry("690x535")
+        root.minsize(620, 525)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.columnconfigure(0, weight=1)
         dark = "#112d35"
@@ -72,7 +72,7 @@ class Picker:
         self.combo.grid(row=5, column=0, columnspan=3, ipady=3, sticky="ew")
         tk.Label(
             pane,
-            text="Creates editable drafts and a local review page. Original PDFs stay unchanged.",
+            text="Extract first. Compare an existing draft with Docling using local models.",
             fg="#436364",
             bg="#f6f8f6",
             font=("Segoe UI", 10),
@@ -90,8 +90,10 @@ class Picker:
             font=("Segoe UI", 11, "bold"),
             pady=8,
         )
-        self.start.grid(row=7, column=0, columnspan=3, sticky="ew")
-        self.actions.append(self.start)
+        self.start.grid(row=7, column=0, sticky="ew")
+        self.compare = ttk.Button(pane, text="Compare layout offline", command=lambda: self.launch(True))
+        self.compare.grid(row=7, column=1, columnspan=2, padx=(7, 0), sticky="nsew")
+        self.actions.extend([self.start, self.compare])
         self.bar = ttk.Progressbar(pane, mode="indeterminate")
         self.bar.grid(row=8, column=0, columnspan=3, sticky="ew", pady=(15, 6))
         self.status = tk.StringVar(value="Choose a source to begin. Previous runs resume automatically.")
@@ -131,11 +133,16 @@ class Picker:
         else:
             self.root.destroy()
 
-    def launch(self):
+    def launch(self, compare=False):
         if self.busy:
             return
         if not self.src.get().strip() or not self.dest.get().strip():
             messagebox.showwarning("Missing path", "Select a PDF or folder and a private output directory.")
+            return
+        self.output = Path(self.dest.get()).resolve()
+        self.comparing = compare
+        if compare and not (self.output / "extraction.json").is_file():
+            messagebox.showwarning("Draft required", "Select an existing extraction folder or extract first.")
             return
         self.busy = True
         for b in self.actions:
@@ -143,20 +150,36 @@ class Picker:
         self.combo.configure(state="disabled")
         self.bar.start()
         self.status.set("Checking book files…")
-        self.output = Path(self.dest.get()).resolve()
-        args = [
-            sys.executable,
-            "-I",
-            "-B",
-            "-X",
-            "utf8",
-            str(Path(__file__).with_name("extract_pdf.py")),
-            self.src.get(),
-            "--out",
-            str(self.output),
-            "--ocr",
-            self.modes[self.mode.get()],
-        ]
+        args = [sys.executable, "-I", "-B", "-X", "utf8"]
+        if compare:
+            # Prefer the optional isolated model environment only for comparison.
+            models = Path(Path(__file__).resolve().anchor) / "workspace" / "mvtt-pdf-models"
+            if (models / "pyvenv.cfg").is_file() and (models / "Scripts/python.exe").is_file():
+                args[0] = str(models / "Scripts/python.exe")
+            name = self.output.name.removesuffix("-Extraction").removesuffix(" - MVTT drafts")
+            target = self.output.with_name(name + "-Model-Review")
+            args.extend(
+                [
+                    str(Path(__file__).with_name("pdf_model_review.py")),
+                    self.src.get(),
+                    "--drafts",
+                    str(self.output),
+                    "--out",
+                    str(target),
+                ]
+            )
+            self.output = target
+        else:
+            args.extend(
+                [
+                    str(Path(__file__).with_name("extract_pdf.py")),
+                    self.src.get(),
+                    "--out",
+                    str(self.output),
+                    "--ocr",
+                    self.modes[self.mode.get()],
+                ]
+            )
         self.worker = threading.Thread(target=self.run, args=(args,), daemon=True)
         self.worker.start()
         self.root.after(160, self.tick)
@@ -194,6 +217,9 @@ class Picker:
             if kind == "done":
                 self.status.set("Ready for review. " + str(self.output))
                 webbrowser.open((self.output / "index.html").as_uri())
+            elif self.comparing:
+                self.status.set("Layout review incomplete. Your extraction is unchanged.")
+                messagebox.showerror("Could not complete local layout review", txt)
             else:
                 self.status.set("Extraction incomplete. Completed pages are kept for the next run.")
                 messagebox.showerror("Could not complete extraction", txt)

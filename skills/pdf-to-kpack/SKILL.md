@@ -177,7 +177,7 @@ corrects the generated files and builds the game data.
    writable output directory outside the project and the live packs.
 3. From the repository root, run the command below, substituting absolute
    paths. Use the same source set and options when resuming. For a matching
-   complete run, read the reports and proceed directly to review.
+   complete run, read the reports and proceed directly to review (§§3.2–3.3).
 
 ```powershell
 python -I -B skills/pdf-to-kpack/scripts/extract_pdf.py "<PDF or folder>" --out "<output>" --ocr compare
@@ -237,6 +237,59 @@ or use an English dictionary to decide which reading to keep.
    `index.html`. Rerun the same extraction to include the file. Browser-only
    notes may be lost. Citations never approve a page or alter any spelling.
    Keep both files outside the pack.
+
+### 3.3 Cross-check independent readings locally
+
+For scanned pages, complex layouts and numerical disagreements, use an
+independent reading when available. Run this step after extraction and
+before reviewing the affected pages. Use a sibling folder named
+`<source name>-Model-Review`. Look for its `review-index.json` first.
+Match each book folder and SHA-256. Reuse existing readings for matching
+sources. Preserve drafts, notes, ledgers and backups. A request for
+conversion continues through phases A–E after the comparison.
+
+Run from the repository root. Prefer the private Python interpreter in
+`workspace\mvtt-pdf-models\Scripts\python.exe` on the project drive when
+installed. The Windows launcher's **Compare layout offline** button runs
+the first command against an existing extraction.
+
+```powershell
+python -I -B skills/pdf-to-kpack/scripts/pdf_model_review.py "<PDF or folder>" --drafts "<extraction>" --out "<model review>"
+python -I -B skills/pdf-to-kpack/scripts/pdf_model_review.py "<one PDF>" --drafts "<extraction>" --out "<model review>" --focus 7:0.05,0.15,0.49,0.85
+```
+
+Use the book's actual PDF position and crop for `--focus`. Coordinates
+are fractions from the displayed page's top left in left, top, right,
+bottom order. Include the complete heading, row labels, units and footnotes.
+Repeat the option for separate regions. Use `--pages 1,5-8` for a layout
+sample. Omit it for all extracted pages. Use separate output folders when
+comparing different model versions.
+
+| Reading | What it can establish |
+|---|---|
+| Extraction and Docling | Inspect reading order, headings, images, captions and table boundaries. Both can use the same PDF text. Count that text once. Check for missing rows and merged or split cells even if dimensions agree. |
+| Tesseract and PP-OCR | Compare independent pixel readings at the same coordinates. Three crop variants give PP-OCR one vote. The original PDF text may itself be OCR. A missing disagreement does not certify a number. |
+| Chandra, selected regions | Use when the layout passes disagree, a table is incomplete or lettering is difficult. Compare its proposed blocks and cells against print. Generative readings can invent, repeat or omit content. |
+
+Open the model review's `index.html` or read the pages listed in
+`review-index.json`. Check **Unresolved reading** and **Crop matches PDF**
+first, then **Image readers agree**. In the last group both pixel readers
+support the alternative. Inspect all three groups before accepting changes.
+Confirm signs, digits, decimal places, dice, multipliers, ranges and units.
+For **Table shapes differ**, locate the overlapping areas and recount
+printed rows and columns. Inspect **No layout blocks** visually. Models
+can miss whole regions. Never replace text by majority vote, run global
+substitutions, count model agreement as page approval or include this
+folder in a pack.
+
+Use only available local models. The tested stack uses Docling 2.97 with
+cached Heron and TableFormer, ONNX Runtime with RapidOCR's PP-OCRv4
+recognizer and dictionary, and optionally Chandra OCR 2 with CUDA for
+focused regions. The helper disables remote services and model downloads.
+`--numbers required` requires the additional recognition pass when there
+are numeric differences. If local models are unavailable, document the
+missing reading and compare against the actual print using §9. Never send
+book pages to a hosted service. Continue the rest of the conversion.
 
 ## 4. The work folder
 
@@ -862,7 +915,7 @@ pin. Leave the picture layer without a `matrix`.
    Apply the automatic selection and discovery steps in sections 2 and 3.
    Record the source and dependencies (section 4.3). Check each supplement
    independently for edition differences and references to other books.
-2. **Extract locally (§3.1) and read the whole book.** Inspect every page
+2. **Extract locally (§3.1), cross-check (§3.3) and read the whole book.** Inspect every page
    against the draft. Note its kind (rules, adventure, setting, supplement);
    whether the PDF is **born-digital** (made in InDesign or Word: real text,
    lost drop caps, ligatures) or a **scan** (page pictures with an OCR text
@@ -1271,6 +1324,8 @@ leave the candidate in the test folder. Never install a blocked pack.
 |---|---|
 | `extract_pdf.py` | Local PDF or batch extraction, resumable drafts and offline review (§3.1). |
 | `pdf_terms.py` | Exact spelling index and source citations for review (§3.2). |
+| `pdf_model_review.py`, `pdf_pixel_check.py` | Offline layout, table and numeric comparisons outside the pack (§3.3). |
+| `test_pdf_model_review.py` | Checks independence, bounds, cited regions and read-only behavior on invented data. |
 | `pdf_picker.py` | Windows desktop picker called by `Extract-PDF.cmd`. |
 | `test_pdf_extraction.py` | Extraction and resume tests using invented data. |
 | `verify-conversion.mjs` | the gate (`npm run kpack:verify`); `--games` lists the games |

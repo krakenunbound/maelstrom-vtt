@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src file:; object-src 'none'; base-uri 'none'">
+<title>Maelstrom · Layout comparison</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f9f8f4;color:#173d40;font:14px/1.5 'Segoe UI',sans-serif;height:100dvh;display:flex;flex-direction:column}
+header,nav,.bar,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 18px}
+header{background:#112e35;color:#fff;gap:18px}
+header b{font-size:18px;line-height:1.4}
+small{display:block;color:#88dac8;letter-spacing:.19em;font-size:10px}
+select,button{color:inherit;background:white;border:1px solid #c9d8d6;border-radius:6px;padding:6px 9px;font:inherit;cursor:pointer;max-width:100%}
+button:disabled{opacity:.4;cursor:default}
+button:not(:disabled):hover,button[aria-pressed=true]{background:#d9f1e9;border-color:#6aa699;color:#105d55}
+header select{color:white;background:#24444b;border-color:#527278;max-width:52vw}
+nav{border-bottom:1px solid #dce3de;background:#fff}
+#count{margin-left:auto;color:#486668}
+main{display:grid;grid-template-columns:1fr 1fr;flex:1;min-height:0}
+section{min-width:0;min-height:0;display:flex;flex-direction:column}
+section+section{border-left:1px solid #c7d7d3}
+.bar{min-height:58px;gap:6px;border-bottom:1px solid #dce3de}
+.bar button,.bar select{padding:5px 8px;font-size:13px}
+.bar b{margin-right:auto}
+#paper,#blocks{flex:1;overflow:auto;min-height:0}
+#paper{background:#dfe6e4;position:relative}
+#sheet{position:relative;margin:16px auto;width:94%;box-shadow:0 3px 14px #12333028;background:white}
+#scan{width:100%;display:block}
+.box{position:absolute;border-radius:0;border:1px solid #00776688;background:#00a78e11;padding:0;color:#fff}
+.box span{position:absolute;top:0;left:0;background:#0b7568;color:white;font:11px/1.5 sans-serif;padding:0 3px}
+.box.active,.box:not(:disabled):hover{border-color:#ce7406;background:#f3a42138;outline:1px solid #ce7406}
+.box.active span{background:#9e4c0a}
+#blocks{padding:12px clamp(10px,2vw,34px) 72px}
+.info{color:#755427;background:#fcf2e0;padding:9px 18px;font-size:13px;border-bottom:1px solid #ecdbbe}
+article{border-left:3px solid transparent;padding:10px 12px;cursor:pointer;overflow:auto;overflow-wrap:anywhere}
+article+article{border-top:1px solid #dce3de}
+article:hover,article.active{background:#e9f5f1;border-left-color:#007765}
+article b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#126a60}
+article p{font:17px/1.5 Georgia,serif;margin:5px 0}
+article table{border-collapse:collapse;font-size:14px;width:100%;margin-top:6px;background:white;font-variant-numeric:tabular-nums}
+td{border:1px solid #c9d8d6;padding:5px 8px;min-width:52px;overflow-wrap:normal}
+tr:nth-child(even){background:#f4f6f2}
+.evidence{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}
+.evidence div{border:1px solid #cfddda;border-radius:6px;padding:7px;background:#fff;font:17px/1.45 Consolas,monospace}
+.evidence small{color:#58716d;font:12px 'Segoe UI',sans-serif;letter-spacing:0}
+.detail{display:block;color:#6b6250;font-size:12px;margin-top:6px}
+footer{font-size:12px;color:#526b68;border-top:1px solid #dce3de}
+footer b{color:#92510b}
+@media(max-width:850px){main{grid-template-columns:1fr;grid-template-rows:45% 55%}header,nav,.bar{padding:5px 9px;gap:5px}.bar{min-height:38px}header b{font-size:14px}header small,footer,#count{display:none}body{font-size:12px}#book{max-width:53vw}#filter{max-width:39vw}.info{font-size:11px;padding:4px 10px}}
+</style>
+<header><b><small>MAELSTROM</small>Layout comparison</b><select id="book" aria-label="Book"></select></header>
+<nav><select id="filter" aria-label="Review group"></select><button id="back" aria-label="Previous">←</button><select id="page" aria-label="PDF page"></select><button id="next" aria-label="Next">→</button><span id="count"></span></nav>
+<main>
+<section>
+<div class="bar"><b>Original page</b><button id="order" aria-pressed="true">Reading order</button><button id="less" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="more" aria-label="Zoom in">+</button></div>
+<div id="paper"><div id="sheet"><img id="scan" alt="Printed PDF page"><div id="overlay"></div></div></div>
+</section>
+<section>
+<div class="bar"><b>Compare</b><select id="mode" aria-label="Reading"></select><button id="tables" aria-pressed="false">Tables only</button></div>
+<div id="info" class="info"></div><div id="blocks"></div>
+</section>
+</main>
+<footer><b>Unverified readings</b>Select a block to locate it in print. This view leaves drafts and page approvals unchanged.</footer>
+<script>
+"use strict";
+const books=/*READINGS*/[];
+const $=id=>document.getElementById(id);
+function el(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+function opt(key,text){const o=el('option',text);o.value=key;return o}
+let book,page,subset,zoom=94,showOrder=true,onlyTables=false,active=-1,rows=[];
+const labels={original:'Extraction',layout:'Docling',focused:'Chandra · regions',numbers:'Numeric cross-check'};
+function setBook(index,target){
+  book=books[index];$('book').value=index;
+  $('filter').replaceChildren(opt('','All readings'));
+  for(const key of new Set(book.pages.flatMap(p=>p.flags))){
+    $('filter').append(opt(key,key+' ('+book.pages.filter(p=>p.flags.includes(key)).length+')'))
+  }
+  filter(target)
+}
+function filter(target){
+  subset=book.pages.filter(p=>!$('filter').value||p.flags.includes($('filter').value));
+  $('count').textContent=subset.length+' of '+book.pages.length+' PDF pages';
+  $('page').replaceChildren(...subset.map(p=>opt(p.page,'PDF '+p.page)));
+  choose(subset.find(p=>p.page===target)||subset[0])
+}
+function choose(p){
+  if(!p)return;
+  page=p;const n=subset.indexOf(p);
+  $('back').disabled=n===0;$('next').disabled=n===subset.length-1;
+  $('page').value=p.page;
+  $('scan').src=p.preview;$('paper').scrollTop=0;$('paper').scrollLeft=0;
+  const old=$('mode').value;
+  $('mode').replaceChildren(...Object.entries(labels).map(([k,v])=>{
+    const o=opt(k,v+' ('+p[k].length+')');o.disabled=!p[k].length;return o
+  }));
+  $('mode').value=p[old]?.length?old:p.focused.length?'focused':p.layout.length?'layout':'original';
+  if(p.comparisons[$('filter').value]||($('filter').value==='Numeric checks'&&p.numbers.length))$('mode').value='numbers';
+  if($('filter').value==='Focused readings')$('mode').value='focused';
+  location.hash=book.folder+'/'+p.page;
+  display()
+}
+function draw(){
+  $('overlay').replaceChildren();
+  rows.forEach((b,i)=>{
+    if(!showOrder&&active!==i)return;
+    const [x,y,r,bt]=b.box,button=el('button');
+    button.className='box'+(i===active?' active':'');
+    button.setAttribute('aria-label',b.kind+' '+(i+1));
+    Object.assign(button.style,{left:x*100+'%',top:y*100+'%',width:(r-x)*100+'%',height:(bt-y)*100+'%'});
+    button.append(el('span',i+1));button.onclick=()=>locate(i,false);$('overlay').append(button)
+  })
+}
+function locate(i,toPage){
+  active=i;draw();
+  Array.from($('blocks').children).forEach((v,j)=>v.classList.toggle('active',j===i));
+  const sheet=$('sheet'),view=$('paper'),[x,y,r]=rows[i].box;
+  if(toPage){
+    view.scrollTop=sheet.offsetTop+y*sheet.offsetHeight-view.clientHeight*.1;
+    view.scrollLeft=sheet.offsetLeft+(x+r)*sheet.offsetWidth/2-view.clientWidth/2
+  }else $('blocks').children[i].scrollIntoView({block:'center'})
+}
+function display(){
+  const mode=$('mode').value,root=$('blocks');
+  $('info').textContent='Tables · extraction '+page.draftTables+'   /   Docling '+(page.counts.table||0)+(page.focused.length?'   /   Chandra '+page.focusedTables+' in selected areas':'')+'   ·   '+page.numericChecks+' numeric checks';
+  active=-1;root.replaceChildren();root.scrollTop=0;
+  $('tables').disabled=mode==='numbers';
+  if(mode==='numbers'){
+    $('info').textContent='The PDF layer and Docling can share text. Tesseract and PP-OCR read pixels independently. Check the print before changing any value.';
+    rows=page.numbers.filter(b=>!page.comparisons[$('filter').value]||b.status===$('filter').value)
+  }else{
+    if(mode==='layout')$('info').textContent+=' · Uses PDF text';
+    rows=page[mode].filter(b=>!onlyTables||b.kind==='table')
+  }
+  draw();
+  if(!rows.length)root.append(el('p',onlyTables?'No tables in this reading. Try another reading or show all blocks.':'No blocks detected.'));
+  rows.forEach((b,i)=>{
+    const item=el('article');item.tabIndex=0;
+    item.append(el('b',(i+1)+' · '+b.kind.replaceAll('_',' ')+(b.shape?' · '+b.shape.join(' × '):'')));
+    if(b.status){
+      item.firstChild.textContent+=' · '+b.status;
+      const readings=el('div');readings.className='evidence';
+      for(const [label,t] of [['PDF',b.original],['Tesseract',b.alternate],['PP-OCR',b.pixel]]){
+        const cell=el('div');cell.append(el('small',label),document.createTextNode(t||'No consensus'));readings.append(cell)
+      }
+      const note=el('span','PP-OCR crop variants · '+b.crops.map(x=>x||'—').join('  /  '));note.className='detail';
+      item.append(readings,note)
+    }
+    if(b.draftShapes){
+      const shapes=b.draftShapes.map(pair=>pair.join(' × ')).join(', ');
+      const note=el('span',shapes?'Overlapping draft tables · '+shapes:'No matching draft table in this area.');
+      note.className='detail';item.append(note)
+    }
+    if(b.text)item.append(el('p',b.text));
+    if(b.cells){
+      const table=el('table'),trs=new Map();
+      for(const [ri,ci,rs,cs,t] of b.cells.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1])){
+        if(!trs.has(ri)){const tr=el('tr');trs.set(ri,tr);table.append(tr)}
+        const td=el('td',t);td.rowSpan=rs;td.colSpan=cs;trs.get(ri).append(td)
+      }
+      item.append(table)
+    }
+    for(const c of b.captions||[])item.append(el('p',c));
+    item.onclick=()=>{if(b.status&&zoom<165)setZoom(185);locate(i,true)};
+    item.onkeydown=e=>{if(e.key==='Enter')item.click()};root.append(item)
+  })
+}
+function setZoom(v){zoom=Math.max(70,Math.min(300,v));$('sheet').style.width=zoom+'%';$('fit').textContent=zoom===94?'Fit':zoom+'%'}
+$('book').onchange=()=>setBook(+$('book').value);
+$('filter').onchange=()=>filter(page.page);
+$('page').onchange=()=>choose(subset.find(p=>p.page===+$('page').value));
+$('mode').onchange=display;
+$('order').onclick=()=>{showOrder=!showOrder;$('order').setAttribute('aria-pressed',showOrder);draw()};
+$('tables').onclick=()=>{onlyTables=!onlyTables;$('tables').setAttribute('aria-pressed',onlyTables);display()};
+$('more').onclick=()=>setZoom(zoom+25);$('less').onclick=()=>setZoom(zoom-25);$('fit').onclick=()=>setZoom(94);
+$('next').onclick=()=>choose(subset[subset.indexOf(page)+1]);
+$('back').onclick=()=>choose(subset[subset.indexOf(page)-1]);
+books.forEach((b,i)=>$('book').append(opt(i,b.title)));
+const [folder,num]=location.hash.slice(1).split('/');
+if(books.length)setBook(Math.max(0,books.findIndex(b=>b.folder===folder)),+num);
+</script>
+</html>
