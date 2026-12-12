@@ -155,11 +155,13 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      const lastDie = die;
       die = null;
       rebuild.current = () => undefined;
       renderer.domElement.remove();
       // Three polls each program until ready. Keep its context valid while it does so.
       const dispose = () => {
+        if (lastDie) scene.remove(lastDie);
         effects.dispose();
         lighting?.dispose();
         renderer.dispose();

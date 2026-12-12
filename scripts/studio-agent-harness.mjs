@@ -27,7 +27,8 @@ export async function startKraken({ name = "Map Studio tools", ruleset = "Ironsw
     : await electron.launch({ args: [".", ...desktopTestArgs(profile)], cwd: process.cwd(), env });
   const page = await app.firstWindow();
   await page.setViewportSize({ width: 1700, height: 1000 }).catch(() => undefined);
-  await page.waitForSelector("text=My Campaigns", { timeout: 60000 });
+  // Element handles would pin the old React trees across session changes.
+  await page.locator("text=My Campaigns").first().waitFor({ timeout: 60000 });
   const child = spawn(process.execPath, ["electron/agent/mcp-stdio.cjs"], { env, stdio: ["pipe", "pipe", "inherit"] });
   const answers = new Map();
   readline.createInterface({ input: child.stdout }).on("line", (line) => {
@@ -76,7 +77,7 @@ export async function startKraken({ name = "Map Studio tools", ruleset = "Ironsw
     }
     const campaign = await tool("kraken_campaign_create", { name, ruleset });
     await tool("kraken_host", { campaignId: campaign.id, port, password: "pw" });
-    await page.waitForSelector("text=Hosting", { timeout: 60000 });
+    await page.locator("text=Hosting").first().waitFor({ timeout: 60000 });
   } catch (error) {
     await close();
     throw error;

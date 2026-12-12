@@ -139,6 +139,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // Whether this seat is shown no map: held back from everyone, or shared with others alone.
   const hiddenFor = (client) => client.role !== "dm" && (sceneHiddenNow() || Boolean(scene && sharedTo.get(scene.id) && !sharedTo.get(scene.id).some((name) => String(name).toLowerCase() === String(client.name ?? "").toLowerCase())));
   const emptyView = () => ({ sceneId: null, tokens: [], doors: [], vision: null, sight: false, locked: false, darkness: 0, lights: [], seeing: [], sceneLights: [], drawings: [], labels: [], tiles: [], fx: [], groups: [] });
+  let stopped = false;
   const clients = new Map();
   const itemReceipts = createItemReceipts();
   // Players whose connection dropped, their seats kept for a reconnect (linger below), by name.
@@ -988,6 +989,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     combatPending = true;
     setImmediate(() => {
       combatPending = false;
+      if (stopped) return;
       floatScan();
       syncTorches(false);
       for (const [ws, client] of clients) send(ws, { type: "combat", combat: combatFor(client) });
@@ -1001,6 +1003,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     partyPending = true;
     setTimeout(() => {
       partyPending = false;
+      if (stopped) return;
       // The GM's view, and the players' (an unidentified item by its unidentified name).
       Promise.all([party.partyView(agentHandle), party.partyView(agentHandle, PLAYER_VIEW)])
         .then(([gmView, playerView]) => {
@@ -1577,6 +1580,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     if (on && !shelf.active.has(info.id)) {
       const file = books?.file?.(info.id);
       if (file) await prepareModule(file);
+      if (stopped) return shelfView();
       shelf.dismissed.delete(info.id);
       shelf.active.add(info.id);
       if (info.forPlayers || info.players) shelf.shared.add(info.id);
@@ -1601,12 +1605,14 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // A 5E character's numbers are worked out by its rules (derive) and kept; when the campaign opens they are worked
   // out once more, so a sheet saved before the rules gained a figure (speed's total) shows it without an edit.
   setImmediate(() => {
+    if (stopped) return;
     const dnd5e = require("./dnd5e.cjs");
     const characters = records.list({ type: "character" }).filter((record) => dnd5e.is5e(record));
     if (!characters.length) return;
     dnd5e
       .rules5e()
       .then((rules) => {
+        if (stopped) return;
         for (const record of characters) {
           const now = records.get(record.id);
           if (!now) continue;
@@ -1619,13 +1625,16 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // The books already active when the campaign opens have their records too:
   // after the table is open, a book at a time, so Play never waits for them.
   const pendingBooks = [...shelf.active];
+  let bookTimer;
   const loadNextBook = async () => {
+    if (stopped) return;
     const id = pendingBooks.shift();
     if (id === undefined) return;
     const info = books?.info(id);
     if (info && fits(info) && shelf.active.has(id)) {
       const file = books?.file?.(info.id);
       if (file) await prepareModule(file);
+      if (stopped) return;
       // Deactivated while it waited (or was prepared): its records are not brought back.
       if (shelf.active.has(id)) {
         loadRecords(info);
@@ -1634,9 +1643,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         keepBookSounds(info);
       }
     }
-    setTimeout(loadNextBook, 50);
+    if (!stopped && pendingBooks.length) bookTimer = setTimeout(loadNextBook, 50);
   };
-  if (pendingBooks.length > 0 && books) setTimeout(loadNextBook, 300);
+  if (pendingBooks.length > 0 && books) bookTimer = setTimeout(loadNextBook, 300);
   // The players may read it, or not (it is made active too). Never an
   // adventure: the players see its pictures and maps, as the GM shows them.
   // FG's module sets (its Modules window's export and import): the books active in this campaign and those shared with
@@ -3953,14 +3962,15 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
 
   // The art library's pictures changed (some deleted, some added): every seat gets the map's tokens again, so none
   // keeps showing a picture that is gone (a creature's face is picked again).
-  art?.onChanged?.(() => sendMaps());
+  const detachArt = art?.onChanged?.(() => sendMaps());
   // The Library reads a book by its id, name or title from the shelf's own file.
+  let detachShelf;
   if (books) {
     const bookNamed = (given) => {
       const wanted = String(given ?? "");
       return books.list().find((info) => info.id === wanted || info.name === wanted || info.title === wanted) ?? null;
     };
-    require("./library.cjs").useShelf(
+    detachShelf = require("./library.cjs").useShelf(
       (given) => {
         const found = bookNamed(given);
         return found ? books.file?.(found.id) ?? null : null;
@@ -4828,6 +4838,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       };
     },
     stop() {
+      stopped = true;
+      clearTimeout(bookTimer);
+      pendingBooks.length = 0;
+      detachArt?.();
+      detachShelf?.();
       clearInterval(heartbeat);
       clearInterval(torchInterval);
       if (turnAlarm) clearTimeout(turnAlarm);

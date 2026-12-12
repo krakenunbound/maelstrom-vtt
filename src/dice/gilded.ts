@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ResourceCache } from "./resources";
 
 // The Gilded Die"s (I:\dice_table) themes as their maker drew them: each
 // one"s own finish (glass, metal, enamel, gems), the way its numbers are
@@ -137,7 +138,10 @@ export function themeSparkColors(theme: GildedTheme) {
   return EXTRA_SPARKS[theme] ?? [PROFILES[theme].spark];
 }
 
-const textureCache = new Map<string, { map?: THREE.CanvasTexture; bumpMap?: THREE.CanvasTexture; emissiveMap?: THREE.CanvasTexture }>();
+const textureCache = new ResourceCache<{ map?: THREE.CanvasTexture; bumpMap?: THREE.CanvasTexture; emissiveMap?: THREE.CanvasTexture }>(
+  16, maps => Object.values(maps).filter((map): map is THREE.CanvasTexture => Boolean(map)),
+);
+export const clearGildedMaps = () => textureCache.clear();
 let scratchBump: THREE.CanvasTexture | null = null;
 let gemMaterial: THREE.MeshPhysicalMaterial | null = null;
 let gemGeo: THREE.SphereGeometry | null = null;
@@ -233,7 +237,6 @@ function drawTrebleClef(ctx: CanvasRenderingContext2D, x: number, y: number, sca
 }
 
 const BUMP_THEMES = new Set<GildedTheme>(["gilded", "dragonhide", "bone", "magma", "leviathan", "monster", "goblin", "traveller"]);
-const MAX_GILDED_CACHE = 64;
 
 function paintBody(theme: GildedTheme, color: string) {
   const size = 512;
@@ -877,23 +880,9 @@ function paintBody(theme: GildedTheme, color: string) {
 export function gildedMaps(theme: GildedTheme, color: string) {
   const key = `${theme}|${color}`;
   const cached = textureCache.get(key);
-  if (cached) {
-    textureCache.delete(key);
-    textureCache.set(key, cached);
-    return cached;
-  }
+  if (cached) return cached;
   const maps = paintBody(theme, color);
   textureCache.set(key, maps);
-  if (textureCache.size > MAX_GILDED_CACHE) {
-    const oldestKey = textureCache.keys().next().value;
-    if (oldestKey !== undefined) {
-      const oldest = textureCache.get(oldestKey);
-      oldest?.map?.dispose();
-      oldest?.bumpMap?.dispose();
-      oldest?.emissiveMap?.dispose();
-      textureCache.delete(oldestKey);
-    }
-  }
   return maps;
 }
 

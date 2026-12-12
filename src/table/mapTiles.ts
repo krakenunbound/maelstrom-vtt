@@ -17,120 +17,155 @@ const WORTH_TILING = 2048 * 2048;
 
 const WORKER = `
 const TILE = ${TILE};
-onmessage = async (event) => {
-  const { url, id } = event.data;
+onmessage = async ({ data: { url } }) => {
+  let full, source;
   try {
-    const blob = await (await fetch(url)).blob();
-    const full = await createImageBitmap(blob);
-    const width = full.width, height = full.height;
-    // Does it have transparency? A small copy's alpha says.
-    const probe = new OffscreenCanvas(64, 64).getContext("2d");
-    probe.drawImage(full, 0, 0, 64, 64);
-    const alpha = probe.getImageData(0, 0, 64, 64).data;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Map unavailable");
+    full = await createImageBitmap(await response.blob());
+    const { width, height } = full;
+    if (width * height < ${WORTH_TILING}) {
+      postMessage({ kind: "small" });
+      return;
+    }
+    // Use one canvas for the alpha probe and each successive tile. Reset it
+    // when the edge dimensions change, otherwise clear transparent pixels.
+    const canvas = new OffscreenCanvas(64, 64);
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(full, 0, 0, 64, 64);
+    const alpha = ctx.getImageData(0, 0, 64, 64).data;
     let clear = false;
     for (let i = 3; i < alpha.length; i += 4) if (alpha[i] < 250) { clear = true; break; }
     const type = clear ? "image/webp" : "image/jpeg";
-    postMessage({ id, kind: "size", width, height });
-    // Every level from the coarsest (a single tile) to the picture's own pixels.
-    const levels = [];
-    for (let scale = 1; ; scale /= 2) {
-      levels.push(scale);
-      if (Math.max(width, height) * scale <= TILE) break;
-    }
-    levels.reverse();
-    for (let level = 0; level < levels.length; level++) {
-      const scale = levels[level];
+    let scale = 1;
+    while (Math.max(width, height) * scale > TILE) scale /= 2;
+    for (let level = 0; scale <= 1; scale *= 2, level++) {
       const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
-      const source = scale === 1 ? full : await createImageBitmap(full, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" });
+      source = scale === 1 ? full : await createImageBitmap(full, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" });
       const tiles = [];
       for (let ty = 0; ty < h; ty += TILE)
         for (let tx = 0; tx < w; tx += TILE) {
           const tw = Math.min(TILE, w - tx), th = Math.min(TILE, h - ty);
-          const canvas = new OffscreenCanvas(tw, th);
-          canvas.getContext("2d").drawImage(source, tx, ty, tw, th, 0, 0, tw, th);
-          const out = await canvas.convertToBlob({ type, quality: 0.9 });
-          tiles.push({ x: tx / scale, y: ty / scale, width: tw / scale, height: th / scale, blob: out });
+          if (canvas.width !== tw) canvas.width = tw;
+          if (canvas.height !== th) canvas.height = th;
+          ctx.clearRect(0, 0, tw, th);
+          ctx.drawImage(source, tx, ty, tw, th, 0, 0, tw, th);
+          const blob = await canvas.convertToBlob({ type, quality: 0.9 });
+          tiles.push({ x: tx / scale, y: ty / scale, width: tw / scale, height: th / scale, blob });
         }
       if (source !== full) source.close();
-      postMessage({ id, kind: "level", level, count: levels.length, scale, tiles });
+      source = null;
+      postMessage({ kind: "level", width, height, level, scale, tiles });
     }
-    full.close();
-    postMessage({ id, kind: "done" });
-  } catch (error) {
-    postMessage({ id, kind: "error", error: String(error && error.message || error) });
+    postMessage({ kind: "done" });
+  } catch {
+    postMessage({ kind: "error" });
+  } finally {
+    if (source && source !== full) source.close();
+    full?.close();
   }
 };`;
 
-let worker: Worker | null = null;
-let asked = 0;
-const sets = new Map<string, TileSet>();
-const listeners = new Map<string, Set<(set: TileSet) => void>>();
-const inWork = new Set<string>();
+type Listener = (set: TileSet) => void;
+type TileJob = {
+  listeners: Set<Listener>;
+  worker: Worker | null;
+  set: TileSet;
+  bytes: number;
+  retired: boolean;
+};
+type TileMessage = { kind: "done" | "error" | "small" } | {
+  kind: "level"; width: number; height: number; level: number; scale: number;
+  tiles: (Omit<MapTile, "level" | "url"> & { blob: Blob })[];
+};
+const jobs = new Map<string, TileJob>();
+const MAX_TILE_BYTES = 48 * 1024 * 1024;
 
-function workerFor(): Worker {
-  if (!worker) {
-    worker = new Worker(URL.createObjectURL(new Blob([WORKER], { type: "text/javascript" })));
-    worker.onmessage = (event: MessageEvent) => onWorker(event.data);
+function stop(job: TileJob) {
+  job.worker?.terminate();
+  job.worker = null;
+}
+function discard(url: string, job: TileJob) {
+  stop(job);
+  for (const level of job.set.levels) for (const tile of level.tiles) URL.revokeObjectURL(tile.url);
+  jobs.delete(url);
+}
+
+// Keep the four most recently viewed maps within the byte budget. Never
+// revoke an image a mounted view still needs, even if it alone exceeds it.
+function trim() {
+  let bytes = 0;
+  for (const job of jobs.values()) bytes += job.bytes;
+  for (const [url, job] of jobs) {
+    if (jobs.size <= 4 && bytes <= MAX_TILE_BYTES) break;
+    if (job.listeners.size) continue;
+    bytes -= job.bytes;
+    discard(url, job);
   }
-  return worker;
 }
-const ids = new Map<number, string>();
-function onWorker(message: { id: number; kind: string; width?: number; height?: number; level?: number; count?: number; scale?: number; tiles?: { x: number; y: number; width: number; height: number; blob: Blob }[]; error?: string }) {
-  const url = ids.get(message.id);
-  if (!url) return;
-  const set = sets.get(url);
-  if (message.kind === "size" && message.width && message.height) {
-    if (message.width * message.height < WORTH_TILING) {
-      // Not worth it: drawn as it is.
-      finish(url, null);
-      return;
-    }
-    sets.set(url, { width: message.width, height: message.height, levels: [], done: false });
-  } else if (message.kind === "level" && set && message.tiles) {
-    const level: TileLevel = { scale: message.scale ?? 1, tiles: message.tiles.map((tile) => ({ level: message.level ?? 0, x: tile.x, y: tile.y, width: tile.width, height: tile.height, url: URL.createObjectURL(tile.blob) })) };
-    set.levels = [...set.levels, level];
-    tell(url, { ...set });
-  } else if (message.kind === "done" && set) {
-    set.done = true;
-    finish(url, set);
-  } else if (message.kind === "error") finish(url, null);
-}
-function tell(url: string, set: TileSet) {
-  for (const listener of listeners.get(url) ?? []) listener(set);
-}
-function finish(url: string, set: TileSet | null) {
-  inWork.delete(url);
-  for (const [id, wanted] of ids) if (wanted === url) ids.delete(id);
-  if (!set) {
-    sets.delete(url);
-    tell(url, { width: 0, height: 0, levels: [], done: true });
+
+// Called when the GM revokes a source blob or either seat leaves the table.
+export function forgetMapTiles(url?: string) {
+  if (url === undefined) {
+    for (const key of jobs.keys()) forgetMapTiles(key);
     return;
   }
-  tell(url, { ...set });
-  // The last four maps kept; the rest let go.
-  const keys = [...sets.keys()].filter((key) => sets.get(key)?.done);
-  for (const old of keys.slice(0, Math.max(0, keys.length - 4))) {
-    for (const level of sets.get(old)?.levels ?? []) for (const tile of level.tiles) URL.revokeObjectURL(tile.url);
-    sets.delete(old);
+  const job = jobs.get(url);
+  if (!job) return;
+  job.retired = true;
+  if (!job.listeners.size) discard(url, job);
+}
+
+function start(url: string, job: TileJob) {
+  function update(message: TileMessage) {
+    if (jobs.get(url) !== job || job.set.done) return;
+    if (message.kind === "level") {
+      const { width, height, level, scale } = message;
+      const tiles = message.tiles.map(({ blob, ...rect }) => {
+        job.bytes += blob.size;
+        return { ...rect, level, url: URL.createObjectURL(blob) };
+      });
+      job.set = { width, height, levels: [...job.set.levels, { scale, tiles }], done: false };
+    } else if (message.kind === "done") {
+      stop(job);
+      job.set = { ...job.set, done: true };
+    } else {
+      // A failed later level must also release the earlier levels. The
+      // ordinary image element handles small maps and worker failures.
+      discard(url, job);
+      job.set = { width: 0, height: 0, levels: [], done: true };
+    }
+    trim();
+    for (const listener of job.listeners) listener(job.set);
+  }
+  const script = URL.createObjectURL(new Blob([WORKER], { type: "text/javascript" }));
+  try {
+    const worker = job.worker = new Worker(script);
+    worker.onmessage = (event: MessageEvent<TileMessage>) => update(event.data);
+    worker.onerror = worker.onmessageerror = () => update({ kind: "error" });
+    worker.postMessage({ url });
+  } catch {
+    update({ kind: "error" });
+  } finally {
+    URL.revokeObjectURL(script);
   }
 }
 
-// The map's tiles, as they come (the coarsest level first). An empty set that
-// is done: not worth tiling (or could not be), draw the picture itself.
-export function watchTiles(url: string, listener: (set: TileSet) => void): () => void {
-  const known = sets.get(url);
-  if (known) listener({ ...known });
-  const group = listeners.get(url) ?? new Set();
-  group.add(listener);
-  listeners.set(url, group);
-  if (!known && !inWork.has(url)) {
-    inWork.add(url);
-    const id = ++asked;
-    ids.set(id, url);
-    workerFor().postMessage({ url, id });
-  }
+export function watchTiles(url: string, listener: Listener): () => void {
+  const known = jobs.get(url);
+  const job: TileJob = known ?? {
+    listeners: new Set(), worker: null, set: { width: 0, height: 0, levels: [], done: false }, bytes: 0, retired: false,
+  };
+  if (known) jobs.delete(url);
+  jobs.set(url, job);
+  job.listeners.add(listener);
+  if (!known) start(url, job);
+  else if (job.set.levels.length) listener(job.set);
   return () => {
-    group.delete(listener);
+    job.listeners.delete(listener);
+    if (job.listeners.size || jobs.get(url) !== job) return;
+    if (!job.set.done || job.retired) discard(url, job);
+    else trim();
   };
 }
 

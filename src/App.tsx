@@ -11,6 +11,7 @@ import { useSession } from "./session/useSession";
 import { SetupScreen } from "./setup/SetupScreen";
 import { AskHost } from "./ui/Ask";
 import { focusView, forgetView, MapView, type MapScene } from "./table/MapView";
+import { forgetMapTiles } from "./table/mapTiles";
 import { DESIGNS, EFFECTS, FONTS, MATERIALS, PRESETS, diceStore, sameDiceLook, fullLook, type DiceLook } from "./dice/diceStore";
 import type { DiceSettingsPatch } from "./kraken";
 import { agentCommands } from "./ui/agentCommands";
@@ -100,9 +101,19 @@ type TableAdventure = {
 type ShelfBook = { id: string; name: string; title: string; active?: boolean };
 
 function blobUrl(bytes: Uint8Array, mime: string): string {
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  return URL.createObjectURL(new Blob([copy], { type: mime }));
+  // Blob snapshots its input, including the exact bounds of a typed array view.
+  const view = bytes.buffer instanceof ArrayBuffer
+    ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    : new Uint8Array(bytes);
+  return URL.createObjectURL(new Blob([view], { type: mime }));
+}
+
+function releaseImages(urls: string[]) {
+  for (const url of urls) {
+    forgetMapTiles(url);
+    URL.revokeObjectURL(url);
+  }
+  urls.length = 0;
 }
 
 function toTable(loaded: LoadedAdventure, urls: string[]): TableAdventure {
@@ -212,16 +223,14 @@ export function App() {
   useEffect(() => {
     const owned = urls.current;
     return () => {
-      for (const url of owned) URL.revokeObjectURL(url);
-      owned.length = 0;
+      releaseImages(owned);
       revokePrep();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // The image window's pictures, let go when it closes or shows another.
   function revokePrep() {
-    for (const url of prepUrls.current) URL.revokeObjectURL(url);
-    prepUrls.current = [];
+    releaseImages(prepUrls.current);
   }
 
   // The agent bridge drives the window like a GM would: host a campaign, leave.
@@ -314,8 +323,7 @@ export function App() {
   }
 
   function revoke() {
-    for (const url of urls.current) URL.revokeObjectURL(url);
-    urls.current.length = 0;
+    releaseImages(urls.current);
   }
 
   function saveView(adventure: string, sceneId: string, closed = false) {
@@ -406,6 +414,7 @@ export function App() {
 
   useEffect(() => {
     if (!session.connected) {
+      forgetMapTiles();
       restored.current = "";
       revoke();
       revokePrep();
@@ -662,7 +671,7 @@ export function App() {
       if (!target) throw new Error(`No scene "${sceneName}" in ${sourcePack?.name ?? "the open adventure"}.`);
       return { preloaded: target.name, players: await preloadScene(target) };
     } finally {
-      for (const url of tempUrls) URL.revokeObjectURL(url);
+      releaseImages(tempUrls);
     }
   }
   const live = useRef({ openBytes, scenes, preloadNamed, openImage, closeImage, playImage, openInStudio, makeQuickMap, prepNow: prep });

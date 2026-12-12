@@ -493,14 +493,23 @@ function requireHosted(id) {
   if (!hosted || hosted.id !== String(id ?? "")) throw new Error("That campaign is not being hosted.");
   return hosted;
 }
-async function stopTable() {
+// A new host call can arrive while old sockets are still draining. Wait for
+// the same close so it cannot release the next table's saver, art or relay.
+let closingTable = null;
+function stopTable() {
+  return closingTable ??= closeTable().finally(() => { closingTable = null; });
+}
+async function closeTable() {
   // stop() archives the chat synchronously. Capture that session metadata
   // before releasing the host and waiting for the sockets to close.
   const stopping = table?.stop();
   hosted?.saver.close();
   table = null;
+  hostArt = null;
   await stopping;
   closeCampaign();
+  bookShelf?.releaseBooks();
+  require("./importers/fgModule.cjs").releaseModuleCaches();
   invite = null;
   // Off the Find a game list at once.
   const listed = listing;

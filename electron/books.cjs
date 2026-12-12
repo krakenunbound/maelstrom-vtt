@@ -945,6 +945,8 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       stampedAt = 0;
       opened.clear();
     },
+    // Keep the lightweight catalogue available to the campaign picker.
+    releaseBooks: () => opened.clear(),
     // A book's cover: kept on disk once read (beside the shelf's list), so the
     // Books window never opens every module again to show them.
     cover(id) {

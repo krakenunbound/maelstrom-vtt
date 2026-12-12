@@ -20,8 +20,16 @@ let resolveBook = (name) => name;
 // A book's formatted words as HTML with its links resolved (the shelf's, as a page's); none: links shown dead.
 let linkHtml = null;
 function useShelf(resolve, html = null) {
-  resolveBook = (name) => resolve(name) ?? name;
+  const current = (name) => resolve(name) ?? name;
+  cache.clear();
+  resolveBook = current;
   linkHtml = html;
+  return () => {
+    if (resolveBook !== current) return;
+    resolveBook = (name) => name;
+    linkHtml = null;
+    cache.clear();
+  };
 }
 function moduleRecords(moduleName) {
   let records = cache.get(moduleName);

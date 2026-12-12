@@ -9,6 +9,7 @@ export function MapVideo({ url, name, rect, onNatural, onStill, onFailed }: { ur
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     let made: string | null = null;
+    let disposed = false;
     const element = video.current;
     if (!element) return;
     const grab = () => {
@@ -21,7 +22,7 @@ export function MapVideo({ url, name, rect, onNatural, onStill, onFailed }: { ur
         canvas.height = Math.round(element.videoHeight * scale);
         canvas.getContext("2d")?.drawImage(element, 0, 0, canvas.width, canvas.height);
         canvas.toBlob((blob) => {
-          if (!blob) return;
+          if (disposed || made || !blob) return;
           made = URL.createObjectURL(blob);
           onStill(made);
         }, "image/webp", 0.85);
@@ -31,6 +32,7 @@ export function MapVideo({ url, name, rect, onNatural, onStill, onFailed }: { ur
     };
     element.addEventListener("loadeddata", grab);
     return () => {
+      disposed = true;
       element.removeEventListener("loadeddata", grab);
       if (made) URL.revokeObjectURL(made);
       onStill(null);

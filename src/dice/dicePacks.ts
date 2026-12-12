@@ -19,10 +19,22 @@ let urlOf: (id: string) => string = () => "";
 const listeners = new Set<() => void>();
 const images = new Map<string, Promise<HTMLImageElement>>();
 const loadedImages = new Map<string, HTMLImageElement>();
+let request: AbortController | null = null;
+
+function touch(id: string) {
+  const image = loadedImages.get(id);
+  if (image) {
+    loadedImages.delete(id);
+    loadedImages.set(id, image);
+  }
+  return image;
+}
 
 function fetchPacks(base: string, token: string, force: boolean) {
   const seq = ++fetchSeq;
-  return fetch(`${base}/dice/packs?token=${token}${force ? "&refresh=1" : ""}`, { cache: "no-store" })
+  request?.abort();
+  request = new AbortController();
+  return fetch(`${base}/dice/packs?token=${token}${force ? "&refresh=1" : ""}`, { cache: "no-store", signal: request.signal })
     .then((response) => (response.ok ? (response.json() as Promise<DicePack[]>) : null))
     .then((list) => {
       if (seq !== fetchSeq || list === null) return packs;
@@ -42,6 +54,19 @@ function fetchPacks(base: string, token: string, force: boolean) {
 export const dicePacks = {
   list: () => packs,
   version: () => rev,
+  connected: () => Boolean(conn.token),
+  disconnect() {
+    request?.abort();
+    request = null;
+    fetchSeq++;
+    rev++;
+    conn = { base: "", token: "" };
+    urlOf = () => "";
+    packs = [];
+    images.clear();
+    loadedImages.clear();
+    for (const listener of listeners) listener();
+  },
   subscribe(listener: () => void) {
     listeners.add(listener);
     return () => listeners.delete(listener);
@@ -59,19 +84,27 @@ export const dicePacks = {
   },
   // Already-loaded picture (synchronous, so Three.js thumbnails render the real texture on frame 1 after preload).
   loaded(id: string): HTMLImageElement | undefined {
-    return loadedImages.get(id);
+    return touch(id);
   },
   // A pack's picture, loaded once.
   image(id: string): Promise<HTMLImageElement> {
     let loading = images.get(id);
+    if (loading) touch(id);
     if (!loading) {
+      const version = rev;
       loading = new Promise<HTMLImageElement>((resolve, reject) => {
         const url = urlOf(id);
         if (!url) return reject(new Error("Not at a table."));
         const image = new Image();
         image.crossOrigin = "anonymous";
         image.onload = () => {
+          if (rev !== version) return reject(new Error("Dice pack changed."));
           loadedImages.set(id, image);
+          if (loadedImages.size > 32) {
+            const oldest = loadedImages.keys().next().value!;
+            loadedImages.delete(oldest);
+            images.delete(oldest);
+          }
           resolve(image);
         };
         image.onerror = () => reject(new Error(`No picture ${id}.`));

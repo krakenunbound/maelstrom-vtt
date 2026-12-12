@@ -82,6 +82,33 @@ const isPack = (file) => String(file).toLowerCase().endsWith(EXTENSION);
 // A book's file name, safe on every system (the pack keeps its own name inside).
 const fileName = (name) => `${String(name).replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").replace(/[. ]+$/, "").slice(0, 120) || "Book"}${EXTENSION}`;
 
+// ZIP64 replaces only the overflowing fields, in original field order.
+// A small picture can be stored beyond the 4 GiB mark in a large module.
+function entryLocation(directory, i, nameLength) {
+  let packed = directory.readUInt32LE(i + 20);
+  let offset = directory.readUInt32LE(i + 42);
+  if (packed !== 0xffffffff && offset !== 0xffffffff) return { packed, offset };
+  let pos = i + 46 + nameLength;
+  const end = pos + directory.readUInt16LE(i + 30);
+  while (pos + 4 <= end) {
+    const kind = directory.readUInt16LE(pos);
+    const next = pos + 4 + directory.readUInt16LE(pos + 2);
+    if (next > end) break;
+    if (kind === 1) {
+      const fields = directory.subarray(pos + 4, next);
+      let at = directory.readUInt32LE(i + 24) === 0xffffffff ? 8 : 0;
+      if (packed === 0xffffffff) {
+        packed = Number(fields.readBigUInt64LE(at));
+        at += 8;
+      }
+      if (offset === 0xffffffff) offset = Number(fields.readBigUInt64LE(at));
+      return { packed, offset };
+    }
+    pos = next;
+  }
+  throw new Error("Missing ZIP64 entry details.");
+}
+
 // Some entries of a pack (or any zip: an FG module), read from the zip's directory at its end: only
 // those entries' bytes are read from disk, not the whole file (a pack is
 // hundreds of megabytes of pictures; its description a few kilobytes).
@@ -91,24 +118,42 @@ function readEntries(file, names) {
   try {
     const size = fs.fstatSync(fd).size;
     const at = (length, position) => {
+      if (!Number.isSafeInteger(length) || !Number.isSafeInteger(position) || position < 0 || length < 0 || length > size - position)
+        throw new Error("Invalid pack entry bounds.");
       const buffer = Buffer.alloc(length);
-      fs.readSync(fd, buffer, 0, length, position);
+      for (let read = 0; read < length;) {
+        const count = fs.readSync(fd, buffer, read, length - read, position + read);
+        if (!count) throw new Error("Incomplete pack entry.");
+        read += count;
+      }
       return buffer;
     };
     const tail = at(Math.min(size, 65557), Math.max(0, size - 65557));
     const end = tail.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
     if (end < 0) throw new Error("That is not a Maelstrom pack.");
-    const directory = at(tail.readUInt32LE(end + 12), tail.readUInt32LE(end + 16));
+    let length = tail.readUInt32LE(end + 12);
+    let position = tail.readUInt32LE(end + 16);
+    if (length === 0xffffffff || position === 0xffffffff) {
+      const locator = at(20, size - tail.length + end - 20);
+      if (locator.readUInt32LE(0) !== 0x07064b50) throw new Error("Missing ZIP64 locator.");
+      const zip64 = at(56, Number(locator.readBigUInt64LE(8)));
+      if (zip64.readUInt32LE(0) !== 0x06064b50) throw new Error("Missing ZIP64 directory.");
+      length = Number(zip64.readBigUInt64LE(40));
+      position = Number(zip64.readBigUInt64LE(48));
+    }
+    const directory = at(length, position);
     const found = {};
     for (let i = 0; i + 46 <= directory.length && directory.readUInt32LE(i) === 0x02014b50; ) {
       const nameLength = directory.readUInt16LE(i + 28);
       const name = directory.toString("utf8", i + 46, i + 46 + nameLength);
       if (wanted(name)) {
         const method = directory.readUInt16LE(i + 10);
-        const packed = directory.readUInt32LE(i + 20);
-        const local = at(30, directory.readUInt32LE(i + 42));
-        const data = at(packed, directory.readUInt32LE(i + 42) + 30 + local.readUInt16LE(26) + local.readUInt16LE(28));
-        found[name] = method === 8 ? inflateSync(data) : new Uint8Array(data);
+        if (method !== 8 && method !== 0) throw new Error("Unsupported pack compression.");
+        const { packed, offset } = entryLocation(directory, i, nameLength);
+        const local = at(30, offset);
+        if (local.readUInt32LE(0) !== 0x04034b50) throw new Error("Invalid pack entry.");
+        const data = at(packed, offset + 30 + local.readUInt16LE(26) + local.readUInt16LE(28));
+        found[name] = method === 8 ? inflateSync(data) : new Uint8Array(data.buffer, data.byteOffset, data.length);
       }
       i += 46 + nameLength + directory.readUInt16LE(i + 30) + directory.readUInt16LE(i + 32);
     }

@@ -1,7 +1,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { unzipSync, strFromU8 } = require("fflate");
+const { strFromU8 } = require("fflate");
 const { DOMParser, XMLSerializer } = require("@xmldom/xmldom");
 const packs = require("../packs.cjs");
 
@@ -154,11 +154,9 @@ function readFiles(source, { xmlOnly = false } = {}) {
     return { get: read, list: () => fs.readdirSync(source, { recursive: true }).map((item) => String(item).replaceAll("\\", "/")) };
   }
   const names = [];
-  const zip = unzipSync(new Uint8Array(fs.readFileSync(source)), {
-    filter: (entry) => {
-      names.push(entry.name.replaceAll("\\", "/"));
-      return !xmlOnly || /\.xml$/i.test(entry.name);
-    },
+  const zip = packs.readEntries(source, (name) => {
+    names.push(name.replaceAll("\\", "/"));
+    return !xmlOnly || /\.xml$/i.test(name);
   });
   const byName = new Map(Object.entries(zip).map(([name, bytes]) => [name.replaceAll("\\", "/"), bytes]));
   return { get: (name) => byName.get(name) ?? null, list: () => names };
@@ -639,12 +637,11 @@ function convertXml(text) {
 // A picture a record names, read from inside its module: "images/mt-101.webp"
 // (the record's own module) or "tokens/mt-ogre.webp@Other Module". Only that
 // picture is unpacked (a module's maps can be hundreds of megabytes; unpacking
-// all of it for one cover froze the app). The last few modules' files stay in
-// memory as they are on disk, and the pictures last asked for, unpacked.
-const raw = new Map(); // module file -> { bytes, size, mtime }
-const pictures = new Map(); // module file|picture -> bytes
-// A picture found under a near name: its own type (a .webp asked for as .png).
-const standIns = new Map();
+// all of it for one cover froze the app). Retain only requested entries, never
+// entire archives. A near match keeps its actual MIME type in the same entry.
+const pictures = new Map();
+const MAX_PICTURE_BYTES = 64 * 1024 * 1024;
+const MAX_PICTURES = 512;
 let pictureBytes = 0;
 // A book's media, as its Assets serve them (sounds and video to the GM; books.cjs media()).
 const PICTURE_TYPES = { ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webm": "video/webm", ".mp4": "video/mp4", ".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4" };
@@ -681,12 +678,12 @@ function modulePicture(reference, ownModule) {
   } catch {
     return null;
   }
-  const key = `${source}|${stat.size}|${Math.round(stat.mtimeMs)}|${wanted.toLowerCase()}`;
+  const key = `${source}|${stat.size}|${stat.mtimeMs}|${wanted.toLowerCase()}`;
   const kept = pictures.get(key);
   if (kept) {
     pictures.delete(key);
     pictures.set(key, kept);
-    return { bytes: Buffer.from(kept), mime: standIns.get(key) ?? mime };
+    return { bytes: Buffer.from(kept.bytes), mime: kept.mime };
   }
   let bytes = null;
   try {
@@ -694,15 +691,6 @@ function modulePicture(reference, ownModule) {
       const file = path.resolve(source, wanted);
       bytes = file.startsWith(path.resolve(source) + path.sep) && fs.existsSync(file) ? fs.readFileSync(file) : null;
     } else {
-      let zip = raw.get(source);
-      if (!zip || zip.size !== stat.size || zip.mtime !== stat.mtimeMs) {
-        zip = { bytes: new Uint8Array(fs.readFileSync(source)), size: stat.size, mtime: stat.mtimeMs };
-        raw.set(source, zip);
-        if (raw.size > 4) raw.delete(raw.keys().next().value);
-      } else {
-        raw.delete(source);
-        raw.set(source, zip);
-      }
       const lower = wanted.toLowerCase();
       // Not at its path (a record naming "campaign/images/Sea-Hag.webp" for the book's "images/Sea Hag.webp"): the
       // one picture of the same name, its spaces, dashes and case aside.
@@ -710,38 +698,43 @@ function modulePicture(reference, ownModule) {
       const near = loose(wanted);
       let exact = null;
       const close = [];
-      unzipSync(zip.bytes, {
-        filter: (entry) => {
-          const name = entry.name.replaceAll("\\", "/").toLowerCase();
-          if (name === lower) exact = entry.name;
-          else if (near && PICTURE_TYPES[path.extname(name)] && loose(name) === near) close.push(entry.name);
-          return false;
-        },
+      const found = packs.readEntries(source, (entry) => {
+        const name = entry.replaceAll("\\", "/").toLowerCase();
+        if (name === lower) {
+          exact = entry;
+          return true;
+        }
+        if (!exact && near && PICTURE_TYPES[path.extname(name)] && loose(name) === near) close.push(entry);
+        return false;
       });
       // Of several, the one of the same kind of file (a .webp picture, not the .png token of that name).
       const sameKind = close.filter((name) => path.extname(name).toLowerCase() === path.extname(lower));
       const pick = exact ?? (close.length === 1 ? close[0] : sameKind.length === 1 ? sameKind[0] : null);
-      bytes = pick ? (unzipSync(zip.bytes, { filter: (entry) => entry.name === pick })[pick] ?? null) : null;
-      if (pick && !exact) {
-        mime = PICTURE_TYPES[path.extname(pick).toLowerCase()] ?? mime;
-        standIns.set(key, mime);
-      }
+      if (!pick) return null;
+      bytes = exact ? found[exact] : packs.readEntries(source, [pick])[pick];
+      mime = PICTURE_TYPES[path.extname(pick).toLowerCase()] ?? mime;
     }
   } catch {
     return null;
   }
   if (!bytes) return null;
-  pictures.set(key, bytes);
+  if (bytes.length > MAX_PICTURE_BYTES) return { bytes: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length), mime };
+  pictures.set(key, { bytes, mime });
   pictureBytes += bytes.length;
-  // About 300 MB of pictures at most, the oldest let go first.
-  while (pictureBytes > 300 * 1024 * 1024 && pictures.size > 1) {
+  while (pictureBytes > MAX_PICTURE_BYTES || pictures.size > MAX_PICTURES) {
     const [oldest, value] = pictures.entries().next().value;
     pictures.delete(oldest);
-    pictureBytes -= value.length;
+    pictureBytes -= value.bytes.length;
   }
   return { bytes: Buffer.from(bytes), mime };
 }
 
+function releaseModuleCaches() {
+  converted.clear();
+  pictures.clear();
+  pictureBytes = 0;
+}
+
 // converterVersion: this reader's own version (its code's hash); a campaign whose book records were read by another
 // reads them again (a newer reader makes 2014 subraces records of their own).
-module.exports = { readModule, prepareModule, importModule, listModules, fgDataFolder, fgDataFolderInfo, setFgDataFolder, parseFgDataDir, fgDefaultDataFolder, convertXml, modulePicture, resolveModule, converterVersion: CONVERTER };
+module.exports = { readModule, prepareModule, importModule, listModules, fgDataFolder, fgDataFolderInfo, setFgDataFolder, parseFgDataDir, fgDefaultDataFolder, convertXml, modulePicture, resolveModule, releaseModuleCaches, converterVersion: CONVERTER };

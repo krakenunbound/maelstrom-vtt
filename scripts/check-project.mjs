@@ -64,8 +64,12 @@ const fresh = !desktop || run("build", [process.env.npm_execpath, "run", "build"
 // Spells and the two C&C desktop tests read the installed Player's Handbook.
 for (const name of checks) run(name, ["scripts/check-" + name + ".mjs"], name === "spells");
 run("dice-rails", ["--import", "tsx", "scripts/check-dice-rails.ts"]);
+run("media-memory", ["--expose-gc", "scripts/check-media-memory.mjs"]);
+run("map-memory", ["--import", "tsx", "scripts/check-map-memory.mjs"]);
+run("undo-memory", ["--expose-gc", "scripts/check-undo-memory.mjs"]);
+run("table-memory", ["scripts/check-table-memory.mjs"]);
 if (desktop && fresh) {
-  for (const name of ["studio-tools", "book-desktop", "desktop-layout", "character", "wizard", "wizard-pages", "saving-ui", "item-rejoin-ui"]) {
+  for (const name of ["studio-tools", "book-desktop", "desktop-layout", "character", "wizard", "wizard-pages", "saving-ui", "item-rejoin-ui", "dice-memory", "memory-ui"]) {
     run(name, ["scripts/check-" + name + ".mjs"], name === "character" || name === "wizard");
   }
 }

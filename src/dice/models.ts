@@ -4,6 +4,8 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { DiceFont, DiceInclusion, DiceLook, DiceTheme } from "./diceStore";
 import { dicePacks } from "./dicePacks";
+import { materialResources, meshResources, protectDie, ResourceCache } from "./resources";
+import { clearGildedMaps } from "./gilded";
 import { applyGilded, boundaryLoop, createInlayMaterial, crystalGeometry, gemGeometry, getGemMaterial, gildedMaps, gildedNumber, inclusionMaterial, insetFaceGeometry, isGilded, jewelAnchor, KRAKEN_PAINTED, themeProfile, type GildedTheme, type NumberStyle } from "./gilded";
 
 // The dice themselves, from The Gilded Die (F:\dice_table): rounded convex
@@ -167,27 +169,20 @@ function engravedTexture(value: string, color: string, font: DiceFont = "classic
 }
 
 // A dice pack's picture as a texture: drawn once loaded (the body colour until then).
-const pictures = new Map<string, THREE.Texture>();
+const pictures = new ResourceCache<THREE.Texture>(32, texture => [texture]);
 let lastPackVersion = dicePacks.version();
 dicePacks.subscribe(() => {
   const version = dicePacks.version();
   if (version === lastPackVersion) return;
   lastPackVersion = version;
-  for (const tex of pictures.values()) tex.dispose();
   pictures.clear();
-  for (const [key, mat] of [...shells.entries()]) {
-    if (key.startsWith("picture|")) {
-      mat.dispose();
-      shells.delete(key);
-    }
+  if (!dicePacks.connected()) {
+    for (const cache of [shells, labels, glassInners, inclusionCache, crystals, inlays]) cache.clear();
+    clearGildedMaps();
+    return;
   }
-  for (const [key, mat] of [...labels.entries()]) {
-    if (key.startsWith("emblem|")) {
-      (mat as THREE.MeshBasicMaterial).map?.dispose();
-      mat.dispose();
-      labels.delete(key);
-    }
-  }
+  for (const key of shells.keys()) if (key.startsWith("picture|")) shells.delete(key);
+  for (const key of labels.keys()) if (key.startsWith("emblem|")) labels.delete(key);
 });
 function pictureTexture(id: string, until: string) {
   let texture = pictures.get(id);
@@ -218,7 +213,8 @@ function pictureTexture(id: string, until: string) {
         })
         // Not loaded: the next die asks again (its shell made afresh, not the one wearing the blank).
         .catch(() => {
-          if (pictures.get(id) === made) pictures.delete(id);
+          if (pictures.get(id) !== made) return;
+          pictures.delete(id);
           for (const key of [...shells.keys()]) if (key.split("|").includes(id)) shells.delete(key);
         });
     }
@@ -591,8 +587,10 @@ function visualGeometry(kind: ShapeKind, shape: ShapeData) {
 
 type Model = { shape: ShapeData; faces: FaceGroup[]; geometry: THREE.BufferGeometry };
 const models = new Map<ShapeKind, Model>();
-const shells = new Map<string, THREE.Material>();
-const labels = new Map<string, THREE.Material>();
+const shells = new ResourceCache<THREE.Material>(32, materialResources);
+// A 256x256 RGBA face costs 256 KiB before GPU mipmaps. Keep 40 MiB
+// of standard faces available for reuse, plus any still on the table.
+const labels = new ResourceCache<THREE.Material>(160, materialResources);
 const planes = new Map<number, THREE.PlaneGeometry>();
 
 export function model(kind: ShapeKind): Model {
@@ -1306,11 +1304,12 @@ export function buildDie(kind: ShapeKind, set: DiceLook, values: string[]) {
     group.add(label);
   });
   if (profile && look.theme === "reliquary") group.add(gems(kind));
+  protectDie(group);
   return group;
 }
 
 // Subtle back-face crystal shell inside translucent glass dice: shows back-facet refraction & jewel depth.
-const glassInners = new Map<string, THREE.Material>();
+const glassInners = new ResourceCache<THREE.Material>(32, materialResources);
 function glassInner(kind: ShapeKind, body: string, hasInclusion: boolean) {
   const key = `${body}|${hasInclusion ? "inc" : "plain"}`;
   let mat = glassInners.get(key);
@@ -1356,7 +1355,7 @@ function innerRadius(kind: ShapeKind) {
 }
 
 // 3D objects suspended inside clear/translucent glass dice (nebula, crystal, ember, goldleaf, kraken, shards).
-const inclusionCache = new Map<string, THREE.Mesh[]>();
+const inclusionCache = new ResourceCache<THREE.Mesh[]>(24, meshResources);
 function inclusionMeshes(kind: ShapeKind, inclusion: DiceInclusion, body: string, accent: string) {
   const key = `${kind}|${inclusion}|${body}|${accent}`;
   let found = inclusionCache.get(key);
@@ -1557,7 +1556,7 @@ function inclusionMeshes(kind: ShapeKind, inclusion: DiceInclusion, body: string
 }
 
 // The gem dice's inner crystal: a faceted core in the theme's accent and a bright heart.
-const crystals = new Map<string, THREE.Mesh[]>();
+const crystals = new ResourceCache<THREE.Mesh[]>(24, meshResources);
 function crystal(kind: ShapeKind, theme: GildedTheme, body: string) {
   const key = `${kind}|${theme}|${body}`;
   let found = crystals.get(key);
@@ -1585,7 +1584,7 @@ function crystal(kind: ShapeKind, theme: GildedTheme, body: string) {
   });
 }
 
-const inlays = new Map<string, THREE.Material | null>();
+const inlays = new ResourceCache<THREE.Material | null>(128, materialResources);
 const inlayShapes = new Map<string, THREE.BufferGeometry>();
 function inlayMaterial(theme: GildedTheme, body: string, index: number) {
   const key = `${theme}|${body}|${index % 8}`;

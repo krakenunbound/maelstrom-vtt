@@ -39,6 +39,7 @@ const registryOf = () => {
   }
 };
 const { text, num } = require("./map/values.cjs");
+const { snapshot, snapshotRows, restoreRows } = require("./map/history.cjs");
 const { MAX_TEMPLATES, FACTION_COLOR, FACTIONS, MAX_TOKENS, playerColor, heldOf, cleanToken, rectOf, sizeOf, randomArtPick, sightAngleOf, cleanTemplate, cleanFacing, cleanCarried, cleanLight } = require("./map/tokens.cjs");
 const { cleanLabel, cleanGroup, MAX_DRAWINGS, MAX_PLAYER_DRAWINGS } = require("./map/annotations.cjs");
 const { nearStroke, cleanMask, cleanSettings, cleanDeathMarker, MAX_DEATH_MARKERS, TWO_POINT, POINTER_MS, cleanDrawing, cleanFx, cleanVfxProp, MAX_TILES, cleanTile } = require("./map/layers.cjs");
@@ -381,16 +382,17 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
   }
   function remember(label) {
     const ring = undoRing.get(scene.id) ?? [];
+    const previous = ring.at(-1);
     ring.push({
       label,
-      walls: JSON.parse(JSON.stringify(wallsHere())),
+      walls: snapshotRows(wallsHere(), previous?.walls),
       doors: { ...doorsHere() },
-      mask: JSON.parse(JSON.stringify(maskHere())),
-      labels: JSON.parse(JSON.stringify(labelsHere())),
-      lights: JSON.parse(JSON.stringify(lightsHere())),
-      regions: JSON.parse(JSON.stringify(regionsHere())),
-      groups: JSON.parse(JSON.stringify(groupsHere())),
-      tiles: JSON.parse(JSON.stringify(tilesHere())),
+      mask: snapshot(maskHere(), previous?.mask),
+      labels: snapshotRows(labelsHere(), previous?.labels),
+      lights: snapshotRows(lightsHere(), previous?.lights),
+      regions: snapshotRows(regionsHere(), previous?.regions),
+      groups: snapshotRows(groupsHere(), previous?.groups),
+      tiles: snapshotRows(tilesHere(), previous?.tiles),
       drawingGroups: drawingsHere().map((item) => [item.id, item.group]),
       fxGroups: fxHere().map((item) => [item.id, item.group]),
       // Effects' painted areas, only for a Select move (painting an effect is not an undo step,
@@ -1700,6 +1702,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     setScene(next) {
       scene = next;
       visionCache.clear();
+      lastMerged.clear();
       // The imported walls become the table's the first time; after that the table's own are kept.
       // A wall of the scene as the table keeps it: its kind from its senses (Foundry's walls, FG's read as them).
       const importWall = (wall) => {
@@ -3155,8 +3158,9 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
       const ring = undoRing.get(scene.id) ?? [];
       const last = ring.pop();
       if (!last) throw new Error("Nothing to undo.");
+      if (!ring.length) undoRing.delete(scene.id);
       const before = new Set(wallsHere().map((wall) => wall.id));
-      state.walls[scene.id] = last.walls.map(cleanWall).filter(Boolean);
+      state.walls[scene.id] = restoreRows(last.walls, cleanWall);
       // Door states: a wall the undo brings back gets the state it had (a
       // locked door comes back locked); one it takes away loses its state;
       // the doors that stay keep theirs (opened or closed since, in play).
@@ -3166,12 +3170,12 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
         for (const id of before) if (!after.has(id)) delete doors[id];
         for (const id of after) if (!before.has(id) && id in last.doors) doors[id] = last.doors[id];
       }
-      if (last.mask) state.masks[scene.id] = cleanMask(last.mask);
-      if (last.labels) state.labels[scene.id] = last.labels.map(cleanLabel).filter(Boolean);
-      if (last.lights) state.lights[scene.id] = last.lights.map(cleanLight).filter(Boolean);
-      if (last.regions) state.regions[scene.id] = last.regions.map(cleanRegion).filter(Boolean);
-      if (last.groups) state.groups[scene.id] = last.groups.map(cleanGroup).filter(Boolean);
-      if (last.tiles) state.tiles[scene.id] = last.tiles.map(cleanTile).filter(Boolean);
+      state.masks[scene.id] = cleanMask(JSON.parse(last.mask));
+      state.labels[scene.id] = restoreRows(last.labels, cleanLabel);
+      state.lights[scene.id] = restoreRows(last.lights, cleanLight);
+      state.regions[scene.id] = restoreRows(last.regions, cleanRegion);
+      state.groups[scene.id] = restoreRows(last.groups, cleanGroup);
+      state.tiles[scene.id] = restoreRows(last.tiles, cleanTile);
       // Paint and effects go back to the groups they were in by stable ID (even if updated/re-cleaned since).
       if (last.drawingGroups) {
         const byId = new Map(last.drawingGroups);
@@ -3208,6 +3212,7 @@ function createMapState({ saved, records, onChange = () => undefined, hasArt = (
     clearScene() {
       scene = null;
       visionCache.clear();
+      lastMerged.clear();
     },
   };
 }
