@@ -25,7 +25,7 @@ continue. Do not ask the user to choose a game name or approve this step.
 
 | Order | Task | Required output |
 |---|---|---|
-| A · §§2–4, 8 | Confirm the edition, permissions and dependencies. Inventory the PDF. | Source identity, ledger, inventory and expected results |
+| A · §§2–4, 8 | Identify the edition and dependencies. Run local extraction, then inventory the PDF. | Source identity, drafts, ledger, inventory and expected results |
 | B · §§5–7, 9 | Rebuild and compare pages. Encode records and the core definition when needed. | Reviewed pages, data, art and field mappings |
 | C · §10 | Build in isolation. Inspect the actual archive. | Candidate file, SHA-256 and archive checks |
 | D · §11 | Activate that exact file and use it in MVTT. | Observed results for every applicable case |
@@ -130,12 +130,18 @@ unresolved work blocked with evidence (§11.1), without a menu of choices.
 
 ## 3. Set up the tools
 
-- Node (the repository's `npm install` done), Python 3 with PyMuPDF and Pillow
-  (`pip install pymupdf pillow`), the `unzip` command (Git Bash has it), and
-  optionally Tesseract for `compare_region_ocr.py`. The gate runs Python as
-  `python -I`, which ignores user site-packages (`pip install --user`, pip's
-  fallback on Windows) and `PYTHONPATH`: install PyMuPDF where `python -I -c
-  "import fitz"` finds it.
+- Use Node with the repository dependencies installed and Python 3.11+
+  with PyMuPDF, Pillow, NumPy and OpenCV. Run
+  `python -I -c "import fitz, PIL.Image, numpy, cv2"`. Isolated Python
+  ignores user site-packages and `PYTHONPATH`. If a package is missing,
+  use a private virtual environment outside the project. Install only
+  missing packages there (`python -m pip install pymupdf pillow numpy opencv-python-headless`).
+  Use that interpreter in the shell running npm as well. Never change
+  system packages as part of a conversion.
+- For scans use local Tesseract 5 with the appropriate language data.
+  Check `tesseract --list-langs`. The extractor also finds the standard
+  Windows installation or the executable pointed to by `TESSERACT_CMD`.
+  `--lang eng` is the default. Use installed languages, e.g. `eng+deu`.
 - The GM's packs folder is `Documents/Maelstrom VTT/Packs/<game>/`
   (`KRAKEN_PACKS` moves it).
 - Run `unzip -v` and `npm run kpack:verify -- --games` in the same shell.
@@ -153,16 +159,94 @@ unresolved work blocked with evidence (§11.1), without a menu of choices.
   discovery again there. When testing a new game, record the list before
   adding its core pack.
 
+### 3.1 Extract locally before transcribing
+
+Use the supplied local program to transfer text, coordinates, tables and
+art from the user's files to editable drafts. Do not retype entire books
+in chat or send the PDFs to a service. The agent inspects the source,
+corrects the generated files and builds the game data.
+
+1. Use the supplied file or directory path. For a directory, enumerate
+   the PDFs directly inside it. Do not infer a collection from file dates.
+2. Look for a previous run in the user-specified output, a sibling
+   `<source name> - MVTT drafts` folder or, on Windows, the project drive's
+   `workspace\<source name>-Extraction` directory. Use the directory name
+   for a batch and the stem for one PDF. Check each source SHA-256 against
+   `<book>/proofing/source.json`. Reuse a matching extraction and preserve
+   human edits. Never mix two sources or editions. Otherwise choose a new
+   writable output directory outside the project and the live packs.
+3. From the repository root, run the command below, substituting absolute
+   paths. Use the same source set and options when resuming. For a matching
+   complete run, read the reports and proceed directly to review.
+
+```powershell
+python -I -B skills/pdf-to-kpack/scripts/extract_pdf.py "<PDF or folder>" --out "<output>" --ocr compare
+```
+
+The Windows launcher `Extract-PDF.cmd` runs the same tool. The output's
+`index.html` works offline. Select a book, search, filter by issue, toggle
+reading order and select a paragraph or discrepancy to locate it on the
+page. The viewer shows the original extraction snapshot. **Edit copy**
+downloads an XML-checked fragment. Reconcile it with the matching work file
+before using it. Agents can edit the work files directly.
+
+| Option | Use |
+|---|---|
+| `--ocr compare` | Keep available text, fill missing text and use a second OCR reading to flag numeric and dice differences in hidden or mixed layers. |
+| `--ocr auto` | OCR sparse or missing layers only. |
+| `--ocr always` | Try a fresh reading of each page. For a troublesome page use a separate output directory. |
+| `--ocr never` | Text-layer diagnostic only for scans. Check image-only pages before continuing. |
+| `--pages 1,5-9` | Test selected PDF positions. Omit the option on the next run to fill the rest. |
+| `--jobs 2`, `--dpi 300`, `--columns 2` | Limit workers, choose OCR resolution or override automatic column detection. Test different settings in separate outputs. |
+
+Check each book's `proofing/report.json` for processing errors and page
+counts. `proofing/data/pNNNN.json` contains blocks, candidate table cells,
+art, frame bounds, excluded margins, uncertain words and alternative numbers.
+Boxes use left, top, right, bottom as fractions of the displayed page.
+Original word coordinates are in `proofing/words/`. The second reading is
+cached in `proofing/ocr/`. Neither reading is automatically authoritative.
+Check the page image, especially dice, percentages, signs and fractions.
+The extractor never writes rules, inventory, a playtest, a checked row
+or a finished pack. A successful extraction leaves phases A–E open.
+
+### 3.2 Preserve game terminology
+
+Treat the visible print on the specific page as authoritative. An unfamiliar
+name, invented word, unusual plural, long compound or stylized abbreviation
+is valid unless the page shows otherwise. Disable spelling and grammar
+correction. Never substitute a familiar word, apply a global replacement
+or use an English dictionary to decide which reading to keep.
+
+1. Check suspected OCR errors against that line of print. Preserve case,
+   accents, apostrophes, initials, periods, digits and intentional hyphens.
+   Check line endings before joining split words. If print differs from
+   the draft, repair that occurrence and any records derived from it.
+2. Use **Terms** in the offline viewer or read `<output>/term-index.json`.
+   Each entry pairs one observed form with hits, in the order specified by
+   `hitFields`. Book and block indices start at zero. PDF pages start at one.
+   Search related headings, the glossary and the other books for context.
+   The index covers the extraction snapshot, including OCR errors. A common
+   reading can be wrong and a name may appear only once. Keep distinct
+   printed variants. Never merge two game records just because names look
+   similar. If a reading remains illegible, record that location as unresolved.
+3. Save useful confirmed spellings in `<output>/verified-terms.json`, a JSON
+   array of objects with `term` (exact text), `book` (folder name), `page`
+   (PDF position) and `sha256` (from that book's `proofing/source.json`).
+   Agents can write these directly after checking the page. In the viewer,
+   check the print, type the exact term, record it and export the list beside
+   `index.html`. Rerun the same extraction to include the file. Browser-only
+   notes may be lost. Citations never approve a page or alter any spelling.
+   Keep both files outside the pack.
+
 ## 4. The work folder
 
-One folder per book, **outside the repository** (books are licensed; never
-commit them or anything made from them). Unless the user names a place, make
-them beside the PDF: `<book> work` and `<book> proofing` in the PDF's own
-folder. The pack is built from the work folder, so keep proofing material out
-of it:
+Use `<output>/<book>/work/` as the work folder and its sibling
+`proofing/` for evidence. Keep these private and outside the repository.
+Preserve existing legacy work folders. The packer reads the work folder
+only. Keep page scans and review material out of it.
 
 ```text
-<book> work/
+<output>/<book>/work/
   ledger.csv            one row per PDF page: the state of the page loop
   inventory.json        every thing in the book that becomes a record, by name
   kraken-pack.json      the manifest (section 5.1)
@@ -176,7 +260,7 @@ of it:
   tokens/               round creature tokens, as WebP
   playtest.md           what phase D tried in Maelstrom and what it showed
   notes.md              source identity, rules, field mappings, test cases and issues
-<book> proofing/        page renders, OCR drafts, repaired scans: never inside the work folder
+<output>/<book>/proofing/   source metadata, reports, scans, OCR, proposed art and page data
 ```
 
 `kpack:make` packs every picture and sound it finds anywhere in the work
@@ -778,18 +862,21 @@ pin. Leave the picture layer without a `matrix`.
    Apply the automatic selection and discovery steps in sections 2 and 3.
    Record the source and dependencies (section 4.3). Check each supplement
    independently for edition differences and references to other books.
-2. **Read the whole book.** Render and page through every page
-   (`pdf_regions.py`). Note its kind (rules, adventure, setting, supplement);
+2. **Extract locally (§3.1) and read the whole book.** Inspect every page
+   against the draft. Note its kind (rules, adventure, setting, supplement);
    whether the PDF is **born-digital** (made in InDesign or Word: real text,
    lost drop caps, ligatures) or a **scan** (page pictures with an OCR text
    layer: misread letters, damaged tiles); its chapters and sections; and
    every thing that becomes a record.
-3. **Write `ledger.csv`**: a row for every PDF page, `checked` empty.
+3. **Inspect `ledger.csv`.** Require a row for every PDF page, `checked`
+   empty for all unreviewed pages. Complete the folios and sections.
 4. **Write `inventory.json`** from the book (section 4.2) and the expected
    cases in `notes.md` (section 4.3). Map each case using section 5.3. Never
    generate this checklist from the output or shrink it to match a build.
-5. **Write `kraken-pack.json`** (section 5.1) and `book-index.json` (section
-   5.5) with the book's chapters and sections.
+5. **Write `kraken-pack.json`** (§5.1). Replace the provisional single
+   chapter in `book-index.json` with the actual chapters and sections (§5.5).
+   Merge page fragments at natural breaks and update every affected
+   ledger path and link. Compare bookmarks with the printed contents.
 
 ## 9. Phase B: the page loop
 
@@ -812,14 +899,17 @@ Repeat until every row of `ledger.csv` has `checked = yes`:
    - **art and maps**: what to crop, and where it sits in the flow;
    - **keyed areas** (an adventure's "12. Guard Room"): each an `encounter`,
      with its `battle`, `treasureparcels` and map pin.
-3. **Rebuild the text** into its `pages/*.html` (section 6). Take the PDF's
-   text (`pdf_regions.py "<pdf>" <n> --text`, or a column with
-   `--region x0,y0,x1,y1` in fractions of the page) only as a draft: read
+3. **Review and correct the generated `pages/*.html`** (§6). Use the local
+   draft and page image side by side. For a difficult column use
+   `pdf_regions.py "<pdf>" <n> --text --region x0,y0,x1,y1`. Read
    every line against the picture and correct it. Join the PDF's lines into
    the book's paragraphs; put back lost drop caps and ligatures; keep the
    book's spelling, numbers and printed errors (note each kept error in the
-   ledger).
-4. **Crop the page's art and maps** into `images/` as WebP
+   ledger). Follow §3.2 for game terms. An unusual spelling alone is
+   never grounds for recording a printed error.
+4. **Inspect the proposed art and maps** in `work/images/` and
+   `proofing/art/`. Correct or remove false positives and recrop missing
+   art into `images/` as WebP
    (`pdf_regions.py ... --region ... --output "<work folder>/images/art/x.webp"`, or
    `pdf_polygon_art.py` for art that wraps round text), and place them
    (section 6.4). A map gets its full-resolution crop and its `image` record
@@ -1179,6 +1269,10 @@ leave the candidate in the test folder. Never install a blocked pack.
 
 | script | what it does |
 |---|---|
+| `extract_pdf.py` | Local PDF or batch extraction, resumable drafts and offline review (§3.1). |
+| `pdf_terms.py` | Exact spelling index and source citations for review (§3.2). |
+| `pdf_picker.py` | Windows desktop picker called by `Extract-PDF.cmd`. |
+| `test_pdf_extraction.py` | Extraction and resume tests using invented data. |
 | `verify-conversion.mjs` | the gate (`npm run kpack:verify`); `--games` lists the games |
 | `sample_record.mjs` | `"<game>" [type] [how many]` lists types or prints examples from installed packs for comparison |
 | `pdf_regions.py` | `"<pdf>" <page> [--region x0,y0,x1,y1] [--output file.png] [--text] [--dpi 180]`: render a page, crop a region (fractions of the page), or print its draft text |

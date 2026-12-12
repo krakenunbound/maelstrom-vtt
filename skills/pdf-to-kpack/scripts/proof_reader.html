@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file: data:; object-src 'none'; base-uri 'none'">
+<title>Maelstrom • Book proof</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#19333a;--muted:#5b6e72;--teal:#00685e;--line:#d7deda;--paper:#fffefa;--dark:#112d35;--gold:#a65810}
+body{margin:0;background:#f7f8f4;color:var(--ink);font:14px/1.4 "Segoe UI",Arial,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button,select,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:6px;background:white;padding:7px 10px;min-width:0}
+button,select{cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#e1efeb;border-color:#83aba4;color:var(--teal)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #cf8422;outline-offset:1px}
+header{display:flex;align-items:center;gap:15px;padding:13px 20px;background:var(--dark);color:#f9fbf7}
+.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600;white-space:nowrap}
+.brand svg{width:34px;color:#76ddc6}
+.brand small{display:block;color:#a9cac8;font-size:10px;font-weight:700;letter-spacing:.16em}
+#books{flex:1;max-width:520px;background:#23434a;border-color:#446068;padding:9px 10px;font-weight:600}
+.nav{margin-left:auto;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.nav button,header button{background:transparent;border-color:#47616a;padding:6px 11px;font-size:16px}
+#page{width:60px;color:#172e33;text-align:center;font-weight:600;padding:7px}
+#total{color:#bdcfcc;margin-right:6px}
+main{display:grid;grid-template-columns:245px minmax(0,1.04fr) minmax(0,1fr);flex:1;min-height:0}
+aside,section{min-width:0;display:flex;flex-direction:column;min-height:0}
+aside{border-right:1px solid var(--line);background:#f6f7f3}
+.tools{padding:16px 14px 12px;display:grid;gap:9px;border-bottom:1px solid var(--line)}
+#count{font-size:12px;color:var(--muted)}
+#pages{overflow-y:auto;flex:1;padding:6px}
+#pages button{display:flex;align-items:flex-start;width:100%;gap:10px;text-align:left;border:0;background:none;padding:10px 8px}
+#pages button:hover{background:#e6ebe7}
+#pages .current{background:#d8ebe5;box-shadow:inset 3px 0 var(--teal)}
+.pg{font-variant-numeric:tabular-nums;min-width:28px;text-align:center;color:var(--teal);font-weight:600}
+.desc{flex:1;min-width:0}
+.desc strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.desc small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.bar{display:flex;align-items:center;gap:6px;min-height:51px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--paper)}
+.bar b{margin-right:auto;font-size:14px}
+.bar button{padding:5px 9px;font-size:13px}
+#scanPanel{border-right:1px solid var(--line)}
+#scan{background:#dce2e0;overflow:auto;flex:1;position:relative}
+#sheet{position:relative;margin:16px auto;width:94%;box-shadow:0 3px 14px #122c352c}
+#source{width:100%;display:block}
+.rect{position:absolute;background:#29b6aa10;outline:1px solid #007a7088;cursor:pointer;border:none;padding:0;border-radius:0}
+.rect:hover,.rect.active{outline:2px solid #00857c;background:#17c5ae36}
+.rect span{position:absolute;left:0;top:0;color:white;background:var(--teal);font:11px/16px Arial;min-width:16px}
+.rect.alert{background:#ffb53550;outline:2px solid #dc7904}
+#draftPanel{background:var(--paper)}
+#meta{display:flex;gap:5px 12px;align-items:center;flex-wrap:wrap;padding:8px 16px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+#mode{background:#e4efeb;color:var(--teal);padding:3px 8px;border-radius:5px;font-size:12px;font-weight:600}
+#issues{padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px;max-height:132px;overflow:auto;background:#fff6e7;border-bottom:1px solid #eddcbc}
+#issues:empty,#details:empty{display:none}
+#issues button{font-size:12px;background:#fffdf8;color:#7c4108;border-color:#e0c79e;padding:4px 8px}
+#issues button[aria-pressed=true]{background:#8d4904;color:white}
+#details{padding:9px 14px 12px;max-height:25vh;overflow:auto;border-bottom:1px solid var(--line);background:#fffaf0}
+#details p{font-size:12px;margin:0 0 6px;color:#835419}
+#details button{padding:4px 8px;margin:3px;font-size:13px;overflow-wrap:anywhere;max-width:95%}
+#details button.selected{outline:2px solid #c67713}
+article{padding:20px clamp(15px,2vw,40px) 70px;flex:1;overflow:auto;scroll-behavior:auto}
+.block{cursor:pointer;margin:3px 0;padding:4px 8px;border-radius:4px;overflow-wrap:anywhere}
+.block:hover,.block.active{background:#e8f4f0;box-shadow:inset 3px 0 #008b7f}
+.block p{margin:0;font:17px/1.6 Georgia,serif;color:#243439}
+.block h2{margin:12px 0 3px;font-size:21px;line-height:1.2;letter-spacing:-.25px}
+.block img{max-width:100%;max-height:55vh;display:block;margin:auto}
+.block table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px;text-align:left;border:1px solid #cdd6d1}
+th{background:#e4eee9}
+tr:nth-child(even){background:#f4f5f1}
+.table{overflow:auto}
+.table td,.table th{min-width:66px;overflow-wrap:normal}
+.table td:nth-child(2){min-width:124px}
+.raw{font:13px/1.6 Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+footer{display:flex;gap:16px;align-items:center;padding:8px 16px;font-size:12px;color:#536568;border-top:1px solid var(--line)}
+footer b{font-weight:600;color:var(--gold)}
+footer span{margin-left:auto}
+#toggle{display:none}
+#draftLink{color:var(--teal);font-size:12px;text-decoration:underline}
+dialog{color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:22px;width:min(780px,92vw);background:var(--paper);box-shadow:0 24px 80px #092a3d45}
+dialog::backdrop{background:#102c3599}
+dialog h2{margin:0;font-size:19px}
+dialog p{color:var(--muted);margin:8px 0 12px}
+dialog textarea{width:100%;height:52vh;resize:vertical;background:#f7f9f6;color:var(--ink);font:14px/1.6 Consolas,monospace;padding:15px;border:1px solid #bdd0ca;border-radius:6px}
+dialog div{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+#editError{margin-right:auto;color:#93461b;max-width:360px}
+#download{background:var(--teal);color:white}
+#termDialog{max-height:90dvh}
+#word{flex:1;min-width:150px}
+#termResults{display:block;overflow:auto;max-height:44vh;margin-top:6px}
+#termResults details{border-top:1px solid var(--line);padding:8px 0}
+#termResults summary{cursor:pointer;font-size:16px;overflow-wrap:anywhere}
+#termResults p{margin:5px 0}
+#termResults button{padding:4px 7px;margin:4px 4px 0 0;font-size:12px}
+#termResults small,#termStatus{color:var(--teal);font-size:13px}
+#termStatus{margin-right:auto}
+#saveTerm{background:var(--teal);color:white}
+mark{background:#ffe49d;color:#182e2d}
+@media(max-width:1100px){main{grid-template-columns:205px minmax(0,1fr) minmax(0,1fr)}.bar{flex-wrap:wrap}.brand small,footer span{display:none}header{gap:8px}.brand{font-size:15px}.block p{font-size:16px}}
+@media(max-width:880px){main{grid-template-columns:1fr 1fr}aside{display:none;position:absolute;left:0;top:70px;bottom:35px;z-index:8;width:260px;box-shadow:6px 0 20px #153d4020}aside.open{display:flex}#toggle{display:block}.brand div{display:none}header{padding:10px}footer{font-size:11px}}
+@media(max-width:640px){main{display:grid;grid-template-columns:1fr;grid-template-rows:42% 58%}.brand{display:none}header{flex-wrap:wrap}.nav{margin:auto}#books{max-width:80%}.bar{min-height:37px;padding:3px 8px}aside{top:100px}footer{display:none}#issues{max-height:65px}}
+</style>
+<header>
+<button id="toggle" aria-label="Pages">☰</button>
+<div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M34 12A17 17 0 1 0 32 32M7 17c6-7 12 5 19-3s11 1 10 6c-1 8-12 11-19 7M11 23c6-3 11 6 18-2M11 11c5-3 8 3 12-2"/></svg><div><small>MAELSTROM</small>Book proof</div></div>
+<select id="books" aria-label="Choose book"></select>
+<button id="terms">Terms</button>
+<div class="nav"><button id="previous" aria-label="Previous page">←</button><input id="page" type="number" min="1" aria-label="PDF page"><span id="total"></span><button id="next" aria-label="Next page">→</button></div>
+</header>
+<main>
+<aside><div class="tools"><input type="search" id="query" placeholder="Search page text" aria-label="Search page text"><select id="filter" aria-label="Show pages"></select><div id="count"></div></div><div id="pages"></div></aside>
+<section id="scanPanel">
+<div class="bar"><b>Original PDF</b><button id="order" aria-pressed="false">Reading order</button><button id="less" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="more" aria-label="Zoom in">+</button></div>
+<div id="scan"><div id="sheet"><img id="source" alt="Printed source page"><div id="overlay"></div></div></div>
+</section>
+<section id="draftPanel">
+<div class="bar"><b>Extracted draft</b><a id="draftLink" target="_blank" rel="noopener">Page file ↗</a><button id="raw" aria-pressed="false">Markup</button><button id="edit">Edit copy</button></div>
+<div id="meta"></div><div id="issues"></div><div id="details"></div><article id="draft"></article>
+</section>
+</main>
+<footer><b>Unreviewed draft</b>Check the print before approving any page. This view never marks the ledger.<span>← → pages　 / search　 ·　 Select a paragraph to locate it</span></footer>
+<dialog id="editor">
+<h2 id="editHeading"></h2>
+<p>Edit this extraction snapshot. Download a separate HTML fragment for the work folder. This leaves the existing draft and ledger untouched.</p>
+<textarea id="markup" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="Page markup"></textarea>
+<div><span role="alert" id="editError"></span><button id="cancel">Close</button><button id="download">Download copy</button></div>
+</dialog>
+<dialog id="termDialog">
+<h2>Game terms</h2>
+<p>Look up spellings across these books. A page number opens the original. Frequency alone cannot confirm a spelling.</p>
+<div><input id="word" type="search" placeholder="Name, abbreviation or part of a word" aria-label="Look up a game term" maxlength="160" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"><button id="savedTerms" aria-pressed="false">Verified only</button></div>
+<p id="termCount"></p>
+<section id="termResults"></section>
+<p id="citation"></p>
+<button id="saveTerm">I checked this spelling in print</button>
+<div><span id="termStatus" role="status"></span><button id="exportTerms">Export verified terms</button><button id="closeTerms">Close</button></div>
+</dialog>
+<script>
+"use strict";
+const {books,entries,verified}=/*SNAPSHOT*/{};
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x};
+const option=(v,t)=>{const x=el('option',t);x.value=v;return x};
+let book,page,filtered=[],zoom=94,showOrder=false,raw=false,details='',selected=-1;
+const local=path=>'./'+book.folder+'/'+path;
+const countOf=(n,label)=>n+' '+label+(n===1?'':'s');
+const labels={'Check numbers':'Numbers','Check tables':'Tables','Check frames':'Frames','Check art':'Art','Uncertain text':'Uncertain text','Check hyphens':'Line breaks','Sparse text':'Sparse text','No text recovered':'Image only','Embedded OCR':'Embedded OCR'};
+labels['Check dice']='Dice';
+function matches(p,q){
+  if(!q)return true;
+  if(!p.search)p.search=(p.title+' '+p.blocks.map(b=>b.html.replace(/<[^>]*>/g,' ')).join(' ')).toLowerCase();
+  return p.search.includes(q);
+}
+function filter(){
+  const q=$('query').value.toLowerCase().trim(),f=$('filter').value;
+  filtered=book.pages.filter(p=>(!f||p.flags.includes(f))&&matches(p,q));
+  $('count').textContent=filtered.length+' of '+book.total+' PDF pages';
+  const list=$('pages');list.replaceChildren();
+  for(const p of filtered){
+    const item=el('button'),desc=el('div',null,'desc');
+    item.dataset.n=p.page;
+    item.title=p.title;
+    desc.append(el('strong',p.title),el('small',[countOf(p.words,'word'),p.tables?countOf(p.tables,'table'):'',p.differences.length?countOf(p.differences.length,'check'):''].filter(Boolean).join(' · ')));
+    item.append(el('div',p.page,'pg'),desc);
+    item.onclick=()=>{select(p);document.querySelector('aside').classList.remove('open')};
+    list.append(item)
+  }
+  if(!filtered.length)list.append(el('p','No matching pages. Change the search or filter.'));
+  if(filtered.length&&!filtered.includes(page))select(filtered[0]);else mark();
+}
+function mark(){
+  const n=filtered.indexOf(page);
+  $('previous').disabled=n<=0;$('next').disabled=n<0||n+1>=filtered.length;
+  for(const x of $('pages').querySelectorAll('button'))x.classList.toggle('current',+x.dataset.n===page?.page);
+  const row=$('pages').querySelector('.current');
+  if(row)row.scrollIntoView({block:'nearest'});
+}
+function changeBook(idx,target){
+  book=books[idx];page=null;$('books').value=idx;$('query').value='';
+  $('filter').replaceChildren(option('','All pages'));
+  for(const key of new Set(book.pages.flatMap(p=>p.flags))){
+    const count=book.pages.filter(p=>p.flags.includes(key)).length;
+    $('filter').append(option(key,(labels[key]||key)+' ('+count+')'));
+  }
+  $('total').textContent='/ '+book.total;$('page').max=book.total;
+  if(!book.pages.length){$('draft').textContent='No pages available. See the extraction report.';return}
+  page=book.pages.find(p=>p.page===target)||book.pages[0];filter();select(page);
+}
+function rect(box,cls,caption){
+  const [x,y,r,b]=box,div=el('button',null,'rect '+cls);
+  div.style.cssText='left:'+100*x+'%;top:'+100*y+'%;width:'+100*(r-x)+'%;height:'+100*(b-y)+'%';
+  div.setAttribute('aria-label',caption?'Draft block '+caption:'Selected source area');
+  if(caption)div.append(el('span',caption));$('overlay').append(div);return div;
+}
+function draw(){
+  $('overlay').replaceChildren();
+  if(showOrder)page.blocks.forEach((b,i)=>{const d=rect(b.box,i===selected?'active':'',i+1);d.onclick=()=>highlight(i,false)});
+  else if(selected>=0)rect(page.blocks[selected].box,'active');
+}
+function locate(box){
+  const view=$('scan'),s=$('sheet');
+  view.scrollTop=s.offsetTop+box[1]*s.offsetHeight-view.clientHeight*.17;
+  view.scrollLeft=s.offsetLeft+(box[0]+box[2])*s.offsetWidth/2-view.clientWidth/2;
+}
+function highlight(i,toScan){
+  selected=i;draw();
+  Array.from($('draft').children).forEach((v,n)=>v.classList.toggle('active',i===n));
+  if(toScan)locate(page.blocks[i].box);else $('draft').children[i].scrollIntoView({block:'center'});
+}
+function openIssue(flag,button){
+  const panel=$('details');panel.replaceChildren();
+  details=details===flag?'':flag;
+  for(const b of $('issues').children)b.setAttribute('aria-pressed',String(b===button&&!!details));
+  draw();if(!details)return;
+  const list=flag==='Check dice'?page.differences.filter(d=>d.kind==='dice'):flag==='Check numbers'?page.differences:flag==='Check art'?page.art:flag==='Check frames'?page.frames.map(box=>({box})):
+    flag==='Uncertain text'?page.suspect:flag==='Check tables'?page.blocks.filter(b=>b.kind==='table'):flag==='Check hyphens'?page.blocks.filter(b=>/[-\u00ad] [a-z]/.test(b.html)):[];
+  panel.append(el('p',flag==='Check numbers'||flag==='Check dice'?'Embedded text / second OCR reading. Select a pair to check the print.':
+    flag==='Check art'?'Check edges and placement. Overlapping crops are kept separately.':list.length?'Select a region to inspect it on the original.':'Inspect this page against its source. Review required.'));
+  list.forEach((v,i)=>{
+    const label=v.original?v.original+' / '+v.alternate:v.text?v.text:v.method?'Table '+(i+1)+' · '+v.method:v.src?'Crop '+(i+1)+(v.placed?' · placed':' · review'):'Region '+(i+1);
+    const x=el('button',label);
+    x.onclick=()=>{
+      for(const btn of panel.children)btn.classList.toggle('selected',btn===x);
+      const b=page.blocks.findIndex(t=>t===v||(t.box[0]<=v.box[0]+.002&&t.box[2]>=v.box[2]-.002&&t.box[1]<=v.box[1]+.002&&t.box[3]>=v.box[3]-.002));
+      if(b>=0)highlight(b,false);else{selected=-1;draw()}
+      if(v.original&&zoom<165)setZoom(175);
+      rect(v.box,'alert');locate(v.box)
+    };panel.append(x);
+  });
+}
+function safeNode(n){
+  if(n.nodeType===3)return document.createTextNode(n.nodeValue);
+  const tag=n.nodeName.toLowerCase(),e=el(tag==='h'?'h2':['p','b','i','table','tr','th','td'].includes(tag)?tag:'span');
+  for(const c of n.childNodes)e.append(safeNode(c));
+  return e
+}
+function displayDraft(){
+  $('draft').replaceChildren();
+  page.blocks.forEach((b,i)=>{
+    const box=el('div',null,'block '+b.kind);
+    if(raw){box.classList.add('raw');box.textContent=b.html}
+    else if(b.kind==='image'){const im=el('img');im.src=local(b.src);im.alt='Extracted crop';box.append(im)}
+    else{const node=new DOMParser().parseFromString(b.html,'application/xml').documentElement;box.append(safeNode(node))}
+    box.onclick=()=>highlight(i,true);$('draft').append(box)
+  });
+  $('draft').scrollTop=0;
+}
+function select(p){
+  if(!p)return;
+  page=p;$('page').value=p.page;selected=-1;details='';
+  $('source').src=local(p.preview);$('scan').scrollTop=0;$('scan').scrollLeft=0;
+  $('draftLink').href=local(p.path);
+  $('meta').replaceChildren(el('span',p.layer),el('span',p.method),el('span',countOf(p.words,'word')),el('span',countOf(p.gutters.length+1,'column')));
+  $('meta').firstChild.id='mode';
+  if(p.edited)$('meta').append(el('b','File edited · showing original extraction'));
+  $('issues').replaceChildren();$('details').replaceChildren();
+  for(const f of p.flags){
+    const total=f==='Check dice'?p.differences.filter(d=>d.kind==='dice').length:f==='Check numbers'?p.differences.length:0;
+    const b=el('button',(labels[f]||f)+(total?' '+total:''));
+    b.onclick=()=>openIssue(f,b);$('issues').append(b)
+  }
+  displayDraft();draw();mark();
+  location.hash=book.folder+'/'+p.page;
+}
+function setZoom(value){zoom=Math.max(60,Math.min(value,310));$('sheet').style.width=zoom+'%';$('fit').textContent=zoom===94?'Fit':zoom+'%'}
+$('more').onclick=()=>setZoom(zoom+25);
+$('less').onclick=()=>setZoom(zoom-25);
+$('fit').onclick=()=>setZoom(94);
+$('order').onclick=()=>{showOrder=!showOrder;$('order').setAttribute('aria-pressed',showOrder);draw()};
+$('raw').onclick=()=>{raw=!raw;$('raw').setAttribute('aria-pressed',raw);displayDraft()};
+let lastEdit='';
+$('edit').onclick=()=>{
+  $('editHeading').textContent=book.title+' · PDF page '+page.page;
+  $('editError').textContent=page.edited?'This snapshot predates edits on disk.':'';
+  const lines=page.blocks.map(b=>b.html);
+  lastEdit=lines.join('\n')+'\n';$('markup').value=lastEdit;
+  $('editor').showModal();$('markup').focus();
+  if(selected>=0){
+    const begin=lines.slice(0,selected).reduce((n,line)=>n+line.length+1,0);
+    $('markup').setSelectionRange(begin,begin+lines[selected].length);
+    $('markup').scrollTop=Math.max(0,begin/lastEdit.length*$('markup').scrollHeight-50);
+  }
+};
+function closeEditor(){
+  if($('markup').value===lastEdit||confirm('Discard your unsaved changes to this copy?'))$('editor').close()
+}
+$('cancel').onclick=closeEditor;
+$('editor').oncancel=e=>{e.preventDefault();closeEditor()};
+$('download').onclick=()=>{
+  const source=$('markup').value;
+  const xml=new DOMParser().parseFromString('<root>'+source+'</root>','application/xml');
+  const valid=new Set(['root','h','p','b','u','i','sup','sub','br','li','list','table','tr','th','td','frame','frameid','linklist','link']);
+  if(!source.trim()||xml.querySelector('parsererror')){$('editError').textContent='Check XML syntax, matching tags and escaped ampersands.';return}
+  for(const n of xml.querySelectorAll('*')){
+    if(!valid.has(n.nodeName)||[...n.attributes].some(a=>!['colspan','class','recordname'].includes(a.name))){
+      $('editError').textContent='Unsupported tag or attribute in '+n.nodeName+'.';return
+    }
+  }
+  const a=el('a');a.href=URL.createObjectURL(new Blob([source],{type:'text/plain;charset=utf-8'}));
+  a.download=page.key+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  lastEdit=source;$('editError').textContent='Download requested. Keep this file with the correct book.'
+};
+$('query').oninput=filter;$('filter').onchange=filter;
+$('page').onchange=()=>{const n=+$('page').value;$('query').value='';$('filter').value='';filter();select(book.pages.find(p=>p.page===n)||page)};
+$('previous').onclick=()=>select(filtered[filtered.indexOf(page)-1]);
+$('next').onclick=()=>select(filtered[filtered.indexOf(page)+1]);
+$('toggle').onclick=()=>document.querySelector('aside').classList.toggle('open');
+$('books').onchange=()=>changeBook(+$('books').value);
+document.addEventListener('keydown',e=>{
+  if($('editor').open||$('termDialog').open||e.target.matches('input,select,textarea')||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='ArrowRight')$('next').click();
+  if(e.key==='ArrowLeft')$('previous').click();
+  if(e.key==='/'){e.preventDefault();if(innerWidth<=880)document.querySelector('aside').classList.add('open');$('query').focus()}
+});
+// Exact observations retain their casing and punctuation. Folding is limited to search.
+const hits=new Map(entries),termKey='mvtt-terms-v1/'+books.map(b=>b.sha256).join('/');
+const sameTerm=(a,b)=>a.term===b.term&&a.sha256===b.sha256&&a.page===b.page&&a.book===b.book;
+const validTerm=t=>typeof t?.term==='string'&&t.term.trim()&&t.term.length<=160&&books.some(b=>b.folder===t.book&&b.sha256===t.sha256&&b.pages.some(p=>p.page===t.page));
+let citations=verified.slice(),verifiedOnly=false;
+try{
+  for(const t of JSON.parse(localStorage.getItem(termKey)||'[]')){
+    if(validTerm(t)&&!citations.some(c=>sameTerm(c,t)))citations.push(t)
+  }
+}catch{}
+function keepTerms(){
+  try{
+    localStorage.setItem(termKey,JSON.stringify(citations));
+    $('termStatus').textContent='Saved in this browser. Export to share with the converter.'
+  }catch{$('termStatus').textContent='Session only. Export before closing.'}
+  showTerms()
+}
+function jumpTerm(i,n,j,t){
+  $('termDialog').close();document.querySelector('aside').classList.remove('open');
+  raw=false;$('raw').setAttribute('aria-pressed','false');
+  changeBook(i,n);
+  if(j==null)return;
+  highlight(j,true);
+  const block=$('draft').children[j],walker=document.createTreeWalker(block,NodeFilter.SHOW_TEXT);
+  let node;
+  while((node=walker.nextNode())){
+    const start=node.data.indexOf(t);
+    if(start<0)continue;
+    const range=new Range();range.setStart(node,start);range.setEnd(node,start+t.length);
+    range.surroundContents(el('mark'));break
+  }
+  block.scrollIntoView({block:'center'});
+  const src=$('source'),target=page;
+  src.decode().then(()=>{if(page===target&&selected===j)locate(target.blocks[j].box)}).catch(()=>{})
+}
+function showTerms(){
+  const typed=$('word').value.trim(),query=typed.toLowerCase(),results=$('termResults');
+  results.replaceChildren();
+  const saved=new Set(citations.map(t=>t.term));
+  const showSaved=verifiedOnly||!query;
+  const names=[...new Set(showSaved?saved:[...saved,...hits.keys()])].filter(t=>t.toLowerCase().includes(query));
+  const rank=t=>t===typed?0:t.toLowerCase()===query?1:t.toLowerCase().startsWith(query)?2:3;
+  names.sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+  $('savedTerms').setAttribute('aria-pressed',String(verifiedOnly));
+  $('saveTerm').disabled=!typed||citations.some(t=>t.term===typed&&t.book===book.folder&&t.page===page.page);
+  $('exportTerms').disabled=!citations.length;
+  $('citation').textContent='Current source · '+book.title+' · PDF page '+page.page+'. Record only an exact spelling seen here.';
+  $('termCount').textContent=(!query?'Verified spellings · ':'')+names.length+' '+(names.length===1?'form':'forms')+
+    (names.length>60?' · Showing the first 60. Refine your search.':!query?' · Type to search all extracted words.':'');
+  names.slice(0,60).forEach((t,k)=>{
+    const item=el('details'),rows=hits.get(t)||[],title=el('summary',t+' ');
+    title.append(el('small',(saved.has(t)?'Verified · ':'')+countOf(rows.reduce((n,r)=>n+r[3],0),'occurrence')+' on '+countOf(rows.length,'page')));
+    item.append(title);results.append(item);
+    let ready=false;
+    function populate(){
+      if(ready)return;
+      ready=true;
+      for(const c of citations.filter(c=>c.term===t)){
+        const i=books.findIndex(b=>b.folder===c.book),jump=el('button','Verified in '+books[i].title+' · p. '+c.page),remove=el('button','Remove citation');
+        jump.onclick=()=>jumpTerm(i,c.page,rows.find(r=>r[0]===i&&r[1]===c.page)?.[2],t);
+        remove.onclick=()=>{citations=citations.filter(v=>v!==c);keepTerms()};
+        item.append(jump,remove)
+      }
+      let prev=-1;
+      for(const [i,n,j,freq] of rows){
+        if(i!==prev){item.append(el('p',books[i].title));prev=i}
+        const button=el('button','p. '+n+(freq>1?' ×'+freq:''));
+        button.onclick=()=>jumpTerm(i,n,j,t);item.append(button)
+      }
+    }
+    item.ontoggle=()=>{if(item.open)populate()};
+    if(k===0&&query){item.open=true;populate()}
+  });
+  results.scrollTop=0
+}
+$('terms').onclick=()=>{
+  const sel=window.getSelection(),value=sel.toString().trim();
+  if(value&&value.length<=160&&$('draft').contains(sel.anchorNode))$('word').value=value;
+  verifiedOnly=false;$('termStatus').textContent='';showTerms();
+  $('termDialog').showModal();$('word').select()
+};
+$('word').oninput=()=>{$('termStatus').textContent='';showTerms()};
+$('savedTerms').onclick=()=>{verifiedOnly=!verifiedOnly;showTerms()};
+$('saveTerm').onclick=()=>{
+  const entry={term:$('word').value.trim(),book:book.folder,sha256:book.sha256,page:page.page};
+  if(validTerm(entry)&&!citations.some(c=>sameTerm(c,entry))){citations.push(entry);keepTerms()}
+};
+$('closeTerms').onclick=()=>$('termDialog').close();
+$('exportTerms').onclick=()=>{
+  const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(citations,null,2)+'\n'],{type:'application/json'}));
+  a.download='verified-terms.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  $('termStatus').textContent='Keep the exported file beside index.html and rerun extraction to include it.'
+};
+books.forEach((b,i)=>$('books').append(option(i,b.title)));
+const [folder,num]=location.hash.slice(1).split('/');
+if(books.length)changeBook(Math.max(0,books.findIndex(b=>b.folder===folder)),+num);
+</script>
+</html>
