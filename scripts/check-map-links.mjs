@@ -108,9 +108,11 @@ console.log("ok sound: a folder's sound reaches a player's own screen");
 
 // 5. MapView takes these drags (the map's dragover let only records, tracker rows and cards through).
 const view = readFileSync(new URL("../src/table/MapView.tsx", import.meta.url), "utf8");
-const over = view.slice(view.indexOf("onDragOver={(event) => {"), view.indexOf("onDrop={(event) => {"));
+const drops = readFileSync(new URL("../src/table/map/dropHandlers.ts", import.meta.url), "utf8");
+const model = readFileSync(new URL("../src/table/map/useMapModel.ts", import.meta.url), "utf8");
+const over = drops.slice(drops.indexOf("onDragOver("), drops.indexOf("onDrop("));
 assert(/text\/kraken-slot/.test(over) && /text\/kraken-sound/.test(over), "the map's dragover takes links and sounds (else the drop never comes)");
-assert(/dropOnMap\(/.test(view) && /pinClick\(/.test(view), "MapView acts on mapDrops' decisions");
+assert(view.includes("mapDropHandlers(model)") && /dropOnMap\(/.test(drops) && /pinClick\(/.test(model), "MapView acts on mapDrops' decisions");
 console.log("MAP_LINKS_OK");
 // Sockets finish closing before the exit (Windows aborts on a handle still closing).
 await new Promise((resolve) => setTimeout(resolve, 200));

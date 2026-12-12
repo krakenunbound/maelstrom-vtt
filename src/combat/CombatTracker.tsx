@@ -3,7 +3,7 @@ import { healthColor } from "../ui/accessibility";
 import { useWindows } from "../ui/Windows";
 import { RestParty } from "../bookkeeping/RestParty";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { speakingAs } from "../ui/ChatDock";
+import { speakingAs } from "../ui/chat/voice";
 import { has, rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { PANELS } from "../rulesets";
 import { Picture } from "../characters/ArtPicker";

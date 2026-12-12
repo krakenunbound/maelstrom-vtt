@@ -70,7 +70,7 @@ try {
   await callTool("kraken_folders", { action: "data" }, ctx);
   const result = await callTool("kraken_folders", { action: "data", fgDataFolder: "G:/FG" }, ctx);
   assert(!result.isError && asked[0] === null && asked[1]?.fgDataFolder === "G:/FG" && !("foundryDataFolder" in asked[1]), `read, then set only what was given: ${JSON.stringify(asked)}`);
-  const settingsUi = fs.readFileSync(new URL("../src/ui/Settings.tsx", import.meta.url), "utf8");
+  const settingsUi = fs.readFileSync(new URL("../src/ui/settings/SystemPanels.tsx", import.meta.url), "utf8");
   assert(/data-action=\{`data-folder-pick-\$\{kind\}`\}/.test(settingsUi) && /<DataFoldersSetting \/>/.test(settingsUi), "the Settings control is there");
   done.push("kraken_folders data reads and sets them, as Settings > Table & Tools does");
 } finally {

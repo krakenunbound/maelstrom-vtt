@@ -1,5 +1,5 @@
 import type { Session } from "../session/useSession";
-import { DeathMarkerArt } from "../table/MapView";
+import { DeathMarkerArt } from "../table/map/DeathMarkerArt";
 import { Toggle } from "../ui/SettingsParts";
 import { creatureTypes, DEFAULT_BY_TYPE, MARKER_SETS } from "../../shared/map/deathMarkers.mjs";
 

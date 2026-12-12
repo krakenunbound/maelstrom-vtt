@@ -4,7 +4,7 @@ import { qrModules, qrSvgPath } from "./qr";
 import type { Seat, Session } from "../session/useSession";
 import { sound } from "../sound/soundEngine";
 import { Icon } from "./icons";
-import { startWhisper } from "./ChatDock";
+import { startWhisper } from "./chat/voice";
 import { diceStore } from "../dice/diceStore";
 import "./session.css";
 import { cssRect, cssX, cssY, pageZoom } from "./pageZoom";

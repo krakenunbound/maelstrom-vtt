@@ -1,0 +1,56 @@
+// A leaf such as the chat voice store must be usable without eagerly evaluating
+// the entire dock through a chain of imports. Check static renderer imports and
+// re-exports, including paths that run through older screens outside these folders.
+import { readFileSync, readdirSync } from "node:fs";
+import { posix } from "node:path";
+import ts from "typescript";
+
+const files = new Set(readdirSync("src", { recursive: true })
+  .filter(file => /\.tsx?$/.test(file) && !file.endsWith(".d.ts"))
+  .map(file => "src/" + file.replaceAll("\\", "/")));
+const screens = [
+  "table/MapView", "table/MapEditor", "table/CombatVfxLayer",
+  "ui/Desktop", "ui/Settings", "ui/ChatDock", "ui/PlayersWindow",
+  "ui/CombatList", "ui/TableNotifications", "ui/useReopenWindows", "ui/useWallpaperStyle",
+];
+const features = [...files].filter(file =>
+  /^src\/(session|table\/(map|editor|vfx)|ui\/(chat|settings))\//.test(file) ||
+  screens.includes(file.slice(4).replace(/\.tsx?$/, "")));
+
+const graph = new Map();
+function dependencies(file) {
+  if (graph.has(file)) return graph.get(file);
+  const edges = [];
+  const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue;
+    const specifier = statement.moduleSpecifier?.text;
+    if (!specifier?.startsWith(".")) continue;
+    const clause = statement.importClause;
+    const names = clause?.namedBindings ?? statement.exportClause;
+    if (clause?.isTypeOnly || statement.isTypeOnly) continue;
+    if (!clause?.name && names?.elements?.length && names.elements.every(item => item.isTypeOnly)) continue;
+    const stem = posix.join(posix.dirname(file), specifier);
+    const target = [stem, stem + ".ts", stem + ".tsx", stem + "/index.ts", stem + "/index.tsx"].find(p => files.has(p));
+    if (target) edges.push(target);
+  }
+  graph.set(file, edges);
+  return edges;
+}
+
+for (const start of features) {
+  const seen = new Set();
+  const path = [];
+  function visit(file) {
+    if (seen.has(file)) return;
+    seen.add(file);
+    path.push(file);
+    for (const next of dependencies(file)) {
+      if (next === start) throw new Error("Circular renderer import " + [...path, start].join(" -> "));
+      visit(next);
+    }
+    path.pop();
+  }
+  visit(start);
+}
+console.log("ok desktop modules, checked", features.length, "modules for circular imports");

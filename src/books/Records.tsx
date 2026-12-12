@@ -14,7 +14,7 @@ import { decodeEntities, isFormatted, linkOfRecordname } from "../../shared/text
 import { LinkChip } from "../core/fields/RichText";
 import { CORE_VIEWS, DropZone, IdentifyBar, openUnlocked, RecordFields, ShareMenu, TableEditor, TableRollBar, useRecordActions, useRecordMenu } from "./RecordEditor";
 import { GM } from "../ui/gmTitle";
-import { askVoice } from "../ui/ChatDock";
+import { askVoice } from "../ui/chat/voice";
 
 // FG's campaign lists (the sidebar's Campaign and Character groups, each a
 // master index): the records of this campaign and its active books, a list per

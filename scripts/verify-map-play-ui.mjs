@@ -6,7 +6,7 @@
 //    names off (the player sees no name but their own);
 //  - fog of war on the host: the player's explored areas come from the host;
 //  - locked movement: the player's drag waits on the GM's approval strip,
-//    Accept moves it;
+//    Approve moves it;
 //  - undo: Ctrl+Z takes the player's last move back;
 //  - elevation: Alt+wheel on the GM's screen, a badge for everyone;
 //  - magical darkness and the GM's regions.
@@ -248,7 +248,7 @@ try {
   await until(async () => ((await tool("kraken_line_of_sight", { player: "A test player" })).explored ?? 0) > 0, "the host keeps what the player explored");
   report.push("fog of war: the player's explored areas are kept by the host");
 
-  // 4. Locked movement: the player's drag waits for the GM; Accept moves it.
+  // 4. Locked movement: the player's drag waits for the GM; Approve moves it.
   await tool("kraken_line_of_sight", { on: false, lockMovement: true });
   const tokenAt = await centre(seat, `${seatMap} [data-token="${heroToken.id}"]`);
   await seat.mouse.move(tokenAt.x, tokenAt.y);
@@ -258,13 +258,13 @@ try {
   await page.waitForSelector(`[data-move-approval="${heroToken.id}"]`, { timeout: 8000 });
   await page.screenshot({ path: path.join(SHOTS, "kraken-move-approval-gm.png") });
   const before = (await tool("kraken_map")).tokens.find((token) => token.id === heroToken.id);
-  await page.click(`[data-move-approval="${heroToken.id}"] button[aria-label^="Accept"]`);
+  await page.click(`[data-move-approval="${heroToken.id}"] button[aria-label^="Approve"]`);
   await until(async () => {
     const now = (await tool("kraken_map")).tokens.find((token) => token.id === heroToken.id);
     return now.col !== before.col || now.row !== before.row;
   }, "the accepted move");
   await tool("kraken_line_of_sight", { lockMovement: false });
-  report.push("locked movement: the player's drag waits on the GM's approval strip; Accept moves the token");
+  report.push("locked movement: the player's drag waits on the GM's approval strip; Approve moves the token");
 
   // 5. Undo: Ctrl+Z on the player's screen takes their last move back.
   const moved = (await tool("kraken_map")).tokens.find((token) => token.id === heroToken.id);
@@ -300,7 +300,7 @@ try {
   await until(async () => (await page.locator(`[data-token="${orcToken.id}"]`).boundingBox()).width > box.width * 1.1, "+ zooms in");
   const zoomed = await page.locator(`[data-token="${orcToken.id}"]`).boundingBox();
   await page.keyboard.press("ArrowLeft");
-  await until(async () => (await page.locator(`[data-token="${orcToken.id}"]`).boundingBox()).x > zoomed.x + 50, "an arrow with nothing selected pans the map");
+  await until(async () => (await page.locator(`[data-token="${orcToken.id}"]`).boundingBox()).x < zoomed.x - 50, "ArrowLeft pans the map left with nothing selected");
   await page.keyboard.press("-");
   await tool("kraken_token_remove", { id: pasted.id });
   report.push("GM keys: Ctrl+C / Ctrl+V copies the orc to the pointer; + zooms; an arrow pans");

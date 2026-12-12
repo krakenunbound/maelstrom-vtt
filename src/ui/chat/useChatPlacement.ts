@@ -1,0 +1,188 @@
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { cssRect, cssX, cssY, pageZoom } from "../pageZoom";
+
+// How big the chat is in the main window (stretched from its top-right corner), in this browser.
+type ChatSize = { w: number; h: number } | null;
+function chatSize(): ChatSize {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem("kraken-chat-size") ?? "null");
+    return saved && Number.isFinite(saved.w) && Number.isFinite(saved.h) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+// The dock stays mounted as chat moves between the table and a separate window.
+export function useChatPlacement(dock: RefObject<HTMLElement | null>, out: Window | null, chatOpts: { pinned: boolean; onTop: boolean }) {
+  const [size, setSize] = useState<ChatSize>(chatSize);
+  const [chatPos, setChatPos] = useState<{ x: number; y: number } | null>(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("kraken-chat-pos") ?? "null");
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) return { x: saved.x, y: saved.y };
+    } catch {
+      /* default bottom-left */
+    }
+    return null;
+  });
+
+  const stretchCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => stretchCleanup.current?.(), []);
+  // Stretch the chat from its top-right corner: up for taller, right for wider.
+  const stretch = (event: React.PointerEvent) => {
+    if (event.button !== 0 || !dock.current || chatOpts.pinned) return;
+    event.preventDefault();
+    event.stopPropagation();
+    stretchCleanup.current?.();
+    const captureEl = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    const pointerId = event.pointerId;
+    try {
+      captureEl?.setPointerCapture?.(pointerId);
+    } catch {
+      // Synthetic pointer events may not support capture.
+    }
+    document.documentElement.classList.add("window-dragging");
+    // In CSS pixels (a player's UI scale zooms the page).
+    const start = { x: cssX(event.clientX), y: cssY(event.clientY), w: dock.current.offsetWidth, h: dock.current.offsetHeight };
+    const room = cssRect(dock.current.parentElement);
+    let rafId = 0;
+    let pending: { w: number; h: number } | null = null;
+    const flush = () => {
+      rafId = 0;
+      if (!pending) return;
+      const next = pending;
+      pending = null;
+      setSize(next);
+    };
+    const move = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== pointerId) return;
+      if (moveEvent.pointerType === "mouse" && (moveEvent.buttons & 1) === 0) {
+        up();
+        return;
+      }
+      const w = Math.round(Math.min((room?.width ?? window.innerWidth / pageZoom()) - 24, Math.max(280, start.w + cssX(moveEvent.clientX) - start.x)));
+      const h = Math.round(Math.min((room?.height ?? window.innerHeight / pageZoom()) - 24, Math.max(220, start.h - (cssY(moveEvent.clientY) - start.y))));
+      pending = { w, h };
+      if (!rafId) rafId = window.requestAnimationFrame(flush);
+    };
+    const onPointerEnd = (endEvent: PointerEvent) => {
+      if (endEvent.pointerId !== pointerId) return;
+      up();
+    };
+    const cleanup = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (pending) {
+        setSize(pending);
+        pending = null;
+      }
+      try {
+        if (captureEl?.hasPointerCapture?.(pointerId)) captureEl.releasePointerCapture(pointerId);
+      } catch {
+        // Already released.
+      }
+      document.documentElement.classList.remove("window-dragging");
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", onPointerEnd);
+      window.removeEventListener("pointercancel", onPointerEnd);
+      window.removeEventListener("blur", up);
+      if (stretchCleanup.current === cleanup) stretchCleanup.current = null;
+    };
+    const up = () => {
+      cleanup();
+      setSize((now) => {
+        try {
+          window.localStorage.setItem("kraken-chat-size", JSON.stringify(now));
+        } catch {
+          /* only this browser forgets */
+        }
+        return now;
+      });
+    };
+    stretchCleanup.current = cleanup;
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", onPointerEnd);
+    window.addEventListener("pointercancel", onPointerEnd);
+    window.addEventListener("blur", up);
+  };
+  const resetSize = () => {
+    if (chatOpts.pinned) return;
+    setSize(null);
+    try {
+      window.localStorage.removeItem("kraken-chat-size");
+    } catch {
+      /* nothing kept */
+    }
+  };
+  const resetPos = () => {
+    if (chatOpts.pinned) return;
+    setChatPos(null);
+    try {
+      window.localStorage.removeItem("kraken-chat-pos");
+    } catch {
+      /* nothing kept */
+    }
+  };
+  const dragChat = (event: React.PointerEvent) => {
+    if (event.button !== 0 || out || chatOpts.pinned || !dock.current) return;
+    if ((event.target as HTMLElement).closest("button")) return;
+    event.preventDefault();
+    const rect = cssRect(dock.current);
+    const parent = cssRect(dock.current.parentElement);
+    if (!rect || !parent) return;
+    const startX = cssX(event.clientX);
+    const startY = cssY(event.clientY);
+    const originX = rect.left - parent.left;
+    const originY = rect.top - parent.top;
+    const w = rect.width;
+    const h = rect.height;
+    let latest = { x: Math.round(originX), y: Math.round(originY) };
+    const onMove = (ev: PointerEvent) => {
+      const maxX = Math.max(8, parent.width - w - 8);
+      const maxY = Math.max(8, parent.height - h - 8);
+      latest = {
+        x: Math.round(Math.min(maxX, Math.max(8, originX + cssX(ev.clientX) - startX))),
+        y: Math.round(Math.min(maxY, Math.max(8, originY + cssY(ev.clientY) - startY))),
+      };
+      setChatPos(latest);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      try {
+        window.localStorage.setItem("kraken-chat-pos", JSON.stringify(latest));
+      } catch {
+        /* ignore */
+      }
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
+  // The two other docks share the space left by a resized, anchored chat.
+  // A detached or freely positioned window no longer owns the bottom left.
+  const anchored = !out && !chatPos;
+  useLayoutEffect(() => {
+    const desktop = dock.current?.parentElement;
+    if (!anchored || !size || !desktop) return;
+    desktop.style.setProperty("--chat-width", size.w + "px");
+    desktop.style.setProperty("--chat-height", size.h + "px");
+    return () => {
+      desktop.style.removeProperty("--chat-width");
+      desktop.style.removeProperty("--chat-height");
+    };
+  }, [anchored, size]);
+
+  const dockStyle: React.CSSProperties | undefined = out
+    ? undefined
+    : {
+        ...(size ? { width: size.w, height: size.h } : {}),
+        ...(chatPos ? { left: chatPos.x, top: chatPos.y, bottom: "auto" } : {}),
+        ...(chatOpts.onTop ? { zIndex: 1200 } : {}),
+      };
+
+  return { anchored, dockStyle, dragChat, stretch, resetSize, resetPos };
+}

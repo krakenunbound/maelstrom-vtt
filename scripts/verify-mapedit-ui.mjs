@@ -26,7 +26,7 @@ const profile = mkdtempSync(path.join(tmpdir(), "kraken-mapedit-ui-"));
 const env = { ...process.env, KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0" };
 const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
 const page = await app.firstWindow();
-await page.setViewportSize({ width: 1600, height: 1000 }).catch(() => undefined);
+await page.setViewportSize({ width: 2560, height: 1440 }).catch(() => undefined);
 await page.waitForSelector("text=My Campaigns");
 const child = spawn(process.execPath, ["electron/agent/mcp-stdio.cjs"], { env, stdio: ["pipe", "pipe", "inherit"] });
 const answers = new Map();
@@ -77,7 +77,10 @@ try {
   await page.waitForSelector("text=Hosting");
   await tool("kraken_open_adventure", { path: bundle });
   await page.waitForSelector(".map-toolbar");
-  await page.click('[aria-label="Fit"]');
+  // The map toolbar is horizontally scrollable inside the title bar.
+  const fit = page.getByRole("button", { name: "Fit", exact: true });
+  await fit.evaluate(button => button.scrollIntoView({ block: "nearest", inline: "center" }));
+  await fit.click();
   await settle(600);
   const before = (await tool("kraken_wall", { action: "list" })).total;
   // A clear spot in the middle of the map, in world pixels.
@@ -255,6 +258,9 @@ try {
   // A token of theirs near the middle: a map with line of sight shows a player only what their tokens see (3ccaebf8).
   const scout = await tool("kraken_token_place", { name: "Scout" });
   await tool("kraken_token_update", { id: scout.id ?? scout.token?.id, owner: "A test player" });
+  // The closed door and the corner separate the north and south labels.
+  const lookout = await tool("kraken_token_place", { name: "Lookout", col: 28, row: 25 });
+  await tool("kraken_token_update", { id: lookout.id ?? lookout.token?.id, owner: "A test player" });
   browser = await chromium.launch({ args: ["--mute-audio"], executablePath: CHROME, headless: true });
   const seat = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   seat.on("pageerror", (error) => failures.push(`player: ${error.message}`));

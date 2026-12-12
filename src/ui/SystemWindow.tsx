@@ -3,7 +3,7 @@ import type { Session } from "../session/useSession";
 import { Icon } from "./icons";
 import { FoldersWindow } from "./FoldersWindow";
 import { CampaignWindow } from "./CampaignWindow";
-import { SystemDataFoldersPanel, SystemExportImportPanel, SystemGettingStartedPanel, SystemLicensesPanel } from "./Settings";
+import { SystemDataFoldersPanel, SystemExportImportPanel, SystemGettingStartedPanel, SystemLicensesPanel } from "./settings/SystemPanels";
 import { GM } from "./gmTitle";
 
 type SystemTab = "performance" | "guides" | "folders" | "backups" | "logs";

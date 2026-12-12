@@ -132,6 +132,27 @@ try {
   await seat.waitForSelector(".sidebar", { timeout: 20000 });
   await say(seat, "/dice3d off");
 
+  // Resize and restore the anchored chat, then pick up and cancel two dice.
+  const dock = seat.locator(".chat-dock");
+  const grip = dock.locator(".chat-grip");
+  const initialWidth = (await dock.boundingBox()).width;
+  const corner = await grip.boundingBox();
+  await seat.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
+  await seat.mouse.down();
+  await seat.mouse.move(corner.x + 55, corner.y - 40, { steps: 7 });
+  await seat.mouse.up();
+  await until(async () => (await dock.boundingBox()).width > initialWidth + 20, "chat stretches from its grip");
+  await grip.dblclick();
+  await until(async () => Math.abs((await dock.boundingBox()).width - initialWidth) < 1, "chat returns to its anchored size");
+
+  const d6 = dock.getByRole("button", { name: "d6", exact: true });
+  await d6.click({ button: "right" });
+  await seat.locator('[data-many="2"]').click();
+  await seat.waitForSelector(".dice-ghost.held");
+  await seat.keyboard.press("Escape");
+  await seat.waitForSelector(".dice-ghost", { state: "detached" });
+  assert(!(await lastRoll()), "putting dice back does not roll them");
+
   // 1. The modifier box: /mod, a number dropped, one taken off; ADV; a roll reads them all.
   await say(seat, "/mod 2 Flanking");
   await drop(seat, ".modifier-box", { "application/x-kraken-number": JSON.stringify({ value: 1, label: "Bless" }) });
@@ -156,6 +177,16 @@ try {
   await until(async () => (await seat.$$(".modifier-slots li")).length === 0 && (await seat.getAttribute('[data-modifier-key="adv"]', "aria-pressed")) === "false", "the box and the key clear");
   await seat.waitForSelector(".chat-line .roll-mods");
   await seat.screenshot({ path: path.join(shots, "1-player-roll-card.png") });
+  // A real drag from the tray rolls one d6 after the modifier box clears.
+  const die = await d6.boundingBox();
+  await seat.mouse.move(die.x + die.width / 2, die.y + die.height / 2);
+  await seat.mouse.down();
+  await seat.mouse.move(680, 380, { steps: 12 });
+  await seat.waitForSelector(".dice-ghost");
+  await seat.mouse.up();
+  await seat.waitForSelector(".dice-ghost", { state: "detached" });
+  await until(async () => /^1?d6$/.test((await lastRoll())?.formula), "dragging a d6 rolls it");
+
   // The GM's own modifiers (FG's Modifiers window): a chip beside the box puts its number in it.
   await tool("kraken_table_options", { modifierPresets: [{ label: "Higher ground", value: 1 }] });
   await seat.click('[data-modifier-preset="Higher ground"]');
@@ -282,6 +313,8 @@ try {
   const wanderer = await tool("kraken_record_create", { type: "character", name: "Wanderer", owner: "Someone gone", visibility: "all", data: { ruleset: "dnd5e", level: 1, hp: { total: 8, wounds: 0 } } });
   await page.locator(`[data-charselect="${wanderer.id}"]`).dragTo(page.locator(".party-sheet"));
   await page.waitForSelector(`[data-member="${wanderer.id}"]`);
+  // The selection window stays on top after the drops and can cover the remove button.
+  await page.getByRole("button", { name: "Close Character Selection", exact: true }).click();
   await page.click(`[data-member="${hero.id}"] .party-remove`);
   await page.waitForSelector(`[data-member="${hero.id}"]`, { state: "detached" });
   await page.click('[data-action="party-from-here"]');

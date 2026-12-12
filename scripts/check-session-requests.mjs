@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { createSessionRequests } from "../src/session/requests.ts";
+
+const ref = { current: null };
+const requests = createSessionRequests(ref);
+const sent = [];
+const socket = { readyState: WebSocket.OPEN, send: data => sent.push(JSON.parse(data)) };
+const reply = (request, fields) => requests.receive({ type: "op-result", req: request.req, ok: true, ...fields });
+
+await assert.rejects(requests.id({}), /Not connected/);
+ref.current = { ...socket, readyState: WebSocket.CLOSING };
+await assert.rejects(requests.done({}), /Not connected/);
+ref.current = socket;
+const character = requests.id({ type: "build-character", req: 900, spec: { name: "Scout" } });
+const action = requests.action({ type: "rest", id: "hero" });
+const book = requests.done({ type: "book-page" });
+assert.deepEqual(sent.map(m => m.req), [1, 2, 3]);
+assert.deepEqual(sent[0].spec, { name: "Scout" });
+requests.receive({ type: "unrelated", req: 1, ok: true, id: "wrong" });
+reply({ req: "1" }, { id: "wrong" });
+reply(sent[2], {});
+reply(sent[1], { result: { changed: true } });
+reply(sent[1], { result: {} });
+reply(sent[0], { id: 42 });
+assert.deepEqual(await Promise.all([character, action, book]), ["42", { changed: true }, undefined]);
+
+const denied = requests.request({ type: "op" });
+reply(sent.at(-1), { ok: false, error: "Permission denied" });
+await assert.rejects(denied, /Permission denied/);
+const first = requests.id({});
+const second = requests.action({});
+const stale = sent.at(-1);
+requests.close("The connection dropped.");
+await Promise.all([first, second].map(p => assert.rejects(p, /connection dropped/)));
+ref.current = { ...socket };
+const next = requests.request({ type: "token-route" });
+reply(stale, { result: "stale" });
+reply(sent.at(-1), { result: "fresh" });
+assert.equal((await next).result, "fresh");
+
+ref.current = { ...socket, send() { throw new Error("send failed"); } };
+await assert.rejects(requests.id({}), /send failed/);
+ref.current = socket;
+const circular = {};
+circular.data = circular;
+await assert.rejects(requests.done(circular), TypeError);
+const recovered = requests.action({ type: "rest" });
+reply(sent.at(-1), {});
+assert.deepEqual(await recovered, {});
+console.log("ok session requests: reply ordering, rejection, disconnect, stale replies and send failures");

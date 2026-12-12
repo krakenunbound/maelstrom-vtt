@@ -14,9 +14,9 @@ const folder = mkdtempSync(join(tmpdir(), "mvtt-checks-"));
 const results = [];
 const checks = `
   adnd2e astra attack bfrpg-spells bfrpg bookkeeping cairn campaign-files cards cast-text
-  chat combat-delay combat-display combat-fixes combat coverage dnd35 dnd5e-apply dnd5e
+  chat combat-delay combat-display combat-fixes combat coverage desktop-modules dnd35 dnd5e-apply dnd5e
   effects fate forged game-options hidden-combat ironsworn krits manifests map-play mgt2
-  modifiers offscene-effects pack-game party ready-check session spell-parse spell-uses
+  modifiers offscene-effects pack-game party ready-check session session-requests spell-parse spell-uses
   spells srd5e starships targeting templates turn-timer universal-ruleset combat-rulesets
   map campaign-hooks map-stream map-wire worldbuilding dice first-run campaign-assets
   studio-save dice-chat-fg session-tools pack-play books book-search character-owner
