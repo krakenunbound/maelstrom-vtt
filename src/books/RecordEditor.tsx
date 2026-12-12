@@ -365,10 +365,10 @@ export function TableRollBar({ session, record, book }: { session: Session; reco
   // FG's table output: the chat alone, or a new story, parcel or encounter made of the results too.
   const [output, setOutput] = useState(String(record.data.output ?? ""));
   const [last, setLast] = useState("");
-  const inCampaign = Boolean(session.records[record.id]);
+  const target = book ? { book, path: record.data.fgPath ?? record.id } : { id: record.id };
   const roll = () =>
     session
-      .content<{ result: string; roll: number; parcel?: string; story?: string; encounter?: string }>("table-roll", { action: "roll", ...(inCampaign ? { id: record.id } : { data: record.data, name: record.name, book }), column, hide, ...(gm && output ? { output } : {}) })
+      .content<{ result: string; roll: number; parcel?: string; story?: string; encounter?: string }>("table-roll", { action: "roll", ...target, column, hide, ...(gm && output ? { output } : {}) })
       .then((result) => setLast(`${result.roll}: ${result.result}${result.story ? " (a new story)" : result.parcel ? " (a new parcel)" : result.encounter ? " (a new encounter)" : ""}`))
       .catch((error) => setLast(error instanceof Error ? error.message : "Could not roll that."));
   return (

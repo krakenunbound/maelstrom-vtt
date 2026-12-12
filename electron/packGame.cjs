@@ -243,6 +243,14 @@ const hooks = {
     },
   },
   character: {
+    // Manual creation applies the game's defaults and derived fields without
+    // running the wizard's choices, random rolls or starting grants.
+    blank(name, table) {
+      const game = gameNamed(name);
+      if (game?.profile !== "custom" || !game.blank) throw new Error("This game has no blank sheet.");
+      const lib = table?.records?.list ? libOf(table, game) : { game };
+      return require("../shared/packgame/custom.mjs").deriveCustom({}, lib);
+    },
     async build(table, spec, owner, seat) {
       const definition = gameNamed(table.ruleset());
       return { ...await buildPg(table, definition, spec, owner, seat), definition };

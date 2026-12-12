@@ -105,7 +105,7 @@ const TRAY = [4, 6, 8, 10, 12, 20, 100];
 // FG's right-click on a tray die: roll that many of it at once.
 const MANY = [20, 15, 10, 5, 4, 3, 2];
 // Dice with no shape of their own (FG's Custom Dice): rolled in chat.
-const CUSTOM = [2, 3, 16, 30];
+const CUSTOM = [2, 3, 16, 30, D66_SIDES];
 // FG's modifier box: quick values on a right-click.
 const QUICK = [10, 5, 4, 3, 2, 1, -1, -2, -3, -4, -5, -10];
 
@@ -1799,9 +1799,9 @@ export function ChatDock({ session }: { session: Session }) {
         </div>
       ) : null}
       <div className="dice-tray" aria-label="Dice tray" style={{ ["--tray-glow" as string]: mine.accent ?? mine.body }}>
-        {traySides.map((sides) => (
+        {traySides.map((sides, slot) => (
           <button
-            key={sides}
+            key={`${sides}-${slot}`}
             type="button"
             className={sides === FATE_SIDES ? "tray-die tray-fate" : "tray-die"}
             title={

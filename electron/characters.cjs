@@ -3,8 +3,8 @@
 const { forCampaign, forRecord } = require("./rulesetHooks.cjs");
 const { character: legacy } = require("./siege.cjs");
 
-function blank(name) {
-  return (forCampaign(name)?.character?.blank ?? legacy.blank)(name);
+function blank(name, table) {
+  return (forCampaign(name)?.character?.blank ?? legacy.blank)(name, table);
 }
 
 function createBlank(table, name, seat) {
@@ -14,7 +14,7 @@ function createBlank(table, name, seat) {
   const visibility = seat.role === "dm" ? "gm" : "owner";
   const requested = String(name ?? "").trim();
   const label = !requested || requested === "New character" ? table.records.blankCharacterName() : requested;
-  return table.records.create({ type: "character", name: label, visibility, data: blank(game) }, seat);
+  return table.records.create({ type: "character", name: label, visibility, data: blank(game, table) }, seat);
 }
 
 async function build(table, input, owner, seat) {

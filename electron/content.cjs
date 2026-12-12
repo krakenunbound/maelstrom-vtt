@@ -207,7 +207,14 @@ function findTable(table, link, seat = null) {
 }
 // The table asked for: a record (id), a book's (path), or by name; a player only one they can see.
 function tableTarget(table, args, seat) {
-  // A table read from a book's page (a rulebook's, which the campaign does not copy in): rolled as the reader has it.
+  // Older readers sent the entire table. For a book, accept only its
+  // reference and always use the host's current copy and permissions.
+  if (args.book) {
+    const record = table.readTableRecord(String(args.book), String(args.path ?? args.data?.fgPath ?? ""), seat);
+    if (!record || !isTable(record.data)) throw new Error("That table is no longer in this book.");
+    return record;
+  }
+  // Standalone inline tables have no backing book or campaign record.
   if (args.data && isTable(args.data)) return { name: text(args.name) || "Table", data: args.data, id: "" };
   if (args.id) {
     const record = table.records.get(String(args.id), seat);
@@ -218,7 +225,9 @@ function tableTarget(table, args, seat) {
     // An adventure's table (the Library's) is the GM's.
     if (seat && seat.role !== "dm") throw new Error("That table is the GM's.");
     const library = require("./library.cjs");
-    const record = library.find(library.moduleOf(String(args.path)), String(args.path));
+    const source = library.moduleOf(String(args.path));
+    table.requireActiveBook(source);
+    const record = library.find(source, String(args.path));
     return { name: record.name, data: record.data, id: record.id };
   }
   let found = findTable(table, { name: args.name }, seat);

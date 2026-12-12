@@ -1952,13 +1952,13 @@ function DiceTraySetting({ session }: { session: Session }) {
   const toggleDie = (id: string) => {
     let next: string[];
     if (activeSet.has(id)) {
-      if (active.length <= 1) return;
-      next = active.filter((item) => item !== id);
+      if (activeSet.size <= 1) return;
+      next = [...activeSet].filter((item) => item !== id);
     } else {
       const order = new Map(ALL_TRAY_IDS.map((item, i) => [item, i]));
-      next = [...active, id].sort((a, b) => (order.get(a) ?? 99) - (order.get(b) ?? 99));
+      next = [...activeSet, id].sort((a, b) => (order.get(a) ?? 99) - (order.get(b) ?? 99));
     }
-    const matchesGame = next.length === gameDice.length && next.every((item, i) => item === gameDice[i]);
+    const matchesGame = next.length === new Set(gameDice).size && next.every((item) => gameDice.includes(item));
     session.setTableOptions({ diceTray: matchesGame ? null : next } as unknown as Partial<Session["options"]>);
   };
   return (

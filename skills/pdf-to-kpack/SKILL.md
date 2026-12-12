@@ -667,6 +667,49 @@ apply it. When a required behavior has no such representation, log the
 gap in section 11.1. Never inject executable scripts, borrow a different
 game's defaults or switch to a built-in implementation during conversion.
 
+#### Dice and optional character creation
+
+For a new core, inventory dice from the equipment list, worked examples,
+tables and exceptions. Record the PDF positions in notes. Set `dice.tray`
+in the core definition explicitly. Repeating an entry creates another
+slot. For example, `"dice": {"tray":["d6","d6"]}` puts two six-sided
+dice on the tray. A check that adds both still needs `"die":"2d6"` in
+its roll definition. Treat a percentile pair as `d100` and an ordered
+six-sided pair as `d66` when those actions belong on the tray. Avoid
+extra dice that appear only in a starter template. Use `manualDie` and
+`manualKinds` for compatible physical dice entry, such as `"manualDie":
+"1d100", "manualKinds":["skill"]`. Check both seats with Settings > Dice
+set to match the game. Preserve GM overrides. A supplement must not
+create a second game just to change the tray.
+
+Where the book teaches character creation, map each stage into the
+core's optional `wizard.steps`. Keep `blank: true`. A JSON object defines
+the wizard without any plugin code. Use `shared/rulesets/types.d.ts`
+(`WizardSpec`, `WizardStep`, `WizardPart`) for supported fields and
+`scripts/check-universal-ruleset.mjs` for examples. Include a free text
+name input with `into: "name"`. The default finish action sends the
+result to the custom builder. A `roll-stats` part with `into: "abilities"`
+stores each score in `abilities.<key>.score` by default. Match the sheet
+keys exactly. An optional `bonusRoll` adds a single extra throw when the
+**initial** total falls in an inclusive range. This fictional part
+illustrates the syntax.
+
+```json
+{
+  "kind":"roll-stats", "into":"abilities", "hook":"roll-scores",
+  "formula":"2d6", "button":"Roll scores", "label":"{label} ({formula})",
+  "stats":[{"key":"balance","label":"Balance","short":"Bal"}],
+  "bonusRoll":{"min":9,"max":11,"formula":"1d4"}
+}
+```
+
+Test the values just outside and at both ends of the range. Compare every
+wizard result with the saved and reopened sheet. Confirm a player can
+finish from a browser, then create a separate blank sheet. A wizard that
+only rolls attributes is a pilot if the game also requires class choices,
+skill allocation, equipment or other stages. Record missing stages and
+unsupported rules explicitly. Never invent an outcome to finish a wizard.
+
 #### Example of a rule expressed as pack data
 
 The following fictional fragment connects the two cases in §4.3 to the

@@ -2,7 +2,7 @@
 // and the host (tableServer option validation).
 //
 // Any built-in ruleset manifest or future pack-defined game.json can declare
-// `dice.tray` (e.g. ["d6", "d3", "d66"] for Traveller, ["dF"] for Fate,
+// `dice.tray` (e.g. ["d6", "d6"] for two six-sided dice, ["dF"] for Fate,
 // ["d6", "d10", "d100"] for Ironsworn/Starforged). Games that omit it get the
 // standard seven polyhedral dice. GMs can always override per campaign in
 // Settings -> Dice (Match this game / All dice / Custom selection), and any
@@ -115,7 +115,10 @@ export function cleanDiceTrayOption(value) {
  * @returns {string[]}
  */
 export function defaultTrayIdsFor(manifest) {
-  const explicit = normalizeTrayList(manifest?.dice?.tray);
+  // A game describes physical slots in order. Two equal dice occupy two
+  // slots. The GM's custom picker still selects distinct types of die.
+  const slots = manifest?.dice?.tray;
+  const explicit = Array.isArray(slots) ? slots.flatMap((slot) => normalizeDieId(slot) ?? []) : [];
   if (explicit.length > 0) return explicit;
   const extra = normalizeTrayList(manifest?.dice?.extraTray);
   if (extra.length > 0) return normalizeTrayList([...extra, ...STANDARD_TRAY_IDS]);
@@ -163,5 +166,6 @@ export function chatRollExampleFor(manifest) {
   if (manifest?.id === "forged") return "/r 2d6";
   if (manifest?.id === "ironsworn") return "/r 1d6+2";
   if (manifest?.manualDie === "1d100" || (ids.includes("d100") && !ids.includes("d20"))) return "/r 1d100";
+  if (!ids.includes("d20")) return `/r ${ids.filter((die) => die === ids[0]).length}${ids[0]}`;
   return "/r 1d20+2 Strength";
 }

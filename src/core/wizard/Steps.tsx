@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { WizardPart, WizardStep } from "../../../shared/rulesets/types";
+import { rollWizardScore } from "../../../shared/rulesets/wizardRoll.mjs";
 import { at, holds, num, type Row } from "../sheet/context";
 import { listOf, rowFor, tablesOf, useWizard, type WizardContext } from "./context";
 
@@ -244,8 +245,7 @@ function RollStats({ part }: { part: Extract<WizardPart, { kind: "roll-stats" }>
           void many(async (roller) => {
             const out: Record<string, number> = {};
             for (const stat of part.stats) {
-              const formula = stat.formula ?? part.formula;
-              out[stat.key] = await roller(formula, words(part.label, { label: stat.label, formula }));
+              out[stat.key] = await rollWizardScore(part, stat, roller);
             }
             set({ [part.into]: out });
           })

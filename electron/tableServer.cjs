@@ -66,13 +66,13 @@ function leafPaths(value, prefix = "") {
   if (keys.length === 0) return [prefix];
   return keys.flatMap((key) => leafPaths(value[key], prefix ? `${prefix}.${key}` : key));
 }
-function playerOp(msg, records, ruleset = "") {
+function playerOp(msg, records, ruleset = "", table) {
   if (msg.op === "create") {
     const type = String(msg.input?.type ?? "");
     if (type === "note") return;
     if (type !== "character") throw new Error("Players can make notes and characters only.");
     if (msg.blank === true) return; // createBlank supplies all fields except the name.
-    msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: characters.blank(ruleset) };
+    msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: characters.blank(ruleset, table) };
     return;
   }
   if (msg.op !== "update") return;
@@ -4610,7 +4610,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           );
           return;
         }
-        withManual(msg, () => siegeCheck(agentHandle, record, { attribute: msg.attribute, cl: msg.cl, bonus: msg.bonus, label: msg.label, addLevel: typeof msg.addLevel === "boolean" ? msg.addLevel : undefined, ...(["check", "save", "skill", "morale", ...(require("../shared/rulesets/registry.mjs").rulesetOfRecord(record.data?.ruleset).rollKinds ?? [])].includes(msg.kind) ? { kind: msg.kind, skill: text(msg.skill, ""), dc: num(msg.dc, 0), advantage: ["advantage", "disadvantage", "boon", "bane"].includes(msg.advantage) ? msg.advantage : "" } : {}) }, client.role === "dm" ? record.name : client.name), client).catch((error) =>
+        withManual(msg, () => siegeCheck(agentHandle, record, { attribute: msg.attribute, cl: msg.cl, bonus: msg.bonus, label: msg.label, addLevel: typeof msg.addLevel === "boolean" ? msg.addLevel : undefined, ...(["check", "save", "skill", "morale", ...(require("../shared/rulesets/registry.mjs").rulesetOfRecord(record.data?.ruleset).rollKinds ?? [])].includes(msg.kind) ? { kind: msg.kind, skill: text(msg.skill, ""), dc: typeof msg.dc === "string" && !msg.dc.trim() ? undefined : num(msg.dc, undefined), advantage: ["advantage", "disadvantage", "boon", "bane"].includes(msg.advantage) ? msg.advantage : "" } : {}) }, client.role === "dm" ? record.name : client.name), client).catch((error) =>
           send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not roll that." }),
         );
         return;
@@ -4633,7 +4633,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (msg.type === "op") {
         const seat = seatOf(client);
         try {
-          if (seat?.role !== "dm") playerOp(msg, records, ruleset);
+          if (seat?.role !== "dm") playerOp(msg, records, ruleset, agentHandle);
           let record;
           if (msg.op === "create" && msg.blank === true && msg.input?.type === "character") record = characters.createBlank(agentHandle, msg.input.name, seat);
           else if (msg.op === "create") record = records.create(msg.input, seat);
@@ -5761,6 +5761,13 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     // Whether a book is active here, and a refusal when it is not (its maps, pictures and records are off limits).
     activeBookId,
     requireActiveBook,
+    // A book window can outlive activation or player access. Resolve its
+    // original record on this shelf at the instant of the roll.
+    readTableRecord(book, path, seat) {
+      const id = activeBookId(book);
+      if (!id || !canRead(seat, id)) throw new Error("That book is no longer available to this seat.");
+      return books.record(id, path);
+    },
     seat: { role: "dm", name: "Agent" },
     // A token a trap holds: save, damage, roll, apply or release (as the GM's Traps sprung strip).
     resolveTrap: (tokenId, action) => resolveTrap(map, String(tokenId ?? ""), action),

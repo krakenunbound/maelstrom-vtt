@@ -102,11 +102,14 @@ function recordFor(list: string, name: string) {
 // A record a book's page links to (FG opens it from the book): the campaign's
 // copy when the book is active (its live record), else the book's own.
 export function BookRecordWindow({ session, book, path }: { session: Session; book: string; path: string }) {
+  const active = session.bookShelf.active.includes(book);
   const live = Object.values(session.records).find((item) => item.data?.fgPath === path);
   const [read, setRead] = useState<TableRecord | null>(null);
   const [problem, setProblem] = useState("");
   useEffect(() => {
-    if (live) return;
+    setRead(null);
+    setProblem("");
+    if (!active || live) return;
     let current = true;
     session
       .bookFetch<{ id: string; type: string; name: string; source: string; data: Record<string, unknown> }>("record", { book, path })
@@ -116,7 +119,8 @@ export function BookRecordWindow({ session, book, path }: { session: Session; bo
       current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [book, path, Boolean(live)]);
+  }, [book, path, active, Boolean(live)]);
+  if (!active) return <p className="hint record-window">This book is no longer active or shared with you.</p>;
   if (live) return <RecordWindow session={session} id={live.id} />;
   if (problem) return <p className="hint record-window">{problem}</p>;
   if (!read) return <p className="hint record-window">Opening…</p>;

@@ -174,7 +174,7 @@ export default {
   engine: "shared/mgt2/rules.mjs",
   host: { module: "electron/mgt2.cjs", message: "mgt2-life", tool: "kraken_traveller_lifepath" },
   // Traveller is strictly d6 (plus d3 for light damage/counts and d66 for 11-66 tables).
-  dice: { tray: ["d6", "d3", "d66"], modifiers: { presets: ["boon", "bane", "plus1", "minus2"] } },
+  dice: { tray: ["d6", "d6"], modifiers: { presets: ["boon", "bane", "plus1", "minus2"] } },
   records: { item: { label: "Equipment" }, npc: { label: "NPCs and Animals", statblock: "mgt2.npcBlock" } },
   sheet,
   wizard: "mgt2.wizard",

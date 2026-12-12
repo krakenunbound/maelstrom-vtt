@@ -105,7 +105,8 @@ export function WizardRenderer({ spec: wizardSpec, session, onDone, functions }:
         return true;
     }
   };
-  const ready = !busy && parts.every(done);
+  const needsName = wizardSpec.finish.build === "packgame.customBuild" && !spec.pregen && !String(spec.name ?? "").trim();
+  const ready = !busy && !needsName && parts.every(done);
   const finish = async () => {
     setBusy(true);
     setProblem("");
@@ -122,7 +123,7 @@ export function WizardRenderer({ spec: wizardSpec, session, onDone, functions }:
   if (wizardSpec.empty && !(byType.get(wizardSpec.empty.type) ?? []).length) return <p className="hint">{wizardSpec.empty.text}</p>;
   return (
     <WizardCtx.Provider value={wizard}>
-      <WizardFrame hook={wizardSpec.hook} aria={wizardSpec.aria} title={wizardSpec.title} ready={ready} finishTitle={wizardSpec.finish.title} onFinish={() => void finish()} onCancel={() => onDone(null)} problem={problem}>
+      <WizardFrame hook={wizardSpec.hook} aria={wizardSpec.aria} title={wizardSpec.title} ready={ready} finishTitle={needsName ? "Enter a character name" : wizardSpec.finish.title} onFinish={() => void finish()} onCancel={() => onDone(null)} problem={problem}>
         {wizardSpec.steps
           .filter((step) => stepShows(step, wizard))
           .map((step, index) => (
