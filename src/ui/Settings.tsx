@@ -389,7 +389,7 @@ export function SettingsWindow({ session }: { session: Session }) {
                   ))}
                 </div>
               ) : null}
-              <SettingRow label="Preview on open map" hint="Fire a sample animation right now on the active map window (local preview on your screen).">
+              <SettingRow className="set-row-wide" label="Preview on open map" hint="Fire a sample animation right now on the active map window (local preview on your screen).">
                 <div className="vfx-test-bar">
                   {(
                     [

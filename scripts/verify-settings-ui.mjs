@@ -88,6 +88,22 @@ try {
     if (tab === "dice") await gmWindow.getByRole("tab", { name: "Table & Display Rules" }).click();
     if (tab === "tower-look") await diceTower.click();
     assert((await gmWindow.locator(".set-section > legend").allTextContents()).filter(text => text.trim() === title).length === 1, `the GM's Settings has the section ${title} in its tab ${tab}`);
+    if (tab === "combat") {
+      const preview = gmWindow.locator(".set-row").filter({ has: page.locator(".vfx-test-bar") });
+      for (const width of [480, 640]) {
+        await gmWindow.evaluate((win, width) => { win.style.width = width + "px"; }, width);
+        const fits = await preview.evaluate(row => {
+          const hint = row.querySelector(".set-text").getBoundingClientRect();
+          const bounds = row.getBoundingClientRect();
+          const buttons = [...row.querySelectorAll("[data-vfx-test]")];
+          return buttons.length === 9 && buttons.every(button => {
+            const box = button.getBoundingClientRect();
+            return box.top >= hint.bottom && box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
+          });
+        });
+        assert(fits, `combat previews fit beneath the hint at ${width}px`);
+      }
+    }
     // No label runs into its explanation: each switch row has a short label and a hint apart.
     rows.push(...(await gmWindow.locator("label.set-row").evaluateAll((items) => items.map((row) => ({ label: row.querySelector(".set-label")?.textContent ?? "", hint: row.querySelector(".set-hint")?.textContent ?? "", switch: row.querySelector('input[role="switch"]') !== null })))));
   }
