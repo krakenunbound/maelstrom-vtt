@@ -2,6 +2,7 @@
 // without requiring a large image or a particular decode speed.
 import assert from "node:assert/strict";
 import { forgetMapTiles, watchTiles } from "../src/table/mapTiles.ts";
+import { readSceneImage, revokeSceneImage, sceneImageSource, sceneImageUrl } from "../src/table/sceneImages.ts";
 
 const live = new Set();
 let serial = 0;
@@ -17,7 +18,7 @@ globalThis.Worker = class {
     assert(live.has(script));
     workers.push(this);
   }
-  postMessage({ url }) { this.url = url; }
+  postMessage({ url, blob }) { this.url = url; this.blob = blob; }
   terminate() { assert(!this.stopped); this.stopped = true; }
   send(kind, size = 1000) {
     this.onmessage({ data: { kind, width: 2048, height: 2048, level: 0, scale: 0.5,
@@ -26,7 +27,24 @@ globalThis.Worker = class {
 };
 let current;
 const watch = url => watchTiles(url, set => { current = set; });
+const archive = new Uint8Array([9, 1, 2, 3, 9]);
+const local = sceneImageUrl(archive.subarray(1, 4), "image/png");
+archive.fill(0);
+const read = await readSceneImage(local);
+assert.equal(read.headers.get("content-type"), "image/png");
+assert.deepEqual([...new Uint8Array(await read.arrayBuffer())], [1, 2, 3], "only the exact source view was snapshotted");
+const unwatch = watch(local);
+assert(workers[0].blob instanceof Blob);
+assert.equal(workers[0].blob, sceneImageSource(local), "worker gets the source handle");
+unwatch();
+assert(workers.shift().stopped);
+revokeSceneImage(local);
+assert.equal(sceneImageSource(local), undefined);
+assert.equal(live.size, 0);
+const remote = await readSceneImage("data:image/png;base64,AQID");
+assert.deepEqual([...new Uint8Array(await remote.arrayBuffer())], [1, 2, 3], "other URLs still use fetch");
 const first = watch("map");
+assert.equal(workers[0].blob, undefined, "worker fetches other sources itself");
 const second = watch("map");
 assert.equal(live.size, 0, "worker script released");
 assert.equal(workers.length, 1);

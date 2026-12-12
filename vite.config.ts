@@ -6,6 +6,20 @@ import react from "@vitejs/plugin-react";
 
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
+// Match the built-in portion of createDecalLibrary. Only a file shipped in
+// this build may be addressed locally. Never turn a campaign ID into a path.
+function bundledPictures(folder: "decals" | "wallpapers") {
+  const root = new URL(`./public/${folder}/`, import.meta.url);
+  const entries: Record<string, string> = {};
+  for (const name of readdirSync(root, { recursive: true })) {
+    const parts = name.split(path.sep);
+    if (parts.length > 2 || !/\.(webp|png|jpe?g|gif)$/i.test(name)) continue;
+    const file = parts.map(encodeURIComponent).join("/");
+    if (statSync(new URL(file, root)).isFile()) entries[`kraken/${parts.join("/")}`] = `./${folder}/${file}`;
+  }
+  return entries;
+}
+
 // Emit precompressed .gz sidecars beside built JS/CSS chunks so the table server can serve
 // them directly when Accept-Encoding allows gzip, without compressing per request at runtime.
 function precompressAssets(): Plugin {
@@ -42,5 +56,8 @@ export default defineConfig({
   base: "./",
   plugins: [react(), precompressAssets()],
   server: { port: 5173, strictPort: true },
-  define: { __KRAKEN_VERSION__: JSON.stringify(version) },
+  define: {
+    __KRAKEN_VERSION__: JSON.stringify(version),
+    __KRAKEN_ARTWORK__: JSON.stringify({ decal: bundledPictures("decals"), wallpaper: bundledPictures("wallpapers") }),
+  },
 });

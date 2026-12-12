@@ -12,6 +12,7 @@ import { SetupScreen } from "./setup/SetupScreen";
 import { AskHost } from "./ui/Ask";
 import { focusView, forgetView, MapView, type MapScene } from "./table/MapView";
 import { forgetMapTiles } from "./table/mapTiles";
+import { readSceneImage, revokeSceneImage, sceneImageUrl } from "./table/sceneImages";
 import { DESIGNS, EFFECTS, FONTS, MATERIALS, PRESETS, diceStore, sameDiceLook, fullLook, type DiceLook } from "./dice/diceStore";
 import type { DiceSettingsPatch } from "./kraken";
 import { agentCommands } from "./ui/agentCommands";
@@ -100,18 +101,10 @@ type TableAdventure = {
 // A book as the shelf lists it (its names, and whether it is active here).
 type ShelfBook = { id: string; name: string; title: string; active?: boolean };
 
-function blobUrl(bytes: Uint8Array, mime: string): string {
-  // Blob snapshots its input, including the exact bounds of a typed array view.
-  const view = bytes.buffer instanceof ArrayBuffer
-    ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-    : new Uint8Array(bytes);
-  return URL.createObjectURL(new Blob([view], { type: mime }));
-}
-
 function releaseImages(urls: string[]) {
   for (const url of urls) {
     forgetMapTiles(url);
-    URL.revokeObjectURL(url);
+    revokeSceneImage(url);
   }
   urls.length = 0;
 }
@@ -120,7 +113,7 @@ function toTable(loaded: LoadedAdventure, urls: string[]): TableAdventure {
   return {
     name: loaded.name,
     scenes: loaded.scenes.map((scene) => {
-      const imageUrl = scene.image && scene.backgroundSrc ? blobUrl(scene.image, imageMime(scene.backgroundSrc)) : null;
+      const imageUrl = scene.image && scene.backgroundSrc ? sceneImageUrl(scene.image, imageMime(scene.backgroundSrc)) : null;
       if (imageUrl) urls.push(imageUrl);
       return {
         id: scene.id,
@@ -148,7 +141,7 @@ function toTable(loaded: LoadedAdventure, urls: string[]): TableAdventure {
         regions: scene.regions,
         tiles: scene.tiles,
         tokens: scene.tokens.map((token) => {
-          const tokenUrl = token.image && token.imageName ? blobUrl(token.image, imageMime(token.imageName)) : null;
+          const tokenUrl = token.image && token.imageName ? sceneImageUrl(token.image, imageMime(token.imageName)) : null;
           if (tokenUrl) urls.push(tokenUrl);
           return { ...token, image: null, imageUrl: tokenUrl };
         }),
@@ -490,7 +483,7 @@ export function App() {
   async function preloadScene(target: MapScene) {
     if (!dm || !window.kraken) throw new Error(GM("Only the GM preloads a scene."));
     if (!target.imageUrl) throw new Error(`${target.name} has no picture to preload.`);
-    const response = await fetch(target.imageUrl);
+    const response = await readSceneImage(target.imageUrl);
     if (!response.ok) throw new Error("Could not read the map image.");
     const bytes = await response.arrayBuffer();
     return window.kraken.preloadSceneImage(bytes, response.headers.get("content-type")?.split(";")[0] || "image/jpeg");
@@ -616,7 +609,7 @@ export function App() {
     const kraken = window.kraken;
     if (!kraken?.studioOpenImage) throw new Error("Map Studio runs in the Maelstrom VTT app.");
     if (!shown.imageUrl) throw new Error("This map has no picture to paint on.");
-    const picture = new Uint8Array(await (await fetch(shown.imageUrl)).arrayBuffer());
+    const picture = new Uint8Array(await (await readSceneImage(shown.imageUrl)).arrayBuffer());
     const { url } = await kraken.studioOpenImage({ sceneId: shown.id, name: shown.name, picture });
     studioOpener.open?.(url);
   }

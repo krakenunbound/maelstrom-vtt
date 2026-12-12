@@ -1,5 +1,6 @@
 import { useCallback, useRef, type RefObject } from "react";
 import type { MapScene } from "../table/map/mapTypes";
+import { readSceneImage } from "../table/sceneImages";
 import { plainError } from "./connection";
 
 // Each destination can supersede its own pending fetches. Both destinations
@@ -25,7 +26,7 @@ export function useScenePublisher(socketRef: RefObject<WebSocket | null>, roleRe
     if (window.kraken && !options.prep) {
       try {
         if (scene.imageUrl) {
-          const response = await fetch(scene.imageUrl);
+          const response = await readSceneImage(scene.imageUrl);
           if (!response.ok) throw new Error("Could not read the map image.");
           const bytes = await response.arrayBuffer();
           const mime = response.headers.get("content-type")?.split(";")[0] || "image/jpeg";
@@ -55,7 +56,7 @@ export function useScenePublisher(socketRef: RefObject<WebSocket | null>, roleRe
       try {
         for (const token of scene.tokens) {
           if (!token.imageUrl) continue;
-          const response = await fetch(token.imageUrl);
+          const response = await readSceneImage(token.imageUrl);
           if (isStale()) return;
           if (response.ok) art.push({ id: token.id, bytes: await response.arrayBuffer(), mime: response.headers.get("content-type")?.split(";")[0] || "image/png" });
           if (isStale()) return;

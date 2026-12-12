@@ -6,6 +6,8 @@
 // WebP: B1's lower level 166 ms against 683 ms); one with transparency keeps
 // it as WebP. The last few maps' tiles are kept for this visit.
 
+import { sceneImageSource } from "./sceneImages";
+
 export type MapTile = { level: number; x: number; y: number; width: number; height: number; url: string };
 // A level: its scale (1 the picture's own pixels, 0.5 half...) and its tiles, in the picture's pixels.
 export type TileLevel = { scale: number; tiles: MapTile[] };
@@ -17,12 +19,15 @@ const WORTH_TILING = 2048 * 2048;
 
 const WORKER = `
 const TILE = ${TILE};
-onmessage = async ({ data: { url } }) => {
+onmessage = async ({ data: { url, blob } }) => {
   let full, source;
   try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Map unavailable");
-    full = await createImageBitmap(await response.blob());
+    if (!blob) {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Map unavailable");
+      blob = await response.blob();
+    }
+    full = await createImageBitmap(blob);
     const { width, height } = full;
     if (width * height < ${WORTH_TILING}) {
       postMessage({ kind: "small" });
@@ -143,7 +148,7 @@ function start(url: string, job: TileJob) {
     const worker = job.worker = new Worker(script);
     worker.onmessage = (event: MessageEvent<TileMessage>) => update(event.data);
     worker.onerror = worker.onmessageerror = () => update({ kind: "error" });
-    worker.postMessage({ url });
+    worker.postMessage({ url, blob: sceneImageSource(url) });
   } catch {
     update({ kind: "error" });
   } finally {

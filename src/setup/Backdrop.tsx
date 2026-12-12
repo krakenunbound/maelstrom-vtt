@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { reducedMotion } from "../ui/accessibility";
+import { useBundledArtwork } from "../ui/bundledArtwork";
 import keepNight from "../assets/keep-night.webp";
 import greatHall from "../assets/great-hall.webp";
 import station from "../assets/backdrops/station.webp";
@@ -175,8 +176,9 @@ export function randomTheme(): number {
 function useMotes(canvas: React.RefObject<HTMLCanvasElement | null>, theme: Theme) {
   useEffect(() => {
     const element = canvas.current;
-    const context = element?.getContext("2d");
-    if (!element || !context || still()) return;
+    if (!element || still()) return;
+    const context = element.getContext("2d");
+    if (!context) return;
     const { motes: colors, particles, count } = theme;
     let width = 0;
     let height = 0;
@@ -230,6 +232,10 @@ function useMotes(canvas: React.RefObject<HTMLCanvasElement | null>, theme: Them
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
+      // A covered window can retain a removed canvas until it presents
+      // another frame. Drop the full-window backing surface immediately.
+      element.width = 0;
+      element.height = 0;
     };
   }, [canvas, theme]);
 }
@@ -237,6 +243,7 @@ function useMotes(canvas: React.RefObject<HTMLCanvasElement | null>, theme: Them
 export function Backdrop({ theme: index }: { theme: number }) {
   const theme = THEMES[index] ?? THEMES[0];
   const { image, lights, flash } = theme;
+  useBundledArtwork("backdrop", image);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   useMotes(canvas, theme);
@@ -291,7 +298,7 @@ export function Backdrop({ theme: index }: { theme: number }) {
       </div>
       <div className="backdrop-mist one" />
       <div className="backdrop-mist two" />
-      <canvas className="backdrop-motes" ref={canvas} />
+      <canvas className="backdrop-motes" ref={canvas} width={0} height={0} />
       <div className="backdrop-shade" />
     </div>
   );

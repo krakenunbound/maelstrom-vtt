@@ -7,6 +7,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { CHROME } from "./lib/chrome.mjs";
+import { dumpRendererMemory } from "./lib/renderer-memory.mjs";
 import { startKraken } from "./studio-agent-harness.mjs";
 
 function observe() {
@@ -45,6 +46,8 @@ function observe() {
 
 process.env.KRAKEN_WINDOW_QUIET = "1";
 const visits = Number(process.env.MVTT_MEMORY_VISITS || 5);
+const trace = process.env.MVTT_MEMORY_PROFILE === "1";
+const checkpoints = new Set(["return-1", "return-25", "return-50", "return-100", "return-" + visits, "idle", "pressure", "settled"]);
 assert(Number.isSafeInteger(visits) && visits >= 5, "MVTT_MEMORY_VISITS needs at least five visits");
 const port = 47496;
 const { app, page: gm, tool, profile, close } = await startKraken({ name: "Map memory", port, preparePacks() {} });
@@ -69,6 +72,22 @@ try {
   await player.fill('[name="password"]', "pw");
   await player.click('button[type="submit"]');
   await player.locator(".sidebar").waitFor();
+  // The fixture uses a built-in picture. The local GM can reuse the build's
+  // file, while a browser player must still receive it through their seat.
+  const art = await Promise.all(seats.map(async seat => {
+    await seat.waitForFunction(() => document.querySelector("img.emblem.decal")?.naturalWidth > 0);
+    return seat.locator("img.emblem.decal").evaluate(img => {
+      const url = new URL(img.src);
+      return { size: [img.naturalWidth, img.naturalHeight], protocol: url.protocol,
+        route: url.pathname, authorized: url.searchParams.has("token") };
+    });
+  }));
+  assert.deepEqual(art[0].size, art[1].size);
+  assert.equal(art[0].protocol, "file:");
+  assert.match(art[0].route, /\/decals\//);
+  assert.equal(art[0].authorized, false);
+  assert.equal(art[1].route, "/decal/file");
+  assert(art[1].authorized);
   const sessions = await Promise.all(seats.map(async seat => {
     await seat.evaluate(observe);
     return seat.context().newCDPSession(seat);
@@ -86,7 +105,14 @@ try {
     const processes = await app.evaluate(({ app }) => app.getAppMetrics().map(({ pid, type, memory }) => ({
       pid, type, workingSetKiB: memory.workingSetSize, privateKiB: memory.privateBytes,
     })));
-    console.log(JSON.stringify({ stage, gm: stats[0], player: stats[1], processes }));
+    let native;
+    if (trace && checkpoints.has(stage)) {
+      const pid = await app.evaluate(({ BrowserWindow }, url) =>
+        BrowserWindow.getAllWindows().find(w => w.webContents.getURL() === url)?.webContents.getOSProcessId(), gm.url());
+      assert(pid, "missing GM window");
+      native = await dumpRendererMemory(sessions[0], pid, profile, stage);
+    }
+    console.log(JSON.stringify({ stage, gm: stats[0], player: stats[1], processes, native }));
     return stats;
   };
   // Different images prevent a single scene or HTTP cache hit from masquerading as switches.
@@ -162,8 +188,20 @@ try {
   const again = await tool("kraken_campaign_create", { name: "Memory return", ruleset: "Ironsworn" });
   let previousClosed, warm;
   for (let visit = 1; visit <= visits; visit++) {
+    const backdrop = visit === 1 ? await gm.locator("canvas.backdrop-motes").elementHandle() : null;
     await tool("kraken_host", { campaignId: again.id, port, password: "pw" });
     await gm.locator("text=Hosting").first().waitFor();
+    if (backdrop) {
+      assert(await backdrop.evaluate(canvas => !canvas.isConnected && !canvas.width && !canvas.height),
+        "the launcher must release its drawing surface on entering the table");
+      await backdrop.dispose();
+    }
+    if (visit === 1 || visit === visits) {
+      await gm.waitForFunction(path => {
+        const img = document.querySelector("img.emblem.decal");
+        return img?.naturalWidth > 0 && new URL(img.src).pathname === path;
+      }, art[0].route);
+    }
     await previousClosed;
     if (visit === 1) await tool("kraken_open_adventure", { path: files[visit] });
     await gm.waitForFunction(n => window.mapStats().done >= 8 + n + Number(n > 2) &&
@@ -194,6 +232,16 @@ try {
       assert(stats.nodes < warm.nodes + 200, "a table DOM tree survived each exit");
       assert(stats.jsEventListeners < warm.jsEventListeners + 80, "table listeners accumulated");
     }
+  }
+  if (trace) {
+    await gm.waitForTimeout(12000);
+    await report("idle");
+    await sessions[0].send("Memory.simulatePressureNotification", { level: "critical" });
+    await gm.waitForTimeout(5000);
+    await report("pressure");
+    // The compositor can evict pictures well after the pressure sample.
+    await gm.waitForTimeout(65000);
+    await report("settled");
   }
   if (process.env.KRAKEN_HEAP_SNAPSHOT) {
     const cdp = sessions[0];

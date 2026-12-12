@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { type Session } from "../session/useSession";
 import { diceStore } from "../dice/diceStore";
 import { themeInfoOf } from "./themes";
+import { bundledPicture, useBundledArtwork } from "./bundledArtwork";
 
 // The GM's custom wallpaper tiles the desktop, darkened so the decal and windows
 // stand out. When no custom wallpaper is set (or when a player overrides their own
@@ -15,7 +16,10 @@ export function useWallpaperStyle(session: Session) {
   // A player's own local theme override switches them to that theme's painted wallpaper
   // rather than forcing the GM's custom dark/light wallpaper underneath a mismatched theme.
   const useCustom = Boolean(customWallpaper) && !(session.role !== "dm" && localOverride);
-  const url = useCustom ? session.decalUrl(customWallpaper, "wallpaper") : "";
+  const info = themeInfoOf(effectiveTheme);
+  const builtin = useCustom ? bundledPicture(session.role, "wallpaper", customWallpaper) : "";
+  const url = useCustom ? builtin || session.decalUrl(customWallpaper, "wallpaper") : "";
+  useBundledArtwork("wallpaper", url ? builtin : info.wallpaper);
   const [big, setBig] = useState<Record<string, boolean>>({});
   useEffect(() => {
     if (!url || url in big) return;
@@ -36,7 +40,6 @@ export function useWallpaperStyle(session: Session) {
       backgroundColor: "#06080a",
     };
   }
-  const info = themeInfoOf(effectiveTheme);
   const vignette =
     info.mode === "light"
       ? info.id === "parchment"
