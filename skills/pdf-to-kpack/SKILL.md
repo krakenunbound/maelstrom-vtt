@@ -74,6 +74,136 @@ archive unchanged and works on a copy.
 | Work files against the actual `.kpack` | Record ID and exact values in both, including the relevant `game.json` entry |
 | Actual archive against play | Pack fingerprint, active books, role, steps, observed values and state after reopening |
 
+### 1.2 Run one local job per PDF
+
+For a new conversion use this controller from the repository root. The
+sections below specify what to author and check. The controller runs the
+extraction, build and verification commands for you, once per stage. Do
+not also run a second build over its candidate. For an existing audit,
+preserve the supplied archive and review it first under section 11.1.
+
+1. Read sections 2 and 3, locate the **specified** PDF or folder and
+   identify all editions and prerequisites. Do not infer a book from
+   unrelated folders. Use a new empty private job directory outside the
+   repository and outside the installed packs folder. Never share it
+   between books. In PowerShell set the three paths below.
+
+```powershell
+$tool = "skills/pdf-to-kpack/scripts/book_job.py"
+$pdf = "<absolute path to one PDF>"
+$job = "<absolute path to its private job>"
+python -I -B $tool start --job "$job" --pdf "$pdf"
+python -I -B $tool status --job "$job"
+python -I -B $tool page --job "$job" --number 1
+```
+
+2. Each command prints one JSON object. Read errors and warnings. Resume
+   interrupted setup with the same start command. Resume an initialized
+   job with status. To reuse existing extraction on the **first** start,
+   add `--drafts "<root containing index.html>"` and optionally
+   `--review "<root containing review-index.json>"`. Source hashes must
+   match. Work on the private copy. Model comparison defaults to auto.
+   Use `--models required` to require model coverage, or `off` for a
+   deliberately offline run without layout models. Disclose gaps.
+   Extraction never approves pages. Continue through all applicable stages.
+3. Set `$work = Join-Path $job "work"` and
+   `$testDir = Join-Path $job "test"`. Use section 10's environment in the
+   Electron terminal with that exact test directory. Copy only applicable
+   dependencies there and check discovery. For an unlisted game, save a
+   screenshot of the clean picker now. Close the test app before building.
+4. Write `plan.json` at the **job root** before testing. This abbreviated
+   schema example illustrates one case. Add every applicable case in
+   sections 4.3 and 11, including activation, deactivation and reopening.
+   Use PDF positions starting at 1. Expected values must come from print.
+
+```json
+{
+  "title": "Estuary Handbook", "game": "Example Percentile",
+  "role": "supplement", "kind": "rules", "group": "Supplements",
+  "cases": [
+    {"id":"survey","page":12,"action":"Drop Survey on a character and roll it","expected":"Rating 42. A roll of 41 succeeds and 43 fails."}
+  ]
+}
+```
+
+Use a stable file-safe title, optional `displayTitle` for punctuation,
+and the exact game name. Roles are `core`, `players`, `gm`, `supplement`,
+`adventure`, `setting` and `aid`. Use the applicable manifest kind in
+section 5.1. Optional manifest fields include `author`, `group`, `order`,
+`parent`, `calendar` and `cover` (defaults to `images/cover.webp`).
+Use the authorized defining game in section 2. Explicitly approved
+`Any` exceptions use the direct commands below.
+
+5. In work, complete the inventory, notes, ledger mappings, index, pages,
+   images, tables and any defining game. See sections 4–9. Resolve blank
+   page types and missing art manually. Inspect the scan and compare the
+   evidence at each PDF position. Reconstruct real paragraph order,
+   hyphenated compounds, masked art and open-ended table rows. Preserve
+   unusual vocabulary. Repeated text in a draft is never independent proof.
+   For ordinary records use `work/record-specs.json`, an array such as
+   `[{"type":"skill","key":"survey","name":"Survey","visibility":"all","data":{"rating":42}}]`.
+   Use the actual game fields, access and full record data. Put rollable
+   table specs in `work/tables/p0001.json` etc. per section 5.6 and link
+   them from the relevant page. Keep fixed lookups as lookups. The tool
+   creates the manifest, scoped IDs, source paths, extras and records.
+   Do not hand-edit generated files or mix generated and hand-made extras.
+6. Run the following as separate steps. A build creates a **private**
+   candidate and preserves its bytes in history. Read `candidate.json`
+   and the logs. Compare the actual rendered book with print. Approve
+   only after inspecting that specific page, replacing the placeholders.
+   A changed page, mapping or asset can invalidate a review. Recheck status.
+
+```powershell
+python -I -B $tool build --job "$job"
+python -I -B $tool probe --job "$job"
+python -I -B $tool approve --job "$job" --number 1 --section "<section>" --folio "<printed folio>" --note "<what you compared and corrected>"
+```
+
+7. Probe compares the actual defining archive to manual character creation
+   in memory on the host. An empty tests array means no definition in this
+   book. Still perform section 11 in the GUI on the exact test archive.
+   A diagnostic pilot can exercise a subset early. Identify that scope in
+   notes, leave unfinished pages unchecked and never release a pilot.
+8. Save local screenshots or measured results to `evidence/` in the job.
+   Write `observations.json` at its root. Use the exact candidate hash,
+   MVTT build, test campaign and all active pack names. Replace every
+   placeholder. Give each planned ID one result. The only verdicts are
+   `pass`, `fail`, `blocked` and `untested`. Capture evidence of blockers.
+   Add unexpected failures under `issues` as objects with `reason` and
+   `evidence`. Keep failed evidence and the archive for diagnosis.
+
+```json
+{
+  "sha256":"<tested archive SHA-256>","build":"<version and build ID>",
+  "campaign":"<private campaign>","active":["Estuary Handbook","<core>"],
+  "tests":[{"id":"survey","role":"GM","actual":"<observed target, face and result>","verdict":"untested","evidence":"survey.png"}],
+  "issues":[]
+}
+```
+
+```powershell
+python -I -B $tool observe --job "$job"
+python -I -B $tool verify --job "$job"
+python -I -B $tool status --job "$job"
+```
+
+Observe records findings even when page review is incomplete. Verify runs
+the independent gate after review. Exit 1 means an error or incomplete
+checks. Exit 2 from verification means the gate passed with unresolved
+play failures. Require current `ready: true` and section 12 before handover.
+Evidence files document an agent's observations. The controller cannot
+decide whether every case was chosen or interpreted correctly. Retain
+the evidence and never omit a failure to obtain a green report.
+
+For a local MCP client, start `python -I -B skills/pdf-to-kpack/scripts/book_mcp.py --job "<job>" --pdf "<PDF>"`
+over stdio with the same optional extraction arguments. This exposes
+`book_start`, `book_status`, `book_page` (optional `image: true`),
+`book_put` (relative path and text), `book_build`, `book_probe`,
+`book_approve`, `book_observe` and `book_verify`. The agent also needs
+local file access for media, ledger mappings and evidence, and GUI access
+for play. Use the desktop picker's **View agent job** to monitor progress
+by selecting the directory containing `job.json`. The monitor only reads.
+
 ## 2. Choose the game and book order automatically
 
 **Standing authorization for this project.** A request to convert a core
@@ -144,16 +274,13 @@ unresolved work blocked with evidence (§11.1), without a menu of choices.
   `--lang eng` is the default. Use installed languages, e.g. `eng+deu`.
 - The GM's packs folder is `Documents/Maelstrom VTT/Packs/<game>/`
   (`KRAKEN_PACKS` moves it).
-- Run `unzip -v` and `npm run kpack:verify -- --games` in the same shell.
-  The latter lists built-ins and scans `KRAKEN_PACKS` (or the default packs
-  directory) for root-level `game.json`. It can silently miss installed
-  games if `unzip` is missing, cannot run or cannot read a particular file.
-  Confirm the edition and defining pack even for a listed name.
-- If an existing core pack is missing from discovery, run `unzip -Z1 "<core.kpack>"` and compare with
-  `python -m zipfile -l "<core.kpack>"` on the same file. If only the first
-  fails, record a discovery tool problem. Check the actual campaign picker
-  independently. Never change the game name, copy the core definition
-  into a supplement or claim a passing gate to work around this problem.
+- Run `npm run kpack:verify -- --games`. Discovery reads the root
+  `game.json` via isolated Python in each pack under `KRAKEN_PACKS`
+  or the default directory. Inspect any discovery warning. Compare
+  `python -I -m zipfile -l "<core.kpack>"`, edition and campaign picker
+  independently. Never rename the game or duplicate a definition in a
+  supplement to hide a discovery problem. A listed game may still need
+  books installed before it is offered in the campaign picker.
 - Use the isolated folders in section 10 for building and testing. Copy only
   declared, edition-matched dependencies into that test pack directory. Run
   discovery again there. When testing a new game, record the list before
@@ -1141,6 +1268,21 @@ with its reason. A missing required feature is a failure or a blocker.
       One path passing does not excuse a failure on the other.
 - [ ] Load each pregen through its intended route. Compare the resulting
       sheet, gear and actions against the book.
+
+**Negative checks for every applicable book**
+
+- [ ] Check manual creation before any import, sample or wizard. Compare
+      the resulting sheet's game identifier and actual fields against
+      the registered definition. An imported character opening correctly
+      cannot clear a failed manual test. Keep each route's results distinct.
+- [ ] For a calculated target, record the displayed field, the value used
+      in chat and the die face. Change the field and repeat without an
+      explicit difficulty. Distinguish an absent override from the number
+      zero. A correct formula in isolation cannot clear a failed live roll.
+- [ ] Keep a book record open, deactivate the book and check both list
+      membership and actions in the old window. Record any new chat result
+      after deactivation. Reactivate and reopen. Preserve any discrepancy
+      for the host maintainer. Do not delete content to hide it.
 
 ### 11.1 When a test fails
 

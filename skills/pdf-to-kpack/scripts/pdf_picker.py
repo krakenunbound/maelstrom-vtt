@@ -59,6 +59,7 @@ class Picker:
         button(1, 1, "Choose PDF", self.choose_pdf)
         button(1, 2, "Folder", self.choose_folder)
         button(3, 1, "Browse", self.choose_dest)
+        button(3, 2, "View agent job", self.view_job)
         label(4, "Text recognition")
         self.modes = {
             self.mode.get(): "compare",
@@ -102,6 +103,18 @@ class Picker:
         )
         if len(sys.argv) > 1:
             self.source(sys.argv[1])
+
+    def view_job(self):
+        folder = filedialog.askdirectory(title="Choose a book job containing job.json")
+        if not folder:
+            return
+        if not (Path(folder) / "job.json").is_file():
+            messagebox.showerror("Book conversion", "Select the folder containing job.json.")
+            return
+        subprocess.Popen(
+            [sys.executable, "-I", "-B", str(Path(__file__).with_name("book_monitor.py")), folder],
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
 
     def source(self, value):
         if value:

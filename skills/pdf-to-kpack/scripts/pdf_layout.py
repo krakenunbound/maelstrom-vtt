@@ -201,11 +201,21 @@ def range_tables(lines):
     pattern = re.compile(r"^\d{1,4}[-–—]\d{1,4}$")
     runs = []
     for i, row in enumerate(lines):
-        if not pattern.match(row[0].text) or len(row) < 2:
+        if len(row) < 2:
+            continue
+        # An open upper band can end an aligned range table. A modifier
+        # in surrounding prose must not seed a table by itself.
+        terminal = re.fullmatch(r"(\d{1,4})\+", row[0].text)
+        if terminal and runs:
+            previous = lines[runs[-1][-1]][0].text
+            if not pattern.fullmatch(previous) or int(terminal[1]) != int(re.split("[-–—]", previous)[1]) + 1:
+                continue
+        elif not pattern.fullmatch(row[0].text):
             continue
         if (
             not runs
             or i - runs[-1][-1] > 6
+            or lines[runs[-1][-1]][0].text.endswith("+")
             or abs(row[0].x - lines[runs[-1][0]][0].x) > 0.028
             or abs(row[1].x - lines[runs[-1][0]][1].x) > 0.025
         ):

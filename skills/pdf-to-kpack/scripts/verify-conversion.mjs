@@ -41,14 +41,14 @@ function knownGames(except) {
   const games = JSON.parse(/const RULESETS = (\[[^\]]*\])/.exec(source)[1]).filter((name) => name !== "Any");
   const packs = process.env.KRAKEN_PACKS ?? path.join(process.env.USERPROFILE ?? process.env.HOME ?? "", "Documents", "Maelstrom VTT", "Packs");
   const walk = (dir, depth) => (depth > 2 || !existsSync(dir) ? [] : readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() && !entry.name.startsWith(".") ? walk(path.join(dir, entry.name), depth + 1) : /\.kpack$/i.test(entry.name) ? [path.join(dir, entry.name)] : [])));
-  for (const file of walk(packs, 0)) {
-    if (except && path.resolve(file) === path.resolve(except)) continue;
-    try {
-      const listing = execFileSync("unzip", ["-Z1", file], { encoding: "utf8", maxBuffer: 2 ** 26 });
-      if (!/^game\.json$/m.test(listing)) continue;
-      const game = JSON.parse(execFileSync("unzip", ["-p", file, "game.json"], { encoding: "utf8" }));
-      if (game.name && !games.includes(game.name)) games.push(game.name);
-    } catch { /* not readable: not a game */ }
+  const files = walk(packs, 0).filter((file) => !except || path.resolve(file) !== path.resolve(except));
+  if (files.length) {
+    // Read just the root definition, even on machines without a working Unix unzip.
+    // Use the same isolated Python as pdf_text.py, once for the entire collection.
+    const scan = execFileSync("python", ["-I", "-B", "-X", "utf8", path.join(here, "pack_games.py")], {
+      input: JSON.stringify(files), encoding: "utf8", stdio: ["pipe", "pipe", "inherit"],
+    });
+    for (const name of JSON.parse(scan)) if (!games.includes(name)) games.push(name);
   }
   return games;
 }

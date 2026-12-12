@@ -131,6 +131,43 @@ def split_margins(words, repeated):
     return [w for w in words if w not in remove], [w.text for w in words if w in remove]
 
 
+def masked_art(page, box):
+    """Recover the original transparent image when text wraps into its empty corners."""
+    if page.rotation:
+        return None
+    masks = {x[0]: x[1] for x in page.get_images() if x[1]}
+    if not masks:
+        return None
+    from pdf_source import display_box
+
+    matches = [
+        i
+        for i in page.get_image_info(xrefs=True)
+        if i["xref"] in masks and tuple(box) == display_box(page, i["bbox"])
+    ]
+    if len(matches) != 1:
+        return None
+    info = matches[0]
+    a, b, c, d, _, _ = info["transform"]
+    if b or c or a <= 0 or d <= 0 or info["width"] * info["height"] > 24000000:
+        return None
+    try:
+        ref = info["xref"]
+        src = fitz.Pixmap(page.parent, ref)
+        if src.alpha:
+            src = fitz.Pixmap(src, 0)
+        if not src.colorspace or src.colorspace.name != "DeviceRGB":
+            src = fitz.Pixmap(fitz.csRGB, src)
+        mask = fitz.Pixmap(page.parent, masks[ref])
+        if mask.n != 1 or (mask.width, mask.height) != (src.width, src.height):
+            return None
+        result = Image.frombytes("RGB", (src.width, src.height), src.samples)
+        result.putalpha(Image.frombytes("L", result.size, mask.samples))
+        return result
+    except (ValueError, RuntimeError):
+        return None
+
+
 def page_draft(page, directory, opts):
     num = page.number + 1
     key = f"p{num:04d}"
@@ -195,10 +232,14 @@ def page_draft(page, directory, opts):
         target = ("work/images/" if auto else "proofing/art/") + name
         rect = fitz.Rect(*(v * d for v, d in zip(box, (page.rect.width, page.rect.height) * 2)))
         scale = min(3.0, 3200 / max(1, rect.width, rect.height))
-        pix = page.get_pixmap(
-            matrix=fitz.Matrix(scale, scale), clip=rect, alpha=False, annots=False, colorspace=fitz.csRGB
-        )
-        crop = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        crop = masked_art(page, box) if item["kind"] == "embedded" else None
+        if crop is None:
+            pix = page.get_pixmap(
+                matrix=fitz.Matrix(scale, scale), clip=rect, alpha=False, annots=False, colorspace=fitz.csRGB
+            )
+            crop = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        else:
+            item["originalMask"] = True
         once(directory / target, webp(crop, 94))
         item.update(src=target, placed=auto)
         assets.append(target)
