@@ -370,6 +370,13 @@ try {
   const effect = await studio("hazard", { kind: "fire-wheel", at: [7, 8], name: "Embers", radius: 1 });
   assert(effect.hazard && await frame.evaluate(id => window.KrakenStudio.project.vfxProps.some(o => o.id === id), effect.hazard), "hazard present in the active floor");
   await k.page.screenshot({ path: path.join(out, "selection-and-assembly.png") });
+  assert(await rejected(() => edit("focus_light", { ids: [ids[0]] })), "a prop is not a light");
+  const lamp = await studio("light", { at: [5, 4], preset: "torch", bright: 5, dim: 10 });
+  const focused = await edit("focus_light", { ids: [lamp.id] });
+  assert(focused.focused === lamp.id && await frame.evaluate(id =>
+    window.KrakenStudio.selected === id && document.activeElement?.id === "lightKind", lamp.id),
+    "focus selects the right light and enters its editor");
+  report.push("focus one light for editing and reject a prop ID");
   const missed = ACTIONS.filter((a) => !done.has(a));
   assert(!missed.length, `every action checked (missing: ${missed.join(", ")})`);
   console.log(report.map((line) => `  ${line}`).join("\n"));
