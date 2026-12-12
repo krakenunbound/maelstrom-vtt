@@ -29,7 +29,7 @@ export type ActionDrop = {
   item?: string;
 };
 // An item used on the creature it is dropped on (a potion dragged from the sheet's Supplies: bookkeeping's use).
-let itemUser: ((recordId: string, item: string, to: DropTarget) => void) | null = null;
+let itemUser: ((recordId: string, item: string, to: DropTarget) => Promise<boolean>) | null = null;
 export const setItemUser = (use: typeof itemUser) => {
   itemUser = use;
 };
@@ -90,8 +90,9 @@ export function dropOnCreature(data: DataTransfer, to: DropTarget, send: Senders
   const card = read<{ id?: string; recordId?: string; entryId?: string; kind?: string; name?: string; powerKey?: string; slot?: number; weapon?: string; item?: string; use?: boolean; spent?: boolean }>(CARD_DRAG_TYPE);
   if (card && card.recordId) {
     if (card.kind === "item" && card.use) {
-      itemUser?.(card.recordId, card.item || card.name || "", to);
-      window.dispatchEvent(new CustomEvent("kraken-card-used", { detail: card.id ?? "" }));
+      void itemUser?.(card.recordId, card.item || card.name || "", to).then(used => {
+        if (used) window.dispatchEvent(new CustomEvent("kraken-item-used", { detail: { recordId: card.recordId, cardId: card.id } }));
+      });
       return true;
     }
     if (card.kind === "spell" && !card.spent) {

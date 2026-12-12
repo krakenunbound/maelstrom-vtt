@@ -576,6 +576,12 @@ folder. Back up the whole folder to keep what you made.
   over the table and sits back down in the same seat by themselves; you see
   them as *reconnecting* meanwhile, and their portrait stays. Your own window
   does the same if its connection drops.
+- **Interrupted item use** — If someone disconnects while using an item from a
+  card or Supplies, their window checks the result when it reconnects. The
+  player gets a private message. If the result is uncertain, check the stack
+  and any healing or other effects with the player before they try again.
+  These confirmations last only for the current hosted session. They add
+  no campaign writes.
 - **Pull players to my view:** the players button in the map's tools glides
   every player's map to what you see now; with the ping tool, Shift+click
   pulls them to that spot as it pings. A player in the middle of a drag is

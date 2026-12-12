@@ -1,18 +1,21 @@
 import { useCallback, useEffect } from "react";
 import { throwIntent } from "../dice/diceStore";
-import { setItemUser } from "../effects/drops";
+import { setItemUser, type DropTarget } from "../effects/drops";
+import type { createItemUses } from "./itemUses";
 import type { createSessionRequests, SendMessage } from "./requests";
-import { type RecordInput, type RecordPatch, type ContentRequest } from "./recordTypes";
+import { type RecordInput, type RecordPatch, type ContentRequest, type TableRecord } from "./recordTypes";
 
 type RecordOperationsInput = {
   requests: ReturnType<typeof createSessionRequests>;
+  itemUses: ReturnType<typeof createItemUses>;
+  stateRef: React.RefObject<{ records: Record<string, TableRecord> }>;
   socketRef: React.RefObject<WebSocket | null>;
   send: SendMessage;
   withManual: (kind: string, advantage: unknown, go: (manual?: number[]) => void) => void;
 };
 
 export function useRecordOperations({
-  requests, socketRef, send, withManual,
+  requests, socketRef, send, withManual, itemUses, stateRef,
 }: RecordOperationsInput) {
   // The creation wizard's character: the host builds it and answers with its id.
   const buildCharacter = useCallback((spec: unknown, owner = "") => {
@@ -90,13 +93,26 @@ export function useRecordOperations({
   // Bookkeeping (electron/bookkeeping.cjs): a character's ammunition picked up, an item used (on whom),
   // a ration eaten, skins filled, a pack opened, an item put in a container; answered with what happened.
   const bookkeeping = useCallback((id: string, action: string, args: Record<string, unknown> = {}) => {
-    return requests.action({ type: "bookkeeping", id, action, args, ...throwIntent() });
-  }, []);
+    const message = { type: "bookkeeping", id, action, args, ...throwIntent() };
+    if (action !== "use") return requests.action(message);
+    const key = String(args.item ?? "");
+    const character = stateRef.current.records[id];
+    const inventory = character?.data.inventorylist as Record<string, { name?: string }> | undefined;
+    const label = `${character?.name ?? "Character"}’s ${inventory?.[key]?.name || "item"}`;
+    return itemUses.send(id, key, label, receipt => requests.action({ ...message, receipt }));
+  }, [requests, itemUses, stateRef]);
+  // Cards and token drops have no status line of their own. The session shows
+  // the refusal or reconnect outcome, and only a confirmed use should flash.
+  const consumeItem = useCallback((id: string, item: string, to?: DropTarget) =>
+    bookkeeping(id, "use", { item, to }).then(() => true, () => false), [bookkeeping]);
   // A rest by the game's rules: a character's (id), or the GM's whole party (id null).
   const rest = useCallback((id: string | null, kind: "short" | "long", args: { hitDice?: number } = {}) => {
     return requests.action({ type: "rest", ...(id ? { id } : {}), args: { kind, ...(id ? {} : { party: true }), ...args }, ...throwIntent() });
   }, []);
-  useEffect(() => setItemUser((recordId, item, to) => void bookkeeping(recordId, "use", { item, to }).catch(() => undefined)), [bookkeeping]);
+  useEffect(() => {
+    setItemUser(consumeItem);
+    return () => setItemUser(null);
+  }, [consumeItem]);
   // Cairn: rest, Fatigue, spells, Scars, Growth (the host does it: electron/cairn.cjs).
   const cairnAction = useCallback((id: string, action: string, args: Record<string, unknown> = {}) => {
     const socket = socketRef.current;
@@ -135,7 +151,7 @@ export function useRecordOperations({
 
   return {
     buildCharacter, lifeAction, shipAction, accountAction, characterOwner, takeCharacter, importCharacter,
-    op, content, tokenRoute, siegeCheck, changeClass, ironsworn, bookkeeping, rest, cairnAction, fateAction,
+    op, content, tokenRoute, siegeCheck, changeClass, ironsworn, bookkeeping, consumeItem, rest, cairnAction, fateAction,
     improveCharacter, markCharacter, levelUp,
     // The character sheet: fields typed on it (the host works the numbers out again).
     editCharacter: (id: string, changes: { path: string; value: unknown }[]) => send({ type: "character-edit", id, changes }),

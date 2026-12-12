@@ -290,6 +290,8 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
   const still = card.kind === "weapon" ? (WEAPON_ART[card.weaponKind ?? ""] ?? "") : card.art && card.recordId ? session.recordArtUrl(card.recordId, "portrait") : (WEAPON_ART[artKey || `school-${card.school}`] ?? "");
   // Spells and weapons are cast and attacked with; an item is used; the rest are read (and dragged).
   const acts = card.kind === "spell" || card.kind === "weapon";
+  const item = "item" in card ? String(card.item ?? "") : "";
+  const pending = Boolean(item && session.itemPending(character.id, item));
   const moving = card.art && card.recordId ? session.recordArtUrl(card.recordId, "card") : "";
 
   const copies = card.kind === "spell" ? card.copies : null;
@@ -329,9 +331,17 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
         setCasting(now);
       }
     };
+    const onItemUsed = (event: Event) => {
+      const detail = (event as CustomEvent<{ recordId: string; cardId: string }>).detail;
+      if (detail.recordId === character.id && detail.cardId === card.id) setCasting(Date.now());
+    };
     window.addEventListener("kraken-card-used", onUsed);
-    return () => window.removeEventListener("kraken-card-used", onUsed);
-  }, [card.id]);
+    if (item) window.addEventListener("kraken-item-used", onItemUsed);
+    return () => {
+      window.removeEventListener("kraken-card-used", onUsed);
+      window.removeEventListener("kraken-item-used", onItemUsed);
+    };
+  }, [card.id, character.id, item]);
   // The loop plays only under the pointer, so a hand of cards costs nothing at rest.
   useEffect(() => {
     const element = video.current;
@@ -383,6 +393,7 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
         setFlipped((value) => !value);
       }}
       onKeyDown={(event) => {
+        if (event.currentTarget !== event.target) return;
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           setFlipped((value) => !value);
@@ -391,7 +402,7 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
       onPointerMove={onMove}
-      draggable
+      draggable={!pending && !(item && session.reconnecting)}
       onDragStart={(event) => {
         event.dataTransfer.setData(
           CARD_DRAG,
@@ -501,14 +512,16 @@ export function AbilityCard({ session, character, card, index, restoredAt = -1 }
               <button
                 type="button"
                 data-action="card-use"
+                disabled={pending || Boolean(session.reconnecting)}
                 title="Use one (the Supplies count it)"
                 onClick={(event) => {
                   event.stopPropagation();
-                  setCasting(Date.now());
-                  void session.bookkeeping(character.id, "use", { item: "item" in card ? card.item : "" }).catch(() => undefined);
+                  void session.consumeItem(character.id, item).then(used => {
+                    if (used) setCasting(Date.now());
+                  });
                 }}
               >
-                Use
+                {pending ? "Waiting…" : "Use"}
               </button>
             ) : !acts ? null : card.kind === "spell" ? (
               <button

@@ -79,8 +79,7 @@ export function mapDropHandlers(model: MapModel) {
             if (!hit) refuse("Drop the item on a creature's token.");
             else {
               setHint("");
-              void actions.bookkeeping?.(used.recordId, "use", { item: used.item || used.name }).catch(() => undefined);
-              window.dispatchEvent(new CustomEvent("kraken-card-used", { detail: used.id ?? "" }));
+              dropOnCreature(event.dataTransfer, { tokenId: hit.id, entryId: target?.id }, { ct: actions.ct }, gmSeat);
             }
           } else if (used.kind !== "spell" && used.kind !== "weapon") {
             refuse("Turn that card over to read or use it from the hand.");

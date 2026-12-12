@@ -13,6 +13,12 @@ This page is for players. You need only a web browser on a desktop or laptop com
 
 If you lose your connection, Maelstrom shows *Reconnecting…* and puts you back in the same seat by itself. If you closed the tab, open the address again: you come back to the same seat.
 
+### Using an item during a disconnect
+
+Press **Use** on a card or in **Supplies** to use an item yourself. To help another character, drag the item onto their token. While the table processes that use, the same stack is unavailable from both places.
+
+If the connection drops, leave the tab open. When you reconnect, look for a private message in chat. Maelstrom checks whether the GM’s table finished the action. It never automatically spends the item again. If the message says the use could not be confirmed, check **Supplies** and chat with your GM before trying again. Reloading or closing the tab ends this automatic check.
+
 ## Getting started (players)
 
 The first time you sit down, a **Getting started** card at the bottom right lists five things to try: take

@@ -12,6 +12,7 @@ import { rulerStore } from "../table/Ruler";
 import { exploredStore } from "../table/explored";
 import { GM } from "../ui/gmTitle";
 import { createSessionRequests } from "./requests";
+import { createItemUses, itemKey } from "./itemUses";
 import { useScenePublisher } from "./useScenePublisher";
 import { EMPTY_THEATER, type TheaterState } from "../theater/theaterData";
 import type { CombatVfxEvent } from "../table/combatVfxPrefs";
@@ -132,7 +133,10 @@ export function useSession() {
   const [playerScene, setPlayerScene] = useState<MapScene | null>(null);
   const [records, setRecords] = useState<Record<string, TableRecord>>({});
   const socketRef = useRef<WebSocket | null>(null);
+  const joiningRef = useRef<WebSocket | null>(null);
   const [requests] = useState(() => createSessionRequests(socketRef));
+  const [pendingItems, setPendingItems] = useState<ReadonlySet<string>>(() => new Set());
+  const [itemUses] = useState(() => createItemUses(setPendingItems, setError));
   const generation = useRef(0);
   const roleRef = useRef(role);
   const publish = useScenePublisher(socketRef, roleRef);
@@ -178,6 +182,7 @@ export function useSession() {
     setChat([]);
     setPlayerScene(null);
     setRecords({});
+    itemUses.clear();
     requests.close("The table closed.");
     setHostInfo(null);
     setRemoteLabel("");
@@ -238,7 +243,9 @@ export function useSession() {
       originRef.current = origin;
       return new Promise<void>((resolve, reject) => {
         const socket = new WebSocket(url);
-        socketRef.current = socket;
+        // OPEN only means the transport is up. Table actions must wait for
+        // the host to accept the seat and send its current permissions.
+        joiningRef.current = socket;
         let settled = false;
         let opened = false;
         // Seated at the table (its "ok" came): only then does a close mean a drop to come back from.
@@ -287,6 +294,8 @@ export function useSession() {
           if (msg.type === "ok" && !settled) {
             settled = true;
             seated = true;
+            joiningRef.current = null;
+            socketRef.current = socket;
             window.clearTimeout(timer);
             const you = msg.you as Seat & { assetToken?: string; accountToken?: string };
             // Signed in: this browser keeps the token, not the password.
@@ -336,7 +345,9 @@ export function useSession() {
             setReadAloudNow(null);
             if (msg.options) setOptions(msg.options as TableOptions);
             if (Array.isArray(msg.torches)) setTorches({ items: msg.torches as TorchTimerItem[], paused: Boolean((msg.options as TableOptions | undefined)?.paused), syncedAt: Date.now() });
-            setChat((msg.chat as ChatLine[]) ?? []);
+            const outcome = itemUses.resume(msg.confirmedUses);
+            const history = (msg.chat as ChatLine[]) ?? [];
+            setChat(outcome ? [...history, { id: "local", from: "Table", text: outcome.text, at: Date.now(), local: true }] : history);
             if (msg.books) setBookShelf(msg.books as BookShelf);
             if (Array.isArray(msg.quickSlots)) setQuickSlotsState(msg.quickSlots as (QuickSlot | null)[]);
             if (msg.modifiers && typeof msg.modifiers === "object") setModifiers(msg.modifiers as ModifierStack);
@@ -350,7 +361,11 @@ export function useSession() {
             setRemoteLabel(label);
             setPlayerScene(you.role === "player" && msg.scene ? toPlayerScene(msg.scene as NetScene, origin) : null);
             setConnected(true);
-            setError(null);
+            setError(outcome?.uncertain ? outcome.text : null);
+            if (outcome && !outcome.uncertain) {
+              setNotice(outcome.text);
+              window.setTimeout(() => setNotice(current => current === outcome.text ? null : current), 6000);
+            }
             resolve();
             return;
           }
@@ -506,6 +521,8 @@ export function useSession() {
         };
 
         socket.onclose = (event) => {
+          if (joiningRef.current === socket) joiningRef.current = null;
+          if (socketRef.current === socket) socketRef.current = null;
           if (!settled) {
             // Never opened: nothing answered there. Opened, then closed: the table turned us away.
             fail(
@@ -524,13 +541,15 @@ export function useSession() {
             return;
           }
           // Dropped: the table stays on screen while we sit down again.
+          itemUses.clear(true);
           requests.close("The connection dropped.");
           reconnectRef.current();
         };
 
         socket.onopen = () => {
           opened = true;
-          socket.send(JSON.stringify({ type: "join", mapProtocol: 1, name: join.name, password: join.password, hostToken: join.hostToken, ...(join.account ? { account: join.account } : {}), ...(join.rejoin ? { rejoin: true } : {}) }));
+          const checkUses = itemUses.checks();
+          socket.send(JSON.stringify({ type: "join", mapProtocol: 1, name: join.name, password: join.password, hostToken: join.hostToken, ...(checkUses.length ? { checkUses } : {}), ...(join.account ? { account: join.account } : {}), ...(join.rejoin ? { rejoin: true } : {}) }));
         };
       });
     },
@@ -596,8 +615,9 @@ export function useSession() {
     generation.current += 1;
     window.clearTimeout(retryTimer.current);
     const wasDm = roleRef.current === "dm";
-    const socket = socketRef.current;
+    const socket = socketRef.current ?? joiningRef.current;
     socketRef.current = null;
+    joiningRef.current = null;
     // 4000: left on purpose (the host frees the seat at once, keeping none for a reconnect).
     socket?.close(4000, "leave");
     setError(null);
@@ -772,7 +792,7 @@ export function useSession() {
     [send],
   );
 
-  const recordOperations = useRecordOperations({ requests, socketRef, send, withManual });
+  const recordOperations = useRecordOperations({ requests, socketRef, send, withManual, itemUses, stateRef });
   const assets = useSessionAssets({ originRef, assetRef, socketRef, send, requests, setSoundTriggers, setSoundPackTriggers });
   const mapActions = useMapActions({ send, setMap });
   const tableActions = useTableActions({ send, manualFor, withManual, setReadAloudNow });
@@ -806,6 +826,7 @@ export function useSession() {
   const clearTemplateAsk = useCallback(() => setTemplateAsk(null), []);
   return {
     ...recordOperations,
+    itemPending: (id: string, item: string) => pendingItems.has(itemKey(id, item)),
     ...assets,
     ...mapActions,
     ...tableActions,

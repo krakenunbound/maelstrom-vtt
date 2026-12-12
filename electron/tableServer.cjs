@@ -1,4 +1,5 @@
 const { createQuickSlots } = require("./table/quickSlots.cjs");
+const { createItemReceipts } = require("./table/itemReceipts.cjs");
 const { createBookPages } = require("./table/bookPages.cjs");
 const { createTorchTimers } = require("./table/torches.cjs");
 const { createSessionLog } = require("./table/sessionLog.cjs");
@@ -139,6 +140,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   const hiddenFor = (client) => client.role !== "dm" && (sceneHiddenNow() || Boolean(scene && sharedTo.get(scene.id) && !sharedTo.get(scene.id).some((name) => String(name).toLowerCase() === String(client.name ?? "").toLowerCase())));
   const emptyView = () => ({ sceneId: null, tokens: [], doors: [], vision: null, sight: false, locked: false, darkness: 0, lights: [], seeing: [], sceneLights: [], drawings: [], labels: [], tiles: [], fx: [], groups: [] });
   const clients = new Map();
+  const itemReceipts = createItemReceipts();
   // Players whose connection dropped, their seats kept for a reconnect (linger below), by name.
   const lingering = new Map();
   const tokenArt = new Map();
@@ -2205,6 +2207,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         send(ws, {
           type: "ok",
           ruleset,
+          ...(Array.isArray(msg.checkUses) ? { confirmedUses: itemReceipts.confirmed(client, msg.checkUses) } : {}),
           // The games the GM's packs define (shared/packgame): a seat makes their manifests from these.
           games: packGamesNow(),
           you: { id: client.id, name: client.name, role: client.role, assetToken: client.assetToken, ...(client.accountToken ? { accountToken: client.accountToken } : {}), account: Boolean(accounts?.has(client.name)) },
@@ -2710,6 +2713,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (msg.type === "bookkeeping" || msg.type === "rest") {
         const seat = seatOf(client);
         const reply = (ok, result, error) => send(ws, { type: "op-result", req: msg.req ?? null, ok, id: String(msg.id ?? ""), ...(ok ? { result } : { error }) });
+        let confirmUse;
+        if (msg.type === "bookkeeping" && msg.action === "use" && msg.receipt !== undefined) {
+          confirmUse = itemReceipts.start(client, msg.receipt);
+          if (!confirmUse) return reply(false, null, "Invalid or repeated item use. Check Supplies before trying again.");
+        }
         const args = msg.args && typeof msg.args === "object" ? msg.args : {};
         const run = async () => {
           const api = bookkeeping();
@@ -2721,6 +2729,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         };
         run()
           .then((result) => {
+            confirmUse?.();
             syncTorches(false);
             reply(true, result);
           })

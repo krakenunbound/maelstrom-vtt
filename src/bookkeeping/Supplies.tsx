@@ -108,7 +108,7 @@ export function Supplies() {
             <li
               key={item.key}
               data-consumable={item.key}
-              draggable={editable}
+              draggable={editable && !session.itemPending(record.id, item.key) && !session.reconnecting}
               title={editable ? "Use it, or drag it onto a creature to use it on them" : undefined}
               onDragStart={(event) => {
                 event.dataTransfer.setData(ACTION_DRAG, JSON.stringify({ kind: "use", recordId: record.id, item: item.key }));
@@ -119,7 +119,13 @@ export function Supplies() {
                 {item.name} <small className="hint">{item.info.field === "count" ? `x${item.info.left}` : `${item.info.left} ${item.info.field}`}</small>
               </span>
               {editable ? (
-                <button type="button" className="icon-button" data-action="use-item" disabled={item.info.left <= 0} onClick={() => act("use", { item: item.key })} aria-label={`Use ${item.name}`} title={item.info.heal ? `Use: heals ${item.info.heal.dice}${item.info.heal.bonus ? `+${item.info.heal.bonus}` : ""}` : "Use one"}>
+                <button
+                  type="button" className="icon-button" data-action="use-item"
+                  disabled={item.info.left <= 0 || session.itemPending(record.id, item.key) || Boolean(session.reconnecting)}
+                  onClick={() => { setStatus(""); void session.consumeItem(record.id, item.key); }}
+                  aria-label={`Use ${item.name}`}
+                  title={item.info.heal ? `Use: heals ${item.info.heal.dice}${item.info.heal.bonus ? `+${item.info.heal.bonus}` : ""}` : "Use one"}
+                >
                   <Icon name="flask" size={14} />
                 </button>
               ) : null}

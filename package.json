@@ -96,6 +96,8 @@
     "session": "node scripts/check-session.mjs",
     "session-tools": "node scripts/check-session-tools.mjs",
     "session-ui": "node scripts/verify-session-ui.mjs",
+    "session:items": "node scripts/check-item-rejoin.mjs",
+    "session:items-ui": "node scripts/check-item-rejoin-ui.mjs",
     "port-mapping": "node scripts/check-port-mapping.mjs",
     "lobby": "node scripts/check-lobby.mjs",
     "invite-ui": "node scripts/verify-invite-ui.mjs",
