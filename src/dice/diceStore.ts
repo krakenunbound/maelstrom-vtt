@@ -391,37 +391,34 @@ export function hasShapedDice(roll: RollResult) {
   return (roll.terms ?? []).some((term) => term.kind === "dice" && SHAPED.has(term.sides) && term.rolls.length > 0);
 }
 
-const pending = new Set<string>();
+const pending = new Map<string, ReturnType<typeof setTimeout>>();
 const queue: ChatLine[] = [];
 const settledQueue: (() => void)[] = [];
 const lineCallbacks = new Map<string, (() => void)[]>();
-const fallbackTimers = new Set<ReturnType<typeof setTimeout>>();
+let settleTimer: ReturnType<typeof setTimeout> | undefined;
 let lastPendingKey = "";
-let rollEpoch = 0;
 const pendingListeners = new Set<() => void>();
 let layers = 0;
 let version = 0;
-const scheduleFallback = (fn: () => void, ms: number) => {
-  const epoch = rollEpoch;
-  const handle = setTimeout(() => {
-    fallbackTimers.delete(handle);
-    if (rollEpoch !== epoch) return;
-    fn();
-  }, ms);
-  fallbackTimers.add(handle);
+const cancelSettlement = () => {
+  clearTimeout(settleTimer);
+  settleTimer = undefined;
 };
-// force: run what waits even with dice still in the air (it waited long enough: a window in the background throttles
-// the dice, and a busy table keeps throwing; the table's state must not fall behind).
-const flushSettled = (force = false) => {
-  if ((pending.size > 0 && !force) || settledQueue.length === 0) return;
-  const run = settledQueue.splice(0, settledQueue.length);
-  for (const fn of run) {
+function deliver(callbacks: (() => void)[]) {
+  for (const fn of callbacks) {
     try {
       fn();
     } catch {
       /* a deferred UI update never blocks the rest */
     }
   }
+}
+// force: run what waits even with dice still in the air (it waited long enough: a window in the background throttles
+// the dice, and a busy table keeps throwing; the table's state must not fall behind).
+const flushSettled = (force = false) => {
+  if ((pending.size > 0 && !force) || settledQueue.length === 0) return;
+  cancelSettlement();
+  deliver(settledQueue.splice(0));
 };
 const pendingChanged = () => {
   version += 1;
@@ -441,9 +438,8 @@ export const rolling = {
   // Drop all queued roll callbacks and fallback timers when leaving or switching tables
   // so an old campaign's dice never leak state into the next table (MVT-20261206-170).
   reset() {
-    rollEpoch += 1;
-    for (const handle of fallbackTimers) clearTimeout(handle);
-    fallbackTimers.clear();
+    cancelSettlement();
+    for (const handle of pending.values()) clearTimeout(handle);
     pending.clear();
     queue.length = 0;
     settledQueue.length = 0;
@@ -455,11 +451,19 @@ export const rolling = {
   // Run now if no 3D dice are rolling; otherwise run in FIFO order the moment ALL active throws naturally stop.
   // Safety fallback at 12 seconds (matching arrived's cap) so a backgrounded window never hangs forever.
   whenSettled(fn: () => void) {
-    if (pending.size === 0) fn();
-    else {
-      settledQueue.push(fn);
-      scheduleFallback(() => flushSettled(true), 12000);
+    if (pending.size === 0) {
+      fn();
+      return;
     }
+    // One deadline for this batch. A timer from a finished batch must never
+    // force the next batch to appear while its dice are still moving.
+    settledQueue.push(fn);
+    settleTimer ??= setTimeout(() => flushSettled(true), 12000);
+    return () => {
+      const index = settledQueue.indexOf(fn);
+      if (index !== -1) settledQueue.splice(index, 1);
+      if (!settledQueue.length) cancelSettlement();
+    };
   },
   // Run now if this specific chat line's 3D dice have already stopped (or 3D dice are off);
   // otherwise run the moment this line's 3D dice naturally stop on the table.
@@ -488,26 +492,21 @@ export const rolling = {
   arrived(line: ChatLine) {
     if (!line.roll || !settings.show || layers === 0 || !hasShapedDice(line.roll)) return;
     const key = lineKey(line);
-    pending.add(key);
+    if (!pending.has(key)) pending.set(key, setTimeout(() => rolling.landed(line), 12000));
     lastPendingKey = key;
     queue.push(line);
-    // Whatever happens to the dice, the result is not held back for long.
-    scheduleFallback(() => rolling.landed(line), 12000);
     pendingChanged();
   },
   landed(line: ChatLine) {
     const key = lineKey(line);
-    if (!pending.delete(key)) return;
+    const timer = pending.get(key);
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    pending.delete(key);
     const callbacks = lineCallbacks.get(key);
     if (callbacks) {
       lineCallbacks.delete(key);
-      for (const fn of callbacks) {
-        try {
-          fn();
-        } catch {
-          /* a deferred roll callback never blocks the rest */
-        }
-      }
+      deliver(callbacks);
     }
     pendingChanged();
   },
@@ -520,8 +519,15 @@ export const rolling = {
     return () => {
       layers -= 1;
       if (layers === 0) {
+        // A quality change can replace the renderer mid-roll. Complete those
+        // results once. A session reset has already discarded its callbacks.
+        for (const handle of pending.values()) clearTimeout(handle);
         pending.clear();
         queue.length = 0;
+        const remaining = [...lineCallbacks.values()];
+        lineCallbacks.clear();
+        lastPendingKey = "";
+        for (const list of remaining) deliver(list);
         pendingChanged();
       }
     };

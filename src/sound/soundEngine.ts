@@ -279,6 +279,7 @@ async function startPlaced(id: string) {
 
 // When each triggered sound's folder last played (a burst plays once).
 const recentlyPlayed = new Map<string, number>();
+const impactTimers = new Set<number>();
 
 let scapeGen = 0;
 let leaveGen = 0;
@@ -388,6 +389,10 @@ export const sound = {
   // one-shot, and tear down the AudioContext so nothing can ever bleed into the start screen or the next campaign.
   leaveTable() {
     leaveGen += 1;
+    for (const timer of impactTimers) window.clearTimeout(timer);
+    impactTimers.clear();
+    recentlyPlayed.clear();
+    urlOf = () => "";
     scapeGen += 1;
     for (const pending of pendingPlays) pending.cancelled = true;
     pendingPlays.clear();
@@ -694,29 +699,19 @@ export const sound = {
     // A weapon's blow: its own sound, then what it lands on (plate's clang, chain's jangle) a beat after. The impact
     // rides the wound line, which comes while the damage dice are still in the air: it waits for them to land (and
     // their hit to sound) first.
-    const strike = () => window.setTimeout(() => playOnce(impact!), id ? 90 : 120);
+    const strike = () => {
+      const timer = window.setTimeout(() => {
+        impactTimers.delete(timer);
+        playOnce(impact!);
+      }, id ? 90 : 120);
+      impactTimers.add(timer);
+    };
     const once = () => {
       if (id) playOnce(id);
       if (!impact) return;
-      if (!rolling.busy()) {
-        strike();
-        return;
-      }
-      const stop = rolling.subscribe(() => {
-        if (rolling.busy()) return;
-        stop();
-        strike();
-      });
+      rolling.whenSettled(strike);
     };
-    if (!rolling.has(line)) {
-      once();
-      return;
-    }
-    const stop = rolling.subscribe(() => {
-      if (rolling.has(line)) return;
-      stop();
-      once();
-    });
+    rolling.whenLineLanded(line, once);
   },
   // Your turn has come (the combat tracker), on this screen only: a gentle
   // bell chime, or a sci-fi console alert in science-fiction games / Starship HUD.

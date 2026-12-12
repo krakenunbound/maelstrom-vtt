@@ -205,8 +205,11 @@ export function CombatVfxLayer({
       rafId = requestAnimationFrame(tick);
     };
 
+    const waiting = new Set<() => void>();
     enqueueRef.current = (ev: CombatVfxEvent) => {
+      let cancel: (() => void) | undefined;
       const launch = () => {
+        if (cancel) waiting.delete(cancel);
         syncViewport();
         const { gridSize: gs, gridDistance: gd } = propsRef.current;
         const engineCtx: EngineCtx = {
@@ -224,8 +227,10 @@ export function CombatVfxLayer({
           startLoop();
         }
       };
-      if (ev.waitDice) rolling.whenSettled(launch);
-      else launch();
+      if (ev.waitDice) {
+        cancel = rolling.whenSettled(launch);
+        if (cancel) waiting.add(cancel);
+      } else launch();
     };
 
     syncPropsRef.current = (list: MapVfxProp[]) => {
@@ -262,6 +267,8 @@ export function CombatVfxLayer({
     return () => {
       enqueueRef.current = null;
       syncPropsRef.current = null;
+      for (const cancel of waiting) cancel();
+      waiting.clear();
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
       for (const fx of activeEffects) fx.dispose();
@@ -274,6 +281,7 @@ export function CombatVfxLayer({
       pools.shard.dispose();
       textures.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, []);

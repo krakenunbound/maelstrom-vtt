@@ -10,7 +10,9 @@ const bundle = await build({
     import * as THREE from "three";
     import { buildDie, model } from "./src/dice/models";
     import { dicePacks } from "./src/dice/dicePacks";
-    window.testDice = { THREE, buildDie, model, dicePacks };
+    import { rolling } from "./src/dice/diceStore";
+    import { sound } from "./src/sound/soundEngine";
+    window.testDice = { THREE, buildDie, model, dicePacks, rolling, sound };
   ` },
   bundle: true, write: false, platform: "browser", format: "iife",
 });
@@ -89,6 +91,47 @@ try {
   assert(result.peak <= 200);
   assert.equal(result.left, 0);
   assert.deepEqual(result.shared, { material: 1, geometry: 1 });
+  const timers = await page.evaluate(() => {
+    const { rolling, sound } = window.testDice;
+    const pending = new Map();
+    const original = { setTimeout, clearTimeout };
+    let id = 0;
+    window.setTimeout = (fn, ms) => { pending.set(++id, { fn, ms }); return id; };
+    window.clearTimeout = key => pending.delete(key);
+    const played = [];
+    sound.play = async file => { played.push(file); };
+    const line = { id: "r", at: 1, roll: { terms: [{ kind: "dice", sides: 20, rolls: [2] }] } };
+    const detach = rolling.attach();
+    let calls = 0;
+    try {
+      for (let i = 0; i < 100; i++) {
+        const item = { ...line, at: i };
+        rolling.arrived(item);
+        rolling.whenSettled(() => calls++);
+        const cancel = rolling.whenSettled(() => { calls += 10000; });
+        cancel();
+        rolling.take();
+        rolling.landed(item);
+      }
+      const afterRolls = pending.size;
+      rolling.arrived(line);
+      sound.lineArrived({ ...line, sound: "sfx/test/a.mp3", impact: "sfx/hit/b.mp3" });
+      rolling.reset();
+      sound.leaveTable();
+      const afterReset = pending.size;
+      sound.lineArrived({ ...line, sound: "sfx/test/a.mp3", impact: "sfx/hit/b.mp3" });
+      const impact = [...pending.values()].map(item => item.ms);
+      sound.leaveTable();
+      rolling.arrived(line);
+      rolling.whenLineLanded(line, () => calls++);
+      detach();
+      return { calls, afterRolls, afterReset, impact, played, remaining: pending.size };
+    } finally {
+      Object.assign(window, original);
+    }
+  });
+  console.log("Roll and sound timers", timers);
+  assert.deepEqual(timers, { calls: 101, afterRolls: 0, afterReset: 0, impact: [90], played: ["sfx/test/a.mp3"], remaining: 0 });
 } finally {
   await browser.close();
 }
