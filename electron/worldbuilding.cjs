@@ -90,4 +90,21 @@ function adoptImported(table, record) {
   return table.records.update(record.id, { data: sheet.migrate(record.data ?? {}) }, table.seat, { replace: true });
 }
 
-module.exports = { EDIT_PATHS, isWb, isWbRuleset, editWb, rollWb, dropWb, buildWb, migrateCampaign, adoptImported, blank: sheet.blank };
+const hooks = {
+  party: {
+    check: (table, member, spec, from) =>
+      rollWb(table, member, { field: spec.skill || spec.attribute, dc: spec.dc ?? spec.cl, label: spec.label }, from).catch((error) => {
+        table.say(member.name + ": " + (error instanceof Error ? error.message : "no such field"), from);
+        return { total: 0, success: null };
+      }),
+  },
+  character: {
+    build: buildWb,
+    details: ({ record }) => ({ concept: record.data.concept, fields: record.data.fields, resources: record.data.resources, items: Object.values(record.data.inventorylist ?? {}).map((item) => item.name) }),
+    blank: () => sheet.blank(),
+  },
+  isRecord: isWb,
+  isCampaign: isWbRuleset,
+};
+
+module.exports = { hooks, EDIT_PATHS, isWb, isWbRuleset, editWb, rollWb, dropWb, buildWb, migrateCampaign, adoptImported, blank: sheet.blank };

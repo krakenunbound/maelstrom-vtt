@@ -188,6 +188,26 @@ try {
   bob.ws.close();
 
   await page.screenshot({ path: path.join(profile, "sheet.png") });
+  // The wizard is optional. A GM can make and reopen a manual character
+  // without stepping through any wizard pages, even with a wizard installed.
+  const closeSheet = () => page.locator('[data-window="sheet"] [aria-label^="Close "]').last().click();
+  await closeSheet();
+  if (!(await page.locator(".charselect").isVisible())) await page.click('[data-launch="characters"]');
+  await page.locator('[data-action="new-character"]').waitFor();
+  await page.click('[data-action="blank-character"]');
+  const manual = page.locator(".cc-sheet").last();
+  await manual.waitFor();
+  const manualId = await manual.getAttribute("data-character");
+  assert(manualId && manualId !== built.id && !(await page.locator(".ccw").count()), "the blank button opens a new sheet directly");
+  const manualStrength = manual.getByLabel("strength score", { exact: true });
+  await manualStrength.fill("16");
+  await manualStrength.press("Enter");
+  await page.waitForFunction(() => document.querySelector('.cc-sheet [aria-label="strength score"]')?.value === "16");
+  await closeSheet();
+  await page.locator('[data-charselect="' + manualId + '"]').click();
+  assert(await manualStrength.inputValue() === "16", "manual Strength survives reopening");
+  const savedManual = await tool("kraken_record_get", { id: manualId });
+  assert(savedManual.visibility === "gm" && savedManual.data.attributes.strength.score === 16, "host saved the GM's manual sheet");
   await tool("kraken_leave");
   console.log(`ok character: ${spec.name} built by the agent matches FG (HP ${want.check.hp}, AC ${want.check.ac}, BtH ${want.check.bth}); SIEGE checks; sheet; permissions. Screenshot ${path.join(profile, "sheet.png")}`);
 } finally {

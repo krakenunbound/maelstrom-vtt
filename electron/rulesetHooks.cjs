@@ -14,16 +14,21 @@
 //   drop(table, record, source, from, { siege })  a record dropped on the sheet (dropOnCharacter)
 //   importCharacter(table, body, { owner, seat, convertXml })  a character file the game reads
 //                                            itself (null: the core's import)
+//   character            creation, announcement, agent output and refresh (characters.cjs)
+//   party                party summaries, awards and inventory (party.cjs)
 //   combat               what combat.cjs asks (see the `combat` hooks in each module)
 //
 // The modules are required on first use (they do not require this file, siege.cjs or combat.cjs).
 // A game defined by its books (packGame.cjs) comes last: a built-in game's name wins.
-const MODULES = ["./dnd5e.cjs", "./dnd35.cjs", "./adnd2e.cjs", "./bfrpg.cjs", "./astra.cjs", "./mgt2.cjs", "./cairn.cjs", "./fate.cjs", "./ironsworn.cjs", "./forged.cjs", "./packGame.cjs"];
+const MODULES = ["./dnd5e.cjs", "./dnd35.cjs", "./adnd2e.cjs", "./bfrpg.cjs", "./astra.cjs", "./mgt2.cjs", "./cairn.cjs", "./fate.cjs", "./ironsworn.cjs", "./forged.cjs", "./worldbuilding.cjs", "./packGame.cjs"];
 let games = null;
 const all = () => (games ??= MODULES.map((file) => require(file).hooks));
 
-// The hooks of the game a record belongs to, or null (a C&C or Worldbuilding character: the core's).
+// The hooks of the game a record belongs to, or null (a C&C character: the core's).
 const forRecord = (record) => all().find((game) => game.isRecord(record)) ?? null;
+// Older saves can have a variant tag for the party display only. Do not
+// change which game handles edits, inventory, or rolls on those records.
+const partySummaryFor = (record) => (forRecord(record) ?? all().find((game) => game.party?.legacySummary?.(record)))?.party?.summary;
 // The hooks of the game a campaign plays, by the campaign's ruleset name, or null (the core's).
 const forCampaign = (name) => all().find((game) => game.isCampaign(name)) ?? null;
 
@@ -42,4 +47,4 @@ function restoreCombatFields(raw, helpers) {
   return fields;
 }
 
-module.exports = { forRecord, forCampaign, combatFor, restoreCombatFields };
+module.exports = { forRecord, partySummaryFor, forCampaign, combatFor, restoreCombatFields };

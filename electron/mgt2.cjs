@@ -469,6 +469,15 @@ async function lifeAction(table, owner, { action = "view", name, fn, args, build
 
 // The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7).
 const hooks = {
+  party: {
+    summary: (data) => ({ traveller: { armour: Number(data.ac?.total ?? data.armour ?? 0), upp: String(data.upp ?? ""), careers: Array.isArray(data.careers) ? data.careers.map((c) => c.name).filter(Boolean).join(" / ") : "" } }),
+    inventory: async () => (await rulesMgt2()).derive,
+  },
+  character: {
+    build: buildMgt2,
+    announce: ({ record }) => `Created ${record.name}: ${record.data.upp}${record.data.careers?.length ? `, ${record.data.careers.map((career) => `${career.name} (${career.terms} term${career.terms === 1 ? "" : "s"})`).join(", ")}` : ""}.`,
+    details: ({ record }) => ({ upp: record.data.upp, age: record.data.age, physical: record.data.hp.total, armour: record.data.ac.total, initiative: record.data.initiative.total, skills: Object.fromEntries(Object.entries(record.data.skills).map(([key, row]) => [row.name ?? key, row.level])), attacks: Object.values(record.data.attacks).map((attack) => `${attack.name} ${attack.bonus >= 0 ? "+" : ""}${attack.bonus} ${attack.damage}`) }),
+  },
   isRecord: isMgt2,
   isCampaign: isMgt2Ruleset,
   combat: {

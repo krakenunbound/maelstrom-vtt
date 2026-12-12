@@ -203,6 +203,18 @@ async function edit5e(table, record, changes, seat) {
 
 // The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7). D&D 5E and Descending Darkness alike.
 const hooks = {
+  party: {
+    inventory: async () => (await rules5e()).derive,
+  },
+  character: {
+    build: build5e,
+    announce: ({ record }, spec) => `Created ${record.name}: ${record.data.species ?? ""} ${spec?.class ?? ""} ${record.data.level}.`,
+    details: ({ record }) => ({ hp: record.data.hp.total, ac: record.data.ac.total }),
+    derive: async (data) => (await rules5e()).derive(data),
+    levelDetails: (data) => ({ prof: data.prof }),
+    refreshed: (data) => ({ level: data.level, prof: data.prof, hp: data.hp.total, ac: data.ac.total, expnext: data.expnext }),
+    blank: (ruleset) => blank(ruleset),
+  },
   isRecord: is5e,
   isCampaign: isD20Ruleset,
   // combat.cjs: the tracker it plays with; Descending Darkness bleeds out at 0 Health instead of death saves.

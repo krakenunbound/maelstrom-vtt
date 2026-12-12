@@ -18,8 +18,7 @@ import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 // players can also release their own character back to the table without the GM.
 // Another player's card is shown but cannot be picked. Along the top,
 // as FG's list controls: the pencil (edit mode: each card's Export, and the
-// GM's Delete), New character (the Character Wizard), Create (a blank one, in
-// a game that has them), Import (a file; dropping one on the list does the
+// GM's Delete), the game's wizard and/or a blank sheet, Import (a file; dropping one on the list does the
 // same), and the filter.
 // onSheet: open a character's sheet window. onWizard: the Character Wizard (in a window of its own).
 type Card = { id: string; name: string; owner: string; released?: boolean; portrait: string | null; species: string; classes: string; level: number };
@@ -38,7 +37,13 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
     if (!gm) onClose();
   };
   const files = useCharacterFiles(session, (id) => done(id, session.records[id]?.name ?? "Character"));
-  const noWizard = canMakeBlank(session) && !rulesetFor(session.ruleset ?? "").wizard;
+  const hasBlank = canMakeBlank(session);
+  const noWizard = hasBlank && !rulesetFor(session.ruleset ?? "").wizard;
+  const emptyHint = noWizard
+    ? "Choose New character to fill out a sheet by hand, or import one."
+    : hasBlank
+      ? "Fill out a blank sheet by hand, use the Character Wizard, or import a character."
+      : "Choose New character to open the wizard, or import a character.";
   const makeBlank = () =>
     createBlank(session)
       .then((id) => done(id, "New character"))
@@ -106,12 +111,12 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
             if (!gm) onClose();
           }}
         >
-          <Icon name="add-character" size={16} /> New character
+          <Icon name="add-character" size={16} /> {noWizard || !hasBlank ? "New character" : "Character Wizard"}
         </button>
-        {canMakeBlank(session) && !noWizard ? (
+        {hasBlank && !noWizard ? (
           <button
             type="button"
-            className="ghost"
+            className="charselect-blank"
             data-action="blank-character"
             title="A blank sheet, filled by hand: drag a race, a class, spells and gear onto it from the sidebar's lists"
             onClick={() => void makeBlank()}
@@ -183,7 +188,7 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
           );
         })}
         {shown.length === 0 ? (
-          <li className="hint empty-state">{cards.length ? "No character by that name." : "No characters yet. Make one with New character above (the Character Wizard), or import one."}</li>
+          <li className="hint empty-state">{cards.length ? "No character by that name." : emptyHint}</li>
         ) : null}
       </ul>
       <PlayerMenu session={session} menu={menu.state} onClose={menu.close} />

@@ -327,6 +327,16 @@ function createRecordStore({ saved = [], onChange = () => undefined, alsoSeen = 
       return record;
     },
 
+    // Allocate a placeholder synchronously on the host. Two seats can open
+    // blank sheets together, and names of private characters stay private.
+    blankCharacterName() {
+      const used = new Set(this.list({ type: "character" }).map((record) => record.name.toLowerCase()));
+      for (let i = 1; ; i++) {
+        const name = i === 1 ? "New character" : `New character ${i}`;
+        if (!used.has(name.toLowerCase()) && !nameTaken(name.toLowerCase())) return name;
+      }
+    },
+
     create(input, seat) {
       if (!seat) throw new Error("Not allowed.");
       // A player's character the host builds or imports for them (a GM seat with builtFor) keeps their limits.

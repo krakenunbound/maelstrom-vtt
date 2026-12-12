@@ -993,6 +993,16 @@ async function dropOnForged(table, record, source, from) {
 
 // The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7). No check hook: siegeCheck's core roll, as before.
 const hooks = {
+  party: {
+    summary: (data) => ({ forged: { playbook: String(data.playbook ?? ""), alias: String(data.alias ?? ""), stress: Number(data.stress) || 0, stressmax: Number(data.stressmax) || 9, traumas: Array.isArray(data.traumas) ? data.traumas.map(String) : [], harm: [1, 2, 3].flatMap((level) => (Array.isArray(data.harm?.[level]) ? data.harm[level] : []).filter(Boolean).map((text) => `${text} (${level})`)), xp: data.xp ?? {}, stash: Number(data.stash) || 0, status: String(data.status ?? "") } }),
+    awardXP: awardForged,
+    inventory: async () => (await rulesForged()).derive,
+  },
+  character: {
+    build: buildForged,
+    announce: ({ record }) => `Created ${record.name}${record.data.alias ? ` "${record.data.alias}"` : ""}: ${record.data.playbook}, ${record.data.heritage} ${record.data.background}, ${record.data.abilities?.[0]?.name ?? ""}.`,
+    details: ({ record }) => ({ playbook: record.data.playbook, actions: record.data.actions, attributes: record.data.attributes, abilities: record.data.abilities.map((ability) => ability.name), friends: record.data.friends }),
+  },
   isRecord: isForged,
   isCampaign: isForgedRuleset,
   // No initiative: the action roll decides who acts (the Score panel instead of the tracker).

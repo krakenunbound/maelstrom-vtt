@@ -329,17 +329,17 @@ function Row({ entry, session, active }: { entry: CombatEntry; session: Session;
           </span>
         ) : null}
         {entry.iron ? (
-          <span className="ct-status" style={{ borderColor: hpColor, color: hpColor }}>
+          <span className="ct-status" style={{ "--ct-health": hpColor } as React.CSSProperties}>
             {entry.health.status}
           </span>
         ) : entry.hp !== undefined && !entry.fate ? (
-          <span className="ct-stat ct-hp" title={`${entry.health.status}: ${(entry.hp ?? 0) - (entry.wounds ?? 0)} of ${entry.hp}${entry.temp ? `, ${entry.temp} temporary` : ""}`} style={{ color: hpColor }}>
+          <span className="ct-stat ct-hp" title={`${entry.health.status}: ${(entry.hp ?? 0) - (entry.wounds ?? 0)} of ${entry.hp}${entry.temp ? `, ${entry.temp} temporary` : ""}`} style={{ "--ct-health": hpColor } as React.CSSProperties}>
             <Icon name="heart" size={14} />
             {(entry.hp ?? 0) - (entry.wounds ?? 0)}/{entry.hp}
             {entry.temp ? <span className="ct-temp"> (+{entry.temp})</span> : null}
           </span>
         ) : entry.health.status ? (
-          <span className="ct-status" style={{ borderColor: hpColor, color: hpColor }}>
+          <span className="ct-status" style={{ "--ct-health": hpColor } as React.CSSProperties}>
             {entry.health.status}
             {entry.bar !== undefined ? (
               // The share of its hit points left (the GM's Settings show players a bar).

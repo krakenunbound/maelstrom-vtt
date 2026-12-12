@@ -8,7 +8,7 @@ const { WebSocketServer } = require("ws");
 const { createRecordStore, canSee, viewFor, hideNames, RESERVED_NAMES } = require("./records.cjs");
 // The players' view of the party sheet and the records (records.cjs viewFor).
 const PLAYER_VIEW = { role: "player", name: "" };
-const { withArt } = require("./characterArt.cjs");
+const characters = require("./characters.cjs");
 const { soundFor, cleanTriggers, impactFor } = require("./soundTriggers.cjs");
 const { defaultTriggers, mendTriggers, energyTriggers, spellTriggers, TRIGGERS_VERSION } = require("./soundCatalog.cjs");
 const { createDice } = require("./dice.cjs");
@@ -25,6 +25,7 @@ function editCharacter(table, record, changes, seat) {
   if (worldbuilding.isWb(record)) return worldbuilding.editWb(table, record, changes, seat);
   return sheetEdit(table, record, changes, seat);
 }
+const { createMapStream } = require("./mapStream.cjs");
 const { createMapState, playerColor } = require("./mapState.cjs");
 const { createPrefsStore } = require("./prefs.cjs");
 const { createTheaterStore } = require("./theater.cjs");
@@ -70,18 +71,8 @@ function playerOp(msg, records, ruleset = "") {
     const type = String(msg.input?.type ?? "");
     if (type === "note") return;
     if (type !== "character") throw new Error("Players can make notes and characters only.");
-    // Worldbuilding's blank is its own system-free sheet.
-    if (worldbuilding.isWbRuleset(ruleset)) {
-      msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: worldbuilding.blank() };
-      return;
-    }
-    // D&D 5E / Descending Darkness blank sheet: ready to fill by hand or drop race/class/gear/spells onto.
-    if (dnd5e.isD20Ruleset(ruleset)) {
-      msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: dnd5e.blank(ruleset) };
-      return;
-    }
-    const attributes = Object.fromEntries(["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"].map((stat) => [stat, { score: 10, prime: 0 }]));
-    msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: { attributes, level: 0, hp: { total: 0, wounds: 0 } } };
+    if (msg.blank === true) return; // createBlank supplies all fields except the name.
+    msg.input = { type: "character", name: msg.input?.name, visibility: msg.input?.visibility === "all" ? "all" : "owner", data: characters.blank(ruleset) };
     return;
   }
   if (msg.op !== "update") return;
@@ -2149,19 +2140,32 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   const torchInterval = setInterval(() => syncTorches(false), 1000);
   torchInterval.unref?.();
 
-  function sendMaps() {
+  function sendMapView(ws, client, view) {
+    send(ws, client.mapStream ? client.mapStream.encode(view) : { type: "map", ...view });
+  }
+
+  // Merge simultaneous resyncs. A routine map change always reaches all seats.
+  const resyncs = new Set();
+  let allSeats = false;
+  function sendMaps(only) {
+    if (only) resyncs.add(only);
+    else allSeats = true;
     if (mapsPending) return;
     mapsPending = true;
     setImmediate(() => {
       mapsPending = false;
+      const targets = allSeats ? null : new Set(resyncs);
+      resyncs.clear();
+      allSeats = false;
       floatScan();
       syncTorches(false);
       let explored = false;
       for (const [ws, client] of clients) {
+        if (targets && !targets.has(ws)) continue;
         if (client.role !== "dm") {
           const hidden = hiddenFor(client);
           const view = hidden ? emptyView() : map.viewFor(seatOf(client), client.assetToken);
-          send(ws, { type: "map", ...view });
+          sendMapView(ws, client, view);
           // Fog of war: what this player sees now joins what they have seen (kept here, sent to them alone).
           const remembers = options.tokenFog !== "off";
           if (!hidden && remembers && view.vision && map.explore(client.name, view.vision)) explored = true;
@@ -2170,7 +2174,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         }
         const working = gmMap();
         const view = working.viewFor(testing ? TEST_SEAT : previewing ? previewSeat() : seatOf(client), client.assetToken);
-        send(ws, { type: "map", ...view, prep: working === prep ? working.scene()?.id ?? null : null, testing, previewing, previewAs: previewing ? previewAs : "", previewTokenId: previewing ? previewTokenId : "", sceneHidden: sceneHiddenNow() });
+        sendMapView(ws, client, { ...view, prep: working === prep ? working.scene()?.id ?? null : null, testing, previewing, previewAs: previewing ? previewAs : "", previewTokenId: previewing ? previewTokenId : "", sceneHidden: sceneHiddenNow() });
         // The GM's player vision preview shows every player's explored areas together (or that token/player's alone).
         const exploredKey = previewing ? (previewTokenId ? (working.tokens().find((t) => t.id === previewTokenId)?.owner || "") : previewAs || "*") : null;
         sendExplored(ws, client, working, exploredKey);
@@ -3525,10 +3529,11 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // and Character Selection. Everyone is told only the face of each: name,
   // portrait, species, class and level, who holds it, and whether they are
   // seated. A character no one holds ("Server" in FG) a player may take.
-  function rosterView() {
+  function rosterView(player = false) {
     const seated = new Set([...clients.values(), ...[...lingering.values()].map((held) => held.client)].filter((item) => item.joined && item.role === "player").map((item) => item.name));
     return records
       .list({ type: "character" })
+      .filter((record) => !player || record.visibility !== "gm")
       .map((record) => {
         const data = record.data ?? {};
         // Its classes where its game's manifest says it keeps them (no game known here).
@@ -3549,8 +3554,14 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       })
       .sort((a, b) => a.name.localeCompare(b.name));
   }
-  function sendRoster() {
-    broadcast({ type: "roster", roster: rosterView() });
+  function sendRoster(except) {
+    const views = new Map();
+    for (const [ws, client] of clients) {
+      if (ws === except || ws.readyState !== ws.OPEN) continue;
+      const player = client.role !== "dm";
+      if (!views.has(player)) views.set(player, JSON.stringify({ type: "roster", roster: rosterView(player) }));
+      ws.send(views.get(player));
+    }
   }
 
   // Who a player speaks and rolls as (FG's identity list): one of the characters
@@ -3889,6 +3900,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         if (client.role === "player" && !kept && !replaced) {
           addChat({ id: "table", from: "Table", text: `${client.name} has connected.`, at: Date.now(), kind: "story" });
         }
+        if (msg.mapProtocol === 1) client.mapStream = createMapStream();
         clients.set(ws, client);
         // Their explored areas (and the rest of the map) follow the welcome.
         sendMaps();
@@ -3915,15 +3927,24 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           ...(client.role === "dm" ? { bookSounds: Object.fromEntries(bookSounds), sceneSound: sceneSoundView() } : {}),
           records: records.list({ seat: seatOf(client) }).map((record) => recordFor(record, seatOf(client))),
           scene: client.role === "player" ? sceneFor(client) : null,
-          roster: rosterView(),
+          roster: rosterView(client.role !== "dm"),
           ...(client.role === "dm" ? { bans } : {}),
         });
         broadcast({ type: "players", players: playerList() }, ws);
-        if (client.role === "player") broadcast({ type: "roster", roster: rosterView() }, ws);
+        if (client.role === "player") sendRoster(ws);
         party
           .partyView(agentHandle, client.role === "dm" ? null : PLAYER_VIEW)
           .then((view) => send(ws, { type: "party", party: view }))
           .catch(() => undefined);
+        return;
+      }
+
+      // A dropped frame or reconnect must never leave a stale player view.
+      if (msg.type === "map-resync") {
+        if (client.mapStream) {
+          client.mapStream.reset();
+          sendMaps(ws);
+        }
         return;
       }
 
@@ -4276,164 +4297,14 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       // spec with the campaign's books. A player's character is theirs.
       if (msg.type === "build-character") {
         const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
-        if (require("./fate.cjs").isFateRuleset(ruleset)) {
-          // A Fate character from its wizard's spec (aspects, skills or approaches, stunts), or a book's pregen.
-          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-          require("./fate.cjs")
-            .buildFate(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
-            .then(({ record, problems }) => {
-              addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.aspects.highconcept}${record.data.aspects.trouble ? `, troubled by ${record.data.aspects.trouble}` : ""} (refresh ${record.data.refresh}).`, at: Date.now() });
-              answer({ ok: true, id: record.id, problems });
-            })
-            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
-          return;
-        }
-        if (require("./ironsworn.cjs").isIronswornRuleset(ruleset)) {
-          // An Ironsworn or Starforged character from its wizard's spec (stats, assets, background vow, bonds or a connection).
-          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-          require("./ironsworn.cjs")
-            .buildIronsworn(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
-            .then(({ record, problems }) => {
-              const stats = record.data.stats;
-              addChat({ id: client.id, from: client.name, text: `Created ${record.name}: Edge ${stats.edge}, Heart ${stats.heart}, Iron ${stats.iron}, Shadow ${stats.shadow}, Wits ${stats.wits}; ${Object.values(record.data.assets ?? {}).map((asset) => asset.name).join(", ")}.`, at: Date.now() });
-              answer({ ok: true, id: record.id, problems });
-            })
-            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
-          return;
-        }
-        if (require("./forged.cjs").isForgedRuleset(ruleset)) {
-          // A Forged in the Dark scoundrel from its wizard's spec (a playbook from the active books).
-          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-          require("./forged.cjs")
-            .buildForged(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
-            .then(({ record, problems }) => {
-              addChat({ id: client.id, from: client.name, text: `Created ${record.name}${record.data.alias ? ` "${record.data.alias}"` : ""}: ${record.data.playbook}, ${record.data.heritage} ${record.data.background}, ${record.data.abilities?.[0]?.name ?? ""}.`, at: Date.now() });
-              answer({ ok: true, id: record.id, problems });
-            })
-            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that scoundrel." }));
-          return;
-        }
-        if (require("./cairn.cjs").isCairnRuleset(ruleset)) {
-          // A Cairn character from its wizard's spec (the background's tables and the rolls made on the host's dice).
-          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-          require("./cairn.cjs")
-            .buildCairn(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
-            .then(({ record, problems }) => {
-              addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.background ?? ""}, STR ${record.data.attributes.str.score} DEX ${record.data.attributes.dex.score} WIL ${record.data.attributes.wil.score}, HP ${record.data.hp.max}.${problems.length ? ` ${problems.join(" ")}` : ""}`, at: Date.now() });
-              answer({ ok: true, id: record.id, problems });
-            })
-            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
-          return;
-        }
-        if (ruleset === require("./astra.cjs").RULESET_NAME) {
-          // An Apeira Astra character from its wizard's spec.
-          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-          require("./astra.cjs")
-            .buildAstra(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
-            .then(({ record, problems }) => {
-              addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.origin ?? ""} ${(record.data.paths ?? []).join(" / ")}.`, at: Date.now() });
-              answer({ ok: true, id: record.id, problems });
-            })
-            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
-          return;
-        }
-        if (require("./mgt2.cjs").isMgt2Ruleset(ruleset)) {
-          // A Traveller from its wizard's spec.
-          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-          require("./mgt2.cjs")
-            .buildMgt2(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
-            .then(({ record, problems }) => {
-              addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.upp}${record.data.careers?.length ? `, ${record.data.careers.map((career) => `${career.name} (${career.terms} term${career.terms === 1 ? "" : "s"})`).join(", ")}` : ""}.`, at: Date.now() });
-              answer({ ok: true, id: record.id, problems });
-            })
-            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
-          return;
-        }
-        if (require("./packGame.cjs").isPgRuleset(ruleset)) {
-          // A character of a game defined by its books (shared/packgame) from its wizard's spec.
-          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-          const game = require("./packGame.cjs").gameNamed(ruleset);
-          // Only the GM may force a PackGame character past the book's rules.
-          require("./packGame.cjs")
-            .buildPg(agentHandle, game, client.role === "dm" ? msg.spec ?? {} : { ...(msg.spec ?? {}), force: false }, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
-            .then(({ record, problems }) => {
-              const tag = record.data.className ? `${record.data.className}${record.data.level ? ` ${record.data.level}` : ""}` : game.name;
-              addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${tag}.`, at: Date.now() });
-              answer({ ok: true, id: record.id, problems });
-            })
-            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
-          return;
-        }
-        if (require("./bfrpg.cjs").isBfRuleset(ruleset)) {
-          // A Basic Fantasy character from its wizard's spec (the book's procedure, the shop's purchases).
-          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-          // Only the GM may force a character past the book's rules.
-          require("./bfrpg.cjs")
-            .buildBf(agentHandle, client.role === "dm" ? msg.spec ?? {} : { ...(msg.spec ?? {}), force: false }, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
-            .then(({ record, problems }) => {
-              addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.race} ${record.data.className} ${record.data.level}.`, at: Date.now() });
-              answer({ ok: true, id: record.id, problems });
-            })
-            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
-          return;
-        }
-        if (require("./adnd2e.cjs").is2eRuleset(ruleset)) {
-          // A 2E character from its wizard's spec, or a book's pregen.
-          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-          require("./adnd2e.cjs")
-            .build2e(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
-            .then(({ record, problems }) => {
-              addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.race ?? ""} ${(record.data.classes ?? []).map((cls) => cls.name).join("/")} ${record.data.level}.`, at: Date.now() });
-              answer({ ok: true, id: record.id, problems });
-            })
-            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
-          return;
-        }
-        if (require("./dnd35.cjs").is35Ruleset(ruleset)) {
-          // A 3.5E character from its wizard's spec.
-          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-          require("./dnd35.cjs")
-            .build35(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
-            .then(({ record, problems }) => {
-              addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.race ?? ""} ${record.data.classes?.[0]?.name ?? ""} ${record.data.level}.`, at: Date.now() });
-              answer({ ok: true, id: record.id, problems });
-            })
-            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
-          return;
-        }
-        if (worldbuilding.isWbRuleset(ruleset)) {
-          // A Worldbuilding character: the system-free sheet from a plain spec (name, concept, fields, resources, items).
-          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-          worldbuilding
-            .buildWb(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
-            .then(({ record, problems }) => answer({ ok: true, id: record.id, problems }))
-            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
-          return;
-        }
-        if (require("./dnd5e.cjs").isD20Ruleset(ruleset)) {
-          // A 5E character from its wizard's spec.
-          const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-          require("./dnd5e.cjs")
-            .build5e(agentHandle, msg.spec ?? {}, owner, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name })
-            .then(({ record, problems }) => {
-              addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${record.data.species ?? ""} ${msg.spec?.class ?? ""} ${record.data.level}.`, at: Date.now() });
-              answer({ ok: true, id: record.id, problems });
-            })
-            .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
-          return;
-        }
-        siege()
-          .then(({ builder }) => {
-            const library = siegeLibrary(records);
-            const { character, report } = builder.buildFromSpec(msg.spec ?? {}, library);
-            if (!character) throw new Error(report.problems.join("; ") || "Could not build that character.");
-            const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-            const record = records.create(
-              { type: "character", name: character.name || "Unnamed character", owner, visibility: owner ? "owner" : "gm", data: withArt(character, msg.spec, agentHandle.art) },
-              client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name },
-            );
-            addChat({ id: client.id, from: client.name, text: `Created ${record.name}: ${character.race ?? ""} ${msg.spec?.class ?? ""} ${character.level ?? 1}.`, at: Date.now() });
-            answer({ ok: true, id: record.id, problems: report.problems });
+        const seat = client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name };
+        const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
+        characters.build(agentHandle, msg.spec ?? {}, owner, seat)
+          .then(({ rules, built, spec }) => {
+            if (!built.record) throw new Error(built.report?.problems?.join("; ") || "Could not build that character.");
+            const announcement = rules.announce?.(built, spec);
+            if (announcement) addChat({ id: client.id, from: client.name, text: announcement, at: Date.now() });
+            answer({ ok: true, id: built.record.id, problems: built.problems });
           })
           .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
         return;
@@ -4764,7 +4635,8 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         try {
           if (seat?.role !== "dm") playerOp(msg, records, ruleset);
           let record;
-          if (msg.op === "create") record = records.create(msg.input, seat);
+          if (msg.op === "create" && msg.blank === true && msg.input?.type === "character") record = characters.createBlank(agentHandle, msg.input.name, seat);
+          else if (msg.op === "create") record = records.create(msg.input, seat);
           else if (msg.op === "update") record = records.update(msg.id, msg.patch, seat, { replace: msg.replace === true });
           else if (msg.op === "delete") record = records.remove(msg.id, seat);
           else throw new Error("Unknown change.");

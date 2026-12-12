@@ -1,3 +1,4 @@
+import { createMapReader } from "../../shared/map/stream.mjs";
 import { askConfirm } from "../ui/Ask";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { adoptAccountUi, accountUiChanged } from "./accountUi";
@@ -816,6 +817,9 @@ export function useSession() {
         let seated = false;
         // Why the host sent this seat away (kicked, signed in elsewhere): kept past the close.
         let sentAway = "";
+        const readMap = createMapReader(() => {
+          if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "map-resync" }));
+        });
         let lastMapPosSig = "";
         // Every map message counted: one held back while dice land is applied only if no newer one came meanwhile
         // (a held, older map once landed on a newer one: a player's token vanished until the next update).
@@ -928,7 +932,10 @@ export function useSession() {
           // table) keeps the last "Done" note, so the GM still sees it; an error or another action replaces it.
           if (msg.type === "accounts")
             setAccounts((was) => ({ list: Array.isArray(msg.accounts) ? (msg.accounts as PlayerAccount[]) : [], note: typeof msg.done === "string" ? msg.done : typeof msg.error === "string" ? "" : was.note, error: typeof msg.error === "string" ? msg.error : "" }));
-          if (msg.type === "map") {
+          if (msg.type === "map" || msg.type === "map-change") {
+            const full = readMap(msg);
+            if (!full) return;
+            msg = full;
             const nextMap = msg as unknown as TableMap;
             const posSig = `${nextMap.sceneId ?? ""}|${(nextMap.tokens ?? []).map((t) => `${t.id}:${Math.round(t.x)},${Math.round(t.y)}`).join(";")}`;
             const sounds = Array.isArray(msg.sounds) ? (msg.sounds as { id: string; sound: string; gain: number; muffled?: boolean }[]) : [];
@@ -1195,7 +1202,7 @@ export function useSession() {
 
         socket.onopen = () => {
           opened = true;
-          socket.send(JSON.stringify({ type: "join", name: join.name, password: join.password, hostToken: join.hostToken, ...(join.account ? { account: join.account } : {}), ...(join.rejoin ? { rejoin: true } : {}) }));
+          socket.send(JSON.stringify({ type: "join", mapProtocol: 1, name: join.name, password: join.password, hostToken: join.hostToken, ...(join.account ? { account: join.account } : {}), ...(join.rejoin ? { rejoin: true } : {}) }));
         };
       });
     },
@@ -1606,7 +1613,7 @@ export function useSession() {
 
   // Record changes go to the host, which answers with the record's id or why not.
   const op = useCallback(
-    (message: { op: "create"; input: RecordInput } | { op: "update"; id: string; patch: RecordPatch; replace?: boolean } | { op: "delete"; id: string }) => {
+    (message: { op: "create"; input: RecordInput; blank?: boolean } | { op: "update"; id: string; patch: RecordPatch; replace?: boolean } | { op: "delete"; id: string }) => {
       const socket = socketRef.current;
       if (!socket || socket.readyState !== WebSocket.OPEN) return Promise.reject(new Error("Not connected."));
       const req = ++opCounter.current;

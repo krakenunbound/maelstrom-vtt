@@ -483,6 +483,24 @@ async function tableFate(table, action, args = {}, seat, from) {
 
 // The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7). Fate Core and Fate Accelerated alike.
 const hooks = {
+  party: {
+    summary: (data, rows) => ({ fate: { game: String(data.game ?? "core"), fatepoints: Number(data.fatepoints) || 0, refresh: Number(data.refresh) || 0, highconcept: String(data.aspects?.highconcept ?? ""), trouble: String(data.aspects?.trouble ?? ""), status: String(data.status ?? ""), consequences: rows(data.consequences).map(([, row]) => String(row.text ?? "")).filter(Boolean), milestones: rows(data.milestones).map(([, row]) => `${row.kind ?? "minor"}${row.text ? `: ${row.text}` : ""}`), skillpoints: Number(data.skillpoints) || 0 } }),
+    xpDisabled: () => "Fate has no experience points: give the party a milestone (minor, significant or major) instead.",
+    ladder: true,
+    async prepareItem() {
+      const rules = await rulesFate();
+      return (data, { source, each, itemName }) => {
+        const note = `${itemName(source)}${each > 1 ? ` (${each})` : ""}`;
+        data.extras = `${String(data.extras ?? "").trim()}${String(data.extras ?? "").trim() ? "\n" : ""}${note}`.slice(0, 8000);
+        return rules.derive(data);
+      };
+    },
+  },
+  character: {
+    build: buildFate,
+    announce: ({ record }) => `Created ${record.name}: ${record.data.aspects.highconcept}${record.data.aspects.trouble ? `, troubled by ${record.data.aspects.trouble}` : ""} (refresh ${record.data.refresh}).`,
+    details: ({ record }) => ({ game: record.data.game, aspects: record.data.aspects, ...(record.data.game === "fae" ? { approaches: record.data.approaches } : { skills: record.data.skills }), stunts: Object.values(record.data.stunts ?? {}).map((stunt) => stunt.name), refresh: record.data.refresh, fatepoints: record.data.fatepoints, tracks: record.data.tracks.map((track) => `${track.label} ${track.boxes.length}`), consequences: Object.keys(record.data.consequences) }),
+  },
   isRecord: isFate,
   isCampaign: isFateRuleset,
   combat: {

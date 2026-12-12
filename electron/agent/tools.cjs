@@ -9,10 +9,9 @@
 //   window()         the main BrowserWindow, for screenshots and page text
 
 const fgModule = require("../importers/fgModule.cjs");
-const { siege, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter } = require("../siege.cjs");
+const characters = require("../characters.cjs");
+const { siegeCheck, levelUp, changeClass, dropOnCharacter } = require("../siege.cjs");
 const dnd5e = require("../dnd5e.cjs");
-const dnd35 = require("../dnd35.cjs");
-const adnd2e = require("../adnd2e.cjs");
 const party = require("../party.cjs");
 const { editCharacter: sheetEdit, importCharacter, exportCharacter } = require("../siege.cjs");
 const worldbuilding = require("../worldbuilding.cjs");
@@ -182,10 +181,11 @@ const TOOLS = [
   {
     name: "kraken_characters",
     description:
-      "FG's character list and Character Selection. roster: every character at the table (name, portrait, species, class, level, owner, whether the owner is seated); what the portrait bar shows. give: hand a character to a player (owner = their name; they see it and it is theirs, as when they pick it in Character Selection; its tokens become theirs: a player plays another's character tonight). release: no one holds it, and players may look it over and take it (the pregens for a player whose character died). keep: no one holds it and it is the GM's own (hidden from players, not to be taken).",
+      "FG's character list and Character Selection. blank: create a GM-only sheet for manual editing when the game supports it, optionally named. roster: every character at the table (name, portrait, species, class, level, owner, whether the owner is seated); what the portrait bar shows. give: hand a character to a player (owner = their name; they see it and it is theirs, as when they pick it in Character Selection; its tokens become theirs: a player plays another's character tonight). release: no one holds it, and players may look it over and take it (the pregens for a player whose character died). keep: no one holds it and it is the GM's own (hidden from players, not to be taken).",
     inputSchema: object(
       {
-        action: { type: "string", enum: ["roster", "give", "release", "keep"] },
+        action: { type: "string", enum: ["roster", "blank", "give", "release", "keep"] },
+        name: string("Optional name for a blank character"),
         id: string("Character record id (give, release, keep)"),
         owner: string("The player's name (give)"),
       },
@@ -194,9 +194,13 @@ const TOOLS = [
     run(args, ctx) {
       const agent = needTable(ctx);
       if (args.action === "roster") return out({ roster: agent.roster() });
+      if (args.action === "blank") {
+        const record = characters.createBlank(agent, args.name, agent.seat);
+        return out({ id: record.id, name: record.name });
+      }
       const record = agent.records.get(args.id ?? "");
       if (!record || record.type !== "character") throw new Error(`No character ${args.id ?? ""}.`);
-      if (!["give", "release", "keep"].includes(args.action)) throw new Error("action is roster, give, release or keep.");
+      if (!["give", "release", "keep"].includes(args.action)) throw new Error("action is roster, blank, give, release or keep.");
       if (args.action === "give" && !args.owner) throw new Error("give needs owner: the player's name.");
       agent.characterOwner(record.id, args.action, args.owner ?? "");
       return out({ roster: agent.roster() });
@@ -276,75 +280,9 @@ const TOOLS = [
     ),
     async run(args, ctx) {
       const agent = needTable(ctx);
-      if (worldbuilding.isWbRuleset(agent.ruleset?.())) {
-        const { record, problems } = await worldbuilding.buildWb(agent, args.spec, args.owner ?? "", agent.seat);
-        return out({ created: true, id: record.id, concept: record.data.concept, fields: record.data.fields, resources: record.data.resources, items: Object.values(record.data.inventorylist ?? {}).map((item) => item.name), problems });
-      }
-      if (require("../fate.cjs").isFateRuleset(agent.ruleset?.())) {
-        const { record, problems } = await require("../fate.cjs").buildFate(agent, args.spec, args.owner ?? "", agent.seat);
-        const data = record.data;
-        return out({ created: true, id: record.id, game: data.game, aspects: data.aspects, ...(data.game === "fae" ? { approaches: data.approaches } : { skills: data.skills }), stunts: Object.values(data.stunts ?? {}).map((stunt) => stunt.name), refresh: data.refresh, fatepoints: data.fatepoints, tracks: data.tracks.map((track) => `${track.label} ${track.boxes.length}`), consequences: Object.keys(data.consequences), problems });
-      }
-      if (require("../ironsworn.cjs").isIronswornRuleset(agent.ruleset?.())) {
-        const { record, problems } = await require("../ironsworn.cjs").buildIronsworn(agent, args.spec, args.owner ?? "", agent.seat);
-        return out({ created: true, id: record.id, game: record.data.game, stats: record.data.stats, meters: record.data.meters, momentum: record.data.momentum, assets: Object.values(record.data.assets).map((asset) => asset.name), tracks: record.data.tracks, problems });
-      }
-      if (require("../forged.cjs").isForgedRuleset(agent.ruleset?.())) {
-        const { record, problems } = await require("../forged.cjs").buildForged(agent, args.spec, args.owner ?? "", agent.seat);
-        return out({ created: true, id: record.id, playbook: record.data.playbook, actions: record.data.actions, attributes: record.data.attributes, abilities: record.data.abilities.map((ability) => ability.name), friends: record.data.friends, problems });
-      }
-      if (require("../cairn.cjs").isCairnRuleset(agent.ruleset?.())) {
-        const { record, problems } = await require("../cairn.cjs").buildCairn(agent, args.spec, args.owner ?? "", agent.seat);
-        return out({ created: true, id: record.id, background: record.data.background, attributes: record.data.attributes, hp: record.data.hp.max, armor: record.data.ac.total, slots: record.data.slots, gold: Object.values(record.data.coins ?? {})[0]?.amount ?? 0, items: Object.values(record.data.inventorylist ?? {}).map((item) => item.name), problems });
-      }
-      if (agent.ruleset?.() === "Apeira Astra") {
-        const { record, problems } = await require("../astra.cjs").buildAstra(agent, args.spec, args.owner ?? "", agent.seat);
-        return out({ created: true, id: record.id, stamina: record.data.hp.total, armour: record.data.ac.total, skills: record.data.skills, problems });
-      }
-      if (require("../mgt2.cjs").isMgt2Ruleset(agent.ruleset?.())) {
-        const { record, problems } = await require("../mgt2.cjs").buildMgt2(agent, args.spec, args.owner ?? "", agent.seat);
-        return out({ created: true, id: record.id, upp: record.data.upp, age: record.data.age, physical: record.data.hp.total, armour: record.data.ac.total, initiative: record.data.initiative.total, skills: Object.fromEntries(Object.entries(record.data.skills).map(([key, row]) => [row.name ?? key, row.level])), attacks: Object.values(record.data.attacks).map((attack) => `${attack.name} ${attack.bonus >= 0 ? "+" : ""}${attack.bonus} ${attack.damage}`), problems });
-      }
-      if (require("../packGame.cjs").isPgRuleset(agent.ruleset?.())) {
-        // A game defined by its books (shared/packgame): spec { name, class, abilities, gold, buy, alignment, hpRoll }.
-        const packGame = require("../packGame.cjs");
-        const definition = packGame.gameNamed(agent.ruleset?.());
-        const { record, problems } = await packGame.buildPg(agent, definition, args.spec, args.owner ?? "", agent.seat);
-        if (definition.profile === "custom") {
-          return out({ created: true, id: record.id, name: record.name, ruleset: definition.name, data: record.data, problems });
-        }
-        if (definition.profile === "investigator") {
-          const { occupation, age, era, hp, sanity, luck, magic, move, build, damageBonus, occupationPoints, interests } = record.data;
-          return out({ created: true, id: record.id, occupation, age, era, hp: hp.total, sanity, luck, magic: magic.total, move, build, damageBonus, occupationPoints, interests, problems });
-        }
-        return out({ created: true, id: record.id, class: record.data.className, level: record.data.level, hp: record.data.hp.total, ac: record.data.ac.total, thac0: record.data.thac0, saves: Object.fromEntries(Object.entries(record.data.saves).map(([key, save]) => [key, save.total])), gear: Object.values(record.data.inventorylist ?? {}).map((item) => item.name), problems });
-      }
-      if (require("../bfrpg.cjs").isBfRuleset(agent.ruleset?.())) {
-        const { record, problems } = await require("../bfrpg.cjs").buildBf(agent, args.spec, args.owner ?? "", agent.seat);
-        return out({ created: true, id: record.id, race: record.data.race, class: record.data.className, hp: record.data.hp.total, ac: record.data.ac.total, ab: record.data.ab, saves: Object.fromEntries(Object.entries(record.data.saves).map(([key, save]) => [key, save.total])), gold: record.data.coins?.["id-00002"]?.amount, gear: Object.values(record.data.inventorylist ?? {}).map((item) => item.name), spellbook: record.data.spellbook, problems });
-      }
-      if (adnd2e.is2eRuleset(agent.ruleset?.())) {
-        const { record, problems } = await adnd2e.build2e(agent, args.spec, args.owner ?? "", agent.seat);
-        return out({ created: true, id: record.id, hp: record.data.hp.total, ac: record.data.ac.total, thaco: record.data.thaco, saves: Object.fromEntries(Object.entries(record.data.saves).map(([key, save]) => [key, save.total])), problems });
-      }
-      if (dnd35.is35Ruleset(agent.ruleset?.())) {
-        const { record, problems } = await dnd35.build35(agent, args.spec, args.owner ?? "", agent.seat);
-        return out({ created: true, id: record.id, hp: record.data.hp.total, ac: record.data.ac.total, bab: record.data.bab, saves: Object.fromEntries(Object.entries(record.data.saves).map(([key, save]) => [key, save.total])), problems });
-      }
-      if (dnd5e.isD20Ruleset(agent.ruleset?.())) {
-        const { record, problems } = await dnd5e.build5e(agent, args.spec, args.owner ?? "", agent.seat);
-        return out({ created: true, id: record.id, hp: record.data.hp.total, ac: record.data.ac.total, problems });
-      }
-      const { builder } = await siege();
-      const library = siegeLibrary(agent.records);
-      if (library.packages.length === 0) throw new Error("No SIEGE packages in this campaign. Import the game's modules first (kraken_import_fg_module).");
-      const { character, report } = builder.buildFromSpec(args.spec, library);
-      if (!character) return out({ created: false, report });
-      const record = agent.records.create(
-        { type: "character", name: character.name || "Unnamed character", owner: args.owner ?? "", visibility: args.owner ? "owner" : "gm", data: require("../characterArt.cjs").withArt(character, args.spec, agent.art) },
-        agent.seat,
-      );
-      return out({ created: true, id: record.id, hp: report.hp, coinleft: report.coinleft, problems: report.problems, auto: report.auto, skipped: report.skipped });
+      const { rules, built } = await characters.build(agent, args.spec, args.owner ?? "", agent.seat);
+      if (!built.record) return out({ created: false, report: built.report });
+      return out({ created: true, id: built.record.id, ...rules.details?.(built), problems: built.problems });
     },
   },
   {
@@ -356,40 +294,7 @@ const TOOLS = [
       const record = agent.records.get(args.id);
       if (!record) throw new Error(`No record ${args.id}.`);
       if (record.type !== "character") throw new Error(`${record.name} is not a character: only a character's sheet is refreshed.`);
-      // Games whose sheets work out their own numbers on every edit: nothing here to rerun (and never C&C's rules).
-      const own = [["../worldbuilding.cjs", "isWb"], ["../ironsworn.cjs", "isIronsworn"], ["../forged.cjs", "isForged"], ["../cairn.cjs", "isCairn"], ["../fate.cjs", "isFate"], ["../astra.cjs", "isAstra"], ["../mgt2.cjs", "isMgt2"]].find(([file, test]) => require(file)[test]?.(record));
-      if (own) return out({ id: record.id, refreshed: false, note: "This game's sheet keeps its own numbers up to date as it is edited: nothing to refresh." });
-      // A game its books define (shared/packgame): its own rules, never C&C's.
-      const packGame = require("../packGame.cjs");
-      if (packGame.isPg(record)) {
-        const derived = (await packGame.rulesPg()).derive(record.data, packGame.libOf(agent, packGame.gameOf(record)));
-        const updated = agent.records.update(args.id, { data: derived }, agent.seat, { replace: true });
-        return out({ id: updated.id, level: derived.level, hp: derived.hp?.total ?? derived.hp, ac: derived.ac?.total ?? derived.ac });
-      }
-      if (adnd2e.is2e(record)) {
-        const derived = (await adnd2e.rules2e()).derive(record.data);
-        const updated = agent.records.update(args.id, { data: derived }, agent.seat, { replace: true });
-        return out({ id: updated.id, level: derived.level, thaco: derived.thaco, hp: derived.hp.total, ac: derived.ac.total, expnext: derived.expnext });
-      }
-      if (require("../bfrpg.cjs").isBf(record)) {
-        const derived = (await require("../bfrpg.cjs").rulesBf()).derive(record.data);
-        const updated = agent.records.update(args.id, { data: derived }, agent.seat, { replace: true });
-        return out({ id: updated.id, level: derived.level, ab: derived.ab, hp: derived.hp.total, ac: derived.ac.total, expnext: derived.expnext });
-      }
-      if (dnd35.is35(record)) {
-        const derived = (await dnd35.rules35()).derive(record.data);
-        const updated = agent.records.update(args.id, { data: derived }, agent.seat, { replace: true });
-        return out({ id: updated.id, level: derived.level, bab: derived.bab, hp: derived.hp.total, ac: derived.ac.total, expnext: derived.expnext });
-      }
-      if (dnd5e.is5e(record)) {
-        const derived = (await dnd5e.rules5e()).derive(record.data);
-        const updated = agent.records.update(args.id, { data: derived }, agent.seat, { replace: true });
-        return out({ id: updated.id, level: derived.level, prof: derived.prof, hp: derived.hp.total, ac: derived.ac.total, expnext: derived.expnext });
-      }
-      const { engine } = await siege();
-      const derived = engine.derive(record.data, siegeLibrary(agent.records).game);
-      const updated = agent.records.update(args.id, { data: derived }, agent.seat, { replace: true });
-      return out({ id: updated.id, level: derived.level, bth: derived.bth, hp: derived.hp?.total, ac: derived.ac?.total, expnext: derived.expnext });
+      return out(await characters.refresh(agent, record));
     },
   },
   {
@@ -411,7 +316,7 @@ const TOOLS = [
       if (!record) throw new Error(`No record ${args.id}.`);
       if (worldbuilding.isWb(record)) throw new Error(`${record.name} is a Worldbuilding character: no levels (change its fields with kraken_character_edit).`);
       const { record: updated, gain, level } = await levelUp(agent, record, args.package, undefined, { hp: args.hp, subclass: args.subclass, asi: args.asi, feat: args.feat, expertise: args.expertise, spells: args.spells });
-      return out({ id: updated.id, level, gain, hp: updated.data.hp.total, ...(dnd5e.is5e(updated) ? { prof: updated.data.prof } : dnd35.is35(updated) ? { bab: updated.data.bab } : adnd2e.is2e(updated) ? { thaco: updated.data.thaco } : require("../bfrpg.cjs").isBf(updated) ? { ab: updated.data.ab } : { bth: updated.data.bth }), expnext: updated.data.expnext });
+      return out({ id: updated.id, level, gain, hp: updated.data.hp.total, ...characters.levelDetails(updated), expnext: updated.data.expnext });
     },
   },
   {

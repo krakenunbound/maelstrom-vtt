@@ -770,12 +770,23 @@ html.window-dragging, html.window-dragging * { user-select: none !important; -we
 .ct-own-name { color: var(--brass); font-weight: 600; margin-right: 2px; max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-own .ct-own-button { padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
 .ct-list { flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
-.ct-row { border: 1px solid var(--line); border-left-width: 4px; border-radius: 8px; background: #1a1d23; }
+.ct-row { border: 1px solid var(--line); border-left-width: 4px; border-radius: 8px; color: var(--text); background: var(--panel); }
 .ct-row.faction-friend { border-left-color: #56b33f; }
 .ct-row.faction-foe { border-left-color: #c23741; }
 .ct-row.faction-neutral { border-left-color: #a6a6a6; }
 .ct-row.active { background: linear-gradient(90deg, rgba(210, 161, 90, 0.22), rgba(210, 161, 90, 0.04)); border-color: var(--brass-dim); box-shadow: 0 0 0 1px var(--brass-dim) inset; }
-.ct-row.hidden-entry { opacity: 0.6; border-style: dashed; }
+/* Keep hidden entries distinguishable without fading names, stats or controls. */
+.ct-row.hidden-entry { border-style: dashed; }
+.ct-row.hidden-entry:not(.active) { background: color-mix(in srgb, var(--panel-2) 55%, var(--panel)); }
+.ct-row.hidden-entry .ct-face { opacity: 0.72; }
+.ct-row.hidden-entry .ct-name small { color: color-mix(in srgb, var(--text) 38%, var(--muted)); }
+.ct-row .ct-stat[style], .ct-row .ct-status {
+  color: var(--text);
+  color: color-mix(in srgb, var(--ct-health, var(--text)) 28%, var(--text));
+}
+.ct-row .ct-stat[style] .icon { color: var(--ct-health, currentColor); }
+.ct-row .ct-status { border-color: var(--ct-health, currentColor); }
+.ct-row .ct-tools button { color: var(--text); }
 .ct-main { display: flex; align-items: center; gap: 8px; padding: 5px 8px; }
 .ct-turn { width: 16px; color: var(--brass); }
 .ct-init { width: 3.2rem; font-size: 1.05rem; font-weight: 700; text-align: center; }
@@ -2440,7 +2451,21 @@ textarea.cc-field.tall { min-height: 220px; }
 
 /* FG's Character Selection. */
 .charselect { display: flex; flex-direction: column; gap: 10px; padding: 12px; height: 100%; box-sizing: border-box; overflow: hidden; }
-.charselect-buttons { display: flex; gap: 8px; align-items: center; }
+.charselect-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.charselect-buttons :is(.charselect-wizard, .charselect-blank) { white-space: nowrap; }
+.charselect-buttons .charselect-blank { border-color: var(--brass-dim); }
+.charselect-buttons .charselect-import-group { max-width: 100%; flex-wrap: wrap; }
+.combat-tracker { container-type: inline-size; }
+@container (max-width: 690px) {
+  .combat-tracker .ct-head, .combat-tracker .ct-foot { padding: 6px 8px; gap: 6px; }
+  .combat-tracker .ct-head-tools { justify-content: flex-start; margin-left: 0; }
+  .combat-tracker .ct-main { flex-wrap: wrap; gap: 4px; }
+  .combat-tracker .ct-name { min-width: min(9rem, 45%); }
+  /* Keep the identifying number visible when several creatures share a name. */
+  .combat-tracker .ct-name b { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+  .combat-tracker .ct-tools { margin-left: auto; flex-wrap: wrap; }
+  .combat-tracker :is(.ct-more, .ct-effects) { padding-left: 8px; }
+}
 .charselect-wizard { background: var(--brass-soft); border: 1px solid var(--brass-dim); color: var(--brass); font-weight: 600; }
 .charselect-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; overflow: auto; flex: 1; align-content: start; }
 .charselect-card { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; padding: 6px; border-radius: 6px; border: 1px solid var(--panel-edge); background: rgba(255, 255, 255, 0.03); }
@@ -5150,7 +5175,24 @@ label.set-row { cursor: pointer; }
 .decal-saved { color: var(--brass); font-weight: 600; align-self: center; }
 .parcel-count { width: 4.5em; margin-right: 6px; }
 
-/* Light themes: the sheet's number boxes and the tab rail on paper, not dark glass. */
+/* Light themes use a translucent paper layer so wizard art stays visible. */
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .ccw { color-scheme: light; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .ccw-page { background: transparent; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .ccw :is(.ccw-lore, .ccw-panel, .ccw-picklist, .ccw-chosen, .ccw-card, .w5-spell-guide) {
+  background: color-mix(in srgb, var(--field) 68%, transparent);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .ccw-tab-badge.done { color: #275828; }
+/* Keep the sheet and its field labels on the same paper as the window. */
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .cc-sheet :is(.cc-head, .cc-panel) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--field) 72%, transparent);
+  border-color: var(--line);
+}
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .cc-sheet :is(.cc-value, .cc-field:not(.number), .cc-box) { border-color: var(--line); }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .combat-tracker .ct-faction-chip.friend { color: #275828; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .combat-tracker .ct-faction-chip.neutral { color: #704a03; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .combat-tracker .ct-faction-chip.foe { color: #95231b; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .combat-tracker [data-action="next-turn"] { color: #fff8ea; background: #773809; }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .cc-sheet :is(.cc-field.number, .cc-num:not([data-stat="level"]), .cc-save) { background: var(--field); }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .buff.add { background: var(--btn-bg); color: var(--text); }
 /* Light themes: an empty portrait and the token badge on paper, their letter and icon in ink. */

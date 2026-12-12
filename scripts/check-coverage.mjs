@@ -148,7 +148,7 @@ const MESSAGES = {
 };
 // Messages that are the connection itself, not something a person does.
 // join: taking a seat; typing: the GM's entry has words in it (a live hint, not an action).
-const PLUMBING = new Set(["join", "typing"]);
+const PLUMBING = new Set(["join", "typing", "map-resync"]);
 
 const source = readFileSync(new URL("../electron/tableServer.cjs", import.meta.url), "utf8");
 const handled = new Set([...source.matchAll(/msg\.type === "([a-z-]+)"/g)].map((match) => match[1]));

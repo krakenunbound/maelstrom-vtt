@@ -776,7 +776,7 @@ A feature can also hang off a setting, like FG's `sOption = "HRBASTION"`: `{ fea
 The host uses these hooks for both character actions and combat. The contract below describes the current implementation.
 
 - **The registry is `electron/rulesetHooks.cjs`**, not the manifest. `forRecord(record)` finds a character's game by its `data.ruleset`; `forCampaign(name)` finds a campaign's game by its name. Both use each game's own predicates (`is5e`, `isD20Ruleset`, `isFateRuleset`...), so variants (Descending Darkness, Fate Accelerated, Starforged) and pack games (registered at run time) resolve exactly as before. The lookup is synchronous and made on every call (the campaign can change game; `combat.cjs`'s `registry` loads late). The built-in games come first, then `packGame.cjs` (every game defined by its books). No game: `null`, the core's (C&C's, SIEGE's) answer. One case differs from before: a pack game whose `game.json` name is a built-in game's ("D&D 5E") now gets the built-in game's dying and dead thresholds, where `thresholdsFor` used to test the pack game first. Such a pack also replaces the built-in manifest in the registry, so it was never a working setup.
-- **Each `electron/<id>.cjs` exports `hooks`** (`dnd5e`, `dnd35`, `adnd2e`, `bfrpg`, `astra`, `mgt2`, `cairn`, `fate`, `ironsworn`, `forged`, `packGame`):
+- **Each `electron/<id>.cjs` exports `hooks`** (`dnd5e`, `dnd35`, `adnd2e`, `bfrpg`, `astra`, `mgt2`, `cairn`, `fate`, `ironsworn`, `forged`, `worldbuilding`, `packGame`):
   ```js
   const hooks = {
     isRecord: isCairn, isCampaign: isCairnRuleset,
@@ -795,9 +795,11 @@ The host uses these hooks for both character actions and combat. The contract be
   };
   ```
   A hook is called when it is there (`if (own?.check) return own.check(...)`), never `hook() ?? core()`; only `skips` answers null for "the table's rule".
-- **`siege.cjs` has no game branches left.** `siegeCheck`, `levelUp`, `editCharacter`, `dropOnCharacter` and `importCharacter` each ask `forRecord` / `forCampaign` and fall to the C&C code when the game has no hook (Forged has no `check`, as before; Worldbuilding and C&C have no hooks).
+- **`siege.cjs` has no game branches left.** `siegeCheck`, `levelUp`, `editCharacter`, `dropOnCharacter` and `importCharacter` each ask `forRecord` / `forCampaign` and fall to the C&C code when the game has no hook (Forged has no `check`, as before; Worldbuilding supplies character and party hooks, and C&C remains the default).
+- **Character creation has two independent paths.** `electron/characters.cjs` dispatches wizard and agent builds to the campaign's `character.build` hook. The hook returns the record and any problems. Its `announce` and `details` hooks format chat and agent results. A manual sheet goes directly through `createBlank` and the game's `character.blank` initializer. The manifest decides whether to show the wizard, a blank sheet, or both. The host assigns ownership, allocates distinct placeholder names, and filters GM-only characters out of player rosters on join and on updates. The agent action is `kraken_characters` with `action: "blank"`.
+- **Party rules live with each game.** The campaign selects the experience policy (`xpDisabled`, `awardXP`, or `awardEach`). Each record selects its summary, experience bonus and derived fields, inventory, coin and check hooks. Ordinary experience shares still use `xpShares`. Read the current member after any asynchronous rules load before applying the award. Run `npm run party` and the game's own checks when changing these hooks.
 - **Combat uses ruleset factories.** The host registration provides the mechanics. The tracker handles shared table state and invokes the active game through the [combat contract](combat-rulesets.md). The game can supply its own initiative, attacks, saves, injury model, NPC setup and seat-specific fields.
-- Party XP, agent tool dispatch and character building are separate from this migration.
+- The combat, character and party hooks share the same registry. Transport and permissions stay on the host.
 
 ### 4.8 Agent tools, coverage and tests keep working
 

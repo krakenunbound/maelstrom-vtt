@@ -195,6 +195,17 @@ async function edit2e(table, record, changes, seat) {
 
 // The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7).
 const hooks = {
+  party: {
+    inventory: async () => (await rules2e()).derive,
+  },
+  character: {
+    build: build2e,
+    announce: ({ record }) => `Created ${record.name}: ${record.data.race ?? ""} ${(record.data.classes ?? []).map((cls) => cls.name).join("/")} ${record.data.level}.`,
+    details: ({ record }) => ({ hp: record.data.hp.total, ac: record.data.ac.total, thaco: record.data.thaco, saves: Object.fromEntries(Object.entries(record.data.saves).map(([key, save]) => [key, save.total])) }),
+    derive: async (data) => (await rules2e()).derive(data),
+    levelDetails: (data) => ({ thaco: data.thaco }),
+    refreshed: (data) => ({ level: data.level, thaco: data.thaco, hp: data.hp.total, ac: data.ac.total, expnext: data.expnext }),
+  },
   isRecord: is2e,
   isCampaign: is2eRuleset,
   combat: {

@@ -112,6 +112,19 @@ async function editBf(table, record, changes, seat) {
 
 // The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7).
 const hooks = {
+  party: {
+    inventory: async () => (await rulesBf()).derive,
+    xpShare: (_table, member) => ({ bonus: Number(member.data?.xpbonus) || 0 }),
+  },
+  character: {
+    build: buildBf,
+    announce: ({ record }) => `Created ${record.name}: ${record.data.race} ${record.data.className} ${record.data.level}.`,
+    details: ({ record }) => ({ race: record.data.race, class: record.data.className, hp: record.data.hp.total, ac: record.data.ac.total, ab: record.data.ab, saves: Object.fromEntries(Object.entries(record.data.saves).map(([key, save]) => [key, save.total])), gold: record.data.coins?.["id-00002"]?.amount, gear: Object.values(record.data.inventorylist ?? {}).map((item) => item.name), spellbook: record.data.spellbook }),
+    derive: async (data) => (await rulesBf()).derive(data),
+    levelDetails: (data) => ({ ab: data.ab }),
+    refreshed: (data) => ({ level: data.level, ab: data.ab, hp: data.hp.total, ac: data.ac.total, expnext: data.expnext }),
+    gmForceOnly: true,
+  },
   isRecord: isBf,
   isCampaign: isBfRuleset,
   combat: {

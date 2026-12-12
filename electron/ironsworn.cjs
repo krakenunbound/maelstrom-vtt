@@ -674,6 +674,38 @@ const TABLE_ACTIONS = new Set(["oracle", "site", "foe-mark", "foe-rank", "foe-cl
 
 // The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7). Ironsworn and Starforged alike.
 const hooks = {
+  party: {
+    legacySummary: (record) => record.data?.ruleset === "starforged",
+    summary: (data) => ({ ironsworn: { health: Number(data.meters?.health ?? data.health?.value ?? data.health ?? 5), spirit: Number(data.meters?.spirit ?? data.spirit?.value ?? data.spirit ?? 5), supply: Number(data.meters?.supply ?? data.supply?.value ?? data.supply ?? 5), momentum: Number(data.meters?.momentum ?? data.momentum?.value ?? data.momentum ?? 2) } }),
+    async awardEach(table, members, amount) {
+      const rules = await rulesIron();
+      for (const member of members) {
+        const data = structuredClone(table.records.get(member.id).data);
+        const key = data.game === "starforged" ? "expbonus" : "exp";
+        data[key] = (Number(data[key]) || 0) + amount;
+        table.records.update(member.id, { data: rules.derive(data) }, table.seat, { replace: true });
+      }
+    },
+    async prepareItem() {
+      const rules = await rulesIron();
+      return (data, { source, each, name, put, unidentified }) => {
+        put(data, { name, count: each, carried: 1, ...(unidentified(source) ? { isidentified: 0, nonid_name: source.nonid_name ?? "", nonid_notes: source.nonid_notes ?? "" } : {}) });
+        return rules.derive(data);
+      };
+    },
+    async giveCoin(table, member, coin, each) {
+      if (coin.toLowerCase() !== "supply") return false;
+      const rules = await rulesIron();
+      const data = rules.adjust(table.records.get(member.id).data, "supply", each);
+      table.records.update(member.id, { data: rules.derive(data) }, table.seat, { replace: true });
+      return true;
+    },
+  },
+  character: {
+    build: buildIronsworn,
+    announce: ({ record }) => `Created ${record.name}: Edge ${record.data.stats.edge}, Heart ${record.data.stats.heart}, Iron ${record.data.stats.iron}, Shadow ${record.data.stats.shadow}, Wits ${record.data.stats.wits}; ${Object.values(record.data.assets ?? {}).map((asset) => asset.name).join(", ")}.`,
+    details: ({ record }) => ({ game: record.data.game, stats: record.data.stats, meters: record.data.meters, momentum: record.data.momentum, assets: Object.values(record.data.assets).map((asset) => asset.name), tracks: record.data.tracks }),
+  },
   isRecord: isIronsworn,
   isCampaign: isIronswornRuleset,
   combat: {

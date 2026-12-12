@@ -369,4 +369,27 @@ async function dropOnCharacter(table, record, source, from) {
   return { record: updated, added, summary };
 }
 
-module.exports = { siege, siegeGame, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, editCharacter, importCharacter, exportCharacter, ATTRIBUTES };
+// Campaigns without a registered game keep the original SIEGE sheet.
+const character = {
+  blank() {
+    const attributes = Object.fromEntries(ATTRIBUTES.map((key) => [key, { score: 10, prime: 0 }]));
+    return { attributes, level: 0, hp: { total: 0, wounds: 0 } };
+  },
+  async build(table, spec, owner, seat) {
+    const { builder } = await siege();
+    const library = siegeLibrary(table.records);
+    if (seat === table.seat && library.packages.length === 0) throw new Error("No SIEGE packages in this campaign. Import the game's modules first (kraken_import_fg_module).");
+    const { character: sheet, report } = builder.buildFromSpec(spec, library);
+    if (!sheet) return { report };
+    const data = require("./characterArt.cjs").withArt(sheet, spec, table.art);
+    const record = table.records.create({ type: "character", name: sheet.name || "Unnamed character", owner, visibility: owner ? "owner" : "gm", data }, seat);
+    return { record, report, problems: report.problems };
+  },
+  announce: ({ record }, spec) => "Created " + record.name + ": " + (record.data.race ?? "") + " " + (spec?.class ?? "") + " " + (record.data.level ?? 1) + ".",
+  details: ({ report }) => ({ hp: report.hp, coinleft: report.coinleft, auto: report.auto, skipped: report.skipped }),
+  derive: async (data, table) => (await siege()).engine.derive(data, siegeGame(table.records)),
+  refreshed: (data) => ({ level: data.level, bth: data.bth, hp: data.hp?.total, ac: data.ac?.total, expnext: data.expnext }),
+  levelDetails: (data) => ({ bth: data.bth }),
+};
+
+module.exports = { character, siege, siegeGame, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, editCharacter, importCharacter, exportCharacter, ATTRIBUTES };

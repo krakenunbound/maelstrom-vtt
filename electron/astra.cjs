@@ -151,6 +151,14 @@ async function markAstra(table, record, { action = "", trick = "" } = {}, seat, 
 
 // The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7).
 const hooks = {
+  party: {
+    inventory: async () => (await rulesAstra()).derive,
+  },
+  character: {
+    build: buildAstra,
+    announce: ({ record }) => `Created ${record.name}: ${record.data.origin ?? ""} ${(record.data.paths ?? []).join(" / ")}.`,
+    details: ({ record }) => ({ stamina: record.data.hp.total, armour: record.data.ac.total, skills: record.data.skills }),
+  },
   isRecord: isAstra,
   isCampaign: (name) => String(name ?? "") === RULESET_NAME,
   combat: {

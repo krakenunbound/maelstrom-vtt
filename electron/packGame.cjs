@@ -223,6 +223,48 @@ async function editPg(table, record, changes, seat) {
 
 // The hooks of every game defined by its books (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7): its definition decides.
 const hooks = {
+  party: {
+    xpDisabled(name) {
+      const game = gameNamed(name);
+      if (game?.profile === "custom" && game.party?.xp === "none") return game.name + " does not use experience points.";
+    },
+    async xpShare(table, member) {
+      const rules = await rulesPg();
+      const game = gameOf(member);
+      const lib = libOf(table, game);
+      const cls = game.profile === "custom" ? null : rules.classOf(lib, member.data?.className ?? member.data?.class);
+      const bonus = cls ? rules.xpBonusOf(cls, member.data) : Number(member.data?.xpbonus) || 0;
+      return { bonus, derive: (data) => rules.derive(data, lib) };
+    },
+    async inventory(table, member) {
+      const rules = await rulesPg();
+      const lib = libOf(table, gameOf(member));
+      return (data) => rules.derive(data, lib);
+    },
+  },
+  character: {
+    async build(table, spec, owner, seat) {
+      const definition = gameNamed(table.ruleset());
+      return { ...await buildPg(table, definition, spec, owner, seat), definition };
+    },
+    announce({ record, definition }) {
+      const tag = record.data.className ? `${record.data.className}${record.data.level ? ` ${record.data.level}` : ""}` : definition.name;
+      return `Created ${record.name}: ${tag}.`;
+    },
+    details({ record, definition }) {
+      if (definition.profile === "custom") {
+        return { name: record.name, ruleset: definition.name, data: record.data };
+      }
+      if (definition.profile === "investigator") {
+        const { occupation, age, era, hp, sanity, luck, magic, move, build, damageBonus, occupationPoints, interests } = record.data;
+        return { occupation, age, era, hp: hp.total, sanity, luck, magic: magic.total, move, build, damageBonus, occupationPoints, interests };
+      }
+      return { class: record.data.className, level: record.data.level, hp: record.data.hp.total, ac: record.data.ac.total, thac0: record.data.thac0, saves: Object.fromEntries(Object.entries(record.data.saves).map(([key, save]) => [key, save.total])), gear: Object.values(record.data.inventorylist ?? {}).map((item) => item.name) };
+    },
+    derive: async (data, table, record) => (await rulesPg()).derive(data, libOf(table, gameOf(record))),
+    refreshed: (data) => ({ level: data.level, hp: data.hp?.total ?? data.hp, ac: data.ac?.total ?? data.ac }),
+    gmForceOnly: true,
+  },
   isRecord: isPg,
   isCampaign: isPgRuleset,
   combat: {

@@ -118,6 +118,17 @@ async function edit35(table, record, changes, seat) {
 
 // The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7).
 const hooks = {
+  party: {
+    inventory: async () => (await rules35()).derive,
+  },
+  character: {
+    build: build35,
+    announce: ({ record }) => `Created ${record.name}: ${record.data.race ?? ""} ${record.data.classes?.[0]?.name ?? ""} ${record.data.level}.`,
+    details: ({ record }) => ({ hp: record.data.hp.total, ac: record.data.ac.total, bab: record.data.bab, saves: Object.fromEntries(Object.entries(record.data.saves).map(([key, save]) => [key, save.total])) }),
+    derive: async (data) => (await rules35()).derive(data),
+    levelDetails: (data) => ({ bab: data.bab }),
+    refreshed: (data) => ({ level: data.level, bab: data.bab, hp: data.hp.total, ac: data.ac.total, expnext: data.expnext }),
+  },
   isRecord: is35,
   isCampaign: is35Ruleset,
   combat: {

@@ -106,7 +106,7 @@ try {
   await page.click('[data-wizard-tab="finish"]');
   await page.locator(".ccw").last().getByLabel("Character name").fill("Borin Stonefist");
   await page.locator(".ccw").last().getByLabel("alignment").selectOption("Lawful Neutral");
-  await page.locator(".ccw").last().getByLabel("deity").fill("Moradin");
+  await page.locator(".ccw").last().getByLabel("deity", { exact: true }).fill("Moradin");
   assert((await page.locator(".ccw-warning").count()) === 0, "nothing left to choose");
   await page.click('[data-action="create-character"]');
   await page.waitForFunction(() => [...document.querySelectorAll('[data-character] .cc-name')].some((field) => field.value === "Borin Stonefist"), null, { timeout: 30000 });
@@ -338,7 +338,10 @@ try {
 
   // Borin (Dwarf Fighter, Constitution prime) dual-classes into Barbarian ([S] for a dwarf).
   // (The other characters' windows closed first, then Borin's card in Character Selection opens his sheet.)
-  for (const close of await page.$$('.window:has([data-character]) button[aria-label^="Close"]')) await close.click().catch(() => undefined);
+  // The last sheet created covers the close controls on the earlier sheets.
+  const openSheets = page.locator('[data-window="sheet"] button[aria-label^="Close "]');
+  for (let n = await openSheets.count(); n > 0; n--) await openSheets.last().click({ timeout: 5000 });
+  assert(await openSheets.count() === 0, "all prior sheets closed");
   await page.dispatchEvent('[data-launch="characters"]', "click");
   await page.locator(".charselect-card", { hasText: "Borin Stonefist" }).first().click();
   await page.waitForFunction(() => [...document.querySelectorAll('[data-character] .cc-name')].some((field) => field.value === "Borin Stonefist"));

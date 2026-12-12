@@ -91,7 +91,7 @@ export type PlayerStep = "character" | "token" | "roll" | "chat" | "look";
 export type PlayerStepInfo = { id: PlayerStep; label: string; hint: string; button: string; window?: string; tour?: number; byHand?: boolean };
 export const PLAYER_KEY = "@player";
 export const PLAYER_STEPS: PlayerStepInfo[] = [
-  { id: "character", label: "Take your character", hint: "Characters: take the one the GM made for you, or build yours with the wizard.", button: "Open Characters", window: "charselect" },
+  { id: "character", label: "Take your character", hint: "Claim a character, fill in a blank sheet by hand, or use the wizard where available.", button: "Open Characters", window: "charselect" },
   { id: "token", label: "Find your token", hint: "When the GM shares a map, your character stands on it: drag the token to move.", button: "Show me", tour: 1 },
   { id: "roll", label: "Roll some dice", hint: "Click a number on your sheet, click a die in the tray under the chat, or type /roll 1d20.", button: "Show me", tour: 2 },
   { id: "chat", label: "Say hello", hint: "Type in the chat and press Enter. /w and a name whispers to one person.", button: "Show me", tour: 2 },

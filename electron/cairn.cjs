@@ -318,6 +318,16 @@ async function actionCairn(table, record, action, args = {}, seat, from) {
 
 // The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7).
 const hooks = {
+  party: {
+    summary: (data, rows) => ({ cairn: { str: Number(data.attributes?.str?.score) || 0, dex: Number(data.attributes?.dex?.score) || 0, wil: Number(data.attributes?.wil?.score) || 0, fatigue: Number(data.fatigue) || 0, slots: Number(data.slots?.used) || 0, status: String(data.status ?? ""), scars: rows(data.scars).map(([, scar]) => String(scar.name ?? "")), growth: rows(data.growth).map(([, entry]) => String(entry.text ?? "")) } }),
+    xpDisabled: () => "Cairn has no experience points: record Growth on a character instead.",
+    inventory: async () => (await rulesCairn()).derive,
+  },
+  character: {
+    build: buildCairn,
+    announce: ({ record, problems }) => `Created ${record.name}: ${record.data.background ?? ""}, STR ${record.data.attributes.str.score} DEX ${record.data.attributes.dex.score} WIL ${record.data.attributes.wil.score}, HP ${record.data.hp.max}.${problems.length ? ` ${problems.join(" ")}` : ""}`,
+    details: ({ record }) => ({ background: record.data.background, attributes: record.data.attributes, hp: record.data.hp.max, armor: record.data.ac.total, slots: record.data.slots, gold: Object.values(record.data.coins ?? {})[0]?.amount ?? 0, items: Object.values(record.data.inventorylist ?? {}).map((item) => item.name) }),
+  },
   isRecord: isCairn,
   isCampaign: isCairnRuleset,
   combat: {

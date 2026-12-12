@@ -2,16 +2,12 @@ const path = require("path");
 const { pathToFileURL } = require("url");
 const { siege, siegeGame, siegeCheck, ATTRIBUTES } = require("./siege.cjs");
 const { itemName, unidentified, viewFor } = require("./records.cjs");
-// A member's roll by their game: a Worldbuilding character rolls its number field of that name (no C&C rules).
-const worldbuilding = require("./worldbuilding.cjs");
-// One with no such field sits it out (chat says so) rather than stopping the others' rolls.
+const { forCampaign, forRecord, partySummaryFor } = require("./rulesetHooks.cjs");
+const memberRules = (member) => forRecord(member)?.party;
+const campaignRules = (table) => forCampaign(table.ruleset?.())?.party;
+const xpDisabled = (table) => campaignRules(table)?.xpDisabled?.(table.ruleset?.());
 const memberCheck = (table, member, spec, from) =>
-  worldbuilding.isWb(member)
-    ? worldbuilding.rollWb(table, member, { field: spec.skill || spec.attribute, dc: spec.dc ?? spec.cl, label: spec.label }, from).catch((error) => {
-        table.say(`${member.name}: ${error instanceof Error ? error.message : "no such field"}`, from);
-        return { total: 0, success: null };
-      })
-    : siegeCheck(table, member, spec, from);
+  (memberRules(member)?.check ?? siegeCheck)(table, member, spec, from);
 
 // The party sheet (FG's partysheet), kept by the host as one record anyone at
 // the table may read and only the GM may change:
@@ -81,14 +77,7 @@ function summary(record) {
     wounds: Number(data.hp?.wounds) || 0,
     ac: Number(data.ac?.total) || 0,
     exp: Number(data.exp) || 0,
-    // Forged in the Dark: the playbook, stress and trauma, harm, xp tracks, coin and stash.
-    ...(data.ruleset === "forged" ? { forged: { playbook: String(data.playbook ?? ""), alias: String(data.alias ?? ""), stress: Number(data.stress) || 0, stressmax: Number(data.stressmax) || 9, traumas: Array.isArray(data.traumas) ? data.traumas.map(String) : [], harm: [1, 2, 3].flatMap((level) => (Array.isArray(data.harm?.[level]) ? data.harm[level] : []).filter(Boolean).map((text) => `${text} (${level})`)), xp: data.xp ?? {}, stash: Number(data.stash) || 0, status: String(data.status ?? "") } } : {}),
-    // Cairn: no experience; its attributes, Fatigue and what has grown instead.
-    // Fate: no experience or coin; fate points, refresh, the high concept and milestones instead.
-    ...(data.ruleset === "fate" ? { fate: { game: String(data.game ?? "core"), fatepoints: Number(data.fatepoints) || 0, refresh: Number(data.refresh) || 0, highconcept: String(data.aspects?.highconcept ?? ""), trouble: String(data.aspects?.trouble ?? ""), status: String(data.status ?? ""), consequences: rows(data.consequences).map(([, row]) => String(row.text ?? "")).filter(Boolean), milestones: rows(data.milestones).map(([, row]) => `${row.kind ?? "minor"}${row.text ? `: ${row.text}` : ""}`), skillpoints: Number(data.skillpoints) || 0 } } : {}),
-    ...(data.ruleset === "cairn" ? { cairn: { str: Number(data.attributes?.str?.score) || 0, dex: Number(data.attributes?.dex?.score) || 0, wil: Number(data.attributes?.wil?.score) || 0, fatigue: Number(data.fatigue) || 0, slots: Number(data.slots?.used) || 0, status: String(data.status ?? ""), scars: rows(data.scars).map(([, scar]) => String(scar.name ?? "")), growth: rows(data.growth).map(([, entry]) => String(entry.text ?? "")) } } : {}),
-    ...(data.ruleset === "ironsworn" || data.ruleset === "starforged" ? { ironsworn: { health: Number(data.meters?.health ?? data.health?.value ?? data.health ?? 5), spirit: Number(data.meters?.spirit ?? data.spirit?.value ?? data.spirit ?? 5), supply: Number(data.meters?.supply ?? data.supply?.value ?? data.supply ?? 5), momentum: Number(data.meters?.momentum ?? data.momentum?.value ?? data.momentum ?? 2) } } : {}),
-    ...(data.ruleset === "mgt2" ? { traveller: { armour: Number(data.ac?.total ?? data.armour ?? 0), upp: String(data.upp ?? ""), careers: Array.isArray(data.careers) ? data.careers.map((c) => c.name).filter(Boolean).join(" / ") : "" } } : {}),
+    ...partySummaryFor(record)?.(data, rows),
     expnext: Number(data.expnext) || 0,
     coins: rows(data.coins)
       .map(([, coin]) => ({ name: String(coin.name ?? ""), amount: Number(coin.amount) || 0 }))
@@ -130,34 +119,14 @@ async function partyView(table, seat = null) {
   };
 }
 
-// A character of a game defined by its books (electron/packGame.cjs): its experience bonus as its class gives it now
-// (the active books' class; a later book may fill it in), and the sheet worked out again once the experience is in.
-const packGameOf = (member) => require("./packGame.cjs").gameOf(member);
-async function packAward(table, member) {
-  const pack = require("./packGame.cjs");
-  const game = pack.gameOf(member);
-  const rules = await pack.rulesPg();
-  const lib = pack.libOf(table, game);
-  if (game.profile === "custom") {
-    return { bonus: Number(member.data?.xpbonus) || 0, derive: (data) => rules.derive(data, lib) };
-  }
-  const cls = rules.classOf(lib, member.data?.className ?? member.data?.class);
-  return { bonus: cls ? rules.xpBonusOf(cls, member.data) : Number(member.data?.xpbonus) || 0, derive: (data) => rules.derive(data, lib) };
-}
-
 // Awards XP split across the party (PartyXPManager.awardXP), with FG's chat lines.
 // memberId: that character alone; reason: optional 1-2 sentence GM note shown in chat.
 async function awardXP(table, xp, from, memberId = "", reason = "") {
+  const rules = campaignRules(table);
+  const disabled = xpDisabled(table);
+  if (disabled) throw new Error(disabled);
+  if (rules?.awardXP) return rules.awardXP(table, xp, from);
   const { xpShares } = await partyRules();
-  // Forged in the Dark: every scoundrel marks the xp on their playbook track (it is not split).
-  if (table.ruleset?.() === "Forged in the Dark") return require("./forged.cjs").awardForged(table, xp, from);
-  // Cairn has no experience: a character grows from what happens to them (the party sheet's Growth).
-  if (table.ruleset?.() === "Cairn") throw new Error("Cairn has no experience points: record Growth on a character instead.");
-  // Fate has milestones instead (minor, significant, major: kraken_fate milestone).
-  if (require("./fate.cjs").isFateRuleset(table.ruleset?.())) throw new Error("Fate has no experience points: give the party a milestone (minor, significant or major) instead.");
-  // Custom ruleset packs with party.xp === "none" do not use experience points.
-  const pgCustom = require("./packGame.cjs").gameNamed(table.ruleset?.());
-  if (pgCustom?.profile === "custom" && pgCustom.party?.xp === "none") throw new Error(`${pgCustom.name} does not use experience points.`);
   const amount = Math.round(Number(xp) || 0);
   if (amount <= 0) throw new Error("How much XP?");
   const note = String(reason ?? "").trim().slice(0, 300);
@@ -165,28 +134,20 @@ async function awardXP(table, xp, from, memberId = "", reason = "") {
   // memberId: that one member alone (FG's XP dropped on a character), the whole amount theirs.
   const members = memberId ? memberRecords(table).filter((member) => member.id === memberId) : memberRecords(table);
   if (members.length === 0) throw new Error(memberId ? "That character is not in the party." : "The party has no members.");
-  // Ironsworn and Starforged: experience is each character's own (not split); Starforged keeps it beside its legacy tracks.
-  if (require("./ironsworn.cjs").isIronswornRuleset(table.ruleset?.())) {
-    const rules = await require("./ironsworn.cjs").rulesIron();
-    for (const member of members) {
-      const data = structuredClone(table.records.get(member.id).data);
-      if (data.game === "starforged") data.expbonus = (Number(data.expbonus) || 0) + amount;
-      else data.exp = (Number(data.exp) || 0) + amount;
-      table.records.update(member.id, { data: rules.derive(data) }, table.seat, { replace: true });
-      table.say(`[${amount} XP] -> ${member.name}${why}`, from);
-    }
+  if (rules?.awardEach) {
+    await rules.awardEach(table, members, amount);
+    for (const member of members) table.say(`[${amount} XP] -> ${member.name}${why}`, from);
     table.say(memberId ? `Awarded XP to ${members[0].name}. (${amount})${why}` : `Awarded experience to each of the Party. (${amount})${why}`, from);
     return amount;
   }
   for (const { member, amount: shareIn } of xpShares(amount, members)) {
     if (shareIn <= 0) continue;
-    // Basic Fantasy: a Human learns unusually quickly (+10% to all experience earned). A game defined by its books:
-    // its class's prime requisite bonus (or penalty), worked out now from the active books' class.
-    const pack = packGameOf(member) ? await packAward(table, member) : null;
-    const bonus = member.data?.ruleset === "bfrpg" ? Number(member.data.xpbonus) || 0 : pack ? pack.bonus : 0;
+    const adjustment = await memberRules(member)?.xpShare?.(table, member);
+    const bonus = adjustment?.bonus ?? 0;
     const share = bonus ? Math.max(0, Math.round(shareIn * (1 + bonus / 100))) : shareIn;
-    const exp = (Number(member.data.exp) || 0) + share;
-    if (pack) table.records.update(member.id, { data: pack.derive({ ...member.data, exp }) }, table.seat, { replace: true });
+    const current = table.records.get(member.id).data;
+    const exp = (Number(current.exp) || 0) + share;
+    if (adjustment?.derive) table.records.update(member.id, { data: adjustment.derive({ ...current, exp }) }, table.seat, { replace: true });
     else table.records.update(member.id, { data: { exp } }, table.seat);
     table.say(`[${share} XP${bonus ? ` (${bonus > 0 ? "+" : ""}${bonus}%)` : ""}] -> ${member.name}${why}`, from);
   }
@@ -203,7 +164,7 @@ async function earnXP(table, { id, kind = "encounters", name, xp, from = "Combat
   const label = String(name || "Encounter").slice(0, 160);
   partyRecord(table);
   const mode = table.options?.()?.xpMode === "immediate" ? "immediate" : "bank";
-  const usesXp = table.ruleset?.() !== "Cairn" && !require("./fate.cjs").isFateRuleset(table.ruleset?.());
+  const usesXp = !xpDisabled(table);
   let awarded = 0;
   if (mode === "immediate" && amount > 0 && usesXp && memberRecords(table).length > 0) {
     await awardXP(table, amount, from, "", label);
@@ -253,7 +214,7 @@ async function awardEntries(table, kind, entryId, from) {
   if (kind !== "quests" && kind !== "encounters" && kind !== "awards") throw new Error("Quests, encounters, or awards?");
   const party = partyRecord(table);
   const list = party.data[kind] ?? {};
-  const usesXp = table.ruleset?.() !== "Cairn" && !require("./fate.cjs").isFateRuleset(table.ruleset?.());
+  const usesXp = !xpDisabled(table);
   if (kind === "awards") {
     const picked = rows(list).filter(([id, entry]) => (!entryId || id === entryId) && Number(entry.awarded) !== 1);
     if (picked.length === 0) throw new Error("Nothing left to award.");
@@ -291,47 +252,18 @@ async function awardEntries(table, kind, entryId, from) {
 async function giveItem(table, member, item, each, engine, game) {
   const source = item.item && typeof item.item === "object" ? { ...item.item, name: item.name } : { name: item.name };
   // The rules load first, then the sheet is read: nothing changed meanwhile is written over.
-  const current = table.records.get(member.id).data;
-  const fateRules = current?.ruleset === "fate" ? await require("./fate.cjs").rulesFate() : null;
-  const ironRules = current?.ruleset === "ironsworn" ? await require("./ironsworn.cjs").rulesIron() : null;
-  const astra = current?.ruleset === "astra" ? await require("./astra.cjs").rulesAstra() : current?.ruleset === "mgt2" ? await require("./mgt2.cjs").rulesMgt2() : current?.ruleset === "cairn" ? await require("./cairn.cjs").rulesCairn() : current?.ruleset === "forged" ? await require("./forged.cjs").rulesForged() : null;
-  const packGameMod = !fateRules && !ironRules && !astra && require("./packGame.cjs").isPg({ data: current }) ? require("./packGame.cjs") : null;
-  const pgRules = packGameMod ? await packGameMod.rulesPg() : null;
-  const five = !fateRules && !ironRules && !astra && !pgRules && current?.ruleset === "bfrpg" ? await require("./bfrpg.cjs").rulesBf() : !fateRules && !ironRules && !astra && !pgRules && require("./dnd5e.cjs").is5e({ data: current }) ? await require("./dnd5e.cjs").rules5e() : !fateRules && !ironRules && !astra && !pgRules && require("./dnd35.cjs").is35({ data: current }) ? await require("./dnd35.cjs").rules35() : !fateRules && !ironRules && !astra && !pgRules && require("./adnd2e.cjs").is2e({ data: current }) ? await require("./adnd2e.cjs").rules2e() : null;
+  const rules = memberRules(table.records.get(member.id));
+  const apply = await rules?.prepareItem?.(table, member);
+  const derive = await rules?.inventory?.(table, member);
   const data = structuredClone(table.records.get(member.id).data);
-  if (fateRules) {
-    // Fate has no gear lists: what the party finds is written into the character's extras (an aspect or a stunt to be, as the GM and player agree).
-    const note = `${itemName(source)}${each > 1 ? ` (${each})` : ""}`;
-    data.extras = `${String(data.extras ?? "").trim()}${String(data.extras ?? "").trim() ? "\n" : ""}${note}`.slice(0, 8000);
-    table.records.update(member.id, { data: fateRules.derive(data) }, table.seat, { replace: true });
-    return true;
-  }
-  if (ironRules) {
-    // Ironsworn: something carried (an asset is bought with experience, not handed out).
-    const list = (data.inventorylist = data.inventorylist ?? {});
-    list[engine.nextId(list)] = { name: item.name, count: each, carried: 1, ...(unidentified(source) ? { isidentified: 0, nonid_name: source.nonid_name ?? "", nonid_notes: source.nonid_notes ?? "" } : {}) };
-    table.records.update(member.id, { data: ironRules.derive(data) }, table.seat, { replace: true });
-    return true;
-  }
-  if (astra) {
-    // An Apeira Astra character, a Traveller or a Cairn character: the item into the gear, the sheet worked out again.
-    const list = (data.inventorylist = data.inventorylist ?? {});
-    list[engine.nextId(list)] = { ...source, count: each, carried: 1 };
-    table.records.update(member.id, { data: astra.derive(data) }, table.seat, { replace: true });
-    return true;
-  }
-  if (pgRules && packGameMod) {
-    // A game defined by its books: the item into the pack (carried), the sheet worked out again with the books.
-    const list = (data.inventorylist = data.inventorylist ?? {});
-    list[engine.nextId(list)] = { ...source, count: each, carried: 1 };
-    table.records.update(member.id, { data: pgRules.derive(data, packGameMod.libOf(table, packGameMod.gameOf({ data: current }))) }, table.seat, { replace: true });
-    return true;
-  }
-  if (five) {
-    // A 5E character: the item into the pack (carried), the sheet worked out again.
-    const list = (data.inventorylist = data.inventorylist ?? {});
-    list[engine.nextId(list)] = { ...source, count: each, carried: 1 };
-    table.records.update(member.id, { data: five.derive(data) }, table.seat, { replace: true });
+  const put = (sheet, row) => {
+    const list = (sheet.inventorylist ??= {});
+    list[engine.nextId(list)] = row;
+  };
+  if (apply || derive) {
+    if (!apply) put(data, { ...source, count: each, carried: 1 });
+    const updated = apply ? apply(data, { source, name: item.name, each, put, itemName, unidentified }) : derive(data);
+    table.records.update(member.id, { data: updated }, table.seat, { replace: true });
     return true;
   }
   const row = engine.addItem(data, source, game);
@@ -348,13 +280,7 @@ async function giveOne(table, member, item, each) {
 
 // Coins into one character's purse (Ironsworn's Supply onto its meter).
 async function giveCoin(table, member, coin, each, engine) {
-  // Ironsworn has no money: a parcel's Supply is the shared supply meter (at most 5).
-  if (table.records.get(member.id).data?.ruleset === "ironsworn" && coin.toLowerCase() === "supply") {
-    const rules = await require("./ironsworn.cjs").rulesIron();
-    const data = rules.adjust(table.records.get(member.id).data, "supply", each);
-    table.records.update(member.id, { data: rules.derive(data) }, table.seat, { replace: true });
-    return;
-  }
+  if (await memberRules(member)?.giveCoin?.(table, member, coin, each)) return;
   const current = table.records.get(member.id).data.coins ?? {};
   // Megacredits land as credits (Traveller's sheet keeps Cr): 1 MCr = 1,000,000 Cr.
   const [name, factor] = coin.toLowerCase() === "mcr" ? ["Cr", 1e6] : [coin, 1];
@@ -489,10 +415,10 @@ async function distributeNow(table, from) {
 // against one CL; chat sums it up (SiegeGroupCheck.record).
 async function groupCheck(table, kind, attribute, cl, from) {
   // Fate: everyone rolls one skill (or approach) against the opposition (cl, on the ladder).
-  const fateGame = require("./fate.cjs").isFateRuleset(table.ruleset?.());
+  const ladder = Boolean(campaignRules(table)?.ladder);
   // Cairn: a group save of STR, DEX or WIL.
-  if (!fateGame && !ATTRIBUTES.includes(attribute) && !["str", "dex", "wil"].includes(attribute)) throw new Error("Pick an attribute.");
-  if (fateGame && !String(attribute ?? "").trim()) throw new Error("Pick a skill or an approach.");
+  if (!ladder && !ATTRIBUTES.includes(attribute) && !["str", "dex", "wil"].includes(attribute)) throw new Error("Pick an attribute.");
+  if (ladder && !String(attribute ?? "").trim()) throw new Error("Pick a skill or an approach.");
   const members = memberRecords(table);
   if (members.length === 0) throw new Error("The party has no members.");
   const label = kind === "save" ? "Group save" : "Group check";
@@ -533,13 +459,13 @@ async function rollForMember(table, member, spec, from) {
   return { total: Number.isFinite(total) ? total : 0, success: typeof result?.success === "boolean" ? result.success : null };
 }
 async function partyRoll(table, spec = {}, from = "GM") {
-  const fateGame = require("./fate.cjs").isFateRuleset(table.ruleset?.());
-  if (!String(spec.attribute || spec.skill || "").trim()) throw new Error(fateGame ? "Pick a skill or an approach." : "Pick what they roll: an ability, a save or a skill.");
+  const ladder = Boolean(campaignRules(table)?.ladder);
+  if (!String(spec.attribute || spec.skill || "").trim()) throw new Error(ladder ? "Pick a skill or an approach." : "Pick what they roll: an ability, a save or a skill.");
   if (spec.kind === "skill" && !String(spec.skill ?? "").trim()) throw new Error("Pick the skill.");
   const wanted = Array.isArray(spec.members) && spec.members.length ? new Set(spec.members.map(String)) : null;
   const members = memberRecords(table).filter((member) => !wanted || wanted.has(member.id) || wanted.has(member.name));
   if (members.length === 0) throw new Error("The party has no members.");
-  const label = partyRollLabel({ ...spec, ladder: fateGame });
+  const label = partyRollLabel({ ...spec, ladder: ladder });
   if (spec.mode === "ask") {
     const prompt = table.prompt({ kind: spec.kind ?? "check", attribute: spec.attribute ?? "", skill: spec.skill ?? "", dc: Math.round(Number(spec.dc) || 0), label, rows: members.map((member) => ({ id: member.id, name: member.name, owner: member.owner ?? "" })) }, from);
     return { asked: members.map((member) => member.name), prompt: prompt.id, label };
