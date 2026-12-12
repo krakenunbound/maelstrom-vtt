@@ -24,6 +24,7 @@ The save changes are in `0817e764`. The branch `mvtt-saving-start-6cccb06b` poin
 | `3edefc78`, `257b18b2` | Module boundaries for tabletop, desktop, session, wizards, book windows and records |
 | `6cccb06b` | Dice bounce at all four window edges, projection, resizing and overlapping rolls |
 | `0817e764` | Campaign priorities, durable incremental writes, replay, settings, backups, help and tests |
+| `b24dfe9b` | Item confirmation after a disconnect, targeted healing, two-player tests and player help |
 
 Use these read-only commands in PowerShell to inspect any change or get the full list of affected files.
 
@@ -81,6 +82,36 @@ node scripts/check-campaign-files.mjs
 npm run check:project -- --desktop
 npm run docs:build
 npm run docs:check
+```
+
+## Multiplayer checks on December 12
+
+The checkpoint before this work is `d2f8f56b`, also named `mvtt-before-item-reconnect-d2f8f56b`. Commit `b24dfe9b` contains the implementation, automated checks, player wiki and GM guide. The earlier save archive predates this work.
+
+Cards, Supplies and drag actions now share one pending use per character and inventory row. The card flashes only after the host confirms the action. Dragging a healing item to a map token now sends that token as the target. The host still applies the active game’s rules. The reconnecting client waits for seat acceptance before sending table actions.
+
+If a connection drops, the open tab checks the interrupted uses when the GM’s table accepts the seat again. Each check refers to a random request ID. The host keeps up to 512 recent IDs as seat-specific hashes in memory and checks up to 32 per rejoin. No additional campaign writes are needed. A successful check produces a private confirmation. If the outcome is unknown, the player gets a warning to check Supplies and chat. The browser never replays the action automatically.
+
+| Short test | Observed result |
+|---|---|
+| Reply held after the inventory changed | The player could not spend the same stack again while waiting. The success animation waited for the reply. |
+| Connection lost before delivery | Five potions remained. A warning appeared on rejoin. |
+| Reply lost after the host applied the action | Four remained. Only the returning player got the confirmation. |
+| GM disabled consumables | The player saw the refusal. Four remained. |
+| Rowan dropped a potion on Mira’s token | Mira healed, Rowan’s wounds stayed unchanged and three potions remained. |
+| GM transferred ownership, stopped sharing the map and advanced the turn during a disconnect | The other player stayed connected. The returning player saw the new turn and lost the private sheet and map. Sharing the map and returning the character restored the correct token controls. |
+| Supplies request deliberately delivered twice | The host refused the duplicate. Two potions remained. The card and Supplies controls both unlocked after confirmation. |
+
+The combined build and test run passed **82 of 82** checks. The new desktop test ran in about 16 seconds on a disposable D&D 5E campaign with one Electron GM and two Chrome browser contexts. The source build ran with Electron 40.10.2, software rendering and the Electron sandbox disabled only for the test processes. Windows denied the pinned 45.2.1 runtime access to its installation directory. No Windows permissions were changed. Documentation checks passed for 31 wiki pages, the offline guide and both in-app help packs.
+
+The confirmation cache is temporary. Rehosting, reloading the browser or aging out of the cache can prevent confirmation. The tests cover live reconnects on this computer. The physical laptop checks remain deferred. **Leave the three-hour session simulation for the last test.**
+
+To repeat the short checks from the project directory, run these commands in order. The desktop test needs Chrome.
+
+```powershell
+npm run build
+npm run session:items
+npm run session:items-ui
 ```
 
 ## Files in the saving change
