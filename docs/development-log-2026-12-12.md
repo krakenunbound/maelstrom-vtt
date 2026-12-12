@@ -26,6 +26,7 @@ The save changes are in `0817e764`. The branch `mvtt-saving-start-6cccb06b` poin
 | `0817e764` | Campaign priorities, durable incremental writes, replay, settings, backups, help and tests |
 | `b24dfe9b` | Item confirmation after a disconnect, targeted healing, two-player tests and player help |
 | `7003d9b6`, `bae847cc` | Map, book, dice and audio resource lifetimes, rehosting, undo memory and six regression checks |
+| `f72559a0` | Reuse built-in artwork and scene images, free launcher canvases and measure native renderer memory |
 
 Use these read-only commands in PowerShell to inspect any change or get the full list of affected files.
 
@@ -158,7 +159,7 @@ The fresh source build and **88 of 88** project checks passed. The six new check
 | Software renderer working set, including shared pages | 387.2 MiB | 706.3 MiB | 762.7 MiB |
 | Accelerated empty-table control, renderer private memory | 99.3 MiB | 119.1 MiB | 138.6 MiB |
 
-**Still open.** The accelerated renderer gained 39.2 MiB of private memory between visits 2 and 40. An empty campaign without a map on those repeat visits gained 39.3 MiB. The GM heap in the map run moved from 13.3 to 14.5 MiB. The software working set largely levelled off after visit 25, but private bytes continued rising. Working set includes shared memory. The measurements cannot distinguish Chromium or driver caching from a native resource leak. The increase also appeared in a separate 60-visit empty-table run without forced collection on each visit. Neither the app nor the test changes the user's system memory settings.
+**Initial finding.** The accelerated renderer gained 39.2 MiB of private memory between visits 2 and 40. An empty campaign without a map on those repeat visits gained 39.3 MiB. The GM heap in the map run moved from 13.3 to 14.5 MiB. The software working set largely levelled off after visit 25, but private bytes continued rising. Working set includes shared memory. The increase also appeared in a separate 60-visit empty-table run without forced collection on each visit. The follow-up below separates several causes.
 
 These were rapid host and exit cycles on one machine. The empty-table control, the 40 continuous map switches and the first software comparison were diagnostic variants of the short GUI test. The accelerated rehost run was repeated after the final dice and sound cleanup. The source build reports Vite's large chunk warning. **The three-hour simulation remains on hold for last.** Track private memory of the renderer, GPU and host alongside heap, DOM, workers and active assets during that run. Check whether memory keeps rising during repeated play at one table and whether it settles during a quiet interval. Physical laptop testing remains deferred.
 
@@ -168,6 +169,67 @@ Run the short memory checks from the project directory with Chrome installed. Th
 npm run check:memory
 npm run check:project -- --desktop
 ```
+
+## Renderer memory after 200 table visits
+
+The local code checkpoint is `f72559a0`. The rollback branch `mvtt-before-retention-fb31c1f2` points to `fb31c1f2`. Tests ran from the source build on December 12, 2026 using disposable profiles, generated maps and loopback connections. No campaign data, saving frequency, dice behavior or game rules changed.
+
+### Findings and changes
+
+- Chromium repeatedly loaded the same table decal, wallpaper and launcher pictures. The previous table decal URL included a fresh seat token on each visit. Blocking just the decal stopped the repeated 384 KiB allocation. Disabling the three types of artwork in a diagnostic build cut native buffer growth from 7.17 to 0.44 MiB over ten transitions. Separate controls for dice, audio, books, map layers and campaign restoration still showed growth.
+- The local GM now looks up shipped artwork in a build-time index. The renderer remembers at most six launcher scenes, two wallpapers and two decals as they are used. The normal host routes still supply player and library images. The GM and browser player both decoded the same picture dimensions when switching between bundled and imported assets and back, including names with spaces, ampersands and subfolders.
+- Network inspection itself retained extra copies of local map responses. In a separate 25-visit test with a 1.84 MB PNG and no Playwright, enabling only the Chromium network inspector raised the final buffer reading from 17.6 to 74.3 MiB. After the change, the same comparison gave 17.6 and 17.8 MiB. Local scene publishing, token art, preloading, Map Studio and tile generation can read the original immutable Blob. Revoking its URL drops the app's reference. This removes a redundant read and a measurement artifact. The 56.5 MiB difference is specific to the inspected run.
+- In an explicitly hidden window Chromium held onto detached screens while no frame was presented. The old launcher canvas used about 4.67 MiB each time. At visit 10 its canvas counter went from 51.4 MiB before cleanup to 4.7 MiB after. A departing launcher now cancels the animation and sets its canvas to zero dimensions. Old DOM objects could still await the next paint. Showing the window without taking focus left just the current launcher canvas.
+
+### Matched GUI comparison
+
+Both runs used one accelerated Electron 40.10.2 renderer throughout. An Electron GM and a Chrome player exercised settings, eight 2304 × 2048 images, sharing and undo. The GM then hosted and left a separate campaign 200 times, restoring the same map after visit 2. The test collected JavaScript garbage at each sample. All 200 exits in both runs had zero tracked map workers and zero live map blob URLs.
+
+| Checkpoint | Baseline private MiB | Updated private MiB | Baseline native buffers MiB | Updated native buffers MiB |
+|---|---:|---:|---:|---:|
+| Visit 1 | 95.6 | 92.2 | 13.8 | 12.0 |
+| Visit 25 | 133.5 | 108.8 | 36.5 | 13.4 |
+| Visit 50 | 157.1 | 114.9 | 56.2 | 15.7 |
+| Visit 100 | 205.3 | 125.3 | 95.4 | 18.7 |
+| Visit 200 | 292.2 | 140.7 | 172.5 | 24.4 |
+| After 12 seconds idle | 289.8 | 139.2 | 170.0 | 23.2 |
+| Five seconds after simulated critical pressure | 286.9 | 137.4 | 169.2 | 23.2 |
+| After another 65 seconds | — | 140.5 | — | 23.3 |
+
+Growth in renderer private memory dropped by about 75%, from 196.5 to 48.4 MiB using unrounded readings. Native buffer growth fell by about 92%. The updated JavaScript heap rose from 13.3 to 16.3 MiB. Chromium's compositor image estimate climbed to 476.8 MiB and then fell to 10.5 MiB during cooldown. The GPU process fell from 947.9 to 321.6 MiB of private memory over that interval. These counters overlap. Adding them would overstate RAM use. The compositor figure is an estimate of cached images, not a physical VRAM reading.
+
+### Independent verification
+
+I repeated 200 visits in a visible Electron 40.10.2 window with Playwright absent and network inspection off. This control used the local agent commands and a generated map, checked that the map finished tiling on every visit and sampled Chromium through Electron's debugger. The window was visible and unminimized at every checkpoint. This run used a single GM, no player, periodic garbage collection and no simulated pressure. It helps distinguish retained resources from inspector overhead. Its starting footprint differs from the matched two-seat test.
+
+| Checkpoint | Renderer private MiB | Native buffers MiB | JS heap MiB | Canvas elements | Image elements |
+|---|---:|---:|---:|---:|---:|
+| Visit 1 | 73.3 | 10.2 | 10.1 | 1 | 17 |
+| Visit 25 | 109.3 | 10.6 | 11.8 | 1 | 21 |
+| Visit 50 | 113.8 | 10.0 | 11.8 | 1 | 21 |
+| Visit 100 | 120.4 | 10.6 | 11.9 | 1 | 21 |
+| Visit 150 | 115.5 | 10.2 | 11.9 | 1 | 21 |
+| Visit 200 | 114.3 | 10.9 | 11.9 | 1 | 21 |
+| After about 72 seconds idle | 116.9 | 9.8 | 11.5 | 1 | 12 |
+
+The same renderer process served all 200 visits in each of the three main comparisons. In the independent run, the live Blink objects occupied 3.4 MiB at visits 1 and 200. From visit 25 through 200, listener counts stayed at 616 and DOM node counts ranged from 1,063 to 1,066 at the sampled checkpoints. Chromium's image estimate fell from 192.4 to 13.1 MiB during the final idle period.
+
+**Assessment.** The independent run showed normal cache eviction and a higher steady memory footprint after startup. The repeated growth in artwork buffers did not continue. No unbounded native leak was demonstrated in this workload. Some renderer private memory remained allocated after idle, and the instrumented run still grew more than the independent control after warm-up. The results do not rule out a slower leak or one triggered by other activities. A hidden window can retain detached DOM objects until it paints again, even with the old canvas surfaces released.
+
+The full project suite passed **88 of 88** checks on the final source, including the new canvas, artwork routing and scene resource assertions. The suite used software rendering. A separate accelerated empty-table check on Electron 42.2.0 reduced the visit 25 buffer reading from 32.7 to 13.0 MiB. Windows blocked the pinned Electron 45.2.1 runtime at launch because of its directory access check. No permissions were changed. Electron sandbox disabling was confined to the test launches. Vite still reports the existing large chunk warning. The three-hour simulation and physical laptop tests remain deferred.
+
+### Repeating the instrumented run
+
+Run from the project root in a fresh PowerShell session with a working Electron runtime. The default short check skips native traces and idle waits.
+
+```powershell
+npm.cmd run build
+$env:MVTT_MEMORY_VISITS = "200"
+$env:MVTT_MEMORY_PROFILE = "1"
+node.exe scripts/check-memory-ui.mjs
+```
+
+The script prints the disposable profile path and emits JSON measurements. The optional profile mode writes allocator samples to that profile and simulates memory pressure through the test renderer's debugging session. It does not change Windows memory settings. The companion [measurement table](renderer-memory-2026-12-12.csv) contains the numerical checkpoints and both complete visit series. Blank cells mean the counter was unavailable or was not sampled. The extra controls were diagnostic runs outside the standard suite.
 
 ## Files in the saving change
 
