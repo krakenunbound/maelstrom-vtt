@@ -33,6 +33,13 @@ and what does not · 7 Route B: map bundles · 8 Route C: one exported document 
 - When a module uses something MVTT cannot do yet, the job is to add it to
   MVTT, not to leave it out quietly. If you cannot, report it as a gap.
 
+For a book used with a pack-defined game, verify the exact game and edition
+against its installed core. A content module should not install a second
+game definition to alter dice or character creation. See the [shared play
+checks](../../docs/wiki/pack-dice-and-characters.md) for manual and guided
+sheets, tray defaults and player access to tables. Keep this converter's
+verification and repair steps.
+
 ## 2. What belongs to the GM
 
 - **The GM's:** modules installed in their own Foundry (bought premium content,

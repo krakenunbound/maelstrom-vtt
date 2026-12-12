@@ -23,6 +23,8 @@ The categories fold away, and the arrow at the bottom collapses the sidebar to i
 
 ## Books and modules
 
+For a new game, install its defining core pack first and refresh or restart. Choose that game when you make the campaign. In **Modules**, select **Active** for the books you want in play and **Players** for books your players may use. The **Players** checkbox appears for readable books other than adventures. Some packs contain only records. Look for those in their lists, such as **Tables**, even when there are no pages to read in **Books**.
+
 - **Maelstrom's own books & `.kpack` files:** Maelstrom's bundled games, SRDs (5E, 3.5E, Pathfinder 1E), and any `.kpack` books you drop into `Documents/Maelstrom VTT/Packs` are ready on the shelf automatically — no other VTT required.
 - **Optional — coming from Fantasy Grounds:** If you already own **unencrypted** Fantasy Grounds `.mod` files (such as custom modules), Maelstrom can optionally read them in place from your Fantasy Grounds `modules` folder without copying anything (or convert them into standalone `.kpack` books on the **Packs** tab). If Fantasy Grounds keeps its data in a custom location, choose it in **Settings > Table & Tools > Other programs' data folders**. Encrypted vault `.dat` files cannot be read. A campaign's game decides which books fit it.
 - **Make a book active** in **Modules** to bring its records (NPCs, items, encounters, maps, story) into the campaign. A book that is not active is off limits: its pages, pictures, maps and records open only once it is.
@@ -73,7 +75,7 @@ A Maelstrom pack (`.kpack`) is one book in one file: a rulebook, a bestiary, an 
 
 **Packs made from your books are yours alone.** Keep them to yourself; never share them.
 
-For the technical layout, see [kraken-pack-format.md](../kraken-pack-format.md).
+For the technical layout, see [the current pack format](https://github.com/krakenunbound/maelstrom-vtt/blob/main/docs/kpack-format.md).
 
 ## Sharing with the players
 
@@ -101,6 +103,7 @@ An item's window has **Identified**, and the name and notes the players see unti
 - **New**, or **Import a table**: paste the rows, as `1-3  words`, or comma, pipe, colon or semicolon separated.
 - Every table's window has **Roll** (a column, or **GM only**). Unlocked, it edits the die, the columns and every row.
 - In a result, `[2d6]` is rolled, `[3x]` rolls the tables it links three times, and `[Other Table]` rolls that table.
+- A table opened from a book requires the book to stay active. Players also need continued access. If the GM changes either setting while the table window is open, a new roll can be blocked. Restore access in **Modules** and reopen it. A separate campaign copy remains available under its own permissions.
 - Drag a result from the table's window into the chat's entry.
 - In chat: `/rollon Rumours -c Column -d 2d6 -hide`.
 

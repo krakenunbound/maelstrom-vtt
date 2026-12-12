@@ -455,17 +455,16 @@ hand-wave any of it:
 
 ## Characters
 
-- Players make their own in the character **wizard** (or you make one for
-  them). Each game has its own sheet.
-- The wizards are your own Fantasy Grounds ones, page for page: Traveller's is
-  your KrakenCharWizardMGT2 extension itself, run inside Kraken (it needs the
-  extension in Fantasy Grounds' extensions folder once; Kraken keeps a copy
-  beside the packs), and 2E's, 3.5E's, 5E's and C&C's follow your extensions
-  and FG's 5E wizard, art and words included. Only you may re-roll a
-  Traveller's characteristics.
-- A character's wizard rolls are the host's, in chat for the table. Starting
-  gear is bought with the starting money in each wizard's shop (5E takes its
-  class and background kits, as Fantasy Grounds does).
+- GMs and players can use **Characters > Blank sheet** to enter a character
+  by hand or choose **Character Wizard** for guidance. When a game offers
+  just one route, **New character** opens it. A custom rules pack can
+  supply the wizard. Its host rolls appear in chat.
+- In **Settings > Dice > Table & Display Rules**, match the game's tray to
+  restore its dice. Traveller shows two d6s. Press both and then **Roll**
+  to sum them. To enter physical results, use **Type in my own dice**.
+- In **Modules**, activate books and share eligible books with **Players**.
+  Withdrawing access blocks new rolls from open book tables. See
+  [the worked rules pack](wiki/pack-dice-and-characters.md).
 - Give items and treasure through the **party sheet** and **parcels**. The
   party sheet also names the party and holds its token (drag it onto a big
   map to mark where the party is) and its stash, which players trade through.

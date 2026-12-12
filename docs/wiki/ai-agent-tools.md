@@ -14,7 +14,7 @@ The app starts its MCP server when it opens. An MCP client (such as Claude Code)
 
 ## What an agent can do
 
-A short tour. The full table of tools is in [AGENT.md](../../AGENT.md).
+A short tour. The full table of tools is in [AGENT.md](https://github.com/krakenunbound/maelstrom-vtt/blob/main/AGENT.md).
 
 | Area | Examples | Tools |
 |---|---|---|
@@ -23,7 +23,7 @@ A short tour. The full table of tools is in [AGENT.md](../../AGENT.md).
 | Maps | Open maps, scene settings, tokens, doors, lights, walls, line of sight, the ruler, regions, map sounds | `kraken_open_adventure`, `kraken_scene_settings`, `kraken_token_place`, `kraken_token_move`, `kraken_door`, `kraken_light`, `kraken_wall`, `kraken_line_of_sight`, `kraken_ruler` |
 | Map Studio | Build a whole map: floors, walls, doors, props, lights, weather, traps; render, check and save it | `kraken_map_studio` |
 | Records and books | List, read, make, edit and delete records; packs; story; tables; encounters; parcels; quests | `kraken_records_list`, `kraken_record_get`, `kraken_record_create`, `kraken_record_update`, `kraken_packs`, `kraken_story`, `kraken_table`, `kraken_encounter`, `kraken_parcel`, `kraken_quest` |
-| Characters | Build with the wizard, level up, drop a class or item on a sheet, checks and saves | `kraken_build_character`, `kraken_level_up`, `kraken_character_drop`, `kraken_siege_check` |
+| Characters | Create by hand or with the wizard, level up, drop a class or item on a sheet, checks and saves | `kraken_characters`, `kraken_build_character`, `kraken_level_up`, `kraken_character_drop`, `kraken_siege_check` |
 | Party | Members, coin, XP, handing out, the group roll, rest | `kraken_party`, `kraken_party_award`, `kraken_party_distribute`, `kraken_party_group_check`, `kraken_rest` |
 | Combat | Every tracker action: initiative, turns, attacks, damage, saves, spells, targets, templates, effects | `kraken_combat`, `kraken_template`, `kraken_effects` |
 | Chat and dice | Send chat, roll, read the log, the modifier box | `kraken_chat_send`, `kraken_roll`, `kraken_chat_log`, `kraken_modifiers` |
@@ -32,6 +32,19 @@ A short tour. The full table of tools is in [AGENT.md](../../AGENT.md).
 | Windows and the screen | Open, close and pop out windows; screenshots and the visible text | `kraken_windows`, `kraken_ui_screenshot`, `kraken_ui_text` |
 
 Each game has its own tools too: `kraken_ironsworn`, `kraken_cairn`, `kraken_fate`, `kraken_forged` and `kraken_clocks`, `kraken_starship` and `kraken_traveller_lifepath`.
+
+## Testing a rules pack
+
+Use a disposable campaign. Try the [Tide Study example](pack-dice-and-characters.md) to compare the GM tools with the browser player.
+
+| Action | Tool and inputs |
+|---|---|
+| Make a manual sheet | `kraken_characters` with `{"action":"blank","name":"Morgan"}`. Check the defaults and calculated values. |
+| Submit creation choices | `kraken_build_character` with the game's `spec`. Also click through the wizard to check every step. |
+| Use the actual skill target | `kraken_siege_check` with the character `id`, `kind: "skill"` and `skill: "survey"`. Omit `dc` unless overriding the target. Zero is an override. |
+| Roll from the book | `kraken_table` with `{"action":"roll","book":"Tide Almanac","path":"tables.tide@Tide Almanac"}`. A campaign table uses its own `id` instead. |
+
+Record pack identity, steps, expected and observed results. A tool call alone cannot confirm a visible dice tray or player access. Check both in the running app.
 
 ## Things to ask for
 

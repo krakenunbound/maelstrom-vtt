@@ -62,6 +62,37 @@ Decide:
 
 ## 3. Route A: a game defined by its books (game.json)
 
+### Version 2 custom game checklist
+
+Run the [three-file example](../../docs/wiki/pack-dice-and-characters.md)
+when learning this path. Use the [field reference](../../docs/wiki/ruleset-reference.md)
+for the actual game. The preset examples below apply only to version 1.
+
+1. Establish the edition and locate any existing definition. Use only one
+   defining core pack, with `kind: "rules"`. All books use the exact `name`
+   as `ruleset`. Never solve a missing game by relabelling it `Any`.
+2. Read the source dice list, rolls and exceptions. Set `dice.tray` to one
+   entry per physical slot, keeping order and repeated dice. Two d6s use
+   `["d6","d6"]`. Put `2d6` in the roll formula for a sum and `d66` for
+   tens and units. Use `manualDie` and `manualKinds` for applicable physical
+   checks. Test with the campaign tray set to match the game.
+3. Keep `blank: true`. Use `defaults` and `derive` for both routes. Design
+   `wizard.steps` from the book's actual creation steps. Give the name
+   `text` part `into: "name"` and a `free` input. Match the `roll-stats`
+   keys to the sheet. `bonusRoll` runs at most once per stat, based on the
+   initial total and inclusive limits. Test both edges and adjacent values.
+   Hand-entered final scores must not acquire a second bonus.
+4. Build as GM and as a browser player. Test hand entry, the wizard when
+   provided, an edit and reopening the sheet. Compare the target on each
+   check with the underlying row. Omit `dc` for the game's default. A zero
+   value sets a real override. Check a shared table before and after access
+   is withdrawn. Use the full book and record path.
+5. Retest the exact rebuilt candidate. Fix conversion errors in the pack's
+   inputs. If a valid minimal pack fails or the format lacks a mechanic,
+   record it separately with the expected and observed behavior. During
+   conversion, leave the engine unchanged. Source-specific verification
+   and repair procedures still apply.
+
 ### 3.1 How it works (the code)
 
 - `shared/packgame/definition.mjs` `readGame(raw)` reads `game.json`, fills
@@ -95,9 +126,10 @@ Decide:
 
 1. **Name the game.** Choose `name` (shown on the campaign screen) and `id`.
    Never change `id` once characters exist: characters keep `pack<id>`.
-2. **Pick the profile.** Leave `profile` out for `old-school`; write
-   `"profile": "investigator"` for the percentile profile (section 3.5).
-3. **Write `game.json`** (section 3.3). Leave out every field whose default
+2. **Pick the profile.** Use `version: 2` and `profile: "custom"` for a
+   new definition. For an exact version 1 match, use `old-school`
+   or `investigator` (section 3.5).
+3. **Write `game.json`** (v2 checklist above, v1 in section 3.3). Leave out every field whose default
    is right.
 4. **Make the rules pack folder**: `kraken-pack.json` (`"kind": "rules"`,
    `"ruleset"` exactly the game's `name`), `records.json`, `game.json`, and
@@ -116,7 +148,7 @@ Decide:
    `npm run pack-lists -- "<pack.kpack>"`.
 9. **Prove it plays**: section 7.
 
-### 3.3 game.json: the fields that matter
+### 3.3 Version 1 game.json for the old-school preset
 
 Minimal example (an invented game; it reads and builds a manifest with
 `readGame` and `manifestOf`):

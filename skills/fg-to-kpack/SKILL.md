@@ -41,6 +41,13 @@ Never call a conversion done on a record count, and never stop at "it opens".
 has the same thing. Packs already made are mended with `npm run repair-packs`
 (section 12). Never edit a `.kpack` by hand.
 
+For a book used with a pack-defined game, verify the exact game and edition
+against its installed core. A content module should not install a second
+game definition to alter dice or character creation. See the [shared play
+checks](../../docs/wiki/pack-dice-and-characters.md) for manual and guided
+sheets, tray defaults and player access to tables. Keep this converter's
+verification and repair steps.
+
 ## 2. What belongs to the GM
 
 Convert only books the GM has on their own computer, in their own FG install.

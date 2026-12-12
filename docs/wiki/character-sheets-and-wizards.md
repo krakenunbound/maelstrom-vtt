@@ -1,6 +1,6 @@
 # Character sheets and wizards
 
-Every game in Maelstrom has its own character wizard and its own sheet, built on one shared frame so they all work the same way. This page covers Character Selection, making a character, the sheet, levelling up, the party sheet, and how loot reaches the characters.
+The GM and players can make characters from **Characters**. The game determines which creation options appear. If it offers both, use whichever you prefer. Both open the same kind of sheet.
 
 ![A Descending Darkness character sheet](../screenshots/sheet-descending.jpg)
 
@@ -9,8 +9,9 @@ Every game in Maelstrom has its own character wizard and its own sheet, built on
 The sidebar's **Characters** opens Character Selection, for the GM and every player, as in Fantasy Grounds. Every character shows as a card (for the GM, all of them).
 
 - **A card** opens its sheet. A character the GM has **released** opens for a player to look over (nothing is theirs yet); its **Take** button makes it theirs. Characters the GM keeps are marked *The GM's* and cannot be taken.
-- **New character** runs the game's wizard.
-- **Create** makes a blank character to fill in by hand.
+- **Blank sheet** lets you build by hand. Name the character, enter scores and fill in the remaining fields. Drag records from active books where the game supports it. A custom pack can set starting values and calculate totals for you. Check which choices, rolls and starting gear you still need to enter.
+- **Character Wizard** guides you through the steps supplied by the game. You can skip it by choosing **Blank sheet** instead.
+- **New character** appears when there is only one route. It opens a blank sheet in a game without a wizard, or starts the wizard in a game that only offers guided creation.
 - **Import** brings a character in from a file.
 - **Edit mode** (the pencil) shows each card's **Export**, and the GM's **Delete**.
 
@@ -38,7 +39,7 @@ Right-click another character's portrait along the top and choose **Whisper** to
 
 ## The character wizards
 
-Players make their own characters in the wizard, or the GM makes one for them. Each wizard follows its game's book, step by step. Wizard rolls are the host's, made in chat for the table. Starting gear is bought with the starting money in each wizard's shop.
+The host rolls the wizard's dice and shows the results in chat. Some games grant an extra roll for a high starting score. When a pack uses that rule, compare the initial roll and the bonus in chat with the final score on the sheet. Hand-entered scores should include any applicable bonus already.
 
 | Game | What the wizard does |
 |---|---|
@@ -54,7 +55,7 @@ Players make their own characters in the wizard, or the GM makes one for them. E
 | Fate Core / Fate Accelerated | High concept, trouble, the phase trio, the skill pyramid or approaches, and stunts; or a pregenerated character. |
 | Forged in the Dark | A scoundrel from a playbook; the crew has its own wizard. |
 
-The 2E, 3.5E, 5E and C&C wizards follow Fantasy Grounds' wizard extensions and FG's 5E wizard, art and words included. Traveller's wizard is the KrakenCharWizardMGT2 extension itself, run inside Maelstrom: it needs the extension in Fantasy Grounds' extensions folder once, and Maelstrom keeps a copy beside the packs.
+A custom game's core book can supply a wizard in its own `game.json`. Players connecting through a browser get the same steps from the GM. No separate wizard download is needed for that kind of pack.
 
 ## The sheet
 

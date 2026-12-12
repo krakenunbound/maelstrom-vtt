@@ -14,7 +14,7 @@ Opens the **Dice** window: your dice sets, colours, design, material, lettering,
 - **Chime on your turn:** a soft chime when your turn comes round in combat.
 - **Banner on your turn:** your name across the screen when it is your turn.
 - **Chime on a whisper:** a soft chime when someone whispers to you.
-- **Type in my own dice:** for real dice at the table. A roll from the tray or the chat asks for the faces your dice show, and the roll uses them; chat marks it **[MANUAL]**. Sheet and tracker rolls still roll themselves.
+- **Type in my own dice** under **You** lets you enter physical results for chat and tray rolls. Supported sheet and tracker checks also ask for the dice the game specifies. Chat marks manual rolls **[MANUAL]**. Players need the GM to enable **Allow players to enter manual dice**.
 - **At your turn, the map:** centres on your token, centres on it and selects it, or stays where it is.
 - **Damage and healing over tokens:** the numbers floating up from a token.
 - **Speech over tokens:** what a character or creature says in a bubble over its token, as well as in the chat.
@@ -53,6 +53,9 @@ Decals, wallpapers and GM icons each offer Maelstrom's own, a set for each game,
 
 ### Dice and the dice tower
 
+- **Dice shown on the tray** under **Dice > Table & Display Rules** controls the whole campaign. **Match** followed by the game name restores its exact dice and order, including repeated dice. **All standard dice** shows the standard seven. Toggling individual types makes a custom selection with one of each chosen type. To bring back both of Traveller's d6s, choose **Match Traveller**.
+- **Allow players to enter manual dice** lets each player choose whether to type physical results. It has no effect on which dice appear on the tray.
+
 - **Players see their own tower rolls:** off, only you see what goes into the dice tower, as in Fantasy Grounds.
 - **Dice tower on the table:** the tower stands apart from the chat, for everyone; each person places it where they like. Off, it sits in the chat.
 - **The tower's look:** six drawn looks, painted towers, or a picture of your own.
@@ -65,7 +68,7 @@ Decals, wallpapers and GM icons each offer Maelstrom's own, a set for each game,
 
 ### Combat
 
-Clear targets, Initiative, Creatures' hit points, Roll initiative every round, Stop at the start of each round, Skip turns, NPC numbering, Token effects and Apply damage. Each is explained in [Combat tracker](combat-tracker.md#the-trackers-options).
+Clear targets, Initiative, Creatures' hit points, Roll initiative every round, Stop at the start of each round, Skip turns, NPC numbering, Token effects and Apply damage. Each is explained in [Combat tracker](combat-tracker.md#combat-tracker-options).
 
 
 What players see in a fight: the turn order (everyone's initiative, the allies' alone, or none), the health of allies and of enemies on their tracker (hit points, status words, or nothing), and the effects with each turn in the chat (all, conditions, or none; never your own GM-only effects). Also: wound categories (simple, or detailed: Light, Moderate, Heavy, Critical), health colours (a gradient, or one colour a category), and whether hidden creatures get a turn.

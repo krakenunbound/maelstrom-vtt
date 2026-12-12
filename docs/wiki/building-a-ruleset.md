@@ -11,7 +11,7 @@ Maelstrom VTT separates the **Core Tabletop Engine** from **Game Rulesets**:
   - How derived numbers (ability modifiers, UPP hex codes, Armor Class, skill totals, weapon attacks, encumbrance) are computed safely on every edit
   - How rolls resolve (roll-over, roll-under, dice-pool highest die, dice-pool success counting, Advantage/Disadvantage, Boon/Bane, margins/Effects, and tiered outcomes)
   - How the Combat Tracker calculates initiative, attacks, damage, armor subtraction, characteristic damage cascades, saves, morale, and NPC stats
-  - How the Character Wizard builds a new character and how dragging items/skills/spells onto a sheet behaves
+  - How a manual sheet starts, how the optional Character Wizard builds a character and how dragging items/skills/spells onto a sheet behaves
 
 When the GM drops a ruleset `.kpack` into `Documents/Maelstrom VTT/Packs/` and starts a campaign:
 1. The host discovers `game.json` / `ruleset.json` and validates every formula.
@@ -19,6 +19,8 @@ When the GM drops a ruleset `.kpack` into `Documents/Maelstrom VTT/Packs/` and s
 3. Whenever a player joins from any web browser, the host sends the ruleset definition in the welcome handshake so the player's browser renders the exact same sheet, dice tray, wizard, and modifier bar with **zero installation on the player's side**.
 
 ---
+
+For a complete file-by-file exercise, see [Pack dice and character creation](pack-dice-and-characters.md). Only the defining core rules book carries `game.json`. A supplement or adventure sets the exact same `ruleset` and leaves out both `game.json` and its alias `ruleset.json`.
 
 ## 1.2 Anatomy of a Ruleset `.kpack`
 
@@ -62,7 +64,7 @@ Maelstrom supports three profiles in `game.json`:
 
 | Profile | When to Use It | Version |
 |---|---|---|
-| **`"custom"`** *(Recommended)* | **Any tabletop RPG**: 2d6 sci-fi (Cepheus / Traveller-style), modern d20, OSR, dice pools (Forged / Year Zero / WoD), PbtA, Fate-like, roll-under percentile, or completely original homebrew systems. | `2` |
+| **`"custom"`** | Use for a new game with its own sheet, dice and roll rules. Check that the available steps cover the book's creation rules and document any steps that need manual play. | `2` |
 | `"old-school"` | Quick shortcut for classic B/X / BECMI-style d20 games with THAC0, 5 classic saves, race-as-class, and turning tables. | `1` |
 | `"investigator"` | Quick shortcut for 1920s/modern percentile investigation games (8 characteristics, regular/hard/extreme thresholds, bonus/penalty dice). | `1` |
 
@@ -320,5 +322,6 @@ Demonstrates dynamic pool sizing (`{max(1, row.dots + mod)}d6`), `pool-highest` 
    npm run kpack:check -- "./dist-packs/My Game/My Game Core.kpack"
    npm run pack-lists -- "./dist-packs/My Game/My Game Core.kpack"
    ```
-   `kpack:check` parses `game.json`, compiles every expression in `derive`/`rolls`/`combat`/`drop`/`advancement`, verifies the manifest and auto-generated edit whitelist, and catches typos before you ever open the VTT.
+   Check the archive, then exercise it in MVTT. Neither command plays through the wizard or proves that a rule matches the book.
 4. Drop the `.kpack` into `Documents/Maelstrom VTT/Packs/<Game Name>/` and click **Folders → Refresh** (or restart MVTT).
+5. Select the game for a test campaign and activate the book. Compare the dice, default sheet and wizard with the source rules. Roll a check from a GM sheet and a browser player's sheet. Test a book table before and after changing access. Record actual rolls and any unsupported step.

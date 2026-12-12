@@ -669,6 +669,14 @@ game's defaults or switch to a built-in implementation during conversion.
 
 #### Dice and optional character creation
 
+For a runnable example, see [Pack dice and character creation](../../docs/wiki/pack-dice-and-characters.md).
+It illustrates the format only. Take every rule and default from the PDF
+being converted. Use an isolated test profile with **Settings > Dice >
+Table & Display Rules** set to match the game. When testing player access
+to a table, provide a working link from its book page. Check **Active**
+and **Players** in Modules. Roll from the open record, withdraw access,
+verify no new result appears, restore access and roll again.
+
 For a new core, inventory dice from the equipment list, worked examples,
 tables and exceptions. Record the PDF positions in notes. Set `dice.tray`
 in the core definition explicitly. Repeating an entry creates another
@@ -687,7 +695,7 @@ core's optional `wizard.steps`. Keep `blank: true`. A JSON object defines
 the wizard without any plugin code. Use `shared/rulesets/types.d.ts`
 (`WizardSpec`, `WizardStep`, `WizardPart`) for supported fields and
 `scripts/check-universal-ruleset.mjs` for examples. Include a free text
-name input with `into: "name"`. The default finish action sends the
+name input with `into: "name"` and `free: {aria: "Character name", placeholder: "Character name"}`. The default finish action sends the
 result to the custom builder. A `roll-stats` part with `into: "abilities"`
 stores each score in `abilities.<key>.score` by default. Match the sheet
 keys exactly. An optional `bonusRoll` adds a single extra throw when the

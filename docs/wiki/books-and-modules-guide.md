@@ -1,6 +1,6 @@
 # Books, adventures and modules format
 
-Content packs (rulebooks, supplements, bestiaries, spellbooks, equipment guides, and adventures) share the exact same `.kpack` container as ruleset packs — they simply omit `game.json` and tag `"ruleset": "<Game Name>"` so Maelstrom displays them inside matching campaigns.
+A defining core rules book carries a root `game.json` and uses `kind: "rules"`. A second book for that game uses the exact same `ruleset` and omits both `game.json` and `ruleset.json`. Reserve `Any` for genuinely game-independent material, including the two MVTT help books. See [Pack dice and character creation](pack-dice-and-characters.md) for a complete example.
 
 ---
 
@@ -32,7 +32,7 @@ Content packs (rulebooks, supplements, bestiaries, spellbooks, equipment guides,
 | `name` | Canonical pack ID used in cross-book links (`@Pack Name`). Keep stable. |
 | `title` | Human-readable title shown in Library and Modules. |
 | `ruleset` | Exact game name (e.g. `"D&D 3.5E"`, `"Frontier 2d6"`, or `"Any"` for universal packs). |
-| `kind` | `"rules"`, `"adventure"`, `"bestiary"`, `"setting"`, `"tokens"`, `"maps"`, `"portraits"`, `"art"`, `"other"`. |
+| `kind` | `rules`, `adventure`, `setting`, `maps`, `art`, `tools` or `other`. A bestiary belongs under `rules` and tokens under `art`. |
 | `group` / `order` | Shelf category and natural sort order (`"B2"` sorts before `"B10"`). |
 | `hasBook` | `true` when the pack contains a browsable Book Reader (`refindex` + `refpage` records). |
 | `hasStory` | `true` for adventures with keyed Story / Encounter rooms. |
@@ -69,7 +69,7 @@ Content packs (rulebooks, supplements, bestiaries, spellbooks, equipment guides,
 | `type` | Purpose | Typical `visibility` |
 |---|---|---|
 | `refindex` | Book Reader Table of Contents (`chapters` -> `subchapters` -> `refpages`) | `"all"` or `"gm"` |
-| `refpage` | Individual Book Reader page (`blocks` array) | `"all"` or `"gm"` |
+| `refpage` | Individual Book Reader page (`blocks`) | `"all"` or `"gm"` |
 | `class` / `race` / `background` / `career` | Character options used by wizards and `lookupRecord` | `"all"` |
 | `item` | Weapons, armor, gear, vehicles, magic items | `"all"` |
 | `spell` / `power` / `feat` / `skill` | Spells, psionics, feats, and skills | `"all"` |
@@ -89,39 +89,11 @@ Maelstrom's Book Reader displays structured multi-chapter rulebooks with a colla
 
 ### `refindex` Structure
 
-```json
-{
-  "id": "my-book:refindex",
-  "type": "refindex",
-  "name": "My Core Book",
-  "visibility": "all",
-  "source": "My Core Book",
-  "data": {
-    "chapters": [
-      {
-        "id": "ch-01",
-        "name": "Chapter 1: Characters",
-        "refpages": [
-          { "id": "intro", "name": "Introduction", "page": "page.intro" }
-        ],
-        "subchapters": [
-          {
-            "id": "sub-01",
-            "name": "Creating a Hero",
-            "refpages": [
-              { "id": "stats", "name": "Characteristics", "page": "page.stats" }
-            ]
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+Give each contents entry a `listlink` with class `reference_manualtextwide`. Its `recordname` must match the page's full `data.fgPath`, including `@Book Name`. Use the `refindex` and `refpage` records in [Tide Study](pack-dice-and-characters.md) as a pair. The player's **Tides** link on that page opens the table without requiring a GM sidebar.
 
 ### `refpage` Block Types
 
-Each `refpage` has `data.blocks`, an ordered array of blocks:
+Each `refpage` has `data.blocks`, a collection of blocks. Give each block a stable key and a numeric `order`.
 
 | `blocktype` | Fields | Layout |
 |---|---|---|
@@ -175,3 +147,7 @@ Maelstrom styles record links with distinct jewel-toned icons so GMs and players
 - **Your own original work** and **open-licensed rules** (CC0, CC-BY, OGL v1.0a, ORC, Cepheus Engine SRD) can be shared freely — always include the required license notice and copyright attribution page inside your `.kpack`.
 - **Personal conversions** of commercial PDFs or modules you own are for your personal `Documents/Maelstrom VTT/Packs/` library only — never redistribute copyrighted commercial text or art.
 - For PDF conversion and adventure authoring workflows, see `skills/pdf-to-kpack/SKILL.md` and `skills/adventure-authoring/SKILL.md`.
+
+## Testing book tables
+
+To test player sharing, include a readable page and contents entry in a non-adventure pack. Setting `forPlayers` alone on a records-only pack will not add the **Players** checkbox. Activate the pack in **Modules**. Open its table from **Tables** and roll. In a player browser, repeat with the book shared. Keep the window open while withdrawing access. A new roll must be blocked with no new result in chat. Restore access and reopen it. Deactivation also blocks GM rolls from that book. When testing, distinguish the original book record from a separate campaign copy.

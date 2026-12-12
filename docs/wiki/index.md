@@ -9,7 +9,7 @@ Maelstrom VTT is a free virtual tabletop. The game master (GM) runs Maelstrom on
 ## What Maelstrom does
 
 - **You host, players use a browser.** Make a campaign, press Play, and give your players the address. They see only what you let them see. Hidden tokens, GM notes and secret doors never reach their browsers.
-- **Eleven games come in the box**, each with its rules, a character wizard, a sheet and books — plus **drop-in custom ruleset packs** (`game.json`) so you can run any tabletop RPG with zero code changes.
+- **Eleven games come in the box.** A core rules pack can add another game with its own character sheet, dice and optional creation wizard.
 - **Your Fantasy Grounds library.** If you own Fantasy Grounds modules, Maelstrom reads them where they are: books, story, encounters, NPCs, items, and maps with walls, doors and lights.
 - **Maps that play.** Walls and doors, line of sight, light and darkness, fog of war, weather, a shared ruler, and Map Studio, Maelstrom's own map maker.
 - **A combat tracker that does the work.** It rolls attacks, damage, saves and initiative by each game's rules and applies the results.
@@ -40,7 +40,7 @@ D&D 5E and D&D 3.5E play straight out of the box from their bundled SRD books, a
 - **Learning the ropes?** The [Tutorials](tutorials.md) walk through revealing monsters, running a fight, range, languages, treasure and group saves.
 - **A player?** Read [Joining a table](players-joining.md). All you need is a browser (Chrome, Edge, Brave or Firefox) and the address your GM sends you.
 - **Coming from Fantasy Grounds?** Maelstrom uses FG's words wherever it can: the sidebar, the lock on record windows, the modifier box, quick slots, `/rollon`. Start with [Records, books and packs](records-books-and-packs.md).
-- **Building your own ruleset, book, dice or sound pack?** Start with the [Creator and ruleset guides](creator-guide.md) — drop a `game.json` ruleset `.kpack` into `Packs/` and Maelstrom configures sheets, dice, formulas and combat automatically with zero engine code changes.
+- **Building your own ruleset, book, dice or sound pack?** Start with the [Creator and ruleset guides](creator-guide.md). Try [Pack dice and character creation](pack-dice-and-characters.md) for a working example.
 
 ## Every page
 

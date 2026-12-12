@@ -16,6 +16,8 @@ book is built into the app's code. A GM's own books come from their Fantasy
 Grounds modules: Maelstrom reads a module directly, or the pack made from it
 (see [Which copy is read](#which-copy-is-read)).
 
+For a new game, use [the current core-pack example](wiki/pack-dice-and-characters.md). Put the tray, manual sheet and optional wizard in the defining book's `game.json`. The older folder descriptions below are historical.
+
 ## Where packs go
 
 Put `.kpack` files in the **packs folder**:

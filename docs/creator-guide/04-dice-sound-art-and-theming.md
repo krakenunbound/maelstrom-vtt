@@ -6,6 +6,8 @@ Beyond rulesets and books, Maelstrom VTT supports drop-in cosmetic and audio pac
 
 ## 4.1 Dice Packs (`Documents/Maelstrom VTT/Dice/*.kpack`)
 
+A dice pack controls appearance. A game's default dice, including duplicate slots, come from `dice.tray` in its core rules definition. Put the formula for a check in `rolls`. See [Pack dice and character creation](05-pack-dice-and-characters.md) to test each separately.
+
 A dice pack is a single `.kpack` zip containing a manifest and PBR textures for Maelstrom's 3D Three.js dice renderer.
 
 ```text
@@ -71,10 +73,10 @@ Run these commands from the Maelstrom VTT repository root to package, verify, an
 | Command | Purpose |
 |---|---|
 | `npm run kpack:make -- "<folder>" --out "<dir>"` | Package a ruleset or content folder into a `.kpack` and immediately run `kpack:check`. |
-| `npm run kpack:check -- "<pack.kpack>"` | Validate `kraken-pack.json`, `game.json` / `ruleset.json` (all expressions + manifest), records, and image paths. |
-| `npm run pack-lists -- "<pack.kpack>"` | Check record lists, link integrity, and missing/broken targets (`--module-gaps` for strict check). |
-| `npm run kpack:verify -- "<pack.kpack>"` | Full PDF conversion verification gate (must print `DONE`). |
-| `npm run universal-ruleset` | Run the automated 3-archetype drop-in ruleset test suite (2d6 Sci-Fi, Modern d20, Dice Pool). |
+| `npm run kpack:check -- "<pack.kpack>"` | Check pack metadata, the game definition, records and image paths. Test the rule outcomes separately. |
+| `npm run pack-lists -- "<pack.kpack>"` | Check lists and links. For converted modules, `--module-gaps` reports existing source gaps separately. |
+| `npm run kpack:verify -- "<pack.kpack>" --pdf "<book.pdf>" --work "<work folder>"` | Verify a PDF conversion. The local book job also needs a passing playtest of the same file and `ready: true`. |
+| `npm run universal-ruleset` | Test three custom game examples, repeated dice, stat bonuses, check targets, manual creation and table access. |
 | `npm run pack-game` | Run the pack-defined game test suite (`old-school` & `investigator` profiles). |
 | `npm run coverage` | Verify every manifest, Ref, edit whitelist, and agent tool (`kraken_*`). |
 | `npm run build` | Run TypeScript type-checking (`tsc --noEmit`) and production Vite build. |
@@ -86,6 +88,7 @@ Run these commands from the Maelstrom VTT repository root to package, verify, an
 - [ ] `kraken-pack.json` `"ruleset"` matches `game.json` `"name"` character-for-character.
 - [ ] `npm run kpack:check` passes with **0 errors**.
 - [ ] Every formula in `derive`, `rolls`, `combat`, `drop`, and `advancement` validates cleanly.
+- [ ] Match the campaign tray to the game and verify the order and number of dice. Check both manual and guided creation when offered. Check a skill above and below its target.
 - [ ] Character build, sheet edits, skill/ability checks, item drag-and-drop, and Combat Tracker attack/damage/initiative all tested on a campaign.
 - [ ] Checked visually in both a **dark** theme (Maelstrom) and a **light** theme (Parchment / Modern Light).
 - [ ] Any compatible adventure rulesets listed in `acceptFrom` (if applicable).

@@ -103,6 +103,8 @@
     "assistant": "node scripts/check-assistant.mjs",
     "agent-ui": "node scripts/check-agent-ui.mjs",
     "wiki": "node scripts/build-wiki.mjs",
+    "docs:build": "node scripts/build-creator-guide.mjs && node scripts/build-doc-packs.mjs && node scripts/build-wiki.mjs",
+    "docs:check": "node scripts/build-creator-guide.mjs --check && node scripts/build-doc-packs.mjs --check && node scripts/check-doc-packs.mjs",
     "coverage": "node scripts/check-coverage.mjs && node scripts/check-manifests.mjs && node scripts/check-combat-rulesets.mjs",
     "dice-thumbnails": "node scripts/dice-thumbnails.mjs",
     "import-check": "node scripts/check-import.mjs",

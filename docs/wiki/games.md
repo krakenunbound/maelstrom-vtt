@@ -138,7 +138,7 @@ Builds characters by its own rules (race, class or multi-class, THAC0, the five 
 
 ### Traveller (Mongoose Traveller 2E)
 
-The wizard is the lifepath, term by term with the table's dice. The sheet rolls tasks against a difficulty with Effect, Boon and Bane. The tracker runs 2d6 initiative, attacks against 8 with the Effect on the damage, armour less AP, and damage off Endurance, then Strength, then Dexterity. Starships fight from their sheets. Your Traveller books add their content.
+The wizard is the lifepath, term by term with the table's dice. The sheet rolls tasks against a difficulty with Effect, Boon and Bane. The tracker runs 2d6 initiative, attacks against 8 with the Effect on the damage, armour less AP, and damage off Endurance, then Strength, then Dexterity. Starships fight from their sheets. Your Traveller books add their content. The default tray has two d6s. See [Dice and chat](dice-and-chat.md#why-the-tray-changes) for D66 tables.
 
 ### Worldbuilding
 
@@ -146,7 +146,7 @@ No rules: maps, tokens, chat and dice for any game. It reads the books of games 
 
 ## Make your own game (drop-in ruleset packs)
 
-Maelstrom also plays **any tabletop RPG you teach it through a drop-in `.kpack`** carrying a `game.json` (or `ruleset.json`). Define your character sheet, derived formulas, dice tray, modifier keys, roll resolution (roll-over, roll-under, dice pools, Boon/Bane, Effect margins), combat tracker, damage cascades, wizard, drag-and-drop rules, and even `acceptFrom` cross-compatible adventures — then drop the `.kpack` into `Documents/Maelstrom VTT/Packs/` with zero code changes in Maelstrom.
+Install the game's core rules pack in **Packs** and refresh or restart before creating a campaign. Choose the new game, then activate its books in **Modules**. The core pack can define the sheet, starting values, dice tray, checks and a character wizard. Players receive those settings when they join. A supplement for the same game can add records without replacing the sheet or dice.
 
 See the [Creator and ruleset guides](creator-guide.md) and [Building a ruleset pack](building-a-ruleset.md) for worked templates and an AI authoring prompt.
 

@@ -31,7 +31,7 @@ const ORDER = [
   "maps-and-scenes.md", "map-studio.md", "tokens-vision-and-lighting.md", "combat-tracker.md", "targeting-and-effects.md", "dice-and-chat.md",
   "character-sheets-and-wizards.md", "games.md", "records-books-and-packs.md", "story-notes-and-handouts.md", "bookkeeping-and-rest.md",
   "sound-and-music.md", "settings.md", "keyboard-and-mouse.md", "ai-agent-tools.md",
-  "making-your-own-module.md", "creator-guide.md", "building-a-ruleset.md", "ruleset-reference.md", "books-and-modules-guide.md", "dice-sound-art-and-theming.md",
+  "making-your-own-module.md", "creator-guide.md", "building-a-ruleset.md", "pack-dice-and-characters.md", "ruleset-reference.md", "books-and-modules-guide.md", "dice-sound-art-and-theming.md",
   "troubleshooting-and-faq.md", "release-notes.md",
 ];
 const SECTION_BEFORE = {
@@ -184,21 +184,28 @@ ${body}
 `;
 }
 
-// Emptied, not removed (a server may be serving it).
-fs.mkdirSync(out, { recursive: true });
-for (const entry of fs.readdirSync(out)) fs.rmSync(path.join(out, entry), { recursive: true, force: true });
-fs.mkdirSync(path.join(out, "screenshots"), { recursive: true });
-fs.writeFileSync(path.join(out, "wiki.css"), CSS.trimStart());
+// When an existing preview is served, keep its directory and unrelated files.
+// The read-only check uses exactly the same rendering path as the build.
+const check = process.argv[3] === "--check";
+function output(name, content) {
+  const file = path.join(out, name);
+  if (!check) fs.writeFileSync(file, content);
+  else if (!fs.existsSync(file) || !fs.readFileSync(file).equals(Buffer.from(content))) {
+    throw new Error("Missing or stale wiki file " + name + ". Run npm run docs:build.");
+  }
+}
+if (!check) fs.mkdirSync(path.join(out, "screenshots"), { recursive: true });
+output("wiki.css", CSS.trimStart());
 nav.forEach((name, at) => {
   const page = pages.get(name);
-  fs.writeFileSync(path.join(out, page.html), pageHtml(page, marked.parse(page.text), at));
+  output(page.html, pageHtml(page, marked.parse(page.text), at));
 });
 const missing = [];
 for (const file of shots) {
   const from = path.join(root, "docs", "screenshots", file);
-  if (fs.existsSync(from)) fs.copyFileSync(from, path.join(out, "screenshots", file));
+  if (fs.existsSync(from)) output(path.join("screenshots", file), fs.readFileSync(from));
   else missing.push(file);
 }
-fs.writeFileSync(path.join(out, ".nojekyll"), "");
+output(".nojekyll", "");
 console.log(`wiki: ${nav.length} pages, ${shots.size} screenshots${missing.length ? `, missing: ${missing.join(", ")}` : ""} -> ${out}`);
 if (missing.length) process.exitCode = 1;

@@ -81,7 +81,7 @@ When you want publication-grade Book Reader chapters, complex tables, inline art
    - `kraken-pack.json` — metadata (`name`, `title`, `ruleset`, `kind`, `group`, `order`, `hasBook`, `hasStory`, `forPlayers`, `cover`, `thumbnail`, `author`).
    - `records.json` — array of structured records (`refindex`, `refpage`, `npc`, `item`, `spell`, `class`, `race`, `feat`, `story`, `battle`, `treasureparcels`, `tables`, `image`, etc.).
    - `images/...`, `tokens/...`, `sounds/...` — compressed WebP/PNG art and OGG/MP3 audio referenced by path.
-   - Optional `game.json` — turns the pack into a complete **drop-in ruleset** with custom character sheets, formulas, dice mechanics, and combat automation!
+   - Include `game.json` only in the defining core rules pack. Set the tray, starting sheet, roll formulas and optional wizard there. [Build a sample](pack-dice-and-characters.md) and test it on both sides of the table.
 2. **Read the full technical guides:**
    - [Books, adventures and modules format](books-and-modules-guide.md) — exact `kraken-pack.json` v3 and `records.json` schemas, Book Reader block types, formatted text XML tags, and color-coded links.
    - [Building a ruleset pack](building-a-ruleset.md) — step-by-step guide with 3 complete starter templates (2d6 sci-fi, modern d20, and dice pool).
@@ -98,7 +98,7 @@ When you want publication-grade Book Reader chapters, complex tables, inline art
 Maelstrom ships dedicated step-by-step **AI Agent Skills** in the `skills/` folder of the GitHub repository (and writes `AGENTS.md` automatically into your Maelstrom content folder):
 
 - **Master Router & Folder Placement:** `skills/kraken-content/SKILL.md`
-- **PDF → `.kpack`:** `skills/pdf-to-kpack/SKILL.md` (verified by `npm run kpack:verify`)
+- **PDF → `.kpack`** follows `skills/pdf-to-kpack/SKILL.md`. Review the extracted pages, verify the candidate and playtest that exact build. A successful archive check alone cannot establish accuracy.
 - **Fantasy Grounds (`.mod`) → `.kpack`:** `skills/fg-to-kpack/SKILL.md`
 - **Foundry VTT → `.kpack`:** `skills/foundry-to-kpack/SKILL.md`
 - **Original Adventures:** `skills/adventure-authoring/SKILL.md`

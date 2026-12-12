@@ -2,11 +2,7 @@
 
 Welcome to the official documentation for building **Rulesets, Content Books, Adventures, Dice Packs, Sound Packs, Art Packs, and Themes** for **Maelstrom VTT (MVTT)**.
 
-Maelstrom VTT follows one core architectural principle:
-
-> **The ruleset tells the VTT how to behave — not the other way around.**
-
-Instead of editing Maelstrom's source code for every tabletop game, creators (and their AI assistants) package a game's sheet layout, math formulas, dice mechanics, combat tracker rules, character wizard, drag-and-drop rules, and advancement into a single `.kpack` file (`game.json` or `ruleset.json`). Drop that `.kpack` into your `Packs/` folder, click **Refresh** (or restart MVTT), and Maelstrom configures the Campaign Screen, Character Sheets, Character Wizard, Dice Tray, Modifier Bar, Combat Tracker, Party Sheet, and every connected player browser automatically.
+A core rules pack can define a game with `game.json`. Its sheet, dice and optional character wizard reach players when they join. Supplements use the same game name and add records. Keep manual creation available alongside the wizard.
 
 > **Interactive Browser Edition:** Open [index.html](index.html) directly in your web browser for a searchable, chapter-by-chapter documentation navigator with copyable templates and dark/parchment themes.
 
@@ -20,6 +16,7 @@ Instead of editing Maelstrom's source code for every tabletop game, creators (an
 | **2. Schema, Formulas, Rolls & Combat Reference** | [02-schema-and-formula-reference.md](02-schema-and-formula-reference.md) | Complete field-by-field API reference for `game.json` v2, safe formula engine functions, all 18 declarative Sheet Parts, Dice & Roll modes, Combat Tracker & damage cascades, Character Wizard parts, Drag-and-Drop rules, and Advancement. |
 | **3. Books, Adventures & Modules** | [03-books-and-modules.md](03-books-and-modules.md) | `kraken-pack.json` v3, `records.json` record schemas, Book Reader chapters & block types, formatted text XML tags, color-coded `<link>` classes, cross-book links (`@Book Name`), encounters, and licensing. |
 | **4. Dice, Sound, Art, Assets & Theming** | [04-dice-sound-art-and-theming.md](04-dice-sound-art-and-theming.md) | Every content folder under `Documents/Maelstrom VTT/`, Dice Packs, Dice Towers, Sound Packs, Art Packs / Tokens / Portraits, Background Decals, Wallpapers, GM Icons, UI & Theme standards, and CLI verification commands. |
+| **5. Pack Dice and Character Creation** | [05-pack-dice-and-characters.md](05-pack-dice-and-characters.md) | Build a test game, then verify creation, checks, dice and sharing. |
 
 ---
 
@@ -40,28 +37,23 @@ Instead of editing Maelstrom's source code for every tabletop game, creators (an
 
 ---
 
-## Quick-Start: Build a Ruleset With Your AI in 5 Minutes
+## Build and test a ruleset with an AI assistant
 
-You do not need to write Maelstrom engine code to play a new RPG. Hand your AI assistant your game's rules (SRD, PDF, or homebrew notes) together with [01-ruleset-guide.md](01-ruleset-guide.md) and [02-schema-and-formula-reference.md](02-schema-and-formula-reference.md), using this prompt:
+Try [Pack dice and character creation](05-pack-dice-and-characters.md) first. Its three files define a small game, a manual sheet, an optional wizard and one rollable table. Use a clean test profile and keep your live campaign separate.
+
+For an original game, give the agent the rules and the edition. A useful starting request is
 
 ```text
-Create a drop-in Maelstrom VTT ruleset pack for <GAME NAME>.
-Follow docs/creator-guide/01-ruleset-guide.md and 02-schema-and-formula-reference.md.
-Produce a folder containing:
-  1. kraken-pack.json (format "kraken-pack", version 3, kind "rules", ruleset "<GAME NAME>")
-  2. game.json (format "maelstrom-game", version 2, profile "custom") defining:
-     - dice tray and modifier presets
-     - lookupTables and defaults
-     - derive formulas (modifiers, derived stats, armor, initiative, attacks via buildList)
-     - rolls (check, save, skill, and any game-specific roll kinds with outcomes & margins)
-     - combat (initiative, health/damageMode, attack, damage, npc mapping)
-     - sheet (level "arrange" using MVTT core parts)
-     - wizard (steps + finish.build "packgame.customBuild")
-     - drop rules and advancement rules
-  3. records.json containing the game's core items, classes/careers, skills, spells, and NPCs.
-Then package and validate it with:
-  npm run kpack:make -- "<folder>" --out "<output-dir>"
-  npm run kpack:check -- "<pack.kpack>"
+Use the MVTT ruleset guide and schema reference. Check whether the host
+already knows this game and edition. Only its defining core book supplies
+game.json. For a new game, use a v3 rules pack with a v2 custom game.
+Match the manifest ruleset to the game name. Keep the sheet usable by hand.
+List the physical dice in tray order and specify roll formulas separately.
+Trace defaults, wizard choices, derived fields and roll targets to the rules.
+Build and check the pack. Test both creation routes where available, then
+use a GM and a browser player to check dice, rolls and access to tables.
+Record expected and observed results. Fix conversion errors in the pack.
+Report unsupported mechanics separately. Leave the MVTT source unchanged.
 ```
 
-Drop the validated `.kpack` into `Documents/Maelstrom VTT/Packs/<Game Name>/`, refresh folders in Maelstrom VTT, and start a campaign immediately.
+For a PDF, follow `skills/pdf-to-kpack/SKILL.md` from the source project before starting. Keep the original PDF, working files and test profile private. A text draft still needs review against the printed pages. Check records, links and tables as well as the text. Run the conversion verifier and test the exact candidate in MVTT. A rebuilt file needs fresh play evidence.

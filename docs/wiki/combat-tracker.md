@@ -60,7 +60,7 @@ A creature with a **Players call it** name is called that on the players' tracke
 - **Add to tracker** puts the creatures on the tracker.
 - **End encounter** gives its XP to the party sheet.
 
-## The tracker's options
+## Combat tracker options
 
 In **Settings > Combat** (the GM's):
 

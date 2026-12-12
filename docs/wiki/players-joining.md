@@ -25,7 +25,7 @@ GM's steps.
 ## Your character
 
 - Open **Characters**. It shows Character Selection: your characters, and those the GM has released. Click a released one to look it over; press **Take** to make it yours.
-- Press **New character** (a figure with a plus) to open the game's character wizard. It walks you through each step: for Descending Darkness, kin, class, background and abilities; for Apeira Astra, Origin, Paths and skills. Rolls in the wizard are made by the host, in chat for the table.
+- Choose **Blank sheet** to enter the character yourself or **Character Wizard** for a guided start. If you see only **New character**, it opens the route this game supports. Your GM can also make a character and give it to you.
 - Click a card to open its **sheet**. Click a skill, save or attack on it to roll it.
 - Drag items, spells and other links from the books the GM shares onto your sheet.
 - Your **portrait**: click it on your sheet, then **From my computer…** for a picture or a WebM video of your own.

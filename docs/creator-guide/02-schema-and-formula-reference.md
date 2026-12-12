@@ -123,6 +123,14 @@ All formulas run inside Maelstrom's deterministic AST evaluator (`shared/packgam
 
 ## 2.4 Dice Formulas & Declarative `rolls`
 
+### Tray slots, checks and physical dice
+
+Use `dice.tray` for an ordered list of slots. Keep repeated entries. Valid IDs are `d3`, `d4`, `d6`, `d8`, `d10`, `d12`, `d20`, `d66`, `d100` and `dF`. For exactly two six-sided dice, use `"dice": {"tray": ["d6", "d6"]}`. A check that sums both uses `"die": "2d6"` in its roll rule. `d66` reads tens and units.
+
+With no valid explicit slots, MVTT shows d4, d6, d8, d10, d12, d20 and d100. `dice.extraTray` adds distinct types to that fallback. The GM can override the selection per campaign. Choose **Match** and the game name to test the pack's own tray. Dice art lives in a separate dice pack.
+
+For a physical percentile skill check set `"manualDie": "1d100"` and `"manualKinds": ["skill"]` at the top level. Match the die to the supported check. The GM controls player permission, and each participant opts in with **Type in my own dice**. Hand entry of character scores is independent of these settings.
+
 ### Maelstrom Dice Engine Syntax
 
 Every die roll runs on the host's seeded cryptographic PRNG (`electron/dice.cjs`) and syncs to 3D dice on all screens:
@@ -158,6 +166,10 @@ Any key in `rolls` (`check`, `save`, `skill`, `morale`, or custom kinds like `ac
 | `showMargin` / `marginLabel` | `boolean` / `string` | Appends `[Effect +3]` / `[Margin -1]` to chat roll cards. |
 | `outcomes` | `{ when, label, success }[]` | Ordered custom outcome tiers. Variables available: `total`, `rawDiceSum`, `natural`, `highest`, `lowest`, `sixes`, `ones`, `successes`, `target`, `margin`, `diceCount`. |
 | `tag` / `label` | `string` | Chat tag (`[TASK]`) and label template (`"{row.name}"`). |
+
+### Check the target
+
+For the [Tide Study example](05-pack-dice-and-characters.md), `sourcePath: "skills"` and the key `survey` resolve `row.rating` from `skills.survey.rating`. With `mode: "roll-under"` a roll of 48 fails at 45 and succeeds at 50. Omit `dc` to use that target. Supplying `dc: 0` explicitly replaces it with zero.
 
 ### Modifier Presets (`dice.modifiers.presets`)
 
@@ -223,7 +235,14 @@ Array of `{ type, action, into, keyField?, readyIf?, fields?, valueExpr?, summar
 
 ### `wizard` & `build`
 
-Declare steps using Maelstrom's core `WizardPart` kinds (`choose-record`, `roll-stats`, `roll`, `roll-table`, `record-tables`, `text`, `check`, `shop`, `hint`, `row`). Leave `wizard.finish.build` omitted (or set `"packgame.customBuild"`) — Maelstrom automatically sends the completed wizard spec to `buildCustomCharacter`, applies `build` (`statsPath`, `statValueField`, `copyFields`, `rolls`), buys shop items, and runs `derive`!
+Keep `blank: true` in a v2 custom game. With no wizard, **New character** opens a sheet. Adding a `wizard` object with `steps` gives both GMs and players **Character Wizard** and **Blank sheet**. Both use the same `sheet`. Put common initial values in `defaults` and calculations in `derive`. Starting rolls and choices that belong to the wizard stay out of manual creation.
+
+1. Give each step an `id`, `title` and `parts`. For a name the user can type, use a `text` part with `into: "name"` and a `free` input. See the [working example](05-pack-dice-and-characters.md).
+2. A `roll-stats` part with `into: "abilities"` writes each stat to `abilities.<key>.score` by default. Match the sheet keys. A stat's `formula` overrides the part formula.
+3. Optional `bonusRoll` on the part takes `min`, optional `max`, `formula` and optional `label`. Compare each **initial total** with the inclusive limits. A qualifying score adds one roll. It cannot chain. Labels can include `{label}` and `{formula}`. The `typed` variant with `min` and `max` takes final scores directly and skips the extra roll.
+4. Omit `wizard.finish.build` to use `packgame.customBuild`. The builder reads the submitted spec. Use `build.statsPath` and `build.statValueField` for other storage layouts, `build.copyFields` for selected fields and `build.rolls` for starting rolls. Recheck calculated fields after editing the sheet.
+
+A pack describes supported steps as data. It needs no executable extension. For additional part definitions see `WizardPart` in `shared/rulesets/types.d.ts`.
 
 ### `advancement`
 

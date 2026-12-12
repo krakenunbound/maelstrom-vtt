@@ -1,8 +1,14 @@
 # Release notes
 
-Maelstrom's releases, with their downloads, are on [GitHub Releases](https://github.com/krakenunbound/maelstrom-vtt/releases), and the full list of changes is in the [changelog](../../CHANGELOG.md). New builds reach the GM through the start screen's update (see [Installing and updates](installing-and-updates.md)). This page sums up the latest release and what came before it.
+Maelstrom's releases, with their downloads, are on [GitHub Releases](https://github.com/krakenunbound/maelstrom-vtt/releases), and the full list of changes is in the [changelog](https://github.com/krakenunbound/maelstrom-vtt/blob/main/CHANGELOG.md). New builds reach the GM through the start screen's update (see [Installing and updates](installing-and-updates.md)). This page sums up the latest release and what came before it.
 
-## 1.2.0: Universal Ruleset Packs, Creator Guide & Bundled SRD 3.5 (latest)
+## Unreleased
+
+- **Dice.** The tray follows the game's dice order and count. Traveller starts with two d6s. See [Dice and chat](dice-and-chat.md).
+- **Characters.** Custom packs share starting values and calculations between [manual and guided creation](character-sheets-and-wizards.md). A qualifying starting score can earn a single bonus roll. Sheet checks respect the game's target.
+- **Books.** Deactivating a book or withdrawing access blocks further rolls from its open tables. See [Books and modules](records-books-and-packs.md#books-and-modules).
+
+## 1.2.0: Universal Ruleset Packs, Creator Guide & Bundled SRD 3.5
 
 - **Universal Drop-In Ruleset Packs (`game.json` / `ruleset.json` v2):** Drop any custom ruleset `.kpack` into `Packs/` and Maelstrom configures sheets, safe derived formulas, dice trays, modifier presets, roll modes (roll-over, roll-under, dice pools, Boon/Bane, Effect margins), Combat Tracker (including characteristic damage cascades & armor subtraction), wizards, drag-and-drop, and `acceptFrom` cross-compatible adventures — with zero engine code edits.
 - **Creator & Ruleset Developer Guide:** Five new Wiki chapters right in the sidebar covering ruleset authoring, the complete schema & formula API, book/module structure, dice/sound/art packs, and an AI quick-start prompt (see [Creator and ruleset guides](creator-guide.md)).
@@ -31,7 +37,7 @@ Maelstrom's releases, with their downloads, are on [GitHub Releases](https://git
 - **Games:** Worldbuilding's own system-free sheet; Game Options in Settings; damage cards in every game; Basic Fantasy spells cast from the sheet; 5E races, backgrounds and classes dropped on a sheet; loads and ammunition for Traveller, Forged and Apeira Astra; AD&D 2E encumbrance by the book; 3.5E spell resistance.
 - **Maps:** Map Studio places sounds; magical darkness and carried lights; token shapes and random art; moon phases on the calendar; time passes on maps put away; encounter spots and Quick Map.
 
-The full list is in the [changelog](../../CHANGELOG.md).
+The full list is in the [changelog](https://github.com/krakenunbound/maelstrom-vtt/blob/main/CHANGELOG.md).
 
 ## 0.1.0-beta.8: Map Studio caught up, and a compact 5E sheet
 
@@ -43,7 +49,7 @@ The full list is in the [changelog](../../CHANGELOG.md).
 - **At a click:** dice sets, decals, wallpapers, GM icons and towers; dice roll wherever you let go and stay above every window.
 - **New looks:** Kraken decals for 5E, AD&D 2E and Castles & Crusades, and a Stone Lighthouse dice tower.
 
-The full list is in the [changelog](../../CHANGELOG.md).
+The full list is in the [changelog](https://github.com/krakenunbound/maelstrom-vtt/blob/main/CHANGELOG.md).
 
 ## Recent releases
 

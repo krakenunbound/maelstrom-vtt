@@ -10,12 +10,25 @@ Packs are made by Maelstrom (`npm run kpack:make` for a book you convert yoursel
 **Modules > Packs**, **Make pack** turns a .mod module into a pack; **Make again** after you
 change the module. Maelstrom's own games ship their books as packs too.
 
+## Starting a game from a book
+
+Install the defining core pack, refresh or restart, choose its game and
+activate the books in **Modules**. For readable non-adventure books,
+**Players** controls sharing. An open book table needs continuing access.
+In **Characters**, choose **Blank sheet** or **Character Wizard** when both
+are available. **New character** opens the only route in other games.
+
+A v2 custom core can keep `blank: true` while supplying `wizard.steps`.
+Its `dice.tray` lists slots, including duplicates. Two d6s use
+`["d6","d6"]`. To restore them choose the matching game under **Settings >
+Dice > Table & Display Rules**. The `Dice` folder is for appearance.
+
 ## Names and layout
 
 - One folder per game: `AD&D 2E`, `D&D 5E`, `Castles & Crusades`, `Any` (packs
   for every game), and so on, each holding that game's `.kpack` files.
   Maelstrom reads packs up to two folders down; a pack's own description, not
-  its folder, decides where it shows. (`Wizards` holds character wizards.)
+  its folder, decides where it shows. A custom wizard stays in `game.json`.
 - A pack is named after its book: `B2 The Keep on the Borderlands (AD&D
   2E).kpack`. Maelstrom finds a pack by the book's name inside it or by its
   file name, so renaming the file is harmless.
@@ -53,10 +66,12 @@ pack is made again.
 - `kraken_books` (activate, contents, page) and `kraken_library` (list by kind:
   story, npc, battle, parcel, table, image, map) read what is in them. Check
   the record and picture counts after making one.
-- A pack's `ruleset` must be a Maelstrom game, or it shows in no campaign; its
-  `kind` one of the seven (docs/kpack-format.md).
-- Making one from a PDF: follow docs/kpack-format.md section 6, then
-  `npm run kpack:check`.
+- Match `ruleset` to the exact built-in or pack-defined name. For a new game
+  put a version 2 custom `game.json` in its defining core rules pack.
+  Supplements and adventures use that name without another definition.
+- See `docs/wiki/pack-dice-and-characters.md` for a working example.
+- For PDF conversions follow `skills/pdf-to-kpack/SKILL.md`. Verify the
+  candidate and playtest the exact build with both GM and browser player.
 - Do not hand-edit a pack while Maelstrom is open. Make a new one instead.
 - Encrypted store modules (FG's `vault` `.dat` files) are not listed and
   cannot be read as files. Never try to decrypt them. A store book that FG

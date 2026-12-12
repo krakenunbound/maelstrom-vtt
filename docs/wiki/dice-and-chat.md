@@ -8,8 +8,16 @@ Chat is where the table talks and where every roll lands. This page covers rolli
 
 - **From a sheet:** click anything that can be rolled.
 - **From chat:** `/r 1d20+2`. Spaces are allowed, and a label goes after `#` or after the dice: `/r 1d20 + 2 #Climb`.
-- **From the tray:** click the dice to roll them.
+- **From the tray:** click each die you want in the roll. Check the formula beside **Roll**, then press it. **Clear** empties the selection.
 - **Dice in your hand**, as in Fantasy Grounds: right-click a die and pick how many (3× picks up three). They follow the pointer: click the table to throw them, the tower to roll them there, or a **quick slot** to keep them there (that slot then rolls them with a click or its number key). A right-click or Escape puts them back. You can also drag a single die straight onto a slot.
+
+### Why the tray changes
+
+The game picks the dice you see. In Traveller, the two d6s are deliberate. Click both and press **Roll** to add their faces, or type `/r 2d6`. For a D66 table, type `/r d66` to read one die as tens and one as units. A 3 and a 5 mean 35 on that table.
+
+Right-click a die for **Custom Dice** if you need another type. A different dice set changes the appearance. To restore the game's selection, the GM can open **Settings > Dice > Table & Display Rules > Dice shown on the tray** and choose **Match** followed by the game's name.
+
+For physical dice, see [Settings](settings.md#you-at-the-table). Entering your own rolls and filling out a sheet by hand are separate choices.
 
 ### Dice formulas
 

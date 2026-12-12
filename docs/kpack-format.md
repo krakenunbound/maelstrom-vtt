@@ -9,10 +9,10 @@ Grounds'.
 
 This document is the contract. It is written for people and for AI agents
 alike. To convert a PDF into a pack, follow [skills/pdf-to-kpack/SKILL.md](../skills/pdf-to-kpack/SKILL.md):
-it is the procedure, and its gate (`npm run kpack:verify`) says when it is done.
+it covers extraction, review, verification and play evidence for the tested file.
 
-Maelstrom was called Maelstrom VTT until alpha.92, so the format's files and the
-folder still say "Kraken" (`kraken-pack.json`, `Documents/Maelstrom VTT`).
+The archive uses `kraken-pack.json` for compatibility. The default packs folder
+is `Documents/Maelstrom VTT/Packs`.
 
 ## 1. Where packs go
 
@@ -24,7 +24,7 @@ Documents/Maelstrom VTT/Packs/
   D&D 5E/
   Castles & Crusades/
   Any/                packs for every game (tokens, maps, art, generic tables)
-  Wizards/            character wizards (not packs)
+  Tide Study/         Tide Almanac.kpack (the example below)
 ```
 
 - The folder name is the pack's `ruleset` (section 3). Maelstrom reads packs up
@@ -46,6 +46,7 @@ A pack is a zip file:
 ```text
 kraken-pack.json      what the book is (section 3)
 records.json          its records (section 5), [] for a pack of pictures only
+game.json             game definition, only in the core pack defining a game
 thumbnail.webp        its icon in the lists (square, 256 px; optional)
 images/..., tokens/..., sounds/...   its media, at any paths the records use
 ```
@@ -68,6 +69,16 @@ says how to bring each kind of content to Maelstrom.
 
 The file name is not significant: Maelstrom finds a pack by the `name` inside
 it, or by its file name without `.kpack`. Name the file after the book.
+
+### Defining a game in its core book
+
+Use format 3 in `kraken-pack.json`. For a new game, set `kind` to `rules` and add a root `game.json` with `format: "maelstrom-game"`, `version: 2`, `profile: "custom"`, a stable `id` and the exact game `name`. The loader also accepts `ruleset.json` as an alias. Supply just one definition. Supplements, adventures and books for an existing game omit both files.
+
+- `dice.tray` lists physical slots in order. `["d6","d6"]` displays two dice. A check adds them only if its formula says `2d6`. A separate dice art pack changes their appearance.
+- Keep `blank: true`. Both manual and guided characters start with `defaults` and use `derive`. Optional `wizard.steps` can collect a name, roll stats and offer book choices. Only a qualifying initial stat roll earns a `bonusRoll`.
+- Test the default tray, sheet edits, skill targets, wizard steps and table access with the GM and a browser player. For player sharing via **Modules**, include a readable non-adventure book with a contents entry and a page. A record-only pack has no **Players** checkbox.
+
+See [the three-file example](wiki/pack-dice-and-characters.md), [v2 field reference](wiki/ruleset-reference.md) and [preset profiles](pack-games.md).
 
 ## 3. kraken-pack.json
 
@@ -102,7 +113,7 @@ it, or by its file name without `.kpack`. Name the file after the book.
 | `version` | yes | `3`. A pack in `2` is still read (its filing is worked out); below `2` is made again. A newer number than Maelstrom knows is refused. |
 | `name` | yes | The book's name. Other books link to its records by this name (section 6), so never change it once others link to it. |
 | `title` | yes | What the lists show. |
-| `ruleset` | yes | The game it is for, exactly one of: `AD&D 2E`, `D&D 3.5E`, `D&D 5E`, `Castles & Crusades`, `Traveller`, `Descending Darkness`, `Apeira Astra`, `Cairn`, `Ironsworn`, `Starforged`, `Basic Fantasy`, `Fate Core`, `Fate Accelerated`, `Fate` (both Fate games), `Forged in the Dark`, `D&D BECMI` (the old boxed sets: [becmi-packs.md](becmi-packs.md)), or `Any` (every game). Any other game shows only in Worldbuilding campaigns. |
+| `ruleset` | yes | Exact name of a built-in game or a game defined by an installed core pack. For a new game use the same spelling as `game.json` → `name` in every book of that edition. `Any` is for game-independent content. `Fate` covers both Fate games. |
 | `kind` | yes (3) | Where it is filed, one of the seven kinds below. |
 | `group` | no | The line or series inside its kind: `Core Rules`, `Handbooks`, `B series`, `Against the Slave Lords`, `Greyhawk`. Without it the pack sits under its kind's own name. |
 | `order` | no | How it sorts within the group (a string, compared with numbers in it: `B2` before `B10`). Without it: the adventure code in its title, else its title. |
@@ -254,14 +265,15 @@ and checks it. Then **Folders > Refresh** in Maelstrom shows it.
 being read (among them a map or picture whose file is not in the zip, and a
 record that links open by a path its `data.fgPath` does not give); warnings
 are worth fixing. `npm run pack-lists -- "path/to/Book.kpack"` then checks
-that it plays: every list opens, every link opens (a link misspelling the
-pack's own name fails), every story entry has text.
+record lookup, links and story text. A link misspelling the pack's own name fails.
 
 ### Converting a PDF
 
-Follow **[skills/pdf-to-kpack/SKILL.md](../skills/pdf-to-kpack/SKILL.md)**, the one guide for it: the
-work folder, the page-by-page loop, the mistakes to check for, and the gate
-(`npm run kpack:verify`) that says when a conversion is done.
+Follow [the PDF conversion procedure](../skills/pdf-to-kpack/SKILL.md) for each book. Review
+the extracted pages and records against the source, run `npm run kpack:verify`
+as directed, then test the candidate in a clean profile. Use the local job's
+`ready: true` result for the exact tested file and complete the final handover
+checks. Rebuilding invalidates previous play evidence.
 
 Only convert books the GM owns, for the GM's own use. A book's content is its
 publisher's: packs made from licensed books are never committed to the

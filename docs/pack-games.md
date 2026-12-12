@@ -1,6 +1,6 @@
 # Games defined by their books (`game.json` / `ruleset.json`)
 
-> **New in Format v2 (`"profile": "custom"`):** You are no longer limited to the two v1 presets (`old-school` and `investigator`). Any tabletop RPG — 2d6 sci-fi (Cepheus/Traveller-style), modern d20, dice pools, narrative systems, or original homebrew — can now be defined completely declaratively inside a drop-in `.kpack` using **`"version": 2, "profile": "custom"`** with custom sheets, safe formulas, roll mechanics, combat cascades, wizards, drag-and-drop rules, and `"acceptFrom"` cross-compatible adventures.
+> **Custom games (version 2).** Follow [Pack dice and character creation](wiki/pack-dice-and-characters.md) and the [schema reference](wiki/ruleset-reference.md). `dice.tray` preserves order and duplicates. Keep `blank: true` alongside optional `wizard.steps`. Put starting values in `defaults` and calculated fields in `derive`. Test a manual sheet, guided creation, checks and book access as GM and player. The examples in sections 2–5 below cover the version 1 presets.
 >
 > **Full Creator & Ruleset Developer Guide:** See [docs/creator-guide/README.md](creator-guide/README.md) (or open [docs/creator-guide/index.html](creator-guide/index.html) in a browser). Verified by `npm run universal-ruleset`.
 
@@ -34,7 +34,7 @@ definition.
 - **Folders > Refresh** (or a restart) reads a new or changed `game.json`.
   A campaign already of the game reads the changed definition when it opens.
 
-## 2. game.json
+## 2. Version 1 game.json for the old-school preset
 
 Everything but `name` has a default (the old-school one: the six abilities,
 the five saves, descending AC, THAC0, d6 initiative by side).

@@ -35,7 +35,8 @@ folders, tools and environment variables still say "Kraken".
 | Sounds and music | `%APPDATA%/kraken-vtt/assets/sounds/<music, ambience, sfx, oneshots>/<folder>/` (Linux: `~/.config/kraken-vtt/...`) | the Sound window |
 | Sound packs | `Documents/Maelstrom VTT/Sound Packs/*.kpack` (made with `scripts/build-sound-packs.mjs`; the folders are in [sound-folders.md](sound-folders.md)) | they play in chat; the Sound window |
 | Map bundles, pictures, Universal VTT maps | opened with **Open map** (kept with the campaign) | the map window |
-| A game's rules (a ruleset) | the repository: `shared/<id>/`, `electron/<id>.cjs`, `src/rulesets/<id>.tsx` | the whole app |
+| A pack-defined game | `Packs/<game>`, one rules pack containing `game.json` | the game and its campaigns |
+| A built-in game | the repository, e.g. `shared/<id>/` | the whole app |
 
 Each folder in `Documents/Maelstrom VTT` has a `README.md` with its exact format
 and an agent's checklist (written by Maelstrom from
@@ -120,8 +121,8 @@ Fantasy Grounds modules and their history, [kraken-pack-format.md](kraken-pack-f
   else Foundry's own data path setting, else its usual place.
 - **From a PDF or your own notes**: `npm run kpack:make` builds a pack from a
   folder of records and pictures. A PDF is converted by
-  [skills/pdf-to-kpack/SKILL.md](../skills/pdf-to-kpack/SKILL.md), the one guide for it, and is done only
-  when `npm run kpack:verify` says so (its last gate runs `pack-lists`: the pack plays, not only opens). Every page becomes a book page; creatures,
+  [skills/pdf-to-kpack/SKILL.md](../skills/pdf-to-kpack/SKILL.md). Run the verifier and
+  test the exact build in MVTT before handover. Every page becomes a book page. Creatures,
   items, spells and tables become records the game's ruleset reads. The old D&D
   boxed sets (Basic, Expert, Companion, Master, Immortals) and their adventures:
   [becmi-packs.md](becmi-packs.md). A game Maelstrom has no code for is taught
@@ -180,12 +181,16 @@ route to take, the steps of each, the manifest fields, what the core formats
 and what a ruleset may change, the tests and the definition of done. This
 section is the short version.
 
-There are two routes. An old-school d20 game or a percentile investigation
-game is taught by its books: a rules pack's `game.json`, with no code
-([pack-games.md](pack-games.md)). A game with mechanics neither covers is a
-ruleset in code, as below.
+For a book conversion use the game's existing definition or put a version 2
+custom `game.json` in the new game's core rules pack. See [Pack dice and
+character creation](wiki/pack-dice-and-characters.md) for the manual sheet,
+optional wizard, dice and play checks. Use the [version 1 presets](pack-games.md)
+only for an exact fit. An unsupported rule belongs in the test report.
+Keep engine development separate from the conversion.
 
-A ruleset is code in the repository, built from parts the core draws. Read
+### Maintaining built-in rulesets
+
+A built-in ruleset is code in the repository, built from parts the core draws. Read
 [core-ui-design.md](core-ui-design.md) (how the core and the manifests fit),
 `shared/rulesets/types.d.ts` (every manifest field, with comments) and an
 existing ruleset of the same family (Cairn for a simple one, Basic Fantasy for a
@@ -242,7 +247,7 @@ The whole road for a published game the GM owns:
 1. **The rules** (section 5, [skills/ruleset/SKILL.md](../skills/ruleset/SKILL.md)):
    a `game.json` in the rulebook's pack, or a ruleset in code; its sheet
    matching the rulebook's character sheet (every value, every roll), its
-   tracker its initiative and combat, its wizard its character creation.
+   tracker its initiative and combat, with manual creation and any guided steps tested separately.
 2. **The books** (section 3): the rulebook as a pack (`kind: "rules"`), its
    bestiary and supplements as packs, each in `Packs/<game>/`. Creatures,
    items, spells and tables become records the ruleset reads (the wizard reads

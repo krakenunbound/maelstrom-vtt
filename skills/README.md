@@ -22,7 +22,7 @@ now), one subfolder per kind. The agent tools are still named `kraken_*`.
 | Convert a Fantasy Grounds module or book the GM owns | [fg-to-kpack](fg-to-kpack/SKILL.md) | `Packs` |
 | Convert Foundry VTT content the GM owns | [foundry-to-kpack](foundry-to-kpack/SKILL.md) | `Packs` |
 | Write an original adventure for MVTT | [adventure-authoring](adventure-authoring/SKILL.md) | `Packs` |
-| Adapt a game's rules to MVTT | [ruleset](ruleset/SKILL.md) | a pack's `game.json`, or the source |
+| Adapt a game's rules to MVTT | [ruleset](ruleset/SKILL.md) | One core pack with `game.json`. See [dice, manual creation and the wizard](../docs/wiki/pack-dice-and-characters.md). |
 | Be the GM's assistant at the table | [kraken-dm-assistant](kraken-dm-assistant/SKILL.md) | (the in-app DM Assistant reads it) |
 
 Rules for every guide:

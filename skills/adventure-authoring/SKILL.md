@@ -85,6 +85,13 @@ ring). The files travel in the pack. Many records may share one file.
 
 ## 3. Route A: write the pack
 
+Use the intended game's exact `ruleset`. Leave `game.json` and `ruleset.json`
+out of an adventure. The core supplies its dice, sheet and any wizard. A
+table's own roll formula belongs on the table. Test it in the active book
+and confirm deactivation blocks new results. Adventures stay GM-only.
+See the [pack play example](../../docs/wiki/pack-dice-and-characters.md)
+for the distinction between a game's tray and a roll formula.
+
 1. **Pick the game and the pack name.** `ruleset` is exactly a game's name as
    `npm run kpack:verify -- --games` prints it (or `Any`). The `name` is
    permanent: links use it.

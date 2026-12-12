@@ -203,9 +203,10 @@ Six start screens, fantasy, science fiction and horror, one at random each time.
 - **Maps.** Image maps and animated tokens, square and hex grids, walls and doors,
   line of sight and fog, lights and darkness, weather, drawing, and a full map
   editor.
-- **Character sheets and wizards** for each game (with your own Fantasy
-  Grounds character wizard extensions, Maelstrom runs or follows them page for
-  page), a combat tracker that rolls
+- **Pack-defined games.** A core rules book can define the sheet, dice and an
+  optional wizard. GMs and browser players can also fill in a sheet by hand
+  when the game supports it. [Build and test an example](docs/wiki/pack-dice-and-characters.md).
+- **Character sheets and wizards**, a combat tracker that rolls
   attacks, damage, saves and initiative and applies the results, 3D dice,
   effects, a party sheet with the party's token and stash, and treasure
   parcels.
@@ -288,6 +289,25 @@ Dice packs, sound packs, tokens and portraits, map art, decals, wallpapers, maps
 books converted from PDF, Fantasy Grounds or Foundry VTT, original adventures and
 new rulesets each have a step-by-step guide, written so an AI agent can follow it:
 [skills/README.md](skills/README.md).
+
+### Updating the wiki and included help books
+
+Edit `docs/wiki/*.md` first. For a new page, add it to the navigation in
+`scripts/build-wiki.mjs` and the correct book in `scripts/build-doc-packs.mjs`.
+The User and GM Guide is shared by default. The Module and Creator Manual
+starts with the GM. Both load across games. The numbered offline chapters
+and `docs/creator-guide/index.html` are generated from the same wiki chapters
+by `scripts/build-creator-guide.mjs`. Its introduction comes from
+`docs/creator-guide/README.md` and its layout from `scripts/creator-guide.template.html`.
+
+Run `npm run docs:build` and then `npm run docs:check`. The build refreshes
+the generated pages (`site/` by default) and the two help books
+in `games/packs/Any/`. For a separate preview pass the same dedicated output
+folder after `--` to both commands. Keep other files out of that folder.
+The checks compare the rendered guides, then exercise the [Tide Study
+example](docs/wiki/pack-dice-and-characters.md). Finish with the GM and
+player checks on that page. Publishing the site and shipping an app build
+are separate steps.
 
 ## Reporting problems
 

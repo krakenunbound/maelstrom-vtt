@@ -42,7 +42,7 @@ copied onto the GM's computer (`Dice/DICE-SET-SKILL.md`).
 | A book or adventure from a PDF (`.kpack`) | `Packs/<game>` | [`pdf-to-kpack`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/pdf-to-kpack/SKILL.md) |
 | A book from a Fantasy Grounds module (`.kpack`) | `Packs/<game>` | [`fg-to-kpack`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/fg-to-kpack/SKILL.md) |
 | A book or map set from a Foundry VTT module (`.kpack`) | `Packs/<game>` | [`foundry-to-kpack`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/foundry-to-kpack/SKILL.md) |
-| A new game's rules (a ruleset) | `Packs/<game>` (a pack with `game.json`) or MVTT's source code | [`ruleset`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/ruleset/SKILL.md) |
+| A new game's rules (a ruleset) | `Packs/<game>` (one core `game.json` for the sheet, dice and optional wizard) | [`ruleset`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/ruleset/SKILL.md) |
 | A new adventure, written for MVTT (`.kpack`) | `Packs/<game>` | [`adventure-authoring`](https://github.com/krakenunbound/maelstrom-vtt/blob/main/skills/adventure-authoring/SKILL.md) |
 
 Books made from a publisher's PDF or module are the GM's own: they stay on

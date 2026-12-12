@@ -81,3 +81,13 @@ Not yet — Maelstrom currently builds for Windows and Linux (x64). **The Kraken
   - a screenshot if you can;
   - for a problem a player sees, which browser they used;
   - Maelstrom's logs (**Settings > Open logs**).
+
+## My game, dice or character options look wrong
+
+| Symptom | First thing to check |
+|---|---|
+| A supplement is installed but the game is missing | Install the matching core rules pack and refresh or restart. Check the edition and the game chosen for the campaign. |
+| Traveller shows one d6 or a full set | In **Settings > Dice > Table & Display Rules**, choose **Match Traveller**. A custom selection includes each type once. |
+| I want to fill in my character by hand | Choose **Characters > Blank sheet** when available. With only **New character**, the game decides which route opens. |
+| A physical roll never asks for a result | Check the GM's **Allow players to enter manual dice** and your own **Type in my own dice**. The game decides which checks support it. |
+| A table stopped rolling | Check **Active** and **Players** for its source in **Modules**. Reopen the table from the correct book. |

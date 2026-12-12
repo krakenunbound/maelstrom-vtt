@@ -10,7 +10,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { marked } from "marked";
-import { zipSync, strToU8 } from "fflate";
+import { zipSync, strToU8, unzipSync, strFromU8 } from "fflate";
+import assert from "node:assert/strict";
 import sharp from "sharp";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -77,7 +78,7 @@ const BOOKS = [
         name: "Authoring Books & Custom Rulesets",
         sections: [
           { name: "Creator Guide & Pack Format", files: ["creator-guide.md", "books-and-modules-guide.md"] },
-          { name: "Custom Ruleset Packs (game.json)", files: ["building-a-ruleset.md", "ruleset-reference.md"] },
+          { name: "Custom Ruleset Packs (game.json)", files: ["building-a-ruleset.md", "pack-dice-and-characters.md", "ruleset-reference.md"] },
         ],
       },
       {
@@ -380,6 +381,20 @@ async function buildBook(spec) {
 
   fs.mkdirSync(outDir, { recursive: true });
   const outFile = path.join(outDir, `${spec.name}.kpack`);
+  if (process.argv[2] === "--check") {
+    const saved = unzipSync(fs.readFileSync(outFile));
+    const current = JSON.parse(strFromU8(saved["kraken-pack.json"]));
+    // Build timestamps may differ even when the wiki and the books agree.
+    assert.deepEqual({ ...current, made: manifest.made }, manifest, "Stale metadata for " + spec.name);
+    assert.deepEqual(Object.keys(saved).sort(), Object.keys(zipFiles).sort(), spec.name);
+    for (const [key, value] of Object.entries(zipFiles)) {
+      if (key === "kraken-pack.json") continue;
+      const data = Array.isArray(value) ? value[0] : value;
+      assert.ok(Buffer.from(saved[key]).equals(data), "Stale " + key + " in " + spec.name + ". Run npm run docs:build.");
+    }
+    console.log("Checked " + spec.name + " (" + pageCount + " pages).");
+    return;
+  }
   const zipped = zipSync(zipFiles, { level: 6 });
   fs.writeFileSync(outFile, zipped);
   console.log(`packed ${path.basename(outFile)}: ${pageCount} pages, ${pictures.length} pictures, ${(zipped.length / 1e6).toFixed(2)} MB (Any, autoLoad)`);
