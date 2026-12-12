@@ -7,9 +7,8 @@ original adventures and rulesets.
 
 ## Converting a PDF into a .kpack
 
-Use the skill [skills/pdf-to-kpack/SKILL.md](skills/pdf-to-kpack/SKILL.md). It is the only procedure for it.
-A conversion is done only when `npm run kpack:verify` prints `DONE`. If the book's game is not one Maelstrom
-plays, stop and ask the user.
+Read [skills/pdf-to-kpack/SKILL.md](skills/pdf-to-kpack/SKILL.md) from disk before starting or resuming.
+It is the sole procedure, including how to handle a game that Maelstrom does not yet list.
 
 ## Making a dice pack
 
