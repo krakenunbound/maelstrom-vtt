@@ -30,7 +30,8 @@ function run(name, command, useBooks = false) {
   const env = {
     ...process.env, TEMP: work, TMP: work, TMPDIR: work,
     KRAKEN_BIND: "127.0.0.1", KRAKEN_AGENT_PORT: "0", KRAKEN_WINDOW_QUIET: "1",
-    KRAKEN_HOME: join(work, "home"), KRAKEN_USER_DATA: join(work, "profile"),
+    KRAKEN_HOME: join(work, "home"), KRAKEN_PACKS: join(work, "home", "Packs"),
+    KRAKEN_USER_DATA: join(work, "profile"),
     KRAKEN_AGENT_FILE: join(work, "agent.json"),
   };
   delete env.KRAKEN_APP;
@@ -63,8 +64,8 @@ const fresh = !desktop || run("build", [process.env.npm_execpath, "run", "build"
 // Spells and the two C&C desktop tests read the installed Player's Handbook.
 for (const name of checks) run(name, ["scripts/check-" + name + ".mjs"], name === "spells");
 if (desktop && fresh) {
-  for (const name of ["studio-tools", "character", "wizard"]) {
-    run(name, ["scripts/check-" + name + ".mjs"], name !== "studio-tools");
+  for (const name of ["studio-tools", "book-desktop", "character", "wizard"]) {
+    run(name, ["scripts/check-" + name + ".mjs"], name === "character" || name === "wizard");
   }
 }
 if (!fresh) console.error("Desktop tests skipped because the interface failed to build.");

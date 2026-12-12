@@ -4,7 +4,7 @@
 // server, a campaign hosted. tool(name, args) calls any Kraken tool; studio(action,
 // args) calls kraken_map_studio. Windows open at KRAKEN_WINDOW_AT (default
 // -2500,40: the left monitor) with sound off.
-import "./loopback.mjs";
+import { desktopTestArgs } from "./loopback.mjs";
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,12 +14,17 @@ import { _electron as electron } from "playwright-core";
 
 const settle = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function startKraken({ name = "Map Studio tools", ruleset = "Ironsworn", port = 47461 } = {}) {
+export async function startKraken({ name = "Map Studio tools", ruleset = "Ironsworn", port = 47461, preparePacks } = {}) {
   const profile = mkdtempSync(path.join(tmpdir(), "kraken-studio-tools-"));
   const env = { ...process.env, KRAKEN_WINDOW_AT: process.env.KRAKEN_WINDOW_AT || "-2500,40", KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0", KRAKEN_BOOKS: path.join(profile, "no-fg-modules"), KRAKEN_PACKS: path.join(profile, "packs") };
+  if (preparePacks) {
+    env.KRAKEN_HOME = path.join(profile, "home");
+    env.KRAKEN_FG_DATA = path.join(profile, "no-fg-modules");
+    await preparePacks(env.KRAKEN_PACKS);
+  }
   const app = process.env.KRAKEN_APP
     ? await electron.launch({ executablePath: process.env.KRAKEN_APP, args: ["--mute-audio", `--user-data-dir=${profile}`], env })
-    : await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
+    : await electron.launch({ args: [".", ...desktopTestArgs(profile)], cwd: process.cwd(), env });
   const page = await app.firstWindow();
   await page.setViewportSize({ width: 1700, height: 1000 }).catch(() => undefined);
   await page.waitForSelector("text=My Campaigns", { timeout: 60000 });
@@ -35,6 +40,7 @@ export async function startKraken({ name = "Map Studio tools", ruleset = "Ironsw
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error(`${method} timed out`)), timeout);
       answers.set(id, (message) => {
+        answers.delete(id);
         clearTimeout(timer);
         if (message.error) reject(new Error(`${method}: ${message.error.message}`));
         else resolve(message.result);
@@ -58,23 +64,31 @@ export async function startKraken({ name = "Map Studio tools", ruleset = "Ironsw
     if (image && value && typeof value === "object") value.image = image.data;
     return value;
   }
-  for (let tries = 0; ; tries++) {
-    try {
-      await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "studio-tools", version: "1" } }, 5000);
-      break;
-    } catch (error) {
-      if (tries > 30) throw error;
-      await settle(500);
+  try {
+    for (let tries = 0; ; tries++) {
+      try {
+        await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "studio-tools", version: "1" } }, 5000);
+        break;
+      } catch (error) {
+        if (tries > 30) throw error;
+        await settle(500);
+      }
     }
+    const campaign = await tool("kraken_campaign_create", { name, ruleset });
+    await tool("kraken_host", { campaignId: campaign.id, port, password: "pw" });
+    await page.waitForSelector("text=Hosting", { timeout: 60000 });
+  } catch (error) {
+    await close();
+    throw error;
   }
-  const campaign = await tool("kraken_campaign_create", { name, ruleset });
-  await tool("kraken_host", { campaignId: campaign.id, port, password: "pw" });
-  await page.waitForSelector("text=Hosting", { timeout: 60000 });
   const studio = (action, args = {}) => tool("kraken_map_studio", { action, ...args });
   // Map Studio's page inside Kraken's window, once it is open.
   const studioFrame = () => page.frames().find((frame) => /^http:\/\/127\.0\.0\.1:\d+\//.test(frame.url()));
   async function close() {
     child.kill();
+    // Match the desktop close button. Otherwise a live renderer can request
+    // the campaign picker while the host process is already shutting down.
+    await page.close().catch(() => undefined);
     await app.close().catch(() => undefined);
   }
   return { app, page, profile, tool, studio, studioFrame, close };

@@ -10,6 +10,8 @@ process.env.KRAKEN_WINDOW_AT ??= "-2500,40";
 // for Playwright to verify the stability of a real button before clicking it.
 export function desktopTestArgs(profile) {
   return [
+    // Software rendering is opt-in for virtual or locked desktops.
+    ...(process.env.KRAKEN_TEST_SOFTWARE === "1" ? ["--disable-gpu"] : []),
     "--mute-audio", "--disable-backgrounding-occluded-windows",
     "--disable-features=CalculateNativeWinOcclusion",
     "--disable-renderer-backgrounding", "--disable-background-timer-throttling",

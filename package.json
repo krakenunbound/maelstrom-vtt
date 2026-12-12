@@ -11,6 +11,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "check:book": "npm run build && node scripts/check-book-desktop.mjs",
     "check:project": "node scripts/check-project.mjs",
     "check": "tsx scripts/check-morning.ts && tsx scripts/check-foundry-parity.ts",
     "shot": "node scripts/shot-scene.mjs",
