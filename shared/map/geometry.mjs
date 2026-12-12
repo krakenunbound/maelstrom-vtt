@@ -758,8 +758,15 @@ export function seen(x, y, polygons, slack = 0) {
   for (const polygon of polygons) {
     if (pointInPolygon(x, y, polygon)) return true;
     if (slack > 0) {
+      // A distant edge cannot touch the token's sight tolerance. Keep the
+      // original distance test on every candidate, including the boundary.
+      const left = x - slack, right = x + slack, top = y - slack, bottom = y + slack;
       for (let i = 0, j = polygon.length - 2; i < polygon.length; j = i, i += 2) {
-        if (distanceToSegment(x, y, polygon[j], polygon[j + 1], polygon[i], polygon[i + 1]) <= slack) return true;
+        const ax = polygon[j], bx = polygon[i];
+        if ((ax < left && bx < left) || (ax > right && bx > right)) continue;
+        const ay = polygon[j + 1], by = polygon[i + 1];
+        if ((ay < top && by < top) || (ay > bottom && by > bottom)) continue;
+        if (distanceToSegment(x, y, ax, ay, bx, by) <= slack) return true;
       }
     }
   }

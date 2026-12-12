@@ -28,6 +28,29 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+// Compare sight culling with the original segment test on the same geometry.
+// Include edge endpoints, repeated vertices, negative coordinates and thin cones.
+{
+  function reference(x, y, poly, slack) {
+    if (geometry.pointInPolygon(x, y, poly)) return true;
+    if (slack <= 0) return false;
+    for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
+      const ax = poly[j], ay = poly[j + 1], dx = poly[i] - ax, dy = poly[i + 1] - ay;
+      const len = dx * dx + dy * dy;
+      const t = len ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)) : 0;
+      if (Math.hypot(x - (ax + t * dx), y - (ay + t * dy)) <= slack) return true;
+    }
+    return false;
+  }
+  for (const poly of [[0,0, 10,0, 10,10, 10,10, 0,10], [-40,12, 25,-8, 24,-8], [0,0, 3,-4, 9,12, -5,2]]) {
+    for (const slack of [0, 0.5, 1, 2.5, 5]) {
+      for (let x = -14; x <= 15; x += 0.5) for (let y = -12; y <= 15; y += 0.5) {
+        assert(geometry.seen(x, y, [poly], slack) === reference(x, y, poly, slack), "line of sight edge at " + [x, y, slack]);
+      }
+    }
+  }
+}
+
 // --- geometry ---------------------------------------------------------------
 const plain = { width: 500, height: 300, padding: 0, grid: { size: 50, distance: 5 } };
 {
