@@ -43,3 +43,5 @@ export function createSessionRequests(socketRef: { readonly current: Pick<WebSoc
     done: (message: Message) => request(message).then(() => undefined),
   };
 }
+
+export type SendMessage = (message: Message) => boolean;

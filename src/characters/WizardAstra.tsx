@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useHostRolls } from "./Wizard2e";
+import { useHostRolls } from "./wizard2e/rolls";
 import { priceOf } from "../../shared/shop.mjs";
 import type { Session, TableRecord } from "../session/useSession";
 import { SKILLS, SPREAD, STAT_NAMES, STATS, dm, pathTricks, signed, skillKey, skillList } from "../../shared/astra/rules.mjs";

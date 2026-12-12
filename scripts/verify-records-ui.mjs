@@ -7,7 +7,7 @@
 // abilities, its actions in FG's text, no share button), and keeps it at hand
 // in a quick slot (a record is a link). The GM's All / Shared filter; the GM
 // hides it again and it leaves the player's list and window.
-import "./loopback.mjs";
+import { desktopTestArgs } from "./loopback.mjs";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdtempSync } from "node:fs";
@@ -28,8 +28,9 @@ if (!listModules().some((item) => (item.name ?? item) === "DNDSRD521BESTIARY")) 
 }
 const profile = mkdtempSync(path.join(tmpdir(), "kraken-records-ui-"));
 const env = { ...process.env, KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0" };
-const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
+const app = await electron.launch({ args: [".", ...desktopTestArgs(profile)], cwd: process.cwd(), env });
 const page = await app.firstWindow();
+await page.setViewportSize({ width: 1920, height: 1080 });
 await page.waitForSelector("text=My Campaigns");
 const child = spawn(process.execPath, ["electron/agent/mcp-stdio.cjs"], { env, stdio: ["pipe", "pipe", "inherit"] });
 const answers = new Map();
@@ -68,8 +69,9 @@ try {
   await tool("kraken_host", { campaignId: campaign.id, port, password: "" });
   await page.waitForSelector("text=Hosting");
   const shelf = await tool("kraken_books", { action: "list" });
-  for (const wanted of [/DNDSRD521PLAYER/i, /DNDSRD521BESTIARY/i]) {
-    const book = (shelf.books ?? shelf).find((item) => wanted.test(`${item.id} ${item.name ?? ""}`));
+  for (const wanted of [/DNDSRD521PLAYER|SRD 5\.2\.1 Player.s Rules/i, /DNDSRD521BESTIARY|SRD 5\.2\.1 Creatures/i]) {
+    const book = (shelf.books ?? shelf).find((item) => wanted.test(`${item.id} ${item.name ?? item.title ?? ""}`));
+    assert(book, "missing SRD book matching " + wanted);
     await tool("kraken_books", { action: "activate", book: book.id });
   }
   const goblin = listOf(await tool("kraken_records_list", { type: "npc" })).find((item) => item.name === "Goblin Warrior");
@@ -107,7 +109,7 @@ try {
   await seat.waitForSelector('.sidebar [data-launch="records:npc"]', { timeout: 10000 });
   await seat.click('.sidebar [data-launch="records:npc"]');
   await seat.waitForSelector('[data-records-only="npc"] .records-row', { timeout: 10000 });
-  const names = await seat.$$eval('[data-records-only="npc"] .records-row .records-name', (list) => list.map((item) => item.textContent));
+  const names = await seat.$$eval('[data-records-only="npc"] .records-row .records-title', (list) => list.map((item) => item.textContent));
   assert(names.length === 1 && names[0] === "Goblin Warrior", `the player's NPCs: ${JSON.stringify(names)}`);
 
   // Open it: its abilities and actions, read only.

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import anchorMark from "../assets/maelstrom-mark.webp";
 import type { QuickSlot } from "../session/useSession";
-import { slotDrag } from "./QuickSlots";
+import { slotDrag } from "./linkDrag";
 import { BRAND } from "../../shared/brand.mjs";
 import { Icon } from "./icons";
 import { markDocking, openPopOut, PopOutResizeHandles, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";

@@ -9,12 +9,14 @@ const files = new Set(readdirSync("src", { recursive: true })
   .filter(file => /\.tsx?$/.test(file) && !file.endsWith(".d.ts"))
   .map(file => "src/" + file.replaceAll("\\", "/")));
 const screens = [
+  "books/Books", "books/Records", "books/RecordEditor",
+  "characters/Wizard", "characters/Wizard2e", "characters/Wizard5e",
   "table/MapView", "table/MapEditor", "table/CombatVfxLayer",
   "ui/Desktop", "ui/Settings", "ui/ChatDock", "ui/PlayersWindow",
   "ui/CombatList", "ui/TableNotifications", "ui/useReopenWindows", "ui/useWallpaperStyle",
 ];
 const features = [...files].filter(file =>
-  /^src\/(session|table\/(map|editor|vfx)|ui\/(chat|settings))\//.test(file) ||
+  /^src\/(session|books\/(reader|editor|records)|characters\/(siegeWizard|wizard5e|wizard2e)|table\/(map|editor|vfx)|ui\/(chat|settings))\//.test(file) ||
   screens.includes(file.slice(4).replace(/\.tsx?$/, "")));
 
 const graph = new Map();

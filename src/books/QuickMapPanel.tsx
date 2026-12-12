@@ -4,7 +4,7 @@
 import { useId, useState } from "react";
 import type { Session } from "../session/useSession";
 import { Icon } from "../ui/icons";
-import { hasLink, linkFrom } from "../ui/QuickSlots";
+import { hasLink, linkFrom } from "../ui/linkDrag";
 import { quickMap, type ImageRef } from "../table/imageWindow";
 
 const ZONES = ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"] as const;

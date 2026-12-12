@@ -1,33 +1,28 @@
 import { cssRect, cssX, cssY } from "../../ui/pageZoom";
 import { watchTiles, type TileSet } from "../mapTiles";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { diceStore, altHeld } from "../../dice/diceStore";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { diceStore } from "../../dice/diceStore";
 import { useMapShown } from "../../books/ReadAloudBubble";
-import { backgroundRect, sceneFrame } from "../../foundry/geometry";
-import { type SceneWall } from "../../foundry/sceneObjects";
-import { diagonalRule, gridDistance, gridKind, gridOrigin, snapCenter, withGrid } from "../../../shared/map/geometry.mjs";
+import { backgroundRect } from "../../foundry/geometry";
+import type { SceneWall } from "../../foundry/sceneObjects";
+import { diagonalRule, gridDistance, withGrid } from "../../../shared/map/geometry.mjs";
 import type { EditWall, MapTemplate, MapToken } from "../../session/useSession";
-import { matchSound, useBookWindows } from "../../books/Books";
-import { pinClick } from "../mapDrops";
-import { useWindowSlot, useWindows } from "../../ui/Windows";
-import { place as placeArea } from "../../../shared/actions/areas.mjs";
+import { useWindowSlot } from "../../ui/Windows";
 import { rulerPoints, useRulerBroadcast, useRulerKeys } from "../Ruler";
 import { useExplored } from "../explored";
-import { showSheetTab } from "../../core/sheet/sheetTab";
-import { ACT_TAB, actorFor, whisperTargetOf } from "../tokenRing";
 import { agentCommands } from "../../ui/agentCommands";
 import { sound } from "../../sound/soundEngine";
 import { isVideoScene } from "../MapVideo";
-import { reducedMotion } from "../../ui/accessibility";
 import type { MapScene, Camera, Point, Tool, Drag, Measure, Menu, MapViewProps } from "./mapTypes";
-import { views, focusWanted, focusListeners, PLAYER_SQUARE_PX, fitCamera, clampScale, pullsSeen } from "./camera";
+import { views } from "./camera";
 import { tokenBox, readFlag, keepFlag } from "./mapTools";
-import { NO_PICKS, pickCount, createMapSelection } from "./selection";
+import { NO_PICKS, createMapSelection } from "./selection";
 import { useMapEditorState } from "./useMapEditorState";
 import { useMapGrid } from "./useMapGrid";
-
-// The GM's copied tokens (Ctrl+C), kept across scenes for a paste on another map.
-const tokenClipboard: { items: { recordId: string | null; name: string; dx: number; dy: number }[] } = { items: [] };
+import { useMapLinks } from "./useMapLinks";
+import { useMapNavigation } from "./useMapNavigation";
+import { useMapKeyboard } from "./useMapKeyboard";
+import { useMapTargeting } from "./useMapTargeting";
 
 // Each layer and gesture sees one render of the same map. Keep state and effect lifetimes here.
 export function useMapModel({
@@ -63,117 +58,11 @@ export function useMapModel({
     [sceneIn, map.sceneId, map.settings.grid],
   );
   const [tool, setTool] = useState<Tool>("pan");
-  const bookWindows = useBookWindows();
-  const windows = useWindows();
-  // FG's double-click on a token: its sheet (a character, the GM's or its player's) or its record (the GM's).
-  // The ring's Whisper and Act on it (tokenRing.ts): a player's character targets the token and its sheet opens at its
-  // combat tab when the game's sheet has one.
-  const whisperTarget = (token: MapToken) => whisperTargetOf(token, gm);
-  const actOn = (token: MapToken): (() => void) | null => {
-    const actor = actorFor(token, gm, me, tokens, records);
-    if (!actor) return null;
-    return () => {
-      // As Ctrl+click: the target is the acting character's (its tracker entry, when it is in the fight).
-      const actorToken = tokens.find((item) => item.mine && item.recordId === actor.id);
-      if (!targeted.includes(token.id)) actions.ct("target", { tokenId: token.id, sourceId: actorToken ? entryFor(actorToken)?.id : undefined });
-      showSheetTab(actor.id, ACT_TAB);
-      windows.open("sheet", actor.name, actor.id);
-    };
-  };
-  const openTokenRecord = (token: MapToken) => {
-    const record = token.recordId ? records.find((item) => item.id === token.recordId) : null;
-    if (!record) return;
-    if (record.type === "character" && (gm || token.mine)) windows.open("sheet", record.name, record.id);
-    else if (gm) windows.open("record", record.name, record.id);
-  };
-  // FG's reach underlay: a ring on hover, the creature's reach (an NPC's own or the longest "reach N ft." of its
-  // actions; 5 ft else), in squares beyond its edge.
-  const reachSquares = (token: MapToken) => {
-    const record = token.recordId ? records.find((item) => item.id === token.recordId) : null;
-    const data = (record?.data ?? {}) as Record<string, unknown>;
-    const own = Number(/(\d+)/.exec(String(data.reach ?? ""))?.[1]);
-    const fromActions = Object.values((data.actions ?? {}) as Record<string, { desc?: string }>)
-      .map((row) => Number(/reach (\d+)\s*ft/i.exec(String(row?.desc ?? ""))?.[1]))
-      .filter(Number.isFinite);
-    const feet = Number.isFinite(own) && own > 0 ? own : fromActions.length ? Math.max(...fromActions) : 5;
-    return feet / (scene.grid.distance > 0 ? scene.grid.distance : 5);
-  };
-  // A map pin (FG's shortcut): its story entry opens in the book; an encounter goes to the tracker.
-  // Another map: its picture in the image window. Any other record (a story entry, a creature): its window.
-  // A sound: the GM's plays for the table (a second click stops it), a player's on their own screen only.
-  function playPinSound(id: string, kind: "oneshots" | "sfx" | "ambience" | "music", table: boolean) {
-    if (sound.isPlaying(id)) {
-      if (table) {
-        if (kind === "ambience") for (const loop of (actions.soundscape?.ambience ?? []).filter((item) => item.id === id || item.id.startsWith(`${id}/`))) actions.soundCommand?.({ type: "ambience", action: "remove", id: loop.id });
-        else if (kind === "music") actions.soundCommand?.({ type: "music", action: "stop" });
-        else actions.soundCommand?.({ type: "sound-stop", id });
-      }
-      sound.stop(id);
-      return;
-    }
-    if (!table) void sound.play(id, kind);
-    else if (kind === "ambience") actions.soundCommand?.({ type: "ambience", action: "add", id });
-    else if (kind === "music") actions.soundCommand?.({ type: "music", action: "play", id });
-    else actions.soundCommand?.({ type: "sound-play", id });
-  }
-  function openPin(link: { kind: string; id: string }, text = "") {
-    const click = pinClick(link, gm);
-    if (click.do === "record") {
-      windows.open(click.id.includes("|") ? "bookrecord" : "record", text || "Record", click.id);
-      return;
-    }
-    if (click.do === "note") {
-      windows.open("note", text || "Note", click.id);
-      return;
-    }
-    if (click.do === "book") {
-      if (click.page) bookWindows.openPage(click.book, click.page, text);
-      else bookWindows.openBook(click.book, text || click.book);
-      return;
-    }
-    if (click.do === "picture") {
-      bookWindows.openPicture({ book: click.book, file: click.file, name: text || click.file.split("/").pop() || "Picture" });
-      return;
-    }
-    if (click.do === "sound") {
-      playPinSound(click.sound, click.kind, click.table);
-      return;
-    }
-    if (click.do !== "fg") return;
-    const [record, ...rest] = link.id.split("@");
-    // A map made before pins dropped FG's "@*" (this module) kept it in front of the book's name.
-    const module = rest.join("@").replace(/^\*@/, "");
-    // FG's sound pin (a Sound: Context or sound set): Maelstrom's own sound of its name, for the table (the GM's).
-    if (/^sound/.test(record)) {
-      if (!gm) return;
-      void Promise.all([actions.bookFetch?.<{ name: string }>("record", { book: module, path: `${record}@${module}` }).catch(() => null), actions.soundList?.()])
-        .then(([found, library]) => {
-          const name = found?.name || text;
-          const id = library ? matchSound(name, "ambience", library.groups) || matchSound(name, "sfx", library.groups) : "";
-          if (id) playPinSound(id, id.startsWith("ambience/") ? "ambience" : "sfx", true);
-          else setHint(`No sound matches "${name}": drop one from the Sound window onto the map to make a sound pin.`);
-        })
-        .catch(() => undefined);
-      return;
-    }
-    const page = /^reference\.refmanualdata\.([^.]+)$/.exec(record)?.[1];
-    if (page) bookWindows.openPage(module, page, text);
-    else if (/^encounter\./.test(record)) {
-      if (gm) windows.open("story", text || "Story", `${record}@${module}`);
-    } else if (/^image\./.test(record)) {
-      void actions.bookFetch?.<{ name: string; data: { image?: { bitmap?: string; layers?: { layer?: unknown } } } }>("record", { book: module, path: `${record}@${module}` })
-        .then((found) => {
-          const layers = ([] as { type?: string; bitmap?: string }[]).concat((found.data.image?.layers?.layer as never) ?? []);
-          const file = layers.find((layer) => layer.type === "image" && layer.bitmap)?.bitmap ?? found.data.image?.bitmap;
-          if (file) bookWindows.openPicture({ book: module, file, name: found.name });
-        })
-        .catch(() => undefined);
-    } else if (gm) bookWindows.openRecord(module, `${record}@${module}`, text);
-  }
+
   const editor = useMapEditorState(startEditing, sceneIn, map);
   const {
-    editorOpen, editTab, editTool, setEditTool, wallKind, buildRegionPayload, interiorRegionPayload, boxDrag,
-    setWallDrag, setWallBox, picks, setPicks, setPickDrag, setPickBox, selectedWalls,
+    editorOpen, editTab, editTool, wallKind, buildRegionPayload, interiorRegionPayload, boxDrag,
+    setWallDrag, setWallBox, setPicks, setPickDrag, setPickBox, selectedWalls,
     setSelectedWalls, setSelectedLight, pending, setPending, maskMode, selectedLabel, setSelectedLabel,
     paintStyle, selectedFx, setSelectedFx,
     setSelectedTile, tileDrag, setTileDraft, paintStroke, setHover, setStroke,
@@ -359,374 +248,24 @@ export function useMapModel({
       if (set.width > 0) setNatural({ width: set.width, height: set.height });
     });
   }, [scene.imageUrl, videoMap]);
-  const framedFor = useRef(views.get(sceneIn.id)?.framed ?? "");
-  // The camera as the last fit set it (null once the GM pans or zooms it away).
-  const fitted = useRef<Camera | null>(null);
-  // The view kept as it changes, for when the map moves to another window.
-  // Not the placeholder it starts with: framed in this very commit, the camera set is not here yet, and kept with the
-  // framing it would come back at 10% and never be framed again (the map moved behind every window, or back).
-  const placeholder = useRef(camera);
-  useEffect(() => {
-    if (camera === placeholder.current && !views.has(scene.id)) return;
-    if (framedFor.current.startsWith(`${scene.id}|`)) views.set(scene.id, { camera, framed: framedFor.current });
-  }, [camera, scene.id]);
-  // A focus asked for while this map is showing: framed again at once.
-  const [focusTick, setFocusTick] = useState(0);
-  useEffect(() => {
-    const listener = () => setFocusTick((tick) => tick + 1);
-    focusListeners.add(listener);
-    return () => void focusListeners.delete(listener);
-  }, []);
-  useLayoutEffect(() => {
-    const element = viewport.current;
-    if (!element) return;
-    const apply = () => {
-      const rect = cssRect(element);
-      if (rect.width < 10 || rect.height < 10) return;
-      // Opened on a spot (a book's map link): centred on it, zoomed to show it and a few squares round it.
-      const at = focusWanted.get(scene.id);
-      if (at && gm) {
-        focusWanted.delete(scene.id);
-        const frame = sceneFrame(scene);
-        const point = { x: frame.padX + scene.width / 2 + at.x, y: frame.padY + scene.height / 2 + at.y };
-        const span = 2 * (Math.max(0, at.r) + 4 * size);
-        const whole = fitCamera(rect.width, rect.height, frame, scene.width, scene.height).scale;
-        framedFor.current = `${scene.id}|focus`;
-        fitted.current = null;
-        setCamera(centeredOn(rect, point, Math.max(whole, Math.min(1.5, Math.min(rect.width, rect.height) / span))));
-        return;
-      }
-      const own = mine[0];
-      const key = `${scene.id}|${own ? "token" : "fit"}`;
-      // Fitted, and not moved since: the window took its size (it opens, it is resized), fitted again to it.
-      const untouched = fitted.current !== null && fitted.current === cameraRef.current;
-      if (untouched && framedFor.current === `${scene.id}|fit` && (gm || !own)) {
-        const refit = fitCamera(rect.width, rect.height, sceneFrame(scene), scene.width, scene.height);
-        fitted.current = refit;
-        setCamera(refit);
-        return;
-      }
-      if (framedFor.current === key || (framedFor.current.startsWith(`${scene.id}|`) && !own)) return;
-      framedFor.current = key;
-      if (!gm && own) setCamera(centeredOn(rect, own, PLAYER_SQUARE_PX / size));
-      else {
-        const first = fitCamera(rect.width, rect.height, sceneFrame(scene), scene.width, scene.height);
-        fitted.current = first;
-        setCamera(first);
-      }
-    };
-    apply();
-    // Watched from the window the map is in (its own, on another monitor, tells of its size only to its own observer).
-    const Observer = (element.ownerDocument.defaultView as (Window & typeof globalThis) | null)?.ResizeObserver ?? ResizeObserver;
-    const observer = new Observer(() => {
-      const box = cssRect(element);
-      if (box) setVpSize((cur) => (cur.w === box.width && cur.h === box.height ? cur : { w: box.width, h: box.height }));
-      apply();
-    });
-    const initBox = cssRect(element);
-    if (initBox) setVpSize((cur) => (cur.w === initBox.width && cur.h === initBox.height ? cur : { w: initBox.width, h: initBox.height }));
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [scene.id, scene.width, scene.height, scene.padding, scene.grid.size, gm, mine[0]?.id, focusTick]);
+  const {
+    entryFor, whisperTarget, actOn, openTokenRecord, reachSquares, openPin,
+  } = useMapLinks({
+    gm, me, tokens, records, targeted, actions, scene, setHint,
+  });
+  const navigation = useMapNavigation({
+    scene, sceneIn, viewport, gm, gmSeat, size, tokens, mine, camera, setCamera, cameraRef, setVpSize,
+    elevateRef, sizeRef, setPinScale, turnRef, actions, map, drag, panning, viewPull, frame, setFound,
+    selected, setSelected, setHint,
+  });
+  // The tokens an action on this one also reaches: every picked token when it is one of them, else it alone.
+  const groupOf = (token: MapToken) => (picked.length > 1 && picked.includes(token.id) ? tokens.filter((item) => picked.includes(item.id)) : [token]);
+  useMapKeyboard({
+    viewport, setCtrlHeld, tokens, selected, setSelected, setPicked, setMenu, templateAskRef,
+    onTemplateDoneRef, setAim, actions, gm, mine, pointerOver, map, picked, pointerWorld, setCamera, canMove,
+    size, sizeY, groupOf, gmSeat, editor,
+  });
 
-  useEffect(() => {
-    const element = viewport.current;
-    if (!element) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      // Alt+wheel over a token raises or lowers it (elevation), for the GM or its player.
-      if (altHeld(event) && !event.shiftKey) {
-        const over = (event.target as HTMLElement | null)?.closest?.("[data-token]")?.getAttribute("data-token");
-        const step = -Math.sign(event.deltaY || event.deltaX);
-        if (over && step && elevateRef.current(over, step)) return;
-      }
-      if (event.ctrlKey && !event.shiftKey && !altHeld(event)) {
-        const over = (event.target as HTMLElement | null)?.closest?.("[data-token]")?.getAttribute("data-token");
-        const step = -Math.sign(event.deltaY || event.deltaX);
-        if (over && step && sizeRef.current(over, step)) return;
-        // Anywhere else on the map: every pin bigger or smaller (FG's Ctrl+wheel), not the map's zoom.
-        if (step) {
-          setPinScale((current) => Math.round(Math.min(4, Math.max(0.4, current * (step > 0 ? 1.15 : 1 / 1.15))) * 100) / 100);
-          return;
-        }
-      }
-      if (event.shiftKey) {
-        const over = (event.target as HTMLElement | null)?.closest?.("[data-token]")?.getAttribute("data-token");
-        const turn = Math.sign(event.deltaY || event.deltaX);
-        if (over && turn && turnRef.current(over, turn, event.ctrlKey || altHeld(event))) return;
-      }
-      const rect = cssRect(element);
-      const pointerX = cssX(event.clientX) - rect.left;
-      const pointerY = cssY(event.clientY) - rect.top;
-      // Proportional to the wheel, so a mouse notch and a trackpad both feel right.
-      const delta = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY;
-      const factor = Math.exp(-Math.max(-300, Math.min(300, delta)) * 0.0022);
-      setCamera((current) => {
-        const scale = clampScale(current.scale * factor);
-        const worldX = (pointerX - current.x) / current.scale;
-        const worldY = (pointerY - current.y) / current.scale;
-        return { scale, x: pointerX - worldX * scale, y: pointerY - worldY * scale };
-      });
-    };
-    element.addEventListener("wheel", onWheel, { passive: false });
-    return () => element.removeEventListener("wheel", onWheel);
-  }, []);
-  useEffect(() => {
-    const view = viewport.current?.ownerDocument.defaultView ?? window;
-    const track = (event: KeyboardEvent) => setCtrlHeld(event.ctrlKey);
-    const off = () => setCtrlHeld(false);
-    view.addEventListener("keydown", track);
-    view.addEventListener("keyup", track);
-    view.addEventListener("blur", off);
-    return () => {
-      view.removeEventListener("keydown", track);
-      view.removeEventListener("keyup", track);
-      view.removeEventListener("blur", off);
-    };
-  }, []);
-
-  // Keyboard: arrows move the selected token a square, Delete removes it (GM),
-  // H hides or shows it (GM), Escape lets go.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target && (target.closest("input, textarea, select") || target.isContentEditable)) return;
-      if (!viewport.current?.offsetParent) return;
-      const token = tokens.find((item) => item.id === selected);
-      if (event.key === "Escape") {
-        setSelected(null);
-        setPicked([]);
-        setPicks(NO_PICKS);
-        setMenu(null);
-        if (templateAskRef.current) {
-          onTemplateDoneRef.current();
-          setAim(null);
-        }
-        return;
-      }
-      // Ctrl+Z (map editor closed): the selected token's last move back; a player's own token if none is selected.
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && !editorOpen && actions.undoMove) {
-        const undoing = token && (gm || token.mine) ? token : gm ? null : mine.find((item) => item.undo);
-        if (undoing?.undo) {
-          event.preventDefault();
-          actions.undoMove(undoing.id);
-        }
-        return;
-      }
-      const mod = event.ctrlKey || event.metaKey;
-      const key = event.key.toLowerCase();
-      if (gm && mod && editorOpen && editTab === "walls" && pointerOver.current && key === "a") {
-        event.preventDefault();
-        const allIds = (map.walls ?? []).map((wall) => wall.id);
-        setEditTool("select");
-        setSelectedWalls(allIds);
-        return;
-      }
-      // The GM's select all, copy and paste of tokens (Foundry's), while the pointer is over the map
-      // (so Ctrl+A in the chat still selects its words). Paste puts the copies at the pointer, as laid out.
-      if (gm && mod && !editorOpen && pointerOver.current && ["a", "c", "v"].includes(key)) {
-        if (key === "a") {
-          event.preventDefault();
-          setPicked(tokens.map((item) => item.id));
-          setSelected(tokens[0]?.id ?? null);
-        } else if (key === "c") {
-          const list = picked.length ? tokens.filter((item) => picked.includes(item.id)) : token ? [token] : [];
-          if (list.length) tokenClipboard.items = list.map((item) => ({ recordId: item.recordId ?? null, name: item.name, dx: item.x - list[0].x, dy: item.y - list[0].y }));
-        } else if (tokenClipboard.items.length) {
-          event.preventDefault();
-          const at = pointerWorld.current;
-          for (const item of tokenClipboard.items) actions.placeToken(item.recordId, at.x + item.dx, at.y + item.dy, item.name);
-        }
-        return;
-      }
-      // + and - zoom about the middle of the view (Foundry's Zoom In / Zoom Out).
-      if (!mod && (event.key === "+" || event.key === "=" || event.key === "-")) {
-        const box = cssRect(viewport.current);
-        if (!box) return;
-        event.preventDefault();
-        const factor = event.key === "-" ? 1 / 1.25 : 1.25;
-        setCamera((current) => {
-          const scale = clampScale(current.scale * factor);
-          const midX = box.width / 2;
-          const midY = box.height / 2;
-          return { scale, x: midX - ((midX - current.x) / current.scale) * scale, y: midY - ((midY - current.y) / current.scale) * scale };
-        });
-        return;
-      }
-      // Arrows, or the number pad with its diagonals (7 9 1 3), whatever Num Lock says.
-      const step =
-        { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key] ??
-        { Numpad7: [-1, -1], Numpad8: [0, -1], Numpad9: [1, -1], Numpad4: [-1, 0], Numpad6: [1, 0], Numpad1: [-1, 1], Numpad2: [0, 1], Numpad3: [1, 1] }[event.code];
-      // Map editor, Select or Box tool: arrow keys nudge what is picked (1 px, Shift = 10 px).
-      if (step && gm && editorOpen && (editTool === "pick" || editTool === "marquee") && pickCount(picks) > 0 && actions.wall && !mod) {
-        event.preventDefault();
-        const px = event.shiftKey ? 10 : 1;
-        actions.wall("move-items", { ...picks, dx: step[0] * px, dy: step[1] * px });
-        return;
-      }
-      // Map Editor → Walls: arrow keys nudge selected walls (1 px, Shift = 10 px) for pixel-perfect re-alignment.
-      if (step && gm && editorOpen && editTab === "walls" && selectedWalls.length > 0 && actions.wall && !mod) {
-        event.preventDefault();
-        const px = event.shiftKey ? 10 : 1;
-        actions.wall("move", { ids: selectedWalls, dx: step[0] * px, dy: step[1] * px });
-        return;
-      }
-      // Nothing of this seat's selected: the keys pan the map (Foundry's Pan).
-      if (step && (!token || !canMove(token))) {
-        if (mod) return;
-        event.preventDefault();
-        setCamera((current) => ({ ...current, x: current.x + step[0] * 120, y: current.y + step[1] * 120 }));
-        return;
-      }
-      if (!token || !canMove(token)) return;
-      if (step) {
-        event.preventDefault();
-        const group = picked.includes(token.id) ? tokens.filter((item) => picked.includes(item.id) && canMove(item)) : [];
-        if (group.length > 1 && actions.moveTokens) actions.moveTokens(group.map((item) => ({ id: item.id, x: item.x + step[0] * size, y: item.y + step[1] * sizeY })), true);
-        else actions.moveToken(token.id, token.x + step[0] * size, token.y + step[1] * sizeY, true);
-      } else if (gm && (event.key === "Delete" || event.key === "Backspace")) {
-        // The picked tokens together (Shift+click, the box, Ctrl+A), else the selected one.
-        for (const item of groupOf(token)) actions.removeToken(item.id);
-        setSelected(null);
-        setPicked([]);
-      } else if (gm && event.key.toLowerCase() === "h") {
-        for (const item of groupOf(token)) actions.updateToken(item.id, { hidden: !token.hidden });
-      }
-    };
-    // The window the map is in: the main one, or its own on another monitor.
-    const view = viewport.current?.ownerDocument.defaultView ?? window;
-    view.addEventListener("keydown", onKey);
-    return () => view.removeEventListener("keydown", onKey);
-  }, [tokens, selected, picked, gm, gmSeat, size, sizeY, actions, editorOpen, editTab, selectedWalls, map.walls, editTool, picks]);
-
-  const focusRef = useRef({ tokens, lookAt });
-  focusRef.current = { tokens, lookAt };
-  useEffect(() => {
-    const onFocus = (event: Event) => {
-      const { tokens: list, lookAt: center } = focusRef.current;
-      const token = list.find((item) => item.id === (event as CustomEvent<string>).detail);
-      if (token) center(token);
-    };
-    // Centred and selected (FG's CMAT "select", at this person's turn).
-    const onSelect = (event: Event) => {
-      const { tokens: list, lookAt: center } = focusRef.current;
-      const token = list.find((item) => item.id === (event as CustomEvent<string>).detail);
-      if (!token) return;
-      center(token);
-      setSelected(token.id);
-    };
-    window.addEventListener("kraken:focus-token", onFocus);
-    window.addEventListener("kraken:select-token", onSelect);
-    return () => {
-      window.removeEventListener("kraken:focus-token", onFocus);
-      window.removeEventListener("kraken:select-token", onSelect);
-    };
-  }, []);
-
-  function centeredOn(rect: DOMRect, point: Point, scale: number): Camera {
-    const next = clampScale(scale);
-    return { scale: next, x: rect.width / 2 - point.x * next, y: rect.height / 2 - point.y * next };
-  }
-
-  function zoomAboutCenter(factor: number) {
-    const element = viewport.current;
-    if (!element) return;
-    const rect = cssRect(element);
-    setCamera((current) => {
-      const scale = clampScale(current.scale * factor);
-      const worldX = (rect.width / 2 - current.x) / current.scale;
-      const worldY = (rect.height / 2 - current.y) / current.scale;
-      return { scale, x: rect.width / 2 - worldX * scale, y: rect.height / 2 - worldY * scale };
-    });
-  }
-
-  // Pull the players to the GM's view (the toolbar's button, or Shift+click with the ping tool): the centre (or the
-  // point clicked) and how much of the map shows here. Only the table's own map, shared, is pulled to.
-  const canPull = gm && gmSeat && Boolean(actions.pullView) && !map.prep && map.sceneId === scene.id && !map.sceneHidden;
-  function pullHere(point?: Point) {
-    const element = viewport.current;
-    if (!element || !canPull) return;
-    const rect = cssRect(element);
-    const width = rect.width / camera.scale;
-    const height = rect.height / camera.scale;
-    const centre = point ?? { x: (rect.width / 2 - camera.x) / camera.scale, y: (rect.height / 2 - camera.y) / camera.scale };
-    actions.pullView?.({ x: Math.round(centre.x), y: Math.round(centre.y), width: Math.round(width), height: Math.round(height) });
-  }
-  // A player's map pulled by the GM: it glides there (at once with reduced motion), showing as much as the GM's did;
-  // mid-drag, it says so instead, with a button to look.
-  const [pullWaiting, setPullWaiting] = useState<import("../../session/useSession").ViewPull | null>(null);
-  const busyRef = useRef(false);
-  busyRef.current = Boolean(drag) || panning;
-  const glideFrame = useRef(0);
-  useEffect(() => () => cancelAnimationFrame(glideFrame.current), []);
-  function glideTo(pull: import("../../session/useSession").ViewPull) {
-    const element = viewport.current;
-    if (!element) return;
-    cancelAnimationFrame(glideFrame.current);
-    glideFrame.current = 0;
-    const rect = cssRect(element);
-    const scale = clampScale(Math.min(rect.width / pull.width, rect.height / pull.height));
-    const target = { x: rect.width / 2 - pull.x * scale, y: rect.height / 2 - pull.y * scale, scale };
-    const start = cameraRef.current;
-    if (reducedMotion()) return setCamera(target);
-    const began = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(1, (now - began) / 600);
-      const ease = 1 - (1 - t) ** 3;
-      setCamera({ x: start.x + (target.x - start.x) * ease, y: start.y + (target.y - start.y) * ease, scale: start.scale + (target.scale - start.scale) * ease });
-      if (t < 1) glideFrame.current = requestAnimationFrame(step);
-      else glideFrame.current = 0;
-    };
-    glideFrame.current = requestAnimationFrame(step);
-  }
-  useEffect(() => {
-    // Each pull once, and only while it is news (a map window opened later does not replay an old one).
-    if (!viewPull || gmSeat || viewPull.id <= pullsSeen.last || Date.now() - viewPull.at > 8000) return;
-    pullsSeen.last = viewPull.id;
-    if (busyRef.current) setPullWaiting(viewPull);
-    else {
-      setPullWaiting(null);
-      glideTo(viewPull);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewPull?.id]);
-
-  // The navigation pad: a step of a fifth of the view.
-  function panBy(dx: number, dy: number) {
-    const element = viewport.current;
-    if (!element) return;
-    const rect = cssRect(element);
-    setCamera((current) => ({ ...current, x: current.x + dx * rect.width * 0.2, y: current.y + dy * rect.height * 0.2 }));
-  }
-
-  function fit() {
-    const element = viewport.current;
-    if (!element) return;
-    const rect = cssRect(element);
-    setCamera(fitCamera(rect.width, rect.height, frame, scene.width, scene.height));
-  }
-
-  function lookAt(token: MapToken, close = false) {
-    const element = viewport.current;
-    if (!element) return;
-    setSelected(token.id);
-    // Found from the toolbar: close in (a square about 110 px), so a lost player sees just where they are.
-    setCamera((current) => centeredOn(cssRect(element), token, close ? 110 / size : Math.max(current.scale, PLAYER_SQUARE_PX / size)));
-    if (close) {
-      setFound({ id: token.id, at: Date.now() });
-      window.setTimeout(() => setFound((current) => (current && Date.now() - current.at >= 1900 ? null : current)), 2000);
-    }
-  }
-  function findMine() {
-    const token = tokens.find((item) => item.id === selected && (gm || item.mine)) ?? mine[0];
-    if (token) {
-      lookAt(token, true);
-      setHint("");
-    } else {
-      setHint(gm ? "Select a token first." : "Your token is not on this map.");
-      window.setTimeout(() => setHint(""), 3000);
-    }
-  }
   // The nearest line this seat may rub out, within a few screen pixels.
   function lineAt(point: Point) {
     const reach = 10 / camera.scale;
@@ -966,99 +505,11 @@ export function useMapModel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gm, gmHeardKey, map.mapSounds, size, scene.grid.distance]);
   useEffect(() => (gm ? () => sound.setPlaced([]) : undefined), [gm]);
-  // The tokens an action on this one also reaches: every picked token when it is one of them, else it alone.
-  const groupOf = (token: MapToken) => (picked.length > 1 && picked.includes(token.id) ? tokens.filter((item) => picked.includes(item.id)) : [token]);
-  // A token's combat tracker entry: the one tied to that very token, else (a
-  // token placed before the fight) the first for its record.
-  const entryFor = (hit: MapToken | null) => {
-    if (!hit) return null;
-    const entries = actions.combat?.entries ?? [];
-    return entries.find((item) => item.tokenId === hit.id) ?? (hit.recordId ? entries.find((item) => item.recordId === hit.recordId) : undefined) ?? null;
-  };
-  const ghost = drag && dragTo && drag.moved ? (drag.snap ? snapCenter(scene, dragTo.x, dragTo.y, dragging ?? drag.squares) : dragTo) : null;
-  // A token's drag: Space drops a waypoint where the token would land, Backspace takes the last one off.
-  useRulerKeys(
-    viewport,
-    drag?.moved && !drag.group?.length
-      ? {
-          add: () =>
-            setDrag((current) => {
-              if (!current) return current;
-              const to = { x: current.start.x + current.at.x - current.grab.x, y: current.start.y + current.at.y - current.grab.y };
-              const point = current.snap ? snapCenter(scene, to.x, to.y, dragging ?? current.squares) : to;
-              return { ...current, waypoints: [...(current.waypoints ?? []), point].slice(0, 30) };
-            }),
-          undo: () => setDrag((current) => (current ? { ...current, waypoints: (current.waypoints ?? []).slice(0, -1) } : current)),
-        }
-      : null,
-  );
-  // The walk the drop would take (no waypoints, snapped, one token): asked of the host as the square under the pointer
-  // changes, so the drag shows the way round the walls that the move will take.
-  const [route, setRoute] = useState<{ key: string; points: Point[] } | null>(null);
-  const routeKey = drag && ghost && drag.snap && !drag.group?.length && !(drag.waypoints ?? []).length && drag.squares <= 1 ? `${drag.id}|${Math.round(ghost.x)}|${Math.round(ghost.y)}` : "";
-  useEffect(() => {
-    if (!routeKey || !drag || !ghost || !actions.tokenRoute) return;
-    let live = true;
-    actions
-      .tokenRoute(drag.id, ghost.x, ghost.y)
-      .then((answer) => live && setRoute({ key: routeKey, points: answer.points }))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [routeKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The dragged token's path: where it starts, its waypoints (or the walk round the walls), where it lands.
-  const routed = route && route.key === routeKey && route.points.length > 2 ? route.points : null;
-  const dragPath = drag && ghost ? (routed ?? [drag.start, ...(drag.waypoints ?? []), ghost]).flatMap((point) => [point.x, point.y]) : [];
-  // Who targets with Ctrl+click or the target toolbar:
-  // - For the GM during active combat: ALWAYS the creature whose turn it currently is (undefined -> host uses combat.active),
-  //   so having another token (like a PC) selected on the map never makes that PC accidentally target itself!
-  // - Outside active combat (or for a player): the selected token's creature if this seat controls it and it is not the clicked target.
-  const targeterId = (clickedTokenId?: string) => {
-    const activeToken = tokens.find((item) => item.active);
-    if (gm && activeToken) return undefined;
-    const token = selected ? tokens.find((item) => item.id === selected) : null;
-    if (!token || !(gm || token.mine)) return undefined;
-    if (clickedTokenId && token.id === clickedTokenId) return undefined;
-    return entryFor(token)?.id;
-  };
-  // The grid in the terms the area module uses (feet a square, pixels a square, its corner).
-  const gridInfo = { gridPx: size, gridPxY: sizeY, originX: gridOrigin(scene).x, originY: gridOrigin(scene).y, feetPerSquare: Number(scene.grid.distance) > 0 ? Number(scene.grid.distance) : 5, gridless: gridKind(scene) === "none" };
-  // A spell's template asked for: shown at once beside its caster (then it follows the mouse), and
-  // put away after a minute and a half if it is never placed, so a later click does not cast it.
-  useEffect(() => {
-    if (!templateAsk) return;
-    const caster = tokens.find((token) => token.id === templateAsk.casterTokenId);
-    if (caster) setAim({ x: caster.x + size * 3, y: caster.y });
-    const timer = window.setTimeout(() => {
-      onTemplateDoneRef.current();
-      setAim(null);
-    }, 90000);
-    return () => window.clearTimeout(timer);
-    // Once per request: the caster's place when it came.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [templateAsk]);
-  // A spell's template where it is aimed now (the caster's token for cones, lines and emanations).
-  const askedShape = (() => {
-    if (!templateAsk || !aim) return null;
-    const caster = tokens.find((token) => token.id === templateAsk.casterTokenId) ?? null;
-    return { ...placeArea(templateAsk.area, caster, aim.x, aim.y, gridInfo), color: templateAsk.color, label: templateAsk.name } as Omit<MapTemplate, "id" | "by" | "width"> & { width?: number };
-  })();
-  // A template dragged out by hand: a circle's radius, a cone's or line's length, a square's side, to 5-foot steps.
-  const draggedShape = (() => {
-    if (!tplDrag) return null;
-    const feet = (px: number) => Math.max(gridInfo.feetPerSquare, Math.round(px / size) * gridInfo.feetPerSquare);
-    const dx = tplDrag.at.x - tplDrag.start.x;
-    const dy = tplDrag.at.y - tplDrag.start.y;
-    const reach = tplShape === "square" ? Math.max(Math.abs(dx), Math.abs(dy)) * 2 : Math.hypot(dx, dy);
-    return { shape: tplShape, x: Math.round(tplDrag.start.x), y: Math.round(tplDrag.start.y), size: feet(reach), width: 5, angle: Math.round((Math.atan2(dy, dx) * 180) / Math.PI), color: myColor, label: "" };
-  })();
-  // A ruler from one token to another: how much higher the second stands.
-  const riseOf = (points: number[]) => {
-    const from = tokenAt({ x: points[0], y: points[1] });
-    const to = tokenAt({ x: points[points.length - 2], y: points[points.length - 1] });
-    return from && to && from !== to ? (to.elevation ?? 0) - (from.elevation ?? 0) : 0;
-  };
+
+  const targeting = useMapTargeting({
+    drag, dragTo, scene, dragging, viewport, setDrag, gm, selected, tokens, size, sizeY, templateAsk, setAim,
+    onTemplateDoneRef, aim, tplDrag, tplShape, myColor, tokenAt, actions, entryFor,
+  });
 
   // What a press on the map does now, shown by the pointer: the hand pans; a
   // crosshair draws, pings, aims an area or draws walls; the arrow picks.
@@ -1094,10 +545,7 @@ export function useMapModel({
       mapWalls, wallsShown, backdrop, strokeWidth, units, tokens, doorStates, vision, mine, hasPlayerSight, panCleanup,
       exploredPolygons, tileSet, videoMap, setVideoStill, lightingImage,
     },
-    navigation: {
-      centeredOn, zoomAboutCenter, canPull, pullHere, pullWaiting, setPullWaiting, glideTo, panBy, fit, lookAt, findMine,
-      lineAt,
-    },
+    navigation: { ...navigation, lineAt },
     art: {
       openPin, worldAt, viewCenter, diagonal, distanceLabel,
     },
@@ -1106,8 +554,7 @@ export function useMapModel({
       paintFxArea, finishShape,
     },
     play: {
-      measurePoints, placeable, dragging, dragTo, tokenAt, groupOf, entryFor, ghost, dragPath, targeterId, gridInfo,
-      askedShape, draggedShape, riseOf, pointerMode,
+      measurePoints, placeable, dragging, dragTo, tokenAt, groupOf, entryFor, ...targeting, pointerMode,
     },
   };
 }

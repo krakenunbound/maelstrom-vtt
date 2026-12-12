@@ -1,4 +1,4 @@
-import { createMapReader } from "../../shared/map/stream.mjs";
+import { createPlayUpdates } from "./playUpdates";
 import { askConfirm } from "../ui/Ask";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { adoptAccountUi, accountUiChanged } from "./accountUi";
@@ -10,152 +10,31 @@ import { registerPackGame } from "../../shared/packgame/register.mjs";
 import { diceStore, rolling, shadow, throwIntent, type DiceThrow } from "../dice/diceStore";
 import { rulerStore } from "../table/Ruler";
 import { exploredStore } from "../table/explored";
-import { setItemUser } from "../effects/drops";
 import { GM } from "../ui/gmTitle";
-import { speakingAs } from "../ui/chat/voice";
 import { createSessionRequests } from "./requests";
 import { useScenePublisher } from "./useScenePublisher";
 import { EMPTY_THEATER, type TheaterState } from "../theater/theaterData";
-import type { CombatVfxEvent, TableCombatVfxOptions } from "../table/combatVfxPrefs";
-import { type ViewPull, type TokenHealth, type MapToken, type TrackedEffect, type TemplateAsk, type SceneLightRecord, type TableMap, type LibraryItem, type Ping, type Float, type Bubble, EMPTY_MAP, type NetScene, toPlayerScene } from "./mapState";
+import type { CombatVfxEvent } from "../table/combatVfxPrefs";
+import { type ViewPull, type TemplateAsk, type TableMap, type LibraryItem, type Ping, type Float, type Bubble, EMPTY_MAP, type NetScene, toPlayerScene } from "./mapState";
 import type { ModifierStack, DamageCard, ChatReady, ChatLine, ChatPrompt, ReadAloud, RollMode, ChatSend, QuickSlot } from "./chatTypes";
-import type { ShownImage, BookShelf, BookContents, BookBlock, PageSounds } from "./bookTypes";
+import type { ShownImage, BookShelf, PageSounds } from "./bookTypes";
 import { type HostInfo, type JoinMessage, savedSignIn, forgetSignIn, keepSignIn, relayTarget, endpoint, cleanAddress, checkPort, plainError } from "./connection";
+import { type Seat, type RosterEntry, type PlayerAccount, type CalendarView, type ClocksView, type TorchesState, type TableOptions, type SoundTrigger, type Ban, type TorchTimerItem } from "./tableTypes";
+import { type CombatView, withClock } from "./combatState";
+import { type TableRecord } from "./recordTypes";
+import { useRecordOperations } from "./useRecordOperations";
+import { useSessionAssets } from "./useSessionAssets";
+import { useMapActions } from "./useMapActions";
+import { useTableActions } from "./useTableActions";
+
+export { type Seat, type Ban, type CalendarNote, type TableClock, type ScoreState, type ClocksView, type CalendarHoliday, type CalendarView, type SoundTrigger, type SoundPackInfo, type SoundItem, type SoundLibrary, type BookkeepingOptions, type TorchTimerItem, type TorchesState, type TableOptions, type Wizard35Options, type Wizard2eOptions, type WizardCcOptions, type Wizard5eOptions, type WizardBfOptions, type DecalItem, type WallpaperFit, type PictureKind, type PlayerAccount, type RosterEntry } from "./tableTypes";
+export { type CombatEntry, type FateEntry, type CombatView, type TurnTimer } from "./combatState";
+export { type Visibility, type ContentRequest, type TableRecord, type RecordInput, type RecordPatch } from "./recordTypes";
 
 export type { ViewPull, TokenHealth, MapToken, MapSound, MoveRequest, MapRegion, TrapInfo, HeldToken, TrackedEffect, MapTemplate, TemplateAsk, MapLight, MapSeeing, SceneLightRecord, MapSettings, MapDoor, WallKind, EditWall, MapVfxPropKind, MapVfxProp, TableMap, MapTile, MapLabel, MapGroup, LibraryItem, MapMask, Ping, Float, Bubble, DeathMarker, MapDrawing, MapFx } from "./mapState";
 export type { RollTerm, RollMod, RollResult, ModifierStack, DamageCard, ChatKind, ChatVote, ChatReady, ChatLine, ChatPrompt, ReadAloud, RollMode, ChatSend, QuickSlot, KrakenLink } from "./chatTypes";
 export type { ShownImage, BookShelf, BookInfo, BookPageRef, BookContents, BookBlock, BookPage, BookSoundRef, PageSounds } from "./bookTypes";
 export { type HostInfo, type SignIn, savedSignIn, forgetSignIn, cleanAddress } from "./connection";
-
-// afk: away (/afk); idle: no input for a while; hand: a raised hand; lost: the connection dropped, a reconnect awaited.
-export type Seat = { id: string; name: string; role: "dm" | "player"; afk?: boolean; idle?: boolean; hand?: boolean; lost?: boolean };
-
-// The GM's Ban list (kept with the campaign).
-export type Ban = { name: string; address: string; at: number };
-
-// A line drawn on the map, for everyone (by "" is the GM's).
-export type CalendarNote = { id: string; year: number; day: number; by: string; color: string | null; text: string; shown: boolean; at: number };
-
-// Progress clocks on the table (clocks.cjs) and the GM's Score panel (Forged in the Dark).
-export type TableClock = { id: string; name: string; segments: number; filled: number; kind: string; shown: boolean; rival: string; after: string; note: string; locked: boolean };
-export type ScoreState = { phase: "free" | "score" | "downtime"; position: string; effect: string; target: string; targetTier: number; plan: string; detail: string; engagement: { result: string; highest: number; dice: number; position: string } | null };
-export type ClocksView = { clocks: TableClock[]; score: ScoreState };
-
-// A holiday on its days (FG's): month 0-based, day 1-based, days long; builtin: the calendar's own, else the GM's.
-export type CalendarHoliday = { id?: string; name: string; month: number; monthName?: string; day: number; days: number; builtin?: boolean };
-export type CalendarView = { id: string; year: number; day: number; hour: number; minute: number; today: string; calendars: { id: string; name: string }[]; notes: CalendarNote[]; holidays?: CalendarHoliday[]; moons?: { name: string; phase: string; dayOfCycle: number; cycle: number }[] };
-
-// The table's own options, set by the GM (electron/tableServer.cjs savedOptions).
-export type SoundTrigger = { id: string; name: string; on: string; match: string; result: string; sound: string; enabled: boolean; pack?: string };
-
-// A sound pack read (Documents/Maelstrom VTT/Sound Packs): its manifest, its sounds, its credits and how many triggers it carries.
-export type SoundPackInfo = { file: string; id?: string; name?: string; title?: string; author?: string; blurb?: string; sounds: number; credits?: string; triggers?: number };
-
-export type SoundItem = { id: string; kind: string; group: string; name: string };
-export type SoundLibrary = { sounds: SoundItem[]; groups: { id: string; count: number }[]; folder: string; triggers?: SoundTrigger[]; packTriggers?: SoundTrigger[]; packs?: SoundPackInfo[] };
-
-// Bookkeeping, each part the GM may switch off (electron/bookkeeping.cjs); variant: 5E variant encumbrance.
-export type BookkeepingOptions = { ammo: boolean; consumables: boolean; rations: boolean; light: boolean; encumbrance: boolean; variant: boolean };
-export type TorchTimerItem = { tokenId: string; name: string; light: string; totalMs: number; leftMs: number };
-export type TorchesState = { items: TorchTimerItem[]; paused: boolean; syncedAt: number };
-export type TableOptions = { turnTimer?: number; turnTimerEnd?: boolean; torchTimer?: number; partyDetails?: boolean; partyCarried?: boolean; groupNames?: Record<string, string[]>; recordGroups?: Record<string, string>; partyVision?: boolean; decalFit?: "center" | "fill" | "fit"; partyShown?: "all" | "active"; healthGm?: string; effectsGm?: string; effectsNpc?: string; effectsPc?: string; facingIndicator?: boolean; tokenFill?: "80" | "100"; initIndicator?: "glow" | "ring" | "off"; tokenShape?: "circle" | "square" | "hex" | "none"; paused?: boolean; towerReveal: boolean; towerExternal?: boolean; towerStyle?: string; towerScale?: number; allowPlayerManualDice?: boolean; diceTray?: "all" | string[]; deathMarkers?: { on: boolean; default: string; byType: Record<string, string> }; motd?: { text: string; links: QuickSlot[] }; decal: string; wallpaper: string; wallpaperFit?: WallpaperFit; gmIcon: string; soundHidden: "off" | "combat" | "all"; soundRepeat: number; diceHold?: number; tokenEffects?: "full" | "icons" | "off"; combatVfx?: TableCombatVfxOptions; playerEffects?: "none" | "lights" | "conditions" | "all"; playerEffectsOn?: "party" | "self"; autoApply?: boolean; languages?: string[]; currencies?: string[]; currencyInfo?: Record<string, { weight?: number; value?: number }>; modifierPresets?: { label: string; value: number }[]; theme?: string; frameStyle?: string; themeColors?: { accent?: string; panel?: string; edge?: string; text?: string; muted?: string } | null; customThemeId?: string; bookkeeping?: BookkeepingOptions; wizard35?: Wizard35Options; wizard2e?: Wizard2eOptions; wizardCc?: WizardCcOptions; wizard5e?: Wizard5eOptions; wizardBf?: WizardBfOptions; xpMode?: "bank" | "immediate"; rules?: Record<string, string | boolean> };
-
-// The D&D 3.5E character wizard's options (the GM's, as FG's KrakenCharWizard35E).
-export type Wizard35Options = { methods: number[]; rollLock: boolean; lowReroll: boolean; vault: boolean };
-
-// The AD&D 2E character wizard's options (the GM's): ability rolls once only, the PHB methods allowed, gold above 1st level.
-export type Wizard2eOptions = { rollLock: boolean; methods: number[]; gold: "phb" | "perlevel" | "xlevel" };
-export type WizardCcOptions = { methods: string[]; rollLock: boolean; maxHpFirstLevel?: boolean };
-export type Wizard5eOptions = { methods: string[]; rollLock: boolean };
-export type WizardBfOptions = { methods: string[]; rollLock: boolean; maxHpFirstLevel?: boolean };
-export type DecalItem = { id: string; name: string; group: string; ruleset?: string };
-export type WallpaperFit = "fill" | "fit" | "stretch" | "tile" | "center";
-export type PictureKind = "decal" | "wallpaper" | "gmicon" | "tile" | "tower";
-
-// The combat tracker as the host shows it to this seat (electron/combat.cjs viewFor).
-// A character's face as everyone is told it (FG's character list).
-// A player's account as the GM is shown it (never a password).
-export type PlayerAccount = { name: string; createdAt: number; seenAt: number | null; devices: number; seated: boolean };
-export type RosterEntry = { id: string; name: string; owner: string; released?: boolean; online: boolean; portrait: string | null; species: string; classes: string; level: number };
-
-export type CombatEntry = {
-  // Its reaction spent this round (FG 5E's React? box).
-  reacted?: boolean;
-  // The GM's: an NPC's actions marked used (FG 5E's [USED]; a recharge power rolls back).
-  spent?: string[];
-  // 5E: death saves of a Dying character.
-  deathsaves?: { success: number; failure: number };
-  id: string;
-  recordId: string | null;
-  tokenId: string | null;
-  name: string;
-  faction: "friend" | "neutral" | "foe" | "none";
-  initresult: number;
-  init?: number;
-  hidden: boolean;
-  owner: string;
-  mine: boolean;
-  // Its status words (empty when the GM's Settings show players none of a creature's health).
-  health: TokenHealth;
-  // What is left of its hit points, 0..1 (a bar, when the Settings show players a bar).
-  bar?: number;
-  // Delaying (the row's Delay), out of the order until its Act now.
-  delayed?: boolean;
-  hp?: number;
-  wounds?: number;
-  temp?: number;
-  ac?: number;
-  effects: TrackedEffect[];
-  targets: string[];
-  attacks?: { key: string; name: string; bonus: number; bonuses?: number[]; thaco?: number; damage: string }[];
-  /** AD&D 2E and Basic Fantasy: the level this character turns undead at. */
-  turns?: number;
-  /** Basic Fantasy: a monster's morale score (the GM's view). */
-  morale?: number;
-  /** A starship (the 2d6 games): its weapons and who mans them. */
-  ship?: { record: string; thrust: number; criticals: Record<string, number>; weapons: { key: string; name: string; damage: string; range: string; gunner: string; gunnerName: string; mine: boolean; disabled: boolean }[] };
-  powers?: { key: string; name: string; uses: number; used: number; damage: string; save: string }[];
-  /** Cairn: STR now and its maximum, a detachment, a lost first turn. */
-  cairn?: { str: number; max: number; detachment: number; lostTurn: number };
-  /** Ironsworn and Starforged: a foe's rank, progress (ticks) and harm; a character's initiative (in control), momentum, health and spirit. */
-  iron?: { rank?: string; ticks?: number; harm?: number; defeated?: boolean; control?: boolean; momentum?: number; health?: number; spirit?: number };
-  /** Fate: stress boxes, consequences, a hit waiting to be absorbed (its options), taken out or conceded. */
-  fate?: FateEntry;
-};
-export type FateEntry = {
-  out: string;
-  tracks?: { key: string; label: string; boxes: { value: number; marked: boolean }[] }[];
-  consequences?: { key: string; label: string; value: number; text: string }[];
-  pending?: { shifts: number; track: string; by: string; options: { index: number; words: string; box: number; consequences: string[] }[] };
-  fatepoints?: number;
-  kind?: string;
-  aspects?: string[];
-  taken: number;
-};
-export type CombatView = { round: number; active: string | null; entries: CombatEntry[]; timer?: TurnTimer };
-
-// The turn timer (the table option turnTimer): the seconds a turn has and the milliseconds left as the host sent it;
-// endsAt is this browser's own clock, set as the message arrives (no two clocks need agree).
-export type TurnTimer = { seconds: number; left: number; endAtZero?: boolean; endsAt?: number };
-const withClock = (view: CombatView): CombatView => (view.timer ? { ...view, timer: { ...view.timer, endsAt: Date.now() + view.timer.left } } : view);
-export type Visibility = "gm" | "owner" | "all" | string[];
-
-// The host's content requests (electron/content.cjs), each with its agent tool.
-export type ContentRequest = "record-copy" | "record-revert" | "story" | "table-roll" | "identify" | "encounter" | "parcel" | "quest" | "chat-log" | "npc-import" | "item-forge" | "race-import" | "item-import" | "module-export" | "party-bastion" | "module-set" | "character-apply" | "shop" | "foundry-import";
-export type TableRecord = {
-  id: string;
-  type: string;
-  name: string;
-  owner: string;
-  // gm, owner, all, or the players it is shared with by name.
-  visibility: Visibility;
-  // The book (module) it came from, if any.
-  source?: string;
-  data: Record<string, unknown>;
-  updatedAt: number;
-};
-export type RecordInput = { type: string; name?: string; owner?: string; visibility?: TableRecord["visibility"]; data?: unknown; id?: string };
-export type RecordPatch = { name?: string; owner?: string; visibility?: TableRecord["visibility"]; data?: unknown };
 
 export function useSession() {
   const [connected, setConnected] = useState(false);
@@ -366,14 +245,14 @@ export function useSession() {
         let seated = false;
         // Why the host sent this seat away (kicked, signed in elsewhere): kept past the close.
         let sentAway = "";
-        const readMap = createMapReader(() => {
-          if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "map-resync" }));
+        const updates = createPlayUpdates({
+          isCurrent: () => generation.current === gen,
+          requestFullMap: () => {
+            if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "map-resync" }));
+          },
+          speechSeconds: () => Number(diceStore.settings().speechSeconds) || 0,
+          rolling, sound, pingCounter, applyMap, setCombat, setParty, setChat, setFloats, setBubbles,
         });
-        let lastMapPosSig = "";
-        // Every map message counted: one held back while dice land is applied only if no newer one came meanwhile
-        // (a held, older map once landed on a newer one: a player's token vanished until the next update).
-        let mapSeq = 0;
-        let combatSeq = 0;
         const timer = window.setTimeout(() => {
           if (settled) return;
           settled = true;
@@ -481,28 +360,7 @@ export function useSession() {
           // table) keeps the last "Done" note, so the GM still sees it; an error or another action replaces it.
           if (msg.type === "accounts")
             setAccounts((was) => ({ list: Array.isArray(msg.accounts) ? (msg.accounts as PlayerAccount[]) : [], note: typeof msg.done === "string" ? msg.done : typeof msg.error === "string" ? "" : was.note, error: typeof msg.error === "string" ? msg.error : "" }));
-          if (msg.type === "map" || msg.type === "map-change") {
-            const full = readMap(msg);
-            if (!full) return;
-            msg = full;
-            const nextMap = msg as unknown as TableMap;
-            const posSig = `${nextMap.sceneId ?? ""}|${(nextMap.tokens ?? []).map((t) => `${t.id}:${Math.round(t.x)},${Math.round(t.y)}`).join(";")}`;
-            const sounds = Array.isArray(msg.sounds) ? (msg.sounds as { id: string; sound: string; gain: number; muffled?: boolean }[]) : [];
-            // The GM's map view works out what the GM hears (from the selected token or the view's middle).
-            const heardHere = !Array.isArray(msg.mapSounds);
-            const seq = ++mapSeq;
-            if (rolling.busy() && posSig === lastMapPosSig) {
-              rolling.whenSettled(() => {
-                if (generation.current !== gen || seq !== mapSeq) return;
-                applyMap(nextMap);
-                if (heardHere) sound.setPlaced(sounds);
-              });
-            } else {
-              lastMapPosSig = posSig;
-              applyMap(nextMap);
-              if (heardHere) sound.setPlaced(sounds);
-            }
-          }
+          if (msg.type === "map" || msg.type === "map-change") return updates.map(msg);
           // The GM's Preload for players: the next map's picture fetched now, into this browser's cache, at the
           // address the map will give when it is shown.
           if (msg.type === "preload" && typeof msg.url === "string" && msg.url.startsWith("/table/image?")) {
@@ -511,40 +369,8 @@ export function useSession() {
           if (msg.type === "library" && Array.isArray(msg.items)) setLibrary((current) => ({ ...current, [`${msg.module}|${msg.kind}`]: msg.items as LibraryItem[] }));
           if (msg.type === "dice-packs-updated") void dicePacks.refresh(false);
           if (msg.type === "krits" && msg.settings) setKrits(msg.settings as Record<string, string>);
-          if (msg.type === "party" && msg.party) {
-            const nextParty = msg.party as import("../party/PartySheet").PartyView;
-            rolling.whenSettled(() => {
-              if (generation.current !== gen) return;
-              setParty(nextParty);
-            });
-          }
-          if (msg.type === "combat" && msg.combat) {
-            const nextCombat = withClock(msg.combat as CombatView);
-            const seq = ++combatSeq;
-            if (rolling.busy()) {
-              // Apply structural changes (active turn, round, targets, roster) IMMEDIATELY so targeting &
-              // turn order never feel stuck or target a stale creature, while deferring HP/wounds/health
-              // updates until the active 3D roll stops so damage isn't spoiled mid-roll.
-              setCombat((prev) => {
-                if (!prev.entries.length) return nextCombat;
-                const prevById = new Map(prev.entries.map((e) => [e.id, e]));
-                return {
-                  ...nextCombat,
-                  entries: nextCombat.entries.map((entry) => {
-                    const old = prevById.get(entry.id);
-                    if (!old) return entry;
-                    return { ...entry, hp: old.hp, wounds: old.wounds, temp: old.temp, health: old.health, bar: old.bar, deathsaves: old.deathsaves };
-                  }),
-                };
-              });
-              rolling.whenLastRollLanded(() => {
-                if (generation.current !== gen || seq !== combatSeq) return;
-                setCombat(nextCombat);
-              });
-            } else {
-              setCombat(nextCombat);
-            }
-          }
+          if (msg.type === "party" && msg.party) return updates.party(msg.party as import("../party/PartySheet").PartyView);
+          if (msg.type === "combat" && msg.combat) return updates.combat(withClock(msg.combat as CombatView));
           if (msg.type === "calendar" && msg.calendar) setCalendar(msg.calendar as CalendarView);
           if (msg.type === "clocks" && msg.clocks) setClocks(msg.clocks as ClocksView);
           if (msg.type === "theater" && msg.theater) setTheater(msg.theater as TheaterState);
@@ -579,14 +405,7 @@ export function useSession() {
           if (msg.type === "ruler") rulerStore.put(msg);
           if (msg.type === "explored") exploredStore.put(msg);
           if (msg.type === "float" && typeof msg.tokenId === "string" && Number(msg.amount)) {
-            const tokenId = msg.tokenId;
-            const amount = Number(msg.amount);
-            rolling.whenSettled(() => {
-              if (generation.current !== gen) return;
-              const float = { id: ++pingCounter.current, tokenId, amount };
-              setFloats((current) => [...current, float].slice(-24));
-              window.setTimeout(() => setFloats((current) => current.filter((item) => item.id !== float.id)), 1800);
-            });
+            return updates.showFloat(msg.tokenId, Number(msg.amount));
           }
           if (msg.type === "ping") {
             const ping = { id: ++pingCounter.current, x: Number(msg.x), y: Number(msg.y), from: String(msg.from ?? ""), color: String(msg.color ?? "#fff") };
@@ -658,41 +477,7 @@ export function useSession() {
             shadow.throw({ sides: msg.sides.map(Number).filter(Boolean), throw: msg.throw as DiceThrow | undefined });
             return;
           }
-          if (msg.type === "chat") {
-            const line = msg as unknown as ChatLine;
-            const body = line.text ?? "";
-            const isImmediateCombatNotice = /^\[(TURN|ROUND)\b/i.test(body) || /cannot reach|blocked by a wall/i.test(body);
-            const isFollowupOutcome =
-              !line.roll &&
-              !isImmediateCombatNotice &&
-              rolling.busy() &&
-              (line.from === "Combat" ||
-                line.id === "table" ||
-                line.id === "combat" ||
-                /^\[(ATTACK|DAMAGE|HEAL|SAVE|CHECK|CRITICAL|FUMBLE|KRAKEN|EFFECT|RESIST|TABLE|DEATH|MORALE|SCAR|TURN UNDEAD|RECHARGE|STABILIZE)/i.test(body));
-            if (isFollowupOutcome) {
-              // Wait for THIS roll to land (not future rolls on later turns) so combat lines stay in order.
-              rolling.whenLastRollLanded(() => {
-                if (generation.current !== gen) return;
-                sound.lineArrived(line);
-                setChat((current) => [...current, line].slice(-1000));
-              });
-            } else {
-              // Its dice are thrown first; its card waits for them to land.
-              rolling.arrived(line);
-              // Its triggered sound plays as its result shows.
-              sound.lineArrived(line);
-              setChat((current) => [...current, line].slice(-1000));
-              // Spoken (or emoted) as a character or creature, to the table: a bubble over its token.
-              if (line.recordId && !line.roll && !line.to?.length && !line.secret && line.text.trim() && (!line.kind || ["say", "emote", "mood"].includes(line.kind))) {
-                const bubble = { id: ++pingCounter.current, recordId: line.recordId, text: line.text.trim().slice(0, 240), kind: line.kind ?? "say" };
-                setBubbles((current) => [...current.filter((item) => item.recordId !== bubble.recordId), bubble].slice(-12));
-                // As long as it takes to read, or the person's own time (Settings: Speech bubble time).
-                const seconds = Number(diceStore.settings().speechSeconds) || 0;
-                window.setTimeout(() => setBubbles((current) => current.filter((item) => item.id !== bubble.id)), seconds ? seconds * 1000 : Math.min(10000, 3500 + bubble.text.length * 55));
-              }
-            }
-          }
+          if (msg.type === "chat") return updates.chat(msg as unknown as ChatLine);
           // Every record this seat may see, again (the GM shared a book with the players, or stopped).
           if (msg.type === "records" && Array.isArray(msg.records)) setRecords(Object.fromEntries((msg.records as TableRecord[]).map((record) => [record.id, record])));
           if (msg.type === "record" && msg.record) {
@@ -948,125 +733,6 @@ export function useSession() {
     send(null);
   }, []);
 
-  // The creation wizard's character: the host builds it and answers with its id.
-  const buildCharacter = useCallback((spec: unknown, owner = "") => {
-    return requests.id({ type: "build-character", spec, owner });
-  }, []);
-
-  // Traveller's character wizard (the GM's KrakenCharWizardMGT2, run on the host): start, call its steps, build.
-  const lifeAction = useCallback((body: { action: "start" | "view" | "call" | "details" | "build" | "cancel"; name?: string; fn?: string; args?: unknown[]; build?: unknown }) => {
-    return requests.request({ type: "mgt2-life", ...body }).then(reply => ({ id: String(reply.id ?? ""), life: reply.life ?? null }));
-  }, []);
-
-  // Starships (the 2d6 games): the GM makes one from a design; its sheet's edits (a player takes a station).
-  const shipAction = useCallback((body: { action: "create"; name: string; design: string } | { action: "edit"; id: string; changes: { path: string; value: unknown }[] }) => {
-    return requests.id({ type: "starship", ...body });
-  }, []);
-
-  // The GM's account controls: list, create (name, password), password (a new one), remove.
-  const accountAction = useCallback((input: { action: "list" | "create" | "password" | "remove"; name?: string; password?: string }) => {
-    const socket = socketRef.current;
-    if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "accounts", ...input }));
-  }, []);
-
-  // FG's Character Selection: take a character no one holds; it becomes this seat's.
-  // The GM's say over a character: give it to a player, release it (players may look it over and take it), or keep it.
-  const characterOwner = useCallback((id: string, action: "give" | "release" | "keep", player = "") => {
-    return requests.id({ type: "character-owner", id, action, player });
-  }, []);
-  const takeCharacter = useCallback((id: string) => {
-    return requests.id({ type: "take-character", id });
-  }, []);
-
-  // A character file from another table (Kraken, FG, Foundry, Roll20): the host reads it.
-  const importCharacter = useCallback((text: string, owner = "", source = "auto") => {
-    return requests.id({ type: "character-import", text, owner, source });
-  }, []);
-
-  // Record changes go to the host, which answers with the record's id or why not.
-  const op = useCallback(
-    (message: { op: "create"; input: RecordInput; blank?: boolean } | { op: "update"; id: string; patch: RecordPatch; replace?: boolean } | { op: "delete"; id: string }) => {
-      return requests.id({ type: "op", ...message });
-    },
-    [],
-  );
-  // The campaign's content (electron/content.cjs): copies, story, tables, identifying, encounters,
-  // parcels, quests; the host answers with what it made or did, or why not.
-  const content = useCallback(<T = unknown,>(type: ContentRequest, body: Record<string, unknown>) => {
-    return requests.request({ ...body, type }).then(reply => reply.result as T);
-  }, []);
-
-  // The walk a dragged token would take there (the host's: a player is never sent the walls): square centres round
-  // the walls, or the straight line.
-  const tokenRoute = useCallback((id: string, x: number, y: number) => {
-    return requests.request({ type: "token-route", id, x, y }).then(reply => reply.result as { points: { x: number; y: number }[]; routed: boolean; blocked?: boolean });
-  }, []);
-
-  // A SIEGE check for a character; the host rolls it and posts the result.
-  const siegeCheck = useCallback((id: string, attribute: string, cl = 0, save = false, extra?: { label?: string; bonus?: number; addLevel?: boolean; kind?: string; skill?: string; dc?: number; advantage?: string }) => {
-    const socket = socketRef.current;
-    if (!socket || socket.readyState !== WebSocket.OPEN) return;
-    const intent = throwIntent();
-    withManual(extra?.kind ?? (save ? "save" : "check"), extra?.advantage, (manual) => socketRef.current?.readyState === WebSocket.OPEN && socketRef.current.send(JSON.stringify({ type: "siege-check", id, attribute, cl, ...(save ? { label: `${attribute[0].toUpperCase()}${attribute.slice(1)} save` } : {}), ...(extra ?? {}), ...(manual ? { manual } : {}), ...intent })));
-  }, []);
-
-  // Dual class or reclass at a level up (the Adventurer's Backpack).
-  const changeClass = useCallback((id: string, mode: "dual" | "reclass", className: string) => {
-    const socket = socketRef.current;
-    if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "class-change", id, mode, className }));
-  }, []);
-
-  // Ironsworn and Starforged: a character's moves, tracks and assets (id), or the oracles, Delve's sites and the
-  // tracker's foes (no id). The host does it (electron/ironsworn.cjs) and answers with what happened.
-  const ironsworn = useCallback((action: string, id = "", args: Record<string, unknown> = {}) => {
-    return requests.action({ type: "ironsworn", id, action, args, ...throwIntent() });
-  }, []);
-  // Bookkeeping (electron/bookkeeping.cjs): a character's ammunition picked up, an item used (on whom),
-  // a ration eaten, skins filled, a pack opened, an item put in a container; answered with what happened.
-  const bookkeeping = useCallback((id: string, action: string, args: Record<string, unknown> = {}) => {
-    return requests.action({ type: "bookkeeping", id, action, args, ...throwIntent() });
-  }, []);
-  // A rest by the game's rules: a character's (id), or the GM's whole party (id null).
-  const rest = useCallback((id: string | null, kind: "short" | "long", args: { hitDice?: number } = {}) => {
-    return requests.action({ type: "rest", ...(id ? { id } : {}), args: { kind, ...(id ? {} : { party: true }), ...args }, ...throwIntent() });
-  }, []);
-  useEffect(() => setItemUser((recordId, item, to) => void bookkeeping(recordId, "use", { item, to }).catch(() => undefined)), [bookkeeping]);
-  // Cairn: rest, Fatigue, spells, Scars, Growth (the host does it: electron/cairn.cjs).
-  const cairnAction = useCallback((id: string, action: string, args: Record<string, unknown> = {}) => {
-    const socket = socketRef.current;
-    if (!socket || socket.readyState !== WebSocket.OPEN) return Promise.reject(new Error("Not connected."));
-    socket.send(JSON.stringify({ type: "cairn", id, action, args, ...throwIntent() }));
-    return Promise.resolve();
-  }, []);
-  // Fate: a character's rolls, invokes, fate points, stress, consequences and
-  // milestones (id), or the table's own (no id: the scene's aspects, the GM's pool).
-  const fateAction = useCallback((id: string | null, action: string, args: Record<string, unknown> = {}) => {
-    const socket = socketRef.current;
-    if (!socket || socket.readyState !== WebSocket.OPEN) return Promise.reject(new Error("Not connected."));
-    socket.send(JSON.stringify({ type: "fate", ...(id ? { id } : {}), action, args, ...throwIntent() }));
-    return Promise.resolve();
-  }, []);
-  // Apeira Astra: experience spent on a skill's next level or a characteristic +1 (the host checks the cost).
-  const improveCharacter = useCallback((id: string, what: { skill?: string; attribute?: string }) => {
-    const socket = socketRef.current;
-    if (!socket || socket.readyState !== WebSocket.OPEN) return Promise.reject(new Error("Not connected."));
-    socket.send(JSON.stringify({ type: "character-improve", id, ...what }));
-    return Promise.resolve();
-  }, []);
-  // Apeira Astra: Marks and tricks (award / take: the GM's; learn: the player's, a trick with an unspent Mark; forget: the GM's correction).
-  const markCharacter = useCallback((id: string, action: "award" | "learn" | "forget" | "take", trick = "") => {
-    const socket = socketRef.current;
-    if (!socket || socket.readyState !== WebSocket.OPEN) return Promise.reject(new Error("Not connected."));
-    socket.send(JSON.stringify({ type: "character-mark", id, action, ...(trick ? { trick } : {}) }));
-    return Promise.resolve();
-  }, []);
-  // choices (5E, the level up dialog): hit points rolled or fixed, a subclass, an Ability Score Improvement or a feat.
-  const levelUp = useCallback((id: string, packageKey?: string, choices?: { hp?: "roll" | "average"; subclass?: string; asi?: Record<string, number>; feat?: string; expertise?: string[]; spells?: string[] }) => {
-    const socket = socketRef.current;
-    if (!socket || socket.readyState !== WebSocket.OPEN) return;
-    socket.send(JSON.stringify({ type: "level-up", id, ...(packageKey ? { package: packageKey } : {}), ...(choices ? { choices } : {}) }));
-  }, []);
-
   const sendChat = useCallback((text: string, how: ChatSend = {}) => {
     const socket = socketRef.current;
     const line = text.trim();
@@ -1081,86 +747,6 @@ export function useSession() {
   // A line on this screen only (/help, /info), and /clear.
   const clearError = useCallback(() => setError(null), []);
   const note = useCallback((text: string, from = "Maelstrom") => setChat((current) => [...current, { id: "local", from, text, at: Date.now(), local: true }].slice(-1000)), []);
-  // Sound, the GM's: the library, playing for the table, ambience, music, the chat's triggers.
-  const soundList = useCallback(async (refresh = false): Promise<SoundLibrary> => {
-    if (refresh) sound.refresh(Date.now());
-    const response = await fetch(`${originRef.current}/sound/list?token=${assetRef.current}${refresh ? "&refresh=1" : ""}`, { cache: "no-store" });
-    if (!response.ok) throw new Error("No sounds.");
-    const library = (await response.json()) as SoundLibrary;
-    if (library.triggers) setSoundTriggers(library.triggers);
-    if (library.packTriggers) setSoundPackTriggers(library.packTriggers);
-    return library;
-  }, []);
-  const soundCommand = useCallback((body: Record<string, unknown>) => {
-    const socket = socketRef.current;
-    if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(body));
-  }, []);
-
-  // The GM's art library (portraits and tokens), served by the host to this seat.
-  const artUrl = useCallback((id: string) => (id && assetRef.current ? `${originRef.current}/art/file?token=${assetRef.current}&id=${encodeURIComponent(id)}` : ""), []);
-  // A creature's picture from its module (NPCs), served by the host.
-  const recordArtUrl = useCallback(
-    (recordId: string, kind: "token" | "portrait" | "card" = "token", row = "") =>
-      assetRef.current ? `${originRef.current}/table/record-art?token=${assetRef.current}&record=${encodeURIComponent(recordId)}&kind=${kind}${row ? `&row=${encodeURIComponent(row)}` : ""}` : "",
-    [],
-  );
-  // A picture of the GM's FG character wizard (its extension's graphics folder, served by the host).
-  const wizardArtUrl = useCallback(
-    (extension: string, file: string, ink = false) => (assetRef.current ? `${originRef.current}/wizard-art?token=${assetRef.current}&ext=${encodeURIComponent(extension)}&file=${encodeURIComponent(file)}${ink ? "&ink=1" : ""}` : ""),
-    [],
-  );
-  // A call of the GM's FG character wizard's own script (its race, class and alignment words): values, and pictures for icon names.
-  const wizardText = useCallback(async (extension: string, fn: string, args: unknown[] = []): Promise<{ values: (string | null)[]; files: (string | null)[] }> => {
-    if (!assetRef.current) return { values: [], files: [] };
-    const response = await fetch(`${originRef.current}/wizard-text?token=${assetRef.current}&ext=${encodeURIComponent(extension)}&fn=${encodeURIComponent(fn)}&args=${encodeURIComponent(JSON.stringify(args))}`);
-    if (!response.ok) return { values: [], files: [] };
-    const body = (await response.json()) as { values?: (string | null)[]; files?: (string | null)[] };
-    return { values: body.values ?? [], files: body.files ?? [] };
-  }, []);
-  // Background decals and wallpapers: a picture (any seat), and the list to choose from (the GM's).
-  const decalUrl = useCallback(
-    (id: string, kind: PictureKind = "decal") => (id && assetRef.current ? `${originRef.current}/${kind}/file?token=${assetRef.current}&id=${encodeURIComponent(id)}` : ""),
-    [],
-  );
-  // Books: a route of the host's (the list, a book's contents, a page), and pictures.
-  const bookFetch = useCallback(async <T,>(route: "list" | "contents" | "page" | "record" | "search" | "find" | "link", params: Record<string, string> = {}): Promise<T> => {
-    const query = new URLSearchParams({ token: assetRef.current, ...params });
-    const response = await fetch(`${originRef.current}/book/${route}?${query}`);
-    if (!response.ok) throw new Error(route === "list" ? "No books here." : "That book is not open to you.");
-    return (await response.json()) as T;
-  }, []);
-  // One of the campaign's own maps (the GM's): as a map bundle (its one master), and its picture.
-  const ownMap = useCallback(async (file: string) => {
-    const response = await fetch(`${originRef.current}/table/own-map?token=${assetRef.current}&file=${encodeURIComponent(file)}`);
-    if (!response.ok) throw new Error(response.status === 404 ? "That map's picture is no longer in the campaign's Maps folder." : GM("Only the GM opens the campaign's own maps."));
-    return new Uint8Array(await response.arrayBuffer());
-  }, []);
-  const ownPictureUrl = useCallback((file: string) => (assetRef.current ? `${originRef.current}/table/own-picture?token=${assetRef.current}&file=${encodeURIComponent(file)}` : ""), []);
-  const bookUrl = useCallback(
-    (route: "cover" | "picture" | "media", book: string, file = "") =>
-      // "@own": one of the campaign's own pictures (a handout the GM added to Images).
-      route === "picture" && book === "@own" && assetRef.current
-        ? `${originRef.current}/table/own-picture?token=${assetRef.current}&file=${encodeURIComponent(file)}`
-        : assetRef.current ? `${originRef.current}/book/${route}?${new URLSearchParams({ token: assetRef.current, book, ...(file ? { file } : {}) })}` : "",
-    [],
-  );
-  const decalList = useCallback(async (kind: PictureKind = "decal", refresh = false): Promise<DecalItem[]> => {
-    const response = await fetch(`${originRef.current}/${kind}/list?token=${assetRef.current}${refresh ? "&refresh=1" : ""}`, { cache: "no-store" });
-    if (!response.ok) throw new Error("Nothing to choose from.");
-    return (await response.json()) as DecalItem[];
-  }, []);
-  const artList = useCallback(async (kind: "portrait" | "token", refresh = false) => {
-    const response = await fetch(`${originRef.current}/art/list?token=${assetRef.current}&kind=${kind}${refresh ? "&refresh=1" : ""}`, { cache: "no-store" });
-    if (!response.ok) throw new Error("No art library.");
-    return (await response.json()) as import("../characters/ArtPicker").ArtItem[];
-  }, []);
-  // A portrait or token from this computer: kept by the host with the campaign, for everyone at the table. Its art id.
-  const uploadArt = useCallback(async (kind: "portrait" | "token", file: File) => {
-    const response = await fetch(`${originRef.current}/art/upload?${new URLSearchParams({ token: assetRef.current ?? "", kind, name: file.name })}`, { method: "POST", body: file });
-    const body = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
-    if (!response.ok || !body.id) throw new Error(body.error || "That picture could not be added.");
-    return body.id;
-  }, []);
 
   const send = useCallback((message: Record<string, unknown>) => {
     const socket = socketRef.current;
@@ -1174,139 +760,6 @@ export function useSession() {
     send({ type: "chat-clear" });
   }, [send]);
 
-  // Map actions. The host decides (walls, ownership) and sends everyone their view.
-  const placeToken = useCallback((recordId: string | null, x?: number, y?: number, name?: string) => {
-    send({ type: "token-place", recordId, x, y, name });
-  }, [send]);
-  const moveToken = useCallback((id: string, x: number, y: number, snap = true, via?: { x: number; y: number }[]) => {
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-    setMap((current) => ({ ...current, tokens: current.tokens.map((token) => (token.id === id ? { ...token, x, y } : token)) }));
-    send({ type: "token-move", id, x, y, snap, ...(via?.length ? { via } : {}) });
-  }, [send]);
-  // A group dragged together: each token to its own place, in one message.
-  const moveTokens = useCallback((moves: { id: string; x: number; y: number }[], snap = true) => {
-    const at = new Map(moves.map((move) => [move.id, move]));
-    setMap((current) => ({ ...current, tokens: current.tokens.map((token) => (at.has(token.id) ? { ...token, x: at.get(token.id)!.x, y: at.get(token.id)!.y } : token)) }));
-    send({ type: "token-move", moves, snap });
-  }, [send]);
-  const removeToken = useCallback((id: string) => send({ type: "token-remove", id }), [send]);
-  const updateToken = useCallback(
-    (id: string, patch: Partial<Pick<MapToken, "name" | "hidden" | "squares" | "faction" | "owner" | "vision" | "facing" | "unidentified" | "senses" | "elevation">> & { light?: string | MapToken["light"] }) => send({ type: "token-update", id, patch }),
-    [send],
-  );
-  const updateSettings = useCallback((patch: import("../table/SceneSettings").SceneSettingsPatch) => send({ type: "scene-settings", patch }), [send]);
-  // fade: FG's pointer, gone after a few seconds.
-  const draw = useCallback((points: number[], color: string | null, width: number, shape?: string, fade?: boolean) => send({ type: "draw", points, ...(color ? { color } : {}), width, ...(shape && shape !== "free" ? { shape } : {}), ...(fade ? { fade: true } : {}) }), [send]);
-  // A shape's two points moved (its handles dragged): the drawer's own, or the GM's any.
-  const updateDrawing = useCallback((id: string, points: number[]) => send({ type: "draw-update", id, points }), [send]);
-  const eraseDrawing = useCallback((id: string) => send({ type: "draw-erase", id }), [send]);
-  // The calendar: the GM sets or moves the date; anyone writes notes on a day (calendar.cjs).
-  // The GM reads boxed text aloud: to chat, and over the map as a bubble for everyone.
-  const sendReadAloud = useCallback((text: string, title?: string) => send({ type: "read-aloud", text, title }), [send]);
-  const dismissReadAloud = useCallback(() => setReadAloudNow(null), []);
-  const calendarOp = useCallback((message: Record<string, unknown>) => send({ type: "calendar", ...message }), [send]);
-  // The clocks: the GM adds, ticks, changes, removes them; and sets the Score panel (clocks.cjs).
-  const clocksOp = useCallback((message: Record<string, unknown>) => send({ type: "clocks", ...message }), [send]);
-  // Forged in the Dark: a scoundrel's roll or sheet action (id), or the crew's and the Score panel's (id ""): electron/forged.cjs.
-  const forgedAction = useCallback((id: string, action: string, args: Record<string, unknown> = {}) => send({ type: "forged", ...(id ? { id } : {}), action, args, ...throwIntent() }), [send]);
-  const clearDrawings = useCallback(() => send({ type: "draw-clear" }), [send]);
-  // Death markers: the GM removes one (right-click) or clears them all.
-  // The Players window's controls (the GM's), a player's own presence, the GM's pause and view pull.
-  const kickPlayer = useCallback((name: string, ban = false) => send({ type: "kick", name, ...(ban ? { ban: true } : {}) }), [send]);
-  const unbanPlayer = useCallback((name: string) => send({ type: "bans", action: "unban", name }), [send]);
-  const ringPlayer = useCallback((name: string) => send({ type: "ring", name }), [send]);
-  // A player's own (afk, idle, hand), or with name the GM's for that player.
-  const setPresence = useCallback((change: { afk?: boolean; idle?: boolean; hand?: boolean }, name?: string) => send({ type: "presence", ...change, ...(name ? { name } : {}) }), [send]);
-  const pullView = useCallback((view: { x: number; y: number; width: number; height: number }) => send({ type: "view-pull", ...view }), [send]);
-  const viewAs = useCallback((name: string) => send({ type: "playtest", preview: Boolean(name), as: name }), [send]);
-  const setPaused = useCallback((paused: boolean) => send({ type: "table-options", options: { paused } }), [send]);
-  const removeDeathMarker = useCallback((id: string) => send({ type: "death-marker", action: "remove", id }), [send]);
-  const clearDeathMarkers = useCallback(() => send({ type: "death-marker", action: "clear" }), [send]);
-  // The GM's map editor: walls and undo.
-  const wall = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "wall", action, ...payload }), [send]);
-  const mapUndo = useCallback(() => send({ type: "map-undo" }), [send]);
-  // The GM's image window: closed, or a play test (a test token, the players' view) on or off.
-  const prepClose = useCallback(() => send({ type: "prep-close" }), [send]);
-  const playtest = useCallback((on: boolean, at?: { x: number; y: number }) => send({ type: "playtest", on, ...(at ? { at } : {}) }), [send]);
-  // The player vision preview (the players' view of the GM's map, or a single token's eyes), and the table map shared or not.
-  const visionPreview = useCallback((on: boolean, tokenId?: string) => send({ type: "playtest", preview: on, ...(tokenId !== undefined ? { tokenId } : {}) }), [send]);
-  const shareTableMap = useCallback((on: boolean) => send(on ? { type: "map-share" } : { type: "scene-share", on: false }), [send]);
-  const mask = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "mask", action, ...payload }), [send]);
-  const libraryAction = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "library", action, ...payload }), [send]);
-  // The GM's: an FG module's maps as a bundle to open on the table.
-  const fgMaps = useCallback(async (module: string, only = "", file = "") => {
-    const response = await fetch(`${originRef.current}/table/fg-maps?token=${assetRef.current}&module=${encodeURIComponent(module)}${only ? `&only=${encodeURIComponent(only)}` : ""}${file ? `&file=${encodeURIComponent(file)}` : ""}`);
-    if (!response.ok) throw new Error(await response.text());
-    return new Uint8Array(await response.arrayBuffer());
-  }, []);
-  const paint = useCallback((payload: Record<string, unknown>) => send({ type: "draw", ...payload }), [send]);
-  const fx = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "fx", action, ...payload }), [send]);
-  const tile = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "tile", action, ...payload }), [send]);
-  const label = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "label", action, ...payload }), [send]);
-  const mapGroup = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "map-group", action, ...payload }), [send]);
-  const placeLight = useCallback((light: Partial<SceneLightRecord> & { preset?: string }) => send({ type: "light-place", light }), [send]);
-  const updateLight = useCallback((id: string, patch: Partial<SceneLightRecord>) => send({ type: "light-update", id, patch }), [send]);
-  const removeLight = useCallback((id: string) => send({ type: "light-remove", id }), [send]);
-  // The party sheet's GM actions; the host splits and posts them as FG does.
-  // The combat tracker: every action goes to the host, which applies FG's rules.
-  // The tracker's rolls are thrown from where they were asked for.
-  // A cast from this screen may be asked to place its area's template first (place: the
-  // map can); a power's own action key travels as castAction (a sheet's per-action Cast
-  // buttons name it `action`, which would replace the tracker action itself).
-  const ct = useCallback(
-    (action: string, payload: Record<string, unknown> = {}) => {
-      if (action === "cast") {
-        const { action: castAction, ...rest } = payload;
-        return send({ type: "ct", place: true, ...rest, action, ...(castAction ? { castAction } : {}), ...throwIntent() });
-      }
-      // A roll of the creature's own die (an attack, a save, a death save): manual dice asked first.
-      if (["attack", "save", "death-save"].includes(action) && manualFor(action)) {
-        const intent = throwIntent();
-        withManual(action, payload.advantage, (manual) => send({ type: "ct", action, ...payload, ...(manual ? { manual } : {}), ...intent }));
-        return true;
-      }
-      return send({ type: "ct", action, ...payload, ...throwIntent() });
-    },
-    [send],
-  );
-  const setTableOptions = useCallback((patch: Partial<TableOptions>) => send({ type: "table-options", options: patch }), [send]);
-  const torchAction = useCallback((action: "relight" | "snuff", tokenId: string) => send({ type: "torch-action", action, tokenId }), [send]);
-  // member: that character alone (FG's XP dropped on a PC); none: the party, split. reason: optional 1-2 sentence GM note.
-  const partyAwardXP = useCallback((xp: number, member?: string, reason?: string) => send({ type: "party-award-xp", xp, ...(member ? { member } : {}), ...(reason?.trim() ? { reason: reason.trim() } : {}) }), [send]);
-  // FG's Party Attack: a d20 + bonus at each member's AC.
-  const partyAttack = useCallback((bonus: number, secret = false) => send({ type: "party-attack", bonus, ...(secret ? { secret: true } : {}) }), [send]);
-  const partyAward = useCallback((kind: "quests" | "encounters" | "awards" | "all", id?: string) => send({ type: "party-award", kind, id }), [send]);
-  const partyAddAward = useCallback((spec: { reason: string; xp: number; member?: string; awardNow?: boolean }) => send({ type: "party-add-award", reason: spec.reason, xp: spec.xp, ...(spec.member ? { member: spec.member } : {}), ...(spec.awardNow ? { awardNow: true } : {}) }), [send]);
-  const partyDistribute = useCallback(() => send({ type: "party-distribute" }), [send]);
-  // FG's Sell (unassigned parcel items at a percent of their cost) and Identified / Identify All (no id).
-  const partySell = useCallback((percent: number) => send({ type: "party-sell", percent }), [send]);
-  const partyIdentify = useCallback((id: string, on = true) => send({ type: "party-identify", id, on }), [send]);
-  const partyGroup = useCallback((kind: "check" | "save", attribute: string, cl: number) => send({ type: "party-group", kind, attribute, cl }), [send]);
-  // The party sheet's group roll for every game: a check, save or skill; rolled now, or asked of the players.
-  const partyRoll = useCallback((spec: { kind: "check" | "save" | "skill"; attribute?: string; skill?: string; dc?: number; mode: "roll" | "ask"; members?: string[] }) => send({ type: "party-group", ...spec }), [send]);
-  // as: who opens it (the character spoken as in chat), for the host's line "<as> opens the door".
-  const setDoor = useCallback((id: string, state?: number) => send({ type: "door", id, state, as: speakingAs.get() || undefined }), [send]);
-  const setDoorKind = useCallback((id: string, kind: string) => send({ type: "door-kind", id, kind }), [send]);
-  const setDoorSounds = useCallback((id: string, sounds: { open?: string; close?: string }) => send({ type: "door-sounds", id, ...sounds }), [send]);
-  const setSight = useCallback((on: boolean) => send({ type: "sight", on }), [send]);
-  const setLocked = useCallback((on: boolean) => send({ type: "lock", on }), [send]);
-  const ping = useCallback((x: number, y: number) => send({ type: "ping", x, y }), [send]);
-  // This seat's ruler as it is drawn (none: let go), for the other seats on the map.
-  const ruler = useCallback((points: number[]) => send({ type: "ruler", points }), [send]);
-  // The GM: forget what a player (or everyone: "") has explored of this scene.
-  const resetExplored = useCallback((player: string) => send({ type: "explored-reset", player }), [send]);
-  // Undo a token's last move (Ctrl+Z); the GM's yes or no to moves asked for while movement is locked.
-  const undoMove = useCallback((id: string) => send({ type: "token-undo", id }), [send]);
-  // The GM's sounds placed on the map (add, update, remove).
-  const mapSound = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "map-sound", action, ...payload }), [send]);
-  // A trap: its rolls, applied, let go (tokenId), shown to the players or hidden (region, on); a secret door found.
-  const trap = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "trap", action, ...payload }), [send]);
-  // Tabletop Map Editor Regions tab (add, update, remove).
-  const region = useCallback((action: string, payload: Record<string, unknown> = {}) => send({ type: "map-region", action, ...payload }), [send]);
-  const doorFound = useCallback((id: string, on: boolean) => send({ type: "door-found", id, on }), [send]);
-  const approveMoves = useCallback((ids: string[] | "all", accept: boolean) => send({ type: "move-approve", ...(ids === "all" ? { all: true } : { ids }), accept }), [send]);
-  // The GM: the map opens on every player's screen.
-  // to: only these players (FG's share with chosen players); none: everyone.
   // The GM's entry has words in it (on) or not: told to the players at most every few seconds.
   const typingSent = useRef(0);
   const sendTyping = useCallback(
@@ -1318,7 +771,13 @@ export function useSession() {
     },
     [send],
   );
-  const shareMap = useCallback((to?: string[]) => send({ type: "map-share", ...(to?.length ? { to } : {}) }), [send]);
+
+  const recordOperations = useRecordOperations({ requests, socketRef, send, withManual });
+  const assets = useSessionAssets({ originRef, assetRef, socketRef, send, requests, setSoundTriggers, setSoundPackTriggers });
+  const mapActions = useMapActions({ send, setMap });
+  const tableActions = useTableActions({ send, manualFor, withManual, setReadAloudNow });
+  const { op } = recordOperations;
+  const { moveToken, placeToken, setDoor } = mapActions;
 
   useEffect(() => {
     window.__kraken = {
@@ -1346,10 +805,12 @@ export function useSession() {
 
   const clearTemplateAsk = useCallback(() => setTemplateAsk(null), []);
   return {
+    ...recordOperations,
+    ...assets,
+    ...mapActions,
+    ...tableActions,
     options,
-    setTableOptions,
     torches,
-    torchAction,
     connected,
     connecting,
     reconnecting,
@@ -1360,13 +821,6 @@ export function useSession() {
     mapShareName,
     gmTyping,
     sendTyping,
-    kickPlayer,
-    unbanPlayer,
-    ringPlayer,
-    setPresence,
-    pullView,
-    viewAs,
-    setPaused,
     canHost: typeof window !== "undefined" && Boolean(window.kraken),
     role,
     selfId,
@@ -1375,40 +829,20 @@ export function useSession() {
     players,
     roster,
     accounts,
-    accountAction,
     map,
     party,
     krits,
     library,
-    libraryAction,
-    fgMaps,
-    ownMap,
-    ownPictureUrl,
     combat,
     calendar,
-    calendarOp,
     clocks,
-    clocksOp,
     theater,
-    theaterCommand: (payload: Record<string, unknown>) => send({ type: "theater", ...payload }),
     combatVfx,
-    sendCombatVfxTest: (vfx: Partial<CombatVfxEvent>) => send({ type: "combat-vfx-test", vfx }),
-    forgedAction,
     readAloudNow,
     readAloudLog,
-    sendReadAloud,
-    dismissReadAloud,
     pings,
     floats,
     bubbles,
-    ruler,
-    resetExplored,
-    undoMove,
-    tokenRoute,
-    approveMoves,
-    trap,
-    doorFound,
-    mapSound,
     mapShared,
     notice,
     // An area spell waiting for its template (the map places it, or Escape cancels).
@@ -1426,45 +860,6 @@ export function useSession() {
     signOut,
     publish,
     sendChat,
-    placeToken,
-    moveToken,
-    moveTokens,
-    removeToken,
-    updateToken,
-    setDoor,
-    setDoorKind,
-    setDoorSounds,
-    setSight,
-    setLocked,
-    ping,
-    shareMap,
-    updateSettings,
-    placeLight,
-    draw,
-    updateDrawing,
-    eraseDrawing,
-    clearDrawings,
-    removeDeathMarker,
-    clearDeathMarkers,
-    updateLight,
-    removeLight,
-    ct,
-    // Area templates by hand (the map toolbar's Area template tool): place, move, remove, clear.
-    template: (action: string, payload: Record<string, unknown> = {}) => send({ type: "template", action, ...payload }),
-    // The Effects list: apply, remove, update, snuff, relight; the GM's own: save, delete (electron/effects.cjs).
-    effects: (action: string, payload: Record<string, unknown> = {}) => send({ type: "effects", action, ...payload }),
-    partyAwardXP,
-    partyAward,
-    partyAddAward,
-    partyDistribute,
-    partySell,
-    partyAttack,
-    partyIdentify,
-    partyGroup,
-    partyRoll,
-    artUrl,
-    artList,
-    uploadArt,
     tableCommand,
     soundscape,
     sceneSound,
@@ -1474,18 +869,8 @@ export function useSession() {
     bookShelf,
     imageShown,
     bookSounds,
-    // The GM's: a sound on one of a page's sound links, or in its story.
     bookPageStamps,
     bookContentsStamps,
-    // The GM's change to a book's contents (set: its chapters, sections and pages; revert: the book's own).
-    editBookContents: (change: { book: string; action: "set" | "revert"; chapters?: BookContents["chapters"] }) => {
-      return requests.done({ type: "book-contents", ...change });
-    },
-    // The GM's change to a book page (set: its name and blocks; revert: the book's own page again).
-    editBookPage: (change: { book: string; page: string; action: "set" | "revert"; name?: string; blocks?: BookBlock[] }) => {
-      return requests.done({ type: "book-page", ...change });
-    },
-    setBookSound: (change: { book: string; page: string; action: "bind" | "unbind" | "add" | "remove"; key?: string; block?: number; id?: string; sound?: string; kind?: string; label?: string }) => send({ type: "book-sound", ...change }),
     // The modifier box beside the tray (the host keeps it, every roll this seat starts reads it).
     modifiers,
     modify: (change: { action: "add" | "remove" | "set" | "clear" | "key" | "mode"; value?: number; label?: string; index?: number; key?: string; on?: boolean; mode?: RollMode }) => send({ type: "modifiers", ...change }),
@@ -1494,62 +879,9 @@ export function useSession() {
       setQuickSlotsState(slots);
       send({ type: "quickslots", slots });
     },
-    bookFetch,
-    bookUrl,
-    // The GM's: share a book with the players (or stop), show them a picture, take it back.
-    // The character sheet: fields typed on it (the host works the numbers out again).
-    importCharacter,
-    takeCharacter,
-    characterOwner,
-    editCharacter: (id: string, changes: { path: string; value: unknown }[]) => send({ type: "character-edit", id, changes }),
-    // A record dropped on the sheet (FG's sheet drop): a race or class, a spell, an item.
-    dropOnCharacter: (id: string, recordId: string) => send({ type: "character-drop", id, recordId }),
-    activateBook: (book: string, active: boolean) => send({ type: "book-activate", book, active }),
-    // The party's watch order and formation (a player moves their own characters).
-    partyOrder: (change: { action: "place" | "remove" | "watch" | "fill" | "rotate" | "clear"; id?: string; x?: number; y?: number; watch?: number; columns?: number; direction?: "left" | "right" }) => send({ type: "party-order", ...change }),
-    shareBook: (book: string, shared: boolean) => send({ type: "book-share", book, shared }),
-    // The party's stash: put a row of a character's gear in (put: character, key), or take an item out (take: id, character).
-    partyStash: (change: { action: "put"; character: string; key: string } | { action: "take"; id: string; character: string }) => send({ type: "party-stash", ...change }),
-    showImage: (book: string, file: string, name: string, to?: string[]) => send({ type: "image-share", book, file, name, ...(to?.length ? { to } : {}) }),
-    hideImage: (id: string) => send({ type: "image-unshare", id }),
-    soundList,
-    soundCommand,
     note,
     clearChat,
-    decalUrl,
-    decalList,
-    recordArtUrl,
-    wizardArtUrl,
-    wizardText,
     roll,
-    op,
-    content,
-    siegeCheck,
-    buildCharacter,
-    shipAction,
-    lifeAction,
-    levelUp,
-    improveCharacter,
-    markCharacter,
-    cairnAction,
-    bookkeeping,
-    rest,
-    fateAction,
-    ironsworn,
-    wall,
-    mapUndo,
-    prepClose,
-    playtest,
-    visionPreview,
-    shareTableMap,
-    mask,
-    label,
-    mapGroup,
-    paint,
-    fx,
-    tile,
-    region,
-    changeClass,
   };
 }
 

@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from "react";
 import { EXPORTABLE } from "../../shared/packs/exportable.mjs";
 import type { QuickSlot, Session } from "../session/useSession";
 import { Icon } from "../ui/icons";
-import { slotDrag } from "../ui/QuickSlots";
+import { slotDrag } from "../ui/linkDrag";
 import { DropZone } from "./RecordEditor";
 
 // FG's module export (/export), the Modules window's Export: the campaign's own records, whole kinds (ticked) or

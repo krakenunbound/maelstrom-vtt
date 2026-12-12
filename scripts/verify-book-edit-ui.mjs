@@ -4,7 +4,7 @@
 // from the Add here bar, words typed, a sound dropped into the links (a click plays it), a block moved and one
 // deleted; locked again, the page reads as changed, for the GM and a player in Chrome; Back to the book's own
 // page undoes it all. The agent's kraken_books page-set does the same.
-import "./loopback.mjs";
+import { desktopTestArgs } from "./loopback.mjs";
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,7 +19,7 @@ function assert(condition, message) {
 const settle = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
 const profile = mkdtempSync(path.join(tmpdir(), "kraken-book-edit-ui-"));
 const env = { ...process.env, KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0", KRAKEN_BOOKS: path.join(profile, "no-fg-modules"), KRAKEN_PACKS: path.join(profile, "packs"), KRAKEN_HOME: path.join(profile, "home") };
-const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
+const app = await electron.launch({ args: [".", ...desktopTestArgs(profile)], cwd: process.cwd(), env });
 const page = await app.firstWindow();
 await page.setViewportSize({ width: 1600, height: 1000 }).catch(() => undefined);
 await page.waitForSelector("text=My Campaigns");
@@ -68,6 +68,13 @@ try {
   await tool("kraken_quickslots", { slots: [{ kind: "book", book: handbook.id, page: first.id, label: first.name }, null, null, null, null, null, null, null, null, null, null, null] });
   await page.click('[data-quick-slot="0"]');
   await page.waitForSelector(`[data-book-page="${first.id}"] .book-page-head h2`, { timeout: 20000 });
+
+  // A quick slot opens a single page. Use its link for the full section.
+  const single = page.locator('[data-window="bookpage"]');
+  await single.locator(".book-page-anchor").click();
+  await page.waitForSelector(".book-pages");
+  // The full book covers the single-page window. Close the latter by keyboard.
+  await single.locator('button[aria-label^="Close "]').press("Enter");
 
   // 1. The section's pages as one scroll, a bar between them; the contents follow the page read.
   await page.waitForSelector(`[data-book-page="${second.id}"] .book-page-head h2`);
@@ -181,7 +188,7 @@ try {
   await tool("kraken_books", { action: "page-set", book: pictured.book.id, page: pictured.page.id, blocks: [{ kind: "picture", file: pictured.file, caption: "Sized", scale: 100, align: "center" }] });
   await tool("kraken_quickslots", { slots: [{ kind: "book", book: pictured.book.id, page: pictured.page.id, label: pictured.page.name }, null, null, null, null, null, null, null, null, null, null, null] });
   await page.click('[data-quick-slot="0"]');
-  const pictureSheet = `[data-window="book"][aria-label="${pictured.page.name}"] [data-book-page="${pictured.page.id}"]`;
+  const pictureSheet = `[data-window="bookpage"][aria-label="${pictured.page.name}"] [data-book-page="${pictured.page.id}"]`;
   const img = `${pictureSheet} .book-block.kind-picture img`;
   await page.waitForFunction((selector) => document.querySelector(selector)?.complete && document.querySelector(selector).naturalWidth > 0, img, { timeout: 20000 });
   await page.click(`${pictureSheet} [data-action="page-lock"]`);

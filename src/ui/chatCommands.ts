@@ -2,7 +2,7 @@ import { diceStore } from "../dice/diceStore";
 import { sound } from "../sound/soundEngine";
 import type { RollMode, Session } from "../session/useSession";
 import type { WindowKind } from "./Windows";
-import { manifestOf } from "../rulesets";
+import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { BRAND } from "../../shared/brand.mjs";
 import { resolveTest } from "../../shared/text/actionLinks.mjs";
 import { GM } from "./gmTitle";
@@ -125,7 +125,7 @@ function testRoll(kind: "check" | "save" | "skill", rest: string, context: Comma
   const dc = Number(words.find((word) => /^(dc)?\d+$/i.test(word))?.replace(/\D/g, "") ?? 0) || 0;
   const word = words.filter((item) => !/^(dc)?\d+$/i.test(item)).join(" ");
   const session = context.session;
-  const found = resolveTest((manifestOf(session.ruleset).party?.groupCheck || undefined)?.rolls ?? [], kind, word);
+  const found = resolveTest((rulesetFor(session.ruleset).party?.groupCheck || undefined)?.rolls ?? [], kind, word);
   if (!found) return session.note(word ? `This game has no ${kind} called '${word}'.` : `As /${kind} dex 15`);
   const which = found.kind === "skill" ? { skill: found.value } : { attribute: found.value };
   if (session.role === "dm") return session.partyRoll({ kind: found.kind, ...which, dc, mode: "ask" });
