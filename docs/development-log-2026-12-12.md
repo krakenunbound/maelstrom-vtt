@@ -25,6 +25,7 @@ The save changes are in `0817e764`. The branch `mvtt-saving-start-6cccb06b` poin
 | `6cccb06b` | Dice bounce at all four window edges, projection, resizing and overlapping rolls |
 | `0817e764` | Campaign priorities, durable incremental writes, replay, settings, backups, help and tests |
 | `b24dfe9b` | Item confirmation after a disconnect, targeted healing, two-player tests and player help |
+| `7003d9b6`, `bae847cc` | Map, book, dice and audio resource lifetimes, rehosting, undo memory and six regression checks |
 
 Use these read-only commands in PowerShell to inspect any change or get the full list of affected files.
 
@@ -112,6 +113,60 @@ To repeat the short checks from the project directory, run these commands in ord
 npm run build
 npm run session:items
 npm run session:items-ui
+```
+
+## Memory and resource investigation
+
+The local checkpoints are `7003d9b6` and `bae847cc`, following `223095ba`. The rollback branch is `mvtt-before-memory-223095ba`. All measurements below used disposable campaigns or generated fixtures. No change to save intervals, campaign file formats, rulesets, image resolution or the number of undo steps was required.
+
+| Workload | Before | After |
+|---|---:|---:|
+| Read four 16 KiB pictures from four archives with 8 MiB of unrelated data each | 33,589,050 bytes read | 296,142 bytes read |
+| Array buffers retained in the picture test after garbage collection | 33,687,354 bytes | 98,304 bytes |
+| Map resources left per window after eight map switches and leaving | 37 blob URLs and one worker | Zero URLs and zero workers |
+| Peak renderer texture count during 24 d20 colour changes | 500 | 180 |
+| Renderer textures after removing all dice in the colour test | 500 | 160 cached, then zero on disconnect |
+| Two closed tables sharing an art source | Two art listeners and two late book lookups | Zero of each |
+| Extra JavaScript heap for 50 edits on a 4,096-wall map | 31.6 MiB | 1.4 MiB |
+| Time to record those 50 edits | 122 ms | 28 ms |
+| Time to undo all 50 edits | 72 ms | 150 ms |
+
+The undo comparison uses medians from five paired runs of the old and new map code. The new version stores blocks of up to 128 rows and reuses unchanged blocks. It parses them at undo time, adding about 1.6 ms per undo on this fixture. The test restores all walls, checks the labels at each step and exercises rollover beyond 50 changes. Large edits that change every block or edits across many scenes can still use more memory. The figures measure different allocations and cannot be added together as total RAM savings.
+
+### What changed
+
+- Book media now comes from the requested ZIP entries. The host retains at most 512 pictures or 64 MiB of picture bytes, whichever comes first. Larger media bypasses the cache. A 65 MiB simulated movie was read twice without evicting the smaller pictures. A synthetic ZIP64 fixture exercises the extended entry and directory offsets. On shutdown the host releases opened books and converted records while keeping the lightweight catalogue.
+- Map views of the same image share a job. Closing the last view cancels unfinished work. Failures release partial tiles. A worker reuses one canvas and skips tiling small images. The cache targets four maps and 48 MiB of compressed tiles. Mounted views keep their images until released. A late video still cannot recreate a discarded URL.
+- Dice faces, shells, inclusions, painted finishes and pack pictures use bounded caches. A die being rendered keeps its resources until removal. A held die had identical rendered pixels before and after the colour changes. Two glass dice sharing a crystal kept it until both left the scene. Cache eviction can require another read or render on a later visit.
+- Closing a table removes art and shelf callbacks and cancels queued book loading. The next host operation waits for the previous shutdown. With a deliberately slow connection, the earlier code let a late shutdown release the next campaign's saver and lock. The test now saves another map after rehosting and reopens it.
+- The test harness waits for UI locators without retaining element handles. A heap snapshot traced a separate apparent increase of about 960 nodes per visit to the automation retaining old DOM trees. That increase is excluded from the product results.
+- Each completed roll clears its fallback timer. Deferred updates share one deadline for the active batch. Replacing the dice renderer completes outstanding results once, while disconnecting discards them. Closing the effects layer cancels effects waiting for dice and releases its WebGL context. Leaving also cancels delayed sounds. A 100-roll test with a controlled clock left zero timers.
+
+### Verification and remaining limits
+
+The fresh source build and **88 of 88** project checks passed. The six new checks cover archive reads, tile job lifetimes, undo history, host cleanup, WebGL dice and the GM/player interface. Additional checks for walls, selection, map links, tiles, sounds, door sounds and sound packs passed. The optional installed Fantasy Grounds module in the tile check was absent from its isolated profile.
+
+- The desktop test opens Settings six times, switches eight 2,304 × 2,048 maps, clicks Undo in the GM editor, verifies the label disappeared from both views, leaves, then rehosts five times in the same window. It uses a loopback Chrome player for the first session. The initial campaign and rehosted campaign are disposable.
+- The full suite used Electron 40.10.2 with software rendering. Separate 40-visit runs used the same runtime with accelerated rendering enabled and disabled. The dice test used Chrome with software WebGL. Sandbox disabling was confined to the test launches. The pinned Electron 45.2.1 runtime still needs a normal Windows check.
+- The maps used simple generated images. The byte limit was tested separately with simulated 30 MiB levels. A finished map can remain cached for quicker reopening. Exiting the table released all observed map blob URLs and workers on both sides.
+- On 40 consecutive map changes in one accelerated session, the GM's DOM held at 946 nodes and 668 listeners from map 15 through 40. Renderer private memory rose from 96.6 to 105.5 MiB over that interval. The GM's JavaScript heap moved from 13.7 to 13.9 MiB after forced collection.
+
+| Rapid GM rehosts in one window | Visit 2 | Visit 20 | Visit 40 |
+|---|---:|---:|---:|
+| Accelerated renderer private memory | 106.6 MiB | 125.2 MiB | 145.8 MiB |
+| Software renderer private memory | 124.0 MiB | 145.6 MiB | 164.5 MiB |
+| Software renderer working set, including shared pages | 387.2 MiB | 706.3 MiB | 762.7 MiB |
+| Accelerated empty-table control, renderer private memory | 99.3 MiB | 119.1 MiB | 138.6 MiB |
+
+**Still open.** The accelerated renderer gained 39.2 MiB of private memory between visits 2 and 40. An empty campaign without a map on those repeat visits gained 39.3 MiB. The GM heap in the map run moved from 13.3 to 14.5 MiB. The software working set largely levelled off after visit 25, but private bytes continued rising. Working set includes shared memory. The measurements cannot distinguish Chromium or driver caching from a native resource leak. The increase also appeared in a separate 60-visit empty-table run without forced collection on each visit. Neither the app nor the test changes the user's system memory settings.
+
+These were rapid host and exit cycles on one machine. The empty-table control, the 40 continuous map switches and the first software comparison were diagnostic variants of the short GUI test. The accelerated rehost run was repeated after the final dice and sound cleanup. The source build reports Vite's large chunk warning. **The three-hour simulation remains on hold for last.** Track private memory of the renderer, GPU and host alongside heap, DOM, workers and active assets during that run. Check whether memory keeps rising during repeated play at one table and whether it settles during a quiet interval. Physical laptop testing remains deferred.
+
+Run the short memory checks from the project directory with Chrome installed. The second command runs the complete suite including those checks. For the longer rehost comparison, set `MVTT_MEMORY_VISITS` to `40` for the memory command. The default is five. These commands do not launch the three-hour simulation.
+
+```powershell
+npm run check:memory
+npm run check:project -- --desktop
 ```
 
 ## Files in the saving change
