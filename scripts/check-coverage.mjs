@@ -173,6 +173,9 @@ for (const action of tracker) if (!combatActions.has(action)) problems.push(`tra
 // (VIEW_ONLY). A new control needs its action (studio/web/agent.js,
 // electron/studio/agentTools.cjs) in the same change.
 const STUDIO = {
+  artBtn: "import_art",
+  duplicateBtn: "selection", groupBtn: "selection", ungroupBtn: "selection", lockBtn: "selection", alignBtn: "selection",
+  prefabSaveBtn: "assembly", prefabPlaceBtn: "assembly",
   // buttons by id
   newBtn: "new", layoutBtn: "generate", demoBtn: "open", projectsBtn: "projects", openBtn: "open", saveProjectBtn: "save",
   saveBtn: "export", portableBtn: "export", closeMapBtn: "tabs", viewCloseBtn: "tabs", undoBtn: "undo", redoBtn: "redo",
@@ -194,12 +197,6 @@ const VIEW_ONLY = new Set(["libraryBtn", "railFit", "panTool", "closeProjects", 
 // The stand-alone Map Maker's own (saving into FG, maps for other VTTs, its sample map):
 // in studio/web, hidden in Maelstrom by kraken.css.
 const STANDALONE_ONLY = new Set(["fgSaveBtn", "exportOpen", "exportCropReset", "exportCancelBtn", "exportGoBtn", "start:sample"]);
-// Editor controls kraken_map_studio does not do yet (printed on every run, so they are not forgotten).
-const NOT_YET = new Map([
-  ["artBtn", "add your own art to the library"],
-  ["duplicateBtn", "duplicate the selection"], ["groupBtn", "group"], ["ungroupBtn", "ungroup"], ["lockBtn", "lock art"], ["alignBtn", "align tops"],
-  ["prefabSaveBtn", "save an assembly"], ["prefabPlaceBtn", "place an assembly"],
-]);
 const studioHtml = readFileSync(new URL("../studio/web/index.html", import.meta.url), "utf8");
 const studioControls = new Set([
   ...[...studioHtml.matchAll(/<button[^>]*\bid="([^"]+)"/g)].map((match) => match[1]),
@@ -210,12 +207,11 @@ const studioControls = new Set([
 ]);
 const studioActions = new Set(listTools().find((tool) => tool.name === "kraken_map_studio")?.inputSchema.properties.action.enum ?? []);
 for (const control of studioControls) {
-  if (VIEW_ONLY.has(control) || NOT_YET.has(control) || STANDALONE_ONLY.has(control)) continue;
+  if (VIEW_ONLY.has(control) || STANDALONE_ONLY.has(control)) continue;
   if (!STUDIO[control]) problems.push(`Map Studio's "${control}" has no kraken_map_studio action`);
   else if (!studioActions.has(STUDIO[control])) problems.push(`Map Studio's "${control}" maps to action ${STUDIO[control]}, which kraken_map_studio does not have`);
 }
 
-console.log(`Map Studio controls with no kraken_map_studio action yet: ${[...NOT_YET].filter(([control]) => studioControls.has(control)).map(([, what]) => what).join("; ")}`);
 
 if (problems.length) {
   console.error(problems.join("\n"));

@@ -45,3 +45,7 @@ The next time, Map Studio opens it as you left it. A region you switched off at 
 ## Let an AI agent build a map
 
 An AI agent (Claude Code, or any agent on Maelstrom's MCP server) can make maps in Map Studio for you with its `kraken_map_studio` tool. Ask it for a map of a place: it opens Map Studio and builds it in a tab of its own while you watch, from the same art and tools, then saves it into your campaign. You can take over with the mouse at any point. Its guide for the agent is the `kraken-map-studio` skill. See [AI agent tools](ai-agent-tools.md).
+
+For example, ask the agent to import a local PNG, JPEG or WebP, place a table and two chairs, group them and save them as a **Dining set** assembly. You can then ask it to place another copy. The copy starts at the center of the map. Undo removes that placement and keeps the saved assembly.
+
+The agent can also align the tops of selected props, lock or unlock them, ungroup them, and focus a single light for editing.

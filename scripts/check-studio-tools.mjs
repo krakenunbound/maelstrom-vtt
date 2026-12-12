@@ -328,6 +328,48 @@ try {
   assert(fgTry.error, "fgopen: an unknown FG map is refused");
   report.push(`floors: a cellar with stairs; sightline and rehearse; fgmaps answers, fgopen refuses an unknown map`);
 
+  // Exercise the actual selection, assembly and import commands, including the editor state.
+  await studio("new", { name: "Assembly check", width: 12, height: 10, grid: 80 });
+  const artwork = path.join(out, "Assembly tile.png");
+  await sharp({ create: { width: 64, height: 64, channels: 4, background: "#3f5977" } }).png().toFile(artwork);
+  const imported = await studio("import_art", { file: artwork });
+  assert(imported.id && (await studio("library", { search: imported.name })).art.some(a => a.id === imported.id), "art added to library");
+  assert((await studio("map")).name === "Assembly check", "import keeps the map open");
+  const pair = await studio("place", { items: [[2, 3], [5, 6]].map(at => ({ art: imported.id, at, width: 1 })) });
+  const ids = pair.items.map(o => o.id);
+  const edit = (operation, args = {}) => studio("selection", { operation, ...args });
+  const chosen = await edit("select", { ids });
+  assert(chosen.ids.length === 2, "select two objects");
+  await edit("align");
+  const tops = await frame.evaluate(ids => window.KrakenStudio.project.objects.filter(o => ids.includes(o.id)).map(o => o.y), ids);
+  assert(tops.length === 2 && tops[0] === tops[1], "selected objects aligned in editor");
+  const grouped = await edit("group");
+  const group = grouped.items[0].group;
+  assert(group && grouped.items.every(o => o.group === group), "objects grouped");
+  assert((await edit("lock", { ids: [ids[0]], locked: true })).items.every(o => o.locked), "group locked");
+  const unlocked = await edit("lock", { locked: false });
+  assert(unlocked.items.length === 2 && unlocked.items.every(o => !o.locked), "unlock selects both grouped objects");
+  const copies = await edit("duplicate");
+  assert(copies.ids.length === 2 && copies.items.every(o => !ids.includes(o.id) && o.group && o.group !== group), "copies have independent ids and group");
+  assert((await edit("ungroup")).items.every(o => !o.group), "ungroup only copies");
+  const assembly = await studio("assembly", { operation: "save", ids, name: "Pair" });
+  const assemblies = await studio("assembly", { operation: "list" });
+  assert(assemblies.assemblies[assembly.index]?.counts.objects === 2, "saved assembly");
+  const placedPair = await studio("assembly", { operation: "place", index: assembly.index });
+  assert(placedPair.ids.length === 2 && placedPair.ids.every(id => !ids.includes(id) && !copies.ids.includes(id)), "placed a separate assembly");
+  assert(await frame.evaluate(() => window.KrakenStudio.project.objects.length === 6), "original, duplicate and assembly present");
+  await studio("undo");
+  assert(await frame.evaluate(() => window.KrakenStudio.project.objects.length === 4), "assembly undo leaves original and copies");
+  const rejected = async op => { try { await op(); } catch { return true; } return false; };
+  assert(await rejected(() => edit("lock", { ids })), "lock requires an explicit state");
+  assert(await rejected(() => edit("select", { ids: ["missing"] })), "unknown ids refused");
+  assert(await rejected(() => studio("assembly", { operation: "place", index: 999999 })), "unknown assembly refused");
+  assert(await rejected(() => studio("import_art", { file: "wrong.json" })), "unsupported art refused");
+  report.push("art import, selection, alignment, groups, locking, duplicate, assembly save/place and undo");
+
+  const effect = await studio("hazard", { kind: "fire-wheel", at: [7, 8], name: "Embers", radius: 1 });
+  assert(effect.hazard && await frame.evaluate(id => window.KrakenStudio.project.vfxProps.some(o => o.id === id), effect.hazard), "hazard present in the active floor");
+  await k.page.screenshot({ path: path.join(out, "selection-and-assembly.png") });
   const missed = ACTIONS.filter((a) => !done.has(a));
   assert(!missed.length, `every action checked (missing: ${missed.join(", ")})`);
   console.log(report.map((line) => `  ${line}`).join("\n"));

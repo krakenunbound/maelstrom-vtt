@@ -268,6 +268,31 @@ squares of margin round the outside.
   removes it all. Its moving surface is added as a water or ocean weather
   layer (`weatherType`).
 
+#### Import, arrange and reuse props
+
+Use `import_art` with `file` set to a local PNG, JPEG or WebP to add it to
+the library. The map stays open. Look it up with `library` and use `place`.
+Only use art cleared for the map's intended audience.
+
+Get object IDs from `map` or the placement results. Work in the active tab.
+For example, to make a pair of objects reusable, substitute real IDs below.
+
+```json
+{"action":"selection","operation":"select","ids":["first","second"]}
+{"action":"selection","operation":"align"}
+{"action":"selection","operation":"group"}
+{"action":"assembly","operation":"save","name":"Desk and chair"}
+{"action":"assembly","operation":"list"}
+```
+
+Read the current list and pass the desired `index` to `assembly` with
+`operation: "place"`. Placement creates new objects at the map center.
+Check the returned IDs and use `undo` if the placement is wrong.
+
+Use `selection` with `inspect` to check the selection, `duplicate` to copy
+it, `ungroup` to separate a group, or `lock` with `locked` true or false.
+Use `focus_light` with a single light. Use `select` with `ids: []` to clear.
+
 ### 7. Lights and time of day
 
 - Every light sits **on** light-source art. `place` takes `light` to do both

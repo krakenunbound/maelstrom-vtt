@@ -21,7 +21,7 @@ A short tour. The full table of tools is in [AGENT.md](https://github.com/kraken
 | Campaigns and hosting | List and make campaigns, rename, back up, restore; host, the invite link, leave | `kraken_campaigns`, `kraken_campaign_create`, `kraken_host`, `kraken_leave` |
 | The table | Who is connected; ring, view as, kick, ban; pause | `kraken_status`, `kraken_players`, `kraken_kick`, `kraken_table_options` |
 | Maps | Open maps, scene settings, tokens, doors, lights, walls, line of sight, the ruler, regions, map sounds | `kraken_open_adventure`, `kraken_scene_settings`, `kraken_token_place`, `kraken_token_move`, `kraken_door`, `kraken_light`, `kraken_wall`, `kraken_line_of_sight`, `kraken_ruler` |
-| Map Studio | Build a whole map: floors, walls, doors, props, lights, weather, traps; render, check and save it | `kraken_map_studio` |
+| Map Studio | Build, check and save maps. Import artwork, align, group, duplicate or lock props, focus a light and reuse assemblies | `kraken_map_studio` |
 | Records and books | List, read, make, edit and delete records; packs; story; tables; encounters; parcels; quests | `kraken_records_list`, `kraken_record_get`, `kraken_record_create`, `kraken_record_update`, `kraken_packs`, `kraken_story`, `kraken_table`, `kraken_encounter`, `kraken_parcel`, `kraken_quest` |
 | Characters | Create by hand or with the wizard, level up, drop a class or item on a sheet, checks and saves | `kraken_characters`, `kraken_build_character`, `kraken_level_up`, `kraken_character_drop`, `kraken_siege_check` |
 | Party | Members, coin, XP, handing out, the group roll, rest | `kraken_party`, `kraken_party_award`, `kraken_party_distribute`, `kraken_party_group_check`, `kraken_rest` |

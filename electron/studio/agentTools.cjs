@@ -13,7 +13,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const ACTIONS = ["library", "ddpacks", "ddpack", "new", "generate", "floor", "paint", "scatter", "stamp", "water", "room", "opening", "reshape", "mount", "path", "floors", "fgmaps", "fgopen", "rehearse", "sightline", "place", "wall", "door", "light", "ambient", "weather", "hazard", "region", "sound", "update", "remove", "undo", "redo", "map", "check", "render", "save", "projects", "open", "tabs", "grid", "layer", "export", "kraken"];
+const ACTIONS = ["library", "import_art", "selection", "assembly", "ddpacks", "ddpack", "new", "generate", "floor", "paint", "scatter", "stamp", "water", "room", "opening", "reshape", "mount", "path", "floors", "fgmaps", "fgopen", "rehearse", "sightline", "place", "wall", "door", "light", "ambient", "weather", "hazard", "region", "sound", "update", "remove", "undo", "redo", "map", "check", "render", "save", "projects", "open", "tabs", "grid", "layer", "export", "kraken"];
 
 const point = { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2, description: "[x, y] in squares" };
 const points = (description) => ({ type: "array", items: point, description });
@@ -48,6 +48,9 @@ const DESCRIPTION = [
   "hazard (kind fire-wheel|flame-jet|spike-trap|tesla-arc|saw-blade|portal|brazier|steam-vent|geyser|rune-circle, at [x, y] in squares, to (for tesla-arc), radius in squares, angle, speed, spokes, cycle, cycleSeconds, phase, palette, active, players, name: animated dungeon hazard / VFX prop);",
   "region (kind trap|pit|difficult|teleport, rect or points, name, note, cost; a teleport's to: another region's name; a trap's or pit's trap: {damage (dice), damageType, save {attribute, dc}, half, effect {label, duration in rounds}, auto roll|apply: what the table does by itself when it springs});",
   "sound (at, sound: an ambience loop from the table's sound library (its id, e.g. ambience/Cave/drips.ogg, or its name; kraken_sound list kind ambience lists them), radius in feet (default 30), volume 0-1 (default 0.8), name, on: a sound looping at that point, heard by players whose tokens are within its radius, muffled through walls; Save to Kraken puts it in the scene's placed sounds);",
+  "import_art (file: local PNG, JPEG or WebP, add to the library without opening another map).",
+  "selection (operation: inspect, select, duplicate, group, ungroup, align tops via align, lock with locked true or false, focus_light for one light. Supply ids or use the current selection. Select [] to clear. Groups move together).",
+  "assembly (operation: save with name and optional ids, list, or place at map center with index from list).",
   "update (id, and at, size, scale, rotation, opacity, layer, name, hidden for art; light fields; type, points, open, locked for walls; settings for weather; name, note for regions; sound, radius, volume, name, on for sounds);",
   "remove (ids); undo; redo;",
   "map (detail: the map read back: size, layers, art, walls, doors, lights, effects, regions, sounds, in squares); check (the skill's quality rules: doors on wall lines, lights on light-source art, rooms with props...);",
@@ -213,7 +216,8 @@ const inputSchema = {
     transitionOut: { type: "string", enum: ["none", "shrink", "fade", "shrink-fade"] },
     flipSide: { type: "boolean" },
     // floors, FG maps, rehearsal
-    operation: { type: "string", enum: ["list", "add_floor", "add_state", "switch", "link"] },
+    operation: { type: "string", enum: ["list", "add_floor", "add_state", "switch", "link", "inspect", "select", "duplicate", "group", "ungroup", "align", "lock", "focus_light", "save", "place"] },
+    index: { type: "integer", minimum: 0, description: "assembly: index from the current list" },
     state: { type: "string", description: "floors: an encounter state's id" },
     elevation: { type: "number" },
     a: { type: "object", description: "floors link: {level, at: [x, y] in squares}" },
@@ -355,6 +359,15 @@ async function run(args, ctx) {
     const map = await page("map", { detail: false });
     const { token, scene } = ctx.studio.saveSession({ width: map.pixels[0], height: map.pixels[1] });
     return out({ scene, ...(await ctx.studio.page("kraken_save", { token, homeScene: scene.id, fresh }, 600000)) });
+  }
+  if (action === "import_art") {
+    if (typeof rest.file !== "string" || !/\.(png|jpe?g|webp)$/i.test(rest.file)) throw new Error("Give a PNG, JPEG or WebP file to add to the library.");
+    const file = path.resolve(rest.file);
+    const stat = fs.statSync(file);
+    if (!stat.isFile() || stat.size > 100 * 1024 * 1024) throw new Error("Choose a picture under 100 MB.");
+    const { picture } = await openFile(file, ctx.studio.assets());
+    await page("refresh_library", {});
+    return out({ id: picture.id, name: picture.name });
   }
   if (action === "open") {
     if (rest.demo) return out(await page("openDemo", {}));
