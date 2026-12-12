@@ -63,6 +63,7 @@ if (desktop && !process.env.npm_execpath) throw new Error("Use npm run check:pro
 const fresh = !desktop || run("build", [process.env.npm_execpath, "run", "build"]);
 // Spells and the two C&C desktop tests read the installed Player's Handbook.
 for (const name of checks) run(name, ["scripts/check-" + name + ".mjs"], name === "spells");
+run("dice-rails", ["--import", "tsx", "scripts/check-dice-rails.ts"]);
 if (desktop && fresh) {
   for (const name of ["studio-tools", "book-desktop", "desktop-layout", "character", "wizard", "wizard-pages"]) {
     run(name, ["scripts/check-" + name + ".mjs"], name === "character" || name === "wizard");

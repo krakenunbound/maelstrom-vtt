@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import * as CANNON from "cannon-es";
+import { catchEscapedDie, FELT_BOUNCE, RAIL_BOUNCE, type Area } from "./rails";
 import type { ChatLine } from "../session/useSession";
 import { FATE_FACES, SHAPED, SIX_SIDED, fateFace, type DiceThrow } from "./diceStore";
 import { bottomFace, collider, model, topFace, type ShapeKind } from "./models";
@@ -11,7 +12,7 @@ import { bottomFace, collider, model, topFace, type ShapeKind } from "./models";
 // faces: what each face shows when it is not the shape's own numbers (a d3 is a d6 with 1-3 twice).
 export type Die = { kind: ShapeKind; label: string; faces?: string[] };
 export type Hit = { frame: number; strength: number; onDie: boolean; die?: number };
-// Four physics steps a frame: a fast die moves under a quarter of its width a step, so it never slips through a rail.
+// Full mode uses four physics steps per recorded frame, Light uses two.
 const STEP = 1 / 240;
 export const MAX_DICE = 24;
 
@@ -48,7 +49,7 @@ export function defaultThrow(): DiceThrow {
 }
 
 // The part of the window the dice roll in (world units, x across, z down).
-export type Area = { left: number; top: number; right: number; bottom: number };
+export type { Area } from "./rails";
 
 // Dice already on the table (an earlier throw, rolling or at rest): their
 // recorded flight, from frame `from` of it at this throw's first frame, until
@@ -84,7 +85,7 @@ export function simulate(
   world.addContactMaterial(
     new CANNON.ContactMaterial(diceStuff, felt, {
       friction: 0.28,
-      restitution: 0.34,
+      restitution: FELT_BOUNCE,
       contactEquationStiffness: 8e5,
       contactEquationRelaxation: 4,
       frictionEquationStiffness: 2.2e5,
@@ -94,7 +95,7 @@ export function simulate(
   world.addContactMaterial(
     new CANNON.ContactMaterial(diceStuff, wood, {
       friction: 0.08,
-      restitution: 0.66,
+      restitution: RAIL_BOUNCE,
       contactEquationStiffness: 1.2e6,
       contactEquationRelaxation: 4,
     }),
@@ -132,12 +133,21 @@ export function simulate(
   const clampedSpeed = speed < 1e-3 ? 0 : Math.min(95, Math.max(3.5, speed));
   const scale = speed < 1e-3 ? 0 : clampedSpeed / speed;
   const heading = Math.atan2(thrown.vy * depth, thrown.vx * width);
-  // Spaced cleanly so dice never spawn overlapping and shove each other on frame 0.
-  const columns = Math.ceil(Math.sqrt(dice.length));
-  const spacing = 1.9;
-  const reach = ((columns - 1) / 2) * spacing + 1.1;
-  const startX = Math.min(area.right - reach, Math.max(area.left + reach, thrown.x * width));
-  const startZ = Math.min(area.bottom - reach, Math.max(area.top + reach, thrown.y * depth));
+  // Spread a handful along the longer edge if a square grid would start
+  // inside the rails (large roll sizes, portrait or short windows).
+  const side = Math.ceil(Math.sqrt(dice.length));
+  const span = (side - 1) * 1.9 + 1.6;
+  const aspect = Math.min(across, span) / Math.min(down, span);
+  const columns = Math.max(1, Math.min(dice.length, Math.round(side * Math.sqrt(aspect))));
+  const rows = Math.ceil(dice.length / columns);
+  const gap = (length: number, cells: number) => cells > 1 ? Math.max(0, length - 1.6) / (cells - 1) : 1.9;
+  const spacing = Math.min(1.9, gap(across, columns), gap(down, rows));
+  const start = (pos: number, low: number, high: number, cells: number) => {
+    const reach = Math.min((high - low) / 2, (cells - 1) * spacing / 2 + 1.1);
+    return Math.max(low + reach, Math.min(high - reach, pos));
+  };
+  const startX = start(thrown.x * width, area.left, area.right, columns);
+  const startZ = start(thrown.y * depth, area.top, area.bottom, rows);
   const intensity = Math.min(1, Math.max(0, (clampedSpeed - 4) / 70));
   const bodies = dice.map((die, index) => {
     const body = new CANNON.Body({
@@ -152,7 +162,7 @@ export function simulate(
     const column = index % columns;
     const row = Math.floor(index / columns);
     const dropY = 1.65 + intensity * 1.1 + Math.random() * 0.45;
-    body.position.set(startX + (column - (columns - 1) / 2) * spacing, dropY, startZ + (row - (columns - 1) / 2) * spacing);
+    body.position.set(startX + (column - (columns - 1) / 2) * spacing, dropY, startZ + (row - (rows - 1) / 2) * spacing);
     body.quaternion.setFromEuler(Math.random() * Math.PI * 2, Math.random() * Math.PI * 2, Math.random() * Math.PI * 2);
     const turn = heading + (Math.random() - 0.5) * (0.18 + intensity * 0.12);
     const push = speed * scale * (0.9 + Math.random() * 0.2);
@@ -216,6 +226,12 @@ export function simulate(
   const gentleSettleStart = light ? 85 : 195;
   const substeps = light ? 2 : 4;
   const stepDt = light ? 1 / 120 : STEP;
+  const advance = () => {
+    for (let step = 0; step < substeps; step++) {
+      world.step(stepDt);
+      for (const body of bodies) catchEscapedDie(body, area);
+    }
+  };
   const frames = new Float32Array(maxFrames * bodies.length * 7);
   const recordFrame = (idx: number) => {
     bodies.forEach((body, index) => {
@@ -283,7 +299,7 @@ export function simulate(
       if (spin > 65) body.angularVelocity.scale(65 / spin, body.angularVelocity);
     });
     if (others.length) placeOthers(count);
-    for (let step = 0; step < substeps; step++) world.step(stepDt);
+    advance();
     recordFrame(count);
     if (count > 20 && bodies.every((body) => body.sleepState === CANNON.Body.SLEEPING)) {
       // A die left lying on another (of this throw or one already there) is
@@ -322,7 +338,7 @@ export function simulate(
       if (spin > 65) body.angularVelocity.scale(65 / spin, body.angularVelocity);
     });
     if (others.length) placeOthers(count);
-    for (let step = 0; step < substeps; step++) world.step(stepDt);
+    advance();
     recordFrame(count);
     count += 1;
     if (bodies.every((body) => body.position.y <= 1 && body.sleepState === CANNON.Body.SLEEPING)) break;

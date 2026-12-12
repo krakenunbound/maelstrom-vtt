@@ -19,9 +19,11 @@ Paths in the table are relative to `src/`.
 | `books/Records.tsx` | Record selection and window coordination | `books/records/` holds the catalog, details, formatted text, imports and item forge. |
 | `books/RecordEditor.tsx` | Record editor entry point | `books/editor/` contains the individual forms, shared fields, drops, sharing and undo logic. |
 | `ui/QuickSlots.tsx` | Quick slot display and interaction | Use `ui/linkDrag.ts` for the shared drag payload so a link source can load without the entire quick slot UI. |
+| `dice/DiceLayer.tsx` | Window sizing, animation and the lifetime of WebGL resources | `dice/throw.ts` records the roll. `dice/rails.ts` handles fast impacts, camera projection and window resizes for public and hidden rolls. |
 
 ## State and event lifetimes
 
+- Simulate rolls against the full window. The projected corners must stay visible at every frame, including during a bounce. Rescale recorded positions when the viewport changes so later dice collide with earlier dice where they appear. Keep the host's result and the landing orientation unchanged.
 - Each mounted map owns one `useMapModel`. The same render supplies its input handlers and layers. Import `MapModel` as a type. Keep draft selections and grid previews in `useMapEditorState` and `useMapGrid` so closing a panel does not erase an unfinished gesture.
 - A drag can begin on one layer and end on another. Follow `pointerDown.ts`, `pointerMotion.ts` and `selection.tsx` for pointer capture, movement and picking. `touch.ts` handles touch and `dropHandlers.ts` handles external drops. Label and image rendering lives in `MapArtwork.tsx`.
 - Keep the visual order in `MapWorld` when moving a layer. Lit labels sit below darkness and unlit labels above it. A player can see only the labels and tiles the host sends. For visibility tests, place an owned token on each side of an obstruction.
@@ -39,6 +41,9 @@ npm run check:project -- --desktop
 node scripts/check-fg-data-folder.mjs
 node scripts/check-map-links.mjs
 npm run dice
+node --import tsx scripts/check-dice-rails.ts
+node scripts/check-shadow-dice.mjs
+node scripts/verify-dice-borders-ui.mjs
 node scripts/verify-map-play-ui.mjs
 node scripts/verify-mapedit-ui.mjs
 node scripts/verify-settings-ui.mjs
@@ -48,6 +53,8 @@ node scripts/verify-book-edit-ui.mjs
 node scripts/verify-records-ui.mjs
 ```
 
-The records walkthrough needs local SRD content. The combined run includes `check-wizard-pages.mjs` for character choices across tab changes, `check-play-updates.mjs` for message ordering and `check-session-requests.mjs` for out-of-order replies, stale messages, failed sends and reconnects. `check-desktop-modules.mjs` follows local static TypeScript imports and re-exports through the renderer. It rejects cycles involving the listed features, skipping type-only references and lazy imports. It does not inspect dynamic loading or third-party packages.
+The records walkthrough needs local SRD content. The standalone `verify-dice-borders-ui.mjs` checks the rendered dice in a Chrome player window. It samples the WebGL canvas on all four rebounds and through a resize.
+
+The combined run includes `check-dice-rails.ts` for projected corners and overlapping throws, `check-wizard-pages.mjs` for character choices across tab changes, `check-play-updates.mjs` for message ordering and `check-session-requests.mjs` for out-of-order replies, stale messages, failed sends and reconnects. `check-desktop-modules.mjs` follows local static TypeScript imports and re-exports through the renderer. It rejects cycles involving the listed features, skipping type-only references and lazy imports. It does not inspect dynamic loading or third-party packages.
 
 For a visual effects check, open a shared map with two tokens and try the nine previews under Settings → Combat. Check the canvas for visible output, the console for shader errors and the idle map for lingering effects.

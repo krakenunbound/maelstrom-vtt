@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { chromium } from "playwright-core";
+import { CHROME } from "./lib/chrome.mjs";
 import WebSocket from "ws";
 
 const require = createRequire(import.meta.url);
@@ -181,7 +182,7 @@ async function runProtocolChecks() {
     gm.close();
     ann.close();
     bob.close();
-    await srv.close?.();
+    await srv.stop();
   }
 }
 
@@ -193,7 +194,7 @@ async function runBrowserProof() {
   });
   const { port, hostToken } = await srv.listen({ port: 0, password: "" });
   const browser = await chromium.launch({
-    executablePath: EDGE,
+    executablePath: fs.existsSync(CHROME) ? CHROME : EDGE,
     headless: true,
     args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"],
   });
@@ -245,7 +246,7 @@ async function runBrowserProof() {
   } finally {
     gmWs.close();
     await browser.close();
-    await srv.close?.();
+    await srv.stop();
   }
 }
 

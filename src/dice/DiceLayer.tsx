@@ -14,6 +14,7 @@ import { playNatural } from "./critSound";
 import { reducedMotion } from "../ui/accessibility";
 import { getUiScale } from "../ui/chatCommands";
 import { clientOrigin, openPopOuts } from "../ui/PopOut";
+import { fitDieToView, resizeThrow } from "./rails";
 import { defaultThrow, diceOf, labelsFor, MAX_DICE, simulate, type Die, type Hit, type OnTable } from "./throw";
 
 // 3D dice thrown across the whole table, as FG's. The host has already
@@ -116,16 +117,26 @@ function createEngine(host: HTMLDivElement, light: boolean) {
   camera.up.set(0, 0, -1);
   const effects = createEffects(scene);
 
+  const throws: Throwing[] = [];
   let width = 1;
   let depth = 1;
   let unit = 64;
+  let pendingSize: { w: number; h: number } | null = null;
   const resize = () => {
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
     unit = Math.min(66, Math.max(38, Math.min(w, h) / 17)) * Math.min(2.5, Math.max(0.5, diceStore.settings().roll ?? 1));
+    // Leave room for the die and its arc even in a small, zoomed window.
+    unit = Math.min(unit, Math.min(w, h) / 5);
+    for (const item of throws) {
+      resizeThrow(item.frames, (w / unit) / width, (h / unit) / depth);
+      for (const last of item.last) last.set(Infinity, 0, 0);
+    }
     width = w / unit;
     depth = h / unit;
-    renderer.setSize(w, h, false);
+    // Resizing the drawing buffer clears it. Apply the new size in the same
+    // animation frame that paints the dice, including during a live resize.
+    pendingSize = { w, h };
     camera.aspect = w / h;
     camera.position.set(width / 2, depth / 2 / Math.tan(THREE.MathUtils.degToRad(15)), depth / 2);
     camera.lookAt(width / 2, 0, depth / 2);
@@ -158,7 +169,6 @@ function createEngine(host: HTMLDivElement, light: boolean) {
     }
   });
 
-  const throws: Throwing[] = [];
   const flights: Flight[] = [];
   // Mirror the live WebGL dice canvas onto every open popped-out Electron/browser child window
   // (e.g., popped-out Books, Sheets, Maps, Chat) so dice roll seamlessly ON TOP OF them too,
@@ -312,13 +322,6 @@ function createEngine(host: HTMLDivElement, light: boolean) {
     last.copy(group.position);
   };
 
-  // The dice roll on the desktop: below the menu bar, beside the sidebar.
-  const table = () => {
-    const rect = document.querySelector(".desktop")?.getBoundingClientRect();
-    if (!rect || rect.width < 200 || rect.height < 200) return { left: 0, top: 0, right: width, bottom: depth };
-    return { left: rect.left / unit, top: rect.top / unit, right: rect.right / unit, bottom: rect.bottom / unit };
-  };
-
   const removeGroups = (groups: THREE.Group[]) => groups.forEach((group) => scene.remove(group));
 
   const tick = () => {
@@ -353,6 +356,7 @@ function createEngine(host: HTMLDivElement, light: boolean) {
         );
         quaternion.set(item.frames[offset + 3], item.frames[offset + 4], item.frames[offset + 5], item.frames[offset + 6]);
         group.quaternion.copy(quaternion.slerp(ahead2.set(item.frames[ahead + 3], item.frames[ahead + 4], item.frames[ahead + 5], item.frames[ahead + 6]), part));
+        fitDieToView(group.position, group.quaternion, item.dice[die].kind, width, depth, camera.position.y);
         if (!item.landed && !item.shadow) trail(item.look, group, item.last[die]);
         pulseDice(group, now / 1000);
       });
@@ -432,6 +436,10 @@ function createEngine(host: HTMLDivElement, light: boolean) {
       }
     }
     const sparks = effects.update(dt);
+    if (pendingSize) {
+      renderer.setSize(pendingSize.w, pendingSize.h, false);
+      pendingSize = null;
+    }
     renderer.render(scene, camera);
     mirrorToPopOuts();
     if (pendingDowngrade && !throws.some((item) => !item.landed)) {
@@ -474,7 +482,7 @@ function createEngine(host: HTMLDivElement, light: boolean) {
             return { kinds: item.dice.map((die) => die.kind), frames: item.frames, count: item.count, from, until: Math.max(0, Math.floor((landsAt + HOLD_MS + SHRINK_MS - now) / FRAME_MS)) };
           });
       const simStart = performance.now();
-      const result = simulate(dice, thrown, width, depth, table(), already, { light });
+      const result = simulate(dice, thrown, width, depth, undefined, already, { light });
       if (!light && dicePerf.mode() === "auto" && performance.now() - simStart > 120) pendingDowngrade = true;
       const look = lookOf(line);
       const labels = dice.map((die, index) => labelsFor(die, result.rest[index]));
@@ -535,7 +543,7 @@ function createEngine(host: HTMLDivElement, light: boolean) {
             const landsAt = item.landed || item.start + item.count * FRAME_MS;
             return { kinds: item.dice.map((die) => die.kind), frames: item.frames, count: item.count, from, until: Math.max(0, Math.floor((landsAt + HOLD_MS + SHRINK_MS - now) / FRAME_MS)) };
           });
-      const result = simulate(dice, thrown, width, depth, table(), already, { light });
+      const result = simulate(dice, thrown, width, depth, undefined, already, { light });
       const groups = dice.map((die) => {
         const group = buildShadowDie(die.kind);
         scene.add(group);
