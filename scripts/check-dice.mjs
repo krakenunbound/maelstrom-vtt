@@ -112,12 +112,23 @@ try {
   const npcLook = { theme: "monster", body: "#3a5a1c", ink: "#f2e3b0" };
   const damageLook = { theme: "magma", body: "#2a0d05", ink: "#ffb347" };
   const looks = { npc: npcLook, damage: damageLook };
-  // The theme of the next line Bob gets (waits for it, however busy the machine is).
+  // A tracker action can also post a result or critical message. Require a
+  // fresh roll for every assertion, even if more chat follows in one tick.
   let seen = bob.lines.length;
-  const lookOfLast = () => bob.lines.at(-1).roll.look?.theme;
+  let currentRoll;
+  const lookOfLast = () => currentRoll.look?.theme;
   const arrived = async () => {
-    for (let wait = 0; wait < 100 && bob.lines.length <= seen; wait++) await new Promise((resolve) => setTimeout(resolve, 30));
-    seen = bob.lines.length;
+    for (let wait = 0; wait < 100; wait++) {
+      while (seen < bob.lines.length) {
+        const line = bob.lines[seen++];
+        if (line.roll) {
+          currentRoll = line.roll;
+          return;
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    }
+    throw new Error("No new roll reached Bob within three seconds");
   };
   gm.send({ type: "roll", formula: "1d20+2", label: "Orc attack", as: "Orc 1", look, looks });
   await arrived();

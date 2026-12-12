@@ -4,7 +4,7 @@
 // worked result; the Characters tab shows the sheet and its Check button
 // rolls through the host; the owning player sees the character, another
 // player does not.
-import "./loopback.mjs";
+import { desktopTestArgs } from "./loopback.mjs";
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,7 +27,7 @@ const want = JSON.parse(readFileSync(path.join(pregens, "built", "report.json"),
 
 const profile = mkdtempSync(path.join(tmpdir(), "kraken-character-"));
 const env = { ...process.env, KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0" };
-const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
+const app = await electron.launch({ args: [".", ...desktopTestArgs(profile)], cwd: process.cwd(), env });
 const page = await app.firstWindow();
 await page.waitForSelector("text=My Campaigns");
 const child = spawn(process.execPath, ["electron/agent/mcp-stdio.cjs"], { env, stdio: ["pipe", "pipe", "inherit"] });

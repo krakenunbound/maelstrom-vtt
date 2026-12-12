@@ -1,0 +1,71 @@
+// Run in series. Host checks use fixed loopback ports. Keep the logs, desktop
+// screenshots and isolated profiles together so a failure can be inspected.
+import { spawnSync } from "node:child_process";
+import { closeSync, mkdirSync, mkdtempSync, openSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const args = process.argv.slice(2);
+if (args.some((arg) => arg !== "--desktop")) throw new Error("Usage: npm run check:project [-- --desktop]");
+const desktop = args.includes("--desktop");
+const folder = mkdtempSync(join(tmpdir(), "mvtt-checks-"));
+const results = [];
+const checks = `
+  adnd2e astra attack bfrpg-spells bfrpg bookkeeping cairn campaign-files cards cast-text
+  chat combat-delay combat-display combat-fixes combat coverage dnd35 dnd5e-apply dnd5e
+  effects fate forged game-options hidden-combat ironsworn krits manifests map-play mgt2
+  modifiers offscene-effects pack-game party ready-check session spell-parse spell-uses
+  spells srd5e starships targeting templates turn-timer universal-ruleset combat-rulesets
+  map campaign-hooks map-stream map-wire worldbuilding dice first-run campaign-assets
+  studio-save dice-chat-fg session-tools pack-play books book-search character-owner
+  pack-gates studio-grid studio-server content studio-web 5e-sheet 5e-sheet-details
+`.trim().split(/\s+/);
+
+console.log("Logs and test data in", folder);
+function run(name, command, useBooks = false) {
+  const work = join(folder, name);
+  mkdirSync(work);
+  const env = {
+    ...process.env, TEMP: work, TMP: work, TMPDIR: work,
+    KRAKEN_BIND: "127.0.0.1", KRAKEN_AGENT_PORT: "0", KRAKEN_WINDOW_QUIET: "1",
+    KRAKEN_HOME: join(work, "home"), KRAKEN_USER_DATA: join(work, "profile"),
+    KRAKEN_AGENT_FILE: join(work, "agent.json"),
+  };
+  delete env.KRAKEN_APP;
+  delete env.ELECTRON_RUN_AS_NODE;
+  if (!useBooks) env.KRAKEN_FG_DATA = join(work, "empty-fg");
+  const log = join(folder, name + ".log");
+  const fd = openSync(log, "w");
+  const start = Date.now();
+  let result;
+  try {
+    result = spawnSync(process.execPath, command, {
+      // Windows propagates a hidden startup window to Electron. A hidden
+      // renderer can stop delivering the frames Playwright waits for.
+      cwd: root, env, stdio: ["ignore", fd, fd], timeout: 600000,
+    });
+  } finally {
+    closeSync(fd);
+  }
+  const ok = result.status === 0 && !result.error;
+  const entry = { name, ok, ms: Date.now() - start, log, code: result.status, error: result.error?.message };
+  results.push(entry);
+  writeFileSync(join(folder, "results.json"), JSON.stringify(results, null, 2));
+  console.log(ok ? "PASS" : "FAIL", name, entry.ms + "ms", ok ? "" : entry.error || log);
+  if (!ok) process.exitCode = 1;
+  return ok;
+}
+
+if (desktop && !process.env.npm_execpath) throw new Error("Use npm run check:project -- --desktop to rebuild the interface.");
+const fresh = !desktop || run("build", [process.env.npm_execpath, "run", "build"]);
+// Spells and the two C&C desktop tests read the installed Player's Handbook.
+for (const name of checks) run(name, ["scripts/check-" + name + ".mjs"], name === "spells");
+if (desktop && fresh) {
+  for (const name of ["studio-tools", "character", "wizard"]) {
+    run(name, ["scripts/check-" + name + ".mjs"], name !== "studio-tools");
+  }
+}
+if (!fresh) console.error("Desktop tests skipped because the interface failed to build.");
+console.log(results.filter((r) => r.ok).length + "/" + results.length, "checks passed.");

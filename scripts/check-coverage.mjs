@@ -3,7 +3,7 @@
 // the table server answers (and every combat tracker action) and fails if one
 // has no tool here, or names a tool that does not exist. A new action needs
 // its tool in the same change. AGENT.md has the full map, interface included.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -150,7 +150,11 @@ const MESSAGES = {
 // join: taking a seat; typing: the GM's entry has words in it (a live hint, not an action).
 const PLUMBING = new Set(["join", "typing", "map-resync"]);
 
-const source = readFileSync(new URL("../electron/tableServer.cjs", import.meta.url), "utf8");
+const hostFolder = new URL("../electron/table/", import.meta.url);
+const source = [
+  new URL("../electron/tableServer.cjs", import.meta.url),
+  ...readdirSync(hostFolder).filter((name) => name.endsWith(".cjs")).map((name) => new URL(name, hostFolder)),
+].map((url) => readFileSync(url, "utf8")).join("\n");
 const handled = new Set([...source.matchAll(/msg\.type === "([a-z-]+)"/g)].map((match) => match[1]));
 for (const list of source.matchAll(/\[((?:"[a-z-]+",?\s*)+)\]\.includes\(msg\.type\)/g)) {
   for (const name of list[1].matchAll(/"([a-z-]+)"/g)) handled.add(name[1]);

@@ -5,3 +5,14 @@
 process.env.KRAKEN_BIND ??= "127.0.0.1";
 // Test windows open on the GM's left monitor, out of the way of the screen in use (a test sets its own to override).
 process.env.KRAKEN_WINDOW_AT ??= "-2500,40";
+
+// An unfocused or covered Electron test window still needs animation frames
+// for Playwright to verify the stability of a real button before clicking it.
+export function desktopTestArgs(profile) {
+  return [
+    "--mute-audio", "--disable-backgrounding-occluded-windows",
+    "--disable-features=CalculateNativeWinOcclusion",
+    "--disable-renderer-backgrounding", "--disable-background-timer-throttling",
+    `--user-data-dir=${profile}`,
+  ];
+}
