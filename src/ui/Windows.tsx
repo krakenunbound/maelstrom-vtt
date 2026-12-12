@@ -96,6 +96,16 @@ function firstPlace(kind: WindowKind): Placement {
   const place = DEFAULTS[kind];
   if (typeof document !== "undefined" && place) {
     const surface = cssRect(document.querySelector(".desktop-surface"));
+    if (kind === "charselect" && surface) {
+      // Fit the first roster beside chat on smaller screens. Remembered placements
+      // bypass firstPlace so a player's own choice still wins.
+      const chat = cssRect(document.querySelector(".desktop > .chat-dock[data-anchored]"));
+      if (chat) {
+        const available = Math.floor(surface.right - chat.right - 20);
+        const w = Math.min(place.w, Math.max(340, available));
+        return { ...place, w, x: Math.min(place.x, Math.round(surface.right - w - 10)) };
+      }
+    }
     if (surface && surface.width > 400 && place.x + place.w > surface.right - 6) return { ...place, x: Math.max(Math.round(surface.left), Math.round(surface.right - place.w - 10)) };
   }
   return place;
@@ -441,7 +451,10 @@ function fitToScreen(place: Placement): Placement {
   const left = surface && surface.width > 200 ? Math.max(6, Math.round(surface.left + 6)) : 6;
   const right = surface && surface.width > 200 ? Math.round(surface.right - 8) : Math.round(winW - 10);
   const top = surface && surface.height > 200 ? Math.max(52, Math.round(surface.top + 8)) : 52;
-  const bottom = Math.max(top + 240, Math.round(winH - 86));
+  // The bottom bar may use two rows. Its measured top accounts for both UI
+  // scales and a horizontal scrollbar when chat has been stretched very wide.
+  const bar = typeof document !== "undefined" ? cssRect(document.querySelector('.quick-slots[data-dock="bottom"]')) : null;
+  const bottom = Math.max(top + 240, Math.floor(Math.min(winH - 86, bar ? bar.top - 10 : winH)));
   const maxW = Math.max(320, right - left);
   const maxH = Math.max(240, bottom - top);
   const w = Math.min(place.w, maxW);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { QuickSlot, Session } from "../session/useSession";
 import { Icon } from "./icons";
 import { useWindows } from "./Windows";
@@ -181,6 +181,37 @@ const DOCK_WORDS: Record<DockSide, string> = { bottom: "Dock along the bottom", 
 
 const USE_LABEL: Record<QuickSlot["kind"], string> = { book: "Open", picture: "Open", sheet: "Open", note: "Open", record: "Open", sound: "Play", dice: "Roll", macro: "Run", window: "Open", scene: "Open" };
 
+// Both menus live in the top layer, outside the scrolling toolbar. Open below a
+// click near the top edge and refit when the menu changes into a wider editor.
+function useSlotMenu(point: Place) {
+  const ref = useRef<HTMLDivElement>(null);
+  const x = point?.x;
+  const y = point?.y;
+  useLayoutEffect(() => {
+    const menu = ref.current;
+    if (!menu || x === undefined || y === undefined) return;
+    if (!menu.matches(":popover-open")) menu.showPopover?.();
+    const fit = () => {
+      const width = cssX(window.innerWidth);
+      const height = cssY(window.innerHeight);
+      menu.style.maxWidth = (width - 16) + "px";
+      menu.style.maxHeight = (height - 16) + "px";
+      const top = y >= menu.offsetHeight + 8 ? y - menu.offsetHeight : y + 4;
+      menu.style.left = Math.max(8, Math.min(x - 10, width - menu.offsetWidth - 8)) + "px";
+      menu.style.top = Math.max(8, Math.min(top, height - menu.offsetHeight - 8)) + "px";
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(menu);
+    window.addEventListener("resize", fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [x, y]);
+  return ref;
+}
+
 export function QuickSlots({ session }: { session: Session }) {
   const openLink = useOpenLink(session);
   const [over, setOver] = useState(-1);
@@ -283,14 +314,7 @@ export function QuickSlots({ session }: { session: Session }) {
     };
   }, [menu]);
   const menuSlot = menu ? slots[menu.index] : null;
-  // The menu goes in the top layer (a popover): the docked bar is centred by a transform and
-  // scrolls sideways, which made a fixed menu inside it open inside the bar, clipped and hidden.
-  const menuRef = useRef<HTMLDivElement>(null);
-  const menuOpen = Boolean(menu);
-  useEffect(() => {
-    const element = menuRef.current;
-    if (menuOpen && element && !element.matches(":popover-open")) element.showPopover?.();
-  }, [menuOpen]);
+  const menuRef = useSlotMenu(menu);
   // Inside the table area, whatever the window's size.
   const clamp = (x: number, y: number) => {
     const parent = bar.current?.offsetParent as HTMLElement | null;
@@ -350,11 +374,9 @@ export function QuickSlots({ session }: { session: Session }) {
     setStyle({ dock: side });
   };
   // The grip's menu closes on a click elsewhere, or Escape.
-  const gripMenuRef = useRef<HTMLDivElement>(null);
+  const gripMenuRef = useSlotMenu(gripMenu);
   useEffect(() => {
     if (!gripMenu) return;
-    const element = gripMenuRef.current;
-    if (element && !element.matches(":popover-open")) element.showPopover?.();
     const away = (event: Event) => {
       if (event instanceof KeyboardEvent && event.key !== "Escape") return;
       if (event.target instanceof Element && event.target.closest(".quick-slots-grip-menu")) return;
@@ -441,7 +463,7 @@ export function QuickSlots({ session }: { session: Session }) {
       })}
       <MediaPlayerDocked session={session} upright={upright} />
       {gripMenu ? (
-        <div ref={gripMenuRef} {...({ popover: "manual" } as object)} className="quick-slot-menu quick-slots-grip-menu tray-menu" role="menu" aria-label="Quick slots: where the bar stands" style={{ left: gripMenu.x, top: gripMenu.y }}>
+        <div ref={gripMenuRef} {...({ popover: "manual" } as object)} className="quick-slot-menu quick-slots-grip-menu tray-menu" role="menu" aria-label="Quick slots: where the bar stands">
           <span className="quick-slot-menu-head">Quick slots</span>
           {(["bottom", "top", "left", "right"] as DockSide[]).map((side) => (
             <button key={side} type="button" role="menuitemradio" aria-checked={docked && style.dock === side} data-bar-action={`dock-${side}`} onClick={() => (setGripMenu(null), dock(side))}>
@@ -470,7 +492,7 @@ export function QuickSlots({ session }: { session: Session }) {
         </div>
       ) : null}
       {menu ? (
-        <div ref={menuRef} {...({ popover: "manual" } as object)} className="quick-slot-menu tray-menu" role="menu" aria-label={`Quick slot F${(menu.index % SLOTS_PER_PAGE) + 1}`} style={{ left: menu.x, top: menu.y }}>
+        <div ref={menuRef} {...({ popover: "manual" } as object)} className="quick-slot-menu tray-menu" role="menu" aria-label={`Quick slot F${(menu.index % SLOTS_PER_PAGE) + 1}`}>
           <span className="quick-slot-menu-head">{menuSlot ? menuSlot.label : `Quick slot F${(menu.index % SLOTS_PER_PAGE) + 1}`}</span>
           {menu.edit ? (
             <form

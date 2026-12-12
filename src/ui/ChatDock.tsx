@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { usePreviewed } from "./pickerPreview";
 import { BRAND } from "../../shared/brand.mjs";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ChatLine, DamageCard, RollResult, Session } from "../session/useSession";
 import { dicePacks } from "../dice/dicePacks";
 import { characterDice, D66_SIDES, DICE_LOOK_DRAG, diceStore, FATE_SIDES, fateFace, PRESETS, rolling, setThrow, tower as towerDrops, type DiceLook, altHeld } from "../dice/diceStore";
@@ -1484,6 +1484,20 @@ export function ChatDock({ session }: { session: Session }) {
     window.addEventListener("pointercancel", onUp);
   };
 
+  // The two other docks share the space left by a resized, anchored chat.
+  // A detached or freely positioned window no longer owns the bottom left.
+  const anchored = !out && !chatPos;
+  useLayoutEffect(() => {
+    const desktop = dock.current?.parentElement;
+    if (!anchored || !size || !desktop) return;
+    desktop.style.setProperty("--chat-width", size.w + "px");
+    desktop.style.setProperty("--chat-height", size.h + "px");
+    return () => {
+      desktop.style.removeProperty("--chat-width");
+      desktop.style.removeProperty("--chat-height");
+    };
+  }, [anchored, size]);
+
   const dockStyle: React.CSSProperties | undefined = out
     ? undefined
     : {
@@ -1499,6 +1513,7 @@ export function ChatDock({ session }: { session: Session }) {
       data-pinned={chatOpts.pinned ? "true" : undefined}
       data-ontop={chatOpts.onTop ? "true" : undefined}
       aria-label="Chat"
+      data-anchored={anchored || undefined}
       ref={dock}
       style={dockStyle}
     >
@@ -1728,7 +1743,7 @@ export function ChatDock({ session }: { session: Session }) {
               event.preventDefault();
             }
           }}
-          placeholder={speakAs ? `Speaking as ${speakAs}: say something, or /help` : `Say something, ${chatRollExampleFor(activeRuleset)}, or /help`}
+          placeholder={speakAs ? `Speaking as ${speakAs}: say something, or /help` : `Chat, ${chatRollExampleFor(activeRuleset)}, or /help`}
         />
         <button type="submit" aria-label="Send">
           <Icon name="chat" />

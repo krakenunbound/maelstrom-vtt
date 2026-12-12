@@ -96,9 +96,6 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
   return (
     <section className="charselect" data-window="charselect">
       <div className="charselect-buttons">
-        <button type="button" className={editing ? "character-file-button on" : "character-file-button"} data-action="charselect-edit" aria-pressed={editing} aria-label="Edit the list" title={GM("Edit the list: export a character, or (the GM) delete one")} onClick={() => setEditing(!editing)}>
-          <Icon name="pen" size={15} />
-        </button>
         <button
           type="button"
           className="charselect-wizard"
@@ -121,9 +118,15 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
             title="A blank sheet, filled by hand: drag a race, a class, spells and gear onto it from the sidebar's lists"
             onClick={() => void makeBlank()}
           >
-            Blank sheet
+            <Icon name="pen" size={16} /> Blank sheet
           </button>
         ) : null}
+      </div>
+      <div className="charselect-actions">
+        <input className="charselect-filter" aria-label="Filter characters" placeholder="Filter by name" value={filter} onChange={(event) => setFilter(event.target.value)} />
+        <button type="button" className={editing ? "character-file-button on" : "character-file-button"} data-action="charselect-edit" aria-pressed={editing} aria-label="Edit the list" title={GM("Edit the list: export a character, or (the GM) delete one")} onClick={() => setEditing(!editing)}>
+          <Icon name="pen" size={15} />
+        </button>
         <span className="charselect-import-group">
           {files.sourceSelect}
           <button type="button" className="ghost" data-action="import-character" onClick={files.open} title="Import a character from Fantasy Grounds (.xml), Foundry VTT (.json), Maelstrom (.json), or Roll20 (.json)">
@@ -131,7 +134,6 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
           </button>
         </span>
         {files.picker}
-        <input className="charselect-filter" aria-label="Filter characters" placeholder="Filter by name" value={filter} onChange={(event) => setFilter(event.target.value)} />
       </div>
       {status || files.status ? (
         <p className="hint character-file-status" role="status" onClick={() => (setStatus(""), files.setStatus(""))}>
@@ -188,7 +190,11 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
           );
         })}
         {shown.length === 0 ? (
-          <li className="hint empty-state">{cards.length ? "No character by that name." : emptyHint}</li>
+          <li className="hint empty-state">
+            <Icon name={cards.length ? "search" : "character"} size={28} />
+            <strong>{cards.length ? "No matching characters" : "No characters yet"}</strong>
+            <span>{cards.length ? "Try a different name or clear the filter." : emptyHint}</span>
+          </li>
         ) : null}
       </ul>
       <PlayerMenu session={session} menu={menu.state} onClose={menu.close} />

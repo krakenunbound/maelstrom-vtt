@@ -951,9 +951,10 @@ export function Desktop({
             data-action="quick-search"
             title="Quick search records, notes, books & windows (Ctrl+K)"
             aria-label="Quick search"
+            aria-keyshortcuts="Control+k"
             onClick={() => window.dispatchEvent(new Event("kraken:quick-search"))}
           >
-            <Icon name="search" size={14} /> <kbd>Ctrl+K</kbd>
+            <Icon name="search" size={14} /> <span>Search</span> <kbd>Ctrl+K</kbd>
           </button>
           <button
             type="button"

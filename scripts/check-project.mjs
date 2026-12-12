@@ -64,7 +64,7 @@ const fresh = !desktop || run("build", [process.env.npm_execpath, "run", "build"
 // Spells and the two C&C desktop tests read the installed Player's Handbook.
 for (const name of checks) run(name, ["scripts/check-" + name + ".mjs"], name === "spells");
 if (desktop && fresh) {
-  for (const name of ["studio-tools", "book-desktop", "character", "wizard"]) {
+  for (const name of ["studio-tools", "book-desktop", "desktop-layout", "character", "wizard"]) {
     run(name, ["scripts/check-" + name + ".mjs"], name === "character" || name === "wizard");
   }
 }

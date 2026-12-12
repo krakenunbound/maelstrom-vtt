@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { agentCommands } from "./agentCommands";
 import type { WindowKind } from "./Windows";
@@ -53,6 +53,7 @@ export function Sidebar({
   isOpen: (entry: SidebarEntry) => boolean;
   onLaunch: (entry: SidebarEntry) => void;
 }) {
+  const prefix = useId();
   const [saved, setSaved] = useState<Saved>(read);
   const save = (next: Saved) => {
     setSaved(next);
@@ -110,13 +111,22 @@ export function Sidebar({
       type="button"
       className={`${tool ? "sidebar-tool" : "sidebar-entry"} launcher${isOpen(entry) ? " open" : ""}`}
       data-launch={entryId(entry)}
-      title={entry.hint ?? entry.title}
+      title={tool || state === 1 ? undefined : entry.hint ?? entry.title}
+      aria-description={entry.hint}
+      aria-label={tool ? entry.title : entry.label}
+      aria-pressed={entry.openOnly ? undefined : isOpen(entry)}
       onClick={() => onLaunch(entry)}
     >
       <span className="sidebar-icon">
         <Icon name={entry.icon} size={tool ? 18 : 20} />
       </span>
       {tool ? null : <span className="sidebar-label">{entry.label}</span>}
+      {tool || state === 1 ? (
+        <span className="sidebar-tip" aria-hidden="true">
+          <strong>{entry.title}</strong>
+          {entry.hint ? <span>{entry.hint}</span> : null}
+        </span>
+      ) : null}
       {/* The fight's round, a quiet marker (not an alert): R1, R2... */}
       {entry.badge ? (
         <i className="launcher-badge" title={`Round ${entry.badge} of the fight`} data-round={entry.badge}>
@@ -127,25 +137,28 @@ export function Sidebar({
   );
   return (
     <nav className={`sidebar sidebar-state-${state}`} aria-label="Sidebar" data-sidebar-state={state}>
-      <div className="sidebar-tools">{tools.map((entry) => button(entry, true))}</div>
       <div className="sidebar-scroll">
+        <div className="sidebar-tools">{tools.map((entry) => button(entry, true))}</div>
         {groups
           .filter((group) => group.entries.length > 0)
           .map((group) => {
             const folded = closed.includes(group.id);
+            const id = prefix + group.id;
             return (
               <section key={group.id} className={folded ? "sidebar-group folded" : "sidebar-group"} data-sidebar-group={group.id}>
                 <button
                   type="button"
                   className="sidebar-category"
                   aria-expanded={!folded}
+                  aria-label={group.label}
+                  aria-controls={folded ? undefined : id}
                   title={folded ? `${group.label}: show its buttons` : `${group.label}: fold its buttons away`}
                   onClick={() => save({ ...saved, closed: folded ? closed.filter((id) => id !== group.id) : [...closed, group.id] })}
                 >
                   <Icon name={folded ? "chevron-right" : "chevron-down"} size={state === 0 ? 14 : 11} />
                   <span>{name(group.label)}</span>
                 </button>
-                {folded ? null : <div className="sidebar-entries">{group.entries.map((entry) => button(entry))}</div>}
+                {folded ? null : <div id={id} className="sidebar-entries">{group.entries.map((entry) => button(entry))}</div>}
               </section>
             );
           })}
@@ -159,6 +172,7 @@ export function Sidebar({
         onClick={() => save({ ...saved, state: state === 0 ? 1 : 0 })}
       >
         <Icon name={state === 1 ? "sidebar-expand" : "sidebar-collapse"} size={18} />
+        {state === 0 ? "Collapse sidebar" : null}
       </button>
     </nav>
   );
