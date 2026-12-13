@@ -3,7 +3,7 @@
 ;    automatically replacing any legacy "Kraken VTT" install path with "Maelstrom VTT".
 ; 2. Content & assets folder chooser (defaults to Documents\Maelstrom VTT, can be placed
 ;    on any drive, remembered in %APPDATA%\kraken-vtt\data-folder.txt) plus an explicit
-;    option to uninstall any previous Maelstrom VTT / legacy Kraken VTT installation.
+;    option to remove an unregistered legacy Kraken VTT installation.
 ; 3. Art packs & Sound packs download pages (with generous 2-line checkbox spacing so
 ;    descriptions never clip), downloading straight into the chosen Content & assets folder.
 ; 4. Windows Firewall rule for $INSTDIR\Maelstrom VTT.exe (added on install, removed on uninstall).
@@ -11,10 +11,57 @@
 !include nsDialogs.nsh
 !include LogicLib.nsh
 !include FileFunc.nsh
+!include TextFunc.nsh
 !include MUI2.nsh
 
 !define ART_URL "https://github.com/krakenunbound/maelstrom-vtt/releases/download/art-packs"
 !define SOUND_URL "https://github.com/krakenunbound/maelstrom-vtt/releases/download/sound-packs"
+
+; electron-builder removes the application tree during updates and uninstall.
+; Compare full path components (case-insensitive) so similarly named siblings work.
+!macro CheckContentLocation APP CONTENT
+  ${if} "${APP}" != ""
+  ${andIf} "${CONTENT}" != ""
+    GetFullPathName $R6 "${APP}"
+    GetFullPathName $R7 "${CONTENT}"
+    StrCpy $R8 $R6 1 -1
+    ${if} $R8 != "\"
+      StrCpy $R6 "$R6\"
+    ${endif}
+    StrLen $R8 $R6
+    StrCpy $R7 "$R7\" $R8
+    ${if} $R6 == $R7
+      MessageBox MB_OK|MB_ICONSTOP "Maelstrom VTT replaces the program folder during updates. Move your content outside ${APP} and select its new location in Settings before continuing." /SD IDOK
+      Abort
+    ${endif}
+  ${endif}
+!macroend
+
+; Return the current content folder in $R5. As in kfolders.root(), a saved
+; preference wins, followed by the new Documents folder and then the old one.
+!macro ReadContentFolder
+  StrCpy $R5 ""
+  ClearErrors
+  FileOpen $R4 "$PROFILE\AppData\Roaming\kraken-vtt\data-folder.txt" r
+  ${ifNot} ${Errors}
+    FileRead $R4 $R5
+    FileClose $R4
+    ${TrimNewLines} $R5 $R5
+  ${endif}
+  ${if} $R5 == ""
+    StrCpy $R5 "$PROFILE\Documents\Maelstrom VTT"
+    ${ifNot} ${FileExists} "$R5\*.*"
+    ${andIf} ${FileExists} "$PROFILE\Documents\Kraken VTT\*.*"
+      StrCpy $R5 "$PROFILE\Documents\Kraken VTT"
+    ${endif}
+  ${endif}
+  ClearErrors
+!macroend
+
+!macro customUnInit
+  !insertmacro ReadContentFolder
+  !insertmacro CheckContentLocation "$INSTDIR" "$R5"
+!macroend
 
 !ifndef BUILD_UNINSTALLER
 !include StrFunc.nsh
@@ -22,6 +69,7 @@ ${StrRep}
 Var DataPage
 Var DataInput
 Var DataDir
+Var PreviousDataDir
 Var OldInstallDir
 Var OldUninstaller
 Var UninstallOldCheck
@@ -56,33 +104,46 @@ Var HasSfx
 Var HasTriggers
 Var PackFails
 
+; Match electron-builder's fallback for registrations with only an uninstall string.
+!macro CheckRegisteredLocation HIVE UNINSTALL
+  ReadRegStr ${UNINSTALL} ${HIVE} "${UNINSTALL_REGISTRY_KEY}" UninstallString
+  ReadRegStr $2 ${HIVE} "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ${if} $2 == ""
+  ${andIf} ${UNINSTALL} != ""
+    Push ${UNINSTALL}
+    Call GetInQuotes
+    Pop $2
+    ${if} $2 != ""
+      Push $2
+      Call GetFileParent
+      Pop $2
+    ${endif}
+  ${endif}
+  !insertmacro CheckContentLocation "$2" "$DataDir"
+!macroend
+
 ; Ensure default install directory uses "Maelstrom VTT" (never legacy "Kraken VTT")
 ; and detect any previous installation so we can offer to uninstall it cleanly.
 !macro customInit
   StrCpy $OldInstallDir ""
   StrCpy $OldUninstaller ""
-  StrCpy $WantUninstallOld 1
+  StrCpy $WantUninstallOld ${BST_UNCHECKED}
 
-  ; Detect previous Maelstrom VTT / vtt.kraken install in registry.
-  ReadRegStr $0 HKLM "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ; Registered upgrades are already handled by electron-builder. Leave its
+  ; keep-data flags and shortcut/registry handling in charge of those installs.
+  Call InitDataDir
+  StrCpy $PreviousDataDir $DataDir
+  !insertmacro CheckRegisteredLocation HKLM $0
+  !insertmacro CheckRegisteredLocation HKCU $1
+
+  ; Only offer manual cleanup for a leftover installation outside that flow.
   ${if} $0 == ""
-    ReadRegStr $0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
-  ${endif}
-  ${if} $0 != ""
-    StrCpy $OldInstallDir $0
-    ${if} ${FileExists} "$0\Uninstall Maelstrom VTT.exe"
-      StrCpy $OldUninstaller "$0\Uninstall Maelstrom VTT.exe"
-    ${elseif} ${FileExists} "$0\Uninstall Kraken VTT.exe"
-      StrCpy $OldUninstaller "$0\Uninstall Kraken VTT.exe"
-    ${endif}
-  ${endif}
-
-  ; Also check legacy C:\Program Files\Kraken VTT if not already found.
-  ${if} $OldUninstaller == ""
+  ${andIf} $1 == ""
   ${andIf} ${FileExists} "$PROGRAMFILES64\Kraken VTT\Uninstall Kraken VTT.exe"
     StrCpy $OldInstallDir "$PROGRAMFILES64\Kraken VTT"
-    StrCpy $OldUninstaller "$PROGRAMFILES64\Kraken VTT\Uninstall Kraken VTT.exe"
+    StrCpy $OldUninstaller "$OldInstallDir\Uninstall Kraken VTT.exe"
   ${endif}
+  ClearErrors
 
   ; On interactive installs, never default $INSTDIR to legacy "Kraken VTT"
   ; or a doubled "\MaelstromVTT\Maelstrom VTT" / "\Maelstrom VTT\Maelstrom VTT" path.
@@ -103,6 +164,33 @@ Var PackFails
   ${endif}
 !macroend
 
+; This hidden section runs before the standard install section. A legacy
+; uninstaller must never run after the new files, shortcuts and keys are in place.
+!macro customHeader
+  Section "-Check content location"
+    ; Picking a different folder in setup does not move the original files.
+    !insertmacro CheckContentLocation "$INSTDIR" "$PreviousDataDir"
+    !insertmacro CheckContentLocation "$INSTDIR" "$DataDir"
+    ${ifNot} ${Silent}
+    ${andIfNot} ${isUpdated}
+    ${andIf} $WantUninstallOld == ${BST_CHECKED}
+    ${andIf} $OldUninstaller != ""
+    ${andIf} $OldInstallDir != $INSTDIR
+    ${andIf} ${FileExists} "$OldUninstaller"
+      !insertmacro CheckContentLocation "$OldInstallDir" "$PreviousDataDir"
+      !insertmacro CheckContentLocation "$OldInstallDir" "$DataDir"
+      DetailPrint "Removing previous installation in $OldInstallDir..."
+      ClearErrors
+      ExecWait '"$OldUninstaller" /S /KEEP_APP_DATA --updated _?=$OldInstallDir' $0
+      ${if} ${Errors}
+      ${orIf} $0 != 0
+        MessageBox MB_OK|MB_ICONSTOP "The previous version could not be removed. Close it and retry, or leave it installed." /SD IDOK
+        Abort
+      ${endif}
+    ${endif}
+  SectionEnd
+!macroend
+
 !macro customPageAfterChangeDir
   Page custom DataFolderShow DataFolderLeave
   Page custom ArtPacksShow ArtPacksLeave
@@ -113,31 +201,8 @@ Function InitDataDir
   ${if} $DataDir != ""
     Return
   ${endif}
-  ; 1. Previously chosen folder explicitly saved by Maelstrom or an earlier installer run.
-  ${if} ${FileExists} "$PROFILE\AppData\Roaming\kraken-vtt\data-folder.txt"
-    ClearErrors
-    FileOpen $1 "$PROFILE\AppData\Roaming\kraken-vtt\data-folder.txt" r
-    ${ifNot} ${Errors}
-      FileRead $1 $2
-      FileClose $1
-      trim_loop:
-        StrLen $3 $2
-        ${if} $3 > 0
-          StrCpy $4 $2 1 -1
-          ${if} $4 == "$\r"
-          ${orIf} $4 == "$\n"
-            StrCpy $2 $2 -1
-            Goto trim_loop
-          ${endif}
-        ${endif}
-      ${if} $2 != ""
-        StrCpy $DataDir $2
-        Return
-      ${endif}
-    ${endif}
-  ${endif}
-  ; 2. Default to Documents\Maelstrom VTT (never legacy Kraken VTT).
-  StrCpy $DataDir "$PROFILE\Documents\Maelstrom VTT"
+  !insertmacro ReadContentFolder
+  StrCpy $DataDir $R5
 FunctionEnd
 
 Function DataFolderShow
@@ -171,8 +236,11 @@ Function DataFolderShow
   Pop $0
   ${NSD_OnClick} $0 DataFolderBrowse
 
-  ${if} ${FileExists} "$PROFILE\Documents\Kraken VTT\*.*"
-    ${NSD_CreateLabel} 0 66u 74% 20u "An older Documents\Kraken VTT folder exists. Keep Maelstrom VTT above, or click Use existing to keep using it."
+  ${if} $DataDir == "$PROFILE\Documents\Kraken VTT"
+    ${NSD_CreateLabel} 0 66u 100% 20u "Your existing Kraken VTT content folder is selected. Choosing a different location does not move your files."
+    Pop $0
+  ${elseif} ${FileExists} "$PROFILE\Documents\Kraken VTT\*.*"
+    ${NSD_CreateLabel} 0 66u 74% 20u "An older Documents\Kraken VTT folder exists. Click Use existing to select it instead."
     Pop $0
     ${NSD_CreateButton} 76% 66u 24% 16u "Use existing"
     Pop $0
@@ -185,7 +253,7 @@ Function DataFolderShow
   ; Explicit option to uninstall any previously detected version.
   StrCpy $UninstallOldCheck 0
   ${if} $OldInstallDir != ""
-    ${NSD_CreateCheckbox} 0 94u 100% 24u "Uninstall previous version found in $OldInstallDir before installing (recommended)"
+    ${NSD_CreateCheckbox} 0 94u 100% 24u "Uninstall previous version found in $OldInstallDir before installing"
     Pop $UninstallOldCheck
     ${NSD_AddStyle} $UninstallOldCheck ${BS_MULTILINE}|${BS_TOP}
     ${NSD_SetState} $UninstallOldCheck $WantUninstallOld
@@ -218,8 +286,14 @@ Function DataFolderLeave
   ${if} $DataDir == ""
     Call InitDataDir
   ${endif}
+  !insertmacro CheckContentLocation "$INSTDIR" "$PreviousDataDir"
+  !insertmacro CheckContentLocation "$INSTDIR" "$DataDir"
   ${if} $UninstallOldCheck != 0
     ${NSD_GetState} $UninstallOldCheck $WantUninstallOld
+    ${if} $WantUninstallOld == ${BST_CHECKED}
+      !insertmacro CheckContentLocation "$OldInstallDir" "$PreviousDataDir"
+      !insertmacro CheckContentLocation "$OldInstallDir" "$DataDir"
+    ${endif}
   ${endif}
 FunctionEnd
 
@@ -581,20 +655,6 @@ FunctionEnd
 !endif
 
 !macro customInstall
-  ; If the user opted to uninstall a previous installation in a different folder
-  ; (e.g. legacy C:\Program Files\Kraken VTT), run its uninstaller cleanly.
-  ${ifNot} ${Silent}
-  ${andIfNot} ${isUpdated}
-    ${if} $WantUninstallOld == ${BST_CHECKED}
-    ${andIf} $OldUninstaller != ""
-    ${andIf} $OldInstallDir != $INSTDIR
-    ${andIf} ${FileExists} "$OldUninstaller"
-      DetailPrint "Removing previous installation in $OldInstallDir..."
-      ExecWait '"$OldUninstaller" /S _?=$OldInstallDir'
-      RMDir /r "$OldInstallDir"
-    ${endif}
-  ${endif}
-
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Kraken VTT"'
   nsExec::Exec 'netsh advfirewall firewall delete rule name="${PRODUCT_NAME}"'
   nsExec::Exec 'netsh advfirewall firewall add rule name="${PRODUCT_NAME}" dir=in action=allow program="$INSTDIR\${APP_EXECUTABLE_FILENAME}" enable=yes profile=any description="Players joining your ${PRODUCT_NAME} table"'

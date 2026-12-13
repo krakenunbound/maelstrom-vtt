@@ -13,7 +13,7 @@ const desktop = args.includes("--desktop");
 const folder = mkdtempSync(join(tmpdir(), "mvtt-checks-"));
 const results = [];
 const checks = `
-  adnd2e astra attack bfrpg-spells bfrpg bookkeeping cairn campaign-files cards cast-text
+  adnd2e astra attack bfrpg-spells bfrpg bookkeeping cairn campaign-files upgrade cards cast-text
   chat combat-delay combat-display combat-fixes combat coverage desktop-modules dnd35 dnd5e-apply dnd5e
   effects fate forged game-options hidden-combat ironsworn item-rejoin krits manifests map-play mgt2
   modifiers offscene-effects pack-game party play-updates ready-check saving session session-requests spell-parse spell-uses

@@ -75,6 +75,20 @@ function root() {
 
 function setRoot(dir) {
   const clean = String(dir ?? "").trim();
+  // NSIS replaces the entire application directory on upgrade. Check before
+  // writing the preference so a rejected choice leaves the previous one intact.
+  const archive = path.dirname(__dirname);
+  if (clean && path.basename(archive) === "app.asar" && path.basename(path.dirname(archive)) === "resources") {
+    const install = path.resolve(archive, "..", "..");
+    const inside = (base, target) => {
+      const rel = path.relative(base, target);
+      return !path.isAbsolute(rel) && rel !== ".." && !rel.startsWith(".." + path.sep);
+    };
+    const target = path.resolve(clean);
+    if (inside(install, target) || (fs.existsSync(target) && inside(fs.realpathSync.native(install), fs.realpathSync.native(target)))) {
+      throw new Error("Choose a content folder outside the installation folder. Upgrades replace the application files.");
+    }
+  }
   const file = configFile();
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (!clean) {
