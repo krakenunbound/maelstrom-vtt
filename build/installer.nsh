@@ -17,24 +17,256 @@
 !define ART_URL "https://github.com/krakenunbound/maelstrom-vtt/releases/download/art-packs"
 !define SOUND_URL "https://github.com/krakenunbound/maelstrom-vtt/releases/download/sound-packs"
 
+; Normalize a Windows path via Win32 GetFullPathNameW (works whether the path
+; exists on disk or not, unlike NSIS GetFullPathName which returns "" when absent),
+; then resolve any existing prefix through NTFS junctions/symlinks via
+; GetFinalPathNameByHandleW. Result is stored in OUT (trimmed of trailing "\").
+!macro ResolvePathWin32 INPUT OUT
+  Push $0
+  Push $1
+  Push $2
+  Push $3
+  Push $4
+  Push $5
+  Push $6
+  Push $7
+  StrCpy $0 "${INPUT}"
+  StrCpy $1 ""
+  ${if} $0 != ""
+    System::Call 'kernel32::GetFullPathNameW(w r0, i 1024, w .r1, p 0)i.r2'
+    ${if} $2 <= 0
+      StrCpy $1 ""
+    ${endif}
+  ${endif}
+  ${if} $1 != ""
+    ; Strip trailing backslashes (preserve drive root like "C:\" only if len <= 3).
+    ${Do}
+      StrLen $2 $1
+      ${if} $2 <= 3
+        ${Break}
+      ${endif}
+      StrCpy $3 $1 1 -1
+      ${if} $3 != "\"
+        ${Break}
+      ${endif}
+      StrCpy $1 $1 -1
+    ${Loop}
+    ; Walk up until an existing directory/file is opened so junctions on ancestors
+    ; (e.g. C:\LinkedInstall\NewPacks) resolve to their real target too.
+    StrCpy $4 $1
+    StrCpy $5 ""
+    ${Do}
+      System::Call 'kernel32::CreateFileW(w r4, i 0, i 7, p 0, i 3, i 0x02000000, p 0)p.r6'
+      ${if} $6 != -1
+      ${andIf} $6 != 0
+        System::Call 'kernel32::GetFinalPathNameByHandleW(p r6, w .r7, i 1024, i 0)i.r2'
+        System::Call 'kernel32::CloseHandle(p r6)'
+        ${if} $2 > 0
+          ; Strip Win32 extended-length prefix "\\?\UNC\" -> "\\" or "\\?\" -> "".
+          StrCpy $3 $7 8
+          ${if} $3 == "\\?\UNC\"
+            StrCpy $7 $7 "" 7
+            StrCpy $7 "\$7"
+          ${else}
+            StrCpy $3 $7 4
+            ${if} $3 == "\\?\"
+              StrCpy $7 $7 "" 4
+            ${endif}
+          ${endif}
+          ${if} $5 != ""
+            StrCpy $3 $7 1 -1
+            ${if} $3 == "\"
+              StrCpy $1 "$7$5"
+            ${else}
+              StrCpy $1 "$7\$5"
+            ${endif}
+          ${else}
+            StrCpy $1 $7
+          ${endif}
+        ${endif}
+        ${Break}
+      ${endif}
+      ; Split off last path component into $5 and check parent $4.
+      StrLen $2 $4
+      ${if} $2 <= 3
+        ${Break}
+      ${endif}
+      StrCpy $3 $2
+      ${Do}
+        IntOp $3 $3 - 1
+        ${if} $3 <= 2
+          StrCpy $4 ""
+          ${Break}
+        ${endif}
+        StrCpy $6 $4 1 $3
+        ${if} $6 == "\"
+          IntOp $7 $3 + 1
+          StrCpy $6 $4 "" $7
+          ${if} $5 == ""
+            StrCpy $5 $6
+          ${else}
+            StrCpy $5 "$6\$5"
+          ${endif}
+          StrCpy $4 $4 $3
+          ${Break}
+        ${endif}
+      ${Loop}
+      ${if} $4 == ""
+        ${Break}
+      ${endif}
+    ${Loop}
+    ; Trim trailing backslashes again before returning.
+    ${Do}
+      StrLen $2 $1
+      ${if} $2 <= 3
+        ${Break}
+      ${endif}
+      StrCpy $3 $1 1 -1
+      ${if} $3 != "\"
+        ${Break}
+      ${endif}
+      StrCpy $1 $1 -1
+    ${Loop}
+  ${endif}
+  StrCpy $0 $1
+  Pop $7
+  Pop $6
+  Pop $5
+  Pop $4
+  Pop $3
+  Pop $2
+  Pop $1
+  Exch $0
+  Pop ${OUT}
+!macroend
+
 ; electron-builder removes the application tree during updates and uninstall.
-; Compare full path components (case-insensitive) so similarly named siblings work.
+; Compare resolved full path components (case-insensitive) so non-existent paths,
+; mixed case, trailing slashes, and NTFS junctions into APP are all caught while
+; clean installs and similarly named siblings (e.g. "Maelstrom VTT Content") pass.
 !macro CheckContentLocation APP CONTENT
   ${if} "${APP}" != ""
   ${andIf} "${CONTENT}" != ""
-    GetFullPathName $R6 "${APP}"
-    GetFullPathName $R7 "${CONTENT}"
-    StrCpy $R8 $R6 1 -1
-    ${if} $R8 != "\"
-      StrCpy $R6 "$R6\"
-    ${endif}
-    StrLen $R8 $R6
-    StrCpy $R7 "$R7\" $R8
-    ${if} $R6 == $R7
-      MessageBox MB_OK|MB_ICONSTOP "Maelstrom VTT replaces the program folder during updates. Move your content outside ${APP} and select its new location in Settings before continuing." /SD IDOK
-      Abort
+    !insertmacro ResolvePathWin32 "${APP}" $R6
+    !insertmacro ResolvePathWin32 "${CONTENT}" $R7
+    ${if} $R6 != ""
+    ${andIf} $R7 != ""
+      StrCpy $R8 $R6 1 -1
+      ${if} $R8 != "\"
+        StrCpy $R6 "$R6\"
+      ${endif}
+      StrCpy $R8 $R7 1 -1
+      ${if} $R8 != "\"
+        StrCpy $R7 "$R7\"
+      ${endif}
+      StrLen $R8 $R6
+      StrCpy $R7 $R7 $R8
+      ${if} $R6 == $R7
+        MessageBox MB_OK|MB_ICONSTOP "Maelstrom VTT replaces the program folder during updates. Move your content outside ${APP} and select its new location in Settings before continuing." /SD IDOK
+        Abort
+      ${endif}
     ${endif}
   ${endif}
+!macroend
+
+; Read UTF-8 first line (stripping optional UTF-8 BOM and CR/LF) into OUT.
+!macro ReadUtf8FirstLine FILE OUT
+  Push $0
+  Push $1
+  Push $2
+  Push $3
+  Push $4
+  Push $5
+  StrCpy $0 ""
+  StrCpy $1 "${FILE}"
+  System::Call 'kernel32::CreateFileW(w r1, i 0x80000000, i 7, p 0, i 3, i 0x80, p 0)p.r2'
+  ${if} $2 != -1
+  ${andIf} $2 != 0
+    System::Alloc 4096
+    Pop $3
+    ${if} $3 != 0
+      System::Call 'kernel32::ReadFile(p r2, p r3, i 4095, *i .r4, p 0)i.r5'
+      ${if} $5 != 0
+      ${andIf} $4 > 0
+        ; Skip UTF-8 BOM (EF BB BF) if present.
+        StrCpy $5 $3
+        ${if} $4 >= 3
+          System::Call '*$3(&i1 .r0, &i1 .r1)'
+          ${if} $0 == 239
+          ${andIf} $1 == 187
+            System::Call '*$3(&i2, &i1 .r1)'
+            ${if} $1 == 191
+              IntOp $5 $3 + 3
+              IntOp $4 $4 - 3
+            ${endif}
+          ${endif}
+        ${endif}
+        StrCpy $0 ""
+        ${if} $4 > 0
+          System::Call 'kernel32::MultiByteToWideChar(i 65001, i 0, p r5, i r4, w .r0, i 1023)i.r1'
+          ${if} $1 <= 0
+            StrCpy $0 ""
+          ${else}
+            ; Keep only the first line (stop at CR or LF).
+            StrLen $4 $0
+            StrCpy $5 0
+            ${DoWhile} $5 < $4
+              StrCpy $1 $0 1 $5
+              ${if} $1 == "$\r"
+              ${orIf} $1 == "$\n"
+                StrCpy $0 $0 $5
+                ${Break}
+              ${endif}
+              IntOp $5 $5 + 1
+            ${Loop}
+          ${endif}
+        ${endif}
+      ${endif}
+      System::Free $3
+    ${endif}
+    System::Call 'kernel32::CloseHandle(p r2)'
+  ${endif}
+  Pop $5
+  Pop $4
+  Pop $3
+  Pop $2
+  Pop $1
+  Exch $0
+  Pop ${OUT}
+!macroend
+
+; Write a UTF-8 file (matching Node's electron/kfolders.cjs utf8 encoding for non-ASCII paths).
+!macro WriteUtf8File FILE TEXT
+  Push $0
+  Push $1
+  Push $2
+  Push $3
+  Push $4
+  Push $5
+  StrCpy $0 "${FILE}"
+  StrCpy $1 "${TEXT}"
+  System::Call 'kernel32::WideCharToMultiByte(i 65001, i 0, w r1, i -1, p 0, i 0, p 0, p 0)i.r2'
+  ${if} $2 > 1
+    System::Alloc $2
+    Pop $3
+    ${if} $3 != 0
+      System::Call 'kernel32::WideCharToMultiByte(i 65001, i 0, w r1, i -1, p r3, i r2, p 0, p 0)i.r4'
+      IntOp $4 $4 - 1
+      System::Call 'kernel32::CreateFileW(w r0, i 0x40000000, i 0, p 0, i 2, i 0x80, p 0)p.r5'
+      ${if} $5 != -1
+      ${andIf} $5 != 0
+        System::Call 'kernel32::WriteFile(p r5, p r3, i r4, *i .r2, p 0)i'
+        System::Call 'kernel32::CloseHandle(p r5)'
+      ${endif}
+      System::Free $3
+    ${endif}
+  ${endif}
+  Pop $5
+  Pop $4
+  Pop $3
+  Pop $2
+  Pop $1
+  Pop $0
 !macroend
 
 ; Return the current content folder in $R5. As in kfolders.root(), a saved
@@ -42,12 +274,7 @@
 !macro ReadContentFolder
   StrCpy $R5 ""
   ClearErrors
-  FileOpen $R4 "$PROFILE\AppData\Roaming\kraken-vtt\data-folder.txt" r
-  ${ifNot} ${Errors}
-    FileRead $R4 $R5
-    FileClose $R4
-    ${TrimNewLines} $R5 $R5
-  ${endif}
+  !insertmacro ReadUtf8FirstLine "$PROFILE\AppData\Roaming\kraken-vtt\data-folder.txt" $R5
   ${if} $R5 == ""
     StrCpy $R5 "$PROFILE\Documents\Maelstrom VTT"
     ${ifNot} ${FileExists} "$R5\*.*"
@@ -664,9 +891,7 @@ FunctionEnd
     Call InitDataDir
     CreateDirectory "$DataDir"
     CreateDirectory "$PROFILE\AppData\Roaming\kraken-vtt"
-    FileOpen $1 "$PROFILE\AppData\Roaming\kraken-vtt\data-folder.txt" w
-    FileWrite $1 "$DataDir$\r$\n"
-    FileClose $1
+    !insertmacro WriteUtf8File "$PROFILE\AppData\Roaming\kraken-vtt\data-folder.txt" "$DataDir$\r$\n"
     StrCpy $PackFails ""
     CreateDirectory "$DataDir\Art Packs"
     !insertmacro ArtPackGet $WantMonsters "Maelstrom-Art-Monsters.kpack" "Monsters"
