@@ -14,7 +14,7 @@ import { _electron as electron } from "playwright-core";
 
 const settle = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function startKraken({ name = "Map Studio tools", ruleset = "Ironsworn", port = 47461, preparePacks } = {}) {
+export async function startKraken({ name = "Map Studio tools", ruleset = "Ironsworn", port = 47461, preparePacks, onLauncher, beforeHost } = {}) {
   const profile = mkdtempSync(path.join(tmpdir(), "kraken-studio-tools-"));
   const env = { ...process.env, KRAKEN_WINDOW_AT: process.env.KRAKEN_WINDOW_AT || "-2500,40", KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0", KRAKEN_BOOKS: path.join(profile, "no-fg-modules"), KRAKEN_PACKS: path.join(profile, "packs") };
   if (preparePacks) {
@@ -66,6 +66,7 @@ export async function startKraken({ name = "Map Studio tools", ruleset = "Ironsw
     return value;
   }
   try {
+    await onLauncher?.(page);
     for (let tries = 0; ; tries++) {
       try {
         await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "studio-tools", version: "1" } }, 5000);
@@ -76,6 +77,7 @@ export async function startKraken({ name = "Map Studio tools", ruleset = "Ironsw
       }
     }
     const campaign = await tool("kraken_campaign_create", { name, ruleset });
+    beforeHost?.();
     await tool("kraken_host", { campaignId: campaign.id, port, password: "pw" });
     await page.locator("text=Hosting").first().waitFor({ timeout: 60000 });
   } catch (error) {
