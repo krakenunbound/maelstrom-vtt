@@ -39,6 +39,7 @@ try {
   async function open(page, who) {
     if (await sheet(page, who).isVisible()) return;
     if (!await page.locator(".charselect-card").first().isVisible()) await page.click('.sidebar [data-launch="characters"]');
+    else await page.locator('.window[data-window="characters"]').dispatchEvent("pointerdown").catch(() => undefined);
     await page.click(`[data-charselect="${who.recordId}"]`);
     await sheet(page, who).waitFor();
   }

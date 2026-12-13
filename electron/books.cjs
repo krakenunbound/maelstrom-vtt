@@ -554,10 +554,10 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
   const stamp = () => [...folders().map(timeOf), ...[...also, ...(packsFolder ? [packsFolder] : [])].flatMap(gameFolders)].join("|");
   let stamped = "";
   let stampedAt = 0;
-  function load() {
+  function load(forceStamp = false) {
     if (known) {
       const nowMs = Date.now();
-      if (nowMs - stampedAt < 2000) return known;
+      if (!forceStamp && nowMs - stampedAt < 2000) return known;
       const now = stamp();
       stampedAt = nowMs;
       if (now === stamped) return known;
@@ -930,14 +930,14 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       return modulesFolder();
     },
     // Every module, as FG's Modules window: by category, with its cover.
-    list: () => [...load().values()].map(({ file, playerBook, mtime, ...rest }) => ({ ...rest, adventure: isAdventure(rest), forPlayers: !isAdventure(rest) && forPlayers(rest) })).sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title)),
+    list: () => [...load(true).values()].map(({ file, playerBook, mtime, ...rest }) => ({ ...rest, adventure: isAdventure(rest), forPlayers: !isAdventure(rest) && forPlayers(rest) })).sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title)),
     info: publicInfo,
     // Where a module is on this computer (to load its records).
     file: (id) => info(id)?.file ?? null,
     // Every book file found, packs and FG modules alike, before the two are
     // put together (for the Packs list: which modules have a pack).
     files: () => {
-      load();
+      load(true);
       return every.map((item) => ({ ...item }));
     },
     refresh() {
@@ -946,7 +946,10 @@ function createBookShelf({ folder, cache = "", also = [], packsFolder = "", modu
       opened.clear();
     },
     // Keep the lightweight catalogue available to the campaign picker.
-    releaseBooks: () => opened.clear(),
+    releaseBooks: () => {
+      opened.clear();
+      stampedAt = 0;
+    },
     // A book's cover: kept on disk once read (beside the shelf's list), so the
     // Books window never opens every module again to show them.
     cover(id) {
