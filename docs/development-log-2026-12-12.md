@@ -4,6 +4,14 @@ Read the [project brief](project-brief.md) for the product goal, the reasoning b
 
 December 12, 2026 · Windows desktop and web project · 1.3.8 source
 
+## Windows launch checks
+
+**December 12 follow-up.** Claude independently tested both launch paths on the development PC and reported the results to the project owner. The source build on F: launched with Electron 45.2.1, stayed open and loaded the map page. The installed MVTT 1.3.8 in `C:\Program Files\Maelstrom VTT` also launched and stayed open. Claude reported no sandbox or access errors, no `--no-sandbox` switch on either run and the application's normal `sandbox: true` setting.
+
+The earlier directory access error occurred in the restricted Codex command runner. The source also started outside that runner without changing the F: folder permissions. This points to an environment-specific failure. The exact interaction between the two sandboxes remains unconfirmed. Treat the runner limitation separately from MVTT release defects. No Electron version, application sandbox setting or Windows permission was changed to resolve it.
+
+These checks establish startup on this PC. The 88-check suite and the 200-visit measurements below still describe the versions and settings originally tested. Track broader testing on 45.2.1, clean installation, upgrades and rollback under release verification. The next development priority is startup and loading performance.
+
 ## Where the work is recorded
 
 The working tree is `F:\Kraken VTT Web`. The local checkpoint history is `F:\workspace\mvtt-gui-dec11\source.git`. This history shares the working tree with the original repository, whose HEAD is `d6ed26b1`. The primary repository will therefore show changes already committed to the checkpoint history. No installer was published. No real campaign was used as a write target.
@@ -77,7 +85,7 @@ This workload reduced campaign file bytes by **99.55% during play** and **96.57%
 - The forced-termination test stops a disposable Node host after an inventory transaction, then checks character and shop changes and deletion. The tests also cover torn and corrupt entries, stale generations, duplication, restore, deadlines, idle operation, failed writes, retry and normal exit.
 - In Electron, the GM changed intervals, reset defaults, triggered a blocked journal write, saw an alert, restored access, saved, left and hosted again. The reopened record and the first backup both included the recovered edit. No physical power interruption was performed.
 - The wiki, offline guide and both in-app help packs were rebuilt. Checks passed on 31 wiki pages and both guides. Generated site and pack outputs are ignored by Git and can be regenerated from the tracked sources.
-- The desktop tests used isolated profiles, Electron 40.10.2, software rendering and sandboxing disabled for the test processes. The pinned 45.2.1 runtime and installer upgrade still need a normal Windows release check. Physical laptop tests remain deferred.
+- The desktop tests used isolated profiles, Electron 40.10.2, software rendering and sandboxing disabled for the test processes. See [Windows launch checks](#windows-launch-checks) for the subsequent startup verification. Installer upgrades and physical laptop tests remain unverified.
 - A project check should be run with access to the local C&C book used by the existing character fixtures. Run the GUI checks one at a time.
 
 ```powershell
@@ -106,7 +114,7 @@ If a connection drops, the open tab checks the interrupted uses when the GM’s 
 | GM transferred ownership, stopped sharing the map and advanced the turn during a disconnect | The other player stayed connected. The returning player saw the new turn and lost the private sheet and map. Sharing the map and returning the character restored the correct token controls. |
 | Supplies request deliberately delivered twice | The host refused the duplicate. Two potions remained. The card and Supplies controls both unlocked after confirmation. |
 
-The combined build and test run passed **82 of 82** checks. The new desktop test ran in about 16 seconds on a disposable D&D 5E campaign with one Electron GM and two Chrome browser contexts. The source build ran with Electron 40.10.2, software rendering and the Electron sandbox disabled only for the test processes. Windows denied the pinned 45.2.1 runtime access to its installation directory. No Windows permissions were changed. Documentation checks passed for 31 wiki pages, the offline guide and both in-app help packs.
+The combined build and test run passed **82 of 82** checks. The new desktop test ran in about 16 seconds on a disposable D&D 5E campaign with one Electron GM and two Chrome browser contexts. The source build ran with Electron 40.10.2, software rendering and the Electron sandbox disabled only for the test processes. The restricted runner reported a directory access error on 45.2.1. No Windows permissions were changed. Documentation checks passed for 31 wiki pages, the offline guide and both in-app help packs.
 
 The confirmation cache is temporary. Rehosting, reloading the browser or aging out of the cache can prevent confirmation. The tests cover live reconnects on this computer. The physical laptop checks remain deferred. **Leave the three-hour session simulation for the last test.**
 
@@ -150,7 +158,7 @@ The undo comparison uses medians from five paired runs of the old and new map co
 The fresh source build and **88 of 88** project checks passed. The six new checks cover archive reads, tile job lifetimes, undo history, host cleanup, WebGL dice and the GM/player interface. Additional checks for walls, selection, map links, tiles, sounds, door sounds and sound packs passed. The optional installed Fantasy Grounds module in the tile check was absent from its isolated profile.
 
 - The desktop test opens Settings six times, switches eight 2,304 × 2,048 maps, clicks Undo in the GM editor, verifies the label disappeared from both views, leaves, then rehosts five times in the same window. It uses a loopback Chrome player for the first session. The initial campaign and rehosted campaign are disposable.
-- The full suite used Electron 40.10.2 with software rendering. Separate 40-visit runs used the same runtime with accelerated rendering enabled and disabled. The dice test used Chrome with software WebGL. Sandbox disabling was confined to the test launches. The pinned Electron 45.2.1 runtime still needs a normal Windows check.
+- The full suite used Electron 40.10.2 with software rendering. Separate 40-visit runs used the same runtime with accelerated rendering enabled and disabled. The dice test used Chrome with software WebGL. Sandbox disabling was confined to the test launches. The [Windows launch checks](#windows-launch-checks) cover startup on 45.2.1.
 - The maps used simple generated images. The byte limit was tested separately with simulated 30 MiB levels. A finished map can remain cached for quicker reopening. Exiting the table released all observed map blob URLs and workers on both sides.
 - On 40 consecutive map changes in one accelerated session, the GM's DOM held at 946 nodes and 668 listeners from map 15 through 40. Renderer private memory rose from 96.6 to 105.5 MiB over that interval. The GM's JavaScript heap moved from 13.7 to 13.9 MiB after forced collection.
 
@@ -218,7 +226,7 @@ The same renderer process served all 200 visits in each of the three main compar
 
 **Assessment.** The independent run showed normal cache eviction and a higher steady memory footprint after startup. The repeated growth in artwork buffers did not continue. No unbounded native leak was demonstrated in this workload. Some renderer private memory remained allocated after idle, and the instrumented run still grew more than the independent control after warm-up. The results do not rule out a slower leak or one triggered by other activities. A hidden window can retain detached DOM objects until it paints again, even with the old canvas surfaces released.
 
-The full project suite passed **88 of 88** checks on the final source, including the new canvas, artwork routing and scene resource assertions. The suite used software rendering. A separate accelerated empty-table check on Electron 42.2.0 reduced the visit 25 buffer reading from 32.7 to 13.0 MiB. Windows blocked the pinned Electron 45.2.1 runtime at launch because of its directory access check. No permissions were changed. Electron sandbox disabling was confined to the test launches. Vite still reports the existing large chunk warning. The three-hour simulation and physical laptop tests remain deferred.
+The full project suite passed **88 of 88** checks on the final source, including the new canvas, artwork routing and scene resource assertions. The suite used Electron 40.10.2 with software rendering. A separate accelerated empty-table check on Electron 42.2.0 reduced the visit 25 buffer reading from 32.7 to 13.0 MiB. Electron 45.2.1 stopped at its directory access check in the restricted runner. No permissions were changed. Electron sandbox disabling was confined to the test launches. Vite still reports the existing large chunk warning. The three-hour simulation and physical laptop tests remain deferred.
 
 ### Repeating the instrumented run
 
