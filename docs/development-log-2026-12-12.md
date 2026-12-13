@@ -10,7 +10,68 @@ December 12, 2026 · Windows desktop and web project · 1.3.8 source
 
 The earlier directory access error occurred in the restricted Codex command runner. The source also started outside that runner without changing the F: folder permissions. This points to an environment-specific failure. The exact interaction between the two sandboxes remains unconfirmed. Treat the runner limitation separately from MVTT release defects. No Electron version, application sandbox setting or Windows permission was changed to resolve it.
 
-These checks establish startup on this PC. The 88-check suite and the 200-visit measurements below still describe the versions and settings originally tested. Track broader testing on 45.2.1, clean installation, upgrades and rollback under release verification. The next development priority is startup and loading performance.
+These checks establish startup on this PC. The earlier 88-check suite and the 200-visit measurements below still describe the versions and settings originally tested. Track broader testing on 45.2.1, clean installation, upgrades and rollback under release verification. See [startup and resource loading](#startup-and-resource-loading) for the follow-up.
+
+## Startup and resource loading
+
+**Priority 2, December 12.** The launcher used to import the whole desktop through the map and window components. The GM and player now start with the launcher, shared rules and session controls. Choosing My Campaigns or focusing the join form starts loading the tabletop. Play, Join and agent hosting all wait for the code before starting a host or claiming a seat. A failed download leaves the form ready to resubmit. The map view comes with the tabletop so the first shared scene does not need another request for that view.
+
+The eleven registered character wizards, map editor, combat tracker, party sheet, starships, sound, assets and stage controls load when opened. A closed window keeps its downloaded code available for next time. Campaign data and visual settings are unchanged. A comparison of the built stylesheets found the same rules in the same order and identical font definitions. Loading the styles in the wrong order had changed the position of the raised-hand badge in development.
+
+| JavaScript requested | Before | After |
+|---|---:|---:|
+| Login, decoded bytes | 2,732,480 | 768,342 |
+| Login, compressed bytes | 836,749 | 250,624 |
+| Launcher and basic tabletop together, decoded bytes | 2,732,480 | 2,138,632 |
+| Launcher and basic tabletop together, transferred script bodies | 836,749 | 661,961 |
+
+The last two rows count the launcher, tabletop and shared manual dice module. They exclude independently loaded 3D dice, effect and thumbnail scripts, artwork, styles and fonts. The login screen transfers 70% less JavaScript. Opening the basic tabletop still transfers about 21% less across those scripts. Vite continues to warn about large chunks. The warning threshold is unchanged.
+
+### Measured startup times
+
+Each number is a median in milliseconds over seven fresh process and profile visits per build and condition. The [28 individual runs](startup-2026-12-12.csv) include both sides. The network limit applied to the Chrome player only, with 15 ms of simulated latency. The GM used the same computer throughout. Operating system file caches were left alone.
+
+| Milestone or interval | Loopback before | Loopback after | 10 Mbps before | 10 Mbps after |
+|---|---:|---:|---:|---:|
+| Process launch to My Campaigns | 942 | 824 | 891 | 857 |
+| Host command to GM sidebar | 347 | 367 | 341 | 371 |
+| Player navigation to login form | 295 | 375 | 945 | 422 |
+| Join click to player sidebar | 1,025 | 988 | 1,280 | 1,124 |
+| Player navigation to sidebar | 1,352 | 1,411 | 2,260 | 1,572 |
+| Open map to GM image | 688 | 695 | 703 | 682 |
+| Open map to player image | 1,017 | 1,011 | 1,043 | 1,025 |
+| Player navigation to first map | 2,374 | 2,387 | 3,287 | 2,639 |
+| First GM editor open | 37 | 42 | 37 | 42 |
+| First player settings open | 49 | 49 | 49 | 49 |
+| First GM character selection | 49 | 44 | 53 | 51 |
+| First GM Ironsworn wizard | 46 | 46 | 48 | 44 |
+
+The navigation totals include rapid automated form entry, button animation, connecting and, for the last milestone, opening and sharing the image. Each interval has its own median. The map check waits for the visible tiles to decode and gives the page time to paint. The generated image compresses easily. Large campaign archives and detailed multi-layer scenes may behave differently.
+
+**What changed for players.** At 10 Mbps the form appeared 523 ms sooner, the sidebar 688 ms sooner and the map 648 ms sooner. The gain came primarily before the map request. On loopback, opening the link immediately after hosting gave a slower median login (+80 ms) and almost the same time to map (+13 ms). In a separate control without concurrent host startup, the same web server code served both builds to fresh contexts in one Chrome process. Across 12 pairs with alternating order, navigation to a painted login form fell from 143 to 91 ms. The control isolates the browser path. It does not establish the cause of the concurrent-run difference.
+
+**First-use costs.** Hosting by agent took 20–30 ms longer. The GM editor added 5 ms. In the final visit of each group the first GM combat, party, sound, assets and stage windows took 20–33 ms each. Starships opened immediately after hosting took 840 and 989 ms. With 2.5 seconds for startup to settle, three fresh Traveller visits took 50, 53 and 49 ms to open it. A diagnostic profile during startup attributed about 511 ms of one long task to the first WebGL context for 3D dice. Verify that observation on the release desktop before changing dice behavior.
+
+All 11 wizard modules loaded and exposed their expected components. A separate UI pass opened the ten referenced by built-in game manifests. Empty-book prompts were expected where the fixture had no matching game content. The Pathfinder component was checked at module level only. The suite separately exercised character creation in C&C, page navigation in 5E and AD&D 2E, and a pack-defined wizard.
+
+### How to repeat the comparison
+
+The source checkpoint is `33bfd7fa`. The earlier benchmark is `e97298ac`, with the same application as rollback branch `mvtt-before-startup-1cfc222a`. For the baseline, the Vite build reproduced the original `index-ObRgPk9w.js` and `index-Hl-yJOKT.css`. Both timed builds used the same frame-based readiness checks. The first exploratory timings used longer automation polling intervals and are excluded.
+
+Run from the project root in a fresh PowerShell session. The checks use disposable campaigns, a generated 2,304 × 2,048 map, a loopback host and a fresh Chrome player. The default command runs one visit. For repeated comparisons, run each network setting separately and keep other desktop tests idle.
+
+```powershell
+npm.cmd run build
+$env:MVTT_STARTUP_RUNS = '7'
+$env:MVTT_STARTUP_MBIT = '0'
+npm.cmd run check:startup
+$env:MVTT_STARTUP_MBIT = '10'
+npm.cmd run check:startup
+```
+
+The project suite passed **89 of 89** checks, including the new startup test, with software rendering. It exercised a blocked tabletop download with no seat connection, resubmission, a failed combat tracker download, reopening that window on the same socket, and a saved sign-in after reload. The benchmark checks the first map on both sides, the editor, player settings, character selection, an Ironsworn wizard and each deferred window, including starships in a separate Traveller campaign.
+
+The timing runs used accelerated compositing. The suite and timings used the existing isolated Electron 40.10.2 test runtime with sandboxing disabled only for those test processes. MVTT's pinned runtime, application sandbox and Windows permissions were unchanged. Release verification on normally sandboxed Electron 45.2.1 belongs to Priority 6. Physical laptop testing and the three-hour session were not run.
 
 ## Where the work is recorded
 
@@ -37,6 +98,8 @@ The save changes are in `0817e764`. The branch `mvtt-saving-start-6cccb06b` poin
 | `b24dfe9b` | Item confirmation after a disconnect, targeted healing, two-player tests and player help |
 | `7003d9b6`, `bae847cc` | Map, book, dice and audio resource lifetimes, rehosting, undo memory and six regression checks |
 | `f72559a0` | Reuse built-in artwork and scene images, free launcher canvases and measure native renderer memory |
+| `1cfc222a` | Record independent Windows launch checks and close Priority 1 on the development PC |
+| `e97298ac`, `33bfd7fa` | Preserve the original startup fixture, split the launcher and optional windows, test loading and recovery |
 
 Use these read-only commands in PowerShell to inspect any change or get the full list of affected files.
 
