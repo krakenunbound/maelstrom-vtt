@@ -1,0 +1,177 @@
+{
+  "passed": true,
+  "testedAt": "2026-12-13T21:27:03.110Z",
+  "desktopHost": "192.168.1.44:47300",
+  "laptopCdp": "http://192.168.2.40:9222",
+  "gmElectron": "45.2.1",
+  "packagedGm": false,
+  "hardware": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Win32",
+    "cpuCores": 4,
+    "deviceMemoryGiB": null,
+    "screen": {
+      "width": 1366,
+      "height": 768,
+      "availWidth": 1366,
+      "availHeight": 728,
+      "dpr": 1
+    },
+    "viewport": {
+      "width": 1366,
+      "height": 585
+    },
+    "webgl2": true,
+    "gpuVendor": "Google Inc. (Intel)",
+    "gpuRenderer": "ANGLE (Intel, Intel(R) HD Graphics 520 (0x00001916) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "maxTextureSize": 16384
+  },
+  "startup": {
+    "loginMs": 298,
+    "loginJs": {
+      "count": 1,
+      "decodedBytes": 769144,
+      "encodedBytes": 250918
+    },
+    "joinMs": 1121,
+    "firstMapMs": 1184,
+    "diceWindowOpenMs": 452,
+    "settingsOpenMs": 521
+  },
+  "performance": {
+    "fpsIdleMap": {
+      "frames": 168,
+      "avgFps": 55.9,
+      "p50Ms": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 150
+    },
+    "fpsPanZoom": {
+      "frames": 163,
+      "avgFps": 54.1,
+      "p50Ms": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 200
+    },
+    "panMaxLongTaskMs": 218,
+    "fpsDiceAndRain": {
+      "frames": 226,
+      "avgFps": 56.5,
+      "p50Ms": 16.7,
+      "p95Ms": 16.9,
+      "maxMs": 199.9
+    },
+    "diceMaxLongTaskMs": 140,
+    "fpsDicePicker": {
+      "frames": 228,
+      "avgFps": 56.9,
+      "p50Ms": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 183.3
+    },
+    "dicePickerMaxLongTaskMs": 174,
+    "dicePickerTotalLongTaskMs": 323
+  },
+  "layoutAudit": {
+    "viewport": {
+      "vw": 1366,
+      "vh": 585
+    },
+    "docOverflowX": false,
+    "windows": [
+      {
+        "id": "map",
+        "left": 5,
+        "top": 47,
+        "width": 1199,
+        "height": 461,
+        "clipsRight": false,
+        "clipsBottom": false,
+        "clipsLeft": false,
+        "clipsTop": false,
+        "overflowHidden": true,
+        "sheetSpillsBottom": false,
+        "bodyScrollable": true
+      },
+      {
+        "id": "combat",
+        "left": 7,
+        "top": 47,
+        "width": 576,
+        "height": 461,
+        "clipsRight": false,
+        "clipsBottom": false,
+        "clipsLeft": false,
+        "clipsTop": false,
+        "overflowHidden": true,
+        "sheetSpillsBottom": false,
+        "bodyScrollable": true
+      },
+      {
+        "id": "sheet",
+        "left": 364,
+        "top": 47,
+        "width": 774,
+        "height": 461,
+        "clipsRight": false,
+        "clipsBottom": false,
+        "clipsLeft": false,
+        "clipsTop": false,
+        "overflowHidden": true,
+        "sheetSpillsBottom": false,
+        "bodyScrollable": true
+      }
+    ]
+  },
+  "memory": {
+    "memConnected": {
+      "stage": "connected",
+      "heapMiB": 8.16,
+      "nodes": 696,
+      "listeners": 471,
+      "blobs": 0,
+      "blobBytes": 0,
+      "workers": 0,
+      "longTasksCount": 4,
+      "maxLongTaskMs": 260,
+      "totalLongTaskMs": 490
+    },
+    "memAfterDice": {
+      "stage": "after-dice-picker",
+      "heapMiB": 16.13,
+      "nodes": 1545,
+      "listeners": 848,
+      "blobs": 9,
+      "blobBytes": 251809,
+      "workers": 0,
+      "longTasksCount": 3,
+      "maxLongTaskMs": 174,
+      "totalLongTaskMs": 323
+    },
+    "memAfterMaps": {
+      "stage": "after-3-maps",
+      "heapMiB": 17.22,
+      "nodes": 3292,
+      "listeners": 1055,
+      "blobs": 27,
+      "blobBytes": 737096,
+      "workers": 0,
+      "longTasksCount": 8,
+      "maxLongTaskMs": 174,
+      "totalLongTaskMs": 659
+    },
+    "memIdle": {
+      "stage": "after-15s-idle",
+      "heapMiB": 17.22,
+      "nodes": 3287,
+      "listeners": 1055,
+      "blobs": 27,
+      "blobBytes": 737096,
+      "workers": 0,
+      "longTasksCount": 8,
+      "maxLongTaskMs": 174,
+      "totalLongTaskMs": 659
+    }
+  },
+  "pageErrors": []
+}

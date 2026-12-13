@@ -1911,7 +1911,7 @@ span.ct-init { display: inline-block; }
 .sound-now-actions { display: flex; gap: 6px; margin-top: 4px; }
 
 /* The C&C character sheet, as FG's SC C&C sheet */
-.cc-sheet { display: grid; grid-template-columns: minmax(0, 1fr) 32px; height: 100%; min-height: 0; gap: 0; }
+.cc-sheet { display: grid; grid-template-columns: minmax(0, 1fr) 32px; grid-template-rows: minmax(0, 1fr); height: 100%; min-height: 0; overflow: hidden; gap: 0; }
 .cc-body { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; padding-right: 6px; container-type: inline-size; }
 .cc-head { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: stretch; padding: 8px; border: 1px solid rgba(214, 170, 92, 0.35); border-radius: 8px; background: rgba(12, 18, 26, 0.6); }
 .cc-portrait { width: 150px; height: 150px; padding: 0; border-radius: 6px; overflow: hidden; border: 1px solid rgba(214, 170, 92, 0.45); background: #1b222c; display: grid; place-items: center; cursor: pointer; }
@@ -2053,8 +2053,8 @@ textarea.cc-field.tall { min-height: 220px; }
 .wb-add .cc-field.wide { min-inline-size: 8rem; }
 :root:is([data-theme="parchment"], [data-theme="modern-light"]) .wb-rows .cc-field { background: var(--field); color: var(--text); }
 /* The sheet's tabs: a slim rail along the sheet's right edge, inside the window. */
-.cc-tabs { display: flex; flex-direction: column; gap: 1px; padding-top: 10px; border-left: 1px solid var(--line); background: rgba(0, 0, 0, 0.18); }
-.cc-tabs button { writing-mode: vertical-rl; padding: 12px 0; border: 0; border-left: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); font-family: Cinzel, Georgia, serif; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: color 0.12s, background 0.12s, border-color 0.12s; }
+.cc-tabs { display: flex; flex-direction: column; gap: 1px; padding-top: 8px; min-height: 0; overflow-y: auto; scrollbar-width: none; border-left: 1px solid var(--line); background: rgba(0, 0, 0, 0.18); }
+.cc-tabs button { flex: none; writing-mode: vertical-rl; padding: 10px 0; border: 0; border-left: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); font-family: Cinzel, Georgia, serif; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: color 0.12s, background 0.12s, border-color 0.12s; }
 .cc-tabs button:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
 .cc-tabs button:not([aria-selected="true"]) { color: color-mix(in oklab, var(--text) 75%, transparent); }
 .cc-tabs button[aria-selected="true"] { color: var(--brass); border-left-color: var(--brass); background: rgba(210, 161, 90, 0.09); }
@@ -2198,11 +2198,12 @@ textarea.cc-field.tall { min-height: 220px; }
 .brand-version { margin-left: 6px; padding: 1px 6px; font-family: system-ui, sans-serif; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.04em; color: var(--brass); border: 1px solid var(--brass-dim); border-radius: 8px; vertical-align: middle; }
 
 /* A sheet in a floating window (its tabs are a rail inside it, along its right edge;
-   the dock and a popped-out window keep them inside). The frame shows what
-   hangs over; the sheet and the list scroll on their own. */
-.window:not(.popped):has(> .window-body .cc-sheet) { overflow: visible; }
-.window:not(.popped) > .window-body:has(.cc-sheet) { overflow: visible; border-radius: 0 0 10px 10px; }
-.window:not(.popped) .characters:has(.cc-sheet) { height: 100%; min-height: 0; box-sizing: border-box; overflow: visible; }
+   the dock and a popped-out window keep them inside). Keep the sheet strictly clipped
+   to the window frame so short laptop viewports (e.g. 1366x768) scroll cleanly inside
+   .cc-body and .cc-tabs without ever spilling past the bottom border. */
+.window:not(.popped):has(> .window-body .cc-sheet) { overflow: hidden; }
+.window:not(.popped) > .window-body:has(.cc-sheet) { overflow: hidden; border-radius: 0 0 10px 10px; }
+.window:not(.popped) .characters:has(.cc-sheet) { height: 100%; min-height: 0; box-sizing: border-box; overflow: hidden; }
 
 /* The token: a small round badge on the portrait's bottom-right corner, as before. */
 .cc-portrait-frame { position: relative; width: 150px; height: 150px; }
