@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { FLARE_FRAG, QUAD_VERT, SCORCH_FRAG, type VfxPalette, type VfxTextures } from "../combatVfxShaders";
+import { FLARE_FRAG, QUAD_VERT, SCORCH_FRAG, type VfxPalette } from "../combatVfxShaders";
+import type { VfxTextures } from "./textures";
 import { type GpuParticle, ParticlePool } from "./particles";
 import { pointInPoly } from "./geometry";
 

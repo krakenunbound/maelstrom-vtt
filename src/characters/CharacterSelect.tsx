@@ -1,7 +1,7 @@
 import { askConfirm } from "../ui/Ask";
 import { useState } from "react";
 import type { Session, TableRecord } from "../session/useSession";
-import { slotDrag } from "../ui/QuickSlots";
+import { slotDrag } from "../ui/linkDrag";
 import { Icon } from "../ui/icons";
 import { Picture } from "./ArtPicker";
 import { PlayerMenu, usePlayerMenu } from "../ui/SessionTools";

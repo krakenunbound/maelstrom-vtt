@@ -7,7 +7,7 @@
 // slot (FG's dice in the hand); a die dragged onto a slot; a click and the
 // number key roll them. A chat line (/roll 4d6k3) dragged from the entry onto
 // a slot runs again with a click, its key, or kraken_quickslots press.
-import "./loopback.mjs";
+import { desktopTestArgs } from "./loopback.mjs";
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,7 +21,7 @@ function assert(condition, message) {
 
 const profile = mkdtempSync(path.join(tmpdir(), "kraken-quickslots-ui-"));
 const env = { ...process.env, KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0", KRAKEN_BOOKS: path.join(profile, "no-fg-modules"), KRAKEN_PACKS: path.join(profile, "packs") };
-const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
+const app = await electron.launch({ args: [".", ...desktopTestArgs(profile)], cwd: process.cwd(), env });
 const page = await app.firstWindow();
 await page.setViewportSize({ width: 1600, height: 1000 }).catch(() => undefined);
 await page.waitForSelector("text=My Campaigns");
@@ -77,8 +77,9 @@ try {
   await page.waitForSelector('[data-window="books"] [data-books-tab="activation"]');
   assert((await page.$('[data-books-tab="books"]')) === null, "Modules has no Books tab");
   await page.waitForSelector('[data-window="books"] .books-open');
-  const modules = await page.$$eval('[data-window="books"] .books-open', (rows) => rows.map((row) => row.textContent));
-  assert(modules.length === 3, `Modules lists the game's modules (${modules.length})`);
+  const expected = (await tool("kraken_books", { action: "list" })).map(book => book.id).sort();
+  const modules = await page.$$eval('[data-window="books"] .books-open', rows => rows.map(row => row.dataset.book).sort());
+  assert(expected.length > 0 && JSON.stringify(modules) === JSON.stringify(expected), `Modules must match the host shelf (${modules.length} shown, ${expected.length} expected)`);
   // Books: only the active books, no tabs.
   await page.click('[data-launch="books"]');
   await page.waitForFunction(() => document.querySelectorAll('[data-window="books"]').length === 2);

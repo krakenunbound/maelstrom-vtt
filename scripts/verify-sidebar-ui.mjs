@@ -8,7 +8,7 @@
 // arrow at the bottom collapses it to icons and opens it again. A test player in Chrome has the same lists
 // (the book's shared records) and drags a race onto their own character.
 // Skipped without the C&C Player's Handbook.
-import "./loopback.mjs";
+import { desktopTestArgs, initializeDesktop } from "./loopback.mjs";
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,7 +23,7 @@ function assert(condition, message) {
 
 const profile = mkdtempSync(path.join(tmpdir(), "kraken-sidebar-ui-"));
 const env = { ...process.env, KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0" };
-const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
+const app = await electron.launch({ args: [".", ...desktopTestArgs(profile)], cwd: process.cwd(), env });
 const page = await app.firstWindow();
 await page.setViewportSize({ width: 1600, height: 1000 }).catch(() => undefined);
 await page.waitForSelector("text=My Campaigns");
@@ -79,7 +79,7 @@ const PHB = "C&C Player's Handbook";
 
 let browser = null;
 try {
-  await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } });
+  await initializeDesktop(rpc);
   const campaign = await tool("kraken_campaign_create", { name: "Sidebar UI", ruleset: "Castles & Crusades" });
   const port = 47419;
   await tool("kraken_host", { campaignId: campaign.id, port, password: "" });
@@ -111,7 +111,7 @@ try {
   const classes = await page.$$eval('[data-records-only="siegepackage:class"] .records-name', (list) => list.map((item) => item.textContent));
   assert(classes.includes("Fighter") && classes.includes("Wizard") && !classes.includes("Human"), `the Classes list: ${classes.slice(0, 20)}`);
   await page.click('.sidebar [data-launch="records:siegepackage:race"]');
-  await page.waitForSelector('[data-records-only="siegepackage:race"] .records-name:text-is("Human")');
+  await page.waitForSelector('[data-records-only="siegepackage:race"] .records-title:text-is("Human")');
 
   // A character, its sheet open.
   // A book's record by name and package type (the list gives names; the record its fields).
@@ -258,7 +258,7 @@ try {
   await seat.waitForSelector('.sidebar [data-launch="records:siegepackage:race"]', { timeout: 20000 });
   assert(!(await seat.$('.sidebar [data-launch="books:activation"]')) && !(await seat.$('.sidebar [data-launch="adventure:battle"]')) && !(await seat.$('.sidebar [data-launch="adventure:story"]')), "a player has no Modules, Encounters or Story");
   await seat.click('.sidebar [data-launch="records:siegepackage:race"]');
-  await seat.waitForSelector('[data-records-only="siegepackage:race"] .records-name:text-is("Elf")');
+  await seat.waitForSelector('[data-records-only="siegepackage:race"] .records-title:text-is("Elf")');
   const elf = await byName("Elf", "race");
   await seat.keyboard.press("Escape");
   // Characters opens Character Selection (FG's); the player's card opens their sheet.

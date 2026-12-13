@@ -3,12 +3,14 @@ import { markInlineRolls } from "../ui/InlineRolls";
 import { useReadAloudFrames } from "./readAloud";
 import type { BookInfo, LibraryItem, QuickSlot, Session, TableRecord } from "../session/useSession";
 import { Icon } from "../ui/icons";
-import { slotDrag, useOpenLink } from "../ui/QuickSlots";
+import { slotDrag } from "../ui/linkDrag";
+import { useOpenLink } from "../ui/useOpenLink";
 import { linkOfRecordname } from "../../shared/text/formatted.mjs";
 import { useWindows } from "../ui/Windows";
 import { ShareMenu, StoryTemplate, TableImport, useRecordMenu } from "./RecordEditor";
 import { imageWindow } from "../table/imageWindow";
-import { spotOf, useBookWindows } from "./Books";
+import { spotOf } from "./reader/pictures";
+import { useBookWindows } from "./reader/useBookWindows";
 
 // FG's Library for the GM's adventures: each kind in its own tab (Maps,
 // Encounters, NPCs, Parcels, Tables), for one adventure or all the active

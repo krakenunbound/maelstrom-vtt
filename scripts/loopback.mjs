@@ -18,3 +18,17 @@ export function desktopTestArgs(profile) {
     `--user-data-dir=${profile}`,
   ];
 }
+
+// The launcher can paint before this test profile's agent file is ready.
+// Retry only that startup race. Propagate other protocol failures immediately.
+export async function initializeDesktop(rpc) {
+  const deadline = Date.now() + 15000;
+  for (;;) {
+    try {
+      return await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } });
+    } catch (error) {
+      if (Date.now() >= deadline || !error.message.includes("no agent.json")) throw error;
+      await new Promise(resolve => setTimeout(resolve, 150));
+    }
+  }
+}

@@ -1,3 +1,7 @@
+export type HostInput = { name: string; port: number; password: string; lan: boolean; cloud: boolean; upnp?: boolean; listed?: boolean; campaignId: string };
+// accountPassword: the player's own password (their account at that table).
+export type JoinInput = { name: string; address: string; port: number; password: string; accountPassword?: string };
+
 export type HostInfo = {
   port: number;
   addresses: string[];

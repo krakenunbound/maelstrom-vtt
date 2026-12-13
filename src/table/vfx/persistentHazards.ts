@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { BLAST_FRAG, BOLT_FRAG, FIRE_WHEEL_FRAG, FLAME_JET_FRAG, HEAL_FRAG, PORTAL_FRAG, QUAD_VERT, RUNE_TEX_FRAG, SAW_BLADE_FRAG, SPIKE_TRAP_FRAG, buildRibbonGeometry, makeLightningPath, paletteFor } from "../combatVfxShaders";
+import { BLAST_FRAG, BOLT_FRAG, FIRE_WHEEL_FRAG, FLAME_JET_FRAG, HEAL_FRAG, PORTAL_FRAG, QUAD_VERT, RUNE_TEX_FRAG, SAW_BLADE_FRAG, SPIKE_TRAP_FRAG, paletteFor } from "../combatVfxShaders";
+import { buildRibbonGeometry, makeLightningPath } from "./ribbons";
 import type { MapVfxProp } from "../../session/useSession";
 import { type EngineCtx, rgbOf, makeClippedMesh, spawnRadialBurst, spawnDirectionalSparks } from "./scene";
 import { rayClipDist } from "./geometry";

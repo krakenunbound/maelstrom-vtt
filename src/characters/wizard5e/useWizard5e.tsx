@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Session, TableRecord } from "../../session/useSession";
-import { useHostRolls } from "../siegeWizard/rolls";
+import { useHostRolls } from "../hostRolls";
 import { abilityAdjustments, CASTERS, mod, profileFor, SKILLS, skillKey, slotsFor, STATS } from "../../../shared/dnd5e/rules.mjs";
 import { addableItem, ancestriesOf, subclassesOf, decisionOptions, expandDecisions, backgroundFixedIncreases, backgroundInfo, classInfo, classSpells, currenciesOf, gearCost, GEN_ROLL, itemKind, mainCurrency, METHODS, payFrom, POINT_BUY_MAX, pointsSpent, speciesInfo, spellCounts, TABS, totalWealth, wealthRoll } from "../../../shared/dnd5e/wizard.mjs";
 import { backgroundKit2014, legacyKit, legacyKitItems } from "../../../shared/dnd5e/kits2014.mjs";
 import { type Tab, type Stat, zero, type KitPicks, type Species, type Background, type ClassInfo, type Decision, type LegacyKit, type KitEntry, titled, ART_BASE } from "./shared";
 
 export function useWizard5e({ session, onDone }: { session: Session; onDone: (id: string | null) => void }) {
-  const rollOnHost = useHostRolls(session);
+  const rollOnHost = useHostRolls(session, label => `Wizard: ${label}`);
   const profile = profileFor(session.ruleset);
   const words = profile.labels;
   const records = useMemo(() => Object.values(session.records), [session.records]);

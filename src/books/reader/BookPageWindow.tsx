@@ -3,7 +3,7 @@ import type { BookContents, BookSoundRef, QuickSlot, Session, SoundLibrary } fro
 import { linkOfRecordname } from "../../../shared/text/formatted.mjs";
 import { useWindows } from "../../ui/Windows";
 import { sound } from "../../sound/soundEngine";
-import { useOpenLink } from "../../ui/QuickSlots";
+import { useOpenLink } from "../../ui/useOpenLink";
 import { useReadAloudFrames } from "../readAloud";
 import { BookPageView } from "../BookPages";
 import { useBookWindows } from "./useBookWindows";

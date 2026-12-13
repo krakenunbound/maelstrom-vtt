@@ -2,7 +2,7 @@
 // Order tab: a player in Chrome drags their own token into a formation slot
 // and onto a watch (and cannot move another player's); the GM fills the rest
 // three abreast and turns the formation. Starts the app (throwaway profile).
-import "./loopback.mjs";
+import { desktopTestArgs, initializeDesktop } from "./loopback.mjs";
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,7 +17,7 @@ function assert(condition, message) {
 
 const profile = mkdtempSync(path.join(tmpdir(), "kraken-order-ui-"));
 const env = { ...process.env, KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0" };
-const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
+const app = await electron.launch({ args: [".", ...desktopTestArgs(profile)], cwd: process.cwd(), env });
 const page = await app.firstWindow();
 await page.waitForSelector("text=My Campaigns");
 const child = spawn(process.execPath, ["electron/agent/mcp-stdio.cjs"], { env, stdio: ["pipe", "pipe", "inherit"] });
@@ -49,7 +49,7 @@ const failures = [];
 page.on("pageerror", (error) => failures.push(error.message));
 let browser = null;
 try {
-  await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } });
+  await initializeDesktop(rpc);
   const campaign = await tool("kraken_campaign_create", { name: "Order UI", ruleset: "D&D 5E" });
   const port = 47399;
   await tool("kraken_host", { campaignId: campaign.id, port, password: "pw" });

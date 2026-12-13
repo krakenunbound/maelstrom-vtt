@@ -57,5 +57,54 @@ async function walkthrough(ruleset, port, classic) {
   }
 }
 
+async function astraLifepath() {
+  const { page, profile, tool, close } = await startKraken({
+    name: "Career navigation", ruleset: "Apeira Astra", port: 47457, preparePacks() {},
+  });
+  const failures = [];
+  page.on("pageerror", error => failures.push(error.message));
+  page.setDefaultTimeout(15000);
+  try {
+    for (const [type, name] of [["race", "Spacer"], ["class", "Fleet"], ["class", "Drifter"]]) {
+      await tool("kraken_record_create", { type, name, visibility: "all", data: { name } });
+    }
+    await tool("kraken_dice_settings", { show: false });
+    await page.click('[data-launch="characters"]');
+    await page.click('[data-action="new-character"]');
+    const wizard = page.locator('[data-wizard="astra"]');
+    const press = action => wizard.locator('[data-action="' + action + '"]').click();
+    const stage = name => wizard.locator('[data-astra-lifepath="' + name + '"]').waitFor();
+    await wizard.getByLabel("Character name").fill("Tamsin");
+    await press("lp-begin");
+    await press("lp-career-fleet");
+    await stage("term-train");
+    await press("wizard-mode-quick");
+    assert.equal(await wizard.getByLabel("Character name").inputValue(), "Tamsin");
+    await press("wizard-mode-lifepath");
+    await stage("term-train");
+    await press("lp-train-service");
+    await press("lp-survive");
+    // Both a mishap and a successful term allow mustering out.
+    await wizard.locator('[data-astra-lifepath="term-event"], [data-astra-lifepath="choose-career"]').waitFor();
+    if (await wizard.locator('[data-action="lp-event"]').count()) {
+      await press("lp-event");
+      await press("lp-advance");
+    }
+    await press("lp-go-muster");
+    await press("lp-benefit-cash");
+    await press("lp-to-shop");
+    await stage("shop");
+    assert.deepEqual(failures, []);
+    console.log("Astra career preserved through Quick Build, training, survival, mustering out and outfitting");
+  } catch (error) {
+    console.error(failures);
+    await page.screenshot({ path: join(profile, "failure.png") }).catch(() => undefined);
+    throw error;
+  } finally {
+    await close();
+  }
+}
+
 await walkthrough("D&D 5E", 47455, false);
 await walkthrough("AD&D 2E", 47456, true);
+await astraLifepath();

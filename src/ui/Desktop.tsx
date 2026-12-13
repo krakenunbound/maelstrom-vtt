@@ -11,16 +11,15 @@ import { BellAndHands, HandButton, PauseButton, PauseVeil, PlayerMenu, Reconnect
 import { Picture } from "../characters/ArtPicker";
 import { CharacterPanel } from "../characters/CharacterPanel";
 import { CharacterSelect } from "../characters/CharacterSelect";
-import { BookRecordWindow, listOf, RecordsWindow, RecordWindow, sidebarLists } from "../books/Records";
+import { BookRecordWindow, RecordsWindow, RecordWindow } from "../books/Records";
 import { shareDrop, UndoToast } from "../books/RecordEditor";
 import { savedSignIn, type QuickSlot, type Session } from "../session/useSession";
 import { diceStore } from "../dice/diceStore";
 import { reducedMotion } from "./accessibility";
-import { agentCommands } from "./agentCommands";
 import { ChatDock } from "./ChatDock";
 import { manifestOf, PANELS } from "../rulesets";
 import { setActionRolls } from "./InlineRolls";
-import { has, rulesetFor } from "../../shared/rulesets/registry.mjs";
+import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { Mark } from "./Emblem";
 import { DecalPicker, DiceHubWindow, SettingsWindow, TableDecal, ThemesWindow } from "./Settings";
 import { isLightTheme } from "./themes";
@@ -29,7 +28,8 @@ import { applyFrameStyleToRoot } from "./frameStyles";
 import { LevelUpDialog } from "../characters/LevelUpDialog";
 import { ApplyDialog } from "../characters/ApplyDialog";
 import { MediaPlayerFloating } from "../sound/MediaPlayer";
-import { QuickSlots, slotDrag } from "./QuickSlots";
+import { QuickSlots } from "./QuickSlots";
+import { slotDrag } from "./linkDrag";
 import { QuickSearch } from "./QuickSearch";
 import { KritsWindow } from "../combat/KritsWindow";
 import { DeathMarkersWindow } from "../combat/DeathMarkersWindow";
@@ -52,8 +52,7 @@ import { sound } from "../sound/soundEngine";
 import { FloatingWindow, useWindows, WindowTray, type OpenWindow } from "./Windows";
 import { AssistantWindow } from "./AssistantWindow";
 import { CardsWindow } from "../cards/CardsWindow";
-import { cardsStore } from "../cards/cardsStore";
-import { entryId, Sidebar, type SidebarEntry, type SidebarGroup } from "./Sidebar";
+import { Sidebar, type SidebarEntry } from "./Sidebar";
 import { TurnCard } from "../combat/TurnCard";
 import { TurnTimer } from "../combat/TurnTimer";
 import { TorchTimer } from "./TorchTimer";
@@ -67,6 +66,8 @@ import { CombatList } from "./CombatList";
 import { ActionToasts, ReadyBanner, TableToast, SessionClock } from "./TableNotifications";
 import { useReopenWindows } from "./useReopenWindows";
 import { deferredPanel } from "./onDemand";
+import { useSidebarEntries } from "./useSidebarEntries";
+import { useWindowCommands } from "./useWindowCommands";
 
 // Load optional windows on first use, including windows reopened from a save.
 const ShipsWindow = deferredPanel(() => import("../ships/ShipsWindow").then(m => m.ShipsWindow));
@@ -120,9 +121,6 @@ export function Desktop({
   // A player gone quiet dims (idle); the GM's menu for a player (Players' rows, the portraits).
   useIdle(session);
   const playerMenu = usePlayerMenu();
-  const characters = Object.values(session.records)
-    .filter((record) => record.type === "character")
-    .sort((a, b) => a.name.localeCompare(b.name));
   // FG's character list along the top: every character at the table, for both sides.
   const me = session.players.find((seat) => seat.id === session.selfId)?.name ?? "";
   // The party along the top; in a fight, in initiative order when the GM chooses (the table option
@@ -151,125 +149,7 @@ export function Desktop({
       if (before !== undefined && Math.abs(before - left) > 1 && !still) chip.animate([{ transform: `translateX(${before - left}px)` }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,.8,.2,1)" });
     }
   }, [portraitOrder]);
-  // FG's sidebar: the tools along the top, then the categories. A list
-  // (Items, NPCs, Classes, Races, Spells...) opens on its own window, every
-  // active book's records under the book's name.
-  const listEntry = (id: string, label: string, icon: string): SidebarEntry => ({ kind: "records", payload: id, label, icon, title: label });
-  const characterIcon: Record<string, string> = { "siegepackage:class": "shield", class: "shield", "siegepackage:race": "crown", race: "crown", siegepower: "wand", spell: "wand", feat: "sparkle", background: "scroll", skill: "check", class_specialization: "shield", race_subrace: "crown" };
-  const characterLists = sidebarLists(session.records, "Character", session.ruleset)
-    .filter((item) => item.id !== "siegepackage")
-    .map((item) => listEntry(item.id, item.label, characterIcon[item.id] ?? "shield"));
-  const hasPackages = Object.values(session.records).some((record) => record.type === "siegepackage" && listOf(record) === "siegepackage");
-  // The campaign's own story, tables and quests a player has been shown (the GM's are under World and Campaign).
-  const sharedLists = sidebarLists(session.records, "Campaign", session.ruleset)
-    .filter((item) => ["story", "table", "quest"].includes(item.id))
-    .map((item) => listEntry(item.id, item.label, item.id === "story" ? "scroll" : item.id === "table" ? "table" : "flag"));
-  const combatBadge = session.combat.round > 0 ? session.combat.round : undefined;
-  // A player's way back to the table's map after closing its window (the GM
-  // opens maps from Images, the Library or a book, and the map window comes to
-  // the front by itself: no button for it).
-  const mapTool: SidebarEntry[] = scene ? [{ kind: "map", label: "Map", icon: "map", title: sceneName || "Map" }] : [];
-  // The campaign's game: what its manifest switches on (docs/core-ui-design.md, 4.6).
-  const game = manifestOf(session.ruleset);
-  // The combat window, under the game's own word (Forged in the Dark: its Score panel).
-  const combatTool: SidebarEntry = game.combatLabel ? { kind: "combat", label: game.combatLabel, icon: "combat", title: game.combatLabel } : { kind: "combat", label: "Combat", icon: "combat", title: "Combat Tracker", badge: combatBadge };
-  // The game's own windows (starships, oracles, Delve's sites), each only where its feature is on.
-  const gameWindows: SidebarEntry[] = (game.windows ?? []).filter((item) => (!item.gm || gm) && (!item.feature || has(game, item.feature))).map((item) => ({ kind: item.kind as SidebarEntry["kind"], label: item.label, icon: item.icon, title: item.title ?? item.label }));
-  // FG's Party Sheet sits with the Combat Tracker, for the GM and players alike.
-  const partyTool: SidebarEntry = { kind: "party", label: "Party", icon: "party", title: "Party Sheet" };
-  // And the Calendar, with the system's tools along the top.
-  const calendarTool: SidebarEntry = { kind: "calendar", label: "Calendar", icon: "calendar", title: "Calendar" };
-  const diceTool: SidebarEntry = { kind: "dice", label: "Dice", icon: "d20", title: "Dice & Tower", hint: "3D dice skins, dice packs, dice tower, and table dice rules" };
-  const soundTool: SidebarEntry = { kind: "sound", label: gm ? "Sound" : "Audio", icon: "music", title: gm ? "Sound & Music" : "Audio & Volume", hint: gm ? "Voices, SFX, ambience, music, chat triggers, sound packs, and audio options" : "Audio volumes and alert chimes" };
-  const systemTool: SidebarEntry = { kind: "system", label: "System", icon: "activity", title: "System", hint: "Live CPU/RAM/GPU performance monitor, folders, backups, and logs" };
-  const tools: SidebarEntry[] = gm
-    ? [
-        combatTool,
-        partyTool,
-        // Effects (conditions, buffs, lights, each dragged onto a creature).
-        { kind: "effects", label: "Effects", icon: "flask", title: "Effects" },
-        calendarTool,
-        { kind: "assistant", label: "Assistant", icon: "sparkle", title: "DM Assistant" },
-        { kind: "studio", label: "Map Studio", icon: "pen", title: "Map Studio" },
-        { kind: "players", label: "Players", icon: "players", title: "Players" },
-        // The GM's record of the sitting (not a player's), with the GM's other tools.
-        { kind: "sessionlog", label: "Session Log", icon: "scroll", title: "Session Log" },
-        diceTool,
-        soundTool,
-        { kind: "settings", label: "Settings", icon: "settings", title: "Settings" },
-        systemTool,
-      ]
-    : [
-        ...mapTool,
-        combatTool,
-        partyTool,
-        calendarTool,
-        diceTool,
-        soundTool,
-        { kind: "settings", label: "Settings", icon: "settings", title: "Settings" },
-        systemTool,
-      ];
-  // FG's Characters button opens Character Selection, for the GM (every character) and a player alike;
-  // a card there opens its sheet in a window of its own (as does a portrait at the top).
-  const charactersEntry: SidebarEntry = { kind: "charselect", label: "Characters", icon: "character", title: "Character Selection", launch: "characters", openOnly: true };
-  const cardsOn = useSyncExternalStore(cardsStore.subscribe, cardsStore.settings).on;
-  const groups: SidebarGroup[] = [
-    {
-      id: "library",
-      label: "Library",
-      entries: [
-        ...(gm ? [{ kind: "books" as const, payload: "activation", label: "Modules", icon: "package", title: "Modules", hint: "Make a book active for this campaign" }] : []),
-        { kind: "books", label: "Books", icon: "book", title: "Books" },
-        ...(gm ? [{ kind: "assets" as const, label: "Assets", icon: "image", title: "Assets" }] : []),
-      ],
-    },
-    {
-      id: "player",
-      label: "Player",
-      entries: [
-        charactersEntry,
-        ...(hasPackages ? [listEntry("siegepackage", "Packages", "package")] : []),
-        // Ability cards, for whoever turned them on in Settings (this browser's choice).
-        ...(cardsOn ? [{ kind: "cards" as const, label: "Cards", icon: "wand", title: "Cards" }] : []),
-        // The game's own windows: starships in the 2d6 games, Ironsworn's oracles and Delve's sites.
-        ...gameWindows,
-        { kind: "notes", label: gm ? "Notes" : "Player Notes", icon: "chat", title: gm ? "Notes" : "Player Notes" },
-        // Effects, for a player the GM lets put them on (Settings: lights, conditions or all); the GM's is among the tools.
-        ...(!gm && (session.options.playerEffects ?? "conditions") !== "none" ? [{ kind: "effects" as const, label: "Effects", icon: "flask", title: "Effects" }] : []),
-        // Progress clocks: a game with the clocks feature (Forged in the Dark), or any game that has some.
-        ...(has(game, "clocks") || session.clocks.clocks.length ? [{ kind: "clocks" as const, label: "Clocks", icon: "hourglass", title: "Clocks" }] : []),
-        ...(gm || session.options.motd?.text || session.options.motd?.links?.length ? [{ kind: "motd" as const, label: "MotD", icon: "flag", title: "Message of the Day" }] : []),
-        // The GM's Session Log: each sitting's chat, read back and exported.
-      ],
-    },
-    {
-      id: "campaign",
-      label: "Campaign",
-      entries: gm
-        ? [
-            { kind: "adventure", payload: "battle", label: "Encounters", icon: "encounter", title: "Encounters", hint: "Every active adventure's encounters" },
-            { kind: "theater", label: "Stage", icon: "crown", title: "Stage & Theater of the Mind", hint: "Pre-built Theater of the Mind Acts, cast spotlights & optional Campaign Landing Scene" },
-            { kind: "imagelist", label: "Images", icon: "image", title: "Images" },
-            { kind: "library", label: "Adventures", icon: "map", title: "Library" },
-            listEntry("item", "Items", "bag"),
-            // The Item Forge's templates: where the game has a forge, or its books bring templates.
-            ...(rulesetFor(session.ruleset ?? "").forge || Object.values(session.records).some((record) => record.type === "itemtemplate") ? [listEntry("itemtemplate", "Item Templates", "template")] : []),
-            listEntry("npc", "NPCs", "skull"),
-            { kind: "adventure", payload: "parcel", label: "Parcels", icon: "coins", title: "Parcels", hint: "Every active adventure's treasure parcels" },
-            { kind: "adventure", payload: "table", label: "Tables", icon: "table", title: "Tables", hint: "The campaign's random tables and every active adventure's" },
-            listEntry("quest", "Quests", "flag"),
-            listEntry("vehicle", "Vehicles", "ship"),
-          ]
-        : [
-            ...(Object.values(session.records).some((r) => r.type === "item") ? [listEntry("item", "Items", "bag")] : []),
-            ...(Object.values(session.records).some((r) => r.type === "npc") ? [listEntry("npc", "NPCs", "skull")] : []),
-            ...sharedLists,
-          ],
-    },
-    ...(gm ? [{ id: "world", label: "World", entries: [listEntry("location", "Locations", "map"), { kind: "adventure" as const, payload: "story", label: "Story", icon: "scroll", title: "Story", hint: "Every active adventure's story entries" }] }] : []),
-    { id: "character", label: "Character", entries: characterLists },
-  ];
-  const launchers = [...tools, ...groups.flatMap((group) => group.entries)];
+  const { tools, groups, launchers } = useSidebarEntries(session, Boolean(scene), sceneName);
   const entryOpen = (entry: SidebarEntry) => windows.windows.some((item) => item.key === (entry.payload ? `${entry.kind}:${entry.payload}` : entry.kind));
   // The link a record's window carries (its anchor, top left): what it shows, to drag anywhere.
   // Every window is a link (its anchor top left): a record's to that record, any other to the window itself.
@@ -441,97 +321,7 @@ export function Desktop({
       windows.open("book", "Maelstrom VTT — User & GM Guide", DOC_USER_GUIDE_ID);
     }
   };
-  const live = useRef({ windows, launchers, characters, records: session.records, mapTitle: scene ? sceneName || "Map" : "" });
-  live.current = { windows, launchers, characters, records: session.records, mapTitle: scene ? sceneName || "Map" : "" };
-  useEffect(
-    () =>
-      agentCommands.register("windows", (command) => {
-        if (command.kind !== "windows") return null;
-        const { windows: manager, launchers: kinds, characters: sheets } = live.current;
-        const list = () => manager.windows.map((item) => ({ key: item.key, kind: item.kind, title: item.title, poppedOut: item.popped, minimized: Boolean(item.minimized) }));
-        if (command.action === "list") return { open: list(), kinds: [...kinds.map((item) => entryId(item)), "sheet", "book", "images", "picture", "note", "themes", "decals", "wallpapers", "gmicons", "towers", "deathmarkers", "krits", "dice", "system", "charselect", "cards"] };
-        let key: string = command.window ?? "";
-        if (command.window === "note") {
-          const id = String(command.record ?? "");
-          if (!id) throw new Error("Which note? record is its id.");
-          if (command.action === "open") manager.open("note", id, id);
-          key = `note:${id}`;
-        } else if (command.window === "picture") {
-          // record: "<book>|<file>", a picture out on its own.
-          const picture = String(command.record ?? "");
-          if (!picture.includes("|")) throw new Error('Which picture? record is "<book id>|<file>" (kraken_books contents).');
-          if (command.action === "open") manager.open("picture", picture.split("|")[1].split("/").pop() ?? picture, picture);
-          key = `picture:${picture}`;
-        } else if (command.window === "record") {
-          // record: a record's id, or its name.
-          const wanted = String(command.record ?? "");
-          const found = live.current.records[wanted] ?? Object.values(live.current.records).find((item) => item.name.toLowerCase() === wanted.toLowerCase());
-          if (!found) throw new Error(`No record "${wanted}" shown here.`);
-          if (command.action === "open") manager.open("record", found.name, found.id);
-          key = `record:${found.id}`;
-        } else if (command.window === "book") {
-          const book = String(command.record ?? "");
-          if (!book) throw new Error("Which book? Give its id (kraken_books list).");
-          if (command.action === "open") manager.open("book", book, book);
-          key = `book:${book}`;
-        } else if (command.window === "sheet") {
-          const wanted = String(command.record ?? "").toLowerCase();
-          const record = sheets.find((item) => item.id === command.record || item.name.toLowerCase() === wanted);
-          if (!record) throw new Error(`No character "${command.record ?? ""}".`);
-          if (command.action === "open") manager.open("sheet", record.name, record.id);
-          key = `sheet:${record.id}`;
-        } else {
-          const launcher =
-            command.window === "themes"
-              ? { kind: "themes" as const, title: "Themes" }
-              : command.window === "decals"
-                ? { kind: "decals" as const, title: "Background Decal" }
-              : command.window === "wallpapers"
-                ? { kind: "wallpapers" as const, title: "Desktop Wallpaper" }
-                : command.window === "dice"
-                  ? { kind: "dice" as const, title: "Dice" }
-                  : command.window === "map"
-                    ? live.current.mapTitle
-                      ? { kind: "map" as const, title: live.current.mapTitle }
-                      : (() => {
-                          throw new Error("No map is open on the table.");
-                        })()
-                  : command.window === "gmicons"
-                    ? { kind: "gmicons" as const, title: GM("GM Icon") }
-                  : command.window === "towers"
-                    ? { kind: "towers" as const, title: "Dice Tower" }
-                  : command.window === "deathmarkers"
-                    ? { kind: "deathmarkers" as const, title: "Death Markers" }
-                  : command.window === "charselect"
-                    ? { kind: "charselect" as const, title: "Character Selection" }
-                  : command.window === "readaloud"
-                    ? { kind: "readaloud" as const, title: "Read aloud" }
-                  : command.window === "krits"
-                    ? { kind: "krits" as const, title: "Critical Hits & Fumbles" }
-                  : command.window === "cards"
-                    ? cardsStore.settings().on
-                      ? { kind: "cards" as const, title: "Cards" }
-                      : (() => {
-                          throw new Error("Ability cards are off at this seat: turn them on in Settings first.");
-                        })()
-                  : kinds.find((item) => entryId(item) === command.window || (item.kind === command.window && !item.payload)) ?? kinds.find((item) => item.kind === command.window);
-          if (!launcher) throw new Error(`No window "${command.window ?? ""}". Kinds: ${kinds.map((item) => entryId(item)).join(", ")}, sheet.`);
-          if (command.action === "open") manager.open(launcher.kind, launcher.title, "payload" in launcher ? launcher.payload : undefined);
-          // (The window's own key: "characters" is the sidebar's Characters, Character Selection's window.)
-          if ("payload" in launcher && launcher.payload) key = `${launcher.kind}:${launcher.payload}`;
-          else key = launcher.kind;
-        }
-        if (command.action === "open") return { opened: key };
-        if (!manager.windows.some((item) => item.key === key)) throw new Error(`${key} is not open.`);
-        if (command.action === "close") manager.close(key);
-        if (command.action === "dock") manager.dockBack(key);
-        if (command.action === "minimize") manager.minimize(key);
-        if (command.action === "restore") manager.restore(key);
-        if (command.action === "popout" && !manager.popOut(key)) throw new Error("The window could not pop out.");
-        return { [command.action]: key };
-      }),
-    [],
-  );
+  useWindowCommands(windows, launchers, session.records, scene ? sceneName || "Map" : "");
   const myEntry = session.combat.entries.find((entry) => entry.mine && entry.id === session.combat.active) ?? null;
   const myTurn = Boolean(myEntry);
   // A player's turn coming round, on their screen alone (the GM runs every

@@ -1,6 +1,6 @@
 import type { BookInfo, QuickSlot } from "../../session/useSession";
 import { linkOfRecordname } from "../../../shared/text/formatted.mjs";
-import { SLOT_DRAG } from "../../ui/QuickSlots";
+import { SLOT_DRAG } from "../../ui/linkDrag";
 
 export type ShelfKind = { id: string; label: string; icon: string; hint: string; count: number; groups: { name: string; books: { item: BookInfo; parts: { item: BookInfo }[] }[] }[] };
 

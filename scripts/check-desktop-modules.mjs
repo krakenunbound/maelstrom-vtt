@@ -8,17 +8,6 @@ import ts from "typescript";
 const files = new Set(readdirSync("src", { recursive: true })
   .filter(file => /\.tsx?$/.test(file) && !file.endsWith(".d.ts"))
   .map(file => "src/" + file.replaceAll("\\", "/")));
-const screens = [
-  "books/Books", "books/Records", "books/RecordEditor",
-  "characters/Wizard", "characters/Wizard2e", "characters/Wizard5e",
-  "table/MapView", "table/MapEditor", "table/CombatVfxLayer",
-  "ui/Desktop", "ui/Settings", "ui/ChatDock", "ui/PlayersWindow",
-  "ui/CombatList", "ui/TableNotifications", "ui/useReopenWindows", "ui/useWallpaperStyle",
-];
-const features = [...files].filter(file =>
-  /^src\/(session|books\/(reader|editor|records)|characters\/(siegeWizard|wizard5e|wizard2e)|table\/(map|editor|vfx)|ui\/(chat|settings))\//.test(file) ||
-  screens.includes(file.slice(4).replace(/\.tsx?$/, "")));
-
 const graph = new Map();
 function dependencies(file) {
   if (graph.has(file)) return graph.get(file);
@@ -51,22 +40,29 @@ function checkDeferred(entry, deferred) {
     }
   }
 }
+const panels = /\/(MapEditor|PartySheet|OrderTab|PartyStash|PartyToken|ShipsWindow|CombatTracker|CombatRow|SoundWindow|TheaterWindow|AssetsWindow|characters\/(Wizard\w*|useAstraLifepath|wizard35\/Choices))\.tsx?$/;
 checkDeferred("src/main.tsx", /\/(Desktop|MapView|DiceLayer|tabletop)\.tsx?$/);
-checkDeferred("src/ui/tabletop.ts", /\/(MapEditor|PartySheet|ShipsWindow|CombatTracker|SoundWindow|TheaterWindow|AssetsWindow|characters\/Wizard\w*)\.tsx$/);
+for (const entry of ["src/main.tsx", "src/ui/tabletop.ts"]) checkDeferred(entry, panels);
 
-for (const start of features) {
-  const seen = new Set();
-  const path = [];
-  function visit(file) {
-    if (seen.has(file)) return;
-    seen.add(file);
-    path.push(file);
-    for (const next of dependencies(file)) {
-      if (next === start) throw new Error("Circular renderer import " + [...path, start].join(" -> "));
-      visit(next);
-    }
-    path.pop();
-  }
-  visit(start);
+// Shared drag data and link actions must work without mounting a full screen.
+for (const entry of ["src/core/parts/inventoryDrag.ts", "src/ui/linkDrag.ts", "src/ui/useOpenLink.ts"]) {
+  checkDeferred(entry, /\/(Parts|PartySheet|Books|QuickSlots|Desktop)\.tsx$/);
 }
-console.log("ok desktop modules, checked", features.length, "modules for circular imports");
+
+// Walk every component once, including screens opened only by dynamic import.
+// A static edge back to an unfinished ancestor is a runtime cycle.
+const done = new Set();
+const visiting = new Set();
+function visit(file) {
+  if (done.has(file)) return;
+  if (visiting.has(file)) {
+    const path = [...visiting];
+    throw new Error("Circular renderer import " + [...path.slice(path.indexOf(file)), file].join(" -> "));
+  }
+  visiting.add(file);
+  for (const dependency of dependencies(file)) visit(dependency);
+  visiting.delete(file);
+  done.add(file);
+}
+for (const file of files) visit(file);
+console.log("ok desktop modules, checked", done.size, "modules for circular imports");

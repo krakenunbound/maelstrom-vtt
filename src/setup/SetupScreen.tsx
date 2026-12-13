@@ -1,3 +1,4 @@
+import type { HostInput, JoinInput } from "../session/connection";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BRAND } from "../../shared/brand.mjs";
 import { emblemKey, RulesetEmblem } from "./RulesetEmblem";
@@ -6,180 +7,22 @@ import { ArtPacksNotice } from "./ArtPacksNotice";
 import { SoundPacksNotice } from "./SoundPacksNotice";
 import { CampaignMenu } from "./CampaignMenu";
 import { LivingEmblem, Mark } from "../ui/Emblem";
-import type { KrakenCampaign, KrakenNetwork } from "../kraken";
+import type { KrakenCampaign, KrakenNetwork, LobbyGame } from "../kraken";
 import "@fontsource/cinzel/latin-500.css";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/cinzel/latin-700.css";
 import { Backdrop, BackdropDots, randomTheme } from "./Backdrop";
-import { forgetSignIn, savedSignIn } from "../session/useSession";
+import { forgetSignIn, savedSignIn } from "../session/connection";
 import { campaignRulesets } from "../../shared/rulesets/registry.mjs";
 import "./setup.css";
 import { Icon } from "../ui/icons";
-import { ReleaseNotes } from "./ReleaseNotes";
-import { LicensesDialog } from "../ui/Licenses";
 import { GM } from "../ui/gmTitle";
-import { OpenGames, PastGames, type PastGame } from "./GameLobby";
-import type { LobbyGame } from "../kraken";
-
-type HostInput = { name: string; port: number; password: string; lan: boolean; cloud: boolean; upnp?: boolean; listed?: boolean; campaignId: string };
-// accountPassword: the player's own password (their account at that table).
-type JoinInput = { name: string; address: string; port: number; password: string; accountPassword?: string };
+import { OpenGames, PastGames } from "./GameLobby";
+import { type RecentGame, sameRecent, LIST_KEY, recentGames, saveRecentGames, rememberGame, ago, formatPlayed } from "./recentGames";
+import { HelpLinks } from "./HelpLinks";
+import { tableLink, CopyAddress } from "./CopyAddress";
 
 const EMPTY_NET: KrakenNetwork = { v4: [], v6: [], externalV4: "", externalV6: "" };
-
-// The games this screen has joined, newest first, for a quick way back in.
-// A game joined: by address, or from the Find a game list (lobbyId and its names: its address may change).
-type RecentGame = PastGame;
-const sameRecent = (a: RecentGame, b: RecentGame) => (a.lobbyId || b.lobbyId ? a.lobbyId === b.lobbyId : a.address === b.address && a.port === b.port);
-const RECENT_KEY = "kraken-recent-games";
-const LIST_KEY = "kraken-list-game";
-function recentGames(): RecentGame[] {
-  try {
-    const list = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? "[]");
-    return Array.isArray(list) ? list.filter((game) => game && typeof game.address === "string" && Number.isInteger(game.port)).slice(0, 8) : [];
-  } catch {
-    return [];
-  }
-}
-function saveRecentGames(list: RecentGame[]) {
-  try {
-    window.localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8)));
-  } catch {
-    /* this screen only */
-  }
-}
-function rememberGame(game: RecentGame) {
-  saveRecentGames([game, ...recentGames().filter((other) => !sameRecent(other, game))]);
-}
-
-// The rulesets a campaign can be made with: every manifest's names, each with its blurb (shared/rulesets).
-
-const RELATIVE = typeof Intl !== "undefined" && "RelativeTimeFormat" in Intl ? new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }) : null;
-
-function ago(stamp: number): string {
-  const days = Math.round((stamp - Date.now()) / 86400000);
-  if (!RELATIVE) return new Date(stamp).toLocaleDateString();
-  if (days === 0) {
-    const hours = Math.round((stamp - Date.now()) / 3600000);
-    return hours === 0 ? "just now" : RELATIVE.format(hours, "hour");
-  }
-  if (Math.abs(days) < 30) return RELATIVE.format(days, "day");
-  if (Math.abs(days) < 365) return RELATIVE.format(Math.round(days / 30), "month");
-  return RELATIVE.format(Math.round(days / 365), "year");
-}
-
-function formatPlayed(campaign: KrakenCampaign): string {
-  if (!campaign.playedAt) return `Begun ${ago(campaign.createdAt)}, not played yet.`;
-  const when = new Date(campaign.playedAt).toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-  return `Last played ${when}.`;
-}
-
-// Each campaign's own colour, from its name.
-// Puts text on the clipboard: the page's own clipboard first, the app's
-// (Electron's) when the page may not write it. True when it got there.
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // The app's clipboard below.
-  }
-  try {
-    if (!window.kraken?.copy) return false;
-    return (await window.kraken.copy(text)) !== false;
-  } catch {
-    return false;
-  }
-}
-
-// Help on the start screen (as FG's launcher has): the wiki's quickstart and pages, the release
-// notes, a bug report, the community, the Discord server, the YouTube channel and the website, in the system's
-// browser (a player's: a new tab).
-const WIKI = "https://krakenunbound.github.io/maelstrom-vtt/";
-const REPO = "https://github.com/krakenunbound/maelstrom-vtt";
-const DISCORD = "https://discord.gg/8jj4v8UdXr";
-const WEBSITE = "https://www.maelstromvtt.com";
-const YOUTUBE = "https://www.youtube.com/@MaelstromVTT";
-// Each its own icon and colour (Kraken's ink: violet, ember, sea), none of FG's.
-const HELP_LINKS = [
-  { label: "Quickstart guide", href: `${WIKI}quickstart.html`, title: "From a new campaign to the first fight, in ten steps", icon: "play", tone: "sea" },
-  { label: "Tutorials", href: `${WIKI}tutorials.html`, title: "Short walkthroughs: revealing monsters, running a fight, range, languages, treasure, group saves", icon: "levelup", tone: "violet" },
-  { label: "Wiki", href: WIKI, title: "Every part of Maelstrom, for GMs and players", icon: "book", tone: "ember" },
-  { label: "Game guides", href: `${WIKI}games.html`, title: "The games Maelstrom plays, and their sheets and rules", icon: "d20", tone: "sea" },
-  { label: "Release notes", href: `${REPO}/releases`, title: "What each version brought, read here", icon: "bell", tone: "violet", notes: true },
-  { label: "Report a bug", href: `${REPO}/issues/new`, title: "Tell us what went wrong (a GitHub account is needed)", icon: "warning", tone: "ember" },
-  { label: "Community", href: `${REPO}/discussions`, title: "Questions, ideas and tables looking for players", icon: "players", tone: "sea" },
-  { label: "Discord", href: DISCORD, title: "Chat with other GMs and players, get help, find a table", icon: "chat", tone: "violet" },
-  { label: "YouTube", href: YOUTUBE, title: "Maelstrom VTT on YouTube (@MaelstromVTT): videos and walkthroughs", icon: "video", tone: "ember" },
-  { label: "Website", href: WEBSITE, title: "maelstromvtt.com: the downloads, the news, everything in one place", icon: "globe", tone: "sea" },
-  { label: "Licenses", href: `${REPO}/blob/main/THIRD-PARTY-LICENSES.md`, title: "Maelstrom VTT license, SRD 5.2.1 CC-BY-4.0 notice, and open-game attributions", icon: "scroll", tone: "violet", licenses: true },
-  { label: "GitHub", href: REPO, title: "Maelstrom VTT on GitHub: source code, releases, and documentation", icon: "github", tone: "ember" },
-];
-function HelpLinks() {
-  const [notes, setNotes] = useState(false);
-  const [licenses, setLicenses] = useState(false);
-  return (
-    <nav className="help-links rise" aria-label="Help">
-      {HELP_LINKS.map((link) =>
-        link.notes || link.licenses ? (
-          <button key={link.label} type="button" className={`help-link tone-${link.tone}`} title={link.title} data-help-link={link.label} onClick={() => (link.licenses ? setLicenses(true) : setNotes(true))}>
-            <span className="help-icon" aria-hidden="true">
-              <Icon name={link.icon} size={15} />
-            </span>
-            {link.label}
-          </button>
-        ) : (
-          <a key={link.label} className={`help-link tone-${link.tone}`} href={link.href} target="_blank" rel="noopener noreferrer" title={link.title} data-help-link={link.label}>
-            <span className="help-icon" aria-hidden="true">
-              <Icon name={link.icon} size={15} />
-            </span>
-            {link.label}
-          </a>
-        ),
-      )}
-      <ReleaseNotes open={notes} onClose={() => setNotes(false)} allUrl={`${REPO}/releases`} />
-      <LicensesDialog open={licenses} onClose={() => setLicenses(false)} />
-    </nav>
-  );
-}
-
-// The link a player clicks (pasted into Discord or an email): it opens the table in their browser.
-// IPv6 goes in brackets; a link-local one (fe80::) needs this computer's own zone and does not work as a link.
-export function tableLink(address: string, port: number | string) {
-  if (!address) return "";
-  if (address.includes(":")) return /^fe80:/i.test(address) ? "" : `http://[${address}]:${port}/`;
-  return `http://${address}:${port}/`;
-}
-
-function CopyAddress({ label, value, port }: { label: string; value: string; port?: number | string }) {
-  const [state, setState] = useState<"" | "copied" | "failed">("");
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const isUrl = /^https?:\/\//i.test(value);
-  const link = isUrl ? value : port ? tableLink(value, port) : "";
-  const shown = link || value;
-  const copy = async () => {
-    const ok = await copyText(shown);
-    setState(ok ? "copied" : "failed");
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setState(""), 1800);
-  };
-  return (
-    <p className="addr">
-      <span className="addr-label">{label}</span>
-      {value ? (
-        <>
-          <span className="secret" data-link={link || undefined}>{shown}</span>
-          <button type="button" className={state ? `addr-copy ${state}` : "addr-copy"} title={link ? "Copy the link: pasted into Discord or an email, a click opens the table in a browser" : undefined} aria-label={`Copy ${label} ${shown}`} aria-live="polite" onClick={() => void copy()}>
-            {state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy" : "Copy"}
-          </button>
-        </>
-      ) : (
-        <span className="hint">None</span>
-      )}
-    </p>
-  );
-}
 
 export function SetupScreen({
   busy,

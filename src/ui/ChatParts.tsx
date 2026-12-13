@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ChatLine, QuickSlot, Session } from "../session/useSession";
-import { LINK_ICON, slotDrag, useOpenLink } from "./QuickSlots";
+import { LINK_ICON, slotDrag } from "./linkDrag";
+import { useOpenLink } from "./useOpenLink";
 import { Icon } from "./icons";
 import { useWindows } from "./Windows";
 import { FormattedText } from "../books/Records";

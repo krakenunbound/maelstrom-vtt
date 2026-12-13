@@ -3,9 +3,10 @@ import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { FormattedText } from "../books/Records";
 import { DropZone } from "../books/RecordEditor";
 import type { QuickSlot, Session } from "../session/useSession";
-import type { PartyView } from "./PartySheet";
+import type { PartyView } from "./partyTypes";
 import { Icon } from "../ui/icons";
-import { slotDrag, useOpenLink } from "../ui/QuickSlots";
+import { slotDrag } from "../ui/linkDrag";
+import { useOpenLink } from "../ui/useOpenLink";
 
 // The party sheet's Bastion tab (5E 2024; FG's ps_bastion): each member's bastion and its facilities, the order each
 // is carrying out and the turns left. An order (one of the game's: Craft, Empower...) is dragged onto a facility, or

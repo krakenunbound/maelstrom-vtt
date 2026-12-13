@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "../session/useSession";
 import { useWindows, type WindowKind } from "./Windows";
-import { useBookWindows } from "../books/Books";
+import { useBookWindows } from "../books/reader/useBookWindows";
 import { Icon } from "./icons";
 
 type SearchHit = {

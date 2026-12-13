@@ -1,3 +1,4 @@
+import type { PartyView } from "../party/partyTypes";
 import { createPlayUpdates } from "./playUpdates";
 import { askConfirm } from "../ui/Ask";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -19,14 +20,15 @@ import type { CombatVfxEvent } from "../table/combatVfxPrefs";
 import { type ViewPull, type TemplateAsk, type TableMap, type LibraryItem, type Ping, type Float, type Bubble, EMPTY_MAP, type NetScene, toPlayerScene } from "./mapState";
 import type { ModifierStack, DamageCard, ChatReady, ChatLine, ChatPrompt, ReadAloud, RollMode, ChatSend, QuickSlot } from "./chatTypes";
 import type { ShownImage, BookShelf, PageSounds } from "./bookTypes";
-import { type HostInfo, type JoinMessage, savedSignIn, forgetSignIn, keepSignIn, relayTarget, endpoint, cleanAddress, checkPort, plainError } from "./connection";
-import { type Seat, type RosterEntry, type PlayerAccount, type CalendarView, type ClocksView, type TorchesState, type TableOptions, type SoundTrigger, type Ban, type TorchTimerItem } from "./tableTypes";
+import { type HostInfo, type JoinMessage, savedSignIn, forgetSignIn, keepSignIn } from "./connection";
+import type { Seat, RosterEntry, PlayerAccount, CalendarView, ClocksView, TorchesState, TableOptions, SoundTrigger, Ban, TorchTimerItem } from "./tableTypes";
 import { type CombatView, withClock } from "./combatState";
-import { type TableRecord } from "./recordTypes";
+import type { TableRecord } from "./recordTypes";
 import { useRecordOperations } from "./useRecordOperations";
 import { useSessionAssets } from "./useSessionAssets";
 import { useMapActions } from "./useMapActions";
 import { useTableActions } from "./useTableActions";
+import { useConnectionActions } from "./useConnectionActions";
 
 export { type Seat, type Ban, type CalendarNote, type TableClock, type ScoreState, type ClocksView, type CalendarHoliday, type CalendarView, type SoundTrigger, type SoundPackInfo, type SoundItem, type SoundLibrary, type BookkeepingOptions, type TorchTimerItem, type TorchesState, type TableOptions, type Wizard35Options, type Wizard2eOptions, type WizardCcOptions, type Wizard5eOptions, type WizardBfOptions, type DecalItem, type WallpaperFit, type PictureKind, type PlayerAccount, type RosterEntry } from "./tableTypes";
 export { type CombatEntry, type FateEntry, type CombatView, type TurnTimer } from "./combatState";
@@ -50,7 +52,7 @@ export function useSession(requireTable: () => Promise<void>) {
   // The GM's: players' accounts, and what the last account action said.
   const [accounts, setAccounts] = useState<{ list: PlayerAccount[]; note: string; error: string }>({ list: [], note: "", error: "" });
   const [map, setMap] = useState<TableMap>(EMPTY_MAP);
-  const [party, setParty] = useState<import("../party/PartySheet").PartyView | null>(null);
+  const [party, setParty] = useState<PartyView | null>(null);
   const [krits, setKrits] = useState<Record<string, string> | null>(null);
   // FG's Library lists, as the host sends them (module|kind -> items).
   const [library, setLibrary] = useState<Record<string, LibraryItem[]>>({});
@@ -385,7 +387,7 @@ export function useSession(requireTable: () => Promise<void>) {
           if (msg.type === "library" && Array.isArray(msg.items)) setLibrary((current) => ({ ...current, [`${msg.module}|${msg.kind}`]: msg.items as LibraryItem[] }));
           if (msg.type === "dice-packs-updated") void dicePacks.refresh(false);
           if (msg.type === "krits" && msg.settings) setKrits(msg.settings as Record<string, string>);
-          if (msg.type === "party" && msg.party) return updates.party(msg.party as import("../party/PartySheet").PartyView);
+          if (msg.type === "party" && msg.party) return updates.party(msg.party as PartyView);
           if (msg.type === "combat" && msg.combat) return updates.combat(withClock(msg.combat as CombatView));
           if (msg.type === "calendar" && msg.calendar) setCalendar(msg.calendar as CalendarView);
           if (msg.type === "clocks" && msg.clocks) setClocks(msg.clocks as ClocksView);
@@ -637,97 +639,7 @@ export function useSession(requireTable: () => Promise<void>) {
     window.setTimeout(() => leave(true), 150);
   }, [remoteLabel, leave]);
 
-  const host = useCallback(
-    async (input: { name: string; port: number; password: string; lan: boolean; cloud: boolean; upnp?: boolean; listed?: boolean; campaignId: string }) => {
-      setConnecting(true);
-      setError(null);
-      let started = false;
-      try {
-        if (!window.kraken) throw new Error("Hosting runs in the Maelstrom VTT app.");
-        checkPort(input.port);
-        if (!input.lan && !input.cloud) throw new Error("Turn on LAN or Internet.");
-        // A missing interface must not start a headless campaign or claim a
-        // player seat. Fail through the same path as other Play/Join errors.
-        await requireTable();
-        const password = input.password.trim();
-        const info = await window.kraken.startHost({
-          port: input.port,
-          password,
-          lan: input.lan,
-          cloud: input.cloud,
-          upnp: Boolean(input.upnp),
-          listed: Boolean(input.listed),
-          gmName: input.name,
-          campaignId: input.campaignId,
-        });
-        started = true;
-        setHostInfo({
-          port: info.port,
-          addresses: info.addresses,
-          v6: info.v6 ?? [],
-          externalV4: info.externalV4 ?? "",
-          externalV6: info.externalV6 ?? "",
-          password,
-          publicGame: password.length === 0,
-          lan: input.lan,
-          cloud: input.cloud,
-          campaignId: input.campaignId,
-          upnp: info.upnp ?? null,
-          invite: info.invite ?? null,
-          listed: info.listed ?? null,
-        });
-        await connect(
-          endpoint("127.0.0.1", info.port, "ws"),
-          { name: input.name, password, hostToken: info.hostToken },
-          `127.0.0.1:${info.port}`,
-          endpoint("127.0.0.1", info.port, "http"),
-        );
-        return null;
-      } catch (caught) {
-        if (started) await window.kraken?.stopHost().catch(() => undefined);
-        setHostInfo(null);
-        const message = plainError(caught, "Could not host.");
-        setError(message);
-        return message;
-      } finally {
-        setConnecting(false);
-      }
-    },
-    [connect, requireTable],
-  );
-
-  const join = useCallback(
-    async (input: { name: string; address: string; port: number; password: string; accountPassword?: string }) => {
-      setConnecting(true);
-      setError(null);
-      try {
-        const relay = relayTarget(input.address);
-        const address = cleanAddress(input.address);
-        if (!relay) checkPort(input.port);
-        if (!address) throw new Error("Enter the DM's address.");
-        await requireTable();
-        const tableKey = relay ? relay.httpOrigin : `${address}:${input.port}`;
-        // This browser's sign-in at that table, when it is the same name.
-        const kept = savedSignIn(tableKey);
-        const token = kept && kept.name.toLowerCase() === input.name.trim().toLowerCase() ? kept.token : "";
-        const account = input.accountPassword || token ? { ...(input.accountPassword ? { password: input.accountPassword } : {}), ...(token ? { token } : {}) } : undefined;
-        const hostToken = !relay && (address === "127.0.0.1" || address === "localhost") ? new URLSearchParams(window.location.search).get("hostToken") || undefined : undefined;
-        await connect(
-          endpoint(address, input.port, "ws"),
-          { name: input.name, password: input.password, ...(hostToken ? { hostToken } : {}), account },
-          tableKey,
-          endpoint(address, input.port, "http"),
-        );
-        return true;
-      } catch (caught) {
-        setError(plainError(caught, "Could not join."));
-        return false;
-      } finally {
-        setConnecting(false);
-      }
-    },
-    [connect, requireTable],
-  );
+  const { host, join } = useConnectionActions({ connect, requireTable, setConnecting, setError, setHostInfo });
 
   // tag comes back on the roll in chat, so a caller can wait for its own roll.
   // tower: FG's dice tower, a roll only the GM sees.

@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useState } from "react";
 import type { Session, TableRecord } from "../../session/useSession";
 import { Icon } from "../../ui/icons";
-import { slotDrag, TABLE_RESULT_DRAG, useOpenLink } from "../../ui/QuickSlots";
+import { slotDrag, TABLE_RESULT_DRAG } from "../../ui/linkDrag";
+import { useOpenLink } from "../../ui/useOpenLink";
 import { statblockFor } from "../../rulesets/statblocks";
 import { useBookWindows } from "../reader/useBookWindows";
 import { useContextMenu } from "../reader/useContextMenu";

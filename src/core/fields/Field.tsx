@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { TABLE_RESULT_DRAG } from "../../ui/QuickSlots";
+import { TABLE_RESULT_DRAG } from "../../ui/linkDrag";
 
 // A field to type in: kept while typing, sent when it is left (or Enter).
 // The core's one text/number field (FG's stringfield/numberfield): every

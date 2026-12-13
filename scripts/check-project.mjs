@@ -19,7 +19,7 @@ const checks = `
   modifiers offscene-effects pack-game party play-updates ready-check saving session session-requests spell-parse spell-uses
   spells srd5e starships targeting templates turn-timer universal-ruleset combat-rulesets
   map campaign-hooks map-stream map-wire worldbuilding dice first-run campaign-assets
-  studio-save dice-chat-fg session-tools pack-play books book-search character-owner
+  studio-save dice-chat-fg session-tools pack-play books book-search character-owner sound table-audio
   pack-gates studio-grid studio-server content studio-web 5e-sheet 5e-sheet-details
 `.trim().split(/\s+/);
 

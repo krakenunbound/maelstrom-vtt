@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { BOLT_FRAG, QUAD_VERT, buildRibbonGeometry, makeLightningPath, type VfxPalette } from "../combatVfxShaders";
+import { BOLT_FRAG, QUAD_VERT, type VfxPalette } from "../combatVfxShaders";
+import { buildRibbonGeometry, makeLightningPath } from "./ribbons";
 import { type SceneEffect, type EngineCtx, rgbOf, spawnRadialBurst, addFlare } from "./scene";
 
 // Multi-branch flickering volumetric Three.js Lightning Bolt

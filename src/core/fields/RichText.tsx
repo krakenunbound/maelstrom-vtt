@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { decodeEntities, isFormatted, krakenRecordname, linkOfRecordname } from "../../../shared/text/formatted.mjs";
 import type { QuickSlot } from "../../session/useSession";
 import { Icon } from "../../ui/icons";
-import { hasLink, LINK_ICON, linkFrom, SLOT_DRAG } from "../../ui/QuickSlots";
+import { hasLink, LINK_ICON, linkFrom, SLOT_DRAG } from "../../ui/linkDrag";
 import { markInlineRolls } from "../../ui/InlineRolls";
 
 // The core's one rich text editor (FG's formattedtextfield): a story's page,

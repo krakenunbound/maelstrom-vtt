@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { type CombatVfxEvent } from "../combatVfxPrefs";
-import { BLAST_FRAG, BOLT_FRAG, HEAL_FRAG, QUAD_VERT, SLASH_FRAG, buildRibbonGeometry, buildSlashGeometry, paletteFor } from "../combatVfxShaders";
+import { BLAST_FRAG, BOLT_FRAG, HEAL_FRAG, QUAD_VERT, SLASH_FRAG, paletteFor } from "../combatVfxShaders";
+import { buildRibbonGeometry, buildSlashGeometry } from "./ribbons";
 import { type SceneEffect, type EngineCtx, rgbOf, makeShaderQuad, spawnRadialBurst, spawnDirectionalSparks, addRuneRing, addScorchDecal, addFlare } from "./scene";
 import { buildLightningEffect, buildLaserEffect, buildHomingDart } from "./projectiles";
 

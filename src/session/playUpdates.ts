@@ -2,7 +2,7 @@ import { createMapReader } from "../../shared/map/stream.mjs";
 import type { ChatLine } from "./chatTypes";
 import type { CombatView } from "./combatState";
 import type { Bubble, Float, TableMap } from "./mapState";
-import type { PartyView } from "../party/PartySheet";
+import type { PartyView } from "../party/partyTypes";
 import type { rolling as diceRolls } from "../dice/diceStore";
 import type { sound as soundEngine } from "../sound/soundEngine";
 

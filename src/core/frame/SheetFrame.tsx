@@ -3,7 +3,7 @@ import { diceStore } from "../../dice/diceStore";
 import "./herald.css";
 import type { Session, TableRecord } from "../../session/useSession";
 import { Icon } from "../../ui/icons";
-import { hasLink, linkFrom, slotDrag, TOKEN_DRAG } from "../../ui/QuickSlots";
+import { hasLink, linkFrom, slotDrag, TOKEN_DRAG } from "../../ui/linkDrag";
 import { ArtPicker, Picture } from "../../characters/ArtPicker";
 import { Field } from "../fields/Field";
 import { BuffBar } from "../../effects/BuffBar";

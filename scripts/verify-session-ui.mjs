@@ -9,7 +9,7 @@
 // screen, refused there), Unban; the map shared (the players' title card) and
 // Pull players to my view (the player's map glides to the GM's), and
 // kraken_ping pull. Screenshots of each at 2560x1440 (SHOTS=folder).
-import "./loopback.mjs";
+import { desktopTestArgs } from "./loopback.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,7 +27,7 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const AT = (process.env.KRAKEN_WINDOW_AT ?? "-2500,40").split(",").map(Number);
 const profile = mkdtempSync(path.join(tmpdir(), "kraken-session-ui-"));
 const env = { ...process.env, KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0", KRAKEN_WINDOW_AT: AT.join(","), KRAKEN_GRACE_MS: "20000" };
-const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
+const app = await electron.launch({ args: [".", ...desktopTestArgs(profile)], cwd: process.cwd(), env });
 const page = await app.firstWindow();
 // A 1440p screen's worth, as the GM's.
 await app.evaluate(({ BrowserWindow }, at) => { const win = BrowserWindow.getAllWindows()[0]; win?.setBounds({ x: at[0], y: at[1], width: 2560, height: 1440 }); win?.setFullScreen(true); }, AT);

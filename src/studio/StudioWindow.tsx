@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { SLOT_DRAG, TOKEN_DRAG } from "../ui/QuickSlots";
+import { SLOT_DRAG, TOKEN_DRAG } from "../ui/linkDrag";
 import { EFFECT_DRAG } from "../effects/drops";
 import { lightOf } from "../../shared/actions/effects.mjs";
 

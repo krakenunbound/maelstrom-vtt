@@ -3,7 +3,7 @@ import type { Session, TableRecord } from "../../session/useSession";
 import { Field } from "../../core/fields/Field";
 import { RichText } from "../../core/fields/RichText";
 import { Icon } from "../../ui/icons";
-import { useOpenLink } from "../../ui/QuickSlots";
+import { useOpenLink } from "../../ui/useOpenLink";
 import { FormattedText } from "../records/FormattedText";
 
 // --- Quests -----------------------------------------------------------------------------

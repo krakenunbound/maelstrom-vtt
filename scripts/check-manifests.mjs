@@ -14,6 +14,7 @@ import { createRequire } from "node:module";
 import { CALENDARS } from "../shared/calendars.mjs";
 import { globRegex, samplePath } from "../shared/rulesets/edit.mjs";
 import { CAMPAIGN_RULESETS, FEATURES, MANIFESTS, rulesetNamed } from "../shared/rulesets/registry.mjs";
+import { checkFeatureOwners } from "./feature-owners.mjs";
 
 const require = createRequire(import.meta.url);
 const { listTools } = require("../electron/agent/tools.cjs");
@@ -52,6 +53,7 @@ for (const manifest of MANIFESTS) {
 for (const name of CAMPAIGN_RULESETS) if (!seenNames.has(name)) problems.push(`the campaign screen lists ${name}, which no manifest names`);
 
 // Each game as it is played: the manifest with its variant applied.
+const declared = new Set();
 for (const name of CAMPAIGN_RULESETS) {
   const manifest = rulesetNamed(name);
   if (!manifest) continue;
@@ -65,7 +67,10 @@ for (const name of CAMPAIGN_RULESETS) {
     if (!tool) problem(where, `the message ${manifest.host.message} has no tool in check-coverage.mjs`);
     else if (manifest.host.tool && tool !== manifest.host.tool) problem(where, `the message ${manifest.host.message} is ${tool}'s, not ${manifest.host.tool}'s`);
   }
-  for (const feature of manifest.features ?? []) if (!FEATURES.includes(feature)) problem(where, `unknown feature ${feature}`);
+  for (const feature of manifest.features ?? []) {
+    if (!FEATURES.includes(feature)) problem(where, `unknown feature ${feature}`);
+    else declared.add(feature);
+  }
   // A window or tab hangs off a feature (off in a variant: absent there, as Delve in Starforged).
   for (const item of [...(manifest.windows ?? []), ...(manifest.party?.tabs ?? [])]) if (item.feature && !FEATURES.includes(item.feature)) problem(where, `${item.label} hangs off an unknown feature ${item.feature}`);
   if (manifest.calendar && !calendars.has(manifest.calendar)) problem(where, `unknown calendar ${manifest.calendar}`);
@@ -208,8 +213,7 @@ function checkWizard(where, wizard) {
   return refs;
 }
 
-const strictLater = FEATURES.filter((feature) => !existsSync(new URL(`../src/core/features/${feature}`, import.meta.url)));
-console.log(`(Not yet strict, docs/core-ui-design.md step 13: ${strictLater.length} features have no src/core/features folder yet.)`);
+checkFeatureOwners(FEATURES, declared);
 if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);

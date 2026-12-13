@@ -165,6 +165,14 @@ async function visit(checkWindows) {
         const start = performance.now();
         await tool("kraken_windows", { action: "open", kind });
         stats[kind] = await measure(gm, start, selector);
+        if (kind === "party") {
+          const sheet = gm.locator(selector);
+          await sheet.locator("[data-party-token]").waitFor();
+          await sheet.getByRole("tab", { name: "Inventory" }).click();
+          await sheet.locator("[data-party-stash]").waitFor();
+          await sheet.getByRole("tab", { name: "Main" }).click();
+          await sheet.locator("[data-party-token]").waitFor();
+        }
         await tool("kraken_windows", { action: "close", kind });
         await gm.locator(selector).waitFor({ state: "detached" });
       }

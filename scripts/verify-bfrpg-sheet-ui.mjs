@@ -16,7 +16,7 @@
 //   node scripts/verify-bfrpg-sheet-ui.mjs <out>
 //
 // Windows open on the left monitor (KRAKEN_WINDOW_AT) and are closed at the end.
-import "./loopback.mjs";
+import { desktopTestArgs, initializeDesktop } from "./loopback.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,7 +36,7 @@ const settle = (ms = 500) => new Promise((resolve) => setTimeout(resolve, ms));
 const AT = process.env.KRAKEN_WINDOW_AT ?? "-2500,40";
 const profile = mkdtempSync(path.join(tmpdir(), "kraken-bfrpg-sheet-"));
 const env = { ...process.env, KRAKEN_WINDOW_AT: AT, KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0" };
-const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
+const app = await electron.launch({ args: [".", ...desktopTestArgs(profile)], cwd: process.cwd(), env });
 const page = await app.firstWindow();
 await page.waitForSelector("text=My Campaigns", { timeout: 60000 });
 await app.evaluate(async ({ BrowserWindow }) => {
@@ -107,7 +107,7 @@ const chatCount = async () => {
 let browser = null;
 const PORT = 48900 + Math.floor(Math.random() * 300);
 try {
-  await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } });
+  await initializeDesktop(rpc);
   const campaign = await tool("kraken_campaign_create", { name: "BF sheet UI", ruleset: "Basic Fantasy" });
   await tool("kraken_host", { campaignId: campaign.id, port: PORT, password: "" });
   await page.waitForSelector("text=Hosting");

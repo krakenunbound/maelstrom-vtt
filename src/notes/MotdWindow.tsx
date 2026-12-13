@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { QuickSlot, Session } from "../session/useSession";
 import { Icon } from "../ui/icons";
 import { decodeEntities, isFormatted, plainOf } from "../../shared/text/formatted.mjs";
-import { hasLink, LINK_ICON, linkFrom, slotDrag, useOpenLink } from "../ui/QuickSlots";
+import { hasLink, LINK_ICON, linkFrom, slotDrag } from "../ui/linkDrag";
+import { useOpenLink } from "../ui/useOpenLink";
 
 // FG's Message of the Day: the GM's words to the players, shown to each as
 // they join, with links (a map, an NPC, a book page, a note: anything dragged

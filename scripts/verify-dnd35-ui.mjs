@@ -10,7 +10,7 @@
 // puts an ogre and a troll on the tracker; the player's attack from the sheet
 // threatens and is confirmed (a critical, the damage twice); the troll's
 // Full attack button rolls both claws. Needs no licensed content.
-import "./loopback.mjs";
+import { desktopTestArgs, initializeDesktop } from "./loopback.mjs";
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,7 +25,7 @@ function assert(condition, message) {
 }
 const profile = mkdtempSync(path.join(tmpdir(), "kraken-dnd35-ui-"));
 const env = { ...process.env, KRAKEN_ALL_GAMES: "1", KRAKEN_AGENT_FILE: path.join(profile, "agent.json"), KRAKEN_AGENT_PORT: "0", KRAKEN_BOOKS: makeDnd35Books() };
-const app = await electron.launch({ args: [".", "--mute-audio", `--user-data-dir=${profile}`], cwd: process.cwd(), env });
+const app = await electron.launch({ args: [".", ...desktopTestArgs(profile)], cwd: process.cwd(), env });
 const page = await app.firstWindow();
 await page.waitForSelector("text=My Campaigns");
 const child = spawn(process.execPath, ["electron/agent/mcp-stdio.cjs"], { env, stdio: ["pipe", "pipe", "inherit"] });
@@ -56,11 +56,12 @@ async function tool(name, args = {}) {
 const listOf = (value) => (Array.isArray(value) ? value : value.records ?? []);
 const failures = [];
 page.on("pageerror", (error) => failures.push(error.message));
-const chat = (where, text) => where.waitForFunction((wanted) => document.body.textContent.includes(wanted), text, { timeout: 10000 });
+// Six host rolls can animate in sequence before the last score reaches chat.
+const chat = (where, text) => where.waitForFunction((wanted) => document.body.textContent.includes(wanted), text, { timeout: 30000 });
 
 let browser = null;
 try {
-  await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } });
+  await initializeDesktop(rpc);
   // Made as Worldbuilding, D&D 3.5E picked on the campaign screen.
   const campaign = await tool("kraken_campaign_create", { name: "3.5E UI", ruleset: "Worldbuilding" });
   await page.reload();
@@ -161,7 +162,7 @@ try {
   assert((await seat.textContent(".ccw-page"))?.includes("No Spell Records Required"), "no spells for a fighter");
   await seat.click('[data-wizard-tab="details"]');
   await seat.fill('[aria-label="Character name"]', "Tordek");
-  await seat.fill('[aria-label="gender"]', "Male");
+  await seat.selectOption('select[aria-label="gender"]', { label: "Male" });
   await seat.click('[data-wizard-tab="commit"]');
   await seat.waitForSelector("[data-warnings-none]");
   const badges = await seat.$$eval("[data-tab-done]", (nodes) => nodes.map((node) => node.getAttribute("data-tab-done")));
@@ -201,12 +202,13 @@ try {
   await tool("kraken_combat", { action: "target", id: mine.id, targetId: ogre.id, on: true });
   await tool("kraken_dice_force", { values: [19, 15] });
   await seat.click('[data-sheet-tab="combat"]');
-  await seat.waitForSelector('.sheet-35 [data-attack] [data-action="attack"]');
-  assert((await seat.textContent('.sheet-35 [data-attack] [data-crit]'))?.includes("19-20/x2"), "the longsword's threat range on the sheet");
-  await seat.click('.sheet-35 [data-attack]:first-child [data-action="attack"]');
+  const sword = seat.locator(".sheet-35 [data-attack]").filter({ hasText: /longsword/i }).first();
+  await sword.waitFor();
+  assert((await sword.locator("[data-crit]").textContent())?.includes("19-20/x2"), "the longsword's threat range on the sheet");
+  await sword.locator('[data-action="attack"]').click();
   await chat(page, "CRITICAL HIT x2");
   await tool("kraken_dice_force", { values: [5, 6] });
-  await seat.click('.sheet-35 [data-attack]:first-child [data-action="damage"]');
+  await sword.locator('[data-action="damage"]').click();
   let hurt = null;
   for (let wait = 0; wait < 40; wait++) {
     view = (await tool("kraken_combat", { action: "view" })).entries;

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { chatRunner } from "./chatRunner";
-import { SLOT_DRAG } from "./QuickSlots";
+import { SLOT_DRAG } from "./linkDrag";
 import { splitInlineRolls, type InlinePiece } from "../../shared/text/inlineRolls.mjs";
 import { actionLine, splitActionLinks, type GroupRoll, type LinkAction } from "../../shared/text/actionLinks.mjs";
 import { CONDITIONS } from "../../shared/actions/effects.mjs";

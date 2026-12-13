@@ -1,153 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { rangesOf } from "../shared/map/ranges.mjs";
-import { dicePacks } from "./dice/dicePacks";
 import { bookOf } from "../shared/table/restore.mjs";
 import { Icon } from "./ui/icons";
 import { imageWindow, mapWindow, quickMap, studioOpener, type ImageRef, type QuickMapAsk } from "./table/imageWindow";
 import { gridLabel, preferredCandidateIndex, preferredSceneIndex } from "./foundry/geometry";
 import { withGrid } from "../shared/map/geometry.mjs";
-import { bundleMusic, imageMime, inspectZip, PICTURE, pictureBundle, UVTT, uvttBundle, type ImportCandidate, type LoadedAdventure } from "./foundry/importBundle";
+import { bundleMusic, imageMime, inspectZip, PICTURE, pictureBundle, UVTT, uvttBundle, type ImportCandidate } from "./foundry/importBundle";
 import { useSession } from "./session/useSession";
 import { SetupScreen } from "./setup/SetupScreen";
 import { AskHost } from "./ui/Ask";
 import { focusView, forgetView } from "./table/map/camera";
 import type { MapScene } from "./table/map/mapTypes";
 import { forgetMapTiles } from "./table/mapTiles";
-import { readSceneImage, revokeSceneImage, sceneImageUrl } from "./table/sceneImages";
-import { DESIGNS, EFFECTS, FONTS, MATERIALS, PRESETS, diceStore, sameDiceLook, fullLook, type DiceLook } from "./dice/diceStore";
-import type { DiceSettingsPatch } from "./kraken";
+import { readSceneImage } from "./table/sceneImages";
+import { diceStore } from "./dice/diceStore";
 import { agentCommands } from "./ui/agentCommands";
 import { hasLink } from "./ui/linkDrag";
 import { GM, setGmTitle } from "./ui/gmTitle";
-import { TEXT_SIZE_MAX, TEXT_SIZE_MIN, foeTargetColor, reducedMotion, sideColor } from "./ui/accessibility";
+import { reducedMotion } from "./ui/accessibility";
 import { rulesetNamed } from "../shared/rulesets/registry.mjs";
 import { zipSync } from "fflate";
 import { tokenShapeOf } from "./table/tokenShape";
-
-// The words file names share at their start ("Dirty Rotten Looters Cellar Floor", "... Ground Floor": "Dirty Rotten Looters").
-function commonName(names: string[]): string {
-  const words = names.map((name) => name.split(/\s+/));
-  const out: string[] = [];
-  for (let i = 0; words.every((list) => i < list.length && list[i] === words[0][i]); i++) out.push(words[0][i]);
-  return out.join(" ").trim();
-}
-
-const COLOUR = /^#[0-9a-f]{6}$/i;
-
-// The agent's dice settings: what this window's dice look like and sound like.
-function oneOf<T extends string>(what: string, value: string | undefined, items: { id: T }[]): T | undefined {
-  if (value === undefined) return undefined;
-  const found = items.find((item) => item.id === value);
-  if (!found) throw new Error(`No ${what} "${value}". Choose from: ${items.map((item) => item.id).join(", ")}.`);
-  return found.id;
-}
-
-function diceSettings(patch: DiceSettingsPatch) {
-  // Kraken's presets, then the dice packs' sets (Documents/Maelstrom VTT/Dice).
-  const sets = [...PRESETS, ...dicePacks.list().flatMap((pack) => pack.sets)];
-  const found = patch.preset ? sets.find((item) => item.name.toLowerCase() === String(patch.preset).toLowerCase()) : null;
-  if (patch.preset && !found) throw new Error(`No dice preset "${patch.preset}". Presets: ${sets.map((item) => item.name).join(", ")}.`);
-  for (const key of ["body", "accent", "ink"] as const) if (patch[key] !== undefined && !COLOUR.test(String(patch[key]))) throw new Error(`${key} must be a colour like #9d2136.`);
-  const { name: _name, ...preset } = found ?? { name: "" };
-  const parts: Partial<DiceLook> = {
-    ...(patch.body ? { body: patch.body } : {}),
-    ...(patch.accent ? { accent: patch.accent } : {}),
-    ...(patch.ink ? { ink: patch.ink } : {}),
-    ...(patch.design !== undefined ? { theme: oneOf("design", patch.design, DESIGNS) } : {}),
-    ...(patch.material !== undefined ? { material: oneOf("material", patch.material, MATERIALS) } : {}),
-    ...(patch.font !== undefined ? { font: oneOf("font", patch.font, FONTS) } : {}),
-    ...(patch.effect !== undefined ? { effect: oneOf("effect", patch.effect, EFFECTS) } : {}),
-    ...(typeof patch.crit === "boolean" ? { crit: patch.crit } : {}),
-    ...(typeof patch.pips === "boolean" ? { pips: patch.pips } : {}),
-  };
-  // A preset is the whole look: pips only where it has them.
-  const look = { ...(found ? { pips: Boolean((preset as Partial<DiceLook>).pips), texture: undefined, glowTexture: undefined, dieColors: undefined, inclusion: undefined, emblem: undefined } : {}), ...preset, ...parts };
-  // A character's own dice (kraken_dice_settings character): the whole look, worked out from what it has; the host keeps it on the character.
-  if (patch.resolve) return { look: fullLook({ ...(patch.base ?? diceStore.settings().look), ...look }) };
-  if (patch.color !== undefined && patch.color !== "" && !COLOUR.test(String(patch.color))) throw new Error("color must be a colour like #e8c46a.");
-  if (patch.set !== undefined && !["mine", "npc", "damage"].includes(patch.set)) throw new Error("set is mine, npc or damage.");
-  const key = patch.set === "npc" ? "npc" : patch.set === "damage" ? "damage" : "look";
-  const changes = Object.keys(look).length > 0;
-  diceStore.update({
-    ...(typeof patch.show === "boolean" ? { show: patch.show } : {}),
-    ...(typeof patch.sound === "boolean" ? { sound: patch.sound } : {}),
-    ...(typeof patch.volume === "number" ? { volume: Math.min(1, Math.max(0, patch.volume)) } : {}),
-    ...(patch.color !== undefined ? { color: patch.color ? String(patch.color).toLowerCase() : null } : {}),
-    ...(typeof patch.turnSound === "boolean" ? { turnSound: patch.turnSound } : {}),
-    ...(typeof patch.turnBanner === "boolean" ? { turnBanner: patch.turnBanner } : {}),
-    ...(typeof patch.readAloud === "boolean" ? { readAloud: patch.readAloud } : {}),
-    ...(typeof patch.whisperSound === "boolean" ? { whisperSound: patch.whisperSound } : {}),
-    ...(typeof patch.manualDice === "boolean" ? { manualDice: patch.manualDice } : {}),
-    ...(["on", "select", "off"].includes(patch.turnFocus ?? "") ? { turnFocus: patch.turnFocus } : {}),
-    ...(typeof patch.tokenFloats === "boolean" ? { tokenFloats: patch.tokenFloats } : {}),
-    ...(typeof patch.speechBubbles === "boolean" ? { speechBubbles: patch.speechBubbles } : {}),
-    ...(typeof patch.textSize === "number" ? { textSize: Math.round(Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, patch.textSize)) * 100) / 100 } : {}),
-    ...(["system", "on", "off"].includes(patch.reduceMotion ?? "") ? { reduceMotion: patch.reduceMotion } : {}),
-    ...(typeof patch.colorSafe === "boolean" ? { colorSafe: patch.colorSafe } : {}),
-    ...(key === "look" ? { look } : patch.same ? { [key]: null } : changes ? { [key]: look } : {}),
-  });
-  const now = diceStore.settings();
-  const nameOf = (value: DiceLook | null) =>
-    value ? sets.find((item) => sameDiceLook(item, value))?.name ?? "custom" : "as my dice";
-  return { ...now, preset: nameOf(now.look), npcSet: nameOf(now.npc), damageSet: nameOf(now.damage) };
-}
-
-type TableAdventure = {
-  name: string;
-  scenes: MapScene[];
-};
-
-// A book as the shelf lists it (its names, and whether it is active here).
-type ShelfBook = { id: string; name: string; title: string; active?: boolean };
-
-function releaseImages(urls: string[]) {
-  for (const url of urls) {
-    forgetMapTiles(url);
-    revokeSceneImage(url);
-  }
-  urls.length = 0;
-}
-
-function toTable(loaded: LoadedAdventure, urls: string[]): TableAdventure {
-  return {
-    name: loaded.name,
-    scenes: loaded.scenes.map((scene) => {
-      const imageUrl = scene.image && scene.backgroundSrc ? sceneImageUrl(scene.image, imageMime(scene.backgroundSrc)) : null;
-      if (imageUrl) urls.push(imageUrl);
-      return {
-        id: scene.id,
-        name: scene.name,
-        width: scene.width,
-        height: scene.height,
-        padding: scene.padding,
-        backgroundColor: scene.backgroundColor,
-        grid: scene.grid,
-        imageUrl,
-        // An animated map: the video loops as the map (MapVideo.tsx).
-        video: /\.(webm|mp4|m4v)$/i.test(scene.backgroundSrc ?? ""),
-        offsetX: scene.offsetX,
-        offsetY: scene.offsetY,
-        scaleX: scene.scaleX,
-        scaleY: scene.scaleY,
-        anchorX: scene.anchorX,
-        anchorY: scene.anchorY,
-        fit: scene.fit,
-        walls: scene.walls,
-        darkness: scene.darkness,
-        ambient: scene.ambient,
-        lights: scene.lights,
-        markers: scene.markers,
-        regions: scene.regions,
-        tiles: scene.tiles,
-        tokens: scene.tokens.map((token) => {
-          const tokenUrl = token.image && token.imageName ? sceneImageUrl(token.image, imageMime(token.imageName)) : null;
-          if (tokenUrl) urls.push(tokenUrl);
-          return { ...token, image: null, imageUrl: tokenUrl };
-        }),
-      };
-    }),
-  };
-}
+import { commonName, type TableAdventure, type ShelfBook, releaseImages, toTable } from "./foundry/tableAdventure";
+import { diceSettings } from "./dice/applyDiceSettings";
+import { targetersOf, targetLinksOf, targetedTokens } from "./table/combatTargets";
 
 const EMPTY_FLOATS: never[] = [];
 const EMPTY_BUBBLES: never[] = [];
@@ -972,87 +847,4 @@ export function App() {
       </WindowProvider>
     </div>
   );
-}
-
-// Who aims at each token, as their colours (each targeter's token ring: a player's
-// chosen colour, an NPC's side): the GM is sent every creature's targets, a player
-// their own creatures' (combat.cjs viewFor), so the GM sees all the aiming at once.
-// The colour of a target that is an enemy: its reticle and the lines aimed at it.
-const FOE_TARGET = "#ff5a4d";
-
-function indexCombatTargets(session: ReturnType<typeof useSession>) {
-  const { entries } = session.combat;
-  const entryById = new Map<string, (typeof entries)[number]>();
-  for (const entry of entries) entryById.set(entry.id, entry);
-  const tokenById = new Map<string, (typeof session.map.tokens)[number]>();
-  const tokenByRecordId = new Map<string, (typeof session.map.tokens)[number]>();
-  for (const token of session.map.tokens) {
-    tokenById.set(token.id, token);
-    if (token.recordId && !tokenByRecordId.has(token.recordId)) tokenByRecordId.set(token.recordId, token);
-  }
-  const tokenOf = (entry: (typeof entries)[number]) => (entry.tokenId ? tokenById.get(entry.tokenId) : undefined) ?? (entry.recordId ? tokenByRecordId.get(entry.recordId) : undefined);
-  return { entries, entryById, tokenByRecordId, tokenOf };
-}
-
-function targetersOf(session: ReturnType<typeof useSession>): Record<string, string[]> {
-  const { entries, entryById, tokenOf } = indexCombatTargets(session);
-  const out: Record<string, string[]> = {};
-  for (const source of entries) {
-    if (!source.targets?.length) continue;
-    const sourceToken = tokenOf(source);
-    const color = sideColor(sourceToken?.color, Boolean(sourceToken?.owner)) || foeTargetColor(FOE_TARGET);
-    for (const id of source.targets) {
-      const target = entryById.get(id);
-      const token = target ? tokenOf(target) : null;
-      if (!token) continue;
-      // An enemy is marked red, whoever aims at it; an ally (a Bless) in the caster's colour.
-      const list = out[token.id] ?? (out[token.id] = []);
-      list.push(target?.faction === "foe" ? foeTargetColor(FOE_TARGET) : color);
-    }
-  }
-  return out;
-}
-
-// Each creature's line to each of its targets (a range line), in its token's colour (the player's own).
-function targetLinksOf(session: ReturnType<typeof useSession>): { from: string; to: string; color: string; ranges: { normal: number; long: number } | null }[] {
-  const { entries, entryById, tokenOf } = indexCombatTargets(session);
-  const out: { from: string; to: string; color: string; ranges: { normal: number; long: number } | null }[] = [];
-  // In a fight only the creature whose turn it is shows its lines (everyone's at once is a tangle); between turns, all.
-  const active = session.combat.active;
-  const activeEntry = active ? entryById.get(active) : undefined;
-  const sources = activeEntry ? [activeEntry] : entries;
-  for (const source of sources) {
-    const from = source.targets?.length ? tokenOf(source) : null;
-    if (!from) continue;
-    // Its weapons' and spells' reach, from its record when this seat may see it (a player's own, the GM's all).
-    const record = source.recordId ? session.records[source.recordId] : undefined;
-    const ranges = record ? rangesOf(record.data) : null;
-    const ownColor = sideColor(from.color, Boolean(from.owner)) || foeTargetColor(FOE_TARGET);
-    for (const id of source.targets) {
-      const target = entryById.get(id);
-      const token = target ? tokenOf(target) : null;
-      if (token && token.id !== from.id) out.push({ from: from.id, to: token.id, color: target?.faction === "foe" ? foeTargetColor(FOE_TARGET) : ownColor, ranges });
-    }
-  }
-  return out;
-}
-
-// The tokens this seat's creatures have targeted: a player's own characters,
-// or for the GM the creature whose turn it is.
-function targetedTokens(session: ReturnType<typeof useSession>): string[] {
-  const { entries, tokenByRecordId } = indexCombatTargets(session);
-  const { active } = session.combat;
-  const ids = new Set<string>();
-  for (const entry of entries) {
-    if (session.role === "dm" ? entry.id === active : entry.mine) {
-      for (const id of entry.targets) ids.add(id);
-    }
-  }
-  const out: string[] = [];
-  for (const entry of entries) {
-    if (!ids.has(entry.id)) continue;
-    const tokenId = entry.tokenId ?? (entry.recordId ? tokenByRecordId.get(entry.recordId)?.id : undefined) ?? "";
-    if (tokenId) out.push(tokenId);
-  }
-  return out;
 }

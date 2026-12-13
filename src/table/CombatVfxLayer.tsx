@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { combatVfxPrefs, combatVfxTestBus, type CombatVfxCategory, type CombatVfxEvent, type TableCombatVfxOptions } from "./combatVfxPrefs";
-import { createVfxTextures } from "./combatVfxShaders";
+import { createVfxTextures } from "./vfx/textures";
 import type { MapVfxProp } from "../session/useSession";
 import { reducedMotion } from "../ui/accessibility";
 import { rolling } from "../dice/diceStore";
