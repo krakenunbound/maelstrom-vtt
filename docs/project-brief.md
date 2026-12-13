@@ -4,7 +4,7 @@
 
 **Goal.** A GM can buy a book, bring it into Maelstrom, prepare a session and run it from a familiar desktop. A player can join from the app or a modern browser, make a character by hand or with guidance, and play on an older laptop. The table should combine the ease of use people value in Fantasy Grounds with the maps, sound, lighting and effects they enjoy in Foundry VTT.
 
-**Next decision.** Can a new game express multiple damage scales entirely through ruleset data? Use an invented game with written expected outcomes. Check the GM and player views, the host result and the reopened campaign. If anything disagrees, record the first mismatch before deciding where to change the code.
+**Next decision.** Can another person reproduce a complete, playable book conversion from the written instructions? For Priority 5, reconcile the source pages, records, tables, links and dependencies. Test the core and supplements together, reopen the campaign and keep a list of discrepancies.
 
 Use this brief for priorities and design decisions. The [development log](development-log-2026-12-12.md) records the changes, checkpoints and test results. The [earlier re-audit](reaudit-2026-12-11.md) explains how the outstanding work was identified.
 
@@ -58,16 +58,18 @@ For example, a skill exported as a fixed 45 when the sheet says 50 is a conversi
 
 **Organization decision.** Keep related code together when different games use the same control. Split work with its own state or tests, such as starting a connection, editing a tracker row or restoring saved audio. The [feature index](feature-owners.md) now identifies a source export for every ID. The [development log](development-log-2026-12-12.md#component-ownership-and-dependencies) records what moved, what stayed together and how we checked it.
 
+**Ruleset decision.** Let a book define how each hit converts to a defender's units. The original host applied 3 wounds where the fictional rules called for 30. The host now offers an optional calculation after the roll. The book supplies the units, ratio, rounding and exceptions. The [damage scale checks](damage-scales.md) cover two and three units, the GM and player views, and saved wounds. Check each real book's rules separately.
+
 ## What is left and why
 
-**Priority 4 is next.** The numbers below preserve the original audit order. The wider feature backlog lives in `todo.md`. The physical laptop check is deferred, and the three-hour simulation stays last among the tests.
+**Priority 5 is next.** The numbers below preserve the original audit order. The wider feature backlog lives in `todo.md`. The physical laptop check is deferred, and the three-hour simulation stays last among the tests.
 
 | Priority and work | Status and rationale | Evidence or next check |
 |---|---|---|
 | **1. Windows launch — verified on the development PC** | The normal source and installed launches succeeded outside the restricted runner. | Claude reported that both stayed open and the source loaded the map page. Broader runtime coverage belongs with release verification in item 6. |
 | **2. Startup and loading — completed on the source build** | Login JavaScript fell from 836,749 to 250,624 compressed bytes. The launcher and basic tabletop together also transfer about 21% less script data. | [28 measured visits](startup-2026-12-12.csv), window checks and interrupted downloads. Repeat on the release runtime under Priority 6 and older hardware under Priority 7. |
 | **3. Component organization - completed on the source build** | Separated responsibilities in all 13 renderer files that exceeded 900 lines. The host now isolates table audio and map restoration. Shared features have checked owners. | 91 of 91 project checks passed. Static cycle checks cover 382 renderer modules. See the [module guide](desktop-modules.md) for the boundaries and large host files retained. |
-| **4. Ruleset independence** | The pilots cover dice, sheets and checks. They leave open whether the shared rules format can handle distinct damage scales and exceptions. | Use an invented game to test same-scale and cross-scale results, immunity, single-event exceptions, rounding and reopening. Locate the first mismatch using the procedure above. |
+| **4. Ruleset independence - verified for the tested mechanics on the source build** | Custom packs can define same-scale and cross-scale damage, immunity below a threshold, exceptions for one hit and rounding. | Both seats recovered 37 dot wounds and 11 ring wounds. A separate three-scale pack passed 180 combinations. See [verification and limits](development-log-2026-12-12.md#ruleset-independence-and-damage-scales). |
 | **5. Complete book conversion** | Extraction and a working sample leave the rest of the book unchecked. A table cell or edition mismatch can change play even when the pack opens. | Reconcile the source inventory, pages, tables, records and links. Have a fresh agent build from the written instructions. Activate the core and supplements in an isolated profile, test both seats and reopen the saved campaign. Keep unresolved issues visible. |
 | **6. Installation and upgrades** | The existing installation launches. Clean installation, upgrades and recovery still need separate checks. The desktop suite used the isolated Electron 40.10.2 test runtime. | On copies, test installation, upgrade, campaign reopening, saves, backup and rollback from a compatible snapshot. On Electron 45.2.1 with normal sandbox settings, verify acceleration, startup, browser join, regression checks and memory behavior. |
 | **7. Older hardware — deferred** | Desktop timings cannot establish how a laptop handles the same scene or whether its controls fit the screen. | Record hardware and browser details. Measure startup, memory, responsiveness, map movement and effects on a representative laptop. Check smaller screens and window layouts. |

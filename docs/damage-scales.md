@@ -24,3 +24,33 @@ A Dot roll of 12 against each of two different targets must add 12 dot wounds an
 At source checkpoint `b39bd324`, the version 2 custom pack passed `kpack:check` with a missing-cover warning. Dot 7 into dots and Ring 4 into rings both passed. Ring 3 into dots was the first disagreement. The agent returned 3 and Ripple's wounds increased by 3. On a fresh desktop campaign with only that hit, the host returned 3, both the GM and Chrome player sheets showed 3, and a clean leave and rehost restored 3. Expected 30 throughout.
 
 The published `combat.damage.bonus` expression runs before rolling. It has the attacker, action and margin, but no rolled amount or target unit. A fixed minimum and armor subtraction cannot convert both ways or discard a remainder on each hit. A pool cascade changes which pool loses points. The missing operation is a per-target calculation on the resolved amount. The two seats and persistence reproduced the host result correctly. This was a limitation of the published format, independent of any book extraction.
+
+## Result on the updated source
+
+The [test pack](../scripts/lib/echo-steps.mjs) supplies two formulas in `combat.damage`. The host reads `targetScale` against the defender's fields. It evaluates `resolve` once per hit and target after the normal roll, bonuses and armor or minimum. The [creator reference](wiki/ruleset-reference.md#damage-scales-and-exceptions-on-a-single-hit) gives the JSON and evaluation order. No game names, unit values or rounding conventions were added to the tracker.
+
+| Check | Observed |
+|---|---|
+| All 11 Echo Steps hits | The host and both seats matched each expected change. The raw die kept its original value. |
+| GM card controls on the first 30 wounds | Half gave 15, undo gave 0 and restore gave 30 on both seats. |
+| End of the 11 hits | Ripple had 37 dot wounds. Chorus had 11 ring wounds. The host record, tracker, GM and player agreed. |
+| Leave and host the same campaign again | The saved bands and wounds survived. Both sheets showed 37 and 11 after the browser rejoined. |
+| Edited target after reopening | The same 19-dot roll gave 1 ring wound, then 19 dot wounds after changing the band. Existing wounds were left alone. Chorus finished at 31. |
+| Mixed targets, NPCs and direct adjustments | The two rolls of 12 added 12 and 1. The miss added nothing. Direct damage and healing changed the ring count by 3 each. NPCs worked as actor and defender. |
+| Apply a card later | A roll of 19 applied as 19 or 1 according to the defender. Repeating the same multiplier added nothing. A new target received its own conversion. |
+| Ward Glass | The roll of 8 plus 1, less 2 armor, left 7. Halving and rounding up gave 4. The first pool fell from 2 to 0 and the second from 20 to 18. |
+| Orbits Trial | A different action path and numeric units of 1, 3 and 10 passed all 180 combinations of source, defender and d20 face. A separate loop counted complete groups by subtraction and checked cumulative wounds after each hit. |
+| Invalid formulas | Invalid syntax was rejected when reading the game. A nonscalar target and a fractional result were rejected at play time with no wounds on the affected target. |
+
+### Repeat the checks
+
+Run from the project root. The host checks include the existing custom games. The desktop suite rebuilds the renderer, launches an isolated campaign, drives the player's actual sheet in Chrome, checks the GM's buttons and reads the save before rehosting.
+
+```powershell
+npm run universal-ruleset
+npm run check:project -- --desktop
+```
+
+For a focused repeat on a current build, run `node scripts/check-damage-scales.mjs` and `node scripts/check-damage-scales-ui.mjs`. The tests print the generated pack and profile paths. The desktop test saves GM and player screenshots before and after reopening.
+
+These tests cover custom attack damage rolls and live cards. Manual adjustments and healing keep their existing units. They do not establish the rules of a published game, exact book conversion, or support for every possible damage system. An older host may ignore the new fields. Include a known cross-scale result when checking the release build.

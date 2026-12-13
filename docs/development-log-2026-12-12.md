@@ -77,7 +77,7 @@ The timing runs used accelerated compositing. The suite and timings used the exi
 
 **Priority 3, December 12.** The old check reported 29 missing directories. Tracing the code found 28 IDs used by built-in campaigns and one reserved ID. The seat's Cards setting works independently of `abilityCards`. Ironsworn and Starforged use `assetsCards`. No feature was activated or renamed.
 
-The [feature index](feature-owners.md) gives a source file and named export for every ID. The check compares the registry, type union, resolved campaign variants and index. An export confirms where to start reading. Ruleset behavior, including damage scales, still needs separate verification.
+The [feature index](feature-owners.md) gives a source file and named export for every ID. The check compares the registry, type union, resolved campaign variants and index. An export confirms where to start reading. The [damage scale checks](#ruleset-independence-and-damage-scales) test behavior separately.
 
 ### What moved
 
@@ -113,6 +113,23 @@ The largest renderer file is now `WizardPfrpg.tsx` at 898 lines. Some host modul
 
 **Rollback.** The local branch `mvtt-before-organization-db5d91e1` preserves the pre-change source. The code and checks are in `ce14040d`.
 
+## Ruleset independence and damage scales
+
+**Priority 4, December 12.** The initial pack could describe the attack and the defender but had no formula that could read the rolled amount and convert it for that defender. A 3-ring hit applied 3 dot wounds instead of 30. The GM, browser player and reopened campaign all repeated the same value. The [written expectations and first mismatch](damage-scales.md) were saved in `30dde17d` before the engine changed. The rollback branch `mvtt-before-scales-b39bd324` points to `b39bd324`.
+
+**Change in `d9b9fe72`.** A version 2 custom game's optional `combat.damage.targetScale` selects a number or name from the defender. Its optional `combat.damage.resolve` calculates the amount for this hit using the existing formula language. The game chooses the units, ratio, rounding and exceptions. Games without these formulas keep their previous behavior. Existing agent tools and sheet buttons call the same host action. No campaign format change was needed.
+
+| Evidence | Result |
+|---|---|
+| Echo Steps, GM and Chrome player | Eleven sheet rolls matched the prewritten amounts on both seats. The first converted 3 to 30. Half, undo and restore gave 15, 0 and 30. Two separate 6s caused no wounds. A single 10 caused 1. A Bridge action bypassed the threshold for that action alone. |
+| Saved state and fresh join | The host record, tracker, both sheets and save on disk agreed on 37 dot wounds and 11 ring wounds. After leaving and rehosting, both seats recovered the same values. A roll of 19 added 1, then 19 after the GM changed the target's band. |
+| Additional host cases | Mixed targets, NPCs, misses, deferred cards, a different defender on a card, repeat presses, manual damage and healing passed. Invalid formula results left the affected target's wounds unchanged. Ward Glass rounded 7 up to 4 after halving it, then spent two pools. |
+| Three numeric units | In an additional run, Orbits Trial used unit sizes 1, 3 and 10. All 180 source, target and die combinations matched an independent count by repeated subtraction. Every running wound total matched. The test is now part of `npm run universal-ruleset`. |
+| Regression checks | `npm run check:project -- --desktop` passed 93 of 93 checks including the two new checks. Separate runs of `npm run universal-ruleset`, `npm run combat` and `npm run coverage` passed. Coverage included 12 manifests, 15 campaign rulesets and 82 components. |
+| Creator and player reference | Rebuilt the offline creator guide, wiki and both in-app help books. `npm run docs:check` checked 31 wiki pages and both books. The three positive test packs passed `kpack:check` and `pack-lists`. They contain rules only and have no cover images, so the pack checker warned about missing thumbnails. |
+
+**Limits.** This verifies custom attack damage and live cards in disposable campaigns. Only the documented cases were tested. The complete Rifts conversion remains unverified under Priority 5. Older hosts may ignore the new fields. Repeat a cross-scale hit under Priority 6 before relying on an installed build. Desktop checks used the isolated Electron 40.10.2 runtime with software rendering and sandboxing disabled only in those test processes. The player used Chrome 158.0.8127.109. Production Electron 45.2.1, MVTT's sandbox settings and Windows permissions stayed unchanged. No real campaign or installer was modified.
+
 ## Where the work is recorded
 
 The working tree is `F:\Kraken VTT Web`. The local checkpoint history is `F:\workspace\mvtt-gui-dec11\source.git`. This history shares the working tree with the original repository, whose HEAD is `d6ed26b1`. The primary repository will therefore show changes already committed to the checkpoint history. No installer was published. No real campaign was used as a write target.
@@ -141,6 +158,7 @@ The save changes are in `0817e764`. The branch `mvtt-saving-start-6cccb06b` poin
 | `1cfc222a` | Record independent Windows launch checks and close Priority 1 on the development PC |
 | `e97298ac`, `33bfd7fa` | Preserve the original startup fixture, split the launcher and optional windows, test loading and recovery |
 | `db5d91e1`, `ce14040d` | Record startup results, separate renderer and host responsibilities, verify feature owners and renderer imports |
+| `b39bd324`, `30dde17d`, `d9b9fe72` | Record component ownership, reproduce the damage scale gap, then add per-target formulas, examples and regression checks |
 
 Use these read-only commands in PowerShell to inspect any change or get the full list of affected files.
 
