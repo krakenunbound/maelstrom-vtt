@@ -150,7 +150,13 @@ The largest renderer file is now `WizardPfrpg.tsx` at 898 lines. Some host modul
 - Installed and unpacked 1.3.8 campaign module `550155d17c55167210d764d1d696d46eddb804ca920f0b223ebbf651daab92c5`
 - Current source campaign module `80593870a072fd916b6c321fa32212aa2ad908b32639a87f3f750d3f37a8ff5c`
 
-**Still open.** Run the target installer on a disposable Windows system, first clean and then over the previous release. Verify the chosen content folder, shortcuts, startup, campaign and pack visibility, GM and player actions including cross-scale damage, saved state, backup restoration and rollback. Check the packaged runtime with normal sandbox settings. No installer, updater or uninstaller ran during these initial checks. No live campaign, user settings, Windows permissions or application code changed.
+**Follow-up on existing saves.** All 10 campaign trials across eight rulesets passed on copies, covering 24,567 records. Nine used current save files. One used the latest backup because the campaign had a hosting lock. Compared state and records with the old reader, saved and reopened each trial, restored a manual backup after a temporary edit and checked ZIP export and import. All 47 historical backups also passed a separate read, save and reopen comparison. The campaign index and all 122 original files read matched their initial hashes.
+
+**Packaging and updates.** The previous setup and installed application contained identical application archives. The current production build with Electron 45.2.1 produced an unpacked application and a verified compressed payload. The new archive passed six Node checks, loaded all 45 game packs and opened 4,227 indexed pages. Its remaining KPACK is a dice example. A loopback feed served the existing setup to the packaged updater with a simulated starting version of 1.3.7. The updater rejected a damaged response, accepted the complete file on retry and blocked downloading and installing during hosting. No installation was started.
+
+**Protection in `bb110364`.** Reproduced Settings accepting the program directory as a content folder. Settings now rejects it and its descendants. Setup checks the previous and chosen content folders, preserves the older Documents fallback and hands registered upgrades to electron-builder. Removal of an unregistered legacy copy is opt-in. A failed uninstaller aborts the operation. Removed the separate recursive deletion of the old directory. The [test record and Windows checklist](windows-upgrade-checks.md) distinguish the automated checks from the installer source review.
+
+**Still open.** The runner could not start `makensis.exe` or launch the packaged UI through Playwright. No new installer was created. Verify clean installation, upgrades, desktop startup, content retention, GM and browser play, memory, uninstall and rollback on a disposable Windows system. Startup on the development PC remains verified. No changes were made to the installed application, live campaigns, Windows permissions or Electron sandbox.
 
 ## Where the work is recorded
 
@@ -181,6 +187,7 @@ The save changes are in `0817e764`. The branch `mvtt-saving-start-6cccb06b` poin
 | `e97298ac`, `33bfd7fa` | Preserve the original startup fixture, split the launcher and optional windows, test loading and recovery |
 | `db5d91e1`, `ce14040d` | Record startup results, separate renderer and host responsibilities, verify feature owners and renderer imports |
 | `b39bd324`, `30dde17d`, `d9b9fe72` | Record component ownership, reproduce the damage scale gap, then add per-target formulas, examples and regression checks |
+| `11ef78bb`, `bb110364` | Separate conversion work, check previous saves, protect content locations and test the updater's hosting and retry behavior |
 
 Use these read-only commands in PowerShell to inspect any change or get the full list of affected files.
 
