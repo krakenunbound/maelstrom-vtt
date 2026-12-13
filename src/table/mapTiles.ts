@@ -20,7 +20,7 @@ const WORTH_TILING = 2048 * 2048;
 const WORKER = `
 const TILE = ${TILE};
 onmessage = async ({ data: { url, blob } }) => {
-  let full, source;
+  let full, source, canvas;
   try {
     if (!blob) {
       const response = await fetch(url);
@@ -35,8 +35,8 @@ onmessage = async ({ data: { url, blob } }) => {
     }
     // Use one canvas for the alpha probe and each successive tile. Reset it
     // when the edge dimensions change, otherwise clear transparent pixels.
-    const canvas = new OffscreenCanvas(64, 64);
-    const ctx = canvas.getContext("2d");
+    canvas = new OffscreenCanvas(64, 64);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     ctx.drawImage(full, 0, 0, 64, 64);
     const alpha = ctx.getImageData(0, 0, 64, 64).data;
     let clear = false;
@@ -68,6 +68,7 @@ onmessage = async ({ data: { url, blob } }) => {
   } finally {
     if (source && source !== full) source.close();
     full?.close();
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
   }
 };`;
 
@@ -75,6 +76,7 @@ type Listener = (set: TileSet) => void;
 type TileJob = {
   listeners: Set<Listener>;
   worker: Worker | null;
+  timer: ReturnType<typeof setTimeout> | null;
   set: TileSet;
   bytes: number;
   retired: boolean;
@@ -85,8 +87,13 @@ type TileMessage = { kind: "done" | "error" | "small" } | {
 };
 const jobs = new Map<string, TileJob>();
 const MAX_TILE_BYTES = 48 * 1024 * 1024;
+const TILE_STALL_MS = 20000;
 
 function stop(job: TileJob) {
+  if (job.timer !== null) {
+    clearTimeout(job.timer);
+    job.timer = null;
+  }
   job.worker?.terminate();
   job.worker = null;
 }
@@ -122,9 +129,14 @@ export function forgetMapTiles(url?: string) {
 }
 
 function start(url: string, job: TileJob) {
+  const armStallWatchdog = () => {
+    if (job.timer !== null) clearTimeout(job.timer);
+    job.timer = setTimeout(() => update({ kind: "error" }), TILE_STALL_MS);
+  };
   function update(message: TileMessage) {
     if (jobs.get(url) !== job || job.set.done) return;
     if (message.kind === "level") {
+      armStallWatchdog();
       const { width, height, level, scale } = message;
       const tiles = message.tiles.map(({ blob, ...rect }) => {
         job.bytes += blob.size;
@@ -146,6 +158,7 @@ function start(url: string, job: TileJob) {
   const script = URL.createObjectURL(new Blob([WORKER], { type: "text/javascript" }));
   try {
     const worker = job.worker = new Worker(script);
+    armStallWatchdog();
     worker.onmessage = (event: MessageEvent<TileMessage>) => update(event.data);
     worker.onerror = worker.onmessageerror = () => update({ kind: "error" });
     worker.postMessage({ url, blob: sceneImageSource(url) });
@@ -157,15 +170,16 @@ function start(url: string, job: TileJob) {
 }
 
 export function watchTiles(url: string, listener: Listener): () => void {
-  const known = jobs.get(url);
+  const existing = jobs.get(url);
+  const known = existing && !existing.retired ? existing : undefined;
   const job: TileJob = known ?? {
-    listeners: new Set(), worker: null, set: { width: 0, height: 0, levels: [], done: false }, bytes: 0, retired: false,
+    listeners: new Set(), worker: null, timer: null, set: { width: 0, height: 0, levels: [], done: false }, bytes: 0, retired: false,
   };
   if (known) jobs.delete(url);
   jobs.set(url, job);
   job.listeners.add(listener);
   if (!known) start(url, job);
-  else if (job.set.levels.length) listener(job.set);
+  else if (job.set.levels.length || job.set.done) listener(job.set);
   return () => {
     job.listeners.delete(listener);
     if (job.listeners.size || jobs.get(url) !== job) return;

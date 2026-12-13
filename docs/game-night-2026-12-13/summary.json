@@ -1,0 +1,81 @@
+{
+  "passed": true,
+  "electronVersion": "45.2.1",
+  "sandboxed": true,
+  "gpu": {
+    "compositing": "enabled",
+    "webgl": "enabled",
+    "raster": "enabled"
+  },
+  "packaged": true,
+  "durationMinutes": 180.73,
+  "cycles": 1662,
+  "totalDisconnects": 1246,
+  "totalReconnects": 1246,
+  "quietIntervals": 8,
+  "finalRound": 331,
+  "finalScene": "Night Tavern Cellar",
+  "heroesFinal": [
+    {
+      "hero": "Aria Brightblade",
+      "wounds": 16,
+      "potions": 18,
+      "gold": 1760
+    },
+    {
+      "hero": "Bram Ironshield",
+      "wounds": 18,
+      "potions": 18,
+      "gold": 1760
+    },
+    {
+      "hero": "Corin Quickstep",
+      "wounds": 18,
+      "potions": 17,
+      "gold": 1765
+    },
+    {
+      "hero": "Dara Dawnweaver",
+      "wounds": 16,
+      "potions": 17,
+      "gold": 1765
+    },
+    {
+      "hero": "Eryn Starfire",
+      "wounds": 16,
+      "potions": 18,
+      "gold": 1760
+    }
+  ],
+  "memoryStart": {
+    "gmTabPrivMiB": 195.06,
+    "gmGpuPrivMiB": 437.32,
+    "gmHeapMiB": 14.71,
+    "epTabPrivMiB": 108.5,
+    "chromeMaxHeapMiB": 14.49
+  },
+  "memoryEnd": {
+    "gmTabPrivMiB": 766.26,
+    "gmGpuPrivMiB": 565.44,
+    "gmHeapMiB": 26.06,
+    "epTabPrivMiB": 857.17,
+    "chromeMaxHeapMiB": 46.18
+  },
+  "networkTotals": {
+    "wsFrames": 394644,
+    "wsKiB": 438992.3,
+    "httpKiB": 516014.7
+  },
+  "maxLatenciesMs": {
+    "moveMs": 397,
+    "rollMs": 774,
+    "mapMs": 688
+  },
+  "pageErrors": [],
+  "syncFailures": [],
+  "files": {
+    "csv": "F:\\Kraken VTT Web\\docs\\game-night-2026-12-13\\telemetry.csv",
+    "jsonl": "F:\\Kraken VTT Web\\docs\\game-night-2026-12-13\\telemetry.jsonl",
+    "summary": "F:\\Kraken VTT Web\\docs\\game-night-2026-12-13\\summary.json"
+  }
+}

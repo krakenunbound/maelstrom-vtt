@@ -29,13 +29,14 @@ const require = createRequire(import.meta.url);
 const campaigns = require("../electron/campaigns.cjs");
 
 function parseArgs(argv) {
-  const opts = { minutes: 3, out: "", port: 47488, quietEveryMin: 20, quietSec: 0 };
+  const opts = { minutes: 3, out: "", port: 47488, quietEveryMin: 20, quietSec: 0, profileMemory: false };
   for (const arg of argv) {
     if (arg.startsWith("--minutes=")) opts.minutes = Number(arg.slice("--minutes=".length));
     else if (arg.startsWith("--out=")) opts.out = arg.slice("--out=".length);
     else if (arg.startsWith("--port=")) opts.port = Number(arg.slice("--port=".length));
     else if (arg.startsWith("--quiet-every=")) opts.quietEveryMin = Number(arg.slice("--quiet-every=".length));
     else if (arg.startsWith("--quiet-sec=")) opts.quietSec = Number(arg.slice("--quiet-sec=".length));
+    else if (arg === "--profile-memory") opts.profileMemory = true;
   }
   assert(Number.isFinite(opts.minutes) && opts.minutes > 0, "--minutes must be > 0");
   if (!opts.quietSec) opts.quietSec = opts.minutes >= 30 ? 120 : 15;
@@ -230,7 +231,8 @@ async function waitForChatContaining(page, needle, timeout = 15000) {
 }
 
 async function attachNetTelemetry(cdp, counters) {
-  await cdp.send("Network.enable");
+  // Zero response-body buffering so CDP inspection itself never retains hundreds of MB of historical HTTP/WS payloads.
+  await cdp.send("Network.enable", { maxTotalBufferSize: 0, maxResourceBufferSize: 0, maxPostDataSize: 0 });
   cdp.on("Network.webSocketFrameSent", ({ response }) => {
     counters.wsFrames++;
     counters.wsBytes += Buffer.byteLength(response?.payloadData ?? "", "utf8");
@@ -361,20 +363,40 @@ try {
   }
   await tool("kraken_combat", { action: "init", which: "all" });
 
-  // Place all hero tokens in room 1 (cols 4-8, rows 6-10) so everyone has light & sight
-  async function placeAllTokens() {
-    const placed = [];
+  // Place all hero tokens in room 1 (cols 4-8, rows 6-10) so everyone has light & sight.
+  // Always resolve token IDs from the current scene so revisiting a map never reuses stale IDs or stacks duplicate NPCs.
+  async function waitForActiveScene(expectedName, timeoutMs = 15000) {
+    const norm = (s) => String(s || "").toLowerCase().replace(/[-_]+/g, " ");
+    const end = Date.now() + timeoutMs;
+    while (Date.now() < end) {
+      const view = await tool("kraken_map");
+      if (view?.scene?.name && norm(view.scene.name).includes(norm(expectedName))) return view;
+      await wait(100);
+    }
+    throw new Error(`Timed out waiting for host active scene "${expectedName}"`);
+  }
+
+  async function placeAllTokens(expectedName) {
+    const view = expectedName ? await waitForActiveScene(expectedName) : await tool("kraken_map");
+    const byRecord = new Map((view.tokens ?? []).filter((t) => t.recordId).map((t) => [t.recordId, t.id]));
     for (let i = 0; i < heroes.length; i++) {
-      const t = await tool("kraken_token_place", { recordId: heroes[i].recordId, col: 4 + i, row: 7, faction: "friend" });
-      heroes[i].tokenId = t.id;
-      placed.push(t);
+      const existing = byRecord.get(heroes[i].recordId);
+      if (existing) {
+        heroes[i].tokenId = existing;
+      } else {
+        const t = await tool("kraken_token_place", { recordId: heroes[i].recordId, col: 4 + i, row: 7, faction: "friend" });
+        heroes[i].tokenId = t.id;
+      }
     }
     for (let i = 0; i < foes.length; i++) {
-      const t = await tool("kraken_token_place", { recordId: foes[i].recordId, col: 5 + i, row: 11, faction: "foe" });
-      foes[i].tokenId = t.id;
-      placed.push(t);
+      const existing = byRecord.get(foes[i].recordId);
+      if (existing) {
+        foes[i].tokenId = existing;
+      } else {
+        const t = await tool("kraken_token_place", { recordId: foes[i].recordId, col: 5 + i, row: 11, faction: "foe" });
+        foes[i].tokenId = t.id;
+      }
     }
-    return placed;
   }
   await placeAllTokens();
 
@@ -538,13 +560,17 @@ try {
       currentMapIdx = (currentMapIdx + 1) % mapFiles.length;
       const t0 = performance.now();
       await tool("kraken_open_adventure", { path: mapFiles[currentMapIdx].file });
-      await tool("kraken_wall", { action: "add", points: [1200, 140, 1200, 560], kind: "wall" });
-      await tool("kraken_wall", { action: "add", points: [1200, 560, 1200, 720], kind: "door" });
-      await tool("kraken_wall", { action: "add", points: [1200, 720, 1200, 1400], kind: "wall" });
-      await tool("kraken_light", { action: "place", x: 520, y: 600, preset: "torch" });
+      await waitForActiveScene(mapFiles[currentMapIdx].name);
+      const wallList = await tool("kraken_wall", { action: "list" });
+      if ((wallList.total ?? 0) === 0) {
+        await tool("kraken_wall", { action: "add", points: [1200, 140, 1200, 560], kind: "wall" });
+        await tool("kraken_wall", { action: "add", points: [1200, 560, 1200, 720], kind: "door" });
+        await tool("kraken_wall", { action: "add", points: [1200, 720, 1200, 1400], kind: "wall" });
+        await tool("kraken_light", { action: "place", x: 520, y: 600, preset: "torch" });
+      }
       await tool("kraken_line_of_sight", { on: true });
       await tool("kraken_map", { share: true });
-      await placeAllTokens();
+      await placeAllTokens(mapFiles[currentMapIdx].name);
       await Promise.all(allSixSeats.map((s) => waitForMapReady(s.page, s.name, mapFiles[currentMapIdx].name)));
       latencies.mapMs = Math.round(performance.now() - t0);
     }
