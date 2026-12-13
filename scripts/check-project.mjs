@@ -69,7 +69,7 @@ run("map-memory", ["--import", "tsx", "scripts/check-map-memory.mjs"]);
 run("undo-memory", ["--expose-gc", "scripts/check-undo-memory.mjs"]);
 run("table-memory", ["scripts/check-table-memory.mjs"]);
 if (desktop && fresh) {
-  for (const name of ["studio-tools", "book-desktop", "desktop-layout", "character", "wizard", "wizard-pages", "saving-ui", "item-rejoin-ui", "dice-memory", "memory-ui"]) {
+  for (const name of ["startup-ui", "studio-tools", "book-desktop", "desktop-layout", "character", "wizard", "wizard-pages", "saving-ui", "item-rejoin-ui", "dice-memory", "memory-ui"]) {
     run(name, ["scripts/check-" + name + ".mjs"], name === "character" || name === "wizard");
   }
 }

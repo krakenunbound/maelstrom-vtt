@@ -1,9 +1,11 @@
 import { cssRect } from "../../ui/pageZoom";
-import { MapEditor } from "../MapEditor";
+import { deferredPanel } from "../../ui/onDemand";
 import { SceneLegend, type OverlayToken } from "../SceneOverlay";
 import { PLAYER_SQUARE_PX } from "./camera";
 import type { MapModel } from "./useMapModel";
 import { NO_PICKS, pickCount } from "./selection";
+
+const MapEditor = deferredPanel(() => import("../MapEditor").then(m => m.MapEditor));
 
 export function MapEditorPanel({ model }: { model: MapModel }) {
   const { sceneIn, gm, map, actions, calendar, scene } = model.table;

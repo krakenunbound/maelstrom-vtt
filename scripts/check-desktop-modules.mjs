@@ -40,6 +40,20 @@ function dependencies(file) {
   return edges;
 }
 
+// A re-export or convenience import can silently merge a whole screen back
+// into the launcher. Check actual import paths instead of built file names.
+function checkDeferred(entry, deferred) {
+  const paths = new Map([[entry, [entry]]]);
+  for (const [file, chain] of paths) {
+    if (deferred.test(file)) throw new Error("Unexpected startup import " + chain.join(" -> "));
+    for (const dep of dependencies(file)) {
+      if (!paths.has(dep)) paths.set(dep, [...chain, dep]);
+    }
+  }
+}
+checkDeferred("src/main.tsx", /\/(Desktop|MapView|DiceLayer|tabletop)\.tsx?$/);
+checkDeferred("src/ui/tabletop.ts", /\/(MapEditor|PartySheet|ShipsWindow|CombatTracker|SoundWindow|TheaterWindow|AssetsWindow|characters\/Wizard\w*)\.tsx$/);
+
 for (const start of features) {
   const seen = new Set();
   const path = [];

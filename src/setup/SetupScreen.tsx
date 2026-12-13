@@ -187,12 +187,14 @@ export function SetupScreen({
   canHost,
   onHost,
   onJoin,
+  onPrepareTable,
 }: {
   busy: boolean;
   error: string | null;
   canHost: boolean;
   onHost: (input: HostInput) => Promise<unknown>;
   onJoin: (input: JoinInput) => Promise<boolean | void>;
+  onPrepareTable: () => void;
 }) {
   // Opened in a browser from the host's address (direct IP or Maelstrom Cloud /t/<id>/): this page is a player's way in.
   const inBrowser = !window.kraken && window.location.protocol.startsWith("http");
@@ -638,7 +640,7 @@ export function SetupScreen({
             </div>
           </div>
           <div className="home-cards">
-            <button type="button" className="home-card glass rise" data-action="campaigns-mode" onClick={() => setMode("campaigns")}>
+            <button type="button" className="home-card glass rise" data-action="campaigns-mode" onClick={() => { setMode("campaigns"); onPrepareTable(); }}>
               <span className="home-card-icon" aria-hidden>
                 <Mark />
               </span>
@@ -663,7 +665,7 @@ export function SetupScreen({
       ) : mode === "join" ? (
         <main className={inBrowser ? "join-stage" : "join-stage lobby"}>
           {inBrowser ? null : <PastGames games={recent} busy={busy} onJoin={(game) => void joinPast(game)} onEdit={(game) => setJoinFill(game)} onForget={forget} />}
-          <form ref={joinForm} key={joinFill ? `${joinFill.address}:${joinFill.port}` : "new"} className="join-panel glass" data-form="join" onSubmit={submitJoin}>
+          <form ref={joinForm} key={joinFill ? `${joinFill.address}:${joinFill.port}` : "new"} className="join-panel glass" data-form="join" onFocus={onPrepareTable} onSubmit={submitJoin}>
             <LivingEmblem size={170} />
             <h1>Take your seat</h1>
             {inBrowser ? (

@@ -1,6 +1,5 @@
 import { SaveWarning } from "./settings/SavingSettings";
 import { AskHost } from "./Ask";
-import { ShipsWindow } from "../ships/ShipsWindow";
 import { FoldersWindow } from "./FoldersWindow";
 import { CampaignWindow } from "./CampaignWindow";
 import { DOC_USER_GUIDE_ID, SystemWindow } from "./SystemWindow";
@@ -14,8 +13,6 @@ import { CharacterPanel } from "../characters/CharacterPanel";
 import { CharacterSelect } from "../characters/CharacterSelect";
 import { BookRecordWindow, listOf, RecordsWindow, RecordWindow, sidebarLists } from "../books/Records";
 import { shareDrop, UndoToast } from "../books/RecordEditor";
-import { CombatTracker } from "../combat/CombatTracker";
-import { PartySheet } from "../party/PartySheet";
 import { savedSignIn, type QuickSlot, type Session } from "../session/useSession";
 import { diceStore } from "../dice/diceStore";
 import { reducedMotion } from "./accessibility";
@@ -31,7 +28,6 @@ import { applyThemeColorsToRoot, clearThemeColorsFromRoot } from "./customThemes
 import { applyFrameStyleToRoot } from "./frameStyles";
 import { LevelUpDialog } from "../characters/LevelUpDialog";
 import { ApplyDialog } from "../characters/ApplyDialog";
-import { SoundWindow } from "../sound/SoundWindow";
 import { MediaPlayerFloating } from "../sound/MediaPlayer";
 import { QuickSlots, slotDrag } from "./QuickSlots";
 import { QuickSearch } from "./QuickSearch";
@@ -47,11 +43,9 @@ import { ReadAloudBubble, ReadAloudWindow, useAnyMapShown } from "../books/ReadA
 import { readAloud } from "../books/readAloud";
 import { BooksWindow, BookWindow, BookPageWindow, ImagesWindow, PictureWindow } from "../books/Books";
 import { ImagesList } from "../books/ImagesList";
-import { AssetsWindow } from "../books/AssetsWindow";
 import { StudioWindow } from "../studio/StudioWindow";
 import { mapWindow, imageWindow, studioOpener } from "../table/imageWindow";
 import { TheaterStage } from "../theater/TheaterStage";
-import { TheaterWindow } from "../theater/TheaterWindow";
 import type { TheaterAct } from "../theater/theaterData";
 import { Icon } from "./icons";
 import { sound } from "../sound/soundEngine";
@@ -72,6 +66,15 @@ import { useWallpaperStyle } from "./useWallpaperStyle";
 import { CombatList } from "./CombatList";
 import { ActionToasts, ReadyBanner, TableToast, SessionClock } from "./TableNotifications";
 import { useReopenWindows } from "./useReopenWindows";
+import { deferredPanel } from "./onDemand";
+
+// Load optional windows on first use, including windows reopened from a save.
+const ShipsWindow = deferredPanel(() => import("../ships/ShipsWindow").then(m => m.ShipsWindow));
+const CombatTracker = deferredPanel(() => import("../combat/CombatTracker").then(m => m.CombatTracker));
+const PartySheet = deferredPanel(() => import("../party/PartySheet").then(m => m.PartySheet));
+const SoundWindow = deferredPanel(() => import("../sound/SoundWindow").then(m => m.SoundWindow));
+const AssetsWindow = deferredPanel(() => import("../books/AssetsWindow").then(m => m.AssetsWindow));
+const TheaterWindow = deferredPanel(() => import("../theater/TheaterWindow").then(m => m.TheaterWindow));
 
 // The 3D dice (three.js and cannon) load when the table first shows them.
 const DiceLayer = lazy(() => import("../dice/DiceLayer"));

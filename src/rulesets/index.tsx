@@ -2,17 +2,7 @@ import type { ComponentType } from "react";
 import type { Session, TableRecord } from "../session/useSession";
 import type { RulesetManifest } from "../../shared/rulesets/types";
 import { rulesetFor, rulesetOfRecord } from "../../shared/rulesets/registry.mjs";
-import { Wizard } from "../characters/Wizard";
-import { Wizard5e } from "../characters/Wizard5e";
-import { Wizard35 } from "../characters/Wizard35";
-import { Wizard2e } from "../characters/Wizard2e";
-import { WizardBf } from "../characters/WizardBf";
-import { WizardMgt2 } from "../characters/WizardMgt2";
-import { WizardAstra } from "../characters/WizardAstra";
-import { WizardFate } from "../characters/WizardFate";
-import { WizardIronsworn } from "../characters/WizardIronsworn";
-import { WizardForged } from "../characters/WizardForged";
-import { WizardPfrpg } from "../characters/WizardPfrpg";
+import { deferredPanel } from "../ui/onDemand";
 import { ScorePanel } from "../combat/ScorePanel";
 import { FateStrip } from "../ui/FateStrip";
 import { FateConflict } from "./fate";
@@ -35,17 +25,17 @@ type SessionProps = { session: Session };
 // would be a game's own whole sheet.
 export const SHEETS: Record<string, ComponentType<SheetProps>> = {};
 export const WIZARDS: Record<string, ComponentType<WizardProps>> = {
-  "cnc.wizard": Wizard,
-  "dnd5e.wizard": Wizard5e,
-  "dnd35.wizard": Wizard35,
-  "adnd2e.wizard": Wizard2e,
-  "bfrpg.wizard": WizardBf,
-  "mgt2.wizard": WizardMgt2,
-  "astra.wizard": WizardAstra,
-  "fate.wizard": WizardFate,
-  "ironsworn.wizard": WizardIronsworn,
-  "forged.wizard": WizardForged,
-  "pfrpg.wizard": WizardPfrpg,
+  "cnc.wizard": deferredPanel<WizardProps>(() => import("../characters/Wizard").then(m => m.Wizard)),
+  "dnd5e.wizard": deferredPanel<WizardProps>(() => import("../characters/Wizard5e").then(m => m.Wizard5e)),
+  "dnd35.wizard": deferredPanel<WizardProps>(() => import("../characters/Wizard35").then(m => m.Wizard35)),
+  "adnd2e.wizard": deferredPanel<WizardProps>(() => import("../characters/Wizard2e").then(m => m.Wizard2e)),
+  "bfrpg.wizard": deferredPanel<WizardProps>(() => import("../characters/WizardBf").then(m => m.WizardBf)),
+  "mgt2.wizard": deferredPanel<WizardProps>(() => import("../characters/WizardMgt2").then(m => m.WizardMgt2)),
+  "astra.wizard": deferredPanel<WizardProps>(() => import("../characters/WizardAstra").then(m => m.WizardAstra)),
+  "fate.wizard": deferredPanel<WizardProps>(() => import("../characters/WizardFate").then(m => m.WizardFate)),
+  "ironsworn.wizard": deferredPanel<WizardProps>(() => import("../characters/WizardIronsworn").then(m => m.WizardIronsworn)),
+  "forged.wizard": deferredPanel<WizardProps>(() => import("../characters/WizardForged").then(m => m.WizardForged)),
+  "pfrpg.wizard": deferredPanel<WizardProps>(() => import("../characters/WizardPfrpg").then(m => m.WizardPfrpg)),
 };
 // Whole windows a game replaces (the tracker), desktop strips, the tracker's header controls and Settings rows.
 export const PANELS: Record<string, ComponentType<SessionProps>> = {
@@ -86,7 +76,7 @@ export function sheetFor(record: TableRecord): ComponentType<SheetProps> {
 export function wizardFor(ruleset: string): ComponentType<WizardProps> {
   const spec = rulesetFor(ruleset).wizard;
   if (spec && typeof spec !== "string") return ManifestWizard;
-  return WIZARDS[refOf(spec)] ?? Wizard;
+  return WIZARDS[refOf(spec)] ?? WIZARDS["cnc.wizard"];
 }
 // A wizard the manifest lays out (its wizard is a WizardSpec): the core's frame and parts.
 function ManifestWizard({ session, onDone }: WizardProps) {

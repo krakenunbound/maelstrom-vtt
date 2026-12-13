@@ -37,7 +37,7 @@ export type { RollTerm, RollMod, RollResult, ModifierStack, DamageCard, ChatKind
 export type { ShownImage, BookShelf, BookInfo, BookPageRef, BookContents, BookBlock, BookPage, BookSoundRef, PageSounds } from "./bookTypes";
 export { type HostInfo, type SignIn, savedSignIn, forgetSignIn, cleanAddress } from "./connection";
 
-export function useSession() {
+export function useSession(requireTable: () => Promise<void>) {
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [role, setRole] = useState<"dm" | "player" | null>(null);
@@ -646,6 +646,9 @@ export function useSession() {
         if (!window.kraken) throw new Error("Hosting runs in the Maelstrom VTT app.");
         checkPort(input.port);
         if (!input.lan && !input.cloud) throw new Error("Turn on LAN or Internet.");
+        // A missing interface must not start a headless campaign or claim a
+        // player seat. Fail through the same path as other Play/Join errors.
+        await requireTable();
         const password = input.password.trim();
         const info = await window.kraken.startHost({
           port: input.port,
@@ -690,7 +693,7 @@ export function useSession() {
         setConnecting(false);
       }
     },
-    [connect],
+    [connect, requireTable],
   );
 
   const join = useCallback(
@@ -702,6 +705,7 @@ export function useSession() {
         const address = cleanAddress(input.address);
         if (!relay) checkPort(input.port);
         if (!address) throw new Error("Enter the DM's address.");
+        await requireTable();
         const tableKey = relay ? relay.httpOrigin : `${address}:${input.port}`;
         // This browser's sign-in at that table, when it is the same name.
         const kept = savedSignIn(tableKey);
@@ -722,7 +726,7 @@ export function useSession() {
         setConnecting(false);
       }
     },
-    [connect],
+    [connect, requireTable],
   );
 
   // tag comes back on the roll in chat, so a caller can wait for its own roll.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { rangesOf } from "../shared/map/ranges.mjs";
 import { dicePacks } from "./dice/dicePacks";
 import { bookOf } from "../shared/table/restore.mjs";
@@ -10,15 +10,14 @@ import { bundleMusic, imageMime, inspectZip, PICTURE, pictureBundle, UVTT, uvttB
 import { useSession } from "./session/useSession";
 import { SetupScreen } from "./setup/SetupScreen";
 import { AskHost } from "./ui/Ask";
-import { focusView, forgetView, MapView, type MapScene } from "./table/MapView";
+import { focusView, forgetView } from "./table/map/camera";
+import type { MapScene } from "./table/map/mapTypes";
 import { forgetMapTiles } from "./table/mapTiles";
 import { readSceneImage, revokeSceneImage, sceneImageUrl } from "./table/sceneImages";
 import { DESIGNS, EFFECTS, FONTS, MATERIALS, PRESETS, diceStore, sameDiceLook, fullLook, type DiceLook } from "./dice/diceStore";
 import type { DiceSettingsPatch } from "./kraken";
 import { agentCommands } from "./ui/agentCommands";
-import { Desktop } from "./ui/Desktop";
-import { WindowProvider } from "./ui/Windows";
-import { hasLink } from "./ui/QuickSlots";
+import { hasLink } from "./ui/linkDrag";
 import { GM, setGmTitle } from "./ui/gmTitle";
 import { TEXT_SIZE_MAX, TEXT_SIZE_MIN, foeTargetColor, reducedMotion, sideColor } from "./ui/accessibility";
 import { rulesetNamed } from "../shared/rulesets/registry.mjs";
@@ -152,9 +151,24 @@ function toTable(loaded: LoadedAdventure, urls: string[]): TableAdventure {
 
 const EMPTY_FLOATS: never[] = [];
 const EMPTY_BUBBLES: never[] = [];
+const loadTable = () => import("./ui/tabletop");
+
+// Share the browser's module request with Play and Join. A failed speculative
+// load leaves the form usable and will be tried again on submission.
+function prepareTable() {
+  void loadTable().catch(() => {});
+}
 
 export function App() {
-  const session = useSession();
+  const [table, setTable] = useState<typeof import("./ui/tabletop")>();
+  const requireTable = useCallback(async () => {
+    try {
+      setTable(await loadTable());
+    } catch (cause) {
+      throw new Error("Could not load the tabletop. Check your connection and try again.", { cause });
+    }
+  }, []);
+  const session = useSession(requireTable);
   // This person's own settings (floats and speech bubbles on the map).
   const diceSettingsNow = useSyncExternalStore(diceStore.subscribe, diceStore.settings);
   // The game's word for the GM (AD&D: the DM), read by every window's words as they draw.
@@ -736,7 +750,7 @@ export function App() {
     if (files.length) void openFiles(files);
   }
 
-  if (!session.connected) {
+  if (!session.connected || !table) {
     return (
       <>
         <SetupScreen
@@ -745,6 +759,7 @@ export function App() {
           canHost={session.canHost}
           onHost={session.host}
           onJoin={session.join}
+          onPrepareTable={prepareTable}
         />
         {/* The in-app asks and notes on the start screen too (a restore said after the table closed). */}
         <AskHost />
@@ -752,6 +767,7 @@ export function App() {
     );
   }
 
+  const { Desktop, WindowProvider, MapView } = table;
   const tableScene = dm ? (pack?.scenes[sceneIndex] ?? null) : session.playerScene;
   // The GM's map window shows the image window's image while one is open.
   const scene = dm && prep ? prep.scene : tableScene;
