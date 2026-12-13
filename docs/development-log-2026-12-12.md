@@ -1,5 +1,7 @@
 # Maelstrom VTT development log
 
+Read the [project brief](project-brief.md) for the product goal, the reasoning behind these changes, the remaining work and how to verify it.
+
 December 12, 2026 · Windows desktop and web project · 1.3.8 source
 
 ## Where the work is recorded

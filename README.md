@@ -268,6 +268,8 @@ The full guides:
 
 ## Development
 
+Start with the [project brief](docs/project-brief.md) for the goals, design decisions, open work and acceptance tests. The [development log](docs/development-log-2026-12-12.md) records the supporting measurements and local checkpoints.
+
 You need Windows or Linux, [Node.js](https://nodejs.org) 22 or newer, and Git.
 
 ```
