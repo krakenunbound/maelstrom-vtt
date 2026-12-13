@@ -73,6 +73,46 @@ The project suite passed **89 of 89** checks, including the new startup test, wi
 
 The timing runs used accelerated compositing. The suite and timings used the existing isolated Electron 40.10.2 test runtime with sandboxing disabled only for those test processes. MVTT's pinned runtime, application sandbox and Windows permissions were unchanged. Release verification on normally sandboxed Electron 45.2.1 belongs to Priority 6. Physical laptop testing and the three-hour session were not run.
 
+## Component ownership and dependencies
+
+**Priority 3, December 12.** The old check reported 29 missing directories. Tracing the code found 28 IDs used by built-in campaigns and one reserved ID. The seat's Cards setting works independently of `abilityCards`. Ironsworn and Starforged use `assetsCards`. No feature was activated or renamed.
+
+The [feature index](feature-owners.md) gives a source file and named export for every ID. The check compares the registry, type union, resolved campaign variants and index. An export confirms where to start reading. Ruleset behavior, including damage scales, still needs separate verification.
+
+### What moved
+
+The table counts source lines through the last nonblank line. The review used 900 lines to locate large renderer files. It adds no file size rule to the build.
+
+| File | Before | After | Responsibility moved |
+|---|---:|---:|---|
+| `src/dice/models.ts` | 1,698 | 578 | Geometry, colliders, emblems, inclusions and surface painting |
+| `src/party/PartySheet.tsx` | 1,202 | 852 | Party data types, formation, watch order, stash and party marker |
+| `src/core/parts/Parts.tsx` | 1,194 | 188 | Individual sheet controls and shared inventory drag identifiers |
+| `src/dice/gilded.ts` | 1,190 | 445 | Canvas textures and their cache |
+| `src/App.tsx` | 1,058 | 850 | Imported scene preparation, targeting indexes and dice preferences |
+| `src/setup/SetupScreen.tsx` | 1,023 | 866 | Recent games, invite copying and launcher help |
+| `src/characters/Wizard35.tsx` | 1,011 | 882 | Instructions, choice lists and reading cards |
+| `src/ui/Windows.tsx` | 1,004 | 799 | Remembered positions, sizing and screen bounds |
+| `src/ui/Desktop.tsx` | 927 | 717 | Sidebar entries and window commands |
+| `src/session/useSession.ts` | 914 | 826 | Host and join actions with the launcher's shared input types |
+| `src/table/combatVfxShaders.ts` | 913 | 597 | Sprite textures and ribbon geometry |
+| `src/characters/WizardAstra.tsx` | 910 | 640 | Career state and rolls across terms and build modes |
+| `src/combat/CombatTracker.tsx` | 906 | 222 | Entry rendering, numeric edits and confirmation controls |
+
+The largest renderer file is now `WizardPfrpg.tsx` at 898 lines. Some host modules remain larger. The table server went from 4,881 to 4,703 lines and map state from 3,220 to 3,134. Audio has a per-table controller. Map restoration reuses the live validators. Keep seat checks beside message handling and keep visibility, mutation and undo coordinated. The [module guide](desktop-modules.md) explains these boundaries. The refactor changes no save format or game rule.
+
+### Verification
+
+- `npm run check:project -- --desktop` passed 91 of 91 checks on the rebuilt source. The suite now includes host sound and saved audio tests. GUI coverage includes returning from the stash to the party marker and taking an Astra career through training, a switch to Quick Build and back, survival, mustering out and outfitting.
+- `npm run coverage` passed for 12 manifests, 15 campaign rulesets and 82 components. The cycle check expanded from 148 selected modules to all 382 renderer TypeScript modules. It follows static value imports and re-exports, including inside lazy screens. Temporary negative tests rejected six invalid owner or type cases, a cycle, an eager desktop import and a drag helper importing the slot bar.
+- Additional GM and browser walkthroughs passed for party formation and watches, quick slots and pop-outs, reconnects and session controls, the C&C sidebar and B1 story navigation, Basic Fantasy sheets and the eleven-page 3.5E wizard through combat. The Basic Fantasy run covered 14 checks and 29 controls. Dice remained visible at each screen edge and after resizing. All nine combat previews produced nontransparent canvas pixels without reported shader errors in an isolated map. This checks rendering, without establishing pixel-for-pixel visual parity.
+- Standalone walkthroughs now use the shared background-window test arguments. Some needed to wait for the test agent file, target a nested record title or select the existing gender dropdown. The quick-slot test compares every module ID with the host shelf, which held six books on this run. The 3.5E test selects the named longsword row and allows six animated rolls to finish. These adjustments are confined to the tests.
+- The final browser smoke run transferred 250,694 compressed script bytes at login, 70 more than Priority 2's measured build. Deferred loading and recovery passed. The bundler still warns about large chunks. No new performance benchmark or physical laptop result is claimed.
+
+**Test environment.** Desktop automation used disposable profiles, Electron 40.10.2, software rendering and a sandbox override scoped to those test processes. Production remains on Electron 45.2.1 with its normal sandbox. Windows permissions were unchanged. Installer, upgrade and release-runtime checks remain under Priority 6.
+
+**Rollback.** The local branch `mvtt-before-organization-db5d91e1` preserves the pre-change source. The code and checks are in `ce14040d`.
+
 ## Where the work is recorded
 
 The working tree is `F:\Kraken VTT Web`. The local checkpoint history is `F:\workspace\mvtt-gui-dec11\source.git`. This history shares the working tree with the original repository, whose HEAD is `d6ed26b1`. The primary repository will therefore show changes already committed to the checkpoint history. No installer was published. No real campaign was used as a write target.
@@ -100,6 +140,7 @@ The save changes are in `0817e764`. The branch `mvtt-saving-start-6cccb06b` poin
 | `f72559a0` | Reuse built-in artwork and scene images, free launcher canvases and measure native renderer memory |
 | `1cfc222a` | Record independent Windows launch checks and close Priority 1 on the development PC |
 | `e97298ac`, `33bfd7fa` | Preserve the original startup fixture, split the launcher and optional windows, test loading and recovery |
+| `db5d91e1`, `ce14040d` | Record startup results, separate renderer and host responsibilities, verify feature owners and renderer imports |
 
 Use these read-only commands in PowerShell to inspect any change or get the full list of affected files.
 

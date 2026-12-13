@@ -718,37 +718,11 @@ About half of Forged's sheet stays as level-3 components, and that is fine. They
 
 ### 4.6 Optional feature slots
 
-A feature is a folder in `src/core/features/<id>/` that can contribute any of these:
-- a sheet part, which manifests place by name
-- a tracker column or row action, with default `when`
-- a party tab
-- a sidebar window
-- a desktop strip
-- settings
-- a dice-tray entry
-- its host handler and agent tool, which exist already (`clocks.cjs`, `starships.cjs`, `fateCombat.cjs`, `ironsworn.cjs`)
+A feature ID is a capability named by a game or variant. See [ruleset feature owners](feature-owners.md) for the current entry point for each ID. The source stays with the sheet, window, tracker or rules engine that implements it. A shared control can support several games through different data.
 
-Core code never asks "which game is this". It asks `has("morale")`. A feature not listed in `features` renders nothing, opens no window and adds no column.
+Use `has(manifest, feature)` or a manifest condition for an explicit gate. Other contributions use a named component, a data layout or a registered host hook. The clocks window also opens for games with clocks already in their campaign. The seat's Cards preference is independent of the reserved `abilityCards` ID.
 
-| Feature | Today | Sheet | Tracker | Party | Window / strip |
-|---|---|---|---|---|---|
-| `deathSaves` | 5E, `CombatEntry.deathsaves` | track (boxes) | row action, when Dying | - | - |
-| `dying.save` / `dying.bleed` | Cairn, 2E, DD | - | row action | - | - |
-| `morale` | BF, Cairn | - | GM row action, header "morale-foes" | - | - |
-| `turnUndead` | 2E, BF (`turns`) | combat part | row action on own turn | - | - |
-| `dread` | DD (`PROFILES.dread`) | track | column | - | - |
-| `clocks` | Forged or any campaign with clocks | clock part | - | - | Clocks window |
-| `crew` | Forged | - | - | first tab | - |
-| `scorePanel` | Forged | - | replaces the tracker | - | sidebar "Score" |
-| `fatePoints`, `stressConsequences` | Fate | track | `fate` column and the absorb flow | milestone tab | - |
-| `sceneAspects` | Fate | - | - | - | `FateStrip` |
-| `oracles`, `delve` | Ironsworn, Starforged | - | - | - | windows (Delve GM-only) |
-| `progressTracks`, `momentum` | Ironsworn | track (progress) | `iron` columns | - | - |
-| `starships` | Traveller, Astra | - | ship row | - | Starships window |
-| `slots`, `fatigue`, `scars` | Cairn | load(slots), list | - | growth tab | - |
-| `abilityCards` | (future: Ironsworn assets now, Daggerheart later) | card list part | - | - | - |
-
-A feature can also hang off a setting, like FG's `sOption = "HRBASTION"`: `{ feature: "encumbrance", setting: "OPTIONAL_ENCUMBRANCE" }`. Then the part exists only when the game has the feature and the GM has it on.
+When adding a feature, update `FeatureId`, `FEATURES` and the owner table together. The manifest check validates the table against the types, resolved campaign variants and source exports. A feature still needs behavior tests.
 
 ### 4.7 The host side (electron) and the engines
 
@@ -816,7 +790,7 @@ The host uses these hooks for both character actions and combat. The contract be
   - every `roll` / row action / wizard action names a message `check-coverage.mjs` maps to a tool
   - every editable field path is matched by `edit`, and every `edit` path is used by some field or action (no dead permission)
   - hooks are unique within a sheet
-  - every `FeatureId` has a folder
+  - every `FeatureId` has one [verified owner](feature-owners.md), with its current declaration status
   - the manifest's `names` match `SetupScreen`'s list (which now comes from the registry)
 - **The agent can read the layout.** `kraken_characters` (or a new `kraken_ruleset_info`) can return the manifest's tabs and fields. The agent then knows every field on a sheet and its path without reading React. That is the AI-first rule doing double duty.
 
@@ -968,7 +942,7 @@ On the branch `worktree-agent-a3fe3505925455bd4`: a commit per step, then Charac
   - every Ref (sheet, wizard, strips, `tracker.replace`, statblocks, settings, party tabs, custom parts, list formatters) is supplied in `src/rulesets`
   - on a manifest-laid sheet: hooks are unique per tab, every field the sheet types into is allowed by the manifest's `edit`, and the host's `EDIT_PATHS` equal the manifest's
 
-  The FeatureId-folder rule (4.8) only prints for now. It becomes strict in step 13.
+  The original folder warning was replaced on December 12, 2026 by the strict owner check in sections 4.6 and 4.8.
 - **One deliberate exception: Descending Darkness' save box.** It keeps its old aria-label "Save CL" beside its visible "DC", in its own `tracker.saves`, so that no test or agent selector changes.
 
 ### 7.3 Step 2: the core parts, and Cairn on them
