@@ -1032,7 +1032,9 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     const target = find(targetId);
     let row = card.targets.find((item) => item.id === target.id);
     if (!row) {
-      row = { id: target.id, name: target.name, base: card.total, taken: 0, mult: null, note: "", ...(target.hidden ? { hidden: true } : {}) };
+      // Some rulesets compute the base per defender. Keep it fixed for subsequent multiplier changes.
+      const base = card.baseFor ? card.baseFor(target) : card.total;
+      row = { id: target.id, name: target.name, base, taken: 0, mult: null, note: "", ...(target.hidden ? { hidden: true } : {}) };
       card.targets.push(row);
     }
     const heal = mult === "heal" || card.kind === "heal";

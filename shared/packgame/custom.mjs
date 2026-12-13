@@ -83,7 +83,16 @@ function validateExpressions(raw) {
     check(combat.attack.target, "combat.attack.target");
     for (const [idx, out] of list(combat.attack.outcomes).entries()) check(out?.when, `combat.attack.outcomes[${idx}].when`);
   }
-  if (combat.damage) check(combat.damage.bonus, "combat.damage.bonus");
+  if (combat.damage) {
+    check(combat.damage.bonus, "combat.damage.bonus");
+    for (const key of ["targetScale", "resolve"]) {
+      const expr = combat.damage[key];
+      if (expr === undefined) continue;
+      if (typeof expr !== "string" || !expr.trim()) throw new Error(`combat.damage.${key} needs a formula.`);
+      check(expr, "combat.damage." + key);
+    }
+    if (combat.damage.targetScale && !combat.damage.resolve) throw new Error("combat.damage.targetScale requires combat.damage.resolve.");
+  }
   if (combat.npc) {
     for (const k of ["hp", "ac", "armor", "init", "morale", "xp"]) check(combat.npc[k], `combat.npc.${k}`);
   }
@@ -237,6 +246,7 @@ export function readCustomGame(raw) {
         minDamage: toNum(damageRaw.minDamage, 1),
         armorSubtracts: Boolean(damageRaw.armorSubtracts),
         bonus: damageRaw.bonus ?? "0",
+        ...(damageRaw.resolve ? { resolve: damageRaw.resolve, targetScale: damageRaw.targetScale } : {}),
         critMultiplier: toNum(damageRaw.critMultiplier, 1),
       },
       saves: list(combatRaw.saves ?? raw.saves).map((/** @type {any} */ s) =>

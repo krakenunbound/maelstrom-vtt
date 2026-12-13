@@ -223,8 +223,32 @@ Maelstrom automatically walks `sheet.header`, `sheet.top`, and every tab in `she
     }
     ```
 - **`combat.attack`**: `{ die, advantageDie, disadvantageDie, mode, modifier, target, descending, showMargin, marginLabel, addMarginToDamage, naturalHit, naturalMiss, attacksPath }`
-- **`combat.damage`**: `{ minDamage, armorSubtracts, bonus }` *(if `armorSubtracts: true`, target armor minus weapon `ap` is deducted from every hit)*
+- **`combat.damage`** accepts `{ minDamage, armorSubtracts, bonus, targetScale?, resolve? }`. The last two fields are optional formulas for damage rolls against a target.
 - **`combat.npc`**: `{ hp, ac, armor, init, morale, xp, attacksPath }` — expressions evaluated against each NPC record when added to the tracker!
+
+### Damage scales and exceptions on a single hit
+
+Use `resolve` when the number on a damage die and the wounds a target takes use different units. This example defines ten dots per ring. Store `band` on the defender and `unit` on each attack row. Set `bridge` to true only on an action that counts in the defender's own units.
+
+```json
+{
+  "combat": {
+    "damage": {
+      "targetScale": "band || 'dot'",
+      "resolve": "weapon.bridge || weapon.unit == targetScale ? amount : weapon.unit == 'ring' ? amount * 10 : floor(amount / 10)"
+    }
+  }
+}
+```
+
+A roll of 3 rings deals 30 dots. A roll of 19 dots deals 1 ring. Two rolls of 6 dots each deal zero rings. Each hit is independent. A Bridge action dealing 3 dots instead deals 3 rings against a ring target. The next ordinary hit uses the usual conversion.
+
+1. The host evaluates `bonus` before rolling. The roll includes applicable bonuses, attack margin when enabled and effects. With `armorSubtracts`, subtract armor reduced by the action's `ap`, down to zero. Otherwise apply `minDamage` (default 1).
+2. If supplied, `targetScale` reads the defender's derived character fields or NPC fields, also available as `data`. It must return a finite number or a nonempty name. Give unlinked tracker entries a default if the game supports them. The example defaults to dots. This field requires `resolve`.
+3. The host evaluates `resolve` for that defender with `amount` from step 1, the attack row as `weapon`, the attack `margin` (zero without a hit record), and `targetScale` if supplied. Both formulas can use the game's lookup tables. Return a nonnegative safe integer, using an explicit rounding function where needed. Zero remains zero. An invalid result raises an error for that target.
+4. The card uses this result as the target's base. Normal damage type modifiers and health rules still apply. The die in chat keeps its original total. Read each target's result separately when targets use different units.
+
+An untargeted roll waits for a target before conversion. Adding a different target to a live card uses the original roll and the new defender. Repeated button presses on an existing row use its stored base. Manual damage and healing already use local units. Omit both formulas for ordinary damage. Hosts predating these fields can ignore them, so verify a known cross-scale roll on the intended host before play.
 
 ### `drop` Rules
 

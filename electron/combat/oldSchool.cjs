@@ -168,6 +168,35 @@ function create(services, gameFor) {
     changed();
     return results;
   }
+  // Keep the roll on the host. A later card drop can have a different defender.
+  function damageForTarget(game, weapon, total, margin) {
+    const cfg = game.combat.damage;
+    const $tables = game.lookupTables ?? {};
+    return (target) => {
+      let amount = Math.max(cfg.minDamage, total);
+      if (target && cfg.armorSubtracts) {
+        const linked = record(target);
+        const armor = linked?.type === "npc" ? ob().npcStats(linked.data).armor : vitals(target).ac;
+        const ap = Math.max(0, num(weapon.ap, 0));
+        amount = Math.max(0, total - Math.max(0, armor - ap));
+      }
+      if (!target || !cfg.resolve) return amount;
+      // Only the selected scalar crosses from the defender's context into the action.
+      let targetScale;
+      if (cfg.targetScale) {
+        const linked = record(target);
+        const data = linked?.type === "character" ? ob().derive(linked.data) : linked?.data ?? {};
+        targetScale = rpgExpr.evalExpr(cfg.targetScale, { ...data, data, $tables });
+        if (!Number.isFinite(targetScale) && !(typeof targetScale === "string" && targetScale.trim())) {
+          throw new Error("combat.damage.targetScale must return a number or a nonempty name for this target.");
+        }
+      }
+      const result = rpgExpr.evalExpr(cfg.resolve, { amount, weapon, targetScale, margin, $tables });
+      if (!Number.isSafeInteger(result) || result < 0) throw new Error("combat.damage.resolve must return a nonnegative whole number.");
+      return result;
+    };
+  }
+
   async function damageCustom(plan, from, opts) {
     mustAct(plan.entry);
     const game = pgGame();
@@ -186,18 +215,11 @@ function create(services, gameFor) {
       const formula = `${String(plan.damage).replace(/\s+/g, "")}${bonus ? signedNum(bonus) : ""}${effectDice(plan.entry, "DMG", target)}`;
       const card = newCard("damage", plan.swing.dmgtype ?? "", plan.name);
       const roll = table().roll(formula, `[DAMAGE] ${plan.name}${marginAdd ? ` [EFFECT +${marginAdd}]` : ""}${target ? ` -> [at ${target.name}]` : ""}`, from, Boolean(target?.hidden), { by: plan.actor, card: card.id });
-      let amount = roll.total;
-      if (target && dmgCfg.armorSubtracts) {
-        const targetRec = record(target);
-        const armor = targetRec?.type === "npc" ? ob().npcStats(targetRec.data).armor : vitals(target).ac;
-        const ap = Math.max(0, num(plan.swing.ap, 0));
-        const effectiveArmor = Math.max(0, armor - ap);
-        amount = Math.max(0, amount - effectiveArmor);
-      } else {
-        amount = Math.max(dmgCfg.minDamage, amount);
-      }
+      const baseFor = damageForTarget(game, dmgCfg.resolve ? structuredClone(plan.swing) : plan.swing, roll.total, mark?.margin ?? 0);
+      if (dmgCfg.resolve) card.baseFor = baseFor;
+      const amount = baseFor(target);
       card.total = amount;
-      if (target && amount > 0) await landOn(card, target, amount, `[DAMAGE] ${plan.name}`, opts);
+      if (target && (amount > 0 || dmgCfg.resolve)) await landOn(card, target, amount, `[DAMAGE] ${plan.name}`, opts);
       else if (target) table().say(`[DAMAGE] ${plan.name} -> ${target.name}: 0 (absorbed by armor)`, from, Boolean(target.hidden));
       else publish(card);
       rolls.push({ target: target?.name ?? null, amount });

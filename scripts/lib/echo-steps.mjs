@@ -17,7 +17,11 @@ export const game = {
   combat: {
     health: { max: "hp.total", woundsPath: "hp.wounds", armor: "0" },
     attack: { die: "1d20", modifier: "0", target: "5" },
-    damage: { minDamage: 1, armorSubtracts: false, bonus: "0" },
+    damage: {
+      minDamage: 1, armorSubtracts: false, bonus: "0",
+      targetScale: "band || 'dot'",
+      resolve: "weapon.bridge || weapon.unit == targetScale ? amount : weapon.unit == 'ring' ? amount * 10 : floor(amount / 10)",
+    },
     npc: { hp: "hits", armor: "0", ac: "0" },
   },
   sheet: {
@@ -53,8 +57,12 @@ export function preparePacks(folder, definition = game) {
 export async function makeTable(tool) {
   const combat = args => tool("kraken_combat", args);
   const add = async (name, band, owner, type = "character") => {
-    const data = type === "npc" ? { band, hits: 200, attacks: game.defaults.attacks } : { band, hp: game.defaults.hp, attacks: game.defaults.attacks };
-    const record = await tool("kraken_record_create", { name, type, data, owner, visibility: "all" });
+    const record = type === "npc"
+      ? await tool("kraken_record_create", { name, type, data: { band, hits: 200, attacks: game.defaults.attacks } })
+      : await tool("kraken_build_character", { spec: { name }, owner });
+    if (type === "character" && band !== game.defaults.band) {
+      await tool("kraken_character_edit", { id: record.id, changes: [{ path: "band", value: band }] });
+    }
     const state = await combat({ action: "add", recordId: record.id, hidden: false });
     return state.entries.find(e => e.recordId === record.id);
   };

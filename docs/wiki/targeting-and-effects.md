@@ -47,6 +47,12 @@ Each hit posts a card in chat: each creature hit, what it took after saves and r
 - **Chat rolls dragged onto a creature apply there:** damage by type, healing, an attack against its AC, or an effect line.
 - Damage and healing float off the token as numbers, red down and green up.
 
+### When the roll and the wounds use different units
+
+Some custom games convert each hit to the target's units. The die in chat shows the original roll. Read the line beside each creature to see what it took. A small hit may cause zero wounds, and a single large hit can cross a threshold. Separate hits do not carry unused fractions forward.
+
+The GM can apply the same live card to a different creature. Maelstrom calculates that creature's result separately. Half, double and undo use the amount for that creature. When typing damage or healing directly into the tracker, enter the amount in the target's own units.
+
 ## Action links in text
 
 Books, story, records and notes turn rules text into chips you click:

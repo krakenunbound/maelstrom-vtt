@@ -17,7 +17,7 @@ const checks = `
   chat combat-delay combat-display combat-fixes combat coverage desktop-modules dnd35 dnd5e-apply dnd5e
   effects fate forged game-options hidden-combat ironsworn item-rejoin krits manifests map-play mgt2
   modifiers offscene-effects pack-game party play-updates ready-check saving session session-requests spell-parse spell-uses
-  spells srd5e starships targeting templates turn-timer universal-ruleset combat-rulesets
+  spells srd5e starships targeting templates turn-timer universal-ruleset combat-rulesets damage-scales
   map campaign-hooks map-stream map-wire worldbuilding dice first-run campaign-assets
   studio-save dice-chat-fg session-tools pack-play books book-search character-owner sound table-audio
   pack-gates studio-grid studio-server content studio-web 5e-sheet 5e-sheet-details
@@ -69,7 +69,7 @@ run("map-memory", ["--import", "tsx", "scripts/check-map-memory.mjs"]);
 run("undo-memory", ["--expose-gc", "scripts/check-undo-memory.mjs"]);
 run("table-memory", ["scripts/check-table-memory.mjs"]);
 if (desktop && fresh) {
-  for (const name of ["startup-ui", "studio-tools", "book-desktop", "desktop-layout", "character", "wizard", "wizard-pages", "saving-ui", "item-rejoin-ui", "dice-memory", "memory-ui"]) {
+  for (const name of ["startup-ui", "studio-tools", "book-desktop", "desktop-layout", "character", "wizard", "wizard-pages", "saving-ui", "item-rejoin-ui", "damage-scales-ui", "dice-memory", "memory-ui"]) {
     run(name, ["scripts/check-" + name + ".mjs"], name === "character" || name === "wizard");
   }
 }
