@@ -128,7 +128,29 @@ The largest renderer file is now `WizardPfrpg.tsx` at 898 lines. Some host modul
 | Regression checks | `npm run check:project -- --desktop` passed 93 of 93 checks including the two new checks. Separate runs of `npm run universal-ruleset`, `npm run combat` and `npm run coverage` passed. Coverage included 12 manifests, 15 campaign rulesets and 82 components. |
 | Creator and player reference | Rebuilt the offline creator guide, wiki and both in-app help books. `npm run docs:check` checked 31 wiki pages and both books. The three positive test packs passed `kpack:check` and `pack-lists`. They contain rules only and have no cover images, so the pack checker warned about missing thumbnails. |
 
-**Limits.** This verifies custom attack damage and live cards in disposable campaigns. Only the documented cases were tested. The complete Rifts conversion remains unverified under Priority 5. Older hosts may ignore the new fields. Repeat a cross-scale hit under Priority 6 before relying on an installed build. Desktop checks used the isolated Electron 40.10.2 runtime with software rendering and sandboxing disabled only in those test processes. The player used Chrome 158.0.8127.109. Production Electron 45.2.1, MVTT's sandbox settings and Windows permissions stayed unchanged. No real campaign or installer was modified.
+**Limits.** This verifies custom attack damage and live cards in disposable campaigns. Only the documented cases were tested. The Rifts pilots establish behavior for the tested mechanics only. Older hosts may ignore the new fields. Repeat a cross-scale hit under Priority 6 before relying on an installed build. Desktop checks used the isolated Electron 40.10.2 runtime with software rendering and sandboxing disabled only in those test processes. The player used Chrome 158.0.8127.109. Production Electron 45.2.1, MVTT's sandbox settings and Windows permissions stayed unchanged. No real campaign or installer was modified.
+
+## Release scope for books
+
+**Priority 5, December 12.** The owner moved PDF conversion out of the VTT release scope. A separate project can resume the converter work and its existing evidence. Conversion accuracy remains unverified. Preserve the original priority numbers and exclude conversion completeness from release readiness and the VTT re-audit. Valid KPACKs still need to load, execute their rules, enforce permissions and reopen correctly.
+
+## Installation and campaign compatibility
+
+**Priority 6, December 12.** Initial checks used synthetic data only. The installed and source versions both report 1.3.8. Their campaign modules differ. The local setup file matched the 489,112,901-byte size and SHA-512 in `release/latest.yml`. This identifies the existing artifact. It does not establish that it contains the later source changes.
+
+| Check | Result |
+|---|---|
+| Previous writer | The campaign module in the installed app archive matched the unpacked release byte for byte. Used a copy of that module under Node to create three disposable campaigns labeled D&D 5E, Traveller and Rifts. These are storage tests with synthetic records. |
+| Upgrade and first save | Current source at `b33f38f1` opened all three, preserved ruleset, owner, skills, chat, map and active book metadata, and reopened the edited wounds and combat round together. Old and new ZIP exports imported with distinct campaign IDs, matching state, adventure bytes, picture and map files. |
+| Recovery | Restored both the old and current manual backups in each trial, including the adventure, map and asset files. The previous module reopened a separate pre-upgrade copy. Hash comparisons confirmed that both original and rollback trees stayed unchanged. Only the compatible pre-upgrade snapshot was used for rollback. |
+| Regression checks | `node scripts/check-campaign-files.mjs`, `node scripts/check-saving.mjs`, `node scripts/check-pack-play.mjs` and `node scripts/check-damage-scales.mjs` all passed on the current source. |
+
+**Reproduction.** Using fresh temporary folders, load `electron/campaigns.cjs` from the installed archive as the old writer and use the checkout as the new reader. Set a character to 3 wounds and its skill to 45. Save a matching tracker row, create a manual backup and export. Keep two separate copies. In the trial, open the old save, import the old ZIP, change wounds to 6 on both records and advance the round. Save, reopen, export, import and take a new backup. Change the bundle and supporting files. Restore the two backups in turn and check each against the corresponding state. Use the other copy with the old reader. The SHA-256 fingerprints below distinguish the modules.
+
+- Installed and unpacked 1.3.8 campaign module `550155d17c55167210d764d1d696d46eddb804ca920f0b223ebbf651daab92c5`
+- Current source campaign module `80593870a072fd916b6c321fa32212aa2ad908b32639a87f3f750d3f37a8ff5c`
+
+**Still open.** Run the target installer on a disposable Windows system, first clean and then over the previous release. Verify the chosen content folder, shortcuts, startup, campaign and pack visibility, GM and player actions including cross-scale damage, saved state, backup restoration and rollback. Check the packaged runtime with normal sandbox settings. No installer, updater or uninstaller ran during these initial checks. No live campaign, user settings, Windows permissions or application code changed.
 
 ## Where the work is recorded
 
