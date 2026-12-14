@@ -593,7 +593,7 @@ function tablesContext(game, lib) {
 /**
  * Run all declarative `derive` steps for a custom ruleset character.
  * @param {any} input
- * @param {{ game: ReturnType<typeof readCustomGame>, classes?: any[], items?: any[], tables?: any[], records?: any[] }} lib
+ * @param {{ game: ReturnType<typeof readCustomGame>, classes?: any[], items?: any[], tables?: any[], records?: any[], options?: Record<string, any> }} lib
  */
 export function deriveCustom(input, lib) {
   const game = lib.game;
@@ -705,7 +705,7 @@ export function customRecordTypes(game) {
   for (const key of Object.keys(obj(game.records))) if (key) types.add(String(key));
   for (const rule of list(game.drop)) if (rule?.type && rule.type !== "*") types.add(String(rule.type));
   for (const step of list(game.derive)) if (step?.lookupRecord?.type) types.add(String(step.lookupRecord.type));
-  const walkWiz = (items) => {
+  const walkWiz = (/** @type {any} */ items) => {
     for (const item of list(items)) {
       if (!item || typeof item !== "object") continue;
       if (item.recordType) types.add(String(item.recordType));
@@ -1307,4 +1307,46 @@ export function levelUpCustom(dataIn, lib, rollFn) {
   const derived = deriveCustom(data, lib);
   const message = adv.message ? interpolate(String(adv.message), { ...derived, level: nextLevel, gain }) : `Advanced to level ${nextLevel}${gain ? ` (+${gain} HP)` : ""}.`;
   return { data: derived, gain, level: nextLevel, message };
+}
+
+/**
+ * Execute a declarative `actions.sheetActions` entry for a custom ruleset pack.
+ * @param {any} dataIn
+ * @param {string} actionId
+ * @param {Record<string, any>} args
+ * @param {{ game: ReturnType<typeof readCustomGame>, classes?: any[], items?: any[], tables?: any[], records?: any[], options?: Record<string, any> }} lib
+ */
+export function runCustomAction(dataIn, actionId, args, lib) {
+  const game = lib.game;
+  const actions = list(game.actions?.sheetActions);
+  const act = actions.find((/** @type {any} */ a) => String(a?.id ?? "") === String(actionId ?? ""));
+  if (!act) throw new Error(`${game.name} has no pack action "${actionId}".`);
+  const $tables = tablesContext(game, lib);
+  const $options = obj(lib?.options);
+  const before = deriveCustom(dataIn ?? {}, lib);
+  const scope = { ...before, data: before, args: obj(args), $tables, $options };
+  if (act.when && !toBool(evalExpr(act.when, scope))) {
+    throw new Error(text(act.whenError) || `Cannot use ${text(act.label) || actionId} right now.`);
+  }
+  const next = structuredClone(dataIn ?? {});
+  let mutated = false;
+  for (const step of list(act.set)) {
+    if (!step?.path || step.expr === undefined) continue;
+    const stepScope = { ...next, data: next, before, args: obj(args), $tables, $options };
+    if (step.when && !toBool(evalExpr(step.when, stepScope))) continue;
+    setPath(next, String(step.path), evalExpr(step.expr, stepScope));
+    mutated = true;
+  }
+  const derived = mutated ? deriveCustom(next, lib) : before;
+  const afterScope = { ...derived, data: derived, before, args: obj(args), $tables, $options };
+  const message = act.say ? interpolate(String(act.say), afterScope) : "";
+  const effect = act.effect && typeof act.effect === "object" && act.effect.label
+    ? {
+        label: interpolate(String(act.effect.label), afterScope),
+        duration: Math.max(0, Math.round(toNum(act.effect.duration, 0))),
+        ...(act.effect.gmOnly ? { gmOnly: true } : {}),
+      }
+    : null;
+  const roll = act.roll && typeof act.roll === "object" ? structuredClone(act.roll) : null;
+  return { action: act, data: derived, mutated, message, effect, roll };
 }

@@ -96,15 +96,19 @@ export function PartySheet({ session, compact = false }: { session: Session; com
   const nonMembers = characters.filter((record) => !party.members.some((member) => member.id === record.id));
   // The campaign's game: its money, its kind of experience, its own tabs (docs/core-ui-design.md, 4.2).
   const game = rulesetFor(session.ruleset);
+  const packParty = game.party as typeof game.party & { attack?: boolean; xpLabel?: string; xpHelp?: string };
+  const isCustomPack = (game as { packGame?: { profile?: string } }).packGame?.profile === "custom";
   // Growth instead of experience (Cairn: Scars and what has changed), or milestones (Fate): the tab says so.
   const growth = game.party.xp === "growth";
   const milestones = game.party.xp === "milestone";
   // A game's own tabs first (Forged in the Dark: the crew sheet).
   const ownTabs = (game.party.tabs ?? []).filter((item) => item.first && (!item.feature || has(game, item.feature)) && (!item.gm || gm));
   const crew = ownTabs.some((item) => item.id === "crew");
+  const showXpTab = gm && !(isCustomPack && game.party.xp === "none" && !packParty.xpHelp);
+  const xpTabLabel = packParty.xpLabel || (growth ? "Growth" : milestones ? "Milestones" : "XP");
   const visibleTabs: { id: (typeof TABS)[number]["id"] | "crew" | "bastion"; label: string }[] = [
     ...ownTabs.map((item) => ({ id: item.id as "crew", label: item.label })),
-    ...(gm ? TABS : TABS.filter((item) => item.id !== "xp")).map((item) => (growth && item.id === "xp" ? { ...item, label: "Growth" } : milestones && item.id === "xp" ? { ...item, label: "Milestones" } : item)),
+    ...(showXpTab ? TABS : TABS.filter((item) => item.id !== "xp")).map((item) => (item.id === "xp" ? { ...item, label: xpTabLabel } : item)),
     // 5E 2024's bastions, when the game has them and the GM turned them on.
     ...(bastionsOn(session) ? [{ id: "bastion" as const, label: "Bastion" }] : []),
   ];
@@ -295,6 +299,15 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                         {member.cairn.str}/{member.cairn.dex}/{member.cairn.wil}
                       </span>
                     </>
+                  ) : member.customCols?.length ? (
+                    <>
+                      {member.customCols.map((col, idx) => (
+                        <span key={`${col.label}-${idx}`} className="party-stat" data-party-custom-col={col.label} style={col.color ? { color: col.color } : undefined}>
+                          <small>{col.label}</small>
+                          {col.value}
+                        </span>
+                      ))}
+                    </>
                   ) : (
                     <>
                       <span className="party-stat" title="Armour class">
@@ -394,7 +407,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                     </button>
                   </span>
                   {/* FG's Party Attack: a d20 + bonus at each member's AC (only for AC-based combat rulesets). */}
-                  {!["fate", "forged", "ironsworn", "starforged", "cairn", "mgt2"].includes(game.id) ? (
+                  {(packParty.attack !== undefined ? packParty.attack : !["fate", "forged", "ironsworn", "starforged", "cairn", "mgt2"].includes(game.id)) ? (
                     <span className="party-attack cc-inline">
                       <label>
                         Attack +<input type="number" value={attackBonus} onChange={(event) => setAttackBonus(Number(event.target.value) || 0)} style={{ width: "3.6rem" }} aria-label="Party attack bonus" />
@@ -577,18 +590,23 @@ export function PartySheet({ session, compact = false }: { session: Session; com
 
       {tab === "xp" && gm && growth ? (
         <div className="party-xp" data-cairn-growth>
-          <p className="hint">Cairn has no experience points: characters grow from what happens to them. Write a change on a character (its sheet's Growth tab), or here.</p>
+          <p className="hint">{packParty.xpHelp || (game.id === "cairn" ? "Cairn has no experience points: characters grow from what happens to them. Write a change on a character (its sheet's Growth tab), or here." : "Characters advance through growth rather than experience points.")}</p>
           <ul className="sheet-list">
             {party.members.map((member) => (
               <li key={member.id}>
                 <b>{member.name}</b>
                 <small className="hint">
-                  {member.cairn?.scars.length ? `Scars: ${member.cairn.scars.join(", ")}. ` : ""}
-                  {member.cairn?.growth.length ? `Growth: ${member.cairn.growth.join("; ")}` : "No growth yet."}
+                  {member.cairn ? (
+                    <>
+                      {member.cairn.scars.length ? `Scars: ${member.cairn.scars.join(", ")}. ` : ""}
+                      {member.cairn.growth.length ? `Growth: ${member.cairn.growth.join("; ")}` : "No growth yet."}
+                    </>
+                  ) : member.customCols?.length ? member.customCols.map((c) => `${c.label}: ${c.value}`).join(" · ") : `Level ${member.level || 1}`}
                 </small>
               </li>
             ))}
           </ul>
+          {game.id === "cairn" ? (
           <form
             className="parcel-add"
             onSubmit={(event) => {
@@ -612,19 +630,21 @@ export function PartySheet({ session, compact = false }: { session: Session; com
               Add growth
             </button>
           </form>
+          ) : null}
         </div>
       ) : null}
 
       {tab === "xp" && gm && milestones ? (
         <div className="party-xp" data-fate-milestones>
-          <p className="hint">Fate has no experience points: characters change at milestones. A minor one at a session's end; a significant one at a scenario's (a skill point); a major one at an arc's (a refresh more).</p>
+          <p className="hint">{packParty.xpHelp || (game.id === "fate" ? "Fate has no experience points: characters change at milestones. A minor one at a session's end; a significant one at a scenario's (a skill point); a major one at an arc's (a refresh more)." : "Characters advance at story milestones.")}</p>
           <ul className="sheet-list">
             {party.members.map((member) => (
               <li key={member.id}>
-                <b>{member.name}</b> <small className="hint">{member.fate?.milestones.length ? member.fate.milestones.join("; ") : "No milestones yet."}</small>
+                <b>{member.name}</b> <small className="hint">{member.fate ? (member.fate.milestones.length ? member.fate.milestones.join("; ") : "No milestones yet.") : member.customCols?.length ? member.customCols.map((c) => `${c.label}: ${c.value}`).join(" · ") : `Level ${member.level || 1}`}</small>
               </li>
             ))}
           </ul>
+          {game.id === "fate" ? (
           <p className="cc-inline">
             {(["minor", "significant", "major"] as const).map((kind) => (
               <button key={kind} type="button" data-action={`party-milestone-${kind}`} disabled={party.members.length === 0} onClick={() => party.members.forEach((member) => void session.fateAction(member.id, "milestone", { kind }))}>
@@ -632,6 +652,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
               </button>
             ))}
           </p>
+          ) : null}
         </div>
       ) : null}
 

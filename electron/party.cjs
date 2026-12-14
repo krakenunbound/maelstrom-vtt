@@ -680,8 +680,21 @@ function sellParcel(table, percent = 50, from = "") {
     }
     const raw = (each * Math.max(1, Number(item.count) || 1) * pct) / 100;
     const unit = cost[2].toLowerCase();
-    // Convert fractional sales into smaller fantasy coins (e.g. 1 gp @ 50% -> 5 sp instead of 0 GP).
-    const SUB = { pp: ["gp", 10], gp: ["sp", 10], ep: ["sp", 5], sp: ["cp", 10] };
+    // Convert fractional sales into smaller coins: use the active pack game's coin values when defined, else fantasy defaults.
+    let SUB = { pp: ["gp", 10], gp: ["sp", 10], ep: ["sp", 5], sp: ["cp", 10] };
+    const packCoins = require("../shared/rulesets/registry.mjs").rulesetFor(table.ruleset?.() ?? "")?.packGame?.coins;
+    if (Array.isArray(packCoins) && packCoins.length > 1) {
+      const sorted = [...packCoins]
+        .filter((c) => c?.key && Number(c.value) > 0)
+        .sort((a, b) => Number(b.value) - Number(a.value));
+      if (sorted.length > 1) {
+        SUB = {};
+        for (let i = 0; i < sorted.length - 1; i += 1) {
+          const ratio = Number(sorted[i].value) / Number(sorted[i + 1].value);
+          if (ratio > 1) SUB[String(sorted[i].key).toLowerCase()] = [String(sorted[i + 1].key), ratio];
+        }
+      }
+    }
     let outUnit = cost[2];
     let value = Math.floor(raw);
     if (value === 0 && raw > 0 && SUB[unit]) {
@@ -690,9 +703,12 @@ function sellParcel(table, percent = 50, from = "") {
       if (Math.floor(nextRaw) > 0) {
         outUnit = nextUnit;
         value = Math.floor(nextRaw);
-      } else if (SUB[nextUnit] && Math.floor(nextRaw * SUB[nextUnit][1]) > 0) {
-        outUnit = SUB[nextUnit][0];
-        value = Math.floor(nextRaw * SUB[nextUnit][1]);
+      } else {
+        const nextKey = String(nextUnit).toLowerCase();
+        if (SUB[nextKey] && Math.floor(nextRaw * SUB[nextKey][1]) > 0) {
+          outUnit = SUB[nextKey][0];
+          value = Math.floor(nextRaw * SUB[nextKey][1]);
+        }
       }
     }
     const key = Object.keys(coins).find((name) => name.toLowerCase() === outUnit.toLowerCase()) ?? outUnit.toUpperCase();

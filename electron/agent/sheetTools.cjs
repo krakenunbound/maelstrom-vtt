@@ -220,6 +220,17 @@ const TOOLS = [
       return out({ file: file.file, format: args.format ?? "kraken", text: file.text });
     },
   },
+  {
+    name: "kraken_pack_action",
+    description: "Run a custom ruleset pack's declarative sheet action (defined in game.json actions.sheetActions): mutates character fields via formula expressions, optionally rolls a check or applies an effect, and posts chat.",
+    inputSchema: object({ id: string("The character's record id (optional for table-level actions)"), action: string("The pack action id from game.json actions.sheetActions"), args: { type: "object", description: "Optional arguments passed into action expressions as args" } }, ["action"]),
+    async run(args, ctx) {
+      const table = needTable(ctx);
+      const record = args.id ? table.records.get(String(args.id)) : null;
+      if (args.id && !record) throw new Error(`No record "${args.id}".`);
+      return out(await require("../packGame.cjs").packActionPg(table, record, String(args.action), args.args ?? {}, table.seat, record?.name || "Agent"));
+    },
+  },
 ];
 
 module.exports = { TOOLS };

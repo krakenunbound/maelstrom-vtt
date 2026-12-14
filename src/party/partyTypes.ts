@@ -29,6 +29,8 @@ export type PartyMember = {
   ironsworn?: { health: number; spirit: number; supply: number; momentum: number };
   /** Traveller (MgT2): armour and UPP (no AC/XP). */
   traveller?: { armour: number; upp: string; careers: string };
+  /** Custom ruleset pack: declarative party.columns values. */
+  customCols?: { label: string; value: string; color?: string }[];
 };
 type Entry = { name: string; xp: number; awarded?: number };
 

@@ -10,7 +10,7 @@ const PAUSE_HOLDS = new Set([
   "door", "roll", "siege-check", "ct", "template", "effects",
   "cairn", "fate", "ironsworn", "forged",
   "party-group", "party-prompt-roll", "party-stash",
-  "starship", "bookkeeping", "rest", "build-character", "level-up",
+  "starship", "bookkeeping", "rest", "pack-action", "build-character", "level-up",
 ]);
 
 // What a player may do with raw record changes (the GM and the agent may do

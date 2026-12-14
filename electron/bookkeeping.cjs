@@ -34,6 +34,7 @@ const ready = Promise.all([
   import(pathToFileURL(path.join(__dirname, "..", "shared", "bookkeeping", "bookkeeping.mjs")).href).then((module) => (lib.bk = module)),
   import(pathToFileURL(path.join(__dirname, "..", "shared", "rulesets", "registry.mjs")).href).then((module) => (lib.registry = module)),
   import(pathToFileURL(path.join(__dirname, "..", "shared", "actions", "parse.mjs")).href).then((module) => (lib.parse = module)),
+  import(pathToFileURL(path.join(__dirname, "..", "shared", "packgame", "expr.mjs")).href).then((module) => (lib.expr = module)),
 ]);
 const engines = new Map();
 async function engineFor(manifest) {
@@ -186,12 +187,50 @@ function createBookkeeping(table) {
     if (!record) throw new Error("Use it on whom?");
     return { entry: entries.find((item) => item.recordId === record.id) ?? null, name: record.name, recordId: record.id };
   }
+  function healRecordData(record, data, amount) {
+    const game = manifestOf(record)?.packGame;
+    if (game?.profile === "custom") {
+      const hc = game.combat?.health ?? {};
+      if (hc.damageMode === "pool-cascade" && hc.cascadePaths?.length && hc.maxPaths?.length === hc.cascadePaths.length) {
+        let healLeft = amount === Infinity ? 1e9 : Math.max(0, Math.round(num(amount, 0)));
+        let healed = 0;
+        for (let i = hc.cascadePaths.length - 1; i >= 0 && healLeft > 0; i -= 1) {
+          const cur = Math.max(0, num(at(data, hc.cascadePaths[i]), 0));
+          const max = Math.max(0, num(at(data, hc.maxPaths[i]), 0));
+          const add = Math.min(Math.max(0, max - cur), healLeft);
+          setAt(data, hc.cascadePaths[i], cur + add);
+          healLeft -= add;
+          healed += add;
+        }
+        return healed;
+      }
+      if (hc.current && /^[a-z0-9_.]+$/i.test(String(hc.current).trim())) {
+        const ctx = { ...data, data, $tables: game.lookupTables ?? {} };
+        const max = Math.max(1, Math.round(num(lib.expr?.evalExpr(hc.max ?? "hp.total", ctx), num(at(data, "hp.total"), 1))));
+        const curPath = String(hc.current).trim();
+        const before = Math.max(0, num(at(data, curPath), 0));
+        const next = amount === Infinity ? max : Math.min(max, before + Math.max(0, Math.round(num(amount, 0))));
+        setAt(data, curPath, next);
+        return Math.max(0, next - before);
+      }
+      const wp = hc.woundsPath || "hp.wounds";
+      const before = Math.max(0, num(at(data, wp), 0));
+      const next = amount === Infinity ? 0 : Math.max(0, before - Math.max(0, Math.round(num(amount, 0))));
+      setAt(data, wp, next);
+      return before - next;
+    }
+    const before = num(at(data, "hp.wounds"), 0);
+    const next = amount === Infinity ? 0 : Math.max(0, before - Math.max(0, Math.round(num(amount, 0))));
+    setAt(data, "hp.wounds", next);
+    return before - next;
+  }
+
   async function heal(target, amount) {
     if (target.entry) return table.combat.heal(target.entry.id, amount, table.seat);
     const record = target.recordId ? table.records.get(target.recordId) : null;
     if (!record || record.type !== "character") return null;
     const data = structuredClone(record.data);
-    setAt(data, "hp.wounds", Math.max(0, num(at(data, "hp.wounds"), 0) - amount));
+    healRecordData(record, data, amount);
     return save(record, data);
   }
 
@@ -538,6 +577,50 @@ function createBookkeeping(table) {
     await ready;
     mine(record, seat);
     const decl = declOf(record);
+    // Declarative custom rests (`bookkeeping.rests: [{ id, label, gmOnly?, hours?, clearWounds?, healExpr?, set?, reset?, rations?, message? }]`).
+    const customRest = Array.isArray(decl?.rests) ? decl.rests.find((item) => String(item?.id ?? "") === String(kind)) : null;
+    if (customRest) {
+      if (customRest.gmOnly && seat?.role !== "dm") throw new Error(`Only the GM calls ${customRest.label || kind}.`);
+      const from = seat.role === "dm" ? record.name : seat.name;
+      const game = manifestOf(record)?.packGame;
+      let data = structuredClone(record.data);
+      const words = [];
+      const lines = [];
+      const $tables = game?.lookupTables ?? {};
+      const $options = Object.fromEntries((game?.settings ?? []).map((s) => [s.key, table.houseRule?.(s.key) ?? s.default]));
+      const scope = () => ({ ...data, data, $tables, $options });
+      if (customRest.clearWounds) {
+        const healed = healRecordData(record, data, Infinity);
+        words.push(healed ? `healed ${healed}` : "no wounds to heal");
+      } else if (customRest.healExpr) {
+        const raw = String(customRest.healExpr).trim();
+        let amount = 0;
+        if (/^\d*d\d+/i.test(raw)) {
+          amount = Math.max(0, table.roll(raw, `[${String(customRest.label || kind).toUpperCase()}] ${record.name}`, from).total);
+        } else {
+          amount = Math.max(0, Math.round(num(lib.expr?.evalExpr(raw, scope()), 0)));
+        }
+        const healed = healRecordData(record, data, amount);
+        if (healed) words.push(`healed ${healed}`);
+      }
+      if (Array.isArray(customRest.set)) {
+        for (const step of customRest.set) {
+          if (!step?.path || step.expr === undefined) continue;
+          setAt(data, String(step.path), lib.expr.evalExpr(step.expr, scope()));
+        }
+      }
+      if (Array.isArray(customRest.reset) && customRest.reset.length) {
+        data = lib.bk.zeroPaths(data, customRest.reset);
+      }
+      await save(record, data);
+      if (customRest.rations && switches().rations) lines.push(...(await feed(table.records.get(record.id), today(), { quiet: true })));
+      endEffects(record, customRest.ends === "short" ? "short" : "long");
+      const label = String(customRest.label || kind);
+      const msg = customRest.message ? lib.expr.interpolate(String(customRest.message), { ...table.records.get(record.id)?.data, name: record.name }) : (words.join(", ") || "rested");
+      say(`[${label.toUpperCase()}] ${record.name}: ${msg}.`, from);
+      for (const line of lines) say(`[RATIONS] ${line}`);
+      return { rested: record.name, kind, label, words, lines };
+    }
     // A game's rest changed by its house rules (5E: the 2024 rules give back every Hit Point Die; FG's healing
     // variants, fast and slow): each override whose rule holds, in order.
     let spec = decl?.rest?.[kind];
@@ -560,11 +643,7 @@ function createBookkeeping(table) {
     if (num(at(record.data, "hp.total"), 1) - num(at(record.data, "hp.wounds"), 0) <= 0 && decl.rest.short?.hitDice) throw new Error(`${record.name} needs at least 1 hit point to rest.`);
     let data = structuredClone(record.data);
     const words = [];
-    const healBy = (amount) => {
-      const before = num(at(data, "hp.wounds"), 0);
-      setAt(data, "hp.wounds", Math.max(0, before - amount));
-      return before - num(at(data, "hp.wounds"), 0);
-    };
+    const healBy = (amount) => healRecordData(record, data, amount);
     // Hit Point Dice spent (a 5E short rest).
     if (spec.hitDice && kind === "short") {
       const die = num(at(data, spec.hitDice.die), 8);
@@ -591,7 +670,7 @@ function createBookkeeping(table) {
     // Hit points back on a long rest: all, a number, a number a level, or dice (null: none, FG's slow healing).
     if (spec.hp !== undefined && spec.hp !== null) {
       let amount = 0;
-      if (spec.hp === "full") amount = num(at(data, "hp.wounds"), 0);
+      if (spec.hp === "full") amount = Infinity;
       else if (typeof spec.hp === "number") amount = spec.hp;
       else if (spec.hp.perLevel) amount = spec.hp.perLevel * Math.max(1, num(at(data, spec.hp.level ?? "level"), 1));
       else if (spec.hp.dice) {
@@ -662,10 +741,14 @@ function createBookkeeping(table) {
   // A rest for a character (id) or the whole party (the GM's: the calendar moves on by the rest).
   async function rest({ id, party: all = false, kind = "long", hitDice } = {}, seat) {
     await ready;
-    if (!["short", "long"].includes(kind)) throw new Error("A short or a long rest?");
-    // The GM decides when the party gets a long rest; a player spends their own Hit Dice on a short one.
-    if (kind === "long" && seat?.role !== "dm") throw new Error("The GM calls a long rest.");
-    if (!all) return restOne(character(id), kind, seat, { hitDice });
+    const campaignDecl = lib.registry.rulesetFor(table.ruleset?.() ?? "")?.bookkeeping ?? null;
+    const targetRecord = !all && id ? character(id) : null;
+    const targetDecl = targetRecord ? declOf(targetRecord) : campaignDecl;
+    const customSpec = Array.isArray(targetDecl?.rests) ? targetDecl.rests.find((item) => String(item?.id ?? "") === String(kind)) : null;
+    if (!["short", "long"].includes(kind) && !customSpec) throw new Error("A short or a long rest?");
+    // The GM decides when the party gets a long rest (or a gmOnly custom rest); a player spends their own Hit Dice on a short one.
+    if ((kind === "long" || customSpec?.gmOnly) && seat?.role !== "dm") throw new Error(`The GM calls ${customSpec?.label || "a long rest"}.`);
+    if (!all) return restOne(targetRecord ?? character(id), kind, seat, { hitDice });
     if (seat.role !== "dm") throw new Error("The GM rests the party.");
     if (num(table.combat.round?.(), 0) > 0) throw new Error("Not while the fight goes on: end combat first.");
     const members = party();
@@ -679,7 +762,14 @@ function createBookkeeping(table) {
       }
     }
     // The clock moves on by the game's rest (the longest a member's game declares).
-    const hours = Math.max(0, ...members.map((record) => num(declOf(record)?.rest?.[kind]?.hours, 0)));
+    const hours = Math.max(
+      0,
+      ...members.map((record) => {
+        const d = declOf(record);
+        const c = Array.isArray(d?.rests) ? d.rests.find((item) => String(item?.id ?? "") === String(kind)) : null;
+        return num(c?.hours ?? d?.rest?.[kind]?.hours, 0);
+      }),
+    );
     if (hours > 0 && table.calendar?.()) table.calendar().advance({ hours }, seat);
     return { kind, hours, results };
   }

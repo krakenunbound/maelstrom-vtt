@@ -549,6 +549,23 @@ function createWsDispatch(ctx) {
     // Bookkeeping (electron/bookkeeping.cjs): a character's ammunition picked up, an item used
     // (on whom: to), a ration eaten, skins filled, a pack opened, an item put in a container, the
     // GM's exhaustion; and the rests (rest: a character's, or the GM's whole party). Answered as an op.
+    if (msg.type === "pack-action") {
+      const seat = seatOf(client);
+      const reply = (ok, result, error) => send(ws, { type: "op-result", req: msg.req ?? null, ok, id: String(msg.id ?? ""), ...(ok ? { result } : { error }) });
+      const record = msg.id ? records.get(String(msg.id), seat) : null;
+      if (msg.id && !record) return reply(false, null, "No such record.");
+      const args = msg.args && typeof msg.args === "object" ? msg.args : {};
+      require("../packGame.cjs")
+        .packActionPg(agentHandle, record, String(msg.action ?? ""), args, seat, client.role === "dm" ? (record?.name ?? "GM") : client.name)
+        .then((result) => reply(true, result))
+        .catch((error) => {
+          const message = error instanceof Error ? error.message : "Could not run pack action.";
+          reply(false, null, message);
+          send(ws, { type: "error", reason: message });
+        });
+      return;
+    }
+
     if (msg.type === "bookkeeping" || msg.type === "rest") {
       const seat = seatOf(client);
       const reply = (ok, result, error) => send(ws, { type: "op-result", req: msg.req ?? null, ok, id: String(msg.id ?? ""), ...(ok ? { result } : { error }) });

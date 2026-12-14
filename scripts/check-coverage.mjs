@@ -52,6 +52,7 @@ const MESSAGES = {
   cairn: "kraken_cairn",
   bookkeeping: "kraken_bookkeeping",
   rest: "kraken_rest",
+  "pack-action": "kraken_pack_action",
   fate: "kraken_fate",
   ironsworn: "kraken_ironsworn",
   forged: "kraken_forged",

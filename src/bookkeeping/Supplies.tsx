@@ -6,7 +6,7 @@ import type { BookkeepingSpec } from "../../shared/rulesets/types";
 import { useSheet, type Row } from "../core/sheet/context";
 import { ACTION_DRAG } from "../effects/drops";
 import { Icon } from "../ui/icons";
-import { RestButtons } from "./RestButtons";
+import { RestButtons, type CustomRestDecl } from "./RestButtons";
 import "./bookkeeping.css";
 import { GM } from "../ui/gmTitle";
 
@@ -60,8 +60,9 @@ export function Supplies() {
   const food = decl.rations && switches.rations ? bk.supplies(decl, data) : null;
   const lights = decl.light && switches.light ? LIGHTS.map(([preset, label, icon]) => ({ preset, label, icon, found: bk.lightFrom(decl, data, preset) })).filter((item) => item.found && !item.found.missing) : [];
   const packs = rows.filter(([, row]) => bk.packContents(row).length > 0);
+  const customRests = ((decl as unknown as { rests?: CustomRestDecl[] }).rests ?? []) as CustomRestDecl[];
   const exhaustion = decl.exhaustion ? Math.max(0, Number(data[decl.exhaustion.path]) || 0) : 0;
-  const empty = !load && !launchers.length && !back.length && !usable.length && !food && !lights.length && !packs.length && !decl.rest;
+  const empty = !load && !launchers.length && !back.length && !usable.length && !food && !lights.length && !packs.length && !decl.rest && !customRests.length;
   if (empty) return null;
   return (
     <section className="cc-panel supplies" data-part="supplies" aria-label="Supplies">
@@ -184,8 +185,8 @@ export function Supplies() {
         <div className="supplies-row" aria-label="Exhaustion" title={decl.exhaustion.text}>
           <Icon name="tired" size={14} title="Exhaustion" />
           <span className={exhaustion > 0 ? "supplies-warn" : ""} data-exhaustion={exhaustion}>
-            Exhaustion {exhaustion}
-            {exhaustion > 0 && (session.options.rules as Record<string, unknown> | undefined)?.GAVE !== "2014" ? ` (d20 tests -${exhaustion * 2}, Speed -${exhaustion * 5} ft.)` : ""}
+            {(decl.exhaustion as { label?: string }).label || "Exhaustion"} {exhaustion}
+            {exhaustion > 0 && (data.ruleset === "dnd5e" || session.ruleset === "D&D 5E") && (session.options.rules as Record<string, unknown> | undefined)?.GAVE !== "2014" ? ` (d20 tests -${exhaustion * 2}, Speed -${exhaustion * 5} ft.)` : ""}
           </span>
           {gm ? (
             <>
@@ -200,7 +201,11 @@ export function Supplies() {
         </div>
       ) : null}
       {/* A game whose sheet has its own rest buttons (Cairn) keeps them; the others get these. */}
-      {decl.rest && editable && !decl.rest.long?.via && !decl.rest.short?.via ? <RestButtons session={session} recordId={record.id} rests={decl.rest} hitDice={decl.rest.short?.hitDice ? Math.max(0, (Number(data.hitdice && (data.hitdice as Row).total) || 0) - (Number(data.hitdice && (data.hitdice as Row).used) || 0)) : null} onError={setStatus} /> : null}
+      {(() => {
+        const restObj = decl.rest && typeof decl.rest === "object" ? decl.rest : null;
+        if ((!restObj && customRests.length === 0) || !editable || restObj?.long?.via || restObj?.short?.via) return null;
+        return <RestButtons session={session} recordId={record.id} rests={restObj} customRests={customRests} hitDice={restObj?.short?.hitDice ? Math.max(0, (Number(data.hitdice && (data.hitdice as Row).total) || 0) - (Number(data.hitdice && (data.hitdice as Row).used) || 0)) : null} onError={setStatus} />;
+      })()}
       <p className="supplies-status" role="status">
         {status}
       </p>

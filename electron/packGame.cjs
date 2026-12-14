@@ -233,6 +233,67 @@ async function editPg(table, record, changes, seat) {
   return table.records.update(record.id, { name, data: rules.derive(data, libOf(table, game)) }, table.seat, { replace: true });
 }
 
+// Declarative pack action (game.actions.sheetActions): mutates character paths, posts chat,
+// optionally rolls a check or applies an effect, all governed by game.json with zero engine edits.
+async function packActionPg(table, record, actionId, args = {}, seat = null, from = "") {
+  const game = record ? gameOf(record) : gameNamed(table.ruleset?.());
+  if (!game || game.profile !== "custom") throw new Error("Pack actions are only supported for custom ruleset packs.");
+  const activeSeat = seat ?? table.seat;
+  if (record && activeSeat.role !== "dm" && record.owner !== activeSeat.name) {
+    throw new Error("You can only run actions on your own character.");
+  }
+  const custom = await customPg();
+  const expr = await exprPg();
+  const lib = libOf(table, game);
+  const def = (game.actions?.sheetActions ?? []).find((item) => String(item?.id ?? "") === String(actionId ?? ""));
+  if (!def) throw new Error(`${game.name} has no pack action "${actionId}".`);
+  if (def.gmOnly && activeSeat.role !== "dm") throw new Error("Only the GM can use that action.");
+  const res = custom.runCustomAction(record ? record.data : {}, actionId, args, lib);
+  let updated = record;
+  if (record && res.mutated) {
+    updated = table.records.update(record.id, { data: res.data }, table.seat, { replace: true });
+  }
+  const who = from || record?.name || (activeSeat.role === "dm" ? game.gm || "GM" : activeSeat.name);
+  let rollOut = null;
+  if (res.roll) {
+    if (res.roll.kind && updated) {
+      rollOut = await checkPg(table, updated, {
+        kind: String(res.roll.kind),
+        attribute: res.roll.attribute ?? args?.attribute,
+        skill: res.roll.skill ?? args?.skill,
+        bonus: res.roll.bonus ?? args?.bonus ?? 0,
+        label: res.roll.label ? expr.interpolate(String(res.roll.label), { ...res.data, data: res.data, args }) : undefined,
+        dc: res.roll.dc ?? args?.dc,
+        advantage: res.roll.advantage ?? args?.advantage,
+      }, who);
+    } else if (res.roll.formula) {
+      const formula = expr.interpolate(String(res.roll.formula), { ...res.data, data: res.data, args }).replace(/\s+/g, "");
+      const label = res.roll.label ? expr.interpolate(String(res.roll.label), { ...res.data, data: res.data, args }) : (def.label || actionId);
+      rollOut = table.roll(formula, label, who, Boolean(def.secret));
+    }
+  }
+  if (res.effect && updated) {
+    const entry = table.combat?.entries?.().find((item) => item.recordId === updated.id);
+    if (entry) {
+      table.combat.putOn(entry.id, { label: res.effect.label, duration: res.effect.duration, gmOnly: Boolean(res.effect.gmOnly), source: who });
+    } else if (table.effects?.apply) {
+      try {
+        table.effects.apply({ to: { recordId: updated.id }, effect: res.effect }, table.seat);
+      } catch {
+        /* character may not be on map or tracker yet */
+      }
+    }
+  }
+  if (res.message) table.say(res.message, who, Boolean(def.secret));
+  return {
+    action: actionId,
+    ...(updated ? { recordId: updated.id } : {}),
+    ...(res.message ? { message: res.message } : {}),
+    ...(rollOut ? { roll: rollOut } : {}),
+    ...(res.effect ? { effect: res.effect.label } : {}),
+  };
+}
+
 // The hooks of every game defined by its books (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7): its definition decides.
 const hooks = {
   party: {
@@ -252,6 +313,58 @@ const hooks = {
       const rules = await rulesPg();
       const lib = libOf(table, gameOf(member));
       return (data) => rules.derive(data, lib);
+    },
+    summary(data) {
+      const game = gameNamed(data?.ruleset);
+      if (!game || game.profile !== "custom") return {};
+      const { evalExpr, getPath } = require("../shared/packgame/expr.mjs");
+      const ctx = { ...data, data, $tables: game.lookupTables ?? {} };
+      const hc = game.combat?.health ?? {};
+      let hp = Number(data.hp?.total) || 0;
+      let wounds = Number(data.hp?.wounds) || 0;
+      if (hc.damageMode === "pool-cascade" && hc.cascadePaths?.length && hc.maxPaths?.length === hc.cascadePaths.length) {
+        hp = hc.maxPaths.reduce((s, p) => s + Math.max(0, Number(getPath(data, p)) || 0), 0);
+        const cur = hc.cascadePaths.reduce((s, p) => s + Math.max(0, Number(getPath(data, p)) || 0), 0);
+        wounds = Math.max(0, hp - cur);
+      } else {
+        const evalMax = Number(evalExpr(hc.max ?? "hp.total", ctx));
+        if (Number.isFinite(evalMax) && evalMax > 0) hp = Math.round(evalMax);
+        if (hc.current) {
+          const cur = Number(evalExpr(hc.current, ctx));
+          if (Number.isFinite(cur)) wounds = Math.max(0, hp - Math.round(cur));
+        } else if (hc.woundsPath) {
+          const w = Number(getPath(data, hc.woundsPath));
+          if (Number.isFinite(w)) wounds = Math.max(0, Math.round(w));
+        }
+      }
+      const acEval = Number(evalExpr(hc.armor ?? "ac.total", ctx));
+      const ac = Number.isFinite(acEval) ? Math.round(acEval) : Number(data.ac?.total) || 0;
+      const out = { hp, wounds, ac };
+      if (Array.isArray(game.abilities) && game.abilities.length) {
+        const stats = data.abilities ?? data.attributes ?? {};
+        const ab = game.abilities
+          .map((row) => {
+            const slot = stats[row.key];
+            if (!slot || typeof slot !== "object") return null;
+            const score = Number(slot.score ?? slot.value ?? slot.die ?? slot.rating);
+            if (!Number.isFinite(score) || score <= 0) return null;
+            const bonus = Number(slot.bonus ?? slot.mod ?? 0);
+            return { key: row.short || row.key.slice(0, 3).toUpperCase(), score, bonus: Number.isFinite(bonus) ? bonus : 0 };
+          })
+          .filter(Boolean);
+        if (ab.length) out.abilities = ab;
+      }
+      if (Array.isArray(game.party?.columns) && game.party.columns.length) {
+        out.customCols = game.party.columns.map((col) => {
+          const val = evalExpr(col.expr, { ...ctx, hp, wounds, current: hp - wounds, ac });
+          return {
+            label: String(col.label ?? ""),
+            value: val === undefined || val === null ? "" : String(val),
+            ...(col.color ? { color: String(col.color) } : {}),
+          };
+        });
+      }
+      return out;
     },
   },
   character: {
@@ -334,4 +447,4 @@ const hooks = {
   },
 };
 
-module.exports = { hooks, rulesPg, customPg, exprPg, libOf, gameNamed, gameOf, isPg, isPgRuleset, buildPg, checkPg, levelUpPg, editPg, rollInvestigator };
+module.exports = { hooks, rulesPg, customPg, exprPg, libOf, gameNamed, gameOf, isPg, isPgRuleset, buildPg, checkPg, levelUpPg, editPg, packActionPg, rollInvestigator };

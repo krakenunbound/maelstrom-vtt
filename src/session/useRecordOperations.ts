@@ -106,8 +106,12 @@ export function useRecordOperations({
   const consumeItem = useCallback((id: string, item: string, to?: DropTarget) =>
     bookkeeping(id, "use", { item, to }).then(() => true, () => false), [bookkeeping]);
   // A rest by the game's rules: a character's (id), or the GM's whole party (id null).
-  const rest = useCallback((id: string | null, kind: "short" | "long", args: { hitDice?: number } = {}) => {
+  const rest = useCallback((id: string | null, kind: string, args: { hitDice?: number } = {}) => {
     return requests.action({ type: "rest", ...(id ? { id } : {}), args: { kind, ...(id ? {} : { party: true }), ...args }, ...throwIntent() });
+  }, []);
+  // Declarative custom pack action (game.json actions.sheetActions).
+  const packAction = useCallback((id: string | null, action: string, args: Record<string, unknown> = {}) => {
+    return requests.action({ type: "pack-action", ...(id ? { id } : {}), action, args, ...throwIntent() });
   }, []);
   useEffect(() => {
     setItemUser(consumeItem);
@@ -151,7 +155,7 @@ export function useRecordOperations({
 
   return {
     buildCharacter, lifeAction, shipAction, accountAction, characterOwner, takeCharacter, importCharacter,
-    op, content, tokenRoute, siegeCheck, changeClass, ironsworn, bookkeeping, consumeItem, rest, cairnAction, fateAction,
+    op, content, tokenRoute, siegeCheck, changeClass, ironsworn, bookkeeping, consumeItem, rest, packAction, cairnAction, fateAction,
     improveCharacter, markCharacter, levelUp,
     // The character sheet: fields typed on it (the host works the numbers out again).
     editCharacter: (id: string, changes: { path: string; value: unknown }[]) => send({ type: "character-edit", id, changes }),

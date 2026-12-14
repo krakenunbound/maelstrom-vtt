@@ -161,7 +161,11 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
                 <span className="charselect-face">{entry.portrait ? <Picture session={session} id={entry.portrait} alt="" still /> : null}</span>
                 <span className="charselect-text">
                   <b>{entry.name}</b>
-                  {entry.level > 0 && !["fate", "forged", "ironsworn", "starforged", "cairn", "mgt2"].includes(rulesetFor(session.ruleset ?? "").id) ? <small>Level {entry.level}</small> : null}
+                  {(() => {
+                    const rs = rulesetFor(session.ruleset ?? "") as { id: string; packGame?: { advancement?: { mode?: string } } };
+                    const hideLevel = ["fate", "forged", "ironsworn", "starforged", "cairn", "mgt2"].includes(rs.id) || rs.packGame?.advancement?.mode === "none";
+                    return entry.level > 0 && !hideLevel ? <small>Level {entry.level}</small> : null;
+                  })()}
                   {entry.classes || entry.species ? <small>{[entry.species, entry.classes].filter(Boolean).join(" · ")}</small> : null}
                   <strong className="charselect-holder">{!entry.owner ? (entry.released === false ? GM("The GM's") : "Released") : gm ? `Owned by ${entry.owner}` : mine ? "Yours" : entry.owner}</strong>
                 </span>
