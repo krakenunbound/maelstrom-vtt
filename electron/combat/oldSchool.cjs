@@ -1,7 +1,7 @@
 // Combat rules for Basic Fantasy and book-defined games.
 function create(services, packHelpers) {
   const {
-    SHORT_TYPE, applyWounds, changed, effectBonus, effectDice, find, hasCondition, health, landOn, mustGM,
+    SHORT_TYPE, applyWounds, changed, effectAppliesTo, effectBonus, effectDice, find, hasCondition, health, landOn, livePartsOf, mustGM,
     natural, newCard, num, options, publish, putEffect, record, rulesetActions, sayTurning, signedNum,
     spending, state, table, targetsOf, vitals,
   } = services;
@@ -131,9 +131,17 @@ function create(services, packHelpers) {
     if (!found) throw new Error(`No such attack "${key}".`);
     return { actor: linked.name, name: String(found.name ?? "Attack"), type: String(found.type ?? "melee"), swing: found, damage: String(found.damage ?? "1d6"), damageBonus: num(found.damageBonus, 0), entry, record: linked };
   }
+  function hasAttackTag(entry, tag, against) {
+    return (entry?.effects ?? []).some(
+      (effect) =>
+        effectAppliesTo(effect, against) &&
+        livePartsOf(effect).some((part) => new RegExp(`^\\s*${tag}(?:\\s*:\\s*.*)?$`, "i").test(part)),
+    );
+  }
   async function attackCustom(plan, from, attackOptions = {}) {
     mustAct(plan.entry);
     const game = pgGame();
+    const lib = libOf(table(), game);
     const atkCfg = game.combat.attack;
     const targets = targetsOf(plan.entry);
     const actorData = plan.record?.type === "character" ? ob().derive(plan.record.data) : plan.record?.data ?? {};
@@ -141,17 +149,24 @@ function create(services, packHelpers) {
     const results = [];
     for (const target of targets.length ? targets : [null]) {
       const targetRec = target ? record(target) : null;
+      const targetData = targetRec?.type === "character" ? ob().derive(targetRec.data) : targetRec?.data ?? {};
       const tVitals = target ? vitals(target) : { ac: 10, hp: 0, wounds: 0 };
       const tAc = tVitals.ac + (target ? (atkCfg.descending ? -1 : 1) * effectBonus(target, "AC") : 0);
       const tArmor = targetRec?.type === "npc" ? ob().npcStats(targetRec.data).armor : tAc;
-      const targetCtx = target ? { name: target.name, ac: tAc, armor: tArmor, hp: tVitals.hp, wounds: tVitals.wounds } : { name: "", ac: 10, armor: 0, hp: 0, wounds: 0 };
+      const targetCtx = target
+        ? { ...targetData, data: targetData, name: target.name, ac: tAc, armor: tArmor, hp: tVitals.hp, wounds: tVitals.wounds }
+        : { data: {}, name: "", ac: 10, armor: 0, hp: 0, wounds: 0 };
       const effBonus = effectBonus(plan.entry, "ATK", target) + (target ? effectBonus(target, "GRANTATK") : 0);
-      const ask = { bonus: (Number(attackOptions.bonus) || 0) + effBonus, advantage: attackOptions.advantage, dc: attackOptions.dc };
+      const effAdv = hasAttackTag(plan.entry, "ADVATK", target) || (target && hasAttackTag(target, "GRANTADVATK"));
+      const effDis = hasAttackTag(plan.entry, "DISATK", target) || (target && hasAttackTag(target, "GRANTDISATK"));
+      const resolvedAdv = attackOptions.advantage || (effAdv === effDis ? "" : effAdv ? "advantage" : "disadvantage");
+      const ask = { bonus: (Number(attackOptions.bonus) || 0) + effBonus, advantage: resolvedAdv, dc: attackOptions.dc };
       const rollPlan = rpgCustom.planCustomRoll(actorData, "attack", ask, game, {
         rule: { ...atkCfg, tag: "ATTACK", label: plan.name },
         weapon: plan.swing,
         row: plan.swing,
         target: targetCtx,
+        $options: lib.options,
       });
       const formula = `${rollPlan.formula}${effectDice(plan.entry, "ATK", target)}`;
       const rolled = table().act(formula, "attack", "", { under: rollPlan.mode === "roll-under" });
@@ -171,7 +186,7 @@ function create(services, packHelpers) {
     return results;
   }
   // Keep the roll on the host. A later card drop can have a different defender.
-  function damageForTarget(game, weapon, total, margin) {
+  function damageForTarget(game, weapon, total, margin, $options = {}) {
     const cfg = game.combat.damage;
     const $tables = game.lookupTables ?? {};
     return (target) => {
@@ -188,12 +203,12 @@ function create(services, packHelpers) {
       if (cfg.targetScale) {
         const linked = record(target);
         const data = linked?.type === "character" ? ob().derive(linked.data) : linked?.data ?? {};
-        targetScale = rpgExpr.evalExpr(cfg.targetScale, { ...data, data, $tables });
+        targetScale = rpgExpr.evalExpr(cfg.targetScale, { ...data, data, $tables, $options });
         if (!Number.isFinite(targetScale) && !(typeof targetScale === "string" && targetScale.trim())) {
           throw new Error("combat.damage.targetScale must return a number or a nonempty name for this target.");
         }
       }
-      const result = rpgExpr.evalExpr(cfg.resolve, { amount, weapon, targetScale, margin, $tables });
+      const result = rpgExpr.evalExpr(cfg.resolve, { amount, weapon, targetScale, margin, $tables, $options });
       if (!Number.isSafeInteger(result) || result < 0) throw new Error("combat.damage.resolve must return a nonnegative whole number.");
       return result;
     };
@@ -202,6 +217,7 @@ function create(services, packHelpers) {
   async function damageCustom(plan, from, opts) {
     mustAct(plan.entry);
     const game = pgGame();
+    const lib = libOf(table(), game);
     const atkCfg = game.combat.attack;
     const dmgCfg = game.combat.damage;
     const targets = targetsOf(plan.entry);
@@ -212,12 +228,16 @@ function create(services, packHelpers) {
       const mark = target ? marks?.[target.id] : null;
       if ((target && marks && !mark) || mark === "miss" || (mark && mark.weapon && mark.weapon !== plan.name)) continue;
       const marginAdd = atkCfg.addMarginToDamage && mark && Number.isFinite(mark.margin) ? Math.max(0, mark.margin) : 0;
-      const cfgBonus = Math.round(num(rpgExpr.evalExpr(dmgCfg.bonus, { ...actorData, data: actorData, weapon: plan.swing, margin: mark?.margin ?? 0, $tables: game.lookupTables ?? {} }), 0));
+      const dmgCtx = { ...actorData, data: actorData, weapon: plan.swing, margin: mark?.margin ?? 0, $tables: game.lookupTables ?? {}, $options: lib.options };
+      const cfgBonus = Math.round(num(rpgExpr.evalExpr(dmgCfg.bonus, dmgCtx), 0));
       const bonus = num(plan.damageBonus, 0) + cfgBonus + marginAdd + effectBonus(plan.entry, "DMG", target);
-      const formula = `${String(plan.damage).replace(/\s+/g, "")}${bonus ? signedNum(bonus) : ""}${effectDice(plan.entry, "DMG", target)}`;
+      const rawDmg = rpgExpr.interpolate(String(plan.damage), dmgCtx).replace(/\s+/g, "");
+      const formula = `${rawDmg}${bonus ? signedNum(bonus) : ""}${effectDice(plan.entry, "DMG", target)}`;
       const card = newCard("damage", plan.swing.dmgtype ?? "", plan.name);
-      const roll = table().roll(formula, `[DAMAGE] ${plan.name}${marginAdd ? ` [EFFECT +${marginAdd}]` : ""}${target ? ` -> [at ${target.name}]` : ""}`, from, Boolean(target?.hidden), { by: plan.actor, card: card.id });
-      const baseFor = damageForTarget(game, dmgCfg.resolve ? structuredClone(plan.swing) : plan.swing, roll.total, mark?.margin ?? 0);
+      const critMult = mark?.critical && dmgCfg.critMultiplier > 1 ? dmgCfg.critMultiplier : 1;
+      const roll = table().roll(formula, `[DAMAGE] ${plan.name}${critMult > 1 ? ` [CRIT x${critMult}]` : ""}${marginAdd ? ` [EFFECT +${marginAdd}]` : ""}${target ? ` -> [at ${target.name}]` : ""}`, from, Boolean(target?.hidden), { by: plan.actor, card: card.id });
+      const rolledTotal = critMult > 1 ? Math.round(roll.total * critMult) : roll.total;
+      const baseFor = damageForTarget(game, dmgCfg.resolve ? structuredClone(plan.swing) : plan.swing, rolledTotal, mark?.margin ?? 0, lib.options);
       if (dmgCfg.resolve) card.baseFor = baseFor;
       const amount = baseFor(target);
       card.total = amount;
@@ -233,14 +253,20 @@ function create(services, packHelpers) {
     changed();
     return { total: rolls.reduce((sum, r) => sum + r.amount, 0), rolls };
   }
-  async function saveCustom(entry, statIn, modIn, from, castName) {
+  async function saveCustom(entry, statIn, dcOrMod, from, castName) {
     const game = pgGame();
+    const lib = libOf(table(), game);
     const linked = record(entry);
     const data = linked?.type === "character" ? ob().derive(linked.data) : linked?.data ?? {};
     const saveKey = String(statIn ?? "").trim().toLowerCase();
-    const bonus = Math.round(num(modIn, 0)) + effectBonus(entry, "SAVE");
-    const rollRule = game.rolls?.save ?? { die: "1d20", mode: "roll-over", modifier: "mod", target: "10", tag: "SAVE" };
-    const plan = rpgCustom.planCustomRoll(data, "save", { key: saveKey, attribute: saveKey, bonus }, game, { rule: rollRule });
+    const saveRule = game.rolls?.save ?? { die: "1d20", mode: "roll-over", modifier: "mod", target: "10", tag: "SAVE" };
+    // When called from a spell/trap/DC tracker prompt (castName or explicit DC when the game uses DC saves), treat 3rd arg as DC; otherwise as save modifier.
+    const usesDc = Boolean(castName) || game.actions?.saves?.dc === "dc" || (dcOrMod !== undefined && dcOrMod !== null && dcOrMod !== "" && saveRule.target === undefined);
+    const effBonus = effectBonus(entry, "SAVE");
+    const ask = usesDc
+      ? { key: saveKey, attribute: saveKey, bonus: effBonus, dc: num(dcOrMod, undefined) }
+      : { key: saveKey, attribute: saveKey, bonus: Math.round(num(dcOrMod, 0)) + effBonus };
+    const plan = rpgCustom.planCustomRoll(data, "save", ask, game, { rule: saveRule, $options: lib.options });
     const rolled = table().act(`${plan.formula}${effectDice(entry, "SAVE")}`, castName ? "none" : "save", "", { under: plan.mode === "roll-under" });
     const out = rpgCustom.resolveCustomRoll(plan, rolled);
     table().postRoll(rolled, `${castName ? `${castName}: ` : ""}${out.summary}`, from ?? entry.name, Boolean(entry.hidden), { result: out.success ? "SAVED" : "FAILED", by: entry.name });
@@ -561,6 +587,10 @@ function create(services, packHelpers) {
         return { hp: maxSum, wounds: Math.max(0, maxSum - curSum), temp: 0, ac: acVal };
       }
       const hpMax = Math.max(1, Math.round(num(rpgExpr.evalExpr(hc.max, ctx), num(data.hp?.total, 1))));
+      if (hc.current) {
+        const curVal = Math.max(0, Math.round(num(rpgExpr.evalExpr(hc.current, ctx), hpMax)));
+        return { hp: hpMax, wounds: Math.max(0, hpMax - curVal), temp: Math.max(0, num(data.hp?.temp, 0)), ac: acVal };
+      }
       const curWounds = Math.max(0, Math.round(num(rpgExpr.getPath(data, hc.woundsPath), num(data.hp?.wounds, 0))));
       return { hp: hpMax, wounds: curWounds, temp: Math.max(0, num(data.hp?.temp, 0)), ac: acVal };
     }
@@ -589,6 +619,11 @@ function create(services, packHelpers) {
           heal -= add;
         }
       }
+      table().records.update(linked.id, { data: ob().derive(nextData) }, table().seat, { replace: true });
+    } else if (hc.current && /^[a-z0-9_.]+$/i.test(String(hc.current).trim())) {
+      const ctx = { ...nextData, data: nextData, $tables: game.lookupTables ?? {} };
+      const hpMax = Math.max(1, Math.round(num(rpgExpr.evalExpr(hc.max, ctx), num(nextData.hp?.total, 1))));
+      rpgExpr.setPath(nextData, String(hc.current).trim(), Math.max(0, hpMax - wounds));
       table().records.update(linked.id, { data: ob().derive(nextData) }, table().seat, { replace: true });
     } else {
       rpgExpr.setPath(nextData, hc.woundsPath, wounds);
@@ -619,7 +654,9 @@ function create(services, packHelpers) {
 
   return {
     setup: (source) => ob().npcStats(source.data),
-    rollHp, initiative, attackVsAC: true, oneBasedSlots: true,
+    rollHp, initiative,
+    attackVsAC: !customPg() || (pgGame()?.combat?.attack?.die === "1d20" && pgGame()?.combat?.attack?.mode === "roll-over"),
+    oneBasedSlots: true,
     vitals: vitalsForCharacter,
     adjustWounds: ({ before, wounds }) => Math.max(0, Math.min(before.hp, wounds)),
     writeWounds: customPg() ? writeCustom : undefined,
@@ -635,7 +672,7 @@ function create(services, packHelpers) {
     },
     turnUndead: (...args) => (pg() ? turnUndeadPg : turnUndeadBf)(...args),
     mustAct, morale, weapon,
-    ownAmmo: () => investigator() || customPg(),
+    ownAmmo: () => investigator(),
     attack(plan, from, opts, rolledOn) {
       if (investigator()) return attackInvestigator(plan, from, opts);
       return spending(rolledOn, (customPg() ? attackCustom : attackBf)(plan, from, opts), false);

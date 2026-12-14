@@ -497,9 +497,16 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
   // A creature's wounds (and a character's temporary hit points) set back, where they are kept.
   function setVitals(entry, wounds, temp) {
     const linked = record(entry);
-    if (linked && linked.type === "character") table().records.update(linked.id, { data: { hp: { wounds: Math.max(0, wounds), ...(temp !== undefined ? { temp: Math.max(0, temp) } : {}) } } }, table().seat);
-    else if (linked && linked.type === "starship") table().records.update(linked.id, { data: { hull: { damage: Math.max(0, wounds) } } }, table().seat);
-    else entry.wounds = Math.max(0, wounds);
+    const nextWounds = Math.max(0, wounds);
+    if (linked && linked.type === "character") {
+      if (plays().writeWounds) {
+        const cur = vitals(entry).wounds;
+        void plays().writeWounds(linked, nextWounds, nextWounds - cur);
+      } else {
+        table().records.update(linked.id, { data: { hp: { wounds: nextWounds, ...(temp !== undefined ? { temp: Math.max(0, temp) } : {}) } } }, table().seat);
+      }
+    } else if (linked && linked.type === "starship") table().records.update(linked.id, { data: { hull: { damage: nextWounds } } }, table().seat);
+    else entry.wounds = nextWounds;
   }
   // One step undone: what it did, reversed; what came after it kept.
   function undoStep(step) {

@@ -174,7 +174,7 @@ export function readCustomGame(raw) {
     coins,
     calendar: text(raw.calendar) || "gregorian",
     combatLabel: text(raw.combatLabel) || "",
-    theme: text(raw.theme) || "",
+    theme: raw.theme && typeof raw.theme === "object" ? structuredClone(raw.theme) : text(raw.theme) || "",
     blank: raw.blank !== false,
     classType: text(raw.classType) || "class",
     classes: raw.classes ?? undefined,
@@ -182,6 +182,7 @@ export function readCustomGame(raw) {
     encounter: raw.encounter ?? undefined,
     labels: obj(raw.labels),
     records: obj(raw.records),
+    windows: list(raw.windows),
     features: list(raw.features).map(String),
     settings: list(raw.settings),
     dice: raw.dice && typeof raw.dice === "object" ? structuredClone(raw.dice) : raw.diceTray ? { tray: list(raw.diceTray) } : undefined,
@@ -205,6 +206,11 @@ export function readCustomGame(raw) {
       currency,
       xp: ["xp", "growth", "milestone", "none"].includes(partyRaw.xp) ? partyRaw.xp : raw.advancement?.mode === "none" ? "none" : "xp",
       groupCheck: partyRaw.groupCheck !== undefined ? partyRaw.groupCheck : false,
+      ...(partyRaw.attack !== undefined ? { attack: Boolean(partyRaw.attack) } : {}),
+      ...(Array.isArray(partyRaw.columns) ? { columns: structuredClone(partyRaw.columns) } : {}),
+      ...(text(partyRaw.xpLabel) ? { xpLabel: text(partyRaw.xpLabel) } : {}),
+      ...(text(partyRaw.xpHelp) ? { xpHelp: text(partyRaw.xpHelp) } : {}),
+      ...(Array.isArray(partyRaw.tabs) ? { tabs: structuredClone(partyRaw.tabs) } : {}),
     },
     combat: {
       initiative: {
@@ -387,21 +393,29 @@ export function autoEditFromSheet(sheet, explicit) {
         for (const box of list(part.boxes)) {
           if (box?.field && box.path) addField(box.path, box.field);
           if (box?.extra?.field && box.extra.path) addField(box.extra.path, box.extra.field);
+          for (const f of list(box?.fields)) if (f?.path) addField(f.path, f);
+          for (const l of list(box?.lines)) if (l?.field && l.path) addField(l.path, l.field);
         }
       } else if (part.part === "skills") {
         const base = String(part.path ?? "skills");
         if (part.field?.path) addField(`${base}.&.${part.field.path}`, part.field);
         if (part.extra?.path) addField(`${base}.&.${part.extra.path}`, part.extra);
+        if (part.after?.field && part.after.path) addField(`${base}.&.${part.after.path}`, part.after.field);
         for (const f of list(part.fields)) if (f?.path) addField(`${base}.&.${f.path}`, f);
       } else if (part.part === "list") {
         const base = String(part.path ?? "");
         if (!base) continue;
         if (part.select?.path) addField(`${base}.*.${part.select.path}`, part.select);
+        if (part.check?.path) addField(`${base}.*.${part.check.path}`, { kind: "checkbox", ...part.check });
         for (const f of list(part.fields)) if (f?.path) addField(`${base}.*.${f.path}`, f);
         if (part.name?.field && part.name.path) addField(`${base}.*.${part.name.path}`, part.name.field);
         if (part.remove) buckets.remove.add(base);
       } else if (part.part === "track") {
         if (part.used) buckets.number.add(`${part.used}.#`);
+        if (part.path) buckets.number.add(part.path);
+        if (part.each?.used) buckets.number.add(`${part.each.used}.#`);
+        if (part.each?.path) buckets.number.add(`${part.each.path}.*`);
+      } else if (part.part === "rating" || part.part === "clock") {
         if (part.path) buckets.number.add(part.path);
       } else if (part.part === "coins") {
         if (part.path) buckets.number.add(`${part.path}.*.amount`);
@@ -409,6 +423,7 @@ export function autoEditFromSheet(sheet, explicit) {
         for (const f of list(part.fields)) if (f?.path) addField(f.path, f);
       } else if (part.part === "tags") {
         if (part.path) buckets.list.add(part.path);
+        if (part.from) buckets.list.add(part.from);
       }
     }
   };
@@ -490,6 +505,8 @@ export function customManifest(game) {
     ...(game.encounter ? { encounter: game.encounter } : {}),
     ...(Object.keys(game.labels).length ? { labels: game.labels } : {}),
     ...(Object.keys(game.records).length ? { records: game.records } : {}),
+    ...(game.theme ? { theme: game.theme } : {}),
+    ...(game.windows?.length ? { windows: game.windows } : {}),
     ...(game.manualDie ? { manualDie: game.manualDie } : {}),
     ...(game.manualKinds ? { manualKinds: game.manualKinds } : {}),
     ...(game.naturalTests ? { naturalTests: game.naturalTests } : {}),
@@ -543,10 +560,11 @@ export function deriveCustom(input, lib) {
   const data = applyDefaults(structuredClone(input ?? {}), game.defaults);
   data.ruleset = game.id;
   const $tables = tablesContext(game, lib);
+  const $options = obj(lib?.options);
   /** @type {Record<string, any>} */
   const transient = {};
 
-  const makeCtx = (extra = {}) => ({ ...data, ...transient, data, $tables, ...extra });
+  const makeCtx = (extra = {}) => ({ ...data, ...transient, data, $tables, $options, ...extra });
 
   for (const step of list(game.derive)) {
     if (!step || typeof step !== "object") continue;
@@ -627,10 +645,36 @@ export function deriveCustom(input, lib) {
     }
   }
 
+  // Evaluate advancement.nextXp if declared so XP bars / advancement strips stay automatically synced.
+  if (game.advancement?.nextXp !== undefined && game.advancement.nextXp !== "") {
+    const nextXp = evalExpr(game.advancement.nextXp, makeCtx());
+    if (Number.isFinite(Number(nextXp))) data.expnext = Number(nextXp);
+  }
+
   // Pathfinder 1E weapon proficiencies (-4 non-proficiency), ranged DEX, Weapon Finesse, Focus/Spec.
   if (game.id === "pfrpg") pf1AdjustAttacks(data);
 
   return data;
+}
+
+/** Collect every custom record type referenced by a pack game definition (for module book loading). @param {any} game */
+export function customRecordTypes(game) {
+  const types = new Set();
+  if (!game || typeof game !== "object") return types;
+  if (game.classType) types.add(String(game.classType));
+  for (const key of Object.keys(obj(game.records))) if (key) types.add(String(key));
+  for (const rule of list(game.drop)) if (rule?.type && rule.type !== "*") types.add(String(rule.type));
+  for (const step of list(game.derive)) if (step?.lookupRecord?.type) types.add(String(step.lookupRecord.type));
+  const walkWiz = (items) => {
+    for (const item of list(items)) {
+      if (!item || typeof item !== "object") continue;
+      if (item.recordType) types.add(String(item.recordType));
+      if (item.recordTypes) for (const rt of list(item.recordTypes)) if (rt) types.add(String(rt));
+      if (item.parts) walkWiz(item.parts);
+    }
+  };
+  for (const step of list(game.wizard?.steps)) walkWiz(step?.parts ?? [step]);
+  return types;
 }
 
 // --- Declarative Roll Resolution -----------------------------------------------------------------------------------------
@@ -644,6 +688,7 @@ export function planCustomRoll(data, kind, ask, game, extraCtx = {}) {
   const rule = extraCtx.rule ?? game.rolls?.[kind] ?? (kind === "check" ? game.rolls?.check : null);
   if (!rule || typeof rule !== "object") throw new Error(`${game.name} has no "${kind}" roll defined in game.json.`);
   const $tables = { ...obj(game.lookupTables) };
+  const $options = obj(extraCtx.$options);
   const key = String(ask?.skill || ask?.attribute || ask?.key || "").trim();
   const keyLower = key.toLowerCase();
   // Locate the row if rolling an ability, save, skill, or custom map entry (e.g. rule.sourcePath or `${kind}s`).
@@ -662,7 +707,7 @@ export function planCustomRoll(data, kind, ask, game, extraCtx = {}) {
     {};
   const mod = Math.round(toNum(ask?.bonus, 0));
   const dc = ask?.dc !== undefined && ask?.dc !== null && ask?.dc !== "" ? toNum(ask.dc) : undefined;
-  const baseCtx = { ...data, data, key, keyLower, row: row ?? {}, mod, bonus: mod, dc, ask: ask ?? {}, $tables, ...extraCtx };
+  const baseCtx = { ...data, data, key, keyLower, row: row ?? {}, mod, bonus: mod, dc, ask: ask ?? {}, $tables, $options, ...extraCtx };
 
   const adv = String(ask?.advantage ?? "").toLowerCase();
   const isAdv = adv === "advantage" || adv === "boon";
@@ -985,7 +1030,7 @@ export function buildCustomCharacter(spec, lib, rollFn) {
 export function npcStatsCustom(npcData = {}, lib) {
   const game = lib.game;
   const cfg = game.combat.npc;
-  const ctx = { ...npcData, data: npcData, $tables: tablesContext(game, lib) };
+  const ctx = { ...npcData, data: npcData, $tables: tablesContext(game, lib), $options: obj(lib?.options) };
   const hp = Math.max(1, Math.round(toNum(evalExpr(cfg.hp, ctx), toNum(npcData.hp, 1))));
   const ac = Math.round(toNum(evalExpr(cfg.ac, ctx), toNum(npcData.ac, 10)));
   const armor = Math.round(toNum(evalExpr(cfg.armor, ctx), toNum(npcData.armor, 0)));
@@ -1006,6 +1051,7 @@ export function applyCustomDrop(dataIn, source, lib) {
   const game = lib.game;
   const data = structuredClone(dataIn ?? {});
   const $tables = tablesContext(game, lib);
+  const $options = obj(lib?.options);
   const srcType = String(source?.type ?? "").toLowerCase();
   const srcData = obj(source?.data);
   const rule = list(game.drop).find((r) => String(r?.type ?? "").toLowerCase() === srcType || String(r?.type ?? "") === "*");
@@ -1013,7 +1059,7 @@ export function applyCustomDrop(dataIn, source, lib) {
   /** @param {any} fieldsMap @param {any} readyIf */
   const makeRow = (fieldsMap, readyIf) => {
     const { fgPath: _p, ...copy } = srcData;
-    const scope = { ...data, data, source: { name: source.name, type: srcType, ...copy }, item: copy, $tables };
+    const scope = { ...data, data, source: { name: source.name, type: srcType, ...copy }, item: copy, $tables, $options };
     /** @type {Record<string, any>} */
     const row = { ...copy, name: source.name };
     if (fieldsMap && typeof fieldsMap === "object") {
@@ -1087,6 +1133,7 @@ export function levelUpCustom(dataIn, lib, rollFn) {
   }
   const data = deriveCustom(dataIn, lib);
   const $tables = tablesContext(game, lib);
+  const $options = obj(lib?.options);
   const levelPath = text(adv.levelPath) || "level";
   const maxLevel = Math.max(1, toNum(adv.maxLevel, 20));
   const curLevel = Math.max(1, Math.round(toNum(getPath(data, levelPath), 1)));
@@ -1095,12 +1142,12 @@ export function levelUpCustom(dataIn, lib, rollFn) {
   setPath(data, levelPath, nextLevel);
   let gain = 0;
   if (adv.hpDie && rollFn) {
-    const dieFormula = interpolate(String(adv.hpDie), { ...data, level: nextLevel, $tables });
+    const dieFormula = interpolate(String(adv.hpDie), { ...data, level: nextLevel, $tables, $options });
     gain = Math.max(1, rollFn(dieFormula, `Level ${nextLevel} HP`));
   }
   for (const step of list(adv.onLevelUp)) {
     if (!step?.set || step.expr === undefined) continue;
-    const scope = { ...data, data, level: nextLevel, gain, $tables };
+    const scope = { ...data, data, level: nextLevel, gain, $tables, $options };
     if (step.when && !toBool(evalExpr(step.when, scope))) continue;
     setPath(data, step.set, evalExpr(step.expr, scope));
   }

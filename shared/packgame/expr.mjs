@@ -456,6 +456,11 @@ function callFn(name, args, ctx) {
       }
       return "";
     }
+    case "option": {
+      const key = String(args[0] ?? "").trim();
+      const val = ctx?.$options && Object.hasOwn(ctx.$options, key) ? ctx.$options[key] : undefined;
+      return val !== undefined ? val : args[1];
+    }
     default:
       throw new Error(`Unknown formula function "${name}".`);
   }

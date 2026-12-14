@@ -24,10 +24,17 @@ const gameOf = (record) => {
 const isPgRuleset = (name) => Boolean(gameNamed(name));
 const isPg = (record) => Boolean(gameOf(record));
 
-// What the rules read: the game, its classes and items (the campaign's records from the active books), the books' tables.
+// What the rules read: the game, its classes and items (the campaign's records from the active books), the books' tables, and active house-rule options.
 function libOf(table, game) {
+  const options = {};
+  if (Array.isArray(game?.settings) && table?.houseRule) {
+    for (const item of game.settings) {
+      if (item?.key) options[item.key] = table.houseRule(item.key);
+    }
+  }
   return {
     game,
+    options,
     classes: table.records.list({ type: game.classType || "class" }),
     ...(game.profile === "investigator" ? { skills: table.records.list({ type: "skill" }) } : {}),
     ...(game.profile === "custom" ? { records: table.records.list() } : {}),
@@ -125,8 +132,13 @@ async function checkPg(table, record, { kind = "check", attribute, skill, bonus 
   const which = kind === "skill" ? skill : String(attribute ?? "").toLowerCase();
   if (game.profile === "custom") {
     const custom = await customPg();
-    const plan = custom.planCustomRoll(data, kind, { kind, attribute, skill, key: which, bonus, label, dc, advantage }, game);
-    const rolled = table.act(plan.formula, kind === "save" ? "save" : "check", "", { under: plan.mode === "roll-under" });
+    const lib = libOf(table, game);
+    const eff = table.combat?.rollModifiers?.(record.id, kind, which) ?? { bonus: 0, dice: "", advantage: false, disadvantage: false };
+    const effAdv = eff.advantage === eff.disadvantage ? "" : eff.advantage ? "advantage" : "disadvantage";
+    const resolvedAdv = advantage || effAdv;
+    const plan = custom.planCustomRoll(data, kind, { kind, attribute, skill, key: which, bonus: (Number(bonus) || 0) + (eff.bonus || 0), label, dc, advantage: resolvedAdv }, game, { $options: lib.options });
+    const formula = eff.dice ? `${plan.formula}${eff.dice}` : plan.formula;
+    const rolled = table.act(formula, kind === "save" ? "save" : "check", "", { under: plan.mode === "roll-under" });
     const out = custom.resolveCustomRoll(plan, rolled);
     const words = `${label ? `${label} ` : ""}${out.summary}`;
     table.postRoll(rolled, words, from || record.name, false, { by: record.name, result: out.verdict, ...(out.target !== undefined ? { against: out.target } : {}) });
