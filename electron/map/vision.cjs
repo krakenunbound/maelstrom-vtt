@@ -225,7 +225,7 @@ function createMapVision(ctx) {
   // What a seat is shown of the map now. The GM sees everything. A player
   // with tokens on a line-of-sight scene sees what those tokens see; a player
   // with none sees the whole map, as in FG.
-  function viewFor(seat, assetToken) {
+  function viewFor(seat, assetToken, batchCache = null) {
     const scene = getScene();
     if (!scene) return { sceneId: null, tokens: [], doors: [], vision: null, sight: false, locked: false, darkness: 0, lights: [], seeing: [], settings: cleanSettings({}), sceneLights: [] };
     const geometry = getGeometry();
@@ -233,34 +233,31 @@ function createMapVision(ctx) {
     const { templatesFor } = getTemplates();
     const { soundsHeard } = getLayerOps();
     const { requestsHere, terrainOut, partyToken } = getMovement();
-    const locked = Boolean(state.locked[scene.id]);
-    const settings = settingsHere();
-    const outdoor = outdoorLighting();
+    // Compute scene-global state once per sendMaps() tick across all 12+ connected seats.
+    const cached = batchCache?.get(scene.id);
+    const locked = cached ? cached.locked : Boolean(state.locked[scene.id]);
+    const settings = cached ? cached.settings : settingsHere();
+    const outdoor = cached ? cached.outdoor : outdoorLighting();
     const dark = outdoor.darkness;
-    const interiors = interiorZones();
-    const sources = lightSources();
-    const per = pixelsPerUnit();
-    const doors = doorsHere();
-    const all = tokensHere();
+    const interiors = cached ? cached.interiors : interiorZones();
+    const sources = cached ? cached.sources : lightSources();
+    const per = cached ? cached.per : pixelsPerUnit();
+    const doors = cached ? cached.doors : doorsHere();
+    const all = cached ? cached.all : tokensHere();
+    const walls = cached ? cached.walls : wallsHere();
     // Doors, and windows and toggle walls players may open (FG's toggleable).
-    const doorList = wallsHere()
+    const doorList = cached ? cached.doorList : walls
       .filter((wall) => wall.door > 0 || wall.toggle === "players" || wall.toggle === "gm")
       .map((wall) => ({ id: wall.id, group: doorGroup(wall), x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2, secret: wall.door === 2 || wall.toggle === "gm", found: Boolean(wall.found), kind: isWindowWall(wall) ? "window" : wall.door > 0 ? "door" : wall.kind, state: wall.id in doors ? doors[wall.id] : wall.ds, ...(wall.doorKind ? { doorKind: wall.doorKind } : {}), ...(wall.doorSounds ? { doorSounds: wall.doorSounds } : {}) }));
-    const mask = maskHere();
-    const groups = groupsHere();
-    // FG's ambient light: its tint always; its areas (where it falls, the rest at the scene's darkness) unless the GM
-    // set the darkness by hand, which then holds everywhere.
-    const ambientNow = settings.clockLight
+    const mask = cached ? cached.mask : maskHere();
+    const groups = cached ? cached.groups : groupsHere();
+    const ambientNow = cached ? cached.ambientNow : (settings.clockLight
       ? { color: outdoor.tint, darkness: dark, areas: [] }
       : scene.ambient
-        ? { color: scene.ambient.color, darkness: scene.ambient.darkness, areas: settingsHere().darkness == null ? scene.ambient.areas ?? [] : [] }
-        : null;
-    const interiorsOut = interiors.map((z) => ({ id: z.id, points: z.points, darkness: z.darkness ?? 0.92 }));
-    const walls = wallsHere();
-    // Clip persistent animated hazards against solid walls & closed doors (sense "move":
-    // walls, closed doors/shutters/windows, terrain & Walls of Force stop fire/steam/blades;
-    // opening a door or window immediately lets the hazard shoot through).
-    const vfxPropsOut = (() => {
+        ? { color: scene.ambient.color, darkness: scene.ambient.darkness, areas: settings.darkness == null ? scene.ambient.areas ?? [] : [] }
+        : null);
+    const interiorsOut = cached ? cached.interiorsOut : interiors.map((z) => ({ id: z.id, points: z.points, darkness: z.darkness ?? 0.92 }));
+    const vfxPropsOut = cached ? cached.vfxPropsOut : (() => {
       const list = vfxPropsHere();
       if (!list.length || !walls.length) return list;
       return list.map((prop) => {
@@ -285,7 +282,16 @@ function createMapVision(ctx) {
         return clip.length >= 6 ? { ...prop, clip } : prop;
       });
     })();
-    const shared = { sceneId: scene.id, sight: sightOn(), locked, darkness: dark, ambient: ambientNow, interiors: interiorsOut, settings: { grid: settings.grid, weather: settings.weather, darkness: settings.darkness, clockLight: settings.clockLight, diagonal: settings.diagonal, diagonalRule: diagonalNow(), playerDrawing: playerDrawingNow() }, drawings: drawingsHere(), deathMarkers: deathMarkersHere(), mask: mask.on || mask.shapes.length ? mask : null, groups, fx: fxHere(), vfxProps: vfxPropsOut, templates: templatesFor(seat) };
+    const spoils = cached ? cached.spoils : (records.list({ type: "siegegame" }).length > 0);
+    const drawings = cached ? cached.drawings : drawingsHere();
+    const deathMarkers = cached ? cached.deathMarkers : deathMarkersHere();
+    const fxList = cached ? cached.fxList : fxHere();
+    const sharedSettings = cached ? cached.sharedSettings : { grid: settings.grid, weather: settings.weather, darkness: settings.darkness, clockLight: settings.clockLight, diagonal: settings.diagonal, diagonalRule: diagonalNow(), playerDrawing: playerDrawingNow() };
+    const sightFlag = cached ? cached.sightFlag : sightOn();
+    if (batchCache && !cached) {
+      batchCache.set(scene.id, { locked, settings, outdoor, interiors, sources, per, doors, all, walls, doorList, mask, groups, ambientNow, interiorsOut, vfxPropsOut, spoils, drawings, deathMarkers, fxList, sharedSettings, sightFlag });
+    }
+    const shared = { sceneId: scene.id, sight: sightFlag, locked, darkness: dark, ambient: ambientNow, interiors: interiorsOut, settings: sharedSettings, drawings, deathMarkers, mask: mask.on || mask.shapes.length ? mask : null, groups, fx: fxList, vfxProps: vfxPropsOut, templates: templatesFor(seat) };
     const lightOut = (list) => list.map(({ id, x, y, brightPx, dimPx, brightFt, color, polygon, animation, speed, angle, rotation, intensity, falloff, dimFalloff, bounceCut }) => ({ id, x, y, brightPx, dimPx, ...(brightFt !== undefined ? { brightFt } : {}), color, polygon, ...(animation ? { animation, speed } : {}), ...(angle != null ? { angle, rotation: rotation ?? 0 } : {}), ...(intensity != null ? { intensity } : {}), ...(falloff != null ? { falloff } : {}), ...(dimFalloff != null ? { dimFalloff } : {}), ...(bounceCut != null ? { bounceCut } : {}) }));
     if (seat.role === "dm") {
       return {
@@ -338,7 +344,6 @@ function createMapVision(ctx) {
     // darkvision reaches (inside that token's line of sight).
     // C&C (PHB): bright light, such as a lantern's or a torch's, spoils deepvision
     // and darkvision: a token standing in a light's bright light sees only by light.
-    const spoils = records.list({ type: "siegegame" }).length > 0;
     const spoiled = spoils && dark > 0 ? mine.filter((token) => visionRange(token) > 0 && geometry.brightlyLit(token.x, token.y, shining)).map((token) => token.id) : [];
     // Each token's senses: blindsight perceives what is near as darkvision does (and in
     // magical darkness); truesight and Devil's Sight see in magical darkness.

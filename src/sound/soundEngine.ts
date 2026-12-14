@@ -156,6 +156,26 @@ const playingChanged = () => {
   changed();
 };
 
+const pendingFades = new Map<number, () => void>();
+const scheduleFadeCleanup = (fn: () => void, ms: number) => {
+  const id = window.setTimeout(() => {
+    pendingFades.delete(id);
+    fn();
+  }, ms);
+  pendingFades.set(id, fn);
+};
+const cancelAllFades = () => {
+  for (const [id, fn] of pendingFades) {
+    window.clearTimeout(id);
+    try {
+      fn();
+    } catch {
+      /* already retired */
+    }
+  }
+  pendingFades.clear();
+};
+
 function graph() {
   if (context) return context;
   const Context = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -389,6 +409,7 @@ export const sound = {
   // one-shot, and tear down the AudioContext so nothing can ever bleed into the start screen or the next campaign.
   leaveTable() {
     leaveGen += 1;
+    cancelAllFades();
     for (const timer of impactTimers) window.clearTimeout(timer);
     impactTimers.clear();
     recentlyPlayed.clear();
@@ -447,6 +468,7 @@ export const sound = {
       context = null;
       master = null;
       buses.clear();
+      delete (window as unknown as { maelstromSoundPeak?: () => number }).maelstromSoundPeak;
       void old.close().catch(() => undefined);
     }
     playingChanged();
@@ -503,7 +525,10 @@ export const sound = {
         continue;
       }
       loop.gain.gain.setTargetAtTime(0, ctx.currentTime, ambiencePausedState ? 0.15 : 0.4);
-      setTimeout(() => retireAmbience(loop), ambiencePausedState ? 700 : 2000);
+      scheduleFadeCleanup(() => {
+        retireAmbience(loop);
+        evictBuffers();
+      }, ambiencePausedState ? 700 : 2000);
       ambience.delete(id);
       playingChanged();
     }
@@ -565,7 +590,7 @@ export const sound = {
       if (music) {
         const old = music;
         old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.5);
-        setTimeout(() => retire(old), 2500);
+        scheduleFadeCleanup(() => retire(old), 2500);
         music = null;
         playingChanged();
       }
@@ -608,7 +633,7 @@ export const sound = {
     if (music) {
       const old = music;
       old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.8);
-      setTimeout(() => retire(old), 3000);
+      scheduleFadeCleanup(() => retire(old), 3000);
     }
     const element = new Audio(versionedUrl(track.id));
     element.crossOrigin = "anonymous";
@@ -661,7 +686,7 @@ export const sound = {
       }
       if (ctx) loop.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.5);
       placed.delete(id);
-      setTimeout(() => {
+      scheduleFadeCleanup(() => {
         try {
           loop.source.stop();
         } catch {
@@ -674,6 +699,7 @@ export const sound = {
         } catch {
           /* gone */
         }
+        evictBuffers();
       }, 2500);
     }
     for (const id of placedWanted.keys()) if (!placed.has(id)) void startPlaced(id);

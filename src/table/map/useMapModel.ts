@@ -233,12 +233,13 @@ export function useMapModel({
   // An animated map: a video, not tiles; its first frame the still (MapVideo.tsx).
   const videoMap = isVideoScene(scene);
   const [videoStill, setVideoStill] = useState<string | null>(null);
+  const coarsestTileUrl = tileSet && tileSet.levels.length > 0 && tileSet.levels[0].tiles.length === 1 ? tileSet.levels[0].tiles[0].url : null;
   const lightingImage = useMemo(
     () =>
       scene.imageUrl && !imageFailed && (!videoMap || videoStill)
-        ? { url: videoMap ? (videoStill as string) : scene.imageUrl, left: backdrop.left, top: backdrop.top, width: backdrop.width, height: backdrop.height }
+        ? { url: videoMap ? (videoStill as string) : (coarsestTileUrl ?? scene.imageUrl), left: backdrop.left, top: backdrop.top, width: backdrop.width, height: backdrop.height }
         : null,
-    [scene.imageUrl, imageFailed, videoMap, videoStill, backdrop.left, backdrop.top, backdrop.width, backdrop.height],
+    [scene.imageUrl, coarsestTileUrl, imageFailed, videoMap, videoStill, backdrop.left, backdrop.top, backdrop.width, backdrop.height],
   );
   useEffect(() => {
     setTileSet(null);

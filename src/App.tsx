@@ -8,7 +8,8 @@ import type { ImportCandidate } from "./foundry/importBundle";
 import { useSession } from "./session/useSession";
 import { SetupScreen } from "./setup/SetupScreen";
 import { AskHost } from "./ui/Ask";
-import { focusView, forgetView } from "./table/map/camera";
+import { focusView, forgetView, resetAllViews } from "./table/map/camera";
+import { exploredStore } from "./table/explored";
 import type { MapScene } from "./table/map/mapTypes";
 import { forgetMapTiles } from "./table/mapTiles";
 import { readSceneImage } from "./table/sceneImages";
@@ -303,6 +304,8 @@ export function App() {
   useEffect(() => {
     if (!session.connected) {
       forgetMapTiles();
+      exploredStore.clear();
+      resetAllViews();
       restored.current = "";
       revoke();
       revokePrep();

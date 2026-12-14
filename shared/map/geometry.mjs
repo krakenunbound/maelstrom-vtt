@@ -637,13 +637,20 @@ export function visibilityPolygon(origin, walls, doors, bounds, distancePixels =
     const ex = origin.x + dx * reach;
     const ey = origin.y + dy * reach;
     let nearest = 1;
-    const limited = anyLimited ? [] : null;
+    let lim1 = Infinity;
+    let lim2 = Infinity;
     const test = (index) => {
       const [x1, y1, x2, y2, isLimited] = segments[index];
       const t = crossing(origin.x, origin.y, ex, ey, x1, y1, x2, y2);
       if (t === null) return;
-      if (isLimited) limited.push(t);
-      else if (t < nearest) nearest = t;
+      if (isLimited) {
+        if (t < lim1) {
+          lim2 = lim1;
+          lim1 = t;
+        } else if (t < lim2) {
+          lim2 = t;
+        }
+      } else if (t < nearest) nearest = t;
     };
     if (!grid) for (let index = 0; index < segments.length; index += 1) test(index);
     else {
@@ -664,8 +671,7 @@ export function visibilityPolygon(origin, walls, doors, bounds, distancePixels =
           test(index);
         }
         const leave = Math.min(tMaxC, tMaxR);
-        const limitedStop = limited && limited.length > 1 ? limited.slice().sort((a, b) => a - b)[1] : Infinity;
-        if (Math.min(nearest, limitedStop) <= leave) break;
+        if (Math.min(nearest, lim2) <= leave) break;
         if (tMaxC < tMaxR) {
           c += stepC;
           tMaxC += tDeltaC;
@@ -676,10 +682,7 @@ export function visibilityPolygon(origin, walls, doors, bounds, distancePixels =
         if (c < 0 || r < 0 || c >= cells || r >= cells) break;
       }
     }
-    if (limited && limited.length > 1) {
-      limited.sort((a, b) => a - b);
-      if (limited[1] < nearest) nearest = limited[1];
-    }
+    if (lim2 < nearest) nearest = lim2;
     points.push(Math.round(origin.x + (ex - origin.x) * nearest), Math.round(origin.y + (ey - origin.y) * nearest));
   }
   return points;
@@ -896,6 +899,15 @@ function polygonInside(inner, innerBox, outer, outerBox) {
   for (let index = 0; index + 1 < inner.length; index += 2) if (!pointInPolygon(inner[index], inner[index + 1], outer)) return false;
   return true;
 }
+const boxCache = new WeakMap();
+function cachedPolygonBox(points) {
+  let box = boxCache.get(points);
+  if (!box) {
+    box = polygonBox(points);
+    boxCache.set(points, box);
+  }
+  return box;
+}
 export function mergeExplored(known, views) {
   let out = known;
   const keys = new Set(known.map(polygonKey));
@@ -907,8 +919,8 @@ export function mergeExplored(known, views) {
     // that starts like the old one but reaches further.
     const key = polygonKey(view);
     if (keys.has(key)) continue;
-    const box = polygonBox(view);
-    const boxes = out.map(polygonBox);
+    const box = cachedPolygonBox(view);
+    const boxes = out.map(cachedPolygonBox);
     if (out.some((item, index) => polygonInside(view, box, item, boxes[index]))) continue;
     out = [...out.filter((item, index) => !polygonInside(item, boxes[index], view, box)), view];
     keys.add(key);

@@ -39,3 +39,10 @@ export function clampScale(scale: number): number {
 
 // The GM's view pulls already followed (one per pull, whichever map window shows it).
 export const pullsSeen = { last: 0 };
+
+// Release all cached scene cameras and focus targets when leaving a table / switching campaigns.
+export function resetAllViews() {
+  views.clear();
+  focusWanted.clear();
+  pullsSeen.last = 0;
+}

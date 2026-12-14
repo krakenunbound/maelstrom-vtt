@@ -33,17 +33,22 @@ onmessage = async ({ data: { url, blob } }) => {
       postMessage({ kind: "small" });
       return;
     }
-    // Use one canvas for the alpha probe and each successive tile. Reset it
-    // when the edge dimensions change, otherwise clear transparent pixels.
-    canvas = new OffscreenCanvas(64, 64);
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(full, 0, 0, 64, 64);
-    const alpha = ctx.getImageData(0, 0, 64, 64).data;
+    // Use a tiny dedicated canvas for the alpha probe (readback) and a separate normal
+    // canvas without willReadFrequently for hardware-accelerated tile slicing.
+    const probe = new OffscreenCanvas(64, 64);
+    const probeCtx = probe.getContext("2d", { willReadFrequently: true });
+    probeCtx.drawImage(full, 0, 0, 64, 64);
+    const alpha = probeCtx.getImageData(0, 0, 64, 64).data;
+    probe.width = 0;
+    probe.height = 0;
     let clear = false;
     for (let i = 3; i < alpha.length; i += 4) if (alpha[i] < 250) { clear = true; break; }
     const type = clear ? "image/webp" : "image/jpeg";
+    canvas = new OffscreenCanvas(TILE, TILE);
+    const ctx = canvas.getContext("2d");
     let scale = 1;
     while (Math.max(width, height) * scale > TILE) scale /= 2;
+    let slicedCount = 0;
     for (let level = 0; scale <= 1; scale *= 2, level++) {
       const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
       source = scale === 1 ? full : await createImageBitmap(full, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" });
@@ -57,6 +62,9 @@ onmessage = async ({ data: { url, blob } }) => {
           ctx.drawImage(source, tx, ty, tw, th, 0, 0, tw, th);
           const blob = await canvas.convertToBlob({ type, quality: 0.9 });
           tiles.push({ x: tx / scale, y: ty / scale, width: tw / scale, height: th / scale, blob });
+          slicedCount += 1;
+          // Heartbeat every 8 tiles so 16K (256-tile) encoding on older CPUs never triggers the stall watchdog.
+          if ((slicedCount & 7) === 0) postMessage({ kind: "progress" });
         }
       if (source !== full) source.close();
       source = null;
@@ -81,7 +89,7 @@ type TileJob = {
   bytes: number;
   retired: boolean;
 };
-type TileMessage = { kind: "done" | "error" | "small" } | {
+type TileMessage = { kind: "done" | "error" | "small" | "progress" } | {
   kind: "level"; width: number; height: number; level: number; scale: number;
   tiles: (Omit<MapTile, "level" | "url"> & { blob: Blob })[];
 };
@@ -135,6 +143,10 @@ function start(url: string, job: TileJob) {
   };
   function update(message: TileMessage) {
     if (jobs.get(url) !== job || job.set.done) return;
+    if (message.kind === "progress") {
+      armStallWatchdog();
+      return;
+    }
     if (message.kind === "level") {
       armStallWatchdog();
       const { width, height, level, scale } = message;

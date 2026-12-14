@@ -544,8 +544,9 @@ function createTableSessions(ctx) {
           }
           if (msg.mapProtocol === 1) client.mapStream = createMapStream();
           clients.set(ws, client);
-          // Their explored areas (and the rest of the map) follow the welcome.
-          sendMaps();
+          // Their explored areas (and the rest of the map) follow the welcome — target only this seat
+          // instead of broadcasting to all 12+ other connected players on every join/reconnect.
+          sendMaps(ws);
           const records = getRecords();
           const map = getMap();
           const calendar = getCalendar();

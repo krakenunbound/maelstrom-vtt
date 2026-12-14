@@ -313,15 +313,30 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   };
   // Shared Combat Tracker lookup for both the table map and GM image windows (matches tokenId, or recordId for characters
   // so effects like lit torches, conditions, and health always follow a PC across maps and GM image windows).
+  // Uses an optional per-tick index during sendMaps() fan-out so 12+ player broadcasts stay O(1) per token.
+  let combatIndex = null;
+  const buildCombatIndex = () => {
+    const byToken = new Map();
+    const byRecord = new Map();
+    const activeId = combat.active();
+    for (const item of combat.entries()) {
+      if (item.tokenId && !byToken.has(item.tokenId)) byToken.set(item.tokenId, item);
+      if (item.recordId && !byRecord.has(item.recordId)) byRecord.set(item.recordId, item);
+    }
+    return { byToken, byRecord, activeId };
+  };
   const combatForToken = (tokenId, recordId = "") => {
-    const entry =
-      combat.entries().find((item) => item.tokenId === tokenId) ??
-      (recordId && records.get(recordId)?.type === "character"
-        ? combat.entries().find((item) => item.recordId === recordId)
-        : null);
+    const idx = combatIndex;
+    const entry = idx
+      ? (idx.byToken.get(tokenId) ?? (recordId && records.get(recordId)?.type === "character" ? idx.byRecord.get(recordId) : null))
+      : (combat.entries().find((item) => item.tokenId === tokenId) ??
+        (recordId && records.get(recordId)?.type === "character"
+          ? combat.entries().find((item) => item.recordId === recordId)
+          : null));
     if (!entry) return null;
     const concentrating = entry.recordId ? String(records.get(entry.recordId)?.data?.concentration ?? "").trim() : "";
-    return { health: combat.health(entry), active: combat.active() === entry.id, effects: entry.effects, ...(concentrating ? { concentrating } : {}) };
+    const activeId = idx ? idx.activeId : combat.active();
+    return { health: combat.health(entry), active: activeId === entry.id, effects: entry.effects, ...(concentrating ? { concentrating } : {}) };
   };
   const activeCombatRecord = () => {
     const entry = combat.entries().find((item) => item.id === combat.active());
@@ -620,7 +635,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   const { torchClocks, torchListFor, sendTorches, syncTorches, torchAction, lightPresetOf } = createTorchTimers({
     saved, hiddenFor, clients, map, prep, combat, bookkeeping, sendCombat, sendMaps, addChat, send, getOptions,
   });
-  const torchInterval = setInterval(() => syncTorches(false), 1000);
+  const torchInterval = setInterval(() => {
+    if (clients.size === 0 && torchClocks.size === 0) return;
+    syncTorches(false);
+  }, 1000);
   torchInterval.unref?.();
 
   function sendMapView(ws, client, view) {
@@ -643,24 +661,32 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       floatScan();
       syncTorches(false);
       let explored = false;
-      for (const [ws, client] of clients) {
-        if (targets && !targets.has(ws)) continue;
-        if (client.role !== "dm") {
-          const hidden = hiddenFor(client);
-          const view = hidden ? emptyView() : map.viewFor(seatOf(client), client.assetToken);
-          sendMapView(ws, client, view);
-          // Fog of war: what this player sees now joins what they have seen (kept here, sent to them alone).
-          const remembers = getOptions().tokenFog !== "off";
-          if (!hidden && remembers && view.vision && map.explore(client.name, view.vision)) explored = true;
-          if (!hidden) sendExplored(ws, client, map, remembers ? client.name : null);
-          continue;
+      combatIndex = buildCombatIndex();
+      const mapTickCache = new Map();
+      const prepTickCache = new Map();
+      try {
+        for (const [ws, client] of clients) {
+          if (targets && !targets.has(ws)) continue;
+          if (client.role !== "dm") {
+            const hidden = hiddenFor(client);
+            const view = hidden ? emptyView() : map.viewFor(seatOf(client), client.assetToken, mapTickCache);
+            sendMapView(ws, client, view);
+            // Fog of war: what this player sees now joins what they have seen (kept here, sent to them alone).
+            const remembers = getOptions().tokenFog !== "off";
+            if (!hidden && remembers && view.vision && map.explore(client.name, view.vision)) explored = true;
+            if (!hidden) sendExplored(ws, client, map, remembers ? client.name : null);
+            continue;
+          }
+          const working = gmMap();
+          const tickCache = working === prep ? prepTickCache : mapTickCache;
+          const view = working.viewFor(testing ? TEST_SEAT : previewing ? previewSeat() : seatOf(client), client.assetToken, tickCache);
+          sendMapView(ws, client, { ...view, prep: working === prep ? working.scene()?.id ?? null : null, testing, previewing, previewAs: previewing ? previewAs : "", previewTokenId: previewing ? previewTokenId : "", sceneHidden: sceneHiddenNow() });
+          // The GM's player vision preview shows every player's explored areas together (or that token/player's alone).
+          const exploredKey = previewing ? (previewTokenId ? (working.tokens().find((t) => t.id === previewTokenId)?.owner || "") : previewAs || "*") : null;
+          sendExplored(ws, client, working, exploredKey);
         }
-        const working = gmMap();
-        const view = working.viewFor(testing ? TEST_SEAT : previewing ? previewSeat() : seatOf(client), client.assetToken);
-        sendMapView(ws, client, { ...view, prep: working === prep ? working.scene()?.id ?? null : null, testing, previewing, previewAs: previewing ? previewAs : "", previewTokenId: previewing ? previewTokenId : "", sceneHidden: sceneHiddenNow() });
-        // The GM's player vision preview shows every player's explored areas together (or that token/player's alone).
-        const exploredKey = previewing ? (previewTokenId ? (working.tokens().find((t) => t.id === previewTokenId)?.owner || "") : previewAs || "*") : null;
-        sendExplored(ws, client, working, exploredKey);
+      } finally {
+        combatIndex = null;
       }
       if (explored) onChange("table");
     });

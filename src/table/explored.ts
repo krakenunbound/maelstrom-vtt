@@ -15,6 +15,11 @@ export const exploredStore = {
     explored = { sceneId: typeof message.sceneId === "string" ? message.sceneId : null, polygons: Array.isArray(message.polygons) ? (message.polygons as unknown[]).filter((item): item is number[] => Array.isArray(item)) : [] };
     for (const listener of listeners) listener();
   },
+  clear() {
+    if (explored.sceneId === null && explored.polygons.length === 0) return;
+    explored = { sceneId: null, polygons: [] };
+    for (const listener of listeners) listener();
+  },
 };
 const NONE: number[][] = [];
 export function useExplored(sceneId: string): number[][] {
