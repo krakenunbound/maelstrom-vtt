@@ -3972,7 +3972,7 @@ label.set-row { cursor: pointer; }
 .party-roll-mode button { padding: 3px 7px; border-radius: 0; }
 .party-roll-mode button:first-child { border-radius: 5px 0 0 5px; }
 .party-roll-mode button:last-child { border-radius: 0 5px 5px 0; }
-.party-roll-mode button[aria-pressed="true"] { background: var(--brass); color: #1a1408; border-color: var(--brass); }
+.party-roll-mode button[aria-pressed="true"] { background: var(--brass); color: var(--brass-ink, #1a1408); border-color: var(--brass); }
 .party-parcel { background: var(--raise); }
 .parcel-coins label { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem; }
 .party-xp { display: flex; flex-direction: column; gap: 8px; }

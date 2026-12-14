@@ -94,7 +94,7 @@ export function firstPlace(kind: WindowKind): Placement {
         return { ...place, w, x: Math.min(place.x, Math.round(surface.right - w - 10)) };
       }
     }
-    if (surface && kind !== "combat" && kind !== "map" && kind !== "studio") {
+    if (surface && place.x >= 400) {
       const chat = cssRect(document.querySelector(".desktop > .chat-dock[data-anchored]"));
       if (chat && place.x < chat.right + 10) {
         const nudged = Math.round(chat.right + 12);
