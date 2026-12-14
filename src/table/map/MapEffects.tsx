@@ -1,12 +1,12 @@
 import { cssRect } from "../../ui/pageZoom";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useRef } from "react";
 import type { MapSeeing, TableMap } from "../../session/useSession";
 import { fxMaskStyle } from "../fxMask";
 import type { MapModel } from "./useMapModel";
 
 const CombatVfxLayer = lazy(() => import("../CombatVfxLayer"));
 
-// three.js only loads when a scene has weather.
+// three.js only loads when a scene has weather or active combat VFX/hazards.
 export const EMPTY_INTERIORS: NonNullable<TableMap["interiors"]> = [];
 export const EMPTY_SEEING: MapSeeing[] = [];
 const Weather = lazy(() => import("../Weather").then((module) => ({ default: module.Weather })));
@@ -18,22 +18,27 @@ export function MapEffects({ model }: { model: MapModel }) {
   const { camera, vpSize } = model.viewport;
   const { frame, fxMasks, size } = model.grid;
   const { backdrop, tokens, vision } = model.layers;
+  const sceneProps = map.sceneId === scene.id ? (map.vfxProps ?? []) : [];
+  const vfxMounted = useRef(false);
+  if (combatVfx.length > 0 || sceneProps.length > 0) vfxMounted.current = true;
   return (
     <>
-      <Suspense fallback={null}>
-        <CombatVfxLayer
-          camera={camera}
-          sceneId={scene.id}
-          gridSize={size}
-          gridDistance={scene.grid.distance || 5}
-          events={combatVfx}
-          mapVfxProps={map.sceneId === scene.id ? (map.vfxProps ?? []) : []}
-          vision={vision}
-          tableOptions={combatVfxOptions}
-          sampleOrigin={tokens[0] ? { x: tokens[0].x, y: tokens[0].y } : { x: frame.worldWidth * 0.38, y: frame.worldHeight * 0.5 }}
-          sampleTarget={tokens[1] ? { x: tokens[1].x, y: tokens[1].y } : tokens[0] ? { x: tokens[0].x + size * 3, y: tokens[0].y } : { x: frame.worldWidth * 0.62, y: frame.worldHeight * 0.5 }}
-        />
-      </Suspense>
+      {vfxMounted.current ? (
+        <Suspense fallback={null}>
+          <CombatVfxLayer
+            camera={camera}
+            sceneId={scene.id}
+            gridSize={size}
+            gridDistance={scene.grid.distance || 5}
+            events={combatVfx}
+            mapVfxProps={sceneProps}
+            vision={vision}
+            tableOptions={combatVfxOptions}
+            sampleOrigin={tokens[0] ? { x: tokens[0].x, y: tokens[0].y } : { x: frame.worldWidth * 0.38, y: frame.worldHeight * 0.5 }}
+            sampleTarget={tokens[1] ? { x: tokens[1].x, y: tokens[1].y } : tokens[0] ? { x: tokens[0].x + size * 3, y: tokens[0].y } : { x: frame.worldWidth * 0.62, y: frame.worldHeight * 0.5 }}
+          />
+        </Suspense>
+      ) : null}
       {gm && editorOpen && editTab === "fx" && (map.vfxProps?.length ?? 0) > 0 ? (
         <svg
           className="overlay vfx-prop-handles"

@@ -2,7 +2,7 @@
 // (windows' places, the sidebar, the chat's size, the UI scale, the map's toolbar, quick slots' place, dice tray...)
 // is kept by the GM's app with their account (prefs.ui) and comes back wherever they sit down next, the app or
 // Chrome. What belongs to this device alone stays here: signing in, the tables this browser joined, an unsent line.
-import { restoreUiScale } from "../ui/chatCommands";
+import { restoreUiScale } from "../ui/uiScale";
 
 const LOCAL_ONLY = /^kraken-(signin:|recent-games|chat-draft|dice$)/;
 const synced = (key: string) => key.startsWith("kraken-") && !LOCAL_ONLY.test(key) && key.length <= 120;

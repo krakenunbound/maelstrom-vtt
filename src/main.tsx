@@ -1,4 +1,4 @@
-import { restoreUiScale } from "./ui/chatCommands";
+import { restoreUiScale } from "./ui/uiScale";
 // Each person's text size, less motion and colour-safe palette on the page root (Settings > You at the table).
 import "./ui/accessibility";
 import { StrictMode } from "react";

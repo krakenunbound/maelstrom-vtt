@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import type { Session, TableRecord } from "../session/useSession";
-import { toFgXml, toKrakenFile } from "../../shared/siege/interchange.mjs";
 import { manifestOf } from "../rulesets";
 import { rulesetOfRecord } from "../../shared/rulesets/registry.mjs";
 import { Icon } from "../ui/icons";
@@ -102,10 +101,12 @@ function save(name: string, text: string, type: string) {
 // A character to a file: Maelstrom's own (.json) or XML (the export button, the card's right-click). records: the
 // table's, so a 5E character's spells go to FG with their level and words.
 export function exportCharacter(record: TableRecord, kind: "kraken" | "xml", records: Record<string, TableRecord> = {}) {
-  if (kind === "kraken") {
-    const gameName = rulesetOfRecord((record.data as { ruleset?: unknown })?.ruleset)?.names?.[0];
-    save(`${record.name}.kraken.json`, toKrakenFile(record, gameName), "application/json");
-  } else save(`${record.name}.xml`, toFgXml(record, { spells: Object.values(records).filter((item) => item.type === "spell") }), "application/xml");
+  void import("../../shared/siege/interchange.mjs").then(({ toFgXml, toKrakenFile }) => {
+    if (kind === "kraken") {
+      const gameName = rulesetOfRecord((record.data as { ruleset?: unknown })?.ruleset)?.names?.[0];
+      save(`${record.name}.kraken.json`, toKrakenFile(record, gameName), "application/json");
+    } else save(`${record.name}.xml`, toFgXml(record, { spells: Object.values(records).filter((item) => item.type === "spell") }), "application/xml");
+  });
 }
 
 // Export a character as Kraken's file or FG's XML (FG's button_exportchar). The menu closes on a

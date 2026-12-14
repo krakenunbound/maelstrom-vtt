@@ -4,7 +4,7 @@ import { Icon } from "./ui/icons";
 import { imageWindow, mapWindow, quickMap, studioOpener, type ImageRef, type QuickMapAsk } from "./table/imageWindow";
 import { gridLabel, preferredCandidateIndex, preferredSceneIndex } from "./foundry/geometry";
 import { withGrid } from "../shared/map/geometry.mjs";
-import { bundleMusic, imageMime, inspectZip, PICTURE, pictureBundle, UVTT, uvttBundle, type ImportCandidate } from "./foundry/importBundle";
+import type { ImportCandidate } from "./foundry/importBundle";
 import { useSession } from "./session/useSession";
 import { SetupScreen } from "./setup/SetupScreen";
 import { AskHost } from "./ui/Ask";
@@ -18,11 +18,12 @@ import { hasLink } from "./ui/linkDrag";
 import { GM, setGmTitle } from "./ui/gmTitle";
 import { reducedMotion } from "./ui/accessibility";
 import { rulesetNamed } from "../shared/rulesets/registry.mjs";
-import { zipSync } from "fflate";
 import { tokenShapeOf } from "./table/tokenShape";
 import { commonName, type TableAdventure, type ShelfBook, releaseImages, toTable } from "./foundry/tableAdventure";
 import { diceSettings } from "./dice/applyDiceSettings";
 import { targetersOf, targetLinksOf, targetedTokens } from "./table/combatTargets";
+
+const loadBundleTools = () => import("./foundry/importBundle");
 
 const EMPTY_FLOATS: never[] = [];
 const EMPTY_BUBBLES: never[] = [];
@@ -259,6 +260,7 @@ export function App() {
         let bytes: Uint8Array | null = null;
         if (hasBundle) {
           const kept = await kraken.campaignBundle(campaignId);
+          const { inspectZip } = kept ? await loadBundleTools() : { inspectZip: () => [] as ImportCandidate[] };
           const keptFound = kept ? inspectZip(new Uint8Array(kept)) : [];
           // An older Kraken kept a copy of a book's maps here: it goes.
           if (keptFound.some((candidate) => bookOf({ adventure: candidate.name, sceneId: "" }, books).fromBook)) await kraken.saveBundle(campaignId, null);
@@ -274,6 +276,7 @@ export function App() {
           bytes = await session.fgMaps(fromBook.book.name);
         }
         if (!bytes || cancel) return;
+        const { inspectZip } = await loadBundleTools();
         const found = inspectZip(bytes);
         if (found.length === 0 || cancel) return;
         const named = view ? found.findIndex((candidate) => candidate.name === view.adventure) : -1;
@@ -320,6 +323,7 @@ export function App() {
         const inner: Record<string, Uint8Array> = {};
         for (const file of zips) inner[file.name] = new Uint8Array(await file.arrayBuffer());
         const shared = commonName(zips.map((file) => file.name.replace(/\.zip$/i, "")));
+        const { zipSync } = await import("fflate");
         await openBytes(zipSync(inner, { level: 0 }), `${shared || "Maps"}.zip`);
       } else await openBytes(new Uint8Array(await files[0].arrayBuffer()), files[0].name);
     } catch (caught) {
@@ -333,6 +337,7 @@ export function App() {
     setBusy(true);
     await new Promise((resolve) => setTimeout(resolve, 0));
     try {
+      const { bundleMusic, imageMime, inspectZip, PICTURE, pictureBundle, UVTT, uvttBundle } = await loadBundleTools();
       // A bare picture becomes a one-scene map to build in the map editor.
       if (PICTURE.test(name)) {
         const picture = await createImageBitmap(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: imageMime(name) }));
@@ -443,9 +448,11 @@ export function App() {
       const raw = new Uint8Array(await response.arrayBuffer());
       const shown = await createImageBitmap(new Blob([raw as Uint8Array<ArrayBuffer>]));
       const ext = /\.[a-z0-9]+$/i.exec(image.file)?.[0] ?? ".png";
+      const { pictureBundle } = await loadBundleTools();
       bytes = pictureBundle(raw, `${image.name || image.file.split("/").pop()?.replace(/\.[a-z0-9]+$/i, "") || "Picture"}${ext}`, { width: shown.width, height: shown.height });
       shown.close();
     }
+    const { inspectZip } = await loadBundleTools();
     const found = inspectZip(bytes);
     if (found.length === 0) throw new Error("That picture could not be opened.");
     revokePrep();

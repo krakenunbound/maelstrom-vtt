@@ -459,36 +459,8 @@ export const COMMANDS: Command[] = [
 ];
 
 
-// The whole screen's size (FG's /scaleui), kept in this browser.
-// Nothing chosen on a screen: a little smaller than the browser's own size, so more fits.
-const DEFAULT_UI_SCALE = 0.9;
-// In the GM app the windows' own zoom; in a player's browser the page's CSS zoom.
-function applyUiScale(value: number) {
-  if (window.kraken?.setUiScale) {
-    document.documentElement.style.removeProperty("zoom");
-    window.kraken.setUiScale(value);
-  } else if (value === 1) document.documentElement.style.removeProperty("zoom");
-  else document.documentElement.style.setProperty("zoom", String(value));
-}
-export function getUiScale() {
-  try {
-    const saved = Number(window.localStorage.getItem("kraken-ui-scale"));
-    return saved >= 0.5 && saved <= 2 ? saved : DEFAULT_UI_SCALE;
-  } catch {
-    return DEFAULT_UI_SCALE;
-  }
-}
-export function setUiScale(value: number) {
-  applyUiScale(value);
-  try {
-    window.localStorage.setItem("kraken-ui-scale", String(value));
-  } catch {
-    /* only this screen forgets */
-  }
-}
-export function restoreUiScale() {
-  applyUiScale(getUiScale());
-}
+import { getUiScale, setUiScale, restoreUiScale } from "./uiScale";
+export { getUiScale, setUiScale, restoreUiScale };
 
 export function findCommand(name: string) {
   const wanted = name.toLowerCase();

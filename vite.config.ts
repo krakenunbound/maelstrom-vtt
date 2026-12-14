@@ -56,6 +56,20 @@ export default defineConfig({
   base: "./",
   plugins: [react(), precompressAssets()],
   server: { port: 5173, strictPort: true },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/") || id.includes("node_modules/scheduler/")) {
+            return "vendor-react";
+          }
+          if (id.includes("node_modules/three/")) return "vendor-three";
+          if (id.includes("node_modules/cannon-es/")) return "vendor-physics";
+          if (id.includes("node_modules/fflate/")) return "vendor-zip";
+        },
+      },
+    },
+  },
   define: {
     __KRAKEN_VERSION__: JSON.stringify(version),
     __KRAKEN_ARTWORK__: JSON.stringify({ decal: bundledPictures("decals"), wallpaper: bundledPictures("wallpapers") }),

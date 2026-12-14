@@ -1,7 +1,18 @@
-import { imageMime, type LoadedAdventure } from "./importBundle";
+import type { LoadedAdventure } from "./importBundle";
 import type { MapScene } from "../table/map/mapTypes";
 import { forgetMapTiles } from "../table/mapTiles";
 import { revokeSceneImage, sceneImageUrl } from "../table/sceneImages";
+
+function imageMime(name: string): string {
+  const ext = name.toLowerCase().split(".").pop() ?? "";
+  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+  if (ext === "png") return "image/png";
+  if (ext === "gif") return "image/gif";
+  if (ext === "svg") return "image/svg+xml";
+  if (ext === "webm") return "video/webm";
+  if (ext === "mp4" || ext === "m4v") return "video/mp4";
+  return "image/webp";
+}
 
 // The words file names share at their start ("Dirty Rotten Looters Cellar Floor", "... Ground Floor": "Dirty Rotten Looters").
 export function commonName(names: string[]): string {
