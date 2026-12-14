@@ -81,7 +81,7 @@
 .pull-toast { pointer-events: auto; display: flex; align-items: center; gap: 6px; }
 
 /* The invite: the link (the password in its #fragment) and its QR code. */
-.invite-card { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, 0.18); }
+.invite-card { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--raise, rgba(0, 0, 0, 0.18)); }
 .invite-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .invite-row .secret { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .invite-qr { justify-self: start; padding: 10px; border-radius: 6px; background: #fff; line-height: 0; }
@@ -89,3 +89,5 @@
 .upnp-line { display: flex; align-items: center; gap: 6px; }
 .upnp-line[data-upnp="mapped"] { color: #9fdca9; }
 .upnp-line[data-upnp="failed"] { color: var(--muted); }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .player-menu button.danger { color: #a3261d; }
+:root:is([data-theme="parchment"], [data-theme="modern-light"]) .upnp-line[data-upnp="mapped"] { color: #1f6323; }

@@ -7,6 +7,10 @@
   --muted: #a39e93;
   --brass: #d2a15a;
   --brass-dim: #8c6a38;
+  --brass-ink: #1a140c;
+  --ink: var(--text);
+  --accent: var(--brass);
+  --btn-hover: color-mix(in srgb, var(--btn-bg, #262b33) 82%, var(--brass) 18%);
   --danger: #e07a6a;
   --canvas: #0c0e11;
   font-family: "Segoe UI", sans-serif;
@@ -41,7 +45,7 @@ button {
 }
 
 button:hover { border-color: var(--brass-dim); }
-button:disabled { opacity: 0.55; cursor: not-allowed; }
+button:disabled { opacity: 0.62; cursor: not-allowed; }
 
 select {
   background: var(--btn-bg, #262b33);
@@ -407,7 +411,7 @@ select {
 
 .play-button {
   background: var(--brass);
-  color: #1a140c;
+  color: var(--brass-ink, #1a140c);
   border: none;
   font-weight: 700;
   padding: 0.55rem 1.5rem;

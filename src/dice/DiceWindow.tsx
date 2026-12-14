@@ -15,7 +15,7 @@ const FONT_STYLE: Record<DiceLook["font"], React.CSSProperties> = {
   runic: { fontFamily: "Cinzel, Georgia, serif", fontWeight: 700 },
   script: { fontFamily: '"Palatino Linotype", Palatino, serif', fontStyle: "italic", fontWeight: 700 },
   glow: { fontFamily: "Cinzel, Georgia, serif", fontWeight: 700, textShadow: "0 0 6px currentColor" },
-  metal: { fontFamily: "Cinzel, Georgia, serif", fontWeight: 700, color: "#e8c46a" },
+  metal: { fontFamily: "Cinzel, Georgia, serif", fontWeight: 700, color: "var(--brass)" },
   engrave: { fontFamily: "Cinzel, Georgia, serif", fontWeight: 700, opacity: 0.8 },
 };
 const TRAY_DICE = [20, 12, 10, 8, 6, 4, 100];
