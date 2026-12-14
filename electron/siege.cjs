@@ -1,3 +1,5 @@
+const path = require("path");
+const { pathToFileURL } = require("url");
 // Each game's checks, level up, sheet edits and drops are its own hooks (docs/core-ui-design.md 4.7).
 const rulesetHooks = require("./rulesetHooks.cjs");
 const { siege, siegeGame, siegeLibrary } = require("./siegeCore.cjs");

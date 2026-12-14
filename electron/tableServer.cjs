@@ -178,6 +178,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     shelfFor,
     canSeePicture,
     sharedBookNames,
+    shelfChanged,
     activateBook,
     moduleSet,
     shareBook,

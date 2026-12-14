@@ -425,6 +425,7 @@ function createTableBooks(ctx) {
     shelfFor,
     canSeePicture,
     sharedBookNames,
+    shelfChanged,
     activateBook,
     moduleSet,
     shareBook,

@@ -254,6 +254,44 @@ for (const file of hostFiles) {
   }
 }
 
+// 5. Undefined-identifier safety scan (catches missing imports/destructurings during refactors).
+const SCOPE_CHECK_ROOTS = new Set([
+  "electron/mapState.cjs",
+  "electron/tableServer.cjs",
+  "electron/siege.cjs",
+  "electron/siegeCore.cjs",
+  "electron/sheetEdit.cjs",
+  "electron/starships.cjs",
+  "electron/fate.cjs",
+  "electron/fateCombat.cjs",
+  "electron/cairn.cjs",
+  "electron/packGame.cjs",
+  "electron/library.cjs",
+]);
+const scopeFiles = [...hostFiles].filter(
+  (f) => SCOPE_CHECK_ROOTS.has(f) || /^electron\/(?:table|map|combat|saving|agent)\/.+\.cjs$/.test(f),
+);
+const scopeProgram = ts.createProgram(scopeFiles, {
+  allowJs: true,
+  checkJs: true,
+  noEmit: true,
+  target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.CommonJS,
+  moduleResolution: ts.ModuleResolutionKind.Node10,
+});
+const scopeSet = new Set(scopeFiles);
+for (const sf of scopeProgram.getSourceFiles()) {
+  const norm = sf.fileName.replaceAll("\\", "/");
+  const matched = scopeFiles.find((f) => norm.endsWith("/" + f) || norm === f);
+  if (!matched || !scopeSet.has(matched)) continue;
+  for (const diag of scopeProgram.getSemanticDiagnostics(sf)) {
+    if (diag.code === 2304 || diag.code === 2552) {
+      const { line } = sf.getLineAndCharacterOfPosition(diag.start);
+      errors.push(`Undefined identifier in ${matched}:${line + 1}: ${ts.flattenDiagnosticMessageText(diag.messageText, " ")}`);
+    }
+  }
+}
+
 if (errors.length) {
   console.error("HOST ARCHITECTURE CHECK FAILED:");
   for (const err of errors) console.error("  -", err);
@@ -261,5 +299,5 @@ if (errors.length) {
 }
 
 console.log(
-  `ok host architecture, checked ${hostFiles.size} host/shared modules (0 top-level cycles, ${allCycles.length} tracked legacy lazy cycles, ${checkedExports} modular exports verified)`
+  `ok host architecture, checked ${hostFiles.size} host/shared modules (0 top-level cycles, ${allCycles.length} lazy cycles, ${checkedExports} modular exports, ${scopeFiles.length} scope-checked)`
 );
