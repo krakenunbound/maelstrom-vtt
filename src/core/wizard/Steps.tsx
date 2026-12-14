@@ -110,7 +110,8 @@ export function WizardPartView({ part, functions }: { part: WizardPart; function
     case "choose-records": {
       const options = wizard.recordsOf(part.fromType);
       if (part.optional && !options.length) return null;
-      const selected = listOf(get(part.into));
+      const rawSelected = get(part.into);
+      const selected = Array.isArray(rawSelected) ? rawSelected.map(String).filter(Boolean) : listOf(rawSelected);
       const min = Math.max(0, part.min ?? 0);
       const max = part.max ?? options.length;
       const toggle = (name: string) => {

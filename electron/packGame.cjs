@@ -315,7 +315,7 @@ const hooks = {
       return (data) => rules.derive(data, lib);
     },
     summary(data) {
-      const game = gameNamed(data?.ruleset);
+      const game = gameOf({ data });
       if (!game || game.profile !== "custom") return {};
       const { evalExpr, getPath } = require("../shared/packgame/expr.mjs");
       const ctx = { ...data, data, $tables: game.lookupTables ?? {} };
