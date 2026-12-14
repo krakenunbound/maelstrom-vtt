@@ -9,39 +9,37 @@ const { PAUSE_HOLDS, editCharacter, edgeTagged, playerOp } = require("./table/pe
 const { createTrapHandlers } = require("./table/traps.cjs");
 const { createCombatHandlers } = require("./table/combatHandlers.cjs");
 const { createMapHandlers } = require("./table/mapHandlers.cjs");
+const { createTableTriggers } = require("./table/triggers.cjs");
+const { createTableBooks } = require("./table/books.cjs");
+const { createTableChat } = require("./table/chat.cjs");
 const { eachAddress, lanAddresses, isLoopback, decideRole, sameSecret } = require("./table/addresses.cjs");
 const { text, num } = require("./table/values.cjs");
 const { DICE_THEMES, DICE_MATERIALS, DICE_EFFECTS, DICE_FONTS, DICE_INCLUSIONS, DICE_EMBLEMS, diceThrow, diceLook } = require("./table/dice.cjs");
-const { TOWER_STYLES, savedOptions } = require("./table/options.cjs");
-const { MAX_CHAT, JOIN_CHAT, CHAT_KINDS, savedChat } = require("./table/chatHistory.cjs");
+const { MAX_CHAT, CHAT_KINDS, savedChat } = require("./table/chatHistory.cjs");
 const { WEB_ROOT, createTableHttp } = require("./table/http.cjs");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { settingCalendar } = require("../shared/calendars.mjs");
 const { WebSocketServer } = require("ws");
-const { createRecordStore, canSee, viewFor, hideNames, RESERVED_NAMES } = require("./records.cjs");
+const { createRecordStore, viewFor, RESERVED_NAMES } = require("./records.cjs");
 // The players' view of the party sheet and the records (records.cjs viewFor).
 const PLAYER_VIEW = { role: "player", name: "" };
 const GM_SEAT = { role: "dm", name: "GM" };
 const sameName = (a, b) => String(a ?? "").toLowerCase() === String(b ?? "").toLowerCase();
 const characters = require("./characters.cjs");
-const { soundFor, cleanTriggers, impactFor } = require("./soundTriggers.cjs");
-const { defaultTriggers, mendTriggers, energyTriggers, spellTriggers, TRIGGERS_VERSION } = require("./soundCatalog.cjs");
+const { TRIGGERS_VERSION } = require("./soundCatalog.cjs");
 const { createDice } = require("./dice.cjs");
-const { createModifiers, kindOf: modifierKind, run: modifierScope } = require("./modifiers.cjs");
-const { siege, siegeLibrary, siegeCheck, levelUp, changeClass, dropOnCharacter, importCharacter } = require("./siege.cjs");
+const { createModifiers, run: modifierScope } = require("./modifiers.cjs");
+const { siege, siegeCheck, levelUp, changeClass, dropOnCharacter, importCharacter } = require("./siege.cjs");
 const worldbuilding = require("./worldbuilding.cjs");
 const dnd5e = require("./dnd5e.cjs");
 const { createMapStream } = require("./mapStream.cjs");
 const { createMapState, playerColor } = require("./mapState.cjs");
 const { createPrefsStore } = require("./prefs.cjs");
 const { createTheaterStore } = require("./theater.cjs");
-const { vfxForChat, vfxForSeat } = require("./combatVfx.cjs");
 const party = require("./party.cjs");
 const { createCombat } = require("./combat.cjs");
-const { modulePicture, importModule, prepareModule } = require("./importers/fgModule.cjs");
-const { fitsRuleset } = require("./books.cjs");
+const { modulePicture, prepareModule } = require("./importers/fgModule.cjs");
 const languages = require("../shared/text/languages.mjs");
 
 const MAX_CLIENTS = 16;
@@ -95,100 +93,47 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   const lingering = new Map();
   const tokenArt = new Map();
   const chat = savedChat(saved.chat);
-  // Books (FG's Library): the modules that fit the campaign's ruleset; those
-  // the GM has made active for this campaign (FG's Activation); of those, the
-  // ones the players may read (shared); and the pictures and maps shown to
-  // them (FG's shared images, a tab each).
-  const ids = (value) => (Array.isArray(value) ? value.filter((id) => typeof id === "string").slice(0, 300) : []);
-  const shelf = {
-    active: new Set(ids(saved.books?.active)),
-    shared: new Set(ids(saved.books?.shared)),
-    // Auto-loaded built-in guides the GM explicitly deactivated in this campaign.
-    dismissed: new Set(ids(saved.books?.dismissed)),
-    // The reader each active book's records were read with (fgModule's converterVersion): another reader reads them again.
-    readWith: saved.books?.readWith && typeof saved.books.readWith === "object" ? Object.fromEntries(Object.entries(saved.books.readWith).filter(([, value]) => typeof value === "string").slice(0, 400)) : {},
-    images: Array.isArray(saved.books?.images)
-      ? saved.books.images.filter((item) => item && typeof item.book === "string" && typeof item.file === "string").slice(-40).map((item) => ({ id: text(item.id, "").slice(0, 40), book: item.book, file: item.file, name: text(item.name, "Picture").slice(0, 120), at: num(item.at, 0), ...(Array.isArray(item.to) && item.to.length ? { to: item.to.map((name) => text(name, "").slice(0, 24)).filter(Boolean).slice(0, 32) } : {}) }))
-      : [],
-  };
-  // Sounds the GM keeps in the books, as FG's sound links in the story: a
-  // sound bound to one of the book's own sound links, and sounds dropped in
-  // between its paragraphs. By "<book>|<page>"; the GM's alone.
-  const bookSounds = new Map(Object.entries(saved.bookSounds && typeof saved.bookSounds === "object" ? saved.bookSounds : {}).slice(0, 2000));
-  const soundRef = (raw) => {
-    const id = text(raw?.sound, "").slice(0, 300);
-    const kind = ["oneshots", "sfx", "ambience", "music"].includes(raw?.kind) ? raw.kind : id.split("/")[0];
-    if (!id || !["oneshots", "sfx", "ambience", "music"].includes(kind)) throw new Error("Which sound?");
-    return { sound: id, kind, label: text(raw?.label, "").slice(0, 80) || id.split("/").pop() };
-  };
-  function setBookSound(change) {
-    const key = `${text(change?.book, "").slice(0, 200)}|${text(change?.page, "").slice(0, 120)}`;
-    const here = bookSounds.get(key) ?? { links: {}, blocks: [] };
-    const action = change?.action;
-    if (action === "bind") here.links = { ...here.links, [text(change.key, "").slice(0, 300)]: soundRef(change) };
-    else if (action === "unbind") {
-      const { [text(change.key, "")]: gone, ...rest } = here.links;
-      here.links = rest;
-    } else if (action === "add") {
-      const block = Math.max(-1, Math.min(500, Math.round(num(change.block, -1))));
-      here.blocks = [...here.blocks, { ...soundRef(change), block, id: crypto.randomBytes(5).toString("hex") }].slice(-60);
-    } else if (action === "remove") here.blocks = here.blocks.filter((item) => item.id !== change.id);
-    else throw new Error("bind, unbind, add or remove.");
-    if (Object.keys(here.links).length === 0 && here.blocks.length === 0) bookSounds.delete(key);
-    else bookSounds.set(key, here);
-    for (const [ws, client] of clients) if (client.role === "dm") send(ws, { type: "book-sounds", sounds: Object.fromEntries(bookSounds) });
-    onChange("table");
-    return here;
-  }
-  // A book's maps, pictures and records are opened only when it is active in
-  // this campaign (FG: a module's content is there once it is loaded). The
-  // book named by its id, name, title or file.
-  function activeBookId(given) {
-    const wanted = String(given ?? "").trim();
-    if (!books || !wanted) return null;
-    const direct = books.info(wanted);
-    const found = direct ?? books.list().find((item) => books.file?.(item.id) === wanted || require("path").basename(String(books.file?.(item.id) ?? "")) === require("path").basename(wanted));
-    return found && shelf.active.has(found.id) ? found.id : null;
-  }
-  function requireActiveBook(given) {
-    // A table with no shelf (a test's bare server) has no active books to judge by.
-    if (!books || activeBookId(given)) return;
-    if (!String(given ?? "").trim()) throw new Error("Which book? Give the module's name (or a record path ending @ its book).");
-    const named = books?.info(String(given ?? ""))?.title ?? String(given ?? "").split(/[\/]/).pop();
-    throw new Error(`${named || "That book"} is not active in this campaign: make it active in Modules first.`);
-  }
-  // A record path's book (npc.goblin@C&C Monsters & Treasure).
-  const bookOfPath = (fgPath) => String(fgPath ?? "").split("@").slice(1).join("@");
-  // A picture shown to some of the players (to: their names) reaches only them.
-  const seesImage = (client, item) => !client || client.role === "dm" || !Array.isArray(item.to) || item.to.some((name) => sameName(name, client.name));
-  // A player learns only the books shared with them (never which adventure the GM has loaded).
-  const shelfView = (client) => ({ active: !client || client.role === "dm" ? [...shelf.active] : [...shelf.active].filter((id) => shelf.shared.has(id)), shared: [...shelf.shared].filter((id) => shelf.active.has(id)), images: shelf.images.filter((item) => seesImage(client, item)) });
-  const fits = (info) => Boolean(info) && fitsRuleset(info, ruleset);
-  // Auto-load built-in documentation books (autoLoad: true) for every ruleset unless the GM deactivated them.
-  if (books) {
-    for (const item of books.list()) {
-      if (!item.autoLoad || !fits(item) || shelf.dismissed.has(item.id)) continue;
-      if (!shelf.active.has(item.id)) shelf.active.add(item.id);
-      if (item.players && !shelf.shared.has(item.id)) shelf.shared.add(item.id);
-    }
-  }
-  // The GM reads the campaign's active books; a player, those the GM opened to them.
-  const canRead = (client, book) => (client.role === "dm" ? fits(books?.info(book)) && shelf.active.has(books?.info(book)?.id ?? book) : shelf.active.has(book) && shelf.shared.has(book));
-  // A seat's shelf: the GM's, every module that fits (with whether it is
-  // active and shared); a player's, the active books shared with them.
-  const shelfFor = (client) =>
-    (books ? books.list() : [])
-      .filter((item) => fits(item) && (client.role === "dm" || canRead(client, item.id)))
-      .map((item) => ({ ...item, active: shelf.active.has(item.id), shared: shelf.active.has(item.id) && shelf.shared.has(item.id) }));
-  const canSeePicture = (client, book, file) => {
-    // A picture named from another module ("<file>@<module>") needs that module shared too.
-    if (shelf.images.some((item) => item.book === book && item.file === file && seesImage(client, item))) return true;
-    // A picture that is a page of a story shared with this seat (the campaign's story records).
-    if (client.role !== "dm" && records.list({ type: "story", seat: seatOf(client) }).some((story) => Array.isArray(story.data?.blocks) && story.data.blocks.some((block) => block?.link?.kind === "picture" && block.link.book === book && block.link.file === file))) return true;
-    const other = String(file).split("@")[1]?.trim();
-    if (other && other !== book && client.role !== "dm" && !canRead(client, other)) return false;
-    return canRead(client, book);
-  };
+  const {
+    shelf,
+    bookSounds,
+    setBookSound,
+    activeBookId,
+    requireActiveBook,
+    bookOfPath,
+    seesImage,
+    shelfView,
+    fits,
+    canRead,
+    shelfFor,
+    canSeePicture,
+    sharedBookNames,
+    activateBook,
+    moduleSet,
+    shareBook,
+    showImage,
+    hideImage,
+    startBookLoader,
+    stopBookLoader,
+    detachShelf,
+  } = createTableBooks({
+    GM_SEAT,
+    saved,
+    books,
+    sounds,
+    ruleset,
+    prefs,
+    clients,
+    sameName,
+    getRecords: () => records,
+    getCalendar: () => calendar,
+    getStopped: () => stopped,
+    recordFor: (record, seat) => recordFor(record, seat),
+    seatOf,
+    ownMapFile: (file) => ownMapFile(file),
+    applyGameStores: () => applyGameStores(),
+    send,
+    onChange,
+  });
   // When each seat last cleared its chat (/clear), by name (the GM's as "@gm"):
   // its screen shows only newer lines, also after a restart. The table's own
   // record (the agent's chat log) keeps them.
@@ -200,99 +145,55 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   const { bookContents, bookEdits, setBookPage, pageFor, searchBook, findInBooks, contentsFor, setBookContents } = createBookPages({
     saved, onChange, books, clients, shelf, canRead, cleanSlot, seatOf, send, getRecords: () => records,
   });
-  // A table always opens unpaused.
-  // A game defined by its books that rolls initiative a side (BECMI) starts the table that way; the GM may change it.
-  const sideInit = (() => {
-    try {
-      const game = require("./packGame.cjs").gameNamed(ruleset);
-      const bySide = game?.profile === "custom" ? game.combat?.initiative?.bySide : game?.initiative?.bySide;
-      return bySide ? { initGroup: "sides" } : {};
-    } catch {
-      return {};
-    }
-  })();
-  let options = savedOptions({ ...sideInit, ...(saved.options && typeof saved.options === "object" ? saved.options : {}), paused: false });
   // Who may not sit here (the GM's Ban, kept with the campaign): a name, and the address it came from (never this computer's).
   const bans = (Array.isArray(saved.bans) ? saved.bans : [])
     .filter((ban) => ban && (typeof ban.name === "string" || typeof ban.address === "string"))
     .slice(0, 200)
     .map((ban) => ({ name: text(ban.name, "").slice(0, 24), address: text(ban.address, "").slice(0, 60), at: num(ban.at, 0) }));
-  // The chat's sound triggers, and what plays under the game (ambience loops
-  // and music), for every seat; saved with the campaign.
-  let soundTriggers = (saved.soundTriggersVersion === TRIGGERS_VERSION && cleanTriggers(saved.soundTriggers)) || defaultTriggers();
-  // A campaign saved before doors were a trigger gets the doors' one (on), once, kept with the GM's own triggers.
-  if (!saved.soundTriggersDoors && !soundTriggers.some((item) => item.on === "door")) soundTriggers.push(...defaultTriggers().filter((item) => item.on === "door"));
-  // A campaign saved before the greatsword, hand axe and hobgoblin fix gets it once, its own edited triggers kept.
-  if (!saved.soundTriggersMended) soundTriggers = mendTriggers(soundTriggers);
-  // A campaign saved before the blaster and laser triggers gets them once, in their places among its own.
-  if (!saved.soundTriggersEnergy) soundTriggers = energyTriggers(soundTriggers);
-  // A campaign saved before the spells' crit and fumble triggers and Arcane's hit gets them once, in their places.
-  if (!saved.soundTriggersSpells) soundTriggers = spellTriggers(soundTriggers);
-  // The sound packs' own triggers (each pack's triggers.json, read where the pack lies: a pack taken out takes its
-  // rules with it): only the GM's on/off for each is kept with the campaign, by the rule's id ("pack:<pack>:<id>").
-  const packSwitches = new Map(
-    Object.entries(saved.soundPackTriggers && typeof saved.soundPackTriggers === "object" ? saved.soundPackTriggers : {})
-      .filter(([id, on]) => id.startsWith("pack:") && typeof on === "boolean")
-      .slice(0, 2000),
-  );
-  // When each folder last played (the same sound again only after a pause).
-  const lastSound = new Map();
   const audio = createTableAudio({
     saved, sounds, currentScene: () => scene, broadcast, onChange,
     sendToGM(message) {
       for (const [ws, client] of clients) if (client.role === "dm") send(ws, message);
     },
   });
-  function setOptions(patch) {
-    const next = patch && typeof patch === "object" ? patch : {};
-    // House rules change one at a time: only the keys sent (two quick clicks never undo each other).
-    // A game option of this game is held to its kind (a number in its range, a select one of its choices); a value
-    // it does not take is dropped (the option keeps what it had).
-    if (next.rules && typeof next.rules === "object" && !Array.isArray(next.rules)) {
-      const known = new Map(gameOptionsNow().map((item) => [item.key, item]));
-      const cleaned = {};
-      for (const [key, value] of Object.entries(next.rules)) {
-        try {
-          cleaned[key] = known.has(key) ? gameOptionsLib().cleanChoice(known.get(key), value) : value;
-        } catch {
-          /* not one of its choices */
-        }
-      }
-      next.rules = { ...(options.rules ?? {}), ...cleaned };
-    }
-    if (next.decal !== undefined && !(next.decal === "" || next.decal === "kraken" || (decals && decals.has(String(next.decal))))) throw new Error(`No decal "${next.decal}".`);
-    if (next.wallpaper !== undefined && !(next.wallpaper === "" || (wallpapers && wallpapers.has(String(next.wallpaper))))) throw new Error(`No wallpaper "${next.wallpaper}".`);
-    if (next.gmIcon !== undefined && !(next.gmIcon === "" || (gmIcons && gmIcons.has(String(next.gmIcon))))) throw new Error(`No GM icon "${next.gmIcon}".`);
-    if (next.towerStyle !== undefined && !(TOWER_STYLES.includes(String(next.towerStyle)) || (towers && towers.has(String(next.towerStyle))))) throw new Error(`No dice tower look "${next.towerStyle}" (${TOWER_STYLES.join(", ")}, or a picture in the towers folder).`);
-    if (next.motd !== undefined) next.motd = { text: String(next.motd?.text ?? "").slice(0, 8000), links: (Array.isArray(next.motd?.links) ? next.motd.links : []).map(cleanSlot).filter(Boolean).slice(0, 40) };
-    const wasPaused = options.paused;
-    const wasBooks = options.bookkeeping;
-    options = savedOptions({ ...options, ...next, ...(next.bookkeeping && typeof next.bookkeeping === "object" ? { bookkeeping: { ...options.bookkeeping, ...next.bookkeeping } } : {}), ...(next.combatVfx && typeof next.combatVfx === "object" ? { combatVfx: { ...options.combatVfx, ...next.combatVfx, categories: { ...(options.combatVfx?.categories ?? {}), ...(next.combatVfx.categories ?? {}) } } } : {}), ...(next.wizard35 && typeof next.wizard35 === "object" ? { wizard35: { ...options.wizard35, ...next.wizard35 } } : {}), ...(next.wizard2e && typeof next.wizard2e === "object" ? { wizard2e: { ...options.wizard2e, ...next.wizard2e } } : {}), ...(next.wizardCc && typeof next.wizardCc === "object" ? { wizardCc: { ...options.wizardCc, ...next.wizardCc } } : {}), ...(next.wizard5e && typeof next.wizard5e === "object" ? { wizard5e: { ...options.wizard5e, ...next.wizard5e } } : {}), ...(next.wizardBf && typeof next.wizardBf === "object" ? { wizardBf: { ...options.wizardBf, ...next.wizardBf } } : {}) });
-    broadcast({ type: "options", options: optionsOut() });
-    if (options.paused !== wasPaused) addChat({ id: "table", from: "Table", text: options.paused ? "The GM has paused the game." : "The game goes on.", at: Date.now(), kind: "story" });
-    onChange("options");
-    // What tokens show (names, health) and how distance counts are in each seat's map.
-    if (["diagonal", "healthNpc", "healthPc", "healthGm", "names", "effectsGm", "effectsNpc", "effectsPc", "partyVision", "woundCategories", "healthColors"].some((key) => key in next)) sendMaps();
-    // What players see on the party sheet (FG's PSMN, PSIN): every seat's view again.
-    if (["partyDetails", "partyCarried"].some((key) => key in next)) sendParty();
-    // A bookkeeping switch changed: the load's effects (and the games whose rules count the load) follow.
-    if ("bookkeeping" in next && bookkeepingApi) void bookkeepingApi.switched(wasBooks, options.bookkeeping).catch(() => undefined);
-    // What the tracker shows players of the creatures' health and turn order follows the same options.
-    if (["healthNpc", "healthPc", "skipDead", "ctHealthPc", "ctHealthNpc", "turnOrder", "woundCategories", "healthColors"].some((key) => key in next)) sendCombat();
-    // The turn timer set or changed, or the game paused or going on again: the turn now running starts its count
-    // again, on every seat.
-    // A game option kept in the Game Settings record (C&C's SIEGE options): written there, where its rules read it.
-    if ("rules" in next) applyGameStores();
-    if (["turnTimer", "turnTimerEnd"].some((key) => key in next) || (options.turnTimer && options.paused !== wasPaused)) {
-      resetTurnTimer();
-      sendCombat();
-    }
-    if ("torchTimer" in next || options.paused !== wasPaused) {
-      if ("torchTimer" in next) torchClocks.clear();
-      syncTorches(true);
-    }
-    return options;
-  }
+  const {
+    getOptions,
+    getSoundTriggers,
+    getPackSwitches,
+    optionsOut,
+    gameOptionsNow,
+    houseRule,
+    applyGameStores,
+    setOptions,
+    setTriggers,
+    packTriggers,
+    triggersNow,
+    setPackTrigger,
+  } = createTableTriggers({
+    GM_SEAT,
+    saved,
+    ruleset,
+    decals,
+    wallpapers,
+    gmIcons,
+    towers,
+    sounds,
+    clients,
+    getRecords: () => records,
+    rulesetManifest: () => rulesetManifest(),
+    cleanSlot,
+    getBookkeepingApi: () => bookkeepingApi,
+    getTorchClocks: () => torchClocks,
+    syncTorches: (force) => syncTorches(force),
+    resetTurnTimer: () => resetTurnTimer(),
+    sendMaps,
+    sendParty: () => sendParty(),
+    sendCombat: () => sendCombat(),
+    addChat: (entry) => addChat(entry),
+    send,
+    broadcast,
+    onChange,
+  });
   // The seat whose request is being handled now (and when).
   let asking = null;
   // Each sitting of the campaign (the Session Log): when it began; its chat is archived when the table closes
@@ -302,25 +203,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   sessions.push(thisSession);
   const archived = new Map();
   const sessionStore = archive ?? { save: (id, lines) => archived.set(id, lines), read: (id) => archived.get(id) ?? null };
-  // A book the GM has shared with the players (Modules > Players): its rules records (classes, species, skills,
-  // spells, equipment...) are theirs to see, to make and play their characters; a GM's book and an adventure stay the GM's.
-  let shelfVersion = 0;
-  let sharedNames = { ver: -1, names: new Set() };
-  const bumpShelf = () => {
-    shelfVersion += 1;
-  };
-  const sharedBookNames = () => {
-    if (sharedNames.ver !== shelfVersion) {
-      const names = new Set();
-      for (const id of shelf.shared) {
-        if (!shelf.active.has(id)) continue;
-        const name = books?.info(id)?.name;
-        if (name) names.add(name);
-      }
-      sharedNames = { ver: shelfVersion, names };
-    }
-    return sharedNames.names;
-  };
   // A record as a seat is sent it: the GM's copy says when the players see it through its shared book (viaBook).
   const recordFor = (record, seat) => {
     const seen = viewFor(record, seat);
@@ -351,74 +233,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       return null;
     }
   };
-  // The game's options (its manifest's house rules, C&C's SiegeCore options: shared/rulesets/gameOptions.mjs).
-  const gameOptionsLib = () => require("../shared/rulesets/gameOptions.mjs");
-  // The options as seats are sent them: with the values of those kept in the Game Settings record (a book's, which
-  // a player may not be sent), so every seat's Game options shows what the rules use.
-  function optionsOut() {
-    const kept = gameOptionsNow().filter((item) => item.store === "siegegame");
-    return kept.length ? { ...options, gameValues: Object.fromEntries(kept.map((item) => [item.key, houseRule(item.key)])) } : options;
-  }
-  function gameOptionsNow() {
-    try {
-      return gameOptionsLib().gameOptionsFor(rulesetManifest());
-    } catch {
-      return [];
-    }
-  }
-  // An option as the rules use it: the GM's choice, else (kept in the Game Settings record) the book's, else its default.
-  function houseRule(key) {
-    const item = gameOptionsNow().find((entry) => entry.key === key);
-    if (!item) return undefined;
-    let chosen = options.rules?.[key];
-    if (chosen === undefined && item.store === "siegegame") chosen = records.list({ type: "siegegame" })[0]?.data?.options?.[key];
-    return gameOptionsLib().optionValue(item, chosen);
-  }
-  // The GM's choices of the options kept in the Game Settings record (C&C's), written into every such record (a
-  // book's, read again by a newer reader, gets them back); with none, a record of the campaign's own holds them
-  // (taken away again once a book brings its Game Settings).
-  function applyGameStores() {
-    const kept = gameOptionsNow().filter((item) => item.store === "siegegame");
-    if (!kept.length) return;
-    const chosen = {};
-    for (const item of kept) {
-      if (options.rules?.[item.key] === undefined) continue;
-      try {
-        chosen[item.key] = String(gameOptionsLib().cleanChoice(item, options.rules[item.key]));
-      } catch {
-        /* a value it does not take: the book's (or the default) stays */
-      }
-    }
-    const games = records.list({ type: "siegegame" });
-    const own = games.filter((record) => record.data?.gameOptionsOnly);
-    const books = games.filter((record) => !record.data?.gameOptionsOnly);
-    if (books.length) for (const record of own) records.remove(record.id, GM_SEAT);
-    if (!Object.keys(chosen).length) return;
-    const targets = books.length ? books : own;
-    let changed = false;
-    for (const record of targets) {
-      if (!Object.entries(chosen).some(([key, value]) => String(record.data?.options?.[key] ?? "") !== value)) continue;
-      records.update(record.id, { data: { options: chosen } }, GM_SEAT);
-      changed = true;
-    }
-    if (!targets.length) {
-      records.create({ type: "siegegame", name: "Game options", visibility: "all", data: { gameOptionsOnly: true, options: chosen } }, GM_SEAT);
-      changed = true;
-    }
-    if (changed) void rederiveSiege().catch(() => undefined);
-  }
-  // Options a C&C sheet is worked out by (its armor class, attack attributes, level from several classes): every
-  // C&C character worked out again by the SIEGE rules with the options now in force.
-  async function rederiveSiege() {
-    const { engine } = await siege();
-    const { ofGame } = require("../shared/rulesets/registry.mjs");
-    const game = siegeLibrary(records).game;
-    for (const record of records.list({ type: "character" })) {
-      if (!ofGame(record, "cnc")) continue;
-      const fresh = engine.derive(structuredClone(record.data), game);
-      if (JSON.stringify(fresh) !== JSON.stringify(record.data)) records.update(record.id, { data: fresh }, GM_SEAT, { replace: true });
-    }
-  }
   const { keysFor: modifierKeysFor, stackFor: modifierStackFor } = require("../shared/rulesets/modifiers.mjs");
   const modifiers = createModifiers({
     saved: saved.modifiers,
@@ -474,7 +288,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     // (else every token of that record would light up as the active turn).
     activeRecord: activeCombatRecord,
     colorOf: (name) => tokenColorOf(name),
-    tableOptions: () => options,
+    tableOptions: getOptions,
     clockNow: () => (calendar ? calendar.clock() : null),
     onRegion: (event) => regionSprang(event, false),
     // A map with Share off: its doors are the GM's to hear; one shared with chosen players: theirs and the GM's.
@@ -514,7 +328,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     combatFor: combatForToken,
     activeRecord: activeCombatRecord,
     colorOf: (name) => tokenColorOf(name),
-    tableOptions: () => options,
+    tableOptions: getOptions,
     clockNow: () => (calendar ? calendar.clock() : null),
     onRegion: (event) => regionSprang(event, true),
     // A door in the GM's image window (no player is on it): its line and its sound for the GM alone.
@@ -576,7 +390,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       if (deadKnown.has(entry.id)) continue;
       deadKnown.add(entry.id);
       if (!deadReady) continue;
-      const settings = options.deathMarkers;
+      const settings = getOptions().deathMarkers;
       const record = entry.recordId ? records.get(entry.recordId) : null;
       if (!settings?.on || record?.type === "character" || entry.faction === "friend") continue;
       const token = map.tokens().find((item) => item.id === entry.tokenId) ?? (entry.recordId ? map.tokens().find((item) => item.recordId === entry.recordId) : null);
@@ -632,65 +446,51 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     onChange("table");
     for (const [ws, client] of clients) if (client.joined) send(ws, { type: "theater", theater: theater.viewFor(seatOf(client)) });
   }
-  function emitCombatVfx(vfx) {
-    if (!vfx) return;
-    for (const [ws, client] of clients) {
-      if (!client.joined) continue;
-      const view = vfxForSeat(vfx, seatOf(client));
-      if (view) send(ws, { type: "combat-vfx", vfx: view });
-    }
-  }
-  // What a player is sent with every unidentified item called by its unidentified name (a weapon's
-  // attack on the tracker, a line in chat): the GM's seat gets it as it is (records.cjs hideNames).
-  // A creature whose token has a "players call it" name (FG's unidentified name) is called that too, in
-  // the tracker and chat, unless another token of the same name is known by it.
-  // Chat languages: the characters who understand a line spoken in one, and what each seat reads of it
-  // (its words if one of their characters knows the language or they said it, its sounds if not).
-  function understoodBy(lang) {
-    return records
-      .list({ type: "character" })
-      .filter((record) => languages.knows(record.data, lang))
-      .map((record) => record.name)
-      .slice(0, 24);
-  }
-  function heard(client, line) {
-    if (!line.lang || client.role === "dm") return line;
-    const { understood, ...rest } = line;
-    if (line.id === client.id || (typeof line.sentBy === "string" && line.sentBy === seatKey(client))) return rest;
-    // Understood by one of this reader's characters (the GM's list, or worked out now: no cap on how many know it).
-    const theirs = records.list({ type: "character", owner: client.name });
-    if (theirs.some((record) => (understood ?? []).includes(record.name) || languages.knows(record.data, line.lang))) return rest;
-    return { ...rest, text: languages.garble(line.text, line.lang), garbled: true };
-  }
-  let cachedPlayerNamesBase = null;
-  let cachedPlayerNamesKey = "";
-  let cachedPlayerNamesMap = null;
-  function forPlayer(client, value) {
-    if (client.role === "dm") return value;
-    const base = records.hiddenNames();
-    const tokens = map.tokens();
-    let creatures = null;
-    for (const token of tokens) {
-      if (token.unidentified && token.name && token.name.trim().length >= 3 && token.unidentified !== token.name) {
-        (creatures ??= []).push(token);
-      }
-    }
-    if (!creatures) return hideNames(value, base);
-    const known = new Set();
-    for (const token of tokens) if (!token.unidentified) known.add(token.name);
-    let key = "";
-    for (const token of creatures) if (!known.has(token.name)) key += `${token.name.trim()}=${token.unidentified}\0`;
-    if (!key) return hideNames(value, base);
-    // Keep one Map instance while inputs are unchanged so records.cjs's WeakMap regex cache hits across all clients.
-    if (base !== cachedPlayerNamesBase || key !== cachedPlayerNamesKey) {
-      const names = new Map(base);
-      for (const token of creatures) if (!known.has(token.name)) names.set(token.name.trim(), token.unidentified);
-      cachedPlayerNamesBase = base;
-      cachedPlayerNamesKey = key;
-      cachedPlayerNamesMap = names;
-    }
-    return hideNames(value, cachedPlayerNamesMap);
-  }
+  const {
+    emitCombatVfx,
+    understoodBy,
+    heard,
+    forPlayer,
+    seesLine,
+    seesRecordArt,
+    campaignArtUsed,
+    manualOf,
+    withManual,
+    addChat,
+    sharedText,
+    chatFor,
+    rollDice,
+    postPrompt,
+    promptRoll,
+    readAloud,
+  } = createTableChat({
+    clients,
+    chat,
+    chatCleared,
+    clearKey,
+    prefs,
+    prefsKey,
+    art,
+    sounds,
+    sameName,
+    isSeatOrAccountName,
+    getRecords: () => records,
+    getDice: () => dice,
+    getModifiers: () => modifiers,
+    actRoll,
+    getMap: () => map,
+    getCombat: () => combat,
+    getOptions,
+    getAsking: () => asking,
+    getAgentHandle: () => agentHandle,
+    triggersNow,
+    artForCharacter,
+    hiddenFor,
+    seatOf,
+    send,
+    broadcast,
+    onChange,
+  });
   const {
     turnTimerState,
     resetTurnTimer,
@@ -711,7 +511,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     prefs,
     getMap: () => map,
     getCombat: () => combat,
-    getOptions: () => options,
+    getOptions,
     getStopped: () => stopped,
     getAgentHandle: () => agentHandle,
     effects,
@@ -731,7 +531,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     sounds,
     getMap: () => map,
     getCombat: () => combat,
-    getSoundTriggers: () => soundTriggers,
+    getSoundTriggers,
     getAgentHandle: () => agentHandle,
     entryOfToken,
     effects,
@@ -758,7 +558,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     working.place({ name: "Test player", owner: TEST_SEAT.name, faction: "friend", ...(Number.isFinite(x) && Number.isFinite(y) ? { x, y } : {}) }, seat);
   }
   const { torchClocks, torchListFor, sendTorches, syncTorches, torchAction, lightPresetOf } = createTorchTimers({
-    saved, hiddenFor, clients, map, prep, combat, bookkeeping, sendCombat, sendMaps, addChat, send, getOptions: () => options,
+    saved, hiddenFor, clients, map, prep, combat, bookkeeping, sendCombat, sendMaps, addChat, send, getOptions,
   });
   const torchInterval = setInterval(() => syncTorches(false), 1000);
   torchInterval.unref?.();
@@ -790,7 +590,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           const view = hidden ? emptyView() : map.viewFor(seatOf(client), client.assetToken);
           sendMapView(ws, client, view);
           // Fog of war: what this player sees now joins what they have seen (kept here, sent to them alone).
-          const remembers = options.tokenFog !== "off";
+          const remembers = getOptions().tokenFog !== "off";
           if (!hidden && remembers && view.vision && map.explore(client.name, view.vision)) explored = true;
           if (!hidden) sendExplored(ws, client, map, remembers ? client.name : null);
           continue;
@@ -819,309 +619,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     return { role: client.role, name: client.name, ...(color ? { color } : {}) };
   }
 
-  // A secret line (FG's GM-only message: a hidden creature's turn) reaches the
-  // GM, and the one seat it is shown to (shownTo).
-  const seesLine = (client, line) => {
-    // A self roll (Foundry's /selfroll) is the roller's alone.
-    const sentIt = client.id === line.id || (typeof line.sentBy === "string" && line.sentBy === seatKey(client));
-    if (line.self) return sentIt;
-    // A line for the players a map is shared with (its doors): theirs and the GM's alone.
-    if (Array.isArray(line.audience) && client.role !== "dm" && !line.audience.some((name) => sameName(name, client.name))) return false;
-    // A whisper: who sent it, who it is to, and always the GM (mandatory).
-    // Other players never see whispers they are neither sender nor recipient of.
-    if (line.to)
-      return (
-        client.role === "dm" ||
-        sentIt ||
-        // To a seat by its name (a player, the GM's "GM"): that seat; otherwise to whoever holds the character of that name
-        // (never falling back to a character when the target matches an account, lingering seat, or seated person).
-        line.to.some((name) => sameName(name, client.name) || (!RESERVED_NAMES.has(String(name).toLowerCase()) && !isSeatOrAccountName(name) && records.list({ type: "character", owner: client.name }).some((record) => sameName(name, record.name))))
-      );
-    if (line.playersOnly) return client.role !== "dm";
-    return !line.secret || client.role === "dm" || (line.shownTo && line.shownTo === client.name);
-  };
-
-  // FG's dice by type: a damage roll's dice in its damage type's colours, a creature's in its creature type's (the
-  // table's typedDice, on by default), over the roller's own set.
-  const TYPED_DAMAGE = {
-    fire: { body: "#b3261e", ink: "#ffd27a", accent: "#ff8a3d", effect: "fire" },
-    cold: { body: "#7fbfe6", ink: "#0b2340", accent: "#e6f6ff", effect: "frost" },
-    lightning: { body: "#2b2f8f", ink: "#fff27a", accent: "#9fd0ff", effect: "spark" },
-    thunder: { body: "#4a5a78", ink: "#e0e8ff", accent: "#9fb4d8", effect: "charge" },
-    acid: { body: "#7fc93a", ink: "#132a06", accent: "#d8ff8a", effect: "wisp" },
-    poison: { body: "#3f7a2a", ink: "#d6ffb0", accent: "#9ae66e", effect: "wisp" },
-    necrotic: { body: "#18181f", ink: "#9bff9b", accent: "#4a6a4a", effect: "shadow" },
-    radiant: { body: "#f2d35b", ink: "#5a3b00", accent: "#fff6c8", effect: "holy" },
-    force: { body: "#7b3fc4", ink: "#f0e0ff", accent: "#c9a8ff", effect: "arcane" },
-    psychic: { body: "#c94f9b", ink: "#ffffff", accent: "#ffb3e0", effect: "glow" },
-  };
-  const TYPED_CREATURE = {
-    undead: TYPED_DAMAGE.necrotic,
-    fiend: TYPED_DAMAGE.fire,
-    celestial: TYPED_DAMAGE.radiant,
-    aberration: TYPED_DAMAGE.psychic,
-    fey: { body: "#3f9a5a", ink: "#f0ffe8", accent: "#b8ffcf", effect: "sparkles" },
-    elemental: TYPED_DAMAGE.lightning,
-    construct: { body: "#8a8f99", ink: "#1d2026", accent: "#d0d4da", effect: "none" },
-    dragon: { body: "#7a1414", ink: "#ffd27a", accent: "#e0a030", effect: "embers" },
-    ooze: TYPED_DAMAGE.acid,
-    plant: { body: "#4f6b2a", ink: "#e8f5c8", accent: "#a6c46a", effect: "none" },
-  };
-  const typedLook = (base, tint) => (base && tint ? diceLook({ ...base, ...tint }) ?? base : base);
-  function lookFor(entry, roller, hand) {
-    const chosen = lookForOwn(entry, roller, hand);
-    if (options.typedDice === false) return chosen;
-    const label = String(entry.roll?.label ?? "");
-    const kind = /\[TYPE:\s*([a-z]+)/i.exec(label)?.[1]?.toLowerCase();
-    if (/^\[DAMAGE\]/.test(label) && kind && TYPED_DAMAGE[kind]) return typedLook(chosen ?? hand.look, TYPED_DAMAGE[kind]);
-    // A creature's roll (the GM's, as a creature of the tracker or an NPC): its type's colours.
-    const from = String(entry.roll?.by || entry.from || "");
-    if (roller.role === "dm" && from && !/^\[DAMAGE\]/.test(label)) {
-      const creature = records.list({ type: "npc" }).find((record) => sameName(record.name, from.replace(/\s+\d+$/, "")));
-      const type = String(creature?.data?.type ?? "").toLowerCase().split(/[\s(]/)[0];
-      if (TYPED_CREATURE[type]) return typedLook(chosen ?? hand.look, TYPED_CREATURE[type]);
-    }
-    return chosen;
-  }
-  // Which of the roller's dice sets a roll is thrown with: damage dice for a
-  // damage roll; the GM's NPC dice for a roll as a creature (not the GM, not a
-  // character); else their own.
-  function lookForOwn(entry, roller, hand) {
-    const label = String(entry.roll?.label ?? "");
-    // Who the roll is for: a tracker roll names its actor (by); else who it is from. The tracker's own voice decides nothing.
-    const from = String(entry.roll?.by || entry.from || "");
-    // A character's own dice (the character tier, kept on its record) for a roll as that character.
-    const character = from ? records.list({ type: "character" }).find((record) => sameName(record.name, from) && (roller.role === "dm" || sameName(record.owner, roller.name))) : null;
-    const own = character?.data?.dice;
-    const damage = /^\[DAMAGE\]/.test(label);
-    if (own && damage && diceLook(own.damage)) return diceLook(own.damage);
-    if (hand.looks?.damage && damage) return hand.looks.damage;
-    if (own && diceLook(own.look)) return diceLook(own.look);
-    const asCreature =
-      roller.role === "dm" && from && !sameName(from, roller.name) && !/^(gm|dm|agent|combat)$/i.test(from) && !records.list({ type: "character" }).some((record) => sameName(record.name, from));
-    if (hand.looks?.npc && asCreature) return hand.looks.npc;
-    return hand.look ?? null;
-  }
-
-  // The record a chat line speaks for: its roll's actor or who it is from; a
-  // character by name, or (from the GM's side) a creature in the fight or an NPC.
-  const spokenArt = new Set();
-  // A seat may have a record's pictures when it can see the record, a visible token of it is on the map, or it
-  // speaks in chat (its card aside).
-  const seesRecordArt = (client, record, card = false) =>
-    Boolean(record) && (client.role === "dm" || canSee(record, seatOf(client)) || (!hiddenFor(client) && map.tokens().some((item) => item.recordId === record.id && !item.hidden)) || (!card && spokenArt.has(record.id)));
-  // One of the campaign's own tokens or portraits (@campaign/) is a player's once the table uses it where they see
-  // it: a record's token or portrait (its own, its race and class's, or its kind's), as the map and sheets show it.
-  // A character's or the party's pictures show to the whole table (the party sheet, the character list). A WebM's
-  // still (its .png beside it) goes with it.
-  // A token's own picture (one picked at random from its record's folder) shows to everyone who sees the token.
-  const campaignArtUsed = (client, wanted) =>
-    (!hiddenFor(client) && map.tokens().some((token) => token.artId === wanted && !token.hidden)) ||
-    records.list().some((record) => {
-      const data = record.data ?? {};
-      const pictures = [data.token, data.portrait, data.picture];
-      const id = /\.png$/i.test(wanted) && pictures.includes(wanted.replace(/\.png$/i, ".webm")) ? wanted.replace(/\.png$/i, ".webm") : wanted;
-      const named = pictures.includes(id);
-      if (named && (record.type === "character" || record.type === "party")) return true;
-      if (!named && record.type === "character" && artForCharacter(data) !== id) return false;
-      // A creature's kind's picture shows on its tokens: only one with a token on the map is asked.
-      if (!named && record.type !== "character" && !(!hiddenFor(client) && map.tokens().some((item) => item.recordId === record.id && !item.hidden) && ["token", "portrait"].some((kind) => art?.creature?.(record, record.id, kind) === id))) return false;
-      return seesRecordArt(client, record);
-    });
-  function speakerRecord(entry, gmSide) {
-    const name = String(entry.roll?.by || entry.from || "").trim();
-    if (!name || /^(gm|dm|agent|combat|table|map|calendar|clocks)$/i.test(name)) return null;
-    const character = records.list({ type: "character" }).find((record) => sameName(record.name, name));
-    if (character) return character;
-    if (!gmSide) return null;
-    let fighting = null;
-    try {
-      fighting = combat.entries().find((item) => sameName(item.name, name) && item.recordId);
-    } catch {
-      /* the tracker is not made yet (a line while the table opens) */
-    }
-    const linked = fighting ? records.get(fighting.recordId) : null;
-    if (linked) return linked;
-    return records.list({ type: "npc" }).find((record) => sameName(record.name, name)) ?? null;
-  }
-  // A seat by who sits in it, not by its connection (new on every reload): the GM, or a player's name.
-  const seatKey = (client) => (client.role === "dm" ? "@gm" : String(client.name ?? "").toLowerCase());
-  // Manual dice for a sheet's or the tracker's roll: the faces the roller typed in go first (dice.force), any not used
-  // are dropped after it; the rolls it made are marked [MANUAL].
-  let manualNow = 0;
-  // The host's draws when the typed faces went in (or at the last line marked): a line whose dice were not all typed
-  // in says so.
-  let manualDraws = 0;
-  const manualOf = (msg, client) => {
-    if (client && client.role !== "dm" && !options.allowPlayerManualDice) return [];
-    return Array.isArray(msg.manual) ? msg.manual.slice(0, 40).map((value) => Math.round(Number(value))).filter((value) => Number.isFinite(value) && value >= 1 && value <= 100) : [];
-  };
-  async function withManual(msg, go, client = null) {
-    const faces = manualOf(msg, client);
-    if (!faces.length) return go();
-    dice.clearForced?.();
-    dice.force(faces);
-    if (!manualNow) manualDraws = dice.hostDraws?.() ?? 0;
-    manualNow++;
-    try {
-      return await go();
-    } finally {
-      manualNow--;
-      dice.clearForced?.();
-    }
-  }
-  function addChat(entry) {
-    if (manualNow && entry.roll && !/\[MANUAL/.test(String(entry.roll.label ?? ""))) {
-      const draws = dice.hostDraws?.() ?? 0;
-      const mixed = draws > manualDraws;
-      manualDraws = draws;
-      entry.roll = { ...entry.roll, label: `${String(entry.roll.label ?? "")} ${mixed ? "[MANUAL, some dice the host's]" : "[MANUAL]"}`.trim() };
-    }
-    // The roller's roll mode (the chat bar's): the GM and them, the GM alone, or them alone.
-    const asked = entry.roll && !entry.secret && !entry.self && !entry.to && !entry.tower ? modifiers.modeNow() : null;
-    if (asked) {
-      const { mode, seat } = asked;
-      if (mode === "self") Object.assign(entry, { self: true, id: seat.id });
-      else if (mode === "gm") Object.assign(entry, { secret: true, ...(seat.gm ? {} : { shownTo: seat.name }) });
-      else if (mode === "blind") {
-        entry.secret = true;
-        // The roller sees only that it was rolled (Foundry's blind roll).
-        if (!seat.gm) {
-          const ws = [...clients.entries()].find(([, client]) => client.id === seat.id)?.[0];
-          if (ws) send(ws, { type: "chat", id: seat.id, from: entry.from, text: `[BLIND] ${String(entry.roll.label ?? "").slice(0, 120)} [${entry.roll.formula}]`.replace(/\s+/g, " "), at: Date.now(), tower: true });
-        }
-      }
-    }
-    if (!entry.sentBy) {
-      const sender = [...clients.values()].find((client) => client.id === entry.id);
-      if (sender) entry.sentBy = seatKey(sender);
-    }
-    // A roll goes out with the throw its roller just made, for the 3D dice.
-    // (A tracker's roll is the agent's: it is thrown by the seat that just asked for it.)
-    if (entry.roll) {
-      // An agent's roll (it acts as the GM) is thrown with the GM's dice: the characters' own, the creatures', the damage set.
-      const agentRoll = entry.id === "agent" || /^(agent|combat)$/i.test(String(entry.from ?? ""));
-      const roller =
-        [...clients.values()].find((client) => client.id === entry.id) ??
-        (asking && Date.now() - asking.at < 1500 ? asking.client : null) ??
-        (agentRoll ? [...clients.values()].find((client) => client.role === "dm") ?? null : null);
-      // The GM's sets from their saved settings when their screen has not rolled yet (no hand to remember).
-      const saved = !roller?.hand && agentRoll && roller ? prefs.get(prefsKey(roller)) : null;
-      const hand = roller?.hand ?? (saved ? { look: diceLook(saved.look), looks: { npc: diceLook(saved.npc), damage: diceLook(saved.damage) }, at: 0 } : null);
-      if (hand && Date.now() - hand.at < 4000 && hand.throw) entry.roll.throw = hand.throw;
-      const look = hand ? lookFor(entry, roller, hand) : null;
-      if (look) entry.roll.look = look;
-    }
-    // A trigger's sound goes with the line: every seat that sees it hears it (as its result shows).
-    if (sounds && !entry.sound) {
-      const found = soundFor(entry, triggersNow(), sounds);
-      const hidden = Boolean(entry.secret || entry.self || entry.tower || /^\[(TOWER|BLIND)\]/i.test(String(entry.roll?.label ?? "")));
-      // Behind-the-screen / dice-tower rolls NEVER announce a Nat 20 crit or Nat 1 fumble cue.
-      const isCritOrFumble = Boolean(found && /\/(Critical Hit|Fumble)\b|\/(Crit|Fumble)\//i.test(found.id));
-      const combatLine = /^\[(ATTACK|DAMAGE|HEAL|INIT|SHIP ATTACK|SHIP DAMAGE)\]/.test(String(entry.roll?.label ?? ""));
-      const allowed = !hidden || (!isCritOrFumble && (options.soundHidden === "all" || (options.soundHidden === "combat" && combatLine)));
-      const folder = found ? found.id.split("/").slice(0, -1).join("/") : "";
-      const again = found && Date.now() - (lastSound.get(folder) ?? 0) < options.soundRepeat * 1000;
-      if (found && allowed && !again) {
-        entry.sound = found.id;
-        lastSound.set(folder, Date.now());
-      }
-      // A weapon's blow landing: the clang, jangle or thud of what the target wears, after the line's own sound.
-      const impact = allowed ? impactFor(entry, sounds, (name) => {
-        const fighting = combat.entries().find((item) => item.name === name);
-        return records.get(fighting?.recordId ?? "") ?? map.tokens().map((token) => records.get(token.recordId ?? "")).find((record) => record?.name === name) ?? null;
-      }) : null;
-      if (impact) entry.impact = impact;
-    }
-    // What the GM's seat (or the GM's agent) says carries the GM's chat picture.
-    const speaker = [...clients.values()].find((client) => client.id === entry.id);
-    if (speaker?.role === "dm" || (entry.id === "agent" && ["Agent", "GM", "DM"].includes(entry.from))) entry.gm = true;
-    // Who speaks (FG's chat portrait): a character, or a creature the GM speaks or rolls as (/id, the tracker).
-    if (!entry.recordId && entry.kind !== "story") {
-      const found = speakerRecord(entry, speaker?.role === "dm" || entry.id === "agent" || entry.id === "table");
-      if (found) {
-        entry.recordId = found.id;
-        // Its art is the players' to fetch only when they see the line (not a secret roll as a hidden creature).
-        if (!entry.self && (!entry.secret || entry.shownTo)) spokenArt.add(found.id);
-        if (speaker && speaker.role !== "dm") speaker.lastSpokenAs = found.id;
-      }
-    }
-    // A player speaking as themselves: their character's token beside the line (as the GM has the GM icon):
-    // the one they last spoke as, else their first.
-    if (!entry.recordId && speaker && speaker.role !== "dm" && entry.kind !== "story") {
-      const theirs = records.list({ type: "character", owner: speaker.name });
-      const icon = theirs.find((record) => record.id === speaker.lastSpokenAs) ?? theirs[0];
-      if (icon) {
-        entry.iconRecord = icon.id;
-        spokenArt.add(icon.id);
-      }
-    }
-    chat.push(entry);
-    if (chat.length > MAX_CHAT) chat.shift();
-    // Secret / behind-the-screen / Dice Tower rolls: players who cannot see the result still see
-    // dark unmarked Shadow Dice tumble across the table (ZERO values, totals, or crit/fumble cues sent!).
-    const shadowSides =
-      entry.roll && entry.secret && !entry.self
-        ? (Array.isArray(entry.roll.terms) ? entry.roll.terms : [])
-            .filter((t) => t && t.kind === "dice")
-            .flatMap((t) => {
-              const count = Math.min(20, Math.max(0, Array.isArray(t.rolls) ? t.rolls.length : Number(t.count) || 0));
-              const sides = t.fate ? -1 : Number(t.sides) || 0;
-              return sides ? Array.from({ length: count }, () => sides) : [];
-            })
-            .slice(0, 20)
-        : [];
-    for (const [ws, client] of clients) {
-      if (seesLine(client, entry)) {
-        send(ws, forPlayer(client, heard(client, { type: "chat", ...entry })));
-      } else if (shadowSides.length > 0 && client.joined) {
-        send(ws, { type: "shadow-roll", sides: shadowSides, ...(entry.roll.throw ? { throw: entry.roll.throw } : {}) });
-      }
-    }
-    if (options.combatVfx?.mode && options.combatVfx.mode !== "off") {
-      const currentScene = map.scene?.();
-      if (currentScene) {
-        const vfx = vfxForChat(entry, {
-          options,
-          tokens: map.tokens(),
-          combatEntries: combat.entries(),
-          templates: map.templates?.() ?? [],
-          sceneId: currentScene.id,
-          gridSize: currentScene.grid?.size ?? 70,
-        });
-        if (vfx) emitCombatVfx(vfx);
-      }
-    }
-    onChange("table");
-    return entry;
-  }
-
-  let sharedSent = "";
-  function shelfChanged() {
-    bumpShelf();
-    for (const [ws, client] of clients) send(ws, { type: "books", ...shelfView(client) });
-    // A book shared with the players, or no longer: their records follow (its classes, species, equipment).
-    const sharedNow = [...shelf.shared].filter((id) => shelf.active.has(id)).sort().join("|");
-    if (sharedNow !== sharedSent) {
-      sharedSent = sharedNow;
-      for (const [ws, client] of clients) if (client.joined) send(ws, { type: "records", records: records.list({ seat: seatOf(client) }).map((record) => recordFor(record, seatOf(client))) });
-    }
-    onChange("books");
-  }
-  function bookFor(book) {
-    const info = books?.info(book);
-    if (!info) throw new Error(`No book "${book}".`);
-    if (!fits(info)) throw new Error(`${info.title} is for ${info.ruleset || "another game"}, not this campaign's ${ruleset}.`);
-    return info;
-  }
-  // Active for this campaign (FG's Activation): its records (races, classes,
-  // gear, spells, monsters) are loaded into the campaign, as FG makes an active
-  // module's records available, and taken out again when it is made inactive.
-  // A book the players may read starts shared with them; the GM's books not.
-  // Only what the rules use (classes and races, powers, the game's settings,
-  // items, creatures): the book's pages, pictures, tables and encounters are
-  // read from the module itself (the Books window), as FG reads them, never
-  // copied into the campaign (they made it tens of MB, sent to every player).
   // The games registered from packs (their definitions), for the welcome.
   function packGamesNow() {
     try {
@@ -1130,121 +627,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       return [];
     }
   }
-  // Quests and locations too (small; FG lists an active module's in its Quests and Locations): in the Records
-  // window's lists under the book, a quest dropped on the party's XP tab.
-  const RULES_TYPES = new Set(["siegepackage", "siegepower", "siegegame", "item", "itemtemplate", "npc", "vehicle", "spell", "pregencharsheet", "cairntable", "fateskill", "fatestunt", "ironmove", "ironasset", "ironoracle", "irondelve", "playbook", "crewtype", "forgedtable", "quest", "location", ...require("./dnd5e.cjs").TYPES_5E]);
-  // Kinds the campaign came to load after a book's records were first loaded (the Item Forge's templates, a book's
-  // quests and locations): read once more for a book loaded before, if it has none of them yet (once a run; added to
-  // its records, the rest kept).
-  const LATER_TYPES = new Set(["itemtemplate", "quest", "location"]);
-  const laterRead = new Set();
-  function loadRecords(info) {
-    const file = books?.file?.(info.id);
-    if (!file) return;
-    const had = records.list({ source: info.name });
-    // The reader, and the book as it is on disk: a newer reader, or the pack itself changed since (a creature given
-    // its token art in the pack), reads its rules records again.
-    let edition = "";
-    try {
-      const stat = require("node:fs").statSync(file);
-      edition = `|${stat.size}-${Math.round(stat.mtimeMs)}`;
-    } catch {
-      /* not a file: the reader alone */
-    }
-    const reader = `${require("./importers/fgModule.cjs").converterVersion}${edition}`;
-    // Read by an older reader (or never stamped): its rules records are read again whole, so what the reader now
-    // makes (a 2014 race's subraces as records) reaches a campaign that made the book active before.
-    if (had.length && shelf.readWith[info.id] !== reader) {
-      try {
-        importModule(records, GM_SEAT, file, { only: new Set([...RULES_TYPES, ...LATER_TYPES]) });
-        shelf.readWith[info.id] = reader;
-        laterRead.add(info.id);
-      } catch {
-        /* as below */
-      }
-      return;
-    }
-    shelf.readWith[info.id] = reader;
-    // An earlier, fuller load: take out what the rules do not use.
-    for (const record of had) if (!RULES_TYPES.has(record.type)) records.remove(record.id, GM_SEAT);
-    if (had.some((record) => RULES_TYPES.has(record.type))) {
-      const missing = new Set([...LATER_TYPES].filter((type) => !had.some((record) => record.type === type)));
-      if (missing.size && !laterRead.has(info.id)) {
-        laterRead.add(info.id);
-        try {
-          importModule(records, GM_SEAT, file, { only: missing, keep: true });
-        } catch {
-          /* as below */
-        }
-      }
-      return;
-    }
-    try {
-      importModule(records, GM_SEAT, file, { only: RULES_TYPES });
-    } catch {
-      /* a module whose records cannot be read is still a book to read */
-    }
-  }
-  // Its module converted first (off this thread, once), so its records load in milliseconds.
-  // A book's sounds and music into the GM's sound library for good (bought, they are the GM's to use):
-  // music to Music, a loop (ambient, atmosphere) to Ambience, the rest to Effects, each in a folder named
-  // for the book (and its own folder in it); the same file is never added twice.
-  function keepBookSounds(info) {
-    if (!sounds?.keep || !books?.contents || !books?.media) return [];
-    let listed = [];
-    try {
-      listed = (books.contents(info.id).media ?? []).filter((item) => /\.(mp3|ogg|oga|wav|m4a|flac|opus|webm)$/i.test(item.file));
-    } catch {
-      return [];
-    }
-    const kept = [];
-    for (const item of listed) {
-      const found = books.media(info.id, item.file);
-      if (!found?.bytes) continue;
-      const words = item.file.toLowerCase();
-      const kind = item.kind === "Music" || /\bmusic\b/.test(words) ? "music" : /ambien|atmos|loop|background/.test(words) ? "ambience" : "sfx";
-      const inner = path.dirname(item.file).split(/[\\/]+/).filter((part) => part && part !== "." && !/^(sounds?|music|audio|ambien\w*|sfx|effects?)$/i.test(part));
-      try {
-        const done = sounds.keep(kind, [info.title || info.name, ...inner].join("/"), path.basename(item.file), found.bytes);
-        if (done) kept.push(done.id);
-      } catch {
-        /* a sound the library refuses (too big) stays in the book */
-      }
-    }
-    return kept;
-  }
-  async function activateBook(book, on = true) {
-    const info = bookFor(book);
-    if (on && !shelf.active.has(info.id)) {
-      const file = books?.file?.(info.id);
-      if (file) await prepareModule(file);
-      if (stopped) return shelfView();
-      shelf.dismissed.delete(info.id);
-      shelf.active.add(info.id);
-      if (info.forPlayers || info.players) shelf.shared.add(info.id);
-      bumpShelf();
-      loadRecords(info);
-      applyGameStores();
-      keepBookSounds(info);
-      // A world's book brings its calendar: Mystara the Thyatian, a Greyhawk book the Common Year.
-      const world = settingCalendar(info);
-      if (world && calendar.persisted().id !== world) calendar.set({ id: world }, GM_SEAT);
-    } else if (!on) {
-      shelf.active.delete(info.id);
-      shelf.shared.delete(info.id);
-      if (info.autoLoad) shelf.dismissed.add(info.id);
-      bumpShelf();
-      for (const record of records.list({ source: info.name })) records.remove(record.id, GM_SEAT);
-      applyGameStores();
-    }
-    shelfChanged();
-    return shelfView();
-  }
   // A 5E character's numbers are worked out by its rules (derive) and kept; when the campaign opens they are worked
   // out once more, so a sheet saved before the rules gained a figure (speed's total) shows it without an edit.
   setImmediate(() => {
     if (stopped) return;
-    const dnd5e = require("./dnd5e.cjs");
     const characters = records.list({ type: "character" }).filter((record) => dnd5e.is5e(record));
     if (!characters.length) return;
     dnd5e
@@ -1260,151 +646,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       })
       .catch(() => undefined);
   });
-  // The books already active when the campaign opens have their records too:
-  // after the table is open, a book at a time, so Play never waits for them.
-  const pendingBooks = [...shelf.active];
-  let bookTimer;
-  const loadNextBook = async () => {
-    if (stopped) return;
-    const id = pendingBooks.shift();
-    if (id === undefined) return;
-    const info = books?.info(id);
-    if (info && fits(info) && shelf.active.has(id)) {
-      const file = books?.file?.(info.id);
-      if (file) await prepareModule(file);
-      if (stopped) return;
-      // Deactivated while it waited (or was prepared): its records are not brought back.
-      if (shelf.active.has(id)) {
-        loadRecords(info);
-        applyGameStores();
-        // Its sounds kept in the library too (a book made active before the library kept them).
-        keepBookSounds(info);
-      }
-    }
-    if (!stopped && pendingBooks.length) bookTimer = setTimeout(loadNextBook, 50);
-  };
-  if (pendingBooks.length > 0 && books) bookTimer = setTimeout(loadNextBook, 300);
-  // The players may read it, or not (it is made active too). Never an
-  // adventure: the players see its pictures and maps, as the GM shows them.
-  // FG's module sets (its Modules window's export and import): the books active in this campaign and those shared with
-  // the players, kept by name with the GM (any campaign of the game may apply a set); applying one makes active and
-  // shares what it names and makes inactive the rest, as FG's import loads and unloads; a book not on this computer is
-  // said. list; save (name); apply (name); remove (name).
-  async function moduleSet(args = {}) {
-    const action = String(args.action ?? "list");
-    const sets = prefs.get("@gm").moduleSets ?? {};
-    const name = String(args.name ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 60);
-    const mine = Object.entries(sets).filter(([, set]) => !set.ruleset || set.ruleset === ruleset).map(([setName, set]) => ({ name: setName, active: set.active, shared: set.shared }));
-    if (action === "list") return { sets: mine };
-    if (!name) throw new Error("Name the set.");
-    // A book still on this computer (a campaign may list one active whose file is gone).
-    const onShelf = (id) => Boolean(books?.info?.(id));
-    if (action === "save") {
-      prefs.set("@gm", { moduleSets: { [name]: { ruleset, active: [...shelf.active].filter(onShelf), shared: [...shelf.shared].filter((id) => shelf.active.has(id) && onShelf(id)) } } });
-      return { saved: name, active: [...shelf.active].filter(onShelf).length, sets: (await moduleSet({ action: "list" })).sets };
-    }
-    if (action === "remove") {
-      if (!sets[name]) throw new Error(`No set "${name}".`);
-      prefs.set("@gm", { moduleSets: { [name]: null } });
-      return { removed: name };
-    }
-    if (action === "apply") {
-      const set = sets[name];
-      if (!set) throw new Error(`No set "${name}".`);
-      const known = (id) => books?.info?.(id) && fits(books.info(id));
-      const missing = set.active.filter((id) => !known(id));
-      const wanted = set.active.filter(known).map((id) => books.info(id).id);
-      for (const id of [...shelf.active]) {
-        if (wanted.includes(id)) continue;
-        if (onShelf(id)) await activateBook(id, false);
-        else {
-          // Gone from this computer: it is no longer active.
-          shelf.active.delete(id);
-          shelf.shared.delete(id);
-          bumpShelf();
-          shelfChanged();
-        }
-      }
-      for (const id of wanted) if (!shelf.active.has(id)) await activateBook(id, true);
-      for (const id of wanted) {
-        const share = set.shared.includes(id);
-        if (share !== shelf.shared.has(id)) await shareBook(id, share).catch(() => undefined);
-      }
-      return { applied: name, active: [...shelf.active], shared: [...shelf.shared], missing };
-    }
-    throw new Error("A module set: list, save, apply or remove.");
-  }
-  async function shareBook(book, on = true) {
-    const info = bookFor(book);
-    if (on && info.adventure) throw new Error(`${info.title} is an adventure, the GM's alone. Show the players its pictures and maps instead.`);
-    if (on && !info.hasBook) throw new Error(`${info.title} has no book to read.`);
-    // Made active the whole way (its records, its world's calendar) before it is shared.
-    if (on && !shelf.active.has(info.id)) await activateBook(info.id, true);
-    if (on) shelf.shared.add(info.id);
-    else shelf.shared.delete(info.id);
-    bumpShelf();
-    shelfChanged();
-    return shelfView();
-  }
-  // to: the players it is shown to (FG's share with one); none, everyone. Shown
-  // again to more players, it is theirs too; shown to everyone, it is everyone's.
-  function showImage(book, file, name, to) {
-    // "@own": one of the campaign's own pictures (a handout the GM added to Images, or a map of the GM's).
-    if (book === "@own" ? !ownMapFile(file) : !books?.picture(book, file)) throw new Error(book === "@own" ? "There is no such picture of the campaign's." : "There is no such picture in that book.");
-    const names = Array.isArray(to) ? [...new Set(to.map((item) => text(item, "").slice(0, 24)).filter(Boolean))].slice(0, 32) : null;
-    const existing = shelf.images.find((item) => item.book === book && item.file === file);
-    const shown = existing ?? { id: crypto.randomBytes(6).toString("hex"), book, file: String(file), name: text(name, "Picture").slice(0, 120), at: Date.now() };
-    if (!names || !names.length) delete shown.to;
-    else if (!existing || Array.isArray(existing.to)) shown.to = [...new Set([...(existing?.to ?? []), ...names])];
-    if (!existing) shelf.images = [...shelf.images, shown].slice(-40);
-    shelfChanged();
-    for (const [ws, client] of clients) if (seesImage(client, shown)) send(ws, { type: "image-shown", id: shown.id });
-    return shown;
-  }
-  function hideImage(id) {
-    shelf.images = id === "all" ? [] : shelf.images.filter((item) => item.id !== id);
-    shelfChanged();
-    return shelfView();
-  }
-
-  // A record's words as the players know it (an unidentified item as they see it), for the GM's Share.
-  function sharedText(link) {
-    if (!["record", "sheet", "note"].includes(link.kind)) return null;
-    const record = records.get(link.record);
-    if (!record) return null;
-    const seen = require("./records.cjs").viewFor(record, { role: "player", name: "" });
-    const data = seen.data ?? {};
-    const words = [data.description, data.text, data.notes, data.nonid_notes, data.summary].find((value) => typeof value === "string" && value.trim()) ?? "";
-    const { sanitizeFormatted } = require("../shared/text/formatted.mjs");
-    return { name: String(seen.name ?? "").slice(0, 120), type: record.type, text: sanitizeFormatted(String(words), 6000) };
-  }
-
-  function chatFor(client) {
-    const since = chatCleared.get(clearKey(client)) ?? 0;
-    return chat
-      .filter((line) => (line.at ?? 0) > since && seesLine(client, line))
-      .slice(-JOIN_CHAT)
-      .map((line) => heard(client, line));
-  }
-
-  // label: what the roll is for ("Strength check"). from: who rolled.
-  // tag: the asker's own marker (a wizard waiting for its roll), echoed back.
-  // extra: what an action adds to its roll card (an attack's HIT or MISS, its target).
-  // secret: the GM's only, or shown to that one seat too (a name).
-  function rollDice(formula, label, from, id, tag, secret = false, extra = null) {
-    // The seat's modifier stack, by what the label says the roll is (none for hit points, ongoing damage...).
-    // modKind: a plain roll (the tray, /roll) says so, whatever its label's words.
-    const result = actRoll(formula, extra?.mods === false ? "none" : extra?.modKind ?? modifierKind(label), String(label ?? ""));
-    if (extra && ("mods" in extra || "modKind" in extra)) {
-      extra = { ...extra };
-      delete extra.mods;
-      delete extra.modKind;
-    }
-    label = edgeTagged(result, label);
-    const roll = { ...result, label: text(label, "").slice(0, 160), ...(tag ? { tag: text(tag, "").slice(0, 80) } : {}), ...(extra ?? {}) };
-    addChat({ id, from, text: "", roll, at: Date.now(), ...(secret ? { secret: true } : {}), ...(typeof secret === "string" ? { shownTo: secret } : {}) });
-    return roll;
-  }
+  startBookLoader();
 
   // Each seat hears only about records it may see. A record that stops being
   // visible to a seat is removed from that seat.
@@ -1429,7 +671,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     studioPicture, ownMaps, playerArt, hiddenFor, clients, tokenArt, shelf, activeBookId, seesImage,
     shelfView, fits, canRead, shelfFor, canSeePicture, pageFor, searchBook, findInBooks, contentsFor,
     records, artForCharacter, map, seesRecordArt, campaignArtUsed, send, broadcast, packTriggers,
-    currentPictures: () => ({ image, preloaded }), currentTriggers: () => soundTriggers,
+    currentPictures: () => ({ image, preloaded }), currentTriggers: getSoundTriggers,
   });
 
   const { handleMapMessage } = createMapHandlers({
@@ -1944,7 +1186,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       }
 
       // The GM has paused the game: a player's moves and rolls wait (chat goes on).
-      if (options.paused && client.role !== "dm" && PAUSE_HOLDS.has(msg.type)) {
+      if (getOptions().paused && client.role !== "dm" && PAUSE_HOLDS.has(msg.type)) {
         const reason = "The GM has paused the game.";
         if (typeof msg.req === "number") send(ws, { type: "op-result", req: msg.req, ok: false, error: reason });
         send(ws, { type: "notice", text: reason });
@@ -2262,7 +1504,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           // lets them see the result too; the rest of the table sees nothing.
           if (msg.tower) {
             const label = `[TOWER] ${text(msg.label, "")}`.trim();
-            const reveal = client.role !== "dm" && options.towerReveal;
+            const reveal = client.role !== "dm" && getOptions().towerReveal;
             const roll = rollDice(msg.formula, label, client.name, client.id, msg.tag, reveal ? client.name : true, PLAIN);
             if (client.role !== "dm" && !reveal) {
               send(ws, { type: "chat", id: client.id, from: client.name, text: `${label} [${roll.formula}]`, at: Date.now(), tower: true });
@@ -2278,7 +1520,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             // Foundry's /selfroll: the roller alone.
             const result = actRoll(msg.formula, "roll", text(msg.label, ""));
             addChat({ id: client.id, from: client.name, text: "", roll: { ...result, label: text(msg.label, "").slice(0, 160) }, at: Date.now(), self: true });
-          } else rollDice(msg.formula, msg.label, client.role === "dm" ? (msg.as ? text(msg.as, "").slice(0, 24) : client.name) : speaksAs(client, msg.as) || client.name, client.id, msg.tag, client.role === "dm" && options.revealGmRolls === false, PLAIN);
+          } else rollDice(msg.formula, msg.label, client.role === "dm" ? (msg.as ? text(msg.as, "").slice(0, 24) : client.name) : speaksAs(client, msg.as) || client.name, client.id, msg.tag, client.role === "dm" && getOptions().revealGmRolls === false, PLAIN);
         } catch (error) {
           send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not roll that." });
         } finally {
@@ -2890,21 +2132,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // The art library's pictures changed (some deleted, some added): every seat gets the map's tokens again, so none
   // keeps showing a picture that is gone (a creature's face is picked again).
   const detachArt = art?.onChanged?.(() => sendMaps());
-  // The Library reads a book by its id, name or title from the shelf's own file.
-  let detachShelf;
-  if (books) {
-    const bookNamed = (given) => {
-      const wanted = String(given ?? "");
-      return books.list().find((info) => info.id === wanted || info.name === wanted || info.title === wanted) ?? null;
-    };
-    detachShelf = require("./library.cjs").useShelf(
-      (given) => {
-        const found = bookNamed(given);
-        return found ? books.file?.(found.id) ?? null : null;
-      },
-      books.html ? (given, text) => books.html(bookNamed(given)?.id ?? given, text) : null,
-    );
-  }
   let bookTablesCache = { key: null, tables: [] };
   // What agents (the MCP server, the in-app assistant) use. They act as the GM.
 
@@ -3022,7 +2249,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     accounts: (input) => accountAction(input),
     records,
     dice,
-    options: () => ({ ...options }),
+    options: () => ({ ...getOptions() }),
     // The turn timer as the GM is sent it (kraken_combat view): seconds a turn has, milliseconds left, endAtZero.
     turnTimer: () => turnTimerState(null),
     // A house rule of the campaign's game (its manifest's settings): the GM's choice, if it is one the game
@@ -3283,7 +2510,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     shareBook,
     showImage,
     hideImage,
-    triggers: () => soundTriggers,
+    triggers: getSoundTriggers,
     setTriggers,
     packTriggers: () => packTriggers(),
     setPackTrigger,
@@ -3328,37 +2555,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       return records.update(id, patch, seat, { ...options, combat: true });
     },
   };
-
-  function setTriggers(list) {
-    const cleaned = list === "default" ? defaultTriggers() : cleanTriggers(list);
-    if (!cleaned) throw new Error("Triggers are a list.");
-    soundTriggers = cleaned;
-    tellTriggers();
-    onChange("table");
-    return soundTriggers;
-  }
-  function tellTriggers() {
-    const packs = packTriggers();
-    for (const [ws, client] of clients) if (client.role === "dm") send(ws, { type: "sound-triggers", triggers: soundTriggers, packTriggers: packs });
-  }
-  // The packs' triggers, each on or off as the GM switched it (else as its pack has it).
-  function packTriggers() {
-    const list = sounds?.packTriggers?.() ?? [];
-    return list.map((item) => (packSwitches.has(item.id) ? { ...item, enabled: packSwitches.get(item.id) } : item));
-  }
-  // What plays a chat line: the packs' triggers first (a pack's rule names its own sounds; the defaults end in rules
-  // that fit any attack or damage, which would always win), then the GM's.
-  function triggersNow() {
-    return [...packTriggers(), ...soundTriggers];
-  }
-  function setPackTrigger(id, enabled) {
-    const wanted = String(id ?? "");
-    if (!packTriggers().some((item) => item.id === wanted)) throw new Error(`No sound pack has a trigger "${wanted}".`);
-    packSwitches.set(wanted, enabled !== false);
-    tellTriggers();
-    onChange("table");
-    return packTriggers();
-  }
 
   // FG's /kick; ban: they may not sit here again (by name, and by the address they came from), until unbanned.
   function kick(name, { ban = false, reason = "" } = {}) {
@@ -3431,45 +2627,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     for (const [ws, client] of clients) if (client.role !== "dm" && !hiddenFor(client)) send(ws, message);
     return { pulled: [...clients.values()].filter((client) => client.role !== "dm" && !hiddenFor(client)).length, x, y, width, height };
   }
-  // Ask the players (the party sheet's group roll): a card in chat; each row rolled by its owner
-  // (their own sheet roll and modifier box), or by the GM; the summary when all have rolled.
-  function postPrompt(spec, from = "GM") {
-    const id = crypto.randomBytes(6).toString("hex");
-    const prompt = { id, kind: text(spec.kind, "check").slice(0, 12), attribute: text(spec.attribute, "").slice(0, 60), skill: text(spec.skill, "").slice(0, 60), dc: num(spec.dc, 0), label: text(spec.label, "Group roll").slice(0, 120), rows: (spec.rows ?? []).slice(0, 40).map((row) => ({ id: text(row.id, "").slice(0, 160), name: text(row.name, "").slice(0, 80), owner: text(row.owner, "").slice(0, 24) })) };
-    addChat({ id: "table", from: text(from, "GM").slice(0, 24), text: prompt.label, at: Date.now(), prompt, gm: true });
-    return prompt;
-  }
-  async function promptRoll(promptId, memberId, seat) {
-    const line = chat.find((item) => item.prompt?.id === promptId);
-    if (!line) throw new Error("That roll is no longer asked for.");
-    const prompt = line.prompt;
-    const row = prompt.rows.find((item) => item.id === memberId);
-    if (!row) throw new Error("They are not asked for this roll.");
-    if (row.total !== undefined) throw new Error(`${row.name} has rolled already.`);
-    if (seat.role !== "dm" && !sameName(row.owner, seat.name)) throw new Error(`${row.name} is not yours to roll for.`);
-    const record = records.get(row.id);
-    if (!record) throw new Error(`${row.name} is gone.`);
-    row.total = null;
-    try {
-      // Rolled as the character (its portrait on the line), from whoever clicked.
-      const result = await party.rollForMember(agentHandle, record, prompt, record.name);
-      row.total = result.total;
-      row.success = result.success;
-    } catch (error) {
-      delete row.total;
-      throw error;
-    }
-    if (prompt.rows.every((item) => item.total !== undefined && item.total !== null)) {
-      prompt.done = true;
-      const judged = prompt.rows.some((item) => typeof item.success === "boolean");
-      const passed = prompt.rows.filter((item) => item.success).length;
-      const failed = prompt.rows.filter((item) => item.success === false).map((item) => item.name);
-      addChat({ id: "table", from: "GM", text: judged ? `${prompt.label}: ${passed} of ${prompt.rows.length} succeed.${failed.length ? ` Failed: ${failed.join(", ")}.` : ""}` : `${prompt.label}: ${prompt.rows.map((item) => `${item.name} ${item.total}`).join(", ")}.`, at: Date.now(), gm: true });
-    }
-    broadcast({ type: "prompt", prompt });
-    onChange("table");
-    return prompt;
-  }
   const { archiveSession, sessionLog } = createSessionLog({
     chat, sessions, thisSession, sessionStore,
   });
@@ -3480,13 +2637,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // A player's chosen colour by name (their tokens' ring), else the table's for that name.
   function tokenColorOf(name) {
     return prefs.get(String(name)).color ?? playerColor(String(name));
-  }
-  function readAloud(words, title, by = { id: "agent", name: "GM" }) {
-    const said = String(words).trim().slice(0, 6000);
-    if (!said) throw new Error("Nothing to read.");
-    addChat({ id: by.id, from: text(by.name, "GM").slice(0, 24), text: said, at: Date.now(), kind: "readaloud", ...(title ? { title: String(title).slice(0, 120) } : {}) });
-    broadcast({ type: "read-aloud", text: said, title: String(title ?? "").slice(0, 120), at: Date.now() });
-    return { read: said.length };
   }
   // A ruler to the other seats on this map (points [x, y, ...]: start, waypoints, end; none clears it).
   // The GM measuring on a private image, or a map held back, reaches no player.
@@ -3592,7 +2742,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     saveSection(kind) {
       if (kind === "combat") return combat.persisted();
       if (kind === "map") return map.persisted();
-      if (kind === "options") return options;
+      if (kind === "options") return getOptions();
       if (kind === "bookEdits") return Object.fromEntries(bookEdits);
       if (kind === "bookContents") return Object.fromEntries(bookContents);
       if (kind === "books") return { ...shelfView(), readWith: shelf.readWith, dismissed: [...shelf.dismissed] };
@@ -3601,7 +2751,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     persisted({ includeRecords = true } = {}) {
       return {
         chat: chat.slice(),
-        options,
+        options: getOptions(),
         map: map.persisted(),
         heldBack: [...heldBack],
         sharedTo: Object.fromEntries(sharedTo),
@@ -3615,7 +2765,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         dice: dice.toJSON(),
         ...audio.save(),
         books: { ...shelfView(), readWith: shelf.readWith, dismissed: [...shelf.dismissed] },
-        soundTriggers,
+        soundTriggers: getSoundTriggers(),
         torches: [...torchClocks.values()].map(({ key, lightName, totalMs, leftMs, warned }) => ({ key, lightName, totalMs, leftMs: Math.max(0, Math.round(leftMs)), warned: Boolean(warned) })),
         soundTriggersVersion: TRIGGERS_VERSION,
         // The doors' trigger was added to this campaign's triggers once; one the GM deletes stays deleted.
@@ -3627,7 +2777,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
         // The spells' crit and fumble triggers and Arcane's hit were added once (soundCatalog spellTriggers).
         soundTriggersSpells: true,
         // The GM's on/off for the sound packs' own triggers.
-        soundPackTriggers: Object.fromEntries(packSwitches),
+        soundPackTriggers: Object.fromEntries(getPackSwitches()),
         chatCleared: Object.fromEntries(chatCleared),
         quickSlots: Object.fromEntries(quickSlots),
         modifiers: modifiers.toJSON(),
@@ -3651,10 +2801,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     },
     stop() {
       stopped = true;
-      clearTimeout(bookTimer);
-      pendingBooks.length = 0;
+      stopBookLoader();
       detachArt?.();
-      detachShelf?.();
+      detachShelf();
       clearInterval(heartbeat);
       clearInterval(torchInterval);
       stopCombatTimers();
