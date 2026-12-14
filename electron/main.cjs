@@ -776,10 +776,17 @@ function createWindow() {
       },
     };
   });
+  win.on("closed", () => {
+    for (const child of [...popOutWindows.values()]) {
+      if (child && !child.isDestroyed()) child.close();
+    }
+    popOutWindows.clear();
+  });
   win.webContents.on("did-create-window", (child, details) => {
     child.webContents.on("will-navigate", (event) => event.preventDefault());
-    // Owned by the table's window: it stays in front of the table (a click on the
-    // table no longer hides it, so things can be dragged onto it), on any monitor.
+    // Owned by the table's window: pop-outs stay in front of the tabletop (so clicking the map
+    // or chat never hides your open Books or Portraits), while sibling pop-outs stack freely
+    // above and below each other when clicked.
     child.setParentWindow(win);
     // At the table's UI scale.
     child.webContents.on("did-finish-load", () => child.webContents.setZoomFactor(uiScale));
@@ -810,6 +817,10 @@ function createWindow() {
       /* placed as asked */
     }
     child.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    if (!headless) {
+      child.show();
+      child.focus();
+    }
   });
 
   const smokeErrors = [];

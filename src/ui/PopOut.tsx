@@ -11,6 +11,12 @@ export type ScreenPlace = { sx: number; sy: number; w: number; h: number };
 let serial = 0;
 const activePopOuts = new Set<Window>();
 const dockingPopOuts = new WeakSet<Window>();
+let recentPopOut: { win: Window; at: number } | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", () => {
+    recentPopOut = null;
+  }, true);
+}
 
 /** Mark a pop-out window as intentionally docking back so its closing pagehide never deletes the window. */
 export function markDocking(w: Window | null | undefined) {
@@ -25,6 +31,23 @@ export function openPopOuts(): Window[] {
     else list.push(w);
   }
   return list;
+}
+
+/** Returns the popped-out OS window the user is currently interacting with (or clicked a link in moments ago). */
+export function activeCallerPopOut(): Window | null {
+  const focused = openPopOuts().find((w) => !w.closed && w.document.hasFocus());
+  if (focused) return focused;
+  if (recentPopOut && !recentPopOut.win.closed && Date.now() - recentPopOut.at < 2500) return recentPopOut.win;
+  return null;
+}
+
+/** Compute screen bounds for a sibling pop-out window centered cleanly over the pop-out it was opened from. */
+export function placeOverPopOut(caller: Window, width: number, height: number): ScreenPlace {
+  const w = Math.max(360, Math.round(width));
+  const h = Math.max(260, Math.round(height));
+  const sx = Math.round(caller.screenX + (caller.outerWidth - w) / 2);
+  const sy = Math.round(caller.screenY + Math.max(36, (caller.outerHeight - h) / 2));
+  return { sx, sy, w, h };
 }
 
 /** Screen-space top-left (in OS DIPs) of a window's web viewport, accounting for native titlebar/borders and Electron zoomFactor. */
@@ -143,6 +166,11 @@ export function PopOutWindow({
     const rootObs = new MutationObserver(syncRoot);
     rootObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-frame", "data-reduce-motion", "data-color-safe", "style"] });
     activePopOuts.add(child);
+    const markActive = () => {
+      recentPopOut = { win: child, at: Date.now() };
+    };
+    child.addEventListener("pointerdown", markActive, true);
+    child.addEventListener("focus", markActive);
     const container = doc.createElement("div");
     container.className = "popout-root";
     doc.body.appendChild(container);
@@ -196,6 +224,9 @@ export function PopOutWindow({
       if (resizeTimer !== null) window.clearTimeout(resizeTimer);
       observer.disconnect();
       rootObs.disconnect();
+      child.removeEventListener("pointerdown", markActive, true);
+      child.removeEventListener("focus", markActive);
+      if (recentPopOut?.win === child) recentPopOut = null;
       child.removeEventListener("resize", onResize);
       child.removeEventListener("pagehide", onGone);
       setHost(null);

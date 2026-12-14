@@ -18,7 +18,7 @@ export function useReopenWindows(session: Session, manager: ReturnType<typeof us
     try {
       const list = JSON.parse(window.localStorage.getItem(key) ?? "[]") as { kind: string; title: string; payload?: string; minimized?: boolean }[];
       for (const item of Array.isArray(list) ? list.slice(0, 40) : []) {
-        if (!item || typeof item.kind !== "string" || item.kind === "map") continue;
+        if (!item || typeof item.kind !== "string" || item.kind === "map" || item.kind === "imageprep") continue;
         manager.open(item.kind as never, String(item.title ?? ""), item.payload);
         // A window left minimized (tucked in the tray) comes back minimized, not open in front.
         if (item.minimized) manager.minimize(item.payload ? `${item.kind}:${item.payload}` : item.kind);
@@ -36,7 +36,7 @@ export function useReopenWindows(session: Session, manager: ReturnType<typeof us
     }
   }, [manager.windows, manager.setTitle, session.records]);
   const reopenSnapshot = useMemo(
-    () => JSON.stringify(manager.windows.filter((item) => item.kind !== "map").map((item) => ({ kind: item.kind, title: item.title, ...(item.payload ? { payload: item.payload } : {}), ...(item.minimized ? { minimized: true } : {}) }))),
+    () => JSON.stringify(manager.windows.filter((item) => item.kind !== "map" && item.kind !== "imageprep").map((item) => ({ kind: item.kind, title: item.title, ...(item.payload ? { payload: item.payload } : {}), ...(item.minimized ? { minimized: true } : {}) }))),
     [manager.windows],
   );
   const lastSavedSnapshot = useRef("");

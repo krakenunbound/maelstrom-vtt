@@ -482,10 +482,12 @@ export function App() {
     // Opened afresh: fitted and centred in its window, not where it was last left (or on the lair it was opened for).
     forgetView(chosen.id);
     focus();
+    const alreadyPrep = prep?.scene.id === chosen.id;
     setPrep({ scene: chosen, bytes, book: image.book, ...(image.own ? { own: true, file: image.file } : image.file ? { file: image.file } : {}) });
     await session.publish(chosen, { prep: true });
-    // Already the image shown (in a window minimized, or behind others): to the front again.
-    mapWindow.front?.();
+    // Already the same image shown (in a window minimized, or behind others): to the front again.
+    // For a newly opened image, Desktop's mapOpenKey effect opens imageprep cleanly once preparing===true commits.
+    if (alreadyPrep) mapWindow.front?.();
     return { opened: chosen.name, id: chosen.id, onTable: false };
   }
   // FG's Quick Map: the picture (an image as the Images list opens it, or a file's bytes) made a map and put on the
@@ -872,7 +874,7 @@ export function App() {
           session={session}
           scene={
             scene ? (
-              <MapView scene={scene} gm={dm && !testing && !previewing} map={session.map} calendar={session.calendar} records={recordList} pings={session.pings} floats={diceSettingsNow.tokenFloats === false ? EMPTY_FLOATS : session.floats} bubbles={diceSettingsNow.speechBubbles === false ? EMPTY_BUBBLES : session.bubbles} notice={session.notice} actions={mapActions} targeted={targeted} targeters={targeters} targetLinks={targetLinks} templateAsk={session.templateAsk} onTemplateDone={session.clearTemplateAsk} fxMode={reducedMotion() ? (diceSettingsNow.tokenEffectsLocal === "off" || (!diceSettingsNow.tokenEffectsLocal && session.options.tokenEffects === "off") ? "off" : "icons") : diceSettingsNow.tokenEffectsLocal || session.options.tokenEffects || "full"} tokenLook={tokenLook} me={testing ? "@test" : myName} startEditing={dm && Boolean(prep) && !testing} gmSeat={dm} readAloud={session.readAloudNow} onReadAloudDone={session.dismissReadAloud} viewPull={session.viewPull} combatVfx={session.combatVfx} combatVfxOptions={session.options.combatVfx} />
+              <MapView scene={scene} gm={dm && !testing && !previewing} map={session.map} calendar={session.calendar} records={recordList} pings={session.pings} floats={diceSettingsNow.tokenFloats === false ? EMPTY_FLOATS : session.floats} bubbles={diceSettingsNow.speechBubbles === false ? EMPTY_BUBBLES : session.bubbles} notice={session.notice} actions={mapActions} targeted={targeted} targeters={targeters} targetLinks={targetLinks} templateAsk={session.templateAsk} onTemplateDone={session.clearTemplateAsk} fxMode={reducedMotion() ? (diceSettingsNow.tokenEffectsLocal === "off" || (!diceSettingsNow.tokenEffectsLocal && session.options.tokenEffects === "off") ? "off" : "icons") : diceSettingsNow.tokenEffectsLocal || session.options.tokenEffects || "full"} tokenLook={tokenLook} me={testing ? "@test" : myName} startEditing={dm && prep != null && !testing && ((prep.scene.walls?.length ?? 0) > 0 || (prep.scene.lights?.length ?? 0) > 0 || (prep.scene.grid?.type ?? 0) !== 0)} gmSeat={dm} readAloud={session.readAloudNow} onReadAloudDone={session.dismissReadAloud} viewPull={session.viewPull} combatVfx={session.combatVfx} combatVfxOptions={session.options.combatVfx} />
             ) : null
           }
           sceneId={scene?.id ?? ""}

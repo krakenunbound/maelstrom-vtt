@@ -251,9 +251,12 @@ export function Desktop({
       if (item.kind === mapKind && item.title !== title) windows.setTitle(item.key, title);
     }
   }, [scene, sceneName, windows, mapKind]);
-  // The map/image window to the front (an image clicked that is already open).
+  // The map/image window to the front (a map or picture link clicked from a book or list).
   useEffect(() => {
-    mapWindow.front = () => windows.open(mapKind, sceneName || "Map", mapPayload);
+    mapWindow.front = () => {
+      if (!scene) return;
+      windows.open(mapKind, sceneName || "Map", mapPayload, true);
+    };
     return () => {
       mapWindow.front = null;
     };
@@ -641,11 +644,12 @@ export function Desktop({
         <ReadyBanner session={session} />
         <ActionToasts session={session} />
 
-        {/* The live table map sits behind Chat and floating sheets (unless pinned Always on top) so it never covers
-            Chat on laptop screens; private images/portraits (imageprep) live in .window-layer right on top of Books. */}
+        {/* The live table map sits behind Chat and floating sheets while at its initial z===0 background state so it
+            never covers Chat on laptop screens; once explicitly opened from a link (z > 0) or pinned Always on top, it
+            joins .window-layer on top of Books (still normal z-order so clicking a Book raises the Book back up). */}
         <div className="window-layer map-layer">
           {windows.windows
-            .filter((item) => !preparing && item.kind === "map" && !item.onTop)
+            .filter((item) => !preparing && item.kind === "map" && !item.onTop && item.z === 0)
             .map((item) => (
               <FloatingWindow key={item.key} item={item} link={scene ? mapLink : null}>
                 {scene ? (
@@ -661,7 +665,7 @@ export function Desktop({
         </div>
         <div className="window-layer">
           {windows.windows
-            .filter((item) => (preparing ? item.kind !== "map" : item.kind !== "imageprep" && (item.kind !== "map" || Boolean(item.onTop))))
+            .filter((item) => (preparing ? item.kind !== "map" : item.kind !== "imageprep" && (item.kind !== "map" || Boolean(item.onTop) || item.z > 0)))
             .map((item) => (
             <FloatingWindow key={item.key} item={item} link={item.kind === "map" || item.kind === "imageprep" ? (scene ? mapLink : null) : linkOf(item)}>
               {item.kind === "map" || item.kind === "imageprep" ? (

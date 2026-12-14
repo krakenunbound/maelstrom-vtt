@@ -939,7 +939,7 @@ span.ct-init { display: inline-block; }
 
 /* --- The map inside the desktop ------------------------------------------- */
 .desktop .map-controls { left: auto; right: 12px; bottom: 12px; }
-.desktop .map-hint { display: none; }
+.desktop .map-hint, .popout-body .map-hint { display: none; }
 
 /* Tokens whose turn it is glow. */
 .token-active .token-disc { box-shadow: 0 0 0 3px var(--brass), 0 0 18px 4px rgba(210, 161, 90, 0.85); }
@@ -4245,8 +4245,8 @@ label.set-row { cursor: pointer; }
 .window-tools { display: flex; align-items: center; justify-content: safe center; gap: 6px; flex: 1 1 auto; min-width: 0; padding: 0 2px; overflow-x: auto; scrollbar-width: none; cursor: default; }
 .window-tools:empty { display: none; }
 .window-title:has(.window-tools:not(:empty)) { gap: 3px; }
-.window-title:has(.window-tools:not(:empty)) > span,
-.popout-bar:has(.window-tools:not(:empty)) > span { flex: 0 1 auto; min-width: 56px; max-width: 36%; padding-right: 4px; }
+.window-title:has(.window-tools:not(:empty)) > span:not(.popout-win-sep),
+.popout-bar:has(.window-tools:not(:empty)) > span:not(.popout-win-sep) { flex: 0 1 auto; min-width: 56px; max-width: 36%; padding-right: 4px; }
 .window-tools .map-controls.map-toolbar,
 .window-tools .map-corner { position: static; transform: none; inset: auto; flex-wrap: nowrap; margin: 0; padding: 0; box-shadow: none; z-index: auto; }
 .window-tools .map-controls.map-toolbar { gap: 6px; }

@@ -4,7 +4,7 @@ import type { QuickSlot } from "../session/useSession";
 import { slotDrag } from "./linkDrag";
 import { BRAND } from "../../shared/brand.mjs";
 import { Icon } from "./icons";
-import { markDocking, openPopOut, PopOutResizeHandles, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";
+import { activeCallerPopOut, markDocking, openPopOut, placeOverPopOut, PopOutResizeHandles, PopOutWindow, screenOffset, type ScreenPlace } from "./PopOut";
 import { cssRect, cssX, cssY, pageZoom } from "./pageZoom";
 import { getUiScale } from "./chatCommands";
 import { type WindowKind, type Placement, type OpenWindow, STAYS_IN, FIT_CONTENT, AT_BACK, firstPlace, readBackdrop, TITLE, remembered, remember, fitToScreen, type ResizeDir, clampResize } from "./windowPlacement";
@@ -21,7 +21,7 @@ const CONTROLS = "button, input, select, textarea, a, label, [role=button], [rol
 
 type Manager = {
   windows: OpenWindow[];
-  open: (kind: WindowKind, title: string, payload?: string) => void;
+  open: (kind: WindowKind, title: string, payload?: string, raise?: boolean) => void;
   // from: the window whose button this is (Settings' Dice): that window aside, a window on top closes.
   toggle: (kind: WindowKind, title: string, payload?: string, from?: string) => void;
   close: (key: string) => void;
@@ -87,18 +87,23 @@ export function WindowProvider({ children }: { children: ReactNode }) {
   const focus = useCallback((key: string) => {
     setWindows((current) => {
       const target = current.find((item) => item.key === key);
-      if (!target || (AT_BACK.includes(target.kind) && !target.onTop)) return current;
+      if (!target || (AT_BACK.includes(target.kind) && !target.onTop && target.z === 0)) return current;
       const highest = current.reduce((max, item) => (item.z > max ? item.z : max), 0);
       if (target.z >= highest) return current;
       return current.map((item) => (item.key === key ? { ...item, z: ++top.current } : item));
     });
   }, []);
-  const zFor = (kind: WindowKind) => (AT_BACK.includes(kind) ? 0 : ++top.current);
+  const zFor = (kind: WindowKind, raise = false) => (AT_BACK.includes(kind) && !raise ? 0 : ++top.current);
 
   const open = useCallback(
-    (kind: WindowKind, title: string, payload?: string) => {
+    (kind: WindowKind, title: string, payload?: string, raise = false) => {
       const key = payload ? `${kind}:${payload}` : kind;
       const existing = windows.find((item) => item.key === key);
+      const shouldRaise = raise || !AT_BACK.includes(kind);
+      // If the user clicked a link from inside a popped-out OS window (e.g. a popped-out Book),
+      // open the linked window as a sibling pop-out centered right on top of it so it is never
+      // trapped behind the popped-out window inside mainWindow, and nothing disappears into the back.
+      const callerPop = shouldRaise && !STAYS_IN.includes(kind) ? activeCallerPopOut() : null;
       if (existing?.popped) {
         const child = popups.current.get(key);
         if (child && !child.closed) {
@@ -107,23 +112,41 @@ export function WindowProvider({ children }: { children: ReactNode }) {
           return;
         }
         popups.current.delete(key);
-        setWindows((current) => current.map((item) => (item.key === key ? { ...item, title, popped: false, out: null, minimized: false, z: AT_BACK.includes(item.kind) && !item.onTop ? item.z : ++top.current } : item)));
+        setWindows((current) => current.map((item) => (item.key === key ? { ...item, title, popped: false, out: null, minimized: false, z: !shouldRaise && !item.onTop ? item.z : ++top.current } : item)));
         return;
       }
       if (existing) {
-        setWindows((current) => current.map((item) => (item.key === key ? { ...item, title, minimized: false, z: AT_BACK.includes(item.kind) && !item.onTop ? item.z : ++top.current } : item)));
+        if (callerPop) {
+          const out = placeOverPopOut(callerPop, existing.w, existing.h);
+          const child = openPopOut(title, out);
+          if (child) {
+            popups.current.set(key, child);
+            setWindows((current) => current.map((item) => (item.key === key ? { ...item, title, minimized: false, popped: true, out, z: ++top.current } : item)));
+            showPopOut(child);
+            return;
+          }
+        }
+        setWindows((current) => current.map((item) => (item.key === key ? { ...item, title, minimized: false, z: !shouldRaise && !item.onTop ? item.z : ++top.current } : item)));
         return;
       }
       // Opened here, not in a state update, so the browser sees the click that asked for it.
       const saved = remembered(kind, payload);
       const offset = windows.filter((item) => item.kind === kind).length * 28;
-      const out = saved.out ? { ...saved.out, sx: saved.out.sx + offset, sy: saved.out.sy + offset } : null;
+      const out = saved.out
+        ? { ...saved.out, sx: saved.out.sx + offset, sy: saved.out.sy + offset }
+        : callerPop
+          ? placeOverPopOut(callerPop, saved.w, saved.h)
+          : null;
       const placed = place(key, title, { ...saved, x: saved.x + offset, y: saved.y + offset, out });
       setWindows((current) =>
         current.some((item) => item.key === key)
-          ? current.map((item) => (item.key === key ? { ...item, title, minimized: false, z: AT_BACK.includes(item.kind) && !item.onTop ? item.z : ++top.current } : item))
-          : [...current, { key, kind, title, payload, z: zFor(kind), ...placed }],
+          ? current.map((item) => (item.key === key ? { ...item, title, minimized: false, z: !shouldRaise && !item.onTop ? item.z : ++top.current } : item))
+          : [...current, { key, kind, title, payload, z: zFor(kind, raise), ...placed }],
       );
+      if (placed.popped) {
+        const child = popups.current.get(key);
+        if (child && !child.closed) showPopOut(child);
+      }
     },
     [windows, place],
   );

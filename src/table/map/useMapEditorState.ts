@@ -8,9 +8,9 @@ import { type Picks, NO_PICKS } from "./selection";
 // Editor state stays mounted while the editor is closed, so switching tools preserves its drafts.
 export function useMapEditorState(startEditing: boolean, sceneIn: MapScene, map: TableMap) {
   const [editorOpen, setEditorOpen] = useState(startEditing);
-  // An image opened unlocked (from a picture's lock): its editor opens.
+  // Sync initial editor state per scene: battle maps open unlocked for prep, pure artwork/portraits stay unobstructed.
   useEffect(() => {
-    if (startEditing) setEditorOpen(true);
+    setEditorOpen(startEditing);
   }, [startEditing, sceneIn.id]);
   const [editTab, setEditTab] = useState<EditTab>("walls");
   const [editTool, setEditTool] = useState<EditTool>(null);
