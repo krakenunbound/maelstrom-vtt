@@ -106,12 +106,7 @@ const EDIT_PATHS = editPaths(MANIFEST.edit);
 const TEXT = EDIT_PATHS.text;
 const NUMBERS = EDIT_PATHS.number;
 const STRINGS = EDIT_PATHS.string;
-function setPath(data, key, value) {
-  const keys = key.split(".");
-  let node = data;
-  for (const part of keys.slice(0, -1)) node = node[part] = node[part] && typeof node[part] === "object" ? node[part] : {};
-  node[keys.at(-1)] = value;
-}
+const { setPath } = require("./sheetEdit.cjs");
 async function editFate(table, record, changes, seat) {
   mine(record, seat);
   if (!Array.isArray(changes) || changes.length === 0) throw new Error("What changes?");
@@ -482,6 +477,19 @@ async function tableFate(table, action, args = {}, seat, from) {
 }
 
 // The game's hooks (electron/rulesetHooks.cjs, docs/core-ui-design.md 4.7). Fate Core and Fate Accelerated alike.
+function cleanState(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const out = {};
+  if (raw.stress && typeof raw.stress === "object") out.stress = Object.fromEntries(Object.entries(raw.stress).slice(0, 3).map(([track, boxes]) => [String(track).slice(0, 12), Object.fromEntries(Object.entries(boxes ?? {}).slice(0, 12).map(([box, on]) => [String(box).slice(0, 2), Number(on) ? 1 : 0]))]));
+  if (raw.cons && typeof raw.cons === "object") out.cons = Object.fromEntries(Object.entries(raw.cons).slice(0, 8).map(([key, text]) => [String(key).slice(0, 12), String(text ?? "").slice(0, 200)]));
+  out.out = ["taken out", "conceded"].includes(raw.out) ? raw.out : "";
+  out.pending = raw.pending && typeof raw.pending === "object" && Number(raw.pending.shifts) > 0 ? { shifts: Math.round(Number(raw.pending.shifts)), track: String(raw.pending.track ?? "physical").slice(0, 12), by: String(raw.pending.by ?? "").slice(0, 60) } : null;
+  out.taken = Math.max(0, Math.round(Number(raw.taken) || 0));
+  // Hits that came while one waited: each absorbed on its own, in turn.
+  out.queue = (Array.isArray(raw.queue) ? raw.queue : []).filter((hit) => hit && Number(hit.shifts) > 0).slice(0, 20).map((hit) => ({ shifts: Math.round(Number(hit.shifts)), track: String(hit.track ?? "physical").slice(0, 12), by: String(hit.by ?? "").slice(0, 60) }));
+  return out;
+}
+
 const hooks = {
   party: {
     summary: (data, rows) => ({ fate: { game: String(data.game ?? "core"), fatepoints: Number(data.fatepoints) || 0, refresh: Number(data.refresh) || 0, highconcept: String(data.aspects?.highconcept ?? ""), trouble: String(data.aspects?.trouble ?? ""), status: String(data.status ?? ""), consequences: rows(data.consequences).map(([, row]) => String(row.text ?? "")).filter(Boolean), milestones: rows(data.milestones).map(([, row]) => `${row.kind ?? "minor"}${row.text ? `: ${row.text}` : ""}`), skillpoints: Number(data.skillpoints) || 0 } }),
@@ -506,10 +514,10 @@ const hooks = {
   combat: {
     restoreEntry(raw) {
       return {
-        ...(raw.fate ? { fate: require("./fateCombat.cjs").cleanState(raw.fate) } : {}),
+        ...(raw.fate ? { fate: cleanState(raw.fate) } : {}),
       };
     },
-    create: (services) => require("./combat/fate.cjs").create(services),
+    create: (services) => require("./combat/fate.cjs").create(services, { cleanState, rulesFate, gameFor, fateTable, payInvokes, fourDF, RESULT, addAspect, rollFate }),
   },
   // 4dF + the skill (or approach: attribute or skill) to overcome, against cl (or dc) as the opposition.
   async check(table, record, ask, from) {
@@ -535,4 +543,4 @@ const hooks = {
   },
 };
 
-module.exports = { hooks, rulesFate, fateTable, sceneAspects, addAspect, findAspect, useFreeInvoke, buildFate, editFate, rollFate, invokeFate, actionFate, tableFate, fourDF, spendPoints, payInvokes, isFate, isFateRuleset, gameFor, RULESETS, TABLE_ID, RESULT, EDIT_PATHS };
+module.exports = { hooks, cleanState, rulesFate, fateTable, sceneAspects, addAspect, findAspect, useFreeInvoke, buildFate, editFate, rollFate, invokeFate, actionFate, tableFate, fourDF, spendPoints, payInvokes, isFate, isFateRuleset, gameFor, RULESETS, TABLE_ID, RESULT, EDIT_PATHS };

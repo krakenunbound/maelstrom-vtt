@@ -215,13 +215,6 @@ function giveParcel(table, fgPath, party) {
   return party.addToParcel(table, { coins, items, from: parcel.name });
 }
 
-// A table rolled on the host (the table engine, shared/tables/roll.mjs: FG's
-// dice and modifier, the row its total falls in, linked tables rolled too),
-// for the GM's eyes, as the Library is the GM's.
-function rollTable(table, fgPath, from = "GM") {
-  return require("./content.cjs").rollOn(table, { path: fgPath, hide: true }, table.seat, from);
-}
-
 // A story entry's text, as safe HTML (FG's formatted text; its links are not followed).
 function storyEntry(fgPath) {
   const record = find(moduleOf(fgPath), fgPath);
@@ -248,4 +241,4 @@ function tables(moduleName) {
   return moduleRecords(moduleName).filter((record) => record.type === KINDS.table || ALSO.table.includes(record.type));
 }
 
-module.exports = { rollCount, rollAmount, useShelf, resolved: (name) => resolveBook(name), tables, list, find, moduleOf, ensureNpc, addBattle, giveParcel, rollTable, storyEntry, KINDS };
+module.exports = { rollCount, rollAmount, useShelf, resolved: (name) => resolveBook(name), tables, list, find, moduleOf, ensureNpc, addBattle, giveParcel, storyEntry, KINDS };

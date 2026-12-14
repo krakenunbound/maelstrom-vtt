@@ -1,29 +1,10 @@
-const path = require("path");
-const { pathToFileURL } = require("url");
 // Each game's checks, level up, sheet edits and drops are its own hooks (docs/core-ui-design.md 4.7).
 const rulesetHooks = require("./rulesetHooks.cjs");
+const { siege, siegeGame, siegeLibrary } = require("./siegeCore.cjs");
 
 // Host side of the SIEGE engine (shared/siege, ES modules shared with the
 // app window): the game library from the campaign's imported records, and
 // checks made in front of the table.
-
-let loaded = null;
-function siege() {
-  if (!loaded) {
-    const base = path.join(__dirname, "..", "shared", "siege");
-    loaded = Promise.all(["engine.mjs", "builder.mjs", "interchange.mjs"].map((file) => import(pathToFileURL(path.join(base, file)).href))).then(([engine, builder, interchange]) => ({ engine, builder, interchange }));
-  }
-  return loaded;
-}
-
-function siegeGame(records) {
-  return records.list({ type: "siegegame" })[0]?.data;
-}
-
-function siegeLibrary(records) {
-  const data = (type) => records.list({ type }).map((record) => record.data);
-  return { packages: data("siegepackage"), items: data("item"), powers: data("siegepower"), game: siegeGame(records) };
-}
 
 const ATTRIBUTES = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
 
@@ -149,12 +130,7 @@ const NUMBER_FIELDS = [
   /^coins\.id-\d+\.amount$/,
   /^inventorylist\.id-\d+\.count$/,
 ];
-function setPath(data, path, value) {
-  const keys = path.split(".");
-  let node = data;
-  for (const key of keys.slice(0, -1)) node = node[key] = node[key] && typeof node[key] === "object" ? node[key] : {};
-  node[keys.at(-1)] = value;
-}
+const { setPath } = require("./sheetEdit.cjs");
 // A container's contents go with it: a backpack dropped drops what is packed in it (FG's location),
 // picked up again picks them up (carried). Changes the caller made to the contents themselves stand.
 function withBagContents(record, changes) {

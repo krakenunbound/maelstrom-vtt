@@ -6,7 +6,7 @@ function create(services) {
     spendApplied, state, table, thresholds, vitals,
   } = services;
 
-  const { siege, siegeGame } = require("../siege.cjs");
+  const { siege, siegeGame } = require("../siegeCore.cjs");
 
   async function loadOptions() {
     const { engine } = await siege();

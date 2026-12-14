@@ -51,12 +51,7 @@ const { editPaths } = require("../shared/rulesets/edit.mjs");
 const EDIT_PATHS = editPaths(MANIFEST.edit);
 const TEXT = EDIT_PATHS.text;
 const NUMBERS = EDIT_PATHS.number;
-function setPath(data, key, value) {
-  const keys = key.split(".");
-  let node = data;
-  for (const part of keys.slice(0, -1)) node = node[part] = node[part] && typeof node[part] === "object" ? node[part] : {};
-  node[keys.at(-1)] = value;
-}
+const { setPath } = require("./sheetEdit.cjs");
 async function editAstra(table, record, changes, seat) {
   if (seat.role !== "dm" && record.owner !== seat.name) throw new Error("You can only change your own character.");
   if (!Array.isArray(changes) || changes.length === 0) throw new Error("What changes?");

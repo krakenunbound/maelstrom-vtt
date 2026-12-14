@@ -1,10 +1,10 @@
 // Combat rules for the Fate family.
-function create(services) {
+function create(services, fate) {
   const {
     changed, find, mustGM, num, owner, record, state, table, targetsOf,
   } = services;
 
-  const fc = require("../fateCombat.cjs").createFateCombat({ table, state, record, find, mustGM, targetsOf, changed, owner });
+  const fc = require("../fateCombat.cjs").createFateCombat({ table, state, record, find, mustGM, targetsOf, changed, owner, fate });
 
   return {
     initialBonus: (source) => num(source?.data?.initiative?.misc, 0),

@@ -76,15 +76,7 @@ const EDIT_PATHS = editPaths(MANIFEST.edit);
 const TEXT = EDIT_PATHS.text;
 const NUMBERS = EDIT_PATHS.number;
 const LISTS = EDIT_PATHS.list;
-function setPath(data, key, value) {
-  const keys = key.split(".");
-  let node = data;
-  for (const part of keys.slice(0, -1)) {
-    if (Array.isArray(node[part])) node = node[part];
-    else node = node[part] = node[part] && typeof node[part] === "object" ? node[part] : {};
-  }
-  node[keys.at(-1)] = value;
-}
+const { setPath } = require("./sheetEdit.cjs");
 const listOf = (value) => (Array.isArray(value) ? value : String(value ?? "").split(/\n|,/)).map((item) => String(item).trim()).filter(Boolean).slice(0, 200);
 async function editBf(table, record, changes, seat) {
   if (seat.role !== "dm" && record.owner !== seat.name) throw new Error("You can only change your own character.");

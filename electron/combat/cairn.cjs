@@ -1,9 +1,10 @@
 // Combat rules for Cairn.
-function create(services) {
+function create(services, helpers = {}) {
   const {
     FACTIONS, changed, cleanEffect, find, hasCondition, health, mustGM, num, record, state, table, targetsOf,
     vitals,
   } = services;
+  const { scarCairn, statKey } = helpers;
 
   const rc = require("../../shared/cairn/rules.mjs");
 
@@ -64,7 +65,7 @@ function create(services) {
     const parts = [`HP ${result.hpAfter}/${before.hp}`, ...(result.strLoss ? [`STR -${result.strLoss} (now ${result.strAfter})`] : [])];
     table().say(`${why} -> ${entry.name}: ${result.dealt}${entry.faction === "friend" || character ? ` (${parts.join(", ")})` : ""}`, "Combat", entry.hidden);
     // A PC's HP taken to exactly 0: a Scar, by the HP lost.
-    if (character && result.scar) await require("../cairn.cjs").scarCairn(table(), linked, result.scar, "Combat");
+    if (character && result.scar) await scarCairn(table(), linked, result.scar, "Combat");
     if (result.dead) table().say(`${entry.name} ${character ? "dies" : record(entry)?.data?.detachment ? "is destroyed" : "dies"} (STR 0).`, "Combat", entry.hidden);
     else if (result.save) {
       const rolled = table().dice.roll("1d20");
@@ -216,7 +217,7 @@ function create(services) {
   }
   // A save in a fight: d20 at or under STR (now), DEX or WIL.
   async function saveCairnEntry(entry, stat, from) {
-    const key = require("../cairn.cjs").statKey(stat);
+    const key = statKey(stat);
     if (!rc.STATS.includes(key)) throw new Error("Save which: str, dex or wil?");
     const linked = record(entry);
     const score = key === "str" ? cairnStr(entry).str : linked?.type === "character" ? num(linked.data?.attributes?.[key]?.score, 0) : rc.npcStats(linked?.data ?? {})[key];

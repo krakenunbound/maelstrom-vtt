@@ -8,7 +8,11 @@ const { pathToFileURL } = require("url");
 // member (Traveller's Gunner (Turret), Apeira Astra's Gunnery...).
 
 let loaded = null;
+let loadedMgt2 = null;
+let loadedAstra = null;
 const rulesShips = () => (loaded ??= import(pathToFileURL(path.join(__dirname, "..", "shared", "starships", "rules.mjs")).href));
+const rulesMgt2 = () => (loadedMgt2 ??= import(pathToFileURL(path.join(__dirname, "..", "shared", "mgt2", "rules.mjs")).href));
+const rulesAstra = () => (loadedAstra ??= import(pathToFileURL(path.join(__dirname, "..", "shared", "astra", "rules.mjs")).href));
 const isShip = (record) => record?.type === "starship";
 const shipsRuleset = (name) => ["Traveller", "Apeira Astra"].includes(String(name ?? ""));
 
@@ -251,11 +255,11 @@ async function stationDm(table, station, characterId) {
   const who = characterId ? table.records.get(String(characterId)) : null;
   if (!plan || !who || who.type !== "character") return { dm: -3, label: "no one there", who: null };
   if (ruleset === "Traveller") {
-    const mgt = await require("./mgt2.cjs").rulesMgt2();
+    const mgt = await rulesMgt2();
     const { modifier } = mgt.taskModifier(mgt.derive(who.data), plan[0], plan[1]);
     return { dm: modifier, label: `${who.name}'s ${plan[0]}`, who };
   }
-  const astra = await require("./astra.cjs").rulesAstra();
+  const astra = await rulesAstra();
   const { modifier } = astra.taskModifier(who.data, plan[0], plan[1]);
   return { dm: modifier, label: `${who.name}'s ${plan[0]}`, who };
 }

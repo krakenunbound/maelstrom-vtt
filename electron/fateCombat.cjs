@@ -1,5 +1,3 @@
-const fate = require("./fate.cjs");
-
 // Fate's conflicts on Kraken's combat tracker (electron/combat.cjs calls in
 // here when the campaign plays Fate Core or Fate Accelerated):
 // - turn order without dice: Core physical Notice (then Athletics, Physique),
@@ -17,20 +15,8 @@ const fate = require("./fate.cjs");
 // An entry's own Fate state: entry.fate { stress {track: {box: 1}}, cons
 // {key: text} (an NPC's), out, pending {shifts, track, by}, taken }.
 
-function cleanState(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  const out = {};
-  if (raw.stress && typeof raw.stress === "object") out.stress = Object.fromEntries(Object.entries(raw.stress).slice(0, 3).map(([track, boxes]) => [String(track).slice(0, 12), Object.fromEntries(Object.entries(boxes ?? {}).slice(0, 12).map(([box, on]) => [String(box).slice(0, 2), Number(on) ? 1 : 0]))]));
-  if (raw.cons && typeof raw.cons === "object") out.cons = Object.fromEntries(Object.entries(raw.cons).slice(0, 8).map(([key, text]) => [String(key).slice(0, 12), String(text ?? "").slice(0, 200)]));
-  out.out = ["taken out", "conceded"].includes(raw.out) ? raw.out : "";
-  out.pending = raw.pending && typeof raw.pending === "object" && Number(raw.pending.shifts) > 0 ? { shifts: Math.round(Number(raw.pending.shifts)), track: String(raw.pending.track ?? "physical").slice(0, 12), by: String(raw.pending.by ?? "").slice(0, 60) } : null;
-  out.taken = Math.max(0, Math.round(Number(raw.taken) || 0));
-  // Hits that came while one waited: each absorbed on its own, in turn.
-  out.queue = (Array.isArray(raw.queue) ? raw.queue : []).filter((hit) => hit && Number(hit.shifts) > 0).slice(0, 20).map((hit) => ({ shifts: Math.round(Number(hit.shifts)), track: String(hit.track ?? "physical").slice(0, 12), by: String(hit.by ?? "").slice(0, 60) }));
-  return out;
-}
-
-function createFateCombat({ table, state, record, find, mustGM, targetsOf, changed, owner }) {
+function createFateCombat({ table, state, record, find, mustGM, targetsOf, changed, owner, fate }) {
+  const { cleanState } = fate;
   let rules = null;
   const ready = fate.rulesFate().then((module) => {
     rules = module;
@@ -335,4 +321,4 @@ function createFateCombat({ table, state, record, find, mustGM, targetsOf, chang
   return { ready, cleanState, health, skips, initiative, weapon, attack, hit, absorb, concede, rollEntry, endConflict, clearStress, view, attacksFor, setup, sheetOf, kindNow };
 }
 
-module.exports = { createFateCombat, cleanState };
+module.exports = { createFateCombat };

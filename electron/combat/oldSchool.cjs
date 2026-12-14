@@ -1,10 +1,13 @@
 // Combat rules for Basic Fantasy and book-defined games.
-function create(services, gameFor) {
+function create(services, packHelpers) {
   const {
     SHORT_TYPE, applyWounds, changed, effectBonus, effectDice, find, hasCondition, health, landOn, mustGM,
     natural, newCard, num, options, publish, putEffect, record, rulesetActions, sayTurning, signedNum,
     spending, state, table, targetsOf, vitals,
   } = services;
+  const gameFor = typeof packHelpers === "function" ? packHelpers : packHelpers?.gameNamed;
+  const libOf = typeof packHelpers === "object" ? packHelpers?.libOf : null;
+  const rollInvestigator = typeof packHelpers === "object" ? packHelpers?.rollInvestigator : null;
 
   const rbf = require("../../shared/bfrpg/rules.mjs");
 
@@ -22,7 +25,7 @@ function create(services, gameFor) {
   const ob = () => {
     const game = pgGame();
     if (!game) return rbf;
-    const lib = require("../packGame.cjs").libOf(table(), game);
+    const lib = libOf(table(), game);
     return {
       derive: (data) => rpg.derive(data, lib),
       npcStats: (data) => rpg.npcStats(data, lib),
@@ -75,7 +78,6 @@ function create(services, gameFor) {
   function attackInvestigator(plan, from, { difficulty, bonusDice } = {}) {
     mustAct(plan.entry);
     const targets = targetsOf(plan.entry);
-    const { rollInvestigator } = require("../packGame.cjs");
     if (plan.entry) plan.entry.hitOn = targets.length ? {} : null;
     const results = (targets.length ? targets : [null]).map((target) => {
       const outcome = rollInvestigator(table(), { score: num(plan.swing.chance, 0), label: `[ATTACK] ${plan.name}`, dc: difficulty, bonus: bonusDice, from, secret: Boolean(target?.hidden), target: target?.name });

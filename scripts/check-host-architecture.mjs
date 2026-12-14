@@ -174,17 +174,8 @@ for (const cycle of topCycles) {
   errors.push(`Top-level circular dependency: ${cycle}`);
 }
 
-// Legacy lazy inside-function CJS cycles (tracked explicitly so zero new cycles can enter;
-// remove entries here as Phase 3 eliminates each cycle).
-const KNOWN_LAZY_CYCLES = new Set([
-  "electron/astra.cjs -> electron/combat/twoSix.cjs -> electron/starships.cjs",
-  "electron/cairn.cjs -> electron/combat/cairn.cjs",
-  "electron/combat/oldSchool.cjs -> electron/packGame.cjs",
-  "electron/combat/siege.cjs -> electron/siege.cjs -> electron/rulesetHooks.cjs",
-  "electron/combat/twoSix.cjs -> electron/starships.cjs -> electron/mgt2.cjs",
-  "electron/content.cjs -> electron/library.cjs",
-  "electron/fate.cjs -> electron/fateCombat.cjs",
-]);
+// Zero circular dependencies permitted (both top-level and lazy require/import).
+const KNOWN_LAZY_CYCLES = new Set();
 
 const allCycles = findCycleKeys(fullGraph);
 for (const cycle of allCycles) {

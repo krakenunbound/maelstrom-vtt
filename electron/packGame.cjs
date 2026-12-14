@@ -173,15 +173,7 @@ async function levelUpPg(table, record, from) {
 
 // What the sheet may change (the game's manifest's edit globs), then every number worked out again.
 const { editPaths } = require("../shared/rulesets/edit.mjs");
-function setPath(data, key, value) {
-  const keys = key.split(".");
-  let node = data;
-  for (const part of keys.slice(0, -1)) {
-    if (Array.isArray(node[part])) node = node[part];
-    else node = node[part] = node[part] && typeof node[part] === "object" ? node[part] : {};
-  }
-  node[keys.at(-1)] = value;
-}
+const { setPath } = require("./sheetEdit.cjs");
 const listOf = (value) => (Array.isArray(value) ? value : String(value ?? "").split(/\n|,/)).map((item) => String(item).trim()).filter(Boolean).slice(0, 200);
 async function editPg(table, record, changes, seat) {
   if (seat.role !== "dm" && record.owner !== seat.name) throw new Error("You can only change your own character.");
@@ -277,7 +269,7 @@ const hooks = {
   isCampaign: isPgRuleset,
   combat: {
     readsSpellText: (actions) => actions?.spells === "text",
-    create: (services) => require("./combat/oldSchool.cjs").create(services, gameNamed),
+    create: (services) => require("./combat/oldSchool.cjs").create(services, { gameNamed, libOf, rollInvestigator }),
     // Dead at its definition's number (0 for the old games; an investigator at -1; custom from combat.health).
     thresholds(linked, vitals, name) {
       const game = gameNamed(name);
