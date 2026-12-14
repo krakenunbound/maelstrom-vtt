@@ -4291,16 +4291,93 @@ label.set-row { cursor: pointer; }
 /* A touch screen (docs/feature-parity.md S10): taps get 44 px targets (WCAG 2.5.5) on what a tablet player taps most;
    a mouse keeps the compact sizes. */
 @media (pointer: coarse) {
-  .map-toolbar .tool, .window-tools .map-toolbar .tool, .window-tools .map-corner .tool { width: 44px; height: 44px; }
-  .map-toolbar .tool:has(.tool-label) { height: 44px; }
+  .map-toolbar .tool, .window-tools .map-toolbar .tool, .window-tools .map-corner .tool { width: 42px; height: 42px; }
+  .map-toolbar .tool:has(.tool-label) { height: 42px; }
   /* Bigger tools in a window's title bar wrap onto a second row rather than run off a tablet's screen. */
   .window-tools .map-controls.map-toolbar { flex-wrap: wrap; row-gap: 4px; }
-  .window-close { min-width: 44px; min-height: 44px; }
+  .window-close { min-width: 34px; min-height: 34px; }
   .token-menu :is(button, [role="menuitem"]) { min-height: 44px; }
   .token-hud .control-icon { width: 44px; height: 44px; }
   .sidebar :is(.launcher, .sidebar-category, .sidebar-visibility) { min-height: 44px; }
   .sidebar-state-0 .sidebar-tools { grid-template-columns: repeat(3, 1fr); }
-  .quick-slot { min-height: 44px; }
+  .quick-slot { min-height: 40px; }
+  .menubar button { min-height: 34px; }
+  .chat-entry input, .chat-entry button, .chat-dock select { min-height: 34px; }
+  .chat-dock .tray-die { min-width: 30px; min-height: 30px; }
+  .backdrop-dot { padding: 8px; background-clip: content-box; width: 26px; height: 26px; }
+}
+
+/* Responsive Tablet & Phone tabletop shell (768x1024 and 390x844) */
+@media (max-width: 840px) {
+  .menubar { gap: 4px; padding: 0 6px; }
+  .top-token-dock { max-width: calc(100vw - 260px); gap: 4px; }
+  .portrait-chip .chip-face { width: 48px; height: 48px; }
+  .portrait-chip .chip-holder { display: none; }
+  .portrait-chip .chip-name { font-size: 0.68rem; max-width: 5.5rem; }
+  .menubar:has(.portrait-chip, .top-token-dock[data-mode="combat"]) + .desktop { --portrait-space: 52px; }
+  .session-status { gap: 4px; }
+  .session-status .where { display: none; }
+  .window-title { gap: 4px; padding: 4px 6px; }
+  .window-title > [data-action="window-pin"],
+  .window-title > [data-action="window-ontop"] { display: none; }
+  .quick-slots[data-dock="bottom"] { width: auto; max-width: calc(100% - var(--bar-left) - var(--bar-right)); }
+}
+
+@media (max-width: 620px) {
+  .top-token-dock { max-width: none; flex: none; }
+  .menubar .portrait-strip { display: none; }
+  .menubar:has(.portrait-chip, .top-token-dock[data-mode="combat"]) + .desktop { --portrait-space: 0px; }
+  .session-status .session-clock { display: none; }
+  .session-status .ghost { padding: 4px 7px; font-size: 0.78rem; }
+  .desktop {
+    --chat-width: calc(100% - var(--sidebar-width) - 16px);
+    --chat-height: min(42vh, 330px);
+  }
+  .desktop:has(> .quick-slots[data-dock="bottom"]) { --bar-space: 54px; }
+  .chat-dock[data-anchored] {
+    left: 8px;
+    right: calc(var(--sidebar-width) + 8px);
+    width: auto;
+    min-width: 0;
+    bottom: calc(var(--bar-space, 54px) + 6px);
+  }
+  .quick-slots[data-dock="bottom"] {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    left: 8px;
+    right: calc(var(--sidebar-width) + 8px);
+    width: auto;
+    max-width: none;
+    bottom: 6px;
+    padding: 3px 6px;
+    gap: 3px;
+    justify-content: flex-start;
+  }
+  .quick-slots[data-dock="bottom"] .quick-slot { width: auto; min-width: 34px; min-height: 34px; flex: 0 0 auto; }
+  .getting-started,
+  .getting-started[data-player-start] {
+    left: 8px;
+    right: calc(var(--sidebar-width) + 8px);
+    top: calc(8px + var(--portrait-space, 0px));
+    bottom: auto;
+    width: auto;
+    max-height: min(36vh, 260px);
+  }
+  .window-title > [data-action="window-popout"] { display: none; }
+  .window-close { min-width: 32px; min-height: 32px; }
+  .action-toasts { right: calc(var(--sidebar-width) + 8px); left: 8px; max-width: none; }
+}
+
+@container (max-width: 440px) {
+  .cc-head { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .cc-portrait { width: 76px; height: 76px; justify-self: center; }
+  .cc-boxes { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .sheet-cnc .cnc-attributes :is(.five-ability-head, .five-ability) {
+    grid-template-columns: minmax(5.7rem, 1fr) 2.6rem 2.8rem 1.8rem;
+    column-gap: 5px;
+    font-size: 0.84rem;
+  }
 }
 
 /* The party's stash: a drop target for a sheet's inventory rows; its items drag onto a sheet. */

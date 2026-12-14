@@ -101,6 +101,10 @@ export function firstPlace(kind: WindowKind): Placement {
         if (nudged + place.w <= surface.right - 6) return { ...place, x: nudged };
       }
     }
+    if (surface && surface.width <= 620) {
+      const w = Math.max(240, Math.min(place.w, Math.round(surface.width - 12)));
+      return { ...place, x: Math.round(surface.left + 6), w };
+    }
     if (surface && surface.width > 400 && place.x + place.w > surface.right - 6) return { ...place, x: Math.max(Math.round(surface.left), Math.round(surface.right - place.w - 10)) };
   }
   return place;
@@ -161,8 +165,9 @@ export function fitToScreen(place: Placement): Placement {
   // scales and a horizontal scrollbar when chat has been stretched very wide.
   const bar = typeof document !== "undefined" ? cssRect(document.querySelector('.quick-slots[data-dock="bottom"]')) : null;
   const bottom = Math.max(top + 240, Math.floor(Math.min(winH - 86, bar ? bar.top - 10 : winH)));
-  const maxW = Math.max(320, right - left);
-  const maxH = Math.max(240, bottom - top);
+  const availW = Math.max(220, right - left);
+  const maxW = availW < 320 ? availW : Math.max(320, availW);
+  const maxH = Math.max(220, bottom - top);
   const w = Math.min(place.w, maxW);
   const h = Math.min(place.h, maxH);
   return { w, h, x: Math.min(Math.max(left, place.x), Math.max(left, right - w)), y: Math.min(Math.max(top, place.y), Math.max(top, bottom - h)) };
@@ -180,7 +185,8 @@ function resizeBounds() {
   const minY = surface && surface.height > 200 ? Math.max(44, Math.round(surface.top + 4)) : 44;
   const bar = typeof document !== "undefined" ? cssRect(document.querySelector('.quick-slots[data-dock="bottom"]')) : null;
   const maxBottom = Math.max(minY + 240, Math.floor(Math.min(winH - 12, bar ? bar.top - 8 : winH - 12)));
-  return { minX, maxRight, minY, maxBottom, maxW: Math.max(320, maxRight - minX), maxH: Math.max(220, maxBottom - minY) };
+  const availW = Math.max(220, maxRight - minX);
+  return { minX, maxRight, minY, maxBottom, maxW: availW < 320 ? availW : Math.max(320, availW), maxH: Math.max(220, maxBottom - minY) };
 }
 
 export function clampResize(place: Placement, dir: ResizeDir, dx: number, dy: number): Partial<Placement> {

@@ -699,11 +699,11 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
           <Icon name="minimize" size={16} />
         </button>
         {STAYS_IN.includes(item.kind) ? null : (
-          <button type="button" className="window-close" title="Out to a window of its own (for another monitor)" aria-label={`Pop out ${item.title}`} onClick={() => popOut(item.key)}>
+          <button type="button" className="window-close" data-action="window-popout" title="Out to a window of its own (for another monitor)" aria-label={`Pop out ${item.title}`} onClick={() => popOut(item.key)}>
             <Icon name="popout" size={16} />
           </button>
         )}
-        <button type="button" className="window-close" aria-label={`Close ${item.title}`} onClick={() => close(item.key)}>
+        <button type="button" className="window-close" title="Close" aria-label={`Close ${item.title}`} onClick={() => close(item.key)}>
           <Icon name="close" size={16} />
         </button>
       </header>

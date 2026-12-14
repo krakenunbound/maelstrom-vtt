@@ -33,12 +33,15 @@ export const entryId = (entry: SidebarEntry) => entry.launch ?? (entry.payload ?
 const STORE = "kraken-sidebar";
 type Saved = { state: SidebarState; closed: string[] };
 function read(): Saved {
+  const narrow = typeof window !== "undefined" && window.innerWidth <= 820;
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE) ?? "{}") as Partial<Saved>;
-    const state: SidebarState = saved.state === 1 || (saved.state as number) === 2 ? 1 : 0;
+    const raw = localStorage.getItem(STORE);
+    if (!raw) return { state: narrow ? 1 : 0, closed: [] };
+    const saved = JSON.parse(raw) as Partial<Saved>;
+    const state: SidebarState = saved.state === 1 || (saved.state as number) === 2 ? 1 : saved.state === 0 ? 0 : narrow ? 1 : 0;
     return { state, closed: Array.isArray(saved.closed) ? saved.closed.filter((item) => typeof item === "string") : [] };
   } catch {
-    return { state: 0, closed: [] };
+    return { state: narrow ? 1 : 0, closed: [] };
   }
 }
 

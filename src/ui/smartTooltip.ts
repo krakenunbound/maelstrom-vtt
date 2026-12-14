@@ -3,6 +3,8 @@
 // with a lightweight element-anchored tooltip placed to the LEFT (for right-sidebar tools)
 // or ABOVE the hovered control so even the largest pointer never covers the label.
 
+import { pageZoom } from "./pageZoom";
+
 const SHOW_DELAY_MS = 200;
 const GAP = 12;
 const MARGIN = 8;
@@ -71,10 +73,13 @@ function place(target: HTMLElement, text: string) {
   el.classList.add("show");
   el.setAttribute("aria-hidden", "false");
 
-  const rect = target.getBoundingClientRect();
-  const tip = el.getBoundingClientRect();
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const zoom = pageZoom();
+  const rawRect = target.getBoundingClientRect();
+  const rawTip = el.getBoundingClientRect();
+  const rect = zoom === 1 ? rawRect : { left: rawRect.left / zoom, right: rawRect.right / zoom, top: rawRect.top / zoom, bottom: rawRect.bottom / zoom, width: rawRect.width / zoom, height: rawRect.height / zoom };
+  const tip = zoom === 1 ? rawTip : { width: rawTip.width / zoom, height: rawTip.height / zoom };
+  const vw = window.innerWidth / zoom;
+  const vh = window.innerHeight / zoom;
 
   const inRightSidebar = Boolean(target.closest(".sidebar, .right-dock")) || rect.right >= vw - 260;
 
