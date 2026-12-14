@@ -327,8 +327,13 @@ export function pointerDownHandlers(model: MapModel) {
       if (tool !== "pan") {
         const point = worldAt(cssX(event.clientX), cssY(event.clientY));
         if (!point) return;
+        if (tool === "measure") {
+          capture(event.currentTarget, event.pointerId);
+          setMeasure({ pointerId: event.pointerId, start: point, at: point, waypoints: [], left: true, viaTool: true });
+          return;
+        }
         if (tool === "ping") {
-          actions.ping(point.x, point.y);
+          actions.ping(point.x, point.y, event.altKey);
           // Shift+ping: the players' maps are pulled there too.
           if (event.shiftKey) pullHere(point);
         }

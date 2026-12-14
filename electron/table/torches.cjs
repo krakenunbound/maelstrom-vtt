@@ -259,7 +259,52 @@ function createTorchTimers({ saved, hiddenFor, clients, map, prep, combat, bookk
     return null;
   }
 
-  return { torchClocks, torchListFor, sendTorches, syncTorches, torchAction, lightPresetOf };
+  function advanceTorches(minutes) {
+    const mins = Number(minutes);
+    if (!Number.isFinite(mins) || mins <= 0 || effectiveTorchTimerMin() <= 0) return;
+    // Ensure active light sources are registered before advancing game time.
+    syncTorches(false);
+    const stepMs = mins * 60 * 1000;
+    const now = Date.now();
+    let changed = false;
+    let mapChanged = false;
+    let combatChanged = false;
+    for (const [key, item] of [...torchClocks.entries()]) {
+      item.leftMs -= stepMs;
+      const warnAt = Math.min(10 * 60 * 1000, item.totalMs * 0.25);
+      if (!item.warned && item.leftMs > 0 && item.leftMs <= warnAt) {
+        item.warned = true;
+        addChat({ id: "table", from: "Light", text: `${item.name}'s ${item.lightName} flickers low.`, at: now, kind: "story", ...(item.hidden ? { secret: true } : {}) });
+      }
+      if (item.leftMs <= 0) {
+        torchClocks.delete(key);
+        if (item.kind === "token") {
+          const target = mapHolding(item.tokenId);
+          if (target) target.update(item.tokenId, { light: null }, { role: "dm" });
+          mapChanged = true;
+        } else if (item.kind === "token-effect") {
+          const target = mapHolding(item.tokenId);
+          if (target) target.setTokenEffects(item.tokenId, target.tokenEffects(item.tokenId).filter((e) => e.id !== item.effectId));
+          mapChanged = true;
+        } else {
+          combat.removeEffect(item.entryId, item.effectId, { role: "dm", name: "GM" });
+          combatChanged = true;
+          mapChanged = true;
+        }
+        addChat({ id: "table", from: "Light", text: `${item.name}'s ${item.lightName} gutters out into darkness.`, at: now, kind: "story", ...(item.hidden ? { secret: true } : {}) });
+      }
+      changed = true;
+    }
+    for (const [key, savedItem] of [...savedTorches.entries()]) {
+      savedItem.leftMs -= stepMs;
+      if (savedItem.leftMs <= 0) savedTorches.delete(key);
+    }
+    if (combatChanged) sendCombat();
+    if (mapChanged) sendMaps();
+    if (changed) sendTorches();
+  }
+
+  return { torchClocks, torchListFor, sendTorches, syncTorches, advanceTorches, torchAction, lightPresetOf };
 }
 
 module.exports = { createTorchTimers };

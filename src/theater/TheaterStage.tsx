@@ -3,25 +3,30 @@ import type { Session } from "../session/useSession";
 import { diceStore } from "../dice/diceStore";
 import { combatVfxPrefs } from "../table/combatVfxPrefs";
 import { Icon } from "../ui/icons";
+import { askVoice } from "../ui/chat/voice";
 import { moodStyleOf, type TheaterAct } from "./theaterData";
 import "./theater.css";
 
 const Weather = lazy(() => import("../table/Weather").then((m) => ({ default: m.Weather })));
 
-// Resolve an Act's backdrop into either a CSS image URL or gradient mood string.
-export function resolveActBackdrop(session: Session, act: TheaterAct): { imageUrl: string; gradient: string } {
+const VIDEO_EXT = /\.(webm|mp4)(\?|$)/i;
+// Resolve an Act's backdrop into an image/video URL or painted gradient mood string.
+export function resolveActBackdrop(session: Session, act: TheaterAct): { imageUrl: string; gradient: string; isVideo: boolean } {
   const mood = moodStyleOf(act.backdropMood);
   if (act.backdropKind === "wallpaper" && act.backdropId) {
-    return { imageUrl: session.decalUrl(act.backdropId, "wallpaper"), gradient: mood.css };
+    return { imageUrl: session.decalUrl(act.backdropId, "wallpaper"), gradient: mood.css, isVideo: VIDEO_EXT.test(act.backdropId) };
   }
   if (act.backdropKind === "image" && act.backdropId) {
-    return { imageUrl: session.recordArtUrl(act.backdropId), gradient: mood.css };
+    const rec = session.records[act.backdropId];
+    const fileHint = String((rec?.data as { file?: string } | undefined)?.file ?? act.backdropId);
+    return { imageUrl: session.recordArtUrl(act.backdropId), gradient: mood.css, isVideo: VIDEO_EXT.test(fileHint) };
   }
   if (act.backdropKind === "picture" && act.backdropId && act.backdropId.includes("|")) {
     const [book, ...rest] = act.backdropId.split("|");
-    return { imageUrl: session.bookUrl("picture", book, rest.join("|")), gradient: mood.css };
+    const file = rest.join("|");
+    return { imageUrl: session.bookUrl("picture", book, file), gradient: mood.css, isVideo: VIDEO_EXT.test(file) };
   }
-  return { imageUrl: "", gradient: mood.css };
+  return { imageUrl: "", gradient: mood.css, isVideo: false };
 }
 
 const STATIC_CAMERA = { x: 0, y: 0, scale: 1 };
@@ -30,6 +35,8 @@ export function TheaterStage({
   session,
   hasMapOpen,
   previewActId,
+  cinematicFocus = false,
+  onToggleFocus,
   onClearPreview,
   onOpenDirector,
   onDropToBattleMap,
@@ -37,6 +44,8 @@ export function TheaterStage({
   session: Session;
   hasMapOpen: boolean;
   previewActId: string | null;
+  cinematicFocus?: boolean;
+  onToggleFocus?: () => void;
   onClearPreview: () => void;
   onOpenDirector: () => void;
   onDropToBattleMap: (act: TheaterAct) => void;
@@ -79,7 +88,27 @@ export function TheaterStage({
     return () => window.clearTimeout(timer);
   }, [act, isLanding, isPreview, theater.liveAt]);
 
-  if (!act) return null;
+  // Smooth 800ms backdrop crossfade when switching Acts.
+  const currentBg = act ? resolveActBackdrop(session, act) : null;
+  const currentBgKey = act && currentBg ? `${act.id}|${currentBg.imageUrl}|${currentBg.gradient}` : "";
+  const [prevBg, setPrevBg] = useState<{ key: string; imageUrl: string; gradient: string; isVideo: boolean; fit: string } | null>(null);
+  const lastBgRef = useRef<{ key: string; imageUrl: string; gradient: string; isVideo: boolean; fit: string } | null>(null);
+  useEffect(() => {
+    if (!act || !currentBg) {
+      lastBgRef.current = null;
+      setPrevBg(null);
+      return;
+    }
+    const prev = lastBgRef.current;
+    lastBgRef.current = { key: currentBgKey, imageUrl: currentBg.imageUrl, gradient: currentBg.gradient, isVideo: currentBg.isVideo, fit: act.backdropFit };
+    if (prev && prev.key !== currentBgKey) {
+      setPrevBg(prev);
+      const timer = window.setTimeout(() => setPrevBg(null), 860);
+      return () => window.clearTimeout(timer);
+    }
+  }, [act, currentBg, currentBgKey]);
+
+  if (!act || !currentBg) return null;
 
   // Player chose to hide Stage visuals on their own screen — leave a tiny unobtrusive restore chip.
   if (!isPreview && stageDisplayLocal === "hide") {
@@ -94,7 +123,7 @@ export function TheaterStage({
     );
   }
 
-  const { imageUrl, gradient } = resolveActBackdrop(session, act);
+  const { imageUrl, gradient, isVideo } = currentBg;
   const weatherOn = act.weather.type !== "none" && combatVfxPrefs.stageWeatherEnabled();
   const motionOn = act.kenBurns && combatVfxPrefs.stageMotionEnabled();
   const extraDim = stageDisplayLocal === "dim" ? 0.28 : 0;
@@ -104,11 +133,33 @@ export function TheaterStage({
 
   return (
     <>
-      <div className="theater-stage" data-theater-stage={act.id} data-theater-mode={isPreview ? "preview" : isLanding ? "landing" : "live"}>
+      <div className="theater-stage" data-theater-stage={act.id} data-theater-mode={isPreview ? "preview" : isLanding ? "landing" : "live"} data-theater-video={isVideo ? "1" : undefined}>
         <div
-          className={["theater-backdrop-wrap", act.backdropFit === "contain" ? "fit-contain" : "", motionOn && act.backdropFit !== "contain" ? "ken-burns" : ""].filter(Boolean).join(" ")}
-          style={{ backgroundImage: imageUrl ? `url("${imageUrl}")` : gradient }}
-        />
+          key={currentBgKey}
+          className={["theater-backdrop-wrap", act.backdropFit === "contain" ? "fit-contain" : "", !isVideo && motionOn && act.backdropFit !== "contain" ? "ken-burns" : ""].filter(Boolean).join(" ")}
+          style={isVideo ? { backgroundImage: gradient } : { backgroundImage: imageUrl ? `url("${imageUrl}")` : gradient }}
+        >
+          {isVideo && imageUrl ? (
+            <video
+              key={imageUrl}
+              className="theater-backdrop-video"
+              src={imageUrl}
+              autoPlay
+              loop
+              muted
+              playsInline
+              style={{ objectFit: act.backdropFit === "contain" ? "contain" : "cover" }}
+            />
+          ) : null}
+        </div>
+        {prevBg ? (
+          <div
+            key={`prev-${prevBg.key}`}
+            className={["theater-backdrop-wrap", "theater-backdrop-prev", prevBg.fit === "contain" ? "fit-contain" : ""].filter(Boolean).join(" ")}
+            style={{ backgroundImage: !prevBg.isVideo && prevBg.imageUrl ? `url("${prevBg.imageUrl}")` : prevBg.gradient }}
+            aria-hidden="true"
+          />
+        ) : null}
         <div className="theater-scrim" style={{ background: `rgba(8, 10, 15, ${dimAlpha.toFixed(2)})` }} />
         <div
           className="theater-vignette"
@@ -159,7 +210,10 @@ export function TheaterStage({
                   data-cast-member={member.name}
                   title={gm && !isPreview ? `${member.name}: click to toggle active speaker highlight` : member.name}
                   onClick={() => {
-                    if (gm && !isPreview) session.theaterCommand({ action: "speak-cast", actId: act.id, castId: member.id });
+                    if (gm && !isPreview) {
+                      session.theaterCommand({ action: "speak-cast", actId: act.id, castId: member.id });
+                      if (!member.speaking) askVoice.set(member.name);
+                    }
                   }}
                 >
                   {member.speaking ? <span className="theater-cast-speaking-tag">Speaking</span> : null}
@@ -198,6 +252,11 @@ export function TheaterStage({
                 <button type="button" className="ghost" data-action="stage-open-director" onClick={onOpenDirector}>
                   Director
                 </button>
+                {onToggleFocus ? (
+                  <button type="button" className={cinematicFocus ? "ghost on" : "ghost"} data-action="stage-focus-mode" aria-pressed={cinematicFocus} title="Fade sidebar and chrome for pure Theater Stage immersion" onClick={onToggleFocus}>
+                    {cinematicFocus ? "Show UI" : "Focus"}
+                  </button>
+                ) : null}
                 {!isLanding ? (
                   <button type="button" className="ghost" data-action="stage-end-live" onClick={() => session.theaterCommand({ action: "stop" })}>
                     End stage
@@ -217,6 +276,11 @@ export function TheaterStage({
             >
               {stageDisplayLocal === "dim" ? "Normal" : "Dim"}
             </button>
+            {onToggleFocus ? (
+              <button type="button" className={cinematicFocus ? "ghost on" : "ghost"} data-action="stage-focus-mode" aria-pressed={cinematicFocus} title="Fade sidebar and chrome for pure Theater Stage immersion" onClick={onToggleFocus}>
+                {cinematicFocus ? "Show UI" : "Focus"}
+              </button>
+            ) : null}
             <button
               type="button"
               className="ghost"

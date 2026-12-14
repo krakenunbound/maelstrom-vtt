@@ -86,13 +86,13 @@ export function MapFeedback({ model }: { model: MapModel }) {
       {pings.map((item) => {
         const reach = Math.max(size * 3, 180 / camera.scale);
         return (
-          <div key={item.id} className="ping" data-ping-from={item.from} style={{ left: item.x, top: item.y, width: reach, height: reach, ["--ping" as string]: item.color, ["--ping-line" as string]: `${Math.max(3, 5 / camera.scale)}px` }}>
+          <div key={item.id} className={item.alert ? "ping ping-alert" : "ping"} data-ping-from={item.from} data-ping-alert={item.alert ? "1" : undefined} style={{ left: item.x, top: item.y, width: reach, height: reach, ["--ping" as string]: item.alert ? "#ff3b30" : item.color, ["--ping-line" as string]: `${Math.max(3, 5 / camera.scale)}px` }}>
             <i className="ping-beam" />
             <i className="ping-ring" />
             <i className="ping-ring" />
             <i className="ping-ring" />
             <i className="ping-dot" />
-            <span style={{ fontSize: 15 / camera.scale }}>{item.from}</span>
+            <span style={{ fontSize: 15 / camera.scale }}>{item.alert ? `! ${item.from}` : item.from}</span>
           </div>
         );
       })}

@@ -33,6 +33,26 @@ export function TokenBadges({ token, span, labelSize, units }: { token: MapToken
       ) : health ? (
         <i className={hover ? "health-dot hover-only" : "health-dot"} data-status={health.status} title={health.status} style={{ background: color, width: span * 0.18, height: span * 0.18 }} />
       ) : null}
+      {token.bar2 && token.bar2.max > 0 ? (
+        <i
+          className={hover ? "health-bar token-bar2 hover-only" : "health-bar token-bar2"}
+          role="meter"
+          aria-label={`${token.bar2.label ?? "Secondary"}: ${token.bar2.value}/${token.bar2.max}`}
+          aria-valuemin={0}
+          aria-valuemax={token.bar2.max}
+          aria-valuenow={token.bar2.value}
+          data-bar2={token.bar2.value}
+          title={`${token.bar2.label ?? "Resource"}: ${token.bar2.value}/${token.bar2.max}`}
+          style={{ height: Math.max(2, span * 0.05) }}
+        >
+          <b style={{ inlineSize: `${Math.min(100, Math.max(0, (token.bar2.value / token.bar2.max) * 100))}%`, background: token.bar2.color }} />
+        </i>
+      ) : null}
+      {token.locked ? (
+        <span className="token-lock-badge" data-token-locked="1" title="Token locked in place" style={{ fontSize: Math.max(10, span * 0.18) }}>
+          🔒
+        </span>
+      ) : null}
       {token.elevation ? (
         <span className="token-elevation" data-elevation={token.elevation} title={`Elevation ${token.elevation} ${units}`} style={{ fontSize: Math.max(span * 0.16, labelSize * 0.8) }}>
           {token.elevation > 0 ? "▲" : "▼"}

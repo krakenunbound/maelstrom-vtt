@@ -125,7 +125,7 @@ function InitiativeTracker({ session }: { session: Session }) {
       {gm ? (
         <footer className="ct-foot">
           <div className="ct-add">
-            <input type="search" placeholder="Add a creature: search NPCs" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search NPCs" list="ct-npcs" />
+            <input type="search" placeholder="Add creature (e.g. Goblin 7hp 15ac)" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search NPCs" list="ct-npcs" />
             <datalist id="ct-npcs">
               {npcs.map((record) => (
                 <option key={record.id} value={record.name} />
@@ -138,9 +138,26 @@ function InitiativeTracker({ session }: { session: Session }) {
             <button
               type="button"
               onClick={() => {
-                const match = Object.values(session.records).find((record) => record.type === "npc" && record.name.toLowerCase() === search.trim().toLowerCase());
+                const raw = search.trim();
+                if (!raw) return;
+                const match = Object.values(session.records).find((record) => record.type === "npc" && record.name.toLowerCase() === raw.toLowerCase());
                 if (match) session.ct("add", { recordId: match.id, count, place });
-                else if (search.trim()) session.ct("add", { entry: { name: search.trim(), faction: "foe", hp: 1, ac: 10 }, count });
+                else {
+                  // Zero-prep quick syntax: "Goblin 7hp 15ac" or "Bandit hp 11 ac 12".
+                  let hp = 1;
+                  let ac = 10;
+                  let clean = raw;
+                  clean = clean.replace(/\b(?:hp\s*[:=]?\s*(\d+)|(\d+)\s*hp)\b/i, (_, a, b) => {
+                    hp = Math.max(1, Number(a ?? b) || 1);
+                    return "";
+                  });
+                  clean = clean.replace(/\b(?:ac\s*[:=]?\s*(\d+)|(\d+)\s*ac)\b/i, (_, a, b) => {
+                    ac = Math.max(0, Number(a ?? b) || 10);
+                    return "";
+                  });
+                  const name = clean.replace(/\s+/g, " ").trim() || raw;
+                  session.ct("add", { entry: { name, faction: "foe", hp, ac }, count, place });
+                }
                 setSearch("");
               }}
             >

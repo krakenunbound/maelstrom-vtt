@@ -45,6 +45,7 @@ export function QuickSearch({ session }: { session: Session }) {
 function QuickSearchDialog({ session, onClose }: { session: Session; onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState(0);
+  const [bookHits, setBookHits] = useState<SearchHit[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const windows = useWindows();
   const bookWindows = useBookWindows();
@@ -80,6 +81,24 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
       detail: "Ctrl+/ or ?",
       open: () => window.dispatchEvent(new Event("kraken:shortcuts")),
     });
+    if (gm) {
+      list.push({
+        id: "action-blank-map",
+        label: "New Blank Grid Map",
+        category: "Quick Map",
+        detail: "Zero-prep tactical grid canvas",
+        open: () => window.dispatchEvent(new Event("kraken:new-blank-map")),
+      });
+      for (const act of session.theater?.acts ?? []) {
+        list.push({
+          id: `act-${act.id}`,
+          label: act.name,
+          category: "Stage Act",
+          detail: act.subtitle || "Launch Theater Stage Act",
+          open: () => session.theaterCommand({ action: "live", id: act.id }),
+        });
+      }
+    }
     for (const win of quickWindows) {
       if (win.gmOnly && !gm) continue;
       if (win.id === "win-effects" && !gm && session.options.playerEffects === "none") continue;
@@ -106,9 +125,47 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
       });
     }
     return list;
-  }, [session.records, session.bookShelf.active, session.bookShelf.shared, session.options.playerEffects, gm, windows, bookWindows]);
+  }, [session.records, session.bookShelf.active, session.bookShelf.shared, session.options.playerEffects, session.theater?.acts, gm, windows, bookWindows, session]);
 
   const deferredQuery = useDeferredValue(query);
+  // Also search active books on demand when the user types 2+ characters.
+  useEffect(() => {
+    const q = deferredQuery.trim();
+    const books = gm ? session.bookShelf.active : session.bookShelf.shared;
+    if (q.length < 2 || !books.length) {
+      setBookHits([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void session
+        .bookFetch<{ hits?: { book: string; path: string; title?: string; name?: string; kind?: string }[] }>("search", { q, limit: "15" })
+        .then((res) => {
+          if (cancelled) return;
+          const rows = Array.isArray(res?.hits) ? res.hits : [];
+          setBookHits(
+            rows.slice(0, 12).map((hit, idx) => ({
+              id: `bookhit-${hit.book}-${hit.path}-${idx}`,
+              label: hit.name || hit.title || hit.path,
+              category: hit.kind ? `Book ${hit.kind}` : "Book Entry",
+              detail: hit.book,
+              open: () => {
+                if (hit.kind && hit.kind !== "page") windows.open("bookrecord", hit.name || hit.title || hit.book, `${hit.book}|${hit.path}`);
+                else bookWindows.openPage(hit.book, hit.path, hit.title || hit.book);
+              },
+            })),
+          );
+        })
+        .catch(() => {
+          if (!cancelled) setBookHits([]);
+        });
+    }, 140);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [deferredQuery, gm, session, windows, bookWindows]);
+
   const indexed = useMemo(
     () =>
       items.map((item) => ({
@@ -122,7 +179,7 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
     const terms = deferredQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return items.slice(0, 30);
     const q = terms[0];
-    return indexed
+    const local = indexed
       .filter((entry) => terms.every((term) => entry.hay.includes(term)))
       .sort((a, b) => {
         const aStarts = a.labelLower.startsWith(q) ? 0 : 1;
@@ -130,9 +187,10 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
         if (aStarts !== bStarts) return aStarts - bStarts;
         return a.labelLower.localeCompare(b.labelLower);
       })
-      .slice(0, 40)
+      .slice(0, 30)
       .map((entry) => entry.item);
-  }, [indexed, items, deferredQuery]);
+    return [...local, ...bookHits].slice(0, 40);
+  }, [indexed, items, deferredQuery, bookHits]);
 
   const choose = (hit: SearchHit | undefined) => {
     if (!hit) return;

@@ -53,11 +53,56 @@ function abilitiesOf(data) {
     return { key: stat.slice(0, 3).toUpperCase(), score, bonus: Number.isFinite(bonus) ? bonus : Math.floor((score - 10) / 2) };
   }).filter(Boolean);
 }
+// Compact saving throw summary across supported rulesets (5E ability saves, 3.5E Fort/Ref/Will, 2E/BF 5 saves, C&C primes).
+function savesOf(data) {
+  if (data.saves && typeof data.saves === "object") {
+    const out = [];
+    for (const [key, val] of Object.entries(data.saves)) {
+      if (val && typeof val === "object") {
+        const total = Number(val.total ?? val.score ?? val.bonus);
+        if (Number.isFinite(total)) out.push({ key: key.slice(0, 4).toUpperCase(), stat: key, bonus: total, prof: Boolean(val.prof) });
+      } else if (Number.isFinite(Number(val))) {
+        out.push({ key: key.slice(0, 4).toUpperCase(), stat: key, bonus: Number(val), prof: false });
+      }
+    }
+    if (out.length) return out.slice(0, 6);
+  }
+  const stats = data.abilities && typeof data.abilities === "object" ? data.abilities : data.attributes && typeof data.attributes === "object" ? data.attributes : null;
+  if (!stats) return [];
+  const out = [];
+  for (const stat of ABILITIES) {
+    const slot = stats[stat] ?? stats[stat.slice(0, 3)];
+    if (!slot) continue;
+    const hasSave = slot.save !== undefined || slot.saveprof !== undefined || slot.prime !== undefined;
+    if (!hasSave) continue;
+    const base = Number.isFinite(Number(slot.bonus ?? slot.mod)) ? Number(slot.bonus ?? slot.mod) : Math.floor(((Number(slot.score) || 10) - 10) / 2);
+    const bonus = Number.isFinite(Number(slot.save)) ? Number(slot.save) : base;
+    out.push({ key: stat.slice(0, 3).toUpperCase(), stat, bonus, prof: Boolean(slot.saveprof || slot.prime) });
+  }
+  return out;
+}
+function passivesOf(data) {
+  const perc = Number(data.passive) || 0;
+  const skillVal = (name) => {
+    for (const row of Object.values(data.skilllist ?? {})) {
+      if (row && typeof row === "object" && String(row.name ?? "").trim().toLowerCase() === name) {
+        const tot = Number(row.total);
+        if (Number.isFinite(tot)) return 10 + tot;
+      }
+    }
+    return 0;
+  };
+  const ins = Number(data.passiveInsight) || skillVal("insight");
+  const inv = Number(data.passiveInvestigation) || skillVal("investigation");
+  return perc || ins || inv ? { ...(perc ? { perc } : {}), ...(ins ? { ins } : {}), ...(inv ? { inv } : {}) } : null;
+}
 function summary(record) {
   const data = record.data ?? {};
   // Its classes where its game's manifest says it keeps them (no game known here).
   const { rulesetOfRecord } = require("../shared/rulesets/registry.mjs");
   const classes = require("../shared/rulesets/summary.mjs").characterClasses(rulesetOfRecord(data.ruleset), data).map((row) => `${row.name} ${row.level}`);
+  const saves = savesOf(data);
+  const passives = passivesOf(data);
   return {
     id: record.id,
     name: record.name,
@@ -65,8 +110,10 @@ function summary(record) {
     portrait: typeof data.portrait === "string" ? data.portrait : null,
     race: String(data.race ?? data.species ?? ""),
     classes: classes.join(" / ") || (data.class ? `${data.class} ${Number(data.level) || 1}` : ""),
-    // FG's party sheet: each ability with its bonus, the Hit Dice left, passive Perception and senses.
+    // FG's party sheet: each ability with its bonus, saves, Hit Dice left, passive Perception/Insight/Investigation and senses.
     abilities: abilitiesOf(data),
+    ...(saves.length ? { saves } : {}),
+    ...(passives ? { passives } : {}),
     ...(data.hitdice && Number(data.hitdice.total) > 0 ? { hitdice: { die: String(data.hitdice.die ?? ""), total: Number(data.hitdice.total) || 0, used: Number(data.hitdice.used) || 0 } } : {}),
     ...(Number(data.passive) > 0 ? { passive: Number(data.passive) } : {}),
     // FG's Defenses column: resistances, immunities and the like (the sheet's special defenses).

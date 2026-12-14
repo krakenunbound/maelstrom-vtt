@@ -129,6 +129,10 @@ export function pointerMotionHandlers(model: MapModel) {
       }
       if (measure && measure.pointerId === event.pointerId) {
         const point = worldAt(cssX(event.clientX), cssY(event.clientY));
+        if (measure.viaTool) {
+          if (point) setMeasure((current) => (current ? { ...current, at: point } : current));
+          return;
+        }
         // The left button pressed while the right is held comes as a move (one pointer): a waypoint.
         const left = (event.buttons & 1) === 1;
         // From the ruler as it is now: the left press and its release can both come before a redraw.
@@ -313,6 +317,10 @@ export function pointerMotionHandlers(model: MapModel) {
         return;
       }
       if (measure && measure.pointerId === event.pointerId) {
+        if (measure.viaTool) {
+          setMeasure(null);
+          return;
+        }
         // Letting go of the left button alone keeps measuring; the right ends it.
         if ((event.buttons & 2) === 2) {
           setMeasure((current) => (current ? { ...current, left: false } : current));

@@ -20,7 +20,7 @@ const checks = `
   spells srd5e starships targeting templates turn-timer universal-ruleset ruleset-independence combat-rulesets damage-scales
   map campaign-hooks map-stream map-wire worldbuilding dice first-run campaign-assets
   studio-save dice-chat-fg session-tools pack-play books book-search character-owner sound table-audio
-  pack-gates studio-grid studio-server content studio-web 5e-sheet 5e-sheet-details performance-scale
+  pack-gates studio-grid studio-server content studio-web 5e-sheet 5e-sheet-details performance-scale feature-parity
 `.trim().split(/\s+/);
 
 console.log("Logs and test data in", folder);
@@ -69,7 +69,7 @@ run("map-memory", ["--import", "tsx", "scripts/check-map-memory.mjs"]);
 run("undo-memory", ["--expose-gc", "scripts/check-undo-memory.mjs"]);
 run("table-memory", ["scripts/check-table-memory.mjs"]);
 if (desktop && fresh) {
-  for (const name of ["startup-ui", "studio-tools", "book-desktop", "desktop-layout", "visual-polish-ui", "performance-ui", "character", "wizard", "wizard-pages", "saving-ui", "item-rejoin-ui", "damage-scales-ui", "ruleset-independence-ui", "dice-memory", "memory-ui"]) {
+  for (const name of ["startup-ui", "studio-tools", "book-desktop", "desktop-layout", "visual-polish-ui", "performance-ui", "feature-parity-ui", "character", "wizard", "wizard-pages", "saving-ui", "item-rejoin-ui", "damage-scales-ui", "ruleset-independence-ui", "dice-memory", "memory-ui"]) {
     run(name, ["scripts/check-" + name + ".mjs"], name === "character" || name === "wizard");
   }
 }

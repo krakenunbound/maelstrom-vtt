@@ -426,7 +426,7 @@ export function useSession(requireTable: () => Promise<void>) {
             return updates.showFloat(msg.tokenId, Number(msg.amount));
           }
           if (msg.type === "ping") {
-            const ping = { id: ++pingCounter.current, x: Number(msg.x), y: Number(msg.y), from: String(msg.from ?? ""), color: String(msg.color ?? "#fff") };
+            const ping = { id: ++pingCounter.current, x: Number(msg.x), y: Number(msg.y), from: String(msg.from ?? ""), color: String(msg.color ?? "#fff"), ...(msg.alert ? { alert: true } : {}) };
             setPings((current) => [...current, ping].slice(-12));
             window.setTimeout(() => setPings((current) => current.filter((item) => item.id !== ping.id)), 4200);
           }

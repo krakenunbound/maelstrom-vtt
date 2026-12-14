@@ -25,6 +25,8 @@ export type CombatEntry = {
   health: TokenHealth;
   // What is left of its hit points, 0..1 (a bar, when the Settings show players a bar).
   bar?: number;
+  // Active concentration spell name (PC or NPC), shown on the tracker row.
+  concentrating?: string;
   // Delaying (the row's Delay), out of the order until its Act now.
   delayed?: boolean;
   hp?: number;

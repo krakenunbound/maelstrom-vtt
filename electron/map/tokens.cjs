@@ -29,6 +29,29 @@ function heldOf(raw) {
     ...(raw.damage && typeof raw.damage === "object" ? { damage: { total: Math.max(0, Math.round(num(raw.damage.total, 0))) } } : {}),
   };
 }
+function cleanAuras(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const radius = Math.min(500, Math.max(0, Math.round(num(item.radius, 0))));
+    if (radius <= 0) continue;
+    const color = /^#[0-9a-f]{3,8}$/i.test(String(item.color ?? "").trim()) ? String(item.color).trim() : "#f2c14e";
+    const label = text(item.label, "").slice(0, 32);
+    out.push({ radius, color, ...(item.gmOnly ? { gmOnly: true } : {}), ...(label ? { label } : {}) });
+    if (out.length >= 2) break;
+  }
+  return out;
+}
+function cleanBar2(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const max = Math.min(100000, Math.max(0, Math.round(num(raw.max, 0))));
+  if (max <= 0) return null;
+  const value = Math.min(max, Math.max(0, Math.round(num(raw.value, 0))));
+  const color = /^#[0-9a-f]{3,8}$/i.test(String(raw.color ?? "").trim()) ? String(raw.color).trim() : "#56b4e9";
+  const label = text(raw.label, "").slice(0, 24);
+  return { value, max, color, ...(label ? { label } : {}) };
+}
 function cleanToken(raw) {
   if (!raw || typeof raw !== "object") return null;
   const x = num(raw.x, NaN);
@@ -71,6 +94,14 @@ function cleanToken(raw) {
     ...(sightAngleOf(raw.sightAngle) < 360 ? { sightAngle: sightAngleOf(raw.sightAngle) } : {}),
     // Effects on a creature that is not on the combat tracker (they move onto its entry when it joins).
     ...(Array.isArray(raw.effects) && raw.effects.length ? { effects: raw.effects.map(cleanEffect).filter(Boolean).slice(0, 30) } : {}),
+    // Token Auras (Foundry parity): up to 2 concentric rings in scene units (ft), optionally GM-only.
+    ...(cleanAuras(raw.auras).length ? { auras: cleanAuras(raw.auras) } : {}),
+    // Token orientation flip & per-token lock (Foundry / Owlbear parity).
+    ...(raw.flipX ? { flipX: true } : {}),
+    ...(raw.flipY ? { flipY: true } : {}),
+    ...(raw.locked ? { locked: true } : {}),
+    // Optional secondary resource bar (Bar 2: mana, shield, stress, temp HP).
+    ...(cleanBar2(raw.bar2) ? { bar2: cleanBar2(raw.bar2) } : {}),
   };
 }
 
@@ -191,4 +222,4 @@ function cleanLight(raw) {
   };
 }
 
-module.exports = { MAX_TEMPLATES, FACTION_COLOR, FACTIONS, MAX_TOKENS, playerColor, heldOf, cleanToken, rectOf, sizeOf, randomArtPick, sightAngleOf, cleanTemplate, cleanFacing, cleanCarried, cleanLight };
+module.exports = { MAX_TEMPLATES, FACTION_COLOR, FACTIONS, MAX_TOKENS, playerColor, heldOf, cleanAuras, cleanBar2, cleanToken, rectOf, sizeOf, randomArtPick, sightAngleOf, cleanTemplate, cleanFacing, cleanCarried, cleanLight };

@@ -74,12 +74,16 @@ function create(services) {
   // Doubles every die in a formula (a critical hit): 1d8+3 -> 2d8+3.
   const doubled = (formula) => formula.replace(/(\d*)d(\d+)/g, (_, count, sides) => `${(Number(count) || 1) * 2}d${sides}`);
 
-  function endConcentration(recordId, why) {
-    const linked = table().records.get(recordId);
-    const spell = String(linked?.data?.concentration ?? "").trim();
-    if (linked && spell) table().records.update(linked.id, { data: { concentration: "" } }, table().seat);
-    const removed = dropHeld(recordId);
-    if (spell || removed) table().say(`${linked?.name ?? "?"} loses concentration${spell ? ` on ${spell}` : ""}${why ? ` (${why})` : ""}.`, "Combat", Boolean(state.entries.find((entry) => entry.recordId === recordId)?.hidden));
+  function endConcentration(holderId, why) {
+    const linked = table().records.get(holderId);
+    const npcEntry = state.entries.find((entry) => entry.id === holderId);
+    const spell = linked?.type === "character" ? String(linked.data?.concentration ?? "").trim() : String(npcEntry?.concentration ?? "").trim();
+    if (linked?.type === "character" && spell) table().records.update(linked.id, { data: { concentration: "" } }, table().seat);
+    if (npcEntry && npcEntry.concentration) delete npcEntry.concentration;
+    const removed = dropHeld(holderId);
+    const who = linked?.name ?? npcEntry?.name ?? "?";
+    const hidden = Boolean(npcEntry?.hidden ?? state.entries.find((entry) => entry.recordId === holderId)?.hidden);
+    if (spell || removed) table().say(`${who} loses concentration${spell ? ` on ${spell}` : ""}${why ? ` (${why})` : ""}.`, "Combat", hidden);
     changed();
   }
 
@@ -230,7 +234,16 @@ function create(services) {
     let anyCrit = false;
     for (const group of groups) {
       const formula = group.formula;
-      const card = newCard("damage", plan.dmgtype, plan.name);
+      const dmgTag = (() => {
+        const base = String(plan.dmgtype ?? "").trim();
+        const extra = [plan.name, plan.properties, plan.item?.properties, plan.item?.notes].filter(Boolean).join(" ");
+        const quals = [];
+        if (/\bmagic(al)?\b|\+\s*[1-9]\b/i.test(extra) && !/\bmagic(al)?\b/i.test(base)) quals.push("magic");
+        if (/\bsilver(ed)?\b/i.test(extra) && !/\bsilver(ed)?\b/i.test(base)) quals.push("silver");
+        if (/\badamantine\b/i.test(extra) && !/\badamantine\b/i.test(base)) quals.push("adamantine");
+        return quals.length ? [base, ...quals].filter(Boolean).join(", ") : base;
+      })();
+      const card = newCard("damage", dmgTag, plan.name);
       const roll = table().roll(formula, `[DAMAGE]${kind} ${plan.name}${group.crit ? " [CRITICAL]" : ""}${fixedNpc ? " [FIXED]" : ""}${plan.dmgtype ? ` [TYPE: ${plan.dmgtype}]` : ""}`, from, gmSecret(plan.entry), { by: plan.actor, card: card.id });
       const amount = Math.max(0, roll.total);
       card.total = amount;
@@ -404,7 +417,8 @@ function create(services) {
       table().records.update(caster.id, { data: { concentration: spell.name } }, table().seat);
     }
     table().say(`[CAST] ${spell.name}${level > 0 ? ` (level ${slotLevel} slot)` : " (cantrip)"}${saveRow ? ` [${String(saveRow.savetype).toUpperCase()} DC ${dc}]` : ""}`, say, Boolean(casterEntry?.hidden));
-    const damageType = Object.values(damageRow?.damagelist ?? {})[0]?.type ?? "";
+    const rawDamageType = Object.values(damageRow?.damagelist ?? {})[0]?.type ?? "";
+    const damageType = rawDamageType && /\b(bludgeoning|piercing|slashing)\b/i.test(rawDamageType) && !/\bmagic/i.test(rawDamageType) ? `${rawDamageType}, magic` : rawDamageType;
     // How many it may take: its cast's count (no cap for an area or darts), one more a slot level above where it says so.
     const extra = slotLevel > level && (castRow.targetscalestat === "upcast" || parsed.targets?.upcast) ? slotLevel - level : 0;
     const cap = !parsed.area && castRow.targeting !== "multihit" && num(castRow.targetingval, 0) > 1 && (castRow.targeting ?? "targets") === "targets" ? num(castRow.targetingval, 0) + extra : 0;
@@ -509,12 +523,15 @@ function create(services) {
   }
 
   // --- Concentration (5E family) ---------------------------------------------
-  // The caster's record id and the spell held, if any.
+  // The caster's holder id (character record id or NPC tracker entry id) and the spell held, if any.
   function concentrating(entry) {
     const linked = record(entry);
-    if (linked?.type !== "character") return null;
-    const spell = String(linked.data?.concentration ?? "").trim();
-    return spell ? { recordId: linked.id, spell } : null;
+    if (linked?.type === "character") {
+      const spell = String(linked.data?.concentration ?? "").trim();
+      return spell ? { recordId: linked.id, spell } : null;
+    }
+    const spell = String(entry?.concentration ?? "").trim();
+    return spell ? { recordId: entry.id, spell } : null;
   }
 
   async function concentrationCheck(entry, taken) {
@@ -609,12 +626,14 @@ function create(services) {
   }
 
   async function absorbDamage(entry, linked, before, delta, why) {
-    if (delta > 0 && before.temp > 0 && linked?.type === "character") {
+    if (delta > 0 && before.temp > 0) {
       const soaked = Math.min(before.temp, delta);
-      table().records.update(linked.id, { data: { hp: { temp: before.temp - soaked } } }, table().seat);
+      const nextTemp = Math.max(0, before.temp - soaked);
+      if (linked?.type === "character") table().records.update(linked.id, { data: { hp: { temp: nextTemp } } }, table().seat);
+      else entry.temp = nextTemp;
       delta -= soaked;
       if (delta <= 0) {
-        table().say(`${why} -> ${entry.name}: ${soaked} (temporary hit points, ${before.temp - soaked} left)`, "Combat", entry.hidden);
+        table().say(`${why} -> ${entry.name}: ${soaked} (temporary hit points, ${nextTemp} left)`, "Combat", entry.hidden);
         changed();
         await concentrationCheck(entry, soaked);
         return;

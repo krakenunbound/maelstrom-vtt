@@ -138,7 +138,28 @@ function createMapHandlers(ctx) {
               token = existing;
             }
           }
-          if (!token) token = working.place({ recordId: msg.recordId, name: msg.name, x, y, hidden: msg.hidden }, seat);
+          if (!token) token = working.place({
+            recordId: msg.recordId,
+            name: msg.name,
+            x,
+            y,
+            hidden: msg.hidden,
+            ...(msg.squares !== undefined ? { squares: msg.squares } : {}),
+            ...(msg.w !== undefined ? { w: msg.w } : {}),
+            ...(msg.h !== undefined ? { h: msg.h } : {}),
+            ...(msg.faction !== undefined ? { faction: msg.faction } : {}),
+            ...(msg.elevation !== undefined ? { elevation: msg.elevation } : {}),
+            ...(msg.facing !== undefined ? { facing: msg.facing } : {}),
+            ...(msg.light !== undefined ? { light: msg.light } : {}),
+            ...(msg.auras !== undefined ? { auras: msg.auras } : {}),
+            ...(msg.flipX !== undefined ? { flipX: msg.flipX } : {}),
+            ...(msg.flipY !== undefined ? { flipY: msg.flipY } : {}),
+            ...(msg.locked !== undefined ? { locked: msg.locked } : {}),
+            ...(msg.bar2 !== undefined ? { bar2: msg.bar2 } : {}),
+            ...(msg.art !== undefined ? { art: msg.art } : {}),
+            ...(msg.artScale !== undefined ? { artScale: msg.artScale } : {}),
+            ...(msg.unidentified !== undefined ? { unidentified: msg.unidentified } : {}),
+          }, seat);
           // Placing a character onto any open map auto-adds them to both Party Sheet & Combat Tracker (linked to their token).
           if (record?.type === "character" && token) {
             const gmSeat = { role: "dm", name: "GM" };
@@ -399,7 +420,7 @@ function createMapHandlers(ctx) {
       if (!Number.isFinite(x) || !Number.isFinite(y)) return true;
       // As the ruler: not to the players while the GM is on a private image or the map is held back.
       const privateToGm = client.role === "dm" && gmMap() === prep;
-      const out = { type: "ping", x, y, from: client.name, color: playerColorOf(client), sceneId: scene?.id ?? null };
+      const out = { type: "ping", x, y, from: client.name, color: playerColorOf(client), sceneId: scene?.id ?? null, ...(msg.alert ? { alert: true } : {}) };
       for (const [peer, other] of clients) if (other.role === "dm" || !(privateToGm || hiddenFor(other))) send(peer, out);
       return true;
     }

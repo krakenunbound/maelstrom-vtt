@@ -550,10 +550,10 @@ export function SetupScreen({
                   <input name="name" defaultValue={joinFill?.name ?? (inBrowser ? recent.find((game) => game.address === window.location.hostname)?.name ?? "" : "Player")} placeholder="What does the table call you?" maxLength={24} autoComplete="username" required={inBrowser} />
                 </label>
                 <label className="field">
-                  <span>Your password</span>
-                  <input name="account-password" type="password" placeholder="Yours alone: it keeps your characters yours" autoComplete="current-password" minLength={6} maxLength={200} required />
+                  <span>Your password <small className="hint">(optional)</small></span>
+                  <input name="account-password" type="password" placeholder="Optional — set one (6+ chars) to lock your seat" autoComplete="current-password" minLength={6} maxLength={200} />
                 </label>
-                <p className="hint">The first time at this table, choose one. Next time this browser remembers you.</p>
+                <p className="hint">Leave blank to join immediately as a guest, or choose a password to protect your characters.</p>
               </>
             )}
             {inBrowser ? (

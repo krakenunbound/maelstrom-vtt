@@ -344,6 +344,24 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
             ) : null}
           </span>
         ) : null}
+        {entry.concentrating ? (
+          <span className="ct-conc-badge" data-concentrating={entry.concentrating} title={`Concentrating on ${entry.concentrating}${gm || entry.mine ? " (click to end)" : ""}`}>
+            <span className="ct-conc-tag">C: {entry.concentrating}</span>
+            {gm || entry.mine ? (
+              <button
+                type="button"
+                className="ct-conc-drop"
+                aria-label={`End ${entry.name}'s concentration on ${entry.concentrating}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  session.ct("update", { id: entry.id, patch: { concentration: "" } });
+                }}
+              >
+                ×
+              </button>
+            ) : null}
+          </span>
+        ) : null}
         {entry.delayed ? (
           <span className="ct-delayed" title="Delaying: out of the order until Act now">
             Delaying
@@ -619,12 +637,10 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
               Wounds
               <NumberBox value={entry.wounds ?? 0} onSet={(wounds) => session.ct("set-health", { id: entry.id, wounds })} width="3.6rem" />
             </label>
-            {record?.type === "character" ? (
-              <label>
-                Temp
-                <NumberBox value={entry.temp ?? 0} onSet={(temp) => session.ct("set-health", { id: entry.id, temp })} width="3.6rem" />
-              </label>
-            ) : null}
+            <label>
+              Temp
+              <NumberBox value={entry.temp ?? 0} onSet={(temp) => session.ct("set-health", { id: entry.id, temp })} width="3.6rem" />
+            </label>
             {entry.recordId && session.records[entry.recordId]?.type === "character" ? null : (
               <>
                 <label>

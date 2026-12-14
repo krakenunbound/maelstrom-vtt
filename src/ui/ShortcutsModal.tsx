@@ -7,7 +7,7 @@ const GROUPS: { title: string; items: { keys: string[]; label: string }[] }[] = 
     items: [
       { keys: ["Ctrl", "K"], label: "Quick Search records, books & windows" },
       { keys: ["Ctrl", "/"], label: "Toggle Keyboard Shortcuts reference (also ?)" },
-      { keys: ["F1", "–", "F12"], label: "Trigger Quick Slots (use pager for pages 1–8)" },
+      { keys: ["F1", "–", "F12"], label: "Trigger Quick Slots (use pager for pages 1–4)" },
       { keys: ["Esc"], label: "Close active search, popover, or menu" },
     ],
   },
@@ -16,10 +16,14 @@ const GROUPS: { title: string; items: { keys: string[]; label: string }[] }[] = 
     items: [
       { keys: ["Arrows", "Numpad 1–9"], label: "Move selected token by one grid step" },
       { keys: ["Ctrl", "Click"], label: "Target / untarget token (also in Combat Tracker)" },
+      { keys: ["V / M / P / D / T"], label: "Switch map tool: Pan, Measure, Ping, Draw, Template" },
+      { keys: ["Q", "E"], label: "Rotate selected token ±45° (Shift: ±15°)" },
       { keys: ["Shift", "Wheel"], label: "Rotate selected token facing" },
       { keys: ["Ctrl", "Wheel"], label: "Scale token size (GM)" },
       { keys: ["Alt", "Wheel"], label: "Adjust token elevation" },
+      { keys: ["Alt", "Ping"], label: "Send urgent Alert Ping" },
       { keys: ["H"], label: "Hide or reveal selected token (GM)" },
+      { keys: ["Ctrl", "D"], label: "Duplicate selected token(s) with full state (GM)" },
       { keys: ["Delete"], label: "Remove selected token from map (GM)" },
       { keys: ["Ctrl", "Z"], label: "Undo last token move" },
       { keys: ["Ctrl", "A / C / V"], label: "Select all, copy & paste tokens over map (GM)" },

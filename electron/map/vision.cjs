@@ -174,6 +174,22 @@ function createMapVision(ctx) {
       vision: token.vision,
       facing: token.facing ?? null,
       seesFt: visionRange(token),
+      ...(token.flipX ? { flipX: true } : {}),
+      ...(token.flipY ? { flipY: true } : {}),
+      ...(token.locked ? { locked: true } : {}),
+      ...(() => {
+        const auras = Array.isArray(token.auras) ? token.auras.filter((a) => seat.role === "dm" || !a.gmOnly) : [];
+        return auras.length ? { auras } : {};
+      })(),
+      ...(() => {
+        if (token.bar2 && (seat.role === "dm" || shows.health !== "off")) return { bar2: token.bar2 };
+        const tracked = combatFor(token.id, token.recordId);
+        if (tracked?.temp > 0 && shows.health !== "off") {
+          const max = Math.max(tracked.temp, tracked.maxHp || tracked.temp);
+          return { bar2: { value: tracked.temp, max, color: "#5ec8f2", label: "Temp HP" } };
+        }
+        return {};
+      })(),
     };
     const visual = visualFor(token, seat);
     // Effects off for this seat: no signs on the token (what can be seen, flames or a glow, stays).

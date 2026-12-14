@@ -1,7 +1,7 @@
 // Host map token lifecycle, movement, wall/region collision, waypoint pathing, move approvals, and trap holds.
 const crypto = require("crypto");
 const { text, num } = require("./values.cjs");
-const { FACTIONS, MAX_TOKENS, heldOf, cleanToken, rectOf, sizeOf, randomArtPick, sightAngleOf, cleanFacing, cleanCarried } = require("./tokens.cjs");
+const { FACTIONS, MAX_TOKENS, heldOf, cleanAuras, cleanBar2, cleanToken, rectOf, sizeOf, randomArtPick, sightAngleOf, cleanFacing, cleanCarried } = require("./tokens.cjs");
 const { registryOf } = require("./lighting.cjs");
 
 function createMapMovement(ctx) {
@@ -262,6 +262,7 @@ function createMapMovement(ctx) {
     if (!scene) throw new Error("No scene is open.");
     const token = findToken(id);
     if (!canMove(token, seat)) throw new Error("That is not your token.");
+    if (seat.role !== "dm" && token.locked) throw new Error(`${token.name} is locked in place.`);
     if (seat.role !== "dm" && token.held) throw new Error(`${token.name}: The trap holds it: the GM decides what happens.`);
     if (seat.role !== "dm" && state.locked[scene.id] && !String(seat.name ?? "").startsWith("@")) {
       // Locked: the move becomes a request with its path on the GM's map (not a play test's token).
@@ -415,6 +416,15 @@ function createMapMovement(ctx) {
         hidden: seat.role === "dm" && Boolean(input.hidden),
         // What players call it until it is known (an encounter's unidentified creature).
         ...(seat.role === "dm" && input.unidentified ? { unidentified: text(input.unidentified, "") } : {}),
+        ...(input.elevation !== undefined ? { elevation: input.elevation } : {}),
+        ...(input.facing !== undefined ? { facing: input.facing } : {}),
+        ...(input.light !== undefined ? { light: typeof input.light === "string" ? presetLightBound(input.light, lightProfiles()) : input.light } : {}),
+        ...(seat.role === "dm" && input.auras ? { auras: input.auras } : {}),
+        ...(input.flipX ? { flipX: true } : {}),
+        ...(input.flipY ? { flipY: true } : {}),
+        ...(seat.role === "dm" && input.locked ? { locked: true } : {}),
+        ...(seat.role === "dm" && input.bar2 ? { bar2: input.bar2 } : {}),
+        ...(seat.role === "dm" && input.artScale !== undefined ? { artScale: input.artScale } : {}),
       });
       tokensHere().push(token);
       if (pc) markEntered(record.id);
@@ -447,6 +457,7 @@ function createMapMovement(ctx) {
       const list = moves.map((item) => ({ token: findToken(String(item.id)), to: { x: num(item.x, NaN), y: num(item.y, NaN) } }));
       if (list.some(({ to }) => !Number.isFinite(to.x) || !Number.isFinite(to.y))) throw new Error("Where to?");
       for (const { token } of list) if (!canMove(token, seat)) throw new Error(`${token.name} is not your token.`);
+      if (seat.role !== "dm") for (const { token } of list) if (token.locked) throw new Error(`${token.name} is locked in place.`);
       if (seat.role !== "dm") for (const { token } of list) if (token.held) throw new Error(`${token.name}: The trap holds it: the GM decides what happens.`);
       if (seat.role !== "dm" && state.locked[scene.id] && !String(seat.name ?? "").startsWith("@")) {
         const requests = list.map(({ token, to }) => ({ token, blocked: false, requested: true, request: requestMove(token, to, seat) }));
@@ -472,6 +483,7 @@ function createMapMovement(ctx) {
         if (!canMove(token, seat)) throw new Error("That is not your token.");
         if (last.by !== seat.name) throw new Error("Its last move was not yours.");
         if (state.locked[scene.id]) throw new Error("The GM has locked token movement.");
+        if (token.locked) throw new Error(`${token.name} is locked in place.`);
         if (token.held) throw new Error(`${token.name}: The trap holds it: the GM decides what happens.`);
       }
       // A drag through waypoints: all its legs.
@@ -548,12 +560,34 @@ function createMapMovement(ctx) {
       const scene = getScene();
       const geometry = getGeometry();
       const token = findToken(id);
-      // A player may light or put out a light on their own token, and turn it; nothing else.
+      // A player may light or put out a light on their own token, turn, elevate, or flip it; nothing else.
       if (seat.role !== "dm") {
         const keys = Object.keys(patch);
-        if (!canMove(token, seat) || keys.some((key) => key !== "light" && key !== "facing" && key !== "elevation")) throw new Error("Only the GM can change tokens.");
+        if (!canMove(token, seat) || keys.some((key) => !["light", "facing", "elevation", "flipX", "flipY"].includes(key))) throw new Error("Only the GM can change tokens.");
       }
       if (patch.facing !== undefined) token.facing = cleanFacing(patch.facing);
+      if (patch.flipX !== undefined) {
+        if (patch.flipX) token.flipX = true;
+        else delete token.flipX;
+      }
+      if (patch.flipY !== undefined) {
+        if (patch.flipY) token.flipY = true;
+        else delete token.flipY;
+      }
+      if (patch.locked !== undefined) {
+        if (patch.locked) token.locked = true;
+        else delete token.locked;
+      }
+      if (patch.auras !== undefined) {
+        const nextAuras = cleanAuras(patch.auras);
+        if (nextAuras.length) token.auras = nextAuras;
+        else delete token.auras;
+      }
+      if (patch.bar2 !== undefined) {
+        const nextBar = cleanBar2(patch.bar2);
+        if (nextBar) token.bar2 = nextBar;
+        else delete token.bar2;
+      }
       // Its picture's scale (the GM's): 1 (or null) back to filling its disc. forRecord: every token of its record
       // too (the record's tokenScale: the goblins placed later).
       if (patch.artScale !== undefined) {

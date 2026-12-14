@@ -57,7 +57,7 @@ export type Point = { x: number; y: number };
 export type MapActions = {
   // A record's picture (a character's token or portrait, a creature's from its module), from the host.
   recordArtUrl?: (recordId: string, kind?: "token" | "portrait") => string;
-  placeToken: (recordId: string | null, x?: number, y?: number, name?: string) => void;
+  placeToken: (recordId: string | null, x?: number, y?: number, name?: string, extra?: Record<string, unknown>) => void;
   // The combat tracker's entries (a damage roll dropped on a token finds its creature).
   combat?: { entries: { id: string; tokenId?: string | null; recordId?: string | null }[] };
   moveToken: (id: string, x: number, y: number, snap?: boolean, via?: Point[]) => void;
@@ -70,12 +70,12 @@ export type MapActions = {
   setDoorSounds?: (id: string, sounds: { open?: string; close?: string }) => void;
   setSight: (on: boolean) => void;
   setLocked: (on: boolean) => void;
-  updateToken: (id: string, patch: Partial<Pick<MapToken, "name" | "hidden" | "squares" | "faction" | "owner" | "vision" | "facing" | "unidentified" | "senses" | "elevation">> & { light?: string | MapToken["light"]; artScale?: number | null; forRecord?: boolean }) => void;
+  updateToken: (id: string, patch: Partial<Pick<MapToken, "name" | "hidden" | "squares" | "faction" | "owner" | "vision" | "facing" | "unidentified" | "senses" | "elevation" | "flipX" | "flipY" | "locked" | "auras" | "bar2">> & { light?: string | MapToken["light"]; artScale?: number | null; forRecord?: boolean }) => void;
   updateSettings: (patch: SceneSettingsPatch) => void;
   placeLight: (light: Partial<SceneLightRecord> & { preset?: string }) => void;
   updateLight: (id: string, patch: Partial<SceneLightRecord>) => void;
   removeLight: (id: string) => void;
-  ping: (x: number, y: number) => void;
+  ping: (x: number, y: number, alert?: boolean) => void;
   // The GM pulls every player's map to a place (its centre and how much shows, map pixels).
   pullView?: (view: { x: number; y: number; width: number; height: number }) => void;
   // This seat's ruler, shown to the table as it is drawn (none: let go).
@@ -129,8 +129,8 @@ export type MapActions = {
   soundscape?: Session["soundscape"];
 };
 
-// What a left-drag does on the map: pan it, ping, draw, or rub a line out.
-export type Tool = "pan" | "ping" | "draw" | "erase" | "target" | "template";
+// What a left-drag does on the map: pan it, measure, ping, draw, erase, target, or place an area template.
+export type Tool = "pan" | "measure" | "ping" | "draw" | "erase" | "target" | "template";
 
 // What a drag with the pen draws: a free line, or a shape from where it starts to where it ends
 // (a circle from its centre, a cone from its point), measured as it is drawn.
@@ -143,7 +143,7 @@ export type DrawShape = "free" | "line" | "arrow" | "rect" | "circle" | "cone";
 export type Drag = { pointerId: number; id: string; start: Point; grab: Point; at: Point; moved: boolean; snap: boolean; squares: number; group?: { id: string; x: number; y: number; squares: number; w?: number; h?: number }[]; waypoints?: Point[] };
 
 // A ruler: where it starts, its waypoints (a left click or Space while measuring), the pointer.
-export type Measure = { pointerId: number; start: Point; at: Point; waypoints: Point[]; left?: boolean };
+export type Measure = { pointerId: number; start: Point; at: Point; waypoints: Point[]; left?: boolean; viaTool?: boolean };
 
 // full: the whole menu (the ring's gear); else the ring round the token.
 export type Menu = { id: string; left: number; top: number; full?: boolean };

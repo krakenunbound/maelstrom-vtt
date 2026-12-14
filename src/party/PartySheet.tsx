@@ -237,9 +237,37 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                         ))}
                       </span>
                     ) : null}
-                    {member.passive || member.senses?.length ? (
+                    {member.saves?.length ? (
+                      <span className="party-saves" data-party-saves={member.id}>
+                        <small className="party-saves-label">Saves</small>
+                        {member.saves.map((save) => (
+                          <span
+                            key={save.key}
+                            className={`party-save${save.prof ? " prof" : ""}`}
+                            title={gm ? `${save.key} save (${save.bonus >= 0 ? `+${save.bonus}` : save.bonus}${save.prof ? ", proficient/prime" : ""}): double-click to roll` : `${save.key} save ${save.bonus >= 0 ? `+${save.bonus}` : save.bonus}`}
+                            data-party-save={save.key}
+                            onDoubleClick={() => {
+                              if (!gm) return;
+                              session.partyRoll({ kind: "save", attribute: save.stat, dc: checkCl, mode: "roll", members: [member.id] });
+                            }}
+                          >
+                            <small>{save.key}</small>
+                            <b>{save.bonus >= 0 ? `+${save.bonus}` : save.bonus}</b>
+                          </span>
+                        ))}
+                      </span>
+                    ) : null}
+                    {member.passive || member.passives || member.senses?.length ? (
                       <small className="party-senses">
-                        <Icon name="eye" size={12} /> {[member.passive ? `Passive Perception ${member.passive}` : "", ...(member.senses ?? [])].filter(Boolean).join(" · ")}
+                        <Icon name="eye" size={12} />{" "}
+                        {[
+                          member.passives?.perc || member.passive ? `PP ${member.passives?.perc || member.passive}` : "",
+                          member.passives?.ins ? `PI ${member.passives.ins}` : "",
+                          member.passives?.inv ? `PInv ${member.passives.inv}` : "",
+                          ...(member.senses ?? []),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </small>
                     ) : null}
                     {member.defenses ? (

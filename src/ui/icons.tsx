@@ -143,6 +143,11 @@ const PATHS: Record<string, string> = {
   // A globe (a website), and a screen with a play mark (videos).
   globe: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5Z",
   video: "M4.5 6h15A1.5 1.5 0 0 1 21 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5v-9A1.5 1.5 0 0 1 4.5 6ZM10 9.5v5l4.5-2.5Z",
+  ruler: "M3 16.5 16.5 3 21 7.5 7.5 21ZM7 12.5l2 2M10 9.5l2 2M13 6.5l2 2",
+  rotate: "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5",
+  flip: "M12 3v18M8 7 3.5 12 8 17ZM16 7l4.5 5-4.5 5Z",
+  copy: "M8 8h11v12H8ZM5 16H4V4h11v1",
+  aura: "M12 12a2.5 2.5 0 1 0 0 .01ZM12 12a6.5 6.5 0 1 0 0 .01ZM12 12a10 10 0 1 0 0 .01Z",
   // Semantic combat & system icons: initiative bolt, attack blade, weapon grip states, system monitor pulse.
   bolt: "M13.5 2.5 5.5 13h6l-1 8.5L18.5 11h-6Z",
   sword: "M14.5 3.5 20.5 3.5 20.5 9.5 10.5 19.5 4.5 13.5ZM4 20l3.5-3.5M6 12.5l5.5 5.5",

@@ -3,6 +3,7 @@ import type { DecalItem, Session } from "../session/useSession";
 import { WEATHER_TYPES, type WeatherType } from "../table/weatherTypes";
 import { Icon } from "../ui/icons";
 import { askConfirm } from "../ui/Ask";
+import { askVoice } from "../ui/chat/voice";
 import { BACKDROP_MOODS, STARTER_ACTS, type BackdropMood, type TheaterAct } from "./theaterData";
 import { resolveActBackdrop } from "./TheaterStage";
 import "./theater.css";
@@ -27,6 +28,8 @@ export function TheaterWindow({
   const [castPick, setCastPick] = useState("");
   const [customCastName, setCustomCastName] = useState("");
   const [customCastTitle, setCustomCastTitle] = useState("");
+  const [customCastArt, setCustomCastArt] = useState("");
+  const [ambienceAddPick, setAmbienceAddPick] = useState("");
 
   const { decalList, soundList, contentAt, role } = session;
   useEffect(() => {
@@ -184,13 +187,15 @@ export function TheaterWindow({
 
   const addCustomCast = () => {
     if (!act || !customCastName.trim()) return;
+    const artUrl = customCastArt ? session.recordArtUrl(customCastArt) : "";
     const next = [
       ...act.spotlight,
-      { id: `c-${Date.now().toString(36)}`, recordId: "", name: customCastName.trim(), title: customCastTitle.trim(), art: "", visible: true, speaking: false },
+      { id: `c-${Date.now().toString(36)}`, recordId: "", name: customCastName.trim(), title: customCastTitle.trim(), art: artUrl, visible: true, speaking: false },
     ];
     patchAct({ spotlight: next });
     setCustomCastName("");
     setCustomCastTitle("");
+    setCustomCastArt("");
   };
 
   const isLive = Boolean(act && theater.activeActId === act.id);
@@ -675,15 +680,16 @@ export function TheaterWindow({
                               </button>
                             </div>
                           </label>
-                          <label className="theater-field">
-                            <span>Ambience Loop{soundQuery.trim() ? ` (${filteredAmbience.length})` : ""}</span>
+                          <div className="theater-field">
+                            <span>Ambience Layers ({act.ambience.length}/12){soundQuery.trim() ? ` · ${filteredAmbience.length} match` : ""}</span>
                             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                               <select
                                 style={{ flex: 1, minWidth: 0 }}
-                                value={selectedAmbienceId}
-                                onChange={(e) => patchAct({ ambience: e.target.value ? [{ id: e.target.value, volume: 0.7 }] : [] })}
+                                aria-label="Add ambience layer"
+                                value={ambienceAddPick}
+                                onChange={(e) => setAmbienceAddPick(e.target.value)}
                               >
-                                <option value="">(Unchanged)</option>
+                                <option value="">{act.ambience.length ? "Add another ambience layer…" : "(Silence — pick a loop to add)"}</option>
                                 {ambienceOptions.map((a) => (
                                   <option key={a.id} value={a.id}>
                                     {a.group ? `${a.group} / ${a.name}` : a.name}
@@ -693,15 +699,65 @@ export function TheaterWindow({
                               <button
                                 type="button"
                                 className="ghost"
-                                disabled={!selectedAmbienceId}
-                                data-action="theater-play-ambience"
-                                onClick={ambiencePlaying ? stopAmbienceCue : playAmbienceCue}
-                                title={ambiencePlaying ? "Stop ambience loop" : "Play this ambience loop for the table"}
+                                disabled={!ambienceAddPick || act.ambience.length >= 12 || act.ambience.some((x) => x.id === ambienceAddPick)}
+                                data-action="theater-add-ambience"
+                                onClick={() => {
+                                  if (!ambienceAddPick) return;
+                                  patchAct({ ambience: [...act.ambience, { id: ambienceAddPick, volume: 0.7 }] });
+                                  setAmbienceAddPick("");
+                                }}
                               >
-                                {ambiencePlaying ? "Stop" : "Play"}
+                                + Add
                               </button>
                             </div>
-                          </label>
+                            {act.ambience.length > 0 ? (
+                              <div className="theater-ambience-layers" data-ambience-layers>
+                                {act.ambience.map((layer, idx) => {
+                                  const meta = ambienceList.find((a) => a.id === layer.id);
+                                  const label = meta ? (meta.group ? `${meta.group} / ${meta.name}` : meta.name) : layer.id;
+                                  const playing = !session.soundscape.ambiencePaused && session.soundscape.ambience.some((a) => a.id === layer.id);
+                                  return (
+                                    <div key={layer.id} className="theater-ambience-row">
+                                      <span className="theater-ambience-name" title={label}>{label}</span>
+                                      <input
+                                        type="range"
+                                        min={10}
+                                        max={100}
+                                        step={5}
+                                        aria-label={`${label} volume`}
+                                        value={Math.round((layer.volume ?? 0.7) * 100)}
+                                        onChange={(e) => {
+                                          const vol = Number(e.target.value) / 100;
+                                          patchAct({ ambience: act.ambience.map((item, i) => (i === idx ? { ...item, volume: vol } : item)) });
+                                        }}
+                                      />
+                                      <button
+                                        type="button"
+                                        className="ghost"
+                                        onClick={() => {
+                                          if (playing) session.soundCommand({ type: "ambience", action: "remove", id: layer.id });
+                                          else {
+                                            if (session.soundscape.ambiencePaused) session.soundCommand({ type: "ambience", action: "resume" });
+                                            session.soundCommand({ type: "ambience", action: "add", id: layer.id, volume: layer.volume ?? 0.7 });
+                                          }
+                                        }}
+                                      >
+                                        {playing ? "Stop" : "Play"}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="ghost"
+                                        aria-label={`Remove ${label}`}
+                                        onClick={() => patchAct({ ambience: act.ambience.filter((_, i) => i !== idx) })}
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : null}
+                          </div>
                         </div>
                       </>
                     ) : null}
@@ -726,9 +782,17 @@ export function TheaterWindow({
                     Add
                   </button>
                 </div>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <input placeholder="Custom speaker name" value={customCastName} onChange={(e) => setCustomCastName(e.target.value)} style={{ flex: 1 }} />
-                  <input placeholder="Role" value={customCastTitle} onChange={(e) => setCustomCastTitle(e.target.value)} style={{ width: 90 }} />
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <input placeholder="Custom speaker name" value={customCastName} onChange={(e) => setCustomCastName(e.target.value)} style={{ flex: 1, minWidth: 110 }} />
+                  <input placeholder="Role" value={customCastTitle} onChange={(e) => setCustomCastTitle(e.target.value)} style={{ width: 85 }} />
+                  {imageRecords.length > 0 ? (
+                    <select aria-label="Custom speaker portrait" value={customCastArt} onChange={(e) => setCustomCastArt(e.target.value)} style={{ maxWidth: 120 }}>
+                      <option value="">No art</option>
+                      {imageRecords.map((img) => (
+                        <option key={img.id} value={img.id}>{img.name}</option>
+                      ))}
+                    </select>
+                  ) : null}
                   <button type="button" className="ghost" disabled={!customCastName.trim()} onClick={addCustomCast}>
                     Add
                   </button>
@@ -757,7 +821,10 @@ export function TheaterWindow({
                         <button
                           type="button"
                           className="ghost"
-                          onClick={() => session.theaterCommand({ action: "speak-cast", actId: act.id, castId: m.id })}
+                          onClick={() => {
+                            session.theaterCommand({ action: "speak-cast", actId: act.id, castId: m.id });
+                            if (!m.speaking) askVoice.set(m.name);
+                          }}
                         >
                           {m.speaking ? "Speaking ★" : "Spotlight"}
                         </button>

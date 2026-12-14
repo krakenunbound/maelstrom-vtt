@@ -311,14 +311,15 @@ function createCombatHandlers(ctx) {
       const run = async () => {
         switch (msg.action) {
           case "add":
-            if (msg.place && msg.recordId) {
-              const added = await combat.add({ recordId: msg.recordId, count: msg.count, hidden: msg.hidden }, seat);
+            if (msg.place && (msg.recordId || msg.entry)) {
+              const payload = msg.entry ? { ...msg.entry, count: msg.count ?? msg.entry.count, hidden: msg.hidden ?? msg.entry.hidden } : { recordId: msg.recordId, count: msg.count, hidden: msg.hidden };
+              const added = await combat.add(payload, seat);
               for (const entry of Array.isArray(added) ? added : [added]) {
                 if (entry.tokenId || !map.scene()) continue;
-                const token = map.place({ recordId: msg.recordId, name: entry.name, hidden: entry.hidden, faction: entry.faction }, seat);
+                const token = map.place({ recordId: entry.recordId ?? null, name: entry.name, hidden: entry.hidden, faction: entry.faction }, seat);
                 combat.update(entry.id, { tokenId: token.id }, seat);
               }
-            } else await combat.add(msg.entry ?? { recordId: msg.recordId, count: msg.count, tokenId: msg.tokenId, name: msg.name, faction: msg.faction }, seat);
+            } else await combat.add(msg.entry ? { ...msg.entry, count: msg.count ?? msg.entry.count } : { recordId: msg.recordId, count: msg.count, tokenId: msg.tokenId, name: msg.name, faction: msg.faction }, seat);
             return;
           case "add-party":
             {

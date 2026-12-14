@@ -32,7 +32,25 @@ export function useOpenLink(session: Session) {
       const label = link.label && link.label !== link.formula ? link.label : "";
       if (chatRunner.run) chatRunner.run(`/roll ${link.formula}${label ? ` #${label}` : ""}`);
       else session.roll(link.formula, label, "", false, "public", "");
-    } else if (link.kind === "macro") chatRunner.run?.(link.text);
+    } else if (link.kind === "macro") {
+      // Multi-line macro runner with @selected and @target substitution.
+      const entries = session.combat?.entries ?? [];
+      const activeEntry = entries.find((e) => e.id === session.combat?.active) ?? entries.find((e) => e.mine) ?? null;
+      const mySeatName = session.players.find((p) => p.id === session.selfId)?.name ?? "";
+      const ownChar = Object.values(session.records ?? {}).find((r) => r.type === "character" && mySeatName && r.owner === mySeatName);
+      const selectedName = activeEntry?.name || ownChar?.name || mySeatName || "Character";
+      const firstTargetId = activeEntry?.targets?.[0] ?? entries.find((e) => e.mine && e.targets?.length)?.targets?.[0] ?? null;
+      const targetName = (firstTargetId ? entries.find((e) => e.id === firstTargetId)?.name : null) || "target";
+      const lines = link.text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, 12);
+      for (const rawLine of lines) {
+        const expanded = rawLine.replace(/@selected\b/gi, selectedName).replace(/@target\b/gi, targetName);
+        chatRunner.run?.(expanded);
+      }
+    }
     // A desktop window (Cards, Notes, the party sheet...): opened, or brought forward.
     else if (link.kind === "window") windows.open(link.window as never, link.title, link.payload);
     // A map back on the table (the GM's app opens its adventure again if another is open).

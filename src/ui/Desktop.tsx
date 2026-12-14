@@ -425,6 +425,11 @@ export function Desktop({
   }, [turnEndsAt, gm, myTurn, session.combat.round, session.combat.active]);
 
   const [combatBarMode, setCombatBarMode] = useState(false);
+  const [cinematicFocus, setCinematicFocus] = useState(false);
+  const stageLiveNow = Boolean(session.theater.activeActId || theaterPreviewId || (session.theater.landingEnabled && session.theater.landingActId && !scene));
+  useEffect(() => {
+    if (!stageLiveNow && cinematicFocus) setCinematicFocus(false);
+  }, [stageLiveNow, cinematicFocus]);
   const combatListSize = dice.combatList ?? 6;
   const hasCombatEntries = session.combat.entries.length > 0;
   const showCombatStrip = combatListSize > 0 && hasCombatEntries;
@@ -594,7 +599,7 @@ export function Desktop({
         </div>
       ) : null}
 
-      <div className="desktop">
+      <div className={cinematicFocus ? "desktop cinematic-focus" : "desktop"} data-cinematic-focus={cinematicFocus ? "1" : undefined}>
         {gm && session.hostInfo?.campaignId ? <SaveWarning id={session.hostInfo.campaignId} /> : null}
         <div className="desktop-surface" style={wallpaperStyle}>
           <div className="desktop-empty">
@@ -605,6 +610,8 @@ export function Desktop({
             session={session}
             hasMapOpen={Boolean(scene && windows.windows.some((w) => w.kind === "map" && !w.minimized))}
             previewActId={theaterPreviewId}
+            cinematicFocus={cinematicFocus}
+            onToggleFocus={() => setCinematicFocus((on) => !on)}
             onClearPreview={() => setTheaterPreviewId(null)}
             onOpenDirector={() => windows.open("theater", "Stage & Theater of the Mind")}
             onDropToBattleMap={dropToBattleMap}

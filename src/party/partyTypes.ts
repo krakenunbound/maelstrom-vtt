@@ -13,6 +13,8 @@ export type PartyMember = {
   expnext: number;
   /** FG's party sheet: abilities with their bonuses, Hit Dice left, passive Perception and senses (the games that have them). */
   abilities?: { key: string; score: number; bonus: number }[];
+  saves?: { key: string; stat: string; bonus: number; prof?: boolean }[];
+  passives?: { perc?: number; ins?: number; inv?: number };
   hitdice?: { die: string; total: number; used: number };
   passive?: number;
   senses?: string[];

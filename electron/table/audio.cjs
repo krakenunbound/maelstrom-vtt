@@ -64,25 +64,29 @@ function createTableAudio({ saved, sounds, currentScene, broadcast, sendToGM, on
   }
 
   function playAct(act) {
-    if (act && !act.keepAudio && (act.music || (act.ambience && act.ambience.length > 0))) {
-      const nextScape = {
-        ambience: act.ambience?.length ? act.ambience.map((a) => ({ id: a.id, volume: a.volume })) : soundscape.ambience,
-        ambiencePaused: false,
-        music: act.music
-          ? {
-              id: act.music.id,
-              group: act.music.group || null,
-              volume: act.music.volume,
-              loop: true,
-              startedAt: Date.now(),
-              order: act.music.order === "shuffle" ? "shuffle" : "order",
-              repeat: act.music.repeat !== "off",
-              played: [],
-            }
-          : soundscape.music,
-      };
-      setSoundscape(nextScape);
-    }
+    if (!act || act.keepAudio) return;
+    // Omitted fields (undefined) preserve current audio; explicit [] or null silences prior Act audio with zero bleed.
+    if (act.music === undefined && act.ambience === undefined) return;
+    const nextScape = {
+      ambience: Array.isArray(act.ambience) ? act.ambience.map((a) => ({ id: a.id, volume: a.volume })) : soundscape.ambience,
+      ambiencePaused: false,
+      music:
+        act.music === undefined
+          ? soundscape.music
+          : act.music
+            ? {
+                id: act.music.id,
+                group: act.music.group || null,
+                volume: act.music.volume,
+                loop: true,
+                startedAt: Date.now(),
+                order: act.music.order === "shuffle" ? "shuffle" : "order",
+                repeat: act.music.repeat !== "off",
+                played: [],
+              }
+            : null,
+    };
+    setSoundscape(nextScape);
   }
 
   // What is sent: the music with how far into its track it is now (no seat's clock needed to join in time).

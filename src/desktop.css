@@ -6699,3 +6699,154 @@ label.set-row { cursor: pointer; }
 .wiz-alloc-left.done {
   color: #4caf50;
 }
+
+/* Priority 5: Competitive Parity — Token Auras, Bar 2, Lock, Alert Ping, Concentration Badge, Party Saves */
+.token .token-aura {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid #f2c14e;
+  pointer-events: none;
+  z-index: -1;
+}
+.token .token-aura.gm-only {
+  border-style: dashed;
+  opacity: 0.72;
+}
+.token .token-bar2 {
+  top: calc(100% + 5px);
+}
+.token .token-lock-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75));
+}
+.token-aura-palette {
+  display: grid;
+  gap: 6px;
+  min-width: 170px;
+  padding: 8px;
+}
+.token-aura-palette label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+.token-aura-palette input[type="number"] {
+  width: 4.5rem;
+}
+.token-aura-palette .aura-gm-check {
+  justify-content: flex-start;
+}
+.token-aura-palette .aura-actions {
+  display: flex;
+  gap: 6px;
+}
+.ping-alert .ping-ring {
+  border-style: double;
+  border-width: calc(var(--ping-line, 4px) * 1.35);
+}
+.ping-alert span {
+  font-weight: 700;
+  color: #fff;
+  background: rgba(185, 28, 28, 0.92);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.ct-conc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  font-size: 0.72rem;
+  color: #c4b5fd;
+  background: rgba(109, 40, 217, 0.24);
+  border: 1px solid rgba(167, 139, 250, 0.55);
+  border-radius: 999px;
+  max-width: 11rem;
+}
+.ct-conc-tag {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ct-conc-drop {
+  all: unset;
+  cursor: pointer;
+  padding: 0 2px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.8;
+}
+.ct-conc-drop:hover {
+  opacity: 1;
+}
+.party-saves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+.party-saves-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.68;
+  margin-inline-end: 2px;
+}
+.party-save {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.74rem;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+  cursor: pointer;
+}
+.party-save.prof {
+  border-color: color-mix(in srgb, var(--brass) 65%, transparent);
+  background: color-mix(in srgb, var(--brass) 14%, transparent);
+}
+.party-save small {
+  font-size: 0.66rem;
+  opacity: 0.78;
+}
+/* Smart Image Drop Pill & Theater Cinematic Focus Mode */
+.smart-drop-pill {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  z-index: 950;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--panel, #181c24);
+  border: 1px solid var(--brass, #c9a15a);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  font-size: 0.84rem;
+}
+.desktop.cinematic-focus .sidebar,
+.desktop.cinematic-focus .chat-dock,
+.desktop.cinematic-focus .quick-slots {
+  opacity: 0.14;
+  transition: opacity 0.25s ease;
+}
+.desktop.cinematic-focus .sidebar:hover,
+.desktop.cinematic-focus .chat-dock:hover,
+.desktop.cinematic-focus .chat-dock:focus-within,
+.desktop.cinematic-focus .quick-slots:hover {
+  opacity: 1;
+}

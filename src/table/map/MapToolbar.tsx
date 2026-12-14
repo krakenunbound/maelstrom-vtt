@@ -101,12 +101,13 @@ export function MapToolbar({ model }: { model: MapModel }) {
         <div className="tool-group" role="radiogroup" aria-label="What a drag does">
           {(
             [
-              ["pan", "hand", "Move the map (drag)"],
-              ["ping", "ping", "Ping: click to show everyone a spot, in your colour"],
-              ["draw", "pen", "Draw on the map, for everyone"],
+              ["pan", "hand", "Move the map (drag) [V]"],
+              ["measure", "ruler", "Measure distance (drag, Space for waypoints) [M]"],
+              ["ping", "ping", "Ping: click to show a spot (Alt: Alert ping, Shift: Pull players) [P]"],
+              ["draw", "pen", "Draw on the map, for everyone [D]"],
               ["erase", "eraser", gm ? "Rub out a line (any)" : "Rub out one of your lines"],
               ["target", "target", GM("Target mode: click a creature to target it (or not), drag a box to target every creature in it (Shift adds); with the selected creature, else yours (the GM's: whose turn it is)")],
-              ["template", "template", "Area template: pick a shape and drag it out on the map; creatures inside become your targets"],
+              ["template", "template", "Area template: pick a shape and drag it out on the map; creatures inside become your targets [T]"],
             ] as const
           ).map(([id, icon, title]) => (
             <button key={id} type="button" className={tool === id ? "tool on" : "tool"} role="radio" aria-checked={tool === id} aria-label={title} title={id === "draw" && !gm && map.settings?.playerDrawing === false ? "Drawing is off on this map (the GM's)" : title} data-tool={id} disabled={id === "draw" && !gm && map.settings?.playerDrawing === false} onClick={() => {

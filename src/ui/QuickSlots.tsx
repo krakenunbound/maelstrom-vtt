@@ -18,7 +18,7 @@ import { useOpenLink } from "./useOpenLink";
 // FG's macro): a slot takes it as a macro.
 function macroFrom(event: React.DragEvent): QuickSlot | null {
   const text = event.dataTransfer.getData("text/plain").trim();
-  return /^\/\S/.test(text) && text.length <= 300 ? { kind: "macro", text, label: text.slice(0, 80) } : null;
+  return /^\/\S/.test(text) && text.length <= 1000 ? { kind: "macro", text, label: text.split(/\r?\n/)[0].slice(0, 80) } : null;
 }
 
 // Where the bar sits: docked (centred along the bottom) or undocked at a
@@ -398,9 +398,9 @@ export function QuickSlots({ session }: { session: Session }) {
               className="quick-slot-rename quick-slot-edit"
               onSubmit={(event) => {
                 event.preventDefault();
-                const value = menu.edit!.value.trim().slice(0, 200);
+                const value = menu.edit!.value.trim().slice(0, menu.edit!.kind === "dice" ? 60 : 1000);
                 if (!value) return;
-                const label = menu.edit!.label.trim().slice(0, 80) || value.slice(0, 40);
+                const label = menu.edit!.label.trim().slice(0, 80) || value.split(/\r?\n/)[0].slice(0, 40);
                 if (menu.edit!.kind === "dice") set(menu.index, { kind: "dice", formula: value, label });
                 else set(menu.index, { kind: "macro", text: value, label });
                 setMenu(null);
@@ -408,10 +408,22 @@ export function QuickSlots({ session }: { session: Session }) {
             >
               <select aria-label="Slot type" value={menu.edit.kind} onChange={(event) => setMenu({ ...menu, edit: { ...menu.edit!, kind: event.target.value as "dice" | "macro" } })}>
                 <option value="dice">Dice roll</option>
-                <option value="macro">Chat macro</option>
+                <option value="macro">Chat macro (multi-line)</option>
               </select>
               <input aria-label="Label" placeholder="Label (e.g. Fireball)" value={menu.edit.label} maxLength={80} onChange={(event) => setMenu({ ...menu, edit: { ...menu.edit!, label: event.target.value } })} />
-              <input autoFocus aria-label={menu.edit.kind === "dice" ? "Dice formula" : "Chat command or text"} placeholder={menu.edit.kind === "dice" ? "e.g. 8d6 or 1d20+5" : "e.g. /emote draws a sword"} value={menu.edit.value} maxLength={200} onChange={(event) => setMenu({ ...menu, edit: { ...menu.edit!, value: event.target.value } })} />
+              {menu.edit.kind === "macro" ? (
+                <textarea
+                  autoFocus
+                  rows={3}
+                  aria-label="Chat commands (one per line; supports @selected and @target)"
+                  placeholder={"One command per line, e.g.\n/me strikes @target!\n/roll 1d20+5 #Attack"}
+                  value={menu.edit.value}
+                  maxLength={1000}
+                  onChange={(event) => setMenu({ ...menu, edit: { ...menu.edit!, value: event.target.value } })}
+                />
+              ) : (
+                <input autoFocus aria-label="Dice formula" placeholder="e.g. 8d6 or 1d20+5" value={menu.edit.value} maxLength={60} onChange={(event) => setMenu({ ...menu, edit: { ...menu.edit!, value: event.target.value } })} />
+              )}
               <button type="submit" data-slot-action="edit-save">
                 Save
               </button>

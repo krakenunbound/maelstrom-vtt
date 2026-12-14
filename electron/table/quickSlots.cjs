@@ -18,8 +18,8 @@ function createQuickSlots({ saved, clearKey }) {
     if (raw.kind === "sound" && typeof raw.sound === "string" && ["oneshots", "sfx", "ambience", "music"].includes(raw.soundKind)) return { kind: "sound", sound: raw.sound.slice(0, 300), soundKind: raw.soundKind, label: label || "Sound" };
     // Dice held in the hand (FG's: right-click a die, pick how many, drop them on a slot): a formula.
     if (raw.kind === "dice" && typeof raw.formula === "string" && /^[\dd%f+\-khl!xrocs<>= ]{1,60}$/i.test(raw.formula.trim())) return { kind: "dice", formula: raw.formula.trim(), label: label || raw.formula.trim() };
-    // A chat line kept to run again (FG's macro: /roll 4d6k3 dragged from the chat's entry).
-    if (raw.kind === "macro" && typeof raw.text === "string" && raw.text.trim()) return { kind: "macro", text: raw.text.trim().slice(0, 300), label: label || raw.text.trim().slice(0, 80) };
+    // A chat command or multi-line macro kept to run again (supports newline-separated commands & @selected/@target).
+    if (raw.kind === "macro" && typeof raw.text === "string" && raw.text.trim()) return { kind: "macro", text: raw.text.trim().slice(0, 1000), label: label || raw.text.trim().split(/\r?\n/)[0].slice(0, 80) };
     // A window of the desktop (Cards, Notes, the party sheet...), opened again with a click.
     if (raw.kind === "window" && typeof raw.window === "string" && /^[a-z0-9:_-]{1,40}$/i.test(raw.window)) return { kind: "window", window: raw.window, title: text(raw.title, "").slice(0, 80) || label || raw.window, ...(typeof raw.payload === "string" && raw.payload ? { payload: raw.payload.slice(0, 160) } : {}), label: label || text(raw.title, "").slice(0, 80) || raw.window };
     // A map (the map window's pin): its adventure and scene, back on the table with a click (the GM's).

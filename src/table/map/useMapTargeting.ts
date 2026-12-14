@@ -103,14 +103,18 @@ export function useMapTargeting({
     const caster = tokens.find((token) => token.id === templateAsk.casterTokenId) ?? null;
     return { ...placeArea(templateAsk.area, caster, aim.x, aim.y, gridInfo), color: templateAsk.color, label: templateAsk.name } as Omit<MapTemplate, "id" | "by" | "width"> & { width?: number };
   })();
-  // A template dragged out by hand: a circle's radius, a cone's or line's length, a square's side, to 5-foot steps.
+  // A template dragged out by hand: origin snaps to half-grid intersections/centers when grid is active;
+  // radius/length snaps to 5-foot steps.
   const draggedShape = (() => {
     if (!tplDrag) return null;
+    const snapAxis = (v: number, origin: number, step: number) => (gridInfo.gridless || step <= 0 ? Math.round(v) : Math.round(origin + Math.round((v - origin) / (step / 2)) * (step / 2)));
+    const ox = snapAxis(tplDrag.start.x, gridInfo.originX, size);
+    const oy = snapAxis(tplDrag.start.y, gridInfo.originY, sizeY);
     const feet = (px: number) => Math.max(gridInfo.feetPerSquare, Math.round(px / size) * gridInfo.feetPerSquare);
-    const dx = tplDrag.at.x - tplDrag.start.x;
-    const dy = tplDrag.at.y - tplDrag.start.y;
+    const dx = tplDrag.at.x - ox;
+    const dy = tplDrag.at.y - oy;
     const reach = tplShape === "square" ? Math.max(Math.abs(dx), Math.abs(dy)) * 2 : Math.hypot(dx, dy);
-    return { shape: tplShape, x: Math.round(tplDrag.start.x), y: Math.round(tplDrag.start.y), size: feet(reach), width: 5, angle: Math.round((Math.atan2(dy, dx) * 180) / Math.PI), color: myColor, label: "" };
+    return { shape: tplShape, x: ox, y: oy, size: feet(reach), width: 5, angle: Math.round((Math.atan2(dy, dx) * 180) / Math.PI), color: myColor, label: "" };
   })();
   // A ruler from one token to another: how much higher the second stands.
   const riseOf = (points: number[]) => {

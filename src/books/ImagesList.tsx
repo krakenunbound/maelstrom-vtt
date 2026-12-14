@@ -209,6 +209,15 @@ export function ImagesList({ session }: { session: Session }) {
               This campaign
               {window.kraken ? (
                 <span className="images-import-bar">
+                  <button
+                    type="button"
+                    className="ghost"
+                    data-action="new-blank-map"
+                    title="Create an instant blank gridded tactical map for zero-prep encounters"
+                    onClick={() => window.dispatchEvent(new Event("kraken:new-blank-map"))}
+                  >
+                    <Icon name="map" size={14} /> Blank Grid Map
+                  </button>
                   <select
                     className="images-import-as"
                     aria-label="Import as"

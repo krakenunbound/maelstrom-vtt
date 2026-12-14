@@ -334,9 +334,10 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
           ? combat.entries().find((item) => item.recordId === recordId)
           : null));
     if (!entry) return null;
-    const concentrating = entry.recordId ? String(records.get(entry.recordId)?.data?.concentration ?? "").trim() : "";
+    const concentrating = entry.recordId && records.get(entry.recordId)?.type === "character" ? String(records.get(entry.recordId)?.data?.concentration ?? "").trim() : String(entry.concentration ?? "").trim();
     const activeId = idx ? idx.activeId : combat.active();
-    return { health: combat.health(entry), active: activeId === entry.id, effects: entry.effects, ...(concentrating ? { concentrating } : {}) };
+    const vit = combat.vitals ? combat.vitals(entry) : null;
+    return { health: combat.health(entry), active: activeId === entry.id, effects: entry.effects, ...(concentrating ? { concentrating } : {}), ...(vit && vit.temp > 0 ? { temp: vit.temp, maxHp: vit.hp } : {}) };
   };
   const activeCombatRecord = () => {
     const entry = combat.entries().find((item) => item.id === combat.active());
@@ -500,6 +501,9 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const fed = bookkeepingApi ? bookkeepingApi.timePassed(minutes).catch(() => undefined) : Promise.resolve();
     // A lantern that burns out in this time is filled from its bearer's oil and lit again (bookkeeping: light).
     const burning = bookkeeping().burningOut(Math.floor((Math.max(0, Number(minutes) || 0) * 60) / combat.roundSeconds()));
+    // Game time moved on: effects with a duration count it down, on the tracker,
+    // on tokens out of the fight, and on live torch clocks so game time and torches stay synced.
+    if (typeof advanceTorches === "function") advanceTorches(minutes);
     const rounds = combat.passTime(minutes);
     if (rounds <= 0) return;
     for (const token of map.tokensWithEffects()) map.setEffectsOn(token, combat.tickList(token.effects ?? [], rounds, token));
@@ -632,7 +636,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     const y = Number(at?.y);
     working.place({ name: "Test player", owner: TEST_SEAT.name, faction: "friend", ...(Number.isFinite(x) && Number.isFinite(y) ? { x, y } : {}) }, seat);
   }
-  const { torchClocks, torchListFor, sendTorches, syncTorches, torchAction, lightPresetOf } = createTorchTimers({
+  const { torchClocks, torchListFor, sendTorches, syncTorches, advanceTorches, torchAction, lightPresetOf } = createTorchTimers({
     saved, hiddenFor, clients, map, prep, combat, bookkeeping, sendCombat, sendMaps, addChat, send, getOptions,
   });
   const torchInterval = setInterval(() => {

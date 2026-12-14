@@ -36,6 +36,11 @@ export type MapToken = {
   seesFt: number;
   // Degrees clockwise from up; null: not turned.
   facing?: number | null;
+  flipX?: boolean;
+  flipY?: boolean;
+  locked?: boolean;
+  auras?: { radius: number; color: string; gmOnly?: boolean; label?: string }[];
+  bar2?: { value: number; max: number; color: string; label?: string };
   // FG's token options, as the host chose for this seat: how health and the name are drawn.
   healthShow?: "bar" | "barhover" | "dot" | "dothover" | "off";
   namesShow?: "off" | "hover" | "always";
@@ -227,7 +232,7 @@ export type MapLabel = { id: string; x: number; y: number; text: string; font: s
 export type MapGroup = { name: string; shown?: boolean; players?: boolean; locked?: boolean; nextNumber?: number; prefix?: string };
 export type LibraryItem = { path: string; name: string; category: string; npcs?: string; random?: boolean; summary?: string; html?: string; file?: string; map?: boolean; prev?: { path: string; name: string } | null; next?: { path: string; name: string } | null };
 export type MapMask = { on: boolean; shapes: { id: string; mode: "reveal" | "hide"; points: number[]; width?: number }[] };
-export type Ping = { id: number; x: number; y: number; from: string; color: string };
+export type Ping = { id: number; x: number; y: number; from: string; color: string; alert?: boolean };
 
 // Damage (negative) or healing floating off a token for a moment (the host's scrolling combat text).
 export type Float = { id: number; tokenId: string; amount: number };

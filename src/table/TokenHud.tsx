@@ -7,7 +7,7 @@ import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import type { MapToken, Session } from "../session/useSession";
 import type { MapActions } from "./MapView";
 
-type Palette = "light" | "effects" | null;
+type Palette = "light" | "effects" | "aura" | null;
 
 // The token's ring (right-click): icon buttons round the token itself, the common things one click away. Left:
 // elevation, its light, hide (GM), the full menu (gear). Right: combat (GM), target, effects, its sheet. Under it (GM, in
@@ -42,7 +42,10 @@ export function TokenHud({ token, left, top, size, gm, entryId, group, entryOf, 
   const toggle = (name: Palette) => setPalette((current) => (current === name ? null : name));
   // As wide as the token; at least as tall as its columns (five controls), so the name and the damage box clear them.
   const box = Math.max(size, 40);
-  const tall = Math.max(size, 210);
+  const tall = Math.max(size, 250);
+  const [auraRadius, setAuraRadius] = useState(token.auras?.[0]?.radius ?? 10);
+  const [auraColor, setAuraColor] = useState(token.auras?.[0]?.color ?? "#f2c14e");
+  const [auraGmOnly, setAuraGmOnly] = useState(Boolean(token.auras?.[0]?.gmOnly));
   const effectLightKey = (() => {
     const list = token.effects?.list ?? [];
     for (const eff of list) {
@@ -118,6 +121,73 @@ export function TokenHud({ token, left, top, size, gm, entryId, group, entryOf, 
             <Icon name="flame" />
           </button>
         ) : null}
+        {gm || token.mine ? (
+          <button
+            type="button"
+            className="control-icon"
+            data-action="hud-rotate"
+            aria-label="Rotate token 45 degrees"
+            title="Rotate +45° (Q / E keys or Shift+Wheel)"
+            onClick={() => group.forEach((item) => actions.updateToken(item.id, { facing: ((item.facing ?? 0) + 45) % 360 }))}
+          >
+            <Icon name="rotate" />
+          </button>
+        ) : null}
+        {gm || token.mine ? (
+          <button
+            type="button"
+            className="control-icon"
+            data-action="hud-flip"
+            aria-pressed={Boolean(token.flipX)}
+            aria-label="Flip token horizontally"
+            title="Flip token horizontally"
+            onClick={() => group.forEach((item) => actions.updateToken(item.id, { flipX: !token.flipX }))}
+          >
+            <Icon name="flip" />
+          </button>
+        ) : null}
+        {gm ? (
+          <button type="button" className="control-icon" data-action="hud-aura" aria-pressed={palette === "aura"} data-on={token.auras?.length ? "" : undefined} aria-label="Token aura" title="Token aura ring" onClick={() => toggle("aura")}>
+            <Icon name="aura" />
+          </button>
+        ) : null}
+        {gm ? (
+          <button type="button" className="control-icon" data-action="hud-lock" aria-pressed={Boolean(token.locked)} aria-label={token.locked ? "Unlock token" : "Lock token in place"} title={token.locked ? "Unlock token" : "Lock token in place"} onClick={() => group.forEach((item) => actions.updateToken(item.id, { locked: !token.locked }))}>
+            <Icon name={token.locked ? "lock" : "unlock"} />
+          </button>
+        ) : null}
+        {gm ? (
+          <button
+            type="button"
+            className="control-icon"
+            data-action="hud-duplicate"
+            aria-label="Duplicate token"
+            title="Duplicate token (Ctrl+D)"
+            onClick={() => {
+              for (const item of group) {
+                actions.placeToken(item.recordId, item.x + 50, item.y + 50, item.name, {
+                  squares: item.squares,
+                  ...(item.w ? { w: item.w, h: item.h } : {}),
+                  faction: item.faction,
+                  hidden: item.hidden,
+                  elevation: item.elevation,
+                  facing: item.facing,
+                  light: item.light,
+                  auras: item.auras,
+                  flipX: item.flipX,
+                  flipY: item.flipY,
+                  bar2: item.bar2,
+                  ...(item.artId ? { art: item.artId } : {}),
+                  ...(item.artScale ? { artScale: item.artScale } : {}),
+                  ...(item.unidentified ? { unidentified: item.unidentified } : {}),
+                });
+              }
+              onClose();
+            }}
+          >
+            <Icon name="copy" />
+          </button>
+        ) : null}
         {gm ? (
           <button type="button" className="control-icon" data-action="hud-hide" aria-pressed={token.hidden} aria-label={token.hidden ? "Show to players" : "Hide from players"} title={token.hidden ? "Show to players (H)" : "Hide from players (H)"} onClick={() => group.forEach((item) => actions.updateToken(item.id, { hidden: !token.hidden }))}>
             <Icon name={token.hidden ? "eye-off" : "eye"} />
@@ -174,7 +244,7 @@ export function TokenHud({ token, left, top, size, gm, entryId, group, entryOf, 
           </button>
         ) : null}
       </div>
-      {gm && entryId ? (
+      {(gm || token.mine) && entryId ? (
         <input
           className="token-hud-hp"
           type="text"
@@ -189,6 +259,31 @@ export function TokenHud({ token, left, top, size, gm, entryId, group, entryOf, 
             if (event.key === "Enter" && !event.nativeEvent.isComposing) applyHp();
           }}
         />
+      ) : null}
+      {palette === "aura" && gm ? (
+        <div className="token-hud-palette token-aura-palette" role="group" aria-label="Token aura">
+          <label>
+            Radius ({units})
+            <input type="number" min={0} max={500} step={cellDist} value={auraRadius} onChange={(event) => setAuraRadius(Math.max(0, Number(event.target.value) || 0))} />
+          </label>
+          <label>
+            Color
+            <input type="color" value={auraColor} onChange={(event) => setAuraColor(event.target.value)} />
+          </label>
+          <label className="aura-gm-check">
+            <input type="checkbox" checked={auraGmOnly} onChange={(event) => setAuraGmOnly(event.target.checked)} /> GM only
+          </label>
+          <div className="aura-actions">
+            <button type="button" data-action="aura-apply" onClick={() => { actions.updateToken(token.id, { auras: auraRadius > 0 ? [{ radius: auraRadius, color: auraColor, gmOnly: auraGmOnly }] : [] }); setPalette(null); }}>
+              Apply
+            </button>
+            {token.auras?.length ? (
+              <button type="button" data-action="aura-clear" onClick={() => { actions.updateToken(token.id, { auras: [] }); setPalette(null); }}>
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </div>
       ) : null}
       {palette === "light" ? (
         <div className="token-hud-palette" role="menu" aria-label="Light">

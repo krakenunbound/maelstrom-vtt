@@ -341,10 +341,10 @@ export function App() {
     await new Promise((resolve) => setTimeout(resolve, 0));
     try {
       const { bundleMusic, imageMime, inspectZip, PICTURE, pictureBundle, UVTT, uvttBundle } = await loadBundleTools();
-      // A bare picture becomes a one-scene map to build in the map editor.
+      // A bare picture becomes a one-scene map with a usable square grid ready for play.
       if (PICTURE.test(name)) {
         const picture = await createImageBitmap(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: imageMime(name) }));
-        bytes = pictureBundle(bytes, name, { width: picture.width, height: picture.height });
+        bytes = pictureBundle(bytes, name, { width: picture.width, height: picture.height }, { grid: 50, gridType: 1 });
         picture.close();
       }
       // A Universal VTT map (Dungeondraft, DungeonFog): its picture with its walls, doors and lights.
@@ -631,14 +631,76 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.connected]);
 
+  // 1-Click Blank Tactical Grid Map (Owlbear-style zero-prep whiteboard/parchment map).
+  const createBlankGridMap = async (style: "parchment" | "slate" | "white" = "parchment") => {
+    const w = 1600;
+    const h = 1200;
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = style === "slate" ? "#1e242d" : style === "white" ? "#f4f4f0" : "#e8dcc4";
+    ctx.fillRect(0, 0, w, h);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) return;
+    const raw = new Uint8Array(await blob.arrayBuffer());
+    await openBytes(raw, "Blank Grid Map.png");
+    // Open LOS/fog off by default so players immediately see the tactical scratchpad.
+    session.setSight(false);
+  };
+  const blankMapRef = useRef<() => Promise<void>>(() => Promise.resolve());
+  blankMapRef.current = () => createBlankGridMap("parchment");
+  useEffect(() => {
+    if (!dm) return;
+    const onBlank = () => {
+      void blankMapRef.current().catch((err) => setError(err instanceof Error ? err.message : String(err)));
+    };
+    window.addEventListener("kraken:new-blank-map", onBlank);
+    return () => window.removeEventListener("kraken:new-blank-map", onBlank);
+  }, [dm]);
+
+  // Smart Image Drop Pill: when dropping a picture file onto an already-open map, let the GM pick Map / Token / Tile.
+  const [pendingDrop, setPendingDrop] = useState<{ file: File } | null>(null);
   function onDrop(event: React.DragEvent) {
     event.preventDefault();
     if (!dm) return;
     // A Maelstrom link or internal tabletop drag (token, combat tracker entry, card, effect) is never a picture to open as a map.
     if (hasLink(event) || [...event.dataTransfer.types].some((type) => type.startsWith("application/x-kraken-"))) return;
     const files = [...event.dataTransfer.files];
-    if (files.length) void openFiles(files);
+    if (!files.length) return;
+    if (scene && files.length === 1 && /\.(png|jpe?g|webp|gif)$/i.test(files[0].name)) {
+      setPendingDrop({ file: files[0] });
+      return;
+    }
+    void openFiles(files);
   }
+  const applySmartDrop = async (choice: "map" | "token" | "tile") => {
+    const file = pendingDrop?.file;
+    setPendingDrop(null);
+    if (!file) return;
+    if (choice === "map") {
+      await openFiles([file]);
+      return;
+    }
+    const cleanName = file.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || "Token";
+    if (choice === "token" && window.kraken?.campaignAssetAdd) {
+      const added = await window.kraken.campaignAssetAdd("tokens", file.name, await file.arrayBuffer()).catch(() => null);
+      const cx = scene ? Math.round(scene.width / 2) : 400;
+      const cy = scene ? Math.round(scene.height / 2) : 300;
+      session.placeToken(null, cx, cy, cleanName, added?.id ? { art: added.id } : undefined);
+    } else if (choice === "tile" && window.kraken?.addDecal) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const made = await window.kraken.addDecal(file.name, bytes, "tile").catch(() => null);
+      if (made?.id) {
+        const cx = scene ? Math.round(scene.width / 2) : 400;
+        const cy = scene ? Math.round(scene.height / 2) : 300;
+        session.tile("add", { tile: { decal: made.id, name: cleanName, x: cx, y: cy, width: 250, height: 250, level: "below" } });
+      }
+    } else {
+      await openFiles([file]);
+    }
+  };
 
   if (!session.connected || !table) {
     return (
@@ -835,6 +897,23 @@ export function App() {
           openMaps={(bytes, name) => openBytes(bytes, name)}
           overlay={
             <>
+              {pendingDrop ? (
+                <div className="smart-drop-pill" role="dialog" aria-label={`Drop ${pendingDrop.file.name}`} data-smart-drop-pill>
+                  <span>Drop <strong>{pendingDrop.file.name}</strong> as:</span>
+                  <button type="button" className="play-button" data-drop-choice="map" onClick={() => void applySmartDrop("map")}>
+                    Open as Map
+                  </button>
+                  <button type="button" className="ghost" data-drop-choice="token" onClick={() => void applySmartDrop("token")}>
+                    Drop as Token
+                  </button>
+                  <button type="button" className="ghost" data-drop-choice="tile" onClick={() => void applySmartDrop("tile")}>
+                    Add as Tile
+                  </button>
+                  <button type="button" className="ghost" aria-label="Cancel drop" onClick={() => setPendingDrop(null)}>
+                    ×
+                  </button>
+                </div>
+              ) : null}
               {error && scene ? (
                 <p className="toast" role="alert">
                   {error}

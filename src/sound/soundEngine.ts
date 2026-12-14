@@ -203,13 +203,31 @@ function graph() {
   return context;
 }
 
+// Automatic voice/cue ducking: smoothly ducks music & ambience when voice one-shots play.
+const activeDuckers = new Set<AudioBufferSourceNode>();
+const DUCK_FACTOR = 0.38;
+function applyDucking() {
+  if (!context) return;
+  const ducked = activeDuckers.size > 0;
+  const scale = ducked ? DUCK_FACTOR : 1;
+  const tc = ducked ? 0.12 : 0.45;
+  for (const busKind of ["music", "ambience"] as const) {
+    const bus = buses.get(busKind);
+    if (bus) bus.gain.setTargetAtTime(heard(volumes[busKind]) * scale, context.currentTime, tc);
+  }
+}
+
 // A slider's place as loudness, as the ear hears it: the level squared, so halfway sounds about
 // half as loud and "way down" is quiet (a straight line left a loud set loud until nearly 0).
 const heard = (slider: number) => Math.max(0, Math.min(1, slider)) ** 2;
 function applyVolumes() {
   if (!context || !master) return;
   master.gain.setTargetAtTime(volumes.muted ? 0 : heard(volumes.master), context.currentTime, 0.05);
-  for (const { id } of KINDS) buses.get(id)?.gain.setTargetAtTime(heard(volumes[id]), context.currentTime, 0.05);
+  const scale = activeDuckers.size > 0 ? DUCK_FACTOR : 1;
+  for (const { id } of KINDS) {
+    const mult = id === "music" || id === "ambience" ? scale : 1;
+    buses.get(id)?.gain.setTargetAtTime(heard(volumes[id]) * mult, context.currentTime, 0.05);
+  }
 }
 
 // Browsers let a page play sound only after a click or key: resume a suspended
@@ -357,8 +375,14 @@ export const sound = {
       gain.gain.value = level;
       source.connect(gain).connect(buses.get(kind) ?? master!);
       playing.set(source, id);
+      const ducks = !shouldLoop && (kind === "oneshots" || id.startsWith("oneshots/"));
+      if (ducks) {
+        activeDuckers.add(source);
+        applyDucking();
+      }
       source.onended = () => {
         playing.delete(source);
+        if (activeDuckers.delete(source)) applyDucking();
         evictBuffers();
         playingChanged();
       };
@@ -401,6 +425,7 @@ export const sound = {
         /* already stopped */
       }
       playing.delete(source);
+      if (activeDuckers.delete(source)) applyDucking();
     }
     evictBuffers();
     playingChanged();
@@ -483,6 +508,10 @@ export const sound = {
       }
     }
     playing.clear();
+    if (activeDuckers.size > 0) {
+      activeDuckers.clear();
+      applyDucking();
+    }
     evictBuffers();
     playingChanged();
   },

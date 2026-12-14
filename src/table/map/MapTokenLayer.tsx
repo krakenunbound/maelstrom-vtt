@@ -8,7 +8,7 @@ import type { MapModel } from "./useMapModel";
 import { initials, capture, tokenBox } from "./mapTools";
 
 export function MapTokenLayer({ model }: { model: MapModel }) {
-  const { gm, actions, targeted, targeters, templateAsk, fxMode, tokenLook, gmSeat } = model.table;
+  const { gm, actions, targeted, targeters, templateAsk, fxMode, tokenLook, gmSeat, scene } = model.table;
   const { tool, openTokenRecord, reachSquares } = model.links;
   const { editorOpen, editTab, editTool } = model.editor;
   const { canMove, viewport, drag, setDrag, selected, setSelected, picked, setPicked } = model.gestures;
@@ -18,6 +18,7 @@ export function MapTokenLayer({ model }: { model: MapModel }) {
   const { worldAt } = model.art;
   const { picking } = model.selection;
   const { targeterId } = model.play;
+  const pxPerUnit = size / (scene.grid.distance > 0 ? scene.grid.distance : 5);
   return (
     <>
       {tokens.map((token) => {
@@ -31,7 +32,7 @@ export function MapTokenLayer({ model }: { model: MapModel }) {
         return (
           <div
             key={token.id}
-            className={["token", ...tokenFxClasses((token.effects?.fx ?? []) as FxKey[], fxMode), token.sensed ? "token-sensed" : "", token.held ? "token-held" : "", canDrag ? "token-draggable" : "", token.mine ? "token-mine" : "", token.active && tokenLook.initIndicator !== "off" ? (tokenLook.initIndicator === "ring" ? "token-active token-active-ring" : "token-active") : "", targeted.includes(token.id) ? "token-targeted" : "", selected === token.id ? "token-selected" : "", picked.includes(token.id) ? "token-picked" : "", token.hidden ? "token-hidden" : "", token.dead ? "token-dead" : "", isDragged ? "token-lifted" : "", token.w ? "token-rect" : "", tokenShapeClass(tokenLook.shape ?? "circle", Boolean(token.art))]
+            className={["token", ...tokenFxClasses((token.effects?.fx ?? []) as FxKey[], fxMode), token.sensed ? "token-sensed" : "", token.held ? "token-held" : "", token.locked ? "token-locked" : "", canDrag ? "token-draggable" : "", token.mine ? "token-mine" : "", token.active && tokenLook.initIndicator !== "off" ? (tokenLook.initIndicator === "ring" ? "token-active token-active-ring" : "token-active") : "", targeted.includes(token.id) ? "token-targeted" : "", selected === token.id ? "token-selected" : "", picked.includes(token.id) ? "token-picked" : "", token.hidden ? "token-hidden" : "", token.dead ? "token-dead" : "", isDragged ? "token-lifted" : "", token.w ? "token-rect" : "", tokenShapeClass(tokenLook.shape ?? "circle", Boolean(token.art))]
               .filter(Boolean)
               .join(" ")}
             data-token={token.id}
@@ -46,8 +47,8 @@ export function MapTokenLayer({ model }: { model: MapModel }) {
             }}
             onPointerDown={(event) => {
               if (event.button === 2) return;
-              // Laying a template (by hand, or a spell's): the press is the map's, even on a token.
-              if (event.button === 0 && (tool === "template" || templateAsk || picking || (gm && editorOpen && editTool && (editTab === "fx" || editTab === "mask" || editTab === "paint" || editTab === "lights" || editTab === "regions")))) return;
+              // Laying a template or measuring (by hand, or a spell's): the press is the map's, even on a token.
+              if (event.button === 0 && (tool === "template" || tool === "measure" || templateAsk || picking || (gm && editorOpen && editTool && (editTab === "fx" || editTab === "mask" || editTab === "paint" || editTab === "lights" || editTab === "regions")))) return;
               event.stopPropagation();
               setMenu(null);
               // Ctrl+click targets (FG): with your character, or for the GM the creature whose turn it is.
@@ -78,6 +79,25 @@ export function MapTokenLayer({ model }: { model: MapModel }) {
               if (gm || gmSeat || token.mine) setSelected(token.id);
             }}
           >
+            {token.auras?.length ? (
+              token.auras.map((aura, idx) => {
+                const diam = span + aura.radius * pxPerUnit * 2;
+                return (
+                  <i
+                    key={idx}
+                    className={`token-aura${aura.gmOnly ? " gm-only" : ""}`}
+                    data-aura-radius={aura.radius}
+                    aria-hidden="true"
+                    style={{
+                      width: diam,
+                      height: diam,
+                      borderColor: aura.color,
+                      background: `${aura.color}1a`,
+                    }}
+                  />
+                );
+              })
+            ) : null}
             <div
               className="token-disc"
               style={{
@@ -92,8 +112,13 @@ export function MapTokenLayer({ model }: { model: MapModel }) {
               }}
             >
               {(() => {
+                const artTransform = [
+                  token.facing != null ? `rotate(${token.facing}deg)` : "",
+                  token.flipX ? "scaleX(-1)" : "",
+                  token.flipY ? "scaleY(-1)" : "",
+                ].filter(Boolean).join(" ") || undefined;
                 const content = token.art && token.artScale ? null : token.art && token.video ? (
-                <video src={token.art} autoPlay loop muted playsInline style={token.facing != null ? { transform: `rotate(${token.facing}deg)` } : undefined} />
+                <video src={token.art} autoPlay loop muted playsInline style={artTransform ? { transform: artTransform } : undefined} />
               ) : token.art ? (
                 <>
                   {/* A picture that will not load (deleted since): the token's letters, never a broken image. */}
@@ -102,7 +127,7 @@ export function MapTokenLayer({ model }: { model: MapModel }) {
                     src={token.art}
                     alt=""
                     draggable={false}
-                    style={token.facing != null ? { transform: `rotate(${token.facing}deg)` } : undefined}
+                    style={artTransform ? { transform: artTransform } : undefined}
                     onError={(event) => {
                       event.currentTarget.style.display = "none";
                       event.currentTarget.nextElementSibling?.removeAttribute("hidden");
@@ -132,7 +157,7 @@ export function MapTokenLayer({ model }: { model: MapModel }) {
             {token.art && token.artScale ? (
               // A picture at its own scale (an animated top-down token): over the ring, centred, unclipped, its
               // transparency and animation as they are; turned with the token's facing.
-              <div className="token-art-free" data-art-scale={token.artScale} style={{ width: span * tokenLook.fill * token.artScale, height: span * tokenLook.fill * token.artScale, transform: `translate(-50%, -50%)${token.facing != null ? ` rotate(${token.facing}deg)` : ""}` }}>
+              <div className="token-art-free" data-art-scale={token.artScale} style={{ width: span * tokenLook.fill * token.artScale, height: span * tokenLook.fill * token.artScale, transform: `translate(-50%, -50%)${token.facing != null ? ` rotate(${token.facing}deg)` : ""}${token.flipX ? " scaleX(-1)" : ""}${token.flipY ? " scaleY(-1)" : ""}` }}>
                 {token.video ? <video src={token.art} autoPlay loop muted playsInline /> : <img src={token.art} alt="" draggable={false} />}
               </div>
             ) : null}

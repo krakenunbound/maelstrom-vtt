@@ -264,7 +264,7 @@ export function useMapModel({
   useMapKeyboard({
     viewport, setCtrlHeld, tokens, selected, setSelected, setPicked, setMenu, templateAskRef,
     onTemplateDoneRef, setAim, actions, gm, mine, pointerOver, map, picked, pointerWorld, setCamera, canMove,
-    size, sizeY, groupOf, gmSeat, editor,
+    size, sizeY, groupOf, gmSeat, editor, setTool,
   });
 
   // The nearest line this seat may rub out, within a few screen pixels.

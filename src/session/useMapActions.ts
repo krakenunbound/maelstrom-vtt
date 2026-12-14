@@ -12,8 +12,8 @@ export function useMapActions({
   send, setMap,
 }: MapActionsInput) {
   // Map actions. The host decides (walls, ownership) and sends everyone their view.
-  const placeToken = useCallback((recordId: string | null, x?: number, y?: number, name?: string) => {
-    send({ type: "token-place", recordId, x, y, name });
+  const placeToken = useCallback((recordId: string | null, x?: number, y?: number, name?: string, extra?: Record<string, unknown>) => {
+    send({ type: "token-place", recordId, x, y, name, ...(extra ?? {}) });
   }, [send]);
   const moveToken = useCallback((id: string, x: number, y: number, snap = true, via?: { x: number; y: number }[]) => {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
@@ -28,7 +28,7 @@ export function useMapActions({
   }, [send]);
   const removeToken = useCallback((id: string) => send({ type: "token-remove", id }), [send]);
   const updateToken = useCallback(
-    (id: string, patch: Partial<Pick<MapToken, "name" | "hidden" | "squares" | "faction" | "owner" | "vision" | "facing" | "unidentified" | "senses" | "elevation">> & { light?: string | MapToken["light"] }) => send({ type: "token-update", id, patch }),
+    (id: string, patch: Partial<Pick<MapToken, "name" | "hidden" | "squares" | "faction" | "owner" | "vision" | "facing" | "unidentified" | "senses" | "elevation" | "flipX" | "flipY" | "locked" | "auras" | "bar2">> & { light?: string | MapToken["light"]; artScale?: number | null; forRecord?: boolean }) => send({ type: "token-update", id, patch }),
     [send],
   );
   const updateSettings = useCallback((patch: import("../table/SceneSettings").SceneSettingsPatch) => send({ type: "scene-settings", patch }), [send]);
@@ -65,7 +65,7 @@ export function useMapActions({
   const setDoorSounds = useCallback((id: string, sounds: { open?: string; close?: string }) => send({ type: "door-sounds", id, ...sounds }), [send]);
   const setSight = useCallback((on: boolean) => send({ type: "sight", on }), [send]);
   const setLocked = useCallback((on: boolean) => send({ type: "lock", on }), [send]);
-  const ping = useCallback((x: number, y: number) => send({ type: "ping", x, y }), [send]);
+  const ping = useCallback((x: number, y: number, alert?: boolean) => send({ type: "ping", x, y, ...(alert ? { alert: true } : {}) }), [send]);
   // This seat's ruler as it is drawn (none: let go), for the other seats on the map.
   const ruler = useCallback((points: number[]) => send({ type: "ruler", points }), [send]);
   // The GM: forget what a player (or everyone: "") has explored of this scene.

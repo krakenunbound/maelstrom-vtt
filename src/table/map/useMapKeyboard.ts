@@ -1,13 +1,32 @@
 import { cssRect } from "../../ui/pageZoom";
 import { useEffect } from "react";
 import type { TableMap, TemplateAsk, MapToken } from "../../session/useSession";
-import type { MapActions, Camera, Point, Menu } from "./mapTypes";
+import type { MapActions, Camera, Point, Menu, Tool } from "./mapTypes";
 import { clampScale } from "./camera";
 import { NO_PICKS, pickCount } from "./selection";
 import type { useMapEditorState } from "./useMapEditorState";
 
-// The GM's copied tokens (Ctrl+C), kept across scenes for a paste on another map.
-const tokenClipboard: { items: { recordId: string | null; name: string; dx: number; dy: number }[] } = { items: [] };
+// The GM's copied tokens (Ctrl+C), kept across scenes for a paste on another map with full visual/tactical state.
+type CopiedToken = { recordId: string | null; name: string; dx: number; dy: number; extra: Record<string, unknown> };
+const tokenClipboard: { items: CopiedToken[] } = { items: [] };
+function cloneTokenExtra(item: MapToken): Record<string, unknown> {
+  return {
+    squares: item.squares,
+    ...(item.w ? { w: item.w, h: item.h } : {}),
+    faction: item.faction,
+    hidden: item.hidden,
+    elevation: item.elevation,
+    facing: item.facing,
+    light: item.light,
+    auras: item.auras,
+    flipX: item.flipX,
+    flipY: item.flipY,
+    bar2: item.bar2,
+    ...(item.artId ? { art: item.artId } : {}),
+    ...(item.artScale ? { artScale: item.artScale } : {}),
+    ...(item.unidentified ? { unidentified: item.unidentified } : {}),
+  };
+}
 
 type MapKeyboardInput = {
   viewport: React.RefObject<HTMLDivElement | null>;
@@ -34,12 +53,13 @@ type MapKeyboardInput = {
   groupOf: (token: MapToken) => MapToken[];
   gmSeat: boolean;
   editor: ReturnType<typeof useMapEditorState>;
+  setTool?: React.Dispatch<React.SetStateAction<Tool>>;
 };
 
 export function useMapKeyboard({
   viewport, setCtrlHeld, tokens, selected, setSelected, setPicked, setMenu, templateAskRef,
   onTemplateDoneRef, setAim, actions, gm, mine, pointerOver, map, picked, pointerWorld, setCamera, canMove,
-  size, sizeY, groupOf, gmSeat, editor,
+  size, sizeY, groupOf, gmSeat, editor, setTool,
 }: MapKeyboardInput) {
   const {
     editorOpen, setPicks, editTab, setEditTool, setSelectedWalls, editTool, picks, selectedWalls,
@@ -65,8 +85,9 @@ export function useMapKeyboard({
       const target = event.target as HTMLElement | null;
       if (target && (target.closest("input, textarea, select") || target.isContentEditable)) return;
       if (!viewport.current?.offsetParent) return;
-      // Never hijack keys while a modal/command palette or another floating window has focus.
-      if (document.querySelector("[data-quick-search], [data-shortcuts-modal], dialog[open], :popover-open")) return;
+      // Never hijack keys while a modal/command palette, open menu popover, or another floating window has focus
+      // (exclude non-interactive top-layer overlays like the always-open 3D DiceLayer popover).
+      if (document.querySelector('[data-quick-search], [data-shortcuts-modal], dialog[open], [role="menu"]:popover-open, [role="dialog"]:popover-open')) return;
       const activeWin = (document.activeElement as HTMLElement | null)?.closest(".window");
       if (activeWin && activeWin.getAttribute("data-window") !== "map" && !pointerOver.current) return;
       const token = tokens.find((item) => item.id === selected);
@@ -99,22 +120,37 @@ export function useMapKeyboard({
         setSelectedWalls(allIds);
         return;
       }
-      // The GM's select all, copy and paste of tokens (Foundry's), while the pointer is over the map
-      // (so Ctrl+A in the chat still selects its words). Paste puts the copies at the pointer, as laid out.
-      if (gm && mod && !editorOpen && pointerOver.current && ["a", "c", "v"].includes(key)) {
+      // The GM's select all, copy, paste and duplicate of tokens (Foundry/Owlbear), while the pointer is over the map.
+      if (gm && mod && !editorOpen && pointerOver.current && ["a", "c", "v", "d"].includes(key)) {
         if (key === "a") {
           event.preventDefault();
           setPicked(tokens.map((item) => item.id));
           setSelected(tokens[0]?.id ?? null);
         } else if (key === "c") {
           const list = picked.length ? tokens.filter((item) => picked.includes(item.id)) : token ? [token] : [];
-          if (list.length) tokenClipboard.items = list.map((item) => ({ recordId: item.recordId ?? null, name: item.name, dx: item.x - list[0].x, dy: item.y - list[0].y }));
-        } else if (tokenClipboard.items.length) {
+          if (list.length) tokenClipboard.items = list.map((item) => ({ recordId: item.recordId ?? null, name: item.name, dx: item.x - list[0].x, dy: item.y - list[0].y, extra: cloneTokenExtra(item) }));
+        } else if (key === "v" && tokenClipboard.items.length) {
           event.preventDefault();
           const at = pointerWorld.current;
-          for (const item of tokenClipboard.items) actions.placeToken(item.recordId, at.x + item.dx, at.y + item.dy, item.name);
+          for (const item of tokenClipboard.items) actions.placeToken(item.recordId, at.x + item.dx, at.y + item.dy, item.name, item.extra);
+        } else if (key === "d") {
+          const list = picked.length ? tokens.filter((item) => picked.includes(item.id)) : token ? [token] : [];
+          if (list.length) {
+            event.preventDefault();
+            for (const item of list) actions.placeToken(item.recordId ?? null, item.x + size, item.y + sizeY, item.name, cloneTokenExtra(item));
+          }
         }
         return;
+      }
+      // Single-key map tool shortcuts (V pan, M measure, P ping, D draw, T template) when map editor is closed.
+      if (!mod && !event.altKey && !editorOpen && setTool) {
+        const toolMap: Record<string, Tool> = { v: "pan", m: "measure", p: "ping", d: "draw", t: "template" };
+        const nextTool = toolMap[key];
+        if (nextTool && !(nextTool === "draw" && !gm && map.settings?.playerDrawing === false)) {
+          event.preventDefault();
+          setTool(nextTool);
+          return;
+        }
       }
       // + and - zoom about the middle of the view (Foundry's Zoom In / Zoom Out).
       if (!mod && (event.key === "+" || event.key === "=" || event.key === "-")) {
@@ -168,6 +204,11 @@ export function useMapKeyboard({
         setPicked([]);
       } else if (gm && event.key.toLowerCase() === "h") {
         for (const item of groupOf(token)) actions.updateToken(item.id, { hidden: !token.hidden });
+      } else if (!mod && !event.altKey && (key === "q" || key === "e")) {
+        // Non-wheel token rotation (Q = -45°, E = +45°; Shift = 15° fine step).
+        event.preventDefault();
+        const delta = (event.shiftKey ? 15 : 45) * (key === "q" ? -1 : 1);
+        for (const item of groupOf(token)) actions.updateToken(item.id, { facing: (((item.facing ?? 0) + delta) % 360 + 360) % 360 });
       }
     };
     // The window the map is in: the main one, or its own on another monitor.

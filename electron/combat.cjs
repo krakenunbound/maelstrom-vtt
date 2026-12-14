@@ -131,7 +131,9 @@ function cleanEntry(raw) {
     initresult: Math.round(num(raw.initresult, 0)),
     hp: Math.max(0, Math.round(num(raw.hp, 0))),
     wounds: Math.round(num(raw.wounds, 0)),
+    temp: Math.max(0, Math.round(num(raw.temp, 0))),
     ac: Math.round(num(raw.ac, 10)),
+    ...(typeof raw.concentration === "string" && raw.concentration.trim() ? { concentration: raw.concentration.trim().slice(0, 80) } : {}),
     hidden: Boolean(raw.hidden),
     stabilized: Boolean(raw.stabilized),
     bleedRound: Math.round(num(raw.bleedRound, -1)),
@@ -436,7 +438,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       if (custom) return custom;
       return { hp: Number(data.hp?.total) || 0, wounds: Number(data.hp?.wounds) || 0, temp: Math.max(0, Number(data.hp?.temp) || 0), ac: data.ac?.total !== undefined && data.ac?.total !== null && data.ac?.total !== "" && Number.isFinite(Number(data.ac.total)) ? Number(data.ac.total) : entry.ac };
     }
-    return { hp: entry.hp, wounds: entry.wounds, temp: 0, ac: entry.ac };
+    return { hp: entry.hp, wounds: entry.wounds, temp: Math.max(0, num(entry.temp, 0)), ac: entry.ac };
   }
 
   function thresholds(opts) {
@@ -535,7 +537,10 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
         table().records.update(linked.id, { data: { hp: { wounds: nextWounds, ...(temp !== undefined ? { temp: Math.max(0, temp) } : {}) } } }, table().seat);
       }
     } else if (linked && linked.type === "starship") table().records.update(linked.id, { data: { hull: { damage: nextWounds } } }, table().seat);
-    else entry.wounds = nextWounds;
+    else {
+      entry.wounds = nextWounds;
+      if (temp !== undefined) entry.temp = Math.max(0, Math.round(num(temp, 0)));
+    }
   }
   // One step undone: what it did, reversed; what came after it kept.
   function undoStep(step) {
@@ -650,18 +655,18 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     const roundSeconds = rulesetActions()?.roundSeconds ?? 6;
     return { name: who.name, hidden: Boolean(who.hidden), roundSeconds, say: (line, secret) => table().say(line, "Combat", secret), warnAt: (total) => (effectsLib ? effectsLib.warnAt(total, roundSeconds) : Math.max(1, Math.round(total / 10))) };
   }
-  // At the end of a creature's turn, a repeated save (FG's SAVEOE: "SAVEOE: DC 13
-  // wisdom"): saved, the effect ends; failed, what its FAIL: parts say comes on
-  // (2024 Sleep: Incapacitated, then Unconscious for the rest of the spell).
-  async function endOfTurnSaves(entry) {
+  // Repeated saves at start (SAVES:) or end (SAVEOE:) of a creature's turn.
+  // Saved: the effect ends; failed: any FAIL: escalation parts come on.
+  async function runRepeatedSaves(entry, tag) {
+    const tagRe = tag === "SAVES" ? /^saves\s*:/i : /^saveoe\s*:/i;
     for (const effect of [...entry.effects]) {
       const parts = effect.label.split(";").map((part) => part.trim());
       const stop = parts.findIndex((part) => /^fail\s*:/i.test(part));
       const live = stop < 0 ? parts : parts.slice(0, stop);
-      const saveoe = live.find((part) => /^saveoe\s*:/i.test(part));
-      if (!saveoe || effect.paused || effect.inactive) continue;
-      const dc = Number(/dc\s*(\d+)/i.exec(saveoe)?.[1] ?? 0);
-      const stat = (/(strength|dexterity|constitution|intelligence|wisdom|charisma|fortitude|reflex|will)/i.exec(saveoe)?.[1] ?? "").toLowerCase();
+      const clause = live.find((part) => tagRe.test(part));
+      if (!clause || effect.paused || effect.inactive) continue;
+      const dc = Number(/dc\s*(\d+)/i.exec(clause)?.[1] ?? 0);
+      const stat = (/(strength|dexterity|constitution|intelligence|wisdom|charisma|fortitude|reflex|will)/i.exec(clause)?.[1] ?? "").toLowerCase();
       if (!dc || !stat) continue;
       const result = await api.save(entry.id, stat, dc, entry.name, live[0]);
       const name = live[0];
@@ -675,6 +680,9 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
         table().say(`${entry.name} fails to shake off ${name}: ${after.join(", ") || "it holds"}.`, "Combat", Boolean(entry.hidden));
       }
     }
+  }
+  async function endOfTurnSaves(entry) {
+    return runRepeatedSaves(entry, "SAVEOE");
   }
 
   async function startTurn(entry, opts) {
@@ -708,15 +716,47 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
 
     await plays().beforeEffects?.(entry, secret);
 
-    // Ongoing damage (CoreRPG's DMGO: "Severed artery; DMGO: 1d12") at the start of the turn.
-    for (const effect of entry.effects) {
+    // Start-of-turn repeated saves (SAVES: DC 13 wisdom).
+    await runRepeatedSaves(entry, "SAVES");
+
+    // Start-of-turn regeneration (REGEN: 10 or REGEN: 10 fire, acid — suppressed if hit by those types since last turn).
+    const tookSince = new Set(Array.isArray(entry.tookTypes) ? entry.tookTypes : []);
+    entry.tookTypes = [];
+    for (const effect of [...entry.effects]) {
       for (const part of livePartsOf(effect)) {
-        const match = /^\s*DMGO\s*:\s*([0-9d+\- ]+)\s*$/i.exec(part);
+        const reg = /^\s*REGEN\s*:\s*([0-9d+\- ]+?)(?:\s+([a-z][a-z ,]*))?\s*$/i.exec(part);
+        if (!reg) continue;
+        const suppressors = reg[2] ? typeList(reg[2]).map((s) => s.replace(/[^a-z]/g, "")).filter(Boolean) : [];
+        const blockedBy = suppressors.find((t) => tookSince.has(t));
+        if (blockedBy) {
+          table().say(`[REGEN] ${entry.name}'s regeneration is suppressed by ${blockedBy} damage.`, "Combat", secret);
+          continue;
+        }
+        if (health(entry).status === "Dead") continue;
+        const formula = reg[1].replace(/\s+/g, "");
+        const amount = /^\d+$/.test(formula)
+          ? Number(formula)
+          : Math.max(0, table().roll(formula, `[REGEN] Regeneration (${effect.label.split(";")[0].trim()})`, "Combat", secret).total);
+        if (amount > 0) await healBy(entry, amount, "[REGEN] Regeneration");
+      }
+    }
+
+    // Ongoing damage (CoreRPG/5E DMGO: "Burning; DMGO: 1d6 fire" or "Severed artery; DMGO: 1d12") at the start of the turn.
+    for (const effect of [...entry.effects]) {
+      for (const part of livePartsOf(effect)) {
+        const match = /^\s*DMGO\s*:\s*([0-9d+\- ]+?)(?:\s+([a-z][a-z ,]*))?\s*$/i.exec(part);
         if (!match) continue;
-        const rolled = table().roll(match[1].replace(/\s+/g, ""), `[DAMAGE] Ongoing damage (${effect.label.split(";")[0].trim()})`, "Combat", secret);
+        const dmgType = String(match[2] ?? "").trim().toLowerCase();
+        const rolled = table().roll(match[1].replace(/\s+/g, ""), `[DAMAGE] Ongoing damage (${effect.label.split(";")[0].trim()})${dmgType ? ` [TYPE: ${dmgType}]` : ""}`, "Combat", secret);
         // C&C: at least 1 (CoreRPG's minimum damage); 5E: at least 0.
-        const ongoing = Math.max(plays().minimumOngoing ?? 1, rolled.total);
-        if (ongoing > 0) await applyWounds(entry, ongoing, "[DAMAGE] Ongoing damage", opts);
+        const rawOngoing = Math.max(plays().minimumOngoing ?? 1, rolled.total);
+        const dealt = dmgType ? damageTaken(entry, rawOngoing, dmgType) : { amount: rawOngoing, note: "" };
+        if (dealt.amount > 0) {
+          recordDamageTypes(entry, dmgType);
+          await applyWounds(entry, dealt.amount, `[DAMAGE] Ongoing damage${dealt.note}`, opts);
+        } else if (dmgType) {
+          table().say(`[DAMAGE] Ongoing damage -> ${entry.name}: no damage${dealt.note}`, "Combat", secret);
+        }
       }
     }
     await plays().onTurn?.(entry, opts);
@@ -976,28 +1016,63 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       .map((part) => part.trim())
       .filter(Boolean);
   }
+  const DAMAGE_QUALIFIERS = new Set(["magic", "magical", "nonmagical", "silver", "silvered", "adamantine", "coldiron", "cold-iron"]);
+  function parseIncomingDamageType(rawType) {
+    const raw = String(rawType ?? "").toLowerCase();
+    const tokens = raw.split(/[,;+/]|\band\b|\s+/).map((t) => t.replace(/[^a-z!-]/g, "")).filter(Boolean);
+    const isMagic = tokens.some((t) => t === "magic" || t === "magical");
+    const isSilver = tokens.some((t) => t === "silver" || t === "silvered");
+    const isAdamantine = tokens.some((t) => t === "adamantine");
+    const kinds = tokens.filter((t) => !DAMAGE_QUALIFIERS.has(t) && !t.startsWith("!") && /^[a-z]+$/.test(t));
+    return { kind: kinds[0] ?? "", kinds, isMagic, isSilver, isAdamantine };
+  }
+  function recordDamageTypes(target, rawType) {
+    const { kinds } = parseIncomingDamageType(rawType);
+    if (!kinds.length || !target) return;
+    if (!Array.isArray(target.tookTypes)) target.tookTypes = [];
+    for (const k of kinds) if (!target.tookTypes.includes(k)) target.tookTypes.push(k);
+  }
+  // Semicolon-separated clauses preserve FG/5E qualifiers across commas in the same clause,
+  // e.g. "fire; bludgeoning, piercing, and slashing from nonmagical attacks that aren't silvered"
+  // or effect syntax "RESIST: bludgeoning, slashing, !magic" / "IMMUNE: piercing, !silver".
+  function clauseMatchesDamage(clauseRaw, incoming) {
+    const clause = String(clauseRaw ?? "").toLowerCase().trim();
+    if (!clause || !incoming.kind) return false;
+    const nonmagical = /\bnon[-\s]?magic(al)?\b|!\s*magic(al)?\b/i.test(clause);
+    const notSilver = /\b(not|aren'?t|are\s+not|except)\s+silver(ed)?\b|\bnon[-\s]?silver(ed)?\b|!\s*silver(ed)?\b/i.test(clause);
+    const notAdamantine = /\b(not|aren'?t|are\s+not|except)\s+adamantine\b|\bnon[-\s]?adamantine\b|!\s*adamantine\b/i.test(clause);
+    if (nonmagical && incoming.isMagic) return false;
+    if (notSilver && incoming.isSilver) return false;
+    if (notAdamantine && incoming.isAdamantine) return false;
+    const cleaned = clause
+      .replace(/!\s*(magic(al)?|silver(ed)?|adamantine)\b/gi, "")
+      .replace(/\b(from|that|aren'?t|are\s+not|not|except|non[-\s]?magic(al)?|attacks?|weapons?|silver(ed)?|adamantine)\b/gi, " ");
+    const parts = cleaned.split(/[,]|\band\b/).map((p) => p.trim()).filter(Boolean);
+    return parts.some((item) => item === "all" || incoming.kinds.some((k) => new RegExp(`\\b${k}\\b`).test(item)));
+  }
   function damageTaken(target, amount, type) {
-    const kind = String(type ?? "").trim().toLowerCase().replace(/[^a-z]/g, "");
-    if (!kind || amount <= 0) return { amount, note: "" };
+    const incoming = parseIncomingDamageType(type);
+    if (!incoming.kind || amount <= 0) return { amount, note: "" };
     const data = record(target)?.data ?? {};
-    const lists = { immune: typeList(data.damageimmunities), resist: typeList(data.damageresistances), vuln: typeList(data.damagevulnerabilities) };
+    const splitClauses = (value) => String(value ?? "").split(";").map((s) => s.trim()).filter(Boolean);
+    const lists = { immune: splitClauses(data.damageimmunities), resist: splitClauses(data.damageresistances), vuln: splitClauses(data.damagevulnerabilities) };
     for (const effect of target.effects ?? []) {
       for (const part of livePartsOf(effect)) {
         const match = /^\s*(IMMUNE|RESIST|VULN)\s*:\s*(.+)$/i.exec(part);
-        if (match) lists[match[1].toLowerCase()].push(...typeList(match[2]));
+        if (match) lists[match[1].toLowerCase()].push(...splitClauses(match[2]));
       }
     }
-    const names = (list) => list.some((item) => item === "all" || new RegExp(`\\b${kind}\\b`).test(item));
-    if (names(lists.immune)) return { amount: 0, note: ` [IMMUNE ${kind}]` };
+    const matches = (list) => list.some((clause) => clauseMatchesDamage(clause, incoming));
+    if (matches(lists.immune)) return { amount: 0, note: ` [IMMUNE ${incoming.kind}]` };
     let out = amount;
     const notes = [];
-    if (names(lists.resist)) {
+    if (matches(lists.resist)) {
       out = Math.floor(out / 2);
-      notes.push(`RESISTED ${kind}`);
+      notes.push(`RESISTED ${incoming.kind}`);
     }
-    if (names(lists.vuln)) {
+    if (matches(lists.vuln)) {
       out *= 2;
-      notes.push(`VULNERABLE ${kind}`);
+      notes.push(`VULNERABLE ${incoming.kind}`);
     }
     return { amount: out, note: notes.map((note) => ` [${note}]`).join("") };
   }
@@ -1050,6 +1125,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     if (card.auto) {
       if (card.kind === "heal") row.taken = -(await healBy(target, dealt.amount, why));
       else if (dealt.amount > 0) {
+        recordDamageTypes(target, card.type);
         const tempWas = vitals(target).temp;
         row.taken = await woundsLanded(target, dealt.amount, `${why}${dealt.note}`, opts);
         row.temp = tempLost(target, tempWas);
@@ -1321,6 +1397,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
           const bar = !numbers && /^bar/.test(shows) && hp > 0 ? Math.max(0, Math.min(1, (hp - wounds) / hp)) : undefined;
           const entryOwner = owner(entry);
           const rules = plays();
+          const concentrating = isChar ? String(rec?.data?.concentration ?? "").trim() : String(entry.concentration ?? "").trim();
           return {
             id: entry.id,
             recordId: entry.recordId,
@@ -1338,6 +1415,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
             ...(bar !== undefined ? { bar } : {}),
             ...(entry.delayed ? { delayed: true } : {}),
             ...(entry.reacted && (seat.role === "dm" || entryOwner === seat.name) ? { reacted: true } : {}),
+            ...(concentrating && (seat.role === "dm" || entry.faction === "friend" || entryOwner === seat.name) ? { concentrating } : {}),
             ...(seat.role === "dm" && entry.spent?.length ? { spent: entry.spent } : {}),
             ...(numbers ? { hp, wounds, ...(seat.role === "dm" || entry.faction === "friend" ? { ac } : {}), ...(temp ? { temp } : {}) } : {}),
             effects: entry.effects.filter((effect) => seat.role === "dm" || !effect.gmOnly).map(({ id, label, duration, targets, icon, source, total, paused, gmOnly, inactive, skip, apply, units }) => ({ id, label: aimedLabel(label, targets, seat), duration, ...(icon ? { icon } : {}), ...(source ? { source } : {}), ...(total ? { total } : {}), ...(paused ? { paused } : {}), ...(gmOnly ? { gmOnly } : {}), ...(inactive ? { inactive } : {}), ...(skip ? { skip } : {}), ...(apply ? { apply } : {}), ...(units ? { units } : {}) })),
@@ -1457,8 +1535,23 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       const entry = find(id);
       const wasFaction = entry.faction;
       const wasHidden = entry.hidden;
-      for (const key of ["name", "faction", "init", "initresult", "hp", "wounds", "ac", "hidden", "tokenId"]) {
+      for (const key of ["name", "faction", "init", "initresult", "hp", "wounds", "temp", "ac", "hidden", "tokenId", "concentration"]) {
         if (patch[key] === undefined) continue;
+        if (key === "concentration") {
+          const val = text(patch.concentration, "").trim().slice(0, 80);
+          const linked = record(entry);
+          if (linked?.type === "character") {
+            table().records.update(linked.id, { data: { concentration: val } }, table().seat);
+            if (!val) dropHeld(linked.id);
+          } else {
+            if (val) entry.concentration = val;
+            else {
+              delete entry.concentration;
+              dropHeld(entry.id);
+            }
+          }
+          continue;
+        }
         const next = cleanEntry({ ...entry, [key]: patch[key] });
         entry[key] = next[key];
       }
@@ -1999,17 +2092,18 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     },
     owner: (entry) => owner(entry),
     async damage(id, amount, seat) {
-      mustGM(seat);
+      const entry = find(id);
+      if (seat.role !== "dm" && owner(entry) !== seat.name) throw new Error("Only the GM can adjust other creatures' health.");
       const { options: opts } = await options();
       const value = Math.round(num(amount, 0));
       if (value <= 0) throw new Error("How much damage?");
       // As any damage (5E's massive damage house rule reads it too).
-      await woundsLanded(find(id), value, "[DAMAGE]", opts);
+      await woundsLanded(entry, value, "[DAMAGE]", opts);
     },
     async heal(id, amount, seat) {
-      mustGM(seat);
-      const { options: opts } = await options();
       const entry = find(id);
+      if (seat.role !== "dm" && owner(entry) !== seat.name) throw new Error("Only the GM can adjust other creatures' health.");
+      const { options: opts } = await options();
       if (plays().clearStress) return plays().clearStress(entry);
       let value = Math.round(num(amount, 0));
       if (value <= 0) throw new Error("How much healing?");
@@ -2219,6 +2313,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     },
     round: () => state.round,
     active: () => state.active,
+    vitals: (entry) => vitals(entry),
     persisted: () => JSON.parse(JSON.stringify(state)),
     // Game time passes outside the turn order (the calendar moved on): every
     // creature's effects count it down in rounds of this game's length.
