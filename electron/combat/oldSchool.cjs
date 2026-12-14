@@ -1,7 +1,7 @@
 // Combat rules for Basic Fantasy and book-defined games.
 function create(services, packHelpers) {
   const {
-    SHORT_TYPE, applyWounds, changed, effectAppliesTo, effectBonus, effectDice, find, hasCondition, health, landOn, livePartsOf, mustGM,
+    SHORT_TYPE, applyWounds, changed, drawCard, effectAppliesTo, effectBonus, effectDice, find, hasCondition, health, landOn, livePartsOf, mustGM,
     natural, newCard, num, options, publish, putEffect, record, rulesetActions, sayTurning, signedNum,
     spending, state, table, targetsOf, vitals,
   } = services;
@@ -176,7 +176,16 @@ function create(services, packHelpers) {
       const hit = natHit || (!natMiss && out.success);
       const verdict = natHit ? "CRITICAL HIT" : natMiss ? "AUTOMATIC MISS" : out.verdict;
       const words = `${out.summary}${target ? ` -> [at ${target.name}]` : ""}`;
-      table().postRoll(rolled, words, from, Boolean(target?.hidden), { result: hit ? "HIT" : "MISS", by: plan.actor, ...(out.target !== undefined ? { against: out.target } : {}), ...(target ? { target: target.name } : {}) });
+      table().postRoll(rolled, words, from, Boolean(target?.hidden), {
+        result: hit ? "HIT" : "MISS",
+        by: plan.actor,
+        outcomeLabel: verdict,
+        outcomeTone: natHit ? "crit" : natMiss ? "fumble" : out.outcomeTone,
+        ...(out.displayTotal !== undefined ? { displayTotal: out.displayTotal } : {}),
+        ...(out.diceBadges?.length ? { diceBadges: out.diceBadges } : {}),
+        ...(out.target !== undefined ? { against: out.target } : {}),
+        ...(target ? { target: target.name } : {}),
+      });
       if (target && plan.entry) {
         plan.entry.hitOn[target.id] = hit ? { weapon: plan.name, damage: plan.damage, margin: out.margin, critical: natHit, verdict } : "miss";
       }
@@ -269,7 +278,14 @@ function create(services, packHelpers) {
     const plan = rpgCustom.planCustomRoll(data, "save", ask, game, { rule: saveRule, $options: lib.options });
     const rolled = table().act(`${plan.formula}${effectDice(entry, "SAVE")}`, castName ? "none" : "save", "", { under: plan.mode === "roll-under" });
     const out = rpgCustom.resolveCustomRoll(plan, rolled);
-    table().postRoll(rolled, `${castName ? `${castName}: ` : ""}${out.summary}`, from ?? entry.name, Boolean(entry.hidden), { result: out.success ? "SAVED" : "FAILED", by: entry.name });
+    table().postRoll(rolled, `${castName ? `${castName}: ` : ""}${out.summary}`, from ?? entry.name, Boolean(entry.hidden), {
+      result: out.success ? "SAVED" : "FAILED",
+      by: entry.name,
+      outcomeLabel: out.outcomeLabel,
+      outcomeTone: out.outcomeTone,
+      ...(out.displayTotal !== undefined ? { displayTotal: out.displayTotal } : {}),
+      ...(out.diceBadges?.length ? { diceBadges: out.diceBadges } : {}),
+    });
     return { name: entry.name, success: out.success, total: out.total, target: out.target, save: saveKey, verdict: out.verdict };
   }
   // One roll per target (a full round: each of a monster's attacks at the
@@ -538,11 +554,79 @@ function create(services, packHelpers) {
     return { level: data.level, roll: rolled.total, hitDice: startPool, affected, results: lines };
   }
 
+  function entryConditionMap(entry) {
+    const map = {};
+    const decl = rulesetActions?.() ?? null;
+    for (const effect of entry?.effects ?? []) {
+      const parts = livePartsOf(effect);
+      for (const part of parts) {
+        const clean = part.trim().toLowerCase();
+        if (clean && !/^[a-z]+\s*:/i.test(clean)) map[clean] = true;
+      }
+      if (services.effectsLib?.conditionsOf) {
+        for (const cid of services.effectsLib.conditionsOf(effect.label, decl)) map[cid] = true;
+      }
+    }
+    return map;
+  }
+
+  function healthCustom(entry) {
+    if (!customPg()) return null;
+    const game = pgGame();
+    const statuses = game?.combat?.health?.statuses;
+    if (!Array.isArray(statuses) || !statuses.length) return null;
+    const lib = libOf(table(), game);
+    const linked = record(entry);
+    const data = linked?.type === "character" ? ob().derive(linked.data) : linked?.data ?? {};
+    const { hp, wounds, ac } = vitals(entry);
+    const current = hp - wounds;
+    const percent = hp > 0 ? Math.max(0, Math.min(1, wounds / hp)) : 0;
+    const conditions = entryConditionMap(entry);
+    const ctx = { ...data, data, entry, hp, wounds, current, remaining: current, ac, percent, conditions, $tables: game.lookupTables ?? {}, $options: lib.options };
+    for (const s of statuses) {
+      if (rpgExpr.toBool(rpgExpr.evalExpr(s.when, ctx))) {
+        return {
+          status: s.label,
+          color: s.color || "#c88a2b",
+          percent: s.percent !== undefined ? s.percent : percent,
+          ...(s.skips !== undefined ? { skips: Boolean(s.skips) } : {}),
+        };
+      }
+    }
+    return null;
+  }
+
+  function skipsCustom(entry) {
+    if (!customPg()) return null;
+    const h = healthCustom(entry);
+    if (h?.skips) return true;
+    const customConds = rulesetActions?.()?.customConditions;
+    if (Array.isArray(customConds)) {
+      const cmap = entryConditionMap(entry);
+      for (const c of customConds) {
+        if (!c?.skips) continue;
+        const words = [String(c.id ?? "").toLowerCase(), String(c.label ?? "").toLowerCase(), ...(Array.isArray(c.words) ? c.words.map((w) => String(w).toLowerCase()) : [])].filter(Boolean);
+        if (words.some((w) => cmap[w])) return true;
+      }
+    }
+    return null;
+  }
+
   function mustAct(entry) {
+    if (!entry) return;
     if (health(entry).status === "Dead") throw new Error(`${entry.name} is dead and cannot act.`);
     if (investigator() && ["Dying", "Unconscious"].includes(health(entry).status)) throw new Error(`${entry.name} is unconscious and cannot act.`);
     const why = ["paralyzed", "petrified", "stunned", "unconscious", "helpless", "held", "asleep", "turned", "surprised"].find((name) => hasCondition(entry, name));
     if (why) throw new Error(`${entry.name} is ${why} and cannot act.`);
+    const customConds = rulesetActions?.()?.customConditions;
+    if (Array.isArray(customConds)) {
+      const cmap = entryConditionMap(entry);
+      for (const c of customConds) {
+        if (!c?.blocksAct) continue;
+        const words = [String(c.id ?? "").toLowerCase(), String(c.label ?? "").toLowerCase(), ...(Array.isArray(c.words) ? c.words.map((w) => String(w).toLowerCase()) : [])].filter(Boolean);
+        if (words.some((w) => cmap[w])) throw new Error(`${entry.name} is ${c.label || c.id} and cannot act.`);
+      }
+    }
   }
 
   async function initiative(pick, seat, extra) {
@@ -552,12 +636,27 @@ function create(services, packHelpers) {
       const linked = record(entry);
       if (customPg()) {
         const game = pgGame();
+        const lib = libOf(table(), game);
         const ic = game.combat.initiative;
         const data = linked?.type === "character" ? ob().derive(linked.data) : linked?.data ?? {};
-        const ctx = { ...data, data, entry, $tables: game.lookupTables ?? {} };
-        if (ic.fixed) {
-          entry.initresult = Math.round(num(rpgExpr.evalExpr(ic.fixed, ctx), entry.init)) + effectBonus(entry, "INIT");
+        const ctx = { ...data, data, entry, $tables: game.lookupTables ?? {}, $options: lib.options };
+        if (ic.mode === "cards") {
+          const card = drawCard();
+          entry.initresult = card.value;
+          entry.initCard = card.label;
+          table().say(`[INIT] ${entry.name}: ${card.label}${card.joker ? " [JOKER!]" : ""}`, seat.role === "dm" ? "Combat" : seat.name, Boolean(entry.hidden));
+          if (card.joker && ic.reshuffleOnJoker !== false) {
+            state.deckReshuffle = true;
+            table().say("[INIT] Joker drawn — Action Deck will reshuffle next round.", "Combat");
+          }
+        } else if (ic.mode === "fixed" || ic.fixed) {
+          delete entry.initCard;
+          entry.initresult = Math.round(num(rpgExpr.evalExpr(ic.fixed || ic.bonus, ctx), entry.init)) + effectBonus(entry, "INIT");
+        } else if (ic.mode === "popcorn") {
+          delete entry.initCard;
+          entry.initresult = 0;
         } else {
+          delete entry.initCard;
           const baseBonus = linked?.type === "character" ? Math.round(num(rpgExpr.evalExpr(ic.bonus, ctx), 0)) : entry.init;
           const bonus = baseBonus + effectBonus(entry, "INIT");
           const roll = table().roll(`${ic.die}${effectDice(entry, "INIT")}${bonus ? signedNum(bonus) : ""}`, `[INIT] ${entry.name}`, seat.role === "dm" ? "Combat" : seat.name, entry.hidden);
@@ -655,16 +754,40 @@ function create(services, packHelpers) {
   return {
     setup: (source) => ob().npcStats(source.data),
     rollHp, initiative,
+    ...(customPg() && pgGame()?.combat?.initiative?.mode === "none" ? { noInitiative: pgGame().combat.initiative.noneMessage || `${pgGame().name} does not roll initiative.` } : {}),
+    initEachRound: () => Boolean(customPg() && pgGame()?.combat?.initiative?.eachRound),
+    initiativeFormula: () => (customPg() && pgGame()?.combat?.initiative?.mode === "standard" ? pgGame().combat.initiative.die : ""),
     attackVsAC: !customPg() || (pgGame()?.combat?.attack?.die === "1d20" && pgGame()?.combat?.attack?.mode === "roll-over"),
     oneBasedSlots: true,
     vitals: vitalsForCharacter,
+    health: customPg() ? healthCustom : undefined,
+    skips: customPg() ? skipsCustom : undefined,
     adjustWounds: ({ before, wounds }) => Math.max(0, Math.min(before.hp, wounds)),
     writeWounds: customPg() ? writeCustom : undefined,
-    view(entry, rec, { isChar }) {
-      if (!isChar) return {};
+    view(entry, rec, { isChar, seat }) {
+      const extra = {};
+      if (customPg()) {
+        const game = pgGame();
+        const cols = game?.tracker?.columns;
+        if (Array.isArray(cols) && cols.length && (seat?.role === "dm" || entry.faction === "friend")) {
+          const lib = libOf(table(), game);
+          const data = isChar && rec ? ob().derive(rec.data) : rec?.data ?? {};
+          const v = vitals(entry);
+          const ctx = { ...data, data, entry, hp: v.hp, wounds: v.wounds, current: v.hp - v.wounds, ac: v.ac, $tables: game.lookupTables ?? {}, $options: lib.options };
+          extra.customCols = cols.map((col) => {
+            const val = rpgExpr.evalExpr(col.expr, ctx);
+            return {
+              label: String(col.label ?? ""),
+              value: val === undefined || val === null ? "" : String(val),
+              ...(col.color ? { color: String(col.color) } : {}),
+            };
+          });
+        }
+      }
+      if (!isChar) return extra;
       const derived = ob().derive(rec.data);
       const turns = num(derived.turn, 0);
-      return turns > 0 ? { turns, ...(pg() ? { className: derived.className } : {}) } : {};
+      return turns > 0 ? { ...extra, turns, ...(pg() ? { className: derived.className } : {}) } : extra;
     },
     npcView(entry, rec) {
       const stats = ob().npcStats(rec.data);

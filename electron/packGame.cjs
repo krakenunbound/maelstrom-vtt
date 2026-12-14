@@ -141,8 +141,16 @@ async function checkPg(table, record, { kind = "check", attribute, skill, bonus 
     const rolled = table.act(formula, kind === "save" ? "save" : "check", "", { under: plan.mode === "roll-under" });
     const out = custom.resolveCustomRoll(plan, rolled);
     const words = `${label ? `${label} ` : ""}${out.summary}`;
-    table.postRoll(rolled, words, from || record.name, false, { by: record.name, result: out.verdict, ...(out.target !== undefined ? { against: out.target } : {}) });
-    return { total: out.total, target: out.target, success: out.success, margin: out.margin, verdict: out.verdict, successes: out.successes };
+    table.postRoll(rolled, words, from || record.name, false, {
+      by: record.name,
+      result: out.verdict,
+      outcomeLabel: out.outcomeLabel,
+      outcomeTone: out.outcomeTone,
+      ...(out.displayTotal !== undefined ? { displayTotal: out.displayTotal } : {}),
+      ...(out.diceBadges?.length ? { diceBadges: out.diceBadges } : {}),
+      ...(out.target !== undefined ? { against: out.target } : {}),
+    });
+    return { total: out.total, target: out.target, success: out.success, margin: out.margin, verdict: out.verdict, successes: out.successes, outcomeTone: out.outcomeTone, diceBadges: out.diceBadges };
   }
   if (game.profile === "investigator") {
     const test = investigator().investigatorTest(data, kind, which);

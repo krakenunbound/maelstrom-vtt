@@ -83,13 +83,14 @@ function createEffects(table) {
   // The first part is the name, unless it does something itself ("ATK: 10; LIGHT: 20/40", "ADVATK; Prone",
   // "Invisible; LIGHT: 20/40": a name that is a condition puts it on).
   function kindOf(label) {
+    const decl = declaration();
     const parts = String(label ?? "").split(";").map((part) => part.trim()).filter(Boolean);
-    const named = /^[a-z]+\s*:/i.test(parts[0] ?? "") || /^(grant)?(adv|dis)[a-z]+$/i.test(parts[0] ?? "") || effectsLib.conditionsOf(parts[0] ?? "").length > 0;
+    const named = /^[a-z]+\s*:/i.test(parts[0] ?? "") || /^(grant)?(adv|dis)[a-z]+$/i.test(parts[0] ?? "") || effectsLib.conditionsOf(parts[0] ?? "", decl).length > 0;
     const rest = named ? parts : parts.slice(1);
     // Magical darkness (DARK:) is listed and handled with the lights.
     if ((effectsLib.lightOf(label) || effectsLib.darknessOf(label) > 0) && rest.length > 0 && rest.every((part) => /^(light|dark)\s*:/i.test(part))) return "light";
-    if (effectsLib.conditionsOf(label).length && rest.every((part) => effectsLib.conditionsOf(part).length > 0)) return "condition";
-    return effectsLib.toneOf(label) === "bad" ? "debuff" : "buff";
+    if (effectsLib.conditionsOf(label, decl).length && rest.every((part) => effectsLib.conditionsOf(part, decl).length > 0)) return "condition";
+    return effectsLib.toneOf(label, decl) === "bad" ? "debuff" : "buff";
   }
   function mayTouch(where, seat, kind) {
     if (seat.role === "dm") return;

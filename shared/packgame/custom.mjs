@@ -77,6 +77,9 @@ function validateExpressions(raw) {
     check(combat.health.max, "combat.health.max");
     check(combat.health.current, "combat.health.current");
     check(combat.health.armor, "combat.health.armor");
+    for (const [idx, st] of list(combat.health.statuses).entries()) {
+      check(st?.when, `combat.health.statuses[${idx}].when`);
+    }
   }
   if (combat.attack) {
     check(combat.attack.modifier, "combat.attack.modifier");
@@ -115,6 +118,20 @@ function validateExpressions(raw) {
   for (const [idx, step] of list(adv.onLevelUp).entries()) {
     check(step?.when, `advancement.onLevelUp[${idx}].when`);
     check(step?.expr, `advancement.onLevelUp[${idx}].expr`);
+  }
+  for (const [idx, col] of list(raw.tracker?.columns).entries()) {
+    check(col?.expr, `tracker.columns[${idx}].expr`);
+  }
+  for (const [idx, col] of list(raw.party?.columns).entries()) {
+    check(col?.expr, `party.columns[${idx}].expr`);
+  }
+  for (const [idx, act] of list(raw.actions?.sheetActions).entries()) {
+    check(act?.when, `actions.sheetActions[${idx}].when`);
+    for (const [j, s] of list(act?.set).entries()) check(s?.expr, `actions.sheetActions[${idx}].set[${j}].expr`);
+  }
+  for (const [idx, rest] of list(raw.bookkeeping?.rests).entries()) {
+    check(rest?.healExpr, `bookkeeping.rests[${idx}].healExpr`);
+    for (const [j, s] of list(rest?.set).entries()) check(s?.expr, `bookkeeping.rests[${idx}].set[${j}].expr`);
   }
 }
 
@@ -214,11 +231,15 @@ export function readCustomGame(raw) {
     },
     combat: {
       initiative: {
+        mode: ["cards", "fixed", "popcorn", "none", "standard"].includes(initRaw.mode) ? initRaw.mode : initRaw.fixed ? "fixed" : "standard",
         die: text(initRaw.die) || "1d20",
         bonus: initRaw.bonus ?? "initiative.total",
         fixed: initRaw.fixed ?? "",
         order: initRaw.order === "low" ? "low" : "high",
         bySide: initRaw.by === "side" || Boolean(initRaw.bySide),
+        eachRound: initRaw.eachRound !== undefined ? Boolean(initRaw.eachRound) : initRaw.mode === "cards",
+        reshuffleOnJoker: initRaw.reshuffleOnJoker !== false,
+        noneMessage: text(initRaw.noneMessage) || "",
       },
       health: {
         max: healthRaw.max ?? "hp.total",
@@ -230,6 +251,13 @@ export function readCustomGame(raw) {
         damageMode: healthRaw.damageMode === "pool-cascade" ? "pool-cascade" : "wounds",
         cascadePaths: list(healthRaw.cascadePaths).map(String),
         maxPaths: list(healthRaw.maxPaths).map(String),
+        statuses: list(healthRaw.statuses).map((/** @type {any} */ s) => ({
+          when: text(s?.when),
+          label: text(s?.label) || "Status",
+          color: text(s?.color) || "",
+          ...(s?.percent !== undefined ? { percent: toNum(s.percent, 0) } : {}),
+          ...(s?.skips !== undefined ? { skips: Boolean(s.skips) } : {}),
+        })).filter((s) => s.when),
       },
       attack: {
         die: text(attackRaw.die) || text(rolls.attack?.die) || "1d20",
@@ -245,6 +273,10 @@ export function readCustomGame(raw) {
         naturalHit: attackRaw.naturalHit !== undefined ? toNum(attackRaw.naturalHit, NaN) : NaN,
         naturalMiss: attackRaw.naturalMiss !== undefined ? toNum(attackRaw.naturalMiss, NaN) : NaN,
         successAt: toNum(attackRaw.successAt ?? rolls.attack?.successAt, 5),
+        ...(attackRaw.doubleAt ?? rolls.attack?.doubleAt ? { doubleAt: toNum(attackRaw.doubleAt ?? rolls.attack?.doubleAt, NaN) } : {}),
+        ...(attackRaw.botchAt ?? rolls.attack?.botchAt ? { botchAt: toNum(attackRaw.botchAt ?? rolls.attack?.botchAt, NaN) } : {}),
+        ...(attackRaw.botchCancels !== undefined || rolls.attack?.botchCancels !== undefined ? { botchCancels: Boolean(attackRaw.botchCancels ?? rolls.attack?.botchCancels) } : {}),
+        ...(attackRaw.poolMod !== undefined || rolls.attack?.poolMod !== undefined ? { poolMod: Boolean(attackRaw.poolMod ?? rolls.attack?.poolMod) } : {}),
         outcomes: list(attackRaw.outcomes ?? rolls.attack?.outcomes),
         attacksPath: text(attackRaw.attacksPath) || "attacks",
       },
@@ -443,12 +475,19 @@ export function autoEditFromSheet(sheet, explicit) {
 /** @param {ReturnType<typeof readCustomGame>} game */
 export function customManifest(game) {
   const edit = autoEditFromSheet(game.sheet, game.edit);
-  const tracker = game.tracker ?? {
-    initiative: {
-      rollAll: `Roll all (${game.combat.initiative.die})`,
-      own: `Roll initiative (${game.combat.initiative.die})`,
-      ownTitle: "Roll initiative for this character",
-    },
+  const initMode = game.combat.initiative.mode;
+  const defaultInitLabel = initMode === "cards" ? "Deal Action Cards" : initMode === "fixed" ? "Set Initiative" : `Roll all (${game.combat.initiative.die})`;
+  const defaultOwnInitLabel = initMode === "cards" ? "Deal card" : initMode === "fixed" ? "Set initiative" : `Roll initiative (${game.combat.initiative.die})`;
+  const defaultTracker = {
+    ...(initMode === "none"
+      ? { noInitiative: true }
+      : {
+          initiative: {
+            rollAll: defaultInitLabel,
+            own: defaultOwnInitLabel,
+            ownTitle: initMode === "cards" ? "Deal an action card for this character" : "Roll initiative for this character",
+          },
+        }),
     ...(game.combat.saves.length
       ? {
           saves: {
@@ -460,6 +499,7 @@ export function customManifest(game) {
         }
       : {}),
   };
+  const tracker = game.tracker ? { ...defaultTracker, ...game.tracker } : defaultTracker;
   const wizard =
     typeof game.wizard === "string"
       ? game.wizard
@@ -713,20 +753,30 @@ export function planCustomRoll(data, kind, ask, game, extraCtx = {}) {
   const isAdv = adv === "advantage" || adv === "boon";
   const isDis = adv === "disadvantage" || adv === "bane";
   const rawDie = (isAdv && rule.advantageDie) ? rule.advantageDie : (isDis && rule.disadvantageDie) ? rule.disadvantageDie : (rule.die || "1d20");
-  const die = interpolate(String(rawDie), baseCtx).replace(/\s+/g, "");
+  let die = interpolate(String(rawDie), baseCtx).replace(/\s+/g, "");
   const modifier = rule.modifier !== undefined && rule.modifier !== "" ? Math.round(toNum(evalExpr(rule.modifier, baseCtx))) : mod;
   const mode = String(rule.mode || "roll-over");
   const targetExpr = rule.target !== undefined && rule.target !== "" ? rule.target : undefined;
   const target = dc !== undefined ? dc : targetExpr !== undefined ? Math.round(toNum(evalExpr(targetExpr, baseCtx))) : undefined;
 
+  // Optional poolMod: modifier adjusts the die count in pool-count / pool-highest modes (e.g., Storyteller / World of Darkness pools).
+  if ((mode === "pool-count" || mode === "pool-highest") && rule.poolMod && modifier !== 0) {
+    const m = /^(\d+)d(\d+|%|f)(.*)$/i.exec(die);
+    if (m) {
+      const nextCount = Math.max(1, Math.min(100, Number(m[1]) + modifier));
+      die = `${nextCount}d${m[2]}${m[3]}`;
+    }
+  }
+
   let formula = die;
-  if (mode !== "pool-count" && mode !== "pool-highest" && modifier !== 0) {
+  if (mode !== "pool-count" && mode !== "pool-highest" && mode !== "highest-term" && modifier !== 0) {
     formula = `${die}${modifier > 0 ? `+${modifier}` : `${modifier}`}`;
   }
+  const baseTermCount = (die.match(/d(?:\d+|%|f)/gi) || []).length;
   const evalCtx = { ...baseCtx, die, modifier, target };
   const label = rule.label ? interpolate(String(rule.label), evalCtx) : `${key || kind}`;
   const tag = text(rule.tag).toUpperCase() || kind.toUpperCase();
-  return { formula, die, mode, modifier, target, label, tag, rule, evalCtx, isAdv, isDis };
+  return { formula, die, mode, modifier, target, label, tag, rule, evalCtx, isAdv, isDis, baseTermCount };
 }
 
 /**
@@ -736,43 +786,115 @@ export function planCustomRoll(data, kind, ask, game, extraCtx = {}) {
 export function resolveCustomRoll(plan, rolled) {
   const rule = plan.rule;
   const mode = plan.mode;
-  const diceTerms = (rolled.terms ?? []).filter((/** @type {any} */ t) => t.kind === "dice");
+  const allTerms = rolled.terms ?? [];
+  const diceTerms = allTerms.filter((/** @type {any} */ t) => t.kind === "dice");
+  const numberMod = allTerms
+    .filter((/** @type {any} */ t) => t.kind === "number")
+    .reduce((/** @type {number} */ s, /** @type {any} */ t) => s + (t.sign ?? 1) * toNum(t.value, 0), 0);
+  const termDice = diceTerms.map((/** @type {any} */ t) => (t.rolls ?? []).filter((/** @type {any} */ _, /** @type {number} */ i) => !t.kept || t.kept[i]));
+  const termTotals = diceTerms.map((/** @type {any} */ t, /** @type {number} */ idx) =>
+    Number.isFinite(Number(t.sum)) ? Number(t.sum) : termDice[idx].reduce((/** @type {number} */ s, /** @type {number} */ n) => s + n, 0),
+  );
+  const baseCount = plan.baseTermCount > 0 && plan.baseTermCount <= diceTerms.length ? plan.baseTermCount : diceTerms.length;
+  const baseTerms = diceTerms.slice(0, baseCount);
+  const baseTotals = termTotals.slice(0, baseCount);
+  const extraDiceSum = termTotals.slice(baseCount).reduce((/** @type {number} */ s, /** @type {number} */ n) => s + n, 0);
+  let termIndex = 0;
+  let termHighest = baseTotals.length ? baseTotals[0] : 0;
+  for (let i = 1; i < baseTotals.length; i += 1) {
+    if (baseTotals[i] > termHighest) {
+      termHighest = baseTotals[i];
+      termIndex = i;
+    }
+  }
+  const term1 = baseTotals[0] ?? 0;
+  const term2 = baseTotals[1] ?? 0;
+  const allTermOnes = baseTerms.length > 0 && baseTerms.every((/** @type {any} */ t) => (t.rolls?.[0] ?? 0) === 1);
+
   const allDice = diceTerms.flatMap((/** @type {any} */ t) => t.rolls ?? []);
-  const keptDice = diceTerms.flatMap((/** @type {any} */ t) => (t.rolls ?? []).filter((/** @type {any} */ _, /** @type {number} */ i) => !t.kept || t.kept[i]));
+  const keptDice = termDice.flat();
   const rawDiceSum = keptDice.reduce((/** @type {number} */ s, /** @type {number} */ n) => s + n, 0);
   const highest = keptDice.length ? Math.max(...keptDice) : 0;
   const lowest = keptDice.length ? Math.min(...keptDice) : 0;
   const sixes = keptDice.filter((/** @type {number} */ n) => n === 6).length;
   const ones = keptDice.filter((/** @type {number} */ n) => n === 1).length;
-  const natural = keptDice.length === 1 ? keptDice[0] : rawDiceSum;
+  let natural = keptDice.length === 1 ? keptDice[0] : rawDiceSum;
 
   let total = rolled.total;
   let successes = 0;
+  let rawSuccesses = 0;
+  let botches = 0;
+  let botch = false;
+  /** @type {{ label: string, value: string | number, chosen?: boolean }[]} */
+  const diceBadges = [];
   if (mode === "pool-count") {
     const threshold = toNum(rule.successAt, 5);
-    successes = keptDice.filter((/** @type {number} */ n) => n >= threshold).length;
+    const doubleAt = rule.doubleAt !== undefined && rule.doubleAt !== null && rule.doubleAt !== "" ? toNum(rule.doubleAt, NaN) : NaN;
+    const botchAt = rule.botchAt !== undefined && rule.botchAt !== null && rule.botchAt !== "" ? toNum(rule.botchAt, NaN) : NaN;
+    rawSuccesses = keptDice.reduce((/** @type {number} */ acc, /** @type {number} */ n) => {
+      if (n < threshold) return acc;
+      return acc + (Number.isFinite(doubleAt) && n >= doubleAt ? 2 : 1);
+    }, 0);
+    botches = Number.isFinite(botchAt) ? keptDice.filter((/** @type {number} */ n) => n <= botchAt).length : 0;
+    successes = rule.botchCancels ? Math.max(0, rawSuccesses - botches) : rawSuccesses;
+    botch = Number.isFinite(botchAt) && rawSuccesses === 0 && botches > 0;
     total = successes;
+    diceBadges.push({ label: "Successes", value: successes });
+    if (botches > 0) diceBadges.push({ label: "Botches", value: botches });
   } else if (mode === "pool-highest") {
     total = highest;
+  } else if (mode === "highest-term") {
+    natural = termHighest;
+    total = termHighest + plan.modifier + numberMod + extraDiceSum;
+    const termLabels = Array.isArray(rule.termLabels) ? rule.termLabels : ["Trait", "Wild"];
+    for (let i = 0; i < baseTotals.length; i += 1) {
+      diceBadges.push({ label: String(termLabels[i] ?? `Die ${i + 1}`), value: baseTotals[i], chosen: i === termIndex });
+    }
+    if (plan.modifier !== 0) diceBadges.push({ label: "Mod", value: plan.modifier > 0 ? `+${plan.modifier}` : String(plan.modifier) });
   }
 
   const target = plan.target;
   const margin = target !== undefined ? (mode === "roll-under" ? target - total : total - target) : 0;
-  const ctx = { ...plan.evalCtx, total, rawDiceSum, natural, highest, lowest, sixes, ones, successes, target, margin, diceCount: keptDice.length };
+  const ctx = {
+    ...plan.evalCtx,
+    total,
+    rawDiceSum,
+    natural,
+    highest,
+    lowest,
+    sixes,
+    ones,
+    successes,
+    rawSuccesses,
+    botches,
+    botch,
+    termTotals: baseTotals,
+    term1,
+    term2,
+    termHighest,
+    termIndex,
+    allTermOnes,
+    target,
+    margin,
+    diceCount: keptDice.length,
+  };
 
   let verdict = "";
   let success = true;
+  /** @type {string} */
+  let outcomeTone = "";
   if (Array.isArray(rule.outcomes) && rule.outcomes.length) {
     for (const out of rule.outcomes) {
       if (!out?.when || toBool(evalExpr(out.when, ctx))) {
         verdict = String(out.label ?? "").toUpperCase();
         success = out.success !== undefined ? Boolean(out.success) : true;
+        if (typeof out.tone === "string" && out.tone.trim()) outcomeTone = out.tone.trim().toLowerCase();
         break;
       }
     }
-  } else if (mode === "roll-over" && target !== undefined) {
+  } else if ((mode === "roll-over" || mode === "highest-term") && target !== undefined) {
     const natPass = Number.isFinite(Number(rule.naturalSuccess)) && natural === Number(rule.naturalSuccess);
-    const natFail = Number.isFinite(Number(rule.naturalFail)) && natural === Number(rule.naturalFail);
+    const natFail = (mode === "highest-term" && allTermOnes) || (Number.isFinite(Number(rule.naturalFail)) && natural === Number(rule.naturalFail));
     success = natPass || (!natFail && total >= target);
     verdict = natPass ? "CRITICAL SUCCESS" : natFail ? "CRITICAL FAILURE" : success ? "SUCCESS" : "FAILURE";
   } else if (mode === "roll-under" && target !== undefined) {
@@ -782,8 +904,8 @@ export function resolveCustomRoll(plan, rolled) {
     verdict = natPass ? "CRITICAL SUCCESS" : natFail ? "CRITICAL FAILURE" : success ? "SUCCESS" : "FAILURE";
   } else if (mode === "pool-count") {
     const need = target !== undefined ? target : 1;
-    success = successes >= need;
-    verdict = success ? `${successes} SUCCESS${successes === 1 ? "" : "ES"}` : "FAILURE";
+    success = !botch && successes >= need;
+    verdict = botch ? "BOTCH" : success ? `${successes} SUCCESS${successes === 1 ? "" : "ES"}` : "FAILURE";
   } else if (mode === "pool-highest") {
     success = highest >= 4;
     verdict = sixes >= 2 ? "CRITICAL" : highest === 6 ? "FULL SUCCESS" : highest >= 4 ? "PARTIAL SUCCESS" : "FAILURE";
@@ -791,12 +913,43 @@ export function resolveCustomRoll(plan, rolled) {
     verdict = `TOTAL ${total}`;
   }
 
+  if (!outcomeTone) {
+    if (/CRIT|RAISE|EXCEPTIONAL SUCCESS|IMPALE|EXTREME/i.test(verdict)) outcomeTone = "crit";
+    else if (/FUMBLE|BOTCH|CRITICAL FAILURE|AUTOMATIC MISS|EXCEPTIONAL FAILURE/i.test(verdict)) outcomeTone = "fumble";
+    else if (/PARTIAL|MIXED|CONSEQUENCE/i.test(verdict)) outcomeTone = "partial";
+    else if (verdict.startsWith("TOTAL ")) outcomeTone = "neutral";
+    else outcomeTone = success ? "success" : "fail";
+  }
+
+  const displayTotal = mode === "pool-count" || mode === "pool-highest" || mode === "highest-term" ? total : undefined;
   const marginWord = rule.showMargin && target !== undefined ? ` [${text(rule.marginLabel) || "Margin"} ${margin >= 0 ? `+${margin}` : margin}]` : "";
   const advWord = plan.isAdv ? " [ADV]" : plan.isDis ? " [DIS]" : "";
   const targetWord = target !== undefined ? ` [${mode === "roll-under" ? "UNDER" : "TN"} ${target}]` : "";
   const summary = `[${plan.tag}] ${plan.label}${advWord}${targetWord} [${verdict}${mode === "pool-count" ? "" : ` ${total}`}]${marginWord}`;
 
-  return { total, target, margin, successes, highest, natural, dice: allDice, kept: keptDice, verdict, success, summary };
+  return {
+    total,
+    target,
+    margin,
+    successes,
+    rawSuccesses,
+    botches,
+    botch,
+    highest,
+    natural,
+    termTotals: baseTotals,
+    termIndex,
+    allTermOnes,
+    dice: allDice,
+    kept: keptDice,
+    verdict,
+    success,
+    outcomeLabel: verdict,
+    outcomeTone,
+    displayTotal,
+    diceBadges,
+    summary,
+  };
 }
 
 // --- Character Building, NPC Stats, Drops, Advancement -------------------------------------------------------------------

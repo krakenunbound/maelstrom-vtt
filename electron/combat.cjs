@@ -152,6 +152,7 @@ function cleanEntry(raw) {
     ...(Array.isArray(raw.spent) && raw.spent.length ? { spent: [...new Set(raw.spent.map((name) => text(name, "").slice(0, 120)).filter(Boolean))].slice(0, 40) } : {}),
     // 2E: the weapon its initiative was rolled with (FG's inititem), and that a player has rolled this round.
     ...(typeof raw.inititem === "string" && raw.inititem ? { inititem: raw.inititem.slice(0, 60) } : {}),
+    ...(typeof raw.initCard === "string" && raw.initCard ? { initCard: raw.initCard.slice(0, 24) } : {}),
     ...(raw.initrolled ? { initrolled: true } : {}),
     ...(typeof raw.actingNow === "string" ? { actingNow: raw.actingNow.slice(0, 40) } : {}),
     ...(Number.isFinite(Number(raw.actedRound)) && raw.actedRound !== null && raw.actedRound !== undefined ? { actedRound: Number(raw.actedRound) } : {}),
@@ -233,8 +234,21 @@ function savedCombat(value) {
     // Where the turn stood when the active entry left the tracker (its sort
     // key): the next turn goes to whoever followed it, in the same round.
     resume: raw.resume && typeof raw.resume === "object" ? { initresult: Math.round(num(raw.resume.initresult, 0)), name: text(raw.resume.name, ""), id: text(raw.resume.id, "") } : null,
+    ...(Array.isArray(raw.deck) ? { deck: raw.deck.map((n) => Math.round(Number(n))).filter((n) => Number.isInteger(n) && n >= 0 && n < 54) } : {}),
+    ...(raw.deckReshuffle ? { deckReshuffle: true } : {}),
     entries: (Array.isArray(raw.entries) ? raw.entries : []).map(cleanEntry).filter(Boolean).slice(0, 200),
   };
+}
+
+// Standard 54-card Action Deck (2♣..A♠ + Black/Red Jokers) for card-based initiative systems.
+const CARD_RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+const CARD_SUITS = ["♣", "♦", "♥", "♠"];
+function cardInfo(code) {
+  if (code === 53) return { code, value: 63, label: "Joker ★", joker: true, suit: "red" };
+  if (code === 52) return { code, value: 62, label: "Joker (B)", joker: true, suit: "black" };
+  const rank = Math.floor(code / 4);
+  const suit = code % 4;
+  return { code, value: (rank + 2) * 4 + suit, label: `${CARD_RANKS[rank]}${CARD_SUITS[suit]}`, joker: false, suit: CARD_SUITS[suit] };
 }
 
 // table: the table server's agent handle (records, roll, say, map).
@@ -438,8 +452,23 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     return cachedThresholds;
   }
 
+  function reshuffleDeck() {
+    state.deck = Array.from({ length: 54 }, (_, i) => i);
+    delete state.deckReshuffle;
+    return state.deck.length;
+  }
+  function drawCard() {
+    if (!Array.isArray(state.deck) || state.deck.length === 0) reshuffleDeck();
+    const idx = state.deck.length === 1 ? 0 : Math.max(0, Math.min(state.deck.length - 1, table().dice.roll(`1d${state.deck.length}`).total - 1));
+    const [code] = state.deck.splice(idx, 1);
+    return cardInfo(code);
+  }
+
   function health(entry) {
-    if (plays().health) return plays().health(entry);
+    if (plays().health) {
+      const ownHealth = plays().health(entry);
+      if (ownHealth) return ownHealth;
+    }
     const { hp, wounds } = vitals(entry);
     if (!geometry) return { status: "Healthy", percent: 0, color: "#00C000" };
     const shown = table().options?.() ?? {};
@@ -1300,6 +1329,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
             name: seat.role === "dm" ? entry.name : unidentifiedName(entry) || entry.name,
             faction: entry.faction,
             initresult: initShown(entry) ? entry.initresult : undefined,
+            ...(initShown(entry) && entry.initCard ? { initCard: entry.initCard } : {}),
             init: seat.role === "dm" ? entry.init : undefined,
             hidden: entry.hidden,
             owner: entryOwner,
@@ -1469,6 +1499,7 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       for (const entry of state.entries) {
         entry.initresult = 0;
         delete entry.inititem;
+        delete entry.initCard;
         delete entry.initrolled;
       }
       changed();
@@ -1498,21 +1529,28 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
       // One roll a side (the table's option, FG 2E's PC versus NPC): the characters and their friends one plain die,
       // their foes another; a tie goes to the characters.
       if (pick.length > 1 && table().options?.().initGroup === "sides") {
+        const customFormula = plays().initiativeFormula?.();
         const die = Math.max(2, Math.round(num(registry?.rulesetFor(table().ruleset?.() ?? "").initiativeDie, num(plays().initiativeDie?.((await options()).options), 10))));
+        const formula = customFormula || `1d${die}`;
         const ours = (entry) => record(entry)?.type === "character" || entry.faction === "friend";
-        const pcs = table().roll(`1d${die}`, "[INIT] The party's side", seat.role === "dm" ? "Combat" : seat.name, false).total;
-        let foes = table().roll(`1d${die}`, "[INIT] Their foes' side", seat.role === "dm" ? "Combat" : seat.name, true).total;
+        const pcs = table().roll(formula, "[INIT] The party's side", seat.role === "dm" ? "Combat" : seat.name, false).total;
+        let foes = table().roll(formula, "[INIT] Their foes' side", seat.role === "dm" ? "Combat" : seat.name, true).total;
         if (foes === pcs) foes = lowFirst() ? pcs + 1 : pcs - 1;
         for (const entry of pick) {
           entry.initresult = ours(entry) ? pcs : foes;
           delete entry.inititem;
+          delete entry.initCard;
         }
         changed();
         return;
       }
       const rolled = await this.rollInitFor(leaders, seat, pick.length === 1 ? extra : {});
       if (copies.length) {
-        for (const [copy, leader] of copies) copy.initresult = leader.initresult;
+        for (const [copy, leader] of copies) {
+          copy.initresult = leader.initresult;
+          if (leader.initCard) copy.initCard = leader.initCard;
+          else delete copy.initCard;
+        }
         changed();
       }
       return rolled;
@@ -1595,8 +1633,14 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
 
       // A new round: everyone may roll initiative again.
       for (const entry of state.entries) delete entry.initrolled;
-      // FG's house rule: everyone rolls initiative again each round (the GM rolls for all).
-      if (table().options?.().initEachRound && state.round > 1) await this.rollInit("all", { role: "dm", name: "Combat" });
+      if (state.deckReshuffle) {
+        reshuffleDeck();
+        table().say("[INIT] Action Deck reshuffled.", "Combat");
+      }
+      // FG's house rule (or rulesets like card-based initiative): re-roll/re-deal each round.
+      if ((table().options?.().initEachRound || plays().initEachRound?.()) && state.round > 1 && !plays().noInitiative) {
+        await this.rollInit("all", { role: "dm", name: "Combat" });
+      }
       // FG's "stop at round start": the new round waits for the GM's next click before anyone acts.
       if (table().options?.().roundStop && state.round > 1) {
         changed();
@@ -2244,10 +2288,10 @@ function createCombat({ saved, table, onChange = () => undefined, combatFor = ru
     get spellParse() { return spellParse; },
     get effectsLib() { return effectsLib; },
     FACTIONS, FROZEN, SHORT_TYPE, STATS, applyKrit, applyWounds, bleeds, changed, cleanEffect,
-    cleanEntry, deathSaves, downStatus, dropHeld, dropMissed, effectAppliesTo, effectBonus,
+    cleanEntry, deathSaves, downStatus, drawCard, dropHeld, dropMissed, effectAppliesTo, effectBonus,
     effectDice, find, frozen, gmSecret, hasCondition, healBy, health, hostile, krits, landOn,
     livePartsOf, markUsed, mustGM, natural, newCard, num, options, owner, pickTargets, postResult,
-    publish, putEffect, record, resolveKrit, resultsShown, rollD20, rulesetActions, sayTurning,
+    publish, putEffect, record, reshuffleDeck, resolveKrit, resultsShown, rollD20, rulesetActions, sayTurning,
     setDeathSaves, shipDistance, signedNum, spellResistance, spendApplied, spending, state, table,
     targetsOf, thresholds, vitals, withoutImmune,
   };

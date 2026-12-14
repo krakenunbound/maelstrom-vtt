@@ -11,7 +11,7 @@
 // effects: "Sleep; Incapacitated; SAVEOE: [SDC] wisdom; FAIL: inherit;
 // Unconscious"): they are not on the creature yet.
 
-/** @typedef {{ id: string, label: string, icon: string, fx: string | null, tone: "good" | "bad" | "neutral", text: string, words?: string[] }} Condition */
+/** @typedef {{ id: string, label: string, icon: string, fx: string | null, tone: "good" | "bad" | "neutral", text: string, words?: string[], skips?: boolean, blocksAct?: boolean }} Condition */
 
 /** The core's conditions: every game's list is drawn from these (and its own extras). @type {Condition[]} */
 export const CONDITIONS = [
@@ -50,8 +50,44 @@ export const CONDITIONS = [
 const BY_ID = new Map(CONDITIONS.map((item) => [item.id, item]));
 const BY_WORD = new Map(CONDITIONS.flatMap((item) => (item.words ?? [item.id]).map((word) => [word, item.id])));
 
-/** @param {string} id */
-export const conditionOf = (id) => BY_ID.get(String(id).toLowerCase()) ?? null;
+/** Normalize pack-defined `actions.customConditions` into Condition entries. @param {any} decl @returns {Condition[]} */
+export function customConditionsOf(decl) {
+  if (!Array.isArray(decl?.customConditions)) return [];
+  /** @type {Condition[]} */
+  const out = [];
+  for (const raw of decl.customConditions) {
+    if (!raw || typeof raw !== "object") continue;
+    const label = String(raw.label ?? raw.name ?? raw.id ?? "").trim();
+    const id = String(raw.id ?? label).toLowerCase().replace(/[^a-z0-9_-]+/g, "").trim();
+    if (!id || !label) continue;
+    const tone = raw.tone === "good" || raw.tone === "neutral" ? raw.tone : "bad";
+    const words = Array.isArray(raw.words) && raw.words.length
+      ? raw.words.map((/** @type {any} */ w) => String(w ?? "").toLowerCase().trim()).filter(Boolean)
+      : [...new Set([id, label.toLowerCase()])];
+    out.push({
+      id,
+      label,
+      icon: String(raw.icon ?? (tone === "good" ? "buff" : "debuff")).trim() || "debuff",
+      fx: raw.fx ? String(raw.fx) : null,
+      tone,
+      text: String(raw.text ?? `${label}.`).trim(),
+      words,
+      ...(raw.skips ? { skips: true } : {}),
+      ...(raw.blocksAct ? { blocksAct: true } : {}),
+    });
+  }
+  return out;
+}
+
+/** @param {string} id @param {any} [decl] */
+export function conditionOf(id, decl = null) {
+  const key = String(id).toLowerCase();
+  if (decl?.customConditions?.length) {
+    const custom = customConditionsOf(decl).find((item) => item.id === key);
+    if (custom) return custom;
+  }
+  return BY_ID.get(key) ?? null;
+}
 
 // Words that are bookkeeping, not conditions ("(C)" concentration, notes, repeated saves).
 const META = /^\s*(\(c\)|note\s*:|saveoe\s*:|saves\s*:|savee\s*:|saveat\s*:|saveadd\s*:|savedmg\s*:|fail\s*:|inherit\b)/i;
@@ -66,13 +102,15 @@ export function activeParts(label) {
 
 // The conditions a label puts on a creature: whole parts naming one ("Prone",
 // "Asleep"), and the label's name when it is one ("Sleep" is asleep).
-/** @param {string} label @returns {string[]} */
-export function conditionsOf(label) {
+/** @param {string} label @param {any} [decl] @returns {string[]} */
+export function conditionsOf(label, decl = null) {
   const out = new Set();
+  const custom = decl?.customConditions?.length ? customConditionsOf(decl) : null;
+  const customByWord = custom ? new Map(custom.flatMap((item) => (item.words ?? [item.id]).map((w) => [w, item.id]))) : null;
   for (const part of activeParts(label)) {
     if (META.test(part) || /^[A-Z]+\s*:/.test(part)) continue;
     const word = part.toLowerCase().replace(/[.!]+$/, "");
-    const id = BY_WORD.get(word);
+    const id = customByWord?.get(word) ?? BY_WORD.get(word);
     if (id) out.add(id);
   }
   return [...out];
@@ -97,11 +135,11 @@ const HARM_TAGS = new Set(["VULN", "DMGO", "DISATK", "DISSAV", "DISCHK", "DISSKI
 
 // good: helps its bearer (Bless, Shield of Faith, a torch); bad: harms
 // (a condition, a penalty); neutral otherwise.
-/** @param {string} label @returns {"good" | "bad" | "neutral"} */
-export function toneOf(label) {
-  const conditions = conditionsOf(label);
-  if (conditions.some((id) => BY_ID.get(id)?.tone === "bad")) return "bad";
-  let good = conditions.some((id) => BY_ID.get(id)?.tone === "good");
+/** @param {string} label @param {any} [decl] @returns {"good" | "bad" | "neutral"} */
+export function toneOf(label, decl = null) {
+  const conditions = conditionsOf(label, decl);
+  if (conditions.some((id) => conditionOf(id, decl)?.tone === "bad")) return "bad";
+  let good = conditions.some((id) => conditionOf(id, decl)?.tone === "good");
   for (const { tag, value } of componentsOf(label)) {
     if (HARM_TAGS.has(tag)) return "bad";
     if (!BONUS_TAGS.has(tag) && tag !== "LIGHT") continue;
@@ -153,24 +191,25 @@ export const nameOf = (label) => String(label ?? "").split(";")[0].trim();
 // What a set of effects shows on a token: its visuals (TokenFx keys) and its
 // badges (icon, tooltip, tone, rounds left). concentrating: the creature holds
 // a spell. Effects are those the viewer may see (the host filters).
-/** @param {{ label: string, duration?: number, icon?: string, source?: string, paused?: boolean }[]} effects @param {{ concentrating?: string }} [extra] */
+/** @param {{ label: string, duration?: number, icon?: string, source?: string, paused?: boolean }[]} effects @param {{ concentrating?: string, actions?: any }} [extra] */
 export function visualOf(effects, extra = {}) {
+  const decl = extra.actions ?? null;
   const fx = new Set();
   /** @type {{ icon: string, title: string, tone: string, rounds?: number }[]} */
   const badges = [];
   for (const effect of effects) {
-    const conditions = conditionsOf(effect.label);
-    const tone = toneOf(effect.label);
+    const conditions = conditionsOf(effect.label, decl);
+    const tone = toneOf(effect.label, decl);
     const light = lightOf(effect.label);
     for (const id of conditions) {
-      const condition = BY_ID.get(id);
+      const condition = conditionOf(id, decl);
       if (condition?.fx) fx.add(condition.fx);
     }
     const dark = darknessOf(effect.label) > 0;
     if (light && !effect.paused) fx.add("light");
     if (!conditions.length && !light && !dark && tone === "good") fx.add("glow-good");
     if (!conditions.length && !light && !dark && tone === "bad") fx.add("glow-bad");
-    const first = conditions.length ? BY_ID.get(conditions[0]) : null;
+    const first = conditions.length ? conditionOf(conditions[0], decl) : null;
     const icon = effect.icon || (light ? "light" : dark ? "blind" : first?.icon ?? (tone === "good" ? "buff" : tone === "bad" ? "debuff" : "generic"));
     const time = effect.duration && effect.duration > 0 ? ` (${effect.duration} round${effect.duration === 1 ? "" : "s"} left)` : "";
     const what = first?.text ?? componentsOf(effect.label).filter((part) => part.tag !== "LIGHT" && part.tag !== "DARK").map((part) => `${part.tag} ${part.value}${part.rest ? ` ${part.rest}` : ""}`).join(", ");
@@ -231,12 +270,15 @@ export const CONDITION_PRESETS = CONDITIONS.filter((item) => !["dying", "stable"
 // A game's Effects list from its declaration (shared/<id>/actions.mjs):
 // conditions (ids; absent: all), buffs (ids; absent: none), lights (ids;
 // absent: the fantasy ones), burn (id -> minutes), extra (its own presets).
-/** @param {{ conditions?: string[], buffs?: string[], lights?: string[], burn?: Record<string, number | null>, extra?: Preset[] } | null | undefined} decl @returns {Preset[]} */
+/** @param {{ conditions?: string[], customConditions?: any[], buffs?: string[], lights?: string[], burn?: Record<string, number | null>, extra?: Preset[] } | null | undefined} decl @returns {Preset[]} */
 export function presetsFor(decl) {
   /** @param {Preset[]} list @param {string[] | undefined} ids @param {Preset[]} fallback @returns {Preset[]} */
   const pick = (list, ids, fallback) => (ids ? /** @type {Preset[]} */ (ids.map((id) => list.find((item) => item.id === id)).filter(Boolean)) : fallback);
+  const customConds = customConditionsOf(decl).map((item) => ({ id: item.id, kind: /** @type {"condition"} */ ("condition"), label: item.label, icon: item.icon, text: item.text }));
+  const customIds = new Set(customConds.map((item) => item.id));
+  const baseConds = pick(CONDITION_PRESETS, decl?.conditions, CONDITION_PRESETS).filter((item) => !customIds.has(item.id));
   const lights = pick(LIGHTS, decl?.lights, LIGHTS.filter((item) => ["torch", "lantern", "bullseye", "candle", "lamp", "light-spell", "daylight", "faerie-fire", "glowing-weapon", "darkness"].includes(item.id))).map((item) => (decl?.burn && item.id in decl.burn ? { ...item, burn: decl.burn[item.id] } : item));
-  return [...pick(CONDITION_PRESETS, decl?.conditions, CONDITION_PRESETS), ...pick(BUFFS, decl?.buffs, []), ...lights, ...(decl?.extra ?? [])];
+  return [...customConds, ...baseConds, ...pick(BUFFS, decl?.buffs, []), ...lights, ...(decl?.extra ?? [])];
 }
 
 // Rounds a light's burn lasts, for a game whose rounds are `roundSeconds` long.
