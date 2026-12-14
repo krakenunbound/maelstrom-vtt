@@ -726,11 +726,10 @@ export function App() {
   const testing = dm && Boolean(session.map.testing);
   // The player vision preview: the GM's window draws the map as the players see it.
   const previewing = dm && Boolean(session.map.previewing);
-  // The image window's bar: whose it is (the GM's alone), put in play, a play test, close.
+  // The image window's bar: share, play test, Map Studio, close (title is already in the window titlebar).
   const imageBar =
     dm && prep ? (
       <div className="toolbar image-bar" data-image-window={prep.scene.name}>
-        <strong className="adventure-name">{prep.scene.name}</strong>
         <button type="button" className="share-toggle" data-action="image-play" aria-pressed={false} title="Not shared: only you see it. Share it: it is the players' map (on their screens)" onClick={() => void playImage().catch((caught: Error) => setError(caught.message))}>
           <Icon name="eye-off" size={14} /> Not shared · Share
         </button>
@@ -745,9 +744,9 @@ export function App() {
           {testing ? "End play test" : "Play test"}
         </button>
         <button type="button" data-action="image-studio" title="Open it in Map Studio: paint art, walls, doors, lights and weather; Save to Maelstrom writes them into this image" onClick={() => void openInStudio(prep.scene).catch((caught: Error) => setError(caught.message))}>
-          Open in Map Studio
+          Map Studio
         </button>
-        <button type="button" className="ghost" data-action="image-close" title="Close the image (back to the table's map)" onClick={closeImage}>
+        <button type="button" className="ghost image-bar-close" data-action="image-close" title="Close the image (back to the table's map)" onClick={closeImage}>
           Close
         </button>
       </div>
@@ -879,16 +878,19 @@ export function App() {
           sceneId={scene?.id ?? ""}
           sceneName={scene?.name ?? ""}
           sceneBar={sceneBar}
+          preparing={dm && Boolean(prep)}
           mapLink={
             dm && prep
               ? prep.file
                 ? { kind: "picture", book: prep.own ? "" : prep.book, file: prep.file, label: prep.scene.name }
                 : prep.book
                   ? { kind: "scene", adventure: prep.book, scene: prep.scene.id, label: prep.scene.name }
-                  : null
+                  : { kind: "window", window: "imageprep", title: prep.scene.name, label: prep.scene.name }
               : dm && pack && tableScene
                 ? { kind: "scene", adventure: candidates[adventureIndex]?.name ?? pack.name, scene: tableScene.id, label: tableScene.name }
-                : null
+                : scene
+                  ? { kind: "window", window: "map", title: scene.name || "Map", label: scene.name || "Map" }
+                  : null
           }
           onMapClosed={prep ? closeImage : dm && tableScene ? () => closeTableMap(tableScene.id) : undefined}
           mapHeld={mapHeld}

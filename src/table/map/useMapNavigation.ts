@@ -18,6 +18,8 @@ type MapNavigationInput = {
   mine: MapToken[];
   camera: Camera;
   setCamera: React.Dispatch<React.SetStateAction<Camera>>;
+  setCameraRaw: React.Dispatch<React.SetStateAction<Camera>>;
+  onManualCamera: React.RefObject<() => void>;
   cameraRef: React.RefObject<Camera>;
   setVpSize: React.Dispatch<React.SetStateAction<{ w: number; h: number; }>>;
   elevateRef: React.RefObject<(tokenId: string, direction: number) => boolean>;
@@ -37,13 +39,18 @@ type MapNavigationInput = {
 };
 
 export function useMapNavigation({
-  scene, sceneIn, viewport, gm, gmSeat, size, tokens, mine, camera, setCamera, cameraRef, setVpSize,
+  scene, sceneIn, viewport, gm, gmSeat, size, tokens, mine, camera, setCamera, setCameraRaw, onManualCamera, cameraRef, setVpSize,
   elevateRef, sizeRef, setPinScale, turnRef, actions, map, drag, panning, viewPull, frame, setFound,
   selected, setSelected, setHint,
 }: MapNavigationInput) {
   const framedFor = useRef(views.get(sceneIn.id)?.framed ?? "");
-  // The camera as the last fit set it (null once the GM pans or zooms it away).
-  const fitted = useRef<Camera | null>(null);
+  const sceneIdRef = useRef(scene.id);
+  sceneIdRef.current = scene.id;
+  // Any manual camera move (wheel, drag pan, nav pad, pinch, keyboard, token focus) locks out auto-refit
+  // until the scene changes or the user clicks Fit again.
+  onManualCamera.current = () => {
+    framedFor.current = `${sceneIdRef.current}|moved`;
+  };
   // The view kept as it changes, for when the map moves to another window.
   // Not the placeholder it starts with: framed in this very commit, the camera set is not here yet, and kept with the
   // framing it would come back at 10% and never be framed again (the map moved behind every window, or back).
@@ -74,27 +81,23 @@ export function useMapNavigation({
         const span = 2 * (Math.max(0, at.r) + 4 * size);
         const whole = fitCamera(rect.width, rect.height, frame, scene.width, scene.height).scale;
         framedFor.current = `${scene.id}|focus`;
-        fitted.current = null;
-        setCamera(centeredOn(rect, point, Math.max(whole, Math.min(1.5, Math.min(rect.width, rect.height) / span))));
+        setCameraRaw(centeredOn(rect, point, Math.max(whole, Math.min(1.5, Math.min(rect.width, rect.height) / span))));
         return;
       }
       const own = mine[0];
       const key = `${scene.id}|${own ? "token" : "fit"}`;
-      // Fitted, and not moved since: the window took its size (it opens, it is resized), fitted again to it.
-      const untouched = fitted.current !== null && fitted.current === cameraRef.current;
-      if (untouched && framedFor.current === `${scene.id}|fit` && (gm || !own)) {
+      // Auto-fitted and not manually moved since: keep fitting and centring cleanly whenever the window opens or resizes.
+      if (framedFor.current === `${scene.id}|fit` && (gm || !own)) {
         const refit = fitCamera(rect.width, rect.height, sceneFrame(scene), scene.width, scene.height);
-        fitted.current = refit;
-        setCamera(refit);
+        setCameraRaw((cur) => (Math.abs(cur.scale - refit.scale) < 1e-5 && Math.abs(cur.x - refit.x) < 0.5 && Math.abs(cur.y - refit.y) < 0.5 ? cur : refit));
         return;
       }
       if (framedFor.current === key || (framedFor.current.startsWith(`${scene.id}|`) && !own)) return;
       framedFor.current = key;
-      if (!gm && own) setCamera(centeredOn(rect, own, PLAYER_SQUARE_PX / size));
+      if (!gm && own) setCameraRaw(centeredOn(rect, own, PLAYER_SQUARE_PX / size));
       else {
         const first = fitCamera(rect.width, rect.height, sceneFrame(scene), scene.width, scene.height);
-        fitted.current = first;
-        setCamera(first);
+        setCameraRaw(first);
       }
     };
     apply();
@@ -258,7 +261,8 @@ export function useMapNavigation({
     const element = viewport.current;
     if (!element) return;
     const rect = cssRect(element);
-    setCamera(fitCamera(rect.width, rect.height, frame, scene.width, scene.height));
+    framedFor.current = `${scene.id}|fit`;
+    setCameraRaw(fitCamera(rect.width, rect.height, frame, scene.width, scene.height));
   }
 
   function lookAt(token: MapToken, close = false) {

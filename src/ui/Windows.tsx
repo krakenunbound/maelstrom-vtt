@@ -121,7 +121,7 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       const placed = place(key, title, { ...saved, x: saved.x + offset, y: saved.y + offset, out });
       setWindows((current) =>
         current.some((item) => item.key === key)
-          ? current.map((item) => (item.key === key ? { ...item, title, minimized: false } : item))
+          ? current.map((item) => (item.key === key ? { ...item, title, minimized: false, z: AT_BACK.includes(item.kind) && !item.onTop ? item.z : ++top.current } : item))
           : [...current, { key, kind, title, payload, z: zFor(kind), ...placed }],
       );
     },
@@ -636,14 +636,16 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       data-minimized={item.minimized ? "true" : undefined}
       // Minimized: out of sight, its content kept as it was (a map's walls half drawn, a sheet's tab).
       style={{ left: item.x, top: item.y, width: item.w, height: item.h, zIndex: (item.onTop ? 1000 : 100) + item.z, ...(item.minimized ? { display: "none" } : {}) }}
-      onPointerDown={() => focus(item.key)}
+      // Capture phase so clicking ANY child (even map editor panels, pins, anchors, or buttons that stopPropagation)
+      // always raises this window to the front cleanly.
+      onPointerDownCapture={() => focus(item.key)}
     >
       <header
         className="window-title"
         onPointerDown={begin("move")}
         onDoubleClick={(event) => {
           if ((event.target as HTMLElement).closest(CONTROLS)) return;
-          if (!item.pinned) move(item.key, fitToScreen(firstPlace(item.kind)));
+          if (!item.pinned) move(item.key, fitToScreen(firstPlace(item.kind, item.payload)));
         }}
       >
         {link ? (
@@ -727,7 +729,7 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
 
 // Each kind's icon on its chip in the tray.
 const TRAY_ICON: Partial<Record<WindowKind, Parameters<typeof Icon>[0]["name"]>> = {
-  map: "map", studio: "pen", book: "book", bookpage: "book", books: "book", bookrecord: "book", story: "book", adventure: "book", record: "book", records: "book",
+  map: "map", imageprep: "map", studio: "pen", book: "book", bookpage: "book", books: "book", bookrecord: "book", story: "book", adventure: "book", record: "book", records: "book",
   sheet: "character", characters: "character", charselect: "character", party: "party", players: "players", combat: "combat",
   settings: "settings", folders: "folder", sound: "music", assistant: "sparkle", calendar: "calendar", notes: "chat", note: "chat", effects: "flask",
   clocks: "hourglass", dice: "d20", towers: "tower", readaloud: "chat", library: "map", imagelist: "map", images: "map", picture: "map", sessionlog: "book",

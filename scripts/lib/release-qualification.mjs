@@ -87,6 +87,7 @@ export const CHECK_CATEGORY_MAP = {
   "book-desktop": ["visual"],
   "desktop-layout": ["visual"],
   "visual-polish-ui": ["visual"],
+  "window-book-ux-ui": ["visual", "functional"],
   "feature-parity-ui": ["visual", "functional"],
 
   // Multiplayer Synchronization

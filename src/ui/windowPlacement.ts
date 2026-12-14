@@ -1,7 +1,7 @@
 import type { ScreenPlace } from "./PopOut";
 import { cssRect, pageZoom } from "./pageZoom";
 
-export type WindowKind = "folders" | "campaign" | "system" | "theater" | "assets" | "studio" | "imagelist" | "assistant" | "characters" | "party" | "combat" | "players" | "sheet" | "settings" | "themes" | "decals" | "wallpapers" | "gmicons" | "towers" | "deathmarkers" | "calendar" | "effects" | "clocks" | "motd" | "krits" | "library" | "dice" | "sound" | "books" | "book" | "bookpage" | "images" | "picture" | "notes" | "note" | "charselect" | "records" | "record" | "adventure" | "story" | "map" | "cards" | "ships" | "bookrecord" | "oracles" | "delve" | "sessionlog" | "readaloud" | "packwindow";
+export type WindowKind = "folders" | "campaign" | "system" | "theater" | "assets" | "studio" | "imagelist" | "assistant" | "characters" | "party" | "combat" | "players" | "sheet" | "settings" | "themes" | "decals" | "wallpapers" | "gmicons" | "towers" | "deathmarkers" | "calendar" | "effects" | "clocks" | "motd" | "krits" | "library" | "dice" | "sound" | "books" | "book" | "bookpage" | "images" | "picture" | "notes" | "note" | "charselect" | "records" | "record" | "adventure" | "story" | "imageprep" | "map" | "cards" | "ships" | "bookrecord" | "oracles" | "delve" | "sessionlog" | "readaloud" | "packwindow";
 export type Placement = { x: number; y: number; w: number; h: number; out?: ScreenPlace | null; pinned?: boolean; onTop?: boolean };
 // minimized: tucked away to the tray (still open: its state kept), brought back from the tray or its sidebar button.
 export type OpenWindow = { key: string; kind: WindowKind; title: string; payload?: string; z: number; popped: boolean; minimized?: boolean } & Placement;
@@ -61,6 +61,8 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   note: { x: 700, y: 70, w: 420, h: 620 },
   // Ability cards: wide and low, a hand along the bottom of the table.
   cards: { x: 240, y: 250, w: 1000, h: 560 },
+  // Private image/portrait opened from a book or Images list: comfortable centered frame on top of the book.
+  imageprep: { x: 320, y: 74, w: 640, h: 600 },
   // The map (FG's image window): as big as the desktop leaves room for.
   map: { x: 12, y: 52, w: 1600, h: 1100 },
 };
@@ -68,10 +70,21 @@ const DEFAULTS: Record<WindowKind, Placement> = {
 export const STAYS_IN: WindowKind[] = [];
 // Kinds that open tall enough to show all they hold (a short list), never cut off with a scroll bar.
 export const FIT_CONTENT: WindowKind[] = ["players", "folders", "campaign"];
-// Kinds that stay behind every other window: the map, so a window put on top of it is never hidden by it.
+// The live tabletop map stays behind Chat and floating windows so it never covers the chat dock or sheets on
+// smaller screens; private images/portraits ("imageprep") and all other links open in the foreground window layer
+// cleanly on top of any open book.
 export const AT_BACK: WindowKind[] = ["map"];
 // Where a kind opens the first time: the map fills the desktop between the menu bar and the sidebar.
-export function firstPlace(kind: WindowKind): Placement {
+export function firstPlace(kind: WindowKind, payload?: string): Placement {
+  if (kind === "imageprep" && payload === "map") return firstPlace("map");
+  if (kind === "imageprep" && typeof document !== "undefined") {
+    const surface = cssRect(document.querySelector(".desktop-surface"));
+    if (surface && surface.width > 360 && surface.height > 280) {
+      const w = Math.min(640, Math.round(surface.width - 28));
+      const h = Math.min(600, Math.round(surface.height - 28));
+      return { x: Math.round(surface.left + (surface.width - w) / 2), y: Math.round(surface.top + (surface.height - h) / 2), w, h };
+    }
+  }
   if (kind === "map" && typeof document !== "undefined") {
     const surface = cssRect(document.querySelector(".desktop-surface"));
     // The table's right side, the left column kept for the combat tracker and the chat (a wide screen; a narrow one
@@ -124,7 +137,7 @@ export const TITLE = 34;
 
 // Where a window was left, kept per kind (Modules, the Books window opened
 // at Activation, is a window of its own, apart from Books).
-const memoryOf = (kind: WindowKind, payload?: string) => (kind === "books" && payload === "activation" ? "modules" : kind);
+const memoryOf = (kind: WindowKind, payload?: string) => (kind === "imageprep" && payload === "map" ? "map-preview" : kind === "books" && payload === "activation" ? "modules" : kind);
 export function remembered(kind: WindowKind, payload?: string): Placement {
   try {
     const saved = JSON.parse(window.localStorage.getItem(`kraken-window:${memoryOf(kind, payload)}`) ?? "null");
@@ -137,7 +150,7 @@ export function remembered(kind: WindowKind, payload?: string): Placement {
   } catch {
     /* no memory: defaults */
   }
-  return firstPlace(kind);
+  return firstPlace(kind, payload);
 }
 
 export function remember(kind: WindowKind, placement: Placement, payload?: string) {

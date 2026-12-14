@@ -37,6 +37,7 @@ import type { TheaterAct } from "../theater/theaterData";
 import { Icon } from "./icons";
 import { sound } from "../sound/soundEngine";
 import { FloatingWindow, useWindows, WindowTray, type OpenWindow } from "./Windows";
+import type { WindowKind } from "./windowPlacement";
 import { Sidebar, type SidebarEntry } from "./Sidebar";
 import { TurnCard } from "../combat/TurnCard";
 import { TurnTimer } from "../combat/TurnTimer";
@@ -108,6 +109,7 @@ export function Desktop({
   sceneId = "",
   sceneName = "",
   sceneBar,
+  preparing = false,
   emptyGM,
   onOpenAdventure,
   openMaps = async () => undefined,
@@ -122,6 +124,7 @@ export function Desktop({
   sceneId?: string;
   sceneName?: string;
   sceneBar: ReactNode;
+  preparing?: boolean;
   // The map's pin (its window's anchor): the scene as a link, for a quick slot.
   mapLink?: QuickSlot | null;
   emptyGM: ReactNode;
@@ -219,32 +222,38 @@ export function Desktop({
   }, [session.records]);
   // The map opens in its own window (FG's image window), with its tools and
   // settings: when a map is opened, or the GM changes the scene; it goes when
-  // the map does. Closed, it stays shut until the next scene or the Map button.
+  // the map does. A private prep image/portrait opens in a foreground "imageprep"
+  // window cleanly on top of any open book, independent of the table map's placement.
   const shownMap = useRef("");
+  const mapKind: WindowKind = preparing ? "imageprep" : "map";
+  const mapPayload = preparing && mapLink?.kind === "scene" && mapLink.adventure.startsWith("@maps/") ? "map" : undefined;
   const mapOpenKey = scene ? sceneId || sceneName || "map" : "";
   useEffect(() => {
     if (!mapOpenKey) {
       shownMap.current = "";
-      for (const item of windows.windows) if (item.kind === "map") windows.close(item.key);
+      for (const item of windows.windows) if (item.kind === "map" || item.kind === "imageprep") windows.close(item.key);
       return;
     }
-    if (shownMap.current !== mapOpenKey) {
-      shownMap.current = mapOpenKey;
-      if (mapHeld && (mapOpenKey === mapHeld || sceneId === mapHeld)) return;
-      windows.open("map", sceneName || "Map");
+    for (const item of windows.windows) {
+      if (item.kind === "imageprep" && (!preparing || item.payload !== mapPayload)) windows.close(item.key);
     }
-  }, [mapOpenKey, sceneName]);
-  // Always keep the map window's titlebar (docked or popped out) synced to the active map or prep image name.
+    if (shownMap.current !== `${mapKind}:${mapOpenKey}`) {
+      shownMap.current = `${mapKind}:${mapOpenKey}`;
+      if (!preparing && mapHeld && (mapOpenKey === mapHeld || sceneId === mapHeld)) return;
+      windows.open(mapKind, sceneName || "Map", mapPayload);
+    }
+  }, [mapOpenKey, sceneName, mapKind, mapPayload, preparing]);
+  // Always keep the map/image window's titlebar (docked or popped out) synced to the active map or prep image name.
   useEffect(() => {
     if (!scene) return;
     const title = sceneName || "Map";
     for (const item of windows.windows) {
-      if (item.kind === "map" && item.title !== title) windows.setTitle(item.key, title);
+      if (item.kind === mapKind && item.title !== title) windows.setTitle(item.key, title);
     }
-  }, [scene, sceneName, windows]);
-  // The map window to the front (an image clicked that is the table's map already).
+  }, [scene, sceneName, windows, mapKind]);
+  // The map/image window to the front (an image clicked that is already open).
   useEffect(() => {
-    mapWindow.front = () => windows.open("map", sceneName || "Map");
+    mapWindow.front = () => windows.open(mapKind, sceneName || "Map", mapPayload);
     return () => {
       mapWindow.front = null;
     };
@@ -260,19 +269,21 @@ export function Desktop({
     };
   });
   // The image window's map window closed by the GM: the image closes too.
-  const mapWindowOpen = windows.windows.some((item) => item.kind === "map");
+  const mapWindowOpen = windows.windows.some((item) => item.kind === mapKind);
   const hadMapWindow = useRef(mapWindowOpen);
+  const lastMapKind = useRef(mapKind);
   useEffect(() => {
-    if (hadMapWindow.current && !mapWindowOpen) onMapClosed?.();
+    if (lastMapKind.current === mapKind && hadMapWindow.current && !mapWindowOpen) onMapClosed?.();
+    lastMapKind.current = mapKind;
     hadMapWindow.current = mapWindowOpen;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapWindowOpen]);
+  }, [mapWindowOpen, mapKind]);
   // The GM shared the map: it opens again, closed or not.
   const sharedSeen = useRef(session.mapShared);
   useEffect(() => {
     if (session.mapShared === sharedSeen.current) return;
     sharedSeen.current = session.mapShared;
-    if (scene) windows.open("map", sceneName || "Map");
+    if (scene) windows.open(mapKind, sceneName || "Map", mapPayload);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.mapShared]);
   // A player who holds no character is shown Character Selection on joining, as in FG.
@@ -630,11 +641,12 @@ export function Desktop({
         <ReadyBanner session={session} />
         <ActionToasts session={session} />
 
+        {/* The live table map sits behind Chat and floating sheets (unless pinned Always on top) so it never covers
+            Chat on laptop screens; private images/portraits (imageprep) live in .window-layer right on top of Books. */}
         <div className="window-layer map-layer">
           {windows.windows
-            .filter((item) => item.kind === "map")
+            .filter((item) => !preparing && item.kind === "map" && !item.onTop)
             .map((item) => (
-              // The map's window (FG's image window): behind every other window and the top portrait strip.
               <FloatingWindow key={item.key} item={item} link={scene ? mapLink : null}>
                 {scene ? (
                   <div className="map-window">
@@ -647,12 +659,21 @@ export function Desktop({
               </FloatingWindow>
             ))}
         </div>
-
         <div className="window-layer">
           {windows.windows
-            .filter((item) => item.kind !== "map")
+            .filter((item) => (preparing ? item.kind !== "map" : item.kind !== "imageprep" && (item.kind !== "map" || Boolean(item.onTop))))
             .map((item) => (
-            <FloatingWindow key={item.key} item={item} link={linkOf(item)}>
+            <FloatingWindow key={item.key} item={item} link={item.kind === "map" || item.kind === "imageprep" ? (scene ? mapLink : null) : linkOf(item)}>
+              {item.kind === "map" || item.kind === "imageprep" ? (
+                scene ? (
+                  <div className={item.kind === "imageprep" ? "map-window prep-view" : "map-window"}>
+                    <div className="scene-bar">{sceneBar}</div>
+                    {scene}
+                  </div>
+                ) : (
+                  <p className="desktop-hint">No map is open.</p>
+                )
+              ) : null}
               {item.kind === "characters" ? <CharacterPanel session={session} create={String(item.payload ?? "").startsWith("new")} onSheet={(id, name) => { windows.close(item.key); windows.open("sheet", name, id); }} onClose={() => windows.close(item.key)} /> : null}
               {item.kind === "records" ? <RecordsWindow session={session} only={item.payload} onOpen={(record) => windows.open("record", record.name, record.id)} /> : null}
               {item.kind === "adventure" && item.payload && gm ? <AdventureList session={session} kind={item.payload as AdventureKind} onStory={(path, name) => windows.open("story", name, path)} /> : null}

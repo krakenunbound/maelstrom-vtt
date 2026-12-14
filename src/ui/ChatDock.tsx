@@ -474,7 +474,54 @@ export function ChatDock({ session }: { session: Session }) {
           </>
         ) : null}
       </header>
-      <div className="chat-log" aria-live="polite" ref={log}>
+      <div
+        className="chat-log"
+        aria-live="polite"
+        ref={log}
+        onDragOver={(event) => {
+          const types = [...event.dataTransfer.types];
+          if (!hasLink(event) && !types.includes("application/x-kraken-record") && !types.includes(TABLE_RESULT_DRAG) && !types.includes(DICE_LOOK_DRAG)) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+          setLinkOver(true);
+        }}
+        onDragLeave={() => setLinkOver(false)}
+        onDrop={(event) => {
+          setLinkOver(false);
+          const result = event.dataTransfer.getData(TABLE_RESULT_DRAG);
+          if (result) {
+            event.preventDefault();
+            setDraft((now) => `${now.trim() ? `${now.trimEnd()} ` : ""}${result}`);
+            return;
+          }
+          const skin = event.dataTransfer.getData(DICE_LOOK_DRAG);
+          if (skin) {
+            event.preventDefault();
+            try {
+              diceStore.update({ look: { texture: undefined, glowTexture: undefined, dieColors: undefined, inclusion: undefined, emblem: undefined, ...(JSON.parse(skin) as DiceLook) } });
+            } catch {
+              /* not a dice set */
+            }
+            return;
+          }
+          const dropped = linkFrom(event);
+          if (dropped?.kind === "sound" && session.role === "dm") {
+            event.preventDefault();
+            playSoundForTable(session, dropped.sound, dropped.soundKind);
+            return;
+          }
+          const link = dropped ?? (() => {
+            const id = event.dataTransfer.getData("application/x-kraken-record");
+            const record = id ? session.records[id] : undefined;
+            return record ? ({ kind: record.type === "character" ? "sheet" : record.type === "note" ? "note" : "record", record: id, label: record.name } as QuickSlot) : null;
+          })();
+          if (!link) return;
+          event.preventDefault();
+          setAttached(link);
+          setShare(false);
+        }}
+        data-link-over={linkOver ? "true" : undefined}
+      >
         {session.chat.length === 0 ? <p className="hint">The table is quiet.</p> : null}
         {session.chat.map((line) => (
           <Line key={chatLineKey(line)} line={line} gmIcon={gmIconUrl} session={session} />

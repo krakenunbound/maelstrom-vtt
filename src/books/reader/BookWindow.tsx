@@ -61,6 +61,7 @@ export function BookWindow({ session, book }: { session: Session; book: string }
   const [view, setView] = useState<"book" | "pictures">("book");
   // The contents' lock (the GM's): open, its chapters, sections and pages are changed in place.
   const [tocOpen, setTocOpen] = useState(false);
+  const [collapsedChapters, setCollapsedChapters] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
   const body = useRef<HTMLDivElement>(null);
   const [library, setLibrary] = useState<SoundLibrary | null>(null);
@@ -188,6 +189,19 @@ export function BookWindow({ session, book }: { session: Session; book: string }
   });
   const pages = useMemo(() => contents?.chapters.flatMap((chapter) => chapter.sections.flatMap((section) => section.pages)) ?? [], [contents]);
   const here = reading || pageId;
+  // Active chapter & section for the FG-style breadcrumb header and keeping the active chapter expanded.
+  const activeLocation = useMemo(() => {
+    for (let ci = 0; ci < (contents?.chapters.length ?? 0); ci += 1) {
+      const chapter = contents!.chapters[ci];
+      for (const section of chapter.sections) {
+        if (section.pages.some((item) => item.id === here)) {
+          return { chapterKey: `${chapter.name}-${ci}`, chapter: chapter.name, section: section.name !== chapter.name ? section.name : "" };
+        }
+      }
+    }
+    return null;
+  }, [contents, here]);
+  const toggleChapter = (key: string) => setCollapsedChapters((prev) => ({ ...prev, [key]: !prev[key] }));
   // The section of the page asked for: its pages are read as one scroll.
   const sectionPages = useMemo(() => {
     for (const chapter of contents?.chapters ?? []) for (const section of chapter.sections) if (section.pages.some((item) => item.id === pageId)) return section.pages;
@@ -253,8 +267,8 @@ export function BookWindow({ session, book }: { session: Session; book: string }
   if (!contents) return <p className="hint">Opening the book…</p>;
   return (
     <div className="book-window">
-      <aside className="book-index">
-        <div className="sound-tabs" role="tablist">
+      <div className="book-header-bar">
+        <div className="sound-tabs book-tabs" role="tablist">
           {contents.chapters.length || contents.edited || gm ? (
             <button type="button" role="tab" aria-selected={view === "book"} className={view === "book" ? "dice-chip on" : "dice-chip"} data-book-view="book" onClick={() => setView("book")}>
               Book
@@ -277,6 +291,74 @@ export function BookWindow({ session, book }: { session: Session; book: string }
             </button>
           ) : null}
         </div>
+        <div className="book-breadcrumb" aria-label="Current chapter">
+          {view === "pictures" ? (
+            <span>Images &amp; Maps ({contents.pictures.length})</span>
+          ) : activeLocation ? (
+            <>
+              <strong>{activeLocation.chapter}</strong>
+              {activeLocation.section ? <span className="book-breadcrumb-sep">›</span> : null}
+              {activeLocation.section ? <span>{activeLocation.section}</span> : null}
+            </>
+          ) : null}
+        </div>
+        {view === "book" ? (
+          <div className="book-header-nav" role="group" aria-label="Page navigation">
+            <button type="button" className="book-nav-btn" disabled={!history.length} title="Back to the page you came from" aria-label="Back" onClick={goBack}>
+              ↶
+            </button>
+            <button type="button" className="book-nav-btn" disabled={!prevPage} title={prevPage ? `Previous: ${prevPage.name}` : "No previous page"} aria-label="Previous section" onClick={() => prevPage && goTo(prevPage.id)}>
+              ‹
+            </button>
+            <button type="button" className="book-nav-btn" disabled={!nextPage} title={nextPage ? `Next: ${nextPage.name}` : "No next page"} aria-label="Next section" onClick={() => nextPage && goTo(nextPage.id)}>
+              ›
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <div className="book-split">
+      <aside className="book-index">
+        <div className="book-search-box">
+          <input
+            type="search"
+            className="books-search"
+            placeholder="Filter contents (Enter: search text)"
+            aria-label="Search this book"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setTextHits(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing && search.trim().length > 1) {
+                event.preventDefault();
+                void session.bookFetch<{ results: { page: string; name: string; snippet: string }[] }>("search", { book, q: search.trim() }).then((found) => setTextHits(found.results)).catch(() => setTextHits([]));
+              }
+            }}
+          />
+          {/* The words of every page (Enter, or the button): the pages they are on, a few words around each. */}
+          {search.trim().length > 1 ? (
+            <button type="button" className="ghost book-text-search" data-action="book-text-search" title="Search the words of every page" onClick={() => void session.bookFetch<{ results: { page: string; name: string; snippet: string }[] }>("search", { book, q: search.trim() }).then((found) => setTextHits(found.results)).catch(() => setTextHits([]))}>
+              Search the text
+            </button>
+          ) : null}
+        </div>
+        {textHits ? (
+          <ul className="book-text-hits" aria-label="Pages with those words">
+            {textHits.length ? (
+              textHits.map((hit) => (
+                <li key={hit.page}>
+                  <button type="button" className="book-page-link" onClick={() => goTo(hit.page)}>
+                    <b>{hit.name}</b>
+                    <small className="hint">{hit.snippet}</small>
+                  </button>
+                </li>
+              ))
+            ) : (
+              <li className="hint">No page holds those words.</li>
+            )}
+          </ul>
+        ) : null}
         <div className="book-toc">
           {view === "book" && gm && tocOpen ? (
             <BookContentsEditor
@@ -294,10 +376,22 @@ export function BookWindow({ session, book }: { session: Session; book: string }
             ? contents.chapters.map((chapter, index) => {
                 const sections = chapter.sections.map((section) => ({ ...section, pages: section.pages.filter(fits) })).filter((section) => section.pages.length);
                 if (!sections.length) return null;
+                const chapterKey = `${chapter.name}-${index}`;
+                const collapsed = !wanted && Boolean(collapsedChapters[chapterKey]);
                 return (
-                  <div key={`${chapter.name}-${index}`} className="book-chapter">
-                    <h3>{chapter.name}</h3>
-                    {sections.map((section, inner) => (
+                  <div key={chapterKey} className={collapsed ? "book-chapter collapsed" : "book-chapter"}>
+                    <h3>
+                      <button
+                        type="button"
+                        className="book-chapter-toggle"
+                        aria-expanded={!collapsed}
+                        onClick={() => toggleChapter(chapterKey)}
+                      >
+                        <span className="book-chapter-caret" aria-hidden="true">{collapsed ? "▸" : "▾"}</span>
+                        <span>{chapter.name}</span>
+                      </button>
+                    </h3>
+                    {collapsed ? null : sections.map((section, inner) => (
                       <div key={`${section.name}-${inner}`} className="book-section">
                         {section.name && section.name !== chapter.name ? <h4>{section.name}</h4> : null}
                         {section.pages.map((item) => (
@@ -329,45 +423,6 @@ export function BookWindow({ session, book }: { session: Session; book: string }
                   </div>
                 ))}
         </div>
-        <input
-          type="search"
-          className="books-search"
-          placeholder="Search"
-          aria-label="Search this book"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setTextHits(null);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing && search.trim().length > 1) {
-              event.preventDefault();
-              void session.bookFetch<{ results: { page: string; name: string; snippet: string }[] }>("search", { book, q: search.trim() }).then((found) => setTextHits(found.results)).catch(() => setTextHits([]));
-            }
-          }}
-        />
-        {/* The words of every page (Enter, or the button): the pages they are on, a few words around each. */}
-        {search.trim().length > 1 ? (
-          <button type="button" className="ghost book-text-search" data-action="book-text-search" title="Search the words of every page" onClick={() => void session.bookFetch<{ results: { page: string; name: string; snippet: string }[] }>("search", { book, q: search.trim() }).then((found) => setTextHits(found.results)).catch(() => setTextHits([]))}>
-            Search the text
-          </button>
-        ) : null}
-        {textHits ? (
-          <ul className="book-text-hits" aria-label="Pages with those words">
-            {textHits.length ? (
-              textHits.map((hit) => (
-                <li key={hit.page}>
-                  <button type="button" className="book-page-link" onClick={() => goTo(hit.page)}>
-                    <b>{hit.name}</b>
-                    <small className="hint">{hit.snippet}</small>
-                  </button>
-                </li>
-              ))
-            ) : (
-              <li className="hint">No page holds those words.</li>
-            )}
-          </ul>
-        ) : null}
       </aside>
       <article
         className={soundDrop ? "book-page sound-drop" : "book-page"}
@@ -423,6 +478,7 @@ export function BookWindow({ session, book }: { session: Session; book: string }
           <p className="hint">Opening the page…</p>
         )}
       </article>
+      </div>
       {menu.element}
     </div>
   );

@@ -1,6 +1,6 @@
 import { cssRect, cssX, cssY } from "../../ui/pageZoom";
 import { watchTiles, type TileSet } from "../mapTiles";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { diceStore } from "../../dice/diceStore";
 import { useMapShown } from "../../books/ReadAloudBubble";
 import { backgroundRect } from "../../foundry/geometry";
@@ -118,7 +118,12 @@ export function useMapModel({
   const sizing = useRef(new Map<string, { squares: number; at: number }>());
   const elevateRef = useRef<(tokenId: string, direction: number) => boolean>(() => false);
   const [menu, setMenu] = useState<Menu | null>(null);
-  const [camera, setCamera] = useState<Camera>(() => views.get(sceneIn.id)?.camera ?? { x: 0, y: 0, scale: 0.1 });
+  const [camera, setCameraRaw] = useState<Camera>(() => views.get(sceneIn.id)?.camera ?? { x: 0, y: 0, scale: 0.1 });
+  const onManualCamera = useRef<() => void>(() => undefined);
+  const setCamera = useCallback<React.Dispatch<React.SetStateAction<Camera>>>((next) => {
+    onManualCamera.current();
+    setCameraRaw(next);
+  }, []);
   const [vpSize, setVpSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const cameraRef = useRef(camera);
   cameraRef.current = camera;
@@ -157,10 +162,27 @@ export function useMapModel({
   // pad (pan and zoom by buttons), and the map's pins shown or hidden.
   // In a window, the map's toolbars sit in its title bar (useWindowSlot), not over the map.
   const headSlot = useWindowSlot();
-  const [stripOpen, setStripOpenState] = useState(() => readFlag("kraken-map-strip", true));
+  // Pure artwork/portraits opened in prep (no walls, lights, or grid) start with the full battle-map toolbar tucked
+  // away so their title bar stays clean; battle maps (and the live table map) keep the user's saved toolbar state.
+  const isArtworkPrep =
+    Boolean(map.prep) &&
+    scene.walls.length === 0 &&
+    scene.lights.length === 0 &&
+    scene.grid.type === 0 &&
+    (map.walls?.length ?? 0) === 0 &&
+    (map.lights?.length ?? 0) === 0;
+  const [mapStripOpen, setMapStripOpen] = useState(() => readFlag("kraken-map-strip", true));
+  const [prepStripOpen, setPrepStripOpen] = useState(false);
+  useEffect(() => {
+    if (isArtworkPrep) setPrepStripOpen(false);
+  }, [sceneIn.id, isArtworkPrep]);
+  const stripOpen = isArtworkPrep ? prepStripOpen : mapStripOpen;
   const setStripOpen = (on: boolean) => {
-    setStripOpenState(on);
-    keepFlag("kraken-map-strip", on);
+    if (isArtworkPrep) setPrepStripOpen(on);
+    else {
+      setMapStripOpen(on);
+      keepFlag("kraken-map-strip", on);
+    }
   };
   const [navOpen, setNavOpen] = useState(() => readFlag("kraken-map-nav", false));
   const [pinsShown, setPinsShown] = useState(() => readFlag("kraken-map-pins", true));
@@ -255,7 +277,7 @@ export function useMapModel({
     gm, me, tokens, records, targeted, actions, scene, setHint,
   });
   const navigation = useMapNavigation({
-    scene, sceneIn, viewport, gm, gmSeat, size, tokens, mine, camera, setCamera, cameraRef, setVpSize,
+    scene, sceneIn, viewport, gm, gmSeat, size, tokens, mine, camera, setCamera, setCameraRaw, onManualCamera, cameraRef, setVpSize,
     elevateRef, sizeRef, setPinScale, turnRef, actions, map, drag, panning, viewPull, frame, setFound,
     selected, setSelected, setHint,
   });

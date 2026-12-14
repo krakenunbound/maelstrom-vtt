@@ -45,6 +45,11 @@ export function MapToolbar({ model }: { model: MapModel }) {
             <Icon name="eye" />
           </button>
         ) : null}
+        {!stripOpen ? (
+          <button type="button" className="tool" data-action="map-fit" onClick={fit} aria-label="Fit to window" title="Fit image to window">
+            <Icon name="fit" />
+          </button>
+        ) : null}
         <button type="button" className={stripOpen ? "tool on" : "tool"} data-action="map-tools" aria-pressed={stripOpen} aria-label="Tools" title={stripOpen ? "Hide the tools (the picture alone)" : "Show the tools: zoom to fit, navigation, draw, erase, ping" + (gm || gmSeat ? ", player vision preview, pins, lighting, lock movement" : "")} onClick={() => setStripOpen(!stripOpen)}>
           <Icon name="sliders" />
         </button>
