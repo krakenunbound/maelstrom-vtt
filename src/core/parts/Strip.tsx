@@ -22,7 +22,7 @@ export function Strip({ spec }: { spec: Extract<Part, { part: "strip" }> }) {
               <span key={index} className="cc-inline" title={item.hint ? fill(item.hint, scope) : undefined}>
                 <b>Level</b> <span className="cc-num" data-stat="level">{level}</span>
                 {editable && (ready(item.exp, item.next) || gm) && level < Number(item.max) ? (
-                  <button type="button" className="cc-levelup" data-action="level-up" title={textOf(item.title, scope, modifiers)} onClick={() => levelUpWith(session, record.id)}>
+                  <button type="button" className="cc-levelup" data-action="level-up" aria-label="Level up" title={textOf(item.title, scope, modifiers)} onClick={() => levelUpWith(session, record.id)}>
                     <Icon name="add" size={14} />
                   </button>
                 ) : null}
@@ -39,7 +39,7 @@ export function Strip({ spec }: { spec: Extract<Part, { part: "strip" }> }) {
                     <span key={name} className="cc-inline" title={textOf(item.title, scope, modifiers)}>
                       <b>{name}</b> <span className="cc-num" data-stat={`level-${sheet.formats[item.hook]?.(row) ?? ""}`}>{num(row.level)}</span>
                       {editable && (ready(item.exp, item.next) || gm) && num(row.level) < item.max ? (
-                        <button type="button" className="cc-levelup" data-action="level-up" data-level-class={name} title={textOf(item.buttonTitle, scope, modifiers)} onClick={() => levelUpWith(session, record.id, name)}>
+                        <button type="button" className="cc-levelup" data-action="level-up" data-level-class={name} aria-label={`Level up ${name}`} title={textOf(item.buttonTitle, scope, modifiers)} onClick={() => levelUpWith(session, record.id, name)}>
                           <Icon name="add" size={14} />
                         </button>
                       ) : null}
@@ -52,7 +52,7 @@ export function Strip({ spec }: { spec: Extract<Part, { part: "strip" }> }) {
             const field = <Field value={num(at(data, item.path))} number editable={item.edit === "gm" ? gm : editable} label={item.label} onSave={(value) => sheet.change(item.path, Number(value) || 0)} />;
             const scope: Scope = { data };
             return (
-              <span key={index} className="cc-inline">
+              <span key={index} className="cc-inline cc-xp">
                 {item.shown ? (
                   // The experience as a number and its next, the GM's field after them, and a note (Basic Fantasy's).
                   <>

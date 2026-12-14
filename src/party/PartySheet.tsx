@@ -399,13 +399,24 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                     {ladder ? "vs" : cl ? "CL" : "DC"} <input type="number" min={0} value={checkCl} onChange={(event) => setCheckCl(Number(event.target.value) || 0)} style={{ width: "3.5rem" }} />
                   </label>
                   <span className="party-roll-mode" role="group" aria-label="Who rolls">
-                    <button type="button" aria-pressed={groupMode === "roll"} data-party-mode="roll" title="Roll for them: the host rolls every member's sheet roll now" onClick={() => setGroupMode("roll")}>
+                    <button type="button" aria-pressed={groupMode === "roll"} aria-label="Roll for the party" data-party-mode="roll" title="Roll for them: the host rolls every member's sheet roll now" onClick={() => setGroupMode("roll")}>
                       <Icon name="d20" size={14} />
                     </button>
-                    <button type="button" aria-pressed={groupMode === "ask"} data-party-mode="ask" title="Ask the players: a card in chat each owner rolls from (their own modifier box); you can roll for anyone offline" onClick={() => setGroupMode("ask")}>
+                    <button type="button" aria-pressed={groupMode === "ask"} aria-label="Ask players to roll" data-party-mode="ask" title="Ask the players: a card in chat each owner rolls from (their own modifier box); you can roll for anyone offline" onClick={() => setGroupMode("ask")}>
                       <Icon name="chat" size={14} />
                     </button>
                   </span>
+                  <button
+                    type="button"
+                    className="play-button"
+                    data-action="party-roll"
+                    aria-label={groupMode === "ask" ? "Ask players to roll" : "Roll group check"}
+                    title={groupMode === "ask" ? "Send a roll prompt card to players in chat" : "Roll this check for every party member"}
+                    onClick={() => session.partyRoll({ kind: rollKind, ...(rollKind === "skill" ? { skill: groupChoice } : { attribute: groupChoice }), dc: checkCl, mode: groupMode })}
+                    disabled={party.members.length === 0 || !groupChoice}
+                  >
+                    {groupMode === "ask" ? "Ask" : <><Icon name="d20" size={14} /> Roll</>}
+                  </button>
                   {/* FG's Party Attack: a d20 + bonus at each member's AC (only for AC-based combat rulesets). */}
                   {(packParty.attack !== undefined ? packParty.attack : !["fate", "forged", "ironsworn", "starforged", "cairn", "mgt2"].includes(game.id)) ? (
                     <span className="party-attack cc-inline">
@@ -417,9 +428,6 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                       </button>
                     </span>
                   ) : null}
-                  <button type="button" className="play-button" data-action="party-roll" onClick={() => session.partyRoll({ kind: rollKind, ...(rollKind === "skill" ? { skill: groupChoice } : { attribute: groupChoice }), dc: checkCl, mode: groupMode })} disabled={party.members.length === 0 || !groupChoice}>
-                    {groupMode === "ask" ? "Ask" : <Icon name="d20" size={16} title="Roll" />}
-                  </button>
                 </div>
               )}
             </div>

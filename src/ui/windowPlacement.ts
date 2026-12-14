@@ -94,6 +94,13 @@ export function firstPlace(kind: WindowKind): Placement {
         return { ...place, w, x: Math.min(place.x, Math.round(surface.right - w - 10)) };
       }
     }
+    if (surface && kind !== "combat" && kind !== "map" && kind !== "studio") {
+      const chat = cssRect(document.querySelector(".desktop > .chat-dock[data-anchored]"));
+      if (chat && place.x < chat.right + 10) {
+        const nudged = Math.round(chat.right + 12);
+        if (nudged + place.w <= surface.right - 6) return { ...place, x: nudged };
+      }
+    }
     if (surface && surface.width > 400 && place.x + place.w > surface.right - 6) return { ...place, x: Math.max(Math.round(surface.left), Math.round(surface.right - place.w - 10)) };
   }
   return place;
@@ -171,7 +178,8 @@ function resizeBounds() {
   const minX = surface && surface.width > 200 ? Math.max(4, Math.round(surface.left + 4)) : 4;
   const maxRight = surface && surface.width > 200 ? Math.round(surface.right - 4) : Math.round(winW - 6);
   const minY = surface && surface.height > 200 ? Math.max(44, Math.round(surface.top + 4)) : 44;
-  const maxBottom = Math.max(minY + 240, Math.round(winH - 12));
+  const bar = typeof document !== "undefined" ? cssRect(document.querySelector('.quick-slots[data-dock="bottom"]')) : null;
+  const maxBottom = Math.max(minY + 240, Math.floor(Math.min(winH - 12, bar ? bar.top - 8 : winH - 12)));
   return { minX, maxRight, minY, maxBottom, maxW: Math.max(320, maxRight - minX), maxH: Math.max(220, maxBottom - minY) };
 }
 

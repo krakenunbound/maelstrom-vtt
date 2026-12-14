@@ -334,7 +334,7 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
     if (item.popped || !FIT_CONTENT.includes(item.kind) || !body.current) return;
     const element = body.current;
     const short = element.scrollHeight - element.clientHeight;
-    if (short > 1) move(item.key, fitToScreen({ ...item, h: item.h + short + 2 }));
+    if (short > 1) move(item.key, fitToScreen({ ...item, h: item.h + short + 2 }), false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.key, item.popped]);
 
@@ -435,11 +435,14 @@ export function FloatingWindow({ item, children, link }: { item: OpenWindow; chi
       const outside = moveEvent.clientX <= 0 || moveEvent.clientY <= 0 || moveEvent.clientX >= window.innerWidth - 1 || moveEvent.clientY >= window.innerHeight - 1;
       const scale = window.kraken ? getUiScale() : 1;
       if (outside && out(now.key, { sx: moveEvent.screenX - current.grabX, sy: moveEvent.screenY - current.grabY, w: Math.round(now.w * scale), h: Math.max(200, Math.round((now.h - TITLE) * scale)) })) return;
-      // Not held inside the main window: only the title bar has to stay in reach.
+      // Keep the title bar below the menubar and wide enough inside the viewport that close/pin controls stay reachable.
+      const zoom = pageZoom();
+      const maxX = Math.max(8, window.innerWidth / zoom - 140);
+      const minX = Math.min(0, 140 - now.w);
+      const maxY = Math.max(44, window.innerHeight / zoom - 44);
       schedulePatch({
-        // The pointer's travel and the screen in CSS pixels (a player's UI scale zooms the page).
-        x: Math.round(Math.min(Math.max(80 - now.w, current.place.x + cssX(moveEvent.clientX - current.startX)), window.innerWidth / pageZoom() - 80)),
-        y: Math.round(Math.min(Math.max(0, current.place.y + cssY(moveEvent.clientY - current.startY)), window.innerHeight / pageZoom() - 40)),
+        x: Math.round(Math.min(Math.max(minX, current.place.x + cssX(moveEvent.clientX - current.startX)), maxX)),
+        y: Math.round(Math.min(Math.max(44, current.place.y + cssY(moveEvent.clientY - current.startY)), maxY)),
       });
     };
     const onPointerEnd = (endEvent: PointerEvent) => {

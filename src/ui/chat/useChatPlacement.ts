@@ -27,6 +27,34 @@ export function useChatPlacement(dock: RefObject<HTMLElement | null>, out: Windo
 
   const stretchCleanup = useRef<(() => void) | null>(null);
   useEffect(() => () => stretchCleanup.current?.(), []);
+
+  // Clamp remembered chat size/position when the viewport shrinks (e.g. laptop, high DPI, or mobile).
+  useEffect(() => {
+    if (out) return;
+    const clampToViewport = () => {
+      const parent = cssRect(dock.current?.parentElement ?? null);
+      const maxW = Math.max(260, Math.round((parent?.width ?? window.innerWidth / pageZoom()) - 24));
+      const maxH = Math.max(220, Math.round((parent?.height ?? window.innerHeight / pageZoom()) - 24));
+      setSize((cur) => {
+        if (!cur) return cur;
+        const w = Math.min(maxW, Math.max(260, cur.w));
+        const h = Math.min(maxH, Math.max(220, cur.h));
+        return w === cur.w && h === cur.h ? cur : { w, h };
+      });
+      setChatPos((cur) => {
+        if (!cur || !dock.current) return cur;
+        const rect = cssRect(dock.current);
+        const w = rect?.width ?? 320;
+        const h = rect?.height ?? 320;
+        const x = Math.round(Math.min(Math.max(8, cur.x), Math.max(8, maxW + 16 - w)));
+        const y = Math.round(Math.min(Math.max(8, cur.y), Math.max(8, maxH + 16 - h)));
+        return x === cur.x && y === cur.y ? cur : { x, y };
+      });
+    };
+    clampToViewport();
+    window.addEventListener("resize", clampToViewport);
+    return () => window.removeEventListener("resize", clampToViewport);
+  }, [out, dock]);
   // Stretch the chat from its top-right corner: up for taller, right for wider.
   const stretch = (event: React.PointerEvent) => {
     if (event.button !== 0 || !dock.current || chatOpts.pinned) return;
