@@ -5,44 +5,40 @@ const { createBookPages } = require("./table/bookPages.cjs");
 const { createTorchTimers } = require("./table/torches.cjs");
 const { createSessionLog } = require("./table/sessionLog.cjs");
 const { createVotes } = require("./table/votes.cjs");
-const { PAUSE_HOLDS, editCharacter, edgeTagged, playerOp } = require("./table/permissions.cjs");
+const { editCharacter, edgeTagged } = require("./table/permissions.cjs");
 const { createTrapHandlers } = require("./table/traps.cjs");
 const { createCombatHandlers } = require("./table/combatHandlers.cjs");
 const { createMapHandlers } = require("./table/mapHandlers.cjs");
 const { createTableTriggers } = require("./table/triggers.cjs");
 const { createTableBooks } = require("./table/books.cjs");
 const { createTableChat } = require("./table/chat.cjs");
-const { eachAddress, lanAddresses, isLoopback, decideRole, sameSecret } = require("./table/addresses.cjs");
+const { createTableSessions } = require("./table/sessions.cjs");
+const { createWsDispatch } = require("./table/wsDispatch.cjs");
+const { eachAddress, lanAddresses, decideRole } = require("./table/addresses.cjs");
 const { text, num } = require("./table/values.cjs");
-const { DICE_THEMES, DICE_MATERIALS, DICE_EFFECTS, DICE_FONTS, DICE_INCLUSIONS, DICE_EMBLEMS, diceThrow, diceLook } = require("./table/dice.cjs");
-const { MAX_CHAT, CHAT_KINDS, savedChat } = require("./table/chatHistory.cjs");
+const { DICE_THEMES, DICE_MATERIALS, DICE_EFFECTS, DICE_FONTS, DICE_INCLUSIONS, DICE_EMBLEMS, diceLook } = require("./table/dice.cjs");
+const { MAX_CHAT, savedChat } = require("./table/chatHistory.cjs");
 const { WEB_ROOT, createTableHttp } = require("./table/http.cjs");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { WebSocketServer } = require("ws");
-const { createRecordStore, viewFor, RESERVED_NAMES } = require("./records.cjs");
+const { createRecordStore, viewFor } = require("./records.cjs");
 // The players' view of the party sheet and the records (records.cjs viewFor).
 const PLAYER_VIEW = { role: "player", name: "" };
 const GM_SEAT = { role: "dm", name: "GM" };
 const sameName = (a, b) => String(a ?? "").toLowerCase() === String(b ?? "").toLowerCase();
-const characters = require("./characters.cjs");
 const { TRIGGERS_VERSION } = require("./soundCatalog.cjs");
 const { createDice } = require("./dice.cjs");
-const { createModifiers, run: modifierScope } = require("./modifiers.cjs");
-const { siege, siegeCheck, levelUp, changeClass, dropOnCharacter, importCharacter } = require("./siege.cjs");
+const { createModifiers } = require("./modifiers.cjs");
 const worldbuilding = require("./worldbuilding.cjs");
 const dnd5e = require("./dnd5e.cjs");
-const { createMapStream } = require("./mapStream.cjs");
 const { createMapState, playerColor } = require("./mapState.cjs");
 const { createPrefsStore } = require("./prefs.cjs");
 const { createTheaterStore } = require("./theater.cjs");
 const party = require("./party.cjs");
 const { createCombat } = require("./combat.cjs");
 const { modulePicture, prepareModule } = require("./importers/fgModule.cjs");
-const languages = require("../shared/text/languages.mjs");
-
-const MAX_CLIENTS = 16;
 
 // saved: { chat, map, records, dice } from an earlier session. map holds each
 // scene's tokens and doors (mapState.cjs).
@@ -93,6 +89,81 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   const lingering = new Map();
   const tokenArt = new Map();
   const chat = savedChat(saved.chat);
+  // When each seat last cleared its chat (/clear), by name (the GM's as "@gm"):
+  // its screen shows only newer lines, also after a restart. The table's own
+  // record (the agent's chat log) keeps them.
+  const chatCleared = new Map(Object.entries(saved.chatCleared && typeof saved.chatCleared === "object" ? saved.chatCleared : {}).filter(([, at]) => Number.isFinite(at)));
+  const clearKey = (client) => (client.role === "dm" ? "@gm" : client.name);
+  // Who may not sit here (the GM's Ban, kept with the campaign): a name, and the address it came from (never this computer's).
+  const bans = (Array.isArray(saved.bans) ? saved.bans : [])
+    .filter((ban) => ban && (typeof ban.name === "string" || typeof ban.address === "string"))
+    .slice(0, 200)
+    .map((ban) => ({ name: text(ban.name, "").slice(0, 24), address: text(ban.address, "").slice(0, 60), at: num(ban.at, 0) }));
+  // The seat whose request is being handled now (and when).
+  let asking = null;
+  const {
+    send,
+    broadcast,
+    playerList,
+    accountAction,
+    rosterView,
+    sendRoster,
+    speaksAs,
+    takeCharacter,
+    characterOwner,
+    broadcastScene,
+    unban,
+    kick,
+    ring,
+    setPresence,
+    presenceOf,
+    attachWebSocket,
+    stopSessions,
+  } = createTableSessions({
+    PLAYER_VIEW,
+    clients,
+    lingering,
+    bans,
+    accounts,
+    prefs,
+    prefsKey,
+    clearKey,
+    ruleset,
+    itemReceipts,
+    getBookSounds: () => bookSounds,
+    sameName,
+    getPassword: () => password,
+    getHostToken: () => hostToken,
+    getRelaySecret: () => relaySecret,
+    getScene: () => scene,
+    getImage: () => image,
+    getImageVersion: () => imageVersion,
+    getRecords: () => records,
+    getMap: () => map,
+    getCalendar: () => calendar,
+    getClocks: () => clocks,
+    getTheater: () => theater,
+    getAudio: () => audio,
+    getModifiers: () => modifiers,
+    getOptions: () => getOptions(),
+    getAgentHandle: () => agentHandle,
+    setAsking: (next) => { asking = next; },
+    packGamesNow,
+    hiddenFor,
+    emptyView,
+    seatOf,
+    combatFor: (client) => combatFor(client),
+    chatFor: (client) => chatFor(client),
+    forPlayer: (client, value) => forPlayer(client, value),
+    optionsOut: () => optionsOut(),
+    torchListFor: (client) => torchListFor(client),
+    shelfView: (client) => shelfView(client),
+    slotsFor: (client) => slotsFor(client),
+    recordFor: (record, seat) => recordFor(record, seat),
+    addChat: (entry) => addChat(entry),
+    sendMaps: (only) => sendMaps(only),
+    onChange,
+  });
   const {
     shelf,
     bookSounds,
@@ -134,22 +205,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     send,
     onChange,
   });
-  // When each seat last cleared its chat (/clear), by name (the GM's as "@gm"):
-  // its screen shows only newer lines, also after a restart. The table's own
-  // record (the agent's chat log) keeps them.
-  const chatCleared = new Map(Object.entries(saved.chatCleared && typeof saved.chatCleared === "object" ? saved.chatCleared : {}).filter(([, at]) => Number.isFinite(at)));
-  const clearKey = (client) => (client.role === "dm" ? "@gm" : client.name);
   const { cleanSlot, cleanSlots, quickSlots, slotsFor } = createQuickSlots({
     saved, clearKey,
   });
   const { bookContents, bookEdits, setBookPage, pageFor, searchBook, findInBooks, contentsFor, setBookContents } = createBookPages({
     saved, onChange, books, clients, shelf, canRead, cleanSlot, seatOf, send, getRecords: () => records,
   });
-  // Who may not sit here (the GM's Ban, kept with the campaign): a name, and the address it came from (never this computer's).
-  const bans = (Array.isArray(saved.bans) ? saved.bans : [])
-    .filter((ban) => ban && (typeof ban.name === "string" || typeof ban.address === "string"))
-    .slice(0, 200)
-    .map((ban) => ({ name: text(ban.name, "").slice(0, 24), address: text(ban.address, "").slice(0, 60), at: num(ban.at, 0) }));
   const audio = createTableAudio({
     saved, sounds, currentScene: () => scene, broadcast, onChange,
     sendToGM(message) {
@@ -194,8 +255,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     broadcast,
     onChange,
   });
-  // The seat whose request is being handled now (and when).
-  let asking = null;
   // Each sitting of the campaign (the Session Log): when it began; its chat is archived when the table closes
   // (archive: the campaign folder's chat logs, from the backend; kept here when there is none).
   const sessions = (Array.isArray(saved.sessions) ? saved.sessions : []).filter((item) => item && typeof item.id === "string" && Number.isFinite(Number(item.started))).slice(-199).map((item) => ({ id: item.id.slice(0, 24), started: Number(item.started), ...(Number(item.ended) ? { ended: Number(item.ended) } : {}), ...(item.archived ? { archived: true } : {}) }));
@@ -725,1410 +784,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   // The http server's errors (a port in use) come here too; listen() reports them.
   wss.on("error", () => {});
 
-  function send(ws, message) {
-    if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
-  }
-
-  function broadcast(message, except) {
-    const data = JSON.stringify(message);
-    for (const ws of clients.keys()) {
-      if (ws !== except && ws.readyState === ws.OPEN) ws.send(data);
-    }
-  }
-
-  function playerList() {
-    // away: gone quiet (/afk, or idle); hand: a raised hand for the GM; lost: the connection dropped, a reconnect is awaited.
-    const seat = (client, lost) => ({ id: client.id, name: client.name, role: client.role, ...(client.afk ? { afk: true } : {}), ...(client.idle ? { idle: true } : {}), ...(client.handUp ? { hand: true } : {}), ...(lost ? { lost: true } : {}) });
-    return [...[...clients.values()].map((client) => seat(client, false)), ...[...lingering.values()].map((held) => seat(held.client, true))];
-  }
-
-  // The GM's account controls, for the Players window and the agent.
-  function accountAction(input) {
-    if (!accounts) throw new Error("This table keeps no accounts.");
-    const action = String(input?.action ?? "list");
-    const name = text(input?.name, "").slice(0, 24);
-    let done = null;
-    if (action === "create") done = accounts.create(name, String(input?.password ?? ""), { signIn: false }).name;
-    else if (action === "password") done = accounts.setPassword(name, String(input?.password ?? "")).name;
-    else if (action === "remove") {
-      done = accounts.remove(name).name;
-      prefs.remove(done);
-    }
-    else if (action !== "list") throw new Error("action is list, create, password or remove.");
-    // A new password or a removed account takes the seat signed in with the old one off the table (MVT-20261128-134).
-    if (done && (action === "password" || action === "remove")) kick(done, { reason: action === "remove" ? "The GM has removed your account." : "The GM has changed your password: sign in again." });
-    const seated = new Set([...clients.values()].filter((item) => item.role === "player").map((item) => item.name.toLowerCase()));
-    return { ...(done ? { done: `${action} ${done}` } : {}), accounts: accounts.list().map((row) => ({ ...row, seated: seated.has(row.name.toLowerCase()) })) };
-  }
-
-  // FG's character list: every character at the table, for the portrait bar
-  // and Character Selection. Everyone is told only the face of each: name,
-  // portrait, species, class and level, who holds it, and whether they are
-  // seated. A character no one holds ("Server" in FG) a player may take.
-  function rosterView(player = false) {
-    const seated = new Set([...clients.values(), ...[...lingering.values()].map((held) => held.client)].filter((item) => item.joined && item.role === "player").map((item) => item.name));
-    return records
-      .list({ type: "character" })
-      .filter((record) => !player || record.visibility !== "gm")
-      .map((record) => {
-        const data = record.data ?? {};
-        // Its classes where its game's manifest says it keeps them (no game known here).
-        const { rulesetOfRecord } = require("../shared/rulesets/registry.mjs");
-        const classes = require("../shared/rulesets/summary.mjs").classLine(rulesetOfRecord(data.ruleset), data);
-        return {
-          id: record.id,
-          name: record.name,
-          owner: record.owner,
-          // No one holds it: released to the players (they may look it over and take it), or the GM's own.
-          released: !record.owner && record.visibility !== "gm",
-          online: Boolean(record.owner) && seated.has(record.owner),
-          portrait: typeof data.portrait === "string" ? data.portrait : null,
-          species: String(data.race ?? data.species ?? ""),
-          classes,
-          level: Number(data.level) || 0,
-        };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }
-  function sendRoster(except) {
-    const views = new Map();
-    for (const [ws, client] of clients) {
-      if (ws === except || ws.readyState !== ws.OPEN) continue;
-      const player = client.role !== "dm";
-      if (!views.has(player)) views.set(player, JSON.stringify({ type: "roster", roster: rosterView(player) }));
-      ws.send(views.get(player));
-    }
-  }
-
-  // Who a player speaks and rolls as (FG's identity list): one of the characters
-  // they hold, or themselves ("").
-  function speaksAs(client, name) {
-    const wanted = text(name, "").slice(0, 120);
-    if (!wanted) return "";
-    return records.list({ type: "character", owner: client.name }).some((record) => record.name === wanted) ? wanted : "";
-  }
-
-  // A player takes a character no one holds (FG's Character Selection): it
-  // becomes theirs, seen by them and the GM.
-  function takeCharacter(client, id) {
-    if (client.role === "dm") throw new Error("The GM gives a character to a player by setting its owner.");
-    const record = records.get(text(id, ""));
-    if (!record || record.type !== "character") throw new Error("There is no such character.");
-    if (record.owner && record.owner !== client.name) throw new Error(`${record.name} is ${record.owner}'s.`);
-    // A character no one holds may be taken once the GM has released it (the GM's own stay the GM's).
-    if (!record.owner && record.visibility === "gm") throw new Error(`${record.name} is the GM's: ask the GM to release it.`);
-    const taken = records.update(record.id, { owner: client.name, visibility: "owner" }, { role: "dm", name: "GM" });
-    map.reown(record.id, client.name);
-    sendRoster();
-    return taken;
-  }
-
-  // The GM's say over a character: give (assign) it to a player (they hold it: Brenda plays Steve's tonight),
-  // release it (no one holds it; players may look it over and take it: the pregens for a player whose
-  // character died), or keep it (the GM's own, hidden from players). Its tokens on every map follow.
-  function characterOwner(id, action, player = "") {
-    const record = records.get(text(id, ""));
-    if (!record || record.type !== "character") throw new Error("There is no such character.");
-    const name = text(player, "").trim().slice(0, 40);
-    let patch;
-    if (action === "give") {
-      if (!name) throw new Error("Give it to whom? A player's name.");
-      patch = { owner: name, visibility: "owner" };
-    } else if (action === "release") patch = { owner: "", visibility: "all" };
-    else if (action === "keep") patch = { owner: "", visibility: "gm" };
-    else throw new Error("give, release or keep?");
-    const changedRecord = records.update(record.id, patch, { role: "dm", name: "GM" });
-    map.reown(record.id, patch.owner);
-    sendRoster();
-    return changedRecord;
-  }
-
-  // The scene a player is sent: the map and lights. Walls stay on the host
-  // and tokens come with the player's map view.
-  function sceneFor(client) {
-    if (!scene) return null;
-    // Not shared: a player is sent no map.
-    if (hiddenFor(client)) return null;
-    const { walls, tokens, lights, regions: _regions, ...shown } = scene;
-    return {
-      ...shown,
-      image: image ? `/table/image?token=${client.assetToken}&v=${image.hash ?? imageVersion}` : null,
-      video: Boolean(image && image.mime.startsWith("video/")),
-    };
-  }
-
-  function broadcastScene() {
-    for (const [ws, client] of clients) {
-      if (client.role === "dm") continue;
-      send(ws, { type: "scene", scene: sceneFor(client) });
-    }
-  }
-
-  function removeClient(ws) {
-    const client = clients.get(ws);
-    if (!client) return;
-    clients.delete(ws);
-    if (client.joined && client.role === "player" && !client.leaving) {
-      addChat({ id: "table", from: "Table", text: `${client.name} has disconnected.`, at: Date.now(), kind: "story" });
-    }
-    broadcast({ type: "players", players: playerList() });
-    if (client.role === "player") sendRoster();
-  }
-
-  // A player whose connection dropped (not kicked, not gone on purpose) keeps
-  // their seat for a while, so a reconnect finds it and the portraits do not
-  // flicker; the GM sees them as reconnecting. After the grace they have left.
-  const GRACE_MS = Math.max(200, Number(process.env.KRAKEN_GRACE_MS) || 45000);
-  function linger(ws) {
-    const client = clients.get(ws);
-    if (!client) return;
-    clients.delete(ws);
-    const key = client.name.toLowerCase();
-    clearTimeout(lingering.get(key)?.timer);
-    const timer = setTimeout(() => {
-      if (lingering.get(key)?.client !== client) return;
-      lingering.delete(key);
-      if (client.joined && client.role === "player" && !client.leaving) {
-        addChat({ id: "table", from: "Table", text: `${client.name} has disconnected.`, at: Date.now(), kind: "story" });
-      }
-      broadcast({ type: "players", players: playerList() });
-      sendRoster();
-    }, GRACE_MS);
-    lingering.set(key, { client, timer });
-    broadcast({ type: "players", players: playerList() });
-  }
-  // A seat taken again (the same name rejoined): no longer waiting.
-  function unlinger(name) {
-    const key = String(name ?? "").toLowerCase();
-    const held = lingering.get(key);
-    if (!held) return null;
-    clearTimeout(held.timer);
-    lingering.delete(key);
-    return held.client;
-  }
-  // The GM's Ban list: by name, and by the address it came from (this computer's never counts: the GM's and test players' own).
-  const plainAddress = (address) => {
-    const raw = String(address || "").toLowerCase();
-    return raw.startsWith("::ffff:") ? raw.slice(7) : raw;
-  };
-  const bannedAs = (name, address) => bans.find((ban) => (ban.name && sameName(ban.name, name)) || (ban.address && !isLoopback(address) && ban.address === plainAddress(address))) ?? null;
-  function sendBans() {
-    for (const [ws, client] of clients) if (client.role === "dm") send(ws, { type: "bans", bans });
-  }
-  function unban(name) {
-    const before = bans.length;
-    for (let index = bans.length - 1; index >= 0; index--) if (sameName(bans[index].name, name)) bans.splice(index, 1);
-    if (bans.length === before) return null;
-    onChange("table");
-    sendBans();
-    return text(name, "");
-  }
-  // A dead connection (a laptop asleep, a network gone) is found by its missing pongs and closed.
-  const HEARTBEAT_MS = Math.max(200, Number(process.env.KRAKEN_HEARTBEAT_MS) || 15000);
-  const heartbeat = setInterval(() => {
-    for (const ws of clients.keys()) {
-      if (ws.krakenAlive === false) {
-        ws.terminate();
-        continue;
-      }
-      ws.krakenAlive = false;
-      try {
-        ws.ping();
-      } catch {
-        /* closing already */
-      }
-    }
-  }, HEARTBEAT_MS);
-  heartbeat.unref?.();
-
-  // Wrong passwords (the table's or an account's), by address: after five
-  // in a row, that address waits before it may try again, longer each time.
-  const misses = new Map();
-  const waitFor = (address) => Math.max(0, (misses.get(address)?.until ?? 0) - Date.now());
-  const missed = (address) => {
-    const miss = misses.get(address) ?? { count: 0, until: 0 };
-    miss.count += 1;
-    if (miss.count >= 5) miss.until = Date.now() + Math.min(5 * 60_000, 15_000 * 2 ** (miss.count - 5));
-    misses.set(address, miss);
-    if (misses.size > 2000) misses.delete(misses.keys().next().value);
-  };
-
-  wss.on("connection", (ws, request) => {
-    const rawRemote = request.socket?.remoteAddress || ws._socket?.remoteAddress || "";
-    const relayed = Boolean(relaySecret) && isLoopback(rawRemote) && request.headers?.["x-kraken-relay"] === "1" && sameSecret(request.headers?.["x-kraken-relay-secret"] ?? "", relaySecret);
-    const remote = relayed ? String(request.headers?.["x-kraken-relay-ip"] || "relay") : rawRemote;
-    // A browser joins from this table's own page: another website's page may
-    // not open a seat here. (Kraken's own app, joining from its window, is no website.)
-    const origin = String(request.headers?.origin ?? "");
-    if (!relayed && /^https?:/i.test(origin) && !isLoopback(remote)) {
-      let host = "";
-      try {
-        host = new URL(origin).host;
-      } catch {
-        /* not an address */
-      }
-      if (host !== String(request.headers?.host ?? "")) {
-        ws.close();
-        return;
-      }
-    }
-    const client = {
-      id: crypto.randomBytes(8).toString("hex"),
-      name: "",
-      role: "player",
-      assetToken: "",
-      joined: false,
-      address: plainAddress(remote),
-    };
-    ws.krakenAlive = true;
-    ws.on("pong", () => {
-      ws.krakenAlive = true;
-    });
-    const joinTimer = setTimeout(() => {
-      if (!client.joined) ws.close();
-    }, 10000);
-
-    // Each request runs as its seat's (the modifier stack it reads, electron/modifiers.cjs).
-    const onMessage = (raw) => {
-      let msg;
-      try {
-        msg = JSON.parse(raw.toString());
-      } catch {
-        if (!client.joined) ws.close();
-        return;
-      }
-      if (!msg || typeof msg !== "object") return;
-      if (client.joined) asking = { client, at: Date.now() };
-      // Any request may say how its dice are thrown; the roll it makes carries that.
-      if (client.joined && (msg.throw || msg.look)) {
-        const look = diceLook(msg.look) ?? client.hand?.look ?? null;
-        // FG's other dice sets: the GM's NPC dice, and damage dice.
-        const npc = diceLook(msg.looks?.npc);
-        const damage = diceLook(msg.looks?.damage);
-        client.hand = { throw: diceThrow(msg.throw), look, looks: msg.looks !== undefined ? (npc || damage ? { npc, damage } : null) : client.hand?.looks ?? null, at: Date.now() };
-      }
-
-      if (!client.joined) {
-        if (msg.type !== "join") {
-          ws.close();
-          return;
-        }
-        // The GM's own window (its host token, from this computer, never via relay) is never refused, and takes back its seat.
-        const theHost = !relayed && typeof msg.hostToken === "string" && msg.hostToken.length > 0 && msg.hostToken === hostToken && isLoopback(rawRemote);
-        // Banned (the GM's Ban): before the password, so a banned player learns nothing more.
-        // The name as it will sit (cut to 24, "Player" when blank): a banned name is not let in by a longer or empty one.
-        const ban = theHost ? null : bannedAs(text(msg.name, "Player").slice(0, 24), remote);
-        if (ban) {
-          send(ws, { type: "no", reason: "The GM has banned you from this table.", banned: true });
-          ws.close();
-          return;
-        }
-        // (The GM's own window is not made to wait for another program's wrong passwords from this computer.)
-        const wait = theHost ? 0 : waitFor(remote);
-        if (wait > 0) {
-          send(ws, { type: "no", reason: `Too many wrong passwords: try again in ${Math.ceil(wait / 1000)} seconds.` });
-          ws.close();
-          return;
-        }
-        if (password && !sameSecret(msg.password ?? "", password)) {
-          missed(remote);
-          send(ws, { type: "no", reason: "Wrong password." });
-          ws.close();
-          return;
-        }
-        // The GM's window rejoining after its connection dropped (it says so: rejoin), perhaps before the host has seen it go: it takes back its seat. (A second window with the token sits as a player.)
-        if (theHost && msg.rejoin === true) {
-          for (const [other, seat] of [...clients]) {
-            if (seat.role !== "dm") continue;
-            seat.leaving = true;
-            clients.delete(other);
-            other.terminate();
-          }
-        }
-        // A full table: the GM's own window still sits, and so does a name already seated (a reconnect, which takes the
-        // old seat's place or is refused below as a name already at the table).
-        const asked = text(msg.name, "Player").slice(0, 24);
-        const reseat = [...clients.values()].some((seat) => seat.role === "player" && sameName(seat.name, asked));
-        if (clients.size >= MAX_CLIENTS && !theHost && !reseat) {
-          send(ws, { type: "no", reason: "This table is full." });
-          ws.close();
-          return;
-        }
-        const dmSeated = [...clients.values()].some((seat) => seat.role === "dm");
-        client.role = decideRole(relayed ? "" : rawRemote, hostToken, msg.hostToken, dmSeated);
-        client.name = text(msg.name, client.role === "dm" ? "DM" : "Player").slice(0, 24);
-        // "@..." names are the table's own keys (the GM's settings are kept as "@gm").
-        if (client.role === "player" && client.name.startsWith("@")) {
-          send(ws, { type: "no", reason: "A name cannot start with @." });
-          ws.close();
-          return;
-        }
-        // Whispers go by name: a player never sits as "GM" (or another name the table keeps), nor as the seated GM
-        // (the GM's own second window, with the host token, may).
-        if (client.role === "player" && !theHost && (RESERVED_NAMES.has(client.name.toLowerCase()) || [...clients.values()].some((seat) => seat.role === "dm" && sameName(seat.name, client.name)))) {
-          send(ws, { type: "no", reason: `"${client.name}" is the GM's or the table's name: choose another.` });
-          ws.close();
-          return;
-        }
-        // A player's account (accounts.cjs): a name with one needs its password,
-        // or the token this browser kept; a new name with a password makes one.
-        // A name already at the table cannot sit twice.
-        let replaced = false;
-        if (client.role === "player") {
-          const refuse = (reason, extra = {}) => {
-            send(ws, { type: "no", reason, ...extra });
-            ws.close();
-          };
-          // (retry: a reconnecting player's old connection may not have been seen to drop yet.)
-          if (!accounts?.has(client.name) && [...clients.values()].some((seat) => seat.role === "player" && sameName(seat.name, client.name))) return refuse(`Someone named ${client.name} is already at the table.`, { retry: true });
-          // A damaged accounts file: any name might be one with a password, so no player sits until the GM fixes it.
-          if (accounts?.damaged?.()) return refuse("The table cannot check players' accounts right now. Ask the GM to look at the Players window.");
-          const account = msg.account && typeof msg.account === "object" ? msg.account : {};
-          const accountPassword = typeof account.password === "string" ? account.password : "";
-          const accountToken = typeof account.token === "string" ? account.token.slice(0, 100) : "";
-          if (accounts?.has(client.name)) {
-            let signed = null;
-            try {
-              signed = accounts.signIn(client.name, { password: accountPassword, token: accountToken });
-            } catch (error) {
-              return refuse(error instanceof Error ? error.message : "Signing in failed.");
-            }
-            if (!signed && accountPassword) missed(remote);
-            if (signed) misses.delete(remote);
-            if (!signed)
-              return refuse(
-                accountPassword
-                  ? `Wrong password for ${accounts.nameOf(client.name)}. If you forgot it, the GM can set a new one (Players window).`
-                  : `${accounts.nameOf(client.name)} has an account: enter its password.`,
-                { account: "password" },
-              );
-            client.name = signed.name;
-            client.accountToken = signed.token;
-            // Signed in again (a reload, another device): this seat takes the place of the old one.
-            for (const [other, seat] of [...clients]) {
-              if (seat.role !== "player" || !sameName(seat.name, client.name)) continue;
-              replaced = true;
-              seat.leaving = true;
-              send(other, { type: "kicked", reason: `${client.name} signed in somewhere else.` });
-              other.close();
-              removeClient(other);
-            }
-          } else if (accounts && accountPassword) {
-            try {
-              const made = accounts.create(client.name, accountPassword);
-              client.name = made.name;
-              client.accountToken = made.token;
-            } catch (error) {
-              return refuse(error.message, { account: "new" });
-            }
-          }
-        }
-        // A seat kept for this player after their connection dropped: theirs again (as /afk and a raised hand were).
-        const kept = client.role === "player" ? unlinger(client.name) : null;
-        if (kept) {
-          client.afk = kept.afk;
-          client.handUp = kept.handUp;
-        }
-        client.assetToken = crypto.randomBytes(18).toString("hex");
-        client.joined = true;
-        clearTimeout(joinTimer);
-        // Announce a newly connected player in chat (skip silent reconnects within grace or same-account seat takeovers).
-        if (client.role === "player" && !kept && !replaced) {
-          addChat({ id: "table", from: "Table", text: `${client.name} has connected.`, at: Date.now(), kind: "story" });
-        }
-        if (msg.mapProtocol === 1) client.mapStream = createMapStream();
-        clients.set(ws, client);
-        // Their explored areas (and the rest of the map) follow the welcome.
-        sendMaps();
-        send(ws, {
-          type: "ok",
-          ruleset,
-          ...(Array.isArray(msg.checkUses) ? { confirmedUses: itemReceipts.confirmed(client, msg.checkUses) } : {}),
-          // The games the GM's packs define (shared/packgame): a seat makes their manifests from these.
-          games: packGamesNow(),
-          you: { id: client.id, name: client.name, role: client.role, assetToken: client.assetToken, ...(client.accountToken ? { accountToken: client.accountToken } : {}), account: Boolean(accounts?.has(client.name)) },
-          players: playerList(),
-          map: hiddenFor(client) ? emptyView() : map.viewFor(seatOf(client), client.assetToken),
-          combat: combatFor(client),
-          calendar: calendar.view(seatOf(client)),
-          clocks: clocks.view(seatOf(client)),
-          theater: theater.viewFor(seatOf(client)),
-          chat: forPlayer(client, chatFor(client)),
-          options: optionsOut(),
-          torches: torchListFor(client),
-          soundscape: audio.soundscape(),
-          books: shelfView(client),
-          quickSlots: slotsFor(client),
-          modifiers: modifiers.view(clearKey(client)),
-          prefs: prefs.get(prefsKey(client)),
-          ...(client.role === "dm" ? { bookSounds: Object.fromEntries(bookSounds), sceneSound: audio.sceneSoundView() } : {}),
-          records: records.list({ seat: seatOf(client) }).map((record) => recordFor(record, seatOf(client))),
-          scene: client.role === "player" ? sceneFor(client) : null,
-          roster: rosterView(client.role !== "dm"),
-          ...(client.role === "dm" ? { bans } : {}),
-        });
-        broadcast({ type: "players", players: playerList() }, ws);
-        if (client.role === "player") sendRoster(ws);
-        party
-          .partyView(agentHandle, client.role === "dm" ? null : PLAYER_VIEW)
-          .then((view) => send(ws, { type: "party", party: view }))
-          .catch(() => undefined);
-        return;
-      }
-
-      // A dropped frame or reconnect must never leave a stale player view.
-      if (msg.type === "map-resync") {
-        if (client.mapStream) {
-          client.mapStream.reset();
-          sendMaps(ws);
-        }
-        return;
-      }
-
-      // The GM has paused the game: a player's moves and rolls wait (chat goes on).
-      if (getOptions().paused && client.role !== "dm" && PAUSE_HOLDS.has(msg.type)) {
-        const reason = "The GM has paused the game.";
-        if (typeof msg.req === "number") send(ws, { type: "op-result", req: msg.req, ok: false, error: reason });
-        send(ws, { type: "notice", text: reason });
-        if (msg.type.startsWith("token-")) sendMaps();
-        return;
-      }
-
-      // The GM shares a book with the players, or stops; shows them a picture
-      // (it opens as a tab on their screens), or takes it back.
-      // The GM's change to a book page (unlocked and edited), or back to the book's own.
-      // The GM's change to a book's contents (pages added, renamed, moved, taken out), or back to the book's own.
-      if (msg.type === "book-contents") {
-        if (client.role !== "dm") {
-          send(ws, { type: "error", reason: "Only the GM changes the books." });
-          return;
-        }
-        try {
-          const done = setBookContents(msg);
-          if (typeof msg.req === "number") send(ws, { type: "op-result", req: msg.req, ok: true, ...done });
-        } catch (error) {
-          const reason = error instanceof Error ? error.message : "Could not change those contents.";
-          send(ws, { type: "error", reason });
-          if (typeof msg.req === "number") send(ws, { type: "op-result", req: msg.req, ok: false, error: reason });
-        }
-        return;
-      }
-      if (msg.type === "book-page") {
-        if (client.role !== "dm") {
-          send(ws, { type: "error", reason: "Only the GM changes the books." });
-          return;
-        }
-        try {
-          const done = setBookPage(msg);
-          if (typeof msg.req === "number") send(ws, { type: "op-result", req: msg.req, ok: true, ...done });
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not change that page." });
-          if (typeof msg.req === "number") send(ws, { type: "op-result", req: msg.req, ok: false, error: error instanceof Error ? error.message : "Could not change that page." });
-        }
-        return;
-      }
-      if (msg.type === "book-sound") {
-        if (client.role !== "dm") {
-          send(ws, { type: "error", reason: "Only the GM keeps sounds in the books." });
-          return;
-        }
-        try {
-          setBookSound(msg);
-        } catch (error) {
-          send(ws, { type: "error", reason: error.message });
-        }
-        return;
-      }
-
-      // The GM's module sets (the Modules window's Sets).
-      if (msg.type === "module-set") {
-        if (client.role !== "dm") return send(ws, { type: "op-result", req: msg.req ?? null, ok: false, id: "", error: "That is the GM's." });
-        moduleSet(msg)
-          .then((result) => send(ws, { type: "op-result", req: msg.req ?? null, ok: true, id: "", result }))
-          .catch((error) => send(ws, { type: "op-result", req: msg.req ?? null, ok: false, id: "", error: error instanceof Error ? error.message : "Could not do that." }));
-        return;
-      }
-      if (msg.type === "book-activate" || msg.type === "book-share" || msg.type === "image-share" || msg.type === "image-unshare") {
-        if (client.role !== "dm") {
-          send(ws, { type: "error", reason: "Only the GM shares books and pictures." });
-          return;
-        }
-        try {
-          if (msg.type === "book-activate") activateBook(msg.book, msg.active !== false).catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." }));
-          else if (msg.type === "book-share") shareBook(msg.book, msg.shared !== false).catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." }));
-          else if (msg.type === "image-share") showImage(msg.book, msg.file, msg.name, msg.to);
-          else hideImage(msg.id);
-        } catch (error) {
-          send(ws, { type: "error", reason: error.message });
-        }
-        return;
-      }
-
-      // A browser signs out of its account: its token is forgotten.
-      if (msg.type === "sign-out") {
-        if (accounts && client.role === "player") accounts.signOut(client.name, typeof msg.token === "string" ? msg.token : "");
-        return;
-      }
-
-      // The GM's account controls (the Players window): list, make one for a
-      // player, set a new password, remove one.
-      if (msg.type === "accounts") {
-        if (client.role !== "dm") {
-          send(ws, { type: "error", reason: "Only the GM manages accounts." });
-          return;
-        }
-        try {
-          send(ws, { type: "accounts", ...accountAction(msg), req: msg.req });
-        } catch (error) {
-          send(ws, { type: "accounts", error: error.message, accounts: accounts?.list() ?? [], req: msg.req });
-        }
-        return;
-      }
-
-      // FG's Character Selection: the GM gives/releases/keeps any character; a player may release their own back to the table.
-      if (msg.type === "character-owner") {
-        try {
-          if (client.role !== "dm") {
-            const target = records.get(text(msg.id, ""));
-            const ownRelease = msg.action === "release" && target && target.type === "character" && target.owner && target.owner === client.name;
-            if (!ownRelease) throw new Error("Only the GM gives, releases or keeps a character.");
-          }
-          const record = characterOwner(msg.id, msg.action, msg.player);
-          send(ws, { type: "op-result", req: msg.req, ok: true, id: record.id });
-        } catch (error) {
-          send(ws, { type: "op-result", req: msg.req, ok: false, error: error.message });
-        }
-        return;
-      }
-      if (msg.type === "take-character") {
-        try {
-          const record = takeCharacter(client, msg.id);
-          send(ws, { type: "op-result", req: msg.req, ok: true, id: record.id });
-        } catch (error) {
-          send(ws, { type: "op-result", req: msg.req, ok: false, error: error.message });
-        }
-        return;
-      }
-
-      // FG's read-aloud: the GM reads an adventure's boxed text to the table: to
-      // chat, and over the map for everyone as a speech bubble.
-      if (msg.type === "read-aloud") {
-        if (client.role !== "dm") return send(ws, { type: "error", reason: "Only the GM reads aloud." });
-        readAloud(text(msg.text, ""), text(msg.title, ""), client);
-        return;
-      }
-      // Theater of the Mind / Scene Stage controls (GM only): manage reusable Acts, go live/stop, toggle cast, settings.
-      if (msg.type === "theater") {
-        if (client.role !== "dm") return send(ws, { type: "error", reason: "Only the GM directs the Stage." });
-        try {
-          applyTheaterAction(msg);
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not update Stage." });
-        }
-        return;
-      }
-      // GM test preview for Combat Map VFX across the active map.
-      if (msg.type === "combat-vfx-test") {
-        if (client.role !== "dm") return;
-        const currentScene = map.scene?.();
-        if (!currentScene) return;
-        const vfx = msg.vfx && typeof msg.vfx === "object" ? { ...msg.vfx, sceneId: currentScene.id, at: Date.now() } : null;
-        if (vfx) emitCombatVfx(vfx);
-        return;
-      }
-
-      // The calendar: the GM sets the date and time (or moves them on); anyone writes notes on a day.
-      if (msg.type === "calendar") {
-        try {
-          const seat = seatOf(client);
-          if (msg.action === "set") calendar.set(msg.patch ?? {}, seat);
-          else if (msg.action === "advance") calendar.advance({ days: msg.days, hours: msg.hours, minutes: msg.minutes }, seat);
-          else if (msg.action === "note-add") calendar.addNote({ year: msg.year, day: msg.day, text: msg.text, shown: msg.shown }, seat, client.role === "dm" ? null : tokenColorOf(client.name));
-          else if (msg.action === "note-update") calendar.updateNote(String(msg.id ?? ""), msg.patch ?? {}, seat);
-          else if (msg.action === "note-remove") calendar.removeNote(String(msg.id ?? ""), seat);
-          else if (msg.action === "holiday-add") calendar.addHoliday({ name: msg.name, month: msg.month, monthName: msg.monthName, day: msg.day, days: msg.days }, seat);
-          else if (msg.action === "holiday-remove") calendar.removeHoliday(String(msg.id ?? ""), seat);
-          else if (msg.action === "say") {
-            // Today's date and time, said in chat (FG's calendar chat buttons).
-            addChat({ id: client.id, from: client.role === "dm" ? "Calendar" : client.name, text: `[DATE] ${calendar.view(seat).today}`, at: Date.now() });
-          } else throw new Error("set, advance, note-add, note-update, note-remove, holiday-add, holiday-remove or say?");
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "The calendar could not change." });
-        }
-        return;
-      }
-
-      // Progress clocks: the GM adds, ticks, changes and removes them, and sets the Score panel (position, effect, plan).
-      if (msg.type === "clocks") {
-        try {
-          const seat = seatOf(client);
-          if (seat.role !== "dm") throw new Error("Only the GM changes the clocks.");
-          if (msg.action === "add") clocks.add(msg.clock ?? {}, seat);
-          else if (msg.action === "tick") clocks.tick(String(msg.id ?? ""), Number(msg.amount) || 1, seat, { by: "Clocks" });
-          else if (msg.action === "update") clocks.update(String(msg.id ?? ""), msg.patch ?? {}, seat);
-          else if (msg.action === "remove") clocks.remove(String(msg.id ?? ""), seat);
-          else if (msg.action === "clear") clocks.clear(seat);
-          else if (msg.action === "score") clocks.setScore(msg.patch ?? {}, seat);
-          else throw new Error("add, tick, update, remove, clear or score?");
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "The clocks could not change." });
-        }
-        return;
-      }
-
-      // Forged in the Dark: a scoundrel's rolls and sheet actions (id), or the crew's and the Score panel's (no id).
-      if (msg.type === "forged") {
-        const forged = require("./forged.cjs");
-        const seat = seatOf(client);
-        const args = msg.args && typeof msg.args === "object" ? msg.args : {};
-        const fail = (error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." });
-        if (msg.id) {
-          const record = records.get(String(msg.id), seat);
-          if (!record || !forged.isForged(record) || (client.role !== "dm" && record.owner !== client.name)) {
-            send(ws, { type: "error", reason: "That is not your scoundrel." });
-            return;
-          }
-          forged.actionForged(agentHandle, record, String(msg.action ?? ""), args, seat, client.role === "dm" ? record.name : client.name).catch(fail);
-        } else forged.crewAction(agentHandle, String(msg.action ?? ""), args, seat, client.role === "dm" ? "GM" : client.name).catch(fail);
-        return;
-      }
-
-      // A person's own settings (their colour, dice, how dice show), kept for them
-      // by name; every browser they sit at gets them.
-      if (msg.type === "prefs") {
-        try {
-          const before = prefs.get(prefsKey(client)).color;
-          const next = prefs.set(prefsKey(client), msg.patch);
-          for (const [other, seat] of clients) if (prefsKey(seat) === prefsKey(client)) send(other, { type: "prefs", prefs: next });
-          // A new colour: everyone sees their tokens ringed in it.
-          if (next.color !== before) sendMaps();
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Your settings could not be kept." });
-        }
-        return;
-      }
-
-      // A seat's quick slots, set (each seat its own).
-      if (msg.type === "quickslots") {
-        const slots = cleanSlots(msg.slots);
-        quickSlots.set(clearKey(client), slots);
-        for (const [other, seat] of clients) if (clearKey(seat) === clearKey(client)) send(other, { type: "quickslots", slots });
-        onChange("table");
-        return;
-      }
-
-      // The seat's modifier stack (FG's modifier box and keys): add, remove, set, clear, key.
-      if (msg.type === "modifiers") {
-        try {
-          modifiers.act(clearKey(client), { action: msg.action, value: msg.value, label: msg.label, index: msg.index, key: msg.key, on: msg.on, keys: msg.keys, mode: msg.mode });
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "The modifier box could not change." });
-        }
-        return;
-      }
-
-      if (msg.type === "chat-clear") {
-        chatCleared.set(clearKey(client), Date.now());
-        onChange("table");
-        return;
-      }
-
-      if (msg.type === "chat") {
-        // A link on the line (anything dropped into the chat's entry), and the GM's Share: the record's own text (FG's share).
-        const link = cleanSlot(msg.link);
-        const share = link && msg.share && client.role === "dm" ? sharedText(link) : null;
-        const line = text(msg.text, "").slice(0, 500) || (link ? link.label : "");
-        if (!line) return;
-        const kind = CHAT_KINDS.has(msg.kind) ? msg.kind : "say";
-        // The GM's alone: story text, and speaking as someone else (/id, /gmid).
-        if (kind === "story" && client.role !== "dm") {
-          send(ws, { type: "error", reason: "Only the GM tells the story (/story)." });
-          return;
-        }
-        const as = client.role === "dm" ? text(msg.as, "").slice(0, 24) : speaksAs(client, msg.as);
-        const to = Array.isArray(msg.to) ? msg.to.map((name) => text(name, "").slice(0, 24)).filter(Boolean).slice(0, 12) : null;
-        // Spoken in a language (FG's chat language): a player only in one their character knows.
-        const lang = ["say", "mood"].includes(kind) ? text(msg.lang, "").slice(0, 40) : "";
-        if (lang && client.role !== "dm") {
-          const own = records.list({ type: "character", owner: client.name }).find((record) => record.name === as);
-          if (!own || !languages.knows(own.data, lang)) {
-            send(ws, { type: "error", reason: `${as || "You"} does not speak ${lang}.` });
-            return;
-          }
-        }
-        addChat({
-          id: client.id,
-          from: as || client.name,
-          text: line,
-          at: Date.now(),
-          ...(kind !== "say" ? { kind } : {}),
-          ...(kind === "mood" ? { mood: text(msg.mood, "").slice(0, 24) } : {}),
-          ...(to && to.length ? { to } : {}),
-          ...(link ? { link } : {}),
-          ...(share ? { share } : {}),
-          ...(lang ? { lang, understood: understoodBy(lang) } : {}),
-        });
-        return;
-      }
-
-      if (msg.type === "table-options") {
-        if (client.role !== "dm") return;
-        try {
-          setOptions(msg.options);
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Not allowed." });
-        }
-        return;
-      }
-
-      if (msg.type === "torch-action") {
-        if (client.role !== "dm") return;
-        torchAction(msg.tokenId, msg.action);
-        return;
-      }
-
-      if (msg.type === "roll") {
-        // The tray's and /roll's: a plain roll for the modifier box, whatever its label says.
-        const PLAIN = { modKind: "roll" };
-        // FG's manual entry (the roller's own setting): the faces their own dice showed, rolled as given; marked.
-        const manual = manualOf(msg, client);
-        if (manual.length && !msg.tower && /\d*d(\d|F|%)/i.test(String(msg.formula ?? ""))) {
-          // The person's own faces, first in line: anything queued before is dropped.
-          dice.clearForced?.();
-          dice.force(manual);
-          msg.label = `${text(msg.label, "")} [MANUAL]`.trim();
-        }
-        try {
-          // The dice tower, as FG's: the GM's roll, marked [TOWER]. Its roller sees
-          // what went in (FG's line with the dice, no result) unless the GM
-          // lets them see the result too; the rest of the table sees nothing.
-          if (msg.tower) {
-            const label = `[TOWER] ${text(msg.label, "")}`.trim();
-            const reveal = client.role !== "dm" && getOptions().towerReveal;
-            const roll = rollDice(msg.formula, label, client.name, client.id, msg.tag, reveal ? client.name : true, PLAIN);
-            if (client.role !== "dm" && !reveal) {
-              send(ws, { type: "chat", id: client.id, from: client.name, text: `${label} [${roll.formula}]`, at: Date.now(), tower: true });
-            }
-          } else if (msg.mode === "blind") {
-            // Foundry's /blindroll: the GM sees it, the roller sees only that it was rolled.
-            const roll = rollDice(msg.formula, `[BLIND] ${text(msg.label, "")}`.trim(), client.name, client.id, msg.tag, true, PLAIN);
-            if (client.role !== "dm") send(ws, { type: "chat", id: client.id, from: client.name, text: `[BLIND] ${text(msg.label, "")} [${roll.formula}]`.replace(/\s+/g, " "), at: Date.now(), tower: true });
-          } else if (msg.mode === "gm") {
-            // Foundry's /gmroll: the GM and the roller.
-            rollDice(msg.formula, msg.label, client.name, client.id, msg.tag, client.role === "dm" ? true : client.name, PLAIN);
-          } else if (msg.mode === "self") {
-            // Foundry's /selfroll: the roller alone.
-            const result = actRoll(msg.formula, "roll", text(msg.label, ""));
-            addChat({ id: client.id, from: client.name, text: "", roll: { ...result, label: text(msg.label, "").slice(0, 160) }, at: Date.now(), self: true });
-          } else rollDice(msg.formula, msg.label, client.role === "dm" ? (msg.as ? text(msg.as, "").slice(0, 24) : client.name) : speaksAs(client, msg.as) || client.name, client.id, msg.tag, client.role === "dm" && getOptions().revealGmRolls === false, PLAIN);
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not roll that." });
-        } finally {
-          // Faces given and not used (a formula with fewer dice) never reach the next roll.
-          if (manual.length) dice.clearForced?.();
-        }
-        return;
-      }
-
-      // The creation wizard's finished character: the host builds it from the
-      // spec with the campaign's books. A player's character is theirs.
-      if (msg.type === "build-character") {
-        const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
-        const seat = client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name };
-        const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-        characters.build(agentHandle, msg.spec ?? {}, owner, seat)
-          .then(({ rules, built, spec }) => {
-            if (!built.record) throw new Error(built.report?.problems?.join("; ") || "Could not build that character.");
-            const announcement = rules.announce?.(built, spec);
-            if (announcement) addChat({ id: client.id, from: client.name, text: announcement, at: Date.now() });
-            answer({ ok: true, id: built.record.id, problems: built.problems });
-          })
-          .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not build that character." }));
-        return;
-      }
-
-      // A character file from another table. A player's import is theirs;
-      // the GM's is for the player named (or the GM's own).
-      if (msg.type === "character-import") {
-        const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
-        const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-        // A player's file is held to 4 MB (a big FG character with all its notes is well under 1 MB); the GM's is not.
-        if (client.role !== "dm" && String(msg.text ?? "").length > 4 * 1024 * 1024) {
-          answer({ ok: false, error: "That character file is too big to import (4 MB at most)." });
-          return;
-        }
-        const source = ["auto", "fg", "foundry", "kraken", "roll20"].includes(text(msg.source, "auto")) ? text(msg.source, "auto") : "auto";
-        importCharacter(agentHandle, msg.text, { owner, source, seat: client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, builtFor: client.name } })
-          .then(({ record: imported, format, report }) => {
-            const record = worldbuilding.adoptImported(agentHandle, imported);
-            addChat({ id: client.id, from: client.name, text: `Imported ${record.name}${client.role === "dm" ? "" : `, level ${Number(record.data?.level) || 0}`} (${format === "fg" ? "Fantasy Grounds XML" : format === "foundry" ? "Foundry VTT" : format === "roll20" ? "Roll20" : format === "kraken" ? "Maelstrom" : "a file"}).`, at: Date.now() });
-            answer({ ok: true, id: record.id, format, report });
-          })
-          .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not import that character." }));
-        return;
-      }
-
-      // Level up from a sheet: the owner or the GM.
-      // FG's "GM is typing": the GM's entry has words in it (on) or not; the players are told (it lapses by itself).
-      if (msg.type === "typing") {
-        if (client.role !== "dm") return;
-        for (const [ws, other] of clients) if (other.role !== "dm") send(ws, { type: "typing", on: Boolean(msg.on) });
-        return;
-      }
-
-      if (msg.type === "level-up") {
-        const record = records.get(msg.id, seatOf(client));
-        if (!record || (client.role !== "dm" && record.owner !== client.name)) {
-          send(ws, { type: "error", reason: "You cannot level up that character." });
-          return;
-        }
-        if (worldbuilding.isWb(record)) {
-          send(ws, { type: "error", reason: "A Worldbuilding character has no levels: change its fields instead." });
-          return;
-        }
-        const choices = msg.choices && typeof msg.choices === "object" ? { hp: msg.choices.hp === "average" ? "average" : "roll", subclass: text(msg.choices.subclass, "").slice(0, 120), asi: msg.choices.asi && typeof msg.choices.asi === "object" ? msg.choices.asi : {}, feat: text(msg.choices.feat, "").slice(0, 120), expertise: Array.isArray(msg.choices.expertise) ? msg.choices.expertise.slice(0, 4).map((key) => text(key, "").slice(0, 40)) : [], spells: Array.isArray(msg.choices.spells) ? msg.choices.spells.slice(0, 12).map((name) => text(name, "").slice(0, 120)) : [] } : {};
-        levelUp(agentHandle, record, msg.package, client.role === "dm" ? record.name : client.name, choices).catch((error) =>
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not level up." }),
-        );
-        return;
-      }
-
-      // Fate: a character's rolls, invokes, compels, fate points, stress and
-      // consequences, milestones (id: the character); or the table's own (no
-      // id): the scene's aspects, the GM's pool, the conflict's kind.
-      if (msg.type === "fate") {
-        const fate = require("./fate.cjs");
-        const args = msg.args && typeof msg.args === "object" ? msg.args : {};
-        const fail = (error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." });
-        if (!fate.isFateRuleset(ruleset)) {
-          send(ws, { type: "error", reason: "This campaign does not play Fate." });
-          return;
-        }
-        if (!msg.id) {
-          fate.tableFate(agentHandle, String(msg.action ?? ""), args, seatOf(client), client.role === "dm" ? "GM" : client.name).catch(fail);
-          return;
-        }
-        const record = records.get(String(msg.id), seatOf(client));
-        if (!record || !fate.isFate(record) || (client.role !== "dm" && record.owner !== client.name)) {
-          send(ws, { type: "error", reason: "That is not your Fate character." });
-          return;
-        }
-        fate.actionFate(agentHandle, record, String(msg.action ?? ""), args, seatOf(client), client.role === "dm" ? record.name : client.name).catch(fail);
-        return;
-      }
-
-      // Ironsworn and Starforged: moves, burning momentum, choices, progress tracks,
-      // assets, the oracles, Delve's sites and the tracker's foes (electron/ironsworn.cjs).
-      if (msg.type === "ironsworn") {
-        const iron = require("./ironsworn.cjs");
-        const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
-        const action = String(msg.action ?? "");
-        const args = msg.args && typeof msg.args === "object" ? msg.args : {};
-        let run;
-        if (iron.TABLE_ACTIONS.has(action)) run = iron.tableIronsworn(agentHandle, action, args, seatOf(client), client.role === "dm" && !["oracle", "site"].includes(action) ? "Combat" : client.name);
-        else {
-          const record = records.get(String(msg.id ?? ""), seatOf(client));
-          if (!record || !iron.isIronsworn(record) || (client.role !== "dm" && record.owner !== client.name)) {
-            answer({ ok: false, error: "That is not your Ironsworn character." });
-            return;
-          }
-          run = iron.actionIronsworn(agentHandle, record, action, args, seatOf(client), client.role === "dm" ? record.name : client.name);
-        }
-        run
-          .then((result) => answer({ ok: true, id: String(msg.id ?? ""), result: result && typeof result === "object" && "record" in result ? { ...result, record: undefined } : result }))
-          .catch((error) => {
-            answer({ ok: false, error: error instanceof Error ? error.message : "Could not do that." });
-            send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." });
-          });
-        return;
-      }
-
-      // Bookkeeping (electron/bookkeeping.cjs): a character's ammunition picked up, an item used
-      // (on whom: to), a ration eaten, skins filled, a pack opened, an item put in a container, the
-      // GM's exhaustion; and the rests (rest: a character's, or the GM's whole party). Answered as an op.
-      if (msg.type === "bookkeeping" || msg.type === "rest") {
-        const seat = seatOf(client);
-        const reply = (ok, result, error) => send(ws, { type: "op-result", req: msg.req ?? null, ok, id: String(msg.id ?? ""), ...(ok ? { result } : { error }) });
-        let confirmUse;
-        if (msg.type === "bookkeeping" && msg.action === "use" && msg.receipt !== undefined) {
-          confirmUse = itemReceipts.start(client, msg.receipt);
-          if (!confirmUse) return reply(false, null, "Invalid or repeated item use. Check Supplies before trying again.");
-        }
-        const args = msg.args && typeof msg.args === "object" ? msg.args : {};
-        const run = async () => {
-          const api = bookkeeping();
-          await api.ready;
-          if (msg.type === "rest") return api.rest({ id: msg.id ? String(msg.id) : undefined, party: Boolean(args.party), kind: String(args.kind ?? msg.action ?? "long"), hitDice: args.hitDice === undefined ? undefined : Number(args.hitDice) }, seat);
-          const record = records.get(String(msg.id ?? ""), seat);
-          if (!record || record.type !== "character") throw new Error("No such character.");
-          return api.act(record, String(msg.action ?? ""), args, seat);
-        };
-        run()
-          .then((result) => {
-            confirmUse?.();
-            syncTorches(false);
-            reply(true, result);
-          })
-          .catch((error) => {
-            reply(false, null, error instanceof Error ? error.message : "Could not do that.");
-            send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." });
-          });
-        return;
-      }
-
-      // Cairn: what a character does outside the fight (rest, Fatigue, spells, Scars, Growth).
-      if (msg.type === "cairn") {
-        const record = records.get(msg.id, seatOf(client));
-        if (!record || !require("./cairn.cjs").isCairn(record) || (client.role !== "dm" && record.owner !== client.name)) {
-          send(ws, { type: "error", reason: "That is not your Cairn character." });
-          return;
-        }
-        require("./cairn.cjs")
-          .actionCairn(agentHandle, record, String(msg.action ?? ""), msg.args && typeof msg.args === "object" ? msg.args : {}, seatOf(client), client.role === "dm" ? record.name : client.name)
-          .catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." }));
-        return;
-      }
-
-      // Apeira Astra: experience spent on a skill or a characteristic.
-      if (msg.type === "character-improve") {
-        const record = records.get(msg.id, seatOf(client));
-        if (!record || (client.role !== "dm" && record.owner !== client.name)) {
-          send(ws, { type: "error", reason: "You cannot improve that character." });
-          return;
-        }
-        require("./astra.cjs")
-          .improveAstra(agentHandle, record, { skill: msg.skill ? String(msg.skill) : "", attribute: msg.attribute ? String(msg.attribute) : "" }, seatOf(client), client.role === "dm" ? record.name : client.name)
-          .catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not improve." }));
-        return;
-      }
-
-      // Apeira Astra: a Mark awarded (the GM), a trick learned with it (the player), or a correction (the GM).
-      if (msg.type === "character-mark") {
-        const record = records.get(msg.id, seatOf(client));
-        if (!record || (client.role !== "dm" && record.owner !== client.name)) {
-          send(ws, { type: "error", reason: "You cannot change that character's Marks." });
-          return;
-        }
-        require("./astra.cjs")
-          .markAstra(agentHandle, record, { action: String(msg.action ?? ""), trick: String(msg.trick ?? "") }, seatOf(client), client.role === "dm" ? record.name : client.name)
-          .catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not change the Marks." }));
-        return;
-      }
-
-      // FG's Library of an adventure module (the GM's): NPCs, encounters, parcels, tables.
-      if (msg.type === "library") {
-        if (client.role !== "dm") {
-          send(ws, { type: "error", reason: "The Library is the GM's." });
-          return;
-        }
-        const library = require("./library.cjs");
-        (async () => {
-          const moduleName = String(msg.module ?? "");
-          // Only an active book's lists and records.
-          requireActiveBook(msg.action === "list" ? moduleName : bookOfPath(msg.path) || moduleName);
-          // Its module converted first, off this thread (once).
-          await prepareModule(library.resolved(moduleName));
-          if (msg.action === "list") send(ws, { type: "library", module: moduleName, kind: msg.kind, items: library.list(moduleName, String(msg.kind ?? ""), String(msg.search ?? "")) });
-          else if (msg.action === "npc") await combat.add({ recordId: library.ensureNpc(agentHandle, String(msg.path)).id, count: msg.count }, seatOf(client));
-          else if (msg.action === "battle") await library.addBattle(agentHandle, String(msg.path), { place: msg.place !== false });
-          else if (msg.action === "parcel") library.giveParcel(agentHandle, String(msg.path), party);
-          else if (msg.action === "table") library.rollTable(agentHandle, String(msg.path), client.name);
-          else if (msg.action === "story") send(ws, { type: "library", module: moduleName, kind: `story:${msg.path}`, items: [library.storyEntry(String(msg.path))] });
-          else throw new Error("What should the Library do?");
-        })().catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "The Library could not do that." }));
-        return;
-      }
-
-      // Dual class or reclass at a level up: the owner or the GM.
-      if (msg.type === "class-change") {
-        const record = records.get(String(msg.id ?? ""), seatOf(client));
-        if (!record || (client.role !== "dm" && record.owner !== client.name)) {
-          send(ws, { type: "error", reason: "You cannot change that character's class." });
-          return;
-        }
-        if (worldbuilding.isWb(record)) {
-          send(ws, { type: "error", reason: "A Worldbuilding character has no classes: change its fields instead." });
-          return;
-        }
-        changeClass(agentHandle, record, String(msg.mode), String(msg.className ?? ""), client.role === "dm" ? record.name : client.name).catch((error) =>
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not change the class." }),
-        );
-        return;
-      }
-
-      // A record dropped on a character sheet (FG's sheet drop): a race or
-      // class, a spell, an item. The owner or the GM, with a record this seat sees.
-      if (msg.type === "character-drop") {
-        const record = records.get(String(msg.id ?? ""), seatOf(client));
-        const source = records.get(String(msg.recordId ?? ""), seatOf(client));
-        if (!record || record.type !== "character" || (client.role !== "dm" && record.owner !== client.name)) {
-          send(ws, { type: "error", reason: "You cannot change that character." });
-          return;
-        }
-        // A treasure parcel dropped on a sheet (FG's, the GM's): its items into the gear, its coins into the purse.
-        if (source?.type === "treasureparcel" || source?.type === "treasureparcels") {
-          if (client.role !== "dm") {
-            send(ws, { type: "error", reason: "The GM hands out parcels." });
-            return;
-          }
-          require("./content.cjs")
-            .parcelAction(agentHandle, { action: "character", id: source.id, character: record.id }, "GM")
-            .catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not give the parcel." }));
-          return;
-        }
-        (worldbuilding.isWb(record) ? worldbuilding.dropWb(agentHandle, record, source, client.name) : dropOnCharacter(agentHandle, record, source, client.name)).catch((error) =>
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "That does not go on the sheet." }),
-        );
-        return;
-      }
-
-      // A SIEGE check from a sheet: the owner or the GM rolls it.
-      // The character sheet: fields typed on it, then every number worked out again.
-      // Starships (the 2d6 games): the GM makes one from a design; its sheet's
-      // edits (a player takes a station with their own character).
-      if (msg.type === "starship") {
-        const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
-        const ships = require("./starships.cjs");
-        const work =
-          msg.action === "create"
-            ? ships.createShip(agentHandle, { name: text(msg.name, ""), design: text(msg.design, "Free Trader"), visibility: msg.visibility === "gm" ? "gm" : "all" }, seatOf(client))
-            : (async () => {
-                const record = records.get(String(msg.id ?? ""), seatOf(client));
-                if (!record || record.type !== "starship") throw new Error("No such ship.");
-                return ships.editShip(agentHandle, record, msg.changes, seatOf(client));
-              })();
-        work.then((record) => answer({ ok: true, id: record.id })).catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not do that." }));
-        return;
-      }
-
-      // Traveller's character wizard (the GM's KrakenCharWizardMGT2): a player's Traveller made term by term, the host's dice rolling.
-      if (msg.type === "mgt2-life") {
-        const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
-        const owner = client.role === "dm" ? text(msg.owner, "").slice(0, 24) : client.name;
-        require("./mgt2.cjs")
-          .lifeAction(agentHandle, owner, { action: text(msg.action, "view"), name: text(msg.name, ""), fn: text(msg.fn, ""), args: Array.isArray(msg.args) ? msg.args.slice(0, 4) : [], build: msg.build && typeof msg.build === "object" ? msg.build : undefined }, client.role === "dm" ? seatOf(client) : { role: "dm", name: client.name, player: true, builtFor: client.name })
-          .then((result) => answer({ ok: true, id: result.id ?? "", life: result.life ?? null, problems: result.problems ?? [] }))
-          .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not do that." }));
-        return;
-      }
-
-      // A Race, Background or Class dropped on a 5E sheet, with the choices its dialog made (or plan: what it asks).
-      // The owner or the GM, with a record this seat sees; answered as an op so the dialog shows a refusal.
-      if (msg.type === "character-apply") {
-        const answer = (body) => send(ws, { type: "op-result", req: msg.req ?? null, ...body });
-        const record = records.get(String(msg.id ?? ""), seatOf(client));
-        const source = records.get(String(msg.recordId ?? ""), seatOf(client));
-        const dnd5e = require("./dnd5e.cjs");
-        if (!record || record.type !== "character" || !dnd5e.is5e(record) || (client.role !== "dm" && record.owner !== client.name)) {
-          answer({ ok: false, error: "You cannot change that character." });
-          return;
-        }
-        dnd5e
-          .apply5e(agentHandle, record, source, { choices: msg.choices, plan: msg.plan === true }, seatOf(client), client.role === "dm" ? record.name : client.name)
-          .then((result) => answer({ ok: true, id: record.id, result: result.plan ?? { summary: result.summary } }))
-          .catch((error) => answer({ ok: false, error: error instanceof Error ? error.message : "Could not apply that." }));
-        return;
-      }
-
-      if (msg.type === "character-edit") {
-        const record = records.get(String(msg.id ?? ""), seatOf(client));
-        if (!record || record.type !== "character") {
-          send(ws, { type: "error", reason: "No such character." });
-          return;
-        }
-        editCharacter(agentHandle, record, msg.changes, seatOf(client)).catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not change that." }));
-        return;
-      }
-
-      if (msg.type === "siege-check") {
-        const record = records.get(msg.id, seatOf(client));
-        if (!record || (client.role !== "dm" && record.owner !== client.name)) {
-          send(ws, { type: "error", reason: "You cannot roll for that character." });
-          return;
-        }
-        // A Worldbuilding character's number field: d20 + it, or the field's own formula.
-        if (worldbuilding.isWb(record)) {
-          withManual(msg, () => worldbuilding.rollWb(agentHandle, record, { field: msg.attribute, bonus: msg.bonus, dc: msg.dc, label: msg.label }, client.role === "dm" ? record.name : client.name), client).catch((error) =>
-            send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not roll that." }),
-          );
-          return;
-        }
-        withManual(msg, () => siegeCheck(agentHandle, record, { attribute: msg.attribute, cl: msg.cl, bonus: msg.bonus, label: msg.label, addLevel: typeof msg.addLevel === "boolean" ? msg.addLevel : undefined, ...(["check", "save", "skill", "morale", ...(require("../shared/rulesets/registry.mjs").rulesetOfRecord(record.data?.ruleset).rollKinds ?? [])].includes(msg.kind) ? { kind: msg.kind, skill: text(msg.skill, ""), dc: typeof msg.dc === "string" && !msg.dc.trim() ? undefined : num(msg.dc, undefined), advantage: ["advantage", "disadvantage", "boon", "bane"].includes(msg.advantage) ? msg.advantage : "" } : {}) }, client.role === "dm" ? record.name : client.name), client).catch((error) =>
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not roll that." }),
-        );
-        return;
-      }
-
-      // The campaign's content (electron/content.cjs): copies, story, random tables, identifying
-      // items, encounters, parcels, quests. The GM's, but for a table roll; answered as an op.
-      if (["record-copy", "record-revert", "story", "table-roll", "identify", "encounter", "parcel", "quest", "npc-import", "item-forge", "race-import", "item-import", "module-export", "foundry-import"].includes(msg.type)) {
-        const seat = seatOf(client);
-        const reply = (ok, result, error) => send(ws, { type: "op-result", req: msg.req ?? null, ok, id: result?.id ?? "", ...(ok ? { result } : { error }) });
-        require("./content.cjs")
-          .message(agentHandle, msg, { seat, from: client.role === "dm" ? "GM" : client.name, readBook: agentHandle.readBookRecord })
-          .then((result) => reply(true, result))
-          .catch((error) => reply(false, null, error instanceof Error ? error.message : "Could not do that."));
-        return;
-      }
-
-      // Record changes from a client: { op: create | update | delete, ... }.
-      // The answer carries req back so the client can match it.
-      if (msg.type === "op") {
-        const seat = seatOf(client);
-        try {
-          if (seat?.role !== "dm") playerOp(msg, records, ruleset, agentHandle);
-          let record;
-          if (msg.op === "create" && msg.blank === true && msg.input?.type === "character") record = characters.createBlank(agentHandle, msg.input.name, seat);
-          else if (msg.op === "create") record = records.create(msg.input, seat);
-          else if (msg.op === "update") record = records.update(msg.id, msg.patch, seat, { replace: msg.replace === true });
-          else if (msg.op === "delete") record = records.remove(msg.id, seat);
-          else throw new Error("Unknown change.");
-          send(ws, { type: "op-result", req: msg.req ?? null, ok: true, id: record.id });
-        } catch (error) {
-          send(ws, { type: "op-result", req: msg.req ?? null, ok: false, error: error instanceof Error ? error.message : "Not allowed." });
-        }
-        return;
-      }
-
-      // Sounds, the GM's: a one-shot or effect for everyone (a folder plays one of
-      // its sounds at random), the ambience loops, the music, and the chat's triggers.
-      if (["sound-play", "sound-stop", "ambience", "music", "sound-triggers", "scene-sound"].includes(msg.type)) {
-        if (client.role !== "dm") {
-          send(ws, { type: "error", reason: "Only the GM plays sounds for the table." });
-          return;
-        }
-        try {
-          if (msg.type === "sound-play") audio.playSound(msg.id, msg.volume);
-          else if (msg.type === "sound-stop") broadcast({ type: "sound-stop", ...(typeof msg.id === "string" && msg.id ? { id: msg.id.slice(0, 300) } : {}) });
-          else if (msg.type === "ambience") audio.ambience(msg.action, msg.id, msg.volume);
-          else if (msg.type === "scene-sound") audio.sceneSound(String(msg.action ?? "view"));
-          else if (msg.type === "music") audio.music(msg.action, msg.id, msg);
-          // A sound pack's own trigger switched on or off (the Chat triggers tab), else the GM's whole list.
-          else if (msg.pack && typeof msg.pack === "object") setPackTrigger(msg.pack.id, msg.pack.enabled);
-          else setTriggers(msg.triggers);
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not play that." });
-        }
-        return;
-      }
-
-      // FG's /kick: the GM sends a player away from the table.
-      if (msg.type === "kick") {
-        if (client.role !== "dm") {
-          send(ws, { type: "error", reason: "Only the GM can kick." });
-          return;
-        }
-        const gone = kick(msg.name, { ban: Boolean(msg.ban) });
-        if (!gone) send(ws, { type: "error", reason: `Nobody called ${text(msg.name, "")} is at the table.` });
-        return;
-      }
-      // The GM's Ban list: read it, or let someone sit here again.
-      if (msg.type === "bans") {
-        if (client.role !== "dm") return;
-        if (msg.action === "unban" && !unban(msg.name)) send(ws, { type: "error", reason: `${text(msg.name, "")} is not banned.` });
-        else send(ws, { type: "bans", bans });
-        return;
-      }
-      // Away (/afk, idle) and a raised hand: a player's own; the GM's for a player (name).
-      if (msg.type === "presence") {
-        const change = { ...(msg.afk !== undefined ? { afk: msg.afk } : {}), ...(msg.idle !== undefined ? { idle: msg.idle } : {}), ...(msg.hand !== undefined ? { hand: msg.hand } : {}) };
-        if (client.role === "dm") {
-          const seat = presenceOf(msg.name);
-          if (!seat) send(ws, { type: "error", reason: `Nobody called ${text(msg.name, "")} is at the table.` });
-          else setPresence(seat, change);
-        } else setPresence(client, change);
-        return;
-      }
-      // The GM rings a player's bell.
-      if (msg.type === "ring") {
-        if (client.role !== "dm") return;
-        if (!ring(msg.name, client.name)) send(ws, { type: "error", reason: `Nobody called ${text(msg.name, "")} is at the table.` });
-        return;
-      }
-      // The GM pulls the players' maps to the GM's view.
-      if (msg.type === "view-pull") {
-        if (client.role !== "dm") return;
-        try {
-          const done = pullView(msg, client.name);
-          send(ws, { type: "notice", text: done.pulled ? `Pulled ${done.pulled} player${done.pulled === 1 ? "" : "s"} to your view.` : "No players to pull." });
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Not allowed." });
-        }
-        return;
-      }
-      // Ask the players: an owner rolls their character's part of the party's roll from its card (the GM anyone's).
-      if (msg.type === "party-prompt-roll") {
-        promptRoll(String(msg.prompt ?? ""), String(msg.member ?? ""), seatOf(client)).catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not roll that." }));
-        return;
-      }
-
-      // The GM's Session Log: the sittings, one's chat, an export (answered as an op).
-      if (msg.type === "chat-log") {
-        const reply = (ok, result, error) => send(ws, { type: "op-result", req: msg.req ?? null, ok, ...(ok ? { result } : { error }) });
-        try {
-          if (client.role !== "dm") throw new Error("The Session Log is the GM's (your own chat exports from the chat itself).");
-          reply(true, sessionLog({ action: msg.action, id: msg.id, format: msg.format, title: msg.title }));
-        } catch (error) {
-          reply(false, null, error instanceof Error ? error.message : "Could not read the log.");
-        }
-        return;
-      }
-
-      // FG's /vote: a question everyone answers yes or no; the counts show to all.
-      if (msg.type === "vote") {
-        const question = text(msg.question, "").slice(0, 200);
-        if (question) startVote(question, client);
-        return;
-      }
-      if (msg.type === "vote-cast") {
-        castVote(String(msg.id ?? ""), msg.choice, client.name);
-        return;
-      }
-      // A ready check: the GM asks who is back at the table (after a break); each player answers I'm back.
-      if (msg.type === "ready-check") {
-        if (client.role === "dm") startReadyCheck(client);
-        return;
-      }
-      if (msg.type === "ready-back") {
-        if (client.role === "player") answerReady(String(msg.id ?? ""), client.name);
-        return;
-      }
-      if (msg.type === "ready-end") {
-        if (client.role === "dm") endReadyCheck();
-        return;
-      }
-      // The GM's Folders window's Refresh, from a browser seat (the app's own window asks its backend directly).
-      if (msg.type === "content-refresh") {
-        if (client.role !== "dm") return;
-        agentHandle.contentChanged?.();
-        return;
-      }
-      // FG's /save: the GM saves the campaign now.
-      if (msg.type === "save") {
-        if (client.role !== "dm") return;
-        // Only "saved" when it is on the disk (onChange returns false when the write failed).
-        if (onChange("save") === false) send(ws, { type: "error", reason: "The campaign could not be saved to the disk. Check the drive has space and nothing has the campaign's files open, then save again. Changes are still pending." });
-        else send(ws, { type: "notice", text: "Campaign saved." });
-        return;
-      }
-
-      if (handleMapMessage(ws, client, msg)) return;
-      if (handleCombatMessage(ws, client, msg)) return;
-
-      // The party's watch order and formation: a player places their own
-      // characters; the GM anyone, and fills, turns and clears the formation.
-      if (msg.type === "party-order") {
-        try {
-          party.changeOrder(agentHandle, seatOf(client), msg);
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." });
-        }
-        return;
-      }
-
-      // Bastions (5E 2024): a player manages their own character's, the GM any, and advances the bastion turn.
-      if (msg.type === "party-bastion") {
-        try {
-          const result = require("./bastion.cjs").bastionAction(agentHandle, seatOf(client), msg);
-          send(ws, { type: "op-result", req: msg.req ?? null, ok: true, id: "", result });
-        } catch (error) {
-          send(ws, { type: "op-result", req: msg.req ?? null, ok: false, id: "", error: error instanceof Error ? error.message : "Could not do that." });
-        }
-        return;
-      }
-
-      // A shop (electron/shop.cjs): the GM makes and stocks it; a player opens one shared with them and buys for
-      // their own character; the GM sells a character's item to it. Answered as an op.
-      if (msg.type === "shop") {
-        const seat = seatOf(client);
-        const reply = (ok, result, error) => send(ws, { type: "op-result", req: msg.req ?? null, ok, id: result?.id ?? "", ...(ok ? { result } : { error }) });
-        const { type: _type, req: _req, ...args } = msg;
-        require("./shop.cjs")
-          .shopAction(agentHandle, args, { seat, from: client.role === "dm" ? "GM" : client.name, readBook: agentHandle.readBookRecord })
-          .then((result) => reply(true, result))
-          .catch((error) => reply(false, null, error instanceof Error ? error.message : "Could not do that."));
-        return;
-      }
-
-      // The party's stash, where players trade: put an item of your character's in, take one out into your character's gear.
-      if (msg.type === "party-stash") {
-        const seat = seatOf(client);
-        const character = records.get(String(msg.character ?? ""), seat);
-        if (!character || character.type !== "character" || (client.role !== "dm" && String(character.owner ?? "").toLowerCase() !== client.name.toLowerCase())) {
-          send(ws, { type: "error", reason: "That is not your character." });
-          return;
-        }
-        const who = client.role === "dm" ? "GM" : client.name;
-        const run = msg.action === "put" ? party.stashPut(agentHandle, character, String(msg.key ?? ""), (changes) => editCharacter(agentHandle, character, changes, seat), who) : msg.action === "take" ? party.stashTake(agentHandle, character, String(msg.id ?? ""), who) : Promise.reject(new Error("Put or take."));
-        run.catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." }));
-        return;
-      }
-
-      // The party sheet's actions (the GM's): award XP, hand out the parcel,
-      // group checks and saves.
-      // FG's Sell (unassigned items at a percent of their cost) and Identified / Identify All on the parcel.
-      if (msg.type === "party-sell" || msg.type === "party-identify" || msg.type === "party-attack") {
-        if (client.role !== "dm") {
-          send(ws, { type: "error", reason: "Only the GM can do that." });
-          return;
-        }
-        try {
-          if (msg.type === "party-attack") party.partyAttack(agentHandle, msg.bonus ?? 0, client.name, Boolean(msg.secret));
-          else if (msg.type === "party-sell") party.sellParcel(agentHandle, msg.percent ?? 50, client.name);
-          else party.identifyParcel(agentHandle, text(msg.id, ""), msg.on !== false);
-        } catch (error) {
-          send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." });
-        }
-        return;
-      }
-      if (["party-award-xp", "party-award", "party-add-award", "party-distribute", "party-group"].includes(msg.type)) {
-        if (client.role !== "dm") {
-          send(ws, { type: "error", reason: "Only the GM can do that." });
-          return;
-        }
-        const run =
-          msg.type === "party-award-xp"
-            ? party.awardXP(agentHandle, msg.xp, client.name, text(msg.member, ""), text(msg.reason, "").slice(0, 300))
-            : msg.type === "party-add-award"
-              ? party.addCustomAward(agentHandle, { reason: text(msg.reason, "").slice(0, 300), xp: msg.xp, memberId: text(msg.member, ""), awardNow: Boolean(msg.awardNow) }, client.name)
-              : msg.type === "party-award"
-                ? party.awardEntries(agentHandle, msg.kind, msg.id, client.name)
-                : msg.type === "party-distribute"
-                  ? party.distribute(agentHandle, client.name)
-                  : msg.mode || msg.kind === "skill" || msg.skill
-                    ? // The party sheet's group roll for every game: a check, save or skill; rolled now, or asked of the players.
-                      party.partyRoll(agentHandle, { kind: ["check", "save", "skill"].includes(msg.kind) ? msg.kind : "check", attribute: text(msg.attribute, "").slice(0, 60), skill: text(msg.skill, "").slice(0, 60), dc: num(msg.dc ?? msg.cl, 0), mode: msg.mode === "ask" ? "ask" : "roll", members: Array.isArray(msg.members) ? msg.members.slice(0, 40) : undefined }, client.name)
-                    : party.groupCheck(agentHandle, msg.kind === "save" ? "save" : "check", msg.attribute, msg.cl, client.name);
-        run.catch((error) => send(ws, { type: "error", reason: error instanceof Error ? error.message : "Could not do that." }));
-        return;
-      }
-    };
-    // One bad message never stops the table: it is logged, and a seat that has not joined is closed.
-    ws.on("message", (raw) => {
-      // A seat sent away (kicked, banned) is heard no more, though its connection has not closed yet.
-      if (client.leaving && client.joined) return;
-      try {
-        const done = modifierScope(client.joined ? clearKey(client) : "", () => onMessage(raw), client.joined ? { id: client.id, name: client.name, gm: client.role === "dm" } : null);
-        if (done && typeof done.catch === "function") done.catch((error) => console.error("a table message failed", error));
-      } catch (error) {
-        console.error("a table message failed", error);
-        if (!client.joined) ws.close();
-        else send(ws, { type: "error", reason: "That could not be done." });
-      }
-    });
-
-    ws.on("close", (code) => {
-      clearTimeout(joinTimer);
-      // Dropped, not sent away and not left on purpose (the page's Leave closes with 4000): the seat waits for a reconnect.
-      if (client.joined && client.role === "player" && !client.leaving && code !== 4000 && clients.get(ws) === client) linger(ws);
-      else removeClient(ws);
-    });
-    ws.on("error", () => {
-      clearTimeout(joinTimer);
-      ws.close();
-    });
-  });
-
   // The art library's pictures changed (some deleted, some added): every seat gets the map's tokens again, so none
   // keeps showing a picture that is gone (a creature's face is picked again).
   const detachArt = art?.onChanged?.(() => sendMaps());
@@ -2556,63 +1211,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     },
   };
 
-  // FG's /kick; ban: they may not sit here again (by name, and by the address they came from), until unbanned.
-  function kick(name, { ban = false, reason = "" } = {}) {
-    const entry = [...clients.entries()].find(([, client]) => client.role !== "dm" && sameName(client.name, name));
-    // A player whose connection dropped can be banned too (their seat is waiting for them).
-    const held = entry ? null : [...lingering.values()].find((item) => sameName(item.client.name, name))?.client ?? null;
-    const client = entry ? entry[1] : held;
-    if (!client) {
-      if (!ban || !text(name, "")) return null;
-      // Not at the table: banned by name alone.
-      if (!bannedAs(name, "")) bans.push({ name: text(name, "").slice(0, 24), address: "", at: Date.now() });
-      onChange("table");
-      sendBans();
-      return text(name, "").slice(0, 24);
-    }
-    client.leaving = true;
-    if (held) {
-      unlinger(held.name);
-      broadcast({ type: "players", players: playerList() });
-      sendRoster();
-    }
-    if (ban) {
-      if (!bannedAs(client.name, client.address)) bans.push({ name: client.name, address: isLoopback(client.address) ? "" : client.address, at: Date.now() });
-      onChange("table");
-      sendBans();
-    }
-    if (entry) {
-      const [ws] = entry;
-      send(ws, { type: "kicked", reason: reason || (ban ? "The GM has banned you from this table." : "The GM has asked you to leave the table.") });
-      // Off the table now; the connection closed after the message is sent, and cut if it does not close.
-      removeClient(ws);
-      setTimeout(() => ws.close(4001, "kicked"), 50);
-      setTimeout(() => ws.terminate(), 2000).unref?.();
-    }
-    addChat({ id: "table", from: "Table", text: `${client.name} has left the table.`, at: Date.now(), kind: "story" });
-    return client.name;
-  }
-  // The GM rings a player's bell (a chime and a flash on their screen alone).
-  function ring(name, from = "GM") {
-    const entry = [...clients.entries()].find(([, client]) => client.role !== "dm" && sameName(client.name, name));
-    if (!entry) return null;
-    send(entry[0], { type: "bell", from: text(from, "GM").slice(0, 24) });
-    return entry[1].name;
-  }
-  // Away (/afk, or idle at the keyboard) and a raised hand: a player's own, or set by the GM for a player.
-  function setPresence(client, change) {
-    const before = `${Boolean(client.afk)}${Boolean(client.idle)}${Boolean(client.handUp)}`;
-    if (change.afk !== undefined) client.afk = Boolean(change.afk);
-    if (change.idle !== undefined) client.idle = Boolean(change.idle);
-    if (change.hand !== undefined) client.handUp = Boolean(change.hand);
-    if (before === `${Boolean(client.afk)}${Boolean(client.idle)}${Boolean(client.handUp)}`) return false;
-    broadcast({ type: "players", players: playerList() });
-    if (change.hand === true) for (const [ws, seat] of clients) if (seat.role === "dm") send(ws, { type: "hand", name: client.name });
-    return true;
-  }
-  function presenceOf(name) {
-    return [...clients.values()].find((client) => client.role !== "dm" && sameName(client.name, name)) ?? null;
-  }
   // The GM pulls every player's map to a place: its centre and how much of it shows (world pixels).
   function pullView(view, from = "GM") {
     const x = num(view?.x, NaN);
@@ -2633,6 +1231,83 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
   const { startVote, openReady, startReadyCheck, answerReady, endReadyCheck, castVote } = createVotes({
     onChange, clients, chat, sameName, addChat, broadcast,
   });
+
+  const { handleMessage } = createWsDispatch({
+    ruleset,
+    clients,
+    bans,
+    accounts,
+    prefs,
+    prefsKey,
+    clearKey,
+    chatCleared,
+    quickSlots,
+    cleanSlot,
+    cleanSlots,
+    itemReceipts,
+    records,
+    dice,
+    modifiers,
+    actRoll,
+    map,
+    combat,
+    calendar,
+    clocks,
+    audio,
+    bookkeeping,
+    getOptions,
+    getAgentHandle: () => agentHandle,
+    seatOf,
+    speaksAs,
+    tokenColorOf,
+    send,
+    broadcast,
+    sendMaps,
+    syncTorches,
+    onChange,
+    setBookContents,
+    setBookPage,
+    setBookSound,
+    moduleSet,
+    activateBook,
+    shareBook,
+    showImage,
+    hideImage,
+    requireActiveBook,
+    bookOfPath,
+    accountAction,
+    characterOwner,
+    takeCharacter,
+    applyTheaterAction,
+    emitCombatVfx,
+    readAloud,
+    sharedText,
+    understoodBy,
+    addChat,
+    setOptions,
+    torchAction,
+    manualOf,
+    withManual,
+    rollDice,
+    promptRoll,
+    setPackTrigger,
+    setTriggers,
+    kick,
+    unban,
+    presenceOf,
+    setPresence,
+    ring,
+    pullView,
+    sessionLog,
+    startVote,
+    castVote,
+    startReadyCheck,
+    answerReady,
+    endReadyCheck,
+    handleMapMessage,
+    handleCombatMessage,
+  });
+  attachWebSocket(wss, handleMessage);
 
   // A player's chosen colour by name (their tokens' ring), else the table's for that name.
   function tokenColorOf(name) {
@@ -2804,7 +1479,6 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       stopBookLoader();
       detachArt?.();
       detachShelf();
-      clearInterval(heartbeat);
       clearInterval(torchInterval);
       stopCombatTimers();
       // The sitting's chat into the Session Log's archive.
@@ -2813,11 +1487,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
       } catch {
         /* the log stays in the campaign's chat as far as it goes */
       }
-      for (const held of lingering.values()) clearTimeout(held.timer);
-      lingering.clear();
-      // 4003: the table closed (the GM left): players go back to the join screen, not into a reconnect.
-      for (const ws of clients.keys()) ws.close(4003, "closed");
-      clients.clear();
+      stopSessions();
       wss.close();
       return new Promise((resolve) => {
         if (!server.listening) {
