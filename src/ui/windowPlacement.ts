@@ -1,7 +1,7 @@
 import type { ScreenPlace } from "./PopOut";
 import { cssRect, pageZoom } from "./pageZoom";
 
-export type WindowKind = "folders" | "campaign" | "system" | "theater" | "assets" | "studio" | "imagelist" | "assistant" | "characters" | "party" | "combat" | "players" | "sheet" | "settings" | "themes" | "decals" | "wallpapers" | "gmicons" | "towers" | "deathmarkers" | "calendar" | "effects" | "clocks" | "motd" | "krits" | "library" | "dice" | "sound" | "books" | "book" | "bookpage" | "images" | "picture" | "notes" | "note" | "charselect" | "records" | "record" | "adventure" | "story" | "map" | "cards" | "ships" | "bookrecord" | "oracles" | "delve" | "sessionlog" | "readaloud";
+export type WindowKind = "folders" | "campaign" | "system" | "theater" | "assets" | "studio" | "imagelist" | "assistant" | "characters" | "party" | "combat" | "players" | "sheet" | "settings" | "themes" | "decals" | "wallpapers" | "gmicons" | "towers" | "deathmarkers" | "calendar" | "effects" | "clocks" | "motd" | "krits" | "library" | "dice" | "sound" | "books" | "book" | "bookpage" | "images" | "picture" | "notes" | "note" | "charselect" | "records" | "record" | "adventure" | "story" | "map" | "cards" | "ships" | "bookrecord" | "oracles" | "delve" | "sessionlog" | "readaloud" | "packwindow";
 export type Placement = { x: number; y: number; w: number; h: number; out?: ScreenPlace | null; pinned?: boolean; onTop?: boolean };
 // minimized: tucked away to the tray (still open: its state kept), brought back from the tray or its sidebar button.
 export type OpenWindow = { key: string; kind: WindowKind; title: string; payload?: string; z: number; popped: boolean; minimized?: boolean } & Placement;
@@ -38,6 +38,7 @@ const DEFAULTS: Record<WindowKind, Placement> = {
   ships: { x: 140, y: 40, w: 960, h: 780 },
   oracles: { x: 404, y: 70, w: 560, h: 680 },
   delve: { x: 404, y: 80, w: 560, h: 620 },
+  packwindow: { x: 420, y: 80, w: 540, h: 520 },
   // Beside the Party Sheet (characters are dragged from here onto it) and below the live Stage banner.
   charselect: { x: 960, y: 112, w: 560, h: 420 },
   records: { x: 404, y: 65, w: 560, h: 660 },

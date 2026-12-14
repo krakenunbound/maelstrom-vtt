@@ -36,7 +36,13 @@ const scopeOf = (wizard: WizardContext) => ({ data: wizard.spec });
 // The step: its number and title (and the words its condition adds), then its parts.
 // A step with nothing to show (an optional choice the books have nothing for: no sample characters) is left out.
 export function stepShows(step: WizardStep, wizard: WizardContext) {
-  return step.parts.some((part) => holds(part.when, scopeOf(wizard), { gm: false, editable: true }) && !(part.kind === "choose-record" && part.optional && !wizard.recordsOf(part.fromType).length) && !(part.kind === "shop" && !wizard.recordsOf(part.fromType).length));
+  return step.parts.some(
+    (part) =>
+      holds(part.when, scopeOf(wizard), { gm: false, editable: true }) &&
+      !(part.kind === "choose-record" && part.optional && !wizard.recordsOf(part.fromType).length) &&
+      !(part.kind === "choose-records" && part.optional && !wizard.recordsOf(part.fromType).length) &&
+      !(part.kind === "shop" && !wizard.recordsOf(part.fromType).length),
+  );
 }
 
 export function StepView({ step, number, functions }: { step: WizardStep; number: number; functions: WizardFunctions }) {
@@ -98,6 +104,94 @@ export function WizardPartView({ part, functions }: { part: WizardPart; function
               {part.roll.button}
             </button>
           ) : null}
+        </div>
+      );
+    }
+    case "choose-records": {
+      const options = wizard.recordsOf(part.fromType);
+      if (part.optional && !options.length) return null;
+      const selected = listOf(get(part.into));
+      const min = Math.max(0, part.min ?? 0);
+      const max = part.max ?? options.length;
+      const toggle = (name: string) => {
+        const has = selected.includes(name);
+        if (has) set({ [part.into]: selected.filter((item) => item !== name) });
+        else if (selected.length < max) set({ [part.into]: [...selected, name] });
+      };
+      return (
+        <div className="wiz-multi" data-wiz-multi={part.into} role="group" aria-label={part.aria ?? part.label ?? part.into}>
+          <div className="wiz-multi-head">
+            {part.label ? <b>{part.label}</b> : null}
+            <small className="hint">
+              {selected.length} / {max} selected{min > 0 ? ` (min ${min})` : ""}
+            </small>
+          </div>
+          <div className="wiz-multi-list">
+            {options.map((item) => {
+              const checked = selected.includes(item.name);
+              const blocked = !checked && selected.length >= max;
+              return (
+                <label key={item.id} className={`wiz-multi-item${checked ? " on" : ""}${blocked ? " disabled" : ""}`}>
+                  <input type="checkbox" checked={checked} disabled={busy || blocked} onChange={() => toggle(item.name)} />
+                  <span>{item.name}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+    case "allocate-points": {
+      const bag = (get(part.into) ?? {}) as Record<string, number>;
+      const defaultStart = part.start ?? 0;
+      const defaultMin = part.min ?? defaultStart;
+      const defaultMax = part.max ?? 10;
+      const valOf = (stat: (typeof part.stats)[number]) => {
+        const raw = bag[stat.key];
+        return Number.isFinite(Number(raw)) ? Number(raw) : (stat.start ?? defaultStart);
+      };
+      const spent = part.stats.reduce((sum, stat) => sum + (valOf(stat) - (stat.start ?? defaultStart)), 0);
+      const left = part.budget - spent;
+      const bump = (stat: (typeof part.stats)[number], delta: number) => {
+        const min = stat.min ?? defaultMin;
+        const max = stat.max ?? defaultMax;
+        const cur = valOf(stat);
+        const next = cur + delta;
+        if (next < min || next > max) return;
+        if (delta > 0 && left < delta) return;
+        const nextBag: Record<string, number> = {};
+        for (const s of part.stats) nextBag[s.key] = s.key === stat.key ? next : valOf(s);
+        set({ [part.into]: nextBag });
+      };
+      return (
+        <div className="wiz-alloc" data-wiz-alloc={part.into}>
+          <div className="wiz-alloc-head">
+            {part.label ? <b>{part.label}</b> : null}
+            <span className={left === 0 ? "wiz-alloc-left done" : "wiz-alloc-left"} data-points-left={left}>
+              Points left: <b>{left}</b> / {part.budget}
+            </span>
+          </div>
+          <div className="wiz-alloc-grid">
+            {part.stats.map((stat) => {
+              const cur = valOf(stat);
+              const min = stat.min ?? defaultMin;
+              const max = stat.max ?? defaultMax;
+              return (
+                <div key={stat.key} className="wiz-alloc-row" data-alloc-stat={stat.key}>
+                  <span>{stat.label}</span>
+                  <span className="cc-stepper">
+                    <button type="button" className="cc-stepper-btn" disabled={busy || cur <= min} aria-label={`Decrease ${stat.label}`} onClick={() => bump(stat, -1)}>
+                      −
+                    </button>
+                    <span className="cc-stepper-val">{cur}</span>
+                    <button type="button" className="cc-stepper-btn" disabled={busy || cur >= max || left <= 0} aria-label={`Increase ${stat.label}`} onClick={() => bump(stat, 1)}>
+                      +
+                    </button>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       );
     }

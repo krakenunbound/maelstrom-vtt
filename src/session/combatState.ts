@@ -13,6 +13,10 @@ export type CombatEntry = {
   name: string;
   faction: "friend" | "neutral" | "foe" | "none";
   initresult: number;
+  /** Card-based initiative label (e.g., "A♠", "Joker ★"). */
+  initCard?: string;
+  /** Custom ruleset pack: declarative tracker.columns values. */
+  customCols?: { label: string; value: string; color?: string }[];
   init?: number;
   hidden: boolean;
   owner: string;

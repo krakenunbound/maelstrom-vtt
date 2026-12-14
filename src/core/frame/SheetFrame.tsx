@@ -51,6 +51,7 @@ export function SheetFrame({
   session,
   editable,
   className = "cc-sheet",
+  style,
   attrs = {},
   tabs,
   tab,
@@ -66,6 +67,7 @@ export function SheetFrame({
   session: Session;
   editable: boolean;
   className?: string;
+  style?: React.CSSProperties;
   attrs?: Record<string, string>;
   tabs: readonly Tab[];
   tab: string;
@@ -132,7 +134,7 @@ export function SheetFrame({
         }
       : slotDrag({ kind: "sheet", record: record.id, label: record.name });
   return (
-    <article className={dropping ? `${className} dropping` : className} data-character={record.id} {...(sheetStyle ? { "data-sheet-style": sheetStyle } : {})} {...attrs} {...drop}>
+    <article className={dropping ? `${className} dropping` : className} style={style} data-character={record.id} {...(sheetStyle ? { "data-sheet-style": sheetStyle } : {})} {...attrs} {...drop}>
       <div className="cc-body">
         {claimable ? (
           <div className="cc-claim-bar" role="status">

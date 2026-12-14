@@ -38,6 +38,40 @@ export function FieldView({ spec, scope, base = "" }: { spec: FieldSpec; scope: 
       );
     case "check":
       return <input type="checkbox" checked={Boolean(num(value))} disabled={!typing} aria-label={label} title={title} onChange={(event) => save(spec.action ? event.target.checked : event.target.checked ? 1 : 0)} />;
+    case "stepper": {
+      const current = num(value);
+      const step = spec.step && spec.step > 0 ? spec.step : 1;
+      const min = spec.min ?? -Infinity;
+      const max = spec.max ?? Infinity;
+      return (
+        <span className="cc-stepper" data-stepper={spec.hook ?? spec.path} title={title}>
+          <button type="button" className="cc-stepper-btn" disabled={!typing || current - step < min} aria-label={`Decrease ${label}`} onClick={() => save(Math.max(min, current - step))}>
+            −
+          </button>
+          <span className="cc-stepper-val" aria-label={label}>{current}</span>
+          <button type="button" className="cc-stepper-btn" disabled={!typing || current + step > max} aria-label={`Increase ${label}`} onClick={() => save(Math.min(max, current + step))}>
+            +
+          </button>
+        </span>
+      );
+    }
+    case "step-die": {
+      const steps = (spec.steps?.length ? spec.steps : ["d4", "d6", "d8", "d10", "d12"]).map(String);
+      const curStr = String(value ?? steps[0] ?? "d4");
+      const idx = Math.max(0, steps.findIndex((s) => s.toLowerCase() === curStr.toLowerCase()));
+      const shown = steps[idx] ?? curStr;
+      return (
+        <span className="cc-step-die" data-step-die={spec.hook ?? spec.path} title={title}>
+          <button type="button" className="cc-stepper-btn" disabled={!typing || idx <= 0} aria-label={`Step down ${label}`} onClick={() => save(steps[Math.max(0, idx - 1)])}>
+            ‹
+          </button>
+          <span className="cc-step-die-val" aria-label={label}>{shown}</span>
+          <button type="button" className="cc-stepper-btn" disabled={!typing || idx >= steps.length - 1} aria-label={`Step up ${label}`} onClick={() => save(steps[Math.min(steps.length - 1, idx + 1)])}>
+            ›
+          </button>
+        </span>
+      );
+    }
     case "grip": {
       // Iconic weapon grip toggle (1H / 2H / Off-hand) + optional 1-click Drop / Pick up right on the Combat tab.
       const choices = (spec.options ?? [

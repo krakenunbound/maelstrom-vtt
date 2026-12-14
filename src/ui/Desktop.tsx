@@ -18,7 +18,8 @@ import { diceStore } from "../dice/diceStore";
 import { reducedMotion } from "./accessibility";
 import { ChatDock } from "./ChatDock";
 import { manifestOf, PANELS } from "../rulesets";
-import { setActionRolls } from "./InlineRolls";
+import { setActionConditions, setActionRolls } from "./InlineRolls";
+import { PackWindow } from "./PackWindow";
 import { rulesetFor } from "../../shared/rulesets/registry.mjs";
 import { Mark } from "./Emblem";
 import { DecalPicker, DiceHubWindow, SettingsWindow, TableDecal, ThemesWindow } from "./Settings";
@@ -183,8 +184,10 @@ export function Desktop({
     for (const item of windows.windows) if (item.kind === "characters" && String(item.payload ?? "").startsWith("new")) windows.close(item.key);
     windows.open("characters", "Character Wizard", `new-${Date.now()}`);
   };
-  // Action links in text know this game's checks, saves and skills.
-  setActionRolls((manifestOf(session.ruleset).party?.groupCheck || undefined)?.rolls);
+  // Action links in text know this game's checks, saves, skills, and custom conditions.
+  const activeManifest = manifestOf(session.ruleset);
+  setActionRolls((activeManifest.party?.groupCheck || undefined)?.rolls);
+  setActionConditions(activeManifest.actions);
   const dice =useSyncExternalStore(diceStore.subscribe, diceStore.settings);
   // A folder of music plays track after track: the GM's screen asks for the next, whether or not the Sound window is open.
   useEffect(() => {
@@ -681,6 +684,7 @@ export function Desktop({
               {item.kind === "ships" ? <ShipsWindow session={session} openMaps={openMaps} /> : null}
               {item.kind === "oracles" ? <OraclesWindow session={session} /> : null}
               {item.kind === "delve" && gm ? <DelveWindow session={session} /> : null}
+              {item.kind === "packwindow" && item.payload ? <PackWindow session={session} windowId={item.payload} /> : null}
               {item.kind === "library" && gm ? <LibraryWindow session={session} openMaps={openMaps} /> : null}
               {item.kind === "gmicons" && gm ? <DecalPicker session={session} kind="gmicon" onClose={() => windows.close(item.key)} /> : null}
               {item.kind === "deathmarkers" && gm ? <DeathMarkersWindow session={session} /> : null}

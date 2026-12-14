@@ -87,6 +87,25 @@ export function WizardRenderer({ spec: wizardSpec, session, onDone, functions }:
     switch (part.kind) {
       case "choose-record":
         return Boolean(part.optional || wizard.chosen(part.into));
+      case "choose-records": {
+        const avail = byType.get(part.fromType) ?? [];
+        if (part.optional && !avail.length) return true;
+        const picked = Array.isArray(value) ? value.length : 0;
+        const min = Math.max(0, part.min ?? 0);
+        const max = part.max ?? avail.length;
+        return picked >= min && picked <= max;
+      }
+      case "allocate-points": {
+        const bag = (value ?? {}) as Record<string, number>;
+        const defaultStart = part.start ?? 0;
+        const spent = part.stats.reduce((sum, stat) => {
+          const raw = bag[stat.key];
+          const cur = Number.isFinite(Number(raw)) ? Number(raw) : (stat.start ?? defaultStart);
+          return sum + (cur - (stat.start ?? defaultStart));
+        }, 0);
+        const left = part.budget - spent;
+        return part.allowUnspent ? left >= 0 : left === 0;
+      }
       case "record-tables": {
         const record = wizard.chosen(part.record);
         return Boolean(record) && tablesOf(record, part.path).every((_, index) => (value as Row | undefined)?.[index]);

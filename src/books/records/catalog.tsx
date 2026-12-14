@@ -1,4 +1,5 @@
 import { tableFormula } from "../../../shared/tables/roll.mjs";
+import { rulesetFor } from "../../../shared/rulesets/registry.mjs";
 import type { TableRecord } from "../../session/useSession";
 import { recordLabel } from "../../rulesets/statblocks";
 
@@ -82,9 +83,10 @@ const STARTER: Record<string, Record<string, string | number>> = {
   // A shop (electron/shop.cjs): its prices changed by a percent, what it pays for an item sold to it, its items.
   shop: { markup: 0, sellPercent: 50 },
 };
-export function recordFor(list: string, name: string) {
+export function recordFor(list: string, name: string, ruleset = "") {
   const [type, kind] = list.split(":");
-  return { type, name, visibility: "gm" as const, data: kind ? { packagetype: kind[0].toUpperCase() + kind.slice(1) } : { ...(STARTER[type] ?? {}) } };
+  const packStarter = ruleset ? (rulesetFor(ruleset).records?.[type] as { starter?: Record<string, unknown> } | undefined)?.starter : undefined;
+  return { type, name, visibility: "gm" as const, data: kind ? { packagetype: kind[0].toUpperCase() + kind.slice(1) } : { ...(STARTER[type] ?? {}), ...(packStarter ?? {}) } };
 }
 
 // FG's grouped list (a 5E book's Armor Table, Weapons Table): sections, each a
@@ -243,7 +245,23 @@ export function shortBookLabel(source: string): string {
 export function sidebarLists(records: Record<string, TableRecord>, group: string, ruleset = "") {
   const present = new Set<string>();
   for (const record of Object.values(records)) if (!NOT_LISTED.has(record.type)) present.add(listOf(record));
-  return LISTS.filter((item) => item.group === group && present.has(item.id)).map((item) => ({ id: item.id, label: recordLabel(ruleset, item.id) ?? item.label }));
+  const builtInIds = new Set(LISTS.map((item) => item.id));
+  const out = LISTS.filter((item) => item.group === group && present.has(item.id)).map((item) => ({ id: item.id, label: recordLabel(ruleset, item.id) ?? item.label, icon: undefined as string | undefined }));
+  const declared = ruleset ? rulesetFor(ruleset).records : undefined;
+  if (declared && typeof declared === "object") {
+    for (const [id, spec] of Object.entries(declared)) {
+      if (!id || NOT_LISTED.has(id) || builtInIds.has(id)) continue;
+      const specObj = spec && typeof spec === "object" ? (spec as { label?: string; group?: string; icon?: string }) : {};
+      const itemGroup = specObj.group || "Character";
+      if (itemGroup !== group) continue;
+      out.push({
+        id,
+        label: specObj.label || (typeof spec === "string" ? spec : listLabel(id)),
+        icon: specObj.icon,
+      });
+    }
+  }
+  return out;
 }
 
 // only: the sidebar's list (one window a list, as FG's); without it, every

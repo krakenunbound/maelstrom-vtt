@@ -118,6 +118,10 @@ export function PartView({ spec, custom, formats }: { spec: Part; custom: Record
       return <Track spec={spec} />;
     case "button":
       return <StepButton spec={spec} />;
+    case "rating":
+      return <RatingPart spec={spec} />;
+    case "clock":
+      return <ClockPart spec={spec} />;
     case "custom": {
       const Custom = custom[spec.component];
       return Custom ? <Custom props={spec.props} /> : null;
@@ -125,6 +129,92 @@ export function PartView({ spec, custom, formats }: { spec: Part; custom: Record
     case "supplies":
       return <Supplies />;
   }
+}
+
+// Interactive dot-rating bar (0..max pips): clicking a dot sets that rating (clicking the current highest dot steps down by 1).
+function RatingPart({ spec }: { spec: Extract<Part, { part: "rating" }> }) {
+  const sheet = useSheet();
+  const max = Math.max(1, Math.min(12, spec.max ?? 5));
+  const min = Math.max(0, spec.min ?? 0);
+  const current = Math.max(min, Math.min(max, num(at(sheet.data, spec.path))));
+  const scope: Scope = { data: sheet.data };
+  return (
+    <div className={spec.className ? `pack-rating ${spec.className}` : "pack-rating"} data-rating={spec.hook ?? spec.path} data-rating-value={current} role="group" aria-label={spec.label ?? spec.path}>
+      {spec.label ? <span className="pack-rating-label">{spec.label}</span> : null}
+      <span className="pack-rating-pips">
+        {Array.from({ length: max }, (_, idx) => {
+          const pip = idx + 1;
+          const filled = pip <= current;
+          const next = filled && pip === current ? Math.max(min, pip - 1) : pip;
+          return (
+            <button
+              key={pip}
+              type="button"
+              className={filled ? "pack-pip filled" : "pack-pip"}
+              disabled={!sheet.editable}
+              aria-label={`${spec.label ?? spec.path} ${pip} of ${max}`}
+              aria-pressed={filled}
+              onClick={() => sheet.change(spec.path, next)}
+            />
+          );
+        })}
+      </span>
+      {spec.note ? <small className="hint">{textOf(spec.note, scope, sheet.modifiers)}</small> : null}
+    </div>
+  );
+}
+
+// Interactive segmented progress clock (4/6/8/10/12 wedges): click increments (+1, wraps to 0), right-click decrements (-1).
+function ClockPart({ spec }: { spec: Extract<Part, { part: "clock" }> }) {
+  const sheet = useSheet();
+  const segments = Math.max(2, Math.min(12, spec.segments ?? 6));
+  const current = Math.max(0, Math.min(segments, num(at(sheet.data, spec.path))));
+  const scope: Scope = { data: sheet.data };
+  const r = 20;
+  const cx = 24;
+  const cy = 24;
+  const step = (value: number) => {
+    if (!sheet.editable) return;
+    sheet.change(spec.path, value);
+  };
+  const wedge = (index: number) => {
+    const a0 = (index / segments) * Math.PI * 2 - Math.PI / 2;
+    const a1 = ((index + 1) / segments) * Math.PI * 2 - Math.PI / 2;
+    const x0 = cx + r * Math.cos(a0);
+    const y0 = cy + r * Math.sin(a0);
+    const x1 = cx + r * Math.cos(a1);
+    const y1 = cy + r * Math.sin(a1);
+    const large = a1 - a0 > Math.PI ? 1 : 0;
+    return `M ${cx} ${cy} L ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z`;
+  };
+  return (
+    <div className={spec.className ? `pack-clock ${spec.className}` : "pack-clock"} data-clock={spec.hook ?? spec.path} data-clock-value={current}>
+      <button
+        type="button"
+        className="pack-clock-btn"
+        disabled={!sheet.editable}
+        aria-label={`${spec.label ?? spec.path}: ${current} of ${segments}`}
+        title={sheet.editable ? "Click to advance clock, right-click to step back" : `${current}/${segments}`}
+        onClick={() => step(current >= segments ? 0 : current + 1)}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          step(current <= 0 ? segments : current - 1);
+        }}
+      >
+        <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+          {Array.from({ length: segments }, (_, i) => (
+            <path key={i} d={wedge(i)} className={i < current ? "pack-clock-wedge filled" : "pack-clock-wedge"} style={i < current && spec.color ? { fill: spec.color } : undefined} />
+          ))}
+          <circle cx={cx} cy={cy} r={r} className="pack-clock-ring" />
+        </svg>
+      </button>
+      <span className="pack-clock-meta">
+        {spec.label ? <b>{spec.label}</b> : null}
+        <small>{current}/{segments}</small>
+        {spec.note ? <small className="hint">{textOf(spec.note, scope, sheet.modifiers)}</small> : null}
+      </span>
+    </div>
+  );
 }
 
 // Boxes to tick off: a row for each count in max (a spell level's slots); a click ticks up to that box, or back to it.

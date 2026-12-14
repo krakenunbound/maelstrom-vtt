@@ -175,7 +175,15 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
             {active ? <Icon name="next" size={16} /> : null}
           </span>
         )}
-        {gm ? (
+        {entry.initCard ? (
+          <span
+            className={`ct-init-card${/[♥♦★]/.test(entry.initCard) ? " red" : ""}${/joker/i.test(entry.initCard) ? " joker" : ""}`}
+            data-init-card={entry.initCard}
+            title={`Action Card: ${entry.initCard} (value ${entry.initresult})`}
+          >
+            {entry.initCard}
+          </span>
+        ) : gm ? (
           <>
             <input
               className="ct-init"
@@ -243,6 +251,13 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
             {entry.ac}
           </span>
         ) : null}
+        {entry.customCols?.length
+          ? entry.customCols.map((col, idx) => (
+              <span key={`${col.label}-${idx}`} className="ct-stat ct-custom-col" data-ct-col={col.label} title={`${col.label}: ${col.value}`} style={col.color ? { color: col.color } : undefined}>
+                <small>{col.label}</small> {col.value}
+              </span>
+            ))
+          : null}
         {entry.cairn ? (
           // Cairn: STR now (damage past HP comes off it); a detachment is marked.
           <span className="ct-stat" data-cairn-str={entry.cairn.str} title={`STR ${entry.cairn.str} of ${entry.cairn.max}${entry.cairn.detachment ? " · a detachment" : ""}${entry.cairn.lostTurn ? " · loses the first turn (failed DEX save)" : ""}`}>

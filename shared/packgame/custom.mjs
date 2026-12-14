@@ -1111,10 +1111,11 @@ export function buildCustomCharacter(spec, lib, rollFn) {
   const statField = text(cfg.statValueField) || "score";
   if (statsSource && typeof statsSource === "object") {
     for (const [k, v] of Object.entries(statsSource)) {
-      const val = typeof v === "object" && v !== null ? toNum(v[statField] ?? v.score ?? v.value, 0) : toNum(v, 0);
+      const rawVal = typeof v === "object" && v !== null ? (v[statField] ?? v.score ?? v.value ?? v.die) : v;
+      const val = typeof rawVal === "string" && /^d\d+/i.test(rawVal.trim()) ? rawVal.trim().toLowerCase() : toNum(rawVal, 0);
       setPath(data, `${statsPath}.${k}.${statField}`, val);
       const curNode = getPath(data, `${statsPath}.${k}`);
-      if (curNode && typeof curNode === "object" && "current" in curNode && !(typeof v === "object" && v !== null && "current" in v)) {
+      if (curNode && typeof curNode === "object" && "current" in curNode && !(typeof v === "object" && v !== null && "current" in v) && typeof val === "number") {
         curNode.current = val;
       }
     }

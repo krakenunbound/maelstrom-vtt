@@ -47,8 +47,18 @@ export function RollCard({ roll: given, pending = false }: { roll: RollResult; p
     );
   }
   const fate = roll.terms.some((term) => term.kind === "dice" && (term as { fate?: boolean }).fate);
+  const shownTotal = roll.displayTotal !== undefined ? roll.displayTotal : roll.total;
+  const badgeText = roll.outcomeLabel || roll.result || "";
+  const badgeTone =
+    roll.outcomeTone ||
+    (badgeText === "HIT" || badgeText === "SAVED" || badgeText === "SUCCEED" || badgeText === "STYLE" || badgeText === "SUCCESS"
+      ? "hit"
+      : badgeText === "MISS" || badgeText === "FAILED" || badgeText === "FAIL" || badgeText === "FAILURE"
+        ? "miss"
+        : "none");
+  const toneClass = badgeTone === "success" ? "hit" : badgeTone === "fail" ? "miss" : badgeTone;
   return (
-    <span className="roll-card" data-total={roll.total}>
+    <span className="roll-card" data-total={shownTotal}>
       {roll.label ? <span className="roll-label">{roll.label}</span> : null}
       <span className="roll-dice">
         {roll.terms.map((term, index) =>
@@ -67,6 +77,15 @@ export function RollCard({ roll: given, pending = false }: { roll: RollResult; p
         )}
       </span>
       <span className="roll-formula">{roll.formula}</span>
+      {roll.diceBadges?.length ? (
+        <span className="roll-badges" aria-label="Roll breakdown">
+          {roll.diceBadges.map((b, idx) => (
+            <span key={`${b.label}-${idx}`} className={b.chosen ? "roll-badge chosen" : "roll-badge"}>
+              {b.label} {b.value}
+            </span>
+          ))}
+        </span>
+      ) : null}
       {roll.mods?.length ? (
         // What the modifier box and its keys added (FG lists them in the roll's words).
         <span className="roll-mods" aria-label="Modifiers">
@@ -78,14 +97,14 @@ export function RollCard({ roll: given, pending = false }: { roll: RollResult; p
           ))}
         </span>
       ) : null}
-      {roll.result ? <span className={`roll-result ${roll.result === "HIT" || roll.result === "SAVED" || roll.result === "SUCCEED" || roll.result === "STYLE" ? "hit" : roll.result === "MISS" || roll.result === "FAILED" || roll.result === "FAIL" ? "miss" : "none"}`}>{roll.result}</span> : null}
+      {badgeText ? <span className={`roll-result ${toneClass}`} data-outcome-tone={badgeTone}>{badgeText}</span> : null}
       {fate ? (
         // Fate: the total on the ladder (Good +3), as the rules read it.
-        <b className="roll-total" data-ladder={ladder(roll.total)} title={ladder(roll.total)}>
-          {roll.total > 0 ? `+${roll.total}` : roll.total}
+        <b className="roll-total" data-ladder={ladder(shownTotal)} title={ladder(shownTotal)}>
+          {shownTotal > 0 ? `+${shownTotal}` : shownTotal}
         </b>
       ) : (
-        <b className="roll-total">{roll.total}</b>
+        <b className="roll-total">{shownTotal}</b>
       )}
     </span>
   );

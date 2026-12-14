@@ -15,7 +15,13 @@ export function useSidebarEntries(session: Session, scene: boolean, sceneName: s
   const characterIcon: Record<string, string> = { "siegepackage:class": "shield", class: "shield", "siegepackage:race": "crown", race: "crown", siegepower: "wand", spell: "wand", feat: "sparkle", background: "scroll", skill: "check", class_specialization: "shield", race_subrace: "crown" };
   const characterLists = sidebarLists(session.records, "Character", session.ruleset)
     .filter((item) => item.id !== "siegepackage")
-    .map((item) => listEntry(item.id, item.label, characterIcon[item.id] ?? "shield"));
+    .map((item) => listEntry(item.id, item.label, item.icon ?? characterIcon[item.id] ?? "shield"));
+  const customCampaignLists = sidebarLists(session.records, "Campaign", session.ruleset)
+    .filter((item) => !["npc", "item", "itemtemplate", "story", "table", "quest", "battle", "treasureparcel", "shop", "vehicle"].includes(item.id))
+    .map((item) => listEntry(item.id, item.label, item.icon ?? "bookmark"));
+  const customWorldLists = sidebarLists(session.records, "World", session.ruleset)
+    .filter((item) => item.id !== "location")
+    .map((item) => listEntry(item.id, item.label, item.icon ?? "map"));
   const hasPackages = Object.values(session.records).some((record) => record.type === "siegepackage" && listOf(record) === "siegepackage");
   // The campaign's own story, tables and quests a player has been shown (the GM's are under World and Campaign).
   const sharedLists = sidebarLists(session.records, "Campaign", session.ruleset)
@@ -30,8 +36,14 @@ export function useSidebarEntries(session: Session, scene: boolean, sceneName: s
   const game = manifestOf(session.ruleset);
   // The combat window, under the game's own word (Forged in the Dark: its Score panel).
   const combatTool: SidebarEntry = game.combatLabel ? { kind: "combat", label: game.combatLabel, icon: "combat", title: game.combatLabel } : { kind: "combat", label: "Combat", icon: "combat", title: "Combat Tracker", badge: combatBadge };
-  // The game's own windows (starships, oracles, Delve's sites), each only where its feature is on.
-  const gameWindows: SidebarEntry[] = (game.windows ?? []).filter((item) => (!item.gm || gm) && (!item.feature || has(game, item.feature))).map((item) => ({ kind: item.kind as SidebarEntry["kind"], label: item.label, icon: item.icon, title: item.title ?? item.label }));
+  // The game's own windows (starships, oracles, Delve's sites, or declarative custom pack windows), each only where its feature is on.
+  const gameWindows: SidebarEntry[] = (game.windows ?? [])
+    .filter((item) => (!item.gm || gm) && (!item.feature || has(game, item.feature)))
+    .map((item) =>
+      item.id && !item.kind
+        ? { kind: "packwindow" as SidebarEntry["kind"], payload: item.id, label: item.label || item.title || item.id, icon: item.icon || "bookmark", title: item.title ?? item.label ?? item.id }
+        : { kind: (item.kind ?? "packwindow") as SidebarEntry["kind"], ...(item.id ? { payload: item.id } : {}), label: item.label || item.title || "", icon: item.icon || "bookmark", title: item.title ?? item.label ?? "" },
+    );
   // FG's Party Sheet sits with the Combat Tracker, for the GM and players alike.
   const partyTool: SidebarEntry = { kind: "party", label: "Party", icon: "party", title: "Party Sheet" };
   // And the Calendar, with the system's tools along the top.
@@ -116,14 +128,16 @@ export function useSidebarEntries(session: Session, scene: boolean, sceneName: s
             { kind: "adventure", payload: "table", label: "Tables", icon: "table", title: "Tables", hint: "The campaign's random tables and every active adventure's" },
             listEntry("quest", "Quests", "flag"),
             listEntry("vehicle", "Vehicles", "ship"),
+            ...customCampaignLists,
           ]
         : [
             ...(Object.values(session.records).some((r) => r.type === "item") ? [listEntry("item", "Items", "bag")] : []),
             ...(Object.values(session.records).some((r) => r.type === "npc") ? [listEntry("npc", "NPCs", "skull")] : []),
             ...sharedLists,
+            ...customCampaignLists,
           ],
     },
-    ...(gm ? [{ id: "world", label: "World", entries: [listEntry("location", "Locations", "map"), { kind: "adventure" as const, payload: "story", label: "Story", icon: "scroll", title: "Story", hint: "Every active adventure's story entries" }] }] : []),
+    ...(gm ? [{ id: "world", label: "World", entries: [listEntry("location", "Locations", "map"), { kind: "adventure" as const, payload: "story", label: "Story", icon: "scroll", title: "Story", hint: "Every active adventure's story entries" }, ...customWorldLists] }] : []),
     { id: "character", label: "Character", entries: characterLists },
   ];
   const launchers = [...tools, ...groups.flatMap((group) => group.entries)];

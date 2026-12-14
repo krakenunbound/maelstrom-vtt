@@ -63,7 +63,7 @@ const refOf = (spec: RulesetManifest["sheet"] | RulesetManifest["wizard"]) => (t
 function ManifestSheet({ record, session }: SheetProps) {
   const manifest = rulesetOfRecord(record.data.ruleset);
   if (typeof manifest.sheet === "string") return null;
-  return <SheetRenderer spec={manifest.sheet} record={record} session={session} ruleset={manifest.id} custom={PARTS} formats={FORMATS} words={manifest.labels} features={manifest.features} />;
+  return <SheetRenderer spec={manifest.sheet} record={record} session={session} ruleset={manifest.id} custom={PARTS} formats={FORMATS} words={manifest.labels} features={manifest.features} theme={manifest.theme} />;
 }
 
 // The sheet for a character: its own game's (data.ruleset), C&C's when it has none.

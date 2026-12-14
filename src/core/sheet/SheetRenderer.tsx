@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { SHEET_TAB_EVENT, takeSheetTab } from "./sheetTab";
 import { CardsTab } from "../../cards/CardsWindow";
 import { cardsStore } from "../../cards/cardsStore";
-import type { ActionCall, Part, SheetSpec } from "../../../shared/rulesets/types";
+import type { ActionCall, PackThemeSpec, Part, SheetSpec } from "../../../shared/rulesets/types";
 import type { Session, TableRecord } from "../../session/useSession";
 import { canEdit, NameField, SheetFrame } from "../frame/SheetFrame";
 import { dropOnSheet } from "../../characters/ApplyDialog";
@@ -66,7 +66,7 @@ function withSupplies(spec: SheetSpec): SheetSpec {
 const NO_WORDS: Record<string, string> = {};
 const NO_FEATURES: string[] = [];
 
-export function SheetRenderer({ spec: given, record, session, ruleset, custom, formats, words = NO_WORDS, features = NO_FEATURES }: { spec: SheetSpec; record: TableRecord; session: Session; ruleset: string; custom: Record<string, CustomPart>; formats: Record<string, Format>; words?: Record<string, string>; features?: string[] }) {
+export function SheetRenderer({ spec: given, record, session, ruleset, custom, formats, words = NO_WORDS, features = NO_FEATURES, theme }: { spec: SheetSpec; record: TableRecord; session: Session; ruleset: string; custom: Record<string, CustomPart>; formats: Record<string, Format>; words?: Record<string, string>; features?: string[]; theme?: PackThemeSpec }) {
   const spec = useMemo(() => withSupplies(withWords(given, words)), [given, words]);
   // The game's formatters, for a text that names one ({ format }).
   setFormatters(formats);
@@ -117,6 +117,14 @@ export function SheetRenderer({ spec: given, record, session, ruleset, custom, f
         session.ct(call.ct, { recordId: record.id, ...args, ...(given.shift ? { force: true } : {}) });
         return;
       }
+      if ("packAction" in call) {
+        const problem = call.problem;
+        if (problem) setModifiers((now) => ({ ...now, [problem]: "" }));
+        void session.packAction(record.id, call.packAction, args).catch((error: unknown) => {
+          if (problem) setModifiers((now) => ({ ...now, [problem]: error instanceof Error ? error.message : String(error) }));
+        });
+        return;
+      }
       const send = messageSender(session, call.message);
       // The host's refusal shown on the sheet (problem: the modifier its error line reads), cleared when sent.
       const problem = call.problem;
@@ -135,14 +143,33 @@ export function SheetRenderer({ spec: given, record, session, ruleset, custom, f
   const scope = { data };
   const parts = page?.parts.map((part, index) => <PartView key={`${page.id}-${index}`} spec={part} custom={custom} formats={formats} />);
   const art = spec.art === undefined ? undefined : (Array.isArray(spec.art) ? spec.art : [spec.art]).map((path) => at(data, path)).find((value) => value !== undefined && value !== null);
+  const themeObj = theme && typeof theme === "object" ? theme : null;
+  const themeStyle: CSSProperties | undefined = themeObj
+    ? ({
+        ...(themeObj.accent ? { "--pack-accent": themeObj.accent, "--accent": themeObj.accent } : {}),
+        ...(themeObj.surface ? { "--pack-surface": themeObj.surface, "--paper": themeObj.surface } : {}),
+        ...(themeObj.ink ? { "--pack-ink": themeObj.ink, "--ink": themeObj.ink } : {}),
+        ...(themeObj.muted ? { "--pack-muted": themeObj.muted, "--muted": themeObj.muted } : {}),
+        ...(themeObj.border ? { "--pack-border": themeObj.border, "--line": themeObj.border } : {}),
+        ...(themeObj.headerBg ? { "--pack-header-bg": themeObj.headerBg } : {}),
+        ...(themeObj.font ? { "--pack-font": themeObj.font, fontFamily: themeObj.font } : {}),
+      } as CSSProperties)
+    : undefined;
+  const sheetClass = [
+    "cc-sheet",
+    spec.className || "",
+    themeObj ? "pack-themed" : "",
+    themeObj?.className || (typeof theme === "string" && theme ? `pack-theme-${theme}` : ""),
+  ].filter(Boolean).join(" ");
   return (
     <SheetCtx.Provider value={context}>
       <SheetFrame
         record={record}
         session={session}
         editable={editable}
-        className={spec.className ? `cc-sheet ${spec.className}` : "cc-sheet"}
-        attrs={{ "data-ruleset": ruleset, ...Object.fromEntries((spec.attrs ?? []).map((attr) => [`data-${attr.name}`, textOf(attr.value, scope, modifiers)])) }}
+        className={sheetClass}
+        style={themeStyle}
+        attrs={{ "data-ruleset": ruleset, ...(themeObj ? { "data-pack-theme": "custom" } : {}), ...Object.fromEntries((spec.attrs ?? []).map((attr) => [`data-${attr.name}`, textOf(attr.value, scope, modifiers)])) }}
         artRace={spec.art === undefined ? undefined : String(art ?? "")}
         tabs={shownTabs.map((item) => (item.label ? { id: item.id, label: item.label } : item.id))}
         tab={page?.id ?? ""}

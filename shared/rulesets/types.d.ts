@@ -10,7 +10,7 @@ export type Path = string; // into record.data; "{key}" = the row's key
 export type Hook = string; // a data-action / data-* value kept verbatim for tests and agents
 export type Ref = `${string}.${string}`; // a level-3 component: "<ruleset>.<name>" from src/rulesets/index.tsx
 
-export type FieldKind = "text" | "number" | "textarea" | "select" | "check" | "readonly" | "grip";
+export type FieldKind = "text" | "number" | "textarea" | "select" | "check" | "readonly" | "grip" | "stepper" | "step-die";
 // A text that may depend on the row or a sheet modifier ("{path}" filled in; "[...]" kept only when its values are there):
 // { by: "kind", map: { relic: "Use" }, else: "Cast" }; by "modifier:mode" reads a sheet modifier.
 // { if: Cond, then, else }: a text by a condition on the row or the record.
@@ -25,6 +25,8 @@ export type Nodes = Text | Text[];
 export type ActionCall =
   | { message: string; action: string; key?: string; value?: string; args?: Record<string, unknown>; modifiers?: string[]; problem?: string }
   | { ct: string; key?: string; value?: string; args?: Record<string, unknown>; modifiers?: string[] }
+  // A custom pack's declarative action (game.json actions.sheetActions -> pack-action WS message).
+  | { packAction: string; key?: string; value?: string; args?: Record<string, unknown>; modifiers?: string[]; problem?: string }
   // A roll (session.siegeCheck): bonus names the sheet modifier added to it; keyAs "skill": the key goes as the skill;
   // fight: a save while in a fight goes through the tracker (its effects count).
   // dc / advantage: the sheet modifiers sent as the roll's DC (a save in a fight: its cl) and advantage.
@@ -58,6 +60,10 @@ export interface FieldSpec {
   className?: string; // shown: more classes on its span ("mgt2-upp")
   locked?: "num"; // a number field that, for a viewer who may not type, is a number box (cc-num), not a field
   allowDrop?: boolean; // grip field: also show a 1-click Drop / Pick up control right beside the hand toggle
+  min?: number; // stepper minimum value
+  max?: number; // stepper maximum value
+  step?: number; // stepper increment (default 1)
+  steps?: (string | number)[]; // step-die sequence (default ["d4", "d6", "d8", "d10", "d12"])
 }
 
 export interface RollSpec {
@@ -168,7 +174,11 @@ export type Part = (
   // within: the names are entries of a list inside those records (a class's features, a race's traits), each opened
   // as its own text; prefer: the character's field naming the record to look in first (its race).
   | { part: "links"; label?: string; hook: string; items: { label: string; type: string | string[]; path: Path; field?: string; within?: string; prefer?: Path }[] }
-  | ({ part: "button" } & StepSpec)
+  | { part: "button" } & StepSpec
+  // Interactive clickable rating dots (e.g., 0..5 dots for Storyteller/WoD/FitD attributes or disciplines).
+  | { part: "rating"; label?: string; path: Path; max?: number; min?: number; hook?: Hook; className?: string; note?: Text }
+  // Interactive segmented SVG progress clock (4/6/8/10/12 segments, click +1 wrapping, right-click -1).
+  | { part: "clock"; label?: string; path: Path; segments?: number; hook?: Hook; className?: string; color?: string; note?: Text }
   | { part: "row"; parts: Part[]; className?: string }
   | { part: "custom"; component: Ref; props?: Record<string, unknown> }
   // Bookkeeping's Supplies (src/bookkeeping/Supplies.tsx): the load meter and containers, ammunition,
@@ -285,6 +295,10 @@ export interface WizardRoll {
 export type WizardPart = (
   // A record of a type, chosen in a select or rolled on a table (pick: the Ref that reads the table's result as one of them).
   | { kind: "choose-record"; fromType: string; into: Path; aria: string; placeholder: string; resets?: Path[]; roll?: WizardRoll & { table: string; pick: Ref }; optional?: boolean }
+  // Multi-select records from active books (e.g. pick 2 Edges, pick 2 Disciplines).
+  | { kind: "choose-records"; fromType: string; into: Path; label?: string; aria?: string; min?: number; max?: number; optional?: boolean }
+  // Point-buy stat allocation with a shared budget and per-stat min/max bounds.
+  | { kind: "allocate-points"; into: Path; budget: number; label?: string; min?: number; max?: number; start?: number; allowUnspent?: boolean; stats: { key: string; label: string; min?: number; max?: number; start?: number }[] }
   // A text: chosen from a list on a chosen record, or typed.
   | { kind: "text"; into: Path; label: string; aria: string; placeholder: string; options?: { record?: Path; list?: Path; values?: string[] }; free?: { aria: string; placeholder: string } }
   // The tables on a chosen record (a background's), each rolled on its own button; into: { [index]: roll }.
@@ -400,13 +414,21 @@ export type FeatureId =
   | "approaches"; // Fate Accelerated: six approaches in place of skills
 
 export interface WindowSpec {
-  kind: string;
+  id?: string;
+  kind?: string;
   label: string;
   icon: string;
   title?: string;
+  description?: string;
   gm?: boolean;
   feature?: FeatureId;
+  parts?: Part[];
+  actions?: { id?: string; label: string; packAction?: string; roll?: string; description?: string; gmOnly?: boolean }[];
 }
+
+export type PackThemeSpec =
+  | string
+  | { accent?: string; surface?: string; ink?: string; muted?: string; border?: string; headerBg?: string; font?: string; className?: string };
 
 export interface RulesetManifest {
   id: string; // data.ruleset on records: "cairn"
@@ -429,7 +451,8 @@ export interface RulesetManifest {
   spells?: { casters?: { field: Path; split?: string; levels?: boolean; abbreviations?: Record<string, string>; traditions?: Record<string, string> } };
   labels?: Record<string, string>;
   // fields: what the record window's editor offers for that kind (unlocked), in order; none, the fields its records carry.
-  records?: Record<string, { label?: string; sheet?: Ref | "core"; statblock?: Ref; filters?: string[]; fields?: FieldSpec[] }>;
+  records?: Record<string, { label?: string; group?: string; icon?: string; starter?: Record<string, unknown>; sheet?: Ref | "core"; statblock?: Ref; filters?: (string | { key: string; label: string; all?: string })[]; fields?: FieldSpec[] }>;
+  theme?: PackThemeSpec;
   // An encounter's experience (kraken_encounter xp, End encounter): the NPC field its creatures' XP is read from (default "xp").
   encounter?: { xp?: Path; cr?: Path }; // the field an encounter reads its creatures' XP and challenge rating from (default xp, cr)
   sheet: SheetSpec | Ref;

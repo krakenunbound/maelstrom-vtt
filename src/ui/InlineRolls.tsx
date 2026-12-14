@@ -3,7 +3,7 @@ import { chatRunner } from "./chatRunner";
 import { SLOT_DRAG } from "./linkDrag";
 import { splitInlineRolls, type InlinePiece } from "../../shared/text/inlineRolls.mjs";
 import { actionLine, splitActionLinks, type GroupRoll, type LinkAction } from "../../shared/text/actionLinks.mjs";
-import { CONDITIONS } from "../../shared/actions/effects.mjs";
+import { CONDITIONS, customConditionsOf } from "../../shared/actions/effects.mjs";
 import { EFFECT_DRAG } from "../effects/drops";
 import { GM } from "./gmTitle";
 
@@ -11,12 +11,20 @@ import { GM } from "./gmTitle";
 // an XP award, a condition, from Foundry's markup or a book's own words. The game's group rolls say
 // which words are its own; the desktop sets them when the game is known.
 let gameRolls: GroupRoll[] = [];
+let gameActions: unknown = null;
 export function setActionRolls(rolls: GroupRoll[] | undefined) {
   gameRolls = rolls ?? [];
 }
+export function setActionConditions(actions: unknown) {
+  gameActions = actions ?? null;
+}
 const conditionOf = (word: string) => {
   const wanted = word.toLowerCase().trim();
-  return CONDITIONS.find((item) => item.id === wanted || item.label.toLowerCase() === wanted || item.words?.includes(wanted));
+  const custom = customConditionsOf(gameActions);
+  return (
+    custom.find((item) => item.id === wanted || item.label.toLowerCase() === wanted || item.words?.includes(wanted)) ??
+    CONDITIONS.find((item) => item.id === wanted || item.label.toLowerCase() === wanted || item.words?.includes(wanted))
+  );
 };
 const actionTitle = (action: LinkAction) =>
   action.type === "test"
