@@ -1,6 +1,6 @@
 # MVTT Priority 6 | Windows upgrades and campaign compatibility
 
-**December 12, 2026 · In progress · Local checkpoint `bb110364`**
+**December 12–13, 2026 · Ready for post-reboot Sandbox click-through · Local checkpoint `b1e9480e`**
 
 The tested saves and backups survived the change from the installed 1.3.8 campaign code to the current code. The Windows install, upgrade and rollback still need a disposable Windows system. No setup program ran on the development PC.
 
@@ -44,9 +44,9 @@ Ran outside the restricted Codex runner on the development PC using the pinned *
 | Packaged IPC folder safeguards + real NTFS junction | **Passed** (`sandboxed: true`) | Called `window.kraken.pickContentRoot()` on the packaged Electron 45.2.1 `.exe`: accepted a safe non-ASCII sibling (`Maelstrom VTT Content Café`) and rejected the install folder, `resources` subdir, uppercase path, trailing separator, and a **real Windows NTFS junction** pointing into `win-unpacked\resources`. |
 | 3-hour 6-seat Simulated Game Night (`scripts/check-game-night.mjs`) | **Passed** (`180.73 min`, `1,662` cycles, `1,246 / 1,246` reconnects, `0` errors) | Full report in [game-night-2026-12-13.md](game-night-2026-12-13.md). Caught & fixed a tile-worker stall in `src/table/mapTiles.ts` at minute 72 of the first run, then completed the full 3-hour marathon on packaged Electron `45.2.1` (`sandboxed: true`, hardware GPU) with `553` tiled map transitions, `3,324` 3D dice rolls, `2` automatic 60-minute journal compactions, and verified Save → Leave → Disk → Rehost → Rejoin persistence. |
 
-## Remaining Windows acceptance checks (disposable Windows VM / Sandbox)
+## Remaining Windows acceptance checks (disposable Windows Sandbox)
 
-Windows Sandbox / Hyper-V / VirtualBox are not enabled on this development PC, and running the `perMachine: true` `Maelstrom-VTT-Setup.exe` wizard directly on the host would overwrite the live installation in `C:\Program Files\Maelstrom VTT` and require UAC elevation. Only these live elevated wizard UI trials remain for a disposable Windows VM or fresh Windows Sandbox snapshot (all underlying NSIS macros, Win32 path/junction checks, UTF-8 config writes, legacy abort logic, updater download/SHA-512 flow, and packaged Electron `45.2.1` runtime behavior have already been verified natively above):
+Windows Sandbox (`Containers-DisposableClientVM`) has been enabled on this development PC and is staged pending the next convenient reboot; running the `perMachine: true` `Maelstrom-VTT-Setup.exe` wizard directly on the host would overwrite the live installation in `C:\Program Files\Maelstrom VTT`. After rebooting, run `node scripts/run-sandbox-p6.mjs` to execute all three live elevated wizard UI trials automatically inside an isolated Windows 11 Sandbox (all underlying NSIS macros, Win32 path/junction checks, UTF-8 config writes, legacy abort logic, updater download/SHA-512 flow, and packaged Electron `45.2.1` runtime behavior — including the rebuilt `release/candidate-p6` with the Priority 7 `desktop.css` fix — have already been verified natively above):
 
 | Trial | Acceptance criteria |
 |---|---|

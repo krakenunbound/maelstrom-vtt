@@ -53,4 +53,16 @@ npm run check:project -- --desktop
 
 For a focused repeat on a current build, run `node scripts/check-damage-scales.mjs` and `node scripts/check-damage-scales-ui.mjs`. The tests print the generated pack and profile paths. The desktop test saves GM and player screenshots before and after reopening.
 
-These tests cover custom attack damage rolls and live cards. Manual adjustments and healing keep their existing units. They do not establish the rules of a published game, exact book conversion, or support for every possible damage system. An older host may ignore the new fields. Include a known cross-scale result when checking the release build.
+## December 13, 2026 — Native Electron 45.2.1 & Packaged Release Verification
+
+Following the December 12 source checks (which ran on Electron `40.10.2` with software rendering and `--no-sandbox`), the damage-scale checks were repeated natively on the pinned **Electron `45.2.1`** runtime (`sandboxed: true`, hardware GPU acceleration enabled) and directly against the packaged Windows release candidate (`release/candidate-p6/win-unpacked/Maelstrom VTT.exe`) paired with Chrome `158`.
+
+| Check | Runtime & Environment | Observed |
+|---|---|---|
+| Host & pack formula suite (`npm run universal-ruleset`, `check-damage-scales.mjs`) | Node 22 + source checkout (`fde9d706`) | All Echo Steps, Ward Glass, and 180-combination three-unit Orbits Trial cases passed (`0` failures). |
+| Full desktop project suite (`npm run check:project -- --desktop`) | Pinned **Electron `45.2.1`** (`sandboxed: true`, hardware GPU) | **94 / 94 passed** (`3m 59s`), including both `damage-scales` and `damage-scales-ui`. |
+| Packaged release candidate UI (`KRAKEN_APP=.../Maelstrom VTT.exe node scripts/check-damage-scales-ui.mjs`) | Packaged **Electron `45.2.1`** `.exe` (`sandboxed: true`, hardware GPU) + Chrome `158` | **Passed.** All 11 Echo Steps hits, GM card `Half` (`15`), `Undo` (`0`), and `Restore` (`30`) buttons, final `37` dot / `11` ring wounds, disk save verification, Leave → Rehost → Rejoin, and live target band editing (`19`-dot roll adding `1` ring wound then `19` dot wounds) matched on both GM and browser player seats. |
+
+**What we found:** Running `check-damage-scales-ui.mjs` against a real visible, hardware-accelerated Electron `45.2.1` window alongside Chrome exposed a z-order focus quirk in the test harness itself (`fde9d706`): the test had to bring the GM window forward before clicking Echo Steps card controls when the Chrome player window was open. No ruleset engine, tracker, or persistence defects were found on Electron `45.2.1` or in the packaged build.
+
+These tests cover custom attack damage rolls and live cards on both source and packaged Electron `45.2.1` builds. Manual adjustments and healing keep their existing units. They do not establish the rules of a published game, exact book conversion, or support for every possible damage system. An older host (such as released `1.3.8` prior to `d9b9fe72`) may ignore the new fields.
