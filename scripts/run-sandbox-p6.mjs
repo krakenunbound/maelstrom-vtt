@@ -58,16 +58,16 @@ function Assert-True($cond, $msg) {
 }
 
 function Get-MvttUninstallKeys() {
-  @(Get-ItemProperty "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*", "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*" -ErrorAction SilentlyContinue |
+  ,@(Get-ItemProperty "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*", "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*" -ErrorAction SilentlyContinue |
     Where-Object { $_.DisplayName -match "Maelstrom VTT" })
 }
 
 function Get-DesktopShortcuts() {
-  @(Get-ChildItem "$env:PUBLIC\\Desktop", "$env:USERPROFILE\\Desktop" -Filter "*Maelstrom*.lnk" -ErrorAction SilentlyContinue)
+  ,@(Get-ChildItem "$env:PUBLIC\\Desktop", "$env:USERPROFILE\\Desktop" -Filter "*Maelstrom*.lnk" -ErrorAction SilentlyContinue)
 }
 
 function Get-StartMenuShortcuts() {
-  @(Get-ChildItem "$env:ProgramData\\Microsoft\\Windows\\Start Menu\\Programs", "$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs" -Recurse -Filter "*Maelstrom*.lnk" -ErrorAction SilentlyContinue)
+  ,@(Get-ChildItem "$env:ProgramData\\Microsoft\\Windows\\Start Menu\\Programs", "$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs" -Recurse -Filter "*Maelstrom*.lnk" -ErrorAction SilentlyContinue)
 }
 
 function Test-AppLaunches($exePath, $label) {
@@ -95,7 +95,7 @@ function Write-Utf8NoBom($filePath, $text) {
 
 $results = [ordered]@{
   startedAt = (Get-Date).ToString("o")
-  os = (Get-CimInstance Win32_OperatingSystem).Caption
+  os = [Environment]::OSVersion.VersionString
   trials = [ordered]@{}
   passed = $false
   error = $null
@@ -104,6 +104,9 @@ $results = [ordered]@{
 try {
   Log "=== Maelstrom VTT Priority 6 Windows Sandbox Suite ==="
   Log "OS: $($results.os)"
+  Assert-True ($env:USERNAME -eq "WDAGUtilityAccount" -and $PSScriptRoot -eq "C:\\mvtt-in") "Run only inside Windows Sandbox"
+  $user = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+  Assert-True ($user.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) "Guest session must be elevated"
 
   # -----------------------------------------------------------------------
   # TRIAL 1A: Clean default install + shortcuts/registry + launch & restart
@@ -189,7 +192,7 @@ try {
   Assert-True ((Get-DesktopShortcuts).Count -eq 1) "Duplicate desktop shortcuts after upgrade"
   Assert-True ((Get-StartMenuShortcuts).Count -eq 1) "Duplicate Start Menu shortcuts after upgrade"
   Assert-True ((Get-MvttUninstallKeys).Count -eq 1) "Duplicate uninstall registry entries after upgrade"
-  Assert-True ((Get-Content "$profileDir\\data-folder.txt" -Raw).Trim() -eq $customContent) "data-folder.txt changed during upgrade"
+  Assert-True ((Get-Content "$profileDir\\data-folder.txt" -Encoding UTF8 -Raw).Trim() -eq $customContent) "data-folder.txt changed during upgrade"
   Assert-True ((Get-Content "$customContent\\Packs\\custom-pack-marker.txt" -Raw) -eq "my-custom-pack") "Custom pack lost during upgrade"
   Assert-True ((Get-Content "$profileDir\\campaigns\\p6-camp-marker.json" -Raw) -eq '{"ok":true}') "Campaign marker lost during upgrade"
   Test-AppLaunches $defExe "upgraded-launch"
@@ -213,7 +216,8 @@ try {
 
   # 3b) Real NTFS junction pointing into $INSTDIR
   $junc = "C:\\SandboxLinkedPacks"
-  cmd /c "mklink /J `"$junc`" `"$dangerDir`"" | Out-Null
+  New-Item -ItemType Junction -Path $junc -Target $dangerDir -ErrorAction Stop | Out-Null
+  Assert-True ((Get-Content "$junc\\do-not-wipe.txt" -Raw) -eq "protected-content") "Junction did not resolve to test content"
   Write-Utf8NoBom "$profileDir\\data-folder.txt" "$junc\`n"
   $p = Start-Process -FilePath "C:\\mvtt-in\\new-setup.exe" -ArgumentList "/S" -Wait -PassThru
   Log "  Unsafe NTFS junction upgrade exit code: $($p.ExitCode)"
@@ -221,16 +225,20 @@ try {
   Assert-True ((Get-Content $dangerMarker -Raw) -eq "protected-content") "Danger marker wiped despite NTFS junction!"
 
   # 3c) Unsafe uninstall also aborts while junction points inside $INSTDIR
-  $p = Start-Process -FilePath $defUninst -ArgumentList "/S /KEEP_APP_DATA" -Wait -PassThru
+  # Run a copy with _?= so the exit code comes from NSIS itself, not its self-copy launcher.
+  $probe = Join-Path $env:TEMP "p6-uninstall.exe"
+  Copy-Item -LiteralPath $defUninst -Destination $probe
+  $p = Start-Process -FilePath $probe -ArgumentList "/S /KEEP_APP_DATA _?=$defDir" -Wait -PassThru
   Log "  Unsafe NTFS junction uninstall exit code: $($p.ExitCode)"
   Assert-True ($p.ExitCode -ne 0) "Expected non-zero abort on unsafe uninstall"
   Assert-True ((Get-Content $dangerMarker -Raw) -eq "protected-content") "Danger marker wiped on unsafe uninstall!"
 
   # Restore safe folder and clean up
   Write-Utf8NoBom "$profileDir\\data-folder.txt" "$customContent\`n"
-  cmd /c "rmdir `"$junc`"" | Out-Null
+  [System.IO.Directory]::Delete($junc, $false)
   $p = Start-Process -FilePath $defUninst -ArgumentList "/S /KEEP_APP_DATA" -Wait -PassThru
   Assert-True ($p.ExitCode -eq 0) "Safe uninstall after fixing data-folder.txt exited with $($p.ExitCode)"
+  Assert-True (-not (Test-Path $defExe)) "Safe uninstall did not remove app"
   $results.trials["3_live_path_and_junction_protection"] = "PASS (unsafe subdir upgrade, NTFS junction upgrade, and NTFS junction uninstall all aborted; marker survived every time)"
   Log "PASS Trial 3"
 
@@ -238,7 +246,7 @@ try {
   Log "=== ALL WINDOWS SANDBOX PRIORITY 6 TRIALS PASSED ==="
 } catch {
   $results.error = $_.Exception.Message
-  Log "FAILED: $($_.Exception.Message)"
+  Log "FAILED at line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)"
 } finally {
   $results.finishedAt = (Get-Date).ToString("o")
   $results | ConvertTo-Json -Depth 6 | Set-Content -Path $ResultPath -Encoding UTF8
@@ -307,7 +315,7 @@ while (Date.now() < deadline) {
 if (!fs.existsSync(resultPath)) {
   throw new Error(`Timed out waiting for Windows Sandbox results in ${outDir}`);
 }
-const result = JSON.parse(fs.readFileSync(resultPath, "utf8"));
+const result = JSON.parse(fs.readFileSync(resultPath, "utf8").replace(/^\uFEFF/, ""));
 console.log("\n=== SANDBOX RESULT ===");
 console.log(JSON.stringify(result, null, 2));
 if (!result.passed) process.exit(1);

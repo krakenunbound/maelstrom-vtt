@@ -6,6 +6,11 @@ full log of the work is in [PLAN.md](PLAN.md).
 
 ## Unreleased
 
+## 1.3.9 release candidate
+
+- Setup checks whether the content folder points inside the installation, including through an NTFS junction. It also preserves accented characters in the selected folder name.
+- Small laptop screens can scroll through character sheets. Long sessions with frequent map changes recover from stalled tile work.
+- Pack discovery picks up newly added books without requiring a restart.
 - Rules packs can repeat tray slots. Traveller now starts with two d6s. The GM can restore a game's tray in **Settings > Dice > Table & Display Rules**.
 - A manual sheet uses the custom game's defaults and calculations. An optional wizard can add one bonus roll based on the initial score. Skill checks use the pack's target unless a caller supplies an override.
 - Book tables check current activation and player access on every roll. See [the tested rules pack example](docs/wiki/pack-dice-and-characters.md) for the three source files and GM and player checks.

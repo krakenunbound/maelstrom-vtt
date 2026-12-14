@@ -1,8 +1,8 @@
 # MVTT Priority 6 | Windows upgrades and campaign compatibility
 
-**December 12–13, 2026 · Ready for post-reboot Sandbox click-through · Local checkpoint `b1e9480e`**
+**December 12–13, 2026 · 5/5 automated Sandbox trials passed · Local checkpoint `b1e9480e`**
 
-The tested saves and backups survived the change from the installed 1.3.8 campaign code to the current code. The Windows install, upgrade and rollback still need a disposable Windows system. No setup program ran on the development PC.
+The tested saves and backups survived the change from the installed 1.3.8 campaign code to the current code. The silent install and upgrade passed in Windows Sandbox. This run did not test rollback. No setup program ran on the development PC.
 
 ## What passed
 
@@ -44,9 +44,23 @@ Ran outside the restricted Codex runner on the development PC using the pinned *
 | Packaged IPC folder safeguards + real NTFS junction | **Passed** (`sandboxed: true`) | Called `window.kraken.pickContentRoot()` on the packaged Electron 45.2.1 `.exe`: accepted a safe non-ASCII sibling (`Maelstrom VTT Content Café`) and rejected the install folder, `resources` subdir, uppercase path, trailing separator, and a **real Windows NTFS junction** pointing into `win-unpacked\resources`. |
 | 3-hour 6-seat Simulated Game Night (`scripts/check-game-night.mjs`) | **Passed** (`180.73 min`, `1,662` cycles, `1,246 / 1,246` reconnects, `0` errors) | Full report in [game-night-2026-12-13.md](game-night-2026-12-13.md). Caught & fixed a tile-worker stall in `src/table/mapTiles.ts` at minute 72 of the first run, then completed the full 3-hour marathon on packaged Electron `45.2.1` (`sandboxed: true`, hardware GPU) with `553` tiled map transitions, `3,324` 3D dice rolls, `2` automatic 60-minute journal compactions, and verified Save → Leave → Disk → Rehost → Rejoin persistence. |
 
-## Remaining Windows acceptance checks (disposable Windows Sandbox)
+## Windows Sandbox results (December 13, 2026)
 
-Windows Sandbox (`Containers-DisposableClientVM`) has been enabled on this development PC and is staged pending the next convenient reboot; running the `perMachine: true` `Maelstrom-VTT-Setup.exe` wizard directly on the host would overwrite the live installation in `C:\Program Files\Maelstrom VTT`. After rebooting, run `node scripts/run-sandbox-p6.mjs` to execute all three live elevated wizard UI trials automatically inside an isolated Windows 11 Sandbox (all underlying NSIS macros, Win32 path/junction checks, UTF-8 config writes, legacy abort logic, updater download/SHA-512 flow, and packaged Electron `45.2.1` runtime behavior — including the rebuilt `release/candidate-p6` with the Priority 7 `desktop.css` fix — have already been verified natively above):
+[All five automated trials passed](sandbox-p6-2026-12-13.json) from 20:40:15 to 20:43:50 Pacific on Windows build 26100. The guest ran elevated with networking disabled. The candidate setup SHA-256 was `3E03D38E19BBCB980A22E30454B2A180EF245C10D01B729D9766663182A714D2`.
+
+| Trial | Observed result |
+|---|---|
+| 1A | Clean install matched the candidate app.asar hash. One desktop shortcut, one Start Menu shortcut and one uninstall entry. Both launches stayed running for the observation period. |
+| 1B | Explicit keep-data uninstall removed the app, shortcuts and registration. Profile and Documents markers survived. |
+| 1C | Install, launch and uninstall passed under a path containing spaces and Café. |
+| 2 | Upgrading released 1.3.8 replaced app.asar with the candidate, retained single registrations and preserved the UTF-8 content path, campaign marker and pack marker. The upgraded app launched. |
+| 3 | Direct subfolder upgrade, junction upgrade and junction uninstall each returned 2. The protected marker survived all three. Safe uninstall succeeded after restoring the content path. |
+
+For another run, use `node scripts/run-sandbox-p6.mjs --prepare-only` and open the freshly printed .wsb file from the Windows desktop. The restricted launcher returned 0x8007041D. Direct launch succeeded. Check the adjacent out folder for DONE and sandbox-result.json.
+
+## Separate interactive checks
+
+The runner uses silent NSIS switches. The following wizard, live feed and legacy UI criteria require separate verification.
 
 | Trial | Acceptance criteria |
 |---|---|

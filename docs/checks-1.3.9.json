@@ -1,0 +1,474 @@
+{
+  "version": "1.3.9",
+  "installerSha256": "535e4f56a9254bdccb97eb0c2c40d4fa781ac2897127a6c33ff9a94108051ea8",
+  "project": [
+    {
+      "name": "adnd2e",
+      "ok": true,
+      "ms": 478
+    },
+    {
+      "name": "astra",
+      "ok": true,
+      "ms": 202
+    },
+    {
+      "name": "attack",
+      "ok": true,
+      "ms": 341
+    },
+    {
+      "name": "bfrpg-spells",
+      "ok": true,
+      "ms": 522
+    },
+    {
+      "name": "bfrpg",
+      "ok": true,
+      "ms": 577
+    },
+    {
+      "name": "bookkeeping",
+      "ok": true,
+      "ms": 1928
+    },
+    {
+      "name": "cairn",
+      "ok": true,
+      "ms": 602
+    },
+    {
+      "name": "campaign-files",
+      "ok": true,
+      "ms": 1201
+    },
+    {
+      "name": "upgrade",
+      "ok": true,
+      "ms": 50
+    },
+    {
+      "name": "cards",
+      "ok": true,
+      "ms": 923
+    },
+    {
+      "name": "cast-text",
+      "ok": true,
+      "ms": 290
+    },
+    {
+      "name": "chat",
+      "ok": true,
+      "ms": 4675
+    },
+    {
+      "name": "combat-delay",
+      "ok": true,
+      "ms": 227
+    },
+    {
+      "name": "combat-display",
+      "ok": true,
+      "ms": 249
+    },
+    {
+      "name": "combat-fixes",
+      "ok": true,
+      "ms": 509
+    },
+    {
+      "name": "combat",
+      "ok": true,
+      "ms": 363
+    },
+    {
+      "name": "coverage",
+      "ok": true,
+      "ms": 91
+    },
+    {
+      "name": "desktop-modules",
+      "ok": true,
+      "ms": 662
+    },
+    {
+      "name": "dnd35",
+      "ok": true,
+      "ms": 307
+    },
+    {
+      "name": "dnd5e-apply",
+      "ok": true,
+      "ms": 594
+    },
+    {
+      "name": "dnd5e",
+      "ok": true,
+      "ms": 422
+    },
+    {
+      "name": "effects",
+      "ok": true,
+      "ms": 1278
+    },
+    {
+      "name": "fate",
+      "ok": true,
+      "ms": 553
+    },
+    {
+      "name": "forged",
+      "ok": true,
+      "ms": 525
+    },
+    {
+      "name": "game-options",
+      "ok": true,
+      "ms": 1140
+    },
+    {
+      "name": "hidden-combat",
+      "ok": true,
+      "ms": 289
+    },
+    {
+      "name": "ironsworn",
+      "ok": true,
+      "ms": 710
+    },
+    {
+      "name": "item-rejoin",
+      "ok": true,
+      "ms": 62
+    },
+    {
+      "name": "krits",
+      "ok": true,
+      "ms": 276
+    },
+    {
+      "name": "manifests",
+      "ok": true,
+      "ms": 453
+    },
+    {
+      "name": "map-play",
+      "ok": true,
+      "ms": 2128
+    },
+    {
+      "name": "mgt2",
+      "ok": true,
+      "ms": 276
+    },
+    {
+      "name": "modifiers",
+      "ok": true,
+      "ms": 4990
+    },
+    {
+      "name": "offscene-effects",
+      "ok": true,
+      "ms": 1297
+    },
+    {
+      "name": "pack-game",
+      "ok": true,
+      "ms": 781
+    },
+    {
+      "name": "party",
+      "ok": true,
+      "ms": 717
+    },
+    {
+      "name": "play-updates",
+      "ok": true,
+      "ms": 86
+    },
+    {
+      "name": "ready-check",
+      "ok": true,
+      "ms": 2528
+    },
+    {
+      "name": "saving",
+      "ok": true,
+      "ms": 621
+    },
+    {
+      "name": "session",
+      "ok": true,
+      "ms": 1176
+    },
+    {
+      "name": "session-requests",
+      "ok": true,
+      "ms": 235
+    },
+    {
+      "name": "spell-parse",
+      "ok": true,
+      "ms": 183
+    },
+    {
+      "name": "spell-uses",
+      "ok": true,
+      "ms": 68
+    },
+    {
+      "name": "spells",
+      "ok": true,
+      "ms": 2261
+    },
+    {
+      "name": "srd5e",
+      "ok": true,
+      "ms": 1406
+    },
+    {
+      "name": "starships",
+      "ok": true,
+      "ms": 498
+    },
+    {
+      "name": "targeting",
+      "ok": true,
+      "ms": 423
+    },
+    {
+      "name": "templates",
+      "ok": true,
+      "ms": 425
+    },
+    {
+      "name": "turn-timer",
+      "ok": true,
+      "ms": 17883
+    },
+    {
+      "name": "universal-ruleset",
+      "ok": true,
+      "ms": 965
+    },
+    {
+      "name": "combat-rulesets",
+      "ok": true,
+      "ms": 123
+    },
+    {
+      "name": "damage-scales",
+      "ok": true,
+      "ms": 739
+    },
+    {
+      "name": "map",
+      "ok": true,
+      "ms": 833
+    },
+    {
+      "name": "campaign-hooks",
+      "ok": true,
+      "ms": 282
+    },
+    {
+      "name": "map-stream",
+      "ok": true,
+      "ms": 161
+    },
+    {
+      "name": "map-wire",
+      "ok": true,
+      "ms": 702
+    },
+    {
+      "name": "worldbuilding",
+      "ok": true,
+      "ms": 627
+    },
+    {
+      "name": "dice",
+      "ok": true,
+      "ms": 4421
+    },
+    {
+      "name": "first-run",
+      "ok": true,
+      "ms": 126
+    },
+    {
+      "name": "campaign-assets",
+      "ok": true,
+      "ms": 625
+    },
+    {
+      "name": "studio-save",
+      "ok": true,
+      "ms": 245
+    },
+    {
+      "name": "dice-chat-fg",
+      "ok": true,
+      "ms": 4746
+    },
+    {
+      "name": "session-tools",
+      "ok": true,
+      "ms": 2509
+    },
+    {
+      "name": "pack-play",
+      "ok": true,
+      "ms": 422
+    },
+    {
+      "name": "books",
+      "ok": true,
+      "ms": 3609
+    },
+    {
+      "name": "book-search",
+      "ok": true,
+      "ms": 536
+    },
+    {
+      "name": "character-owner",
+      "ok": true,
+      "ms": 502
+    },
+    {
+      "name": "sound",
+      "ok": true,
+      "ms": 17330
+    },
+    {
+      "name": "table-audio",
+      "ok": true,
+      "ms": 40
+    },
+    {
+      "name": "pack-gates",
+      "ok": true,
+      "ms": 667
+    },
+    {
+      "name": "studio-grid",
+      "ok": true,
+      "ms": 220
+    },
+    {
+      "name": "studio-server",
+      "ok": true,
+      "ms": 1124
+    },
+    {
+      "name": "content",
+      "ok": true,
+      "ms": 1075
+    },
+    {
+      "name": "studio-web",
+      "ok": true,
+      "ms": 138
+    },
+    {
+      "name": "5e-sheet",
+      "ok": true,
+      "ms": 7840
+    },
+    {
+      "name": "5e-sheet-details",
+      "ok": true,
+      "ms": 4703
+    },
+    {
+      "name": "dice-rails",
+      "ok": true,
+      "ms": 914
+    },
+    {
+      "name": "media-memory",
+      "ok": true,
+      "ms": 154
+    },
+    {
+      "name": "map-memory",
+      "ok": true,
+      "ms": 139
+    },
+    {
+      "name": "undo-memory",
+      "ok": true,
+      "ms": 523
+    },
+    {
+      "name": "table-memory",
+      "ok": true,
+      "ms": 592
+    }
+  ],
+  "nsis": [
+    "PASS NSIS allow: clean-neither-exists",
+    "PASS NSIS allow: app-exists-content-fresh-outside",
+    "PASS NSIS allow: app-exists-sibling-prefix",
+    "PASS NSIS allow: app-exists-non-ascii-outside",
+    "PASS NSIS block: exact-install-dir",
+    "PASS NSIS block: existing-subdir",
+    "PASS NSIS block: future-subdir-not-created",
+    "PASS NSIS block: mixed-case-subdir",
+    "PASS NSIS block: trailing-slashes",
+    "PASS NSIS block: dotdot-traversal",
+    "PASS NSIS block: real-ntfs-junction",
+    "PASS NSIS block: future-subdir-under-junction",
+    "PASS NSIS UTF-8 write/read/BOM round-trip (non-ASCII Café)",
+    "PASS NSIS failing legacy uninstaller aborts before file writes"
+  ],
+  "packs": [
+    "ok Maelstrom VTT Module and Creator Manual: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Maelstrom VTT User and GM Guide: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok A Lamp in the Rock: {\"story\":9,\"image\":3,\"npc\":0,\"battle\":5,\"parcel\":0,\"table\":0}",
+    "ok Apeira Astra Crew Handbook: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Apeira Astra Peoples of the Boundless Stars: {\"story\":0,\"image\":29,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":4}",
+    "ok Apeira Astra Shipyards & Starlanes: {\"story\":0,\"image\":41,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":4}",
+    "ok Apeira Astra The Reach Supply Catalogue: {\"story\":0,\"image\":48,\"npc\":4,\"battle\":0,\"parcel\":0,\"table\":4}",
+    "ok Apeira Astra The Wayfarer's Guide: {\"story\":0,\"image\":32,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":6}",
+    "ok Apeira Astra Threat Dossier: {\"story\":0,\"image\":0,\"npc\":22,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Apeira Astra Xenobiology Flora & Fauna: {\"story\":0,\"image\":33,\"npc\":18,\"battle\":0,\"parcel\":0,\"table\":4}",
+    "ok Salvage Rights: {\"story\":10,\"image\":6,\"npc\":0,\"battle\":4,\"parcel\":0,\"table\":0}",
+    "ok Basic Fantasy Game Master's Guide: {\"story\":0,\"image\":0,\"npc\":245,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Basic Fantasy Player's Handbook: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok The Mill at Hob's Ford: {\"story\":10,\"image\":2,\"npc\":0,\"battle\":3,\"parcel\":3,\"table\":0}",
+    "ok Cairn Player's Guide: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Cairn Warden's Guide: {\"story\":0,\"image\":0,\"npc\":84,\"battle\":0,\"parcel\":0,\"table\":62}",
+    "ok Trouble in Twin Lakes: {\"story\":34,\"image\":2,\"npc\":6,\"battle\":5,\"parcel\":4,\"table\":0}",
+    "ok SRD 3.5 Basic Rules: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok SRD 3.5 Magic Items: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok SRD 3.5 Monsters: {\"story\":0,\"image\":0,\"npc\":574,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok SRD 3.5 Spells: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok SRD 5.2.1 Creatures: {\"story\":0,\"image\":0,\"npc\":330,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok SRD 5.2.1 Magic Items: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok SRD 5.2.1 Player's Rules: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Descending Darkness Bestiary: {\"story\":0,\"image\":0,\"npc\":68,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Descending Darkness Game Master's Guide: {\"story\":0,\"image\":7,\"npc\":0,\"battle\":6,\"parcel\":0,\"table\":0}",
+    "ok Descending Darkness Player's Handbook: {\"story\":0,\"image\":1,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok The Empty Watchtower: {\"story\":11,\"image\":6,\"npc\":0,\"battle\":6,\"parcel\":0,\"table\":0}",
+    "ok Fate Toolkit and Adversaries: {\"story\":0,\"image\":0,\"npc\":14,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok The Lighthouse at Gull's End: {\"story\":8,\"image\":2,\"npc\":6,\"battle\":2,\"parcel\":0,\"table\":0}",
+    "ok Fate Accelerated Edition: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Fate Core System: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Forged in the Dark Game Master's Guide: {\"story\":0,\"image\":0,\"npc\":10,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Forged in the Dark Scoundrel's Handbook: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok The Brine Street Job: {\"story\":7,\"image\":1,\"npc\":5,\"battle\":0,\"parcel\":2,\"table\":0}",
+    "ok Ironsworn Foes and Sites: {\"story\":0,\"image\":0,\"npc\":14,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Ironsworn Reference: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok The Cinder Barrow: {\"story\":5,\"image\":1,\"npc\":0,\"battle\":3,\"parcel\":0,\"table\":0}",
+    "ok SRD PF1 Basic Rules: {\"story\":0,\"image\":73,\"npc\":33,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok SRD PF1 Bestiary: {\"story\":0,\"image\":312,\"npc\":357,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok SRD PF1 Magic Items: {\"story\":0,\"image\":51,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok SRD PF1 Spells: {\"story\":0,\"image\":15,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Starforged Foes: {\"story\":0,\"image\":0,\"npc\":55,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok Starforged Reference: {\"story\":0,\"image\":0,\"npc\":0,\"battle\":0,\"parcel\":0,\"table\":0}",
+    "ok The Silent Hulk: {\"story\":5,\"image\":1,\"npc\":0,\"battle\":1,\"parcel\":0,\"table\":0}"
+  ]
+}

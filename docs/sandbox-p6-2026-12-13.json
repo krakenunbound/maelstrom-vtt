@@ -1,0 +1,14 @@
+{
+  "startedAt": "2026-12-13T20:40:15.2956249-08:00",
+  "os": "Microsoft Windows NT 10.0.26100.0",
+  "trials": {
+    "1a_clean_install": "PASS (desktop=1, start=1, reg=1, asar SHA-256 verified, 2 clean launches)",
+    "1b_keep_data_uninstall": "PASS (exe/shortcuts/reg scrubbed; profile & Documents content survived)",
+    "1c_custom_non_ascii_path": "PASS (installed, launched, and uninstalled cleanly at C:\\Maelstrom Test Café\\App Dir)",
+    "2_inplace_upgrade": "PASS (1.3.8 -> candidate updated asar, 1/1/1 shortcuts/reg, non-ASCII content & campaign preserved, app launches)",
+    "3_live_path_and_junction_protection": "PASS (unsafe subdir upgrade, NTFS junction upgrade, and NTFS junction uninstall all aborted; marker survived every time)"
+  },
+  "passed": true,
+  "error": null,
+  "finishedAt": "2026-12-13T20:43:50.8223501-08:00"
+}

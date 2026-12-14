@@ -1,0 +1,37 @@
+// Stage the released setup, candidate and its actual update feed in a disposable VM.
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import assert from "node:assert/strict";
+import yaml from "js-yaml";
+const release = path.resolve(import.meta.dirname, "../release");
+const build = path.join(release, "candidate-139");
+const candidate = fs.existsSync(path.join(release, "verified-139/latest.yml")) ? path.join(release, "verified-139") : build;
+const name = "Maelstrom-VTT-Setup.exe";
+const latest = yaml.load(fs.readFileSync(path.join(candidate, "latest.yml"), "utf8"));
+assert.equal(latest.version, "1.3.9");
+assert.equal(latest.path, name);
+const dir = fs.mkdtempSync(path.join(release, "wizard-139-"));
+const input = path.join(dir, "in");
+const out = path.join(dir, "out");
+fs.mkdirSync(input);
+fs.mkdirSync(out);
+fs.copyFileSync(path.join(release,name),path.join(input,"old-setup.exe"));
+for (const f of [name,"latest.yml"]) fs.copyFileSync(path.join(candidate,f),path.join(input,f));
+const digest = (f,alg,enc) => crypto.createHash(alg).update(fs.readFileSync(f)).digest(enc);
+assert.equal(digest(path.join(input,"old-setup.exe"),"sha256","hex"),"8bff4d1cacd643822228e47edd769ba6242ca335f516ea8e7f0e207692fedbfb");
+const setup = path.join(input,name);
+assert.equal(digest(setup,"sha512","base64"),latest.sha512);
+assert.equal(latest.files[0].sha512,latest.sha512);
+assert.equal(latest.files[0].size,fs.statSync(setup).size);
+const hash = digest(path.join(build,"win-unpacked/resources/app.asar"),"sha256","hex");
+if (candidate !== build) assert.equal(hash,fs.readFileSync(path.join(candidate,"hash.txt"),"utf8").trim());
+fs.writeFileSync(path.join(input,"hash.txt"), hash);
+fs.copyFileSync(path.join(import.meta.dirname,"sandbox-139.ps1"),path.join(input,"sandbox-trials.ps1"));
+const xml = (p) => p.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+const template = fs.readFileSync(path.join(import.meta.dirname,"run-sandbox-p6.mjs"),"utf8");
+const config = template.match(/<Configuration>[\s\S]*?<\/Configuration>/)[0]
+  .replace(/\$\{inDir\}/g,()=>xml(input)).replace(/\$\{outDir\}/g,()=>xml(out)).replaceAll("\\\\","\\");
+assert(config.includes("C:\\mvtt-in\\sandbox-trials.ps1") && config.includes("<Networking>Disable"));
+fs.writeFileSync(path.join(dir,"Test.wsb"),config);
+console.log(dir,digest(setup,"sha256","hex"));
