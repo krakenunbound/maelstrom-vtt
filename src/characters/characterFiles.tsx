@@ -23,6 +23,7 @@ const IMPORT_SOURCES: { id: ImportSource; label: string; accept: string }[] = [
 export function useCharacterFiles(session: Session, onImported: (id: string) => void) {
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState("");
+  const [dropping, setDropping] = useState(false);
   const [source, setSource] = useState<ImportSource>("auto");
   const currentSource = IMPORT_SOURCES.find((s) => s.id === source) ?? IMPORT_SOURCES[0];
   const importFile = async (file: File) => {
@@ -68,16 +69,23 @@ export function useCharacterFiles(session: Session, onImported: (id: string) => 
   );
   const drop = {
     onDragOver: (event: React.DragEvent) => {
-      if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+      if (event.dataTransfer.types.includes("Files")) {
+        event.preventDefault();
+        if (!dropping) setDropping(true);
+      }
+    },
+    onDragLeave: (event: React.DragEvent) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropping(false);
     },
     onDrop: (event: React.DragEvent) => {
+      setDropping(false);
       const file = event.dataTransfer.files?.[0];
       if (!file) return;
       event.preventDefault();
       void importFile(file);
     },
   };
-  return { picker, sourceSelect, source, setSource, drop, status, setStatus, open: () => input.current?.click() };
+  return { picker, sourceSelect, source, setSource, drop, dropping, status, setStatus, open: () => input.current?.click() };
 }
 
 function save(name: string, text: string, type: string) {

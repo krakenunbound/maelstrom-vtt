@@ -140,7 +140,7 @@ export function CharacterSelect({ session, onSheet, onWizard, onClose }: { sessi
           {status || files.status}
         </p>
       ) : null}
-      <ul className="charselect-cards" {...files.drop}>
+      <ul className={files.dropping ? "charselect-cards dropping" : "charselect-cards"} {...files.drop}>
         {shown.map((entry) => {
           const mine = gm || (Boolean(me) && entry.owner === me);
           // No one holds it: a player may take it once the GM has released it; the GM's own are not theirs to take.

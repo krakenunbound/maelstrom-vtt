@@ -764,6 +764,8 @@ export function TheaterWindow({
                         <button
                           type="button"
                           className="ghost"
+                          title="Remove from cast"
+                          aria-label={`Remove ${m.name} from cast`}
                           onClick={() => patchAct({ spotlight: act.spotlight.filter((x) => x.id !== m.id) })}
                         >
                           ×

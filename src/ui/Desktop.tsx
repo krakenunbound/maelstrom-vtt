@@ -32,6 +32,7 @@ import { MediaPlayerFloating } from "../sound/MediaPlayer";
 import { QuickSlots } from "./QuickSlots";
 import { slotDrag } from "./linkDrag";
 import { QuickSearch } from "./QuickSearch";
+import { ShortcutsModal } from "./ShortcutsModal";
 import { KritsWindow } from "../combat/KritsWindow";
 import { DeathMarkersWindow } from "../combat/DeathMarkersWindow";
 import { AdventureList, LibraryWindow, StoryWindow, type Kind as AdventureKind } from "../books/Library";
@@ -708,6 +709,7 @@ export function Desktop({
       <ApplyDialog />
       <AskHost />
       <QuickSearch session={session} />
+      <ShortcutsModal />
       {dice.show ? (
         <Suspense fallback={null}>
           {/* FG's Limit rolls to chat window (DRMO), with optional per-seat override. */}

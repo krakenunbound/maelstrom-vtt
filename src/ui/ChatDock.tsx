@@ -628,7 +628,7 @@ export function ChatDock({ session }: { session: Session }) {
           }}
           placeholder={speakAs ? `Speaking as ${speakAs}: say something, or /help` : `Chat, ${chatRollExampleFor(activeRuleset)}, or /help`}
         />
-        <button type="submit" aria-label="Send">
+        <button type="submit" title="Send message" aria-label="Send">
           <Icon name="chat" />
         </button>
       </form>
@@ -670,7 +670,7 @@ export function ChatDock({ session }: { session: Session }) {
           {helpOpen ? (
             <header>
               <b>Chat commands</b>
-              <button type="button" className="window-close" aria-label="Close the command list" onClick={() => setHelpOpen(false)}>
+              <button type="button" className="window-close" title="Close command list" aria-label="Close the command list" onClick={() => setHelpOpen(false)}>
                 <Icon name="close" size={12} />
               </button>
             </header>
@@ -726,7 +726,7 @@ export function ChatDock({ session }: { session: Session }) {
         ))}
         <ModifierBox session={session} onMenu={(x, y) => setMenu({ x: cssX(x), y: cssY(y), sides: null })} />
         {external ? null : (
-          <button type="button" ref={towerButton} className={["tower", tower ? "on" : "", ghost?.overTower ? "drop" : ""].filter(Boolean).join(" ")} aria-pressed={tower} title={towerTitle} onClick={() => setTower(!tower)} {...(session.role === "dm" ? {} : towerTextDrop(session))}>
+          <button type="button" ref={towerButton} className={["tower", tower ? "on" : "", ghost?.overTower ? "drop" : ""].filter(Boolean).join(" ")} aria-label="Dice tower" aria-pressed={tower} title={towerTitle} onClick={() => setTower(!tower)} {...(session.role === "dm" ? {} : towerTextDrop(session))}>
             <Icon name="tower" size={20} />
           </button>
         )}

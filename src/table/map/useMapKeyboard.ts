@@ -65,6 +65,10 @@ export function useMapKeyboard({
       const target = event.target as HTMLElement | null;
       if (target && (target.closest("input, textarea, select") || target.isContentEditable)) return;
       if (!viewport.current?.offsetParent) return;
+      // Never hijack keys while a modal/command palette or another floating window has focus.
+      if (document.querySelector("[data-quick-search], [data-shortcuts-modal], dialog[open], :popover-open")) return;
+      const activeWin = (document.activeElement as HTMLElement | null)?.closest(".window");
+      if (activeWin && activeWin.getAttribute("data-window") !== "map" && !pointerOver.current) return;
       const token = tokens.find((item) => item.id === selected);
       if (event.key === "Escape") {
         setSelected(null);

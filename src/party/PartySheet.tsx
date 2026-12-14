@@ -89,6 +89,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
   const [awardReason, setAwardReason] = useState("");
   const [awardXp, setAwardXp] = useState(0);
   const [awardTarget, setAwardTarget] = useState("");
+  const [dragZone, setDragZone] = useState<string | null>(null);
   const patch = (data: Record<string, unknown>) => void session.op({ op: "update", id: "party", patch: { data } }).catch(() => undefined);
   if (!party) return <p className="hint">The party sheet is on its way.</p>;
 
@@ -129,13 +130,20 @@ export function PartySheet({ session, compact = false }: { session: Session; com
 
   return (
     <section
-      className={compact ? "party-sheet compact" : "party-sheet"}
+      className={[compact ? "party-sheet compact" : "party-sheet", dragZone === "sheet" ? "dropping" : ""].filter(Boolean).join(" ")}
       data-party-members={party.members.length}
       // FG's party sheet: a character dragged in (from Character Selection, the Characters list, a portrait) joins the party.
       onDragOver={(event) => {
-        if (gm && event.dataTransfer.types.includes("application/x-kraken-record")) event.preventDefault();
+        if (gm && event.dataTransfer.types.includes("application/x-kraken-record")) {
+          event.preventDefault();
+          if (dragZone !== "sheet") setDragZone("sheet");
+        }
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null) && dragZone === "sheet") setDragZone(null);
       }}
       onDrop={(event) => {
+        setDragZone(null);
         const id = event.dataTransfer.getData("application/x-kraken-record");
         if (!gm || !id || session.records[id]?.type !== "character" || party.members.some((member) => member.id === id)) return;
         event.preventDefault();
@@ -173,6 +181,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                 <li
                   key={member.id}
                   data-member={member.id}
+                  className={dragZone === member.id ? "dropping" : undefined}
                   // Dragged onto a map (the table's, or Map Studio's Play test), the character's token is placed/moved there.
                   draggable={canDragMember}
                   title={canDragMember ? "Drag onto a map to place or move token" : undefined}
@@ -184,9 +193,16 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                   }}
                   // An effect or a roll dropped on a member lands on that character (its token or tracker entry).
                   onDragOver={(event) => {
-                    if (carriesCreatureDrop([...event.dataTransfer.types])) event.preventDefault();
+                    if (carriesCreatureDrop([...event.dataTransfer.types])) {
+                      event.preventDefault();
+                      if (dragZone !== member.id) setDragZone(member.id);
+                    }
+                  }}
+                  onDragLeave={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget as Node | null) && dragZone === member.id) setDragZone(null);
                   }}
                   onDrop={(event) => {
+                    setDragZone(null);
                     if (!carriesCreatureDrop([...event.dataTransfer.types])) return;
                     event.preventDefault();
                     dropOnCreature(event.dataTransfer, { recordId: member.id }, { ct: session.ct, effects: session.effects, entryOfRecord: (recordId) => session.combat.entries.find((item) => item.recordId === recordId)?.id }, session.role === "dm");
@@ -322,7 +338,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                     </>
                   )}
                   {gm ? (
-                    <button type="button" className="party-remove" title="Take out of the party" onClick={() => patch({ members: party.members.filter((item) => item.id !== member.id).map((item) => item.id) })}>
+                    <button type="button" className="party-remove" aria-label={`Remove ${member.name} from party`} title="Take out of the party" onClick={() => patch({ members: party.members.filter((item) => item.id !== member.id).map((item) => item.id) })}>
                       ×
                     </button>
                   ) : null}
@@ -440,13 +456,20 @@ export function PartySheet({ session, compact = false }: { session: Session; com
         <div className="party-inventory">
           {gm ? (
             <div
-              className="party-parcel"
+              className={dragZone === "parcel" ? "party-parcel dropping" : "party-parcel"}
               data-parcel-drop
               title="Drop a treasure parcel here: its coins and items join the parcel"
               onDragOver={(event) => {
-                if (hasLink(event)) event.preventDefault();
+                if (hasLink(event)) {
+                  event.preventDefault();
+                  if (dragZone !== "parcel") setDragZone("parcel");
+                }
+              }}
+              onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null) && dragZone === "parcel") setDragZone(null);
               }}
               onDrop={(event) => {
+                setDragZone(null);
                 const link = linkFrom(event);
                 const record = link && link.kind === "record" ? session.records[link.record] : null;
                 if (record?.type !== "treasureparcel") return;
@@ -830,7 +853,7 @@ export function PartySheet({ session, compact = false }: { session: Session; com
                     <span>{entry.name}</span>
                     <span>{entry.xp} XP</span>
                     {entry.awarded ? <small className="hint">awarded</small> : <button type="button" onClick={() => session.partyAward(kind, id)}>Award</button>}
-                    <button type="button" onClick={() => patch({ [kind]: { [id]: null } })} title="Remove">
+                    <button type="button" onClick={() => patch({ [kind]: { [id]: null } })} aria-label={`Remove ${entry.name}`} title="Remove">
                       ×
                     </button>
                   </li>
@@ -840,12 +863,19 @@ export function PartySheet({ session, compact = false }: { session: Session; com
           ))}
           {/* FG's XP tab: quests and encounters dropped on it from their lists (an encounter's XP from its creatures). */}
           <div
-            className="xp-drop record-drop"
+            className={dragZone === "xp" ? "xp-drop record-drop dropping" : "xp-drop record-drop"}
             data-xp-drop
             onDragOver={(event) => {
-              if (hasLink(event)) event.preventDefault();
+              if (hasLink(event)) {
+                event.preventDefault();
+                if (dragZone !== "xp") setDragZone("xp");
+              }
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null) && dragZone === "xp") setDragZone(null);
             }}
             onDrop={(event) => {
+              setDragZone(null);
               const link = linkFrom(event);
               const record = link && link.kind === "record" ? session.records[link.record] : null;
               if (record?.type !== "quest" && record?.type !== "battle") return;

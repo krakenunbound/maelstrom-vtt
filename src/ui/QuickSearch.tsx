@@ -21,9 +21,11 @@ export function QuickSearch({ session }: { session: Session }) {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !event.altKey) {
         event.preventDefault();
+        event.stopPropagation();
         setOpen((was) => !was);
       } else if (event.key === "Escape" && open) {
         event.preventDefault();
+        event.stopPropagation();
         setOpen(false);
       }
     };
@@ -71,6 +73,13 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
       { id: "win-studio", label: "Map Studio", kind: "studio", title: "Map Studio", gmOnly: true },
       { id: "win-campaign", label: "Campaign Setup", kind: "campaign", title: "Campaign", gmOnly: true },
     ];
+    list.push({
+      id: "action-shortcuts",
+      label: "Keyboard Shortcuts",
+      category: "Help",
+      detail: "Ctrl+/ or ?",
+      open: () => window.dispatchEvent(new Event("kraken:shortcuts")),
+    });
     for (const win of quickWindows) {
       if (win.gmOnly && !gm) continue;
       if (win.id === "win-effects" && !gm && session.options.playerEffects === "none") continue;

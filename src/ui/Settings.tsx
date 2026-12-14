@@ -183,6 +183,7 @@ export function SettingsWindow({ session }: { session: Session }) {
           <button
             type="button"
             className="settings-search-clear"
+            title="Clear search"
             aria-label="Clear search"
             onClick={() => {
               setSearch("");

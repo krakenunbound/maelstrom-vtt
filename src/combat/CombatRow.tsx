@@ -56,6 +56,7 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
   const [effectApply, setEffectApply] = useState("");
   const windows = useWindows();
   const [open, setOpen] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const [saveStat, setSaveStat] = useState("wisdom");
   // The GM's save box: the stats the game saves with, the modifier's word, the button (its manifest's tracker.saves).
   const saves = rulesetFor(session.ruleset).tracker?.saves ?? CORE_SAVES;
@@ -84,7 +85,7 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
 
   return (
     <li
-      className={["ct-row", `faction-${entry.faction}`, active ? "active" : "", entry.hidden ? "hidden-entry" : "", aimers.length ? "targeted" : ""].filter(Boolean).join(" ")}
+      className={["ct-row", `faction-${entry.faction}`, active ? "active" : "", entry.hidden ? "hidden-entry" : "", aimers.length ? "targeted" : "", dragOver ? "drop-over" : ""].filter(Boolean).join(" ")}
       data-ct={entry.id}
       data-targeted={aimers.length || undefined}
       // Ctrl+click a row targets that creature (or drops it), as on its token (FG's tracker targeting).
@@ -104,10 +105,20 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
       }}
       // A damage or healing roll from chat dropped here applies to this creature (FG's drop on the tracker).
       onDragOver={(event) => {
-        if (carriesCreatureDrop([...event.dataTransfer.types])) event.preventDefault();
-        if (gm && [...event.dataTransfer.types].some((type) => type === "application/x-kraken-damage" || type === "application/x-kraken-turn" || type === "application/x-kraken-init" || type === SET_FACTION_DRAG)) event.preventDefault();
+        const types = [...event.dataTransfer.types];
+        const ok =
+          carriesCreatureDrop(types) ||
+          (gm && types.some((type) => type === "application/x-kraken-damage" || type === "application/x-kraken-turn" || type === "application/x-kraken-init" || type === SET_FACTION_DRAG));
+        if (ok) {
+          event.preventDefault();
+          if (!dragOver) setDragOver(true);
+        }
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragOver(false);
       }}
       onDrop={(event) => {
+        setDragOver(false);
         // A side's icon from the tracker's foot: this creature's side (as its side chip's click, all at once).
         const side = gm ? event.dataTransfer.getData(SET_FACTION_DRAG) : "";
         if (side === "friend" || side === "neutral" || side === "foe") {
@@ -282,7 +293,7 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
             <ProgressBoxes ticks={entry.iron.ticks ?? 0} label={`${entry.name}'s progress`} />
             {gm && !entry.iron.defeated ? (
               <>
-                <button type="button" data-action="foe-mark" title="Mark progress (one harm, by its rank)" onClick={() => void session.ironsworn("foe-mark", "", { target: entry.id, times: 1 })}>
+                <button type="button" data-action="foe-mark" aria-label={`Mark progress on ${entry.name}`} title="Mark progress (one harm, by its rank)" onClick={() => void session.ironsworn("foe-mark", "", { target: entry.id, times: 1 })}>
                   +
                 </button>
                 <select
@@ -360,18 +371,19 @@ export function CombatRow({ entry, session, active }: { entry: CombatEntry; sess
         <TrackerButtons actions={tracker?.rowActions} scope={scope} className="ct-death-save" />
         {gm ? (
           <span className="ct-tools">
-            <button type="button" title={entry.hidden ? "Show to players" : "Hide from players"} onClick={() => session.ct("update", { id: entry.id, patch: { hidden: !entry.hidden } })}>
+            <button type="button" aria-label={entry.hidden ? `Show ${entry.name} to players` : `Hide ${entry.name} from players`} title={entry.hidden ? "Show to players" : "Hide from players"} onClick={() => session.ct("update", { id: entry.id, patch: { hidden: !entry.hidden } })}>
               <Icon name={entry.hidden ? "eye-off" : "eye"} size={16} />
             </button>
             <button
               type="button"
+              aria-label={`Target ${entry.name}`}
               title="The creature whose turn it is targets this one"
               disabled={!session.combat.active || session.combat.active === entry.id}
               onClick={() => session.ct("target", { sourceId: session.combat.active, targetId: entry.id })}
             >
               <Icon name="target" size={16} />
             </button>
-            <button type="button" title="More" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <button type="button" aria-label={`More actions for ${entry.name}`} title="More" aria-expanded={open} onClick={() => setOpen(!open)}>
               <Icon name="settings" size={16} />
             </button>
           </span>
