@@ -184,24 +184,32 @@ try {
 
   if (shotDir) await gm.screenshot({ path: path.join(shotDir, "03-image-resized-small.png") });
 
-  // 6. Verify upper menu bars have zero title/tool overlap and zero duplicate title in image-bar.
+  // 6. Verify Rust-style image window: clean titlebar (no crammed toolbar icons) + collapsible .image-strip below.
   const barCheck = await gm.evaluate(() => {
     const win = document.querySelector('.window[data-window="imageprep"]');
-    const title = win.querySelector('.window-title > span');
-    const tools = win.querySelector('.window-title .window-tools');
-    const imageBar = win.querySelector('.image-bar');
-    const dupName = imageBar?.querySelector('.adventure-name');
-    const tRect = title.getBoundingClientRect();
-    const toolsRect = tools.getBoundingClientRect();
+    const titlebarTools = win.querySelector('.window-title .map-corner, .window-title .map-toolbar');
+    const strip = win.querySelector('.image-strip');
+    const fullBtn = strip?.querySelector('[data-action="image-full"]');
+    const toggleBtn = strip?.querySelector('[data-action="map-tools"]');
+    const editorOpen = Boolean(win.querySelector('.map-editor'));
     return {
-      titleRight: Math.round(tRect.right),
-      toolsLeft: Math.round(toolsRect.left),
-      noOverlap: tRect.right <= toolsRect.left + 1,
-      noDuplicateTitle: !dupName,
+      cleanTitlebar: !titlebarTools,
+      hasStrip: Boolean(strip),
+      hasFullBtn: Boolean(fullBtn),
+      hasChevron: Boolean(toggleBtn),
+      startsUnobstructed: !editorOpen,
     };
   });
-  assert(barCheck.noOverlap, `title and window-tools do not overlap: ${JSON.stringify(barCheck)}`);
-  assert(barCheck.noDuplicateTitle, "image-bar does not duplicate the window title");
+  assert(barCheck.cleanTitlebar, `imageprep titlebar has zero crammed map tools: ${JSON.stringify(barCheck)}`);
+  assert(barCheck.hasStrip && barCheck.hasFullBtn && barCheck.hasChevron, `imageprep has Rust-style .image-strip: ${JSON.stringify(barCheck)}`);
+  assert(barCheck.startsUnobstructed, "imageprep starts cleanly without Map Editor covering the picture");
+  // Clicking the chevron reveals Row 2 picture tools; clicking Unlock reveals Row 3 map actions.
+  await gm.click('.window[data-window="imageprep"] .image-strip [data-action="map-tools"]');
+  await gm.waitForSelector('.window[data-window="imageprep"] .image-strip [data-action="map-editor"]');
+  await gm.click('.window[data-window="imageprep"] .image-strip [data-action="map-editor"]');
+  await gm.waitForSelector('.window[data-window="imageprep"] .image-strip [data-action="image-studio"]');
+  await gm.click('.window[data-window="imageprep"] .image-strip [data-action="map-tools"]');
+  await settle(150);
 
   // 7. Verify EVERY open window has a strictly-inside, unclipped top-left .window-anchor AND dragging to Chat attaches it!
   await gm.click('.sidebar [data-launch="notes"]');

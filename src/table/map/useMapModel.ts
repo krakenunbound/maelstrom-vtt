@@ -45,6 +45,7 @@ export function useMapModel({
   me = "",
   startEditing = false,
   gmSeat = gm,
+  imageTools,
   readAloud = null,
   onReadAloudDone = () => undefined,
   viewPull = null,
@@ -541,7 +542,7 @@ export function useMapModel({
   return {
     table: {
       sceneIn, gm, map, records, pings, floats, bubbles, notice, actions, targeted, targeters, targetLinks, templateAsk,
-      onTemplateDone, fxMode, tokenLook, me, gmSeat, readAloud, onReadAloudDone, calendar, combatVfx,
+      onTemplateDone, fxMode, tokenLook, me, gmSeat, imageTools, readAloud, onReadAloudDone, calendar, combatVfx,
       combatVfxOptions, scene,
     },
     links: {

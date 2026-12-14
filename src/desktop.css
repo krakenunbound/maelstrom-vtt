@@ -3614,6 +3614,44 @@ textarea.cc-field.tall { min-height: 220px; }
 .image-bar { width: 100%; display: flex; align-items: center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; }
 .image-bar button { flex: none; white-space: nowrap; font-size: 0.78rem; padding: 3px 9px; line-height: 1.25; }
 .image-bar .image-bar-close { margin-left: auto; }
+/* Rust-style image window: clean titlebar (no tools competing with link anchor), collapsible .image-strip below. */
+.window:has(.prep-view) > .window-title,
+.window[data-window="map"] > .window-title { padding-left: 12px; gap: 4px; }
+.window:has(.prep-view) > :is(.window-title, .popout-bar) > span:not(.popout-win-sep) { min-width: 0; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.9rem; }
+.window:has(.map-window) :is(.window-title, .popout-bar) > .window-anchor { margin: 0 6px 0 2px; flex: 0 0 22px; height: 22px; width: 22px; position: relative; z-index: 7; }
+.window:has(.prep-view) > .window-body { overflow: hidden; }
+.prep-view .image-strip { flex: none; color: var(--text); background: var(--panel); border-bottom: 1px solid var(--panel-edge); max-height: 45%; overflow: auto; scrollbar-width: thin; }
+.image-strip [role="toolbar"] { display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex-wrap: wrap; padding: 4px 6px; }
+.image-strip [role="toolbar"] + [role="toolbar"] { border-top: 1px solid var(--panel-edge); }
+.image-strip button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 29px; min-height: 28px; padding: 4px 8px; background: transparent; color: var(--text); font: 600 12px/1.1 "Segoe UI", system-ui, sans-serif; border: 1px solid transparent; border-radius: 6px; white-space: nowrap; }
+.image-strip button:hover,
+.image-strip :is([aria-expanded="true"], [aria-pressed="true"]) { background: var(--brass-soft); border-color: var(--brass-dim); color: var(--brass); }
+.image-strip [aria-expanded="true"] svg { transform: rotate(180deg); }
+.image-strip button:disabled { opacity: 0.45; }
+.window:has(.image-strip[data-expanded]) { inset: 0 !important; width: 100% !important; height: 100% !important; z-index: 5000 !important; }
+.window-layer:has(.image-strip[data-expanded]) { z-index: 510; }
+.window:has(.image-strip[data-expanded]) > [class^="window-resize"] { display: none; }
+.prep-view .map-editor { inset: 4px 4px 4px auto; width: min(388px, 75%); max-width: calc(100% - 8px); scrollbar-width: thin; }
+.prep-view .map-editor > * { flex-shrink: 0; }
+.prep-view .map-hint { display: none; }
+.prep-view .map-editor .me-tabs { flex-wrap: wrap; }
+.prep-view .map-editor .me-tabs button { min-width: 42px; }
+.window[data-window="imageprep"] { container: picture / inline-size; }
+@container picture (max-width: 420px) {
+  .prep-view .map-editor { width: calc(100% - 8px); }
+  .image-strip [role="toolbar"] { gap: 2px; padding-inline: 3px; }
+  .image-strip button { padding-inline: 4px; }
+}
+/* Live battle map keeps its full toolbar and wraps cleanly onto a second row on smaller displays. */
+.window[data-window="map"]:not(.window-backdrop) { container: battlemap / inline-size; }
+@container battlemap (max-width: 1180px) {
+  :is(.window-title, .popout-bar):has(.map-corner) { flex-wrap: wrap; row-gap: 2px; height: auto; }
+  :is(.window-title, .popout-bar):has(.map-corner) > span:first-of-type { flex: 1 1 0; min-width: 0; max-width: none; }
+  .window-tools:has(.map-corner) { order: 3; flex: 1 0 100%; max-height: 132px; flex-wrap: wrap; justify-content: flex-start; scrollbar-width: thin; overflow: auto; gap: 3px; }
+  .window-tools .map-controls.map-toolbar { flex-wrap: wrap; gap: 3px; max-width: 100%; }
+  .window-tools .map-corner { order: -1; }
+  .window-tools .map-toolbar .tool-group { max-width: 100%; flex-wrap: wrap; gap: 2px; border-radius: 14px; }
+}
 .chat-log[data-link-over="true"] { outline: 2px dashed var(--brass); outline-offset: -4px; background: color-mix(in srgb, var(--brass) 9%, transparent); }
 .image-private { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--brass-dim); color: var(--brass); font-size: 0.78rem; }
 .image-bar button.on { border-color: var(--brass); color: var(--brass); box-shadow: 0 0 8px rgba(210, 161, 90, 0.35); }

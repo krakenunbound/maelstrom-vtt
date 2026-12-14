@@ -12,7 +12,9 @@ function HeadTools({ slot, children }: { slot: HTMLElement | null; children: Rea
 }
 
 export function MapToolbar({ model }: { model: MapModel }) {
-  const { gm, map, actions, gmSeat } = model.table;
+  const { gm, map, actions, gmSeat, imageTools } = model.table;
+  // Prep image/map windows use the clean collapsible .image-strip below the titlebar (matching Rust VTT).
+  if (imageTools) return null;
   const { tool, setTool } = model.links;
   const { editorOpen, setEditorOpen, setEditTool, setPending, drawColor, setDrawColor, fadeMode, setFadeMode, drawShape,
     setDrawShape } = model.editor;

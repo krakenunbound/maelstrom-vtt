@@ -668,9 +668,11 @@ export function Desktop({
             .filter((item) => (preparing ? item.kind !== "map" : item.kind !== "imageprep" && (item.kind !== "map" || Boolean(item.onTop) || item.z > 0)))
             .map((item) => (
             <FloatingWindow key={item.key} item={item} link={item.kind === "map" || item.kind === "imageprep" ? (scene ? mapLink : null) : linkOf(item)}>
-              {item.kind === "map" || item.kind === "imageprep" ? (
+              {item.kind === "imageprep" ? (
+                scene ? <div className="map-window prep-view">{scene}</div> : <p className="desktop-hint">No image is open.</p>
+              ) : item.kind === "map" ? (
                 scene ? (
-                  <div className={item.kind === "imageprep" ? "map-window prep-view" : "map-window"}>
+                  <div className="map-window">
                     <div className="scene-bar">{sceneBar}</div>
                     {scene}
                   </div>

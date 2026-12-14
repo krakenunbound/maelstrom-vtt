@@ -161,6 +161,8 @@ export type MapViewProps = {
   gmSeat?: boolean;
   // FG's image opened unlocked: its editor open from the start.
   startEditing?: boolean;
+  // Compact Rust-style image strip for private prep images/maps (clean title bar + collapsible tool rows).
+  imageTools?: { main: import("react").ReactNode; editor: import("react").ReactNode };
   scene: MapScene;
   gm?: boolean;
   map: TableMap;

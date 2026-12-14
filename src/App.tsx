@@ -728,32 +728,60 @@ export function App() {
   const testing = dm && Boolean(session.map.testing);
   // The player vision preview: the GM's window draws the map as the players see it.
   const previewing = dm && Boolean(session.map.previewing);
-  // The image window's bar: share, play test, Map Studio, close (title is already in the window titlebar).
-  const imageBar =
-    dm && prep ? (
-      <div className="toolbar image-bar" data-image-window={prep.scene.name}>
-        <button type="button" className="share-toggle" data-action="image-play" aria-pressed={false} title="Not shared: only you see it. Share it: it is the players' map (on their screens)" onClick={() => void playImage().catch((caught: Error) => setError(caught.message))}>
-          <Icon name="eye-off" size={14} /> Not shared · Share
-        </button>
-        <button
-          type="button"
-          className={testing ? "on" : ""}
-          data-action="image-test"
-          aria-pressed={testing}
-          title={testing ? GM("End the play test: back to the GM's view") : "Play test: a test token on the image, seen as a player sees it (walls, doors, light); drag it to find problems"}
-          onClick={() => session.playtest(!testing)}
-        >
-          {testing ? "End play test" : "Play test"}
-        </button>
-        <button type="button" data-action="image-studio" title="Open it in Map Studio: paint art, walls, doors, lights and weather; Save to Maelstrom writes them into this image" onClick={() => void openInStudio(prep.scene).catch((caught: Error) => setError(caught.message))}>
-          Map Studio
-        </button>
-        <button type="button" className="ghost image-bar-close" data-action="image-close" title="Close the image (back to the table's map)" onClick={closeImage}>
-          Close
-        </button>
-      </div>
-    ) : null;
-  const sceneBar = imageBar ?? (scene ? (
+  // Compact Rust-style image strip for private prep images & maps: clean titlebar,
+  // right-aligned Share / Full screen / chevron row, collapsible tools & editor actions.
+  const imageBook = prep?.own ? "@own" : prep?.book ?? "";
+  const sharedImage = prep?.file ? session.bookShelf.images.find((s) => s.book === imageBook && s.file === prep.file) : undefined;
+  const imageTools =
+    dm && prep
+      ? {
+          main: (
+            <>
+              {!testing && (prep.book.startsWith("@maps/") || !prep.file) ? (
+                <button type="button" data-action="image-play" title="Put this map on the table for the players" onClick={() => void playImage().catch((caught: Error) => setError(caught.message))}>
+                  Put on table
+                </button>
+              ) : null}
+              {prep.file ? (
+                <button
+                  type="button"
+                  data-action="image-share"
+                  aria-pressed={Boolean(sharedImage)}
+                  title={sharedImage ? "Stop sharing this picture" : "Show players this picture while keeping their current map"}
+                  onClick={() => (sharedImage ? session.hideImage(sharedImage.id) : session.showImage(imageBook, prep.file!, prep.scene.name))}
+                >
+                  <Icon name="share" size={15} />
+                  {sharedImage ? "Shared" : "Share"}
+                </button>
+              ) : null}
+              {testing ? (
+                <button type="button" data-action="image-test" aria-pressed={true} title={GM("End the play test: back to the GM's view")} onClick={() => session.playtest(false)}>
+                  End play test
+                </button>
+              ) : null}
+            </>
+          ),
+          editor: !testing ? (
+            <>
+              {!prep.book.startsWith("@maps/") && prep.file ? (
+                <button type="button" data-action="image-play" title="Replace the players' map with this scene" onClick={() => void playImage().catch((caught: Error) => setError(caught.message))}>
+                  Put on table
+                </button>
+              ) : null}
+              <button type="button" data-action="image-test" aria-pressed={false} title="Play test: a test token on the image, seen as a player sees it (walls, doors, light)" onClick={() => session.playtest(true)}>
+                Play test
+              </button>
+              <button type="button" data-action="image-studio" title="Open in Map Studio" onClick={() => void openInStudio(prep.scene).catch((caught: Error) => setError(caught.message))}>
+                Map Studio
+              </button>
+              <button type="button" data-action="image-close" title="Close the image (back to the table's map)" onClick={closeImage}>
+                Close
+              </button>
+            </>
+          ) : null,
+        }
+      : undefined;
+  const sceneBar = !prep && (scene ? (
     <div className="toolbar" data-adventure={dm ? pack?.name ?? scene.name : scene.name}>
       {dm && pack && candidates.length > 1 ? (
         <select
@@ -874,7 +902,7 @@ export function App() {
           session={session}
           scene={
             scene ? (
-              <MapView scene={scene} gm={dm && !testing && !previewing} map={session.map} calendar={session.calendar} records={recordList} pings={session.pings} floats={diceSettingsNow.tokenFloats === false ? EMPTY_FLOATS : session.floats} bubbles={diceSettingsNow.speechBubbles === false ? EMPTY_BUBBLES : session.bubbles} notice={session.notice} actions={mapActions} targeted={targeted} targeters={targeters} targetLinks={targetLinks} templateAsk={session.templateAsk} onTemplateDone={session.clearTemplateAsk} fxMode={reducedMotion() ? (diceSettingsNow.tokenEffectsLocal === "off" || (!diceSettingsNow.tokenEffectsLocal && session.options.tokenEffects === "off") ? "off" : "icons") : diceSettingsNow.tokenEffectsLocal || session.options.tokenEffects || "full"} tokenLook={tokenLook} me={testing ? "@test" : myName} startEditing={dm && prep != null && !testing && ((prep.scene.walls?.length ?? 0) > 0 || (prep.scene.lights?.length ?? 0) > 0 || (prep.scene.grid?.type ?? 0) !== 0)} gmSeat={dm} readAloud={session.readAloudNow} onReadAloudDone={session.dismissReadAloud} viewPull={session.viewPull} combatVfx={session.combatVfx} combatVfxOptions={session.options.combatVfx} />
+              <MapView scene={scene} gm={dm && !testing && !previewing} map={session.map} calendar={session.calendar} records={recordList} pings={session.pings} floats={diceSettingsNow.tokenFloats === false ? EMPTY_FLOATS : session.floats} bubbles={diceSettingsNow.speechBubbles === false ? EMPTY_BUBBLES : session.bubbles} notice={session.notice} actions={mapActions} targeted={targeted} targeters={targeters} targetLinks={targetLinks} templateAsk={session.templateAsk} onTemplateDone={session.clearTemplateAsk} fxMode={reducedMotion() ? (diceSettingsNow.tokenEffectsLocal === "off" || (!diceSettingsNow.tokenEffectsLocal && session.options.tokenEffects === "off") ? "off" : "icons") : diceSettingsNow.tokenEffectsLocal || session.options.tokenEffects || "full"} tokenLook={tokenLook} me={testing ? "@test" : myName} startEditing={false} imageTools={imageTools} gmSeat={dm} readAloud={session.readAloudNow} onReadAloudDone={session.dismissReadAloud} viewPull={session.viewPull} combatVfx={session.combatVfx} combatVfxOptions={session.options.combatVfx} />
             ) : null
           }
           sceneId={scene?.id ?? ""}
