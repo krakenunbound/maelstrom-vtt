@@ -139,19 +139,36 @@ function cleanPrefs(input, before, lookOf) {
 function createPrefsStore(file, lookOf) {
   /** @type {Map<string, object>} */
   const people = new Map();
-  // A missing file is a first start; one that cannot be read is kept (a copy beside it) and never written over.
+  // A missing file is a first start; one that cannot be read falls back to .bak if intact,
+  // else is kept (a copy beside it) and never written over.
   let damaged = false;
-  try {
-    const parsed = file ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
-    for (const [name, prefs] of Object.entries(parsed?.people ?? {})) if (key(name)) people.set(key(name), cleanPrefs(prefs, {}, lookOf));
-  } catch (error) {
-    if (error?.code !== "ENOENT") {
-      damaged = true;
-      console.error(`prefs: ${file} could not be read; players' preferences are not saved until it is fixed or removed`);
-      try {
-        fs.copyFileSync(file, `${file}.damaged-${Date.now()}`);
-      } catch {
-        /* the original stays where it is */
+  const loadPrefsFrom = (candidate) => {
+    const parsed = JSON.parse(fs.readFileSync(candidate, "utf8"));
+    if (!parsed || typeof parsed !== "object" || typeof parsed.people !== "object") throw new Error("invalid prefs");
+    for (const [name, prefs] of Object.entries(parsed.people ?? {})) if (key(name)) people.set(key(name), cleanPrefs(prefs, {}, lookOf));
+  };
+  if (file) {
+    try {
+      loadPrefsFrom(file);
+    } catch (error) {
+      if (error?.code !== "ENOENT") {
+        let bakOk = false;
+        try {
+          loadPrefsFrom(`${file}.bak`);
+          bakOk = true;
+          console.warn(`prefs: ${file} was damaged; recovered from ${path.basename(file)}.bak`);
+        } catch {
+          bakOk = false;
+        }
+        if (!bakOk) {
+          damaged = true;
+          console.error(`prefs: ${file} could not be read; players' preferences are not saved until it is fixed or removed`);
+          try {
+            fs.copyFileSync(file, `${file}.damaged-${Date.now()}`);
+          } catch {
+            /* the original stays where it is */
+          }
+        }
       }
     }
   }
@@ -159,8 +176,28 @@ function createPrefsStore(file, lookOf) {
     if (!file || damaged) return;
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const temp = `${file}.tmp`;
-    fs.writeFileSync(temp, JSON.stringify({ people: Object.fromEntries(people) }));
-    fs.renameSync(temp, file);
+    const payload = JSON.stringify({ people: Object.fromEntries(people) });
+    try {
+      const fd = fs.openSync(temp, "w");
+      try {
+        fs.writeFileSync(fd, payload);
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+      if (fs.existsSync(file)) {
+        try {
+          const check = JSON.parse(fs.readFileSync(file, "utf8"));
+          if (check && typeof check.people === "object") fs.copyFileSync(file, `${file}.bak`);
+        } catch {
+          /* keep last valid .bak */
+        }
+      }
+      fs.renameSync(temp, file);
+    } catch (error) {
+      try { if (fs.existsSync(temp)) fs.rmSync(temp, { force: true }); } catch { /* ignore */ }
+      throw error;
+    }
   };
   return {
     get: (name) => people.get(key(name)) ?? {},

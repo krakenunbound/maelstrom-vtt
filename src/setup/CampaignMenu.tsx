@@ -7,15 +7,18 @@ import "./campaign-menu.css";
 // right-click): Rename, Duplicate, Export .zip, Backups (restore one), Open
 // folder, Delete (to the recycle bin, after a confirm). The same actions as
 // kraken_campaigns, through the same backend calls.
-type Backup = { id: string; at: number; reason: string; files: string[]; bytes: number };
-type Dialog = "rename" | "delete" | "backups" | null;
-const REASONS: Record<string, string> = { play: "As it was played", hourly: "Scheduled", manual: "Backed up by hand", "before-restore": "Before a restore" };
+type Backup = { id: string; at: number; reason: string; files: string[]; bytes: number; label?: string; integrity?: "ok" | "corrupted"; verified?: boolean; issues?: string[] };
+type HealthCheck = { id: string; category: string; severity: "ok" | "warning" | "critical"; title: string; detail: string; fix?: string };
+type HealthReport = { status: "healthy" | "warnings" | "critical"; checkedAt: number; summary: string; checks: HealthCheck[]; repairable: string[] };
+type Dialog = "rename" | "delete" | "backups" | "health" | null;
+const REASONS: Record<string, string> = { play: "As it was played", hourly: "Scheduled", manual: "Backed up by hand", "before-restore": "Before a restore", "before-repair": "Before a repair", "before-recovery": "Before recovery", "pre-upgrade": "Before upgrade" };
 
 export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpenChange, anchor }: { campaign: KrakenCampaign; onChanged: (select?: string) => void; onEdit?: () => void; onError: (message: string) => void; open: boolean; onOpenChange: (open: boolean) => void; anchor: { x: number; y: number } | null }) {
   const menu = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [which, setWhich] = useState<Dialog>(null);
   const [backups, setBackups] = useState<Backup[] | null>(null);
+  const [health, setHealth] = useState<HealthReport | null>(null);
   const [note, setNote] = useState("");
   const manage = window.kraken?.manageCampaign;
 
@@ -49,6 +52,9 @@ export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpe
     if (next === "backups") {
       setBackups(null);
       void manage?.({ action: "backups", id: campaign.id }).then((value) => setBackups((value as { backups: Backup[] }).backups)).catch((caught: Error) => setNote(caught.message));
+    } else if (next === "health") {
+      setHealth(null);
+      void manage?.({ action: "health", id: campaign.id }).then((value) => setHealth(value as HealthReport)).catch((caught: Error) => setNote(caught.message));
     }
   };
   const close = () => {
@@ -127,6 +133,9 @@ export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpe
           <button type="button" role="menuitem" data-menu="backups" onClick={() => show("backups")}>
             Backups and restore…
           </button>
+          <button type="button" role="menuitem" data-menu="health" onClick={() => show("health")}>
+            Health check…
+          </button>
           <button type="button" role="menuitem" data-menu="folder" onClick={() => void run("folder")}>
             Open folder
           </button>
@@ -178,6 +187,45 @@ export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpe
                 </button>
               </div>
             </div>
+          ) : which === "health" ? (
+            <div>
+              <h2 id={`campaign-dialog-${campaign.id}`}>Health Check — {campaign.name}</h2>
+              {health ? <p className="hint" data-health-status={health.status}>{health.summary}</p> : <p className="hint">Scanning campaign saves, backups, references, and assets…</p>}
+              {note ? <p className="hint" role="status">{note}</p> : null}
+              {health ? (
+                <ul className="campaign-health-list">
+                  {health.checks.map((item) => (
+                    <li key={item.id} className={`health-item health-${item.severity}`} data-health-check={item.id}>
+                      <b>{item.title}</b>
+                      <small>{item.detail}</small>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="dialog-buttons">
+                {health && health.repairable.length > 0 ? (
+                  <button
+                    type="button"
+                    data-action="health-repair"
+                    onClick={() =>
+                      void manage?.({ action: "repair", id: campaign.id })
+                        .then((value) => {
+                          const res = value as { repaired: string[]; health: HealthReport };
+                          setHealth(res.health);
+                          setNote(res.repaired?.length ? res.repaired.join(" ") : "No changes needed.");
+                          onChanged(campaign.id);
+                        })
+                        .catch((caught: Error) => setNote(caught.message))
+                    }
+                  >
+                    Repair &amp; recover
+                  </button>
+                ) : null}
+                <button type="button" autoFocus onClick={close}>
+                  Done
+                </button>
+              </div>
+            </div>
           ) : (
             <div>
               <h2 id={`campaign-dialog-${campaign.id}`}>Backups of {campaign.name}</h2>
@@ -189,20 +237,25 @@ export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpe
                 <p className="hint">No backups yet: the first is made when you press Play.</p>
               ) : (
                 <ul className="backup-list">
-                  {backups.map((backup) => (
-                    <li key={backup.id} data-backup={backup.id}>
-                      <span>
-                        <b>{new Date(backup.at).toLocaleString()}</b>
-                        <small className="hint">
-                          {" "}
-                          {REASONS[backup.reason] ?? backup.reason} · {backup.bytes < 1024 * 1024 ? `${Math.max(1, Math.round(backup.bytes / 1024))} KB` : `${(backup.bytes / 1024 / 1024).toFixed(1)} MB`}
-                        </small>
-                      </span>
-                      <button type="button" className="ghost" data-action="restore" onClick={() => void restore(backup)}>
-                        Restore
-                      </button>
-                    </li>
-                  ))}
+                  {backups.map((backup) => {
+                    const bad = backup.integrity === "corrupted";
+                    return (
+                      <li key={backup.id} data-backup={backup.id} data-integrity={backup.integrity ?? "ok"}>
+                        <span>
+                          <b>{backup.label || new Date(backup.at).toLocaleString()}</b>{" "}
+                          <span className={`backup-badge ${bad ? "bad" : "ok"}`}>{bad ? "Corrupted" : backup.verified ? "Verified" : "OK"}</span>
+                          <small className="hint">
+                            {" "}
+                            {backup.label ? `${new Date(backup.at).toLocaleString()} · ` : ""}
+                            {REASONS[backup.reason] ?? backup.reason} · {backup.bytes < 1024 * 1024 ? `${Math.max(1, Math.round(backup.bytes / 1024))} KB` : `${(backup.bytes / 1024 / 1024).toFixed(1)} MB`}
+                          </small>
+                        </span>
+                        <button type="button" className="ghost" data-action="restore" disabled={bad} onClick={() => void restore(backup)}>
+                          Restore
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
               <div className="dialog-buttons">

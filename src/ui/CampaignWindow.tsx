@@ -3,13 +3,18 @@ import { Icon } from "./icons";
 import { GM } from "./gmTitle";
 import { askConfirm, tellUser } from "./Ask";
 
-// Save now, manage backups and transfer campaigns. The host owns the schedule.
-type Backup = { id: string; at: number; reason: string; bytes: number; label?: string };
+// Save now, manage backups, run Campaign Health Check, and transfer campaigns. The host owns the schedule.
+type Backup = { id: string; at: number; reason: string; bytes: number; label?: string; integrity?: "ok" | "corrupted"; verified?: boolean; issues?: string[] };
+type HealthCheck = { id: string; category: string; severity: "ok" | "warning" | "critical"; title: string; detail: string; fix?: string };
+type HealthReport = { status: "healthy" | "warnings" | "critical"; checkedAt: number; summary: string; checks: HealthCheck[]; repairable: string[] };
 
 const KIND: Record<string, string> = {
   play: "When this sitting began",
   hourly: "Scheduled",
   "before-restore": "Before a restore",
+  "before-repair": "Before a repair",
+  "before-recovery": "Before recovery",
+  "pre-upgrade": "Before upgrade",
   manual: "Your backup",
 };
 
@@ -22,6 +27,7 @@ export function CampaignWindow({ campaignId, leave }: { campaignId: string; leav
   const [error, setError] = useState("");
   const [unsaved, setUnsaved] = useState(false);
   const [backups, setBackups] = useState<Backup[]>([]);
+  const [health, setHealth] = useState<HealthReport | null>(null);
   const [label, setLabel] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -81,6 +87,19 @@ export function CampaignWindow({ campaignId, leave }: { campaignId: string; leav
       const done = (await manage({ action: "backup", id: campaignId, label: label.trim() })) as { backup: Backup };
       setLabel("");
       return `Backed up${done.backup.label ? ` as "${done.backup.label}"` : ""}. Your backups are kept until you delete the campaign.`;
+    });
+  const runHealth = () =>
+    act(async () => {
+      const report = (await manage({ action: "health", id: campaignId })) as HealthReport;
+      setHealth(report);
+      return report.summary;
+    });
+  const repairHealth = () =>
+    act(async () => {
+      const res = (await manage({ action: "repair", id: campaignId })) as { repaired: string[]; skipped: string[]; health: HealthReport };
+      setHealth(res.health);
+      const parts = [...(res.repaired ?? []), ...(res.skipped?.length ? [`Skipped while hosted: ${res.skipped.join(", ")}`] : [])];
+      return parts.length ? parts.join(" ") : "No safe repairs needed.";
     });
   const restore = async (backup: Backup) => {
     const name = backup.label ? `"${backup.label}"` : `the backup from ${when(backup.at)}`;
@@ -145,24 +164,68 @@ export function CampaignWindow({ campaignId, leave }: { campaignId: string; leav
         </div>
       </form>
 
+      <section className="campaign-health" aria-label="Campaign Health Check" data-health-status={health?.status ?? ""}>
+        <div className="campaign-health-head">
+          <h3>Campaign Health Check</h3>
+          <div className="campaign-file-row">
+            <button type="button" className="ghost" data-action="campaign-health" disabled={busy} onClick={() => void runHealth()}>
+              Run Health Check
+            </button>
+            {health && health.repairable.length > 0 ? (
+              <button type="button" data-action="campaign-repair" disabled={busy} onClick={() => void repairHealth()}>
+                Repair safe issues
+              </button>
+            ) : null}
+          </div>
+        </div>
+        {health ? (
+          <ul className="campaign-health-list">
+            {health.checks.map((item) => (
+              <li key={item.id} className={`health-item health-${item.severity}`} data-health-check={item.id}>
+                <b>{item.title}</b>
+                <small>{item.detail}</small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="hint">Scan saves, backup checksums, references, and campaign assets before game night.</p>
+        )}
+      </section>
+
       <section className="campaign-backups" aria-label="Backups">
         <h3>Backups</h3>
         {backups.length ? (
           <ul>
-            {backups.map((backup) => (
-              <li key={backup.id} data-backup={backup.id}>
-                <span className="campaign-backup-name">
-                  {backup.label ?? KIND[backup.reason] ?? backup.reason}
-                  <small>
-                    {when(backup.at)} · {size(backup.bytes)}
-                    {backup.label ? ` · ${KIND[backup.reason] ?? backup.reason}` : ""}
-                  </small>
-                </span>
-                <button type="button" className="ghost" data-action="campaign-restore" disabled={busy} title="Close the table and put this backup back" onClick={() => void restore(backup)}>
-                  Restore
-                </button>
-              </li>
-            ))}
+            {backups.map((backup) => {
+              const bad = backup.integrity === "corrupted";
+              return (
+                <li key={backup.id} data-backup={backup.id} data-integrity={backup.integrity ?? "ok"}>
+                  <span className="campaign-backup-name">
+                    <span>
+                      {backup.label ?? KIND[backup.reason] ?? backup.reason}{" "}
+                      <span className={`backup-badge ${bad ? "bad" : "ok"}`} title={bad ? (backup.issues || []).join("; ") : backup.verified ? "SHA-256 checksums verified" : "Structure verified"}>
+                        {bad ? "Corrupted" : backup.verified ? "Verified" : "OK"}
+                      </span>
+                    </span>
+                    <small>
+                      {when(backup.at)} · {size(backup.bytes)}
+                      {backup.label ? ` · ${KIND[backup.reason] ?? backup.reason}` : ""}
+                      {bad && backup.issues?.length ? ` · ${backup.issues[0]}` : ""}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    className="ghost"
+                    data-action="campaign-restore"
+                    disabled={busy || bad}
+                    title={bad ? "This backup failed integrity verification and cannot be restored" : "Close the table and put this backup back"}
+                    onClick={() => void restore(backup)}
+                  >
+                    Restore
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="hint">Backups run when you host and on schedule after changes.</p>

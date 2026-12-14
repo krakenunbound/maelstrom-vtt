@@ -1525,6 +1525,18 @@ span.ct-init { display: inline-block; }
 .campaign-backups li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); }
 .campaign-backup-name { display: grid; flex: 1; min-width: 0; }
 .campaign-backup-name small { opacity: 0.7; }
+.campaign-health { display: grid; gap: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02); }
+.campaign-health-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.campaign-health-head h3 { margin: 0; }
+.campaign-health-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow: auto; }
+.health-item { display: grid; gap: 2px; padding: 7px 10px; border-radius: 6px; border-left: 3px solid var(--line); background: rgba(255, 255, 255, 0.03); font-size: 0.85rem; }
+.health-item small { opacity: 0.8; line-height: 1.35; }
+.health-item.health-ok { border-left-color: #49b675; }
+.health-item.health-warning { border-left-color: #e6a944; background: rgba(230, 169, 68, 0.08); }
+.health-item.health-critical { border-left-color: #e06356; background: rgba(224, 99, 86, 0.12); }
+.backup-badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; vertical-align: middle; }
+.backup-badge.ok { background: rgba(73, 182, 117, 0.18); color: #8be0ad; }
+.backup-badge.bad { background: rgba(224, 99, 86, 0.24); color: #ffaba2; }
 .campaign-file-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .campaign-note { margin: 0; font-size: 0.85rem; overflow-wrap: anywhere; }
 .books-row { display: flex; align-items: center; gap: 8px; }

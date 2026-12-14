@@ -23,3 +23,4 @@
 .campaign-dialog button.danger { border-color: #b8584a; color: #ffd6cf; background: rgba(184, 88, 74, 0.25); }
 .backup-list { display: grid; gap: 4px; max-height: 320px; overflow: auto; margin: 10px 0 0; padding: 0; list-style: none; }
 .backup-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+.campaign-dialog .campaign-health-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; max-height: 300px; overflow: auto; }

@@ -39,6 +39,13 @@ const isCampaignsDoc = (value) => isPlainObject(value) && Array.isArray(value.ca
 const isStateDoc = (value) => isPlainObject(value) && (!("records" in value) || Array.isArray(value.records));
 const isRecordsDoc = (value) => Array.isArray(value);
 const hashText = (text) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
+const sha256File = (filePath) => crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+let APP_VERSION = "";
+try {
+  APP_VERSION = String(require("../package.json").version || "");
+} catch {
+  APP_VERSION = "";
+}
 
 // A saved file, read safely: missing is nothing (null); damaged or wrong-shaped
 // (a crash, power cut, or malformed JSON) falls back to the copy kept before the
@@ -127,12 +134,20 @@ function touch(file, input) {
 }
 
 // A campaign's ruleset, changed (it decides the books and the sheets).
+// Takes a pre-upgrade backup first when the campaign already has saved files so migrations are always reversible.
 function setRuleset(file, input) {
   const campaigns = read(file);
   const found = campaigns.find((campaign) => campaign.id === String(input?.id ?? ""));
   if (!found) throw new Error("That campaign is missing.");
   const ruleset = clean(input?.ruleset, 40);
   if (!ruleset) throw new Error("Give the ruleset.");
+  if (found.ruleset !== ruleset) {
+    try {
+      backup(file, { id: found.id, reason: "pre-upgrade", label: `Before switching from ${found.ruleset} to ${ruleset}` });
+    } catch {
+      /* new campaign with no saved state yet */
+    }
+  }
   found.ruleset = ruleset;
   write(file, campaigns);
   return found;
@@ -161,23 +176,41 @@ function fileIsValidJson(target, valid) {
 
 // Written whole to a temporary file and flushed to the disk, then swapped in;
 // the last good file stays beside it as <name>.bak until the next save (never
-// rotating a malformed target over a valid .bak).
+// rotating a malformed target over a valid .bak). Cleans up .tmp on disk-full
+// or write failure so partial files never consume remaining space.
 function writeAtomic(target, data, { backup = true, valid = null } = {}) {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   const temp = `${target}.tmp`;
-  const handle = fs.openSync(temp, "w");
+  let handle = null;
   try {
-    fs.writeFileSync(handle, data);
-    fs.fsyncSync(handle);
-  } finally {
-    fs.closeSync(handle);
+    handle = fs.openSync(temp, "w");
+    try {
+      fs.writeFileSync(handle, data);
+      fs.fsyncSync(handle);
+    } finally {
+      fs.closeSync(handle);
+      handle = null;
+    }
+    if (backup && fs.existsSync(target)) {
+      const bak = `${target}.bak`;
+      const shouldRotate = !valid || fileIsValidJson(target, valid) || !fs.existsSync(bak) || !fileIsValidJson(bak, valid);
+      if (shouldRotate) fs.renameSync(target, bak);
+    }
+    fs.renameSync(temp, target);
+  } catch (error) {
+    try {
+      if (fs.existsSync(temp)) fs.rmSync(temp, { force: true });
+    } catch {
+      /* ignore cleanup error */
+    }
+    if (error && error.code === "ENOSPC") {
+      throw Object.assign(
+        new Error(`Disk is full (ENOSPC) while saving ${path.basename(target)}. Free up disk space; your previous save was left untouched.`),
+        { code: "ENOSPC", cause: error },
+      );
+    }
+    throw error;
   }
-  if (backup && fs.existsSync(target)) {
-    const bak = `${target}.bak`;
-    const shouldRotate = !valid || fileIsValidJson(target, valid) || !fs.existsSync(bak) || !fileIsValidJson(bak, valid);
-    if (shouldRotate) fs.renameSync(target, bak);
-  }
-  fs.renameSync(temp, target);
 }
 
 function readCandidate(filePath, valid) {
@@ -422,8 +455,7 @@ function exportZip(file, input) {
   const bytes = Buffer.from(zipSync(entries, { level: 6 }));
   const target = String(input?.path ?? "");
   if (!target) throw new Error("Where should the .zip go?");
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, bytes);
+  writeAtomic(target, bytes, { backup: false });
   return { campaign: found.name, path: target, bytes: bytes.length };
 }
 
@@ -472,12 +504,93 @@ function importZip(file, input) {
 }
 
 // Rolling backups: a copy of the campaign's files (its adventure linked, not copied, while it is the same file),
-// in <campaign>/backups/<time>-<why>/; the newest ten are kept.
+// in <campaign>/backups/<time>-<why>/ with a SHA-256 manifest.json; the newest ten automatic copies are kept.
 const KEEP_BACKUPS = 10;
 const BACKUP_FILES = ["state.json", "records.json", "bundle.zip", journal.name];
 function backupsFolder(file, id) {
   return path.join(folder(file, id), "backups");
 }
+
+// Verify a single backup folder's integrity (manifest SHA-256 checksums + JSON structure + records hash + journal).
+function verifyBackupDir(dir, id = path.basename(dir)) {
+  const issues = [];
+  let hasManifest = false;
+  let appVersion = "";
+  const manifestPath = path.join(dir, "manifest.json");
+  if (fs.existsSync(manifestPath)) {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      if (!isPlainObject(manifest) || !isPlainObject(manifest.files)) {
+        issues.push("manifest.json has invalid structure");
+      } else {
+        hasManifest = true;
+        appVersion = typeof manifest.appVersion === "string" ? manifest.appVersion : "";
+        for (const [name, meta] of Object.entries(manifest.files)) {
+          const target = path.join(dir, name);
+          if (!fs.existsSync(target)) {
+            issues.push(`missing file ${name}`);
+            continue;
+          }
+          const stat = fs.statSync(target);
+          if (Number.isFinite(meta?.bytes) && stat.size !== meta.bytes) {
+            issues.push(`${name} size mismatch (${stat.size} vs ${meta.bytes})`);
+            continue;
+          }
+          if (typeof meta?.sha256 === "string" && sha256File(target) !== meta.sha256) {
+            issues.push(`${name} checksum mismatch (corrupted bytes)`);
+          }
+        }
+      }
+    } catch {
+      issues.push("manifest.json is corrupted JSON");
+    }
+  }
+  const statePath = path.join(dir, "state.json");
+  const recordsPath = path.join(dir, "records.json");
+  let stateDoc = null;
+  if (fs.existsSync(statePath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(statePath, "utf8"));
+      if (!isStateDoc(parsed)) issues.push("state.json is not a valid campaign state");
+      else stateDoc = parsed;
+    } catch {
+      issues.push("state.json is corrupted JSON");
+    }
+  } else if (!fs.existsSync(recordsPath)) {
+    issues.push("backup contains neither state.json nor records.json");
+  }
+  if (fs.existsSync(recordsPath)) {
+    try {
+      const raw = fs.readFileSync(recordsPath, "utf8");
+      const parsed = JSON.parse(raw);
+      if (!isRecordsDoc(parsed)) issues.push("records.json is not a valid records list");
+      else if (stateDoc?._recordsHash && hashText(raw) !== stateDoc._recordsHash) {
+        issues.push("records.json does not match state.json generation hash");
+      }
+    } catch {
+      issues.push("records.json is corrupted JSON");
+    }
+  } else if (stateDoc?._recordsHash && !Array.isArray(stateDoc.records)) {
+    issues.push("records.json is missing for state.json generation");
+  }
+  if (stateDoc && fs.existsSync(path.join(dir, journal.name))) {
+    try {
+      journal.recover(dir, structuredClone(stateDoc));
+    } catch (error) {
+      issues.push(error instanceof Error ? error.message : "changes.journal is corrupted");
+    }
+  }
+  return { id, ok: issues.length === 0, integrity: issues.length === 0 ? "ok" : "corrupted", verified: hasManifest && issues.length === 0, appVersion, issues };
+}
+
+function verifyBackup(file, id, backupId) {
+  const found = find(read(file), id);
+  const safeId = path.basename(String(backupId ?? ""));
+  const dir = path.join(backupsFolder(file, found.id), safeId);
+  if (!safeId || !fs.existsSync(dir)) throw new Error("No such backup.");
+  return verifyBackupDir(dir, safeId);
+}
+
 function backups(file, input) {
   const found = find(read(file), input?.id);
   const dir = backupsFolder(file, found.id);
@@ -487,16 +600,29 @@ function backups(file, input) {
     .filter((entry) => entry.isDirectory() && /^\d{13}-[a-z-]+$/.test(entry.name))
     .map((entry) => {
       const [at, ...why] = entry.name.split("-");
-      const files = BACKUP_FILES.filter((name) => fs.existsSync(path.join(dir, entry.name, name)));
-      const bytes = files.reduce((sum, name) => sum + fs.statSync(path.join(dir, entry.name, name)).size, 0);
+      const entryDir = path.join(dir, entry.name);
+      const files = BACKUP_FILES.filter((name) => fs.existsSync(path.join(entryDir, name)));
+      const bytes = files.reduce((sum, name) => sum + fs.statSync(path.join(entryDir, name)).size, 0);
       // The GM's own name for it ("Before the dragon"), when they gave one.
       let label = "";
       try {
-        label = fs.readFileSync(path.join(dir, entry.name, "label.txt"), "utf8").trim().slice(0, 80);
+        label = fs.readFileSync(path.join(entryDir, "label.txt"), "utf8").trim().slice(0, 80);
       } catch {
         /* none */
       }
-      return { id: entry.name, at: Number(at), reason: why.join("-"), files, bytes, ...(label ? { label } : {}) };
+      const check = verifyBackupDir(entryDir, entry.name);
+      return {
+        id: entry.name,
+        at: Number(at),
+        reason: why.join("-"),
+        files,
+        bytes,
+        integrity: check.integrity,
+        verified: check.verified,
+        ...(check.appVersion ? { appVersion: check.appVersion } : {}),
+        ...(check.issues.length ? { issues: check.issues } : {}),
+        ...(label ? { label } : {}),
+      };
     })
     .sort((a, b) => b.at - a.at);
 }
@@ -510,79 +636,123 @@ function backup(file, input) {
   while (fs.existsSync(path.join(backupsFolder(file, found.id), `${at}-${reason}`))) at += 1;
   const dir = path.join(backupsFolder(file, found.id), `${at}-${reason}`);
   fs.mkdirSync(dir, { recursive: true });
-  const label = clean(input?.label, 80);
-  if (label) fs.writeFileSync(path.join(dir, "label.txt"), label);
-  for (const name of present) {
-    const from = path.join(source, name);
-    const to = path.join(dir, name);
-    // The adventure is written whole each time (a new file), so a hard link keeps this one's bytes for free.
-    if (name === "bundle.zip") {
-      try {
-        fs.linkSync(from, to);
-        continue;
-      } catch {
-        /* another disk, or no links: copied */
-      }
-    }
-    fs.copyFileSync(from, to);
-  }
-  // Map Studio's painted pictures go too (pictures/; an empty one means "none"), linked like the adventure:
-  // Map Studio writes each picture as a new file, so a link keeps this backup's bytes.
-  const pictures = picturesFolder(file, found.id);
-  fs.mkdirSync(path.join(dir, "pictures"), { recursive: true });
-  if (fs.existsSync(pictures)) {
-    for (const entry of fs.readdirSync(pictures, { withFileTypes: true })) {
-      if (!entry.isFile() || scratch(entry.name)) continue;
-      const from = path.join(pictures, entry.name);
-      const to = path.join(dir, "pictures", entry.name);
-      try {
-        fs.linkSync(from, to);
-      } catch {
+  try {
+    const label = clean(input?.label, 80);
+    if (label) fs.writeFileSync(path.join(dir, "label.txt"), label);
+    const manifestFiles = {};
+    for (const name of present) {
+      const from = path.join(source, name);
+      const to = path.join(dir, name);
+      // The adventure is written whole each time (a new file), so a hard link keeps this one's bytes for free.
+      if (name === "bundle.zip") {
+        try {
+          fs.linkSync(from, to);
+        } catch {
+          fs.copyFileSync(from, to);
+        }
+      } else {
         fs.copyFileSync(from, to);
       }
+      manifestFiles[name] = { bytes: fs.statSync(to).size, sha256: sha256File(to) };
     }
-  }
-  // The campaign's own folders beside it (its Maps: the GM's maps and handouts; its Assets: tokens and portraits),
-  // when the caller names them (also: { maps, assets }): linked file by file, as the pictures.
-  for (const [name, source] of Object.entries(input?.also ?? {})) {
-    if (!source || !fs.existsSync(source)) continue;
-    const walk = (from, to) => {
-      fs.mkdirSync(to, { recursive: true });
-      for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
-        if (scratch(entry.name)) continue;
-        if (entry.isDirectory()) walk(path.join(from, entry.name), path.join(to, entry.name));
-        else if (entry.isFile()) {
-          try {
-            fs.linkSync(path.join(from, entry.name), path.join(to, entry.name));
-          } catch {
-            fs.copyFileSync(path.join(from, entry.name), path.join(to, entry.name));
-          }
+    writeAtomic(
+      path.join(dir, "manifest.json"),
+      JSON.stringify({ version: 1, at, reason, ...(APP_VERSION ? { appVersion: APP_VERSION } : {}), files: manifestFiles }, null, 1),
+      { backup: false },
+    );
+    // Map Studio's painted pictures go too (pictures/; an empty one means "none"), linked like the adventure:
+    // Map Studio writes each picture as a new file, so a link keeps this backup's bytes.
+    const pictures = picturesFolder(file, found.id);
+    fs.mkdirSync(path.join(dir, "pictures"), { recursive: true });
+    if (fs.existsSync(pictures)) {
+      for (const entry of fs.readdirSync(pictures, { withFileTypes: true })) {
+        if (!entry.isFile() || scratch(entry.name)) continue;
+        const from = path.join(pictures, entry.name);
+        const to = path.join(dir, "pictures", entry.name);
+        try {
+          fs.linkSync(from, to);
+        } catch {
+          fs.copyFileSync(from, to);
         }
       }
-    };
-    walk(source, path.join(dir, "own", name));
+    }
+    // The campaign's own folders beside it (its Maps: the GM's maps and handouts; its Assets: tokens and portraits),
+    // when the caller names them (also: { maps, assets }): linked file by file, as the pictures.
+    for (const [name, src] of Object.entries(input?.also ?? {})) {
+      if (!src || !fs.existsSync(src)) continue;
+      const walk = (from, to) => {
+        fs.mkdirSync(to, { recursive: true });
+        for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+          if (scratch(entry.name)) continue;
+          if (entry.isDirectory()) walk(path.join(from, entry.name), path.join(to, entry.name));
+          else if (entry.isFile()) {
+            try {
+              fs.linkSync(path.join(from, entry.name), path.join(to, entry.name));
+            } catch {
+              fs.copyFileSync(path.join(from, entry.name), path.join(to, entry.name));
+            }
+          }
+        }
+      };
+      walk(src, path.join(dir, "own", name));
+    }
+  } catch (error) {
+    // Never leave a half-written backup folder behind on ENOSPC or I/O error.
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
+    throw error;
   }
   // Only a scheduled or starting backup applies the hosted campaign's
   // retention policy. An offline manual copy or restore must never prune
   // a campaign configured to keep more than the default number of copies.
   if (reason === "play" || reason === "hourly") {
     const count = Number.isInteger(input?.retention) && input.retention >= 1 ? input.retention : KEEP_BACKUPS;
-    const automatic = backups(file, { id: found.id }).filter(item => item.reason !== "manual");
+    const automatic = backups(file, { id: found.id }).filter(item => item.reason !== "manual" && item.reason !== "pre-upgrade");
     for (const old of automatic.slice(count)) {
       fs.rmSync(path.join(backupsFolder(file, found.id), old.id), { recursive: true, force: true });
     }
   }
   return backups(file, { id: found.id }).find((item) => item.id === `${at}-${reason}`) ?? null;
 }
-// A backup put back: what is there now is backed up first ("before-restore"), so a restore can be undone.
+
+// Quarantine damaged live files into <campaign>/damaged-<ts>/ so nothing is ever lost during disaster recovery.
+function quarantineDamaged(dir) {
+  const stamp = `damaged-${Date.now()}`;
+  const out = path.join(dir, stamp);
+  fs.mkdirSync(out, { recursive: true });
+  for (const name of fs.readdirSync(dir)) {
+    if (name === "backups" || name.startsWith("damaged-") || name === "hosting.lock") continue;
+    const src = path.join(dir, name);
+    try {
+      if (fs.statSync(src).isFile()) fs.copyFileSync(src, path.join(out, name));
+    } catch {
+      /* best effort copy */
+    }
+  }
+  return stamp;
+}
+
+// A backup put back: verified FIRST so a corrupted backup can never overwrite a live campaign;
+// what is there now is backed up first ("before-restore"), so a restore can be undone.
 function restore(file, input) {
   const found = find(read(file), input?.id);
   const chosen = backups(file, { id: found.id }).find((item) => item.id === String(input?.backup ?? ""));
   if (!chosen) throw new Error("No such backup.");
-  // The chosen backup is kept while the before-restore one is made (it may be the oldest of ten).
-  backup(file, { id: found.id, reason: "before-restore", also: input?.also });
-  const dir = path.join(backupsFolder(file, found.id), chosen.id);
+  if (chosen.integrity !== "ok") {
+    const label = chosen.label || chosen.id;
+    throw new Error(`Cannot restore backup "${label}" because it failed integrity verification (${(chosen.issues || []).join("; ")}). Your current campaign files were left untouched.`);
+  }
   const target = folder(file, found.id);
+  // The chosen backup is kept while the before-restore one is made (it may be the oldest of ten).
+  // If live files are currently damaged, quarantine them instead of failing the restore.
+  if (input?.skipBeforeRestore !== true) {
+    try {
+      readState(file, found.id);
+      backup(file, { id: found.id, reason: "before-restore", also: input?.also });
+    } catch {
+      if (fs.existsSync(target)) quarantineDamaged(target);
+    }
+  }
+  const dir = path.join(backupsFolder(file, found.id), chosen.id);
   cleanStagedRecords(target);
   for (const name of BACKUP_FILES) {
     const from = path.join(dir, name);
@@ -616,4 +786,30 @@ function restore(file, input) {
   return { restored: chosen, campaign: found.name };
 }
 
-module.exports = { needsCheckpoint, folderKey, read, create, touch, setRuleset, exists, readState, writeState, readBundle, writeBundle, removeBundle, folder, picturesFolder, copyFolder, rename, duplicate, remove, exportZip, importZip, backups, backup, restore };
+// Automatic disaster recovery: when primary + .bak saves are both damaged, preserve the damaged files
+// under damaged-<ts>/ and restore the newest verified intact backup with a plain-English explanation.
+function recoverFromBackup(file, id, { also, cause = "" } = {}) {
+  const found = find(read(file), id);
+  const all = backups(file, { id: found.id });
+  const skipped = all.filter((item) => item.integrity !== "ok");
+  const best = all.find((item) => item.integrity === "ok") ?? null;
+  if (!best) {
+    return {
+      ok: false,
+      skippedCorrupted: skipped.length,
+      explanation: skipped.length
+        ? `Primary campaign files are damaged and all ${skipped.length} backup(s) failed integrity verification. Damaged files were left untouched.`
+        : "Primary campaign files are damaged and no verified backups exist. Damaged files were left untouched.",
+    };
+  }
+  const target = folder(file, found.id);
+  const quarantined = fs.existsSync(target) ? quarantineDamaged(target) : "";
+  restore(file, { id: found.id, backup: best.id, also, skipBeforeRestore: true });
+  const whenStr = new Date(best.at).toLocaleString();
+  const labelPart = best.label ? `"${best.label}" (${whenStr})` : `${whenStr}`;
+  const skippedPart = skipped.length ? ` Skipped ${skipped.length} corrupted backup(s).` : "";
+  const explanation = `Primary campaign save was damaged${cause ? ` (${cause})` : ""}. Maelstrom preserved the damaged files in ${quarantined || "the campaign folder"} and automatically recovered from verified backup ${labelPart}.${skippedPart}`;
+  return { ok: true, backup: best, quarantined, skippedCorrupted: skipped.length, explanation };
+}
+
+module.exports = { needsCheckpoint, folderKey, read, create, touch, setRuleset, exists, readState, writeState, readBundle, writeBundle, removeBundle, folder, picturesFolder, copyFolder, rename, duplicate, remove, exportZip, importZip, backups, backup, verifyBackup, verifyBackupDir, restore, recoverFromBackup, isStateDoc, isRecordsDoc };

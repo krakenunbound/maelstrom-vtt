@@ -464,7 +464,32 @@ function openCampaign(id) {
   fs.writeFileSync(lock, `${process.pid} ${Math.round(Date.now() - require("os").uptime() * 1000)}`);
   try {
     const file = campaignFile();
-    const state = campaigns.readState(file, id);
+    let state;
+    let autoRecoveryNotice = "";
+    try {
+      state = campaigns.readState(file, id);
+    } catch (readErr) {
+      // Automatic disaster recovery: if primary + .bak saves are both damaged, preserve the damaged
+      // files under damaged-<ts>/ and recover from the newest verified intact backup with a clear explanation.
+      const recovered = campaigns.recoverFromBackup(file, id, {
+        also: campaignOwnFolders(id),
+        cause: readErr instanceof Error ? readErr.message : String(readErr),
+      });
+      if (!recovered.ok) {
+        throw new Error(`${readErr instanceof Error ? readErr.message : readErr} ${recovered.explanation}`);
+      }
+      autoRecoveryNotice = recovered.explanation;
+      console.warn("campaign auto-recovery:", autoRecoveryNotice);
+      state = campaigns.readState(file, id);
+    }
+    // Pre-upgrade safety snapshot when opening a legacy pre-generation save for the first time.
+    if (!state._gen && fs.existsSync(path.join(campaigns.folder(file, id), "state.json"))) {
+      try {
+        campaigns.backup(file, { id, reason: "pre-upgrade", label: "Before save-format upgrade", also: campaignOwnFolders(id) });
+      } catch {
+        /* non-fatal */
+      }
+    }
     const saver = createSaver({
       file, id, state, table: () => table,
       notify: error => emit("campaign-save-health", { id, error }),
@@ -478,6 +503,7 @@ function openCampaign(id) {
     }
     hosted = { id, saver, lock, get state() { return saver.state; } };
     if (!backupCampaign(id, "play", saver.status().saving.retention)) saver.backupFailed();
+    if (autoRecoveryNotice) emit("campaign-save-health", { id, error: autoRecoveryNotice });
     return saver.state;
   } catch (error) {
     fs.rmSync(lock, { force: true });
@@ -1190,13 +1216,45 @@ async function manageCampaign(input) {
     return { backup: made };
   }
   if (action === "restore") return campaigns.restore(file, { id, backup: input.backup, also: campaignOwnFolders(id) });
+  if (action === "health") {
+    const { inspectCampaignHealth } = require("./campaignHealth.cjs");
+    const own = campaignOwnFolders(id);
+    const liveState = playing && table ? { ...hosted.state, ...table.persisted({ includeRecords: true }) } : null;
+    return inspectCampaignHealth({
+      file,
+      id,
+      books: bookShelf,
+      art: playing ? hostArt : null,
+      sounds: soundLibrary,
+      ownMapsFolder: own.maps || "",
+      ownAssetsFolder: own.assets || "",
+      liveState,
+    });
+  }
+  if (action === "repair") {
+    const { repairCampaignHealth } = require("./campaignHealth.cjs");
+    const own = campaignOwnFolders(id);
+    if (playing) flushCampaign();
+    return repairCampaignHealth({
+      file,
+      id,
+      fixes: Array.isArray(input.fixes) ? input.fixes : null,
+      also: own,
+      playing: Boolean(playing),
+      books: bookShelf,
+      art: playing ? hostArt : null,
+      sounds: soundLibrary,
+      ownMapsFolder: own.maps || "",
+      ownAssetsFolder: own.assets || "",
+    });
+  }
   if (action === "folder") {
     const dir = campaigns.folder(file, id);
     fs.mkdirSync(dir, { recursive: true });
     if (input.open !== false) await ask("shell", { action: "open", path: dir });
     return { folder: dir };
   }
-  throw new Error("action is status, save, rename, duplicate, export, import, delete, backups, backup, restore or folder.");
+  throw new Error("action is status, save, rename, duplicate, export, import, delete, backups, backup, restore, health, repair or folder.");
 }
 
 // --- What the window's process may call -------------------------------------------
@@ -1217,7 +1275,20 @@ const calls = {
     if (!id) throw new Error("No campaign selected.");
     const recFile = path.join(path.dirname(campaignFile()), "recovery", `${id}.json`);
     if (!fs.existsSync(recFile)) throw new Error("No recovery file found for this campaign.");
-    const state = JSON.parse(fs.readFileSync(recFile, "utf8"));
+    let state;
+    try {
+      state = JSON.parse(fs.readFileSync(recFile, "utf8"));
+    } catch {
+      throw new Error("The crash-recovery file is damaged and could not be parsed. Your campaign was left untouched.");
+    }
+    if (!campaigns.isStateDoc(state)) {
+      throw new Error("The crash-recovery file does not contain a valid campaign state. Your campaign was left untouched.");
+    }
+    try {
+      campaigns.backup(campaignFile(), { id, reason: "before-recovery", label: "Before applying crash recovery", also: campaignOwnFolders(id) });
+    } catch {
+      /* primary may already be damaged or empty */
+    }
     campaigns.writeState(campaignFile(), id, state, { records: true });
     fs.rmSync(recFile, { force: true });
     return { ok: true };

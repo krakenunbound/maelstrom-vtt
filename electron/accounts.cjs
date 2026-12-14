@@ -28,37 +28,54 @@ function same(a, b) {
   return left.length === right.length && left.length > 0 && crypto.timingSafeEqual(left, right);
 }
 
-function createAccountStore(file) {
+function createAccountStore(file, { recoverFromBackup = false } = {}) {
   /** @type {Map<string, { name: string, salt: string, hash: string, tokens: { hash: string, at: number }[], createdAt: number, seenAt: number | null }>} */
   const accounts = new Map();
-  // A missing file is a first start; one that cannot be read or parsed is kept as it is, and nothing
-  // is written over it (a new account would otherwise replace every account in it).
+  // A missing file is a first start; one that cannot be read or parsed is kept as it is (copied to .damaged-<ts>)
+  // and nothing is written over it unless the caller explicitly requests .bak recovery (never silently losing a newer account).
   let damaged = "";
-  let text = null;
-  try {
-    text = file ? fs.readFileSync(file, "utf8") : null;
-  } catch (error) {
-    if (error?.code !== "ENOENT") damaged = `could not be read (${error?.code ?? error})`;
-  }
-  if (text !== null) {
+  let recoveredFromBak = false;
+  const loadAccountsFrom = (candidate) => {
+    const raw = fs.readFileSync(candidate, "utf8");
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.accounts)) throw new Error("invalid accounts");
+    for (const row of parsed.accounts) {
+      const name = clean(row?.name, 24);
+      if (!name || typeof row.salt !== "string" || typeof row.hash !== "string") continue;
+      const tokens = (Array.isArray(row.tokens) ? row.tokens : []).filter((token) => token && typeof token.hash === "string").slice(-MAX_TOKENS);
+      accounts.set(key(name), { name, salt: row.salt, hash: row.hash, tokens, createdAt: Number(row.createdAt) || Date.now(), seenAt: Number(row.seenAt) || null });
+    }
+  };
+  if (file) {
+    let primaryErr = null;
     try {
-      const parsed = JSON.parse(text);
-      for (const row of Array.isArray(parsed?.accounts) ? parsed.accounts : []) {
-        const name = clean(row?.name, 24);
-        if (!name || typeof row.salt !== "string" || typeof row.hash !== "string") continue;
-        const tokens = (Array.isArray(row.tokens) ? row.tokens : []).filter((token) => token && typeof token.hash === "string").slice(-MAX_TOKENS);
-        accounts.set(key(name), { name, salt: row.salt, hash: row.hash, tokens, createdAt: Number(row.createdAt) || Date.now(), seenAt: Number(row.seenAt) || null });
+      loadAccountsFrom(file);
+    } catch (error) {
+      primaryErr = error;
+    }
+    if (primaryErr && primaryErr.code !== "ENOENT") {
+      let bakLoaded = false;
+      if (recoverFromBackup) {
+        try {
+          loadAccountsFrom(`${file}.bak`);
+          bakLoaded = true;
+          recoveredFromBak = true;
+        } catch {
+          bakLoaded = false;
+        }
       }
-    } catch {
-      damaged = "is damaged";
-      try {
-        fs.copyFileSync(file, `${file}.damaged-${Date.now()}`);
-      } catch {
-        /* the original stays where it is regardless */
+      if (!bakLoaded) {
+        damaged = primaryErr instanceof SyntaxError || primaryErr.message === "invalid accounts" ? "is damaged" : `could not be read (${primaryErr?.code ?? primaryErr})`;
+        try {
+          fs.copyFileSync(file, `${file}.damaged-${Date.now()}`);
+        } catch {
+          /* the original stays where it is regardless */
+        }
       }
     }
   }
   if (damaged) console.error(`accounts: ${file} ${damaged}; accounts are not saved until it is fixed or removed`);
+  if (recoveredFromBak) console.warn(`accounts: ${file} was damaged; recovered from ${path.basename(file)}.bak`);
   let saveTimer = null;
   let dirtySeenAt = false;
   const save = () => {
@@ -71,8 +88,28 @@ function createAccountStore(file) {
     dirtySeenAt = false;
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const temp = `${file}.tmp`;
-    fs.writeFileSync(temp, JSON.stringify({ accounts: [...accounts.values()] }));
-    fs.renameSync(temp, file);
+    const payload = JSON.stringify({ accounts: [...accounts.values()] });
+    try {
+      const fd = fs.openSync(temp, "w");
+      try {
+        fs.writeFileSync(fd, payload);
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+      if (fs.existsSync(file)) {
+        try {
+          const check = JSON.parse(fs.readFileSync(file, "utf8"));
+          if (check && Array.isArray(check.accounts)) fs.copyFileSync(file, `${file}.bak`);
+        } catch {
+          /* never overwrite a valid .bak with a corrupted primary */
+        }
+      }
+      fs.renameSync(temp, file);
+    } catch (error) {
+      try { if (fs.existsSync(temp)) fs.rmSync(temp, { force: true }); } catch { /* ignore */ }
+      throw error;
+    }
   };
   // Debounce seenAt-only writes during reconnect storms so 12 simultaneous token sign-ins never race renameSync on Windows.
   const scheduleSeenSave = () => {
