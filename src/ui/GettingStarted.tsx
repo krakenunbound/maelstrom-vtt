@@ -8,6 +8,7 @@ import type { Session } from "../session/useSession";
 import { diceStore } from "../dice/diceStore";
 import { agentCommands } from "./agentCommands";
 import { Icon } from "./icons";
+import { showPopoverSafe } from "./popoverSafe";
 import { checklist, factsOf, keep, keepPlayer, PLAYER_KEY, PLAYER_STEP_IDS, PLAYER_TOUR, playerChecklist, playerFactsOf, STEP_IDS, TOUR, type FirstRunStep, type PlayerStep, type TourStop } from "./firstRun";
 
 const STEP_ICON: Record<FirstRunStep, string> = { campaign: "save", book: "package", map: "map", invite: "players", character: "character", fight: "combat", dice: "d20" };
@@ -256,8 +257,7 @@ function Tour({ stops, at, setAt, onClose }: { stops: TourStop[]; at: number; se
     return () => target?.removeAttribute("data-tour-target");
   }, [stop]);
   useEffect(() => {
-    const element = box.current;
-    if (element && !element.matches(":popover-open")) element.showPopover();
+    showPopoverSafe(box.current);
     next.current?.focus();
   }, [at]);
   useEffect(

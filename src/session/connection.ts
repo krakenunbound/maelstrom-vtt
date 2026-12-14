@@ -1,6 +1,6 @@
 export type HostInput = { name: string; port: number; password: string; lan: boolean; cloud: boolean; upnp?: boolean; listed?: boolean; campaignId: string };
 // accountPassword: the player's own password (their account at that table).
-export type JoinInput = { name: string; address: string; port: number; password: string; accountPassword?: string };
+export type JoinInput = { name: string; address: string; port: number; password: string; accountPassword?: string; rejoin?: boolean };
 
 export type HostInfo = {
   port: number;
@@ -45,6 +45,42 @@ export function keepSignIn(table: string, signIn: SignIn) {
     window.localStorage.setItem(signInKey(table), JSON.stringify(signIn));
   } catch {
     /* this browser keeps nothing: the password is asked each time */
+  }
+}
+
+// Per-tab browser refresh (F5) session resume: remembers the active seat (account or guest)
+// in sessionStorage ONLY for this browser tab so refreshing resumes play with zero friction.
+// Cleared immediately on Leave, Sign Out, Kick, Ban, or Table Closed.
+export type TabSession = { name: string; password: string; accountToken?: string };
+const tabSessionKey = (table: string) => `kraken-tab-seat:${table.toLowerCase()}`;
+export function savedTabSession(table: string): TabSession | null {
+  if (!table) return null;
+  try {
+    const raw = JSON.parse(window.sessionStorage.getItem(tabSessionKey(table)) ?? "null") as TabSession | null;
+    if (!raw || typeof raw.name !== "string" || !raw.name.trim()) return null;
+    return {
+      name: raw.name.trim().slice(0, 24),
+      password: typeof raw.password === "string" ? raw.password : "",
+      ...(typeof raw.accountToken === "string" && raw.accountToken ? { accountToken: raw.accountToken } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+export function keepTabSession(table: string, seat: TabSession) {
+  if (!table) return;
+  try {
+    window.sessionStorage.setItem(tabSessionKey(table), JSON.stringify(seat));
+  } catch {
+    /* private/restricted tab */
+  }
+}
+export function forgetTabSession(table: string) {
+  if (!table) return;
+  try {
+    window.sessionStorage.removeItem(tabSessionKey(table));
+  } catch {
+    /* ignore */
   }
 }
 

@@ -25,7 +25,7 @@ const UPLOAD_PER_SEAT = 200;
 // Keep campaign data scoped to this host. Pictures and triggers can change between requests.
 function createTableHttp({
   webRoot, art, decals, wallpapers, gmIcons, towers, dicePacks, tiles, sounds, books, ruleset,
-  studioPicture, ownMaps, playerArt, hiddenFor, clients, tokenArt, shelf, activeBookId, seesImage,
+  studioPicture, ownMaps, playerArt, hiddenFor, clients, lingering, theater, tokenArt, shelf, activeBookId, seesImage,
   shelfView, fits, canRead, shelfFor, canSeePicture, pageFor, searchBook, findInBooks, contentsFor,
   records, artForCharacter, map, seesRecordArt, campaignArtUsed, send, broadcast, packTriggers,
   currentPictures, currentTriggers,
@@ -58,9 +58,27 @@ function createTableHttp({
     const full = path.join(ownMaps.folder(), name);
     return fs.existsSync(full) ? full : null;
   };
+  // Authorize both active seats and lingering seats (brief disconnect grace) so in-flight HTTP loads never 403/404 mid-reconnect.
+  const findClient = (token) => {
+    if (!token) return null;
+    for (const item of clients.values()) if (item.assetToken === token) return item;
+    if (lingering) {
+      for (const held of lingering.values()) if (held.client?.assetToken === token) return held.client;
+    }
+    return null;
+  };
+  const visibleTheaterActs = () => (theater?.viewFor ? theater.viewFor({ role: "player" }).acts : []);
+  const theaterAllowsOwnPicture = (file) => Boolean(file) && visibleTheaterActs().some((act) => act.backdropKind === "picture" && act.backdropId === `@own|${file}`);
+  const theaterAllowsBookPicture = (book, file) => Boolean(book && file) && visibleTheaterActs().some((act) => act.backdropKind === "picture" && act.backdropId === `${book}|${file}`);
+  const theaterAllowsRecord = (recordId) =>
+    Boolean(recordId) &&
+    visibleTheaterActs().some(
+      (act) =>
+        (act.backdropKind === "image" && act.backdropId === recordId) ||
+        (Array.isArray(act.spotlight) && act.spotlight.some((m) => m.visible && m.recordId === recordId)),
+    );
   const gmOf = (url) => {
-    const token = url.searchParams.get("token") || "";
-    const client = token ? [...clients.values()].find((item) => item.assetToken === token) : null;
+    const client = findClient(url.searchParams.get("token") || "");
     return client?.role === "dm" ? client : null;
   };
 
@@ -70,11 +88,14 @@ function createTableHttp({
     if (req.method === "GET" && (url.pathname === "/table/own-map" || url.pathname === "/table/own-picture")) {
       const file = ownMapFile(url.searchParams.get("file"));
       // A player sees one of the campaign's own pictures once the GM has shared it with them (a handout).
-      const asker = (() => {
-        const token = url.searchParams.get("token") || "";
-        return token ? [...clients.values()].find((item) => item.assetToken === token) ?? null : null;
-      })();
-      const sharedOwn = Boolean(asker && file && url.pathname === "/table/own-picture" && shelf.images.some((item) => item.book === "@own" && item.file === url.searchParams.get("file") && seesImage(asker, item)));
+      const asker = findClient(url.searchParams.get("token") || "");
+      const askedFile = url.searchParams.get("file") || "";
+      const sharedOwn = Boolean(
+        asker &&
+          file &&
+          url.pathname === "/table/own-picture" &&
+          (shelf.images.some((item) => item.book === "@own" && item.file === askedFile && seesImage(asker, item)) || theaterAllowsOwnPicture(askedFile)),
+      );
       if ((!gmOf(url) && !sharedOwn) || !file) {
         res.writeHead(gmOf(url) || sharedOwn ? 404 : 403, { "Cache-Control": "no-store" });
         res.end();
@@ -107,8 +128,7 @@ function createTableHttp({
     }
     // An FG module's maps as a map bundle, for the GM's Library (its scenes' pins and FX seeded here).
     if (req.method === "GET" && url.pathname === "/table/fg-maps") {
-      const token = url.searchParams.get("token") || "";
-      const client = token ? [...clients.values()].find((item) => item.assetToken === token) : null;
+      const client = findClient(url.searchParams.get("token") || "");
       if (!client || client.role !== "dm") {
         res.writeHead(403, { "Cache-Control": "no-store" });
         res.end();
@@ -147,8 +167,7 @@ function createTableHttp({
       return;
     }
     if (req.method === "GET" && url.pathname === "/table/image") {
-      const token = url.searchParams.get("token") || "";
-      const asker = token.length > 0 ? [...clients.values()].find((client) => client.assetToken === token) : null;
+      const asker = findClient(url.searchParams.get("token") || "");
       // A player is never sent the picture of a map the GM has not shared with them (Share off, or shared with others).
       // A picture the GM preloaded is asked for by its hash (v); else the table's own.
       // Never serve a different scene's bytes when the caller requested a specific content hash.
@@ -199,8 +218,7 @@ function createTableHttp({
     // The art library: a list for the pickers, and the files themselves.
     // The GM's FG character wizards' pictures (electron/wizardArt.cjs), to every seat.
     if (req.method === "GET" && url.pathname === "/wizard-art") {
-      const token = url.searchParams.get("token") || "";
-      const allowed = token.length > 0 && [...clients.values()].some((client) => client.assetToken === token);
+      const allowed = Boolean(findClient(url.searchParams.get("token") || ""));
       const ext = url.searchParams.get("ext") || "";
       const file = url.searchParams.get("file") || "";
       const art = require("../wizardArt.cjs");
@@ -224,8 +242,7 @@ function createTableHttp({
     // The GM's FG character wizards' words (electron/extLua.cjs): a call of the
     // extension's own script, its icon names resolved to pictures (files).
     if (req.method === "GET" && url.pathname === "/wizard-text") {
-      const token = url.searchParams.get("token") || "";
-      const allowed = token.length > 0 && [...clients.values()].some((client) => client.assetToken === token);
+      const allowed = Boolean(findClient(url.searchParams.get("token") || ""));
       let body = null;
       try {
         const ext = url.searchParams.get("ext") || "";
@@ -245,8 +262,7 @@ function createTableHttp({
     // A seat's own portrait or token from their computer (the art picker's From my computer): kept with the
     // campaign under their name, and in the art library, so everyone at the table sees it.
     if (req.method === "POST" && url.pathname === "/art/upload") {
-      const token = url.searchParams.get("token") || "";
-      const client = token ? [...clients.values()].find((item) => item.assetToken === token) : null;
+      const client = findClient(url.searchParams.get("token") || "");
       const answer = (code, body) => {
         if (res.headersSent) return;
         res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -291,8 +307,7 @@ function createTableHttp({
       return;
     }
     if (req.method === "GET" && (url.pathname === "/art/list" || url.pathname === "/art/file")) {
-      const token = url.searchParams.get("token") || "";
-      const asker = token.length > 0 ? [...clients.values()].find((client) => client.assetToken === token) ?? null : null;
+      const asker = findClient(url.searchParams.get("token") || "");
       // The campaign's own tokens and portraits (@campaign/): the GM's to pick from; a player gets one in use only.
       const wantedId = url.searchParams.get("id") || "";
       const withheld = url.pathname === "/art/file" && asker && asker.role !== "dm" && isCampaignArt(wantedId) && !campaignArtUsed(asker, wantedId);
@@ -332,6 +347,7 @@ function createTableHttp({
         return;
       }
       fs.stat(found.path, (error, stat) => {
+        if (res.destroyed || res.writableEnded) return;
         if (error) {
           res.writeHead(404);
           res.end();
@@ -344,8 +360,7 @@ function createTableHttp({
     // Books: the list, a book's contents, a page, a picture and a cover. The GM
     // reads every book; a player those the GM shares, and the pictures shown.
     if (req.method === "GET" && url.pathname.startsWith("/book/")) {
-      const token = url.searchParams.get("token") || "";
-      const client = token ? [...clients.values()].find((item) => item.assetToken === token) : null;
+      const client = findClient(url.searchParams.get("token") || "");
       const book = url.searchParams.get("book") || "";
       const nothing = () => {
         res.writeHead(404, { "Cache-Control": "no-store" });
@@ -377,7 +392,10 @@ function createTableHttp({
         }
         // A book's cover, for Modules (the GM chooses what to make active); its content needs it active.
         if (url.pathname === "/book/cover") return canRead(client, book) || (client.role === "dm" && fits(books?.info(book))) ? void Promise.resolve(books.coverSmall ? books.coverSmall(book) : books.cover(book)).then(picture, () => nothing()) : nothing();
-        if (url.pathname === "/book/picture") return canSeePicture(client, book, url.searchParams.get("file") || "") ? picture(books.picture(book, url.searchParams.get("file") || "")) : nothing();
+        if (url.pathname === "/book/picture") {
+          const file = url.searchParams.get("file") || "";
+          return canSeePicture(client, book, file) || theaterAllowsBookPicture(book, file) ? picture(books.picture(book, file)) : nothing();
+        }
         // A book's sound or video file: the GM's, in Assets, from an active book.
         if (url.pathname === "/book/media") return client.role === "dm" && books.media && canRead(client, book) ? picture(books.media(book, url.searchParams.get("file") || "")) : nothing();
         // A link in a book's record (book: its id, or the module's name a record's fgPath ends in): where it goes.
@@ -429,8 +447,7 @@ function createTableHttp({
     }
     // Sounds: the GM's list, and the files for every seat (with ranges, so music can seek).
     if (req.method === "GET" && (url.pathname === "/sound/list" || url.pathname === "/sound/file")) {
-      const token = url.searchParams.get("token") || "";
-      const client = token ? [...clients.values()].find((item) => item.assetToken === token) : null;
+      const client = findClient(url.searchParams.get("token") || "");
       if (!client || !sounds || (url.pathname === "/sound/list" && client.role !== "dm")) {
         res.writeHead(404, { "Cache-Control": "no-store" });
         res.end();
@@ -500,6 +517,7 @@ function createTableHttp({
         return;
       }
       fs.stat(found.path, (error, stat) => {
+        if (res.destroyed || res.writableEnded) return;
         if (error) {
           res.writeHead(404);
           res.end();
@@ -528,7 +546,7 @@ function createTableHttp({
       const token = url.searchParams.get("token") || "";
       const clientEntry = token ? [...clients.entries()].find(([, item]) => item.assetToken === token) : null;
       const clientWs = clientEntry?.[0] ?? null;
-      const client = clientEntry?.[1] ?? null;
+      const client = clientEntry?.[1] ?? findClient(token);
       if (url.pathname === "/dice/packs" && client?.role === "dm" && dicePacks && url.searchParams.get("refresh") === "1") {
         dicePacks.refresh();
         broadcast({ type: "dice-packs-updated" }, clientWs);
@@ -544,7 +562,13 @@ function createTableHttp({
         res.end(JSON.stringify(found.list));
         return;
       }
-      res.writeHead(200, { "Content-Type": found.mime, "Content-Length": found.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
+      const etag = `"${found.bytes.length}-${crypto.createHash("sha1").update(found.bytes.subarray(0, 65536)).digest("hex").slice(0, 12)}"`;
+      if (req.headers["if-none-match"] === etag) {
+        res.writeHead(304, { ETag: etag, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" });
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "Content-Type": found.mime, "Content-Length": found.bytes.length, ETag: etag, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" });
       res.end(found.bytes);
       return;
     }
@@ -552,8 +576,7 @@ function createTableHttp({
     const pictures = { "/decal/list": decals, "/decal/file": decals, "/wallpaper/list": wallpapers, "/wallpaper/file": wallpapers, "/gmicon/list": gmIcons, "/gmicon/file": gmIcons, "/tower/list": towers, "/tower/file": towers, "/tile/list": tiles, "/tile/file": tiles };
     if (req.method === "GET" && Object.hasOwn(pictures, url.pathname)) {
       const library = pictures[url.pathname];
-      const token = url.searchParams.get("token") || "";
-      const client = token ? [...clients.values()].find((item) => item.assetToken === token) : null;
+      const client = findClient(url.searchParams.get("token") || "");
       if (url.pathname.endsWith("/list") && client?.role === "dm" && library && url.searchParams.get("refresh") === "1") {
         library.forget?.();
         broadcast({ type: "content-refreshed", at: Date.now() });
@@ -569,17 +592,16 @@ function createTableHttp({
         res.end(JSON.stringify(found.list));
         return;
       }
-      res.writeHead(200, { "Content-Type": found.mime, "Content-Length": found.bytes.length, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" });
-      res.end(found.bytes);
+      // sendMedia enables HTTP Range / 206 so looping .webm/.mp4 Stage backdrops work across Chrome, Firefox & Safari.
+      sendMedia(req, res, { bytes: found.bytes }, found.mime, "private, max-age=3600");
       return;
     }
     // A creature's picture from its module (an NPC's token or portrait). A seat
-    // may have it when it can see the record or a visible token of it.
+    // may have it when it can see the record, a visible token of it, or a live Stage spotlight/backdrop.
     if (req.method === "GET" && url.pathname === "/table/record-art") {
-      const token = url.searchParams.get("token") || "";
-      const client = [...clients.values()].find((item) => item.assetToken === token);
+      const client = findClient(url.searchParams.get("token") || "");
       const record = client ? records.get(url.searchParams.get("record") || "") : null;
-      const allowed = record && seesRecordArt(client, record, url.searchParams.get("kind") === "card");
+      const allowed = Boolean(record) && (seesRecordArt(client, record, url.searchParams.get("kind") === "card") || theaterAllowsRecord(record.id));
       const kind = url.searchParams.get("kind") === "portrait" ? "picture" : url.searchParams.get("kind") === "card" ? "card" : "token";
       // A character's: its token (or portrait, or its race and class's), from the art library, as a still;
       // the party's token (the party sheet's) the same way.
@@ -641,8 +663,7 @@ function createTableHttp({
       return;
     }
     if (req.method === "GET" && url.pathname === "/table/token") {
-      const token = url.searchParams.get("token") || "";
-      const allowed = token.length > 0 && [...clients.values()].some((client) => client.assetToken === token);
+      const allowed = Boolean(findClient(url.searchParams.get("token") || ""));
       const art = allowed ? tokenArt.get(url.searchParams.get("id") || "") : null;
       if (!art) {
         res.writeHead(404, { "Cache-Control": "no-store" });

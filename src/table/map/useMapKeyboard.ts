@@ -1,4 +1,5 @@
 import { cssRect } from "../../ui/pageZoom";
+import { hasOpenDialogOrMenuPopover } from "../../ui/popoverSafe";
 import { useEffect } from "react";
 import type { TableMap, TemplateAsk, MapToken } from "../../session/useSession";
 import type { MapActions, Camera, Point, Menu, Tool } from "./mapTypes";
@@ -87,7 +88,7 @@ export function useMapKeyboard({
       if (!viewport.current?.offsetParent) return;
       // Never hijack keys while a modal/command palette, open menu popover, or another floating window has focus
       // (exclude non-interactive top-layer overlays like the always-open 3D DiceLayer popover).
-      if (document.querySelector('[data-quick-search], [data-shortcuts-modal], dialog[open], [role="menu"]:popover-open, [role="dialog"]:popover-open')) return;
+      if (hasOpenDialogOrMenuPopover()) return;
       const activeWin = (document.activeElement as HTMLElement | null)?.closest(".window");
       if (activeWin && activeWin.getAttribute("data-window") !== "map" && !pointerOver.current) return;
       const token = tokens.find((item) => item.id === selected);

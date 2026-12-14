@@ -8,6 +8,7 @@ import { startWhisper } from "./chat/voice";
 import { diceStore } from "../dice/diceStore";
 import "./session.css";
 import { cssRect, cssX, cssY, pageZoom } from "./pageZoom";
+import { hidePopoverSafe, showPopoverSafe } from "./popoverSafe";
 import { GM } from "./gmTitle";
 import { exportCharacter } from "../characters/characterFiles";
 
@@ -33,6 +34,9 @@ export function ReconnectBanner({ session }: { session: Session }) {
         <span className="reconnect-spinner" aria-hidden="true" />
         <strong>Reconnecting…</strong>
         <span className="hint">{seconds > 0 ? `The connection to the table dropped. Trying again in ${seconds} s (attempt ${state.attempt}).` : `Trying again (attempt ${state.attempt})…`}</span>
+        <button type="button" className="play-button" data-action="reconnect-now" onClick={() => session.reconnectNow()}>
+          Retry now
+        </button>
         <button type="button" className="ghost" data-action="reconnect-leave" onClick={() => session.leave(true)}>
           Leave
         </button>
@@ -345,7 +349,7 @@ export function PlayerMenu({ session, menu, onClose }: { session: Session; menu:
     opener.current = document.activeElement;
     element.style.left = `${Math.max(4, Math.min(menu.x, window.innerWidth / pageZoom() - 220))}px`;
     element.style.top = `${Math.max(4, Math.min(menu.y, window.innerHeight / pageZoom() - 220))}px`;
-    if (!element.matches(":popover-open")) element.showPopover();
+    showPopoverSafe(element);
     const first = element.querySelector<HTMLButtonElement>("button:not(:disabled)");
     if (menu.keyboard) first?.focus();
     else first?.focus({ focusVisible: false } as FocusOptions);
@@ -354,7 +358,7 @@ export function PlayerMenu({ session, menu, onClose }: { session: Session; menu:
   const seat = session.players.find((item) => item.role === "player" && item.name.toLowerCase() === menu.name.toLowerCase());
   const done = (run: () => void) => () => {
     run();
-    ref.current?.hidePopover();
+    hidePopoverSafe(ref.current);
   };
   const items = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;

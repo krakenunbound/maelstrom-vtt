@@ -59,13 +59,36 @@ function createAccountStore(file) {
     }
   }
   if (damaged) console.error(`accounts: ${file} ${damaged}; accounts are not saved until it is fixed or removed`);
+  let saveTimer = null;
+  let dirtySeenAt = false;
   const save = () => {
     if (!file) return;
     if (damaged) throw new Error(`The players' accounts file ${damaged}, so nothing is written over it. Restore ${path.basename(file)} (a copy was kept beside it), or remove it to start the accounts again, then restart Maelstrom.`);
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    dirtySeenAt = false;
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const temp = `${file}.tmp`;
     fs.writeFileSync(temp, JSON.stringify({ accounts: [...accounts.values()] }));
     fs.renameSync(temp, file);
+  };
+  // Debounce seenAt-only writes during reconnect storms so 12 simultaneous token sign-ins never race renameSync on Windows.
+  const scheduleSeenSave = () => {
+    if (!file || damaged) return;
+    dirtySeenAt = true;
+    if (saveTimer) return;
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      if (!dirtySeenAt) return;
+      try {
+        save();
+      } catch {
+        /* non-fatal: seenAt is advisory and will persist on the next save */
+      }
+    }, 3000);
+    saveTimer.unref?.();
   };
   // A change kept only when it is saved: a write that fails puts the roster in memory back as it was.
   const saved = (change, undo) => {
@@ -124,7 +147,7 @@ function createAccountStore(file) {
       if (!account) return null;
       if (token && account.tokens.some((item) => same(item.hash, sha(token)))) {
         account.seenAt = Date.now();
-        save();
+        scheduleSeenSave();
         return { name: account.name, token };
       }
       if (password && same(hash(password, account.salt).hash, account.hash)) return { name: account.name, token: issue(account) };

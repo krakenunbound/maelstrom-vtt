@@ -348,8 +348,9 @@ function createMapVision(ctx) {
     // players only see what their placed tokens see. Without a token on the map, vision is [] (solid black)
     // until the GM places their token or actively reveals the whole map (setSight(false)).
     const vision = sightOn() || seat.looking ? seers.map(polygonFor) : null;
+    const sharedExplored = Boolean(seat.everyone || tableOptions().partyVision);
     const exploredOwner = seat.tokenId ? (mine[0]?.owner || "") : seat.name;
-    const exploredCount = seat.everyone
+    const exploredCount = sharedExplored
       ? Object.values(state.explored[scene.id] ?? {}).reduce((sum, list) => sum + list.length, 0)
       : (state.explored[scene.id]?.[exploredOwner] ?? []).length;
     const blackedOut = Boolean(vision && vision.length === 0 && exploredCount === 0);
@@ -412,7 +413,7 @@ function createMapVision(ctx) {
     // A point a player can actually see right now: unmasked, strictly inside their LOS polygon (zero slack so
     // nothing leaks through a solid stone wall), and lit by light / darkvision / ambient.
     const pointInView = (x, y) => !masked(x, y) && (!vision || geometry.seen(x, y, vision, 0)) && visibleInDark(x, y);
-    const exploredPolys = seat.everyone
+    const exploredPolys = sharedExplored
       ? Object.values(state.explored[scene.id] ?? {}).flat()
       : (state.explored[scene.id]?.[exploredOwner] ?? []);
     const doorReachPx = geometry.gridSize(scene) * 1.35;

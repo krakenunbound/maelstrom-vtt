@@ -3,6 +3,7 @@ import type { Session, TableRecord } from "../session/useSession";
 import { manifestOf } from "../rulesets";
 import { rulesetOfRecord } from "../../shared/rulesets/registry.mjs";
 import { Icon } from "../ui/icons";
+import { showPopoverSafe } from "../ui/popoverSafe";
 
 // Characters in and out, and a blank one: what Character Selection offers
 // (FG's charselect: its + , its import, and in edit mode each card's export).
@@ -122,7 +123,7 @@ export function ExportButton({ record, records }: { record: TableRecord; records
     const pop = list.current;
     const at = box.current?.getBoundingClientRect();
     if (pop && at) {
-      pop.showPopover?.();
+      showPopoverSafe(pop);
       const width = pop.offsetWidth;
       pop.style.left = `${at.right + 4 + width <= window.innerWidth ? at.right + 4 : Math.max(4, at.left - 4 - width)}px`;
       pop.style.top = `${Math.min(at.top, window.innerHeight - pop.offsetHeight - 4)}px`;

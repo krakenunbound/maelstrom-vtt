@@ -187,10 +187,9 @@ export function TheaterWindow({
 
   const addCustomCast = () => {
     if (!act || !customCastName.trim()) return;
-    const artUrl = customCastArt ? session.recordArtUrl(customCastArt) : "";
     const next = [
       ...act.spotlight,
-      { id: `c-${Date.now().toString(36)}`, recordId: "", name: customCastName.trim(), title: customCastTitle.trim(), art: artUrl, visible: true, speaking: false },
+      { id: `c-${Date.now().toString(36)}`, recordId: customCastArt || "", name: customCastName.trim(), title: customCastTitle.trim(), art: "", visible: true, speaking: false },
     ];
     patchAct({ spotlight: next });
     setCustomCastName("");

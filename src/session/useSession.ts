@@ -20,7 +20,7 @@ import type { CombatVfxEvent } from "../table/combatVfxPrefs";
 import { type ViewPull, type TemplateAsk, type TableMap, type LibraryItem, type Ping, type Float, type Bubble, EMPTY_MAP, type NetScene, toPlayerScene } from "./mapState";
 import type { ModifierStack, DamageCard, ChatReady, ChatLine, ChatPrompt, ReadAloud, RollMode, ChatSend, QuickSlot } from "./chatTypes";
 import type { ShownImage, BookShelf, PageSounds } from "./bookTypes";
-import { type HostInfo, type JoinMessage, savedSignIn, forgetSignIn, keepSignIn } from "./connection";
+import { type HostInfo, type JoinMessage, savedSignIn, forgetSignIn, keepSignIn, keepTabSession, forgetTabSession } from "./connection";
 import type { Seat, RosterEntry, PlayerAccount, CalendarView, ClocksView, TorchesState, TableOptions, SoundTrigger, Ban, TorchTimerItem } from "./tableTypes";
 import { type CombatView, withClock } from "./combatState";
 import type { TableRecord } from "./recordTypes";
@@ -233,6 +233,7 @@ export function useSession(requireTable: () => Promise<void>) {
     // Left for good (or sent back to Join): the table's music, ambience and placed sounds stop, and its
     // read-aloud passages go with it (a reconnect to the same table keeps them: it never comes here).
     sound.leaveTable();
+    exploredStore.clear();
     setReadAloudNow(null);
     setReadAloudLog([]);
     lastJoin.current = null;
@@ -255,6 +256,58 @@ export function useSession(requireTable: () => Promise<void>) {
         let seated = false;
         // Why the host sent this seat away (kicked, signed in elsewhere): kept past the close.
         let sentAway = "";
+        // End-to-end app heartbeat: detects silent Wi-Fi drops, Cloud Relay dead tunnels & sleeping laptops.
+        let hbInterval = 0;
+        let hbDeadline = 0;
+        let lastTraffic = Date.now();
+        const stopHeartbeat = () => {
+          window.clearInterval(hbInterval);
+          window.clearTimeout(hbDeadline);
+          hbInterval = 0;
+          hbDeadline = 0;
+        };
+        const probeNow = (deadlineMs = 10_000) => {
+          if (!seated || socket.readyState !== WebSocket.OPEN) return;
+          try {
+            socket.send(JSON.stringify({ type: "hb", t: Date.now() }));
+          } catch {
+            try { socket.close(); } catch { /* ignore */ }
+            return;
+          }
+          if (!hbDeadline) {
+            hbDeadline = window.setTimeout(() => {
+              hbDeadline = 0;
+              if (generation.current === gen && socket.readyState === WebSocket.OPEN && Date.now() - lastTraffic >= deadlineMs - 500) {
+                try { socket.close(); } catch { /* ignore */ }
+              }
+            }, deadlineMs);
+          }
+        };
+        const onWake = () => {
+          if (generation.current !== gen || !seated) return;
+          if (document.visibilityState === "hidden") return;
+          // Immediately probe after laptop wake or network return (4s deadline instead of waiting for TCP timeout).
+          probeNow(4000);
+        };
+        const startHeartbeat = () => {
+          stopHeartbeat();
+          lastTraffic = Date.now();
+          hbInterval = window.setInterval(() => {
+            if (generation.current !== gen || socket.readyState !== WebSocket.OPEN) return;
+            // Clock jump (>25s between 12s ticks) means the laptop slept: probe immediately with tight deadline.
+            const idle = Date.now() - lastTraffic;
+            if (idle >= 10_000) probeNow(idle > 25_000 ? 4000 : 10_000);
+          }, 12_000);
+          window.addEventListener("online", onWake);
+          window.addEventListener("pageshow", onWake);
+          document.addEventListener("visibilitychange", onWake);
+        };
+        const detachWake = () => {
+          stopHeartbeat();
+          window.removeEventListener("online", onWake);
+          window.removeEventListener("pageshow", onWake);
+          document.removeEventListener("visibilitychange", onWake);
+        };
         const updates = createPlayUpdates({
           isCurrent: () => generation.current === gen,
           requestFullMap: () => {
@@ -282,10 +335,20 @@ export function useSession(requireTable: () => Promise<void>) {
 
         socket.onmessage = (event) => {
           if (generation.current !== gen) return;
+          lastTraffic = Date.now();
+          if (hbDeadline) {
+            window.clearTimeout(hbDeadline);
+            hbDeadline = 0;
+          }
           let msg: Record<string, unknown>;
           try {
             msg = JSON.parse(String(event.data)) as Record<string, unknown>;
           } catch {
+            return;
+          }
+          if (msg.type === "hb-ack") return;
+          if (msg.type === "hb") {
+            if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "hb-ack", t: msg.t }));
             return;
           }
           if (msg.type === "no") {
@@ -303,8 +366,13 @@ export function useSession(requireTable: () => Promise<void>) {
             const you = msg.you as Seat & { assetToken?: string; accountToken?: string };
             // Signed in: this browser keeps the token, not the password.
             if (you.accountToken) keepSignIn(label, { name: you.name, token: you.accountToken });
+            // Per-tab browser refresh persistence (works for both account & passwordless guest seats).
+            if (you.role === "player" && !window.kraken) {
+              keepTabSession(label, { name: you.name, password: join.password, ...(you.accountToken ? { accountToken: you.accountToken } : {}) });
+            }
             accountToken.current = you.accountToken ?? "";
             lastJoin.current = { url, join, label, origin, role: you.role };
+            startHeartbeat();
             if (Array.isArray(msg.bans)) setBans(msg.bans as Ban[]);
             // Their layout and interface settings, kept with their account: onto this screen before the desktop draws.
             adoptAccountUi((msg.prefs as { ui?: unknown } | undefined)?.ui, (ui) => {
@@ -344,13 +412,23 @@ export function useSession(requireTable: () => Promise<void>) {
             if (msg.clocks) setClocks(msg.clocks as ClocksView);
             if (msg.theater) setTheater(msg.theater as TheaterState);
             setCombatVfx([]);
-            // A new table: no read-aloud left over from the last.
+            // Hydrate read-aloud log from chat history so late-arriving & reconnected players never see an empty Read Aloud log.
+            const history = (msg.chat as ChatLine[]) ?? [];
+            const pastReadAlouds: ReadAloud[] = history
+              .filter((line) => line.kind === "readaloud" && line.text)
+              .map((line, idx) => ({ id: idx + 1, title: line.from || "Read Aloud", text: line.text, at: line.at }));
+            if (pastReadAlouds.length) setReadAloudLog(pastReadAlouds.slice(-40));
             setReadAloudNow(null);
             if (msg.options) setOptions(msg.options as TableOptions);
             if (Array.isArray(msg.torches)) setTorches({ items: msg.torches as TorchTimerItem[], paused: Boolean((msg.options as TableOptions | undefined)?.paused), syncedAt: Date.now() });
             const outcome = itemUses.resume(msg.confirmedUses);
-            const history = (msg.chat as ChatLine[]) ?? [];
             setChat(outcome ? [...history, { id: "local", from: "Table", text: outcome.text, at: Date.now(), local: true }] : history);
+            // Preload any pending next scene for late joiners & reconnected players.
+            if (typeof msg.preloaded === "string" && msg.preloaded) {
+              const preloadUrl = msg.preloaded.startsWith("/") ? `${originRef.current}${msg.preloaded}` : msg.preloaded;
+              const img = new Image();
+              img.src = preloadUrl;
+            }
             if (msg.books) setBookShelf(msg.books as BookShelf);
             if (Array.isArray(msg.quickSlots)) setQuickSlotsState(msg.quickSlots as (QuickSlot | null)[]);
             if (msg.modifiers && typeof msg.modifiers === "object") setModifiers(msg.modifiers as ModifierStack);
@@ -524,6 +602,7 @@ export function useSession(requireTable: () => Promise<void>) {
         };
 
         socket.onclose = (event) => {
+          detachWake();
           if (joiningRef.current === socket) joiningRef.current = null;
           if (socketRef.current === socket) socketRef.current = null;
           if (!settled) {
@@ -539,6 +618,7 @@ export function useSession(requireTable: () => Promise<void>) {
           if (generation.current !== gen || intentional.current || !seated) return;
           // Sent away (kicked, banned, signed in elsewhere), or the GM closed the table (4003): back to the join screen, saying why.
           if (sentAway || event.code === 4003 || !lastJoin.current || !reconnectRef.current) {
+            forgetTabSession(label);
             setError(sentAway || (event.code === 4003 ? GM("The GM closed the table.") : "The table closed."));
             reset();
             return;
@@ -560,14 +640,15 @@ export function useSession(requireTable: () => Promise<void>) {
   );
 
   // The connection dropped (not closed on purpose, not sent away): sit down again
-  // with the same seat, after 1, 2, 4... seconds (at most 15), until it works, the
-  // table says no, or the person leaves. A player signs in with their account's
-  // token; the GM's window with its host token.
+  // with the same seat, using jittered exponential backoff (preventing 12-player thundering herds)
+  // plus instant retry on browser `online` / wake / manual "Retry now".
+  const triggerRetryRef = useRef<(() => void) | null>(null);
   reconnectRef.current = () => {
     const last = lastJoin.current;
     if (!last) return;
     window.clearTimeout(retryTimer.current);
-    const attempt = (count: number) => {
+    let inFlight = false;
+    const attempt = (count: number, immediate = false) => {
       // The GM's own table on this computer not answering for a minute and a half has stopped: say so, not try forever.
       if (last.role === "dm" && count >= 8) {
         setError("Your table stopped answering. Press Play to host it again.");
@@ -575,15 +656,22 @@ export function useSession(requireTable: () => Promise<void>) {
         void window.kraken?.stopHost().catch(() => undefined);
         return;
       }
-      const delay = Math.min(15000, 1000 * 2 ** count);
+      const base = Math.min(15000, 1000 * 2 ** count);
+      // +-30% jitter prevents all 12 simultaneously dropped players from retrying in exact lockstep.
+      const delay = immediate ? 0 : Math.round(base * (0.7 + Math.random() * 0.6));
       setReconnecting({ attempt: count + 1, at: Date.now() + delay });
-      retryTimer.current = window.setTimeout(() => {
+      const runNow = () => {
+        if (inFlight) return;
         const now = lastJoin.current;
         if (!now) return;
+        inFlight = true;
+        window.clearTimeout(retryTimer.current);
         const token = accountToken.current || savedSignIn(now.label)?.token || "";
-        const join: JoinMessage = now.role === "player" && token ? { name: now.join.name, password: now.join.password, account: { token } } : { ...now.join, rejoin: true };
+        const join: JoinMessage = now.role === "player" && token ? { name: now.join.name, password: now.join.password, account: { token }, rejoin: true } : { ...now.join, rejoin: true };
         connect(now.url, join, now.label, now.origin)
           .then(() => {
+            inFlight = false;
+            triggerRetryRef.current = null;
             setReconnecting(null);
             // The GM's window came back as someone else (another GM seat took the table): not ours any more.
             if (now.role === "dm" && roleRef.current !== "dm") {
@@ -594,18 +682,47 @@ export function useSession(requireTable: () => Promise<void>) {
             }
           })
           .catch((caught: Error & { refused?: boolean }) => {
+            inFlight = false;
             if (!lastJoin.current) return;
             if (caught.refused) {
+              triggerRetryRef.current = null;
+              forgetTabSession(now.label);
               setError(caught.message);
               reset();
               return;
             }
             attempt(count + 1);
           });
-      }, delay);
+      };
+      triggerRetryRef.current = () => {
+        if (inFlight || !lastJoin.current) return;
+        window.clearTimeout(retryTimer.current);
+        setReconnecting({ attempt: count + 1, at: Date.now() });
+        runNow();
+      };
+      retryTimer.current = window.setTimeout(runNow, delay);
     };
     attempt(0);
   };
+
+  const reconnectNow = useCallback(() => {
+    triggerRetryRef.current?.();
+  }, []);
+
+  // When a sleeping laptop wakes or Wi-Fi returns while waiting on a backoff timer, retry immediately!
+  useEffect(() => {
+    if (!reconnecting) return;
+    const onBack = () => {
+      if (document.visibilityState === "hidden") return;
+      triggerRetryRef.current?.();
+    };
+    window.addEventListener("online", onBack);
+    document.addEventListener("visibilitychange", onBack);
+    return () => {
+      window.removeEventListener("online", onBack);
+      document.removeEventListener("visibilitychange", onBack);
+    };
+  }, [reconnecting]);
 
   const leave = useCallback((force = false) => {
     if (!force && roleRef.current === "dm" && playersRef.current.some((seat) => seat.role === "player")) {
@@ -616,7 +733,10 @@ export function useSession(requireTable: () => Promise<void>) {
     }
     intentional.current = true;
     generation.current += 1;
+    triggerRetryRef.current = null;
     window.clearTimeout(retryTimer.current);
+    if (lastJoin.current?.label) forgetTabSession(lastJoin.current.label);
+    if (remoteLabel) forgetTabSession(remoteLabel);
     const wasDm = roleRef.current === "dm";
     const socket = socketRef.current ?? joiningRef.current;
     socketRef.current = null;
@@ -796,6 +916,7 @@ export function useSession(requireTable: () => Promise<void>) {
     join,
     leave,
     signOut,
+    reconnectNow,
     publish,
     sendChat,
     tableCommand,

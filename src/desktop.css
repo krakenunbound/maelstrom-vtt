@@ -1066,7 +1066,7 @@ span.ct-init { display: inline-block; }
 .join-emblem { width: 150px; height: 150px; object-fit: cover; margin: -4px auto -6px; border-radius: 50%; }
 
 /* --- Pop-out windows (a window of its own, on any monitor) ----------------- */
-.popout-body { margin: 0; height: 100vh; overflow: hidden; background: var(--panel, #1b1916); color: var(--text); }
+.popout-body { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; background: var(--panel, #1b1916); color: var(--text); }
 .popout-root { height: 100%; }
 .window.popped { position: relative; box-sizing: border-box; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
 .window.popped[data-frameless="true"],

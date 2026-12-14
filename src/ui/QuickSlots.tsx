@@ -5,6 +5,7 @@ import { Icon } from "./icons";
 import { MediaPlayerDocked, mediaPlayerStore } from "../sound/MediaPlayer";
 import { agentCommands } from "./agentCommands";
 import { cssRect, cssX, cssY } from "./pageZoom";
+import { showPopoverSafe } from "./popoverSafe";
 import { useOpenLink } from "./useOpenLink";
 
 // Quick slots: a bar along the bottom of the table, ten things this seat
@@ -89,7 +90,7 @@ function useSlotMenu(point: Place) {
   useLayoutEffect(() => {
     const menu = ref.current;
     if (!menu || x === undefined || y === undefined) return;
-    if (!menu.matches(":popover-open")) menu.showPopover?.();
+    showPopoverSafe(menu);
     const fit = () => {
       const width = cssX(window.innerWidth);
       const height = cssY(window.innerHeight);

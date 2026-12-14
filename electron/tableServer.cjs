@@ -137,6 +137,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     getRelaySecret: () => relaySecret,
     getScene: () => scene,
     getImage: () => image,
+    getPreloaded: () => preloaded,
     getImageVersion: () => imageVersion,
     getRecords: () => records,
     getMap: () => map,
@@ -157,6 +158,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
     forPlayer: (client, value) => forPlayer(client, value),
     optionsOut: () => optionsOut(),
     torchListFor: (client) => torchListFor(client),
+    syncTorches: (force) => syncTorches(force),
     shelfView: (client) => shelfView(client),
     slotsFor: (client) => slotsFor(client),
     recordFor: (record, seat) => recordFor(record, seat),
@@ -675,10 +677,12 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
             const hidden = hiddenFor(client);
             const view = hidden ? emptyView() : map.viewFor(seatOf(client), client.assetToken, mapTickCache);
             sendMapView(ws, client, view);
-            // Fog of war: what this player sees now joins what they have seen (kept here, sent to them alone).
-            const remembers = getOptions().tokenFog !== "off";
+            // Fog of war: what this player sees now joins what they have seen (kept here, sent to them alone,
+            // or the shared party union when Party Vision is enabled so late joiners see previously explored rooms).
+            const opts = getOptions();
+            const remembers = opts.tokenFog !== "off";
             if (!hidden && remembers && view.vision && map.explore(client.name, view.vision)) explored = true;
-            if (!hidden) sendExplored(ws, client, map, remembers ? client.name : null);
+            if (!hidden) sendExplored(ws, client, map, remembers ? (opts.partyVision ? "*" : client.name) : null);
             continue;
           }
           const working = gmMap();
@@ -758,7 +762,7 @@ function createTableServer({ saved = {}, archive = null, onChange = () => undefi
 
   const { server, storeTiles, ownMapId, ownMapFile } = createTableHttp({
     webRoot, art, decals, wallpapers, gmIcons, towers, dicePacks, tiles, sounds, books, ruleset,
-    studioPicture, ownMaps, playerArt, hiddenFor, clients, tokenArt, shelf, activeBookId, seesImage,
+    studioPicture, ownMaps, playerArt, hiddenFor, clients, lingering, theater, tokenArt, shelf, activeBookId, seesImage,
     shelfView, fits, canRead, shelfFor, canSeePicture, pageFor, searchBook, findInBooks, contentsFor,
     records, artForCharacter, map, seesRecordArt, campaignArtUsed, send, broadcast, packTriggers,
     currentPictures: () => ({ image, preloaded }), currentTriggers: getSoundTriggers,

@@ -44,30 +44,50 @@ function createCombatHandlers(ctx) {
 
   // The turn timer (the table option turnTimer): when the turn now running began, by round and creature, so every
   // seat counts down the same time. With turnTimerEnd the host passes the turn on at zero, as the GM's Next does.
-  let turnClock = { key: "", startedAt: 0 };
+  let turnClock = { key: "", startedAt: 0, pausedAt: 0 };
   let turnAlarm = null;
   function turnTimerTick() {
     const combat = getCombat();
     const options = getOptions();
     const active = combat.active?.() ?? null;
     const key = active && combat.round() > 0 ? `${combat.round()}:${active}` : "";
-    if (key === turnClock.key) return;
-    turnClock = { key, startedAt: key ? Date.now() : 0 };
+    const now = Date.now();
+    if (key !== turnClock.key) {
+      turnClock = { key, startedAt: key ? now : 0, pausedAt: key && options.paused ? now : 0 };
+    } else if (key) {
+      if (options.paused && !turnClock.pausedAt) {
+        turnClock.pausedAt = now;
+        if (turnAlarm) {
+          clearTimeout(turnAlarm);
+          turnAlarm = null;
+        }
+        return;
+      }
+      if (!options.paused && turnClock.pausedAt) {
+        turnClock.startedAt += now - turnClock.pausedAt;
+        turnClock.pausedAt = 0;
+      } else {
+        return;
+      }
+    } else {
+      return;
+    }
     if (turnAlarm) clearTimeout(turnAlarm);
     turnAlarm = null;
-    if (!key || !options.turnTimer || !options.turnTimerEnd) return;
+    if (!key || !options.turnTimer || !options.turnTimerEnd || options.paused) return;
+    const left = Math.max(0, options.turnTimer * 1000 - (now - turnClock.startedAt));
     turnAlarm = setTimeout(() => {
       turnAlarm = null;
       const opts = getOptions();
       // Still the same turn, the option still on, the game not paused: the turn passes on.
       if (turnClock.key !== key || !opts.turnTimer || !opts.turnTimerEnd || opts.paused) return;
       Promise.resolve(combat.next(GM_SEAT)).catch((error) => console.error("turn timer", error));
-    }, options.turnTimer * 1000);
+    }, left);
     turnAlarm.unref?.();
   }
 
   function resetTurnTimer() {
-    turnClock = { key: "", startedAt: 0 };
+    turnClock = { key: "", startedAt: 0, pausedAt: 0 };
   }
 
   function stopCombatTimers() {
@@ -81,8 +101,9 @@ function createCombatHandlers(ctx) {
     const options = getOptions();
     turnTimerTick();
     if (!options.turnTimer || !turnClock.key || (view && !view.active)) return null;
-    const left = Math.max(0, options.turnTimer * 1000 - (Date.now() - turnClock.startedAt));
-    return { seconds: options.turnTimer, left, ...(options.turnTimerEnd ? { endAtZero: true } : {}) };
+    const ref = turnClock.pausedAt || Date.now();
+    const left = Math.max(0, options.turnTimer * 1000 - (ref - turnClock.startedAt));
+    return { seconds: options.turnTimer, left, ...(options.turnTimerEnd ? { endAtZero: true } : {}), ...(options.paused ? { paused: true } : {}) };
   }
 
   // A seat's combat view, with the turn timer on it.

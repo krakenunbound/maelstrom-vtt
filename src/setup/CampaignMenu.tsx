@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { KrakenCampaign } from "../kraken";
+import { hidePopoverSafe, showPopoverSafe } from "../ui/popoverSafe";
 import "./campaign-menu.css";
 
 // The start screen's menu for a campaign (the "more" button on its card, or a
@@ -24,9 +25,9 @@ export function CampaignMenu({ campaign, onChanged, onEdit, onError, open, onOpe
     if (open && anchor) {
       element.style.left = `${Math.max(4, Math.min(anchor.x, window.innerWidth - 230))}px`;
       element.style.top = `${Math.max(4, Math.min(anchor.y, window.innerHeight - 280))}px`;
-      if (!element.matches(":popover-open")) element.showPopover();
+      showPopoverSafe(element);
       element.querySelector<HTMLButtonElement>("button")?.focus({ focusVisible: false } as FocusOptions);
-    } else if (!open && element.matches(":popover-open")) element.hidePopover();
+    } else if (!open) hidePopoverSafe(element);
   }, [open, anchor]);
   useEffect(() => {
     if (which && dialog.current && !dialog.current.open) dialog.current.showModal();

@@ -12,7 +12,7 @@ import "@fontsource/cinzel/latin-500.css";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/cinzel/latin-700.css";
 import { Backdrop, BackdropDots, randomTheme } from "./Backdrop";
-import { forgetSignIn, savedSignIn } from "../session/connection";
+import { forgetSignIn, savedSignIn, savedTabSession, forgetTabSession } from "../session/connection";
 import { campaignRulesets } from "../../shared/rulesets/registry.mjs";
 import "./setup.css";
 import { Icon } from "../ui/icons";
@@ -190,6 +190,30 @@ export function SetupScreen({
     return password;
   });
   const [localError, setLocalError] = useState<string | null>(null);
+
+  // Seamless Browser Refresh (F5) Resume: if this tab was already seated at this table
+  // (whether signed-in account or passwordless guest), rejoin automatically once on reload.
+  const autoResumed = useRef(false);
+  useEffect(() => {
+    if (!inBrowser || autoResumed.current || error || busy || !browserTable) return;
+    const tab = savedTabSession(browserTable);
+    if (!tab) return;
+    autoResumed.current = true;
+    const address = browserRelayOrigin || window.location.hostname;
+    const port = Number(window.location.port || (window.location.protocol === "https:" ? "443" : "80"));
+    void Promise.resolve(
+      onJoin({
+        name: tab.name,
+        address,
+        port,
+        password: tab.password || invitePassword,
+        rejoin: true,
+      }),
+    ).then((ok) => {
+      if (ok === false) forgetTabSession(browserTable);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inBrowser, browserTable]);
 
   useEffect(() => {
     let cancel = false;

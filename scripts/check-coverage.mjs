@@ -149,7 +149,7 @@ const MESSAGES = {
 };
 // Messages that are the connection itself, not something a person does.
 // join: taking a seat; typing: the GM's entry has words in it (a live hint, not an action).
-const PLUMBING = new Set(["join", "typing", "map-resync"]);
+const PLUMBING = new Set(["join", "typing", "map-resync", "hb", "hb-ack"]);
 
 const hostFolder = new URL("../electron/table/", import.meta.url);
 const source = [

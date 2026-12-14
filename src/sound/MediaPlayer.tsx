@@ -3,6 +3,7 @@ import type { Session } from "../session/useSession";
 import { Icon } from "../ui/icons";
 import { useWindows } from "../ui/Windows";
 import { cssRect, cssX, cssY } from "../ui/pageZoom";
+import { hidePopoverSafe, isPopoverOpen, showPopoverSafe } from "../ui/popoverSafe";
 import { sound } from "./soundEngine";
 
 // Compact GM media player for table music & ambience: play, pause, stop, next
@@ -288,10 +289,10 @@ function PlayingList({ session }: { session: Session }) {
   const toggle = () => {
     const element = list.current;
     if (!element) return;
-    if (element.matches(":popover-open")) return element.hidePopover();
+    if (isPopoverOpen(element)) return hidePopoverSafe(element);
     const box = cssRect(button.current!);
     if (box) setAt({ left: Math.max(8, box.left - 120), bottom: Math.max(8, window.innerHeight - box.top + 6) });
-    element.showPopover();
+    showPopoverSafe(element);
   };
   const label = `${count} playing: ${[music ? `music ${prettyLeaf(music.id)}` : "", ...loops.map((item) => ambienceName(item.id))].filter(Boolean).join(", ")}. Click to stop one of them.`;
   return (
@@ -352,7 +353,7 @@ function PlayerContextMenu({
   useEffect(() => {
     if (!menu) return;
     const element = ref.current;
-    if (element && !element.matches(":popover-open")) element.showPopover?.();
+    showPopoverSafe(element);
     const away = (event: Event) => {
       if (event instanceof KeyboardEvent && event.key !== "Escape") return;
       if (event.target instanceof Element && event.target.closest(".media-player-menu")) return;

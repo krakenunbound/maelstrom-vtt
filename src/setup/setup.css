@@ -508,7 +508,7 @@
 .ruleset-select option { background: #12161c; color: #e8e2d4; }
 
 /* Home: two equal ways in */
-.home-stage { position: relative; z-index: 1; min-height: calc(100vh - 90px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; padding: 24px; }
+.home-stage { position: relative; z-index: 1; min-height: calc(100vh - 90px); min-height: calc(100dvh - 90px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; padding: 24px; }
 .home-hero { display: flex; align-items: center; gap: 22px; }
 .home-cards { display: grid; grid-template-columns: repeat(2, minmax(280px, 420px)); gap: 28px; width: 100%; justify-content: center; }
 /* Help under the cards (as FG's launcher row has, in Kraken's own ink): dark glass, an icon in its colour. */
@@ -573,7 +573,7 @@
 /* Join a Game in the app: the player's games, Take your seat, the games hosted now (GameLobby.tsx). */
 .join-stage.lobby { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(320px, 30rem) minmax(380px, 1.6fr); align-items: start; place-items: start stretch; gap: 22px; padding: 86px 22px 30px; }
 .join-stage.lobby .join-panel { width: 100%; }
-.lobby-panel { padding: 16px 18px; border-radius: 16px; background: rgba(10, 14, 20, 0.72); border: 1px solid rgba(214, 170, 92, 0.25); display: flex; flex-direction: column; gap: 10px; min-width: 0; max-height: calc(100vh - 150px); }
+.lobby-panel { padding: 16px 18px; border-radius: 16px; background: rgba(10, 14, 20, 0.72); border: 1px solid rgba(214, 170, 92, 0.25); display: flex; flex-direction: column; gap: 10px; min-width: 0; max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); }
 .lobby-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .lobby-panel h2 { margin: 0; font-family: "Cinzel", serif; font-size: 1.05rem; letter-spacing: 0.1em; color: #e7c07a; }
 .lobby-panel .hint { margin: 0; }

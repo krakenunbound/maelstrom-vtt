@@ -30,6 +30,7 @@ function createTableSessions(ctx) {
     getRelaySecret,
     getScene,
     getImage,
+    getPreloaded,
     getImageVersion,
     getRecords,
     getMap,
@@ -50,6 +51,7 @@ function createTableSessions(ctx) {
     forPlayer,
     optionsOut,
     torchListFor,
+    syncTorches,
     shelfView,
     slotsFor,
     recordFor,
@@ -58,14 +60,20 @@ function createTableSessions(ctx) {
     onChange,
   } = ctx;
 
+  const EPHEMERAL_BACKPRESSURE_BYTES = 256 * 1024;
   function send(ws, message) {
-    if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
+    if (ws.readyState !== ws.OPEN) return;
+    if (message?.type === "ruler" && ws.bufferedAmount > EPHEMERAL_BACKPRESSURE_BYTES) return;
+    ws.send(JSON.stringify(message));
   }
 
   function broadcast(message, except) {
     const data = JSON.stringify(message);
+    const ephemeral = message?.type === "ruler";
     for (const ws of clients.keys()) {
-      if (ws !== except && ws.readyState === ws.OPEN) ws.send(data);
+      if (ws === except || ws.readyState !== ws.OPEN) continue;
+      if (ephemeral && ws.bufferedAmount > EPHEMERAL_BACKPRESSURE_BYTES) continue;
+      ws.send(data);
     }
   }
 
@@ -326,9 +334,20 @@ function createTableSessions(ctx) {
   }
 
   // A dead connection (a laptop asleep, a network gone) is found by its missing pongs and closed.
+  // For relayed clients, ws.ping() only reaches the local relay proxy on 127.0.0.1, so we also
+  // send end-to-end app heartbeats ({ type: "hb" }) and reap silent relayed seats after 3 intervals.
   const HEARTBEAT_MS = Math.max(200, Number(process.env.KRAKEN_HEARTBEAT_MS) || 15000);
   const heartbeat = setInterval(() => {
-    for (const ws of clients.keys()) {
+    const now = Date.now();
+    for (const [ws, client] of clients) {
+      if (client.relayed) {
+        if (now - (ws.krakenLastMsg || 0) > HEARTBEAT_MS * 3) {
+          ws.terminate();
+          continue;
+        }
+        send(ws, { type: "hb", t: now });
+        continue;
+      }
       if (ws.krakenAlive === false) {
         ws.terminate();
         continue;
@@ -343,15 +362,29 @@ function createTableSessions(ctx) {
   }, HEARTBEAT_MS);
   heartbeat.unref?.();
 
-  // Wrong passwords (the table's or an account's), by address: after five
-  // in a row, that address waits before it may try again, longer each time.
+  // Wrong passwords (the table's or an account's), by normalized address: after five
+  // in a row, that address waits before it may try again, longer each time, decaying after 15 minutes.
+  const MISS_DECAY_MS = 15 * 60_000;
   const misses = new Map();
-  const waitFor = (address) => Math.max(0, (misses.get(address)?.until ?? 0) - Date.now());
+  const waitFor = (address) => {
+    const key = plainAddress(address);
+    const miss = misses.get(key);
+    if (!miss) return 0;
+    if (Date.now() - miss.lastAt > MISS_DECAY_MS) {
+      misses.delete(key);
+      return 0;
+    }
+    return Math.max(0, (miss.until ?? 0) - Date.now());
+  };
   const missed = (address) => {
-    const miss = misses.get(address) ?? { count: 0, until: 0 };
+    const key = plainAddress(address);
+    const now = Date.now();
+    const prev = misses.get(key);
+    const miss = prev && now - prev.lastAt <= MISS_DECAY_MS ? prev : { count: 0, until: 0, lastAt: now };
     miss.count += 1;
-    if (miss.count >= 5) miss.until = Date.now() + Math.min(5 * 60_000, 15_000 * 2 ** (miss.count - 5));
-    misses.set(address, miss);
+    miss.lastAt = now;
+    if (miss.count >= 5) miss.until = now + Math.min(5 * 60_000, 15_000 * 2 ** (miss.count - 5));
+    misses.set(key, miss);
     if (misses.size > 2000) misses.delete(misses.keys().next().value);
   };
 
@@ -382,9 +415,11 @@ function createTableSessions(ctx) {
         role: "player",
         assetToken: "",
         joined: false,
+        relayed,
         address: plainAddress(remote),
       };
       ws.krakenAlive = true;
+      ws.krakenLastMsg = Date.now();
       ws.on("pong", () => {
         ws.krakenAlive = true;
       });
@@ -402,6 +437,14 @@ function createTableSessions(ctx) {
           return;
         }
         if (!msg || typeof msg !== "object") return;
+        ws.krakenAlive = true;
+        ws.krakenLastMsg = Date.now();
+        // End-to-end application heartbeat: works identically over direct LAN and Cloud Relay.
+        if (msg.type === "hb") {
+          send(ws, { type: "hb-ack", t: msg.t ?? Date.now() });
+          return;
+        }
+        if (msg.type === "hb-ack") return;
         if (client.joined) setAsking({ client, at: Date.now() });
         // Any request may say how its dice are thrown; the roll it makes carries that.
         if (client.joined && (msg.throw || msg.look)) {
@@ -451,10 +494,12 @@ function createTableSessions(ctx) {
               other.terminate();
             }
           }
-          // A full table: the GM's own window still sits, and so does a name already seated (a reconnect, which takes the
+          // A full table: the GM's own window still sits, and so does a name already seated or lingering (a reconnect, which takes the
           // old seat's place or is refused below as a name already at the table).
           const asked = text(msg.name, "Player").slice(0, 24);
-          const reseat = [...clients.values()].some((seat) => seat.role === "player" && sameName(seat.name, asked));
+          const reseat =
+            [...clients.values()].some((seat) => seat.role === "player" && sameName(seat.name, asked)) ||
+            [...lingering.values()].some((held) => held.client.role === "player" && sameName(held.client.name, asked));
           if (clients.size >= MAX_CLIENTS && !theHost && !reseat) {
             send(ws, { type: "no", reason: "This table is full." });
             ws.close();
@@ -480,13 +525,31 @@ function createTableSessions(ctx) {
           // or the token this browser kept; a new name with a password makes one.
           // A name already at the table cannot sit twice.
           let replaced = false;
+          let reusedAssetToken = "";
           if (client.role === "player") {
             const refuse = (reason, extra = {}) => {
               send(ws, { type: "no", reason, ...extra });
               ws.close();
             };
-            // (retry: a reconnecting player's old connection may not have been seen to drop yet.)
-            if (!accounts?.has(client.name) && [...clients.values()].some((seat) => seat.role === "player" && sameName(seat.name, client.name))) return refuse(`Someone named ${client.name} is already at the table.`, { retry: true });
+            // A non-account seat already at the table: if the same client is rapidly rejoining (sleep/wake, F5 refresh, or
+            // stale half-open TCP before heartbeat reaps it), seamlessly take over the stale socket instead of looping.
+            if (!accounts?.has(client.name)) {
+              const existing = [...clients.entries()].find(([, seat]) => seat.role === "player" && sameName(seat.name, client.name));
+              if (existing) {
+                const [other, seat] = existing;
+                const sameOrigin = Boolean(client.address) && seat.address === client.address;
+                const silentMs = Date.now() - (other.krakenLastMsg || 0);
+                if (msg.rejoin === true && (sameOrigin || silentMs > 8_000)) {
+                  replaced = true;
+                  reusedAssetToken = seat.assetToken || "";
+                  seat.leaving = true;
+                  clients.delete(other);
+                  try { other.terminate(); } catch { /* ignore */ }
+                } else {
+                  return refuse(`Someone named ${client.name} is already at the table.`, { retry: true });
+                }
+              }
+            }
             // A damaged accounts file: any name might be one with a password, so no player sits until the GM fixes it.
             if (accounts?.damaged?.()) return refuse("The table cannot check players' accounts right now. Ask the GM to look at the Players window.");
             const account = msg.account && typeof msg.account === "object" ? msg.account : {};
@@ -497,10 +560,10 @@ function createTableSessions(ctx) {
               try {
                 signed = accounts.signIn(client.name, { password: accountPassword, token: accountToken });
               } catch (error) {
-                return refuse(error instanceof Error ? error.message : "Signing in failed.");
+                return refuse(error instanceof Error ? error.message : "Signing in failed.", { retry: true });
               }
               if (!signed && accountPassword) missed(remote);
-              if (signed) misses.delete(remote);
+              if (signed) misses.delete(plainAddress(remote));
               if (!signed)
                 return refuse(
                   accountPassword
@@ -514,6 +577,7 @@ function createTableSessions(ctx) {
               for (const [other, seat] of [...clients]) {
                 if (seat.role !== "player" || !sameName(seat.name, client.name)) continue;
                 replaced = true;
+                reusedAssetToken = reusedAssetToken || seat.assetToken || "";
                 seat.leaving = true;
                 send(other, { type: "kicked", reason: `${client.name} signed in somewhere else.` });
                 other.close();
@@ -529,13 +593,16 @@ function createTableSessions(ctx) {
               }
             }
           }
-          // A seat kept for this player after their connection dropped: theirs again (as /afk and a raised hand were).
+          // Any successful join clears prior wrong-password penalties for this address.
+          misses.delete(plainAddress(remote));
+          // A seat kept for this player after their connection dropped: theirs again (as /afk, raised hand, and assetToken were).
           const kept = client.role === "player" ? unlinger(client.name) : null;
           if (kept) {
             client.afk = kept.afk;
             client.handUp = kept.handUp;
           }
-          client.assetToken = crypto.randomBytes(18).toString("hex");
+          // Preserve assetToken across reconnects so browser HTTP caches for maps, portraits, tokens, and dice stay warm.
+          client.assetToken = kept?.assetToken || reusedAssetToken || crypto.randomBytes(18).toString("hex");
           client.joined = true;
           clearTimeout(joinTimer);
           // Announce a newly connected player in chat (skip silent reconnects within grace or same-account seat takeovers).
@@ -544,6 +611,7 @@ function createTableSessions(ctx) {
           }
           if (msg.mapProtocol === 1) client.mapStream = createMapStream();
           clients.set(ws, client);
+          syncTorches?.(false);
           // Their explored areas (and the rest of the map) follow the welcome — target only this seat
           // instead of broadcasting to all 12+ other connected players on every join/reconnect.
           sendMaps(ws);
@@ -554,6 +622,7 @@ function createTableSessions(ctx) {
           const theater = getTheater();
           const audio = getAudio();
           const modifiers = getModifiers();
+          const preloaded = getPreloaded?.() ?? null;
           send(ws, {
             type: "ok",
             ruleset,
@@ -578,6 +647,7 @@ function createTableSessions(ctx) {
             ...(client.role === "dm" ? { bookSounds: Object.fromEntries(getBookSounds()), sceneSound: audio.sceneSoundView() } : {}),
             records: records.list({ seat: seatOf(client) }).map((record) => recordFor(record, seatOf(client))),
             scene: client.role === "player" ? sceneFor(client) : null,
+            ...(client.role === "player" && preloaded?.hash ? { preloaded: `/table/image?token=${client.assetToken}&v=${preloaded.hash}` } : {}),
             roster: rosterView(client.role !== "dm"),
             ...(client.role === "dm" ? { bans } : {}),
           });
@@ -633,7 +703,7 @@ function createTableSessions(ctx) {
       });
       ws.on("error", () => {
         clearTimeout(joinTimer);
-        ws.close();
+        try { ws.terminate(); } catch { /* ignore */ }
       });
     });
   }

@@ -129,6 +129,11 @@ function seekTo(element: HTMLAudioElement, elapsedMs: number, received: number, 
     const seconds = (elapsedMs + (frozen ? 0 : performance.now() - received)) / 1000;
     const length = element.duration;
     if (!Number.isFinite(length) || length <= 0) return;
+    // Non-looping playlist tracks past their end stay near the end instead of looping out of sync.
+    if (!element.loop && seconds >= length) {
+      element.currentTime = Math.max(0, length - 0.25);
+      return;
+    }
     // A second or two late is in time enough; a loop (or a host that restarted) goes round.
     if (frozen || seconds > 1.5) element.currentTime = seconds % length;
   };
@@ -235,6 +240,11 @@ function applyVolumes() {
 if (typeof window !== "undefined") {
   const wake = () => {
     if (context && context.state === "suspended") void context.resume().catch(() => undefined);
+    // Late joiners whose browser autoplay policy blocked music.element.play() on async WS `ok`:
+    // retry playback on the very first click or keypress so music starts seamlessly.
+    if (music && !music.paused && music.element.paused) {
+      void music.element.play().catch(() => undefined);
+    }
   };
   window.addEventListener("pointerdown", wake, true);
   window.addEventListener("keydown", wake, true);

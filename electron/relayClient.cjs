@@ -5,7 +5,9 @@ const http = require("http");
 const { WebSocket } = require("ws");
 
 const CHUNK_BYTES = 192 * 1024; // 192 KB raw -> ~256 KB base64 (well under CF's 1 MB WS limit)
-const PING_MS = 25_000;
+const PING_MS = Math.max(200, Number(process.env.KRAKEN_RELAY_PING_MS) || 25_000);
+const HTTP_HIGH_WATER = 512 * 1024;
+const HTTP_LOW_WATER = 128 * 1024;
 
 function relayBase() {
   const base = process.env.KRAKEN_LOBBY_URL || "https://maelstromvtt.com";
@@ -41,8 +43,44 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
   let reconnectTimer = null;
   let backoff = 1000;
   let isConnected = false;
+  let hostAlive = false;
   const localSockets = new Map(); // connId -> { ws, queue, queuedBytes }
   const activeHttp = new Map(); // reqId -> http.ClientRequest
+  const pausedResponses = new Set(); // http.IncomingMessage paused for backpressure
+  let drainTimer = null;
+
+  const stopDrainMonitor = () => {
+    if (drainTimer) {
+      clearInterval(drainTimer);
+      drainTimer = null;
+    }
+    pausedResponses.clear();
+  };
+
+  const ensureDrainMonitor = () => {
+    if (drainTimer) return;
+    drainTimer = setInterval(() => {
+      if (!hostWs || hostWs.readyState !== WebSocket.OPEN) {
+        stopDrainMonitor();
+        return;
+      }
+      if (hostWs.bufferedAmount <= HTTP_LOW_WATER) {
+        for (const res of [...pausedResponses]) {
+          pausedResponses.delete(res);
+          try {
+            if (!res.destroyed) res.resume();
+          } catch {
+            /* ignore */
+          }
+        }
+        if (pausedResponses.size === 0) {
+          clearInterval(drainTimer);
+          drainTimer = null;
+        }
+      }
+    }, 30);
+    drainTimer.unref?.();
+  };
 
   let resolveReady;
   const ready = new Promise((resolve) => {
@@ -72,6 +110,7 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
     for (const [, req] of activeHttp) {
       try { req.destroy(); } catch { /* ignore */ }
     }
+    stopDrainMonitor();
     activeHttp.clear();
     localSockets.clear();
   };
@@ -97,12 +136,20 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
             const slice = buf.subarray(offset, Math.min(buf.length, offset + CHUNK_BYTES));
             sendHost({ t: "http-chunk", id: msg.id, b64: slice.toString("base64") });
           }
+          // Apply backpressure when the outbound relay tunnel is congested so gameplay WS frames and pings are not starved.
+          if (hostWs && hostWs.readyState === WebSocket.OPEN && hostWs.bufferedAmount > HTTP_HIGH_WATER && !res.destroyed) {
+            res.pause();
+            pausedResponses.add(res);
+            ensureDrainMonitor();
+          }
         });
         res.on("end", () => {
+          pausedResponses.delete(res);
           activeHttp.delete(msg.id);
           sendHost({ t: "http-end", id: msg.id });
         });
         res.on("error", (err) => {
+          pausedResponses.delete(res);
           activeHttp.delete(msg.id);
           sendHost({ t: "http-err", id: msg.id, status: 502, message: err?.message || "Local stream error" });
         });
@@ -170,6 +217,7 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
       return;
     }
     if (!msg || typeof msg !== "object") return;
+    hostAlive = true;
     if (msg.t === "ping") {
       sendHost({ t: "pong" });
       return;
@@ -213,7 +261,10 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
       if (!entry) return;
       localSockets.delete(msg.id);
       try {
-        entry.ws.close();
+        const code = Number(msg.code);
+        const validCode = Number.isInteger(code) && code >= 1000 && code <= 4999 && code !== 1005 && code !== 1006 && code !== 1015;
+        if (validCode) entry.ws.close(code, typeof msg.reason === "string" ? msg.reason.slice(0, 120) : "");
+        else entry.ws.close();
       } catch {
         /* ignore */
       }
@@ -230,12 +281,22 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
         return;
       }
       isConnected = true;
+      hostAlive = true;
       backoff = 1000;
       clearTimeout(readyTimeout);
       resolveReady({ ok: true, url: publicUrl });
       if (typeof onConnect === "function") onConnect();
       clearInterval(pingTimer);
-      pingTimer = setInterval(() => sendHost({ t: "ping" }), PING_MS);
+      pingTimer = setInterval(() => {
+        if (!hostWs || hostWs !== ws) return;
+        if (!hostAlive) {
+          // Silent/zombie relay tunnel: tear down immediately so reconnect runs instead of hanging forever.
+          try { ws.terminate(); } catch { /* ignore */ }
+          return;
+        }
+        hostAlive = false;
+        sendHost({ t: "ping" });
+      }, PING_MS);
       pingTimer.unref?.();
     });
     ws.on("message", handleMessage);
@@ -243,18 +304,23 @@ function startRelay({ id, key, port, relaySecret = "", onConnect }) {
       if (hostWs !== ws) return;
       hostWs = null;
       isConnected = false;
+      hostAlive = false;
       clearInterval(pingTimer);
       pingTimer = null;
       closeAllLocals();
       if (!stopped) {
-        const wait = backoff;
+        const jitter = 0.75 + Math.random() * 0.5;
+        const wait = Math.max(250, Math.round(backoff * jitter));
         backoff = Math.min(10_000, backoff * 2);
         reconnectTimer = setTimeout(connect, wait);
         reconnectTimer.unref?.();
       }
     };
     ws.on("close", onDown);
-    ws.on("error", onDown);
+    ws.on("error", () => {
+      try { ws.terminate(); } catch { /* ignore */ }
+      onDown();
+    });
   };
 
   connect();
