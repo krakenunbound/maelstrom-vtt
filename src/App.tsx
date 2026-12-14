@@ -213,6 +213,7 @@ export function App() {
     void window.kraken?.saveView(campaignId, { adventure, sceneId, ...(closed ? { closed } : {}) }).catch(() => undefined);
   }
 
+  let lastPublished: Promise<unknown> = Promise.resolve();
   function showAdventure(candidate: ImportCandidate, sceneId?: string, closed = false) {
     revoke();
     const loaded = candidate.load();
@@ -228,8 +229,10 @@ export function App() {
     if (next) {
       if (holdClosed) setMapHeld(next.id);
       forgetView(next.id);
-      void publishCurrent(next);
+      lastPublished = publishCurrent(next);
       saveView(candidate.name, next.id, holdClosed);
+    } else {
+      lastPublished = Promise.resolve();
     }
     return table;
   }
@@ -360,6 +363,8 @@ export function App() {
         const ofBook = found.some((candidate) => bookOf({ adventure: candidate.name, sceneId: "" }, books).fromBook) || table.scenes.some((scene) => /^fg-/.test(scene.id));
         await window.kraken?.saveBundle(campaignId, ofBook ? null : bytes);
       }
+      // Ensure the host has actually received scene-open before kraken_open_adventure resolves.
+      await lastPublished;
       return { adventures: found.map((candidate) => candidate.name), opened: found[index].name, scene: table.scenes[preferredSceneIndex(table.scenes)]?.id ?? "", ...(music.length ? { music: music.map((track) => `${track.list}/${track.file}`), sounds: music.map((track) => `${track.kind}/${track.list}/${track.file}`) } : {}) };
     } finally {
       setBusy(false);

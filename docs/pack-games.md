@@ -202,3 +202,31 @@ are in the code; the books give the numbers:
 Checked by `node scripts/check-pack-game.mjs` (a made-up game, defined only
 by a pack, and the investigator profile's rules). How to make a game this
 way, step by step: [skills/ruleset/SKILL.md](../skills/ruleset/SKILL.md).
+
+## 6. The universal custom profile (`"version": 2`, `"profile": "custom"`)
+
+External `.kpack` rulesets using `"profile": "custom"` control the full
+desktop and host engine declaratively in `game.json` with zero Maelstrom
+engine modifications. See [docs/wiki/ruleset-reference.md](wiki/ruleset-reference.md)
+for the complete field reference, including:
+
+- Multi-term dice (`highest-term` for step-die + Wild Die), d10/d6 dice pools
+  (`doubleAt`, `botchAt`, `botchCancels`, `poolMod`), roll-over/roll-under,
+  and house-rule formulas via `option(key, fallback)`.
+- Initiative modes: `standard`, `fixed`, `cards` (54-card Action Deck with
+  suit tie-breaking and automatic Joker reshuffle), `popcorn`, and `none`.
+- Custom conditions (`actions.customConditions` with `blocksAct` / `skips`),
+  declarative health statuses (`combat.health.statuses`), `combat.health.current`
+  and `pool-cascade` damage models, and custom Combat Tracker / Party Sheet
+  columns (`tracker.columns`, `party.columns`).
+- Declarative pack actions (`actions.sheetActions` via `pack-action` /
+  `kraken_pack_action`), custom rests (`bookkeeping.rests`), scoped sheet
+  theming (`theme`), `rating` dot-pips, `clock` SVG progress clocks,
+  `stepper` / `step-die` widgets, custom sidebar record lists (`records`),
+  declarative sidebar windows (`windows`), and `choose-records` /
+  `allocate-points` character wizard steps.
+
+Verified end-to-end across 3 radically different external `.kpack` systems
+(**Iron Frontier**, **Velvet Nocturne**, **Aegis Frame**) with
+`node scripts/check-ruleset-independence.mjs` (host/agent) and
+`node scripts/check-ruleset-independence-ui.mjs` (real Electron desktop GUI).
