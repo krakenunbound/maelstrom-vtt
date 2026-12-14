@@ -8,9 +8,14 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
-if (args.some((arg) => arg !== "--desktop")) throw new Error("Usage: npm run check:project [-- --desktop]");
-const desktop = args.includes("--desktop");
-const folder = mkdtempSync(join(tmpdir(), "mvtt-checks-"));
+let desktop = false;
+let outDir = "";
+for (let i = 0; i < args.length; i += 1) {
+  if (args[i] === "--desktop") desktop = true;
+  else if (args[i] === "--out" && args[i + 1]) outDir = args[++i];
+  else throw new Error("Usage: npm run check:project [-- --desktop] [--out <dir>]");
+}
+const folder = outDir ? (mkdirSync(outDir, { recursive: true }), outDir) : mkdtempSync(join(tmpdir(), "mvtt-checks-"));
 const results = [];
 const checks = `
   adnd2e astra attack bfrpg-spells bfrpg bookkeeping cairn campaign-files upgrade cards cast-text
@@ -20,7 +25,7 @@ const checks = `
   spells srd5e starships targeting templates turn-timer universal-ruleset ruleset-independence combat-rulesets damage-scales
   map campaign-hooks map-stream map-wire worldbuilding dice first-run campaign-assets
   studio-save dice-chat-fg session-tools pack-play books book-search character-owner sound table-audio
-  pack-gates studio-grid studio-server content studio-web 5e-sheet 5e-sheet-details performance-scale feature-parity resilience disaster-recovery
+  pack-gates studio-grid studio-server content studio-web 5e-sheet 5e-sheet-details performance-scale feature-parity resilience disaster-recovery release-qualification
 `.trim().split(/\s+/);
 
 console.log("Logs and test data in", folder);

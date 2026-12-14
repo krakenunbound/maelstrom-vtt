@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-14T21:31:28.061Z",
+  "mode": "desktop",
+  "verdict": "QUALIFIED",
+  "env": {
+    "version": "1.3.9",
+    "electronVersion": "45.2.1",
+    "nodeVersion": "v25.2.1",
+    "gitCommit": "6f647a16",
+    "gitBranch": "main",
+    "gitDirty": true,
+    "platform": "win32 10.0.26300 (x64)",
+    "cpu": "Intel(R) Core(TM) i7-14700K",
+    "cores": 28,
+    "ramGb": 63.8
+  },
+  "bundle": {
+    "present": true,
+    "totalJsBytes": 4032666,
+    "totalJsGzipBytes": 1360159,
+    "totalCssBytes": 591933,
+    "largestJs": {
+      "name": "tabletop-VHa346q0.js",
+      "bytes": 1126064,
+      "gzipBytes": 339019
+    },
+    "chunks": 60
+  },
+  "logsFolder": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-06iLpy",
+  "totals": {
+    "passed": 107,
+    "failed": 0,
+    "total": 107,
+    "durationMs": 329718
+  },
+  "uncategorized": [],
+  "failedChecks": [],
+  "slowest": [
+    {
+      "name": "damage-scales-ui",
+      "ok": true,
+      "ms": 48705,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-06iLpy\\damage-scales-ui.log",
+      "code": 0
+    },
+    {
+      "name": "wizard",
+      "ok": true,
+      "ms": 35251,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-06iLpy\\wizard.log",
+      "code": 0
+    },
+    {
+      "name": "turn-timer",
+      "ok": true,
+      "ms": 17779,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-06iLpy\\turn-timer.log",
+      "code": 0
+    },
+    {
+      "name": "sound",
+      "ok": true,
+      "ms": 17148,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-06iLpy\\sound.log",
+      "code": 0
+    },
+    {
+      "name": "build",
+      "ok": true,
+      "ms": 14795,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-06iLpy\\build.log",
+      "code": 0
+    },
+    {
+      "name": "performance-ui",
+      "ok": true,
+      "ms": 14118,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-06iLpy\\performance-ui.log",
+      "code": 0
+    },
+    {
+      "name": "item-rejoin-ui",
+      "ok": true,
+      "ms": 13106,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-06iLpy\\item-rejoin-ui.log",
+      "code": 0
+    },
+    {
+      "name": "book-desktop",
+      "ok": true,
+      "ms": 12399,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-06iLpy\\book-desktop.log",
+      "code": 0
+    },
+    {
+      "name": "studio-tools",
+      "ok": true,
+      "ms": 9560,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-06iLpy\\studio-tools.log",
+      "code": 0
+    },
+    {
+      "name": "character",
+      "ok": true,
+      "ms": 8013,
+      "log": "C:\\Users\\THEKRA~1\\AppData\\Local\\Temp\\mvtt-qualify-06iLpy\\character.log",
+      "code": 0
+    }
+  ],
+  "comparison": {
+    "hasBaseline": false,
+    "blockers": [],
+    "warnings": [],
+    "notes": [
+      "No prior baseline found — this run can establish the baseline."
+    ]
+  },
+  "categories": [
+    {
+      "id": "functional",
+      "title": "Functional Regression",
+      "status": "PASS",
+      "passed": 37,
+      "failed": 0,
+      "total": 37,
+      "durationMs": 76804
+    },
+    {
+      "id": "performance",
+      "title": "Performance Regression",
+      "status": "PASS",
+      "passed": 3,
+      "failed": 0,
+      "total": 3,
+      "durationMs": 34481
+    },
+    {
+      "id": "memory",
+      "title": "Memory Consumption",
+      "status": "PASS",
+      "passed": 6,
+      "failed": 0,
+      "total": 6,
+      "durationMs": 10111
+    },
+    {
+      "id": "visual",
+      "title": "Visual Regression",
+      "status": "PASS",
+      "passed": 7,
+      "failed": 0,
+      "total": 7,
+      "durationMs": 42528
+    },
+    {
+      "id": "multiplayer",
+      "title": "Multiplayer Synchronization",
+      "status": "PASS",
+      "passed": 10,
+      "failed": 0,
+      "total": 10,
+      "durationMs": 31335
+    },
+    {
+      "id": "campaign",
+      "title": "Campaign Compatibility",
+      "status": "PASS",
+      "passed": 11,
+      "failed": 0,
+      "total": 11,
+      "durationMs": 68926
+    },
+    {
+      "id": "ruleset",
+      "title": "Ruleset Compatibility",
+      "status": "PASS",
+      "passed": 24,
+      "failed": 0,
+      "total": 24,
+      "durationMs": 62703
+    },
+    {
+      "id": "install",
+      "title": "Installation & Upgrades",
+      "status": "PASS",
+      "passed": 6,
+      "failed": 0,
+      "total": 6,
+      "durationMs": 26349
+    },
+    {
+      "id": "recovery",
+      "title": "Data Recovery",
+      "status": "PASS",
+      "passed": 6,
+      "failed": 0,
+      "total": 6,
+      "durationMs": 8400
+    },
+    {
+      "id": "agent",
+      "title": "Agent Tool Coverage",
+      "status": "PASS",
+      "passed": 5,
+      "failed": 0,
+      "total": 5,
+      "durationMs": 1219
+    }
+  ]
+}
