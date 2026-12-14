@@ -7,7 +7,7 @@ $legacy='C:\Program Files\Kraken VTT'
 $custom="C:\Test Caf$([char]233)\Maelstrom VTT"
 $content="C:\Data Caf$([char]233)"
 $cfg="$env:APPDATA\kraken-vtt\data-folder.txt"
-$env:KRAKEN_AGENT_FILE='C:\test-agent.json'
+$env:KRAKEN_AGENT_FILE='C:\mvtt-test\agent.json'
 $env:KRAKEN_AGENT_PORT='0'
 function Log($s){Add-Content "$dst\run.log" "$(Get-Date -Format HH:mm:ss) $s" -Encoding UTF8}
 function Verify($ok,$s){if(!$ok){throw $s}}
@@ -102,7 +102,7 @@ function Wizard($mode,$dir,[int]$selection){
     }
     if($caption -match '^Run Maelstrom' -and [SetupUI]::State($h) -eq 1){[void][SetupUI]::SendMessage($h,245,0,'')}
    }
-   [void][SetupUI]::PostMessage($next,245,0,0)
+   [void][SetupUI]::PostMessage($w,0x0111,1,0)
    Start-Sleep -Milliseconds 800
    if($label -match 'Finish|Close'){
     if($selection -ge 0){Verify $seen 'legacy checkbox missing'}
@@ -256,7 +256,7 @@ Record '5 loopback feed install' {
     if((Test-Path $app) -and (Get-Item $app).VersionInfo.ProductVersion -like '1.3.9*'){break}
     foreach($w in [SetupUI]::Windows([IntPtr]::Zero)){
      $btn=[SetupUI]::GetDlgItem($w,1)
-     if($btn.ToInt64() -and [SetupUI]::IsWindowEnabled($btn) -and ([SetupUI]::Text($btn) -replace '&','') -match '^(Finish|Next|Install|Close)'){[void][SetupUI]::PostMessage($btn,245,0,0)}
+     if($btn.ToInt64() -and [SetupUI]::IsWindowEnabled($btn) -and ([SetupUI]::Text($btn) -replace '&','') -match '^(Finish|Next|Install|Close)'){[void][SetupUI]::PostMessage($w,0x0111,1,0)}
     }
   }
   for($i=0;$i -lt 45;$i++){
@@ -273,7 +273,7 @@ Record '5 loopback feed install' {
   Tool kraken_leave @{} | Out-Null
   Verify ((Get-Content "$content\marker.txt") -eq 'preserved') 'content lost'
   Log 'Feed campaign rehosted'
- }finally{Stop-Job $job; Remove-Job $job}
+ }finally{Remove-Job $job -Force -ErrorAction SilentlyContinue}
 }
 Log "COMPLETE failures=$failed"
 }catch{Log "ABORT line $($_.InvocationInfo.ScriptLineNumber) $_"}finally{'done'|Set-Content "$dst\DONE"}

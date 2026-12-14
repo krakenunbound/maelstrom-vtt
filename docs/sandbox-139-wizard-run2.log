@@ -1,0 +1,53 @@
+﻿21:21:11 Windows Sandbox installer acceptance 1.3.9
+21:21:12 START 1 custom wizard and unchecked legacy
+21:21:19 custom Next > &Next >|Cancel|||Maelstrom VTT 1.3.9 |Maelstrom VTT 1.3.9||Choose Install Location|Choose the folder in which to install Maelstrom
+21:21:21 custom Next > < &Back|&Next >|Cancel|||Maelstrom VTT 1.3.9 |Maelstrom VTT 1.3.9||Art packs|Optional portraits and tokens, downloaded into your c
+21:21:21 Verified four optional downloads off
+21:21:22 custom Install < &Back|&Install|Cancel|||Maelstrom VTT 1.3.9 |Maelstrom VTT 1.3.9||Sound packs|Optional music, ambience, sound effects and chat t
+21:21:23 Verified four optional downloads off
+21:21:33 custom Finish < &Back|&Finish|Cancel||||||Completing Maelstrom VTT Setup|Maelstrom VTT has been installed on your computer.
+
+Click Finish to c
+21:21:33 FAIL 1 custom wizard and unchecked legacy line 13 legacy checkbox missing
+21:21:33 START 2 default interactive uninstall
+21:21:36 uninstall Uninstall &Uninstall|Cancel||||||Welcome to Maelstrom VTT Uninstall|Setup will guide you through the uninstallation of Maelstrom VTT.
+
+Bef
+21:21:42 Keep settings and campaign data (No)
+21:21:42 uninstall Finish < &Back|&Finish|Cancel||||||Completing Maelstrom VTT Uninstall|Maelstrom VTT has been uninstalled from your computer.
+
+Click Fin
+21:21:45 Desktop 0 menu 0 registry 0
+21:21:45 PASS 2 default interactive uninstall
+21:21:45 START 3 checked legacy and default install
+21:21:52 default Next > &Next >|Cancel|||Maelstrom VTT 1.3.9 |Maelstrom VTT 1.3.9||Choose Install Location|Choose the folder in which to install Maelstrom
+21:21:53 default Next > < &Back|&Next >|Cancel|||Maelstrom VTT 1.3.9 |Maelstrom VTT 1.3.9||Art packs|Optional portraits and tokens, downloaded into your c
+21:21:54 Verified four optional downloads off
+21:21:55 default Install < &Back|&Install|Cancel|||Maelstrom VTT 1.3.9 |Maelstrom VTT 1.3.9||Sound packs|Optional music, ambience, sound effects and chat t
+21:21:55 Verified four optional downloads off
+21:22:04 default Finish < &Back|&Finish|Cancel||||||Completing Maelstrom VTT Setup|Maelstrom VTT has been installed on your computer.
+
+Click Finish to c
+21:22:05 FAIL 3 checked legacy and default install line 13 legacy checkbox missing
+21:22:05 START 4 wizard upgrade
+21:22:40 1.3.8 updater off 
+21:22:49 upgrade Next > &Next >|Cancel|||Maelstrom VTT 1.3.9 |Maelstrom VTT 1.3.9||Choose Install Location|Choose the folder in which to install Maelstrom
+21:22:50 upgrade Next > < &Back|&Next >|Cancel|||Maelstrom VTT 1.3.9 |Maelstrom VTT 1.3.9||Art packs|Optional portraits and tokens, downloaded into your c
+21:22:50 Verified four optional downloads off
+21:22:51 upgrade Install < &Back|&Install|Cancel|||Maelstrom VTT 1.3.9 |Maelstrom VTT 1.3.9||Sound packs|Optional music, ambience, sound effects and chat t
+21:22:52 Verified four optional downloads off
+21:23:05 upgrade Finish < &Back|&Finish|Cancel||||||Completing Maelstrom VTT Setup|Maelstrom VTT has been installed on your computer.
+
+Click Finish to c
+21:23:10 Desktop 1 menu 1 registry 1
+21:23:16 1.3.9 updater off 
+21:23:16 Wizard campaign rehosted
+21:23:16 PASS 4 wizard upgrade
+21:23:16 START 5 loopback feed install
+21:23:58 1.3.8 updater available 
+21:23:58 Downloaded candidate via real updater
+21:24:25 1.3.9 updater error net::ERR_INTERNET_DISCONNECTED
+21:24:26 Desktop 1 menu 1 registry 1
+21:24:26 Feed campaign rehosted
+21:26:26 PASS 5 loopback feed install
+21:26:26 COMPLETE failures=2

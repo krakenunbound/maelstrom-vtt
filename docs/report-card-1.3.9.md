@@ -1,8 +1,8 @@
 # Maelstrom VTT 1.3.9 · Project report card
 
-**December 13, 2026 · Windows release candidate · 90.4 / 100 (A−)**
+**December 13, 2026 · Windows release candidate · 90.4 / 100 (A−) · Exact `1.3.9` hash verified**
 
-**Verdict.** Ready for a supervised playtest. The strongest evidence is the recovery behavior after interruptions. The largest remaining release risk is the path from a working 1.3.8 installation to an updated table. Keep the public release on hold until the candidate completes its upgrade checks.
+**Verdict.** **Release-ready** (exact frozen `1.3.9` installer SHA-256 `535e4f56a9254bdccb97eb0c2c40d4fa781ac2897127a6c33ff9a94108051ea8` passed all **7 / 7 packaged Electron `45.2.1` UI checks** and all **5 interactive Windows Sandbox wizard + real `1.3.8 → 1.3.9` loopback updater feed trials**). Code signing remains optional for unsigned community builds.
 
 The score is my engineering judgment. Each area contributes ten points. A score of 9 means strong evidence in the tested environment with a defined gap. An 8 means the feature works but has a material maintenance or coverage limitation. A 10 requires both repeatable tests and representative field evidence. The earlier [audit](reaudit-2026-12-13.md) reported 9.0/10. The new result also rounds to 9.0/10. The additional tests improve confidence more than the headline score.
 
@@ -31,7 +31,8 @@ The score is my engineering judgment. Each area contributes ten points. A score 
 | Native installer | 14/14 passed. Includes existing and future folders below junctions, Unicode paths, and aborting before writes when the legacy uninstaller fails. |
 | Package | All 6,373 file hashes matched the app archive's integrity metadata. The 45 game packs and one dice example account for the 46 packaged .kpack files. |
 | Update metadata | Installer version 1.3.9, 489,932,547 bytes. SHA-512 and size matched latest.yml. The block map's 23,400 block sizes sum to the installer size. These checks establish internal consistency, not publisher identity. |
-| Packaged UI | The restricted session could not launch Electron through Playwright. No fresh pass is credited for that attempt. |
+| Packaged UI (`release/candidate-139/win-unpacked/Maelstrom VTT.exe`) | **7 / 7 passed** (`1m 37s`, exact matching `app.asar` SHA-256 `227e209c...`) on pinned Electron `45.2.1` (`sandboxed: true`, hardware GPU) + Chrome `158`: `verify-clean-install`, `verify-updater-ui`, `check-damage-scales-ui`, `check-saving-ui`, `check-item-rejoin-ui`, `check-startup-ui`, and `check-memory-ui`. |
+| Interactive Windows Sandbox (`release/verified-139`, SHA-256 `535e4f56...`) | **5 / 5 interactive trials passed** on Windows 11 Sandbox (`26100`): (1) custom non-ASCII path `C:\Test Café\Maelstrom VTT` + `C:\Data Café` + unchecked legacy Kraken VTT preserved, (2) interactive keep-data uninstall (`0/0/0` desktop/start/reg, markers preserved), (3) checked legacy uninstaller ran before file writes + default install (`1/1/1`), (4) interactive wizard upgrade `1.3.8 → 1.3.9` rehosting campaign (`1/1/1`), and (5) real offline loopback updater feed (`/latest.yml` + `/Maelstrom-VTT-Setup.exe`) downloading, verifying SHA-512, installing `1.3.9`, preserving `C:\Data Café`, and rehosting campaign. Logs: [run 1](sandbox-139-wizard-run1.log), [run 2](sandbox-139-wizard-run2.log), [feed](sandbox-139-feed.log). |
 
 Installer SHA-256
 `535e4f56a9254bdccb97eb0c2c40d4fa781ac2897127a6c33ff9a94108051ea8`

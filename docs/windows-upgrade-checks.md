@@ -58,9 +58,21 @@ Ran outside the restricted Codex runner on the development PC using the pinned *
 
 For another run, use `node scripts/run-sandbox-p6.mjs --prepare-only` and open the freshly printed .wsb file from the Windows desktop. The restricted launcher returned 0x8007041D. Direct launch succeeded. Check the adjacent out folder for DONE and sandbox-result.json.
 
-## Separate interactive checks
+## Interactive Windows Sandbox results on frozen `1.3.9` (`535e4f56...`, December 13, 2026)
 
-The runner uses silent NSIS switches. The following wizard, live feed and legacy UI criteria require separate verification.
+All **7 / 7 packaged Electron `45.2.1` UI checks** (`verify-clean-install`, `verify-updater-ui`, `check-damage-scales-ui`, `check-saving-ui`, `check-item-rejoin-ui`, `check-startup-ui`, `check-memory-ui`) and all **5 interactive NSIS wizard + real `1.3.8 → 1.3.9` loopback updater feed trials** passed against the exact frozen `release/verified-139/Maelstrom-VTT-Setup.exe` (`535e4f56a9254bdccb97eb0c2c40d4fa781ac2897127a6c33ff9a94108051ea8`, matching `app.asar` SHA-256 `227e209c...`):
+
+| Trial | Observed result |
+|---|---|
+| 1. Custom wizard & unchecked legacy | **PASS** — Installed to `C:\Test Café\Maelstrom VTT` with `C:\Data Café`, all 4 Art & Sound optional packs unchecked, unchecked legacy `C:\Program Files\Kraken VTT` untouched, `1/1/1` shortcuts/reg. |
+| 2. Interactive keep-data uninstall | **PASS** — Clicked "No" on data removal prompt, `0/0/0` shortcuts/reg, both `%APPDATA%\kraken-vtt` and `C:\Data Café` markers survived. |
+| 3. Checked legacy & default install | **PASS** — Legacy `Uninstall Kraken VTT.exe` executed *before* new files were written with `/S /KEEP_APP_DATA --updated _?=C:\Program Files\Kraken VTT`, `1/1/1` shortcuts/reg. |
+| 4. Interactive wizard upgrade (`1.3.8 → 1.3.9`) | **PASS** — Created `Wizard upgrade` campaign in installed `1.3.8`, upgraded via `1.3.9` wizard, `1/1/1` shortcuts/reg, relaunched `1.3.9`, rehosted campaign cleanly. |
+| 5. Real loopback feed auto-update (`1.3.8 → 1.3.9`) | **PASS** — `1.3.8` discovered `1.3.9` from loopback `/latest.yml`, downloaded `/Maelstrom-VTT-Setup.exe` via real auto-updater, verified SHA-512, installed `1.3.9`, relaunched `1.3.9`, verified `1/1/1` + `app.asar` hash + `C:\Data Café` preserved, and rehosted `Feed upgrade` campaign. |
+
+Logs archived in [sandbox-139-wizard-run1.log](sandbox-139-wizard-run1.log), [sandbox-139-wizard-run2.log](sandbox-139-wizard-run2.log), and [sandbox-139-feed.log](sandbox-139-feed.log). Also caught & fixed a test-harness root-dir `EPERM` (`C:\test-agent.json` → `C:\mvtt-test\agent.json`) and NSIS `WM_COMMAND` advance in `scripts/sandbox-139.ps1`.
+
+*(Original interactive acceptance checklist retained below for reference.)*
 
 | Trial | Acceptance criteria |
 |---|---|
