@@ -116,8 +116,11 @@ function webglRendererName(): string {
     const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
     if (!gl) return "";
     const ext = gl.getExtension("WEBGL_debug_renderer_info");
-    if (!ext) return "";
-    return String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "");
+    const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "") : "";
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    canvas.width = 0;
+    canvas.height = 0;
+    return name;
   } catch {
     return "";
   }
@@ -138,13 +141,17 @@ function PerformancePanel() {
   const glNameRef = useRef<string>("");
   const fpsRef = useRef(60);
 
-  // Measure live FPS ONLY while this panel is mounted and unpaused.
+  // Measure live FPS ONLY while this panel is mounted, unpaused, and tab is visible.
   useEffect(() => {
     if (paused) return;
     let frames = 0;
     let last = performance.now();
     let raf = 0;
     const tick = (now: number) => {
+      if (document.hidden) {
+        raf = 0;
+        return;
+      }
       frames++;
       if (now - last >= 1000) {
         fpsRef.current = Math.round((frames * 1000) / (now - last));
@@ -153,8 +160,19 @@ function PerformancePanel() {
       }
       raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const onVis = () => {
+      if (!document.hidden && !raf) {
+        frames = 0;
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    if (!document.hidden) raf = requestAnimationFrame(tick);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      cancelAnimationFrame(raf);
+    };
   }, [paused]);
 
   const poll = useCallback(async () => {

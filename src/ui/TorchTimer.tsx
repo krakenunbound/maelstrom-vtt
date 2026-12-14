@@ -41,8 +41,17 @@ export function TorchTimer({ session }: { session: Session }) {
 
   useEffect(() => {
     if (!enabled || items.length === 0 || paused) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
+    const onVis = () => {
+      if (!document.hidden) setNow(Date.now());
+    };
+    document.addEventListener("visibilitychange", onVis);
+    const id = window.setInterval(() => {
+      if (!document.hidden) setNow(Date.now());
+    }, 1000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.clearInterval(id);
+    };
   }, [enabled, items.length, paused]);
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import * as THREE from "three";
+import { combatVfxPrefs } from "./combatVfxPrefs";
 
 import type { WeatherType } from "./weatherTypes";
 
@@ -111,15 +112,24 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
     const element = host.current;
     if (!element || type === "none" || !active) return;
     const kind = KINDS[type];
+    const win = (element.ownerDocument.defaultView ?? window) as Window;
+    const lightGpu = combatVfxPrefs.effectiveQuality() === "light";
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, premultipliedAlpha: false });
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, premultipliedAlpha: false, powerPreference: lightGpu ? "low-power" : "default" });
     } catch {
       return; // No WebGL: the map works without weather.
     }
-    // Pure haze/fog/clouds/water layers are low-frequency FBM shaders: DPR 1 saves 4x fragment work on HiDPI displays.
-    renderer.setPixelRatio(kind.count === 0 ? 1 : Math.min(2, window.devicePixelRatio || 1));
+    // Pure haze/fog/clouds/water layers are low-frequency FBM shaders: cap DPR on HiDPI & older GPUs
+    // while keeping every weather effect visually intact.
+    const dpr = kind.count === 0 ? (lightGpu ? 0.75 : 1) : lightGpu ? 1 : Math.min(2, win.devicePixelRatio || 1);
+    renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x000000, 0);
+    let contextLost = false;
+    const onLost = (ev: Event) => { ev.preventDefault(); contextLost = true; };
+    const onRestored = () => { contextLost = false; };
+    renderer.domElement.addEventListener("webglcontextlost", onLost);
+    renderer.domElement.addEventListener("webglcontextrestored", onRestored);
     element.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     const view = new THREE.OrthographicCamera(0, 1, 0, 1, -10, 10);
@@ -177,7 +187,8 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
     // Particles: positions in screen pixels, each with its own speed and sway.
     // Pre-allocate to the kind's baseline capacity and grow only if sliders exceed it,
     // updating drawRange and active buffer prefix in place so sliders never tear down WebGL.
-    const countFor = (intVal: number, amtVal: number) => (kind.count > 0 ? Math.round(kind.count * (0.25 + intVal * 0.75) * Math.max(0.05, amtVal)) : 0);
+    const particleScale = lightGpu ? 0.6 : 1;
+    const countFor = (intVal: number, amtVal: number) => (kind.count > 0 ? Math.max(12, Math.round(kind.count * particleScale * (0.25 + intVal * 0.75) * Math.max(0.05, amtVal))) : 0);
     const floatsPerParticle = kind.streak ? 6 : 3;
     const vertsPerParticle = kind.streak ? 2 : 1;
     let capacity = kind.count > 0 ? Math.max(kind.count, countFor(init.intensity, init.amount)) : 0;
@@ -245,8 +256,6 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
 
     const Observer = (element.ownerDocument.defaultView as (Window & typeof globalThis) | null)?.ResizeObserver ?? ResizeObserver;
     const observer = new Observer(resize);
-    // Its frames come from the window it is in (a popped-out map's own).
-    const win = (element.ownerDocument.defaultView ?? window) as Window;
     observer.observe(element);
     let frame = 0;
     // That window's own clock: a popped-out window's starts when it opened.
@@ -256,8 +265,12 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
     const start = last;
     const fall = type === "embers" ? -1 : 1;
     const tick = (now: number) => {
-      frame = win.requestAnimationFrame(tick);
       if (element.ownerDocument.hidden) {
+        frame = 0;
+        return;
+      }
+      frame = win.requestAnimationFrame(tick);
+      if (contextLost) {
         last = now;
         return;
       }
@@ -340,8 +353,18 @@ export function Weather({ type, intensity, direction, camera, amount = 1, speed 
       }
       renderer.render(scene, view);
     };
-    frame = win.requestAnimationFrame(tick);
+    const onVis = () => {
+      if (!element.ownerDocument.hidden && !frame) {
+        last = win.performance.now();
+        frame = win.requestAnimationFrame(tick);
+      }
+    };
+    element.ownerDocument.addEventListener("visibilitychange", onVis);
+    if (!element.ownerDocument.hidden) frame = win.requestAnimationFrame(tick);
     return () => {
+      element.ownerDocument.removeEventListener("visibilitychange", onVis);
+      renderer.domElement.removeEventListener("webglcontextlost", onLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", onRestored);
       win.cancelAnimationFrame(frame);
       observer.disconnect();
       element.style.backgroundColor = "transparent";

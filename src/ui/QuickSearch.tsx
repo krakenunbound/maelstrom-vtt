@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "../session/useSession";
 import { useWindows, type WindowKind } from "./Windows";
 import { useBookWindows } from "../books/reader/useBookWindows";
@@ -108,23 +108,31 @@ function QuickSearchDialog({ session, onClose }: { session: Session; onClose: ()
     return list;
   }, [session.records, session.bookShelf.active, session.bookShelf.shared, session.options.playerEffects, gm, windows, bookWindows]);
 
+  const deferredQuery = useDeferredValue(query);
+  const indexed = useMemo(
+    () =>
+      items.map((item) => ({
+        item,
+        labelLower: item.label.toLowerCase(),
+        hay: `${item.label} ${item.category} ${item.detail ?? ""}`.toLowerCase(),
+      })),
+    [items],
+  );
   const filtered = useMemo(() => {
-    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = deferredQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return items.slice(0, 30);
-    return items
-      .filter((item) => {
-        const hay = `${item.label} ${item.category} ${item.detail ?? ""}`.toLowerCase();
-        return terms.every((term) => hay.includes(term));
-      })
+    const q = terms[0];
+    return indexed
+      .filter((entry) => terms.every((term) => entry.hay.includes(term)))
       .sort((a, b) => {
-        const q = terms[0];
-        const aStarts = a.label.toLowerCase().startsWith(q) ? 0 : 1;
-        const bStarts = b.label.toLowerCase().startsWith(q) ? 0 : 1;
+        const aStarts = a.labelLower.startsWith(q) ? 0 : 1;
+        const bStarts = b.labelLower.startsWith(q) ? 0 : 1;
         if (aStarts !== bStarts) return aStarts - bStarts;
-        return a.label.localeCompare(b.label);
+        return a.labelLower.localeCompare(b.labelLower);
       })
-      .slice(0, 40);
-  }, [items, query]);
+      .slice(0, 40)
+      .map((entry) => entry.item);
+  }, [indexed, items, deferredQuery]);
 
   const choose = (hit: SearchHit | undefined) => {
     if (!hit) return;

@@ -205,6 +205,10 @@ function useMotes(canvas: React.RefObject<HTMLCanvasElement | null>, theme: Them
     let last = performance.now();
     let frame = 0;
     const tick = (now: number) => {
+      if (document.hidden) {
+        frame = 0;
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       context.clearRect(0, 0, width, height);
@@ -228,8 +232,16 @@ function useMotes(canvas: React.RefObject<HTMLCanvasElement | null>, theme: Them
       }
       frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
+    const onVis = () => {
+      if (!document.hidden && !frame) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    if (!document.hidden) frame = requestAnimationFrame(tick);
     return () => {
+      document.removeEventListener("visibilitychange", onVis);
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
       // A covered window can retain a removed canvas until it presents

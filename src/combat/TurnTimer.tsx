@@ -18,6 +18,7 @@ export function TurnTimer({ timer, className = "" }: { timer: Timer | undefined;
     const tick = window.setInterval(() => {
       const value = secondsLeft(timer);
       setLeft((prev) => (prev === value ? prev : value));
+      if (value === null || value <= 0) window.clearInterval(tick);
     }, 250);
     return () => window.clearInterval(tick);
   }, [timer?.endsAt]);

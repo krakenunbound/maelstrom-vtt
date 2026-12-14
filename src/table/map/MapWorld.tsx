@@ -24,7 +24,7 @@ export function MapWorld({ model }: { model: MapModel }) {
   const { tool } = model.links;
   const { editorOpen, editTab, editTool, tplMove, setTplMove } = model.editor;
   const { viewport } = model.gestures;
-  const { camera, natural, setNatural, imageFailed, setImageFailed, linesShown } = model.viewport;
+  const { camera, vpSize, natural, setNatural, imageFailed, setImageFailed, linesShown } = model.viewport;
   const { settingsOpen } = model.panels;
   const { frame, size, sizeY, gridSettings, gridStroke, gridPreview, drawSquare, vertical, horizontal, gridDash, hexPath } = model.grid;
   const { wallsShown, backdrop, strokeWidth, units, tokens, doorStates, vision, exploredPolygons, tileSet, videoMap,
@@ -48,7 +48,7 @@ export function MapWorld({ model }: { model: MapModel }) {
           // The tiles in view, at the zoom's detail, over the whole map at its coarsest (no gaps while they decode).
           const bx = backdrop.width / tileSet.width;
           const by = backdrop.height / tileSet.height;
-          const rect = cssRect(viewport.current);
+          const rect = vpSize.w > 0 && vpSize.h > 0 ? { width: vpSize.w, height: vpSize.h } : cssRect(viewport.current);
           const toPicture = (sx: number, sy: number) => ({ x: ((sx - camera.x) / camera.scale - backdrop.left) / bx, y: ((sy - camera.y) / camera.scale - backdrop.top) / by });
           const a = toPicture(0, 0);
           const b = toPicture(rect?.width ?? 4000, rect?.height ?? 4000);
@@ -80,7 +80,7 @@ export function MapWorld({ model }: { model: MapModel }) {
       ) : null}
       {videoMap && scene.imageUrl && !imageFailed ? <MapVideo url={scene.imageUrl} name={scene.name} rect={backdrop} onNatural={setNatural} onStill={setVideoStill} onFailed={() => setImageFailed(true)} /> : null}
       <MapTiles model={model} level="below" />
-      {drawSquare ? (
+      {drawSquare && size > 0 && sizeY > 0 ? (
         <svg
           className="grid"
           width={scene.width}
@@ -88,12 +88,25 @@ export function MapWorld({ model }: { model: MapModel }) {
           viewBox={`0 0 ${scene.width} ${scene.height}`}
           style={{ left: frame.padX, top: frame.padY }}
         >
-          {vertical.map((x) => (
-            <line key={`v${x}`} x1={x} y1={0} x2={x} y2={scene.height} stroke={gridPreview?.drawn ? "rgba(255, 200, 96, 0.72)" : gridStroke} strokeWidth={strokeWidth * (gridSettings.thickness ?? 1)} strokeDasharray={gridDash} />
-          ))}
-          {horizontal.map((y) => (
-            <line key={`h${y}`} x1={0} y1={y} x2={scene.width} y2={y} stroke={gridPreview?.drawn ? "rgba(255, 200, 96, 0.72)" : gridStroke} strokeWidth={strokeWidth * (gridSettings.thickness ?? 1)} strokeDasharray={gridDash} />
-          ))}
+          <defs>
+            <pattern
+              id={`sq-grid-${scene.id.replace(/[^a-zA-Z0-9_-]/g, "_")}`}
+              x={vertical[0] ?? 0}
+              y={horizontal[0] ?? 0}
+              width={size}
+              height={sizeY}
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d={`M ${size} 0 L 0 0 0 ${sizeY}`}
+                fill="none"
+                stroke={gridPreview?.drawn ? "rgba(255, 200, 96, 0.72)" : gridStroke}
+                strokeWidth={strokeWidth * (gridSettings.thickness ?? 1)}
+                strokeDasharray={gridDash}
+              />
+            </pattern>
+          </defs>
+          <rect width={scene.width} height={scene.height} fill={`url(#sq-grid-${scene.id.replace(/[^a-zA-Z0-9_-]/g, "_")})`} />
         </svg>
       ) : null}
       {hexPath ? (

@@ -22,9 +22,14 @@ export function fxMaskImage(mask: MapFx["mask"], width: number, height: number):
   ].join("");
   const w = Math.round(width);
   const h = Math.round(height);
+  // Cap rasterized SVG mask dimensions to <= 2048px (same bound as FogOfWar) so 16K maps
+  // stay fast and memory-safe while viewBox keeps world coordinates pixel-exact.
+  const scale = Math.min(1, 2048 / Math.max(1, w, h));
+  const outW = Math.max(1, Math.round(w * scale));
+  const outH = Math.max(1, Math.round(h * scale));
   const blur = soft > 0 ? `<filter id="s" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><feGaussianBlur stdDeviation="${soft / 2}"/></filter>` : "";
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${outW}" height="${outH}" viewBox="0 0 ${w} ${h}">` +
     `<defs>${blur}<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}">` +
     `<rect width="100%" height="100%" fill="${inside ? "black" : "white"}"/>` +
     `<g fill="${paint}" stroke="${paint}" stroke-linecap="round" stroke-linejoin="round"${soft > 0 ? ' filter="url(#s)"' : ""}>${shapes}</g>` +

@@ -46,7 +46,7 @@ export type LocalCombatVfxPrefs = {
 const STORAGE_KEY = "kraken-combat-vfx-local";
 const SESSION_SLOW_KEY = "kraken-combat-vfx-auto-slow";
 
-const WEAK_GPU_RE = /\b(SwiftShader|llvmpipe|Software|Microsoft Basic|VirtualBox|VMware|Parallels|PowerVR|Mali-4\d\d|Mali-T[678]\d\d|Adreno \(TM\) [345]\d\d|Intel\(R\) HD Graphics [2345]\d{2}\b|Intel\(R\) UHD Graphics 600\b)\b/i;
+const WEAK_GPU_RE = /\b(SwiftShader|llvmpipe|Software|Microsoft Basic|ANGLE \(Microsoft|VirtualBox|VMware|Parallels|PowerVR|Mali-4\d\d|Mali-T[678]\d\d|Adreno \(TM\) [345]\d\d|Intel\(R\) HD Graphics [23456]\d{2}\b|Intel\(R\) UHD Graphics 6[0123]0\b|Radeon R[2345]\b)\b/i;
 
 function defaultPrefs(): LocalCombatVfxPrefs {
   return {
@@ -103,7 +103,10 @@ function probeHardware(): HardwareProfile {
       if (gl) {
         const ext = gl.getExtension("WEBGL_debug_renderer_info");
         renderer = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? "") : "";
+        gl.getExtension("WEBGL_lose_context")?.loseContext();
       }
+      c.width = 0;
+      c.height = 0;
     }
   } catch {
     // WebGL blocked or unavailable

@@ -95,12 +95,24 @@ export function CombatVfxLayer({
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    const win = (host.ownerDocument.defaultView ?? window) as Window;
+    const initQuality = combatVfxPrefs.effectiveQuality();
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: initQuality !== "light",
+        premultipliedAlpha: false,
+        powerPreference: initQuality === "light" ? "low-power" : "high-performance",
+      });
     } catch {
       return;
     }
+    let contextLost = false;
+    const onLost = (ev: Event) => { ev.preventDefault(); contextLost = true; };
+    const onRestored = () => { contextLost = false; if (activeEffects.length > 0 || hazards.size > 0) startLoop(); };
+    renderer.domElement.addEventListener("webglcontextlost", onLost);
+    renderer.domElement.addEventListener("webglcontextrestored", onRestored);
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.style.position = "absolute";
     renderer.domElement.style.inset = "0";
@@ -133,7 +145,7 @@ export function CombatVfxLayer({
       vpW = Math.max(1, host.clientWidth);
       vpH = Math.max(1, host.clientHeight);
       const q = combatVfxPrefs.effectiveQuality();
-      dpr = q === "light" ? 1 : Math.min(2, window.devicePixelRatio || 1);
+      dpr = q === "light" ? 1 : Math.min(2, win.devicePixelRatio || 1);
       renderer.setPixelRatio(dpr);
       renderer.setSize(vpW, vpH, false);
     };
@@ -155,11 +167,19 @@ export function CombatVfxLayer({
     ro.observe(host);
 
     const startLoop = () => {
-      if (rafId) return;
-      lastTs = performance.now();
+      if (rafId || host.ownerDocument.hidden) return;
+      lastTs = win.performance.now();
       const tick = (now: number) => {
+        if (host.ownerDocument.hidden) {
+          rafId = 0;
+          return;
+        }
         const dtMs = Math.min(64, Math.max(1, now - lastTs));
         lastTs = now;
+        if (contextLost) {
+          rafId = win.requestAnimationFrame(tick);
+          return;
+        }
         if (activeEffects.length > 0) combatVfxPrefs.reportFrameMs(dtMs);
         const dt = dtMs / 1000;
         const camScale = syncCamera();
@@ -196,14 +216,18 @@ export function CombatVfxLayer({
 
         if (activeEffects.length > 0 || hazards.size > 0 || pCount > 0) {
           renderer.render(scene, view);
-          rafId = requestAnimationFrame(tick);
+          rafId = win.requestAnimationFrame(tick);
         } else {
           renderer.clear();
           rafId = 0;
         }
       };
-      rafId = requestAnimationFrame(tick);
+      rafId = win.requestAnimationFrame(tick);
     };
+    const onVis = () => {
+      if (!host.ownerDocument.hidden && (activeEffects.length > 0 || hazards.size > 0)) startLoop();
+    };
+    host.ownerDocument.addEventListener("visibilitychange", onVis);
 
     const waiting = new Set<() => void>();
     enqueueRef.current = (ev: CombatVfxEvent) => {
@@ -265,6 +289,9 @@ export function CombatVfxLayer({
     };
 
     return () => {
+      host.ownerDocument.removeEventListener("visibilitychange", onVis);
+      renderer.domElement.removeEventListener("webglcontextlost", onLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", onRestored);
       enqueueRef.current = null;
       syncPropsRef.current = null;
       for (const cancel of waiting) cancel();

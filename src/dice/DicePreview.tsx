@@ -109,9 +109,20 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
     let lastDraw = 0;
     let slowFrames = 0;
     let flaredAt = 0;
+    let contextLost = false;
+    const onLost = (ev: Event) => { ev.preventDefault(); contextLost = true; };
+    const onRestored = () => { contextLost = false; };
+    renderer.domElement.addEventListener("webglcontextlost", onLost);
+    renderer.domElement.addEventListener("webglcontextrestored", onRestored);
     const tick = (now: number) => {
+      if (element.ownerDocument.hidden) {
+        frame = 0;
+        previous = now;
+        slowFrames = 0;
+        return;
+      }
       frame = requestAnimationFrame(tick);
-      if (!ready || element.ownerDocument.hidden) {
+      if (!ready || contextLost) {
         previous = now;
         slowFrames = 0;
         return;
@@ -151,8 +162,18 @@ export default function DicePreview({ look, kind = "d20" }: { look: DiceLook; ki
       effects.update(dt);
       renderer.render(scene, camera);
     };
-    frame = requestAnimationFrame(tick);
+    const onVis = () => {
+      if (!element.ownerDocument.hidden && !frame) {
+        previous = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    element.ownerDocument.addEventListener("visibilitychange", onVis);
+    if (!element.ownerDocument.hidden) frame = requestAnimationFrame(tick);
     return () => {
+      element.ownerDocument.removeEventListener("visibilitychange", onVis);
+      renderer.domElement.removeEventListener("webglcontextlost", onLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", onRestored);
       cancelAnimationFrame(frame);
       observer.disconnect();
       const lastDie = die;
