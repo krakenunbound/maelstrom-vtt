@@ -7,7 +7,7 @@
 // (FG reads the record, not the campaign option); otherwise it is read the
 // Legacy (2014) way. Kraken's Descending Darkness books are read the same way,
 // with their own coin (gold crowns).
-import { SKILLS, STATS, skillKey } from "./rules.mjs";
+import { SKILLS, STATS, skillKey } from "./constants.mjs";
 
 const num = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
 const rows = (value) => (value && typeof value === "object" ? Object.values(value).filter((row) => row && typeof row === "object") : []);

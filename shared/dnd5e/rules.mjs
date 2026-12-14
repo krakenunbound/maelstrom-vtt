@@ -18,7 +18,10 @@
 //   deathsaves {success, failure}, hitdice {die, total, used}.
 
 import { backgroundKit2014, legacyKit, legacyKitItems } from "./kits2014.mjs";
+import { STATS, SHORT, SKILLS, skillKey } from "./constants.mjs";
 import { ancestriesOf, subclassesOf, parseSkillsField, backgroundInfo, classInfo, currenciesOf, gearCost, mainCurrency, payFrom, speciesInfo, totalWealth } from "./wizard.mjs";
+
+export { STATS, SHORT, SKILLS, skillKey };
 
 export const RULESET = "dnd5e";
 export const RULESET_NAME = "D&D 5E";
@@ -58,31 +61,6 @@ export const profileFor = (thing) => {
   return PROFILES[key] ?? Object.values(PROFILES).find((profile) => profile.name === key) ?? PROFILES.dnd5e;
 };
 export const isD20 = (thing) => Boolean(PROFILES[typeof thing === "string" ? thing : thing?.ruleset] ?? Object.values(PROFILES).find((profile) => profile.name === thing));
-export const STATS = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
-export const SHORT = { strength: "STR", dexterity: "DEX", constitution: "CON", intelligence: "INT", wisdom: "WIS", charisma: "CHA" };
-
-// The eighteen skills and their abilities (SRD 5.2.1, Playing the Game).
-export const SKILLS = {
-  acrobatics: ["Acrobatics", "dexterity"],
-  animalhandling: ["Animal Handling", "wisdom"],
-  arcana: ["Arcana", "intelligence"],
-  athletics: ["Athletics", "strength"],
-  deception: ["Deception", "charisma"],
-  history: ["History", "intelligence"],
-  insight: ["Insight", "wisdom"],
-  intimidation: ["Intimidation", "charisma"],
-  investigation: ["Investigation", "intelligence"],
-  medicine: ["Medicine", "wisdom"],
-  nature: ["Nature", "intelligence"],
-  perception: ["Perception", "wisdom"],
-  performance: ["Performance", "charisma"],
-  persuasion: ["Persuasion", "charisma"],
-  religion: ["Religion", "intelligence"],
-  sleightofhand: ["Sleight of Hand", "dexterity"],
-  stealth: ["Stealth", "dexterity"],
-  survival: ["Survival", "wisdom"],
-};
-export const skillKey = (name) => String(name ?? "").toLowerCase().replace(/[^a-z]/g, "");
 
 // Experience for each level (SRD: Character Advancement).
 export const XP = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];

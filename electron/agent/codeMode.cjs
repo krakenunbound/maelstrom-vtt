@@ -163,4 +163,4 @@ function report(outcome) {
   return { content: [{ type: "text", text }], ...(outcome.ok ? {} : { isError: true }) };
 }
 
-module.exports = { runCode, report, MAX_CALLS };
+module.exports = { runCode, report };

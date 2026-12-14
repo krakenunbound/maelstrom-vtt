@@ -153,7 +153,8 @@ function startAgentServer(ctx, { version = "0.1.0", port = Number(process.env.KR
       server.off("error", reject);
       const actual = server.address().port;
       const info = { url: `http://127.0.0.1:${actual}/mcp`, token, pid: process.pid };
-      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const dir = path.dirname(file);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(file, JSON.stringify(info, null, 2), { mode: 0o600 });
       resolve({ ...info, file, close: () => new Promise((done) => server.close(() => done())) });
     });
